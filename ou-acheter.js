@@ -596,8 +596,8 @@
   const DITE = { 'zh-tw': 'zh', 'zh-cn': 'zh', th: 'id' }, nomLangue = l => (l === 'zh' ? tr('Chinois') : l && l !== 'id' && LANG[l] ? tr(LANG[l].name) : ''); // « id » : thaï ou indonésien, le titre ne dit pas toujours lequel
   const chezEbay = o => {
     const dom = o.site === 'befr' ? 'be' : o.site;
-    const qui = confiance(o.av) === 3 ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %';
-    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, peu: confiance(o.av) === 3 };
+    const note = confiance(o.av) < 3 ? '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %' : '', qui = !note ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : note;
+    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, note, peu: confiance(o.av) === 3 };
   };
   const rechercheEbay = (x, E, suite = '') => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(E ? requete(E, marches()[0]) : x.name)}${suite}`);
   /* Cardmarket. Dans la boutique : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même
@@ -684,8 +684,13 @@
   const aChercher = l => l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || '')).slice(0, EN_TETE);
   const cleVite = x => x.id + S.country + 'r';
   function luVite(x) { const v = LUES.get(cleVite(x)); return dejaLu(x, true) || dejaLu(x) || (v && Date.now() - v.le < 6e5 ? v.lu : null); }
-  async function lireVite(x) {
-    const d0 = luVite(x); if (d0) return d0;
+  const enRoute = new Map(); // la page se redessine parfois pendant la lecture : la même demande n'est pas refaite
+  function lireVite(x) {
+    const lu = luVite(x), k = cleVite(x); if (lu) return Promise.resolve(lu);
+    if (!enRoute.has(k)) enRoute.set(k, demanderVite(x).finally(() => enRoute.delete(k)));
+    return enRoute.get(k);
+  }
+  async function demanderVite(x) {
     const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, false, marches().slice(0, 1)), lu = await relire(E, d, coteDe(x));
     if (d || E.flou) LUES.set(cleVite(x), { le: Date.now(), lu });
     return lu;
@@ -699,7 +704,7 @@
     const o = lu && meilleure(x, lu), pic = `<span class="thumb seal">${o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sealPic(x, 26)}</span><span class="oa-vn">${esc(nom(x))}</span>`;
     if (!lu) return `<a class="oa-v" href="#/scelle/${x.id}" data-pid="${x.id}" aria-busy="true">${pic}<b></b><span></span></a>`;
     if (!o) return `<a class="oa-v" href="#/scelle/${x.id}">${pic}<b class="oa-voir">${esc(tr('Voir les prix'))}</b><span>${esc(tr(lu.muet ? 'eBay ne répond pas' : 'pas d’annonce sûre'))}</span></a>`;
-    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${esc(maj(o.sous.filter(Boolean).join(' · ')))}</span></a>`;
+    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${esc(maj([o.sous[0], o.note].filter(Boolean).join(' · ')))}</span></a>`;
   }
   let attente = 0;
 
