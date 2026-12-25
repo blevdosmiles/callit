@@ -142,12 +142,13 @@ export const horsRegle = t => PREMIERE.test(t || '') || SHADOWLESS.test(t || '')
 const MOT = r => new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + r + ')(?=$|[^\\p{L}\\p{N}])', 'iu');
 const ETATS_ECRITS = [
   ['NM', MOT('never[\\s-]*played|jamais[\\s-]*jou[ée]e?|mai[\\s-]*giocat[ao]|nie[\\s-]*gespielt|nunca[\\s-]*jugad[ao]')],
-  ['PO', MOT('poor|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
+  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
   ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?')],
   ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|giocat[ao]|bespielt|jugad[ao]')],
-  ['GD', MOT('good|vg|bon[\\s-]*[ée]tat|buono|gut|bueno')],
+  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat')],
+  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|gut|bueno')],
   ['EX', MOT('excellent|eccellente|exzellent|excelente')],
-  ['NM', MOT('nm|near[\\s-]*mint|mint|quasi[\\s-]*neuve?|come[\\s-]*nuova|neuwertig|casi[\\s-]*nueva')],
+  ['NM', MOT('nm|near[\\s-]*mint|mint|neu(?:f|ve)|come[\\s-]*nuova|neuwertig|casi[\\s-]*nueva')],
 ];
 export const etatEcrit = t => { for (const [k, r] of ETATS_ECRITS) if (r.test(t || '')) return k; return null; };
 const etatAnnonce = i => {
