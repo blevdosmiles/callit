@@ -1708,40 +1708,40 @@ CN = {
                t_151='151C (Pokémon 151 chinois) : liste des cartes, cartes les plus chères et prix de la boîte | CallIt!',
                d='Les {n} cartes du {nom} (Pokémon chinois, {an}) avec leur prix, les plus chères en tête, et le prix du booster et de la boîte.',
                ti='Gem Pack et 151C chinois : cartes et prix | CallIt!', di='Les Gem Pack (Vol. 1 à {n}) et le 151C, Pokémon en chinois simplifié : liste des cartes, cartes les plus chères et prix des boosters et des boîtes.',
-               h1i='Gem Pack et 151C chinois', sub='Pokémon en chinois simplifié · sorti le {date} · {n} cartes',
-               px='Booster à partir de {b}, boîte à partir de {x} sur Cardmarket.', pxb='Booster à partir de {b} sur Cardmarket.',
+               h1i='Gem Pack et 151C chinois', sub='{an} · {n}',
+               px='Booster dès {b}, boîte dès {x} (Cardmarket)', pxb='Booster dès {b} (Cardmarket)',
                chers='Les plus chères', rares='Les plus rares', rares_d='Classées par rareté : pas encore de prix pour ces cartes.',
                toutes='Toutes les cartes', voir='Voir les cartes dans l\'appli', src='Liste des cartes et images : CardCorpus (CC BY 4.0).', cartes='{n} cartes'),
     'en': dict(t_gem='Gem Pack Vol. {v}: card list, chase cards and booster box price | CallIt!',
                t_151='151C (Chinese Pokémon 151): card list, chase cards and booster box price | CallIt!',
                d='All {n} cards of the Chinese Pokémon {nom} ({an}) with prices, the most valuable first, plus booster and box prices.',
                ti='Chinese Gem Pack and 151C: cards and prices | CallIt!', di='Every Chinese Pokémon Gem Pack (Vol. 1 to {n}) and 151C: card lists, chase cards and booster and box prices.',
-               h1i='Chinese Gem Pack and 151C', sub='Simplified Chinese Pokémon · released {date} · {n} cards',
-               px='Booster from {b}, booster box from {x} on Cardmarket.', pxb='Booster from {b} on Cardmarket.',
+               h1i='Chinese Gem Pack and 151C', sub='{an} · {n}',
+               px='Booster from {b}, box from {x} (Cardmarket)', pxb='Booster from {b} (Cardmarket)',
                chers='Chase cards', rares='Rarest cards', rares_d='Sorted by rarity: no prices for these cards yet.',
                toutes='All cards', voir='See the cards in the app', src='Card list and pictures: CardCorpus (CC BY 4.0).', cartes='{n} cards'),
     'de': dict(t_gem='Gem Pack Vol. {v}: Kartenliste, teuerste Karten und Display-Preis | CallIt!',
                t_151='151C (chinesisches Pokémon 151): Kartenliste, teuerste Karten und Display-Preis | CallIt!',
                d='Alle {n} Karten des chinesischen Pokémon {nom} ({an}) mit Preisen, die teuersten zuerst, dazu Booster- und Display-Preis.',
                ti='Chinesisches Gem Pack und 151C: Karten und Preise | CallIt!', di='Alle chinesischen Pokémon Gem Packs (Vol. 1 bis {n}) und 151C: Kartenlisten, teuerste Karten, Booster- und Display-Preise.',
-               h1i='Chinesisches Gem Pack und 151C', sub='Pokémon auf vereinfachtem Chinesisch · erschienen am {date} · {n} Karten',
-               px='Booster ab {b}, Display ab {x} bei Cardmarket.', pxb='Booster ab {b} bei Cardmarket.',
+               h1i='Chinesisches Gem Pack und 151C', sub='{an} · {n}',
+               px='Booster ab {b}, Display ab {x} (Cardmarket)', pxb='Booster ab {b} (Cardmarket)',
                chers='Die teuersten Karten', rares='Die seltensten Karten', rares_d='Nach Seltenheit sortiert: noch keine Preise für diese Karten.',
                toutes='Alle Karten', voir='Karten in der App ansehen', src='Kartenliste und Bilder: CardCorpus (CC BY 4.0).', cartes='{n} Karten'),
     'es': dict(t_gem='Gem Pack Vol. {v}: lista de cartas, cartas más caras y precio de la caja | CallIt!',
                t_151='151C (Pokémon 151 chino): lista de cartas, cartas más caras y precio de la caja | CallIt!',
                d='Las {n} cartas del {nom} (Pokémon chino, {an}) con su precio, las más caras primero, y el precio del sobre y de la caja.',
                ti='Gem Pack y 151C chinos: cartas y precios | CallIt!', di='Todos los Gem Pack Pokémon chinos (Vol. 1 al {n}) y el 151C: lista de cartas, cartas más caras y precios de sobres y cajas.',
-               h1i='Gem Pack y 151C chinos', sub='Pokémon en chino simplificado · salido el {date} · {n} cartas',
-               px='Sobre desde {b}, caja desde {x} en Cardmarket.', pxb='Sobre desde {b} en Cardmarket.',
+               h1i='Gem Pack y 151C chinos', sub='{an} · {n}',
+               px='Sobre desde {b}, caja desde {x} (Cardmarket)', pxb='Sobre desde {b} (Cardmarket)',
                chers='Las más caras', rares='Las más raras', rares_d='Ordenadas por rareza: todavía sin precio para estas cartas.',
                toutes='Todas las cartas', voir='Ver las cartas en la app', src='Lista de cartas e imágenes: CardCorpus (CC BY 4.0).', cartes='{n} cartas'),
     'it': dict(t_gem='Gem Pack Vol. {v}: lista delle carte, carte più care e prezzo del box | CallIt!',
                t_151='151C (Pokémon 151 cinese): lista delle carte, carte più care e prezzo del box | CallIt!',
                d='Le {n} carte del {nom} (Pokémon cinese, {an}) con il loro prezzo, le più care in cima, e il prezzo della busta e del box.',
                ti='Gem Pack e 151C cinesi: carte e prezzi | CallIt!', di='Tutti i Gem Pack Pokémon cinesi (Vol. 1 al {n}) e il 151C: lista delle carte, carte più care e prezzi di buste e box.',
-               h1i='Gem Pack e 151C cinesi', sub='Pokémon in cinese semplificato · uscito il {date} · {n} carte',
-               px='Busta da {b}, box da {x} su Cardmarket.', pxb='Busta da {b} su Cardmarket.',
+               h1i='Gem Pack e 151C cinesi', sub='{an} · {n}',
+               px='Busta da {b}, box da {x} (Cardmarket)', pxb='Busta da {b} (Cardmarket)',
                chers='Le più care', rares='Le più rare', rares_d='Ordinate per rarità: ancora nessun prezzo per queste carte.',
                toutes='Tutte le carte', voir='Vedi le carte nell\'app', src='Lista delle carte e immagini: CardCorpus (CC BY 4.0).', cartes='{n} carte'),
 }
@@ -1820,10 +1820,10 @@ if CHINOIS:
             pxt = (x['px'].format(b=euros(g['pb'], l), x=euros(g['px'], l)) if g['pb'] and g['px'] else
                    x['pxb'].format(b=euros(g['pb'], l)) if g['pb'] else '')
             if cotees:
-                top, h2, note = [y for y in cotees if cn_img(y[0])][:12], x['chers'], ''
+                top, h2, note = [y for y in cotees if cn_img(y[0])][:6], x['chers'], ''
             else:
                 par_rar = sorted(g['ks'], key=lambda y: -RANG_RAR.get(RARS[y[1]['r']] if y[1].get('r') is not None else '', 0))
-                top, h2, note = [y for y in par_rar if cn_img(y[0])][:12], x['rares'], x['rares_d']
+                top, h2, note = [y for y in par_rar if cn_img(y[0])][:6], x['rares'], x['rares_d']
 
             def vign(y):
                 j, c, ct = y
@@ -1834,20 +1834,19 @@ if CHINOIS:
 
             def ligne(y):
                 j, c, ct = y
-                nm, zh = cn_nom(c, l), next(iter(c['n'].values()), '')
+                nm = cn_nom(c, l)
                 im = cn_img(j)
                 mini = f'<img class="mini" loading="lazy" src="{e(im)}" width="30" height="42" alt="" onerror="this.remove()">' if im else '<span class="mini"></span>'
                 r = rar_txt(RARS[c['r']], l) if c.get('r') is not None else ''
                 return (f'<li data-p="{ct or 0}">{mini}<span class="c"><span class="n">{e(cn_num(c))}</span> <a href="{cn_lien(s, c)}" rel="nofollow">{e(nm)}</a>'
-                        + (f' <span class="m0" lang="zh">{e(zh)}</span>' if zh and zh != nm else '') + f'</span><span class="m">{e(r)}</span>'
+                        + f'</span><span class="m">{e(r)}</span>'
                         + f'<span class="p">{e(euros(ct, l)) if ct else ""}</span></li>')
             app = f'/#/scelle/{(g["box"] or g["boo"])[0]}' if (g['box'] or g['boo']) else '/'
             tri = (f'<p class="tri" hidden>{e(T[l]["tri"])} <button type="button" data-tri="o" aria-pressed="true">{e(T[l]["t_num"])}</button>'
                    f'<button type="button" data-tri="p" aria-pressed="false">{e(T[l]["t_cote"])}</button></p>') if cotees else ''
             autres = [h for h in CHINOIS if h is not g]
-            body = (f'<h1>{e(nom)}</h1><p class="sub"><span lang="zh">{e(s["name"].get("zh-cn", ""))}</span> · {e(x["sub"].format(date=dt, n=n))}</p>'
-                    + (f'<p class="sub">{e(pxt)}</p>' if pxt else '')
-                    + f'<p class="acts"><a class="btn vert" href="{app}" rel="nofollow">{e(x["voir"])}</a></p>'
+            body = (f'<h1>{e(nom)}</h1><p class="sub"><span lang="zh">{e(s["name"].get("zh-cn", ""))}</span> · {e(x["sub"].format(an=year(s), n=x["cartes"].format(n=n)))}</p>'
+                    + f'<p class="acts"><a class="btn vert" href="{app}" rel="nofollow">{e(x["voir"])}</a>' + (f'<span class="small">{e(pxt)}</span>' if pxt else '') + '</p>'
                     + (f'<h2>{e(h2)}</h2>' + (f'<p class="small">{e(note)}</p>' if note else '') + f'<div class="thumbs top">{"".join(vign(y) for y in top)}</div>' if top else '')
                     + f'<h2>{e(x["toutes"])}</h2>{tri}<ul class="cards liste">{"".join(ligne(y) for y in g["ks"])}</ul>'
                     + (f'<p class="small">{e(T[l]["source"].format(date=date_longue(CN_JOUR, l)))}</p>' if cotees and CN_JOUR else '')
