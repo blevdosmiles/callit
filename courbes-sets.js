@@ -71,7 +71,10 @@
     }
   }, { rootMargin: innerWidth < 700 ? '0px 0px -84px 0px' : '0px' }); // au téléphone, la barre du bas cache la fin de l'écran
   const verifier = () => document.querySelectorAll('.cs:not(.vu):not([data-o])').forEach(c => { if (c.querySelector('svg')) { c.dataset.o = '1'; obs.observe(c); } });
-  new MutationObserver(verifier).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  // Les lignes hors de l'écran cessent d'être dessinées une fois affichées une première fois, quand le navigateur connaît leur hauteur.
+  // Dès leur arrivée, chacune prenait une hauteur supposée le temps d'une image : la liste des Scellés descendait puis remontait (25/12/2026)
+  const alleger = () => requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('.seal-coll:not(.cs-r) > .cs').forEach(c => c.parentNode.classList.add('cs-r'))));
+  new MutationObserver(() => { verifier(); alleger(); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
   window.CallItCourbes = { set, scelle, prete };
 })();

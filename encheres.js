@@ -214,7 +214,7 @@
   const chk = { url: '', title: '', price: '', ref: null };
   const isCheck = () => DB && S.face && route() === 'annonce';
   // Nouvelle annonce : on oublie tout ce qui venait de la précédente (photos, centrage, annonces eBay de la carte)
-  const neuve = o => Object.assign(chk, { price: '', pAuto: false, ref: null, editing: false, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', face: 'recto', m: undefined, mK: '', h: undefined, hK: '' }, o);
+  const neuve = o => Object.assign(chk, { price: '', pAuto: false, prixVu: false, ref: null, editing: false, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', face: 'recto', m: undefined, mK: '', h: undefined, hK: '' }, o);
   function takeCheck() {
     const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
     const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;

@@ -1743,7 +1743,7 @@ function metaLines(meta) {
 function tile(c, opts = {}) {
 
   const meta = (c.set.reg === 'ja' && !opts.cote ? 'JP · ' : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
-  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}</a>`;
+  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
 }
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
@@ -5291,12 +5291,13 @@ function noResult(q) {
 
 /* ---------- Parcourir les cartes par années puis collections (recherche vide) ---------- */
 // Logo d'une collection Pokémon : dans la langue de l'appli, sinon en anglais, sinon chez pokemontcg.io (SEAL_LOGO_ALT).
-// Ces petites séries (kits du dresseur, McDonald's, galeries, énergies…) n'ont de logo nulle part : on ne le demande pas (vérifié le 22/12/2026)
-const SANS_LOGO = /^(tk-|20\d\d[a-z]|miscp$|bog$|ex5\.5$|exu$|xya$|sma$|sve$|mee$|mfb$|cel25cc$|swsh4\.5sv$|30th-c$)|(tg|gg)$/;
+// Ces petites séries (kits du dresseur, McDonald's, galeries, énergies…) n'ont de logo nulle part : on ne le demande pas (vérifié le
+// 25/12/2026). Demandé pour rien, il gardait sa place au-dessus du nom, puis toute la liste remontait. me06 : à retirer d'ici quand son logo arrivera
+const SANS_LOGO = /^(tk-|20\d\d[a-z]|miscp$|bog$|ex5\.5$|exu$|xya$|sma$|sve$|mee$|mep$|me06$|mfb$|cel25cc$|swsh4\.5sv$|30th-c$)|(tg|gg)$/;
 function setLogoImg(st) {
   if (!PKM || st.reg !== 'en' || !st.serie || SANS_LOGO.test(st.id)) return '';
   // swsh3 : le logo français a un fond blanc, on prend l'anglais
-  const u = l => `https://assets.tcgdex.net/${l}/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.webp`;
+  const u = l => `https://assets.tcgdex.net/${l}/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.${/^(30th|basep)$/.test(st.id) ? 'png' : 'webp'}`; // ces deux-là n'existent qu'en png
   const l = [...new Set([['fr', 'de', 'es', 'it'].includes(UI) && !(UI === 'fr' && st.id === 'swsh3') ? UI : 'en', 'en'])].map(u);
   if (SEAL_LOGO_ALT[st.id]) l.push(`https://images.pokemontcg.io/${SEAL_LOGO_ALT[st.id]}/logo.png`);
   return `<img class="seal-logo" src="${l[0]}"${l[1] ? ` data-alt="${l.slice(1).join(' ')}"` : ''} alt="" loading="lazy" decoding="async">`;
@@ -6533,8 +6534,9 @@ function sealNom(x, nom) {
   return n;
 }
 // Logos absents chez TCGdex : même logo chez pokemontcg.io (vérifié le 24/11/2026)
-const SEAL_LOGO_ALT = { ecard1: 'ecard1', xy10: 'xy10', 'sm3.5': 'sm35', 'sm7.5': 'sm75', sv01: 'sv1', sv05: 'sv5' };
-const sealLogo = x => { const st = sealSet(x); return st ? `https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png` : null; };
+const SEAL_LOGO_ALT = { ecard1: 'ecard1', xy10: 'xy10', 'sm3.5': 'sm35', 'sm7.5': 'sm75', sv01: 'sv1', sv05: 'sv5', svp: 'svp' };
+const sealLogo = x => { const st = sealSet(x); if (!st || SANS_LOGO.test(st.id)) return ''; const alt = SEAL_LOGO_ALT[st.id];
+  return `<img class="seal-logo" src="https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png"${alt ? ` data-alt="https://images.pokemontcg.io/${alt}/logo.png"` : ''} alt="" loading="lazy">`; };
 // Image du produit : logo de l'extension si on le trouve, sinon le dessin du type (aussi si le logo ne charge pas)
 /* Photos des produits scellés (11/12/2026, Jérémie : « mettre des images ») : les vraies photos des boîtes de la salle 3D
    (salle3d/boites/index.json, ~1 900 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
@@ -6552,10 +6554,10 @@ function sealPhoto(x) {
   const src = surSite('salle3d/boites/' + v[0] + '.webp');
   return boiteFace(v) ? `<span class="seal-photo seal-face" style="--ra:${(+v[1] || 1).toFixed(3)};background-image:url('${src}')"></span>` : `<img class="seal-photo" src="${src}" alt="" loading="lazy">`;
 }
-const sealPic = (x, size) => { const ph = sealPhoto(x); if (ph) return ph; const u = sealLogo(x); return `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${u ? `<img class="seal-logo" src="${u}"${SEAL_LOGO_ALT[x.set.id] ? ` data-alt="https://images.pokemontcg.io/${SEAL_LOGO_ALT[x.set.id]}/logo.png"` : ''} alt="" loading="lazy">` : ''}`; };
-function sealedRow(x, extra) {
+const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;
+function sealedRow(x, extra, bas = '') {
   const p = sPrice(x);
-  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · Asie' : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span></span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
+  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · Asie' : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
 }
 let sealedShown = 40;
 /* Noms des produits scellés : en anglais (Cardmarket). « Dracaufeu » ne trouvait rien (11/12/2026) : un nom de Pokémon
@@ -6612,7 +6614,7 @@ function sealedResults(params, type = '') {
     const chev = o => `<svg class="seal-chev${o ? ' on' : ''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
     const coll = g => { const k = 'c:' + (g.st ? g.st.id : 't:' + g.type), o = open(k), types = SEAL_CAT_ORDER.filter(t => g.items.some(x => x.catFr === t)).concat([...new Set(g.items.map(x => x.catFr))].filter(t => !SEAL_CAT_ORDER.includes(t)));
       const cb = window.CallItCourbes ? window.CallItCourbes.scelle(g.st, g.items) : null, nb = F(g.items.length > 1 ? '{0} produits' : '{0} produit', g.items.length); // courbe de la display (courbes-sets.js)
-      return `<button class="seal-coll" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}${g.st && sealLogo(g.items[0]) ? `<span class="seal-sect-logo"><img class="seal-logo" src="${sealLogo(g.items[0])}" alt="" loading="lazy"></span>` : ''}<span class="mid"><b>${g.st ? esc(setName(g.st)) : esc(g.type)}</b>${cb ? `<span>${cb.ligne}</span><span>${nb}</span></span>${cb.courbe}` : `<span>${nb} · ${range(g.items)}</span></span>`}</button>
+      return `<button class="seal-coll" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}${g.st && sealLogo(g.items[0]) ? `<span class="seal-sect-logo">${sealLogo(g.items[0])}</span>` : ''}<span class="mid"><b>${g.st ? esc(setName(g.st)) : esc(g.type)}</b>${cb ? `<span>${cb.ligne}</span><span>${nb}</span></span>${cb.courbe}` : `<span>${nb} · ${range(g.items)}</span></span>`}</button>
       ${o ? (g.st ? (window.CallItSet ? CallItSet.lien(g.st) : '') + types.map(t => { const its = g.items.filter(x => x.catFr === t); return `<div class="seal-type">${esc(t)} · ${its.length}</div><div class="list">${its.map(x => sealedRow(x)).join('')}</div>`; }).join('') : `<div class="list" style="margin-top:8px">${g.items.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, SEAL_MORE.get(k) || 30).map(x => sealedRow(x)).join('')}</div>${g.items.length > (SEAL_MORE.get(k) || 30) ? `<button class="btn small" data-act="smore2" data-k="${esc(k)}" style="margin:10px auto 0;display:block">${voirPlus(g.items.length - (SEAL_MORE.get(k) || 30), g.items.length, n => F('Voir plus ({0} restants)', n))}</button>` : ''}`) : ''}`; };
     // « Tout déplier / Tout replier » retirés (11/12/2026) : chaque année et chaque collection se déplie d'un toucher
     list = years.map(y => { const gs = Y.get(y), k = 'y:' + y, o = open(k), n = gs.reduce((t, g) => t + g.items.length, 0);
@@ -7078,13 +7080,13 @@ function viewWish() {
   if (!ici.length) return head + videRiche({ demo: 'envies', titre: wish.items.length ? esc(F('Aucune carte de {0} dans tes envies', GI.name)) : F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
     points: [F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
-  const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:'));
+  const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:')), dEbay = new Map(enviesEbay().map(e => [e.x, ligneEbay(e)]));
   const total = cards.reduce((s, [, c]) => s + (prixAff(price(c)) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? prixAff(sPrice(y)) || 0 : 0); }, 0) : 0);
   return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${ici.length})</button>${folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('') : '' /* un seul dossier (celui de départ) : même contenu que « Tout », pas de doublon (11/12/2026) */}<button class="chip" data-act="wfnew">+ Dossier</button></div>
   <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''}${total ? ` · environ ${prixEn(total)} au total` : ''}</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
-  ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
-  ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(wishMax(x)) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '' })).join('')}</div>` : ''}
-  ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(wishMax(x)) : '') : ''; }).join('')}</div>` : ''}
+  ${cards.length > 1 ? (window.CallItLots ? CallItLots.place() : '<div id="lv-box" hidden></div>') : ''}
+  ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(wishMax(x)) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '', bas: dEbay.get(x) })).join('')}</div>` : ''}
+  ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(wishMax(x)) : '', dEbay.get(x)) : ''; }).join('')}</div>` : ''}
   <div class="pad" style="margin-top:14px"><div class="note">Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.</div></div>${tabs('collection')}`;
 }
 // « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
@@ -7457,26 +7459,34 @@ function gradeesBloc(d) {
 }
 
 /* Mes envies : le prix eBay le plus bas (non gradée) sous chaque carte, en vert s'il est sous le prix max choisi.
-   12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). */
+   12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). La place de la ligne est gardée dès
+   l'affichage : les prix arrivent l'un après l'autre, et chacun faisait descendre les cartes du dessous (25/12/2026). */
+function enviesEbay() {
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, l = [];
+  for (const x of wish.items) {
+    const c = BYKEY.get(x.key), y = !c && SEALED && x.key.startsWith('sealed:') ? SEALED.byId.get(+x.key.slice(7)) : null; if (!c && !y) continue;
+    const q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0';
+    if (l.push({ x, c, q, k: q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|', params: { q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) } }) === 12) break;
+  }
+  return l;
+}
+function ligneEbay({ x, k }) {
+  const d = EBAY_ANN.get(k), o = d && d.exemple, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
+  return `<span class="wish-ebay${ok ? ' ok' : ''}" data-id="${esc(x.id)}">${o ? esc(F('eBay dès {0}', prixEn(o.prix, d.devise))) : '&nbsp;'}</span>`;
+}
+let enviesRun = null; // la dernière lecture lancée : un nouvel affichage la reprend, sans demander deux fois la même chose
 async function loadEbayEnvies() {
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay;
-  const sealOf = x => x.key.startsWith('sealed:') && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
-  const items = wish.items.filter(x => BYKEY.get(x.key) || sealOf(x)).slice(0, 12), lues = [];
-  for (const x of items) {
-    const c = BYKEY.get(x.key), y = c ? null : sealOf(x); if (!c && !y) return; // un autre jeu a été ouvert pendant la lecture
-    const q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|';
-    let d = EBAY_ANN.get(k);
+  const run = enviesRun = {}, lues = [];
+  for (const e of enviesEbay()) {
+    let d = EBAY_ANN.get(e.k);
     if (d === undefined) {
-      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+      try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams(e.params)); d = r.ok ? await r.json() : null; } catch (err) { d = null; }
       if (d === null && !document.querySelector('.tile, .line')) return;
-      EBAY_ANN.set(k, d);
+      EBAY_ANN.set(e.k, d);
     }
-    if (location.hash.split('?')[0] !== '#/envies') return;
-    if (c && d) lues.push([c, d]);
-    const t = c ? document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`) : document.querySelector(`a.line[href="#/scelle/${y.id}"] .mid`);
-    if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
-    const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= wishMax(x);
-    t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', prixEn(d.exemple.prix, d.devise)))}</span>`);
+    if (run !== enviesRun || location.hash.split('?')[0] !== '#/envies') return;
+    if (e.c && d) lues.push([e.c, d]);
+    const t = document.querySelector(`.wish-ebay[data-id="${CSS.escape(e.x.id)}"]`); if (t) t.outerHTML = ligneEbay(e);
   }
   // « Chez un même vendeur » (lots-vendeurs.js) : les vendeurs qui ont plusieurs de ces cartes
   if (window.CallItLots) window.CallItLots.remplir(lues);

@@ -1,7 +1,8 @@
 /* Petites courbes de prix dans la recherche « Par collection » (courbes-sets.js) */
 .seal-coll:has(.cs) .mid { flex: 1; }
 /* Les lignes hors de l'écran ne sont pas dessinées : 200 sets dépliés défilent sans saccade sur un téléphone lent (mesuré) */
-.seal-coll:has(.cs) { content-visibility: auto; contain-intrinsic-size: auto 86px; }
+.seal-coll:has(.cs) { contain-intrinsic-size: auto 86px; }
+.seal-coll.cs-r { content-visibility: auto; } /* posée après leur première image (courbes-sets.js) */
 .cs { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; width: 96px; }
 .cs-w { display: block; width: 100%; height: 32px; overflow: hidden; }
 .cs-v, .cs svg { display: block; width: 100%; height: 100%; }

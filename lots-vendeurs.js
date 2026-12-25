@@ -63,10 +63,9 @@
     return { brut: liste(brut), grad: liste(grad) };
   }
 
-  function bloc() {
-    const box = document.getElementById('lv-box'); if (!box) return;
+  function contenu() {
     const G = L.groupes;
-    if (!G.brut.length && !G.grad.length) { box.hidden = true; box.innerHTML = ''; return; }
+    if (!G.brut.length && !G.grad.length) return '';
     if (!G[L.mode].length) L.mode = L.mode === 'brut' ? 'grad' : 'brut';
     const gs = G[L.mode], vus = L.tout ? gs : gs.slice(0, MONTRES), grad = L.mode === 'grad';
     const seg = `<span class="lv-seg" role="tablist">${[['brut', 'Non gradées'], ['grad', 'Gradées']].map(([k, t]) => `<button type="button" role="tab" class="${L.mode === k ? 'on' : ''}" aria-selected="${L.mode === k}" data-lv-mode="${k}">${esc(F(t))}</button>`).join('')}</span>`;
@@ -76,9 +75,26 @@
     const vide = gs.length ? '' : `<div class="small lv-vide">${esc(F(grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
     const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${bi(L.tout, esc(F('Voir les {0} vendeurs', gs.length)), esc(F('Voir moins')))}</button>` : '';
     const lk = lien(ebayHome() + '/');
-    box.className = 'panel lv-p'; box.hidden = false;
-    box.innerHTML = `<div class="lvd-h"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div>${lignes}${vide}${plus}
+    return `<div class="lvd-h"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div>${lignes}${vide}${plus}
       <div class="lvd-pied">${esc(F(grad ? 'En vert : au moins 15 % sous le prix moyen demandé pour la même note.' : 'En vert : au moins 15 % sous la cote.'))} ${esc(F('Annonces en cours.'))}${lk.partner ? ' ' + esc(F('Liens partenaires.')) : ''}</div>`;
+  }
+
+  /* Lire les annonces prend plusieurs secondes : en arrivant, le bloc poussait toutes les cartes de 200 px, à chaque visite (25/12/2026).
+     La dernière réponse du jour est donc gardée, et le bloc est là dès l'ouverture. La première fois, il se déplie en douceur. */
+  const GARDE = load('lots', null) || {}; // { jeu : { t, lues : [[clé de la carte, réponse réduite aux vendeurs montrés]] } }
+  let vu = ''; // ce que montre le bloc
+  function place() {
+    const g = GARDE[GAME], envies = new Set(wish.items.map(x => x.key));
+    L.groupes = grouper(g && Date.now() - g.t < 864e5 ? g.lues.map(([k, d]) => [envies.has(k) && BYKEY.get(k), d]).filter(x => x[0]) : []);
+    vu = contenu(); return `<div id="lv-box" class="panel lv-p"${vu ? '' : ' hidden'}>${vu}</div>`;
+  }
+  function bloc() {
+    const box = document.getElementById('lv-box'), h = contenu(); if (!box || (h === vu && !box.hidden)) return;
+    const arrive = box.hidden && h, suite = box.nextElementSibling, y = suite && suite.getBoundingClientRect().top;
+    vu = h; box.className = 'panel lv-p'; box.hidden = !h; box.innerHTML = h;
+    if (!arrive || !suite) return;
+    if (box.getBoundingClientRect().top < 0) scrollBy(0, suite.getBoundingClientRect().top - y); // déjà plus bas dans la page : rien ne bouge à l'écran
+    else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) box.animate([{ height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, opacity: 0, overflow: 'hidden' }, { height: box.offsetHeight + 'px', overflow: 'hidden' }], { duration: 380, easing: 'cubic-bezier(.3,.8,.3,1)' });
   }
 
   function fenetre(g) {
@@ -117,7 +133,12 @@
   });
 
   window.CallItLots = {
-    remplir(lues) { L.groupes = grouper(lues || []); bloc(); },
+    place,
+    remplir(lues) {
+      const G = L.groupes = grouper(lues), noms = new Set([...G.brut, ...G.grad].map(g => g.u));
+      GARDE[GAME] = { t: Date.now(), lues: lues.map(([c, d]) => [c.key, { devise: d.devise, moyPSA: d.moyPSA, vendeurs: (d.vendeurs || []).filter(v => noms.has(v.u)) }]).filter(x => x[1].vendeurs.length) };
+      save('lots', GARDE); bloc();
+    },
     grouper, // essais
   };
 })();
