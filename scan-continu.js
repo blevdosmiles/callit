@@ -586,8 +586,10 @@
     return xs[0];
   }
   function candidates(m, im, text) {
+    // Un nom lu et un dessin qui hésite (ou qui montre un autre Pokémon) : seulement les cartes de ce nom, déjà rangées (nomJuge)
+    const parNom = !!(m.noms && m.noms.length && m.results.length && (m.autreNom || !(im && im.sure)));
     let xs = [];
-    if (im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
+    if (!parNom && im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX) xs = im.sure ? im.group.slice() : im.list.filter(x => x.d <= im.best + 4).map(x => x.c);
     // + les réimpressions au même dessin sans image (M2a, MC…), que le dessin seul ne voit pas (30/11/2026)
     if (typeof scanSoeurs === 'function') xs = [...xs, ...scanSoeurs(xs)];
     // Cartes désignées par deux indices lus (nom, attaque rare, n° du Pokédex) : devant celles d'un dessin qui hésite
@@ -595,8 +597,8 @@
     // Dessin flou (au-delà de 40) : les cartes d'une attaque rare lue passent aussi devant
     const flou = !im || (!im.sure && im.best > 40), atkLue = flou && m.atk ? m.results.filter(c => (m.atk.get(c) || 0) >= 3).slice(0, 4) : [];
     const fort = (m.fort || []).slice(0, 4);
-    if (!(im && im.sure)) xs = [...fort, ...atkLue, ...xs];
-    xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
+    if (!parNom && !(im && im.sure)) xs = [...fort, ...atkLue, ...xs];
+    xs = [...new Set([...xs, ...m.results.slice(0, parNom ? 6 : 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
     // Région lue (regLue : signes sûrs seulement, 13/12/2026) ; attaque d'une carte occidentale lue (« Meteorpugno ») : occidentale
     const reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : (regLue(text, xs) || ([...fort, ...atkLue].some(c => c.set && c.set.reg === 'en') ? 'en' : '') || regDessin(im));
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
@@ -616,7 +618,7 @@
     const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
     const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
     let deuxRegions = null;
-    if (!(m.sure && m.results[0]) && im && im.sure && im.how === 'carte') {
+    if (!(m.sure && m.results[0]) && im && im.sure && im.how === 'carte' && !m.autreNom) {
       const cs = candidates(m, im, text), ed = editionDe(cs, im, reg);
       if (ed) { m.sure = true; m.results = [ed, ...m.results.filter(x => x !== ed)]; } else if (cs.length > 1) deuxRegions = cs;
     }
