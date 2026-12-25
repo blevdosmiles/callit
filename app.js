@@ -1226,7 +1226,7 @@ function markFallback(img) {
 }
 document.addEventListener('load', e => {
   if (e.target.classList && e.target.classList.contains('img-attend')) e.target.classList.remove('img-attend');
-  if (e.target.dataset && e.target.dataset.yp) yearPop(e.target.closest('.year-pics'));
+  if (e.target.dataset && e.target.dataset.yp) e.target.classList.contains('vu') ? YEAR_VU.add(e.target.dataset.yp) : yearPop(e.target.closest('.year-pics'));
   if (e.target.classList && e.target.classList.contains('seal-logo')) { e.target.parentNode.classList.add('has-logo'); return; }
   const img = e.target; if (!(img instanceof HTMLImageElement) || !img.dataset.key || img.getAttribute('src') === IMG_VIDE) return;
   imgOk.set(img.dataset.key, img.dataset.lang); markFallback(img);
@@ -4042,8 +4042,9 @@ const ctrZoomTo = (z, mx, my) => {
    - s'il est sous le doigt (à CTR_GRAB pixels près) ;
    - trait vertical (gauche, droite) : si le doigt part sur le côté ; vers le haut ou le bas, c'est la page qui défile ;
    - trait horizontal (haut, bas) : si le doigt reste posé un instant (CTR_HOLD ms) avant de glisser ; sinon la page défile.
+     Le trait horizontal déjà choisi se prend tout de suite s'il est bien sous le doigt (CTR_PRISE, 25/12/2026).
    Un simple appui choisit le trait le plus proche (pour la loupe et les flèches). À la souris, rien ne change. */
-const CTR_GRAB = 26, CTR_HOLD = 220;
+const CTR_GRAB = 26, CTR_HOLD = 220, CTR_PRISE = 16;
 const ctrNear = (wrap, x, y) => {
   const rc = wrap.getBoundingClientRect(), px = (x - rc.left) / rc.width * 100, py = (y - rc.top) / rc.height * 100;
   let best = CTR.sel, dist = 1e9;
@@ -4057,7 +4058,7 @@ document.addEventListener('touchstart', e => {
 }, { passive: false });
 document.addEventListener('touchmove', e => {
   if (!e.cancelable || !CTR.L) return;
-  if ((ctrDrag && ctrDrag.armed) || ((ctrPinch || window.CTR_FIGE) && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
+  if ((ctrDrag && (ctrDrag.armed || ctrDrag.pris)) || ((ctrPinch || window.CTR_FIGE) && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
 }, { passive: false });
 document.addEventListener('pointerdown', e => {
   const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L) return;
@@ -4075,7 +4076,7 @@ document.addEventListener('pointerdown', e => {
   if (CTRP.size > 2 || ctrPinch || locked) return;
   const { best, dist } = ctrNear(wrap, e.clientX, e.clientY);
   // Au doigt : rien ne bouge encore ; le premier mouvement dit si on prend le trait ou si on fait défiler la page
-  if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, t0: e.timeStamp }; return; }
+  if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, pris: best > 3 && best === CTR.sel && dist <= CTR_PRISE, t0: e.timeStamp }; return; }
   CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, armed: true };
   wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); wrap.classList.add('ctr-bouge'); ctrLoupe();
 });
@@ -4093,7 +4094,7 @@ document.addEventListener('pointermove', e => {
   if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
   if (ctrDrag.tap) {
     const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
-    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
+    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
     if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
     ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
     wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); wrap.classList.add('ctr-bouge'); ctrLoupe();
@@ -5378,10 +5379,11 @@ function setBrowser(params) {
   const logo = st => { const im = setLogoImg(st); return im ? `<span class="seal-sect-logo">${im}</span>` : ''; };
   // Aperçu d'une année repliée : les logos de ses collections ; sans logo (Asie, autres jeux), la carte la plus chère de chacune.
   // Seules les images entières qui tiennent sur la ligne se voient (styles.css, .year-pics).
-  const pics = (k, xs) => { // promos et petites séries à part : après les vraies extensions
+  // deja : montrées sans leur petit pop. Une année que « Tout déplier » vient d'ouvrir a les mêmes logos juste dessous, et ces pops ralentissaient le défilement (mesuré le 25/12/2026).
+  const pics = (k, xs, deja) => { // promos et petites séries à part : après les vraies extensions
     const aPart = ([st]) => /p$|^fut/.test(st.id), l = [...xs].sort((a, b) => aPart(a) - aPart(b)).map(([st]) => logo(st)).filter(Boolean);
     const im = l.length ? l : xs.filter(([, i]) => hasImg(tops.get(i).ci)).slice(0, 14).map(([, i]) => `<span class="thumb set-chase">${cimg(tops.get(i).ci)}</span>`);
-    const marque = (h, n) => { const id = GAME + k + ':' + n, vu = YEAR_VU.has(id) ? ' vu' : ''; // repère de yearPop sur l'image (logo ou carte)
+    const marque = (h, n) => { const id = GAME + k + ':' + n, vu = deja || YEAR_VU.has(id) ? ' vu' : ''; // repère de yearPop sur l'image (logo ou carte)
       return (h.includes('class="seal-logo"') ? h.replace('class="seal-logo"', `class="seal-logo${vu}"`) : h.replace('<img ', `<img class="${vu.trim()}" `)).replace('<img ', `<img data-yp="${esc(id)}" `); };
     return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i), cb = window.CallItCourbes ? window.CallItCourbes.set(st, ix) : ''; // courbe du set complet (courbes-sets.js)
@@ -5391,7 +5393,7 @@ function setBrowser(params) {
   return `<div class="sect between set-tete"><h2 class="h2">${F('Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
   <div class="pad row" style="gap:8px;justify-content:flex-end;padding-top:4px"><button class="linkbtn small" data-act="setopenall" data-z="${zk}" data-v="1">${F('Tout déplier')}</button><button class="linkbtn small" data-act="setopenall" data-z="${zk}" data-v="0">${F('Tout replier')}</button></div>
   ${years.map(y => { const k = zk + 'y:' + y, o = SET_OPEN.has(k), xs = Y.get(y);
-    return `<button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}`; }).join('')}`;
+    return `<button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${pics(k, xs, o && y !== years[0])}</button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}`; }).join('')}`;
 }
 
 /* ---------- Scanner une carte : photo → lecture du texte (OCR, dans le téléphone) → cartes candidates ---------- */
@@ -8954,7 +8956,7 @@ function openCondSheet() {
     if (!pos || b.hidden) { if (!pos) { b.style.left = b.style.top = b.style.right = b.style.bottom = ''; } return; }
     const h = b.offsetHeight || 38, y = Math.max(marge() + 56, Math.min(innerHeight - h - marge(), pos.y * innerHeight)), g = pos.c === 'g';
     b.style.bottom = 'auto'; b.style.top = y + 'px'; b.classList.toggle('g', g);
-    b.style[g ? 'left' : 'right'] = bord() + 'px'; b.style[g ? 'right' : 'left'] = 'auto';
+    b.style.left = g ? bord() + 'px' : ''; b.style.right = g ? 'auto' : ''; // à droite : la place de styles.css, qui tient compte de la barre de défilement
   }
   let d = null, bouge = false;
   b.addEventListener('pointerdown', e => { if (e.button) return; const r = b.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height }; bouge = false; try { b.setPointerCapture(e.pointerId); } catch (x) {} });

@@ -51,6 +51,9 @@ SERIE = {'scarlet-violet': 'SV', 'sword-shield': 'S', 'sun-moon': 'SM', 'mega-ev
 # Ordre des champs d'une carte, le même que dans le reste de la base (outils/donnees_appli.py le vérifie)
 ORDRE = ['n', 'num', 's', 'tot', 'i', 'r', 'dex', 't', 'cm', 'p', 'f', 'nn', 'np', 'ev']
 D36 = '0123456789abcdefghijklmnopqrstuvwxyz'
+# Produits que la fiche des marchés oublie. 151C : les deux seuls Pikachu de l'extension 6099 sans carte. Le 172 (Ectoplasma) se vend
+# 1 400 à 2 000 $ sur eBay (PriceCharting, 25/12/2026) : c'est le 829971 (environ 1 900 €), le 829972 (environ 550 €) est donc le 173
+PRODUITS = {'zh-hans/collect-151': {'172': 829971, '173': 829972}}
 
 
 def lire(sid, dossier=None, url=SOURCE, prefixe=''):
@@ -242,6 +245,7 @@ def ajouter(d, im, j, marches=None, extra=None, jour=None):
         produits = {i: produit_cm(m) for i, m in marches['cards'].items()}
     else:
         produits = produits_par_ordre(j, PAR_ORDRE[code], extra) if code in PAR_ORDRE else {}
+    produits = {**PRODUITS.get(j['id'], {}), **{i: p for i, p in produits.items() if p}}
     ici = [k for k, s in enumerate(d['sets']) if s['id'] == code and s['reg'] == 'ja']
     if ici:
         n = relier(d, ici[0], j, produits, extra, jour)
