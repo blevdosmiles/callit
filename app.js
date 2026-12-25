@@ -8300,7 +8300,7 @@ function ixBandeauVers(vieux, neuf, av) {
   if (h1 > h0) neuf.animate([{ clipPath: `inset(0 0 ${h1 - h0}px 0 round ${rr})` }, { clipPath: `inset(0 0 0 0 round ${rr})` }], { duration: D, easing: doux });
   if (fond) fond.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: D + 120, easing: 'ease-in-out', fill: 'backwards' }).onfinish = fin; else setTimeout(fin, D + 120);
   // la liste en dessous suit le bas du bandeau
-  [...hote.parentNode.children].filter(el => el !== hote && hote.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 6)
+  [...hote.parentNode.children].filter(el => el !== hote && !el.matches('.tabs, .barre-ordi') && hote.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 6) // pas la barre du menu
     .forEach(el => el.animate([{ transform: `translateY(${h0 - h1}px)` }, { transform: 'none' }], { duration: D, easing: doux }));
   // les cartes : chacune vole de son ancienne place à la nouvelle, puis se retourne sur la nouvelle
   const de = av.cartes || [], vers = ixCartesPos(neuf), vol = D * 0.72;
