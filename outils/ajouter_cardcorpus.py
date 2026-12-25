@@ -15,6 +15,10 @@ Promos japonaises (04/12/2026) : chaque carte reçoit aussi son produit Cardmark
 champ cm, avec la cote déjà relevée dans data/cm_extra.json en attendant le relevé du jour), le nom de l'événement ou
 de l'offre qui l'a distribuée (champ ev, ex. « Munch: A Retrospective ») et, sans numéro imprimé, le champ nn.
 
+Sets chinois (25/12/2026) : Cardmarket vend à l'unité les Gem Pack, le 151C et les autres sets de Chine, et CardCorpus donne
+leurs produits. Un set déjà dans la base reçoit donc les produits (cm) et les cotes qui lui manquent. Trois sets trop récents pour
+la fiche des marchés (PAR_ORDRE) sont reliés par le nom, dans l'ordre des produits.
+
 Les fichiers sont lus sur raw.githubusercontent.com (la copie publique du dépôt), joignable aussi depuis nos machines.
 Relancé, l'outil ne change plus rien.
 
@@ -24,7 +28,7 @@ Usage : python3 outils/ajouter_cardcorpus.py zh-hans/gem-pack-volume-1 zh-hans/g
         copie/gem-pack-volume-1.json,
         et copie/mk-gem-pack-volume-1.json pour les produits Cardmarket)
 """
-import json, os, re, sys, time, unicodedata, urllib.request
+import collections, json, os, re, sys, time, unicodedata, urllib.request
 
 SOURCE = 'https://raw.githubusercontent.com/cardcorpus/pokemon-card-dataset/main/v1/sets/%s.json'
 MARCHES = 'https://raw.githubusercontent.com/cardcorpus/pokemon-card-dataset/main/v1/marketplaces/%s.json'
@@ -33,7 +37,13 @@ CODES = {'japanese/corocoro-comics': 'CoroCoro-P', 'japanese/j-promos': 'J-P', '
 LANGUE = {'zh-Hans': 'zh-cn', 'zh-Hant': 'zh-tw', 'ja': 'ja', 'ko': 'ko', 'th': 'th', 'id': 'id'}
 # Raretés CardCorpus → écriture déjà utilisée dans la base (data/cards.json « rars »)
 RARETE = {'Double Rare': 'Double rare', 'Illustration Rare': 'Illustration rare', 'Special Illustration Rare': 'Special illustration rare',
-          'Hyper Rare': 'Hyper rare', 'Shiny Rare': 'Shiny rare'}
+          'Hyper Rare': 'Hyper rare', 'Shiny Rare': 'Shiny rare',
+          # Sets chinois : lettres imprimées (« Super Rare (SR) »), même nom que pour la même carte japonaise dans la base
+          'Super Rare (SR)': 'Ultra Rare', 'Ultra Rare (UR)': 'Secret Rare', 'Art Rare (AR)': 'Illustration rare',
+          'Special Art Rare (SAR)': 'Special illustration rare', 'Shiny Super Rare (SSR)': 'Shiny Ultra Rare'}
+# Sets sans fiche des marchés chez CardCorpus : leur extension Cardmarket. Les versions d'une même carte y sont rangées dans
+# l'ordre des numéros (vérifié sur les autres sets : 1 698 cartes justes sur 1 700 depuis le Gem Pack 3)
+PAR_ORDRE = {'CBB7C': 6925, 'CSV10.5C': 6928, 'CSV10.6C': 6929}
 # Série (pour l'adresse TCGdex, qui n'a pas ces cartes : sans effet sur l'image) selon l'époque CardCorpus
 SERIE = {'scarlet-violet': 'SV', 'sword-shield': 'S', 'sun-moon': 'SM', 'mega-evolution': 'M', 'xy': 'XY', 'black-white': 'BW',
          'legend': 'L', 'platinum': 'DP', 'diamond-pearl': 'DP', 'pcg-era': 'PCG', 'advanced-generation': 'ADV',
@@ -41,6 +51,9 @@ SERIE = {'scarlet-violet': 'SV', 'sword-shield': 'S', 'sun-moon': 'SM', 'mega-ev
 # Ordre des champs d'une carte, le même que dans le reste de la base (outils/donnees_appli.py le vérifie)
 ORDRE = ['n', 'num', 's', 'tot', 'i', 'r', 'dex', 't', 'cm', 'p', 'f', 'nn', 'np', 'ev']
 D36 = '0123456789abcdefghijklmnopqrstuvwxyz'
+# Produits que la fiche des marchés oublie. 151C : les deux seuls Pikachu de l'extension 6099 sans carte. Le 172 (Ectoplasma) se vend
+# 1 400 à 2 000 $ sur eBay (PriceCharting, 25/12/2026) : c'est le 829971 (environ 1 900 €), le 829972 (environ 550 €) est donc le 173
+PRODUITS = {'zh-hans/collect-151': {'172': 829971, '173': 829972}}
 
 
 def lire(sid, dossier=None, url=SOURCE, prefixe=''):
@@ -91,6 +104,51 @@ def produit_cm(m):
         return std['product']
     lst = m.get('cardmarket') or []
     return lst[0] if len(lst) == 1 else None
+
+
+def produits_par_ordre(j, extension, extra):
+    """{carte: produit} pour un set de PAR_ORDRE. Un nom qui n'a pas autant de produits que de cartes n'est pas relié."""
+    lettres = lambda s: re.sub(r'[^a-z]', '', s.lower())
+    cartes, produits = collections.defaultdict(list), collections.defaultdict(list)
+    for c in j['cards']:
+        cartes[lettres(c.get('englishName') or c['name'])].append(c['id'])
+    for x in sorted(x for x in extra.values() if x[3] == extension):
+        produits[lettres(x[1])].append(x[0])
+    return {i: p for n, l in cartes.items() if len(l) == len(produits[n]) for i, p in zip(l, produits[n])}
+
+
+def cote(d, extra, jour, cm):
+    """Les prix d'un produit jusque-là « hors base » : ceux du dernier relevé, sinon ceux de data/cm_extra.json."""
+    if cm not in extra:
+        return None
+    if cm in jour:
+        return [jour[cm].get(f, 0) for f in d['priceFields']]
+    low, trend, avg30, avg7, avg1 = extra[cm][4:9]
+    vals = {'low': low, 'trend': trend, 'avg30': avg30, 'avg7': avg7, 'avg1': avg1, 'trendHolo': 0}
+    return [vals.get(f, 0) for f in d['priceFields']]
+
+
+def relier(d, si, j, produits, extra, jour):
+    """Un set déjà dans la base : les produits Cardmarket qui manquent à ses cartes, avec leur cote."""
+    deja = {x['cm'] for x in d['cards'] if x.get('cm')}
+    par_num = {}
+    for k, c in enumerate(d['cards']):
+        if c['s'] == si:
+            par_num[c['num']] = k
+    n = 0
+    for c in j['cards']:
+        k = par_num.get((c.get('number') or {}).get('short'), par_num.get(c['id']))
+        cm = produits.get(c['id'])
+        if k is None or not cm or cm in deja or d['cards'][k].get('cm'):
+            continue
+        carte = dict(d['cards'][k], cm=cm)
+        p = cote(d, extra, jour, cm)
+        if p:
+            carte['p'] = p
+        d['cards'][k] = {x: carte[x] for x in ORDRE if x in carte}
+        deja.add(cm)
+        n += 1
+    return n
 
 
 def evenement(c):
@@ -176,15 +234,23 @@ def ajouter_ouest(d, im, j, o, marches=None):
     return n
 
 
-def ajouter(d, im, j, marches=None, extra=None):
+def ajouter(d, im, j, marches=None, extra=None, jour=None):
     if j['id'] in OUEST:
         return ajouter_ouest(d, im, j, OUEST[j['id']], marches)
     code = j.get('printedCode') or j.get('code') or CODES.get(j['id'])
     if not code:
         sys.exit('ERREUR : %s sans code de set' % j['id'])
-    if any(s['id'] == code and s['reg'] == 'ja' for s in d['sets']):
-        print('%s (%s) : déjà dans la base, rien changé' % (code, j['name']))
-        return 0
+    extra, jour = extra or {}, jour or {}
+    if marches and marches.get('cards'):
+        produits = {i: produit_cm(m) for i, m in marches['cards'].items()}
+    else:
+        produits = produits_par_ordre(j, PAR_ORDRE[code], extra) if code in PAR_ORDRE else {}
+    produits = {**PRODUITS.get(j['id'], {}), **{i: p for i, p in produits.items() if p}}
+    ici = [k for k, s in enumerate(d['sets']) if s['id'] == code and s['reg'] == 'ja']
+    if ici:
+        n = relier(d, ici[0], j, produits, extra, jour)
+        print('%s (%s) : déjà dans la base, %d produits Cardmarket ajoutés' % (code, j['name'], n))
+        return n
     l = LANGUE.get(j.get('language'))
     if not l:
         sys.exit('ERREUR : langue %s non prévue' % j.get('language'))
@@ -194,8 +260,6 @@ def ajouter(d, im, j, marches=None, extra=None):
                       'name': {l: j['name'], 'en': j.get('englishName') or j['name']}})
     si = len(d['sets']) - 1
     rars = d['rars']
-    marches = (marches or {}).get('cards') or {}
-    extra = extra or {}
     deja = {x['cm'] for x in d['cards'] if x.get('cm')}
     courts = [(c.get('number') or {}).get('short') for c in j['cards']]
     n = 0
@@ -217,21 +281,20 @@ def ajouter(d, im, j, marches=None, extra=None):
         ev = evenement(c)
         if ev:
             carte['ev'] = ev
-        cm = produit_cm(marches.get(c['id']))
+        cm = produits.get(c['id'])
         if cm and cm not in deja:
             carte['cm'] = cm
             deja.add(cm)
-            x = extra.get(cm)   # cote déjà relevée tant qu'elle était « hors base » ; le relevé du jour la remplace
-            if x:
-                low, trend, avg30, avg7, avg1 = x[4:9]
-                vals = {'low': low, 'trend': trend, 'avg30': avg30, 'avg7': avg7, 'avg1': avg1, 'trendHolo': 0}
-                carte['p'] = [vals.get(f, 0) for f in d['priceFields']]
+            p = cote(d, extra, jour, cm)   # cote déjà relevée tant qu'elle était « hors base » ; le prochain relevé la remplace
+            if p:
+                carte['p'] = p
         if m:
             carte['tot'] = m.group(1)
         i = illustrateur(d, c.get('credit'))
         if i is not None:
             carte['i'] = i
-        r = RARETE.get(c.get('rarity'), c.get('rarity'))
+        r = RARETE.get(c.get('rarity')) or re.sub(r' \([A-Z]+\)$', '', c.get('rarity') or '')   # « Common (C) »
+        r = RARETE.get(r, r)
         if r:
             if r not in rars:
                 rars.append(r)
@@ -240,8 +303,9 @@ def ajouter(d, im, j, marches=None, extra=None):
         if len(esp) == 1:
             carte['dex'] = esp[0]
         # Tous holo (« every card is a holo ») : motif d'énergie, Poké Ball, étoiles, Master Ball, tampon…
+        # Une carte qui existe aussi en version ordinaire n'est pas marquée
         fin = {v.get('finish') for v in c.get('variants') or []}
-        if fin and fin != {'normal'}:
+        if fin and not fin & {'normal', 'non_holo'}:
             carte['f'] = 1
         carte = {k: carte[k] for k in ORDRE if k in carte}
         d['cards'].append(carte)
@@ -267,7 +331,9 @@ def main():
     if im.get('cards') == d['generated'] and len(im['mask']) != 2 * avant:
         sys.exit('ERREUR : le masque de data/images.json ne correspond pas à data/cards.json')
     extra = {x[0]: x for x in (json.load(open('data/cm_extra.json', encoding='utf-8')).get('items') or [])}
-    total = sum(ajouter(d, im, lire(sid, dossier), lire(sid, dossier, MARCHES, 'mk-'), extra) for sid in args)
+    pp = json.load(open('data/prix_plus.json', encoding='utf-8'))
+    jour = {i: {f: (pp['v'][f][k] or 0) / 100 for f in pp['champs']} for k, i in enumerate(pp['ids'])}   # prix du dernier relevé
+    total = sum(ajouter(d, im, lire(sid, dossier), lire(sid, dossier, MARCHES, 'mk-'), extra, jour) for sid in args)
     if not total:
         return
     if im.get('cards') == d['generated']:
