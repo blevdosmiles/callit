@@ -51,6 +51,9 @@ def typ(tk):
 def grp(g):
     g=re.sub(r'^(SV\d*[a-z]*|SWSH\d*|SM\d*|XY\d*|ME\d*|BW\d*|DP\d*|HGSS\d*|EX|Base)\s*[-:]\s*','',g,flags=re.I); return set(toks(g))
 
+# Gem Pack 1 à 7 (Chine) : absents de TCGplayer, sachets pris sur pokemon.cn le 25/12/2026 (9000001.webp à 9000007.webp, déjà dans SORTIE)
+GEM_PACK = {804854: 1, 821703: 2, 845909: 3, 866296: 4, 880327: 5, 898584: 6, 918512: 7}
+
 def correspondances(t, d):
     TT = []
     for x in t:
@@ -250,5 +253,6 @@ if __name__ == '__main__':
         if not faites[cle]: continue
         nom, r = faites[cle]
         index[str(pid)] = [nom, r['ra'], r.get('rc', 0), 'd' if r.get('decoupe') else 'p' if mode == 'plat' else 'b'] + ([r['pli']] if r.get('pli') else [])
+    for pid, v in GEM_PACK.items(): index[str(pid)] = [f'900000{v}', 0.515, 0, 'p']
     json.dump({'actif': True, 'source': 'photos des produits (catalogue TCGplayer via tcgcsv.com), refaites en 3D', 'p': index}, open(os.path.join(SORTIE, 'index.json'), 'w'), separators=(',', ':'))
     print(len(index), 'produits habillés,', len([v for v in faites.values() if v]), 'images')
