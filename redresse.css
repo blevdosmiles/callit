@@ -134,3 +134,14 @@
 .rd-view.rd-vol canvas, .rd-view.rd-vol .rd-frame { visibility: hidden; }
 .pad.rd-entre > :not(.rd-view) { animation: rd-entre .32s ease both; }
 @keyframes rd-entre { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 25/12/2026 (Jérémie : « dézoomer un peu pour faire tout rentrer, sans que les gens aient à défiler ») : au téléphone, la photo prend
+   la hauteur qui reste (--rd-reste = tout sauf la photo, marges du système comprises) */
+@media (max-width: 700px) {
+  .pad:has(> .rd-cal) { --rd-reste: calc(438px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 16px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); gap: 8px !important; }
+  .pad:has(> .rd-cal):not(:has(> .rd-step)) { --rd-reste: calc(408px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 16px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+  .rd-cal.stack { gap: 8px !important; }
+  .rd-cal .rd-view { aspect-ratio: auto; max-height: none; height: clamp(230px, calc(100vh - var(--rd-reste)), 125vw); height: clamp(230px, calc(100svh - var(--rd-reste)), 125vw); }
+}
+/* Ordinateur : jusqu'à Valider et aux deux loupes du bas sans défiler */
+@media (min-width: 701px) { .rd-cal .rd-view { max-height: max(300px, min(60vh, calc(100svh - 440px))); } }
