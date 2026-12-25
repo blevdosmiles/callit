@@ -179,6 +179,62 @@ const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
 // Source du prix d'une carte : celle du jeu, sauf les impressions Yu-Gi-Oh! pas encore reliées à Cardmarket (« pu » : prix TCGplayer)
 const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
+// Bouton qui s'agrandit en liste (chevron vers le bas), puis se referme sur le nom choisi
+const chevBas = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
+  const ok = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  let btn = btn0;
+  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
+  d.className = 'ce-pop'; d.setAttribute('aria-label', titre);
+  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}"><span>${esc(nom)}</span>${n == null ? '' : `<i class="num">${n.toLocaleString(LOCALE)}</i>`}${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
+  const o = d.firstElementChild, c = o.firstElementChild, tete = c.firstElementChild, liste = tete.nextElementSibling, calme = calmMotion();
+  Object.assign(o.style, { left: x + 'px', top: b0.top + 'px', width: w + 'px' }); tete.style.paddingLeft = b0.left - x + 'px';
+  const copie = btn.cloneNode(true); copie.removeAttribute('data-act'); copie.setAttribute('aria-label', F('Fermer')); tete.append(copie);
+  document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true });
+  const place = innerHeight - b0.top - 16; if (c.offsetHeight > place) liste.style.maxHeight = Math.max(144, liste.offsetHeight - (c.offsetHeight - place)) + 'px';
+  const H = c.offsetHeight, ferme = r => `inset(0px ${w - (r.left - x) - r.width}px ${H - r.height}px ${r.left - x}px round 18px)`, ouvert = 'inset(0px 0px 0px 0px round 18px)', doux = 'cubic-bezier(.3,.9,.3,1)';
+  const fleche = copie.querySelector('svg'); btn.style.visibility = 'hidden';
+  if (!calme) { c.animate([{ clipPath: ferme(b0) }, { clipPath: ouvert }], { duration: 300, easing: doux }); fleche.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: 300, easing: doux, fill: 'forwards' }); }
+  let parti = false;
+  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
+  const part = (r, apres) => { // il se referme sur r, la place du bouton
+    if (parti) return; parti = true; d.style.pointerEvents = 'none';
+    const fin = () => { btn.style.visibility = ''; d.remove(); if (btn.isConnected) btn.focus({ preventScroll: true }); if (apres) apres(); };
+    if (calme) return fin();
+    fleche.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 260, easing: doux, fill: 'forwards' });
+    const a = c.animate([{ clipPath: ouvert }, { clipPath: ferme(r) }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'forwards' }); a.onfinish = a.oncancel = fin;
+  };
+  const choisi = el => { // le nom touché monte dans le bouton, à la place de l'ancien
+    const [, nom, n] = opts.find(q => q[0] === el.dataset.v), t = actuel().querySelector('span'), nb = btn.querySelector('.num'), l0 = t.getBoundingClientRect().width;
+    t.textContent = nom; if (nb) nb.textContent = n.toLocaleString(LOCALE);
+    const l1 = t.getBoundingClientRect().width, r = btn.getBoundingClientRect();
+    if (!calme) {
+      if (Math.abs(l1 - l0) > 1) t.animate([{ width: l0 + 'px' }, { width: l1 + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
+      const ct = copie.querySelector('span'), cn = copie.querySelector('.num'), va = (de, vers, cible) => { // de : dans la liste ; vers : sa place dans le bouton
+        const p = de.getBoundingClientRect(), g = vers.cloneNode(true), v = cible.getBoundingClientRect(), k = parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(vers).fontSize);
+        g.className = 'ce-pop-v' + (vers.classList.contains('num') ? ' num' : ''); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); de.style.visibility = 'hidden';
+        const dx = p.left - v.left, dy = p.top + p.height / 2 - (v.top + v.height / 2) * 1; g.style.transformOrigin = '0 50%';
+        g.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'both' });
+      };
+      const vieux = ct.innerHTML, vn = cn && cn.innerHTML; ct.textContent = nom; if (cn) cn.textContent = n.toLocaleString(LOCALE);
+      const cibles = [ct, cn].filter(Boolean).map(e => { e.style.width = ''; return e; });
+      va(el.querySelector('span'), ct, ct); if (cn) va(el.querySelector('.num'), cn, cn);
+      cibles.forEach((e, i) => { e.style.color = 'transparent'; const g = document.createElement('span'); g.className = 'ce-pop-v' + (i ? ' num' : ''); g.innerHTML = i ? vn : vieux; const v = e.getBoundingClientRect(); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); g.animate([{ transform: 'none' }, { transform: 'translateY(-32px)' }], { duration: 200, easing: 'ease-in', fill: 'both' }); });
+      c.classList.add('part');
+    }
+    part(r, () => choisir(el.dataset.v));
+  };
+  d.addEventListener('cancel', e => { e.preventDefault(); part(actuel().getBoundingClientRect()); });
+  d.addEventListener('close', () => { btn.style.visibility = ''; d.remove(); }); // la page a changé
+  d.addEventListener('click', e => {
+    const el = e.target.closest('.ch-opt');
+    if (el && el.dataset.v !== cur) choisi(el);
+    else if (el || e.target === d || e.target.closest('.ce-pop-t, .ch-pied-act')) part(actuel().getBoundingClientRect()); // les actions du pied passent ensuite par data-act
+  });
+}
+// Le haut de la Recherche : le jeu à droite du titre, dans un bouton qui s'agrandit en liste (Jérémie, 25/12/2026 : « beaucoup de boutons »)
+const boutonMenu = (act, nom, sur, titre) => `<button type="button" class="btn small ce-menu${sur ? ' mis' : ''}" data-act="${act}" aria-haspopup="dialog" aria-label="${esc(titre + ' : ' + nom)}"><span>${esc(nom)}</span>${chevBas}</button>`;
+const hautRecherche = () => `<div class="top srch-top"><h1 class="title">Recherche</h1>${boutonMenu('jeumenu', GAMES[switching || GAME].name, false, tr('Jeu de cartes'))}</div>`;
 function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé
   queueMicrotask(jeuEnVue); // chaque jeu garde sa place dans la rangée (24/12/2026) : le jeu touché sautait en tête, sous le doigt
@@ -5241,8 +5297,9 @@ function viewSearch(params) {
     const qm = norm((params.get('q') || '').trim()), noms = all.slice(0, 60).flatMap(c => Object.values(c.n || {})).filter(v => typeof v === 'string').map(norm);
     // le mot n'apparaît qu'au milieu d'un autre mot (« fluffy »), jamais au début d'un mot d'un nom
     const ailleurs = !fx && all.length && qm.length >= 4 && /^[a-z]+$/.test(qm) && !params.get('set') && noms.some(v => v.includes(qm)) && !noms.some(v => v.split(/[^a-z0-9]+/).some(w => w.startsWith(qm)));
+    const camLien = spDex && camN && !cam ? `<a class="st-lien" href="${camQ(spDex)}"><span>${esc(F(camN > 1 ? '{0} caméos' : '{0} caméo', camN.toLocaleString(LOCALE)))}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>` : '';
     // Le même texte dans les scellés : sous les sets trouvés, ou tout en haut quand aucune carte n'a tous ces mots (« gem pack display »)
-    const enScelle = PKM && !ES && !cam && !params.get('ill') && !params.get('dex') && window.CallItSet ? CallItSet.versScelles(params.get('q')) : '', enTete = fx || !all.length && !hid.length;
+    const enScelle = PKM && !ES && !cam && !params.get('ill') && !params.get('dex') && window.CallItSet ? CallItSet.versScelles(params.get('q'), camLien) : camLien ? `<div class="pad st-autre">${camLien}</div>` : '', enTete = fx || !all.length && !hid.length;
     body = (enTete ? enScelle : '') + (fx ? fixNote(params.get('q'), fx) : '') + (ailleurs ? `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${F('Aucune carte {0} ne s’appelle « {1} ».', esc(GI.name), esc((params.get('q') || '').trim()))}</span>${autresJeuxRow(params.get('q'))}</div></div>` : '') + (ES ? ES.haut(params) : window.CallItSet && !cam && !params.get('ill') && !params.get('dex') ? CallItSet.trouves(fx ? fx.q : params.get('q'), res) : '') + (enTete ? '' : enScelle) + (all.length || hid.length ? `<div class="sect between res-tete" style="padding-top:16px"><b>${ES ? F(all.length > 1 ? '{0} cartes' : '{0} carte', all.length.toLocaleString(LOCALE)) : `${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}`}</b><div class="row" style="gap:8px;align-items:center"><label class="sub"><span class="tri-mot">tri : </span>${ES ? ES.choix() : `<select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</label>${vueSw()}</div></div>` : '') + `
     ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? 'exclue' : '', from: true, cm: true, ...(ES ? { meta: ES.sous(c), cote: ES.prix(c) } : {}) })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c), ES && ES.sous(c))).join('')}</div>`}
     ${all.length > shown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="more">${voirPlus(all.length - shown, all.length)}</button></div>` : ''}
@@ -5255,12 +5312,12 @@ function viewSearch(params) {
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
   const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); q.delete('r'); q.delete('zone'); if (k && ES && SEALED && !SEALED.vente.some(x => sealSet(x) === DB.sets[+q.get('set')])) q.delete('set'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
   if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { loadSealed(); loadBoites(); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
-  if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
+  if (params.get('t') === 'scelles') return `${hautRecherche()}
   <form class="pad srch-form srch-sc" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, coffret, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
-  return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
+  return `${hautRecherche()}
   <form class="pad srch-form" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}">${PKM ? scanBtn('srch-cam', '') : ''}</form>
-  <div class="pad srch-ligne"><div class="chips${camChip || filt.length || S.excluded.length ? ' scroll' : ''} srch-filt">${filtres}<a class="chip" href="#/langues" title="${esc(tr('Langues'))}" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 5 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : S.excluded.length ? esc(langLabel) : `<span class="long">${esc(langLabel)}</span><span class="court">Langues</span>`}</a>${camChip}<button class="chip" data-act="cond">${esc(condLabel)}</button></div>${typeTabs}</div>
+  <div class="pad srch-ligne"><div class="chips${cam || filt.length ? ' scroll' : ''} srch-filt">${filtres}<a class="btn small ce-menu" href="#/langues" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 3 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : `<span>${esc(tr('Langue'))}</span>`}${chevBas}</a>${cam ? camChip : ''}<button class="btn small ce-menu${S.minCond === 'EX' ? '' : ' mis'}" data-act="cond" aria-label="${esc(tr('État') + ' : ' + tr(condLabel))}"><span>${esc(tr(S.minCond === 'EX' ? 'État' : CONDS.find(c => c[0] === S.minCond)[1]))}</span>${chevBas}</button></div>${typeTabs}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] && !ES ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
@@ -6591,7 +6648,7 @@ function sealPhoto(x) {
 const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;
 function sealedRow(x, extra, bas = '') {
   const p = sPrice(x);
-  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · Asie' : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
+  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
 }
 let sealedShown = 40;
 /* Noms des produits scellés : en anglais (Cardmarket). « Dracaufeu » ne trouvait rien (11/12/2026) : un nom de Pokémon
@@ -6615,17 +6672,21 @@ function sealTokOk(x, t) { if (x.hay.includes(t)) return true; if (x.hayLoc === 
 // pas la date d'ajout au catalogue). Les produits asiatiques sont à part : leurs noms ne disent pas l'extension anglaise.
 const SEAL_CAT_ORDER = ['Displays', 'ETB', 'Boosters', 'Coffrets', 'Tins', 'Blisters', 'Decks', 'Kits dresseur', 'Sets complets', 'Lots'];
 const SEAL_MORE = new Map(); let SEAL_OPEN = null, SEAL_PLI = null; // années et collections dépliées (« y:2026 », « c:sv10 ») ; SEAL_PLI : celles repliées là où tout est déplié
+const SEAL_MENUS = { cat: [], zone: [] }, ORIGINES = { europe: 'Français, anglais…', ja: 'Japonais', zh: 'Chinois', autre: 'Autres d’Asie' };
+const origineScelle = x => { const l = sealedLangDite(x) || (SEAL_CHINE.test(x.name) ? 'zh' : 'ja'); return l === 'ja' ? 'ja' : /^zh/.test(l) ? 'zh' : 'autre'; };
 function sealedResults(params, type = '') {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad srch-ligne"><div class="chips srch-filt"></div>${type}</div><div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat') === 'Boosters' ? null : params.get('cat'); // ancien lien vers les boosters : tous les produits
   if (window.CallItSet) tokens.splice(0, tokens.length, ...CallItSet.mots(tokens).l);
   const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
   const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
-  // La zone du set ; sinon celle choisie, ou l'Asie quand ce qui est tapé n'existe que là (« gem pack »)
-  const ici = z => SEALED.vente.some(x => !!x.asia === z && tokens.every(t => sealTokOk(x, t)));
-  const asiaZone = leSet ? leSet.reg === 'ja' : params.get('zone') ? params.get('zone') === 'asie' : tokens.length > 0 && !ici(false) && ici(true);
-  let res = SEALED.vente.filter(x => !!x.asia === asiaZone && (!leSet || sealSet(x) === leSet) && (!cat || x.catFr === cat) && tokens.every(t => sealTokOk(x, t)));
-  const nEu = SEALED.items.filter(x => !x.asia).length, nAs = SEALED.items.length - nEu;
+  // Toutes les langues mêlées, ou celle choisie dans le menu Langue ; « europe » et « asie » : anciens liens (25/12/2026)
+  const zone = params.get('zone') || '', dansZone = (x, z) => !z || (z === 'europe' ? !x.asia : z === 'asie' ? x.asia : x.asia && origineScelle(x) === z);
+  const trouve = SEALED.vente.filter(x => (!leSet || sealSet(x) === leSet) && tokens.every(t => sealTokOk(x, t)));
+  let res = trouve.filter(x => dansZone(x, zone) && (!cat || x.catFr === cat));
+  const asiaZone = res.length > 0 && res.every(x => x.asia), compte = f => trouve.filter(x => (showHidden || !(x.asia ? asiaHidden : euroHidden)) && f(x)).length;
+  SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...[...new Set(Object.values(CAT_FR))].map(k => [k, tr(k), compte(x => x.catFr === k && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
+  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(x => !cat || x.catFr === cat)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && (!cat || x.catFr === cat))]).filter(o => o[2] || o[0] === zone)];
   const hid = res.filter(x => x.asia ? asiaHidden : euroHidden);
   if (!showHidden) res = res.filter(x => !(x.asia ? asiaHidden : euroHidden));
   const sd = x => { const st = sealSet(x); return (st && st.date) || ''; };
@@ -6633,8 +6694,7 @@ function sealedResults(params, type = '') {
   const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone;
   const sorts = { pert: (a, b) => (b.added || '').localeCompare(a.added || ''), 'prix-': (a, b) => (sPrice(b) || 0) - (sPrice(a) || 0), 'prix+': (a, b) => (sPrice(a) || 1e9) - (sPrice(b) || 1e9), recent: (a, b) => (b.added || '').localeCompare(a.added || ''), ancien: (a, b) => (sd(a) || a.added || '9').localeCompare(sd(b) || b.added || '9') };
   res.sort(sorts[S.sort] || sorts.pert);
-  const cats = [...new Set(Object.values(CAT_FR))].filter(k => SEALED.vente.some(x => !!x.asia === asiaZone && x.catFr === k));
-  const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); if (k === 'zone') { q.delete('cat'); q.delete('set'); } return '#/recherche?' + q; };
+  const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); return '#/recherche?' + q; };
   let list;
   if (byColl) {
     // Années → collections → types, chaque niveau se replie. Par défaut : l'année la plus récente ouverte,
@@ -6669,15 +6729,15 @@ function sealedResults(params, type = '') {
   if (!tokens.length) {
     // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
     const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
-    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => !!x.asia === asiaZone && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
+    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => dansZone(x, zone || 'europe') && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
     let quoi = asiaZone ? '' : cat || 'ETB', l = photos(quoi); if (!asiaZone && l.length < 6) l = photos(quoi = 'ETB');
-    const nb = SEALED.vente.filter(x => !!x.asia === asiaZone && x.catFr === (quoi || 'Displays')).length;
+    const nb = SEALED.vente.filter(x => dansZone(x, zone) && x.catFr === (quoi || 'Displays')).length;
     const lien = cat && (cat === quoi || asiaZone) ? [qs('cat', ''), F('Voir tous les produits')] : quoi ? [qs('cat', 'ETB'), F('Voir les {0} ETB', nb)] : [qs('cat', 'Displays'), F('Voir les {0} displays', nb)];
     if (l.length) mosa = `<div class="seal-mosa" role="list">${l.slice(0, 80).map(x => `<a role="listitem" href="#/scelle/${x.id}" title="${esc(sealNom(x))}">${sealPhoto(x)}</a>`).join('')}</div><div class="pad" style="margin-top:6px"><a class="linkbtn small" href="${lien[0]}">${esc(lien[1])}</a></div>`;
   }
-  // Allégé le 11/12/2026 : zone et types sur une seule ligne, sans les nombres ; note Cardmarket en petit, en bas
+  // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
-  return `<div class="pad srch-ligne"><div class="chips scroll srch-filt">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}<span class="face seal-zone" role="group" aria-label="${esc(tr('Zone'))}"><a class="${!asiaZone ? 'on' : ''}" href="${qs('zone', 'europe')}" aria-pressed="${!asiaZone}">${F('Europe, US')}</a><a class="${asiaZone ? 'on' : ''}" href="${qs('zone', 'asie')}" aria-pressed="${asiaZone}">${F('Asie')}</a></span><a class="chip ${!cat ? 'on' : ''}" href="${qs('cat', '')}">Tout</a>${cats.map(k => `<a class="chip ${cat === k ? 'on' : ''}" href="${qs('cat', k)}">${k}</a>`).join('')}</div>${type}</div>
+  return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'))}</div>${type}</div>
   ${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:14px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
@@ -9299,6 +9359,8 @@ document.addEventListener('click', e => {
   const a = el.dataset.act;
   if (a === 'reload') { location.reload(); return; }
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
+  if (a === 'jeumenu') { menuBouton(el, F('Jeu de cartes'), shownGames().map(([k, g]) => [k, g.name, null]), switching || GAME, g => switchGame(g)); return; }
+  if (a === 'typemenu' || a === 'origmenu') { const k = a === 'typemenu' ? 'cat' : 'zone', p = parseHash().q; menuBouton(el, a === 'typemenu' ? F('Type') : F('Langue'), SEAL_MENUS[k], p.get(k) || '', v => { const q = parseHash().q; v ? q.set(k, v) : q.delete(k); location.hash = '#/recherche?' + q; }); return; }
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
   if (a === 'inext' || a === 'iback') { introGo(a === 'inext' ? 1 : -1); return; }
   if (a === 'wconnect') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
