@@ -690,7 +690,7 @@
   /* Dans la recherche de scellés (25/12/2026, Jérémie : « mettre des annonces de vendeur bien référencé, surtout sur du chinois ») : une annonce
      par produit, chez un vendeur bien noté, au-dessus de la liste. Quatre produits au plus et un seul eBay, celui du lecteur : une
      recherche coûte quatre appels, contre cinq pour une seule fiche. La place est prise dès le départ, rien ne bouge ensuite. */
-  const EN_TETE = 4, RANG_TYPE = ['Displays', 'ETB', 'Coffrets', 'Boosters'];
+  const EN_TETE = 4, RANG_TYPE = ['Displays', 'ETB', 'Coffrets'];
   const rangType = x => { const k = RANG_TYPE.indexOf(x.catFr); return k < 0 ? 9 : k; };
   // Les boîtes d'abord, des plus récentes aux plus anciennes ; pas les cartons ni les lots, rarement vendus à l'unité
   const aChercher = l => l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || '')).slice(0, EN_TETE);
