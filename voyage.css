@@ -141,6 +141,14 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .vy-vote.vy-non .vy-dot { color: var(--muted); }
 .vy-vote-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: var(--t-m); }
 /* Chargement : le voyageur qui marche sur une petite planète (pixel art ×2) */
+/* La ville, et « Pas cette ville ? » au bout de la même ligne : les autres villes ne poussent la liste que si on les demande (25/12/2026) */
+.vy-ou { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.vy-ou-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vy-ou .linkbtn { position: relative; flex: none; }
+.vy-ou .linkbtn::after { content: ''; position: absolute; inset: -13px -6px; }
+.vy-autres { margin-top: 8px; }
+.vy-load.tard { animation: vy-vient .2s .4s backwards; }
+@keyframes vy-vient { from { opacity: 0; } }
 .vy-load { border-radius: var(--r-m); background: var(--soft); overflow: hidden; margin-top: 12px; }
 .vy-scene { position: relative; height: 226px; overflow: hidden; border-radius: var(--r-m) var(--r-m) 0 0;
   background: radial-gradient(120% 90% at 50% 100%, #2a3a66 0%, #172038 55%, #0f1526 100%); }

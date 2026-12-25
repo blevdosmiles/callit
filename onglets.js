@@ -82,7 +82,7 @@
     return l;
   };
   // Une vignette de liste ne devient pas une grande carte : on associe les cartes d'un même genre d'emplacement
-  const genre = c => c.parentElement ? c.parentElement.className : '';
+  const genre = c => !c.parentElement ? '' : (c.closest('.year-pics') ? 'an ' : '') + c.parentElement.className; // l'aperçu d'une année n'est pas une ligne de la liste
   const repere = () => document.querySelector('#app .srch-form');
   // Les lignes arrivent : dy = la hauteur d'où vient le bloc quand quelque chose est apparu ou parti au-dessus
   const monte = (l, dy = 0) => l.forEach((el, n) => el.animate([{ transform: `translateY(${dy + 14}px)`, easing: DOUX }, { transform: 'translateY(-1.5px)', offset: .7 }, { transform: 'none' }], { duration: 340, delay: 24 * Math.min(n, 9), fill: 'backwards' }));
@@ -96,7 +96,7 @@
     if (!app || bloc.parentElement !== app) return;
     const z = row.getBoundingClientRect(), dy = ecart(haut, z.top);
     suit([bloc], dy); if (bloc !== row) monte(suivants(row).filter(el => el.getBoundingClientRect().top > z.top + z.height / 2).slice(0, 10)); // ce qui est à côté, sur la même ligne, ne bouge pas
-    monte(suivants(bloc).filter(el => !el.matches('.seal-mosa, .seal-mosa + *')).slice(0, 10), dy); // la mosaïque reste en place : ses boîtes se tournent
+    monte(suivants(bloc).filter(el => !el.matches('.seal-mosa, .seal-mosa + *, .ill-hero')).slice(0, 10), dy); // la mosaïque et l'illustrateur en tête restent en place : leurs images se tournent
   }
   // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
   // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
@@ -115,16 +115,16 @@
     }
     return Promise.all(fins);
   }
-  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc';
+  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc, #app .ih-name, #app .ih-sub, #app .ih-max, #app .ih-row .num';
   const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
-  const RANGEES = ['#app .srch-ligne > .face', '#app > .sect ~ .chips'];
+  const RANGEES = ['#app .srch-ligne > .face', '#app > .set-tete > .chips'];
   const liste = () => { const y = document.querySelector('#app > .seal-year'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
   // Un nom laisse la place au suivant pendant que sa carte tourne : l'ancien s'efface en montant, le nouveau arrive derrière lui
-  function relaie(avant) {
+  function relaie(avant, jeu) {
     const rang = new Map();
     document.querySelectorAll(TEXTES).forEach(el => {
       const i = rang.get(el.className) || 0; rang.set(el.className, i + 1);
-      const v = avant.textes.filter(x => x.s === el.className)[i]; if (v && v.h === el.innerHTML) return;
+      const v = avant.textes.filter(x => x.s === el.className)[i]; if (v ? v.h === el.innerHTML : !jeu) return;
       const delay = 160 + SUITE_MS * i, p = el.parentElement;
       const im = el.closest('a') && el.closest('a').querySelector('.cimg img:not(.og-dos)'), avec = a => { if (!im || im.complete) return a; a.pause(); charge(im).then(() => a.play()); return a; }; // son image n'est pas arrivée : il attend avec sa carte
       avec(el.animate([{ opacity: 0, transform: 'translateY(9px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: delay + 200, easing: DOUX, fill: 'backwards' }));
@@ -134,8 +134,10 @@
       const a = avec(g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 220, delay, easing: 'ease-in', fill: 'both' }));
       a.onfinish = a.oncancel = () => g.remove();
     });
-    // « Cartes / Scellés » et « International / Asie » n'existent que pour Pokémon : elles s'effacent ou arrivent à leur place, et la
-    // liste des collections glisse jusqu'à la sienne
+  }
+  // « Cartes / Scellés » et « International / Asie » n'existent que pour Pokémon : elles s'effacent ou arrivent à leur place, et la
+  // liste des collections glisse jusqu'à la sienne
+  function rangees(avant) {
     const l = liste(); if (l && avant.liste != null) suit([l, ...suivants(l)], ecart(avant.liste, l.getBoundingClientRect().top), 520);
     RANGEES.forEach((q, n) => {
       const el = document.querySelector(q), v = avant.rangees[n];
@@ -184,7 +186,8 @@
     // Si une ligne est apparue ou partie au-dessus, ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
     const f = jeu && repere();
     if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top), 520);
-    if (jeu) relaie(avant);
+    relaie(avant, jeu);
+    if (jeu) rangees(avant);
     tourneBoites(avant.boites);
     if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];

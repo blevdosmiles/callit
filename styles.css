@@ -627,6 +627,11 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .seal-sect { padding-top: 18px; align-items: center; }
 .seal-sect-logo { width: 64px; height: 28px; display: inline-flex; align-items: center; justify-content: center; position: relative; color: var(--muted); }
 .seal-sect-logo .seal-logo { max-width: 64px; max-height: 28px; object-fit: contain; }
+.set-tete { align-items: center; flex-wrap: wrap; min-height: 66px; } /* même hauteur pour les jeux sans « International / Asie » */
+.set-tete .chips { flex: none; flex-wrap: nowrap; }
+@media (max-width: 399px) { :lang(de) .set-tete .h2 { font-size: 18px; } } /* « Nach Erweiterung » */
+@media (max-width: 379px) { .set-tete { gap: 8px; } .set-tete .chips { gap: 6px; } .set-tete .chip { padding: 0 9px; } :lang(de) .set-tete .h2 { font-size: 17px; } }
+@media (max-width: 339px) { .set-tete { gap: 4px; } .set-tete .h2 { font-size: 17px; } }
 .seal-year { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 14px 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--soft); font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .seal-year b { font-family: var(--serif); font-size: var(--t-l); }
 .seal-year .sub { margin-left: auto; }
@@ -640,7 +645,7 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .year-pics.cartes { height: 56px; gap: 0 6px; }
 .year-pics .thumb.set-chase { flex: none; width: 40px; height: 56px; }
 .year-pics .thumb.set-chase .cimg { padding: 0; border-radius: 4px; }
-.year-pics .badge, .year-pics .fallback, .year-pics .heart { display: none; }
+.year-pics .badge, .year-pics .cimg .fallback, .year-pics .heart { display: none; }
 .year-pics .ph { display: none; }
 .year-pics .thumb.set-chase, .year-pics .cimg { background: none; border-color: transparent; box-shadow: none; }
 /* Chaque image arrive en petit pop (app.js, yearPop) ; pas de case vide ni d'icône cassée en attendant */
@@ -1924,7 +1929,11 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .rv-bas { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 
 /* Illustrateurs : le n° 1 en vitrine (12/12/2026) */
-.ill-hero { margin: 2px 0 14px; }
+.ill-tri { margin: 4px 0 10px; }
+.ill-hero { margin: 2px 0 22px; }
+.ill-hero + .list { position: relative; }
+.ill-hero + .list > .letter:first-child { position: absolute; top: -19px; padding: 0 4px !important; line-height: 16px; } /* la 1re lettre tient dans l'espace : la liste ne descend pas */
+.ih-in, .ih-txt { position: relative; } /* les textes d'avant s'effacent à leur place (onglets.js) */
 .ih-in { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px 16px; align-items: start; background: var(--surface); border-radius: var(--r-m); padding: 14px; }
 .ih-st { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 12px; }
 .ih-st .ih-big { position: relative; z-index: 1; }
@@ -1941,18 +1950,19 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .ih-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .ih-row a { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .ih-row .cimg { border-radius: 6px; padding: 0; }
-.ih-row .badge, .ih-row .fallback { display: none; }
+.ih-row .badge, .ih-row .cimg .fallback { display: none; }
 .ih-row .num { font-size: var(--t-s); font-weight: 600; text-align: center; }
 .ih-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 699px) {
   .ih-txt { display: contents; }
   .ih-in { grid-template-columns: 128px minmax(0, 1fr); }
   .ih-name, .ih-sub, .ih-max { grid-column: 2; }
-  .ih-in > .ih-st { grid-row: 1 / span 3; }
+  .ih-in > .ih-st { grid-row: 1 / span 3; min-height: 180px; display: grid; align-content: center; } /* la place d'un nom sur deux lignes : même hauteur dans les trois tris */
   .ih-txt .ih-btns { grid-column: 1 / -1; order: 2; }
   .ih-max { flex-direction: column; gap: 0; } .ih-max b { margin-left: 0; }
   .ih-row { order: 1; margin-top: 4px; }
 }
+@media (max-width: 359px) { .ih-in > .ih-st { min-height: 230px; } }
 @media (min-width: 700px) {
   .ih-in { grid-template-columns: 236px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
   .ih-st { padding: 22px 22px; }
@@ -2169,6 +2179,6 @@ html.premiere #app > .loading .sub { display: none; }
 .ctr-share .ch-fermer::after { content: ''; position: absolute; inset: -5px; }
 .ctr-sh-lg button { width: 40px; }
 /* Changement de jeu (onglets.js) : l'ancien nom et l'ancienne ligne d'onglets, le temps de s'effacer */
-.og-texte { position: absolute !important; pointer-events: none; }
+.og-texte { position: absolute !important; grid-area: auto !important; pointer-events: none; }
 .og-part { position: fixed !important; box-sizing: border-box; margin: 0 !important; pointer-events: none; z-index: 1; }
 .og-face { position: fixed !important; margin: 0; pointer-events: none; }
