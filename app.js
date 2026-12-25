@@ -8478,11 +8478,11 @@ function ficheDelta(c) {
 }
 function fichePrice(c, lang) {
   const fc = ficheCote(c), pr = fc.pr;
-  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div>${ficheBtns(c)}</div><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div>${offresBtn(c)}</div>`;
-  const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c) || (fc.rev && evolDe(c) != null ? { d: 0, vide: true } : null); // version reverse : la place de la pastille reste, le bloc garde sa hauteur
-  const pill = !dl ? '' : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}"${dl.vide ? ' style="visibility:hidden" aria-hidden="true"' : ''}>${dl.d > 0 ? '+' : ''}${dl.d} % ${F('sur {0} jours', moversJours())}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
+  if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="fc-vide" aria-hidden="true">–</div></div>${ficheBtns(c)}</div><div class="fc-sous"><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div></div>${offresBtn(c)}</div>`;
+  const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c); // sans évolution, la pastille reste à sa place et le dit : même hauteur d'une carte à l'autre
+  const pill = !dl ? `<span class="fc-pill">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${F('sur {0} jours', moversJours())}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
   const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Pas de vente récente. Offre la moins chère :') : tr('Vaut environ')}</div><div class="fc-v num">${eurC(pr)}</div></div>${ficheBtns(c)}</div><div class="small">${src}</div>${pill}${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
+  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div>${pill}</div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
@@ -8520,6 +8520,10 @@ function ficheAjout(key) {
     saveCol(); recordHistory(); ficheAjoutMaj(c);
   }, 5000);
 }
+// Titre de la fiche toujours à la même hauteur : un nom long s'écrit plus petit (--nb : sa longueur, un caractère asiatique compte double),
+// un nom très long sur deux petites lignes (téléphone), pour que rien ne bouge d'une carte à la suivante (Jérémie, 25/12/2026)
+const ficheTitre = nom => { const n = [...nom].reduce((k, x) => k + (/[\u2e80-\uffef]/.test(x) ? 1.9 : 1), 0);
+  return `<h1 class="title fc-titre${n > 26 ? ' fc-t2' : ''}" title="${esc(nom)}"><span style="--nb:${n.toFixed(1)}">${esc(nom)}</span></h1>`; };
 function viewCard(key, params) {
   const c = BYKEY.get(key);
   if (!c) return `<div class="top top-start">${backBtn()}</div>${impasse('Carte introuvable. Elle a peut-être changé de numéro.')}${tabs('')}`;
@@ -8581,9 +8585,9 @@ function viewCard(key, params) {
     <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><span class="sw"><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}><i></i></span></label>
   </div>`;
   const grande = cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce }), scene = !/^<div class="cimg noimg/.test(grande); // carte 3D à venir (fiche-3d.js) : sa place est déjà prise
-  return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(cardName(c))}</h1><button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
-  <div class="fiche"><div class="fiche-a pad"><div class="fiche-img${scene ? ' f3d-att' : ''}">${grande}</div>
-  <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
+  return `<div class="top top-start">${backBtn()}${ficheTitre(cardName(c))}<button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
+  <div class="fiche"><div class="fiche-a pad"><div class="fiche-img${scene ? ' f3d-att' : ' fc-sansimg'}">${grande}</div>
+  <div class="fc-meta small"><div class="fc-m1"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a><span>${[numLabel(c), year(c.set)].filter(Boolean).map(x => ' · ' + esc(x)).join('')}</span></div><div class="fc-m2">${[...autresNoms(c, cardName(c)).map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`), c.f & 2 ? tr('existe aussi en 1re édition') : '', c.ev ? esc(c.ev) : ''].filter(Boolean).join(' · ')}</div></div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>

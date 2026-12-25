@@ -46,11 +46,12 @@
   }
   const adresse = c => { const L = listeDe(c.key); return L && L.liens.get(c.key) || hrefDe(c.key); };
 
+  // L'image d'une voisine, dans la langue où la liste la montre : elle dépasse au bord de la scène (fiche-3d.js)
+  const image = sens => { const c = cible(sens); return c && { key: c.key, html: cimg(c, { big: true, eager: true, lang: new URLSearchParams(adresse(c).split('?')[1] || '').get('lang') || undefined }) }; };
   // Les images des voisines se chargent d'avance : la suivante est déjà là quand le doigt part
   function preparer() {
-    for (const s of [1, -1]) { const c = cible(s); if (!c) continue;
-      const lang = new URLSearchParams(adresse(c).split('?')[1] || '').get('lang') || undefined, t = document.createElement('template');
-      t.innerHTML = cimg(c, { big: true, eager: true, lang }); const im = t.content.querySelector('img'); if (im) new Image().src = im.src; }
+    for (const s of [1, -1]) { const v = image(s); if (!v) continue;
+      const t = document.createElement('template'); t.innerHTML = v.html; const im = t.content.querySelector('img'); if (im) new Image().src = im.src; }
   }
   let prepT = 0; const bientot = () => { clearTimeout(prepT); if (FICHE.test(location.hash)) prepT = setTimeout(() => { if (ici()) preparer(); }, 350); };
   addEventListener('hashchange', bientot);
@@ -96,6 +97,7 @@
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="slider"], .hrow, .scroll')) return;
     e.preventDefault(); passer(s);
   });
-  window.CallItSuite = { voisines, suivre, passer };
+  window.CallItSuite = { voisines, suivre, passer, image };
+  if (window.CallItFiche3D) CallItFiche3D.entourer(); // fiche ouverte avant la fin du chargement
   bientot();
 })();

@@ -1028,9 +1028,24 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-meta { text-align: center; margin-top: 10px; font-size: var(--t-s); color: var(--muted); }
 .fc-meta a { color: inherit; }
+/* Mêmes hauteurs d'une carte à la suivante (Jérémie, 25/12/2026) : titre dans sa ligne, deux lignes sous la carte, bloc du prix à places fixes.
+   Le texte s'adapte à sa place, il ne la change pas ; ce qui dépasse se lit en entier dans l'onglet Infos. */
+.top > .title.fc-titre { container-type: inline-size; height: 35px; line-height: 35px; white-space: nowrap; }
+.fc-titre > span { display: block; overflow: hidden; text-overflow: ellipsis; font-size: clamp(15px, calc(100cqw / (var(--nb) * .6)), var(--t-xl)); }
+@media (max-width: 899px) { .fc-t2 > span { font-size: 15px; line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } .top > .title.fc-t2 { display: flex; align-items: center; } .fc-t2 > span { width: 100%; } }
+.fc-m1, .fc-m2 { height: 1.5em; line-height: 1.5em; white-space: nowrap; }
+.fc-m1 { display: flex; justify-content: center; }
+.fc-m1 > a { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.fc-m1 > span { flex: none; white-space: pre; }
+.fc-m2 { overflow: hidden; text-overflow: ellipsis; }
+.fc-lab, .fc-sous > .small:not(:only-child) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-vide { font-family: var(--serif); font-weight: 700; font-size: var(--t-prix); line-height: 1.1; color: var(--muted); }
+.fc-tete > :first-child { min-width: 0; }
+.fc-sous { width: 100%; height: 58px; overflow: hidden; }
+@media (max-width: 374px) { .fc-tete { position: relative; padding-top: 20px; } .fc-tete .fc-lab { position: absolute; top: 0; left: 0; right: 0; } .fc-price .fc-v { font-size: min(var(--t-prix), calc((100vw - 238px) / (var(--nb, 6) * .6))); line-height: 38px; white-space: nowrap; } }
 .fc-top { margin-top: 14px; }
 .fc-price { border-radius: var(--r-m); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-.fc-tete { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; width: 100%; }
+.fc-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; width: 100%; }
 .fc-tete > :first-child { flex: 1 1 96px; }
 .fc-btns { display: flex; gap: 8px; flex: none; }
 .fc-btns i { font-style: normal; }
@@ -1038,7 +1053,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 @media (max-width: 899px) { .fc-long { display: none; } .fc-court { display: inline; } .fc-btns .fc-envie { width: 44px; height: 44px; padding: 0; justify-content: center; } }
 .fc-lab { font-size: var(--t-s); color: var(--muted); font-weight: 600; }
 .fc-v { font-family: var(--serif); font-weight: 700; font-size: var(--t-prix); letter-spacing: -.02em; line-height: 1.1; }
-.fc-pill { margin-top: 8px; font-size: var(--t-s); font-weight: 700; padding: 4px 10px; border-radius: var(--r-pill); background: var(--soft); color: var(--text2); }
+.fc-pill { display: inline-block; max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; font-size: var(--t-s); font-weight: 700; padding: 4px 10px; border-radius: var(--r-pill); background: var(--soft); color: var(--text2); }
 .fc-pill.up { background: color-mix(in srgb, var(--gain) 12%, transparent); color: var(--gain); }
 .fc-pill.down { background: color-mix(in srgb, var(--loss) 10%, transparent); color: var(--loss); }
 /* Bloc « Sur eBay maintenant » (fiche, onglet Prix) : l'annonce la moins chère en vedette, repères sur une rangée */
@@ -2154,6 +2169,8 @@ html.premiere #app > .loading .sub { display: none; }
 /* Critique du 17/12/2026, petits défauts visibles */
 /* Fiche sur ordinateur : « Voir les offres » ne touche plus le logo eBay */
 .fc-offres > span:first-child { display: inline-flex; align-items: center; flex-wrap: wrap; column-gap: 10px; }
+@media (max-width: 699px) { .fc-offres { height: 62px; } .fc-offres > span:first-child { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; white-space: nowrap; } } /* même hauteur avec ou sans prix (25/12/2026) */
+@media (max-width: 374px) { .fc-offres .p { font-size: 16px; flex: none; } .fc-offres > span:first-child { min-width: 0; } .fc-offres small.fc-marques { max-width: 100%; font-size: 12px; } .fc-offres small.fc-marques > span:last-child { overflow: hidden; text-overflow: ellipsis; } }
 @media (min-width: 700px) { .fc-offres small.fc-marques { margin-top: 0; } }
 /* Social, carte de bienvenue : le texte du bouton vert à pleine force (il prenait le gris clair des petits textes) */
 .so-accueil .btn.primary.small { color: #fff; }

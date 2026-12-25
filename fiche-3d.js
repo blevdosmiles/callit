@@ -121,7 +121,7 @@
       ${astuceVue() ? '' : `<div class="f3d-hint f3d-hint-1">${astuce()}</div>`}`;
     // L'astuce ne se montre qu'à la toute première fiche, 3 secondes (17/12/2026, test avec 6 profils)
     if (!astuceVue()) { try { localStorage.setItem('callit.v1.astuceFiche', '1'); } catch (e) {} }
-    const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now(), ne: performance.now() };
+    const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now(), ne: performance.now(), vois: { '-1': null, 1: null } };
     el.addEventListener('animationstart', e => { if (e.animationName === 'f3d-neb' && !me.neb) me.neb = performance.now(); });
     const sh = el.querySelector('.f3d-sh');
     // La carte elle-même, posée dans la scène ; en passant à la suivante, seule elle change (monter)
@@ -144,11 +144,12 @@
     el.addEventListener('pointerup', leve, true); el.addEventListener('pointercancel', leve, true);
     el.addEventListener('wheel', e => { if (!e.ctrlKey) return; e.preventDefault(); me.z = Math.max(1, Math.min(3.2, me.z * Math.exp(-e.deltaY * .01))); zoomer(); }, { passive: false });
     el.addEventListener('dblclick', () => { if (me.z > 1) { me.z = 1; zoomer(); } });
-    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null, doigt: e.pointerType !== 'mouse', t0: performance.now() }; me.to = null; if (me.pose) { me.pose = null; el.style.setProperty('--f3d-lum', '1'); } try { el.setPointerCapture(e.pointerId); } catch (x) {} });
+    el.addEventListener('pointerdown', e => { if (me.pin) return; const g = e.target.closest && e.target.closest('[data-go]'); me.drag = { x: e.clientX, y: e.clientY, a: me.ang, t: me.tilt, m: 0, go: g && el.contains(g) ? g.dataset.go : null, doigt: e.pointerType !== 'mouse', vois: e.target.closest && e.target.closest('.f3d-vois') ? +e.target.closest('.f3d-vois').dataset.s : 0, t0: performance.now() }; me.to = null; if (me.pose) { me.pose = null; el.style.setProperty('--f3d-lum', '1'); } try { el.setPointerCapture(e.pointerId); } catch (x) {} });
     el.addEventListener('pointermove', e => { const d = me.drag; if (!d || me.pin) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.m = Math.max(d.m, Math.abs(dx), Math.abs(dy)); d.dx = dx; d.dy = dy; me.ang = d.a + dx * .6 * (1 - .8 * me.gl); me.tilt = Math.max(-70, Math.min(70, d.t - dy * .35)); });
     const auDos = () => { const a = ((me.ang % 360) + 360) % 360; return a > 90 && a < 270; };
     const lache = () => { const d = me.drag; if (!d) return; me.drag = null;
       if (window.CallItLoupe && CallItLoupe.vient()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; me.flip = true; return; } // on vient de zoomer : la carte reprend sa pose, sans se retourner
+      if (d.m < 6 && d.vois && window.CallItSuite) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; setTimeout(() => CallItSuite.passer(d.vois), 0); return; } // carte voisine touchée
       if (d.m < 6 && d.go && auDos()) { me.to = Math.round((me.ang + 14) / 180) * 180 - 14; aller(d.go, me.c); return; }
       const next = d.m < 6 ? me.ang + 180 : me.ang; me.flip = d.m < 6; me.to = Math.round((next + 14) / 180) * 180 - 14; };
     el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache);
@@ -173,7 +174,7 @@
         if (me.cw && me.z === 1 && (vif || me.gl || me.tx)) {
           me.gl += ((vif ? 1 : 0) - me.gl) * Math.min(1, dt * (vif ? 30 : 9)); if (!vif && me.gl < .01) me.gl = 0;
           if (d && d.dx != null) { me.tx = d.dx * me.gl; me.ang = d.a + d.dx * .6 * (1 - .8 * me.gl); } else me.tx *= 1 - Math.min(1, dt * 10);
-          if (Math.abs(me.tx) < .4 && !me.gl) me.tx = 0; me.cw.style.transform = me.tx ? `translate3d(${me.tx.toFixed(1)}px,0,0)` : '';
+          if (Math.abs(me.tx) < .4 && !me.gl) me.tx = 0; me.cw.style.transform = me.tx ? `translate3d(${me.tx.toFixed(1)}px,0,0)` : ''; caler(me);
         }
         if (me.to != null) { const k = reduit() ? 1 : Math.min(1, dt * 7); me.ang += (me.to - me.ang) * k; if (Math.abs(me.to - me.ang) < .3) { me.ang = me.to; me.to = null; me.flip = false; } }
         if (!me.drag && me.to != null && me.flip) me.tilt += (5 - me.tilt) * (reduit() ? 1 : Math.min(1, dt * 7)); // la carte reste penchée où on la laisse, sauf quand on la retourne
@@ -206,25 +207,60 @@
     n.decode().then(() => { if (me.src === src) face().replaceWith(n); }, () => {});
   }
 
-  /* D'une carte à la suivante (carte-suivante.js, 25/12/2026) : la carte sort du côté du geste, la nouvelle arrive de l'autre en
-     finissant de tourner, devant la même nébuleuse qui prend ses couleurs. Rien ne passe par le noir, aucune image en transparence. */
-  const large = me => me.el.clientWidth / 2 + 170;
+  /* D'une carte à la suivante (carte-suivante.js, 25/12/2026) : la carte d'avant et celle d'après dépassent sur les bords, à plat et un peu
+     dans l'ombre. Au geste, tout le rang avance d'une place : la voisine vient au centre, la carte du centre prend sa place sur le côté.
+     Rien ne passe par le noir, aucune image en transparence. me.vois : -1 à gauche, 1 à droite. */
+  const ECART = 224, PETIT = .82, DUREE = 400, COURBE = 'cubic-bezier(.3,.7,.25,1)';
+  const place = (x, z = PETIT) => `translate3d(${x.toFixed(1)}px,0,0) scale(${z})`, large = me => me.el.clientWidth / 2 + 170;
+  const ou = e => { const t = getComputedStyle(e).transform; return t && t !== 'none' ? t : 'none'; };
+  const caler = me => { for (const s of [-1, 1]) if (me.vois[s]) me.vois[s].style.transform = place(s * ECART + (me.tx || 0)); };
+  function voisine(me, sens, key, html) {
+    const e = document.createElement('div'); e.className = 'f3d-vois'; e.dataset.s = sens; e.dataset.k = key; e.setAttribute('aria-hidden', 'true'); e.innerHTML = html;
+    e.querySelectorAll('img').forEach(x => { x.draggable = false; x.alt = ''; });
+    e.style.transform = place(sens * ECART); me.el.querySelector('.f3d-cible').before(e); return e;
+  }
+  function sortir(e, sens, me) {
+    if (reduit()) { e.remove(); return; }
+    e.animate([{ transform: ou(e) }, { transform: place(sens * (ECART + large(me))) }], { duration: DUREE, easing: COURBE, fill: 'forwards' }).onfinish = () => e.remove();
+  }
+  // Pose les voisines de la carte affichée ; celles déjà en place ne bougent pas, les nouvelles arrivent du bord
+  function entourer(me) {
+    if (K !== me || !me.cw || !me.el.isConnected || !window.CallItSuite) return;
+    if (document.documentElement.classList.contains('vt-fiche')) { setTimeout(() => entourer(me), 120); return; } // la carte vole encore depuis la liste
+    for (const s of [-1, 1]) {
+      const v = CallItSuite.image(s), a = me.vois[s]; if (a && v && a.dataset.k === v.key) continue;
+      if (a) { sortir(a, s, me); me.vois[s] = null; } if (!v) continue;
+      const e = me.vois[s] = voisine(me, s, v.key, v.html);
+      if (!reduit()) e.animate([{ transform: place(s * (ECART + large(me))) }, { transform: place(s * ECART) }], { duration: DUREE, easing: COURBE });
+    }
+  }
   function part(sens) {
     const me = K; if (!me || !me.el.isConnected) return;
-    const cw = me.cw; me.passe = sens; me.cw = me.fx = me.pose = me.drag = me.to = null; me.el.classList.remove('f3d-zoom'); me.el.style.setProperty('--f3d-lum', '1');
+    const cw = me.cw, vieille = me.vois[-sens]; me.passe = sens; me.cw = me.fx = me.pose = me.drag = me.to = null; me.el.classList.remove('f3d-zoom'); me.el.style.setProperty('--f3d-lum', '1');
     me.el.querySelectorAll('.f3d-rev, .f3d-hint').forEach(x => x.remove());
+    if (vieille) { sortir(vieille, -sens, me); me.vois[-sens] = null; }
     if (!cw) return;
+    const e = me.vois[-sens] = voisine(me, -sens, me.key, `<div class="cimg"><img src="${esc(me.src)}" alt=""></div>`);
     if (reduit()) { cw.remove(); return; }
-    me.card.animate([{ transform: `rotateX(${me.tilt}deg) rotateY(${me.ang}deg)` }, { transform: `rotateX(5deg) rotateY(${me.ang - sens * 30}deg)` }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
-    cw.animate([{ transform: cw.style.transform || 'none' }, { transform: `translate3d(${-sens * large(me)}px,0,0)` }], { duration: 260, easing: 'cubic-bezier(.35,.3,.75,.85)', fill: 'forwards' }).onfinish = () => cw.remove();
-    me.el.querySelector('.f3d-sh').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' });
+    // La carte se remet à plat, de face, et prend la place de côté ; son image à plat la remplace au même endroit
+    const o = { duration: DUREE, easing: COURBE, fill: 'forwards' }, om = document.createElement('div'); om.className = 'f3d-ombre'; cw.querySelector('.f3d-f:not(.v)').append(om);
+    e.style.visibility = 'hidden';
+    om.animate([{ opacity: 0 }, { opacity: 1 }], o); cw.querySelectorAll('.f3d-spec, .f3d-fx').forEach(x => x.animate([{ opacity: getComputedStyle(x).opacity }, { opacity: 0 }], o));
+    me.card.animate([{ transform: `rotateX(${me.tilt}deg) rotateY(${me.ang}deg)` }, { transform: `rotateX(0deg) rotateY(${Math.round(me.ang / 360) * 360}deg)` }], o);
+    cw.animate([{ transform: ou(cw) }, { transform: place(-sens * ECART) }], o).onfinish = () => { e.style.visibility = ''; requestAnimationFrame(() => requestAnimationFrame(() => cw.remove())); };
   }
   function entrer(me, c, src) {
-    const sens = me.passe; me.passe = null; me.monter(c, src);
-    me.ang = reduit() ? -14 : -14 + sens * 42; me.tilt = 5; me.to = -14; me.flip = false; me.t0 = performance.now();
-    me.el.querySelector('.f3d-f.v').innerHTML = dos(c); ajuster(me); habiller(me);
-    me.el.querySelector('.f3d-sh').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: reduit() ? 0 : 120, fill: 'both' });
-    if (!reduit()) me.cw.animate([{ transform: `translate3d(${sens * large(me)}px,0,0)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.16,.84,.3,1)' });
+    const sens = me.passe, v = me.vois[sens], bonne = !!v && v.dataset.k === c.key, depart = bonne ? ou(v) : place(sens * (ECART + large(me)));
+    me.passe = null; me.vois[sens] = null; me.monter(c, src);
+    me.ang = me.tilt = 0; me.to = null; me.flip = false; me.t0 = performance.now(); me.pose = reduit() ? null : { t: 0 }; if (reduit()) { me.ang = -14; me.tilt = 5; }
+    me.el.querySelector('.f3d-f.v').innerHTML = dos(c); ajuster(me); habiller(me); caler(me);
+    if (v) { if (bonne) setTimeout(() => v.remove(), 60); else sortir(v, sens, me); }
+    if (!reduit()) {
+      me.cw.animate([{ transform: depart }, { transform: 'none' }], { duration: DUREE, easing: COURBE });
+      const om = document.createElement('div'); om.className = 'f3d-ombre'; me.cw.querySelector('.f3d-f:not(.v)').append(om);
+      om.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DUREE, easing: COURBE, fill: 'forwards' }).onfinish = () => om.remove();
+    }
+    entourer(me);
     const vivant = () => K === me && me.key === c.key && me.el.isConnected;
     couleurs(src).then(u => { if (vivant() && CallItAttente.reteinter) CallItAttente.reteinter(me.el, u, vivant); });
   }
@@ -233,7 +269,7 @@
     if (!K || !K.cw || !K.el.isConnected || K.tx || reduit()) return; // déjà décalée par le doigt : elle revient toute seule
     K.cw.animate([{ transform: 'none' }, { transform: `translate3d(${-sens * 34}px,0,0)`, easing: 'cubic-bezier(.3,.1,.3,1)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.7,.4,1)' });
   }
-  window.CallItFiche3D = { part, bute };
+  window.CallItFiche3D = { part, bute, entourer: () => { if (K) entourer(K); } };
 
   // La scène change de page avec sa nébuleuse, avant même que l'image de la nouvelle carte soit là
   function garder(h, c) {
@@ -257,6 +293,7 @@
     // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
     if (document.documentElement.classList.contains('vt-fiche')) { K.ang = 0; K.tilt = 0; K.to = null; K.flip = false; K.pose = { t: 0 }; }
     if (K.dort) { K.dort = false; K.boucle(); }
+    entourer(K);
   }
 
   const voir = () => {
@@ -265,12 +302,12 @@
     if (K && K.passe && document.documentElement.classList.contains('vt-fiche')) K = null; // passage resté en route, fiche rouverte depuis une liste
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return; // 11/12/2026 : aussi en visage Marché (Jérémie : « Y a pas la nébuleuse quand on cherche les cartes ? »)
     const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
-    const img = h.querySelector('.cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
+    const img = h.querySelector(':scope > .cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
     // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait
     // que l'image recréée soit chargée : le petit cadre plat passait 0,2 s, et toute la page remontait de 61 px puis redescendait (25/12/2026).
     if (K && K.passe) { garder(h, c);
       // Aucune image finalement (hors connexion) : la scène laisse la place au cadre de la carte
-      const vide = () => { if (!h.isConnected || !K || K.el.parentNode !== h || !K.passe) return; if (h.querySelector('.cimg img')) setTimeout(vide, 400); else { K.el.remove(); K = null; h.classList.remove('f3d-on'); } }; setTimeout(vide, 400);
+      const vide = () => { if (!h.isConnected || !K || K.el.parentNode !== h || !K.passe) return; if (h.querySelector(':scope > .cimg img')) setTimeout(vide, 400); else { K.el.remove(); K = null; h.classList.remove('f3d-on'); } }; setTimeout(vide, 400);
     } else if (K && K.key === c.key && K.cw) poser(h, c, K.src);
     const ok = () => { if (h.isConnected && img.naturalWidth > 40 && !/^data:/.test(img.currentSrc || img.src)) poser(h, c, img.currentSrc || img.src); };
     if (img.complete) ok(); else img.addEventListener('load', ok);
