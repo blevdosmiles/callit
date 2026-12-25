@@ -219,3 +219,12 @@
 .vc-sw.c .vc-sw-k { transform: translateX(42px); }
 .vc-duo .vc-fl .btn { width: 52px; font-size: 20px; }
 @media (prefers-reduced-motion: reduce) { .vc-sw i::after, .vc-sw-k, .vc-loupe i { transition: none; } }
+
+/* 25/12/2026 (Jérémie : « mettre un peu en transparence la barre qu'on déplace, je n'arrive pas trop à voir ») : le trait choisi
+   laisse voir la carte dessous, dans la loupe et sur la photo ; pendant le geste, les étiquettes s'effacent. */
+.vc-loupe i.sel { opacity: .55; filter: none; }
+.vc-loupe i:not(.sel) { opacity: .7; }
+.vc #ctrwrap .ctr-line.sel { opacity: .6; }
+.vc-loupe.vc-bouge .vc-tag, .vc-loupe.vc-bouge .vc-ail { opacity: 0; }
+/* Bas : « Autre endroit » passe à droite, sinon il touche « Bord de la carte » maintenant que la loupe est plus serrée */
+.vc-fin[data-sd="b"] .vc-ail { left: auto; right: 6px; }
