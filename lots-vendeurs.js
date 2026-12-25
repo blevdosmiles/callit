@@ -5,7 +5,7 @@
    - Deux choix : Non gradées (comparées à la cote CallIt!) et Gradées PSA 8/9/10 (comparées au prix moyen DEMANDÉ
      sur eBay pour la même note : ce ne sont pas des ventes).
    - Pastille : verte à 15 % et plus sous le prix de référence, rouge à plus de 10 % au-dessus, grise entre les deux.
-   - Tendance de la cote sur 30 jours (q.dc, le même chiffre que la fiche) : flèche ↗ ↘ dans la pastille, pour nuancer.
+   - Évolution de la cote sur 30 jours (evolSur, le même chiffre que la fiche) : flèche ↗ ↘ dans la pastille, pour nuancer.
    - « Mesurer le centrage » (petit bouton règle au bout de la ligne, 11/12) sur chaque carte non gradée : photos du vendeur (annonce-photos.js, rien n'est gardé).
    - Liens eBay partenaires (EPN), signalés. Aucun achat : l'appli ouvre seulement eBay.
    Fichier séparé de app.js : il réutilise ses fonctions (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
@@ -24,10 +24,10 @@
     const d = Math.round(p * 100), k = p <= VERT ? 'ok' : p > ROUGE ? 'ko' : 'mid';
     return `<span class="lv-pil ${k}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} %${fl ? ' ' + fl : ''}</span>`;
   }
-  // Flèche dans la pastille quand la cote a bougé de 10 % et plus en 30 jours (q.dc, le même chiffre que la fiche)
+  // Flèche dans la pastille quand la cote a bougé de 10 % et plus en 30 jours (le même chiffre que la fiche)
   function fleche(c) {
-    const q = typeof quote === 'function' ? quote(c) : null;
-    return q && q.dc != null && Math.abs(q.dc) >= 0.10 ? (q.dc > 0 ? '↗' : '↘') : '';
+    const e = PKM ? evolSur(c) : null;
+    return e != null && Math.abs(e) >= 0.10 ? (e > 0 ? '↗' : '↘') : '';
   }
   // L'adresse de l'image anglaise (ou japonaise) était écrite d'office : une carte Pokémon sur trois n'en a pas et restait vide (24/12/2026)
   const vignette = (c, style) => `<span class="lvd-im"${style ? ` style="${style}"` : ''}>${imgNue(c)}</span>`;

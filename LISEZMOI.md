@@ -46,10 +46,17 @@ hausses et baisses du Marché, donc toutes celles de l'accueil) puis `-reste.jso
 - Applis des stores : format de l'appli à partir de la version de `mobile/natif/natif.js` qui annonce `donnees: 2` ;
   les applis déjà installées continuent de lire les fichiers d'origine.
 
-## Courbes des sets (`data/courbes/`)
-Les petites courbes de la recherche « Par collection » (`courbes-sets.js`) viennent de `data/courbes/<jeu>.json`, fait à
-chaque mise en ligne par `python3 outils/courbes_sets.py` à partir de `historique/` et des prix du jour (pas gardé dans
-le dépôt). En local, le lancer une fois pour les voir ; sans lui, la liste s'affiche sans courbe.
+## Courbes des sets et évolution des prix (`data/courbes/`, `data/evol/`)
+Faites à chaque mise en ligne par `python3 outils/courbes_sets.py` à partir de `historique/` et des prix du jour (pas
+gardées dans le dépôt). En local, le lancer une fois pour les voir.
+- `data/courbes/<jeu>.json` : les petites courbes de la recherche « Par collection » (`courbes-sets.js`). Sans lui, la
+  liste s'affiche sans courbe.
+- `data/evol/<jeu>.json` : le « % sur 30 jours » de chaque carte et de chaque set, et les plus fortes hausses et baisses.
+  C'est la seule source de ce chiffre dans toute l'appli (`evolDe`, `evolSur` dans `app.js`) : la cote du jour contre
+  notre premier relevé des 30 derniers jours, sans les pics, comme la courbe « 1 mois » de la fiche.
+  `node outils/test_evolutions.js` vérifie que les deux disent la même chose pour toutes les cartes. Sans ce fichier,
+  l'appli n'écrit aucun pourcentage. Ne jamais comparer à la moyenne 30 jours de Cardmarket : ce n'est pas le prix d'il
+  y a un mois, elle annonçait « +212 % » pour une carte qui n'avait pas bougé.
 
 ## Changer de jeu sans recharger
 Toucher un autre jeu garde l'écran affiché (petit cercle sur le jeu choisi) pendant que ses cartes arrivent, puis seule
@@ -78,7 +85,8 @@ Le vert doit rester sous 10 % ; entre 1 et 5 %, il se voit sans prendre toute la
 public de Cardmarket et lance `outils/releve_prix.py`, qui :
 - vérifie le guide (complet, daté, cohérent avec la veille) et n'écrit rien s'il a un doute ;
 - écrit `data/prix.json` (cartes de la base) et `data/prix_plus.json` (cartes hors base, produits scellés) ;
-- ajoute la cote du jour dans `historique/NN.json` (NN = numéro Cardmarket modulo 100).
+- ajoute la cote du jour dans `historique/NN.json` (NN = numéro Cardmarket modulo 100), et celle des cartes hors base dans
+  `historique/plus/NN.json`.
 
 L'archive complète du jour (tous les produits, toutes les mesures) est rangée hors du site, dans les « releases »
 du dépôt : `prix-AAAA-MM`, un fichier `releve-AAAA-MM-JJ.json.gz` par jour. Elle permet de refaire l'historique.

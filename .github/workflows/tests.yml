@@ -5,6 +5,7 @@ name: Vérifications
 # que outils/corriger_base.py n'y trouve plus rien à changer.
 # Une image ne doit jamais être celle d'une autre carte (2e source, image d'un autre set) : outils/test_images.py (sans réseau).
 # Les bases au format de l'appli (data/appli/, faites à la mise en ligne) redonnent exactement les cartes d'origine.
+# Le « % sur 30 jours » des cartes et des sets est celui de leur courbe : outils/test_evolutions.js.
 # Le contrôle des photos du Social doit pouvoir se charger : outils/test_controle.py (sans réseau).
 # Le contrôle automatique du Social (cloudflare/moderation.js) doit noter ce qu'il contrôle : outils/essai_moderation.mjs (sans réseau).
 # Les avis, les points et les notifications (cloudflare/avis.js, points.js, rappels.js, lives.js) : outils/essai_avis.mjs et
@@ -26,6 +27,8 @@ on:
       - data/jeux/**
       - outils/donnees_appli.py
       - outils/test_donnees_appli.js
+      - outils/courbes_sets.py
+      - outils/test_evolutions.js
       - controle-images.js
       - controle-travail.js
       - vendor/nsfw/**
@@ -105,6 +108,23 @@ jobs:
           sparse-checkout-cone-mode: false
       - name: L'appli refait exactement les cartes d'origine (data/appli/)
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js
+  evolutions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            app.js
+            outils
+            data/cards.json
+            data/sealed.json
+            data/prix.json
+            data/jeux
+            historique
+          sparse-checkout-cone-mode: false
+      - name: Le « % sur 30 jours » est celui de la courbe de la fiche
+        run: python3 outils/courbes_sets.py && node outils/test_evolutions.js
   controle-photos:
     runs-on: ubuntu-latest
     timeout-minutes: 5

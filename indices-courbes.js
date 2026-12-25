@@ -25,20 +25,18 @@
 
   async function charge(cards) {
     const fichiers = new Map();
-    for (const c of cards) if (c.cm) fichiers.set(histCle(c.cm), null);
+    for (const c of cards) if (c.cm) fichiers.set(histCle(c.cm, c), null);
     await Promise.all([...fichiers.keys()].map(async n => {
       let h = HIST.get(n);
       if (!h) { try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); h = r.ok ? await r.json() : null; } catch (e) { h = null; } if (h) HIST.set(n, h); }
       fichiers.set(n, h);
     }));
-    // Une série par carte : [[date en ms, cote en €], …], jours sans relevé sautés. Elle s'arrête au guide de prix affiché :
-    // sur un jeu dont les cotes de l'appli ont quelques jours de retard (One Piece le 12/12/2026 : guide du 9/12, relevé du 12/12),
-    // le dernier point reste la cote affichée et la somme celle du chiffre au-dessus.
-    const fin = new Date((priceDate() || new Date().toISOString()).slice(0, 10) + 'T23:59:00').getTime();
+    // Une série par carte : [[date en ms, cote en €], …], sans les pics du dernier mois, comme pour le % de la carte (cleanSeries). Elle
+    // s'arrête au guide de prix affiché (histPts) : le dernier point reste la cote affichée, et la somme celle du chiffre au-dessus.
     const series = cards.map(c => {
-      const h = c.cm && fichiers.get(histCle(c.cm)); if (!h) return [];
-      const t0 = new Date(h.start + 'T12:00:00').getTime();
-      return (h.p[c.cm] || []).map((v, i) => v == null || t0 + i * 864e5 > fin ? null : [t0 + i * 864e5, v / 100]).filter(Boolean);
+      const h = c.cm && fichiers.get(histCle(c.cm, c)), l = h ? histPts(h, c.cm) : []; if (!l.length) return [];
+      const de = l[l.length - 1][0].getTime() - 30 * 864e5 - 36e5, mois = p => p[0].getTime() >= de;
+      return [...l.filter(p => !mois(p)), ...cleanSeries(l.filter(mois)).pts].map(p => [p[0].getTime(), p[1]]);
     });
     // Indice : chaque jour où au moins une carte a été relevée
     const jours = [...new Set(series.flat().map(p => p[0]))].sort((a, b) => a - b);
@@ -63,7 +61,9 @@
     if (y0 < 0) { y1 -= y0; y0 = 0; }
     const grads = []; for (let v = y1; v >= y0 - step / 2; v -= step) grads.push(v);
     const t0 = vis[0][0], X = t => (tn === t0 ? 1 : (t - t0) / (tn - t0)) * 1000, Y = v => (1 - (v - y0) / (y1 - y0)) * 100;
-    const ch = vs[vs.length - 1] / vs[0] - 1, col = couleur(ch), d = lisse(vis.map(x => [X(x[0]), Y(x[1])]));
+    let ch = vs[vs.length - 1] / vs[0] - 1; const haut = indices().vint.ch;
+    if (p === 30 && haut != null && Math.abs(ch - haut) < 0.003) ch = haut; // le même chiffre qu'au-dessus : 100 évolutions arrondies puis additionnées s'écartent parfois de 0,1 point
+    const col = couleur(ch), d = lisse(vis.map(x => [X(x[0]), Y(x[1])]));
     const tip = esc(JSON.stringify(vis.map(x => [fd(x[0]), eur(x[1]), X(x[0]) / 10, Y(x[1])])));
     box.innerHTML = `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${p === n ? ' on' : ''}" data-act="ixper" data-v="${n}" ${av.includes(n) ? '' : `disabled title="${esc(tr('Pas encore assez de jours relevés'))}"`}>${tr(l)}</button>`).join('')}</div>
       <div class="lc ix-lc" data-pts="${tip}" role="img" aria-label="${esc(tr('Historique de l’indice'))}">

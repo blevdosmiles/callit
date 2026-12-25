@@ -103,18 +103,17 @@
       .then(d => { EB.set(k, d || null); EBW.forEach(f => { try { f(c, l); } catch (e) {} }); if (lv.key === c.key && lv.mode === 'carte') draw(); });
     return 'attente';
   }
-  // Courbe de la cote sur 30 jours : la même que la fiche (moyennes Cardmarket puis nos relevés du matin)
+  // Courbe de la cote sur 30 jours : la même que la fiche (nos relevés du matin)
   const HB = new Map();
   function courbe(c) {
     if (!c.cm || typeof histPer !== 'function') return null;
     if (!HB.has(c.key)) {
       HB.set(c.key, null);
-      const n = histCle(c.cm);
+      const n = histCle(c.cm, c);
       (HIST.has(n) ? Promise.resolve() : fetch('historique/' + n + '.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(h => { if (h) HIST.set(n, h); }).catch(() => {}))
         .then(() => {
           const h = HIST.get(n); if (!h) return;
-          const t0 = new Date(h.start + 'T12:00:00').getTime();
-          HB.set(c.key, (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(t0 + i * 864e5), v / 100])).filter(Boolean));
+          HB.set(c.key, histPts(h, c.cm));
           if (lv.key === c.key && lv.mode === 'carte') draw();
         });
     }
@@ -123,7 +122,7 @@
   /* Mini-courbe de la cote (14/12/2026, « c'est quoi cette courbe ? ») :
      - échelle d'au moins 12 % de haut : un écart de 2 % reste presque plat (avant, le min et le max prenaient toute la hauteur
        et une cote stable avait l'air de grimper) ;
-     - ligne pointillée = le prix de départ du pourcentage (prix moyen vendu 30 j, ou premier relevé), à côté de la date
+     - ligne pointillée = le prix de départ du pourcentage (notre premier relevé, comme sur la fiche), à côté de la date
        du premier et du dernier point ; couleur neutre quand la variation est de 0 % ;
      - changement de période : l'ancienne courbe se transforme en la nouvelle (règle « flow », jamais de fondu). */
   const SPK_N = 41, SPK = new Map();
@@ -150,7 +149,7 @@
   function sparkBloc(s, k) {
     if (!s || s.pts.length < 2 || s.pc == null) return '';
     const L = typeof LOCALE !== 'undefined' ? LOCALE : undefined, d = x => x.toLocaleDateString(L, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
-    const t0 = s.pts[0][0], t1 = s.pts[s.pts.length - 1][0], ref = s.b30 ? tr('Pointillés : prix moyen vendu sur 30 jours.') : tr('Pointillés : cote du premier jour.');
+    const t0 = s.pts[0][0], t1 = s.pts[s.pts.length - 1][0], ref = tr('Pointillés : cote du premier jour.');
     if (k) queueMicrotask(sparkMorph);
     return `<span class="bl-k10-cb" title="${esc(F('Cote du {0} au {1}.', d(t0), d(t1)) + ' ' + ref)}">${spark(s, k)}<span class="bl-spk-d"><span>${esc(d(t0))}</span><span>${esc(d(t1))}</span></span><b class="bl-k10-pc ${sens(s.pc)}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>`;
   }

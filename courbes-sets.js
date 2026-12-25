@@ -2,8 +2,7 @@
 /* Petites courbes de prix dans la recherche « Par collection » (24/12/2026, demande de Jérémie).
    Cartes : la valeur du set complet ; Scellés : la display du set, ou son ETB s'il n'a pas de display.
    Données : data/courbes/<jeu>.json (outils/courbes_sets.py, refait à chaque mise en ligne). Sans ce fichier, la liste reste sans courbe.
-   Pointillés = le prix de départ du % affiché dessous. Pour un set : le même % que partout (cote contre prix moyen vendu 30 j) ;
-   pour un scellé : celui de sa fiche (cote du jour contre le premier relevé des 30 jours, sans les pics).
+   Pointillés = le prix de départ du % affiché dessous : le premier relevé des 30 jours, sans les pics, comme sur les fiches et les Indices.
    Tracé de gauche à droite, une fois, quand la ligne arrive à l'écran ; déjà dessinée si on défile vite. */
 (() => {
   const DATA = new Map(); // jeu → données ; null : fichier absent ; 'attend' : en route
@@ -29,7 +28,7 @@
     return `<span class="cs-w"><span class="cs-v"><svg class="${sens}" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="80" y1="${b}" y2="${b}" stroke="currentColor" stroke-dasharray="2 2.5" opacity=".55" vector-effect="non-scaling-stroke"/><polygon points="0,24 ${l} 80,24" fill="currentColor" opacity=".13"/><polyline points="${l}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg></span></span>`;
   }
   const signe = x => (x > 0 ? 'gain' : x < 0 ? 'loss' : 'zero');
-  const bloc = (cle, trait, pc) => `<span class="cs${VUES.has(cle) ? ' vu' : ''}" data-cs="${esc(cle)}">${trait || '<span class="cs-w"></span>'}<span class="cs-pc">${pc ? esc(tr('30 j')) + ' ' + pc : ''}</span></span>`;
+  const bloc = (cle, trait, pc) => `<span class="cs${VUES.has(cle) ? ' vu' : ''}" data-cs="${esc(cle)}">${trait || '<span class="cs-w"></span>'}<span class="cs-pc">${pc ? esc(F('{0} j', moversJours())) + ' ' + pc : ''}</span></span>`;
 
   // Set de cartes : ix = setIndex(). '' : pas de courbe pour ce set, la ligne garde ses textes
   function set(st, ix) {
@@ -40,7 +39,7 @@
     const P = points(d, a), v = ix.full.v;
     // La courbe finit sur le prix affiché à côté : si les deux ne sont pas du même jour, mieux vaut pas de courbe
     if (P.length < 2 || Math.abs(P[P.length - 1][1] / v - 1) > 0.02) return '';
-    return bloc(cle, dessin(P, v / (1 + ix.full.ch), signe(Math.round(ix.full.ch * 1000))), pct(ix.full.ch));
+    return bloc(cle, dessin(P, P[0][1], signe(Math.round(ix.full.ch * 1000))), pct(ix.full.ch));
   }
   // Scellés d'un set : { ligne : « Display 168 € », courbe } ou null. Mêmes produits que SCELLES dans outils/courbes_sets.py
   function produit(st, items) {

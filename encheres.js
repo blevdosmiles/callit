@@ -273,12 +273,11 @@
     // Évolution de la cote : relevé de chaque matin, la même courbe que le Live et la fiche (18/12/2026, Jérémie : « on a plus l'évolution ? »)
     if (chk.hK !== c.key && c.cm && typeof histCle === 'function' && typeof HIST !== 'undefined') {
       chk.hK = c.key; chk.h = null;
-      const n = histCle(c.cm);
+      const n = histCle(c.cm, c);
       (HIST.has(n) ? Promise.resolve(HIST.get(n)) : fetch('historique/' + n + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null).then(h => { if (h) HIST.set(n, h); return h; }))
         .then(h => {
           if (chk.hK !== c.key || !h || !h.p) return;
-          const t0 = new Date(h.start + 'T12:00:00').getTime();
-          chk.h = (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(t0 + i * 864e5), v / 100])).filter(Boolean);
+          chk.h = histPts(h, c.cm);
           draw2();
         });
     }

@@ -31,14 +31,14 @@ SORTIE = 'data/appli'
 
 
 def mouvements(jeu, cards):
-    """Cartes des hausses et baisses de l'appli (movers() dans app.js) : celles de historique/<jeu>/mouv.json, tirées de nos relevés
-    (sans ce fichier, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
+    """Cartes des hausses et baisses de l'appli (movers() dans app.js) : celles de data/evol/<jeu>.json, fait juste avant par
+    outils/courbes_sets.py (sans ce fichier, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
     try:
-        with open(f'historique/{jeu}/mouv.json', encoding='utf-8') as f:
+        with open(f'data/evol/{jeu}.json', encoding='utf-8') as f:
             m = json.load(f)
     except (OSError, ValueError):
         return set()
-    ids = {x[0] for x in m.get('up', []) + m.get('down', [])}
+    ids = set(m.get('haut', []) + m.get('bas', []))
     return {k for k, c in enumerate(cards) if c.get('cm') in ids and 'im' in c}
 
 

@@ -35,6 +35,7 @@
   P.cards.catch(() => {}); // l'erreur est traitée par app.js (écran « Impossible de charger les cartes »)
   P.rates = json('data/rates.json').catch(() => null);
   if (game === 'pkm') P.prix = json('data/prix.json').catch(() => null);
+  if (game !== 'sport') P.evol = json('data/evol/' + game + '.json').catch(() => null); // évolutions sur 30 jours (chercheEvol dans app.js)
   if (ui !== 'fr') P.i18n = json('i18n/' + ui + '.json').catch(() => null);
 
   // Thème (même règle que applyTheme dans app.js)
