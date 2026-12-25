@@ -1742,8 +1742,8 @@ function metaLines(meta) {
 }
 function tile(c, opts = {}) {
 
-  const meta = (c.set.reg === 'ja' ? 'JP · ' : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
-  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}</a>`;
+  const meta = (c.set.reg === 'ja' && !opts.cote ? 'JP · ' : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
+  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}</a>`;
 }
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
@@ -1757,9 +1757,9 @@ function ficheLangChips(c, sel) {
   const ex = excluded();
   return `<span class="langs fc-langs" role="group" aria-label="${esc(tr('Langues'))}">${c.langs.map(l => `<button type="button" class="lg${ex.has(l) ? ' off' : ''}${l === sel ? ' on' : ''}" data-act="flang" data-key="${esc(c.key)}" data-v="${l}" title="${esc(LANG[l].name)}" aria-pressed="${l === sel}" aria-label="${esc(tr(LANG[l].name))}">${langFlag(l) || LANG[l].short}</button>`).join('')}</span>`;
 }
-function lineRow(c, muted) {
+function lineRow(c, muted, sous) {
   const p = price(c);
-  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span class="set2">${esc(setName(c.set))}</span><span class="meta">${esc(numLabel(c))} · ${esc(year(c.set))}${muted ? ' · ' + tr('langue exclue') : ''}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
+  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numLabel(c))} · ${esc(year(c.set))}`}${muted ? ' · ' + tr('langue exclue') : ''}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
 /* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
@@ -5190,9 +5190,10 @@ function viewSearch(params) {
   const camOk = PKM || CAM_G_SRC[GAME];
   const cam = camOk ? params.get('cameo') || '' : '';
   if (!PKM && camOk && !camG()) loadCameosG(GAME).then(() => { const f = () => { if (location.hash.startsWith('#/recherche')) render(true); }; window.CallItOnglets ? CallItOnglets.apres(f) : f(); });
+  const ES = window.CallItSet && CallItSet.enSet(params) ? CallItSet : null; // les cartes d'un set : leur tri et leurs raretés (cartes-set.js)
   const res0 = searchCards(params);
   // Rien trouvé : on corrige la faute (« dracofeu » → Dracaufeu) et on montre directement ces résultats
-  const fx = res0 && !res0.length && !cam ? fuzzySearch(params, res0) : null, res = fx ? fx.res : res0;
+  const fx = res0 && !res0.length && !cam ? fuzzySearch(params, res0) : null, res = ES && res0 ? ES.ranger(fx ? fx.res : res0, params) : fx ? fx.res : res0;
   // Un Pokémon cherché par son nom : onglets « Psykokwak » / « Caméos » (cartes où il apparaît sans en être le sujet)
   const spDex = cam || (PKM ? querySpecies(params, res) : camOk ? querySubject(params) : '');
   if (PKM && spDex && !CAMEOS) loadCameos().then(() => { if (location.hash.startsWith('#/recherche')) render(true); });
@@ -5224,7 +5225,7 @@ function viewSearch(params) {
     const vis = [], hid = [];
     const qn = norm((fx ? fx.q : params.get('q') || '').trim()), named = c => qn && c.langs.length === 1 && (norm(cardName(c)) === qn || norm(c.n.en || '') === qn || norm(NAME_ALIAS[c.n.en] || '') === qn);
     for (const c of res) (isHidden(c) && !named(c) ? hid : vis).push(c);
-    if (S.sort === 'pert' && IMGS) { const a = vis.filter(hasImg), b = vis.filter(c => !hasImg(c)); vis.length = 0; vis.push(...a, ...b); } // cartes avec image d'abord
+    if (!ES && S.sort === 'pert' && IMGS) { const a = vis.filter(hasImg), b = vis.filter(c => !hasImg(c)); vis.length = 0; vis.push(...a, ...b); } // cartes avec image d'abord
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
     const hidLangs = [...new Set(hid.flatMap(c => c.langs))];
@@ -5233,8 +5234,8 @@ function viewSearch(params) {
     const qm = norm((params.get('q') || '').trim()), noms = all.slice(0, 60).flatMap(c => Object.values(c.n || {})).filter(v => typeof v === 'string').map(norm);
     // le mot n'apparaît qu'au milieu d'un autre mot (« fluffy »), jamais au début d'un mot d'un nom
     const ailleurs = !fx && all.length && qm.length >= 4 && /^[a-z]+$/.test(qm) && !params.get('set') && noms.some(v => v.includes(qm)) && !noms.some(v => v.split(/[^a-z0-9]+/).some(w => w.startsWith(qm)));
-    body = (fx ? fixNote(params.get('q'), fx) : '') + (ailleurs ? `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${F('Aucune carte {0} ne s’appelle « {1} ».', esc(GI.name), esc((params.get('q') || '').trim()))}</span>${autresJeuxRow(params.get('q'))}</div></div>` : '') + (all.length || hid.length ? `<div class="sect between" style="padding-top:16px"><b style="font-size:17px">${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}</b><div class="row" style="gap:8px;align-items:center"><label class="sub">tri : <select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${vueSw()}</div></div>` : '') + `
-    ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? 'exclue' : '', from: true, cm: true })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c))).join('')}</div>`}
+    body = (fx ? fixNote(params.get('q'), fx) : '') + (ailleurs ? `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${F('Aucune carte {0} ne s’appelle « {1} ».', esc(GI.name), esc((params.get('q') || '').trim()))}</span>${autresJeuxRow(params.get('q'))}</div></div>` : '') + (ES ? ES.haut(params) : window.CallItSet && !cam && !params.get('ill') && !params.get('dex') ? CallItSet.trouves(fx ? fx.q : params.get('q'), res) : '') + (all.length || hid.length ? `<div class="sect between" style="padding-top:16px"><b style="font-size:17px">${ES ? F(all.length > 1 ? '{0} cartes' : '{0} carte', all.length.toLocaleString(LOCALE)) : `${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}`}</b><div class="row" style="gap:8px;align-items:center"><label class="sub">tri : ${ES ? ES.choix() : `<select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</label>${vueSw()}</div></div>` : '') + `
+    ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? 'exclue' : '', from: true, cm: true, ...(ES ? { meta: ES.sous(c), cote: ES.prix(c) } : {}) })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c), ES && ES.sous(c))).join('')}</div>`}
     ${all.length > shown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="more">${voirPlus(all.length - shown, all.length)}</button></div>` : ''}
     ${hid.length && (all.length <= shown || !all.length) ? `<div class="pad srch-hid"><span>${esc(showHidden ? F('Les {0} résultats en {1} sont affichés pour cette recherche.', hid.length, andList(langNames(hidLangs))) : F(hid.length > 1 ? '{0} résultats masqués ({1}).' : '{0} résultat masqué ({1}).', hid.length, andList(langNames(hidLangs))))}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
     ${!all.length && !hid.length ? noResult(params.get('q')) : ''}`;
@@ -5243,7 +5244,7 @@ function viewSearch(params) {
   const filtres = filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('');
   // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026, Jérémie). Au-dessus de la recherche,
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
-  const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
+  const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); q.delete('r'); if (k && ES && DB.sets[+q.get('set')].reg !== 'en') q.delete('set'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
   if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { loadSealed(); loadBoites(); } }), 800); // « Scellés » s'ouvre alors tout de suite
   if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
   <form class="pad srch-form srch-sc" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, booster, nom du set…" value="${esc(params.get('q') || '')}"></form>
@@ -5253,8 +5254,8 @@ function viewSearch(params) {
   <div class="pad srch-ligne"><div class="chips${camChip || filt.length || S.excluded.length ? ' scroll' : ''} srch-filt">${filtres}<a class="chip" href="#/langues" title="${esc(tr('Langues'))}" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 5 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : S.excluded.length ? esc(langLabel) : `<span class="long">${esc(langLabel)}</span><span class="court">Langues</span>`}</a>${camChip}<button class="chip" data-act="cond">${esc(condLabel)}</button></div>${typeTabs}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
-  ${params.get('set') && DB.sets[+params.get('set')] ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
-  ${scanState && !scanState.reste && !params.get('q') && !params.get('set') ? '' : body}${tabs('recherche')}`;
+  ${params.get('set') && DB.sets[+params.get('set')] && !ES ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
+  ${scanState && !scanState.reste && !params.get('q') && !params.get('set') ? '' : body}${ES ? setIndexPanel(+params.get('set')) : ''}${tabs('recherche')}`;
 }
 
 // Carte d'un autre jeu cherchée dans celui-ci (17/12/2026, test avec 6 profils : « luffy » dans Pokémon) : la même recherche, un toucher plus loin
@@ -6582,7 +6583,8 @@ function sealedResults(params, type = '') {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad srch-ligne"><div class="chips srch-filt"></div>${type}</div><div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat'), asiaZone = params.get('zone') === 'asie';
   const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
-  let res = SEALED.items.filter(x => !!x.asia === asiaZone && (!cat || x.catFr === cat) && tokens.every(t => sealTokOk(x, t)));
+  const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
+  let res = SEALED.items.filter(x => !!x.asia === asiaZone && (!leSet || sealSet(x) === leSet) && (!cat || x.catFr === cat) && tokens.every(t => sealTokOk(x, t)));
   const nEu = SEALED.items.filter(x => !x.asia).length, nAs = SEALED.items.length - nEu;
   const hid = res.filter(x => x.asia ? asiaHidden : euroHidden);
   if (!showHidden) res = res.filter(x => !(x.asia ? asiaHidden : euroHidden));
@@ -6603,7 +6605,7 @@ function sealedResults(params, type = '') {
     // Produits sans extension reconnue (coffrets à thème, tins, decks…) : rangés par type, à la fin
     const other = groups.find(g => !g.st); if (other) { groups.splice(groups.indexOf(other), 1); const T = new Map(); for (const x of other.items) { if (!T.has(x.catFr)) T.set(x.catFr, { st: null, type: x.catFr, items: [] }); T.get(x.catFr).items.push(x); } groups.push(...[...T.values()].sort((a, b) => ci(a.items[0]) - ci(b.items[0]))); }
     const Y = new Map(); for (const g of groups) { const y = g.st ? year(g.st) || '—' : F('Hors collection'); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(g); }
-    const all = tokens.length > 0 || !!cat, years = [...Y.keys()];
+    const all = tokens.length > 0 || !!cat || !!leSet, years = [...Y.keys()];
     if (!SEAL_OPEN) SEAL_OPEN = new Set(['y:' + years[0]]);
     const open = k => all || SEAL_OPEN.has(k);
     const range = it => { const ps = it.map(sPrice).filter(Boolean); return ps.length ? (ps.length > 1 ? eur(Math.min(...ps)) + ' – ' + eur(Math.max(...ps)) : eur(ps[0])) : ''; };
@@ -6611,7 +6613,7 @@ function sealedResults(params, type = '') {
     const coll = g => { const k = 'c:' + (g.st ? g.st.id : 't:' + g.type), o = open(k), types = SEAL_CAT_ORDER.filter(t => g.items.some(x => x.catFr === t)).concat([...new Set(g.items.map(x => x.catFr))].filter(t => !SEAL_CAT_ORDER.includes(t)));
       const cb = window.CallItCourbes ? window.CallItCourbes.scelle(g.st, g.items) : null, nb = F(g.items.length > 1 ? '{0} produits' : '{0} produit', g.items.length); // courbe de la display (courbes-sets.js)
       return `<button class="seal-coll" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}${g.st && sealLogo(g.items[0]) ? `<span class="seal-sect-logo"><img class="seal-logo" src="${sealLogo(g.items[0])}" alt="" loading="lazy"></span>` : ''}<span class="mid"><b>${g.st ? esc(setName(g.st)) : esc(g.type)}</b>${cb ? `<span>${cb.ligne}</span><span>${nb}</span></span>${cb.courbe}` : `<span>${nb} · ${range(g.items)}</span></span>`}</button>
-      ${o ? (g.st ? types.map(t => { const its = g.items.filter(x => x.catFr === t); return `<div class="seal-type">${esc(t)} · ${its.length}</div><div class="list">${its.map(x => sealedRow(x)).join('')}</div>`; }).join('') : `<div class="list" style="margin-top:8px">${g.items.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, SEAL_MORE.get(k) || 30).map(x => sealedRow(x)).join('')}</div>${g.items.length > (SEAL_MORE.get(k) || 30) ? `<button class="btn small" data-act="smore2" data-k="${esc(k)}" style="margin:10px auto 0;display:block">${voirPlus(g.items.length - (SEAL_MORE.get(k) || 30), g.items.length, n => F('Voir plus ({0} restants)', n))}</button>` : ''}`) : ''}`; };
+      ${o ? (g.st ? (window.CallItSet ? CallItSet.lien(g.st) : '') + types.map(t => { const its = g.items.filter(x => x.catFr === t); return `<div class="seal-type">${esc(t)} · ${its.length}</div><div class="list">${its.map(x => sealedRow(x)).join('')}</div>`; }).join('') : `<div class="list" style="margin-top:8px">${g.items.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, SEAL_MORE.get(k) || 30).map(x => sealedRow(x)).join('')}</div>${g.items.length > (SEAL_MORE.get(k) || 30) ? `<button class="btn small" data-act="smore2" data-k="${esc(k)}" style="margin:10px auto 0;display:block">${voirPlus(g.items.length - (SEAL_MORE.get(k) || 30), g.items.length, n => F('Voir plus ({0} restants)', n))}</button>` : ''}`) : ''}`; };
     // « Tout déplier / Tout replier » retirés (11/12/2026) : chaque année et chaque collection se déplie d'un toucher
     list = years.map(y => { const gs = Y.get(y), k = 'y:' + y, o = open(k), n = gs.reduce((t, g) => t + g.items.length, 0);
         return `<button class="seal-year" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${gs[0].st ? F(gs.length > 1 ? (n > 1 ? '{0} collections · {1} produits' : '{0} collections · {1} produit') : n > 1 ? '{0} collection · {1} produits' : '{0} collection · {1} produit', gs.length, n) : F(gs.length > 1 ? '{0} types · {1} produits' : '{0} type · {1} produits', gs.length, n)}</span></button>${o ? `<div class="seal-colls">${gs.map(coll).join('')}</div>` : ''}`; }).join('');
@@ -6634,8 +6636,8 @@ function sealedResults(params, type = '') {
   }
   // Allégé le 11/12/2026 : zone et types sur une seule ligne, sans les nombres ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
-  return `<div class="pad srch-ligne"><div class="chips scroll srch-filt"><span class="face seal-zone" role="group" aria-label="${esc(tr('Zone'))}"><a class="${!asiaZone ? 'on' : ''}" href="${qs('zone', '')}" aria-pressed="${!asiaZone}">${F('Europe, US')}</a><a class="${asiaZone ? 'on' : ''}" href="${qs('zone', 'asie')}" aria-pressed="${asiaZone}">${F('Asie')}</a></span><a class="chip ${!cat ? 'on' : ''}" href="${qs('cat', '')}">Tout</a>${cats.map(k => `<a class="chip ${cat === k ? 'on' : ''}" href="${qs('cat', k)}">${k}</a>`).join('')}</div>${type}</div>
-  ${mosa}  <div class="sect between" style="padding-top:14px"><b style="font-size:var(--t-l)">${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub">tri : <select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  return `<div class="pad srch-ligne"><div class="chips scroll srch-filt">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', setName(leSet)))}">${esc(setName(leSet))} ✕</button>` : ''}<span class="face seal-zone" role="group" aria-label="${esc(tr('Zone'))}"><a class="${!asiaZone ? 'on' : ''}" href="${qs('zone', '')}" aria-pressed="${!asiaZone}">${F('Europe, US')}</a><a class="${asiaZone ? 'on' : ''}" href="${qs('zone', 'asie')}" aria-pressed="${asiaZone}">${F('Asie')}</a></span><a class="chip ${!cat ? 'on' : ''}" href="${qs('cat', '')}">Tout</a>${cats.map(k => `<a class="chip ${cat === k ? 'on' : ''}" href="${qs('cat', k)}">${k}</a>`).join('')}</div>${type}</div>
+  ${leSet ? '' : mosa}  <div class="sect between" style="padding-top:14px"><b style="font-size:var(--t-l)">${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub">tri : <select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
@@ -6664,6 +6666,7 @@ function viewSealed(id) {
   <div class="sect"><div class="small" style="font-weight:600">Langue</div></div>
   <div class="pad chips scroll">${langs.map(l => `<button class="chip ${l === lang ? 'on' : ''}" data-act="slang" data-v="${l}">${LANG[l].name}</button>`).join('')}</div>
   <div class="pad btns" style="margin-top:14px"><button class="btn primary" data-act="sadd" data-id="${x.id}" data-lang="${lang}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}" aria-pressed="${!!wished('sealed:' + x.id)}">${icon('heart', 18)} ${tr('Envie')}</button></div>
+  ${window.CallItSet ? CallItSet.bande(x) : ''}
   <div class="sect between"><h2 class="h2">Prix</h2><span class="sub">Cardmarket</span></div>
   <div class="pad stack"><div class="prices"><div><div class="lab">Cote</div><div class="val num">${eur(x.trend)}</div></div><div><div class="lab">Moins chère</div><div class="val num">${eur(x.low)}</div></div><div><div class="lab">Langue</div><div class="val" style="font-size:var(--t-m)">${esc(LANG[lang].short)}</div></div></div>
   <div class="note">${x.asia ? 'Prix de ce produit asiatique sur Cardmarket.' : 'Cardmarket donne un seul prix pour toutes les langues européennes. Un produit scellé français ou allemand peut valoir plus ou moins que l’anglais.'} ${esc(F('Pour le prix réel en {0}, ouvre les offres filtrées ci-dessous.', langNames([lang])[0]))}</div></div>
@@ -9421,7 +9424,7 @@ document.addEventListener('click', e => {
   else if (a === 'hp') { if (el.disabled) return; histPeriod = +el.dataset.v; drawHist(); }
   else if (a === 'amore') { artistShown += 30; render(); }
   else if (a === 'lang') { const v = el.dataset.v; if (!S.excluded.includes(v) && S.excluded.length >= LANGS.length - 1) { toast('Garde au moins une langue'); return; } S.excluded = S.excluded.includes(v) ? S.excluded.filter(x => x !== v) : [...S.excluded, v]; S.langsSet = true; saveS(); render(); }
-  else if (a === 'unfilter') { const { q } = parseHash(); q.delete(el.dataset.k); location.hash = '#/recherche' + (q.toString() ? '?' + q : ''); }
+  else if (a === 'unfilter') { const { q } = parseHash(); q.delete(el.dataset.k); if (el.dataset.k === 'set') q.delete('r'); location.hash = '#/recherche' + (q.toString() ? '?' + q : ''); }
   else if (a === 'export') exportCol();
   else if (a === 'wipe') ask('Effacer ta collection et tes réglages sur cet appareil ?', 'Tout effacer', () => { try { Object.keys(localStorage).filter(k => k.startsWith(STORE) || k === 'callit.anthropicKey' || k === 'callit.liveIA').forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = '#/'; location.reload(); });
 });

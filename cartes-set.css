@@ -1,0 +1,13 @@
+/* Les cartes d'un set et le passage scellé ↔ cartes (cartes-set.js) */
+.st-haut { padding-top: 12px; font-size: var(--t-s); color: var(--muted); gap: 12px; }
+.st-haut b { color: var(--ink); }
+.st-haut .linkbtn { color: var(--ink); flex: none; }
+.st-rar { padding-top: 10px; gap: 6px; }
+.st-rar .chip { flex: none; padding: 0 12px; }
+.st-n { margin-left: 6px; opacity: .6; font-weight: 500; }
+.st-chev { flex: none; margin-left: auto; color: var(--muted); }
+.st-trouves { padding-top: 8px; }
+.st-lien { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: var(--t-s); font-weight: 600; text-decoration: none; }
+.st-lien .st-chev { margin-left: 0; }
+.st-bande .tile .mt > span + span { min-height: 1.3em; }
+@media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
