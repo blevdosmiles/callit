@@ -163,7 +163,7 @@ globalThis.fetch = async (u, o) => {
       { title: 'ETB D', price: { value: '5.00', currency: 'EUR' }, buyingOptions: ['AUCTION'], itemEndDate: dans(90), itemWebUrl: 'https://www.ebay.fr/itm/13' }] }));
     return new Response(JSON.stringify({ total: 3, itemSummaries: [
       { itemId: 'v1|1|0', legacyItemId: '1', title: 'ETB A', price: { value: '100.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/1?x=y', shippingOptions: [{ shippingCost: { value: '9.90', currency: 'EUR' } }, { shippingCost: { value: '4.90', currency: 'EUR' } }],
-        itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' } },
+        itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' }, image: { imageUrl: 'https://i.ebayimg.com/a.jpg' } },
       { itemId: 'v1|2|0', title: 'ETB B', price: { value: '90.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/2' },
       { itemId: 'v1|3|0', title: 'ETB au choix', price: { value: '10.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/3', itemGroupType: 'SELLER_DEFINED_VARIATIONS' }] }));
   }
@@ -173,7 +173,7 @@ const attente = [], dans = min => new Date(Date.now() + min * 60000).toISOString
 const demander = async qs => { const url = new URL('https://callitcards.com/api/ebay/scelle?' + qs); const r = await routeEbay(new Request(url), { EBAY_CLIENT_ID: 'a', EBAY_CLIENT_SECRET: 'b', R2 }, url, { waitUntil: p => attente.push(p) }, async () => false); return [r.status, await r.json()]; };
 let [st, d] = await demander('p=FR&m=fr&q=' + encodeURIComponent('(ETB, Dresseur) Prismatiques') + '&b=70-440&m=de&q=Prismatische+Top-Trainer&b=70-440');
 egal('réponse', [st, d.pays, d.sites.map(s => s.site)], [200, 'FR', ['fr', 'de']]);
-egal('annonce', d.sites[0].annonces, [{ id: '1', t: 'ETB A', p: 100, d: 'EUR', l: 4.9, pays: 'FR', v: 'a', av: d.sites[0].annonces[0].av, pro: 1, u: 'https://www.ebay.fr/itm/1' }, { id: 'v1|2|0', t: 'ETB B', p: 90, d: 'EUR', l: null, pays: null, v: null, av: null, u: 'https://www.ebay.fr/itm/2' }]);
+egal('annonce', d.sites[0].annonces, [{ id: '1', t: 'ETB A', p: 100, d: 'EUR', l: 4.9, pays: 'FR', v: 'a', av: d.sites[0].annonces[0].av, pro: 1, u: 'https://www.ebay.fr/itm/1', im: 'https://i.ebayimg.com/a.jpg' }, { id: 'v1|2|0', t: 'ETB B', p: 90, d: 'EUR', l: null, pays: null, v: null, av: null, u: 'https://www.ebay.fr/itm/2' }]);
 egal('avis du vendeur', [d.sites[0].annonces[0].av.pc, d.sites[0].annonces[0].av.n], [99.8, 120]);
 egal('filtre', appels[0].u.searchParams.get('filter'), 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:FR,price:[70..440],priceCurrency:EUR,itemLocationRegion:EUROPEAN_UNION');
 egal('adresse de livraison', decodeURIComponent(appels[0].h['X-EBAY-C-ENDUSERCTX']), 'contextualLocation=country=FR,zip=75001');
@@ -194,6 +194,9 @@ egal('enchères : la recherche', [aux[0].h['X-EBAY-C-MARKETPLACE-ID'], aux[0].u.
 egal('enchères : celles qui sont ouvertes', d.encheres.map(({ fin, vendeur, ...e }) => ({ ...e, avis: vendeur && [vendeur.pc, vendeur.n] })), [{ titre: 'ETB C', prix: 31.5, devise: 'EUR', encheres: 4, direct: 90, url: 'https://www.ebay.fr/itm/12', image: 'https://i.ebayimg.com/c.jpg', pays: 'BE', avis: [100, 60] },
   { titre: 'ETB D', prix: 5, devise: 'EUR', encheres: 0, direct: null, url: 'https://www.ebay.fr/itm/13', image: null, pays: null, avis: null }]);
 await Promise.all(attente); avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=Karmesin&b=70-440&m=de&q=Karmesin&e=1'); egal('enchères : gardées comme le reste', [d.encheres.length, appels.length - avant], [2, 0]);
+await Promise.all(attente); avant = appels.length; [st, d] = await demander('p=FR&m=fr&q=GemPackChine&b=20-90&m=de&q=GemPackChine&b=20-90&de=CN');
+egal('vendeurs de Chine : à part, sur le premier eBay', [d.sites.map(s => s.site + (s.de || '')), appels.length - avant, appels.slice(avant).filter(a => a.u.searchParams.get('filter').includes('itemLocationCountry:CN')).length], [['fr', 'frCN', 'de'], 3, 1]);
+egal('un autre pays demandé : rien de plus', (await demander('p=FR&m=fr&q=GemPackChine&b=20-90&de=RU'))[1].sites.length, 1);
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
 // 4) Ce qui est écrit : « à partir de » dans la langue de l'utilisateur, puis l'anglais (le japonais pour un produit asiatique), le même prix sous la photo,
@@ -203,7 +206,7 @@ const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => 
 const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };
 let reponse = null, page = {}, chargee = false, lus = [];
 // Le serveur : les sites demandés, ou seulement le premier quand la journée est chargée
-const service = async u => { const m = new URL('https://x' + u).searchParams.getAll('m').slice(0, chargee ? 1 : 9); lus.push(m.join('+')); return { ok: !!reponse, json: async () => ({ sites: m.map(site => (reponse.sites || []).find(s => s.site === site) || { site, annonces: [] }) }) }; };
+const service = async u => { const m = new URL('https://x' + u).searchParams.getAll('m').slice(0, chargee ? 1 : 9); lus.push(m.join('+')); return { ok: !!reponse, json: async () => ({ sites: m.map(site => (reponse.sites || []).find(s => s.site === site) || { site, annonces: [] }).concat(new URL('https://x' + u).searchParams.get('de') ? (reponse.sites || []).filter(s => s.de).map(s => ({ ...s, site: m[0] })) : []) }) }; };
 const appli = vm.createContext({
   console, URLSearchParams, setTimeout, performance, innerHeight: 844, DB, CARDS: DB.cards, SEALED: { items: articles, byId: parId }, S: {}, UI: 'fr', LOCALE: 'fr-FR', SHARE_API: '', LANG: Object.fromEntries(Object.entries(NOMS).map(([l, name]) => [l, { name }])),
   COUNTRY: { FR: { ebay: 'fr' }, IT: { ebay: 'it' }, DE: { ebay: 'de' } }, CM_LANG: {}, EBAY_WORD: {}, rate: () => 1, userCur: () => 'EUR', money: v => v + ' €', eur: v => (v == null ? '—' : Math.ceil(v) + ' €'), prixAff: v => Math.ceil(v), toUser: v => v, enEur: v => v,
@@ -250,6 +253,34 @@ egal('produit asiatique : le japonais', [e.photo, e.langues.slice(0, 2), e.bouti
 const GEM = articles.find(x => x.name === 'CBB4C: Gem Pack Vol. 4 Booster Box').id, g = part => Math.round(parId.get(GEM).trend * part), vendue = ann('Paquet de pierres précieuses Pokémon Vol. 4 chinois', g(1), { pays: 'DE' });
 e = await ecrans(GEM, 'fr', [{ site: 'fr', annonces: [vendue] }, { site: 'de', annonces: [{ ...vendue, t: 'Pokemon Gem Pack Vol. 4 Display Chinesisch OVP' }, ann('Pokemon Gem Pack Vol. 7 Display Chinesisch OVP', g(.9), { pays: 'DE' })] }], ['zh-cn']);
 egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes.length], [`À partir de ${g(1)} € en chinois, sur eBay.de`, 2]);
+
+// 5) Dans la recherche de scellés : une annonce par produit, jamais celle d'un vendeur presque sans avis, et un seul eBay lu
+appli.document.querySelectorAll = () => []; appli.clearTimeout = clearTimeout; appli.sealPic = () => '<i>';
+const rang = noms => noms.map(name => { const x = { ...articles.find(y => y.name === name), id: 9e8 + ++numero, catFr: /Case/.test(name) ? 'Displays' : /Booster Box$/.test(name) ? 'Displays' : 'Boosters' }; parId.set(x.id, x); return x; });
+async function recherche(l, sites) {
+  reponse = sites && { sites }; lus = []; Object.assign(appli.S, { country: 'FR', nameLang: 'fr' });
+  const avant = appli.CallItOuAcheter.enRecherche(l), cases = [...avant.matchAll(/data-pid="(\d+)" aria-busy/g)].map(m => ({ dataset: { pid: m[1] }, outerHTML: '' }));
+  page = { '.oa-v[aria-busy]': cases[0] }; for (const c of cases) page[`.oa-v[aria-busy][data-pid="${c.dataset.pid}"]`] = c;
+  appli.document.querySelectorAll = () => cases; appli.CallItOuAcheter.recherche(); await new Promise(f => setTimeout(f, 750));
+  return { attendues: cases.length, vues: cases.map(c => c.outerHTML.replace(/<\/(b|span)>/g, ' ').replace(/<[^>]*>/g, '').replace(/ +/g, ' ').trim()), html: cases.map(c => c.outerHTML), lus, apres: appli.CallItOuAcheter.enRecherche(l) };
+}
+const GEMS = rang(['CBB4C: Gem Pack Vol. 4 Booster', 'CBB4C: Gem Pack Vol. 4 Booster Box']);
+let rq = await recherche(GEMS, [{ site: 'fr', annonces: [ann('Pokemon Gem Pack Vol. 4 Booster Box Simplified Chinese', g(.8), { av: { pc: 100, n: 3 } }), ann('Pokemon Gem Pack Vol 4 CBB4C Booster Box chinois', g(1), { pays: 'DE', l: 5, im: 'https://i.ebayimg.com/a.jpg' })] }]);
+egal('recherche : la boîte d’abord, le vendeur bien noté', [rq.attendues, rq.vues[0]], [2, `CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ${g(1)} € + 5 € de port Chinois · ★ 100 % Allemagne`]);
+egal('recherche : l’annonce et sa photo', [/href="https:\/\/www\.ebay\.fr\/itm\/\d+" target="_blank" rel="noopener sponsored"/.test(rq.html[0]), rq.html[0].includes('src="https://i.ebayimg.com/a.jpg"')], [true, true]);
+egal('recherche : rien de sûr, la fiche', [rq.vues[1], rq.html[1].includes('href="#/scelle/')], ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Voir les prix pas d’annonce sûre', true]);
+egal('recherche : un seul eBay par produit, gardé ensuite', [rq.lus, rq.apres.includes('aria-busy')], [['fr', 'fr'], false]);
+// Depuis la Chine : seulement si c'est moins cher avec le port et la douane, jamais au-dessus de 150 €, ni une précommande
+const boite = 'Pokemon Gem Pack Vol 4 CBB4C Booster Box Simplified Chinese Sealed', deChine = async (prixChine, plus = {}, de = 'CN') => (await recherche(rang(['CBB4C: Gem Pack Vol. 4 Booster Box']), [{ site: 'fr', annonces: [ann(boite, g(1.2), { pays: 'DE', l: 5 })] }, { site: 'chine', de, annonces: [ann(boite, prixChine, { pays: 'CN', l: 3, ...plus })] }])).vues[0].replace('CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ', '');
+const enEurope = `${g(1.2)} € + 5 € de port Chinois · ★ 100 % Allemagne`;
+egal('de Chine : moins cher tout compris', await deChine(g(1.2) - 6), `${g(1.2) - 6} € + 3 € de port Chinois · ★ 100 % Chine, douane ≈ 5 €`);
+egal('de Chine : moins cher, mais pas avec la douane', await deChine(g(1.2) - 2), enEurope);
+egal('de Chine : une précommande', await deChine(g(1), { t: 'Pre-order ' + boite }), enEurope);
+egal('de Chine : un vendeur presque sans avis', await deChine(g(1), { av: { pc: 100, n: 5 } }), enEurope);
+egal('de Chine : au-dessus de 150 €, rien', (await recherche(rang(['151C: Collect 151 Surprises Jumbo Booster Box']), [{ site: 'fr', annonces: [] }, { site: 'chine', de: 'CN', annonces: [ann('Pokemon 151C Surprise Jumbo Booster Box Simplified Chinese Sealed', 155, { pays: 'CN' })] }])).vues[0].includes('pas d’annonce sûre'), true);
+e = await ecrans(GEM, 'fr', [{ site: 'fr', annonces: [ann(boite, g(1.8), { pays: 'DE' })] }, { site: 'chine', de: 'CN', annonces: [1, 1.05, 1.1].map(k => ann(boite, g(k), { pays: 'CN' })) }], ['zh-cn']);
+egal('fiche : deux vendeurs de Chine et un d’Europe', e.lignes.slice(0, 3).map(l => /Chine, douane ≈ 5 €/.test(l)), [true, true, false]);
+rq = await recherche(rang(['CBB4C: Gem Pack Vol. 4 Booster Box']), null); egal('recherche : eBay ne répond pas', rq.vues, ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Box Voir les prix eBay ne répond pas']);
 
 // Rangés au bon endroit (outils/scelles_asie.py) : des langues proposées et des recherches en dépendent
 const mal = (noms, asia) => articles.filter(x => noms.includes(x.name) && !!x.asia !== asia).map(x => x.name);

@@ -225,6 +225,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 
 /* 13/12/2026 (revue des écrans) : la question suivante glisse depuis la droite, le score grossit pendant qu'il défile */
 #app.qz-in > *:not(.top):not(.tabs):not(.qz-etapes):not(.qz-q) { animation: qz-glisse .32s cubic-bezier(.2, .8, .2, 1) both; }
+/* Au téléphone, la question arrive de 12 px plus loin que le bord : la page s'élargissait le temps du glissé et la bulle descendait de 26 px (25/12/2026) */
+@media (max-width: 600px) { #app.qz-in { overflow-x: clip; } }
 /* La nébuleuse reste en place : seules la question, la carte et les réponses glissent */
 #app.qz-in .qz-q .qz-tete, #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo, #app.qz-in .qz-q .qz-bas { animation: qz-glisse .34s cubic-bezier(.2, .8, .2, 1) both; }
 #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation-delay: .03s; }

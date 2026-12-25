@@ -11,6 +11,9 @@
 .st-lien .st-chev { margin-left: 0; }
 .st-bande .tile .mt > span + span { min-height: 1.3em; }
 @media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
+/* Vers l'autre liste (cartes ou scellés) : même hauteur vide, le temps de charger */
+.st-autre { min-height: 50px; padding-top: 6px; box-sizing: border-box; }
+.st-autre .st-lien { margin-top: 0; }
 /* Plusieurs sets trouvés (« gem pack ») : côte à côte */
 .st-rangee { padding-top: 12px; gap: 12px; }
 .st-vig { flex: none; width: 104px; color: var(--ink); text-decoration: none; font-size: var(--t-s); }
@@ -25,3 +28,23 @@
 /* Scan : le code des listes (« me4 ») après celui de la carte (« CRI 040/086 »), plus discret */
 .code-c{margin-left:3px;font-size:.92em;opacity:.78}
 @media (max-width:640px){.sc-cand .code-c{display:none}} /* pas la place : la case tient sur 3 lignes */
+.thumb .st-sachet { width: 100%; height: 100%; object-fit: contain; }
+.st-vig .st-sachet { object-position: left center; }
+/* Nombre de résultats, tri et affichage : toujours une seule ligne (Jérémie, 25/12/2026) */
+.res-tete { align-items: center; }
+.res-tete > b { font-size: 17px; white-space: nowrap; flex: none; }
+.res-tete label { min-width: 0; }
+@media (max-width: 599px) {
+  .res-tete .tri-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .res-tete > .row { min-width: 0; }
+  .res-tete label select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+}
+/* Fiche d'un scellé : la nébuleuse derrière le produit. Le fond est sombre dès le début, rien ne clignote. */
+.seal-hero.neb { position: relative; isolation: isolate; overflow: hidden; background: #0b0f1e; color: rgba(255,255,255,.86); }
+.seal-neb, .seal-neb .aa-bg, .seal-neb .aa-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.seal-neb { z-index: -1; }
+@media (min-width: 700px) { .seal-neb { top: -200px; height: calc(100% + 400px); } } /* bandeau large : sans cela, les bords restent noirs */
+.seal-hero.neb .seal-cat { display: none; } /* déjà écrit juste dessous */
+.seal-hero.neb .seal-pic { height: 200px; }
+.seal-hero.neb .seal-face { width: min(100%, calc(200px * var(--ra))); }
+.seal-hero.neb .seal-photo { filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); }

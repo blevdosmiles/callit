@@ -25,8 +25,8 @@ const ENTIERES = new Set([864106, 864107, 864108, 864109, 853904, 848362, 838385
 // En dessous, la cote d'un produit rare n'est pas crédible (une vente isolée à quelques euros)
 const PLANCHER = { booster: 2, display: 60, etb: 25, bundle: 15, upc: 60, coffret: 10, tin: 10, deck: 30, blister: 4, bb: 10 };
 const tous = [];
-for (const [id, name, c, added, low, trend] of S.items) {
-  const f = PHOTOS[id], prix = trend || low; if (!f || f[3] === 't' || ASIE.test(name) || NON.test(name) || RATEES.has(id)) continue;
+for (const [id, name, c, added, low, trend, , , asie] of S.items) {
+  const f = PHOTOS[id], prix = trend || low; if (!f || f[3] === 't' || asie || ASIE.test(name) || NON.test(name) || RATEES.has(id)) continue;
   const st = extension(name), e = T.exigences({ id, name, cat: S.cats[c].replace('Pokémon ', '') }, st && st.id, base); if (!e || !(prix >= (PLANCHER[e.type] || 5))) continue;
   const date = st ? st.date : added > '2008' ? added : ''; if (!date || date > JOUR || !low && date > '2003') continue; // sans aucune offre, la cote d'un produit récent n'est qu'une vente isolée
   let [, ra, rc, mode, pli] = f; if (ENTIERES.has(id)) { ra += rc; rc = 0; } else if (mode === 'b' && rc > .52 * ra) continue; // côté trop large : photo mal coupée
