@@ -150,7 +150,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   };
   // Autant de produits que la liste des Scellés en montrera : ceux d'Europe, sinon ceux d'Asie, sans les langues exclues
   function nbScelles(q) {
-    const l = mines(q), ex = excluded(), t = SEALED.items.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
+    const l = mines(q), ex = excluded(), t = SEALED.vente.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
     const vus = eu.length ? eu : t, langs = LANGS.map(x => x[0]).filter(c => ASIA.has(c) === !eu.length);
     return langs.every(c => ex.has(c)) ? 0 : vus.length;
   }
