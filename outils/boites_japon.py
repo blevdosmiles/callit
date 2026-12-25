@@ -63,7 +63,7 @@ CONTOUR = {
 ENTIERE = set(range(643132, 643141))  # languette blanche : la boîte remplit toute la photo
 ETALE = {657209}  # le contenu seul, sans boîte : on garde tous les morceaux
 VALISE = {690290}  # la poignée dépasse, et on voit le fond au travers
-COUVERCLE = {638934: (1.2, [(448, 6), (990, 247), (558, 652), (26, 242)])}  # photographiée d'en haut, sur un coin : le couvercle seul, remis droit (largeur sur hauteur, coins)
+COUVERCLE = {638934: (1.2, [(458, 9), (990, 247), (558, 652), (26, 242)])}  # photographiée d'en haut, sur un coin : le couvercle seul, remis droit (largeur sur hauteur, coins)
 FOND = {655968: 45, 656152: 7}  # ce qui compte pour du blanc : petite photo aux bords salis, boîte blanche
 # Une ombre grise borde le booster : le rectangle à garder (x0, y0, x1, y1)
 SANS_OMBRE = {636736: (24, 0, 240, 452), 636737: (24, 0, 240, 452), 647498: (16, 8, 196, 382), 647499: (16, 8, 196, 382), 655970: (82, 5, 229, 306),
