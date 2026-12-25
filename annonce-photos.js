@@ -102,7 +102,7 @@
     return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
       <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(moneyR(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
       <span class="small tc-titre">${esc(x.titre)}</span>
-      <div class="tc-rat">${rat}<button type="button" class="linkbtn small tc-adj" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${F(r && r.ok ? 'Ajuster' : 'Mesurer')}</button></div></div></div>`;
+      <div class="tc-rat">${rat}<button type="button" class="linkbtn small tc-adj" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${bi(r && r.ok, F('Mesurer'), F('Ajuster'))}</button></div></div></div>`;
   }
   function lignes(liste0, devise, key, med) {
     const liste = (liste0 || []).filter(x => !(med && x.prix < med / 4)).slice(0, 5);

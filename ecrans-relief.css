@@ -41,7 +41,6 @@
 .dp-l.ok .dp-n { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
 .dp-l.ok b { color: var(--muted2); font-weight: 500; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted2) 50%, transparent); }
 .dp-go { color: var(--muted2); font-size: 22px; line-height: 1; }
-.dp-l:not(.ok):active { transform: scale(.99); }
 @media (min-width: 900px) { .dp { max-width: 640px; } }
 .dp-so { margin-top: 0; }
 .dp-l .grow { flex: 1; }

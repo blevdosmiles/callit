@@ -129,7 +129,9 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
   .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .ce-spark:empty { display: none; }
 }
-.ce-sort select { field-sizing: content; max-width: 96px; }
+/* La liste a la largeur de son choix le plus long : le bouton garde sa taille quel que soit le tri */
+.ce-sort select { max-width: 96px; text-align: center; text-align-last: center; }
+@media (max-width: 359px) { .ce-sort svg { display: none; } }
 .ce-sort { max-width: 132px; }
 .ce-grp .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }

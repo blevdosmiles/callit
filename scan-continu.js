@@ -46,7 +46,7 @@
     const page = Math.floor((p0) / par) + 1;
     return `<div class="sc-cl"><div class="sc-cl-g" style="--co:${co}">${Array.from({ length: par }, (_, k) => cell(p0 + k)).join('')}</div>
       <div class="sc-cl-t"><b>${esc(F('Page {0} · case {1}', page, cur - p0 + 1))}</b><span class="small">${esc(tr(main ? 'Touche une case, puis montre sa carte.' : 'Montre la carte de cette poche : elle se place toute seule, puis on passe à la suivante.'))}</span>
-      <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-sc="clvide">${esc(tr('Case vide'))}</button><button type="button" class="linkbtn small" data-sc="clordre">${esc(tr(main ? 'Automatique' : 'Je choisis la case'))}</button></span></div></div>`;
+      <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-sc="clvide">${esc(tr('Case vide'))}</button><button type="button" class="linkbtn small" data-sc="clordre">${bi(main, esc(tr('Je choisis la case')), esc(tr('Automatique')))}</button></span></div></div>`;
   }
   let seq = 0;
   const newId = () => Date.now().toString(36) + (seq++ % 46656).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 4);
@@ -911,7 +911,7 @@
     return `<div class="sc">
       <div class="top"><button class="iconbtn" data-sc="back" data-back aria-label="${esc(tr('Reprendre le scan'))}">${icon('back')}</button><h1 class="title">${esc(tr('Fin de la session'))}</h1></div>
       <div class="pad"><div class="sc-total">${totalHtml()}</div></div>
-      ${n ? `<div class="pad sc-actions">${n > 1 ? `<button class="linkbtn small" data-sc="pickall">${esc(tr(k === n ? 'Tout décocher' : 'Tout cocher'))}</button>` : ''}${guideLink()}</div>${groups}
+      ${n ? `<div class="pad sc-actions">${n > 1 ? `<button class="linkbtn small" data-sc="pickall">${bi(k === n, esc(tr('Tout cocher')), esc(tr('Tout décocher')))}</button>` : ''}${guideLink()}</div>${groups}
       <div class="pad sc-actions"><button class="btn primary" data-sc="addall" ${k ? '' : 'disabled'}>${esc(SS.pourLive ? (k > 1 ? F('Ajouter les {0} cartes au live', k) : tr('Ajouter la carte au live')) : k === n ? (n > 1 ? F('Ajouter les {0} cartes à ma collection', n) : tr('Ajouter la carte à ma collection')) : k > 1 ? F('Ajouter les {0} cartes cochées', k) : F('Ajouter la carte cochée'))}</button><button class="btn small" data-sc="back">${esc(tr('Reprendre le scan'))}</button><button class="linkbtn small" data-sc="clear">${esc(tr('Vider la session'))}</button></div>
       <p class="pad small sc-note">${esc(tr('Les cotes sont celles du guide de prix Cardmarket, ajustées selon l’état et la langue. Tu pourras modifier chaque carte dans ta collection.'))}</p>`
       : `<div class="pad"><div class="panel">${esc(tr('La session est vide.'))} <button class="linkbtn" data-sc="back">${esc(tr('Reprendre le scan'))}</button></div></div>`}

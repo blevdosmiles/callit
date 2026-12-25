@@ -214,11 +214,11 @@
         <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button>${pipBtn}</div>
         ${files}</div>`;
     else if (canScreen() && iaMain()) btns = `${pipCall}<div class="lv-btns">
-        <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${st.lot ? 'Ajouter au lot' : 'Lot'}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
+        <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, 'Lot', 'Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
         <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else if (canScreen()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="grab" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>
-        <button type="button" class="btn small" data-lv="zone">${L.zone ? 'Zone' : 'Choisir la zone'}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else btns = `<div class="lv-btns">${bulle}<label class="btn small primary" for="lvcam" role="button">${icon('camera', 16)} Scanner</label><input type="file" accept="image/*" capture="environment" id="lvcam" hidden>
         <label class="btn small" for="lvshot" role="button">Capture d'écran</label><input type="file" accept="image/*" id="lvshot" hidden></div>`;
     let msg = '';
@@ -270,7 +270,7 @@
       if (selY || selS || chipP) setBar = `<div class="lv-filters">${chipP}${selY}${selS}</div>`;
       if (st.fset) list = list.filter(x => x.set && sk(x) === st.fset);
       const lim = st.flim || 8;
-      if (list.length > lim) more = `<button type="button" class="btn small lv-more" data-lv="fmore">${esc(F('Voir plus ({0})', list.length - lim))}</button>`;
+      if (list.length > lim) more = `<button type="button" class="btn small lv-more" data-lv="fmore">${voirPlus(list.length - lim, list.length, n => esc(F('Voir plus ({0})', n)))}</button>`;
       list = list.slice(0, lim);
     }
     if (list.length && fixed && !st.results.length) out += `<div class="small">${esc(fixed.drop ? F('Aucune carte avec tous ces mots. Résultats sans « {0} » :', fixed.drop) : F('Tu voulais dire « {0} » ?', fixed.q))}</div>`;
@@ -351,7 +351,7 @@
   function blockHtml(id, c) {
     const e = estimate(c);
     if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
-      <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? 'Dans mes envies ✓' : '+ Mes envies'}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
+      <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${bi(wished(c.key), '+ Mes envies', 'Dans mes envies ✓')}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
     if (id === 'prix') {
       // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
       const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
@@ -441,6 +441,8 @@
   const ebL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
   const MARQUE = `<b class="call">Call</b><span class="it">It!</span>`;
   const NOTE_OK = ['10', '9', '8', '7'];
+  // Nom de la langue sur sa pastille ; le code seul sur un petit écran ou pour un nom très long (« Chinois traditionnel »)
+  const nomLang = l => { const x = LANG[l] || { name: l, short: l }, n = tr(x.name); return n.length > 11 ? esc(x.short) : `<span class="bl-lg">${esc(n)}</span><span class="bl-lc" aria-hidden="true">${esc(x.short)}</span>`; };
   function v10Data(c) {
     if (!st.lang && typeof prefLang === 'function') st.lang = prefLang(c); // une seule langue partout : cote, prix eBay, offres Cardmarket
     const l = st.lang || 'en', Px = P();
@@ -465,7 +467,7 @@
     const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
     const mx = ref ? ref.v * maxPct() / 100 : null;
     const sous = ref ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
-    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
+    const kc = `<div class="bl-k10${s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
       <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${maxPct()} % ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
     const pan = st.v10p === 'per' && s && s.av ? `<div class="bl-rg">${HIST_PER.map(([n, t]) => `<button type="button" class="bl-opt${s.days === n ? ' on' : ''}" data-lv="hp" data-v="${n}"${s.av.includes(n) ? '' : ' disabled'}>${esc(tr(t))}</button>`).join('')}</div>`
       : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
@@ -478,8 +480,9 @@
       : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
     const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
     const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
-    const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${esc(L.graded ? (LANG[l] || { short: l }).short : tr((LANG[l] || { name: l }).name))} ▾</button>`;
-    const seg = `<span class="bl-seg"><button type="button" class="${L.graded ? '' : 'on'}" data-lv="raw">${esc(tr('Non gradée'))}</button><button type="button" class="${L.graded ? 'on' : ''}" data-lv="gradee">${esc(tr('Gradée'))}</button></span>`;
+    const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${nomLang(l)} ▾</button>`;
+    const segB = (on, lv, t) => `<button type="button" class="${on ? 'on' : ''}" data-lv="${lv}" data-t="${esc(tr(t))}">${esc(tr(t))}</button>`;
+    const seg = `<span class="bl-seg">${segB(!L.graded, 'raw', 'Non gradée')}${segB(L.graded, 'gradee', 'Gradée')}</span>`;
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_BIN=1`);
     const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], L.graded ? 'NM' : L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '')
@@ -488,13 +491,12 @@
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
     const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</span></div>`;
-    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${wished(c.key) ? esc(tr('Dans mes envies')) : esc(tr('Mes envies'))}</button></div>`;
+    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${esc(tr('Mes envies'))}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
-        ${L.graded ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${plus}</div>`
-          : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn}</div>${st.v10p === 'lang' ? pan : ''}`}
-        ${L.graded ? '' : `<div class="lv10-opts">${seg}${plus}</div>`}
+        <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
+        <div class="lv10-opts">${seg}${plus}</div>
         ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
         <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
         ${Px ? Px.boutonsAchat(eb, cm, filtre) : ''}</div></div>`;
@@ -558,6 +560,15 @@
 
   /* ---------- Dessin (sans toucher au champ de recherche, pour ne pas perdre la saisie) ---------- */
   let root = null;
+  // Prix long ou petit écran : la courbe passe sous le prix, et sa durée se met à côté d'elle au lieu d'ajouter une ligne ; gradée ou non,
+  // le bloc garde ainsi la même hauteur et le sélecteur ne bouge pas (25/12/2026)
+  function courbeDessous(bd) {
+    const k = bd.querySelector('.lv10 .bl-k10'), f = k && k.querySelector('.bl-k10-f'), b = f && f.querySelector('b'); if (!b) return;
+    const h = b.offsetHeight; // une fourchette (« 858 € – 2 060 € ») tient dans sa case, sur une ligne de même hauteur
+    for (let t = 21; t > 12 && b.offsetWidth > f.parentElement.clientWidth - 28; t--) b.style.cssText = `font-size:${t}px;line-height:${h}px`;
+    const cb = f.querySelector('.bl-k10-cb'), per = k.querySelector('.bl-per');
+    if (cb && per) k.classList.toggle('lv10-large', cb.offsetTop >= b.offsetTop + b.offsetHeight && cb.offsetWidth + per.offsetWidth < f.parentElement.clientWidth - 24);
+  }
   function draw() {
     if (!root) return;
     root.classList.toggle('compact', !!L.compact);
@@ -565,7 +576,7 @@
     const hp = root.querySelector('#lv-help'); if (hp) hp.innerHTML = helpHtml();
     if (sc) sc.innerHTML = scanBar();
     if (sealedMode() && SEALED && !SH) sealedHay();
-    if (bd) bd.innerHTML = body();
+    if (bd) { bd.innerHTML = body(); courbeDessous(bd); }
     if (st.picking) setupPicker();
     if (pipWin && typeof i18nApply === 'function') i18nApply(root); // la fenêtre flottante n'est pas suivie par la traduction automatique
   }
@@ -894,9 +905,9 @@
   function iaRow() {
     if (!iaOn()) return '';
     // Mode « Scanner » : seulement les réglages, ouverts par la roue
-    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${L.zone ? 'Zone (lecture simple)' : 'Choisir la zone (lecture simple)'}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
+    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
     if (!iaAuth()) return `<form class="lv-ia" data-lv-form="ia" autocomplete="off"><input id="lviakey" type="password" autocomplete="off" placeholder="Ma clé API Anthropic (test)" aria-label="Clé API Anthropic, gardée sur cet appareil"><button type="button" class="btn small" data-lv="iasave">Garder</button></form>`;
-    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${st.lot ? '✦ Ajouter au lot' : '✦ Lot'}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
+    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
   }
   let sdkLoading = null;
   function loadSdk() {
@@ -909,7 +920,7 @@
     const SC = st.cmpScore || {}, top = Object.keys(SC).sort((a, b) => SC[b] - SC[a])[0];
     const vers = [c.key, ...st.alts].map(k => BYKEY.get(k)).filter(Boolean).slice(0, 9).sort((a, b) => (SC[b.key] ?? -1) - (SC[a.key] ?? -1));
     return `<div class="lv-block lv-cmp${st.cmpBig ? ' big' : ''}">
-      <div class="lv-cmphead"><b>${esc(tr('Comparer les versions'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${esc(tr(st.cmpBig ? 'Plus petit' : 'Plus grand'))}</button><button type="button" class="linkbtn" data-lv="cmpclose">${esc(tr('Fermer'))}</button></span></div>
+      <div class="lv-cmphead"><b>${esc(tr('Comparer les versions'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${bi(st.cmpBig, esc(tr('Plus grand')), esc(tr('Plus petit')))}</button><button type="button" class="linkbtn" data-lv="cmpclose">${esc(tr('Fermer'))}</button></span></div>
       <div class="lv-cmpgrid">
         ${st.cmpImg ? `<figure class="lv-cmplive"><img src="${st.cmpImg}" alt="${esc(tr('Carte du live'))}"><figcaption>${esc(tr('Carte du live'))}</figcaption></figure>` : ''}
         ${vers.map(x => `<button type="button" class="lv-cmpc${x.key === c.key ? ' on' : ''}" data-lv="pick" data-v="${esc(x.key)}" aria-pressed="${x.key === c.key}">${cimg(x, { big: true, eager: true })}<span class="lv-cmpt"><b>${esc(cardName(x))}</b><span>${esc(setName(x.set))}</span><span class="num">${esc(numLabel(x))}</span>${SC[x.key] != null ? `<em class="lv-cmpsc${x.key === top ? ' top' : ''}">${esc(x.key === top ? F('Plus proche · {0} %', SC[x.key]) : F('Couleurs : {0} %', SC[x.key]))}</em>` : ''}</span></button>`).join('')}
@@ -1136,7 +1147,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const i = st.lotCmp, it = st.lot && st.lot.items[i]; if (!it) return '';
     const vers = [...new Set([it.key, ...(it.cands || []), ...(it.alts || [])].filter(Boolean))].map(k => BYKEY.get(k)).filter(Boolean).slice(0, 12);
     return `<div class="lv-block lv-cmp${st.cmpBig ? ' big' : ''}" id="lvlotcmp">
-      <div class="lv-cmphead"><b>${esc(it.label || tr('Carte du lot'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${esc(tr(st.cmpBig ? 'Plus petit' : 'Plus grand'))}</button><button type="button" class="linkbtn" data-lv="lotcmpclose">${esc(tr('Fermer'))}</button></span></div>
+      <div class="lv-cmphead"><b>${esc(it.label || tr('Carte du lot'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${bi(st.cmpBig, esc(tr('Plus grand')), esc(tr('Plus petit')))}</button><button type="button" class="linkbtn" data-lv="lotcmpclose">${esc(tr('Fermer'))}</button></span></div>
       <div class="lv-cmpgrid">
         ${it.crop ? `<figure class="lv-cmplive"><img src="${it.crop}" alt="${esc(tr('Carte du live'))}"><figcaption>${esc(tr('Carte du live'))}</figcaption></figure>` : ''}
         ${vers.map(x => `<button type="button" class="lv-cmpc${x.key === it.key ? ' on' : ''}" data-lv="lotpick" data-v="${esc(x.key)}" aria-pressed="${x.key === it.key}">${cimg(x, { big: true, eager: true })}<span class="lv-cmpt"><b>${esc(cardName(x))}</b><span>${esc(setName(x.set))}</span><span class="num">${esc(numLabel(x))}</span></span></button>`).join('')}
@@ -2321,7 +2332,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const une = !both, hi = Math.min(Math.max(p.lo, p.hi || p.lo), une ? 8 : 10), lo = Math.min(Math.min(p.lo, p.hi || p.lo), hi), g = nearGrade((lo + hi) / 2);
     const def = Array.isArray(j.defauts) ? j.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
     const fig = p.straight ? `<div class="lv-pgfigw"><div class="lv-pgfig${st.pgBig ? ' big' : ''}"><img src="${p.straight}" alt="${esc(tr('Carte redressée'))}" draggable="false">${p.L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line data-i="${i}" x1="${p.L[i]}" x2="${p.L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line data-i="${i}" y1="${p.L[i]}" y2="${p.L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : ''}</div>
-      <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${esc(tr(st.pgBig ? 'Réduire' : 'Agrandir'))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
+      <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${bi(st.pgBig, esc(tr('Agrandir')), esc(tr('Réduire')))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
     const lines = L => L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line x1="${L[i]}" x2="${L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line y1="${L[i]}" y2="${L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : '';
     const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
     const meas = p.lr != null ? `<div class="lv-pgm">

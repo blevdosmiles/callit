@@ -26,7 +26,7 @@
   };
 
   /* ---------- Réglages de l'écran (gardés sur l'appareil) ---------- */
-  const SORTS = [['valeur', 'Valeur'], ['recent', 'Ajout récent'], ['nom', 'Nom'], ['numero', 'Numéro']];
+  const SORTS = [['valeur', 'Valeur'], ['recent', 'Récentes'], ['nom', 'Nom'], ['numero', 'Numéro']];
   const kept = load('colScreen', {}) || {};
   const V = {
     q: '',

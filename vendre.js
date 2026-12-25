@@ -268,10 +268,10 @@
     const auction = V.where === 'ebay' && V.fmt === 'enchere', k = auction ? 'start' : 'fixe', mine = askNum(c, k);
 
     const s1 = `<div class="chips">${lab(F('État'))}${CONDS.map(([k2]) => B(V.cond === k2, 'cond', k2, k2)).join('')}</div>
-        <div class="vd-def"><b>${esc((CONDS.find(x => x[0] === V.cond) || ['', V.cond])[1])}</b> · ${F(COND_DEF[V.cond] || '')}</div>
+        <div class="vd-def">${CONDS.map(([k2, n]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}><b>${esc(n)}</b> · ${F(COND_DEF[k2] || '')}</div>`).join('')}</div>
         ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
         <div class="chips wrap">${lab(F('Sur'))}${B(V.where === 'ebay', 'where', 'ebay', 'eBay')}${B(V.where === 'fb', 'where', 'fb', 'Facebook')}${B(V.where === 'vinted', 'where', 'vinted', 'Vinted')}${paList().map(k2 => B(V.where === k2, 'where', k2, esc(PA_SITES[k2][0]))).join('')}${B(V.where === 'autre', 'where', 'autre', F('Autre site'))}</div>
-        ${V.where === 'ebay' ? `<div class="chips">${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>` : ''}`;
+        <div class="chips"${V.where === 'ebay' ? '' : ' style="visibility:hidden" aria-hidden="true"'}>${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>`; // hors eBay, la ligne garde sa place : « Continuer » ne bouge pas
     const sum1 = [V.cond, V.lang ? (LANG[V.lang] || { name: V.lang }).name : '', site].filter(Boolean).join(' · ');
 
     const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(port()).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>

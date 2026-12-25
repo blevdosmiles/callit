@@ -585,7 +585,6 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .tcard span { font-size: var(--t-s); line-height: 1.25; opacity: .85; }
 .tcard.on { outline: 3px solid var(--ink); outline-offset: 3px; }
 .tcard.on::after { content: "✓"; position: absolute; top: 7px; right: 8px; font-size: var(--t-s); font-weight: 800; }
-.tcard:active { transform: scale(.97); }
 .ctr-q { align-self: flex-end; max-width: 85%; background: var(--ink); color: var(--on-ink); padding: 8px 12px; border-radius: var(--r-m) var(--r-m) 4px var(--r-m); }
 .ctr-a { align-self: flex-start; max-width: 92%; background: var(--soft); padding: 8px 12px; border-radius: var(--r-m) var(--r-m) var(--r-m) 4px; line-height: 1.4; white-space: pre-line; }
 .ctr-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -677,7 +676,10 @@ a.seal-coll { text-decoration: none; }
 .artist-id { min-width: 0; }
 .artist-facts { margin: 6px 0 0; font-size: var(--t-m); }
 .followbtn { flex: none; }
-.followbtn svg { margin-right: -2px; }
+/* Deux textes l'un sur l'autre : bi(), app.js */
+.bi { display: inline-grid; align-items: center; justify-items: center; font-variant-numeric: tabular-nums; }
+.bi > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.bi-x { visibility: hidden; }
 .ill-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .ill-line .btn.small { padding: 0 14px; }
 
@@ -726,11 +728,9 @@ a.seal-coll { text-decoration: none; }
   .vt-glisse[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-revient-g; }
   .reveal { animation: ci-reveal .25s ease-out both; }
   .tile .cimg { transition: transform .18s ease-out; }
-  .tile:active .cimg { transform: scale(.97); }
   .btn, .chip, .iconbtn, .facebtn, .heart, .tcard, .line, .profile-faces button { transition: transform .15s ease-out, opacity .15s; }
-  .btn:active, .chip:active, .iconbtn:active, .facebtn:active, .profile-faces button:active { transform: scale(.96); }
-  .line:active { transform: scale(.99); }
-  .heart:active { transform: scale(.85); }
+  /* Sous le doigt, un bouton pâlit un peu et garde sa taille (25/12/2026, Jérémie : « jamais s'agrandir ou se rétracter » ; il rétrécissait de 4 %) */
+  .btn:active, .chip:active, .iconbtn:active, .facebtn:active, .heart:active, .tcard:active, .profile-faces button:active { opacity: .75; }
   @media (hover: hover) {
     .tile:hover .cimg { transform: translateY(-3px); }
     .line:hover { transform: translateY(-1px); }

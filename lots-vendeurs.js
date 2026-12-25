@@ -74,7 +74,7 @@
       <span class="lv-m"><b>${esc(g.u)}</b><span>${esc(F('{0} de tes cartes', g.cartes.length))}${g.pays ? ' · ' + esc(pays(g.pays)) : ''}</span></span>
       <span class="lvd-x"><b class="num">${esc(eur(g.tot))}</b><span class="lv-l2">${pastille(g.p)}</span></span><span class="lv-chev" aria-hidden="true">›</span></button>`).join('');
     const vide = gs.length ? '' : `<div class="small lv-vide">${esc(F(grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
-    const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${esc(L.tout ? F('Voir moins') : F('Voir les {0} vendeurs', gs.length))}</button>` : '';
+    const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${bi(L.tout, esc(F('Voir les {0} vendeurs', gs.length)), esc(F('Voir moins')))}</button>` : '';
     const lk = lien(ebayHome() + '/');
     box.className = 'panel lv-p'; box.hidden = false;
     box.innerHTML = `<div class="lvd-h"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div>${lignes}${vide}${plus}
