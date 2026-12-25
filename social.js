@@ -1176,6 +1176,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const estBloc = n => n.nodeType === 1 && BLOCS.some(k => n.classList.contains(k));
   const srcDe = n => n.nodeType === 1 ? n.outerHTML : n.nodeType === 3 ? '#' + n.nodeValue : null;
   function marquer(n) { n._src = srcDe(n); if (estBloc(n)) n.childNodes.forEach(marquer); }
+  // Un cœur touché ne change que lui : la fiche était refaite, sa carte et sa nébuleuse disparaissaient une fraction de seconde (25/12/2026)
+  const sansCoeur = s => s.replace(/<span class="heart[^>]*>/g, '♥');
+  function coeurs(o, nb) { const l = nb.querySelectorAll('.heart'); o.querySelectorAll('.heart').forEach((x, i) => { for (const at of l[i].attributes) x.setAttribute(at.name, at.value); }); }
   function fusion(a, b) {
     const vieux = [...a.childNodes], libres = new Map();
     for (const n of vieux) if (n._src != null) { if (!libres.has(n._src)) libres.set(n._src, []); libres.get(n._src).push(n); }
@@ -1184,6 +1187,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const src = srcDe(nb); let garde = null;
       const l = src != null && libres.get(src);
       while (l && l.length && !garde) { const o = l.shift(); if (!pris.has(o)) garde = o; }
+      if (!garde && nb.nodeType === 1 && !estBloc(nb) && src.includes('class="heart')) { // la même fiche, à un cœur près
+        const s = sansCoeur(src), o = vieux.find(x => !pris.has(x) && x.nodeType === 1 && x._src != null && sansCoeur(x._src) === s);
+        if (o) { coeurs(o, nb); o._src = src; garde = o; }
+      }
       if (!garde && estBloc(nb)) { // même contenant (même balise, mêmes classes) : on garde la boîte et on compare son contenu
         const o = vieux.find(x => !pris.has(x) && x.nodeType === 1 && x.tagName === nb.tagName && x.getAttribute('class') === nb.getAttribute('class'));
         if (o) {

@@ -61,6 +61,9 @@ for c in raw:
             'r': rars(RAR.get(c.get('rarity'), c.get('rarity'))), 't': types(t), 'cm': cm, 'p': p, 'im': im}
     if lang != 'en': card['lg'] = lang
     if c.get('foil') and not c.get('nonfoil'): card['f'] = 1
+    # Image d'attente de Scryfall : celle de la version anglaise, barrée « Localized Image Not Available ». Elle reste sur la fiche, mais
+    # la carte n'est pas mise en avant sur l'accueil ni dans « Ça monte » (movers, app.js ; 25/12/2026, Time Elemental en espagnol)
+    if c.get('image_status') == 'placeholder': card['al'] = 1
     cards.append(card)
 
 write(dst, 'mtg', cards, sets, ills, rars, types,

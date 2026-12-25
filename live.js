@@ -541,7 +541,7 @@
   }
   const sRow = x => `<button type="button" class="line lv-res" data-lv="spick" data-v="${x.id}"><span class="thumb seal">${SEAL_ICON(x.catFr)}</span><span class="mid"><b>${esc(x.name)}</b><span>${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('Asie') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</span></span><span class="px"><b class="num">${sPrice(x) ? eur(sPrice(x)) : '—'}</b></span></button>`;
   function sealedBody() {
-    if (!SEALED) { loadSealed(); return `<div class="note">Chargement des produits scellés…</div>`; }
+    if (!SEALED) { loadSealed().then(() => { if (SEALED && sealedMode()) draw(); }); return `<div class="note">Chargement des produits scellés…</div>`; }
     const q = st.q.trim(), x = st.sid != null ? SEALED.byId.get(st.sid) : null;
     if (x) {
       const p = sPrice(x);
@@ -585,6 +585,7 @@
     iaFlagFromUrl();
     target.innerHTML = shell(); root = target.querySelector('#live-root'); bind(root); draw();
     if (target.id === 'app' && typeof tabs === 'function') target.insertAdjacentHTML('beforeend', `<div class="barre-ordi">${tabs('')}</div>`); // barre du haut sur ordinateur (17/12/2026)
+    if (PKM && !SEALED) setTimeout(() => whenIdle(() => { if (PKM && isLive()) loadSealed(); }), 800); // « Scellés » prêt d'avance (25/12/2026)
     // Liens partenaires eBay (encheres.js, chargé après live.js) : on redessine dès qu'ils sont là, sinon la commission est perdue
     if (!window.callitPartnerLink) { const again = () => { if (window.callitPartnerLink && root) draw(); }; if (document.readyState === 'complete') setTimeout(again, 0); else window.addEventListener('load', again, { once: true }); }
   }
@@ -2539,7 +2540,12 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const a = b.dataset.lv, v = b.dataset.v;
       if (a === 'close') { if (pipWin) pipWin.close(); stopShare(); location.hash = '#/'; }
       else if (a === 'hp') { if (b.disabled) return; st.hp = +v; draw(); return; }
-      else if (a === 'kind') { L.kind = v; saveL(); st.q = ''; st.sid = null; st.sres = null; st.scan = null; st.key = null; if (v === 'scelles') loadSealed(); const host = root.parentNode; mount(host); return; }
+      else if (a === 'kind') {
+        const va = () => { if (!root) return; L.kind = v; saveL(); st.q = ''; st.sid = null; st.sres = null; st.scan = null; st.key = null; mount(root.parentNode); };
+        // Produits pas encore lus : l'onglet attend leur fichier (0,3 s au plus) au lieu de s'ouvrir sur « Chargement… »
+        if (v === 'scelles' && !SEALED) Promise.race([loadSealed(), new Promise(f => setTimeout(f, 300))]).then(va); else va();
+        return;
+      }
       else if (a === 'spick') { stopFollow(); st.sid = +v; st.sres = null; st.livePrice = ''; draw(); }
       else if (a === 'sclear') { stopFollow(); st.sid = null; st.sres = null; st.scan = null; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'sfiche') { window.focus(); location.hash = '#/scelle/' + st.sid; }
@@ -2738,6 +2744,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Branchement dans l'appli ---------- */
   const isLive = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'live');
+  BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app.js)
   // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';
