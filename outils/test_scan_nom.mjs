@@ -27,6 +27,10 @@ const r = await page.evaluate(() => {
     estragon: F(estragon, dessin(leurres)), demande: demande(estragon, dessin(leurres)),
     sansNom: F('oY\n| i', dessin(leurres)).keys[0],
     net: F('Chikorita 70 @', dessin([['en:sv01:157', 10]], { sure: true, gap: 34 })),
+    // Numéro lu en partie : élimination parmi les cartes du même nom (idée de Jérémie)
+    bouts: (() => { const m = scanMorceaux(['08/088', '0 08/088', '7088'], [C('en:me03:085'), C('en:me03:116')]); return m.sure && m.sure.key; })(),
+    unBout: (() => { const m = scanMorceaux(['2 104 4', '104'], [C('en:mep:069'), C('ja:M-P:104')]); return { sure: m.sure && m.sure.key, rang: [...m.rang.keys()].map(c => c.key) }; })(),
+    egaux: (() => { const m = scanMorceaux(['005/088', '005/088'], [C('en:me03:005'), C('ja:M3:005')]); return m.sure && m.sure.key; })(),
     autre: F('Chikorita 70 @', dessin([['en:sv01:157', 40]], { sure: true, gap: 14 })),
   };
 });
@@ -42,6 +46,9 @@ t('« Laquelle est-ce ? » : que des Tarragon', r.demande.length > 0 && r.demand
 t('aucun nom lu : le dessin propose comme avant', r.sansNom === 'en:sm12:268');
 t('dessin presque identique : il garde la main', r.net.sure && r.net.keys[0] === 'en:sv01:157');
 t('dessin sûr mais moins net, autre nom lu : pas ajoutée, que des Chikorita', !r.autre.sure && !r.autre.keys.includes('en:sv01:157') && r.autre.noms.every(n => /Chikorita|^ja:/.test(n)));
+t('« 08/088 » lu deux fois : Tarragon 085/088', r.bouts === 'en:me03:085');
+t('un numéro de promo sans total ne suffit pas', !r.unBout.sure);
+t('« 005/088 » lu : ' + r.egaux, r.egaux === null || r.egaux === 'en:me03:005');
 if (ok.includes(false)) console.log(JSON.stringify(r));
 if (errs.length) console.log('Erreurs de la page :', errs.slice(0, 3));
 await b.close();

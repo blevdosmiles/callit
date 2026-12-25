@@ -6060,6 +6060,37 @@ async function scanGem(file, im, worker) {
   } catch (e) { bon = null; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
   return bon;
 }
+/* Numéro lu en partie (25/12/2026, idée de Jérémie : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
+   comparées aux bouts de numéro lus dans plusieurs lectures (« 08/088 » pour 085/088). Pour chaque carte : fort = lectures où
+   le numéro ET le total se retrouvent à un chiffre près ; faible = lectures où seul le numéro ou seul le total est lu en entier.
+   Renvoie { rang : Map(carte → points), sure : la carte ou null }. Sûre : deux lectures fortes au moins, et aucune autre carte n'en
+   a la moitié. Un bout seul ne fait que ranger : sur une Germignon 069, « 104 » était lu, et une autre Germignon porte le 104. */
+function scanMorceaux(lus, cands) {
+  const rang = new Map(), forts = new Map();
+  const lectures = lus.map(T => [...new Set(T.split(' ').flatMap(w => (w.match(/\d{2,4}\/?\d{0,3}/g) || []).map(x => x.replace('/', ''))).filter(x => x.length >= 3))]);
+  for (const c of cands) {
+    const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a)) continue;
+    const n = a.padStart(3, '0'), t = /^\d+$/.test(b) ? b.padStart(3, '0') : ''; let fort = 0, faible = 0;
+    for (const xs of lectures) {
+      if (t && xs.some(x => x.length >= 5 && ecartMot(x, n + t, 1) <= 1)) fort++;
+      else if (xs.some(x => x === n || x === t)) faible++;
+    }
+    if (fort || faible) rang.set(c, fort * 5 + faible);
+    if (fort) forts.set(c, fort);
+  }
+  const xs = [...forts].sort((p, q) => q[1] - p[1]);
+  return { rang, sure: xs.length && xs[0][1] >= 2 && (!xs[1] || xs[1][1] * 2 < xs[0][1]) ? xs[0][0] : null };
+}
+/* Le numéro cherché parmi les cartes du nom lu : lecture normale, puis en ne laissant au lecteur que des chiffres, puis par
+   élimination avec les bouts lus. Renvoie { c : la carte ou null, rang }. */
+async function scanNumeroNom(file, cands, opt) {
+  const xs = cands.slice(0, 60), lus = [];
+  if (xs.length < 2) return { c: null, rang: new Map() };
+  const c = await scanCode(file, xs, { ...opt, lus }) || await scanCode(file, xs, { ...opt, lus, chiffres: true });
+  // Promo sans total (« 104 ») : trois chiffres seuls ne prouvent rien, la carte monte seulement dans la liste
+  if (c && /^\d+$/.test(totN(c))) return { c, rang: new Map([[c, 99]]) };
+  const m = scanMorceaux(lus, xs); return { c: m.sure, rang: m.rang };
+}
 async function scanCode(file, cands, opt) {
   const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
@@ -6092,6 +6123,7 @@ async function scanCode(file, cands, opt) {
   // opt.worker : un lecteur à part (« Scanner mon album » lit le code pendant que l'autre lecteur lit tout le texte)
   const w = opt && opt.worker ? await opt.worker() : await getOcr(); let found = null; const proches = new Map(), lusD = [];
   try {
+    if (opt && opt.chiffres) await w.setParameters({ tessedit_char_whitelist: '0123456789/' }); // scanNumeroNom
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
     const fin = opt && opt.max ? performance.now() + opt.max : Infinity; // opt.max : temps permis (ms), la lecture en cours se termine
     for (const [x0, x1, y0, y1, gr, psms] of fonce ? [] : zones) {
@@ -6116,6 +6148,7 @@ async function scanCode(file, cands, opt) {
         const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
         let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
         if (psms) lusD.push(TS);
+        if (opt && opt.lus) opt.lus.push(TS); // bouts de numéro (scanMorceaux)
         /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
            aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
         if (souple && !ok.length) {
@@ -6158,7 +6191,7 @@ async function scanCode(file, cands, opt) {
       }
       if (found) break;
     }
-  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {} }
+  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', ...(opt && opt.chiffres ? { tessedit_char_whitelist: '' } : {}) }); } catch (e) {} }
   return found;
 }
 // La photo en couleur, au plus 2000 px de côté, pour la lecture par l'IA (l'OCR, lui, lit une version grise)
@@ -6194,7 +6227,8 @@ function nomJuge(r, noms, im) {
   const num = c => (r.nums || []).some(([a, b]) => c.numN === a && totN(c) === b.replace(/\D/g, '')) ? 1 : 0;
   const atk = c => { const n = (r.atk && r.atk.get(c)) || 0; return n >= 3 ? n : 0; };
   const rang = new Map(r.results.map((c, i) => [c, i])), d = c => dd && dd.has(c) ? dd.get(c) : 999, o = c => rang.has(c) ? rang.get(c) : 99;
-  const xs = memeNom.sort((a, b) => num(b) - num(a) || atk(b) - atk(a) || d(a) - d(b) || o(a) - o(b));
+  const bouts = c => (im && im.bouts && im.bouts.get(c)) || 0; // numéro lu en partie (scanMorceaux)
+  const xs = memeNom.sort((a, b) => num(b) - num(a) || bouts(b) - bouts(a) || atk(b) - atk(a) || d(a) - d(b) || o(a) - o(b));
   return { ...r, noms, results: xs.slice(0, 30), sure: false, autreNom: !!(im && im.sure) };
 }
 function fuseBrut(m, im) {
@@ -6366,6 +6400,14 @@ async function runScanLecture(file, run) {
         m = fuseScan(mt, im); run.partiel = m.results;
         text += '\n' + more.text; ja = more.ja;
       } catch (e) { /* on garde la 1re lecture */ }
+    }
+    // Nom lu, toujours pas sûre : le numéro, même lu en partie, départage les cartes de ce nom (scanNumeroNom)
+    if (!m.sure && scanState === run && m.noms && m.noms.length && m.results.length > 1 && !(im && im.sure && !m.autreNom)) {
+      try {
+        const r = await scanNumeroNom(file, m.results, { max: 2000 });
+        if (r.c) { m = { ...m, results: [r.c, ...m.results.filter(x => x !== r.c)], sure: true, via: 'code' }; ctx.garde = [r.c]; run.lu = r.c; }
+        else if (r.rang.size) { const b = c => r.rang.get(c) || 0; m = { ...m, results: m.results.slice().sort((x, y) => b(y) - b(x)) }; }
+      } catch (e) { /* on garde le nom et le dessin */ }
     }
     // Le dessin est sûr de l'illustration mais elle existe dans plusieurs éditions : on lit seulement la zone du code
     if (!m.sure && !codeVu && scanState === run && im && im.sure && im.group && im.group.length > 1) {

@@ -377,6 +377,17 @@
   async function parFort(src, im, text) {
     if (typeof scanCode !== 'function' || !text) return im;
     const mt = matchScan(text);
+    /* Nom lu, dessin qui hésite (25/12/2026) : le numéro est cherché parmi les cartes de ce nom, même lu en partie */
+    if (!mt.sure && mt.noms.length && im && !im.sure) {
+      const m = fuseScan(mt, im);
+      if (!m.sure && m.noms.length && m.results.length > 1) try {
+        const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
+        const r = await scanNumeroNom(blob, m.results, { worker: getOcrCode });
+        if (r.c) return { how: 'code', list: [{ c: r.c, d: 0 }], group: [r.c], sure: true, best: 0, gap: 99, code: true };
+        if (r.rang.size) im = Object.defineProperty({ ...im, bouts: r.rang }, '_q', { value: im._q, enumerable: false });
+      } catch (e) { /* on garde le nom et le dessin */ }
+      return im;
+    }
     if (mt.sure || !mt.fort || mt.fort.length < 2 || mt.fort.length > 12) return im;
     if (typeof fuseScan === 'function' && fuseScan(mt, im).sure) return im;
     try {
