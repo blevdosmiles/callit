@@ -291,7 +291,6 @@
   const apres = fn => { if (vols) file.push(fn); else fn(); };
   const pose = () => { if (!vols || --vols) return; const l = file; file = []; l.forEach(f => f()); };
   // jeu : l'écran est le même avec un autre jeu ; le champ et les titres ne bougent pas, seuls les textes qui changent remontent
-  const im0 = c => { const im = c.querySelector('img'); return im && !(im.complete && im.naturalWidth); }; // son image n'est pas arrivée
   function retourne(avant, jeu, pareils = new Set()) {
     if (!avant || calme()) return;
     // Si une ligne est apparue ou partie au-dessus, ce qui suit rejoint sa place d'un mouvement, au lieu de sauter
@@ -302,7 +301,7 @@
     tourneBoites(avant.boites);
     if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];
-    for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); if (![...pareils].some(el => el.contains(c))) l.push([c, (avant.m.get(g) || [])[i] || (jeu || (avant.col && im0(c)) ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
+    for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); if (![...pareils].some(el => el.contains(c))) l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
     releve(l);
   }
   // Chaque carte [emplacement, ancienne image] se tourne vers son image ; sans ancienne image, elle change tout de suite
@@ -373,17 +372,40 @@
      changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (Jérémie : « un peu clignotant »). */
   const LIGNE_MS = 340, LIGNE = '#app .ce-ligne', VALEURS = ['#app .ce-big', '#app #ce-chg'];
   const net = el => { const c = el.cloneNode(true); c.querySelectorAll('.og-rg').forEach(x => x.remove()); c.querySelectorAll('.og-r').forEach(x => x.replaceWith(...x.childNodes)); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); return c; };
+  // Les effets de texte à l'essai (25/12/2026, Jérémie : « je voudrais en essayer d'autres »). n : le nouveau texte, g : l'ancien, h : la hauteur de ligne
+  const lettres = el => { // chaque lettre dans sa boîte ; le texte d'origine est rendu à la fin
+    if (el.matches('.og-r:not(.og-rg)')) el.ogNet = [...el.childNodes].map(x => x.cloneNode(true));
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t = [], out = []; while (w.nextNode()) t.push(w.currentNode);
+    for (const x of t) { const f = document.createDocumentFragment(); for (const c of x.data) { const s = document.createElement('span'); s.className = 'og-c'; s.textContent = c; f.append(s); out.push(s); } x.replaceWith(f); }
+    return out;
+  };
+  const TEXTE = {
+    compteur: (n, g, h, t) => [n.animate([{ transform: `translateY(${h}px)` }, { transform: 'none' }], t), g.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)` }], { ...t, fill: 'forwards' })],
+    vague: (n, g, h, t) => { // le compteur, lettre après lettre
+      const a = lettres(n), b = lettres(g), p = Math.min(22, 180 / Math.max(a.length, b.length, 1)), o = i => ({ duration: 300, easing: LENT, delay: p * i, fill: 'both' });
+      return [...a.map((c, i) => c.animate([{ transform: `translateY(${h}px)` }, { transform: 'none' }], o(i))), ...b.map((c, i) => c.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)` }], o(i)))];
+    },
+    bascule: (n, g) => { // le texte se retourne, comme les cartes
+      const P = 'perspective(260px) ', o = { duration: 400, easing: 'linear', fill: 'both' };
+      return [n.animate([{ transform: P + 'rotateX(-90deg)' }, { transform: P + 'rotateX(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: P + 'rotateX(0)' }], o), g.animate([{ transform: P + 'rotateX(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: P + 'rotateX(90deg)', offset: .5 }, { transform: P + 'rotateX(90deg)' }], o)];
+    },
+    rideau: (n, g) => { // un même bord passe de gauche à droite : le nouveau derrière lui, l'ancien devant
+      const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: 400, easing: LENT, fill: 'both' };
+      const c = (x, r, s) => s ? `inset(-4px ${r.right - x}px -4px -400px)` : `inset(-4px -400px -4px ${x - r.left}px)`;
+      return [n.animate([{ clipPath: c(L, a, 1) }, { clipPath: c(R, a, 1) }], o), g.animate([{ clipPath: c(L, b) }, { clipPath: c(R, b) }], o)];
+    }
+  };
   // de : le texte d'avant ; o.l : sa largeur, si l'élément doit passer en douceur de l'une à l'autre ; o.droite : aligné à droite ; o.deja : temps déjà passé
   function roule(el, de, o = {}) {
     if (!el || calme()) return;
     const l1 = el.getBoundingClientRect().width, n = document.createElement('span'), g = document.createElement('span');
-    n.className = 'og-r'; g.className = 'og-r og-rg'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = de; n.append(...el.childNodes); el.append(n, g);
+    n.className = 'og-r'; g.className = 'og-r og-rg'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = de; if (o.st) g.style.cssText = o.st; n.append(...el.childNodes); el.append(n, g);
     el.classList.add('og-roule'); if (o.droite) el.classList.add('og-droite');
-    const h = Math.max(n.offsetHeight, g.offsetHeight, 16) + 6, t = { duration: LIGNE_MS, easing: LENT }, l = [];
-    l.push(n.animate([{ transform: `translateY(${h}px)` }, { transform: 'none' }], t), g.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)` }], { ...t, fill: 'forwards' }));
+    if (o.r) { const b = g.getBoundingClientRect(), d = o.r.top + o.r.height / 2 - b.top - b.height / 2; if (Math.abs(d) < 9) g.style.top = d + 'px'; } // il part d'où il était, au pixel près
+    const h = Math.max(n.offsetHeight, g.offsetHeight, 16) + 6, t = { duration: LIGNE_MS, easing: LENT }, l = (TEXTE[window.ogTexte] || TEXTE.compteur)(n, g, h, t);
     if (o.l && Math.abs(o.l - l1) > 1) l.push(el.animate([{ width: o.l + 'px' }, { width: l1 + 'px' }], t)); // les voisins suivent
     if (o.deja) l.forEach(x => { x.currentTime = o.deja; });
-    l[0].onfinish = l[0].oncancel = () => { g.remove(); if (n.parentNode) n.replaceWith(...n.childNodes); el.classList.remove('og-roule', 'og-droite'); if (o.fin) o.fin(); };
+    const net1 = n.ogNet; Promise.all(l.map(x => x.finished.catch(() => {}))).then(() => { g.remove(); if (net1) n.replaceChildren(...net1); if (n.parentNode) n.replaceWith(...n.childNodes); el.classList.remove('og-roule', 'og-droite'); if (o.fin) o.fin(); });
   }
   // Un bloc qui arrive ou qui part se déroule derrière un bord fixe (dy : vers le bas, dx : de la gauche), sans fondu. Rend le mouvement
   function deroule(el, r, hote, { sort, dx, deja, ms, pos = 'fixed' }) {
@@ -397,7 +419,7 @@
     a.onfinish = a.oncancel = () => { c.remove(); if (!sort) el.style.visibility = ''; };
   }
   const clefLigne = el => el.dataset.act || 'total';
-  const lireLigne = () => new Map([...document.querySelectorAll(LIGNE + ' > :not(.og-volet, .og-depart)')].map(el => { const c = net(el); return [clefLigne(el), { el, c, h: c.innerHTML, l: [...el.children].map(e => e.getBoundingClientRect().width), r: el.getBoundingClientRect() }]; }));
+  const lireLigne = () => new Map([...document.querySelectorAll(LIGNE + ' > :not(.og-volet, .og-depart)')].map(el => { const c = net(el); const s = getComputedStyle(el); return [clefLigne(el), { el, c, st: `color:${s.color};font-size:${s.fontSize}`, h: c.innerHTML, l: [...el.children].map(e => e.getBoundingClientRect().width), r: el.getBoundingClientRect() }]; }));
   let ligneAvant = null;
   function ligne() { // appelée pendant que le nouvel écran se prépare : l'ancien est encore là
     if (calme()) return;
@@ -415,7 +437,7 @@
       for (const [k, x] of ap) {
         const v = de.get(k); if (v && v.h === x.h) continue;
         change = true;
-        if (k === 'total') { roule(x.el, v ? v.c.innerHTML : '', { deja, droite: true }); continue; }
+        if (k === 'total') { roule(x.el, v ? v.c.innerHTML : '', { deja, droite: true, st: v && v.st, r: v && v.r }); continue; }
         if (!v) { deroule(x.el, dans(x.r), hote, { dx: true, deja, pos: 'absolute' }); continue; }
         const s = c => [...c.children].filter(e => e.tagName === 'SPAN'), l0 = s(v.c);
         s(x.el).forEach((e, i) => { if (l0[i] && l0[i].innerHTML !== e.innerHTML) roule(e, l0[i].innerHTML, { deja, l: v.l[i] }); });
@@ -423,7 +445,7 @@
       for (const [k, v] of de) if (!ap.has(k)) {
         change = true; const y = haut + (H.height - haut - v.r.height) / 2;
         if (k !== 'total') { deroule(v.c, dans(v.r, y), hote, { sort: true, dx: true, deja, pos: 'absolute' }); continue; }
-        const e = document.createElement('span'); e.className = v.c.className + ' og-depart'; e.style.top = y + 'px'; hote.append(e); roule(e, v.c.innerHTML, { deja, droite: true, fin: () => e.remove() });
+        const e = document.createElement('span'); e.className = v.c.className + ' og-depart'; e.style.top = y + 'px'; hote.append(e); roule(e, v.c.innerHTML, { deja, droite: true, st: v.st, r: v.r, fin: () => e.remove() });
       }
       ligneAvant = change ? { t: t - deja, av: de, vals, h: [...ap.values()].map(x => x.h).join('|') } : null;
     });
@@ -481,6 +503,46 @@
     }
     return faites;
   }
+  /* D'un onglet de Ma collection à l'autre (25/12/2026, Jérémie : « la transition n'est pas trop réussie », tout était remplacé d'un coup) : les
+     cartes voyagent. Celles de l'écran vont prendre la place des suivantes en se tournant ; vers « Mes classeurs », elles rentrent dans le
+     classeur, et elles en ressortent au retour. Le reste se déroule sous les onglets, d'un seul bord qui descend. */
+  const PASSE_MS = 520, bord = () => { const l = document.querySelector(LIGNE), s = document.querySelector('#app .ce-seg'); return l || (s && s.closest('#app > *')); };
+  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol, .og-rideau')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12);
+  const avantPassage = () => { const b = bord(); return b && { l: !!document.querySelector(LIGNE), y: b.getBoundingClientRect().bottom, s: document.querySelector('#app .ce-seg').getBoundingClientRect().bottom, b: suivants(b).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.height && x.r.top < innerHeight), c: cible(), li: document.querySelector(LIGNE) }; };
+  // posés hors de #app : l'écran peut être refait pendant le passage (la liste des decks qui arrive) ; un autre écran les retire
+  const balaie = () => document.querySelectorAll('.og-rideau, .og-vol').forEach(x => x.remove());
+  let pour = ''; addEventListener('hashchange', () => { if (location.hash !== pour) balaie(); }); // il arrive après le passage
+  function passage(av) {
+    const b = bord(); if (!av || !b) return;
+    const ligneOk = av.l && !!document.querySelector(LIGNE), y = ligneOk ? b.getBoundingClientRect().bottom : document.querySelector('#app .ce-seg').getBoundingClientRect().bottom + 4, H = innerHeight - y; if (H < 40) return;
+    const N = cible(), O = av.c, ms = { duration: PASSE_MS, easing: LENT, fill: 'both' };
+    // l'ancien écran, opaque, dont le bord du haut descend et découvre le nouveau
+    const v = document.createElement('div'), d = document.createElement('div'); v.className = 'og-rideau'; v.setAttribute('aria-hidden', 'true'); v.inert = true; v.style.cssText = `top:${y}px;height:${H}px`; d.style.height = H + 'px'; v.append(d);
+    for (const x of !ligneOk && av.li ? [{ el: av.li, r: { left: 0, top: av.s, width: innerWidth } }, ...av.b] : av.b) { Object.assign(x.el.style, { position: 'absolute', margin: 0, left: x.r.left + 'px', top: x.r.top - y + 'px', width: x.r.width + 'px' }); d.append(x.el); }
+    const autour = x => [...x.c.querySelectorAll('.badge'), ...[...(x.c.closest('.tile, .ce-t') || x.c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))]; // cœur, langue, nombre : ils se posent quand la carte est arrivée
+    for (const x of O) if (!x.k) { x.c.style.visibility = 'hidden'; autour(x).forEach(e => { e.style.visibility = 'hidden'; }); } // elles voyagent au-dessus
+    balaie(); pour = location.hash; document.body.append(v); const f = v.animate([{ transform: 'none' }, { transform: `translateY(${H}px)` }], ms); d.animate([{ transform: 'none' }, { transform: `translateY(${-H}px)` }], ms); f.onfinish = f.oncancel = () => v.remove();
+    const vol = document.createElement('div'); vol.className = 'og-vol'; vol.setAttribute('aria-hidden', 'true'); document.body.append(vol); setTimeout(() => vol.remove(), 1400);
+    const C = r => [r.left + r.width / 2, r.top + r.height / 2], bon = im => im && im.complete && im.naturalWidth ? im.currentSrc || im.src : '';
+    // de, vers : { r, src, k } ; k : un classeur, la carte y entre ou en sort toute petite
+    const vole = (de, vers, i, fin) => {
+      const r = vers.k ? de.r : vers.r, g = document.createElement('div'), t = document.createElement('div'), a = new Image(), z = new Image(), [x0, y0] = C(de.r), [x1, y1] = C(vers.r), [cx, cy] = C(r);
+      a.src = de.src || DOS; z.src = vers.src || DOS; a.decoding = z.decoding = 'sync'; g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${30 - i}`; const cadre = x => { const e = r.width / x.r.width; return `padding:${x.m[0] * e}px;border-radius:${x.m[1] * e}px;background:${x.m[2]}`; }; a.style.cssText = cadre(de.k ? vers : de); z.style.cssText = cadre(vers.k ? de : vers); t.append(a, z); g.append(t); vol.append(g);
+      const s0 = de.k ? 0 : de.r.width / r.width, s1 = vers.k ? 0 : 1, o = { duration: PASSE_MS - 60, delay: 26 * Math.min(i, 6), fill: 'both' }, pose = (x, yy, s) => `translate(${x - cx}px, ${yy - cy}px) scale(${s})`;
+      const m = de.k ? [{ transform: pose(x0, y0, 0), easing: 'cubic-bezier(.2,.7,.2,1)' }, { transform: pose(x1, y1, 1) }] : vers.k ? [{ transform: pose(x0, y0, 1), easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: pose(x1, y1, vers.r.width * .55 / r.width), offset: .8, easing: 'ease-in' }, { transform: pose(x1, y1, 0) }] : [{ transform: pose(x0, y0, s0), easing: LENT }, { transform: pose(x1, y1, s1) }];
+      const an = g.animate(m, o);
+      if (!de.k && !vers.k && a.src !== z.src) { t.animate(TOUR, { ...o, easing: 'linear' }); z.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { ...o, easing: 'linear' }); } else (vers.k ? z : a).remove();
+      an.onfinish = an.oncancel = () => { g.remove(); if (fin) fin(); };
+    };
+    const P = x => ({ r: x.r, k: x.k, src: bon(x.im), m: x.m }), cl = N.find(x => x.k), cl0 = O.find(x => x.k), o1 = O.filter(x => !x.k), n1 = N.filter(x => !x.k);
+    const arrive = x => { const l = autour(x); x.c.style.visibility = 'hidden'; l.forEach(e => { e.style.visibility = 'hidden'; }); return () => { x.c.style.visibility = ''; l.forEach(e => { e.style.visibility = ''; e.animate([{ scale: 0 }, { scale: 1 }], { duration: 180, easing: DOUX }); }); if (x.im && !bon(x.im)) releve([[x.c, DOS]]); }; };
+    if (cl) o1.forEach((x, i) => vole(P(x), P(cl), i)); // elles rentrent dans le classeur
+    else if (cl0) n1.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); // elles en ressortent
+    else {
+      n1.forEach((x, i) => { const de = o1[i] || o1[o1.length - 1]; if (de) vole(P(de), P(x), i, arrive(x)); });
+      if (n1.length) o1.slice(n1.length).forEach((x, i) => vole(P(x), { ...P(n1[n1.length - 1]), src: bon(x.im) }, n1.length + i)); // en trop : elles se rangent derrière la dernière
+    }
+  }
   // Un choix fait dans une feuille (un dossier de « Mes envies ») : même règle que pour un onglet, seul ce qui change bouge
   function choix(sel, fn) {
     const row = document.querySelector(sel); if (!row || calme()) return fn();
@@ -498,7 +560,7 @@
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
-    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, avant = seul || rang ? null : photo(), suite = avant && memoire(row);
+    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, colle = row.matches('.ce-seg'), avant = seul || rang || colle ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage();
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
@@ -509,7 +571,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) avant.col = r.matches('.ce-seg'); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (passe) passage(passe); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };
