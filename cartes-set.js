@@ -47,27 +47,82 @@
   const sous = c => numLabel(c) + (cle(c) === '-' ? '' : ' · ' + tr(rarFr(c)));
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
 
+  /* Sets d'Asie (25/12/2026, Jérémie : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
+     set devant les produits chinois (« CSV3C: … ») et le nom anglais seul pour les japonais, que la base n'a pas : le voici. */
+  const ANGLAIS = Object.fromEntries(`PMCG1 Expansion Pack|PMCG3 Mystery of the Fossils|PMCG4 Rocket Gang|PMCG5 Leaders' Stadium|PMCG6 Challenge from the Darkness
+neo1 Gold, Silver, to a New World...|neo2 Crossing the Ruins...|neo3 Awakening Legends|neo4 Darkness, and to Light...|VS1 Pokémon Card VS|E1 Base Expansion Pack|E2 The Town on No Map|E3 Wind from the Sea|E4 Split Earth|E5 Mysterious Mountains
+ADV1 ADV Expansion Pack|PCG1 Flight of Legends|PCG2 Clash of the Blue Sky|PCG3 Rocket Gang Strikes Back|PCG4 Golden Sky, Silvery Ocean|PCG5 Mirage Forest|PCG6 Holon Research Tower|PCG7 Holon Phantom|PCG8 Miracle Crystal|PCG9 Offense and Defense of the Furthest Ends
+BW8a Spiral Force|CP1 Magma Gang VS Aqua Gang|CP2 Legendary Shine Collection
+SM1M Collection Moon|SM1S Collection Sun|SM1p Strength Expansion Pack Sun & Moon|SM2K Islands Await You|SM2L Alolan Moonlight|SM2p Facing a New Trial|SM3H To Have Seen the Battle Rainbow|SM3N Darkness that Consumes Light|SM4A Ultradimensional Beasts|SM4S Awakened Heroes|SM4p GX Battle Boost
+SM5M Ultra Moon|SM5S Ultra Sun|SM5p Ultra Force|SM6a Dragon Storm|SM6b Champion Road|SM7 Sky-Splitting Charisma|SM7a Thunderclap Spark|SM7b Fairy Rise|SM8 Super-Burst Impact|SM8a Dark Order|SM8b GX Ultra Shiny|SM9 Tag Bolt|SM9a Night Unison|SM9b Full Metal Wall
+SM10 Double Blaze|SM10a GG End|SM10b Sky Legend|SM11 Miracle Twin|SM11a Remix Bout|SM11b Dream League|SM12 Alter Genesis|SM12a Tag Team GX: Tag All Stars
+S4 Shocking Volt Tackle|S4a Shiny Star V|S5I Single Strike Master|S5R Rapid Strike Master|S5a Matchless Fighters|S6H Silver Lance|S6K Jet Black Spirit|S6a Eevee Heroes|S7D Towering Perfection|S7R Blue Sky Stream|S8 Fusion Arts|S8a 25th Anniversary Collection|S8b VMAX Climax
+S9 Star Birth|S9a Battle Region|S10D Time Gazer|S10P Space Juggler|S10a Dark Phantasma|S11 Lost Abyss|S11a Incandescent Arcana|S12 Paradigm Trigger|S12a VSTAR Universe
+SV1S Scarlet ex|SV1V Violet ex|SV1a Triplet Beat|SV2D Clay Burst|SV2P Snow Hazard|SV2a Pokémon Card 151|SV3 Ruler of the Black Flame|SV3a Raging Surf|SV4K Ancient Roar|SV4M Future Flash|SV4a Shiny Treasure ex|SV5K Wild Force|SV5M Cyber Judge|SV5a Crimson Haze
+SV6 Mask of Change|SV6a Night Wanderer|SV7 Stellar Miracle|SV7a Paradise Dragona|SV8 Super Electric Breaker|SV8a Terastal Festival ex|SV9 Battle Partners|SV9a Heat Wave Arena|SV10 The Glory of Team Rocket
+SV3s Black Sparkle|SV4s Paradox Encounters|SV5s Ace Paradox|SV6s Transfiguration Mask|SV7s Stellar Guidance|SV8s Stellar Lightning|SV9s Bonds of Destiny
+M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M4 Ninja Spinner|M5 Abyss Eye|M6 Storm Emeralda`.split(/[|\n]/).map(l => [l.slice(0, l.indexOf(' ')), l.slice(l.indexOf(' ') + 1)]));
+  // Noms que portent aussi des sets internationaux : seulement si le produit se dit japonais (« Black Bolt JP Booster »)
+  const PARTAGES = { 'forbidden light': 'SM6', 'shining legends': 'SM3p', 'black bolt': 'SV11B', 'white flare': 'SV11W', '30th celebration': 'M6a', 'pokémon go': 'S10b' };
+  const PIEGES = { 'expansion pack 20th anniversary': '', 'single strike & rapid strike master': '', 'scarlet ex & violet ex': '', 'black bolt / white flare': '', 'black bolt/white flare': '' }; // deux sets, ou un autre
+  const parNom = o => Object.entries(o).sort((a, b) => b[0].length - a[0].length);
+  const NOMS = parNom({ ...Object.fromEntries(Object.entries(ANGLAIS).map(([id, n]) => [n.toLowerCase(), id])), ...PIEGES }), NOMS_ASIE = parNom({ ...Object.fromEntries(NOMS), ...PARTAGES });
+  const trouveNom = (nm, l, debut) => { const m = l.find(([n]) => { const i = nm.indexOf(n); return i >= 0 && (!debut || !i) && !/[a-z0-9]/.test(nm[i - 1] || '') && !/[a-z0-9]/.test(nm[i + n.length] || ''); }); return m ? m[1] : ''; };
+  // Code du set d'Asie d'un produit scellé d'après son nom ('' : aucun) ; asie : le produit se dit lui-même asiatique
+  function asie(nom, asiatique) {
+    const nm = nom.toLowerCase().replace(/[’']/g, "'"), code = /^((?:cs|cbb|151)[a-z\d.]*c)\b/i.exec(nom), gem = /^gem pack vol\. ?(\d+)/.exec(nm);
+    if (code) return code[1];
+    if (gem) return 'CBB' + gem[1] + 'C';
+    if (/^collect 151\b/.test(nm)) return '151C';
+    return trouveNom(nm, asiatique ? NOMS_ASIE : NOMS, !asiatique);
+  }
+  let codes = null;
+  const setAsie = x => { if (!codes || codes.db !== DB) codes = { db: DB, m: new Map(DB.sets.filter(s => s.reg === 'ja').map(s => [s.id, s])) }; return codes.m.get(asie(x.name, x.asia)) || null; };
+  const nom = st => (ANGLAIS[st.id] && st.reg === 'ja' ? ANGLAIS[st.id] + ' · ' + st.id : setName(st));
+
+  /* Ce que les joueurs tapent : « gempack 4 », « 151 c », « gem pack vol.4 », « 151c chase card ». rend les mots à chercher, et
+     cher : vrai si l'on demande les cartes les plus chères */
+  function mots(l) {
+    const t = l.flatMap(m => {
+      const g = /^gempacks?(\d*)$/.exec(m), v = /^vol(?:ume)?\.?(\d*)$/.exec(m);
+      return g ? ['gem', 'pack', g[1]].filter(Boolean) : v ? ['vol', v[1]].filter(Boolean) : [m];
+    });
+    const i = t.indexOf('151'); if (i >= 0 && t[i + 1] === 'c') t.splice(i, 2, '151c');
+    const cher = t.length > 1 && t.some(m => /^(chase|hits?)$/.test(m)), r = cher ? t.filter(m => !/^(chase|hits?|cards?|cartes?)$/.test(m)) : t;
+    return r.length ? { l: r, cher } : { l: t, cher: false };
+  }
+  // Une recherche qui nomme un set (« 151c », « gem pack ») : ses cartes les plus chères d'abord, comme sur la page du set. Rend le test « cette carte est du set nommé »
+  function parPrix(l, res) {
+    if (!l.length || !res.length) return null;
+    const vu = new Map(), dans = c => { let v = vu.get(c.s); if (v === undefined) { const st = c.set, h = norm([...Object.values(st.name || {}), st.id, st.reg === 'ja' ? ANGLAIS[st.id] || '' : ''].join(' | ')); vu.set(c.s, v = l.every(m => h.includes(m))); } return v; };
+    let n = 0; for (const x of res) if (dans(x[0])) n++;
+    return n >= res.length * 0.5 ? dans : null;
+  }
+
   /* Une collection cherchée par son nom : elle est proposée au-dessus des cartes */
   function trouves(q, res) {
-    const n = norm((q || '').trim()), mots = n.split(/\s+/).filter(Boolean); if (n.length < 3) return '';
+    const l0 = mots(norm((q || '').trim()).split(/\s+/).filter(Boolean)).l, n = l0.join(' '); if (n.length < 3) return '';
     const debut = (t, m) => (' ' + t.replace(/[^\p{L}\p{N}]+/gu, ' ')).includes(' ' + m);
-    const tops = setTops(), carte = res.slice(0, 20).some(c => mots.every(m => Object.values(c.n || {}).some(x => typeof x === 'string' && norm(x).includes(m))));
+    const tops = setTops(), carte = res.slice(0, 20).some(c => l0.every(m => Object.values(c.n || {}).some(x => typeof x === 'string' && norm(x).includes(m))));
     const l = [];
     DB.sets.forEach((st, i) => {
       if (st.x || !tops.has(i)) return;
-      const noms = [...new Set([setName(st), ...Object.values(st.name || {})])].filter(x => typeof x === 'string').map(norm).filter(x => mots.every(m => debut(x, m)));
+      const noms = [...new Set([setName(st), st.id, st.reg === 'ja' ? ANGLAIS[st.id] : '', ...Object.values(st.name || {})])].filter(x => x && typeof x === 'string').map(norm).filter(x => l0.every(m => debut(x, m)));
       if (!noms.length) return;
       const part = Math.max(...noms.map(x => n.length / x.length));
       if (part >= 0.6 || !carte) l.push([part, i]);
     });
     l.sort((a, b) => b[0] - a[0] || (DB.sets[b[1]].date || '').localeCompare(DB.sets[a[1]].date || ''));
-    return l.length ? `<div class="pad st-trouves">${l.slice(0, 3).map(([, i]) => ligne(i)).join('')}</div>` : '';
+    if (l.length > 3) return `<div class="hrow st-rangee">${l.slice(0, 12).map(([, i]) => vignette(i)).join('')}</div>`; // « gem pack » : sept volumes, côte à côte
+    return l.length ? `<div class="pad st-trouves">${l.map(([, i]) => ligne(i)).join('')}</div>` : '';
   }
   const chev = '<svg class="st-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid"><b data-noi18n>${esc(setName(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span></span>${chev}</a>`;
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span></span>${chev}</a>`;
   }
+
+  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${cimg(t.ci)}</span><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F('jusqu’à {0}', eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
 
   /* Depuis un scellé */
   const rang = st => (st ? DB.sets.indexOf(st) : -1);
@@ -100,5 +155,5 @@
     tri = e.target.value; save('setTri', tri); refaire(parseHash().q);
   });
 
-  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, rang };
+  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
 })();
