@@ -142,7 +142,7 @@
     if (!SEALED) { loadSealed(); return null; }
     if (!taux()) return null;
     const out = [];
-    for (const x of SEALED.items) {
+    for (const x of SEALED.vente) {
       const p = sPrice(x); if (!p || p < 3 || x.asia) continue;
       const k = calcul(x); if (k && k.part) out.push({ x, k });
     }
@@ -152,7 +152,7 @@
      comme le nombre de boosters. Displays = boîtes de 36 ou 18 boosters et caisses de 24 boosters sous blister. */
   const TYPES = [
     ['display', 'Displays', 'Displays'], ['etb', 'ETB', 'ETB'], ['bundle', 'Bundles', 'Boosters'],
-    ['coffret', 'Coffrets et UPC', 'Coffrets'], ['blister', 'Blisters', 'Blisters'], ['booster', 'Boosters', 'Boosters']
+    ['coffret', 'Coffrets et UPC', 'Coffrets'], ['blister', 'Blisters', 'Blisters']
   ];
   function typeDe(x) {
     const n = x.name;
@@ -219,7 +219,7 @@
     let corps = `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>`, chips = '';
     if (L && !L.length) corps = `<div class="pad"><div class="note">${tr('Pas encore de calcul disponible.')}</div></div>`;
     else if (L) {
-      const par = new Map(TYPES.map(([k]) => [k, []])); L.forEach(r => par.get(typeDe(r.x)).push(r));
+      const par = new Map(TYPES.map(([k]) => [k, []])); L.forEach(r => (par.get(typeDe(r.x)) || par.get('coffret')).push(r));
       const presents = TYPES.filter(([k]) => par.get(k).length);
       if (typeVu !== 'tout' && !par.get(typeVu).length) typeVu = 'tout';
       chips = [['tout', 'Tout'], ...presents].map(([k, n]) => `<button class="chip ${typeVu === k ? 'on' : ''}" data-ty="${k}">${esc(tr(n))}${k === 'tout' ? '' : ` <span class="ev-nb">${par.get(k).length}</span>`}</button>`).join('');

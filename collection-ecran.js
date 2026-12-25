@@ -41,7 +41,7 @@
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
-  const jeux = () => colJeux(collection.map(it => [gameOf(it.key), it.qty || 1])); // la rangée des jeux (app.js)
+  const jeux = suite => colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), suite); // la rangée des jeux (app.js)
   // Un jeu touché dans cette rangée, sur Ma collection ou Vendre : on reste sur le même écran
   const goGame = g => switchGame(g, location.hash.split('?')[0]);
 
@@ -391,13 +391,12 @@
     const rows = allRows();
     if (!cartesIci()) {
       const arr = window.CallItArrivee;
-      return head + haut() + jeux() + seg() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
+      return head + haut() + seg() + jeux() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
         points: [esc(F('Valeur totale et courbe sur 30 jours')), esc(F('Hausses et baisses du jour')), esc(F('Tes classeurs et ta salle 3D'))],
         actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
     const al = colExtra('alert'), pr = large.matches ? '' : prefs();
-    return head + haut() + `${jeux()}${seg()}${pr ? `<div class="pad">${pr}</div>` : ''}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
-      <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
+    return head + haut() + `${seg()}${jeux(`<span class="ce-total sub" id="ce-count">${esc(countTxt(filtered()))}</span>`)}${pr ? `<div class="pad">${pr}</div>` : ''}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
       ${!G() ? colExtra('curve') : ''}
@@ -479,7 +478,8 @@
   document.addEventListener('keydown', e => { if (e.target.id === 'ce-q' && e.key === 'Enter') e.target.blur(); });
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
   document.addEventListener('callit:curve', () => {
-    const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); tient();
+    const b = document.getElementById('ce-chg'), O = window.CallItOnglets, h = moveInline(), h0 = b && (O ? O.net(b).innerHTML : ''), t = document.createElement('i'); t.innerHTML = h;
+    if (b && h0 !== t.innerHTML) { b.innerHTML = h; if (O) O.roule(b, h0); } tient();
     poseVitrine();
     const sp = document.getElementById('ce-spark'); if (!sp) return;
     const vide = sp.querySelector('.ce-s0'); sp.innerHTML = sparkSvg(); const c = sp.querySelector('svg:not(.ce-s0)');
