@@ -65,13 +65,13 @@ SV3s Black Sparkle|SV4s Paradox Encounters|SV5s Ace Paradox|SV6s Transfiguration
 M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M4 Ninja Spinner|M5 Abyss Eye|M6 Storm Emeralda`.split(/[|\n]/).map(l => [l.slice(0, l.indexOf(' ')), l.slice(l.indexOf(' ') + 1)]));
   // Noms que portent aussi des sets internationaux : seulement si le produit se dit japonais (« Black Bolt JP Booster »)
   const PARTAGES = { 'forbidden light': 'SM6', 'shining legends': 'SM3p', 'black bolt': 'SV11B', 'white flare': 'SV11W', '30th celebration': 'M6a', 'pokémon go': 'S10b' };
-  const PIEGES = { 'expansion pack 20th anniversary': '', 'single strike & rapid strike master': '', 'scarlet ex & violet ex': '', 'black bolt / white flare': '', 'black bolt/white flare': '' }; // deux sets, ou un autre
+  const PIEGES = { 'expansion pack 20th anniversary': '', 'single strike & rapid strike master': '', 'scarlet ex & violet ex': '', 'black bolt / white flare': '', 'black bolt/white flare': '', 'black bolt & white flare': '', 'scarlet & violet ex': '' }; // deux sets, ou un autre
   const parNom = o => Object.entries(o).sort((a, b) => b[0].length - a[0].length);
   const NOMS = parNom({ ...Object.fromEntries(Object.entries(ANGLAIS).map(([id, n]) => [n.toLowerCase(), id])), ...PIEGES }), NOMS_ASIE = parNom({ ...Object.fromEntries(NOMS), ...PARTAGES });
   const trouveNom = (nm, l, debut) => { const m = l.find(([n]) => { const i = nm.indexOf(n); return i >= 0 && (!debut || !i) && !/[a-z0-9]/.test(nm[i - 1] || '') && !/[a-z0-9]/.test(nm[i + n.length] || ''); }); return m ? m[1] : ''; };
   // Code du set d'Asie d'un produit scellé d'après son nom ('' : aucun) ; asie : le produit se dit lui-même asiatique
   function asie(nom, asiatique) {
-    const nm = nom.toLowerCase().replace(/[’']/g, "'"), code = /^((?:cs|cbb|151)[a-z\d.]*c)\b/i.exec(nom), gem = /^gem pack vol\. ?(\d+)/.exec(nm);
+    const nm = nom.toLowerCase().replace(/[’']/g, "'"), code = /^((?:cs|cbb|cm|151)[a-z\d.]*c)\b/i.exec(nom), gem = /^gem pack vol\. ?(\d+)/.exec(nm);
     if (code) return code[1];
     if (gem) return 'CBB' + gem[1] + 'C';
     if (/^collect 151\b/.test(nm)) return '151C';
@@ -159,4 +159,6 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   });
 
   window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
+  if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();

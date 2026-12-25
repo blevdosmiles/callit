@@ -606,6 +606,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
     ];
     const buy = [
+      // Boutique 3D (23/12/2026) : les scellés en rayon, et où les acheter (boutique-3d.js)
+      ...(window.CallItBoutique3D && CallItBoutique3D.dispo() ? [['#/boutique-3d', 'Boutique 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 12v8h14.4v-8M10 20v-4.5h4V20"/><path d="M4.6 4h14.8L21.5 9a3.1 3.1 0 0 1-6.3.4 3.2 3.2 0 0 1-6.4 0A3.1 3.1 0 0 1 2.5 9z"/></svg>', 'calme:#3a6ea5']] : []),
       ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
       ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
       ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),

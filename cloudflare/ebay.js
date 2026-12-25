@@ -10,6 +10,9 @@
 //    /api/ebay/photo?u=<photo i.ebayimg.com> : la photo du vendeur, passée telle quelle à l'appli (sans copie gardée chez nous)
 //    pour que la mesure se fasse sur le téléphone. Licence API eBay (lue le 04/12/2026) : copies temporaires seulement,
 //    rien de stocké, pas d'entraînement d'IA ; l'appli ne garde que les chiffres du centrage.
+// 1 quater) /api/ebay/scelle?p=FR&m=fr&q=…&b=45-280&m=de&q=…&b=45-280 : « Où l'acheter » de la Boutique 3D (23/12/2026). Un produit scellé cherché
+//    sur plusieurs eBay à la fois, avec la livraison vers le pays de l'acheteur. L'appli relit les titres (ou-acheter.js).
+//    &e=1 (fiche d'un produit scellé, 24/12/2026) : en plus, ses enchères qui finissent bientôt, sur l'eBay de l'acheteur.
 // 2) /api/ebay/suppression : avis « compte eBay supprimé » qu'eBay impose à toute appli en production.
 //    CallIt! ne garde aucune donnée de membres eBay : on répond seulement « reçu ».
 //
@@ -70,12 +73,14 @@ function partDuJour(env, request, ctx) {
     try {
       const qui = await marqueDuJour(request, 'ebay');
       const [moi, tous] = await Promise.all([lire(env, 'ebay', qui), lire(env, 'ebay', 'total')]);
-      return { qui, reste: (tous >= SEUIL ? PETITE_PART : PART) - moi };
-    } catch (e) { return { qui: null, reste: Infinity }; } // compteur illisible : on laisse passer
+      return { qui, tous, reste: (tous >= SEUIL ? PETITE_PART : PART) - moi };
+    } catch (e) { return { qui: null, tous: 0, reste: Infinity }; } // compteur illisible : on laisse passer
   })());
   const part = {
     refus: false, // vrai dès qu'un appel a été refusé : la réponse le dit (429) au lieu de « eBay injoignable »
     async prendre() { const e = await charger(); if (e.reste <= 0) { part.refus = true; return false; } e.reste--; pris++; return true; },
+    // Moins de la moitié des appels du jour sont partis : on peut se permettre des recherches en plus (les autres pays)
+    async calme() { return (await charger()).tous < SEUIL * .66; },
     // Ce qu'il reste à cette connexion pour aujourd'hui, une fois cette demande servie (null : rien n'a été compté)
     async reste() { const e = etat && await etat; return e && Number.isFinite(e.reste) ? Math.max(0, e.reste) : null; },
     // À la fin de la demande : note ce qui a été pris, pour la connexion et pour le total du jour
@@ -310,6 +315,15 @@ const JUNK = /\b(proxy|orica|custom|fan ?art|replica|réplique|fake|sticker|auto
 // coupait le tri, et les copies entraient dans les prix de ces cartes (17/12/2026).
 const horsCopies = q => JUNK.test(q) ? null : JUNK;
 
+// Une enchère encore ouverte, et ce que l'appli en montre. direct : enchère avec « Achat immédiat » en plus (price = prix d'achat direct)
+const enCours = i => i.itemEndDate && Date.parse(i.itemEndDate) > Date.now() + 60000 && (i.currentBidPrice || i.price);
+const enchereDe = i => {
+  const prix = i.currentBidPrice || i.price;
+  const direct = i.currentBidPrice && i.price && (i.buyingOptions || []).includes('FIXED_PRICE') && +i.price.value > +i.currentBidPrice.value ? +i.price.value : null;
+  return { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, direct, fin: i.itemEndDate, url: i.itemWebUrl, vendeur: vendeur(i),
+    image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null };
+};
+
 // L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
@@ -330,15 +344,9 @@ async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
   } catch (e) {
     return null;
   }
-  const maintenant = Date.now(), voulu = cat === CAT_SCELLE ? null : horsCopies(q);
+  const voulu = cat === CAT_SCELLE ? null : horsCopies(q);
   // Les 3 enchères qui finissent le plus tôt (demande de Jérémie, 05/12 : temps restant visible sur chacune)
-  const liste = (d.itemSummaries || []).filter(x => x.itemEndDate && Date.parse(x.itemEndDate) > maintenant + 60000 && (x.currentBidPrice || x.price) && !(voulu && voulu.test(x.title || '')) && !(cat === CAT_SCELLE && VIDE.test(x.title || ''))).slice(0, 3).map(i => {
-    const prix = i.currentBidPrice || i.price;
-    // Enchère avec « Achat immédiat » en plus : price = prix d'achat direct
-    const direct = i.currentBidPrice && i.price && (i.buyingOptions || []).includes('FIXED_PRICE') && +i.price.value > +i.currentBidPrice.value ? +i.price.value : null;
-    return { titre: i.title.slice(0, 120), prix: +prix.value, devise: prix.currency, encheres: i.bidCount || 0, direct, fin: i.itemEndDate, url: i.itemWebUrl, vendeur: vendeur(i),
-      image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null };
-  });
+  const liste = (d.itemSummaries || []).filter(x => enCours(x) && !(voulu && voulu.test(x.title || '')) && !(cat === CAT_SCELLE && VIDE.test(x.title || ''))).slice(0, 3).map(enchereDe);
   const res = liste.length ? { ...liste[0], liste, total: d.total || 0 } : { total: d.total || 0 };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
   return res;
@@ -369,6 +377,93 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   part.fin();
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
+}
+
+/* ---------- « Où l'acheter » : un produit scellé sur plusieurs eBay ---------- */
+// Code postal d'une grande ville du pays : eBay s'en sert pour donner le prix de la livraison (jamais l'adresse de la personne)
+const POSTAL = { FR: '75001', BE: '1000', LU: '1111', CH: '8001', DE: '10115', AT: '1010', IT: '00118', ES: '28001', PT: '1100-001', NL: '1012', IE: 'D01', GB: 'SW1A 1AA',
+  PL: '00-001', US: '10001', CA: 'M5H 2N2', AU: '2000' };
+const MONNAIES = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: 'CHF', pl: 'PLN' }; // les autres sites : l'euro
+// Vendeurs chez qui l'acheteur commande sans douane : l'Union européenne entière pour un pays de l'Union, sinon son pays (et les États-Unis pour
+// le Canada). Sans ce filtre, eBay.es et eBay.it répondent surtout avec des vendeurs américains et anglais (1 041 annonces, aucune utile, le 23/12).
+const UNION = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT MC NL PL PT RO SK SI ES SE'.split(' '));
+const lieu = pays => (UNION.has(pays) ? 'itemLocationRegion:EUROPEAN_UNION' : pays === 'CA' ? 'itemLocationRegion:NORTH_AMERICA' : `itemLocationCountry:${pays}`);
+const sansLieu = new Set(); // sites où eBay refuse ce filtre (erreur 12517) : redemandé sans lui, l'appli écarte alors les autres pays
+// Produits neufs, livrés chez l'acheteur. null : eBay n'a pas répondu, ou la part du jour est prise
+async function chercherScelle(env, part, site, pays, achat, params, prix = '') {
+  if (!(await part.prendre())) return null;
+  try {
+    const filtre = filtreScelle(CAT_SCELLE, achat) + `,deliveryCountry:${pays}` + prix;
+    const chercher = async ou => fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ category_ids: CAT_SCELLE, ...params, filter: filtre + ou }), {
+      headers: {
+        authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[site],
+        'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')),
+      },
+    });
+    const ou = lieu(pays), refuse = site + ou;
+    let r = await chercher(sansLieu.has(refuse) ? '' : ',' + ou);
+    if (r.status === 400 && !sansLieu.has(refuse) && await part.prendre()) { r = await chercher(''); if (r.ok) sansLieu.add(refuse); }
+    return r.ok ? await r.json() : null;
+  } catch (e) {
+    return null;
+  }
+}
+// b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
+async function lireScelle(env, ctx, part, { q, m: site, b }, pays, gardee) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}`);
+  const cache = caches.default;
+  const deja = await cache.match(cle);
+  if (deja) return deja.json();
+  if (gardee) return null; // seulement ce qui est déjà gardé : aucun appel à eBay
+  const d = await chercherScelle(env, part, site, pays, 'FIXED_PRICE', { q, limit: '120' }, b ? `,price:[${b.replace('-', '..')}],priceCurrency:${MONNAIES[site] || 'EUR'}` : '');
+  if (!d) return null;
+  const annonces = [];
+  for (const i of d.itemSummaries || []) {
+    if (!i.price || !i.price.value || !i.itemWebUrl) continue;
+    if (i.itemGroupType === 'SELLER_DEFINED_VARIATIONS') continue; // plusieurs produits dans une annonce : le prix écrit n'est pas forcément le bon
+    // Livraison la moins chère proposée vers ce pays. null : eBay ne la donne pas ici (elle se voit sur l'annonce)
+    const ports = (i.shippingOptions || []).map(o => o.shippingCost && o.shippingCost.currency === i.price.currency ? +o.shippingCost.value : NaN).filter(Number.isFinite);
+    annonces.push({
+      id: i.legacyItemId || i.itemId, t: String(i.title || '').slice(0, 120), p: +i.price.value, d: i.price.currency, l: ports.length ? Math.min(...ports) : null,
+      pays: (i.itemLocation && i.itemLocation.country) || null, v: (i.seller && i.seller.username) || null, av: vendeur(i),
+      ...(i.seller && i.seller.sellerAccountType === 'BUSINESS' ? { pro: 1 } : {}), u: String(i.itemWebUrl).split('?')[0],
+    });
+  }
+  const res = { site, total: d.total || 0, annonces };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
+  return res;
+}
+// Ses enchères, celles qui finissent le plus tôt d'abord. Gardées 10 minutes : le prix bouge
+async function lireEncheresScelle(env, ctx, part, { q, m: site }, pays) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle-encheres?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}`);
+  const cache = caches.default;
+  const deja = await cache.match(cle);
+  if (deja) return deja.json();
+  const d = await chercherScelle(env, part, site, pays, 'AUCTION', { q, limit: '50', sort: 'endingSoonest' });
+  if (!d) return null;
+  const res = (d.itemSummaries || []).filter(i => enCours(i) && i.title && i.itemWebUrl).map(i => ({ ...enchereDe(i), url: String(i.itemWebUrl).split('?')[0], pays: (i.itemLocation && i.itemLocation.country) || null }));
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
+  return res;
+}
+async function scelle(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const pays = (url.searchParams.get('p') || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(pays)) return json({ erreur: 'pays' }, 400);
+  // Une recherche par site, dans la langue du site : m, q et b vont ensemble. Le premier site est celui de l'acheteur.
+  const qs = url.searchParams.getAll('q'), bs = url.searchParams.getAll('b'), vus = new Set();
+  const demandes = url.searchParams.getAll('m').map((m, i) => ({ m, q: (qs[i] || '').replace(/\s+/g, ' ').trim().slice(0, 100), b: /^\d{1,6}-\d{1,6}$/.test(bs[i] || '') ? bs[i] : '' }))
+    .filter(x => MARCHES[x.m] && x.q.length >= 3 && !vus.has(MARCHES[x.m]) && vus.add(MARCHES[x.m])).slice(0, 5);
+  if (!demandes.length) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx);
+  // Le premier site est toujours lu. Les autres pays : quand la journée est calme, sinon seulement s'ils sont déjà gardés (l'appli les redemande
+  // un par un quand on touche leur langue)
+  const charge = demandes.length > 1 && !await part.calme(), lire1 = (x, gardee) => lireScelle(env, ctx, part, x, pays, gardee);
+  const [ici, encheres, ...loin] = await Promise.all([lire1(demandes[0]), url.searchParams.get('e') === '1' ? lireEncheresScelle(env, ctx, part, demandes[0], pays) : null, ...demandes.slice(1).map(x => lire1(x, charge))]);
+  part.fin();
+  const sites = [ici, ...loin].filter(Boolean);
+  if (!sites.length) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);
+  return avecPart(json({ pays, lu: new Date().toISOString(), sites, ...(encheres ? { encheres } : {}) }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
 const EPN_CAMPAGNE = '5339262505';
@@ -500,6 +595,7 @@ async function suppression(request, env, url) {
 
 export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/annonces' && request.method === 'GET') return annonces(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/annonce' && request.method === 'GET') return uneAnnonce(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/photo' && request.method === 'GET') return photo(request, env, url, ctx, tropDEnvois);

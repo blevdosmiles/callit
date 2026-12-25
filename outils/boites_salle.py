@@ -50,6 +50,10 @@ def typ(tk):
 def grp(g):
     g=re.sub(r'^(SV\d*[a-z]*|SWSH\d*|SM\d*|XY\d*|ME\d*|BW\d*|DP\d*|HGSS\d*|EX|Base)\s*[-:]\s*','',g,flags=re.I); return set(toks(g))
 
+# Boosters et display japonais qui portent le même nom qu'en anglais : leur photo vient du catalogue japonais (tcgcsv.com, catégorie 85),
+# relue à l'œil le 25/12/2026. Avant, leur fiche montrait la version anglaise. { produit Cardmarket : produit TCGplayer }
+JAPON = {551781: 576906, 551891: 576905, 551926: 576924, 823796: 636736, 823797: 636737, 890359: 718621}
+
 def correspondances(t, d):
     TT = []
     for x in t:
@@ -64,6 +68,10 @@ def correspondances(t, d):
     for it in d['items']:
         pid, name, ci = it[0], it[1], it[2]
         if re.search(r'japan|korean|chinese|\(jp\)|thai|indonesian|case|10 (?:elite|booster)', name, re.I): continue
+        # Un produit d'Asie (neuvième case, outils/scelles_asie.py) prenait la photo d'un produit anglais au nom proche : « The Glory of Team
+        # Rocket » montrait le booster Team Rocket de 2000 (14 produits, 25/12/2026). Seuls « Pikachu World » et « 10th Movie » sont vraiment dans ce catalogue.
+        if pid in JAPON: res[pid] = (JAPON[pid], ci); continue
+        if len(it) > 8 and it[8] and not re.search(r'^Pikachu World|^10th Movie', name): continue
         tk = toks(name); s = set(tk); ty = typ(tk); best = None; bs = 0
         for ts, tty, gs, x, tm in by.get(ty, []):
             full = ts | gs; inter = len(s & full)
@@ -182,9 +190,12 @@ def plier(im):
 # Photos plein cadre : la boîte remplit toute la photo, il n'y a aucun fond à retirer. Sans cette liste, le détourage
 # prend le blanc de la boîte pour du fond et l'efface (Collections Ultra-Premium du 30ᵉ : la tête de Pikachu disparaissait).
 PLEIN_CADRE = {704190, 704191}
-def faces(path, mode='boite', H=480, plein=False):
+# Photos où une ombre grise borde le booster : les colonnes à garder (Black Bolt et White Flare japonais, 25/12/2026)
+SANS_OMBRE = {636736: (24, 240), 636737: (24, 240)}
+def faces(path, mode='boite', H=480, plein=False, garder=None):
     img = cv2.imread(path); 
     if img is None: return None
+    if garder: img = img[:, garder[0]:garder[1]]
     if plein:
         k = H / img.shape[0]; crop = cv2.resize(img, (max(8, int(img.shape[1] * k)), H), interpolation=cv2.INTER_AREA)
         return np.dstack([crop, np.full(crop.shape[:2], 255, np.uint8)]), {'n': 4, 'ra': round(img.shape[1] / img.shape[0], 3), 'decoupe': 1}
@@ -237,7 +248,7 @@ if __name__ == '__main__':
         if cle not in faites:
             src = f'{CACHE}/photos/{t}.jpg'
             if not telecharger(f'https://tcgplayer-cdn.tcgplayer.com/product/{t}_in_1000x1000.jpg', src): faites[cle] = None; continue
-            res = faces(src, mode, H, t in PLEIN_CADRE)
+            res = faces(src, mode, H, t in PLEIN_CADRE, SANS_OMBRE.get(t))
             if not res: faites[cle] = None; continue
             im, r = res; nom = f'{t}' + ('d' if r.get('decoupe') else '')
             cv2.imwrite(os.path.join(SORTIE, nom + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 76]); faites[cle] = (nom, r)
