@@ -487,17 +487,42 @@
     }
     return faites;
   }
-  /* D'un onglet de Ma collection à l'autre (25/12/2026). Règle de Jérémie : l'œil suit ce qui bouge, donc une image qu'on suit ne devient jamais une
-     autre en route et ne disparaît pas. Seule une carte présente sur les deux écrans voyage ; vers « Mes classeurs », le classeur s'ouvre, les cartes
-     s'y posent et il se referme dessus (l'inverse au retour). Tout le reste se découvre sous les onglets, d'un seul bord qui descend. */
-  const PASSE_MS = 640, DOUCE = 'cubic-bezier(.42,.02,.16,1)', bord = () => { const l = document.querySelector(LIGNE), s = document.querySelector('#app .ce-seg'); return l || (s && s.closest('#app > *')); };
+  /* D'un onglet de Ma collection à l'autre (25/12/2026). Règles de Jérémie : la vague est pour une valeur qui change, jamais pour un écran entier ;
+     quand l'affichage change, les éléments se réorganisent. Chaque bloc a une place avant et une place après : ce qui reste glisse, ce qui part se
+     replie, ce qui arrive s'ouvre, tous ensemble et sans jamais se recouvrir. Une image qu'on suit ne devient pas une autre en route : la même carte
+     voyage, les autres se tournent à leur place. Vers « Mes classeurs », le classeur s'ouvre, les cartes s'y posent, il se referme. */
+  const PASSE_MS = 480, DOUCE = 'cubic-bezier(.4,0,.2,1)', bord = () => { const l = document.querySelector(LIGNE), s = document.querySelector('#app .ce-seg'); return l || (s && s.closest('#app > *')); };
   // cœur, langue, nombre : ils voyagent avec leur carte (copiés avec leur style, qui dépend de l'endroit)
   const PORTE = ['display', 'width', 'height', 'padding', 'color', 'backgroundColor', 'border', 'borderRadius', 'font', 'letterSpacing', 'boxShadow', 'alignItems', 'justifyContent', 'zIndex', 'boxSizing'];
   const autour = c => [...c.querySelectorAll('.badge'), ...[...(c.closest('.tile, .ce-t') || c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))].map(e => { const s = getComputedStyle(e); return { e, r: e.getBoundingClientRect(), s: Object.fromEntries(PORTE.map(p => [p, s[p]])) }; }).filter(b => b.r.width);
   const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol, .og-rideau')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12).map(x => ({ ...x, a: x.k ? [] : autour(x.c) }));
-  const avantPassage = () => { const b = bord(); return b && { l: !!document.querySelector(LIGNE), y: b.getBoundingClientRect().bottom, s: document.querySelector('#app .ce-seg').getBoundingClientRect().bottom, b: suivants(b).map(el => ({ el, r: el.getBoundingClientRect(), t: el.firstElementChild && el.firstElementChild.getBoundingClientRect().top })).filter(x => x.r.height && x.r.top < innerHeight), c: cible(), li: document.querySelector(LIGNE) }; };
+  // les blocs visibles, de haut en bas : on descend dans ce qui est haut, jusqu'à une rangée, une ligne ou un cadre
+  const blocs = l => {
+    const out = [], met = (els, top) => out.push({ els, y: Math.min(...els.map(e => e.getBoundingClientRect().top)), b: Math.max(...els.map(e => e.getBoundingClientRect().bottom)), hauts: [top], g: els.some(e => [...e.querySelectorAll('.cimg')].some(c => !c.closest('.thumb, .mc-cover, #lv-box'))) });
+    const va = (el, top) => {
+      const q = el.getBoundingClientRect(); if (!q.height || q.top >= innerHeight) return;
+      const s = getComputedStyle(el), cadre = s.backgroundColor !== 'rgba(0, 0, 0, 0)', rangs = []; let bas = -1e9;
+      if (!cadre && q.height > 90) for (const k of [...el.children]) { const z = k.getBoundingClientRect(); if (!z.height || /absolute|fixed/.test(getComputedStyle(k).position)) continue; if (z.top >= bas - 2) rangs.push([k]); else rangs[rangs.length - 1].push(k); bas = Math.max(bas, z.bottom); }
+      if (rangs.length > 1 || (rangs.length && rangs[0].length === 1)) rangs.forEach(g => g.length === 1 ? va(g[0], top) : g[0].getBoundingClientRect().top < innerHeight && met(g, top)); else met([el], top);
+    };
+    l.forEach(x => va(x.el, x));
+    const titre = e => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); let t = w.nextNode(); while (t && !t.data.trim()) t = w.nextNode(); return t && parseFloat(getComputedStyle(t.parentNode).fontSize) >= 17; }; out.forEach(o => { o.titre = titre(o.els[0]); }); // un titre ouvre un bloc
+    return out.map(o => ({ ...o, cle: cleDe(o.els) }));
+  };
+  const cleDe = els => els.map(e => { const c = e.cloneNode(true); c.querySelectorAll('.cimg').forEach(i => i.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); }).join('|'); // sans le nom écrit derrière une image, retiré une fois l'image arrivée
+  // peu de blocs, mais entiers : ce qui se touche bouge ensemble (un titre et ses lignes, une liste) ; une rangée de cartes reste seule, et ce qui est pareil des deux côtés aussi (il ne bouge pas)
+  const groupe = (l, autres) => {
+    const gros = []; for (const x of l) { const o = { ...x, els: [...x.els], hauts: [...x.hauts], pareil: x.cle.length > 8 && autres.some(z => z.cle === x.cle) }, p = gros[gros.length - 1]; if (p && !p.g && !o.g && !p.pareil && !o.pareil && !o.titre && o.y - p.b < 30) { p.els.push(...o.els); p.y = Math.min(p.y, o.y); p.b = Math.max(p.b, o.b); if (!p.hauts.includes(o.hauts[0])) p.hauts.push(...o.hauts); p.cle += '|' + o.cle; } else gros.push(o); }
+    return gros;
+  };
+  const hauts = l => l.map(el => ({ el, r: el.getBoundingClientRect(), t: el.firstElementChild && el.firstElementChild.getBoundingClientRect().top, bas: sous(el) })).filter(x => x.r.height && x.r.top < innerHeight);
+  const sous = (el, n = 0) => n > 4 ? [] : [...el.children].flatMap(k => { const q = k.getBoundingClientRect(); return q.top > innerHeight + 40 ? [k] : q.bottom > innerHeight ? sous(k, n + 1) : []; }); // hors de l'écran : pas la peine de le copier
+  const avantPassage = () => {
+    const b = bord(); if (!b) return null; const li = document.querySelector(LIGNE), h = hauts(suivants(b)), hl = li ? hauts([li]) : [];
+    return { l: !!li, h, hl, b: blocs(h), bl: blocs(hl), c: cible() };
+  };
   // posés hors de #app : l'écran peut être refait pendant le passage (la liste des decks qui arrive) ; un autre écran les retire
-  const balaie = () => document.querySelectorAll('.og-rideau, .og-vol').forEach(x => x.remove());
+  const balaie = () => document.querySelectorAll('.og-scene, .og-vol').forEach(x => x.remove());
   let pour = ''; addEventListener('hashchange', () => { if (location.hash !== pour) balaie(); }); // il arrive après le passage
   // ce qui voyage : la même carte des deux côtés, ou les cartes qui entrent dans le classeur ou en sortent (pas les vignettes des decks)
   const partants = (o, n, cl, cl0) => {
@@ -508,27 +533,68 @@
   };
   function passage(av) {
     const b = bord(); if (!av || !b) return;
-    const ligneOk = av.l && !!document.querySelector(LIGNE), y = ligneOk ? b.getBoundingClientRect().bottom : document.querySelector('#app .ce-seg').getBoundingClientRect().bottom + 4, H = innerHeight - y; if (H < 40) return;
-    const N0 = cible(), O0 = av.c, cl = N0.find(x => x.k), cl0 = O0.find(x => x.k), [O, N] = partants(O0, N0, cl, cl0), ms = { duration: PASSE_MS, easing: DOUCE, delay: cl0 && N.length ? 150 : 0, fill: 'both' }; // en sortant d'un classeur, la page attend qu'il soit ouvert
-    // l'ancien écran, opaque, dont le bord du haut descend et découvre le nouveau
-    const v = document.createElement('div'), d = document.createElement('div'); v.className = 'og-rideau'; v.setAttribute('aria-hidden', 'true'); v.inert = true; v.style.cssText = `top:${y}px;height:${H}px`; d.style.height = H + 'px'; v.append(d);
-    for (const x of !ligneOk && av.li ? [{ el: av.li, r: { left: 0, top: av.s, width: innerWidth } }, ...av.b] : av.b) { Object.assign(x.el.style, { position: 'absolute', margin: 0, left: x.r.left + 'px', top: x.r.top - y + 'px', width: x.r.width + 'px' }); d.append(x.el); }
-    for (const x of O) { x.c.style.visibility = 'hidden'; x.a.forEach(b => { b.e.style.visibility = 'hidden'; }); } // elles voyagent au-dessus
-    balaie(); pour = location.hash; document.body.append(v);
-    for (const x of av.b) if (x.t) { const e = x.el.firstElementChild.getBoundingClientRect().top - x.t; if (e) x.el.style.top = x.r.top - y - e + 'px'; } // une marge qui débordait du bloc : il ne doit pas descendre en se détachant
-    const f = v.animate([{ transform: 'none' }, { transform: `translateY(${H}px)` }], ms); d.animate([{ transform: 'none' }, { transform: `translateY(${-H}px)` }], ms); f.onfinish = f.oncancel = () => v.remove();
+    const li = document.querySelector(LIGNE), deux = av.l && !!li, y = deux ? b.getBoundingClientRect().bottom : document.querySelector('#app .ce-seg').getBoundingClientRect().bottom + 4, H = innerHeight - y; if (H < 40) return;
+    const N0 = cible(), O0 = av.c, cl = N0.find(x => x.k), cl0 = O0.find(x => x.k), [O, N] = partants(O0, N0, cl, cl0), attend = cl0 && N.length ? 150 : 0; // en sortant d'un classeur, la page attend qu'il soit ouvert
+    const h1 = hauts(suivants(b)), a0 = deux ? av.b : [...av.bl, ...av.b], a1 = [...(!deux && li ? blocs(hauts([li])) : []), ...blocs(h1)], avant = groupe(a0, a1), apres = groupe(a1, a0);
+    const ms = { duration: PASSE_MS, easing: DOUCE, delay: attend, fill: 'both' };
+    // l'ordre commun : ce qui est pareil des deux côtés sert de repère, le reste s'intercale un à un
+    const L = []; { let i = 0; const met = (o, n) => { for (let k = 0; k < Math.max(o.length, n.length); k++) { if (n[k]) L.push({ n: n[k] }); if (o[k]) L.push({ o: o[k] }); } };
+      let i0 = 0; apres.forEach((n, j) => { const k = avant.findIndex((o, q) => q >= i0 && n.pareil && o.cle === n.cle); if (k < 0) return; met(avant.slice(i0, k), apres.slice(i, j)); L.push({ o: avant[k], n }); i0 = k + 1; i = j + 1; }); met(avant.slice(i0), apres.slice(i)); }
+    const fin = (l, d) => l.length ? Math.max(...l.map(x => x.b)) + 12 : d, f0 = Math.max(y, fin(avant, y)), f1 = Math.max(y, fin(apres, y));
+    { let s0 = f0, s1 = f1; for (const x of [...L].reverse()) { x.y0 = x.o ? Math.min(s0, x.o.y) : s0; x.y1 = x.n ? Math.min(s1, x.n.y) : s1; x.h0 = s0 - x.y0; x.h1 = s1 - x.y1; s0 = x.y0; s1 = x.y1; } }
+    const placeDe = (c, s) => L.find(x => x[s] && x[s].els.some(e => e.contains(c)));
+    // les cartes : la même voyage, les autres se tournent là où elles sont ; dans les blocs, leur place reste vide pendant ce temps
+    const seules = (l, pris) => l.filter(x => !x.k && !pris.includes(x) && !x.c.closest('.thumb')), partent = seules(O0, O), arrivent = seules(N0, N), cache = [...O, ...N, ...partent, ...arrivent].flatMap(x => [x.c, ...x.a.map(b => b.e)]);
+    if (cl && O.length) cache.push(cl.k); if (cl0 && N.length) cache.push(cl0.k);
+    cache.forEach(e => { e.style.visibility = 'hidden'; });
+    const scene = document.createElement('div'); scene.className = 'og-scene'; scene.setAttribute('aria-hidden', 'true'); scene.inert = true; scene.style.cssText = `top:${y}px;height:${H}px`;
+    // une fenêtre sur un bloc : son haut va de y0 à y1, sa hauteur de h0 à h1
+    const fenetre = (x, dedans, cote, z) => {
+      const h = Math.max(x.h0, x.h1), w = document.createElement('div'), d = document.createElement('div'); w.className = 'og-fen'; w.style.cssText = `height:${h}px;z-index:${z || 0}`; d.append(dedans); w.append(d); scene.append(w);
+      const p = (Y, k) => Y - y - (h - k), T = v => ({ transform: `translateY(${v}px)` }); w.animate([T(p(x.y0, x.h0)), T(p(x.y1, x.h1))], ms); d.animate([T(h - x.h0), T(h - x.h1)], ms); return w;
+    };
+    const cales = [];
+    for (const x of L) {
+      const s = x.n || x.o, tout = document.createElement('div'); if (Math.min(x.y0, x.y1) >= innerHeight) continue;
+      for (const t of s.hauts) {
+        const c = t.el.cloneNode(true), bas = t.bas.map(e => { const p = []; for (let k = e; k !== t.el; k = k.parentNode) p.unshift([...k.parentNode.children].indexOf(k)); return p.reduce((n, i) => n.children[i], c); }); bas.forEach(e => e.remove());
+        Object.assign(c.style, { position: 'absolute', margin: 0, left: t.r.left + 'px', top: t.r.top - s.y + 'px', width: t.r.width + 'px' }); c.querySelectorAll('img').forEach(im => { im.decoding = 'sync'; im.loading = 'eager'; });
+        tout.append(c); if (t.t) cales.push([c, t.t - t.r.top]);
+      }
+      fenetre(x, tout);
+    }
+    balaie(); pour = location.hash; document.body.append(scene);
+    cales.map(([c, d]) => [c, c.firstElementChild ? c.firstElementChild.getBoundingClientRect().top - c.getBoundingClientRect().top - d : 0]).forEach(([c, e]) => { if (Math.abs(e) > .5) c.style.top = parseFloat(c.style.top) - e + 'px'; }); // une marge qui débordait du bloc
+    const FIN = PASSE_MS + attend; const apresScene = [], vu = { l: !!li, h: h1, hl: [], b: blocs(h1), bl: [], c: N0 };
+    const leve = () => {
+      if (!scene.isConnected) return; scene.remove(); apresScene.splice(0).forEach(f => f());
+      const b2 = bord(); if (!b2 || location.hash !== pour || h1.every(x => x.el.isConnected)) return; // l'écran a été refait pendant ce temps (les decks du moment sont arrivés) : même mouvement
+      if (blocs(hauts(suivants(b2))).map(x => x.cle).join() !== vu.b.map(x => x.cle).join()) passage(vu);
+    }, posee = f => scene.isConnected ? apresScene.push(f) : f(); if (!(cl && O.length)) setTimeout(leve, FIN + 20);
     const vol = document.createElement('div'); vol.className = 'og-vol'; vol.setAttribute('aria-hidden', 'true'); document.body.append(vol); setTimeout(() => vol.remove(), 1400);
     const C = r => [r.left + r.width / 2, r.top + r.height / 2], bon = im => im && im.complete && im.naturalWidth ? im.currentSrc || im.src : '';
     // de, vers : { r, src, k } ; k : un classeur, la carte s'y pose ou en sort
-    const vole = (de, vers, i, fin) => {
-      const r = vers.k ? de.r : vers.r, g = document.createElement('div'), t = document.createElement('div'), [x0, y0] = C(de.r), [x1, y1] = C(vers.r), [cx, cy] = C(r);
-      g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${30 - i}`; g.append(t); vol.append(g);
-      const face = x => { // la carte et ce qu'elle porte, à l'échelle
+    const faceDe = (x, r, t) => { // la carte et ce qu'elle porte, à l'échelle
         const e = r.width / x.r.width, f = document.createElement('div'), im = new Image(); f.className = 'og-face'; f.style.cssText = `width:${x.r.width}px;height:${x.r.height}px;transform:scale(${e})`; im.decoding = 'sync'; im.src = x.src || DOS; im.style.cssText = `padding:${x.m[0]}px;border-radius:${x.m[1]}px;background:${x.m[2]}`; f.append(im);
         for (const b of x.a || []) { const c = b.e.cloneNode(true); c.removeAttribute('id'); Object.assign(c.style, b.s); c.style.cssText += `;visibility:visible;transition:none;animation:none;margin:0;right:auto;bottom:auto;left:${b.r.left - x.r.left}px;top:${b.r.top - x.r.top}px`; f.append(c); }
         t.append(f); return f;
-      };
-      const kk = de.k || vers.k, o = { duration: kk ? 560 : PASSE_MS - 40, delay: (de.k ? 110 : 0) + 24 * Math.min(i, 6), easing: 'linear', fill: 'both' }, petit = k => k.r.width * .62 / r.width;
+    };
+    // une carte qui part ou qui arrive : elle suit sa rangée et se tourne sur la tranche, à sa place
+    const tourneA = (x, i, sort) => {
+      const l = placeDe(x.c, sort ? 'o' : 'n'), dy = l ? (sort ? l.y1 - l.y0 : l.y0 - l.y1) : 0, r = x.r, g = document.createElement('div'), t = document.createElement('div'); g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; g.append(t); vol.append(g); const p0 = P(x), fc = faceDe(p0, r, t); let dos = !p0.src;
+      const Y = `translateY(${dy}px)`; g.animate(sort ? [{ transform: 'none' }, { transform: Y }] : [{ transform: Y }, { transform: 'none' }], ms);
+      const R = n => ({ transform: `perspective(700px) rotateY(${n}deg)` }), s = (sort ? 8 : 16) * Math.min(i, 6);
+      const an = t.animate(sort ? [R(0), R(90)] : [R(-90), R(0)], sort ? { duration: 160, delay: attend + s, easing: 'cubic-bezier(.45,0,.8,.6)', fill: 'both' } : { duration: PASSE_MS - 170 - s, delay: attend + 170 + s, easing: 'cubic-bezier(.2,.5,.3,1)', fill: 'both' });
+      if (sort) an.onfinish = () => g.remove(); else {
+        if (dos && x.im) charge(x.im).then(() => { if (bon(x.im) && an.currentTime < attend + 170 + s) { fc.firstChild.src = bon(x.im); dos = false; } }); // arrivée avant qu'elle se montre : pas de dos
+        const f = arrive(x); an.onfinish = an.oncancel = () => posee(() => { f(dos); g.remove(); });
+      }
+    };
+    const vole = (de, vers, i, fin) => {
+      const r = vers.k ? de.r : vers.r, g = document.createElement('div'), t = document.createElement('div'), [x0, y0] = C(de.r), [x1, y1] = C(vers.r), [cx, cy] = C(r);
+      g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${30 - i}`; g.append(t); vol.append(g);
+      const face = x => faceDe(x, r, t);
+      const kk = de.k || vers.k, o = { duration: kk ? 560 : PASSE_MS, delay: kk ? (de.k ? 110 : 0) + 24 * Math.min(i, 6) : 0, easing: 'linear', fill: 'both' }, petit = k => k.r.width * .62 / r.width;
       const s0 = de.k ? petit(de) : de.r.width / r.width, s1 = vers.k ? petit(vers) : 1, pose = (x, yy, s) => `translate(${x - cx}px, ${yy - cy}px) scale(${s})`;
       const an = g.animate([{ transform: pose(x0 + (de.k ? 2 : 0), y0, s0), easing: DOUCE }, { transform: pose(x1 + (vers.k ? 2 : 0), y1, s1) }], o);
       const f = face(de.k ? vers : de);
@@ -538,25 +604,27 @@
         [...f.children].slice(1).forEach(b => b.animate([{ scale: 1 }, { scale: 0 }], { duration: 200, easing: LENT, fill: 'both' }));
         [...h.children].forEach(b => b.animate([{ scale: 0 }, { scale: 1 }], { duration: 260, delay: o.delay + o.duration - 260, easing: DOUX, fill: 'both' }));
       }
-      an.onfinish = an.oncancel = () => { if (vers.k) return; if (fin) fin(!bon(vers.im)); g.remove(); }; // dans le classeur, elle reste posée jusqu'à ce qu'il se referme
+      an.onfinish = an.oncancel = () => { if (vers.k) return; posee(() => { if (fin) fin(!(de.k ? vers : de).src); g.remove(); }); }; // dans le classeur, elle reste posée jusqu'à ce qu'il se referme
     };
     const P = x => ({ r: x.r, k: x.k, src: bon(x.im), im: x.im, m: x.m, a: x.a });
     const arrive = x => { x.c.style.visibility = 'hidden'; x.a.forEach(b => { b.e.style.visibility = 'hidden'; }); return dos => { x.c.style.visibility = ''; x.a.forEach(b => { b.e.style.visibility = ''; }); if (dos) releve([[x.c, DOS]]); }; };
     // le classeur s'ouvre : son dos sous les cartes, sa couverture au-dessus. Il se découvre ou se couvre avec le même bord que la page
-    const couche = (x, sort, cls) => {
-      const w = document.createElement('div'), d1 = document.createElement('div'), k = document.createElement('div'); w.className = 'og-rideau ' + cls; w.style.cssText = `top:${y}px;height:${H}px`; w.setAttribute('aria-hidden', 'true'); d1.style.height = H + 'px'; k.className = 'og-cl'; k.style.cssText = `left:${x.r.left}px;top:${x.r.top - y}px;width:${x.r.width}px;height:${x.r.height}px`;
-      d1.append(k); w.append(d1); document.body.append(w); const T = (p, q) => [{ transform: `translateY(${p}px)` }, { transform: `translateY(${q}px)` }]; w.animate(sort ? T(0, H) : T(-H, 0), ms); d1.animate(sort ? T(0, -H) : T(H, 0), ms); return k;
+    const couche = (x, sort, z) => {
+      const l = placeDe(x.k, sort ? 'o' : 'n') || { y0: x.r.top - 8, y1: x.r.top - 8, h0: x.r.height + 16, h1: x.r.height + 16 }, k = document.createElement('div'); k.className = 'og-cl'; k.style.cssText = `left:${x.r.left}px;top:${x.r.top - (sort ? l.y0 : l.y1)}px;width:${x.r.width}px;height:${x.r.height}px`; const w = fenetre(l, k, 0, z);
+      if (z > 1) { const s2 = scene2(); s2.append(w); } return k;
     };
+    let devantS = null; const scene2 = () => { if (!devantS) { devantS = scene.cloneNode(false); devantS.classList.add('og-devant'); document.body.append(devantS); } return devantS; }; // la couverture passe au-dessus des cartes
     const classeur = (x, sort, fin, n) => {
-      const dos = couche(x, sort, 'og-derriere'), dev = couche(x, sort, 'og-devant'), c = x.k.cloneNode(true), p = document.createElement('div'); p.className = 'og-page'; p.style.background = getComputedStyle(x.k).backgroundColor; dos.append(p); dev.append(c); c.style.cssText += ';position:absolute;inset:0;margin:0';
+      const dos = couche(x, sort, 1), dev = couche(x, sort, 2), c = x.k.cloneNode(true), p = document.createElement('div'); p.className = 'og-page'; p.style.background = x.k.style.getPropertyValue('--cl'); dos.append(p); dev.append(c); c.style.cssText += ';position:absolute;inset:0;margin:0;visibility:visible';
       const F = 'perspective(260px) rotateY(0deg)', V = 'perspective(260px) rotateY(-128deg)', t = { easing: 'ease-in-out', fill: 'both' }; x.k.style.visibility = 'hidden';
       if (sort) c.animate([{ transform: F }, { transform: V }], { ...t, duration: 260 });
       else { // il se referme quand la dernière carte est posée
         const pose = 430 + 24 * Math.min(n - 1, 6), d = pose + 300, fe = c.animate([{ transform: F, easing: 'ease-in-out' }, { transform: V, offset: 240 / d }, { transform: V, offset: pose / d, easing: 'ease-in-out' }, { transform: F }], { duration: d, delay: 130, fill: 'both' }); fe.onfinish = fe.oncancel = fin;
       }
     };
+    partent.forEach((x, i) => tourneA(x, i, true)); arrivent.forEach((x, i) => tourneA(x, i, false));
     if (cl && O.length) { const x1 = P(cl); classeur(cl, false, () => { cl.k.style.visibility = ''; balaie(); }, O.length); O.forEach((x, i) => vole(P(x), x1, i)); }
-    else if (cl0 && N.length) { classeur(cl0, true); N.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); setTimeout(() => document.querySelectorAll('.og-derriere, .og-devant').forEach(w => w.remove()), PASSE_MS + 200); }
+    else if (cl0 && N.length) { classeur(cl0, true); N.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); setTimeout(() => document.querySelectorAll('.og-devant').forEach(w => w.remove()), FIN + 20); }
     else N.forEach((x, i) => vole(P(O[i]), P(x), i, arrive(x)));
   }
   // Un choix fait dans une feuille (un dossier de « Mes envies ») : même règle que pour un onglet, seul ce qui change bouge
