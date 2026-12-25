@@ -51,7 +51,7 @@
 .vc-l { display: flex; align-items: center; gap: 14px; }
 .vc-l .btn { flex: none; white-space: nowrap; }
 @media (min-width: 900px) {
-  #app:has(.vc) { max-width: 960px; }
+  #app:has(.vc) { max-width: 960px; margin-left: max(0px, calc(50vw - 480px)); }
   .vc-deux { display: grid; grid-template-columns: 340px 1fr; gap: 32px; align-items: start; }
   .vc .ctr-scroll { max-width: none; }
 }

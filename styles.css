@@ -43,7 +43,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 img { display: block; }
 .sr { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
-#app { max-width: 560px; margin: 0 auto; min-height: 100vh; padding-bottom: 92px; }
+/* Centrée sur la fenêtre entière (100vw) et non sur la place que laisse la barre de défilement : sous Windows, toute la page se décalait de 7 px en passant
+   d'un écran long à un écran court (25/12/2026). Pareil pour la barre du haut, « Signaler » et la saisie des messages. */
+#app { max-width: 560px; margin: 0 auto 0 max(0px, calc(50vw - 280px)); min-height: 100vh; padding-bottom: 92px; }
 /* En-tête unique : bouton rond (☰ sur les 4 onglets, ← ailleurs), titre juste à droite, une action au plus à droite */
 .top { padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 6px; display: flex; justify-content: flex-start; align-items: center; gap: 12px; min-height: 66px; }
 .top > .title { flex: 1 1 auto; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
@@ -189,7 +191,7 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 
 /* Barre d'onglets : en bas sur téléphone, en haut sur ordinateur */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px -14px rgba(0,0,0,.3); z-index: 10; }
-.tabs nav { max-width: 560px; margin: 0 auto; display: flex; justify-content: space-around; padding: 6px 8px max(8px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+.tabs nav { max-width: 560px; margin: 0 auto 0 max(0px, calc(50vw - 280px)); display: flex; justify-content: space-around; padding: 6px 8px max(8px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 .tabs a { text-decoration: none; font-size: var(--t-s); font-weight: 600; color: var(--muted2); display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 6px 8px; border-radius: var(--r-m); }
 .tabs a[aria-current="page"] { color: var(--ink); background: var(--chip); }
 .tabs svg { width: 22px; height: 22px; }
@@ -198,9 +200,9 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 @media (max-width: 699px) { .tabs nav a { flex: 1 1 0; min-width: 0; padding: 6px 2px; } }
 @media (max-width: 380px) { .tabs nav a { font-size: 11px; } }
 @media (min-width: 700px) {
-  #app { max-width: 980px; padding-bottom: 40px; padding-top: 64px; }
+  #app { max-width: 980px; margin-left: max(0px, calc(50vw - 490px)); padding-bottom: 40px; padding-top: 64px; }
   .tabs { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: 0 6px 20px -16px rgba(0,0,0,.3); }
-  .tabs nav { max-width: 980px; justify-content: flex-start; gap: 6px; padding: 10px 16px; align-items: center; }
+  .tabs nav { max-width: 980px; margin-left: max(0px, calc(50vw - 490px)); justify-content: flex-start; gap: 6px; padding: 10px 16px; align-items: center; }
   .tabs a { flex-direction: row; gap: 8px; font-size: var(--t-m); min-width: 0; padding: 9px 14px; border-radius: var(--r-pill); }
   .tabs svg { width: 18px; height: 18px; }
   .tabs .brand { display: block; font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); color: var(--ink); margin-right: auto; padding-left: 0; background: none !important; }
@@ -1596,10 +1598,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fb-fab[hidden] { display: none; }
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .fb-fab.glisse { opacity: 1; cursor: grabbing; box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); }
-@media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
+@media (min-width: 700px) { .fb-fab { bottom: 20px; right: calc(20px - (100vw - 100%)); } } /* 100vw - 100% : la barre de défilement, si elle est là */
+@media (min-width: 1420px) { .fb-fab { right: calc(28px - (100vw - 100%)); } }
 /* Elle reste dans la marge des pages : posée dessus, elle cachait les prix, alignés à droite (« 66 € » sur l'accueil, 25/12/2026).
    Le texte seulement quand il tient à côté de la page ; petit ordinateur : le drapeau ; téléphone et tablette : contre le bord, large comme la marge (16 px). */
-@media (max-width: 1359px) {
+@media (max-width: 1419px) {
   .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; }
   .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
@@ -1872,7 +1875,8 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-fond { position: absolute; inset: 0; background: url(pages-nebuleuse.webp) center top / cover no-repeat; opacity: .55; }
 .in-fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,17,19,.2), rgba(17,17,19,.75) 45%, #111113 75%); }
 .in-ecran { position: relative; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column;
-  padding: calc(18px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  padding: calc(18px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom)); overflow: hidden auto; scrollbar-width: none; } /* sur ordinateur, les jeux qui arrivent en volant faisaient paraître deux barres de défilement et tout se décalait (25/12/2026) */
+.in-ecran::-webkit-scrollbar { display: none; }
 .in-haut { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .in-lien { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(16,18,20,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #ececea; font: 600 var(--t-s) var(--sans); cursor: pointer; transition: background .2s, border-color .2s; }
 .in-lien:hover { background: rgba(16,18,20,.65); border-color: rgba(255,255,255,.35); }
