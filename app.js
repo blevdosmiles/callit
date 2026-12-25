@@ -6503,7 +6503,8 @@ function loadSealed() {
   return sealedLoading;
 }
 const sPrice = x => (x.trend > COTE.ARTEFACT && x.trend) || x.low || null; // 0,02 : tendance que Cardmarket affiche quand il n'en calcule pas
-const sealedLangs = x => LANGS.map(l => l[0]).filter(l => x.asia ? ASIA.has(l) : !ASIA.has(l) && l !== 'es-mx' && l !== 'pt-br' && LANG[l]);
+const SEAL_CHINE = /\b(simplified|s-ch)\b|^(cs|cbb|151)[a-z\d.]*c\b/i; // vendus seulement en chinois simplifié : « Japonais » était choisi d'office
+const sealedLangs = x => LANGS.map(l => l[0]).filter(l => x.asia ? (SEAL_CHINE.test(x.name) ? l === 'zh-cn' : ASIA.has(l)) : !ASIA.has(l) && l !== 'es-mx' && l !== 'pt-br' && LANG[l]);
 // Petits dessins par type de produit (quand on n'a pas le logo de l'extension)
 const SEAL_SVG = {
   Boosters: '<path d="M7 3h10l1 2-1 1v12l1 1-1 2H7l-1-2 1-1V6L6 5z"/><path d="M9 9h6M9 12h6"/>',
