@@ -4838,8 +4838,8 @@ function movers() {
   if (moversCache) return moversCache;
   const en = CARDS.filter(c => c.set.reg === 'en' && hasImg(c) && price(c) > 0);
   // Plus fortes hausses et baisses : la liste est faite avec les évolutions (outils/courbes_sets.py : cote à 5 € et plus, au moins
-  // 5 prix différents, mouvement confirmé sur plusieurs relevés) ; ici, les cartes qui ont une image et une cote assez sûre
-  const parCm = new Map(); for (const c of en) if (c.cm && !c.x && !parCm.has(c.cm)) parCm.set(c.cm, c);
+  // 5 prix différents, mouvement confirmé sur plusieurs relevés) ; ici, les cartes qui ont leur image (al : seulement celle d'une autre langue) et une cote assez sûre
+  const parCm = new Map(); for (const c of en) if (c.cm && !c.x && !c.al && !parCm.has(c.cm)) parCm.set(c.cm, c);
   const liste = l => (l || []).map(cm => parCm.get(cm)).filter(c => c && evolSur(c) != null).slice(0, 20).map(c => [c, evolDe(c)]);
   // Les 20 plus chères en un seul passage (24/12/2026) : trier les 100 000 cartes Magic figeait un téléphone lent une demi-seconde
   const top = [];
@@ -6482,6 +6482,7 @@ const BESOINS = [
   h => PKM && pageScelles(h) && !scellesPrets() && Promise.all([loadSealed(), loadBoites()]),
   // Un nom tapé dans l'appli n'attend pas (les caméos sont lus dès que le champ est touché) ; un lien vers une recherche, si
   h => PKM && !CAMEOS && (/^#\/(compteur\/|recherche\?(.*&)?(cameo|dex)=)/.test(h) || app.dataset.r == null && /^#\/recherche\?(.*&)?q=/.test(h)) && loadCameos(),
+  h => PKM && !SEALED && /^#\/envies\b/.test(h) && wish.items.some(x => x.key.startsWith('sealed:')) && loadSealed(),
   h => !ARTLINKS && /^#\/illustrateur\//.test(h) && loadArtLinks(),
 ];
 const besoins = (h, ms) => { const l = BESOINS.map(f => f(h)).filter(Boolean); return l.length ? Promise.race([Promise.all(l), new Promise(f => setTimeout(f, ms))]) : null; }; // null : rien ne manque
@@ -6495,7 +6496,7 @@ function loadSealed() {
       const cat = j.cats[ci]; const asia = SEAL_ASIA.test(name);
       return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
-    SEALED = { generated: (pp && pp.guide) || j.generated, items, byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/recherche/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes : rien à redessiner
+    SEALED = { generated: (pp && pp.guide) || j.generated, items, byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/(recherche|live)\b/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes ou dans le Live : rien à redessiner
   }).catch(() => { sealedLoading = null; toast('Impossible de charger les produits scellés'); });
   return sealedLoading;
 }

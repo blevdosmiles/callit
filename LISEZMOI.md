@@ -28,6 +28,9 @@ L'appli s'ouvre depuis la copie gardée sur l'appareil, sans attendre le réseau
   dans `app.js` le finit si une recherche arrive avant).
 - L'accueil affiché est gardé sur l'appareil (`callit.v1.apercu`) ; à l'ouverture suivante, `demarrage.js` le remet
   aussitôt, puis `app.js` le remplace par le vrai dès que les cartes sont prêtes.
+- Un écran ouvert par un lien s'affiche en une fois : il attend les autres fichiers de l'appli (0,5 s au plus) et ses petits
+  fichiers de données (`BESOINS` dans `app.js`, 0,7 s au plus), lus en même temps que les cartes. Sans cela il se montrait
+  à moitié, puis tout descendait. L'accueil et la fiche d'une carte n'attendent pas.
 - Mesures et essais : voir la PR « Ouverture rapide » (téléphone simulé, 4G et 4G lente).
 
 ## Bases de cartes au format de l'appli (`data/appli/`)

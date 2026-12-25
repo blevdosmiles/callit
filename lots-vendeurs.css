@@ -22,6 +22,8 @@
 .lvd-x span { font-size: var(--t-s); color: var(--muted); }
 .lv-l2 { display: flex; gap: 6px; align-items: center; justify-content: flex-end; margin-top: 2px; }
 .lv-chev { color: var(--muted); font-size: 18px; flex: none; }
+/* Les vendeurs d'un autre jour gardent la place pendant que les annonces sont relues : leurs prix ne valent plus, ils ne sont pas montrés */
+.lv-hier .lvd-x, .lv-hier .lv-chev { visibility: hidden; }
 .lv-pil { display: inline-block; font-size: var(--t-s); font-weight: 600; padding: 1px 8px; border-radius: var(--r-pill); white-space: nowrap; }
 .lvd-x .lv-pil.ok, .lv-pil.ok { color: var(--gain); background: color-mix(in srgb, var(--gain) 14%, transparent); }
 .lvd-x .lv-pil.ko, .lv-pil.ko { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }

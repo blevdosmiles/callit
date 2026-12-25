@@ -80,21 +80,26 @@
   }
 
   /* Lire les annonces prend plusieurs secondes : en arrivant, le bloc poussait toutes les cartes de 200 px, à chaque visite (25/12/2026).
-     La dernière réponse du jour est donc gardée, et le bloc est là dès l'ouverture. La première fois, il se déplie en douceur. */
+     La dernière réponse est donc gardée : celle du jour est montrée dès l'ouverture ; une plus ancienne garde la place, avec les
+     vendeurs mais sans ses prix (lv-hier), le temps de relire. Le bloc ne se déplie, en douceur, que la toute première fois. */
   const GARDE = load('lots', null) || {}; // { jeu : { t, lues : [[clé de la carte, réponse réduite aux vendeurs montrés]] } }
-  let vu = ''; // ce que montre le bloc
+  const relu = new Set(); // jeux dont les annonces ont été relues depuis l'ouverture : une réponse d'un autre jour n'y sert plus
+  let vu = ''; // ce que montre le bloc (null : les vendeurs d'un autre jour)
   function place() {
-    const g = GARDE[GAME], envies = new Set(wish.items.map(x => x.key));
-    L.groupes = grouper(g && Date.now() - g.t < 864e5 ? g.lues.map(([k, d]) => [envies.has(k) && BYKEY.get(k), d]).filter(x => x[0]) : []);
-    vu = contenu(); return `<div id="lv-box" class="panel lv-p"${vu ? '' : ' hidden'}>${vu}</div>`;
+    const g = GARDE[GAME], envies = new Set(wish.items.map(x => x.key)), vieux = g && Date.now() - g.t >= 864e5, hier = vieux && !relu.has(GAME);
+    L.groupes = grouper(g && (!vieux || hier) ? g.lues.map(([k, d]) => [envies.has(k) && BYKEY.get(k), d]).filter(x => x[0]) : []);
+    const h = contenu(); vu = hier ? null : h;
+    return `<div id="lv-box" class="panel lv-p${hier ? ' lv-hier' : ''}"${!h ? ' hidden' : hier ? ' inert' : ''}>${h}</div>`;
   }
   function bloc() {
     const box = document.getElementById('lv-box'), h = contenu(); if (!box || (h === vu && !box.hidden)) return;
-    const arrive = box.hidden && h, suite = box.nextElementSibling, y = suite && suite.getBoundingClientRect().top;
-    vu = h; box.className = 'panel lv-p'; box.hidden = !h; box.innerHTML = h;
-    if (!arrive || !suite) return;
-    if (box.getBoundingClientRect().top < 0) scrollBy(0, suite.getBoundingClientRect().top - y); // déjà plus bas dans la page : rien ne bouge à l'écran
-    else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) box.animate([{ height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, opacity: 0, overflow: 'hidden' }, { height: box.offsetHeight + 'px', overflow: 'hidden' }], { duration: 380, easing: 'cubic-bezier(.3,.8,.3,1)' });
+    const r = box.getBoundingClientRect(), suite = box.nextElementSibling, y = suite && suite.getBoundingClientRect().top;
+    vu = h; box.hidden = !h; if (h) { box.className = 'panel lv-p'; box.inert = false; box.innerHTML = h; }
+    const fin = box.offsetHeight; if (fin === Math.round(r.height) || !suite) return; // même hauteur : il change sur place
+    if ((h ? box.getBoundingClientRect() : r).top < 0) { scrollBy(0, suite.getBoundingClientRect().top - y); return; } // déjà plus bas dans la page : rien ne bouge à l'écran
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pli = n => ({ height: n + 'px', overflow: 'hidden', ...(n ? {} : { paddingTop: 0, paddingBottom: 0, marginTop: 0, opacity: 0 }) });
+    box.hidden = false; box.animate([pli(r.height), pli(fin)], { duration: 380, easing: 'cubic-bezier(.3,.8,.3,1)' }).onfinish = () => { box.hidden = !vu; };
   }
 
   function fenetre(g) {
@@ -136,8 +141,12 @@
     place,
     remplir(lues) {
       const G = L.groupes = grouper(lues), noms = new Set([...G.brut, ...G.grad].map(g => g.u));
-      GARDE[GAME] = { t: Date.now(), lues: lues.map(([c, d]) => [c.key, { devise: d.devise, moyPSA: d.moyPSA, vendeurs: (d.vendeurs || []).filter(v => noms.has(v.u)) }]).filter(x => x[1].vendeurs.length) };
-      save('lots', GARDE); bloc();
+      relu.add(GAME);
+      if (lues.length) { // rien lu (eBay ne répond pas) : la dernière réponse reste
+        GARDE[GAME] = { t: Date.now(), lues: lues.map(([c, d]) => [c.key, { devise: d.devise, moyPSA: d.moyPSA, vendeurs: (d.vendeurs || []).filter(v => noms.has(v.u)) }]).filter(x => x[1].vendeurs.length) };
+        save('lots', GARDE);
+      }
+      bloc();
     },
     grouper, // essais
   };

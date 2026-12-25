@@ -15,7 +15,7 @@
   if (typeof render !== 'function') return;
 
   const MAX_ENVIES = 10; // demandes eBay par affichage, une à la fois (le serveur limite les demandes par minute)
-  let ebayEtat = { cle: '', charge: false, fait: 0 };
+  let ebay = {}; // cle : mes envies cherchées ; vu : la réponse que le bloc montre ; neuf : la suivante ; place : le bloc se pose avant cette fiche
   const data = { erreurs: null, cameos: null, pos: null, artistes: null, sorties: null, sortiesImg: null, zones: null, photos: null };
   const pris = {};
   function lire(nom, url) {
@@ -52,28 +52,43 @@
   const estScelle = c => c && c.catFr !== undefined;
   const requete = c => estScelle(c) ? sealQ(c) : ebayApiQuery(c);
   const cleAnn = c => requete(c) + '|' + marche() + (SPORT_ON ? '|s' : '') + (estScelle(c) ? '|scelle' : '') + '|';
+  // Rien ne bouge sous le doigt (25/12/2026) : « Recherche de tes envies sur eBay… », puis les annonces, arrivaient en tête du fil et
+  // poussaient les fiches qu'on regardait (290 px), à l'ouverture et à chaque cœur touché. Maintenant : les envies sont lues une fois
+  // par visite (les nouveaux cœurs comptent à la suivante, comme les goûts) et le bloc se pose, complet, juste sous l'écran. Il garde
+  // ensuite sa place : « Retour » rend le fil tel qu'on l'a laissé.
+  const enFil = () => !!document.querySelector('.dc');
+  const sousEcran = () => { const l = [...document.querySelectorAll('.dc > .dc-fi')], i = l.findIndex(f => f.getBoundingClientRect().top >= innerHeight); return i < 0 ? l.length : i; };
   async function chargerEbay() {
-    const l = envies(), cle = GAME + '|' + marche() + '|' + l.map(x => x.key).join(',');
-    if (ebayEtat.charge || ebayEtat.cle === cle) return;
-    ebayEtat = { cle, charge: true, fait: 0 };
+    const cle = (wish.items || []).map(x => x.key + ':' + (x.max == null ? '' : x.max)).join(','), jeu = GAME + '|' + marche();
+    if (ebay.jeu !== jeu) ebay = { jeu, cle: null, charge: false, vu: null, neuf: null, place: 0 };
+    if (ebay.charge || ebay.cle === cle || (ebay.cle !== null && enFil())) return;
+    const e = ebay; let attendu = false;
+    e.cle = cle; e.charge = true;
+    if (PKM && !SEALED && cle.includes('sealed:')) { attendu = true; await loadSealed(); }
+    const l = envies();
     for (const x of l) {
       const c = objet(x), k = cleAnn(c);
       if (EBAY_ANN.get(k) === undefined) {
-        let d;
-        try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: requete(c), m: marche(), sport: SPORT_ON ? '1' : '0', ...(estScelle(c) ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }
+        attendu = true; let d;
+        try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: requete(c), m: marche(), sport: SPORT_ON ? '1' : '0', ...(estScelle(c) ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (er) { d = null; }
         EBAY_ANN.set(k, d);
       }
-      ebayEtat.fait++;
-      bientot();
     }
-    ebayEtat.charge = false;
-    redessiner();
+    e.charge = false; e.neuf = { l, vide: !cle };
+    if (attendu) redessiner();
+  }
+  // Les réponses arrivées se montrent si le bloc n'est pas sous les yeux ; sinon, au prochain dessin où il n'y est plus
+  function montrerEbay() {
+    const b = document.querySelector('.dc-eb'), r = b && b.getBoundingClientRect();
+    if (!ebay.neuf || (r && r.top < innerHeight && r.bottom > 0)) return;
+    if (!r && enFil()) ebay.place = sousEcran();
+    ebay.vu = ebay.neuf; ebay.neuf = null;
   }
   const sousMax = (x, eurV) => x.max == null || eurV == null || toUser(eurV) <= wishMax(x);
   function trouvailles() {
     const fin = [], bas = [];
-    for (const x of envies()) {
-      const c = objet(x), d = EBAY_ANN.get(cleAnn(c));
+    for (const x of ebay.vu.l) {
+      const c = objet(x), d = c && EBAY_ANN.get(cleAnn(c));
       if (!d) continue;
       const cote = estScelle(c) ? sPrice(c) : price(c);
       const en = d.enchere;
@@ -107,14 +122,15 @@
       <div class="dc-pied"><span>${max ? esc(tr('Sous ton prix max')) + ', ' : ''}${esc(linkTag(l))} eBay</span><a href="${lien}">${esc(tr('Mes envies'))}</a></div></section>`;
   }
   function blocsEbay() {
-    if (!(wish.items || []).length) return `<a class="dc-eb dc-vide" href="#/recherche"><span><b>${esc(tr('Tes envies sur eBay'))}</b><span class="dc-s">${esc(tr('Ajoute des cartes à tes envies : leurs enchères qui finissent et les annonces sous la cote s’afficheront ici.'))}</span></span><span class="btn small">${esc(tr('Chercher une carte'))}</span></a>`;
-    chargerEbay();
+    chargerEbay(); montrerEbay();
+    if (!ebay.vu) return '';
+    if (ebay.vu.vide) return `<a class="dc-eb dc-vide" href="#/recherche"><span><b>${esc(tr('Tes envies sur eBay'))}</b><span class="dc-s">${esc(tr('Ajoute des cartes à tes envies : leurs enchères qui finissent et les annonces sous la cote s’afficheront ici.'))}</span></span><span class="btn small">${esc(tr('Chercher une carte'))}</span></a>`;
     const { fin, bas } = trouvailles();
     const a = blocEbay('Tes envies, bientôt finies', fin, it => `<span class="dc-fin">${esc(reste(it.t))}</span>`, '#/envies');
     const b = blocEbay('Tes envies, sous la cote', bas, it => `<span class="dc-bas">${it.ecart} %</span>`, '#/envies');
-    if (!a && !b && ebayEtat.charge) return `<div class="dc-eb dc-att dc-s">${esc(F('Recherche de tes envies sur eBay… {0}/{1}', ebayEtat.fait, envies().length))}</div>`;
     return a + b;
   }
+  const avecEbay = fiches => { const b = blocsEbay(), n = ebay.place; return fiches.slice(0, n).join('') + b + fiches.slice(n).join(''); };
 
   /* ---------- Fiches « cartel » ---------- */
   const partager = (url, titre) => `<button class="iconbtn dc-part" data-dc="partager" data-u="${esc(url)}" data-t="${esc(titre)}" aria-label="${esc(tr('Partager'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
@@ -360,7 +376,7 @@
         fiches.push(h.replace('<article class="dc-fi"', `<article class="dc-fi" data-sorte="${s}" data-dcid="${s}${fiches.length}"`));
       }
       setTimeout(suivre, 0);
-      return `<div class="dc">${fiches.length ? blocsEbay() : ''}${fiches.join('')}${!fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : ''}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
+      return `<div class="dc">${fiches.length ? avecEbay(fiches) : ''}${!fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : ''}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
     }
     // Défilement sans fin (06/12/2026, Jérémie : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
     // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
@@ -371,7 +387,7 @@
     }
     setTimeout(suivre, 0);
     const att = !fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : '';
-    return `<div class="dc">${blocsEbay()}${fiches.join('')}${att}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
+    return `<div class="dc">${avecEbay(fiches)}${att}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
   }
 
   // « +N » des caméos : le reste de la liste
