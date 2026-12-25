@@ -64,6 +64,9 @@ def correspondances(t, d):
     for it in d['items']:
         pid, name, ci = it[0], it[1], it[2]
         if re.search(r'japan|korean|chinese|\(jp\)|thai|indonesian|case|10 (?:elite|booster)', name, re.I): continue
+        # Un produit d'Asie (neuvième case, outils/scelles_asie.py) prenait la photo d'un produit anglais au nom proche : « The Glory of Team
+        # Rocket » montrait le booster Team Rocket de 2000 (14 produits, 25/12/2026). Seuls ceux-ci ont leur photo dans ce catalogue.
+        if len(it) > 8 and it[8] and not re.search(r'\bJP Booster(?: Box)?$|^Pikachu World|^10th Movie', name): continue
         tk = toks(name); s = set(tk); ty = typ(tk); best = None; bs = 0
         for ts, tty, gs, x, tm in by.get(ty, []):
             full = ts | gs; inter = len(s & full)
