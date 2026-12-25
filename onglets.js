@@ -370,12 +370,15 @@
   }
   /* Ma collection (25/12/2026) : la valeur, puis la ligne du jeu, du dossier et du total. L'écran est redessiné à chaque choix ; ce qui n'a pas
      changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (Jérémie : « un peu clignotant »). */
-  const LIGNE_MS = 340, LIGNE = '#app .ce-ligne', VALEURS = ['#app .ce-big', '#app #ce-chg'];
+  /* Une seule durée et une seule courbe pour tout ce qui bouge ensemble (Jérémie, 26/12/2026 : « des petits à-coups », « un petit ralenti ») : avec des
+     durées de 340, 400, 480 et 560 ms, chaque morceau s'arrêtait à son tour, et la longue fin de courbe se voyait comme un ralenti. */
+  const PASSE_MS = 480, FLUIDE = 'cubic-bezier(.4,0,.5,1)', FLUIDE_INV = 'cubic-bezier(.5,0,.6,1)';
+  const LIGNE_MS = PASSE_MS, LIGNE = '#app .ce-ligne', VALEURS = ['#app .ce-big', '#app #ce-chg'];
   const net = el => { const c = el.cloneNode(true); c.querySelectorAll('.og-rg').forEach(x => x.remove()); c.querySelectorAll('.og-r').forEach(x => x.replaceWith(...x.childNodes)); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); return c; };
   // Le « rideau » (choix de Jérémie, 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
-  const TEXTE_MS = 400;
+  const TEXTE_MS = PASSE_MS;
   function rideau(n, g) {
-    const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: TEXTE_MS, easing: LENT, fill: 'both' };
+    const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: TEXTE_MS, easing: FLUIDE, fill: 'both' };
     const neuf = x => `inset(-4px ${a.right - x}px -4px -400px)`, vieux = x => `inset(-4px -400px -4px ${x - b.left}px)`;
     return [n.animate([{ clipPath: neuf(L) }, { clipPath: neuf(R) }], o), g.animate([{ clipPath: vieux(L) }, { clipPath: vieux(R) }], o)];
   }
@@ -386,7 +389,7 @@
     n.className = 'og-r'; g.className = 'og-r og-rg'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = de; if (o.st) g.style.cssText = o.st; n.append(...el.childNodes); el.append(n, g);
     el.classList.add('og-roule'); if (o.droite) el.classList.add('og-droite');
     if (o.r) { const b = g.getBoundingClientRect(), d = o.r.top + o.r.height / 2 - b.top - b.height / 2; if (Math.abs(d) < 9) g.style.top = d + 'px'; } // il part d'où il était, au pixel près
-    const t = { duration: TEXTE_MS, easing: LENT }, l = rideau(n, g);
+    const t = { duration: TEXTE_MS, easing: FLUIDE }, l = rideau(n, g);
     if (o.l && Math.abs(o.l - l1) > 1) l.push(el.animate([{ width: o.l + 'px' }, { width: l1 + 'px' }], t)); // les voisins suivent
     if (o.deja) l.forEach(x => { x.currentTime = o.deja; });
     Promise.all(l.map(x => x.finished.catch(() => {}))).then(() => { g.remove(); if (n.parentNode) n.replaceWith(...n.childNodes); el.classList.remove('og-roule', 'og-droite'); if (o.fin) o.fin(); });
@@ -396,9 +399,13 @@
     const c = document.createElement('div'), g = sort ? el : el.cloneNode(true); c.className = 'og-volet'; c.setAttribute('aria-hidden', 'true'); c.inert = true;
     c.append(g); Object.assign(g.style, { margin: 0, width: r.w + 'px', height: r.h + 'px', visibility: 'visible' }); Object.assign(c.style, { position: pos, left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
     hote.append(c); if (!sort) el.style.visibility = 'hidden';
-    const f = dx ? 'translateX' : 'translateY', d = dx ? r.w : r.h, o = { duration: ms || LIGNE_MS, easing: LENT, fill: 'both', direction: sort ? 'normal' : 'reverse' };
-    if (!sort) o.easing = 'cubic-bezier(.75,0,.55,.95)'; // la même courbe, à l'envers
-    const a = c.animate([{ transform: 'none' }, { transform: `${f}(${-d}px)` }], o), b = dx ? null : g.animate([{ transform: 'none' }, { transform: `${f}(${d}px)` }], o);
+    let x0 = r.x; if (dx) { // il passe entièrement derrière son voisin de gauche, dans une fenêtre qui commence au milieu de celui-ci : il ne ressort pas de l'autre côté
+      const H = hote.getBoundingClientRect(), p = [...hote.children].filter(e => e !== c && !e.matches('.og-volet, .og-depart, .ce-total, #ce-count')).map(e => e.getBoundingClientRect()).filter(q => q.right - H.left <= r.x + 1).pop();
+      if (p) x0 = p.left - H.left + p.width / 2; Object.assign(c.style, { left: x0 + 'px', width: r.x + r.w - x0 + 'px' }); Object.assign(g.style, { position: 'absolute', left: r.x - x0 + 'px', top: 0 });
+    }
+    const f = dx ? 'translateX' : 'translateY', d = dx ? r.w + 30 : r.h, o = { duration: ms || LIGNE_MS, easing: dx ? FLUIDE : LENT, fill: 'both', direction: sort ? 'normal' : 'reverse' };
+    if (!sort) o.easing = dx ? FLUIDE_INV : 'cubic-bezier(.75,0,.55,.95)'; // la même courbe, à l'envers
+    const a = (dx ? g : c).animate([{ transform: 'none' }, { transform: `${f}(${-d}px)` }], o), b = dx ? null : g.animate([{ transform: 'none' }, { transform: `${f}(${d}px)` }], o);
     if (deja) { a.currentTime = deja; if (b) b.currentTime = deja; }
     a.onfinish = a.oncancel = () => { c.remove(); if (!sort) el.style.visibility = ''; };
   }
@@ -491,7 +498,7 @@
      quand l'affichage change, les éléments se réorganisent. Chaque bloc a une place avant et une place après : ce qui reste glisse, ce qui part se
      replie, ce qui arrive s'ouvre, tous ensemble et sans jamais se recouvrir. Une image qu'on suit ne devient pas une autre en route : la même carte
      voyage, les autres se tournent à leur place. Vers « Mes classeurs », le classeur s'ouvre, les cartes s'y posent, il se referme. */
-  const PASSE_MS = 480, DOUCE = 'cubic-bezier(.4,0,.2,1)', bord = () => { const l = document.querySelector(LIGNE), s = document.querySelector('#app .ce-seg'); return l || (s && s.closest('#app > *')); };
+  const bord = () => { const l = document.querySelector(LIGNE), s = document.querySelector('#app .ce-seg'); return l || (s && s.closest('#app > *')); };
   // cœur, langue, nombre : ils voyagent avec leur carte (copiés avec leur style, qui dépend de l'endroit)
   const PORTE = ['display', 'width', 'height', 'padding', 'color', 'backgroundColor', 'border', 'borderRadius', 'font', 'letterSpacing', 'boxShadow', 'alignItems', 'justifyContent', 'zIndex', 'boxSizing'];
   const autour = c => [...c.querySelectorAll('.badge'), ...[...(c.closest('.tile, .ce-t') || c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))].map(e => { const s = getComputedStyle(e); return { e, r: e.getBoundingClientRect(), s: Object.fromEntries(PORTE.map(p => [p, s[p]])) }; }).filter(b => b.r.width);
@@ -534,9 +541,9 @@
   function passage(av) {
     const b = bord(); if (!av || !b) return;
     const li = document.querySelector(LIGNE), deux = av.l && !!li, y = deux ? b.getBoundingClientRect().bottom : document.querySelector('#app .ce-seg').getBoundingClientRect().bottom + 4, H = innerHeight - y; if (H < 40) return;
-    const N0 = cible(), O0 = av.c, cl = N0.find(x => x.k), cl0 = O0.find(x => x.k), [O, N] = partants(O0, N0, cl, cl0), attend = cl0 && N.length ? 150 : 0; // en sortant d'un classeur, la page attend qu'il soit ouvert
+    const N0 = cible(), O0 = av.c, cl = N0.find(x => x.k), cl0 = O0.find(x => x.k), [O, N] = partants(O0, N0, cl, cl0);
     const h1 = hauts(suivants(b)), a0 = deux ? av.b : [...av.bl, ...av.b], a1 = [...(!deux && li ? blocs(hauts([li])) : []), ...blocs(h1)], avant = groupe(a0, a1), apres = groupe(a1, a0);
-    const ms = { duration: PASSE_MS, easing: DOUCE, delay: attend, fill: 'both' };
+    const ms = { duration: PASSE_MS, easing: FLUIDE, fill: 'both' };
     // l'ordre commun : ce qui est pareil des deux côtés sert de repère, le reste s'intercale un à un
     const L = []; { let i = 0; const met = (o, n) => { for (let k = 0; k < Math.max(o.length, n.length); k++) { if (n[k]) L.push({ n: n[k] }); if (o[k]) L.push({ o: o[k] }); } };
       let i0 = 0; apres.forEach((n, j) => { const k = avant.findIndex((o, q) => q >= i0 && n.pareil && o.cle === n.cle); if (k < 0) return; met(avant.slice(i0, k), apres.slice(i, j)); L.push({ o: avant[k], n }); i0 = k + 1; i = j + 1; }); met(avant.slice(i0), apres.slice(i)); }
@@ -565,7 +572,7 @@
     }
     balaie(); pour = location.hash; document.body.append(scene);
     cales.map(([c, d]) => [c, c.firstElementChild ? c.firstElementChild.getBoundingClientRect().top - c.getBoundingClientRect().top - d : 0]).forEach(([c, e]) => { if (Math.abs(e) > .5) c.style.top = parseFloat(c.style.top) - e + 'px'; }); // une marge qui débordait du bloc
-    const FIN = PASSE_MS + attend; const apresScene = [], vu = { l: !!li, h: h1, hl: [], b: blocs(h1), bl: [], c: N0 };
+    const FIN = PASSE_MS; const apresScene = [], vu = { l: !!li, h: h1, hl: [], b: blocs(h1), bl: [], c: N0 };
     const leve = () => {
       if (!scene.isConnected) return; scene.remove(); apresScene.splice(0).forEach(f => f());
       const b2 = bord(); if (!b2 || location.hash !== pour || h1.every(x => x.el.isConnected)) return; // l'écran a été refait pendant ce temps (les decks du moment sont arrivés) : même mouvement
@@ -584,9 +591,9 @@
       const l = placeDe(x.c, sort ? 'o' : 'n'), dy = l ? (sort ? l.y1 - l.y0 : l.y0 - l.y1) : 0, r = x.r, g = document.createElement('div'), t = document.createElement('div'); g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`; g.append(t); vol.append(g); const p0 = P(x), fc = faceDe(p0, r, t); let dos = !p0.src;
       const Y = `translateY(${dy}px)`; g.animate(sort ? [{ transform: 'none' }, { transform: Y }] : [{ transform: Y }, { transform: 'none' }], ms);
       const R = n => ({ transform: `perspective(700px) rotateY(${n}deg)` }), s = (sort ? 8 : 16) * Math.min(i, 6);
-      const an = t.animate(sort ? [R(0), R(90)] : [R(-90), R(0)], sort ? { duration: 160, delay: attend + s, easing: 'cubic-bezier(.45,0,.8,.6)', fill: 'both' } : { duration: PASSE_MS - 170 - s, delay: attend + 170 + s, easing: 'cubic-bezier(.2,.5,.3,1)', fill: 'both' });
+      const an = t.animate(sort ? [R(0), R(90)] : [R(-90), R(0)], sort ? { duration: 160, delay: s, easing: 'cubic-bezier(.45,0,.8,.6)', fill: 'both' } : { duration: PASSE_MS - 170 - s, delay: 170 + s, easing: 'cubic-bezier(.2,.5,.3,1)', fill: 'both' });
       if (sort) an.onfinish = () => g.remove(); else {
-        if (dos && x.im) charge(x.im).then(() => { if (bon(x.im) && an.currentTime < attend + 170 + s) { fc.firstChild.src = bon(x.im); dos = false; } }); // arrivée avant qu'elle se montre : pas de dos
+        if (dos && x.im) charge(x.im).then(() => { if (bon(x.im) && an.currentTime < 170 + s) { fc.firstChild.src = bon(x.im); dos = false; } }); // arrivée avant qu'elle se montre : pas de dos
         const f = arrive(x); an.onfinish = an.oncancel = () => posee(() => { f(dos); g.remove(); });
       }
     };
@@ -594,13 +601,14 @@
       const r = vers.k ? de.r : vers.r, g = document.createElement('div'), t = document.createElement('div'), [x0, y0] = C(de.r), [x1, y1] = C(vers.r), [cx, cy] = C(r);
       g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${30 - i}`; g.append(t); vol.append(g);
       const face = x => faceDe(x, r, t);
-      const kk = de.k || vers.k, o = { duration: kk ? 560 : PASSE_MS, delay: kk ? (de.k ? 110 : 0) + 24 * Math.min(i, 6) : 0, easing: 'linear', fill: 'both' }, petit = k => k.r.width * .62 / r.width;
+      const kk = de.k || vers.k, dl = kk ? 14 * Math.min(i, 6) : 0, o = { duration: PASSE_MS - dl, delay: dl, // elles partent l'une après l'autre et arrivent avec la page
+        easing: 'linear', fill: 'both' }, petit = k => k.r.width * .62 / r.width;
       const s0 = de.k ? petit(de) : de.r.width / r.width, s1 = vers.k ? petit(vers) : 1, pose = (x, yy, s) => `translate(${x - cx}px, ${yy - cy}px) scale(${s})`;
-      const an = g.animate([{ transform: pose(x0 + (de.k ? 2 : 0), y0, s0), easing: DOUCE }, { transform: pose(x1 + (vers.k ? 2 : 0), y1, s1) }], o);
+      const an = g.animate([{ transform: pose(x0 + (de.k ? 2 : 0), y0, s0), easing: FLUIDE }, { transform: pose(x1 + (vers.k ? 2 : 0), y1, s1) }], o);
       const f = face(de.k ? vers : de);
       if (!kk) { // la même carte des deux côtés : son cadre et ses pastilles passent peu à peu de l'un à l'autre
         const p = de.r.width / vers.r.width, h = face(vers), im = f.firstChild; h.firstChild.remove();
-        im.animate([{ padding: de.m[0] + 'px', borderRadius: de.m[1] + 'px', background: de.m[2] }, { padding: vers.m[0] * p + 'px', borderRadius: vers.m[1] * p + 'px', background: vers.m[2] }], { ...o, easing: DOUCE });
+        im.animate([{ padding: de.m[0] + 'px', borderRadius: de.m[1] + 'px', background: de.m[2] }, { padding: vers.m[0] * p + 'px', borderRadius: vers.m[1] * p + 'px', background: vers.m[2] }], { ...o, easing: FLUIDE });
         [...f.children].slice(1).forEach(b => b.animate([{ scale: 1 }, { scale: 0 }], { duration: 200, easing: LENT, fill: 'both' }));
         [...h.children].forEach(b => b.animate([{ scale: 0 }, { scale: 1 }], { duration: 260, delay: o.delay + o.duration - 260, easing: DOUX, fill: 'both' }));
       }
@@ -614,16 +622,16 @@
       if (z > 1) { const s2 = scene2(); s2.append(w); } return k;
     };
     let devantS = null; const scene2 = () => { if (!devantS) { devantS = scene.cloneNode(false); devantS.classList.add('og-devant'); document.body.append(devantS); } return devantS; }; // la couverture passe au-dessus des cartes
-    const classeur = (x, sort, fin, n) => {
+    const classeur = (x, sort, fin) => {
       const dos = couche(x, sort, 1), dev = couche(x, sort, 2), c = x.k.cloneNode(true), p = document.createElement('div'); p.className = 'og-page'; p.style.background = x.k.style.getPropertyValue('--cl'); dos.append(p); dev.append(c); c.style.cssText += ';position:absolute;inset:0;margin:0;visibility:visible';
-      const F = 'perspective(260px) rotateY(0deg)', V = 'perspective(260px) rotateY(-128deg)', t = { easing: 'ease-in-out', fill: 'both' }; x.k.style.visibility = 'hidden';
-      if (sort) c.animate([{ transform: F }, { transform: V }], { ...t, duration: 260 });
-      else { // il se referme quand la dernière carte est posée
-        const pose = 430 + 24 * Math.min(n - 1, 6), d = pose + 300, fe = c.animate([{ transform: F, easing: 'ease-in-out' }, { transform: V, offset: 240 / d }, { transform: V, offset: pose / d, easing: 'ease-in-out' }, { transform: F }], { duration: d, delay: 130, fill: 'both' }); fe.onfinish = fe.oncancel = fin;
+      const F = 'perspective(260px) rotateY(0deg)', V = 'perspective(260px) rotateY(-128deg)'; x.k.style.visibility = 'hidden';
+      if (sort) c.animate([{ transform: F }, { transform: V }], { duration: 250, easing: 'cubic-bezier(.3,0,.4,1)', fill: 'both' });
+      else { // il se referme dans le même élan que les cartes qui se posent
+        const d = PASSE_MS + 130, fe = c.animate([{ transform: F, easing: 'ease-in-out' }, { transform: V, offset: 260 / d }, { transform: V, offset: (PASSE_MS - 130) / d, easing: 'ease-in-out' }, { transform: F }], { duration: d, fill: 'both' }); fe.onfinish = fe.oncancel = fin;
       }
     };
     partent.forEach((x, i) => tourneA(x, i, true)); arrivent.forEach((x, i) => tourneA(x, i, false));
-    if (cl && O.length) { const x1 = P(cl); classeur(cl, false, () => { cl.k.style.visibility = ''; balaie(); }, O.length); O.forEach((x, i) => vole(P(x), x1, i)); }
+    if (cl && O.length) { const x1 = P(cl); classeur(cl, false, () => { cl.k.style.visibility = ''; balaie(); }); O.forEach((x, i) => vole(P(x), x1, i)); }
     else if (cl0 && N.length) { classeur(cl0, true); N.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); setTimeout(() => document.querySelectorAll('.og-devant').forEach(w => w.remove()), FIN + 20); }
     else N.forEach((x, i) => vole(P(O[i]), P(x), i, arrive(x)));
   }
