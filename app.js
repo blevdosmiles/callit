@@ -8451,8 +8451,9 @@ function viewCard(key, params) {
   <div class="pad stack" style="margin-top:16px">
     <label class="panel fc-anylang"><span><b>${tr('Toutes les langues me vont')}</b><span class="small">${tr('Cette carte s\'affichera dans toutes les langues')}</span></span><span class="sw"><input type="checkbox" data-act="anylang" data-key="${esc(c.key)}" ${anyLang.has(c.key) ? 'checked' : ''}><i></i></span></label>
   </div>`;
+  const grande = cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce }), scene = !/^<div class="cimg noimg/.test(grande); // carte 3D à venir (fiche-3d.js) : sa place est déjà prise
   return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(cardName(c))}</h1><button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
-  <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce })}</div>
+  <div class="fiche"><div class="fiche-a pad"><div class="fiche-img${scene ? ' f3d-att' : ''}">${grande}</div>
   <div class="fc-meta small"><a href="#/recherche?set=${c.s}">${esc(setName(c.set, nomLang))}</a> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${c.f & 2 ? ' · ' + tr('existe aussi en 1re édition') : ''}${(a => a.length ? `<br><span class="fc-noms">${a.map(n => `<span${latin(n) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(n) ? 'ja' : 'und') + '"'}>${esc(n)}</span>`).join(' · ')}</span>` : '')(autresNoms(c, cardName(c)))}${c.ev ? '<br>' + esc(c.ev) : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>

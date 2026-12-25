@@ -1,6 +1,9 @@
 /* CallIt! · carte 3D de la fiche (fiche-3d.js) : la carte devant la nébuleuse de l'Analyse, ses infos au dos */
 .fiche-img.f3d-on > .cimg { display: none; }
 .fiche-img.f3d-on, body[data-face] .fiche .fiche-img.f3d-on { max-width: none; margin: 6px 0 0; }
+/* En attendant l'image, la scène a déjà sa place : même hauteur, même fond, la carte à plat là où elle tournera. Rien ne bouge quand elle arrive (25/12/2026) */
+.fiche-img.f3d-att, body[data-face] .fiche .fiche-img.f3d-att { position: relative; max-width: none; height: 410px; margin: 6px 0 0; border-radius: var(--r-m, 18px); background: #0b0f1e; }
+body[data-face] .fiche-img.f3d-att > .cimg { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; padding: 0; border-radius: 11px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.7); }
 .f3d { position: relative; height: 410px; border-radius: var(--r-m, 18px); overflow: hidden; perspective: 1100px; isolation: isolate; background: #0b0f1e; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .f3d:active { cursor: grabbing; }
 .f3d .aa-bg { position: absolute; inset: 0; pointer-events: none; }
@@ -69,7 +72,7 @@
 .f3d-logo { position: relative; font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 14px; color: rgba(241,242,248,.75); white-space: nowrap; }
 .f3d-logo i { font-style: normal; color: #3ccf7d; }
 .f3d-hint { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; font-size: 12px; color: rgba(255,255,255,.7); pointer-events: none; }
-@media (min-width: 900px) { .f3d { height: 440px; } }
+@media (min-width: 900px) { .f3d, .fiche-img.f3d-att, body[data-face] .fiche .fiche-img.f3d-att { height: 440px; } }
 /* Sur la carte elle-même, glisser de haut en bas la penche (jusqu'à presque à plat, pour voir la texture) au lieu de
    faire défiler la page ; autour d'elle, la page défile normalement */
 .f3d-cw { touch-action: none; }
@@ -78,10 +81,10 @@
 .f3d-zoom .f3d-hint { opacity: 0; }
 .f3d-cw { transition: none; transform-origin: 50% 50%; }
 /* La nébuleuse arrive en douceur derrière la carte au lieu d'apparaître d'un coup sur le fond noir (audit des animations, 13/12/2026) */
-@media (prefers-reduced-motion: no-preference) { .f3d .aa-bg > * { animation: f3d-neb .6s ease-out both; } }
+@media (prefers-reduced-motion: no-preference) { .f3d .aa-bg > * { animation: f3d-neb .6s ease-out var(--f3d-dn, 0s) both; } }
 @keyframes f3d-neb { from { opacity: 0; } }
 /* 14/12/2026 : pendant que la carte arrivée d'une liste prend sa pose, l'éclat et les reflets montent avec elle (--f3d-lum, fiche-3d.js) */
 .f3d .f3d-spec, .f3d .f3d-fx { opacity: var(--f3d-lum, 1); }
 
-.f3d-hint-1 { animation: f3d-astuce 3.4s ease forwards; }
+.f3d-hint-1 { animation: f3d-astuce 3.4s ease var(--f3d-da, 0s) forwards; }
 @keyframes f3d-astuce { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }

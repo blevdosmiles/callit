@@ -16,6 +16,34 @@
   const DOUX = 'cubic-bezier(.2,.8,.2,1)', LENT = 'cubic-bezier(.45,.05,.25,1)';
   // Une carte qui se tourne : elle part et arrive en douceur (24/12/2026, Jérémie : « trop brusque » à 260 ms)
   const TOUR = [{ transform: 'perspective(900px) rotateY(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: 'perspective(900px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(900px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: 'perspective(900px) rotateY(0)' }], TOUR_MS = 640, SUITE_MS = 45;
+  /* Une rangée qui défile reste où elle est (25/12/2026) : l'écran est redessiné à chaque choix, elle repartait du début et le bouton
+     touché sortait de l'écran. Sa place est notée quand elle défile, puis rendue à la rangée qui la remplace avant que rien ne soit peint.
+     Rangée de cartes : seulement si c'est la même page et la même première carte. Rangée de boutons : aussi quand le choix change l'adresse. */
+  const LONGS = new Map(), PASSAGERES = /^(on|enter|reveal|og-|fc-gl)/, page = h => h.split('?')[0];
+  const sorte = el => el.tagName.toLowerCase() + (el.id ? '#' + CSS.escape(el.id) : [...el.classList].filter(c => !PASSAGERES.test(c)).map(c => '.' + CSS.escape(c)).join(''));
+  const premier = el => (([...el.children].find(x => x.matches('a, button, label')) || el).textContent || '').replace(/[\d\s]+/g, ' ').trim().slice(0, 24);
+  document.addEventListener('scroll', e => {
+    const el = e.target, app = document.getElementById('app'); if (el.nodeType !== 1 || !app || el === app || !app.contains(el)) return;
+    let x = LONGS.get(el);
+    if (!x) {
+      if (el.scrollWidth - el.clientWidth < 4) return;
+      const g = sorte(el), l = [...app.querySelectorAll(g)]; x = { g, i: l.indexOf(el), n: l.length, d: premier(el), b: !el.querySelector('.cimg') }; LONGS.set(el, x);
+    }
+    x.x = el.scrollLeft; x.h = location.hash;
+  }, { capture: true, passive: true });
+  const remets = () => {
+    const app = document.getElementById('app');
+    for (const [el, x] of [...LONGS]) {
+      if (el.isConnected) continue;
+      LONGS.delete(el); const t = performance.now(); x.t = x.t || t;
+      const meme = x.h === location.hash, touchee = x.c && t - x.c < 1500;
+      if (!x.x || t - x.t > 1500 || !(meme || (x.b && (touchee || page(x.h) === page(location.hash))))) continue;
+      const l = [...app.querySelectorAll(x.g)], p = l.filter(r => premier(r) === x.d), n = p.length === 1 ? p[0] : p.includes(l[x.i]) || (x.b && l.length === x.n) ? l[x.i] : null;
+      if (!n) { LONGS.set(el, x); continue; } // l'écran arrive en deux fois : elle vient peut-être juste après
+      n.scrollTo({ left: x.x, behavior: 'instant' }); LONGS.set(n, { ...x, h: location.hash, t: 0 });
+    }
+  };
+  new MutationObserver(() => { if (LONGS.size) remets(); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   let enCours = null;
   function glisse(row, de, vers, ancienL, i, k, depuis) {
     const r = row.getBoundingClientRect(), b = vers.getBoundingClientRect(), cs = getComputedStyle(vers);
@@ -194,6 +222,7 @@
   }
   window.CallItOnglets = { photo, tourne, retourne, reprise, apres };
   document.addEventListener('click', e => {
+    for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
     const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
