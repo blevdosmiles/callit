@@ -242,8 +242,8 @@
   // « Je l'ai eu ! » : prix payé (le max proposé), état (ou note si gradée), langue, puis ajout à la collection
   function euHtml(c, l, d, mx, tete) {
     const cur = userCur() === 'EUR' ? '€' : userCur();
-    const paye = lv.paye != null ? lv.paye : mx ? Math.round(toUser(mx.v)) : '';
-    const ecart = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null;
+    const paye = lv.paye != null ? lv.paye : mx ? Math.round(prixAff(mx.v)) : '';
+    const ecart = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null;
     const choix = lv.grad
       ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${NOTES.map(n => `<button type="button" class="bl-opt${lv.note === n ? ' on' : ''}" data-b="eunote" data-v="${n}">${n}</button>`).join('')}`
       : LV_CONDS.map(k => `<button type="button" class="bl-cndb${(lv.euCond || 'NM') === k ? ' on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" data-b="eucond" data-v="${k}">${k}</button>`).join('');
@@ -422,7 +422,7 @@
     if (!isBulle()) return;
     const t = ev.target;
     if (t.id === 'bq') { st.q = t.value.trim(); clearTimeout(tmr); tmr = setTimeout(() => { st.results = search(st.q); st.key = st.results.length === 1 ? st.results[0].key : null; st.lang = null; st.cfg = false; draw(); }, 120); }
-    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
+    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
     else if (t.id === 'blpct') { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { B.maxPct = n; saveB(); } }
   });
   app.addEventListener('change', ev => {

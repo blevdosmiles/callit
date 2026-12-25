@@ -626,21 +626,24 @@ function money(v, cur, dec) {
   const t = fmtCache[k].format(v);
   return cur === 'RON' ? t.replace(/L$/, 'lei') : t; // le leu s'écrivait « 5 L » en français, en allemand et en espagnol
 }
-// Un total (valeur d'une collection) : arrondi à l'unité, 610 € et pas 610,28 € (modèle d'écran du 27/11/2026)
-// money et moneyR écrivent un montant déjà dans la monnaie donnée ; un prix en euros passe d'abord par toUser() (ou par eur() et eurR())
-const moneyR = (v, cur) => (v == null || isNaN(v) ? '—' : money(Math.round(v), cur, 0));
+// Un total (valeur d'une collection) : arrondi à l'unité, 610 € et pas 610,28 € (modèle d'écran du 27/11/2026) ; sous 10 €, les centimes restent,
+// comme pour un prix (« 2 € » en tête d'un set, « 1,76 € » sur sa seule carte, 25/12/2026)
+// money, moneyR et prixEn écrivent un montant déjà dans la monnaie donnée ; un prix en euros passe d'abord par toUser() (ou par eur() et eurR())
+const moneyR = (v, cur) => (v == null || isNaN(v) ? '—' : Math.abs(v) < 10 && Math.abs(v - Math.round(v)) >= 0.005 ? money(v, cur, 2) : money(Math.round(v), cur, 0));
 const curSym = () => money(0, null, 0).replace(/[\d\s.,-]/g, ''); // €, $, £, kr… à côté d'une case
 const rate = cur => (RATES.rates || {})[cur];
 
-// Convertit des euros (cote Cardmarket) dans la devise de l'utilisateur
 // À partir de 10 (€, $…), sans centimes et arrondi à l'unité supérieure : 388 € et pas 387,93 € (Jérémie, 28/11/2026 :
 // « illisible, on dirait que ça a été vendu pour 4k »). En dessous, les centimes restent : 2,49 € n'est pas 3 €.
-function eur(v) {
-  const cur = userCur(), r = rate(cur); if (v == null || isNaN(v)) return '—';
-  const c = r ? cur : 'EUR', x = r ? v * r : v;
-  return Math.abs(x) >= 10 ? money(Math.sign(x) * Math.ceil(Math.abs(x) - 1e-9), c, 0) : money(x, c);
-}
+// Un seul arrondi pour tous les prix, dans tous les jeux (25/12/2026) : la cote Pokémon avait le sien, de 5 en 5 puis de 50 en 50,
+// et la même carte était à 345 € en haut de sa fiche, à 344 € dans sa courbe.
+const arrondi = v => (Math.abs(v) >= 10 ? Math.sign(v) * Math.ceil(Math.abs(v) - 1e-9) : Math.round(v * 100) / 100);
+const prixEn = (v, cur) => { if (v == null || isNaN(v)) return '—'; const x = arrondi(v); return money(x, cur, Math.abs(x) >= 10 ? 0 : undefined); };
+// Convertit des euros (cote Cardmarket) dans la devise de l'utilisateur
+function eur(v) { const cur = userCur(), r = rate(cur); return prixEn(r && v != null ? v * r : v, r ? cur : 'EUR'); }
 const toUser = v => { const r = rate(userCur()); return v == null ? null : (r ? v * r : v); };
+// Un prix en euros, dans la monnaie de l'utilisateur et tel qu'on le lit : un total, un écart ou une plus-value part de là
+const prixAff = v => (v == null ? null : arrondi(toUser(v)));
 const fromUserToEur = v => { const r = rate(userCur()); return r ? v / r : v; };
 // Un montant tapé garde sa monnaie (cur) : montré dans celle d'aujourd'hui, au centime près. Sans monnaie notée : celle du moment.
 const saisi = (v, cur) => {
@@ -656,7 +659,7 @@ const echDevise = () => {
   const x = Math.log10(r), n = 10 ** Math.floor(x), loin = k => Math.abs(Math.log10(k) - x);
   ECH = [r, +[n, 2 * n, 5 * n, 10 * n].reduce((a, b) => (loin(b) < loin(a) ? b : a)).toPrecision(1)]; return ECH[1];
 };
-const eurNote = v => userCur() === 'EUR' || !rate(userCur()) ? '' : (v >= 10 ? money(Math.ceil(v - 1e-9), 'EUR', 0) : money(v, 'EUR')) + ' sur Cardmarket';
+const eurNote = v => userCur() === 'EUR' || !rate(userCur()) ? '' : prixEn(v, 'EUR') + ' sur Cardmarket';
 const pf = (c, f) => (c.p ? c.p[DB.priceFields.indexOf(f)] : null);
 
 /* <cote> Cote CallIt! : une seule règle pour toute l'appli, la même que cote_mesures() dans outils/releve_prix.py
@@ -787,11 +790,10 @@ function coteFixe(q) {
 const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : c.p[0]));
 // Prix tiré de ventes (pas une simple offre) : seul compté pour classer les illustrateurs, une offre isolée peut être à 1 000 000 €
 const venteP = c => (!c.p ? 0 : PKM ? price(c) || 0 : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : 0));
-// Une cote s'affiche arrondie : 395 €, 48 €, 3,30 € (les centimes d'une cote n'ont pas de sens)
+// Une fourchette ou des frais sont des ordres de grandeur : « 290 à 400 € », « environ 45 € ». Jamais pour un prix : c'est eur()
 const roundP = v => { const a = Math.abs(v), st = a < 1 ? 0.01 : a < 10 ? 0.1 : a < 100 ? 1 : a < 1000 ? 5 : a < 10000 ? 50 : 500; return Math.round(v / st) * st; };
 function eurR(v) { if (v == null) return '—'; const cur = userCur(), r = rate(cur), x = roundP(r ? v * r : v); return money(x, r ? cur : 'EUR', Math.abs(x) >= 10 ? 0 : 2); }
-// Cote d'une carte, arrondie pour Pokémon (les autres jeux gardent le prix exact de leur source)
-const eurC = v => (PKM ? eurR(v) : eur(v));
+const eurC = v => eur(v); // la cote d'une carte s'écrit comme tous les prix
 const CONF_MOT = ['Faible', 'Moyenne', 'Bonne'];
 // 1re, 2e… / 1st, 2nd… / 1., 2. / 1.º : suffixe de rang dans la langue de l'appli
 const ordSuffix = n => UI === 'fr' ? (n === 1 ? 're' : 'e') : UI === 'en' ? ([, 'st', 'nd', 'rd'][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10] || 'th') : UI === 'de' ? '.' : 'º';
@@ -807,11 +809,11 @@ function coteSection(c, inTab) {
   const etats = [['MT · NM', 'NM'], ['EX', 'EX'], ['GD', 'GD'], ['LP', 'LP'], ['PL', 'PL'], ['PO', 'PO']];
   if (inTab) return `<div class="sect"><h2 class="h2">${tr('Détail de la cote')}</h2></div>
   <div class="pad"><div class="panel cs-bloc">
-    <div class="cs-tete">${gros ? `<div><div class="sub">${tr('La plupart des ventes')}</div><div class="cs-four num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div><div class="sub">${tr('Cote')}</div><div class="cs-four num">${eurR(q.v)}</div></div>`}<span class="cs-pill c${q.conf}">${confDot(q)}${F('Confiance {0}', tr(CONF_MOT[q.conf]).toLowerCase())}</span></div>
+    <div class="cs-tete">${gros ? `<div><div class="sub">${tr('La plupart des ventes')}</div><div class="cs-four num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div><div class="sub">${tr('Cote')}</div><div class="cs-four num">${eurC(q.v)}</div></div>`}<span class="cs-pill c${q.conf}">${confDot(q)}${F('Confiance {0}', tr(CONF_MOT[q.conf]).toLowerCase())}</span></div>
     ${why ? (w => `<div class="cs-why c${q.conf}"><b>${F('Pourquoi une confiance {0} :', tr(CONF_MOT[q.conf]).toLowerCase())}</b>${w.length > 1 ? `<ul>${w.map(x => `<li>${x}</li>`).join('')}</ul>` : ' ' + w[0]}</div>`)(coteWhyAll(q)) : ''}
     <div class="cs-lines">
       ${low > 0 ? line('Offre la moins chère', eur(low)) : ''}
-      ${q.holo ? '' : qh ? line('Version reverse / holo', eurR(qh.v)) : ''}
+      ${q.holo ? '' : qh ? line('Version reverse / holo', eurC(qh.v)) : ''}
       ${r && r.of >= 5 ? line(`${tr('Rang dans le set')} <span class="sub">${F('sur {0}', r.of)}</span>`, `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`) : ''}
     </div>
     <p class="hist-note">${q.holo ? tr('Cote de la version holo ou reverse, la seule vendue.') + ' ' : ''}${eurNote(q.v) ? `${eurNote(q.v)} · ${RATES.approx ? tr('taux approximatif') : F('taux BCE du {0}', fdate(RATES.date))}. ` : ''}${ventes ? tr('Cote calculée sur les ventes Cardmarket des 7 et 30 derniers jours, toutes langues et tous états.') + ' ' : ''}${F('Guide de prix Cardmarket du {0}.', fdate(priceDate()))}</p>
@@ -819,7 +821,7 @@ function coteSection(c, inTab) {
   return `${inTab ? `<div class="sect between"><h2 class="h2">${tr('Détail de la cote')}</h2><span class="sub">${tr('Cardmarket, toutes langues')}</span></div>` : `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">Cardmarket, toutes langues</span></div>`}
   <div class="pad stack">
     <div class="cs-top">
-      ${inTab && gros ? `<div class="cs-cote"><div class="lab">${tr('La plupart des ventes')}</div><div class="cs-v cs-v2 num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div class="cs-cote"><div class="lab">Cote</div><div class="cs-v num">${eurR(q.v)}</div>${gros ? `<div class="cs-rg num">${F('La plupart des ventes : {0} à {1}', `<b>${eurR(q.lo)}</b>`, `<b>${eurR(q.hi)}</b>`)}</div>` : ''}</div>`}
+      ${inTab && gros ? `<div class="cs-cote"><div class="lab">${tr('La plupart des ventes')}</div><div class="cs-v cs-v2 num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div class="cs-cote"><div class="lab">Cote</div><div class="cs-v num">${eurC(q.v)}</div>${gros ? `<div class="cs-rg num">${F('La plupart des ventes : {0} à {1}', `<b>${eurR(q.lo)}</b>`, `<b>${eurR(q.hi)}</b>`)}</div>` : ''}</div>`}
       <div class="cs-side">
         <div><div class="lab">Confiance</div><span class="cs-pill c${q.conf}">${confDot(q)}${CONF_MOT[q.conf]}</span></div>
         ${inTab ? '' : `<div><div class="lab">${F('Sur {0} jours', moversJours())}</div><b class="num cs-d ${!d ? '' : d > 0 ? 'gain' : 'loss'}">${d == null ? '—' : (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d + ' %'}</b>${d != null && evolDoute(c) ? `<div class="small">${tr('à confirmer')}</div>` : ''}</div>`}
@@ -829,7 +831,7 @@ function coteSection(c, inTab) {
     <div class="panel stack" style="gap:10px">
       <div class="cs-lines">
         ${low > 0 ? line('Offre la moins chère', eur(low)) : ''}
-        ${q.holo ? '' : qh ? line('Version reverse / holo', eurR(qh.v)) : ''}
+        ${q.holo ? '' : qh ? line('Version reverse / holo', eurC(qh.v)) : ''}
         ${r && r.of >= 5 ? line(`${tr('Rang dans le set')} <span class="small">${F('par prix, sur {0} cartes', r.of)}</span>`, `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`) : ''}
       </div>
       ${q.holo ? '<div class="small">Cote de la version holo ou reverse, la seule vendue.</div>' : ''}
@@ -3206,7 +3208,7 @@ function ctrCote(c) {
   const q = c && PKM ? quote(c) : null; if (!q) return null;
   const lk = ownLangK(c, CTR.lang), fk = CTR.first && (c.f & 2) ? CTR_FIRST_K : 1;
   const k = lk * fk; // fourchette : la vente suivante y tombe 3 fois sur 4 (coteDe)
-  return { u: roundP(toUser(q.v * k)), lo: roundP(toUser(q.lo * k)), hi: roundP(toUser(q.hi * k)), estim: lk !== 1 || fk !== 1 || q.conf === 0 };
+  return { u: prixAff(q.v * k), lo: roundP(toUser(q.lo * k)), hi: roundP(toUser(q.hi * k)), estim: lk !== 1 || fk !== 1 || q.conf === 0 };
 }
 
 /* Partager ma mesure : UNE image (recto + verso + mesures + verdict PSA/BGS/CGC) signée « Scanné avec CallIt! », car un
@@ -3881,7 +3883,7 @@ function agCalc() {
   if (gp[9] != null && gp[10] != null && gp[9] > gp[10]) gp[9] = null;
   // Gain une fois notée : prix PSA visé − frais PSA (selon la valeur déclarée) et envoi − prix brut
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv = psa >= 8 ? gp[Math.min(10, psa)] : null;
-  const frais = gv != null && psaCo ? gradeTier(psaCo, gv) : null, gain = gv != null && frais != null && p != null ? gv - frais - GRADE_SHIP - (PKM ? roundP(p) : p) : null; // cote arrondie, comme affichée
+  const frais = gv != null && psaCo ? gradeTier(psaCo, gv) : null, gain = gv != null && frais != null && p != null ? gv - frais - GRADE_SHIP - arrondi(p) : null; // la cote telle qu'elle est affichée
   let verdict, why, cls;
   if (!rr && !rv && !N) return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, vide: true };
   if (!rrOk && !rvOk && !N && (rr || rv || {}).courbe) { verdict = 'À confirmer'; why = F('Carte courbée : le centrage n’est pas compté. Refais la photo avec la carte dans un toploader ou sous une vitre.'); cls = 'mid'; }
@@ -4745,13 +4747,13 @@ const curToEur = (v, cur) => { const r = cur && cur !== 'EUR' ? rate(cur) : null
 const ownPaid = it => (it.paid == null ? null : curToEur(it.paid, it.cur));
 // Estimation d'UN exemplaire : { v (en euros), u (dans la devise affichée), how, base, ck, lk, holo } ou null si rien ne permet de l'estimer.
 // how : 'moi' (ma propre estimation), 'paye' (gradée sans estimation : comptée au prix payé), 'cote' (la cote telle quelle), 'estim' (cote ajustée)
-// u est arrondi comme une cote (395 €, 48 €, 3,30 €) : les totaux et les plus-values partent de ce montant, celui que l'on voit.
+// u est arrondi comme tous les prix (394 €, 48 €, 3,27 €) : les totaux et les plus-values partent de ce montant, celui que l'on voit.
 function ownValue(it, c) {
   if (it.grader) { const v = it.val > 0 ? curToEur(it.val, it.cur) : it.paid > 0 ? ownPaid(it) : null; return v == null ? null : { v, u: toUser(v), how: it.val > 0 ? 'moi' : 'paye' }; }
   const q = PKM ? (it.rev && quoteHolo(c)) || quote(c) : null, base = PKM ? (q ? q.v : null) : price(c);
   if (!(base > 0)) return null;
   const ck = OWN_COND_K[it.cond] || 1, lk = ownLangK(c, it.lang), v = base * ck * lk;
-  return { v, u: PKM ? roundP(toUser(v)) : toUser(v), how: ck === 1 && lk === 1 ? 'cote' : 'estim', base, ck, lk, holo: !!(q && q.holo && it.rev) };
+  return { v, u: prixAff(v), how: ck === 1 && lk === 1 ? 'cote' : 'estim', base, ck, lk, holo: !!(q && q.holo && it.rev) };
 }
 // Montant d'une ligne de la collection : sans centimes quand il tombe rond (305 €, 80 €), avec sinon (27,30 €, 1,50 €)
 const ownMoney = x => { const y = Math.round(x * 100) / 100, a = Math.abs(y); return money(y, null, a >= 1000 || (a >= 10 && Number.isInteger(y)) ? 0 : 2); };
@@ -4769,7 +4771,7 @@ function portfolio() {
     if (it.paid == null) noPaid += q;
     add(e ? e.u : null, toUser(ownPaid(it)), q);
   }
-  for (const it of mesScelles()) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? toUser(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
+  for (const it of mesScelles()) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? prixAff(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
   return { value, paid, gain, base, graded, n, noPaid };
 }
 // Plus-value en clair : « +120 € · +15 % »
@@ -4952,7 +4954,7 @@ function ownedByName(key) {
 }
 function deckNeeds(d) {
   let miss = 0, cost = 0, have = 0, total = 0, noPrice = 0;
-  const rows = (d.list || []).map(x => { const own = x[4] ? Math.min(x[0], ownedByName(x[4])) : 0; const need = x[0] - own; const c = x[4] && BYKEY.get(x[4]); const p = c && price(c); total += x[0]; have += own; miss += need; if (need) { if (p) cost += need * p; else noPrice += need; } return { x, own, need, c, p }; });
+  const rows = (d.list || []).map(x => { const own = x[4] ? Math.min(x[0], ownedByName(x[4])) : 0; const need = x[0] - own; const c = x[4] && BYKEY.get(x[4]); const p = c && price(c); total += x[0]; have += own; miss += need; if (need) { if (p) cost += need * prixAff(p); else noPrice += need; } return { x, own, need, c, p }; });
   return { rows, miss, cost, have, total, noPrice };
 }
 const DECK_EXAMPLE = {
@@ -4980,12 +4982,12 @@ function viewMyDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.', [['#/mondeck/nouveau', 'Créer un deck']])}${tabs('')}`;
   const k = deckNeeds(d), parts = deckParts();
   const row = ({ x: [n, name, set, num, key], own, need, c, p }) => {
-    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<span class="loss">${F('il en manque {0}', need)}</span>` : `<span class="gain">${F('complet')}</span>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? eur(need * p) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
+    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<span class="loss">${F('il en manque {0}', need)}</span>` : `<span class="gain">${F('complet')}</span>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   const editing = deckEditId === d.id;
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
   <div class="pad"><p class="sub" style="margin:0">${F('{0} cartes · tu en as {1}', k.total, k.have)}</p>
-  <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${k.miss ? eur(k.cost) : '✓'}</div><div class="small">${k.miss ? F(k.miss > 1 ? 'pour les {0} cartes qui te manquent' : 'pour la carte qui te manque', k.miss) + (k.noPrice ? ' · ' + F('{0} sans cote, non comptées', k.noPrice) : '') : F('Tu as toutes les cartes de ce deck.')}</div>
+  <div class="num" style="font-weight:700;font-size:var(--t-prix);margin-top:12px">${k.miss ? prixEn(k.cost) : '✓'}</div><div class="small">${k.miss ? F(k.miss > 1 ? 'pour les {0} cartes qui te manquent' : 'pour la carte qui te manque', k.miss) + (k.noPrice ? ' · ' + F('{0} sans cote, non comptées', k.noPrice) : '') : F('Tu as toutes les cartes de ce deck.')}</div>
   ${PKM && k.total !== 60 && k.total ? `<p class="small" style="margin-top:8px">${F('Attention : la liste compte {0} cartes au lieu de 60.', k.total)}</p>` : ''}
   ${k.miss ? `<button class="btn primary full" style="margin-top:12px" data-act="mydeckwish" data-id="${esc(d.id)}">${icon('heart', 18)} ${F('Mettre les manquantes dans mes envies')}</button>` : ''}<div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn small" data-act="mydeckedit" data-id="${esc(d.id)}">${F('Modifier la liste')}</button><button class="btn small" data-act="mydeckcopy" data-id="${esc(d.id)}">${F('Copier la liste')}</button><button class="btn small" data-act="mydeckdel" data-id="${esc(d.id)}">${F('Supprimer')}</button></div></div>
   ${editing ? `<form class="pad stack" data-form="editdeck" data-id="${esc(d.id)}" style="gap:10px;margin-top:8px"><label class="stack" style="gap:6px"><b>${F('Nom du deck')}</b><input class="fld" name="name" maxlength="60" required value="${esc(d.name)}"></label><label class="stack" style="gap:6px"><b>${F('Liste')}</b><textarea class="fld" name="list" rows="14" data-noi18n>${esc(deckText(d))}</textarea></label><div class="btns"><button class="btn" type="button" data-act="mydeckedit" data-id="">${F('Annuler')}</button><button class="btn primary" type="submit">${F('Enregistrer')}</button></div></form>` : ''}
@@ -4994,7 +4996,7 @@ function viewMyDeck(id) {
 }
 let deckEditId = '';
 function myDecksBlock(sansTitre) {
-  const items = gameDecks().map(d => { const k = deckNeeds(d); const c = deckCard(d); return `<a class="line" href="#/mondeck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${esc(d.name)}</b><span>${k.total ? (k.miss ? F('il te manque {0} cartes', k.miss) : F('complet')) : F('liste vide')}</span></span><span class="px"><b class="num">${k.miss ? eur(k.cost) : ''}</b><span>${k.miss ? F('à acheter') : ''}</span></span></a>`; }).join('');
+  const items = gameDecks().map(d => { const k = deckNeeds(d); const c = deckCard(d); return `<a class="line" href="#/mondeck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${esc(d.name)}</b><span>${k.total ? (k.miss ? F('il te manque {0} cartes', k.miss) : F('complet')) : F('liste vide')}</span></span><span class="px"><b class="num">${k.miss ? prixEn(k.cost) : ''}</b><span>${k.miss ? F('à acheter') : ''}</span></span></a>`; }).join('');
   return `<div class="sect between">${sansTitre ? '<span></span>' : `<h2 class="h2" style="font-family:var(--sans)">${F('Mes decks')}</h2>`}<a class="sub" href="#/mondeck/nouveau">${F('+ Nouveau deck')}</a></div>
   ${items ? `<div class="list">${items}</div>` : `<div class="pad"><div class="panel small">${F('Colle une liste ou copie un deck du moment : CallIt! te dit ce qui te manque et combien ça coûte.')}</div></div>`}`;
 }
@@ -6666,7 +6668,7 @@ function openSealedSheet(pid, lang) {
   });
   d.showModal();
 }
-function sealedValue() { if (!SEALED) return 0; return mesScelles().reduce((s, it) => { const x = SEALED.byId.get(it.pid); return s + (x ? toUser(sPrice(x)) || 0 : 0) * (it.qty || 1); }, 0); }
+function sealedValue() { if (!SEALED) return 0; return mesScelles().reduce((s, it) => { const x = SEALED.byId.get(it.pid); return s + (x ? prixAff(sPrice(x)) || 0 : 0) * (it.qty || 1); }, 0); }
 function mySealedBlock() {
   if (!mesScelles().length) return '';
   if (!SEALED) { loadSealed(); return ''; }
@@ -7050,9 +7052,9 @@ function viewWish() {
     points: [F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
   const cards = list.map(x => [x, BYKEY.get(x.key)]).filter(r => r[1]), seals = list.filter(x => x.key.startsWith('sealed:'));
-  const total = cards.reduce((s, [, c]) => s + (price(c) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? sPrice(y) || 0 : 0); }, 0) : 0);
+  const total = cards.reduce((s, [, c]) => s + (prixAff(price(c)) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? prixAff(sPrice(y)) || 0 : 0); }, 0) : 0);
   return head + `<div class="pad chips scroll" style="margin-top:12px"><button class="chip ${!cur ? 'on' : ''}" data-act="wf" data-v="">Tout (${ici.length})</button>${folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => `<button class="chip ${cur && cur[0].id === f.id ? 'on' : ''}" data-act="wf" data-v="${f.id}">${esc(f.name)} (${xs.length})</button>`).join('') : '' /* un seul dossier (celui de départ) : même contenu que « Tout », pas de doublon (11/12/2026) */}<button class="chip" data-act="wfnew">+ Dossier</button></div>
-  <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''}${total ? ` · environ ${eur(total)} au total` : ''}</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
+  <div class="pad between" style="margin-top:10px"><span class="sub">${list.length} envie${list.length > 1 ? 's' : ''}${total ? ` · environ ${prixEn(total)} au total` : ''}</span>${cur && cur[0].id !== 'f0' ? `<span class="row" style="gap:6px"><button class="btn small" data-act="wfren" data-v="${cur[0].id}">Renommer</button><button class="btn small" data-act="wfdel" data-v="${cur[0].id}">Supprimer</button></span>` : ''}</div>
   ${cards.length > 1 ? '<div id="lv-box" hidden></div>' : ''}
   ${cards.length ? `<div class="grid" style="margin-top:10px">${cards.map(([x, c]) => tile(c, { meta: (price(c) ? eurC(price(c)) : 'sans cote') + (x.max != null ? ' · max ' + money(wishMax(x)) : ''), pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '' })).join('')}</div>` : ''}
   ${seals.length && SEALED ? `<div class="sect"><h2 class="h2">Scellés</h2></div><div class="list">${seals.map(x => { const y = SEALED.byId.get(+x.key.slice(7)); return y ? sealedRow(y, x.max != null ? 'max ' + money(wishMax(x)) : '') : ''; }).join('')}</div>` : ''}
@@ -7339,9 +7341,9 @@ async function loadEbay() {
   const tuile = (lib, pic, o, devise, sous) => { if (!o) return ''; const l = ebayLink(o.url); return `<a class="fc-ebay-tuile" href="${esc(l.url)}" ${rel(l)} title="${esc((o.titre || '') + avisT(o.vendeur))}">
       <span class="small fc-ebay-lib">${pic || ''}<span>${esc(lib)}</span></span>
       <span class="fc-ebay-ph">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}${o.vendeur ? `<span class="fc-ebay-avis">${esc(avis(o.vendeur))}</span>` : ''}</span>
-      <b>${esc(moneyR(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
-  const tuiles = seal ? tuile(tr('Le moins cher'), '', d.exemple, cur, b.n > 1 ? F('en général {0}', moneyR(b.med, cur)) : '') : [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', moneyR(b.med, cur)) : ''),
-    tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', moneyR(g.med, cur)) : ''),
+      <b>${esc(prixEn(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
+  const tuiles = seal ? tuile(tr('Le moins cher'), '', d.exemple, cur, b.n > 1 ? F('en général {0}', prixEn(b.med, cur)) : '') : [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', prixEn(b.med, cur)) : ''),
+    tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', prixEn(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
   const tuilesS = seal && loin ? tuiles + tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : tuiles;
   const offre = tuilesS ? `<div class="fc-ebay-tuiles">${tuilesS}</div>` : '';
@@ -7351,7 +7353,7 @@ async function loadEbay() {
   const ligneEnch = en => { const l = ebayLink(en.url); return `<a class="fc-ench-l" href="${esc(l.url)}" ${rel(l)} title="${esc(en.titre + avisT(en.vendeur))}">
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
       <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 || (!en.encheres && UI !== 'fr') ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(avis(en.vendeur)) : ''}</span></span>
-      <span class="fc-ench-p"><b>${esc(moneyR(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', moneyR(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
+      <span class="fc-ench-p"><b>${esc(prixEn(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', prixEn(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
   const enchere = ens.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(ens.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${ens.map(ligneEnch).join('')}</div>` : '';
   box.innerHTML = `<div class="between"><b>${esc(tr('Sur eBay'))}</b><span class="sub">${d.total} ${esc(tr(d.total > 1 ? 'annonces' : 'annonce'))}</span></div>
     ${puces}${d.total || enchere ? offre + enchere + (window.CallItAnnonce && !seal ? CallItAnnonce.lignes(d.liste, cur, box.dataset.key, b.med) : '') : `<div class="sub">${esc(F('Aucune annonce en {0} pour l’instant.', nomL(ebayLang)))}</div>`}
@@ -7447,7 +7449,7 @@ async function loadEbayEnvies() {
     const t = c ? document.querySelector(`.tile[href^="#/carte/${CSS.escape(encodeURIComponent(x.key))}"]`) : document.querySelector(`a.line[href="#/scelle/${y.id}"] .mid`);
     if (!t || !d || !d.exemple || t.querySelector('.wish-ebay')) continue;
     const pe = enEur(d.exemple.prix, d.devise), ok = x.max != null && pe != null && toUser(pe) <= wishMax(x);
-    t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', moneyR(d.exemple.prix, d.devise)))}</span>`);
+    t.insertAdjacentHTML('beforeend', `<span class="wish-ebay${ok ? ' ok' : ''}">${esc(F('eBay dès {0}', prixEn(d.exemple.prix, d.devise)))}</span>`);
   }
   // « Chez un même vendeur » (lots-vendeurs.js) : les vendeurs qui ont plusieurs de ces cartes
   if (window.CallItLots) window.CallItLots.remplir(lues);
@@ -7537,8 +7539,9 @@ function drawHist() {
   const c = BYKEY.get(box.dataset.key), q = PKM && c ? quote(c) : null;
   const v0 = jr[0][1], vn = jr[jr.length - 1][1], dv = vn - v0, dp = v0 ? Math.round(dv / v0 * 100) : 0;
   const sens = Math.abs(dv) < 0.005 ? '' : dv > 0 ? 'gain' : 'loss';
-  // Écart arrondi à l'euro dès que la cote dépasse 10 € (comme les prix affichés) : « −1,38 € » entre « 31 € » et « 30 € » se lisait mal
-  const cur = userCur(), rt = rate(cur), ad = Math.abs(dv) * (rt || 1), ecart = vn >= 10 && ad >= 1 ? money(Math.round(ad), rt ? cur : 'EUR', 0) : eur(Math.abs(dv));
+  // Écart arrondi à l'euro dès que la cote dépasse 10 € (comme les prix affichés) : « −1,38 € » entre « 31 € » et « 30 € » se lisait mal.
+  // À partir de 100 €, c'est l'écart des deux prix que l'on lit : de 362 € à 344 €, −18 € et pas −19 € (en dessous, il n'irait plus avec le %).
+  const exact = toUser(Math.abs(dv)), ad = (toUser(vn) >= 100 && Math.abs(prixAff(vn) - prixAff(v0))) || exact, ecart = vn >= 10 && ad >= 1 ? money(Math.round(ad), null, 0) : eur(Math.abs(dv));
   const dTxt = !sens ? tr('stable') : `${dv > 0 ? '+' : '−'}${ecart} (${dp > 0 ? '+' : dp < 0 ? '−' : ''}${Math.abs(dp)} %)`;
   const debut = jr[0][0].toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' });
   let fx;
@@ -8668,8 +8671,8 @@ function viewCollection() {
   const bySet = new Map(); for (const { c } of items) { if (c.x) continue; if (!bySet.has(c.s)) bySet.set(c.s, new Set()); bySet.get(c.s).add(c.num); }
   const prog = [...bySet].map(([si, nums]) => ({ s: DB.sets[si], si, have: nums.size, total: setSize(si) })).sort((a, b) => b.have / b.total - a.have / a.total).slice(0, 2).map(x => {
     const missing = CARDS.filter(c => c.s === x.si && !bySet.get(x.si).has(c.num));
-    const cost = missing.reduce((s, c) => s + (price(c) || 0), 0), unpriced = missing.filter(c => price(c) == null).length;
-    const rest = x.have >= x.total ? 'Set complet !' : !missing.length ? '' : (missing.length > 1 ? F('Les {0} manquantes coûtent environ {1} à la cote {2}.', missing.length, eur(cost), esc(SRC())) : F('La carte manquante coûte environ {0} à la cote {1}.', eur(cost), esc(SRC()))) + (unpriced ? ' ' + (unpriced > 1 ? F('{0} n’ont pas de cote.', unpriced) : F('Une n’a pas de cote.')) : '');
+    const cost = missing.reduce((s, c) => s + (prixAff(price(c)) || 0), 0), unpriced = missing.filter(c => price(c) == null).length;
+    const rest = x.have >= x.total ? 'Set complet !' : !missing.length ? '' : (missing.length > 1 ? F('Les {0} manquantes coûtent environ {1} à la cote {2}.', missing.length, moneyR(cost), esc(SRC())) : F('La carte manquante coûte environ {0} à la cote {1}.', moneyR(cost), esc(SRC()))) + (unpriced ? ' ' + (unpriced > 1 ? F('{0} n’ont pas de cote.', unpriced) : F('Une n’a pas de cote.')) : '');
     return `<a class="panel stack" style="gap:8px;text-decoration:none;margin-top:12px" href="#/recherche?set=${x.si}"><div class="between"><b style="font-size:var(--t-m)">${esc(setName(x.s))}</b><span class="sub">${x.have} sur ${x.total}</span></div><span class="bar"><span style="width:${Math.min(100, Math.round(x.have / x.total * 100))}%"></span></span>${rest ? `<span class="sub">${rest}</span>` : ''}</a>`;
   }).join('');
   const tabsG = [...(DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['set', 'Sets'], ['lang', 'Langues']];

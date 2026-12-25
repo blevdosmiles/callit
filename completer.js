@@ -25,7 +25,7 @@
      prend les premières tant que le total ne dépasse pas. Les cartes sans cote restent à part, jamais comptées. */
   function plan(cards, budget) {
     const priced = [], noPrice = [];
-    for (const c of cards) { const p = price(c); (p > 0 ? priced : noPrice).push({ c, p, u: toUser(p) }); }
+    for (const c of cards) { const p = price(c); (p > 0 ? priced : noPrice).push({ c, p, u: prixAff(p) }); } // u : le prix affiché, le total est celui de la liste
     priced.sort((a, b) => a.p - b.p || (a.c.num > b.c.num ? 1 : -1));
     const total = priced.reduce((s, x) => s + x.u, 0);
     let run = 0, fit = 0;

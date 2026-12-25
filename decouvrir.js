@@ -93,7 +93,7 @@
     const sc = estScelle(it.c);
     const img = it.o.image ? `<img src="${esc(it.o.image.replace(/\/s-l\d+\./, '/s-l400.'))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sc ? sealPic(it.c, 40) : cimg(it.c);
     return `<a class="dc-t" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(it.o.titre || '')}">
-      <span class="dc-ti">${img}</span>${haut}<b>${esc(moneyR(it.o.prix, it.devise))}</b>
+      <span class="dc-ti">${img}</span>${haut}<b>${esc(prixEn(it.o.prix, it.devise))}</b>
       <span class="dc-s">${esc(F('cote {0}', eurC(it.cote)))}</span><span class="dc-s dc-nm">${sc ? esc(it.c.name) : `${esc(cardName(it.c))}, ${esc(setName(it.c.set))}`}</span></a>`;
   }
   function blocEbay(titre, liste, haut, lien) {

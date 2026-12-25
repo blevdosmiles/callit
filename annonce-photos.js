@@ -63,7 +63,7 @@
     // Pendant le calage : une ligne seulement, la photo à caler reste dans le premier écran
     const calage = window.CallItRedresse ? CallItRedresse.ouvert() : !(CTR.img && CTR.L);
     return `<div class="panel ap-band">
-      <div class="ap-band-l">${plus ? `<div class="ap-vigns">${vign}</div>` : ''}<div class="ap-band-t"><b>${F('Photo du vendeur')}${a.prix ? ` · ${esc(moneyR(a.prix, a.devise))}` : ''}</b>${plus ? `<span class="small">${F(CTR.side === 'verso' ? 'Touche la photo du dos pour la mesurer.' : 'Touche une autre photo pour la mesurer.')}</span>` : ''}</div></div>
+      <div class="ap-band-l">${plus ? `<div class="ap-vigns">${vign}</div>` : ''}<div class="ap-band-t"><b>${F('Photo du vendeur')}${a.prix ? ` · ${esc(prixEn(a.prix, a.devise))}` : ''}</b>${plus ? `<span class="small">${F(CTR.side === 'verso' ? 'Touche la photo du dos pour la mesurer.' : 'Touche une autre photo pour la mesurer.')}</span>` : ''}</div></div>
       ${calage ? '' : `${l ? `<div class="ap-act"><a class="btn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(l))}</span></div>` : ''}
       <div class="small">${F('Mesuré sur la photo du vendeur : une photo penchée ou recadrée fausse la mesure. Rien n’est gardé.')}</div>`}
     </div>`;
@@ -100,7 +100,7 @@
       : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">${r.ec ? F('haut/droite · gauche/bas').split(' · ')[0] : '↔'} ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">${r.ec ? F('haut/droite · gauche/bas').split(' · ')[1] : '↕'} ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
       : `<span class="small tc-av">${F('Photo pas mesurable')}</span>`;
     return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
-      <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(moneyR(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
+      <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(prixEn(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
       <span class="small tc-titre">${esc(x.titre)}</span>
       <div class="tc-rat">${rat}<button type="button" class="linkbtn small tc-adj" data-ap-item="${esc(x.id)}" data-ap-key="${esc(key || '')}">${bi(r && r.ok, F('Mesurer'), F('Ajuster'))}</button></div></div></div>`;
   }

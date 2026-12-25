@@ -290,7 +290,7 @@
       const ref = !it.grader && c.cm ? price(c) || 0 : 0; // les cartes gradées gardent l'estimation de leur propriétaire
       rows.push({ tot: e.u * (it.qty || 1), date: it.date, cm: ref ? c.cm : 0, f: ref ? histCle(c.cm, c) : '', ref: ref * 100 });
     }
-    if (SEALED) for (const it of mesScelles()) { const x = SEALED.byId.get(it.pid), v = x ? toUser(sPrice(x)) : null; if (v != null) rows.push({ tot: v * (it.qty || 1), date: it.date, cm: 0, f: '', ref: 0 }); }
+    if (SEALED) for (const it of mesScelles()) { const x = SEALED.byId.get(it.pid), v = x ? prixAff(sPrice(x)) : null; if (v != null) rows.push({ tot: v * (it.qty || 1), date: it.date, cm: 0, f: '', ref: 0 }); }
     if (!rows.length) return { none: true };
     const lis = async f => { if (!HIST.has(f)) { const h = await getJson('historique/' + f + '.json'); if (h && h.p && isDay(h.start)) HIST.set(f, h); } return HIST.get(f); };
     // Les relevés sont rangés en 100 fichiers. On lit ceux qui pèsent le plus dans la collection, dans la limite d'un
