@@ -561,7 +561,7 @@
       const port = a.l == null ? null : enEur(a.l, a.d), n = confiance(a.av), nb = a.av ? a.av.n : 0;
       // Au même prix, dans la même langue et aussi bien notés : deux lignes pareilles n'apprennent rien, on garde le vendeur le plus connu
       const k = [s.site, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
-      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, nb, v: a.v, u: a.u });
+      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port), pro: a.pro, av: a.av, nb, v: a.v, u: a.u, im: a.im });
     }
     for (const a of (d && d.encheres) || []) {
       if (performance.now() - t0 > 5) await pause();
@@ -597,7 +597,7 @@
   const chezEbay = o => {
     const dom = o.site === 'befr' ? 'be' : o.site;
     const qui = confiance(o.av) === 3 ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %';
-    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), peu: confiance(o.av) === 3 };
+    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui], prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, peu: confiance(o.av) === 3 };
   };
   const rechercheEbay = (x, E, suite = '') => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(E ? requete(E, marches()[0]) : x.name)}${suite}`);
   /* Cardmarket. Dans la boutique : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même
@@ -675,6 +675,34 @@
      Sur la fiche d'un scellé (app.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
   // Ce qu'on peut montrer tout de suite dans cette langue ; rien tant que son eBay n'a pas été lu : fiche() le demande
   const pret = (x, l) => { const lu = dejaLu(x, true); return lu && !aLire(lu, l) ? lu : null; };
+  /* Dans la recherche de scellés (25/12/2026, Jérémie : « mettre des annonces de vendeur bien référencé, surtout sur du chinois ») : une annonce
+     par produit, chez un vendeur bien noté, au-dessus de la liste. Quatre produits au plus et un seul eBay, celui du lecteur : une
+     recherche coûte quatre appels, contre cinq pour une seule fiche. La place est prise dès le départ, rien ne bouge ensuite. */
+  const EN_TETE = 4, RANG_TYPE = ['Displays', 'ETB', 'Coffrets', 'Boosters'];
+  const rangType = x => { const k = RANG_TYPE.indexOf(x.catFr); return k < 0 ? 9 : k; };
+  // Les boîtes d'abord, des plus récentes aux plus anciennes ; pas les cartons ni les lots, rarement vendus à l'unité
+  const aChercher = l => l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || '')).slice(0, EN_TETE);
+  const cleVite = x => x.id + S.country + 'r';
+  function luVite(x) { const v = LUES.get(cleVite(x)); return dejaLu(x, true) || dejaLu(x) || (v && Date.now() - v.le < 6e5 ? v.lu : null); }
+  async function lireVite(x) {
+    const d0 = luVite(x); if (d0) return d0;
+    const E = await savoir(x), d = E.flou ? null : await lireEbay(x, E, false, marches().slice(0, 1)), lu = await relire(E, d, coteDe(x));
+    if (d || E.flou) LUES.set(cleVite(x), { le: Date.now(), lu });
+    return lu;
+  }
+  // La moins chère dans ma langue, sinon dans celle qu'on trouve. Un vendeur presque sans avis n'est jamais mis en avant ici
+  function meilleure(x, lu) {
+    const l = lu.offres.filter(o => confiance(o.av) < 3), c = langueTrouvee(x, l, codeDe(S.nameLang));
+    return (c ? enLangueDe(l, c) : choisir(l, 3).map(chezEbay).sort(parPrix))[0];
+  }
+  function vignette(x, lu) {
+    const o = lu && meilleure(x, lu), pic = `<span class="thumb seal">${o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sealPic(x, 26)}</span><span class="oa-vn">${esc(nom(x))}</span>`;
+    if (!lu) return `<a class="oa-v" href="#/scelle/${x.id}" data-pid="${x.id}" aria-busy="true">${pic}<b></b><span></span></a>`;
+    if (!o) return `<a class="oa-v" href="#/scelle/${x.id}">${pic}<b class="oa-voir">${esc(tr('Voir les prix'))}</b><span>${esc(tr(lu.muet ? 'eBay ne répond pas' : 'pas d’annonce sûre'))}</span></a>`;
+    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${esc(maj(o.sous.filter(Boolean).join(' · ')))}</span></a>`;
+  }
+  let attente = 0;
+
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
     nom,
@@ -703,6 +731,23 @@
       const z = el.querySelector('.oa-ls[aria-busy]'); if (!z) return; const lu = await annonces(x); if (!el.isConnected) return;
       (faire || (f => f()))(() => { z.innerHTML = enBoutique(x, lu); z.removeAttribute('aria-busy'); });
     },
+    // Au-dessus des résultats : la bande tout de suite, puis recherche() y met les annonces une fois la page affichée
+    enRecherche(res) {
+      const l = aChercher(res); if (!l.length) return '';
+      return `<section class="oa-bande"><div class="pad between"><b>${esc(tr('Annonces eBay'))}</b>${ebayLink(ebayHome() + '/').partner ? `<span>${esc(tr('Liens partenaires'))}</span>` : ''}</div><div class="hrow">${l.map(x => vignette(x, luVite(x))).join('')}</div></section>`;
+    },
+    // Une demi-seconde sans rien taper avant de demander à eBay : chaque lettre serait une recherche
+    recherche() {
+      clearTimeout(attente); if (!document.querySelector('.oa-v[aria-busy]')) return;
+      attente = setTimeout(async () => {
+        const l = [...document.querySelectorAll('.oa-v[aria-busy]')].map(el => SEALED.byId.get(+el.dataset.pid)).filter(Boolean);
+        await preparerTout();
+        await Promise.all(l.map(async x => {
+          const lu = await lireVite(x).catch(e => { console.error(e); return { offres: [], muet: true }; });
+          const el = document.querySelector(`.oa-v[aria-busy][data-pid="${x.id}"]`); if (el) el.outerHTML = vignette(x, lu); // la page a pu être redessinée entre-temps
+        }));
+      }, 600);
+    },
     async fiche() {
       const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return;
       const z = el.querySelector('.oa-lgs'), on = z.querySelector('.on'); if (on && on.offsetLeft + on.offsetWidth > z.scrollLeft + z.clientWidth) z.scrollLeft = on.offsetLeft - 16; // page redessinée : la langue choisie reste visible
@@ -717,5 +762,5 @@
     },
   };
   // Une fiche déjà ouverte quand ce fichier arrive (appli : les fichiers se chargent l'un après l'autre)
-  if (DB && S.face && parseHash().parts[0] === 'scelle') render(true);
+  if (DB && S.face && (parseHash().parts[0] === 'scelle' || document.querySelector('.srch-sc'))) render(true);
 })(globalThis);

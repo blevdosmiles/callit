@@ -163,7 +163,7 @@ globalThis.fetch = async (u, o) => {
       { title: 'ETB D', price: { value: '5.00', currency: 'EUR' }, buyingOptions: ['AUCTION'], itemEndDate: dans(90), itemWebUrl: 'https://www.ebay.fr/itm/13' }] }));
     return new Response(JSON.stringify({ total: 3, itemSummaries: [
       { itemId: 'v1|1|0', legacyItemId: '1', title: 'ETB A', price: { value: '100.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/1?x=y', shippingOptions: [{ shippingCost: { value: '9.90', currency: 'EUR' } }, { shippingCost: { value: '4.90', currency: 'EUR' } }],
-        itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' } },
+        itemLocation: { country: 'FR' }, seller: { username: 'a', feedbackPercentage: '99.8', feedbackScore: 120, sellerAccountType: 'BUSINESS' }, image: { imageUrl: 'https://i.ebayimg.com/a.jpg' } },
       { itemId: 'v1|2|0', title: 'ETB B', price: { value: '90.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/2' },
       { itemId: 'v1|3|0', title: 'ETB au choix', price: { value: '10.00', currency: 'EUR' }, itemWebUrl: 'https://www.ebay.fr/itm/3', itemGroupType: 'SELLER_DEFINED_VARIATIONS' }] }));
   }
@@ -173,7 +173,7 @@ const attente = [], dans = min => new Date(Date.now() + min * 60000).toISOString
 const demander = async qs => { const url = new URL('https://callitcards.com/api/ebay/scelle?' + qs); const r = await routeEbay(new Request(url), { EBAY_CLIENT_ID: 'a', EBAY_CLIENT_SECRET: 'b', R2 }, url, { waitUntil: p => attente.push(p) }, async () => false); return [r.status, await r.json()]; };
 let [st, d] = await demander('p=FR&m=fr&q=' + encodeURIComponent('(ETB, Dresseur) Prismatiques') + '&b=70-440&m=de&q=Prismatische+Top-Trainer&b=70-440');
 egal('réponse', [st, d.pays, d.sites.map(s => s.site)], [200, 'FR', ['fr', 'de']]);
-egal('annonce', d.sites[0].annonces, [{ id: '1', t: 'ETB A', p: 100, d: 'EUR', l: 4.9, pays: 'FR', v: 'a', av: d.sites[0].annonces[0].av, pro: 1, u: 'https://www.ebay.fr/itm/1' }, { id: 'v1|2|0', t: 'ETB B', p: 90, d: 'EUR', l: null, pays: null, v: null, av: null, u: 'https://www.ebay.fr/itm/2' }]);
+egal('annonce', d.sites[0].annonces, [{ id: '1', t: 'ETB A', p: 100, d: 'EUR', l: 4.9, pays: 'FR', v: 'a', av: d.sites[0].annonces[0].av, pro: 1, u: 'https://www.ebay.fr/itm/1', im: 'https://i.ebayimg.com/a.jpg' }, { id: 'v1|2|0', t: 'ETB B', p: 90, d: 'EUR', l: null, pays: null, v: null, av: null, u: 'https://www.ebay.fr/itm/2' }]);
 egal('avis du vendeur', [d.sites[0].annonces[0].av.pc, d.sites[0].annonces[0].av.n], [99.8, 120]);
 egal('filtre', appels[0].u.searchParams.get('filter'), 'buyingOptions:{FIXED_PRICE},conditionIds:{1000},deliveryCountry:FR,price:[70..440],priceCurrency:EUR,itemLocationRegion:EUROPEAN_UNION');
 egal('adresse de livraison', decodeURIComponent(appels[0].h['X-EBAY-C-ENDUSERCTX']), 'contextualLocation=country=FR,zip=75001');
@@ -250,6 +250,24 @@ egal('produit asiatique : le japonais', [e.photo, e.langues.slice(0, 2), e.bouti
 const GEM = articles.find(x => x.name === 'CBB4C: Gem Pack Vol. 4 Booster Box').id, g = part => Math.round(parId.get(GEM).trend * part), vendue = ann('Paquet de pierres précieuses Pokémon Vol. 4 chinois', g(1), { pays: 'DE' });
 e = await ecrans(GEM, 'fr', [{ site: 'fr', annonces: [vendue] }, { site: 'de', annonces: [{ ...vendue, t: 'Pokemon Gem Pack Vol. 4 Display Chinesisch OVP' }, ann('Pokemon Gem Pack Vol. 7 Display Chinesisch OVP', g(.9), { pays: 'DE' })] }], ['zh-cn']);
 egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes.length], [`À partir de ${g(1)} € en chinois, sur eBay.de`, 2]);
+
+// 5) Dans la recherche de scellés : une annonce par produit, jamais celle d'un vendeur presque sans avis, et un seul eBay lu
+appli.document.querySelectorAll = () => []; appli.clearTimeout = clearTimeout; appli.sealPic = () => '<i>';
+const rang = noms => noms.map(name => { const x = { ...articles.find(y => y.name === name), id: 9e8 + ++numero, catFr: /Case/.test(name) ? 'Displays' : /Booster Box$/.test(name) ? 'Displays' : 'Boosters' }; parId.set(x.id, x); return x; });
+async function recherche(l, sites) {
+  reponse = sites && { sites }; lus = []; Object.assign(appli.S, { country: 'FR', nameLang: 'fr' });
+  const avant = appli.CallItOuAcheter.enRecherche(l), cases = [...avant.matchAll(/data-pid="(\d+)" aria-busy/g)].map(m => ({ dataset: { pid: m[1] }, outerHTML: '' }));
+  page = { '.oa-v[aria-busy]': cases[0] }; for (const c of cases) page[`.oa-v[aria-busy][data-pid="${c.dataset.pid}"]`] = c;
+  appli.document.querySelectorAll = () => cases; appli.CallItOuAcheter.recherche(); await new Promise(f => setTimeout(f, 750));
+  return { attendues: cases.length, vues: cases.map(c => c.outerHTML.replace(/<\/(b|span)>/g, ' ').replace(/<[^>]*>/g, '').replace(/ +/g, ' ').trim()), html: cases.map(c => c.outerHTML), lus, apres: appli.CallItOuAcheter.enRecherche(l) };
+}
+const GEMS = rang(['CBB4C: Gem Pack Vol. 4 Booster', 'CBB4C: Gem Pack Vol. 4 Booster Box']);
+let rq = await recherche(GEMS, [{ site: 'fr', annonces: [ann('Pokemon Gem Pack Vol. 4 Booster Box Simplified Chinese', g(.8), { av: { pc: 100, n: 3 } }), ann('Pokemon Gem Pack Vol 4 CBB4C Booster Box chinois', g(1), { pays: 'DE', l: 5, im: 'https://i.ebayimg.com/a.jpg' })] }]);
+egal('recherche : la boîte d’abord, le vendeur bien noté', [rq.attendues, rq.vues[0]], [2, `CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ${g(1)} € + 5 € de port Chinois · ★ 100 %`]);
+egal('recherche : l’annonce et sa photo', [/href="https:\/\/www\.ebay\.fr\/itm\/\d+" target="_blank" rel="noopener sponsored"/.test(rq.html[0]), rq.html[0].includes('src="https://i.ebayimg.com/a.jpg"')], [true, true]);
+egal('recherche : rien de sûr, la fiche', [rq.vues[1], rq.html[1].includes('href="#/scelle/')], ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Voir les prix pas d’annonce sûre', true]);
+egal('recherche : un seul eBay par produit, gardé ensuite', [rq.lus, rq.apres.includes('aria-busy')], [['fr', 'fr'], false]);
+rq = await recherche(rang(['CBB4C: Gem Pack Vol. 4 Booster Box']), null); egal('recherche : eBay ne répond pas', rq.vues, ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Box Voir les prix eBay ne répond pas']);
 
 // Rangés au bon endroit (outils/scelles_asie.py) : des langues proposées et des recherches en dépendent
 const mal = (noms, asia) => articles.filter(x => noms.includes(x.name) && !!x.asia !== asia).map(x => x.name);

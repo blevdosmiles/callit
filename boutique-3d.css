@@ -105,3 +105,21 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .oa-ls[aria-busy] .oa-vide > span { animation: oa-vide 1.1s ease-in-out infinite alternate; }
 @keyframes oa-vide { to { opacity: .5; } }
 @media (prefers-reduced-motion: reduce) { .oa-ls[aria-busy] .oa-vide > span { animation: none; } }
+/* Recherche de scellés : une annonce par produit, au-dessus de la liste. Mêmes hauteurs vide et remplie */
+.oa-bande { padding-top: 14px; }
+.oa-bande > .pad { margin-bottom: 8px; }
+.oa-bande > .pad > span { font-size: var(--t-s); color: var(--muted); }
+.oa-v { flex: 0 0 148px; box-sizing: border-box; display: flex; flex-direction: column; padding: 10px; border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; font-size: var(--t-s); line-height: 17px; }
+.oa-v .thumb.seal { width: 100%; height: 72px; background: none; margin-bottom: 8px; }
+.oa-vn { height: 34px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.oa-v > b { height: 21px; margin-top: 6px; font-size: var(--t-m); line-height: 21px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oa-v > b.oa-voir { font-weight: 500; }
+.oa-v small { font-size: var(--t-s); font-weight: 400; color: var(--muted); }
+.oa-v > span:last-child { height: 17px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oa-v[aria-busy] > b, .oa-v[aria-busy] > span:last-child { border-radius: 6px; background: var(--chip); animation: oa-vide 1.1s ease-in-out infinite alternate; }
+.oa-v[aria-busy] > b { width: 64px; height: 15px; margin: 9px 0 3px; }
+.oa-v[aria-busy] > span:last-child { width: 100px; height: 11px; margin: 3px 0; }
+.oa-v:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
+@media (min-width: 700px) { .oa-v { flex-basis: calc(25% - 9px); } }
+@media (hover: hover) { .oa-v:hover { background: var(--soft); } }
+@media (prefers-reduced-motion: reduce) { .oa-v[aria-busy] > * { animation: none; } }
