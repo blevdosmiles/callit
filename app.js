@@ -9781,6 +9781,13 @@ let dejaGlisse = false; // l'écran a déjà glissé sous le doigt (geste retour
 addEventListener('popstate', e => { dejaGlisse = !!e.hasUAVisualTransition; });
 const navHaut = new Map(); // page quittée → sa hauteur, pour la retrouver au retour (elle repartait du haut quand le téléphone réduit les animations)
 let pageAvant = ''; // adresse complète de la page qu'on vient de quitter
+// Même écran, autre contenu : une collection, un Pokémon ou une recherche touchés plus bas dans la page s'ouvrent en haut, et « Retour » rend
+// la place d'avant (25/12/2026, une collection s'ouvrait au milieu). Un filtre retiré est touché en haut de l'écran : rien ne bouge.
+const SUJETS = ['set', 'dex', 'ill', 'preset', 'q', 'voir'];
+function autreSujet(ici, avant, retour) {
+  const [a, b] = [ici, avant].map(h => new URLSearchParams(h.split('?')[1] || ''));
+  return SUJETS.some(k => (retour || a.get(k)) && a.get(k) !== b.get(k));
+}
 window.addEventListener('hashchange', e => {
   pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
   const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;
@@ -9788,7 +9795,8 @@ window.addEventListener('hashchange', e => {
   if (r === '#/centrage' && r !== lastRoute) CTR.mode = 'mesurer'; // « Mesurer le centrage » ; #/analyse pose 'analyser' dans render()
   const changed = r !== lastRoute; if (changed && r === '#/illustrateurs') suivisVus = follows.slice();
   const chezSoi = emprunt && (ici === emprunt.page || ONGLETS_BAS.includes(ici)); // on retrouve son jeu
-  const go = () => { if (!(chezSoi && ouvreJeu(emprunt && emprunt.g))) render(); if (r !== lastRoute) { window.scrollTo(0, (retour && navHaut.get(ici)) || 0); lastRoute = r; } };
+  const autre = !changed && autreSujet(ici, pageAvant, retour);
+  const go = () => { if (!(chezSoi && ouvreJeu(emprunt && emprunt.g))) render(); if (r !== lastRoute || autre) { window.scrollTo(0, (retour && navHaut.get(ici)) || 0); lastRoute = r; } };
   const from = vtFrom; vtFrom = null; const yListe = from ? from.y : 0;
   const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
   // Carte de la fiche : la carte 3D sur la nébuleuse quand elle est posée (fiche-3d.js), sinon l'image simple
@@ -9845,7 +9853,7 @@ window.addEventListener('hashchange', e => {
       vtClasse('vt-glisse', sens);
       const vt = document.startViewTransition(go);
       vtSuivre(vt, null, VT_CLASSES);
-    } else { go(); if (changed && r !== '#/signaler' && !glisse) pageEnter(); }
+    } else { go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }
   }
 });
 // Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
