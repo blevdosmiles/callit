@@ -31,7 +31,15 @@ const LANGS = [
   ['de', 'Allemand', 'DE'], ['pt', 'Portugais', 'PT'], ['ja', 'Japonais', 'JA'], ['ko', 'Coréen', 'KO'],
   ['zh-tw', 'Chinois traditionnel', 'ZH-T'], ['zh-cn', 'Chinois simplifié', 'ZH-S'], ['th', 'Thaï', 'TH'], ['id', 'Indonésien', 'ID']
 ];
-const LANG = Object.fromEntries(LANGS.map(([c, n, s]) => [c, { name: n, short: s }]));
+// Langues de quelques tirages spéciaux de Magic : un nom à l'écran, mais pas de ligne dans les Réglages.
+// Sans elles, ces cartes ne s'ouvraient pas (25/12/2026)
+const LANGS_RARES = [
+  ['ph', 'Phyrexian', 'PHY'], ['tlh', 'Klingon', 'KLI'], ['qya', 'Quenya', 'QUE'], ['dw', 'Nain', 'NAI'], ['ru', 'Russe', 'RU'],
+  ['grc', 'Grec ancien', 'GRC'], ['he', 'Hébreu', 'HE'], ['sa', 'Sanskrit', 'SA'], ['ar', 'Arabe', 'AR'], ['la', 'Latin', 'LA']
+];
+const LANG = Object.fromEntries([...LANGS, ...LANGS_RARES].map(([c, n, s]) => [c, { name: n, short: s }]));
+// La base Magic note le chinois autrement que nous
+const LANG_MTG = { zhs: 'zh-cn', zht: 'zh-tw' };
 const LANG_OF = { en: 'anglaise', fr: 'française', de: 'allemande', es: 'espagnole', it: 'italienne', pt: 'portugaise', ja: 'japonaise', ko: 'coréenne', 'zh-tw': 'chinoise (trad.)', 'zh-cn': 'chinoise (simpl.)', th: 'thaïe', id: 'indonésienne' };
 const ASIA = new Set(['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id']);
 const ASIA_NOTE = 'Vendue surtout hors Europe : port et douane en plus';
@@ -462,6 +470,10 @@ async function fetchGame(g) {
   for (let i = 0; i < cards.length; i++) {
     const c = cards[i], set = db.sets[c.s];
     c.idx = i; c.set = set;
+    if (c.lg) { // tirage d'une seule langue (Magic) ; phyrexian et quenya : le nom de la base n'est lisible qu'avec leur propre écriture
+      if (c.lg === 'ph' || c.lg === 'qya') delete c.n[c.lg];
+      c.lg = LANG_MTG[c.lg] || c.lg;
+    }
     c.langs = pkm ? regLangs[set.reg].filter(l => c.n[l]) : (c.lg ? [c.lg] : Object.keys(c.n).filter(l => LANG[l]));
     c.hay = null;
     c.key = (pkm ? set.reg : g) + ':' + set.id + ':' + c.num;
@@ -8407,7 +8419,7 @@ function viewCard(key, params) {
   const nomLang = PKM ? wantLang || prefLang(c) : undefined; // langue du nom du set affiché sur la fiche
   const imgForce = params.get('img') || (pick && isVintage(c) ? pick : undefined);
   const ex = excluded();
-  const names = c.langs.filter(l => !(c.inf || []).includes(l)).map(l => `<div class="setrow" style="min-height:40px"><span class="${ex.has(l) ? 'sub' : ''}" style="font-weight:600;font-size:var(--t-m)">${esc(LANG[l].name)}</span><span style="font-size:var(--t-m)" data-noi18n>${esc(c.n[l])}</span></div>`).join(''); // le nom dans chaque langue, jamais traduit (« Bulbizarre » y devenait « Bulbasaur »)
+  const names = c.langs.filter(l => c.n[l] && !(c.inf || []).includes(l)).map(l => `<div class="setrow" style="min-height:40px"><span class="${ex.has(l) ? 'sub' : ''}" style="font-weight:600;font-size:var(--t-m)">${esc(LANG[l].name)}</span><span style="font-size:var(--t-m)" data-noi18n>${esc(c.n[l])}</span></div>`).join(''); // le nom dans chaque langue, jamais traduit (« Bulbizarre » y devenait « Bulbasaur »)
   const sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x)).slice(-12).reverse() : [];
   const VS = { 'prix-': (a, b) => (price(b) || 0) - (price(a) || 0), 'prix+': (a, b) => (price(a) || 1e9) - (price(b) || 1e9), recent: (a, b) => (b.set.date || '').localeCompare(a.set.date || ''), ancien: (a, b) => (a.set.date || '9').localeCompare(b.set.date || '9') };
   const samePoke = c.dex ? CARDS.filter(x => x.dex === c.dex && x !== c && !isHidden(x) && hasImg(x)).sort(VS[verSort]).slice(0, 16) : [];
