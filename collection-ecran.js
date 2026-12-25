@@ -266,6 +266,11 @@
     if (!d) return `<span class="ce-mv ce-wait">${esc(F('suivi en cours'))}</span>`;
     return `<span class="ce-mv"><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}"><span class="ce-lg">${chgTxt(d.c)}</span><span class="ce-ct">${chgTxt(d.c, true)}</span></b> <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
   }
+  // Le même mouvement sous la vitrine de l'accueil, en % seul : elle avait son propre calcul, « -9 % » quand Ma collection écrivait « -11 % » (25/12/2026)
+  function moveVitrine() {
+    const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
+    return d && Math.abs(d.c.abs) >= 0.005 ? `<span class="vt-ch ${d.c.abs > 0 ? 'gain' : 'loss'}">${chgTxt(d.c, true)}<span> ${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>` : '';
+  }
   // Grande collection sur un petit téléphone : le mouvement s'écrit en % seul au lieu de passer à la ligne, et le bloc garde sa hauteur d'un jeu à l'autre
   function tient() {
     const l = document.querySelector('#app .ce-vl'), m = l && l.querySelector('#ce-chg'); if (!m) return;
@@ -475,14 +480,18 @@
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
   document.addEventListener('callit:curve', () => {
     const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); tient();
+    poseVitrine();
     const sp = document.getElementById('ce-spark'); if (!sp) return;
     const vide = sp.querySelector('.ce-s0'); sp.innerHTML = sparkSvg(); const c = sp.querySelector('svg:not(.ce-s0)');
     if (vide && c && !calmMotion()) c.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); // elle monte dans la place gardée
   });
 
+  const poseVitrine = () => { const e = document.querySelector('#app .vt:not(.sans-infos) .vt-mv'); if (e) e.innerHTML = moveVitrine(); };
+  poseVitrine(); // l'accueil a pu s'afficher avant ce fichier
+
   window.CallItColScreen = {
     view: () => { const h = screen(); setTimeout(watchMore, 0); return h; },
-    haut,
+    haut, moveVitrine,
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

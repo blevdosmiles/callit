@@ -788,10 +788,10 @@
     },
     // Portefeuille : la courbe complète (pour les autres jeux, sans relevé quotidien : celle que l'appareil a notée)
     curve: () => (!hasCards() ? '' : !PKM ? `<div class="pad" style="margin-top:6px">${spark()}</div>` : `<div class="pad" id="col-curve" style="margin-top:16px">${curveHtml(curveNow())}</div>`),
-    // Écran Ma collection : le mouvement de la valeur sur 30 jours (sinon 7 jours, sinon depuis le début du suivi)
+    // Écran Ma collection : le mouvement de la valeur sur 30 jours, sinon sur toute la durée du suivi, celle de la courbe et de la fiche
     change: () => {
       if (!hasCards()) return null; const d = curveNow(); if (!d || d.none) return null;
-      return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.c7 ? { label: F('Sur 7 jours'), c: d.c7 } : d.all ? { label: F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
+      return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.all ? { label: d.c7 ? F('Sur {0} jours', d.v.length - 1) : F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
     },
     // Écran Ma collection sur ordinateur : les valeurs jour par jour
     data: () => { if (!hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; },

@@ -1293,6 +1293,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .vt-ch { font-size: var(--t-s); font-weight: 700; white-space: nowrap; }
 .vt-ch span { font-weight: 500; }
 .vt-ch.gain { color: #5ad897; } .vt-ch.loss { color: #ff8a80; }
+.vt-mv:empty { display: none; }
 .vt-go { display: grid; place-items: center; }
 /* Mur clair (Crème) : le néon brille moins, le texte du bas passe en noir */
 .vt.vn.clair .vn-wall::before { background: radial-gradient(44% 44% at 50% 22%, color-mix(in srgb, var(--neon) 22%, transparent), transparent 78%); }
@@ -1595,15 +1596,19 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fb-fab[hidden] { display: none; }
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .fb-fab.glisse { opacity: 1; cursor: grabbing; box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); }
-@media (max-width: 699px) { .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; } }
-/* Téléphone : rangée contre le bord, dans la marge de 16 px des pages ; à 12 px du bord elle cachait les prix, alignés à droite (« 66 € » sur l'accueil, 25/12/2026) */
-@media (max-width: 699px) {
+@media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
+/* Elle reste dans la marge des pages : posée dessus, elle cachait les prix, alignés à droite (« 66 € » sur l'accueil, 25/12/2026).
+   Le texte seulement quand il tient à côté de la page ; petit ordinateur : le drapeau ; téléphone et tablette : contre le bord, large comme la marge (16 px). */
+@media (max-width: 1359px) {
+  .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 1069px) {
   .fb-fab { right: 0; width: 16px; height: 44px; border-right: 0; border-radius: 12px 0 0 12px; }
   .fb-fab.g { border-right: 1px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; }
   .fb-fab.glisse { border: 1px solid var(--line); border-radius: 12px; }
   .fb-fab svg { flex: none; width: 12px; height: 12px; }
 }
-@media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
 /* Centrage gardé sur un exemplaire : photos avec leurs traits */
 .ctr-garde-vue:empty { display: none; }
 .ctr-garde-vue { margin-top: 8px; }
@@ -2137,7 +2142,7 @@ html.premiere #app > .loading .sub { display: none; }
 .tc-x::after { content: ''; position: absolute; inset: -6px 0; }
 .srch-cam::after { content: ''; position: absolute; inset: -2px; }
 .scd-box .scd-heart::after { inset: -9px; }
-@media (max-width: 699px) { .fb-fab::after { content: ''; position: absolute; inset: -5px 0 -5px -7px; } .fb-fab.g::after { inset: -5px -7px -5px 0; } }
+@media (max-width: 1069px) { .fb-fab::after { content: ''; position: absolute; inset: -5px 0 -5px -7px; } .fb-fab.g::after { inset: -5px -7px -5px 0; } }
 :where(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 
 /* Critique du 17/12/2026, petits défauts visibles */
