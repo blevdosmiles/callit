@@ -372,29 +372,13 @@
      changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (Jérémie : « un peu clignotant »). */
   const LIGNE_MS = 340, LIGNE = '#app .ce-ligne', VALEURS = ['#app .ce-big', '#app #ce-chg'];
   const net = el => { const c = el.cloneNode(true); c.querySelectorAll('.og-rg').forEach(x => x.remove()); c.querySelectorAll('.og-r').forEach(x => x.replaceWith(...x.childNodes)); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); return c; };
-  // Les effets de texte à l'essai (25/12/2026, Jérémie : « je voudrais en essayer d'autres »). n : le nouveau texte, g : l'ancien, h : la hauteur de ligne
-  const lettres = el => { // chaque lettre dans sa boîte ; le texte d'origine est rendu à la fin
-    if (el.matches('.og-r:not(.og-rg)')) el.ogNet = [...el.childNodes].map(x => x.cloneNode(true));
-    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), t = [], out = []; while (w.nextNode()) t.push(w.currentNode);
-    for (const x of t) { const f = document.createDocumentFragment(); for (const c of x.data) { const s = document.createElement('span'); s.className = 'og-c'; s.textContent = c; f.append(s); out.push(s); } x.replaceWith(f); }
-    return out;
-  };
-  const TEXTE = {
-    compteur: (n, g, h, t) => [n.animate([{ transform: `translateY(${h}px)` }, { transform: 'none' }], t), g.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)` }], { ...t, fill: 'forwards' })],
-    vague: (n, g, h, t) => { // le compteur, lettre après lettre
-      const a = lettres(n), b = lettres(g), p = Math.min(22, 180 / Math.max(a.length, b.length, 1)), o = i => ({ duration: 300, easing: LENT, delay: p * i, fill: 'both' });
-      return [...a.map((c, i) => c.animate([{ transform: `translateY(${h}px)` }, { transform: 'none' }], o(i))), ...b.map((c, i) => c.animate([{ transform: 'none' }, { transform: `translateY(${-h}px)` }], o(i)))];
-    },
-    bascule: (n, g) => { // le texte se retourne, comme les cartes
-      const P = 'perspective(260px) ', o = { duration: 400, easing: 'linear', fill: 'both' };
-      return [n.animate([{ transform: P + 'rotateX(-90deg)' }, { transform: P + 'rotateX(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: P + 'rotateX(0)' }], o), g.animate([{ transform: P + 'rotateX(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: P + 'rotateX(90deg)', offset: .5 }, { transform: P + 'rotateX(90deg)' }], o)];
-    },
-    rideau: (n, g) => { // un même bord passe de gauche à droite : le nouveau derrière lui, l'ancien devant
-      const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: 400, easing: LENT, fill: 'both' };
-      const c = (x, r, s) => s ? `inset(-4px ${r.right - x}px -4px -400px)` : `inset(-4px -400px -4px ${x - r.left}px)`;
-      return [n.animate([{ clipPath: c(L, a, 1) }, { clipPath: c(R, a, 1) }], o), g.animate([{ clipPath: c(L, b) }, { clipPath: c(R, b) }], o)];
-    }
-  };
+  // Le « rideau » (choix de Jérémie, 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
+  const TEXTE_MS = 400;
+  function rideau(n, g) {
+    const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: TEXTE_MS, easing: LENT, fill: 'both' };
+    const neuf = x => `inset(-4px ${a.right - x}px -4px -400px)`, vieux = x => `inset(-4px -400px -4px ${x - b.left}px)`;
+    return [n.animate([{ clipPath: neuf(L) }, { clipPath: neuf(R) }], o), g.animate([{ clipPath: vieux(L) }, { clipPath: vieux(R) }], o)];
+  }
   // de : le texte d'avant ; o.l : sa largeur, si l'élément doit passer en douceur de l'une à l'autre ; o.droite : aligné à droite ; o.deja : temps déjà passé
   function roule(el, de, o = {}) {
     if (!el || calme()) return;
@@ -402,10 +386,10 @@
     n.className = 'og-r'; g.className = 'og-r og-rg'; g.setAttribute('aria-hidden', 'true'); g.innerHTML = de; if (o.st) g.style.cssText = o.st; n.append(...el.childNodes); el.append(n, g);
     el.classList.add('og-roule'); if (o.droite) el.classList.add('og-droite');
     if (o.r) { const b = g.getBoundingClientRect(), d = o.r.top + o.r.height / 2 - b.top - b.height / 2; if (Math.abs(d) < 9) g.style.top = d + 'px'; } // il part d'où il était, au pixel près
-    const h = Math.max(n.offsetHeight, g.offsetHeight, 16) + 6, t = { duration: LIGNE_MS, easing: LENT }, l = (TEXTE[window.ogTexte] || TEXTE.compteur)(n, g, h, t);
+    const t = { duration: TEXTE_MS, easing: LENT }, l = rideau(n, g);
     if (o.l && Math.abs(o.l - l1) > 1) l.push(el.animate([{ width: o.l + 'px' }, { width: l1 + 'px' }], t)); // les voisins suivent
     if (o.deja) l.forEach(x => { x.currentTime = o.deja; });
-    const net1 = n.ogNet; Promise.all(l.map(x => x.finished.catch(() => {}))).then(() => { g.remove(); if (net1) n.replaceChildren(...net1); if (n.parentNode) n.replaceWith(...n.childNodes); el.classList.remove('og-roule', 'og-droite'); if (o.fin) o.fin(); });
+    Promise.all(l.map(x => x.finished.catch(() => {}))).then(() => { g.remove(); if (n.parentNode) n.replaceWith(...n.childNodes); el.classList.remove('og-roule', 'og-droite'); if (o.fin) o.fin(); });
   }
   // Un bloc qui arrive ou qui part se déroule derrière un bord fixe (dy : vers le bas, dx : de la gauche), sans fondu. Rend le mouvement
   function deroule(el, r, hote, { sort, dx, deja, ms, pos = 'fixed' }) {
@@ -507,8 +491,11 @@
      cartes voyagent. Celles de l'écran vont prendre la place des suivantes en se tournant ; vers « Mes classeurs », elles rentrent dans le
      classeur, et elles en ressortent au retour. Le reste se déroule sous les onglets, d'un seul bord qui descend. */
   const PASSE_MS = 520, bord = () => { const l = document.querySelector(LIGNE), s = document.querySelector('#app .ce-seg'); return l || (s && s.closest('#app > *')); };
-  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol, .og-rideau')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12);
-  const avantPassage = () => { const b = bord(); return b && { l: !!document.querySelector(LIGNE), y: b.getBoundingClientRect().bottom, s: document.querySelector('#app .ce-seg').getBoundingClientRect().bottom, b: suivants(b).map(el => ({ el, r: el.getBoundingClientRect() })).filter(x => x.r.height && x.r.top < innerHeight), c: cible(), li: document.querySelector(LIGNE) }; };
+  // cœur, langue, nombre : ils voyagent avec leur carte (copiés avec leur style, qui dépend de l'endroit)
+  const PORTE = ['display', 'width', 'height', 'padding', 'color', 'backgroundColor', 'border', 'borderRadius', 'font', 'letterSpacing', 'boxShadow', 'alignItems', 'justifyContent', 'zIndex', 'boxSizing'];
+  const autour = c => [...c.querySelectorAll('.badge'), ...[...(c.closest('.tile, .ce-t') || c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))].map(e => { const s = getComputedStyle(e); return { e, r: e.getBoundingClientRect(), s: Object.fromEntries(PORTE.map(p => [p, s[p]])) }; }).filter(b => b.r.width);
+  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol, .og-rideau')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12).map(x => ({ ...x, a: x.k ? [] : autour(x.c) }));
+  const avantPassage = () => { const b = bord(); return b && { l: !!document.querySelector(LIGNE), y: b.getBoundingClientRect().bottom, s: document.querySelector('#app .ce-seg').getBoundingClientRect().bottom, b: suivants(b).map(el => ({ el, r: el.getBoundingClientRect(), t: el.firstElementChild && el.firstElementChild.getBoundingClientRect().top })).filter(x => x.r.height && x.r.top < innerHeight), c: cible(), li: document.querySelector(LIGNE) }; };
   // posés hors de #app : l'écran peut être refait pendant le passage (la liste des decks qui arrive) ; un autre écran les retire
   const balaie = () => document.querySelectorAll('.og-rideau, .og-vol').forEach(x => x.remove());
   let pour = ''; addEventListener('hashchange', () => { if (location.hash !== pour) balaie(); }); // il arrive après le passage
@@ -519,28 +506,50 @@
     // l'ancien écran, opaque, dont le bord du haut descend et découvre le nouveau
     const v = document.createElement('div'), d = document.createElement('div'); v.className = 'og-rideau'; v.setAttribute('aria-hidden', 'true'); v.inert = true; v.style.cssText = `top:${y}px;height:${H}px`; d.style.height = H + 'px'; v.append(d);
     for (const x of !ligneOk && av.li ? [{ el: av.li, r: { left: 0, top: av.s, width: innerWidth } }, ...av.b] : av.b) { Object.assign(x.el.style, { position: 'absolute', margin: 0, left: x.r.left + 'px', top: x.r.top - y + 'px', width: x.r.width + 'px' }); d.append(x.el); }
-    const autour = x => [...x.c.querySelectorAll('.badge'), ...[...(x.c.closest('.tile, .ce-t') || x.c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))]; // cœur, langue, nombre : ils se posent quand la carte est arrivée
-    for (const x of O) if (!x.k) { x.c.style.visibility = 'hidden'; autour(x).forEach(e => { e.style.visibility = 'hidden'; }); } // elles voyagent au-dessus
-    balaie(); pour = location.hash; document.body.append(v); const f = v.animate([{ transform: 'none' }, { transform: `translateY(${H}px)` }], ms); d.animate([{ transform: 'none' }, { transform: `translateY(${-H}px)` }], ms); f.onfinish = f.oncancel = () => v.remove();
+    for (const x of O) if (!x.k) { x.c.style.visibility = 'hidden'; x.a.forEach(b => { b.e.style.visibility = 'hidden'; }); } // elles voyagent au-dessus
+    balaie(); pour = location.hash; document.body.append(v);
+    for (const x of av.b) if (x.t) { const e = x.el.firstElementChild.getBoundingClientRect().top - x.t; if (e) x.el.style.top = x.r.top - y - e + 'px'; } // une marge qui débordait du bloc : il ne doit pas descendre en se détachant
+    const f = v.animate([{ transform: 'none' }, { transform: `translateY(${H}px)` }], ms); d.animate([{ transform: 'none' }, { transform: `translateY(${-H}px)` }], ms); f.onfinish = f.oncancel = () => v.remove();
     const vol = document.createElement('div'); vol.className = 'og-vol'; vol.setAttribute('aria-hidden', 'true'); document.body.append(vol); setTimeout(() => vol.remove(), 1400);
     const C = r => [r.left + r.width / 2, r.top + r.height / 2], bon = im => im && im.complete && im.naturalWidth ? im.currentSrc || im.src : '';
-    // de, vers : { r, src, k } ; k : un classeur, la carte y entre ou en sort toute petite
-    const vole = (de, vers, i, fin) => {
-      const r = vers.k ? de.r : vers.r, g = document.createElement('div'), t = document.createElement('div'), a = new Image(), z = new Image(), [x0, y0] = C(de.r), [x1, y1] = C(vers.r), [cx, cy] = C(r);
-      a.src = de.src || DOS; z.src = vers.src || DOS; a.decoding = z.decoding = 'sync'; g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${30 - i}`; const cadre = x => { const e = r.width / x.r.width; return `padding:${x.m[0] * e}px;border-radius:${x.m[1] * e}px;background:${x.m[2]}`; }; a.style.cssText = cadre(de.k ? vers : de); z.style.cssText = cadre(vers.k ? de : vers); t.append(a, z); g.append(t); vol.append(g);
-      const s0 = de.k ? 0 : de.r.width / r.width, s1 = vers.k ? 0 : 1, o = { duration: PASSE_MS - 60, delay: 26 * Math.min(i, 6), fill: 'both' }, pose = (x, yy, s) => `translate(${x - cx}px, ${yy - cy}px) scale(${s})`;
-      const m = de.k ? [{ transform: pose(x0, y0, 0), easing: 'cubic-bezier(.2,.7,.2,1)' }, { transform: pose(x1, y1, 1) }] : vers.k ? [{ transform: pose(x0, y0, 1), easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: pose(x1, y1, vers.r.width * .55 / r.width), offset: .8, easing: 'ease-in' }, { transform: pose(x1, y1, 0) }] : [{ transform: pose(x0, y0, s0), easing: LENT }, { transform: pose(x1, y1, s1) }];
-      const an = g.animate(m, o);
-      if (!de.k && !vers.k && a.src !== z.src) { t.animate(TOUR, { ...o, easing: 'linear' }); z.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { ...o, easing: 'linear' }); } else (vers.k ? z : a).remove();
-      an.onfinish = an.oncancel = () => { g.remove(); if (fin) fin(); };
+    // de, vers : { r, src, k } ; k : un classeur, la carte passe derrière lui ou en ressort. reste : elle attend, posée, que celle de devant arrive
+    const vole = (de, vers, i, fin, reste) => {
+      const r = vers.k ? de.r : vers.r, g = document.createElement('div'), t = document.createElement('div'), [x0, y0] = C(de.r), [x1, y1] = C(vers.r), [cx, cy] = C(r);
+      g.className = 'og-vc'; g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;z-index:${30 - i}`; g.append(t); vol.append(g);
+      const face = x => { // la carte et ce qu'elle porte, à l'échelle
+        const e = r.width / x.r.width, f = document.createElement('div'), im = new Image(); f.className = 'og-face'; f.style.cssText = `width:${x.r.width}px;height:${x.r.height}px;transform:scale(${e})`; im.decoding = 'sync'; im.src = x.src || DOS; im.style.cssText = `padding:${x.m[0]}px;border-radius:${x.m[1]}px;background:${x.m[2]}`; f.append(im);
+        for (const b of x.a || []) { const c = b.e.cloneNode(true); c.removeAttribute('id'); Object.assign(c.style, b.s); c.style.cssText += `;visibility:visible;transition:none;animation:none;margin:0;right:auto;bottom:auto;left:${b.r.left - x.r.left}px;top:${b.r.top - x.r.top}px`; f.append(c); }
+        t.append(f); return f;
+      };
+      const o = { duration: PASSE_MS - 60, delay: 26 * Math.min(i, 6), fill: 'both' }, pose = (x, yy, s) => `translate(${x - cx}px, ${yy - cy}px) scale(${s})`, petit = k => k.r.width * .7 / r.width;
+      const an = g.animate(de.k ? [{ transform: pose(x0, y0, petit(de)), easing: 'cubic-bezier(.3,.3,.2,1)' }, { transform: pose(x1, y1, 1) }] : vers.k ? [{ transform: pose(x0, y0, 1), easing: 'cubic-bezier(.5,0,.5,1)' }, { transform: pose(x1, y1, petit(vers)) }] : [{ transform: pose(x0, y0, de.r.width / r.width), easing: LENT }, { transform: pose(x1, y1, 1) }], o);
+      let dos = false;
+      if (de.k) face(vers); else if (vers.k || reste) face(de);
+      else {
+        const fa = face(de), fz = face(vers), im = vers.im, l = { ...o, easing: 'linear' }; dos = !vers.src;
+        if (de.src !== vers.src || !de.src) t.animate(TOUR, l);
+        fa.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .5 }, { opacity: 0 }], l); fz.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .5 }, { opacity: 1 }], l);
+        if (dos && im) charge(im).then(() => { if (dos && bon(im) && an.currentTime < o.delay + o.duration * .45) { fz.firstChild.src = bon(im); dos = false; } }); // arrivée avant le demi-tour : pas de dos
+      }
+      if (de.k && !vers.src && vers.im) dos = true;
+      an.onfinish = an.oncancel = () => { if (reste) return; if (fin) fin(dos); g.remove(); };
+      return g;
     };
-    const P = x => ({ r: x.r, k: x.k, src: bon(x.im), m: x.m }), cl = N.find(x => x.k), cl0 = O.find(x => x.k), o1 = O.filter(x => !x.k), n1 = N.filter(x => !x.k);
-    const arrive = x => { const l = autour(x); x.c.style.visibility = 'hidden'; l.forEach(e => { e.style.visibility = 'hidden'; }); return () => { x.c.style.visibility = ''; l.forEach(e => { e.style.visibility = ''; e.animate([{ scale: 0 }, { scale: 1 }], { duration: 180, easing: DOUX }); }); if (x.im && !bon(x.im)) releve([[x.c, DOS]]); }; };
-    if (cl) o1.forEach((x, i) => vole(P(x), P(cl), i)); // elles rentrent dans le classeur
-    else if (cl0) n1.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); // elles en ressortent
+    const P = x => ({ r: x.r, k: x.k, src: bon(x.im), im: x.im, m: x.m, a: x.a }), cl = N.find(x => x.k), cl0 = O.find(x => x.k), o1 = O.filter(x => !x.k), n1 = N.filter(x => !x.k);
+    const arrive = x => { x.c.style.visibility = 'hidden'; x.a.forEach(b => { b.e.style.visibility = 'hidden'; }); return dos => { x.c.style.visibility = ''; x.a.forEach(b => { b.e.style.visibility = ''; }); if (dos) releve([[x.c, DOS]]); }; };
+    // le classeur, redessiné devant les cartes ; il se découvre ou se couvre avec le même bord que la page
+    const devant = (x, sort) => {
+      const w = document.createElement('div'), d1 = document.createElement('div'), k = (x.k.cloneNode(true)); w.className = 'og-rideau og-devant'; w.style.cssText = `top:${y}px;height:${H}px`; d1.style.height = H + 'px'; w.setAttribute('aria-hidden', 'true');
+      Object.assign(k.style, { position: 'absolute', margin: 0, left: x.r.left + 'px', top: x.r.top - y + 'px' }); d1.append(k); w.append(d1); document.body.append(w);
+      const T = (p, q) => [{ transform: `translateY(${p}px)` }, { transform: `translateY(${q}px)` }], q = w.animate(sort ? T(0, H) : T(-H, 0), ms); d1.animate(sort ? T(0, -H) : T(H, 0), ms);
+      if (sort) q.onfinish = q.oncancel = () => w.remove(); else setTimeout(() => w.remove(), PASSE_MS + 200);
+    };
+    if (cl) { const x1 = P(cl); devant(cl); o1.forEach((x, i) => vole(P(x), x1, i)); } // elles se rangent derrière le classeur
+    else if (cl0) { devant(cl0, true); n1.forEach((x, i) => { const f = arrive(x); vole(P(cl0), P(x), i, f); }); } // elles en ressortent
     else {
-      n1.forEach((x, i) => { const de = o1[i] || o1[o1.length - 1]; if (de) vole(P(de), P(x), i, arrive(x)); });
-      if (n1.length) o1.slice(n1.length).forEach((x, i) => vole(P(x), { ...P(n1[n1.length - 1]), src: bon(x.im) }, n1.length + i)); // en trop : elles se rangent derrière la dernière
+      const n = n1.length, reste = []; // en trop : elles se rangent derrière la dernière, et partent quand elle est posée
+      if (n) o1.slice(n).forEach((x, i) => { const g = vole(P(x), { ...P(n1[n - 1]), a: [] }, n - 1, null, true); g.style.zIndex = 9 - i; reste.push(g); });
+      n1.forEach((x, i) => { const de = o1[i] || o1[o1.length - 1]; if (!de) return; const f = arrive(x); vole(P(de), P(x), i, dos => { f(dos); if (i === n - 1) reste.forEach(g => g.remove()); }); });
     }
   }
   // Un choix fait dans une feuille (un dossier de « Mes envies ») : même règle que pour un onglet, seul ce qui change bouge
