@@ -153,3 +153,16 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 @media (max-width: 400px) { .ce-seg a { font-size: 14px; padding: 0 4px; } }
 /* Libellés plus longs que l'écran (« I miei raccoglitori », 24/12/2026) : deux lignes au lieu de pousser toute la page hors du cadre */
 @media (max-width: 480px) { .ce-seg a { min-width: 0; white-space: normal; text-align: center; line-height: 1.15; } }
+
+/* Une ligne sous les onglets : le jeu, puis le dossier et le total dans « Mes envies » (25/12/2026) */
+.ce-ligne { display: flex; align-items: center; gap: 8px; padding-top: 12px; }
+.ce-menu { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 10px 0 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+body[data-face="galerie"] .ce-menu { border-color: transparent; }
+.ce-menu > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce-menu .num { color: var(--muted); }
+.ce-menu svg { flex: none; color: var(--muted); }
+.ce-total { margin-left: auto; flex: none; } .ce-total b { font-size: 15px; }
+.ch-opt .num { margin-left: auto; font-style: normal; font-weight: 400; color: var(--muted); }
+.ch-opt .ch-vide { width: 20px; flex: none; }
+.ch-actes { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; }
+.ch-lien { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--t-s); font-weight: 600; cursor: pointer; }
