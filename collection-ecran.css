@@ -30,11 +30,11 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-two b.gain { color: var(--gain); }
 .ce-two b.loss { color: var(--loss); }
 .ce-two .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
-.ce-sold { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: var(--soft2); border-radius: 12px; padding: 8px 12px; text-decoration: none; color: inherit; }
+.ce-sold { position: relative; display: flex; margin-top: 8px; background: var(--soft2); border-radius: 12px; padding: 8px 12px; text-decoration: none; color: inherit; }
 .ce-sold > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .ce-sold span { font-size: 13px; color: var(--muted); } .ce-sold b { font-size: 15px; }
 .ce-sold b.gain { color: var(--gain); } .ce-sold b.loss { color: var(--loss); } .ce-sold .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
-.ce-sold svg { color: var(--muted); flex: none; }
+.ce-sold svg { position: absolute; top: 10px; right: 8px; color: var(--muted); } /* en haut à droite : le montant garde toute la largeur */
 .ce-day { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ce-dh { font-size: 15px; font-weight: 600; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .ce-dh span { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: auto; }
