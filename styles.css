@@ -2201,33 +2201,13 @@ html.premiere #app > .loading .sub { display: none; }
 .og-part { position: fixed !important; box-sizing: border-box; margin: 0 !important; pointer-events: none; z-index: 1; }
 .og-face { position: fixed !important; margin: 0; pointer-events: none; }
 
-.ce-menu { position: relative; display: inline-flex; align-items: center; gap: 6px; min-width: 0; padding: 0 10px 0 14px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
-body[data-face="galerie"] .ce-menu { border-color: transparent; }
-.ce-menu > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ce-menu .num { color: var(--muted); }
-.ce-menu svg { flex: none; color: var(--muted); }
-.ch-opt .num { margin-left: auto; font-style: normal; font-weight: 400; color: var(--muted); }
 .ce-dr { display: inline-flex; gap: 4px; flex: none; } .ce-dr:empty { display: none; }
 .ce-dr .lg-flag { width: 18px; height: 12px; margin: 0; } .ce-menu.mis .ce-dr .lg-flag { box-shadow: 0 0 0 1px rgba(128, 128, 128, .45); }
 @media (max-width: 520px) { .srch-ligne .ce-menu > .ce-dr:not(:empty) + span, .ce-pop-t .ce-menu > .ce-dr:not(:empty) + span { display: none; } } /* au téléphone, le drapeau seul : le nom coupait le bouton d'à côté */
-.ch-opt .ch-vide { width: 20px; flex: none; }
-.ce-menu > .og-roule { clip-path: inset(-3px 0); }
-dialog.ce-pop { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; animation: none !important; outline: none; color: var(--ink); }
-dialog.ce-pop::backdrop { background: none; animation: none !important; }
-.ce-pop-o { position: absolute; filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .2)); }
-.ce-pop-c { position: relative; background: var(--surface); border-radius: 18px; }
-.ce-pop-t { height: 36px; display: flex; }
-.ce-pop-t .ce-menu { border-color: transparent; background: none; flex: none; }
-.ce-pop-l { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 4px; }
-.ce-pop-l .ch-opt { font-size: 15px; }
-.ce-pop .ch-actes, .ce-pop .ch-actes > span { white-space: nowrap; display: flex; }
-.ce-pop .ch-actes { padding: 4px 8px 8px 12px; border-top: 1px solid var(--line-soft); }
-.ce-pop-v { position: absolute; font-size: var(--t-s); font-weight: 600; white-space: nowrap; pointer-events: none; } .ce-pop-v.num { color: var(--muted); }
-:root[data-theme="dark"] .ce-pop-c { box-shadow: inset 0 0 0 1px var(--line); }
 /* Haut de la Recherche */
 .srch-top > .ce-menu { flex: none; max-width: 48%; }
 .srch-ligne .ce-menu { height: var(--h-s); min-height: 0; }
-.ce-menu.mis { background: var(--ink); color: var(--on-ink); border-color: transparent; } .ce-menu.mis svg { color: inherit; }
+.ce-menu.mis, .ce-pop-t .ce-menu.mis { background: var(--ink); color: var(--on-ink); border-color: transparent; } .ce-menu.mis svg { color: inherit; }
 .srch-filt:not(.scroll) { flex-wrap: nowrap; }
 .srch-filt .ce-menu:not(.mis) { flex-shrink: 0; }
 /* Scellés trouvés et caméos sur une ligne ; un mot long se coupe, rien ne passe dessous */

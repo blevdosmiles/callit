@@ -179,59 +179,6 @@ const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
 // Source du prix d'une carte : celle du jeu, sauf les impressions Yu-Gi-Oh! pas encore reliées à Cardmarket (« pu » : prix TCGplayer)
 const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
-// Bouton qui s'agrandit en liste (chevron vers le bas), puis se referme sur le nom choisi
-const chevBas = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
-  const ok = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  let btn = btn0;
-  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : opts.some(o => o[3]) ? 288 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
-  d.className = 'ce-pop'; d.setAttribute('aria-label', titre);
-  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n, dr]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}">${dr ? `<i class="ce-dr">${dr}</i>` : ''}<span>${esc(nom)}</span>${n == null ? '' : `<i class="num">${n.toLocaleString(LOCALE)}</i>`}${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
-  const o = d.firstElementChild, c = o.firstElementChild, tete = c.firstElementChild, liste = tete.nextElementSibling, calme = calmMotion();
-  Object.assign(o.style, { left: x + 'px', top: b0.top + 'px', width: w + 'px' }); tete.style.paddingLeft = b0.left - x + 'px';
-  const copie = btn.cloneNode(true); copie.removeAttribute('data-act'); copie.setAttribute('aria-label', F('Fermer')); tete.append(copie);
-  document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true });
-  const place = innerHeight - b0.top - 16; if (c.offsetHeight > place) liste.style.maxHeight = Math.max(144, liste.offsetHeight - (c.offsetHeight - place)) + 'px';
-  const H = c.offsetHeight, ferme = r => `inset(0px ${w - (r.left - x) - r.width}px ${H - r.height}px ${r.left - x}px round 18px)`, ouvert = 'inset(0px 0px 0px 0px round 18px)', doux = 'cubic-bezier(.3,.9,.3,1)';
-  const fleche = copie.querySelector(':scope > svg'); btn.style.visibility = 'hidden';
-  if (!calme) { c.animate([{ clipPath: ferme(b0) }, { clipPath: ouvert }], { duration: 300, easing: doux }); fleche.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: 300, easing: doux, fill: 'forwards' }); }
-  let parti = false;
-  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
-  const part = (r, apres) => { // il se referme sur r, la place du bouton
-    if (parti) return; parti = true; d.style.pointerEvents = 'none';
-    const fin = () => { btn.style.visibility = ''; d.remove(); if (btn.isConnected) btn.focus({ preventScroll: true }); if (apres) apres(); };
-    if (calme) return fin();
-    fleche.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 260, easing: doux, fill: 'forwards' });
-    const a = c.animate([{ clipPath: ouvert }, { clipPath: ferme(r) }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'forwards' }); a.onfinish = a.oncancel = fin;
-  };
-  const choisi = el => { // le drapeau et le nom touchés montent dans le bouton, à la place des anciens
-    const [, nom, n, dr] = opts.find(q => q[0] === el.dataset.v), PARTS = [':scope > .ce-dr', ':scope > span', ':scope > .num'], vu = e => e && e.getBoundingClientRect().width > 0;
-    const pose = b => { const [i, t, k] = PARTS.map(q => b.querySelector(q)); if (i) i.innerHTML = dr || ''; t.textContent = nom; if (k) k.textContent = n.toLocaleString(LOCALE); };
-    const l0 = actuel().getBoundingClientRect().width, avant = PARTS.map(q => copie.querySelector(q)).filter(vu).map(e => [e.cloneNode(true), e.getBoundingClientRect()]);
-    pose(btn); const r = btn.getBoundingClientRect();
-    if (!calme) {
-      if (Math.abs(r.width - l0) > 1) btn.animate([{ width: l0 + 'px' }, { width: r.width + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
-      const vole = (e, v, de, vers, o) => { e.classList.add('ce-pop-v'); Object.assign(e.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(e); e.animate([{ transform: de }, { transform: vers }], { fill: 'both', ...o }); };
-      pose(copie);
-      for (const q of PARTS) {
-        const cible = copie.querySelector(q), de = el.querySelector(q); if (!vu(cible) || !vu(de)) continue;
-        const p = de.getBoundingClientRect(), v = cible.getBoundingClientRect(), k = q.includes('dr') ? 1 : parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(cible).fontSize), g = cible.cloneNode(true);
-        g.style.transformOrigin = '0 50%'; de.style.visibility = 'hidden'; vole(g, v, `translate(${p.left - v.left}px, ${p.top + p.height / 2 - v.top - v.height / 2}px) scale(${k})`, 'none', { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' });
-      }
-      PARTS.forEach(q => { const e = copie.querySelector(q); if (e) e.style.opacity = 0; });
-      for (const [e, v] of avant) vole(e, v, 'none', 'translateY(-32px)', { duration: 200, easing: 'ease-in' });
-      c.classList.add('part');
-    }
-    part(r, () => choisir(el.dataset.v));
-  };
-  d.addEventListener('cancel', e => { e.preventDefault(); part(actuel().getBoundingClientRect()); });
-  d.addEventListener('close', () => { btn.style.visibility = ''; d.remove(); }); // la page a changé
-  d.addEventListener('click', e => {
-    const el = e.target.closest('.ch-opt');
-    if (el && el.dataset.v !== cur) choisi(el);
-    else if (el || e.target === d || e.target.closest('.ce-pop-t, .ch-pied-act')) part(actuel().getBoundingClientRect()); // les actions du pied passent ensuite par data-act
-  });
-}
 // Le haut de la Recherche : le jeu à droite du titre, dans un bouton qui s'agrandit en liste (Jérémie, 25/12/2026 : « beaucoup de boutons »)
 const boutonMenu = (act, nom, sur, titre, dr) => `<button type="button" class="btn small ce-menu${sur ? ' mis' : ''}" data-act="${act}" aria-haspopup="dialog" aria-label="${esc(titre + ' : ' + nom)}">${dr == null ? '' : `<i class="ce-dr">${dr}</i>`}<span>${esc(nom)}</span>${chevBas}</button>`;
 const hautRecherche = () => `<div class="top srch-top"><h1 class="title">Recherche</h1>${boutonMenu('jeumenu', GAMES[switching || GAME].name, false, tr('Jeu de cartes'))}</div>`;
@@ -277,23 +224,23 @@ function colLigne(l, suite = '') {
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
 // Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (Jérémie, 25/12/2026 : « des éléments
-// qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre] ; nb : le nombre est dans le bouton
+// qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre, drapeaux] ; nb : le nombre est dans le bouton
 function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
   const ok = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   let btn = btn0;
-  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
+  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : opts.some(o => o[3]) ? 288 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
   d.className = 'ce-pop'; d.setAttribute('aria-label', titre);
-  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}"><span>${esc(nom)}</span><i class="num">${n.toLocaleString(LOCALE)}</i>${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
+  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n, dr]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}">${dr ? `<i class="ce-dr">${dr}</i>` : ''}<span>${esc(nom)}</span>${n == null ? '' : `<i class="num">${n.toLocaleString(LOCALE)}</i>`}${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
   const o = d.firstElementChild, c = o.firstElementChild, tete = c.firstElementChild, liste = tete.nextElementSibling, calme = calmMotion();
   Object.assign(o.style, { left: x + 'px', top: b0.top + 'px', width: w + 'px' }); tete.style.paddingLeft = b0.left - x + 'px';
   const copie = btn.cloneNode(true); copie.removeAttribute('data-act'); copie.setAttribute('aria-label', F('Fermer')); tete.append(copie);
   document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true });
   const place = innerHeight - b0.top - 16; if (c.offsetHeight > place) liste.style.maxHeight = Math.max(144, liste.offsetHeight - (c.offsetHeight - place)) + 'px';
   const H = c.offsetHeight, ferme = r => `inset(0px ${w - (r.left - x) - r.width}px ${H - r.height}px ${r.left - x}px round 18px)`, ouvert = 'inset(0px 0px 0px 0px round 18px)', doux = 'cubic-bezier(.3,.9,.3,1)';
-  const fleche = copie.querySelector('svg'); btn.style.visibility = 'hidden';
+  const fleche = copie.querySelector(':scope > svg'); btn.style.visibility = 'hidden';
   if (!calme) { c.animate([{ clipPath: ferme(b0) }, { clipPath: ouvert }], { duration: 300, easing: doux }); fleche.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: 300, easing: doux, fill: 'forwards' }); }
   let parti = false;
-  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app .ce-ligne [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
+  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
   const part = (r, apres) => { // il se referme sur r, la place du bouton
     if (parti) return; parti = true; d.style.pointerEvents = 'none';
     const fin = () => { btn.style.visibility = ''; d.remove(); if (btn.isConnected) btn.focus({ preventScroll: true }); if (apres) apres(); };
@@ -301,22 +248,22 @@ function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
     fleche.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 260, easing: doux, fill: 'forwards' });
     const a = c.animate([{ clipPath: ouvert }, { clipPath: ferme(r) }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'forwards' }); a.onfinish = a.oncancel = fin;
   };
-  const choisi = el => { // le nom touché monte dans le bouton, à la place de l'ancien
-    const [, nom, n] = opts.find(q => q[0] === el.dataset.v), t = actuel().querySelector('span'), nb = btn.querySelector('.num'), l0 = t.getBoundingClientRect().width;
-    t.textContent = nom; if (nb) nb.textContent = n.toLocaleString(LOCALE);
-    const l1 = t.getBoundingClientRect().width, r = btn.getBoundingClientRect();
+  const choisi = el => { // le drapeau et le nom touchés montent dans le bouton, à la place des anciens
+    const [, nom, n, dr] = opts.find(q => q[0] === el.dataset.v), PARTS = [':scope > .ce-dr', ':scope > span', ':scope > .num'], vu = e => e && e.getBoundingClientRect().width > 0;
+    const pose = b => { const [i, t, k] = PARTS.map(q => b.querySelector(q)); if (i) i.innerHTML = dr || ''; t.textContent = nom; if (k) k.textContent = n.toLocaleString(LOCALE); };
+    const l0 = actuel().getBoundingClientRect().width, avant = PARTS.map(q => copie.querySelector(q)).filter(vu).map(e => [e.cloneNode(true), e.getBoundingClientRect()]);
+    pose(btn); const r = btn.getBoundingClientRect();
     if (!calme) {
-      if (Math.abs(l1 - l0) > 1) t.animate([{ width: l0 + 'px' }, { width: l1 + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
-      const ct = copie.querySelector('span'), cn = copie.querySelector('.num'), va = (de, vers, cible) => { // de : dans la liste ; vers : sa place dans le bouton
-        const p = de.getBoundingClientRect(), g = vers.cloneNode(true), v = cible.getBoundingClientRect(), k = parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(vers).fontSize);
-        g.className = 'ce-pop-v' + (vers.classList.contains('num') ? ' num' : ''); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); de.style.visibility = 'hidden';
-        const dx = p.left - v.left, dy = p.top + p.height / 2 - (v.top + v.height / 2) * 1; g.style.transformOrigin = '0 50%';
-        g.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'both' });
-      };
-      const vieux = ct.innerHTML, vn = cn && cn.innerHTML; ct.textContent = nom; if (cn) cn.textContent = n.toLocaleString(LOCALE);
-      const cibles = [ct, cn].filter(Boolean).map(e => { e.style.width = ''; return e; });
-      va(el.querySelector('span'), ct, ct); if (cn) va(el.querySelector('.num'), cn, cn);
-      cibles.forEach((e, i) => { e.style.color = 'transparent'; const g = document.createElement('span'); g.className = 'ce-pop-v' + (i ? ' num' : ''); g.innerHTML = i ? vn : vieux; const v = e.getBoundingClientRect(); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); g.animate([{ transform: 'none' }, { transform: 'translateY(-32px)' }], { duration: 200, easing: 'ease-in', fill: 'both' }); });
+      if (Math.abs(r.width - l0) > 1) btn.animate([{ width: l0 + 'px' }, { width: r.width + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
+      const vole = (e, v, de, vers, o) => { e.classList.add('ce-pop-v'); Object.assign(e.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(e); e.animate([{ transform: de }, { transform: vers }], { fill: 'both', ...o }); };
+      pose(copie);
+      for (const q of PARTS) {
+        const cible = copie.querySelector(q), de = el.querySelector(q); if (!vu(cible) || !vu(de)) continue;
+        const p = de.getBoundingClientRect(), v = cible.getBoundingClientRect(), k = q.includes('dr') ? 1 : parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(cible).fontSize), g = cible.cloneNode(true);
+        g.style.transformOrigin = '0 50%'; de.style.visibility = 'hidden'; vole(g, v, `translate(${p.left - v.left}px, ${p.top + p.height / 2 - v.top - v.height / 2}px) scale(${k})`, 'none', { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' });
+      }
+      PARTS.forEach(q => { const e = copie.querySelector(q); if (e) e.style.opacity = 0; });
+      for (const [e, v] of avant) vole(e, v, 'none', 'translateY(-32px)', { duration: 200, easing: 'ease-in' });
       c.classList.add('part');
     }
     part(r, () => choisir(el.dataset.v));
