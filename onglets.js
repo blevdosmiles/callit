@@ -48,7 +48,18 @@
       n.scrollTo({ left: x.x, behavior: 'instant' }); LONGS.set(n, { ...x, h: location.hash, t: 0 });
     }
   };
-  new MutationObserver(() => { if (LONGS.size) remets(); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  /* L'onglet touché reste sous le doigt (25/12/2026). Un contenu plus court (un dossier de « Mes envies »), « Mes decks » ou un autre jeu rouvraient
+     la page plus haut : tout descendait de 40 à 200 px, la rangée par-dessus les lignes du dessus. On revient où l'on était. Devenue trop
+     courte, la page garde sa hauteur jusqu'à ce qu'on remonte ou qu'on change d'écran. */
+  let tenue = null;
+  const ecran = () => page(location.hash) || '#/', lache = () => { tenue = null; document.body.style.minHeight = ''; };
+  function tiens(el, haut, y0) {
+    const y = el ? Math.min(y0, scrollY + el.getBoundingClientRect().top - haut) : 0; if (y - scrollY < 1) return;
+    if (y + innerHeight > document.documentElement.scrollHeight) { tenue = ecran(); document.body.style.minHeight = y + innerHeight + 'px'; }
+    scrollTo({ top: y, behavior: 'instant' });
+  }
+  addEventListener('scroll', () => { if (tenue && document.getElementById('app').getBoundingClientRect().bottom >= innerHeight) lache(); }, { passive: true });
+  new MutationObserver(() => { if (tenue && tenue !== ecran()) lache(); if (LONGS.size) remets(); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   let enCours = null;
   // La pastille porte une copie des textes, dans la couleur de l'onglet choisi, qui reste en face des vrais pendant qu'elle glisse : partout où
   // elle passe le texte se lit (25/12/2026, elle restait noire et vide presque un dixième de seconde).
@@ -167,12 +178,14 @@
     // base : ce dont le bloc qui les contient les déplace déjà
     const decide = (l, base, y, tete, t) => l.forEach((v, i) => {
       const de = x => (x.sur ? ecart(x.d, base) : 0);
-      if (v.d != null) { if (!v.sur) return; if (Math.abs(de(v)) > 1) t.glisses.push([v.el, de(v)]); if (v.carte) pareils.add(v.el); return decide(v.dedans, v.d, 0, false, t); }
-      const p = l.slice(i + 1).find(x => de(x) < -1 && x.r.y > v.r.b - 3); // ce qui suit descend de là où il était, par-dessus
-      if (p && p.r.y + de(p) < v.r.b) { t.voiles.push([v, p.r.y, de(p)]); if (!etaitLa(v.el, v.r)) return pareils.add(v.el); } // tout nouveau : il se découvre avec ses cartes, sans remonter
+      const q = l.slice(0, i).reverse().find(x => de(x) > 1); // ce qui le précède vient de plus bas : il arrive avec lui
+      const p = l.slice(i + 1).find(x => de(x) < -1 && x.r.y > v.r.b - 3), dessus = p && p.r.y + de(p) < v.r.b; // ce qui suit descend de là où il était, par-dessus
+      const loin = v.sur && Math.abs(v.d - base) >= 200 && (q || dessus); // il vient de trop loin pour glisser, et serait déjà là quand un voisin passe à sa place
+      if (v.d != null && !loin) { if (!v.sur) return; if (Math.abs(de(v)) > 1) t.glisses.push([v.el, de(v)]); if (v.carte) pareils.add(v.el); return decide(v.dedans, v.d, 0, false, t); }
+      if (dessus) { t.voiles.push([v, p.r.y, de(p)]); if (loin || !etaitLa(v.el, v.r)) return pareils.add(v.el); } // tout nouveau : il se découvre avec ses cartes, sans remonter
       // Changé en partie : ses blocs nouveaux remontent s'ils prennent la largeur de l'écran. Un petit texte, un morceau d'une ligne ou d'une vignette, et ce qui touche un voisin resté là, changent sur place
       if (!tete && (v.r.l <= large || v.r.b - v.r.y < 40 || l.some(f => f.sur && f.r.y < v.r.b + 12 && f.r.b > v.r.y + 2))) return;
-      const q = l.slice(0, i).reverse().find(x => de(x) > 1); t.neufs.push([v.el, q ? de(q) : y]); // ce qui le précède vient de plus bas : il arrive avec lui
+      t.neufs.push([v.el, q ? de(q) : y]);
     });
     const l = etages(row, bloc).map(a => { // ce qui est à côté, sur la même ligne, ne bouge pas ; la mosaïque et l'illustrateur en tête restent en place : leurs images se tournent
       const dedans = a !== bloc, t = { glisses: [], neufs: [], voiles: [], muet: dedans && a !== row };
@@ -353,7 +366,7 @@
     const r = retrouve(p.k)[0], v = r && items(r)[p.i];
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
-  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres };
+  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens };
   document.addEventListener('click', e => {
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
@@ -361,7 +374,7 @@
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
-    const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft;
+    const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
     const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, avant = seul || rang ? null : photo(), suite = avant && memoire(row);
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
@@ -374,7 +387,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };
