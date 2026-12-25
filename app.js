@@ -279,7 +279,10 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   const r = location.hash.split('?')[0], q = new URLSearchParams(location.hash.split('?')[1] || '').get('q');
   const to = page || (r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/');
   if (rech && r === '#/recherche' && location.hash !== to) history.replaceState(null, '', to); // des Scellés, ou d'un set, aux cartes du jeu touché : même écran
-  if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) { render(); window.scrollTo(0, 0); if (O) { O.reprise(); O.retourne(avant, true); } } else location.hash = to;
+  if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) {
+    const puce = () => document.querySelector('#app :is([data-act="gamechip"], [data-ce="game"])[aria-pressed="true"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
+    render(); window.scrollTo(0, 0); if (O) { if (haut >= 0) O.tiens(puce(), haut, y0); O.reprise(); O.retourne(avant, true); } // le jeu touché est à l'écran : la page reste où elle est
+  } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
 }
@@ -6633,7 +6636,7 @@ function sealTokOk(x, t) { if (x.hay.includes(t)) return true; if (x.hayLoc === 
 // Tri « par collection » : un bloc par extension, des plus récentes aux plus anciennes (date de sortie de l'extension,
 // pas la date d'ajout au catalogue). Les produits asiatiques sont à part : leurs noms ne disent pas l'extension anglaise.
 const SEAL_CAT_ORDER = ['Displays', 'ETB', 'Boosters', 'Coffrets', 'Tins', 'Blisters', 'Decks', 'Kits dresseur', 'Sets complets', 'Lots'];
-const SEAL_MORE = new Map(); let SEAL_OPEN = null; // années et collections dépliées (« y:2026 », « c:sv10 »)
+const SEAL_MORE = new Map(); let SEAL_OPEN = null, SEAL_PLI = null; // années et collections dépliées (« y:2026 », « c:sv10 ») ; SEAL_PLI : celles repliées là où tout est déplié
 function sealedResults(params, type = '') {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad srch-ligne"><div class="chips srch-filt"></div>${type}</div><div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat');
@@ -6664,9 +6667,10 @@ function sealedResults(params, type = '') {
     // Produits sans extension reconnue (coffrets à thème, tins, decks…) : rangés par type, à la fin
     const other = groups.find(g => !g.st); if (other) { groups.splice(groups.indexOf(other), 1); const T = new Map(); for (const x of other.items) { if (!T.has(x.catFr)) T.set(x.catFr, { st: null, type: x.catFr, items: [] }); T.get(x.catFr).items.push(x); } groups.push(...[...T.values()].sort((a, b) => ci(a.items[0]) - ci(b.items[0]))); }
     const Y = new Map(); for (const g of groups) { const y = g.st ? year(g.st) || '—' : F('Hors collection'); if (!Y.has(y)) Y.set(y, []); Y.get(y).push(g); }
-    const all = tokens.length > 0 || !!cat || !!leSet, years = [...Y.keys()];
+    const all = tokens.length > 0 || !!cat || !!leSet, years = [...Y.keys()], cle = [tokens.join(' '), cat, leSet && leSet.id].join('|');
     if (!SEAL_OPEN) SEAL_OPEN = new Set(['y:' + years[0]]);
-    const open = k => all || SEAL_OPEN.has(k);
+    SEAL_PLI = all ? (SEAL_PLI && SEAL_PLI.cle === cle ? SEAL_PLI : Object.assign(new Set(), { cle })) : null; // toucher une collection n'y faisait rien (25/12/2026)
+    const open = k => SEAL_PLI ? !SEAL_PLI.has(k) : SEAL_OPEN.has(k);
     const range = it => { const ps = it.map(sPrice).filter(Boolean); return ps.length ? (ps.length > 1 ? eur(Math.min(...ps)) + ' – ' + eur(Math.max(...ps)) : eur(ps[0])) : ''; };
     const chev = o => `<svg class="seal-chev${o ? ' on' : ''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
     const coll = g => { const k = 'c:' + (g.st ? g.st.id : 't:' + g.type), o = open(k), types = SEAL_CAT_ORDER.filter(t => g.items.some(x => x.catFr === t)).concat([...new Set(g.items.map(x => x.catFr))].filter(t => !SEAL_CAT_ORDER.includes(t)));
@@ -8329,7 +8333,7 @@ function ixBandeauVers(vieux, neuf, av) {
   if (h1 > h0) neuf.animate([{ clipPath: `inset(0 0 ${h1 - h0}px 0 round ${rr})` }, { clipPath: `inset(0 0 0 0 round ${rr})` }], { duration: D, easing: doux });
   if (fond) fond.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: D + 120, easing: 'ease-in-out', fill: 'backwards' }).onfinish = fin; else setTimeout(fin, D + 120);
   // la liste en dessous suit le bas du bandeau
-  [...hote.parentNode.children].filter(el => el !== hote && hote.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 6)
+  [...hote.parentNode.children].filter(el => el !== hote && !el.matches('.tabs, .barre-ordi') && hote.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).slice(0, 6) // pas la barre du menu
     .forEach(el => el.animate([{ transform: `translateY(${h0 - h1}px)` }, { transform: 'none' }], { duration: D, easing: doux }));
   // les cartes : chacune vole de son ancienne place à la nouvelle, puis se retourne sur la nouvelle
   const de = av.cartes || [], vers = ixCartesPos(neuf), vol = D * 0.72;
@@ -9472,7 +9476,7 @@ document.addEventListener('click', e => {
   else if (a === 'sadd') openSealedSheet(el.dataset.id, el.dataset.lang);
   else if (a === 'sdel') ask('Retirer ce produit de ta collection ?', 'Retirer', () => { sealedCol = sealedCol.filter(x => x.id !== el.dataset.id); markDeleted(el.dataset.id, 'sealed'); saveSealed(); render(); });
   else if (a === 'smore') { sealedShown += 40; render(); }
-  else if (a === 'sopen') { const k = el.dataset.k; SEAL_OPEN.has(k) ? SEAL_OPEN.delete(k) : SEAL_OPEN.add(k); const y = el.getBoundingClientRect().top; render(); const n = document.querySelector(`[data-act="sopen"][data-k="${CSS.escape(k)}"]`); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); }
+  else if (a === 'sopen') { const k = el.dataset.k, l = SEAL_PLI || SEAL_OPEN; l.has(k) ? l.delete(k) : l.add(k); const y = el.getBoundingClientRect().top; render(); const n = document.querySelector(`[data-act="sopen"][data-k="${CSS.escape(k)}"]`); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); }
   else if (a === 'smore2') { SEAL_MORE.set(el.dataset.k, (SEAL_MORE.get(el.dataset.k) || 30) + 30); render(); }
   else if (a === 'setopen') { const k = el.dataset.k; SET_OPEN.has(k) ? SET_OPEN.delete(k) : SET_OPEN.add(k); const y = el.getBoundingClientRect().top; render(); const n = document.querySelector(`[data-act="setopen"][data-k="${CSS.escape(k)}"]`); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); }
   else if (a === 'setopenall') { const z = el.dataset.z; SET_OPEN = new Set([...SET_OPEN].filter(k => k[0] !== z)); SET_OPEN.add(z); if (el.dataset.v === '1') DB.sets.forEach(st => SET_OPEN.add(z + 'y:' + year(st))); render(); }
