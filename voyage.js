@@ -50,7 +50,8 @@
   let cache = load('voyageCache', {});       // { clé: { at, list } }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
-  const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0 };
+  const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0,
+    but: null, autre: false, tard: false }; // but : la destination demandée, avant d'en connaître la place ; tard : l'attente ne se montre qu'après 0,4 s
   let CURATED = null;
   function loadCurated() {
     if (CURATED) return Promise.resolve(CURATED);
@@ -185,48 +186,56 @@
     save('voyageCache', cache);
     return list;
   }
-  async function loadTrip() {
+  // garde : un autre rayon. La liste reste à l'écran jusqu'à la nouvelle, sauf si elle se fait attendre
+  async function loadTrip(garde) {
     if (!V.trip) return;
     const lat = V.trip.lat, lon = V.trip.lon, radius = V.radius, run = st.run = {};
-    const quick = fromCache(lat, lon, radius);
-    if (!quick) { startLoading(); st.err = ''; draw(); }
+    const quick = fromCache(lat, lon, radius), attente = () => { startLoading(); st.err = ''; draw(); };
+    const patience = garde && !quick ? setTimeout(() => { if (st.run === run) attente(); }, 400) : 0;
+    if (garde) draw(); else if (!quick) attente();
     try {
+      const membres = loadMembres(lat, lon, radius, run); // au-dessus de la liste : attendus un peu, pour ne pas la faire descendre
       const list = quick || await findShops(lat, lon, radius);
       if (st.run !== run) return; // une autre recherche a été lancée entre-temps : c'est elle qui affichera sa liste
-      st.shops = list; await loadCurated(); loadVotes(st.shops); loadMembres(lat, lon, radius, run);
+      await Promise.all([loadCurated(), Promise.race([membres, new Promise(r => setTimeout(r, 400))])]);
+      if (st.run !== run) return;
+      st.shops = list; loadVotes(st.shops);
     } catch (e) {
       if (st.run !== run) return;
       await loadCurated();
       const old = fromCache(lat, lon, radius, true); if (old) st.shops = old; // la dernière liste connue de cet endroit, même ancienne
       st.err = navigator.onLine === false ? 'Pas de connexion. Les boutiques déjà cherchées restent visibles hors connexion.' : 'La liste des boutiques ne s’est pas chargée. Réessaie dans une minute.';
     }
+    clearTimeout(patience);
     if (st.run !== run) return;
-    st.loading = false; draw();
+    st.loading = st.tard = false; draw();
   }
-  async function searchCity(q) {
+  async function searchCity(q, nom = q) {
     q = (q || '').trim(); if (!q) return;
     if (Date.now() - st.last < 1500) return; // règle Nominatim : pas plus d'une requête par seconde
-    st.last = Date.now(); startLoading(); st.err = ''; st.places = null; draw();
+    st.last = Date.now(); vers({ name: nom, label: nom });
     try {
       const places = await geocode(q);
-      if (!places.length) { st.loading = false; st.err = 'Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».'; draw(); return; }
+      if (!places.length) { fini(); st.err = 'Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».'; draw(); return; }
       st.places = places.length > 1 ? places : null;
       pickPlace(places[0]);
-    } catch (e) { st.loading = false; st.err = 'La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.'; draw(); }
+    } catch (e) { fini(); st.err = 'La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.'; draw(); }
   }
+  // La destination s'affiche dès l'appui, et l'attente est à la place de la liste : rien ne descend quand les boutiques arrivent
+  function vers(but) { st.but = but; st.run = null; st.tard = st.autre = false; startLoading(); st.err = ''; st.places = null; draw(); }
+  function fini() { st.loading = false; st.but = null; }
   /* Boutiques des membres CallIt!, vérifiées par l'équipe (16/12/2026, outils/supabase/boutiques-profil.sql) : placées au centre de leur
      ville, elles ouvrent le profil de la boutique (ses lives, ses réseaux). Table absente ou hors connexion : rien ne s'affiche. */
   function loadMembres(lat, lon, radius, run) {
-    st.membres = null;
-    rpc('sl_boutiques_pres', { p_lat: lat, p_lon: lon, p_km: radius }).then(rows => { if (st.run !== run || !Array.isArray(rows)) return; st.membres = rows; if (!st.loading) draw(); });
+    return rpc('sl_boutiques_pres', { p_lat: lat, p_lon: lon, p_km: radius }).then(rows => { if (st.run !== run) return; const avant = st.membres || []; st.membres = Array.isArray(rows) ? rows : null; if (!st.loading && st.membres && String(avant.map(b => b.user_id)) !== String(st.membres.map(b => b.user_id))) draw(); });
   }
   function pickPlace(p) {
     V.trip = { name: p.name, label: p.label || p.name, lat: p.lat, lon: p.lon, cc: p.cc, mine: !!p.mine, at: today() };
-    saveV(); st.shops = null; loadTrip();
+    saveV(); st.but = null; st.shops = st.membres = null; loadTrip();
   }
   function aroundMe() {
     if (!navigator.geolocation) { st.err = 'Ton appareil ne donne pas sa position.'; draw(); return; }
-    startLoading(); st.err = ''; st.places = null; draw();
+    vers({ name: '', label: tr('Autour de moi'), mine: true });
     navigator.geolocation.getCurrentPosition(pos => {
       const lat = R2(pos.coords.latitude), lon = R2(pos.coords.longitude);
       // Les boutiques sont cherchées tout de suite ; le nom de la ville arrive en même temps et s'ajoute ensuite
@@ -236,7 +245,7 @@
         V.trip.name = r.name; V.trip.label = F('Autour de moi ({0})', r.name); V.trip.cc = r.cc; saveV();
         if (!st.loading) draw(); else { const w = document.getElementById('vywhere'); if (w) w.textContent = V.trip.label; }
       });
-    }, () => { st.loading = false; st.err = 'Position refusée ou indisponible. Tape plutôt le nom de la ville.'; draw(); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    }, () => { fini(); st.err = 'Position refusée ou indisponible. Tape plutôt le nom de la ville.'; draw(); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   }
 
   /* ---------- Profil : fiches CallIt! + étiquettes de l'utilisateur ---------- */
@@ -374,7 +383,7 @@
   function loader(t) {
     const who = V.wk ? 'voyageuse' : 'voyageur';
     const city = t && !t.mine ? t.name : '';
-    return `<div class="pad"><div class="vy-load" role="status" aria-live="polite">
+    return `<div class="pad"><div class="vy-load${st.tard ? ' tard' : ''}" role="status" aria-live="polite">
       <div class="vy-scene" aria-hidden="true">
         <div class="vy-planet"><img src="${surSite('img/voyage/')}planete.png" alt="" width="96" height="96"><span class="vy-pflag"></span><span class="vy-pflag b"></span></div>
         <div class="vy-walker ${who}"></div>
@@ -424,13 +433,13 @@
       <div class="vy-pass">${stamps.slice(0, 24).map(([id, m]) => `<a class="vy-stamp" href="#/boutique/${encodeURIComponent(id)}"><b data-noi18n>${esc(m.snap.name)}</b><span>${esc(m.snap.city || '')}</span><span>${esc(fdateShort(m.visited))}</span></a>`).join('')}</div>`;
   }
   function viewVoyage() {
-    const t = V.trip, list = st.shops || [];
+    const t = V.trip, vu = (st.loading && st.but) || t, list = st.shops || [], attend = st.loading || (t && !st.shops && !st.err);
     // Toutes les boutiques utiles, les plus sûres d'abord, puis les plus proches ; « pas de cartes » à la fin
     const lv = new Map(list.map(s => [s.id, certainty(s)]));
     const shown = list.slice().sort((a, b) => RANK[lv.get(a.id)] - RANK[lv.get(b.id)] || a.d - b.d);
     const cur = curatedHere(), unmatched = cur.filter(c => !list.some(s => (c.match || []).some(m => norm(s.name).includes(m))));
     let body = '';
-    if (st.loading) body = loader(t);
+    if (st.loading) body = loader(vu);
     else if (t && st.shops) {
       body = `<div class="sect between"><h2 class="h2">${esc(t.mine ? tr('Boutiques autour de moi') : F('Boutiques à {0}', t.name))}</h2><span class="sub">${esc(F(shown.length > 1 ? '{0} trouvées' : '{0} trouvée', shown.length))}</span></div>
       <div class="pad vy-bar"><div class="chips">${[2, 5, 15].map(r => `<button class="chip ${V.radius === r ? 'on' : ''}" data-act="vyradius" data-v="${r}">${r} km</button>`).join('')}</div><div class="vy-legend"><span class="vy-oui"><i></i>Sûr</span><span class="vy-peut"><i></i>À vérifier</span></div></div>
@@ -438,15 +447,15 @@
       <div class="list">${shown.map(shopRow).join('') || `<div class="note">${esc(tr('Aucune boutique trouvée dans ce rayon. Essaie un rayon plus large.'))}</div>`}</div>
       ${unmatched.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><p class="pad small" style="margin:0 0 8px">Pas encore placées sur la carte : la fiche ouvre leur recherche dans Google Maps.</p><div class="list">${unmatched.map(curatedRow).join('')}</div>` : ''}
       <p class="pad small" style="margin-top:12px">Une boutique manque ? Tout le monde peut l’ajouter sur <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>, elle apparaîtra ici.</p>`;
-    } else if (t && !st.err) { if (!st.pending) { st.pending = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); } body = loader(t); }
+    } else if (t && !st.err) { if (!st.pending) { st.pending = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); } st.tard = true; body = loader(t); }
     return `<div class="top top-start">${backBtn()}<h1 class="title">En voyage</h1></div>
-    <form class="pad vy-form" id="vyform" role="search" style="padding-top:4px"><label for="vyq" class="sr">Ville</label><div class="searchrow"><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Où pars-tu ? Rome, Tokyo, Lyon…'))}" value="${t && !t.mine ? esc(t.name) : ''}"><button class="btn small primary" type="submit">Chercher</button></div>
+    <form class="pad vy-form" id="vyform" role="search" style="padding-top:4px"><label for="vyq" class="sr">Ville</label><div class="searchrow"><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Où pars-tu ? Rome, Tokyo, Lyon…'))}" value="${vu && !vu.mine ? esc(vu.name) : ''}"><button class="btn small primary" type="submit">Chercher</button></div>
     <button type="button" class="btn small vy-me" data-act="vyme">${PIN} Autour de moi</button></form>
-    ${st.places && !st.loading ? `<div class="pad small" style="margin-top:8px">Pas cette ville ? <span class="chips wrap" style="margin-top:6px">${st.places.slice(1).map((p, i) => `<button class="chip" data-act="vyplace" data-v="${i + 1}" data-noi18n>${esc(p.label)}</button>`).join('')}</span></div>` : ''}
-    ${st.err ? `<div class="pad" style="margin-top:10px"><div class="note" role="alert">${esc(tr(st.err))}${t ? ' <button class="btn small" data-act="vyretry" style="margin-top:8px">Réessayer</button>' : ''}</div></div>` : ''}
     ${st.err && t && !st.shops && cur.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><div class="list">${cur.map(curatedRow).join('')}</div>` : ''}
-    ${t ? `<p class="pad small" style="margin:10px 0 0" data-noi18n>${PIN} <span id="vywhere">${esc(t.label)}</span></p>` : `<div class="pad vy-idees"><p class="vy-idees-t">${tr('Les boutiques de cartes autour d’une ville, avec leur profil CallIt! et l’avis des visiteurs.')}</p><div class="chips wrap">${['Paris', 'Rome', 'Londres', 'Tokyo', 'Milan', 'Lyon', 'Barcelone', 'New York'].map(v => `<button type="button" class="chip" data-act="vyville" data-v="${v}">${PIN} ${tr(v)}</button>`).join('')}</div></div>`}
-    ${body}${currencyBox()}${passport()}
+    ${vu ? '' : `<div class="pad vy-idees"><p class="vy-idees-t">${tr('Les boutiques de cartes autour d’une ville, avec leur profil CallIt! et l’avis des visiteurs.')}</p><div class="chips wrap">${['Paris', 'Rome', 'Londres', 'Tokyo', 'Milan', 'Lyon', 'Barcelone', 'New York'].map(v => `<button type="button" class="chip" data-act="vyville" data-v="${v}">${PIN} ${tr(v)}</button>`).join('')}</div></div>`}
+    ${st.err ? `<div class="pad" style="margin-top:10px"><div class="note" role="alert">${esc(tr(st.err))}${t ? ' <button class="btn small" data-act="vyretry" style="margin-top:8px">Réessayer</button>' : ''}</div></div>` : ''}
+    ${vu ? `<div class="pad small vy-ou"><span class="vy-ou-n" data-noi18n>${PIN} <span id="vywhere">${esc(vu.label)}</span></span>${st.places ? `<button class="linkbtn small" data-act="vyautre" aria-expanded="${st.autre}">Pas cette ville ?</button>` : ''}</div>${st.places && st.autre ? `<div class="pad chips wrap vy-autres">${st.places.slice(1).map((p, i) => `<button class="chip" data-act="vyplace" data-v="${i + 1}" data-noi18n>${esc(p.label)}</button>`).join('')}</div>` : ''}` : ''}
+    ${body}${attend ? '' : currencyBox()}${passport()}
     <p class="pad small" style="margin-top:18px">Données des boutiques : © les contributeurs d’${UI === 'fr' ? '' : ' '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL) et <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.</p>
     <p class="pad small">Tu tiens une boutique de cartes ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter ta fiche.</p>${tabs('')}`;
   }
@@ -720,14 +729,15 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     else if (a === 'vyscan') openScanChoice();
     else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();
-    else if (a === 'vyville') { const i = document.getElementById('vyq'); if (i) i.value = el.dataset.v; searchCity(el.dataset.v); }
+    else if (a === 'vyville') { const v = tr(el.dataset.v), i = document.getElementById('vyq'); if (i) i.value = v; searchCity(el.dataset.v, v); }
+    else if (a === 'vyautre') { st.autre = !st.autre; draw(); }
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
     else if (a === 'vyretry') { st.err = ''; loadTrip(); }
-    else if (a === 'vyradius') { V.radius = +el.dataset.v; saveV(); st.shops = null; loadTrip(); }
+    else if (a === 'vyradius') { V.radius = +el.dataset.v; saveV(); loadTrip(true); }
     else if (a === 'vyreport') reportComment(el.dataset.v, el.dataset.id);
     else if (a === 'vyunsay') { const f = el.closest('form'), s = f && findShop(f.dataset.id); if (s) sendComment(s, ''); }
     else if (a === 'vycartes') { const s = findShop(el.dataset.id); if (s) sendVote(s, el.dataset.v === '1'); }
-    else if (a === 'vyplace') { const p = st.places && st.places[+el.dataset.v]; if (p) { st.places = null; pickPlace(p); } }
+    else if (a === 'vyplace') { const p = st.places && st.places[+el.dataset.v]; if (p) { st.places = null; st.autre = false; pickPlace(p); } }
     else if (a === 'vytag') {
       const s = findShop(el.dataset.id); if (!s) return;
       const m = mark(s), v = el.dataset.v; m.tags = (m.tags || []).includes(v) ? m.tags.filter(x => x !== v) : [...(m.tags || []), v];

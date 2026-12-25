@@ -39,7 +39,7 @@
 .ix-v { position: absolute; left: -62px; width: 56px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .ix-x { display: flex; justify-content: space-between; font-size: var(--t-s); color: var(--muted); margin-top: 4px; }
 .ix-cle { margin-top: 6px; line-height: 1.45; }
-.ix-attente { height: 130px; border-radius: var(--r-s); background: var(--soft); opacity: .5; }
+.ix-attente { height: 96px; margin-top: 12px; border-radius: var(--r-s); background: var(--soft); opacity: .5; } /* la hauteur de la courbe (.ix-lc) */
 
 /* Petit graphique d'une carte : couleur selon le mouvement de la courbe, ligne de départ en pointillés */
 .ix-spark { flex: none; width: 84px; height: 34px; position: relative; display: block; color: var(--muted); }
@@ -56,7 +56,7 @@
   .ix-top { align-self: center; }
   .ix-fan { height: 200px; }
   .ix-nom { font-size: 26px; }
-  .ix-lc { height: 130px; }
+  .ix-lc, .ix-attente { height: 130px; }
   .ix-spark { width: 240px; height: 44px; margin-right: 32px; }
   .ix-spark em { display: block; position: absolute; right: 0; top: 100%; font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ix-rk { display: block; width: 26px; flex: none; color: var(--muted); font-size: var(--t-s); text-align: right; font-variant-numeric: tabular-nums; }

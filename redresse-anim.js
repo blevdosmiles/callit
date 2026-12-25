@@ -36,7 +36,6 @@
     return A.L.map((p, i) => { const x = p[0] + (B.L[i][0] - p[0]) * t, y = p[1] + (B.L[i][1] - p[1]) * t; return [c[0] + ca * x - sa * y, c[1] + sa * x + ca * y]; });
   }
   const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const path = P => 'M' + P.map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + 'Z';
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   /* jouer({ el, src, w, h, q, S0, ratio, pendant, cible }) : el = le cadre noir du calage, q = 4 coins de 0 à 1 dans la photo,
@@ -71,11 +70,11 @@
       scene.style.cssText = `left:${R.left}px;top:${R.top}px;width:${R.width}px;height:${R.height}px`;
       const photo = cls => { const i = new Image(); i.className = cls; i.alt = ''; i.src = o.src; i.style.width = w + 'px'; i.style.height = h + 'px'; return i; };
       const fond = photo('rda-fond'), carte0 = photo('rda-carte');
-      carte0.style.clipPath = `polygon(${Q.map(([x, y]) => `${x}px ${y}px`).join(',')})`;
+      carte0.style.clipPath = `path('${CallItRedresse.traceCarte(Q)}')`;
       fond.style.transform = m3d(homog(Q, o.S0)); carte0.style.transform = m3d(homog(Q, S0));
       // Le contour vert du calage reste un instant puis s'efface : rien ne disparaît d'un coup au toucher de « Valider »
       const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('class', 'rda-svg');
-      const trait = document.createElementNS(NS, 'path'); trait.setAttribute('class', 'rda-trait'); trait.setAttribute('d', path(S0)); svg.append(trait);
+      const trait = document.createElementNS(NS, 'path'); trait.setAttribute('class', 'rda-trait'); trait.setAttribute('d', CallItRedresse.traceCarte(S0)); svg.append(trait);
       scene.append(fond); root.append(scene, carte0, svg); document.body.append(root);
       document.documentElement.classList.add('rda-on');
       let fini = false;
@@ -145,7 +144,8 @@
           const r = window.devicePixelRatio || 1, k = Math.min(1, (T.width * r * 1.25) / cw), c = document.createElement('canvas');
           c.width = Math.max(1, Math.round(cw * k)); c.height = Math.max(1, Math.round(ch * k));
           c.getContext('2d').drawImage(im, mx, mx, cw, ch, 0, 0, c.width, c.height);
-          c.className = 'rda-plat'; const cr = [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]];
+          c.className = 'rda-plat'; c.style.borderRadius = '5% / 3.6%'; // angles d'une vraie carte
+          const cr = [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]];
           c.style.transform = m3d(homog(cr, S0)); root.append(c); carte0.remove();
           voler(T, c, cr);
         };

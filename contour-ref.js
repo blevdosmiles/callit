@@ -95,7 +95,7 @@
     const aire = Math.abs(Q.reduce((t, p, i) => t + p[0] * Q[(i + 1) % 4][1] - Q[(i + 1) % 4][0] * p[1], 0)) / 2;
     return aire > W * H * 0.05 && Q.every(([x, y]) => x > -W * 0.25 && y > -H * 0.25 && x < W * 1.25 && y < H * 1.25);
   }
-  function ransac(M, seuil, W, H, wR, hR) {
+  function ransac(M, seuil, W, H, wR, hR, mini) {
     if (M.length < 8) return null;
     let s = 987654321; const rnd = n => { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return (s >>> 0) % n; }; // xorshift (un tirage qui ne se bloque jamais)
     let best = null;
@@ -106,7 +106,7 @@
       let n = 0; for (const m of M) { const [u, v] = appl(h, m[0].x, m[0].y); if (Math.hypot(u - m[1].x, v - m[1].y) < seuil) n++; }
       if (!best || n > best.n) best = { h, n };
     }
-    if (!best || best.n < 10) return null;
+    if (!best || best.n < (mini || 10)) return null;
     // Affinage sur tous les points d'accord, deux fois
     let h = best.h, inl = [];
     for (let k = 0; k < 2; k++) { inl = M.filter(m => { const [u, v] = appl(h, m[0].x, m[0].y); return Math.hypot(u - m[1].x, v - m[1].y) < seuil; }); const h2 = inl.length >= 6 && homographie(inl.map(m => [m[0].x, m[0].y]), inl.map(m => [m[1].x, m[1].y])); if (h2) h = h2; }
@@ -122,16 +122,19 @@
     return Math.sqrt(h2 / (w2 || 1e-9));
   }
   // Une recherche à une taille de photo donnée : les cadres possibles (un par taille de la référence), coins en fractions de la photo
-  function essai(photo, ref, base) {
+  // pistes (facultatif) : reçoit aussi les cadres trop peu sûrs pour être gardés tels quels, que souple() vérifiera
+  function essai(photo, ref, base, pistes) {
     const P0 = gris(photo, base), W = P0.w, H = P0.h, PS = flou(P0, 1), P1 = flou(P0, 2), DP = decrire(P1, PS, points(P1, 2000)), out = [];
     if (DP.length < 20) return out;
     // La carte peut occuper peu ou toute la photo : la référence est essayée à plusieurs tailles
     for (const f of [0.95, 0.75, 0.58, 0.45, 0.35]) {
       const side = Math.round(Math.max(W, H) * f); if (side < 120) continue;
       const R0 = gris(ref, side), RS = flou(R0, 1), R1 = flou(R0, 2), DR = decrire(R1, RS, points(R1, 1000));
-      const r = ransac(associer(DR, DP), Math.max(4, Math.max(W, H) * 0.008), W, H, R0.w, R0.h);
-      if (!r || r.n < 12) continue;
+      const r = ransac(associer(DR, DP), Math.max(4, Math.max(W, H) * 0.008), W, H, R0.w, R0.h, pistes ? 7 : 10);
+      if (!r) continue;
       const Q = [[0, 0], [R0.w, 0], [R0.w, R0.h], [0, R0.h]].map(([x, y]) => appl(r.h, x, y));
+      if (pistes) pistes.push({ q: Q.map(([x, y]) => [x / W, y / H]), n: r.n });
+      if (r.n < 12) continue;
       // Le cadre doit être l'image d'un rectangle au format de la référence (à 8 % près) : sinon la transformation est tordue
       if (Math.abs(rapportVrai(Q, W, H) / (R0.h / R0.w) - 1) > 0.08) continue;
       // Photo prise d'au-dessus, à peu près : côtés opposés de longueurs voisines (un cadre très en trapèze vient d'un mauvais accord)
@@ -179,14 +182,35 @@
     }
     return pareil >= 3;
   }
-  function trouver(photo, ref) {
-    const cands = []; for (const base of [400, 560, 720]) cands.push(...essai(photo, ref, base));
-    if (!cands.length) return null;
+  // o.souple : la carte est déjà connue, on cherche seulement où elle est (parReference) ; jamais pour la reconnaître
+  function trouver(photo, ref, o) {
+    const pistes = o && o.souple ? [] : null, cands = []; for (const base of [400, 560, 720]) cands.push(...essai(photo, ref, base, pistes));
     const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1);
     let best = null; for (const c of cands) { c.s = ressemblance(P, Rg, c.q); if (!best || c.s > best.s) best = c; }
-    if (best.s < 0.5) return null; // cartes justes : 0,6 à 0,9 (essais du 15/12)
+    if (!best || best.s < 0.5) best = pistes ? souple(photo, ref, pistes) : null; // cartes justes : 0,6 à 0,9 (essais du 15/12)
+    if (!best) return null;
     try { best.rognee = rognee(ref); } catch (e) { best.rognee = false; }
     return best;
+  }
+  /* 24/12/2026 (Lugia dorée italienne de Jérémie, tenue en main dans un étui, sur une nappe à carreaux : « pourquoi il ne
+     cherche pas directement les bordures correspondantes ? ») : petite photo, 8 à 11 points d'accord seulement, sous le seuil de
+     12, donc cadre jeté alors qu'il était presque juste. Ici chaque piste est ajustée sur l'image de la carte (affiner) :
+     une bonne piste finit à 0,7 de ressemblance, une mauvaise reste loin derrière. Autre cas gardé : beaucoup de points
+     d'accord mais une carte voilée par un reflet, dont la ressemblance reste basse. */
+  function souple(photo, ref, pistes) {
+    let best = null;
+    const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1), L = pistes.map(c => ({ ...c, s: ressemblance(P, Rg, c.q) })).sort((a, b) => b.s - a.s);
+    for (const c of L.slice(0, 3)) {
+      const a = affiner(photo, ref, c.q); if (a && (!best || a.s > best.s)) best = { q: a.q, n: c.n, s: a.s, souple: true };
+      if (best && best.s >= 0.7) break;
+    }
+    return best && (best.s >= SOUPLE || (best.n >= 20 && best.s >= 0.4)) ? best : null;
+  }
+  const SOUPLE = 0.62;
+  // Ressemblance d'un contour avec l'image de la carte (meilleur des 4 sens) : dit en quelques millisecondes s'il est absurde
+  function note(photo, ref, q) {
+    const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1);
+    return Math.max(...[0, 1, 2, 3].map(t => ressemblance(P, Rg, q.map((_, i) => q[(i + t) % 4]))));
   }
   /* 21/12/2026 (Mewtwo-ex 30 ans de Jérémie, petite photo floue sur un tissu sombre : « mal calé encore ») : trop peu de points
      remarquables pour trouver(), et le bas de la carte, sombre sur fond sombre, échappait aux bords. Ici on part d'un contour
@@ -209,5 +233,5 @@
     }
     return { q, s, s0 };
   }
-  window.CallItContourRef = { trouver, rognee, affiner };
+  window.CallItContourRef = { trouver, rognee, affiner, note };
 })();

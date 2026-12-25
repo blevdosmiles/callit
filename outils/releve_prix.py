@@ -7,7 +7,8 @@ par Cardmarket pour le téléchargement) et lance ce script, qui :
   2. écrit les prix du jour lus par l'appli :
        data/prix.json       les cartes de data/cards.json
        data/prix_plus.json  les cartes de data/cm_extra.json et les produits scellés de data/sealed.json
-  3. ajoute la cote CallIt! du jour à l'historique des cartes et des scellés (historique/NN.json) ;
+  3. ajoute la cote CallIt! du jour à l'historique des cartes et des scellés (historique/NN.json), et à celui des
+     cartes hors base (historique/plus/NN.json) ;
   4. prépare l'archive complète du jour (tous les produits du guide, toutes les mesures). Elle est rangée
      hors du site, dans les « releases » GitHub du dépôt (prix-AAAA-MM), par .github/workflows/prix.yml.
 
@@ -21,6 +22,10 @@ Prix du jour : {"jour": "AAAA-MM-JJ", "guide": date du guide, "produits": lignes
 Historique : historique/NN.json, où NN = numéro Cardmarket modulo 100 (la fiche d'une carte ne télécharge
 qu'un petit fichier). {"start": "AAAA-MM-JJ", "p": {"<id>": [centimes du jour 0, du jour 1, ...]}}
 Une case vaut null quand il n'y avait pas de cote ce jour-là (ou pas de relevé).
+Les cartes hors base (data/cm_extra.json) sont dans historique/plus/, à part : les fichiers des autres cartes, lus par
+centaines (Indices, collection), ne grossissent pas. Avant le 25/12/2026 leur fiche annonçait une courbe « dès le
+deuxième jour » qui n'arrivait jamais : tant que historique/info.json ne dit pas "plus", la tâche GitHub refait leur
+historique à partir des archives.
 
 Cote CallIt! (cote_mesures) : la plus basse des moyennes de vente sur 7 et 30 jours, jamais sous l'offre la moins
 chère. Mesurée le 25/11/2026 sur 4 369 cartes vendues entre le 23 et le 25/11 : elle tombe plus près de la vente
@@ -249,6 +254,31 @@ def archiver(dossier, guide, par_id, cles, cree, jour):
     print(f'Archive : releve-{jour}.json.gz, {len(tampon.getvalue()) // 1024} Ko ({len(par_id)} produits, {len(champs)} mesures)')
 
 
+HISTO, HISTO_PLUS = 'historique', 'historique/plus'
+
+
+def ajouter_jour(dossier, ids, par_id, jour):
+    """Les 100 fichiers d'un dossier d'historique avec la cote du jour en plus : {chemin: contenu}. Rien n'est écrit ici."""
+    du_jour = {}
+    for i in ids:
+        if i in par_id:
+            du_jour.setdefault(i % 100, {})[i] = cote_ligne(par_id[i])
+    fichiers = {}
+    for n in range(100):
+        chemin = f'{dossier}/{n:02d}.json'
+        h = lire(chemin) or {'start': jour, 'p': {}}
+        k = (datetime.date.fromisoformat(jour) - datetime.date.fromisoformat(h['start'])).days
+        if k < 0:
+            sys.exit(f'ERREUR : le guide du {jour} est antérieur au début de l\'historique ({h["start"]}). Rien enregistré.')
+        vals = du_jour.get(n, {})
+        for i in set(h['p']) | {str(x) for x in vals}:
+            s = h['p'].setdefault(i, [])
+            s.extend([None] * (k + 1 - len(s)))  # jours sans relevé = null
+            s[k] = vals.get(int(i))
+        fichiers[chemin] = h
+    return fichiers
+
+
 def refaire(dossier, essai=False, forcer=False):
     """Refait tout l'historique avec la règle actuelle, à partir des archives quotidiennes (releve-*.json.gz).
     Un jour sans archive garde sa valeur si elle vient de la même règle ; sinon il est retiré."""
@@ -260,6 +290,7 @@ def refaire(dossier, essai=False, forcer=False):
     if len(ids_histo) < 1000:
         sys.exit('ERREUR : data/cards.json illisible ou vide. Rien enregistré.')
     ids_histo |= {x[0] for x in (lire('data/sealed.json') or {}).get('items', [])}
+    ids_tous = ids_histo | {x[0] for x in (lire('data/cm_extra.json') or {}).get('items', [])}
     jour_de = datetime.date.fromisoformat
     par_jour = {}
     for f in fichiers:
@@ -273,12 +304,12 @@ def refaire(dossier, essai=False, forcer=False):
                 raise ValueError(f'{len(lignes) if isinstance(lignes, list) else 0} lignes')
         except (OSError, EOFError, ValueError, KeyError, TypeError) as e:
             sys.exit(f'ERREUR : archive illisible ({nom} : {e}). Rien enregistré.')
-        par_jour[jour] = {l[0]: cote_ligne(dict(zip(champs, l[1:]))) for l in lignes if l and l[0] in ids_histo}
+        par_jour[jour] = {l[0]: cote_ligne(dict(zip(champs, l[1:]))) for l in lignes if l and l[0] in ids_tous}
     info = lire('historique/info.json') or {}
     regle_histo = info.get('regle', 1) if info else REGLE
     anciens = {}
-    for n in range(100):
-        h = lire(f'historique/{n:02d}.json')
+    for chemin in [f'{d}/{n:02d}.json' for d in (HISTO, HISTO_PLUS) for n in range(100)]:
+        h = lire(chemin)
         if not h:
             continue
         debut_h = jour_de(h['start'])
@@ -302,13 +333,14 @@ def refaire(dossier, essai=False, forcer=False):
                 retires.append(j)
     debut, fin = min(jours), max(jours)
     nb = (jour_de(fin) - jour_de(debut)).days + 1
-    sorties = {n: {'start': debut, 'p': {}} for n in range(100)}
+    sorties = {f'{d}/{n:02d}.json': {'start': debut, 'p': {}} for d in (HISTO, HISTO_PLUS) for n in range(100)}
     cotes = 0
     for j, vals in jours.items():
         k = (jour_de(j) - jour_de(debut)).days
         for i, v in vals.items():
             if v is not None:
-                sorties[i % 100]['p'].setdefault(str(i), [None] * nb)[k] = v
+                d = HISTO_PLUS if i in ids_tous and i not in ids_histo else HISTO
+                sorties[f'{d}/{i % 100:02d}.json']['p'].setdefault(str(i), [None] * nb)[k] = v
                 cotes += 1
     for h in sorties.values():
         for serie in h['p'].values():
@@ -321,10 +353,10 @@ def refaire(dossier, essai=False, forcer=False):
     if essai:
         resume('ESSAI, rien n\'est écrit. ' + bilan)
         return
-    os.makedirs('historique', exist_ok=True)
-    for n, h in sorties.items():
-        ecrire(f'historique/{n:02d}.json', h)
-    ecrire('historique/info.json', {'start': debut, 'last': fin, 'regle': REGLE})
+    os.makedirs(HISTO_PLUS, exist_ok=True)
+    for chemin, h in sorties.items():
+        ecrire(chemin, h)
+    ecrire('historique/info.json', {'start': debut, 'last': fin, 'regle': REGLE, 'plus': True})
     resume(bilan)
 
 
@@ -390,7 +422,8 @@ def main():
     avant_plus = lire('data/prix_plus.json')
     info = lire('historique/info.json') or {}
     regle_histo = info.get('regle', 1) if info else REGLE   # un historique sans numéro date de la règle 1
-    a_refaire = 'oui' if regle_histo != REGLE else 'non'      # la tâche GitHub refait alors l'historique avec les archives
+    plus_pret = bool(info.get('plus')) if info else True      # historique des cartes hors base déjà tiré des archives ?
+    a_refaire = 'oui' if regle_histo != REGLE or not plus_pret else 'non'  # la tâche GitHub refait alors l'historique avec les archives
     # Complet : même guide, mêmes champs, et mêmes produits suivis. Quand la base de cartes ou la liste des cartes
     # hors base a changé depuis le dernier passage (liens Cardmarket corrigés), le relevé du jour est réécrit.
     complet = lambda inst, ids: (bool(inst) and inst.get('guide') == cree and inst.get('champs') == [c for c, _ in CHAMPS]
@@ -461,24 +494,16 @@ def main():
 
     # ---------- 5. Historique (préparé en entier avant d'écrire quoi que ce soit) ----------
     ids_histo = ids_base | ids_scelles
-    du_jour = {}
-    for i in ids_histo:
-        if i in par_id:
-            du_jour.setdefault(i % 100, {})[i] = cote_ligne(par_id[i])
-    fichiers, debut = {}, None
-    for n in range(100):
-        chemin = f'historique/{n:02d}.json'
-        h = lire(chemin) or {'start': jour, 'p': {}}
-        k = (datetime.date.fromisoformat(jour) - datetime.date.fromisoformat(h['start'])).days
-        if k < 0:
-            sys.exit(f'ERREUR : le guide du {jour} est antérieur au début de l\'historique ({h["start"]}). Rien enregistré.')
-        vals = du_jour.get(n, {})
-        for i in set(h['p']) | {str(x) for x in vals}:
-            s = h['p'].setdefault(i, [])
-            s.extend([None] * (k + 1 - len(s)))  # jours sans relevé = null
-            s[k] = vals.get(int(i))
-        fichiers[chemin] = h
-        debut = h['start'] if debut is None else min(debut, h['start'])
+    fichiers = ajouter_jour(HISTO, ids_histo, par_id, jour)
+    if plus_pret:
+        for chemin, h in ajouter_jour(HISTO_PLUS, ids_extra - ids_histo, par_id, jour).items():
+            base_h = fichiers[chemin.replace(HISTO_PLUS, HISTO)]
+            for i in [i for i in h['p'] if int(i) in ids_histo]:  # carte entrée dans la base : elle change de dossier et garde ses relevés
+                avant_i, serie = h['p'].pop(i), base_h['p'].get(i)
+                if serie and base_h['start'] == h['start']:
+                    base_h['p'][i] = [v if v is not None else w for v, w in zip(serie, avant_i)]
+            fichiers[chemin] = h
+    debut = min(h['start'] for h in fichiers.values())
 
     # ---------- 6. Écriture ----------
     if a.essai:
@@ -490,16 +515,18 @@ def main():
         return
     if archive_dir:
         archiver(archive_dir, guide, par_id, cles, cree, jour)
-    os.makedirs('historique', exist_ok=True)
+    os.makedirs(HISTO_PLUS, exist_ok=True)
     for chemin, h in fichiers.items():
         ecrire(chemin, h)
-    ecrire('historique/info.json', {'start': debut, 'last': jour, 'regle': regle_histo})
+    ecrire('historique/info.json', {'start': debut, 'last': jour, 'regle': regle_histo, 'plus': plus_pret})
     ecrire('data/prix_plus.json', plus)
     ecrire('data/prix.json', prix)  # en dernier : c'est lui qui dit que le relevé du jour est complet
     sortie_github(nouveau='oui', jour=jour, retard=retard, retard_ventes=retard_ventes, refaire=a_refaire)
     resume(bilan)
-    if a_refaire == 'oui':
+    if regle_histo != REGLE:
         resume(f'L\'historique a été rempli avec la règle {regle_histo} : il est à refaire avec la règle {REGLE} (option « refaire »).')
+    if not plus_pret:
+        resume('L\'historique des cartes hors base est à tirer des archives (option « refaire »).')
     if retard >= JOURS_RETARD:
         resume(f'ATTENTION : le dernier guide de Cardmarket date de {retard} jours ({cree}).')
     if retard_ventes >= JOURS_RETARD:

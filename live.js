@@ -50,7 +50,7 @@
     if (!c.p) return null;
     if (PKM) { const q = (L.reverse && quoteHolo(c)) || quote(c); return q ? { v: q.v, src: QSRC[q.src] + (q.holo ? ', version reverse ou holo' : ''), q } : null; }
     if (L.reverse && pos(pf(c, 'trendHolo'))) return { v: pf(c, 'trendHolo'), src: 'tendance reverse ou holo' };
-    const a30 = pos(pf(c, 'avg30')), tr = pos(pf(c, 'trend')), lo = pos(pf(c, 'low'));
+    const a30 = pos(moy30(c)), tr = pos(pf(c, 'trend')), lo = pos(pf(c, 'low'));
     if (a30) return { v: a30, src: 'moyenne 30 jours' };
     if (tr) return { v: tr, src: 'tendance' };
     if (lo) return { v: lo, src: 'prix bas' };
@@ -81,7 +81,7 @@
       if (q.d <= -0.3 && !q.dup) return F('Ventes 7 j : −{0} % par rapport au mois, la cote suit la baisse.', Math.round(-q.d * 100));
       return q.conf === 0 ? COTE_POURQUOI[coteWhy(q)] || '' : '';
     }
-    const a30 = pos(pf(c, 'avg30')), tr = pos(pf(c, 'trend')), a7 = pos(pf(c, 'avg7'));
+    const a30 = pos(moy30(c)), tr = pos(pf(c, 'trend')), a7 = pos(pf(c, 'avg7'));
     if (!a30) return '';
     const d = Math.max(tr ? tr / a30 - 1 : 0, a7 ? a7 / a30 - 1 : 0), m = Math.min(tr ? tr / a30 - 1 : 0, a7 ? a7 / a30 - 1 : 0);
     if (d >= 0.3) return F('Prudence : le prix a pris {0} % sur la moyenne 30 jours. On garde la moyenne comme repère.', Math.round(d * 100));
@@ -107,7 +107,7 @@
     stopFollow(); st.key = key; st.lang = lang || null; st.livePrice = ''; st.results = []; st.picking = null; st.alts = [...new Set([st.key, ...(st.alts || [])])].filter(k => k && k !== key); st.cmp = false; st.first = false; st.altOk = false; st.altOpen = false;
     { vus(); recent = [{ key, lang: st.lang, t: Date.now() }, ...recent.filter(r => r.key !== key)]; vusSave(); }
     if (st.tampImg && st.tampFor !== key) { st.tampFor = key; const im = st.tampImg; setTimeout(() => tamponsLive(im), 0); } // carte choisie après une photo : ses tampons
-    const c = BYKEY.get(key); if (c && c.cm && !c.x) loadHistFor(c);
+    const c = BYKEY.get(key); if (c && c.cm) loadHistFor(c);
     draw();
   }
   // « Pas celle-ci ? » : on complète avec les autres versions du même nom, les plus proches en date d'abord
@@ -134,18 +134,17 @@
   // Changement de jeu sans recharger la page : la carte choisie et les résultats étaient ceux de l'ancien jeu
   window.addEventListener('callit:jeu', () => { Object.assign(st, { key: null, lang: null, q: '', results: [], alts: [], picking: null }); });
   async function loadHistFor(c) {
-    const n = histCle(c.cm);
+    const n = histCle(c.cm, c);
     if (!HIST.has(n)) { try { const r = await fetch('historique/' + n + '.json', { cache: 'no-cache' }); if (r.ok) HIST.set(n, await r.json()); } catch (e) {} }
     const h = HIST.get(n); if (!h) return;
-    const start = new Date(h.start + 'T12:00:00').getTime();
-    HL.set(c.key, (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(start + i * 864e5), v / 100])).filter(Boolean));
+    HL.set(c.key, histPts(h, c.cm));
     if (st.key === c.key) draw();
   }
   function curvePts(c) {
-    const s = histPer(c, HL.get(c.key), st.hp || 30); // même courbe que la fiche carte : moyennes Cardmarket puis nos relevés
-    if (s) return { pts: s.pts, pc: s.pc, days: s.days, av: s.av, label: s.rep ? F(s.rel > 1 ? 'Moyennes {0}, puis {1} jours relevés' : 'Moyennes {0}, puis {1} jour relevé', 'Cardmarket', s.rel) : F('{0} derniers jours relevés par CallIt!', s.rel) };
+    const s = histPer(c, HL.get(c.key), st.hp || 30); // même courbe que la fiche carte : nos relevés
+    if (s) return { pts: s.pts, pc: s.pc, days: s.days, av: s.av, label: s.rep ? F('Moyennes {0}, puis {1} jour relevé', 'Cardmarket', s.rel) : F('{0} derniers jours relevés par CallIt!', s.rel) };
     const now = Date.now();
-    const pts = [[30, 'moy. 30 j', pf(c, 'avg30')], [7, 'moy. 7 j', pf(c, 'avg7')], [1, 'hier', pf(c, 'avg1')], [0, 'auj.', pf(c, 'trend')]]
+    const pts = [[30, 'moy. 30 j', moy30(c)], [7, 'moy. 7 j', pf(c, 'avg7')], [1, 'hier', pf(c, 'avg1')], [0, 'auj.', pf(c, 'trend')]]
       .filter(x => x[2] > (x[0] ? 0 : COTE.ARTEFACT)).map(x => [new Date(now - x[0] * 864e5), x[2], x[1]]); // 0,02 : tendance que Cardmarket affiche quand il n'en calcule pas
     return { pts, label: F('Moyennes {0} sur 30 jours', 'Cardmarket') };
   }
@@ -215,11 +214,11 @@
         <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button>${pipBtn}</div>
         ${files}</div>`;
     else if (canScreen() && iaMain()) btns = `${pipCall}<div class="lv-btns">
-        <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${st.lot ? 'Ajouter au lot' : 'Lot'}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
+        <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, 'Lot', 'Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
         <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else if (canScreen()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="grab" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>
-        <button type="button" class="btn small" data-lv="zone">${L.zone ? 'Zone' : 'Choisir la zone'}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else btns = `<div class="lv-btns">${bulle}<label class="btn small primary" for="lvcam" role="button">${icon('camera', 16)} Scanner</label><input type="file" accept="image/*" capture="environment" id="lvcam" hidden>
         <label class="btn small" for="lvshot" role="button">Capture d'écran</label><input type="file" accept="image/*" id="lvshot" hidden></div>`;
     let msg = '';
@@ -271,7 +270,7 @@
       if (selY || selS || chipP) setBar = `<div class="lv-filters">${chipP}${selY}${selS}</div>`;
       if (st.fset) list = list.filter(x => x.set && sk(x) === st.fset);
       const lim = st.flim || 8;
-      if (list.length > lim) more = `<button type="button" class="btn small lv-more" data-lv="fmore">${esc(F('Voir plus ({0})', list.length - lim))}</button>`;
+      if (list.length > lim) more = `<button type="button" class="btn small lv-more" data-lv="fmore">${voirPlus(list.length - lim, list.length, n => esc(F('Voir plus ({0})', n)))}</button>`;
       list = list.slice(0, lim);
     }
     if (list.length && fixed && !st.results.length) out += `<div class="small">${esc(fixed.drop ? F('Aucune carte avec tous ces mots. Résultats sans « {0} » :', fixed.drop) : F('Tu voulais dire « {0} » ?', fixed.q))}</div>`;
@@ -352,7 +351,7 @@
   function blockHtml(id, c) {
     const e = estimate(c);
     if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
-      <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${wished(c.key) ? 'Dans mes envies ✓' : '+ Mes envies'}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
+      <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${bi(wished(c.key), '+ Mes envies', 'Dans mes envies ✓')}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
     if (id === 'prix') {
       // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
       const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
@@ -368,13 +367,13 @@
       const bel = !firstNote && q && q.conf === 0 && !L.graded && (L.cond === 'NM' || L.cond === 'MT') && typeof isVintage === 'function' && isVintage(c) && (c.f & 1) && e.mid >= 3
         ? `<div class="small lv-bel">${esc(F('Bel exemplaire : souvent {0} à {1}. Indication : la moyenne mélange tous les états, et les très beaux exemplaires anciens sont rares.', eurR(e.mid * 2), eurR(e.mid * 3)))}</div>` : '';
       const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
-      const big = e.kind === "ordre" ? `<span class="lv-range">${eurC(e.lo)} – ${eurC(e.hi)}</span>` : eurC(e.mid);
+      const big = e.kind === "ordre" ? `<span class="lv-range">${eurR(e.lo)} – ${eurR(e.hi)}</span>` : eurC(e.mid);
       const al = alertOf(c);
       const ebayL = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent((PKM ? nomVente(c, st.lang) + (st.lang === 'ja' && !c.n.ja ? ' japanese' : '') + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_Sold=1&LH_Complete=1`);
       const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
       return `<div class="lv-block">
         <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
-        <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : pf(c, 'avg30')))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
+        <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : moy30(c)))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
         ${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}
         <div class="lv-opts">${condChips}</div>
         <div class="lv-links"><span class="small">${allLang ? esc(allLang) + ' · ' : ''}<a href="${esc(ebayL.url)}" target="_blank" rel="noopener sponsored" title="${esc(linkTag(ebayL))}">${esc(tr('Ventes eBay'))}</a>${ebayL.partner ? ' · ' + esc(F('lien partenaire')) : ''}</span>${cmLinks(c)}</div>
@@ -442,6 +441,8 @@
   const ebL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
   const MARQUE = `<b class="call">Call</b><span class="it">It!</span>`;
   const NOTE_OK = ['10', '9', '8', '7'];
+  // Nom de la langue sur sa pastille ; le code seul sur un petit écran ou pour un nom très long (« Chinois traditionnel »)
+  const nomLang = l => { const x = LANG[l] || { name: l, short: l }, n = tr(x.name); return n.length > 11 ? esc(x.short) : `<span class="bl-lg">${esc(n)}</span><span class="bl-lc" aria-hidden="true">${esc(x.short)}</span>`; };
   function v10Data(c) {
     if (!st.lang && typeof prefLang === 'function') st.lang = prefLang(c); // une seule langue partout : cote, prix eBay, offres Cardmarket
     const l = st.lang || 'en', Px = P();
@@ -462,11 +463,11 @@
     st.ref = [ref && ref.v, ref && ref.range];
     const s = curvePts(c), sp = !(ref && ref.ebay) && s && s.pts.length > 1 && s.pc != null && Px ? Px.sparkBloc(s, 'l' + c.key) : '';
     const perL = n => { const x = HIST_PER.find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
-    const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eur(e.lo)} – ${eur(e.hi)}` : eur(e.mid);
+    const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eurR(e.lo)} – ${eurR(e.hi)}` : eur(e.mid);
     const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
     const mx = ref ? ref.v * maxPct() / 100 : null;
     const sous = ref ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
-    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
+    const kc = `<div class="bl-k10${s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
       <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${maxPct()} % ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
     const pan = st.v10p === 'per' && s && s.av ? `<div class="bl-rg">${HIST_PER.map(([n, t]) => `<button type="button" class="bl-opt${s.days === n ? ' on' : ''}" data-lv="hp" data-v="${n}"${s.av.includes(n) ? '' : ' disabled'}>${esc(tr(t))}</button>`).join('')}</div>`
       : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
@@ -479,8 +480,9 @@
       : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
     const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
     const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
-    const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${esc(L.graded ? (LANG[l] || { short: l }).short : tr((LANG[l] || { name: l }).name))} ▾</button>`;
-    const seg = `<span class="bl-seg"><button type="button" class="${L.graded ? '' : 'on'}" data-lv="raw">${esc(tr('Non gradée'))}</button><button type="button" class="${L.graded ? 'on' : ''}" data-lv="gradee">${esc(tr('Gradée'))}</button></span>`;
+    const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${nomLang(l)} ▾</button>`;
+    const segB = (on, lv, t) => `<button type="button" class="${on ? 'on' : ''}" data-lv="${lv}" data-t="${esc(tr(t))}">${esc(tr(t))}</button>`;
+    const seg = `<span class="bl-seg">${segB(!L.graded, 'raw', 'Non gradée')}${segB(L.graded, 'gradee', 'Gradée')}</span>`;
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_BIN=1`);
     const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], L.graded ? 'NM' : L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '')
@@ -489,13 +491,12 @@
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
     const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</span></div>`;
-    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${wished(c.key) ? esc(tr('Dans mes envies')) : esc(tr('Mes envies'))}</button></div>`;
+    const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${esc(tr('Mes envies'))}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
-        ${L.graded ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${plus}</div>`
-          : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn}</div>${st.v10p === 'lang' ? pan : ''}`}
-        ${L.graded ? '' : `<div class="lv10-opts">${seg}${plus}</div>`}
+        <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
+        <div class="lv10-opts">${seg}${plus}</div>
         ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
         <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
         ${Px ? Px.boutonsAchat(eb, cm, filtre) : ''}</div></div>`;
@@ -503,14 +504,14 @@
   // Verdict du prix annoncé, en une pastille à côté du champ
   function v10Verdict() {
     const [ref] = st.ref || [], v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const mx = toUser(ref) * maxPct() / 100, dd = v - mx;
+    const mx = prixAff(ref * maxPct() / 100), dd = v - mx; // le max que l'on lit juste au-dessus
     if (dd <= 0) return `<span class="lv10-ok">${esc(F('Bonne affaire, {0} sous ton max', money(-dd, userCur())))}</span>`;
     return `<span class="lv10-ok ko">${esc(F('{0} au-dessus de ton max', money(dd, userCur())))}</span>`;
   }
   // « Je l'ai eu ! » : prix payé, état ou note, puis ajout à la collection avec le feu d'artifice
   function v10Eu(c, mx) {
     const cur = userCur() === 'EUR' ? '€' : userCur(), pv = parseNum(st.livePrice);
-    const paye = st.paye != null ? st.paye : pv != null ? pv : mx != null ? Math.round(toUser(mx)) : '';
+    const paye = st.paye != null ? st.paye : pv != null ? pv : mx != null ? Math.round(prixAff(mx)) : '';
     const Px = P(), cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
     const choix = L.graded ? NOTE_OK.map(n => `<button type="button" class="bl-opt${L.grade === n ? ' on' : ''}" data-lv="grade" data-v="${n}">${esc(L.grader)} ${n}</button>`).join('')
       : ['NM', 'EX', 'GD', 'LP'].map(k => `<button type="button" class="bl-cndb${L.cond === k ? ' on' : ''}" style="${cond(k)}" data-lv="cond" data-v="${k}">${k}</button>`).join('');
@@ -528,7 +529,7 @@
   }
   function verdictHtml(ref, range) {
     const v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const R = toUser(ref), d = v / R - 1, mx = R * maxPct() / 100;
+    const R = toUser(ref), d = v / R - 1, mx = prixAff(ref * maxPct() / 100);
     const [txt, cls] = v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
     return `<div class="lv-verdict ${cls}"><b>${txt}</b> · ${esc(F(range ? '{0} % de la fourchette (milieu)' : '{0} % de la cote', Math.round(v / R * 100)))}${v <= mx ? ' · ' + esc(F('marge encore {0}', money(mx - v, userCur()))) : ''}</div>`;
   }
@@ -540,7 +541,7 @@
   }
   const sRow = x => `<button type="button" class="line lv-res" data-lv="spick" data-v="${x.id}"><span class="thumb seal">${SEAL_ICON(x.catFr)}</span><span class="mid"><b>${esc(x.name)}</b><span>${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('Asie') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</span></span><span class="px"><b class="num">${sPrice(x) ? eur(sPrice(x)) : '—'}</b></span></button>`;
   function sealedBody() {
-    if (!SEALED) { loadSealed(); return `<div class="note">Chargement des produits scellés…</div>`; }
+    if (!SEALED) { loadSealed().then(() => { if (SEALED && sealedMode()) draw(); }); return `<div class="note">Chargement des produits scellés…</div>`; }
     const q = st.q.trim(), x = st.sid != null ? SEALED.byId.get(st.sid) : null;
     if (x) {
       const p = sPrice(x);
@@ -559,6 +560,15 @@
 
   /* ---------- Dessin (sans toucher au champ de recherche, pour ne pas perdre la saisie) ---------- */
   let root = null;
+  // Prix long ou petit écran : la courbe passe sous le prix, et sa durée se met à côté d'elle au lieu d'ajouter une ligne ; gradée ou non,
+  // le bloc garde ainsi la même hauteur et le sélecteur ne bouge pas (25/12/2026)
+  function courbeDessous(bd) {
+    const k = bd.querySelector('.lv10 .bl-k10'), f = k && k.querySelector('.bl-k10-f'), b = f && f.querySelector('b'); if (!b) return;
+    const h = b.offsetHeight; // une fourchette (« 858 € – 2 060 € ») tient dans sa case, sur une ligne de même hauteur
+    for (let t = 21; t > 12 && b.offsetWidth > f.parentElement.clientWidth - 28; t--) b.style.cssText = `font-size:${t}px;line-height:${h}px`;
+    const cb = f.querySelector('.bl-k10-cb'), per = k.querySelector('.bl-per');
+    if (cb && per) k.classList.toggle('lv10-large', cb.offsetTop >= b.offsetTop + b.offsetHeight && cb.offsetWidth + per.offsetWidth < f.parentElement.clientWidth - 24);
+  }
   function draw() {
     if (!root) return;
     root.classList.toggle('compact', !!L.compact);
@@ -566,7 +576,7 @@
     const hp = root.querySelector('#lv-help'); if (hp) hp.innerHTML = helpHtml();
     if (sc) sc.innerHTML = scanBar();
     if (sealedMode() && SEALED && !SH) sealedHay();
-    if (bd) bd.innerHTML = body();
+    if (bd) { bd.innerHTML = body(); courbeDessous(bd); }
     if (st.picking) setupPicker();
     if (pipWin && typeof i18nApply === 'function') i18nApply(root); // la fenêtre flottante n'est pas suivie par la traduction automatique
   }
@@ -575,6 +585,7 @@
     iaFlagFromUrl();
     target.innerHTML = shell(); root = target.querySelector('#live-root'); bind(root); draw();
     if (target.id === 'app' && typeof tabs === 'function') target.insertAdjacentHTML('beforeend', `<div class="barre-ordi">${tabs('')}</div>`); // barre du haut sur ordinateur (17/12/2026)
+    if (PKM && !SEALED) setTimeout(() => whenIdle(() => { if (PKM && isLive()) loadSealed(); }), 800); // « Scellés » prêt d'avance (25/12/2026)
     // Liens partenaires eBay (encheres.js, chargé après live.js) : on redessine dès qu'ils sont là, sinon la commission est perdue
     if (!window.callitPartnerLink) { const again = () => { if (window.callitPartnerLink && root) draw(); }; if (document.readyState === 'complete') setTimeout(again, 0); else window.addEventListener('load', again, { once: true }); }
   }
@@ -895,9 +906,9 @@
   function iaRow() {
     if (!iaOn()) return '';
     // Mode « Scanner » : seulement les réglages, ouverts par la roue
-    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${L.zone ? 'Zone (lecture simple)' : 'Choisir la zone (lecture simple)'}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
+    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
     if (!iaAuth()) return `<form class="lv-ia" data-lv-form="ia" autocomplete="off"><input id="lviakey" type="password" autocomplete="off" placeholder="Ma clé API Anthropic (test)" aria-label="Clé API Anthropic, gardée sur cet appareil"><button type="button" class="btn small" data-lv="iasave">Garder</button></form>`;
-    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${st.lot ? '✦ Ajouter au lot' : '✦ Lot'}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
+    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
   }
   let sdkLoading = null;
   function loadSdk() {
@@ -910,7 +921,7 @@
     const SC = st.cmpScore || {}, top = Object.keys(SC).sort((a, b) => SC[b] - SC[a])[0];
     const vers = [c.key, ...st.alts].map(k => BYKEY.get(k)).filter(Boolean).slice(0, 9).sort((a, b) => (SC[b.key] ?? -1) - (SC[a.key] ?? -1));
     return `<div class="lv-block lv-cmp${st.cmpBig ? ' big' : ''}">
-      <div class="lv-cmphead"><b>${esc(tr('Comparer les versions'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${esc(tr(st.cmpBig ? 'Plus petit' : 'Plus grand'))}</button><button type="button" class="linkbtn" data-lv="cmpclose">${esc(tr('Fermer'))}</button></span></div>
+      <div class="lv-cmphead"><b>${esc(tr('Comparer les versions'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${bi(st.cmpBig, esc(tr('Plus grand')), esc(tr('Plus petit')))}</button><button type="button" class="linkbtn" data-lv="cmpclose">${esc(tr('Fermer'))}</button></span></div>
       <div class="lv-cmpgrid">
         ${st.cmpImg ? `<figure class="lv-cmplive"><img src="${st.cmpImg}" alt="${esc(tr('Carte du live'))}"><figcaption>${esc(tr('Carte du live'))}</figcaption></figure>` : ''}
         ${vers.map(x => `<button type="button" class="lv-cmpc${x.key === c.key ? ' on' : ''}" data-lv="pick" data-v="${esc(x.key)}" aria-pressed="${x.key === c.key}">${cimg(x, { big: true, eager: true })}<span class="lv-cmpt"><b>${esc(cardName(x))}</b><span>${esc(setName(x.set))}</span><span class="num">${esc(numLabel(x))}</span>${SC[x.key] != null ? `<em class="lv-cmpsc${x.key === top ? ' top' : ''}">${esc(x.key === top ? F('Plus proche · {0} %', SC[x.key]) : F('Couleurs : {0} %', SC[x.key]))}</em>` : ''}</span></button>`).join('')}
@@ -1137,7 +1148,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const i = st.lotCmp, it = st.lot && st.lot.items[i]; if (!it) return '';
     const vers = [...new Set([it.key, ...(it.cands || []), ...(it.alts || [])].filter(Boolean))].map(k => BYKEY.get(k)).filter(Boolean).slice(0, 12);
     return `<div class="lv-block lv-cmp${st.cmpBig ? ' big' : ''}" id="lvlotcmp">
-      <div class="lv-cmphead"><b>${esc(it.label || tr('Carte du lot'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${esc(tr(st.cmpBig ? 'Plus petit' : 'Plus grand'))}</button><button type="button" class="linkbtn" data-lv="lotcmpclose">${esc(tr('Fermer'))}</button></span></div>
+      <div class="lv-cmphead"><b>${esc(it.label || tr('Carte du lot'))}</b><span class="row" style="gap:12px"><button type="button" class="linkbtn" data-lv="cmpbig">${bi(st.cmpBig, esc(tr('Plus grand')), esc(tr('Plus petit')))}</button><button type="button" class="linkbtn" data-lv="lotcmpclose">${esc(tr('Fermer'))}</button></span></div>
       <div class="lv-cmpgrid">
         ${it.crop ? `<figure class="lv-cmplive"><img src="${it.crop}" alt="${esc(tr('Carte du live'))}"><figcaption>${esc(tr('Carte du live'))}</figcaption></figure>` : ''}
         ${vers.map(x => `<button type="button" class="lv-cmpc${x.key === it.key ? ' on' : ''}" data-lv="lotpick" data-v="${esc(x.key)}" aria-pressed="${x.key === it.key}">${cimg(x, { big: true, eager: true })}<span class="lv-cmpt"><b>${esc(cardName(x))}</b><span>${esc(setName(x.set))}</span><span class="num">${esc(numLabel(x))}</span></span></button>`).join('')}
@@ -1255,7 +1266,9 @@ ${IA_WRITE}`;
       const straight = R.warp(await loadImg(url), co.q, MG), im = await loadImg(straight);
       const ox = MG / (1 + 2 * MG) * 100, oy = MG / (RT + 2 * MG) * 100;
       let L = null, guided = false;
-      if (ref && co.face !== 'verso') { L = frameFit(im, ref[0], ref[1], [ox, 100 - ox, oy, 100 - oy]); guided = !!L; }
+      const rgb = co.face !== 'verso' && typeof finitionCarte === 'function' && (finitionCarte(c) || {}).rgb;
+      if (rgb) L = ctrDetect(im, { x: ox, y: oy }, 'rgb'); // Mew RGB : cadre à deux traits, mesuré comme TAG
+      else if (ref && co.face !== 'verso') { L = frameFit(im, ref[0], ref[1], [ox, 100 - ox, oy, 100 - oy]); guided = !!L; }
       const worstOf = X => { const h = X && ctrShares(X); return h ? Math.max(h[0], 100 - h[0], h[1], 100 - h[1]) : 999; };
       // Un décentrage au-delà de 80/20 n'arrive presque jamais : c'est le signe d'un trait mal placé. On essaie alors l'autre méthode.
       if (!L || worstOf(L) > 80) { const L2 = ctrDetect(im, { x: ox, y: oy }, 'normal'); if (!L || worstOf(L2) < worstOf(L)) { L = L2; guided = false; } }
@@ -2320,7 +2333,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const une = !both, hi = Math.min(Math.max(p.lo, p.hi || p.lo), une ? 8 : 10), lo = Math.min(Math.min(p.lo, p.hi || p.lo), hi), g = nearGrade((lo + hi) / 2);
     const def = Array.isArray(j.defauts) ? j.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
     const fig = p.straight ? `<div class="lv-pgfigw"><div class="lv-pgfig${st.pgBig ? ' big' : ''}"><img src="${p.straight}" alt="${esc(tr('Carte redressée'))}" draggable="false">${p.L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line data-i="${i}" x1="${p.L[i]}" x2="${p.L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line data-i="${i}" y1="${p.L[i]}" y2="${p.L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : ''}</div>
-      <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${esc(tr(st.pgBig ? 'Réduire' : 'Agrandir'))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
+      <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${bi(st.pgBig, esc(tr('Agrandir')), esc(tr('Réduire')))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
     const lines = L => L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line x1="${L[i]}" x2="${L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line y1="${L[i]}" y2="${L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : '';
     const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
     const meas = p.lr != null ? `<div class="lv-pgm">
@@ -2527,7 +2540,12 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       const a = b.dataset.lv, v = b.dataset.v;
       if (a === 'close') { if (pipWin) pipWin.close(); stopShare(); location.hash = '#/'; }
       else if (a === 'hp') { if (b.disabled) return; st.hp = +v; draw(); return; }
-      else if (a === 'kind') { L.kind = v; saveL(); st.q = ''; st.sid = null; st.sres = null; st.scan = null; st.key = null; if (v === 'scelles') loadSealed(); const host = root.parentNode; mount(host); return; }
+      else if (a === 'kind') {
+        const va = () => { if (!root) return; L.kind = v; saveL(); st.q = ''; st.sid = null; st.sres = null; st.scan = null; st.key = null; mount(root.parentNode); };
+        // Produits pas encore lus : l'onglet attend leur fichier (0,3 s au plus) au lieu de s'ouvrir sur « Chargement… »
+        if (v === 'scelles' && !SEALED) Promise.race([loadSealed(), new Promise(f => setTimeout(f, 300))]).then(va); else va();
+        return;
+      }
       else if (a === 'spick') { stopFollow(); st.sid = +v; st.sres = null; st.livePrice = ''; draw(); }
       else if (a === 'sclear') { stopFollow(); st.sid = null; st.sres = null; st.scan = null; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'sfiche') { window.focus(); location.hash = '#/scelle/' + st.sid; }
@@ -2726,6 +2744,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Branchement dans l'appli ---------- */
   const isLive = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'live');
+  BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app.js)
   // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';

@@ -849,9 +849,10 @@ def date_longue(d, l):
 
 
 def euros(c, l):
-    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page ; sans centimes dès 10 €."""
+    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page. Même arrondi que l'appli (arrondi dans app.js) :
+    dès 10 €, à l'euro supérieur ; en dessous, les centimes."""
     v = c / 100
-    txt = f'{v:,.0f}' if v >= 10 else f'{v:,.2f}'
+    txt = f'{-(-c // 100):,.0f}' if v >= 10 else f'{v:,.2f}'
     if l == 'en':
         return '€' + txt
     sep = {'fr': '\u202f', 'de': '.', 'it': '.', 'es': '.'}[l]

@@ -19,14 +19,11 @@
 
   let TAUX = null, SORTIES = null;
   const got = {};
-  function charge(nom, set) {
-    if (got[nom]) return; got[nom] = 1;
-    fetch('data/' + nom + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { set(j); render(); } }).catch(() => { got[nom] = 0; });
-  }
+  const charge = (nom, set) => got[nom] || (got[nom] = fetch('data/' + nom + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { set(j); render(); } }).catch(() => { got[nom] = 0; }));
   const taux = () => { if (!TAUX) charge('taux_drop', j => { TAUX = j; EV.clear(); }); return TAUX; };
   // Photos des produits (les mêmes que les boîtes de la salle 3D : salle3d/boites/index.json, PR #282)
   let PHOTOS = null;
-  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
+  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
   const sorties = () => { if (!SORTIES) charge('sorties', j => { SORTIES = j; }); return SORTIES; };
 
   const RAR = {
@@ -407,6 +404,12 @@
     if (r === 'scelle' || r === '') taux(); // les taux arrivent, la fiche ou l'accueil se redessine
     baseRender(keepFocus);
   };
+  // Dates, photos, taux et prix arrivaient l'un après l'autre : l'écran se dessinait en quatre fois et la liste descendait à chaque fois (25/12/2026)
+  BESOINS.push(h => {
+    const r = (h.match(/^#\/(sorties|rendement|scelle)\b/) || [])[1]; if (!r) return null;
+    const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
+    return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
+  });
   window.CallItSorties = { boosters, ev, calcul };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

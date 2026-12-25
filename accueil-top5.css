@@ -10,6 +10,8 @@
 .t5-c { position: absolute; inset: 0; display: block; transform-style: preserve-3d; will-change: transform, opacity; }
 .t5-f { position: absolute; inset: 0; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.08); }
 .t5-c img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.t5-f > img.og-dos { position: absolute; inset: 0; } /* l'ancienne carte, ou le dos, le temps de se tourner (onglets.js) */
+.t5-place .sk::after { content: none; } /* pas de reflet clair qui balaie le bloc sombre pendant l'attente */
 .t5-dk { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .t5-sp { position: absolute; inset: -30%; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.28) 48%, rgba(255,255,255,.06) 56%, transparent 64%); }
 .t5-rk { position: absolute; left: 8px; top: 6px; font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 26px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.7); }

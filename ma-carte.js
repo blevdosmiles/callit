@@ -22,7 +22,7 @@
   const etatLu = () => { if (!ctrIaFaces().length) return null; const e = ctrNote().etat; return e && COND_RANK[e.k2] != null ? e.k2 : null; };
   function pourEtat(c, p) {
     const k2 = etatLu(); if (!k2 || p == null || !(p >= 1) || OWN_COND_K[k2] == null || OWN_COND_K[k2] === 1) return '';
-    return `<span class="small">${F('Pour son état ({0}) : environ {1}', k2, eurR(p * OWN_COND_K[k2]))}</span>`;
+    return `<span class="small">${F('Pour son état ({0}) : environ {1}', k2, eurC(p * OWN_COND_K[k2]))}</span>`;
   }
   function offres(c) {
     const k2 = etatLu(), lien = k2 && typeof ctrCmLien === 'function' ? ctrCmLien(k2) : '';

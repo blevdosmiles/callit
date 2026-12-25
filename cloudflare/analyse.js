@@ -93,6 +93,20 @@ const resultat = d => ({
     corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add', 'mv'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
 });
 
+/* Dos montré quand le verso n'est pas photographié (Jérémie, 24/12/2026) : celui qui va avec la carte choisie. L'appli l'envoie
+   (dos : 'intl' ou 'jp', règle dosDe d'attente-analyse.js) ; pour les liens d'avant, il se déduit de la clé de la carte.
+   Japonais d'avant juillet 2001, autres jeux, carte inconnue : dos dessiné, à la couleur du jeu. */
+const DOS_IMG = { intl: '/img/dos-pokemon.webp', jp: '/img/dos-pokemon-jp.webp' };
+const DOS_JEU = { mtg: ['Magic', '#4a3426'], ygo: ['Yu-Gi-Oh!', '#5b3a1c'], op: ['One Piece', '#2b2b30'], lor: ['Lorcana', '#3a2f52'], fab: ['Flesh and Blood', '#3b2a24'], rb: ['Riftbound', '#1f3346'], gun: ['Gundam', '#2a3446'], dg: ['Digimon', '#3a2d1e'] };
+const DOS_VIEUX_JP = /^ja:(PMCG\d|neo\d|CoroCoro-P|MP):/;
+const dosOk = d => typeof d === 'string' ? (DOS_IMG[d] ? d : '') : undefined; // '' : dos dessiné ; absent : lien d'avant
+const dosDuLien = a => a.dos != null ? a.dos : (/^en:/.test(a.carte) ? 'intl' : /^ja:/.test(a.carte) && !DOS_VIEUX_JP.test(a.carte) ? 'jp' : '');
+function dosCarte(a, t) {
+  const d = dosDuLien(a); if (d) return `<div class="c3f c3b" style="background-image:url('${DOS_IMG[d]}')"></div><span class="c3n">${esc(t.dosNon)}</span>`;
+  const [nom, teinte] = DOS_JEU[(a.carte || '').split(':')[0]] || ['', ''];
+  return `<div class="c3f c3b c3dos"${teinte ? ` style="--dos:${teinte}"` : ''}><div>${nom ? `<b>${esc(nom)}</b>` : ''}<span>${esc(t.dosNon)}</span></div></div>`;
+}
+
 async function creer(request, env) {
   if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
   const brut = await request.text();
@@ -107,7 +121,7 @@ async function creer(request, env) {
     v: 1, cree: Date.now(), exp: Date.now() + DUREE,
     lang: LANGUES.includes(d.lang) ? d.lang : 'fr',
     carte: typeof d.carte === 'string' && CARTE.test(d.carte) ? d.carte : '',
-    nom: texte(d.nom, 80), info: texte(d.info, 120), recto, verso,
+    nom: texte(d.nom, 80), info: texte(d.info, 120), dos: dosOk(d.dos), recto, verso,
     ...resultat(d),
     image: false,
     // Code d'invitation de celui qui partage (parrainage, credits.js) : gardé ici pour que le lien reste court, sans ?p=
@@ -175,7 +189,7 @@ async function changerCarte(request, env, code) {
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const carte = d && typeof d.carte === 'string' && CARTE.test(d.carte) ? d.carte : '', nom = texte(d && d.nom, 80);
   if (!carte || !nom) return json({ erreur: 'carte' }, 400);
-  a.carte = carte; a.nom = nom; a.info = texte(d.info, 120);
+  a.carte = carte; a.nom = nom; a.info = texte(d.info, 120); a.dos = dosOk(d.dos);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   if (a.uid) await renommer(env, a.uid, code, a);
   return json({ ok: true });
@@ -238,7 +252,7 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
   const og = a.orig || {}, fo = ['recto', 'verso'].filter(k => og[k]).map(k => `/a/${code}-origine-${k}.jpg?v=${og[k]}`);
   const fonds = ['neb', 'sans', ...(fo.length ? ['orig'] : [])];
   // Carte 3D : les vraies photos recto et verso, à faire tourner du doigt (CSS seul, rien à télécharger en plus)
-  const c3d = fr || fv ? `<div class="scene" id="scene"><div class="nb" id="nb" aria-hidden="true"></div><div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div>${fv ? `<div class="c3f c3b" style="background-image:url('${fv}')"><i class="sh"></i></div>` : `<div class="c3f c3b c3dos"><div><span>${esc(t.dosNon)}</span></div></div>`}</div></div>${fo.length ? `<div class="c3o" id="c3o" hidden><img alt="${esc(t.orig)}" draggable="false"></div>` : ''}</div><div class="fonds" role="group" aria-label="${esc(t.fond)}">${fonds.map(k => `<button type="button" data-fond="${k}" aria-pressed="false">${esc(t[k])}</button>`).join('')}</div><div class="small c3t">${esc(t.tourne)}</div>` : '';
+  const c3d = fr || fv ? `<div class="scene" id="scene"><div class="nb" id="nb" aria-hidden="true"></div><div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div>${fv ? `<div class="c3f c3b" style="background-image:url('${fv}')"><i class="sh"></i></div>` : dosCarte(a, t)}</div></div>${fo.length ? `<div class="c3o" id="c3o" hidden><img alt="${esc(t.orig)}" draggable="false"></div>` : ''}</div><div class="fonds" role="group" aria-label="${esc(t.fond)}">${fonds.map(k => `<button type="button" data-fond="${k}" aria-pressed="false">${esc(t[k])}</button>`).join('')}</div><div class="small c3t">${esc(t.tourne)}</div>` : '';
   // Confirmer les défauts n'est pas corriger (revue du 23/12/2026) : « Corrigée » seulement si un défaut a été retiré, ajouté,
   // déplacé ou nommé, ou si la note a changé ; des défauts seulement confirmés tiennent en une ligne.
   const cs = Array.isArray(a.corr) ? a.corr : [], vraies = cs.filter(c => c.v !== 'ok' || c.tag);
@@ -272,7 +286,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 :root[data-theme=dark] .btn.p{color:#0d1f15}
 .c3{perspective:1100px;display:flex;justify-content:center;padding:8px 0 4px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .c3c{position:relative;width:min(64vw,300px);aspect-ratio:63/88;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.c3c.drag{transition:none}
-.c3f{position:absolute;inset:0;border-radius:4.6%/3.3%;background:#ccc center/cover;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 26px 40px -18px rgba(0,0,0,.55);overflow:hidden}.c3b{transform:rotateY(180deg)}.c3dos{background:radial-gradient(120% 90% at 50% 40%,#3a5aa8 0%,#1d3c8c 62%,#142a63 100%);padding:6%}.c3dos>div{height:100%;border:1.5px solid rgba(255,255,255,.28);border-radius:6px;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:13px;opacity:.85;padding:0 8%}
+.c3f{position:absolute;inset:0;border-radius:4.6%/3.3%;background:#ccc center/cover;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 26px 40px -18px rgba(0,0,0,.55);overflow:hidden}.c3b{transform:rotateY(180deg)}.c3n{position:absolute;left:0;right:0;top:100%;margin-top:8px;text-align:center;font-size:11px;line-height:1.3;color:var(--muted);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}.scene[data-fond=neb] .c3n{color:rgba(255,255,255,.72)}.c3dos{background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--dos,#1d3c8c) 78%,#fff) 0%,var(--dos,#1d3c8c) 62%,color-mix(in srgb,var(--dos,#1d3c8c) 70%,#000) 100%);padding:6%}.c3dos>div{height:100%;border:1.5px solid rgba(255,255,255,.28);border-radius:6px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:13px;opacity:.85;padding:0 8%}.c3dos b{font:600 24px Fraunces,Georgia,serif}
 .sh{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.38) 48%,rgba(255,255,255,0) 58%);transform:translateX(var(--sx,0%));pointer-events:none;mix-blend-mode:screen}
 .c3t{text-align:center;margin-top:-6px}
 .scene{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}.scene .c3{padding:26px 0 30px}

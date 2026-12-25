@@ -14,6 +14,7 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-mv { font-size: 13px; color: var(--muted); white-space: nowrap; }
 .ce-mv b { font-size: 15px; } .ce-mv b.gain { color: var(--gain); } .ce-mv b.loss { color: var(--loss); }
 .ce-mv.ce-wait { font-weight: 600; }
+.ce-ct, .court .ce-lg { display: none; } .court .ce-ct { display: inline; }
 .ce-val .cp-pl svg { transition: transform .15s ease-out; }
 .ce-val.open .cp-pl svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .ce-val .cp-pl svg { transition: none; } }
@@ -29,11 +30,11 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-two b.gain { color: var(--gain); }
 .ce-two b.loss { color: var(--loss); }
 .ce-two .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
-.ce-sold { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: var(--soft2); border-radius: 12px; padding: 8px 12px; text-decoration: none; color: inherit; }
+.ce-sold { position: relative; display: flex; margin-top: 8px; background: var(--soft2); border-radius: 12px; padding: 8px 12px; text-decoration: none; color: inherit; }
 .ce-sold > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .ce-sold span { font-size: 13px; color: var(--muted); } .ce-sold b { font-size: 15px; }
 .ce-sold b.gain { color: var(--gain); } .ce-sold b.loss { color: var(--loss); } .ce-sold .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
-.ce-sold svg { color: var(--muted); flex: none; }
+.ce-sold svg { position: absolute; top: 10px; right: 8px; color: var(--muted); } /* en haut à droite : le montant garde toute la largeur */
 .ce-day { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ce-dh { font-size: 15px; font-weight: 600; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .ce-dh span { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: auto; }
@@ -51,9 +52,8 @@ body[data-face="galerie"] .ce-game { border-color: transparent; }
 .ce-game span { font-size: 13px; color: var(--muted); font-weight: 600; }
 .ce-game.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .ce-game.on span { color: inherit; opacity: .8; }
-/* pendant que les cartes du jeu touché se chargent : le même petit cercle que les jeux de la recherche (voyage.css) */
-.ce-game.busy::after { content: ''; width: 11px; height: 11px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gc-spin .7s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .ce-game.busy::after { animation: none; } }
+.ce-game .bi { justify-items: start; }
+.ce-game.on .bi > span { opacity: 1; }
 
 /* Mes cartes / Mes envies */
 .ce-seg { margin-top: 12px; display: flex; background: var(--chip); border-radius: 999px; padding: 3px; }
@@ -123,16 +123,19 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 /* Courbe de valeur : seulement sur ordinateur (sur téléphone, l'en-tête reste sur une ligne) */
 .ce-spark { display: none; }
 @media (min-width: 860px) {
-  .ce-val { max-width: 560px; }
+  .ce-val { max-width: 560px; min-height: 233px; display: flex; flex-direction: column; } /* la hauteur de « Mes Pokémon préférés » : la même dans tous les jeux */
   .ce-top.duo { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 16px; align-items: stretch; }
-  .ce-top.duo .ce-val { max-width: none; margin-top: 8px; display: flex; flex-direction: column; }
+  .ce-top.duo .ce-val { max-width: none; margin-top: 8px; }
   .ce-top.duo > :last-child { margin-top: 8px; }
   .ce-spark { display: flex; flex-direction: column; margin-top: 12px; flex: 1; min-height: 96px; }
-  .ce-spark svg { display: block; width: 100%; flex: 1; min-height: 80px; }
+  .ce-spark svg { display: block; width: 100%; flex: 1; min-height: 80px; transform-origin: bottom; }
   .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
-  .ce-spark:empty { display: none; }
+  .ce-s0 path { fill: none; stroke: var(--line); stroke-width: 2; }
 }
-.ce-sort select { field-sizing: content; max-width: 96px; }
+/* La liste a la largeur de son choix le plus long : le bouton garde sa taille quel que soit le tri */
+.ce-sort select { max-width: 96px; text-align: center; text-align-last: center; }
+@media (max-width: 379px) { .ce-sort svg { display: none; } } /* sinon « Chercher… » est coupé */
+@media (max-width: 339px) { .ce-fbtn svg { display: none; } .ce-sort, .ce-fbtn { padding: 0 10px; } }
 .ce-sort { max-width: 132px; }
 .ce-grp .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
