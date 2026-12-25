@@ -486,7 +486,8 @@
   // x : l'exemplaire tel que la fiche le décrit (montants dans la devise affichée)
   function sellSync(f, x, c) {
     const on = !!(f.sell && f.sell.checked);
-    f.querySelectorAll('[data-show="sell"]').forEach(el => { el.style.display = on ? '' : 'none'; });
+    // Case décochée : les champs déjà montrés restent là, grisés, au lieu de disparaître (la feuille descendait de 160 px sous le doigt, 25/12/2026)
+    f.querySelectorAll('[data-show="sell"]').forEach(el => { if (on) el._vu = true; el.style.display = on || el._vu ? '' : 'none'; el.style.opacity = on ? '' : '.4'; el.inert = !on; });
     const box = f.querySelector('[data-sellnote]'); if (!box || !on) return;
     const e = ownValue(x, c), est = e ? e.u : null, bits = [];
     if (x.goal > 0) {

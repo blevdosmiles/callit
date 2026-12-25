@@ -95,10 +95,12 @@
   const grande = u => String(u || '').replace(/\/s-l\d+\./, '/s-l1600.');
   const rCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
   function ligneTC(x, devise, key, fa) {
-    const r = TC.res.get(x.id), l = lien(x.url);
-    const rat = !r ? `<span class="small tc-av">${F('Mesure du centrage…')}</span>`
-      : r.ok ? `<span class="av-pill ${rCls(Math.max(r.lr, 100 - r.lr))}">${r.ec ? F('haut/droite · gauche/bas').split(' · ')[0] : '↔'} ${r.lr}/${100 - r.lr}</span><span class="av-pill ${rCls(Math.max(r.tb, 100 - r.tb))}">${r.ec ? F('haut/droite · gauche/bas').split(' · ')[1] : '↕'} ${r.tb}/${100 - r.tb}</span><span class="small tc-av">${F('PSA {0} max', r.psa)}</span>`
-      : `<span class="small tc-av">${F('Photo pas mesurable')}</span>`;
+    const r = TC.res.get(x.id), l = lien(x.url), fini = r && r.ok, c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key);
+    const ec = fini ? r.ec : !!(c && typeof finitionCarte === 'function' && (finitionCarte(c) || {}).ecard), [u, v] = ec ? F('haut/droite · gauche/bas').split(' · ') : ['↔', '↕'];
+    const pastille = (s, n) => `<span class="av-pill ${rCls(Math.max(n, 100 - n))}">${s} ${n}/${100 - n}</span>`;
+    // La place du résultat (le plus long, PSA 10) est gardée dès le départ : la ligne ne grandit pas quand le centrage arrive (25/12/2026)
+    const note = (lr, tb, psa) => pastille(u, lr) + pastille(v, tb) + `<span class="small tc-av"><span>${F('PSA {0} max', psa)}</span><span class="bi-x" aria-hidden="true">${F('PSA {0} max', 10)}</span></span>`;
+    const rat = fini ? note(r.lr, r.tb, r.psa) : `<span class="small tc-mot">${r ? F('Photo pas mesurable') : F('Mesure du centrage…')}</span><span class="tc-garde" aria-hidden="true">${note(50, 50, 10)}</span>`;
     return `<div class="ap-ligne tc-l"><img src="${esc(x.image)}" alt="" loading="lazy">
       <div class="ap-l-t"><div class="tc-h"><b class="num">${esc(prixEn(x.prix, devise))}</b><a class="linkbtn small" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${F('Voir l’annonce')} ↗</a></div>
       <span class="small tc-titre">${esc(x.titre)}</span>

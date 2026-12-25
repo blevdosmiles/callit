@@ -9,6 +9,11 @@
   const actif = el => el.classList.contains('on') || el.getAttribute('aria-pressed') === 'true' || el.getAttribute('aria-selected') === 'true';
   const items = row => [...row.children].filter(x => x.matches('a, button'));
   const cle = row => row.className.trim().split(/\s+/).sort().join('.');
+  // Retrouver la rangée touchée sur l'écran redessiné : celle qui commence par le même bouton, sinon celle du même rang (25/12/2026). « Vendre » a
+  // quatre rangées pareilles : on animait la première, et toute la page descendait de 150 px puis remontait.
+  const pareilles = k => [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
+  const signe = row => { const k = cle(row), l = pareilles(k); return { k, d: premier(row), i: l.indexOf(row), n: l.length }; };
+  const retrouve = s => { const l = pareilles(s.k), p = l.filter(r => premier(r) === s.d); return p.length === 1 ? p : l.length === s.n ? [l[s.i]] : p.length ? p : l; };
   // « + Dossier », ou la langue et l'état à côté d'un filtre allumé, ne sont pas des onglets : ils ouvrent une fenêtre ou une autre page.
   // On attendait qu'ils s'allument, et l'écran restait figé 0,6 s (24/12/2026)
   const chemin = a => (a.getAttribute('href') || '').split('?')[0];
@@ -255,7 +260,7 @@
   // L'écran est redessiné pendant que la pastille glisse (jeu déjà en mémoire) : elle continue sur la nouvelle rangée
   function reprise() {
     const p = enCours; if (!p || p.row.isConnected) return;
-    const r = [...document.querySelectorAll(ROW)].find(x => cle(x) === p.k), v = r && items(r)[p.i];
+    const r = retrouve(p.k)[0], v = r && items(r)[p.i];
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
   window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres };
@@ -266,7 +271,7 @@
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
-    const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = cle(row), ancienL = row.scrollLeft;
+    const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
     const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, avant = seul || rang ? null : photo();
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
@@ -276,7 +281,7 @@
     // du nouveau contenu en entier puis il disparaît pour revenir en glissant : le « flash ».
     const essaie = () => {
       if (fait) return true;
-      const rows = row.isConnected ? [row] : [...document.querySelectorAll(ROW)].filter(r => cle(r) === k);
+      const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
         if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) { place(r, de.haut); retourne(avant); } return true; }

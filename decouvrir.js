@@ -36,7 +36,11 @@
   const jour = () => { const d = new Date(); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
   const tirer = (liste, sel) => liste.length ? liste[(jour() * 7 + sel * 13) % liste.length] : null;
   // Une page sur deux, on tire dans mes préférés quand il y en a (11/12/2026, « selon ce qu'ils préfèrent »)
-  const aime = c => !!(c && window.CallItSocial && CallItSocial.aime && CallItSocial.aime(c));
+  // Les goûts sont lus une fois, comme l'ordre des fiches (25/12/2026) : un cœur ou un « Suivre » touché dans le fil les changeait,
+  // et les fiches autour devenaient d'autres cartes sous le doigt. Les nouveaux goûts comptent à la prochaine visite.
+  const aimes = new Map(), suivisVus = new Map();
+  const aime = c => { if (!c || !window.CallItSocial || !CallItSocial.aime) return false; if (!aimes.has(c.key)) aimes.set(c.key, CallItSocial.aime(c)); return aimes.get(c.key); };
+  const suivisDe = () => { if (!suivisVus.has(GAME)) suivisVus.set(GAME, (follows || []).slice()); return suivisVus.get(GAME); };
   const prefere = (l, k, carteDe) => { if (k % 2) return l; const f = l.filter(x => aime(carteDe(x))); return f.length ? f : l; };
 
   /* ---------- eBay : mes envies ---------- */
@@ -281,7 +285,7 @@
     if (typeof topArtists !== 'function' || !DB.ills) return '';
     const A = data.artistes; if (!A) { lire('artistes', 'data/artistes.json'); return ''; }
     const arts = topArtists(); if (!arts.length) return '';
-    const suivis = arts.filter(a => (follows || []).includes(a.name));
+    const suivis = arts.filter(a => suivisDe().includes(a.name));
     const a = tirer(suivis.length > k ? suivis : arts, 3 + 4 * k);
     const c = CARDS.filter(x => x.i === a.i && ok(x)).sort((x, y) => (price(y) || 0) - (price(x) || 0))[(jour() + hache(a.name)) % 3];
     if (!c) return '';

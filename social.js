@@ -1205,17 +1205,30 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const t = document.createElement('template'); t.innerHTML = html; fusion(el, t.content);
   }
 
+  // Ce qu'on regarde reste à sa place quand un bloc au-dessus change de hauteur (25/12/2026 : les annonces eBay des envies,
+  // refaites après un cœur, poussaient la carte qu'on venait de toucher). Repère : la première fiche ou publication à l'écran.
+  const REPERES = '.so-post[data-pid], .dc-fi', cleRepere = el => el.dataset.pid ? 'p' + el.dataset.pid : el.dataset.dcid || '';
+  function repere() {
+    if (scrollY < 1) return null;
+    for (const el of app.querySelectorAll(REPERES)) { const r = el.getBoundingClientRect(); if (r.bottom > 80) return r.top < innerHeight ? { el, cle: cleRepere(el), y: r.top } : null; }
+    return null;
+  }
+  function hautDe(rep, y) { // où défiler pour que le repère retrouve sa place ; y : le défilement d'avant, s'il a disparu
+    if (!rep) return y;
+    const el = rep.el.isConnected ? rep.el : rep.cle && [...app.querySelectorAll(REPERES)].find(x => cleRepere(x) === rep.cle);
+    return el ? el.getBoundingClientRect().top + scrollY - rep.y : y;
+  }
   function dessiner() {
     if (!isHere()) return;
     const [, a, b] = parts();
     if (!a && fil.garde) return; // onglet en cours de lecture : l'ancien contenu reste affiché (pas de « Chargement… » éclair)
-    const y = scrollY;
+    const y = scrollY, rep = a ? null : repere();
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
     poser(app, /class="tabs"/.test(html) ? html : html + barreOrdi(), (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
+    scrollTo(0, hautDe(rep, y)); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
     if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();
   }
 
