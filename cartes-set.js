@@ -72,6 +72,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   function asie(nom, asiatique) {
     const nm = nom.toLowerCase().replace(/[’']/g, "'"), code = /^((?:cs|cbb|cm|151)[a-z\d.]*c)\b/i.exec(nom), gem = /^gem pack vol\. ?(\d+)/.exec(nm);
     if (code) return code[1];
+    if (/collector's figure box/.test(nm)) return ''; // coffret chinois : les cartes japonaises du même nom ne sont pas celles qu'il contient
     if (gem) return 'CBB' + gem[1] + 'C';
     if (/^collect 151\b/.test(nm)) return '151C';
     return trouveNom(nm, asiatique ? NOMS_ASIE : NOMS, !asiatique);
@@ -151,8 +152,9 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   // Autant de produits que la liste des Scellés en montrera : ceux d'Europe, sinon ceux d'Asie, sans les langues exclues
   function nbScelles(q) {
     const l = mines(q), ex = excluded(), t = SEALED.vente.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
-    const vus = eu.length ? eu : t, langs = LANGS.map(x => x[0]).filter(c => ASIA.has(c) === !eu.length);
-    return langs.every(c => ex.has(c)) ? 0 : vus.length;
+    const masque = z => LANGS.map(x => x[0]).filter(c => ASIA.has(c) === z).every(c => ex.has(c));
+    if (l.some(m => MOT_FIG.test(m))) return t.filter(x => !masque(!!x.asia)).length; // figurines : Europe et Asie ensemble
+    return masque(!eu.length) ? 0 : (eu.length ? eu : t).length;
   }
   const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
   function versScelles(q) {
