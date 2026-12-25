@@ -66,9 +66,9 @@
   // retournent à leur place, de l'ancienne vers la nouvelle, et les nouvelles lignes remontent de 14 px l'une après l'autre (même règle sur la fiche). Une image pas encore arrivée garde
   // l'ancienne carte devant elle (0,9 s au plus) : on ne voit jamais de case vide.
   const MAX = 24;
-  const vues = () => { // les cartes à l'écran, dans l'ordre de lecture (pas celles d'une fenêtre ouverte)
+  const vues = () => { // les cartes à l'écran, dans l'ordre de lecture (pas celles d'une fenêtre ouverte) ; .t5-f : le carrousel de l'accueil
     const l = [], bas = document.querySelector('#app .tabs'), h = bas && bas.offsetParent && bas.getBoundingClientRect().top > innerHeight / 2 ? bas.getBoundingClientRect().top : innerHeight;
-    for (const c of document.querySelectorAll('#app .cimg')) { const r = c.getBoundingClientRect(); if (r.width > 20 && r.bottom > 0 && r.top < h && r.right > 0 && r.left < innerWidth) { l.push(c); if (l.length >= MAX) break; } }
+    for (const c of document.querySelectorAll('#app .cimg, #app .t5-f')) { const r = c.getBoundingClientRect(); if (r.width > 20 && r.bottom > 0 && r.top < h && r.right > 0 && r.left < innerWidth) { l.push(c); if (l.length >= MAX) break; } }
     return l;
   };
   // Une vignette de liste ne devient pas une grande carte : on associe les cartes d'un même genre d'emplacement
@@ -77,7 +77,7 @@
   // Les lignes arrivent : dy = la hauteur d'où vient le bloc quand quelque chose est apparu ou parti au-dessus
   const monte = (l, dy = 0) => l.forEach((el, n) => el.animate([{ transform: `translateY(${dy + 14}px)`, easing: DOUX }, { transform: 'translateY(-1.5px)', offset: .7 }, { transform: 'none' }], { duration: 340, delay: 24 * Math.min(n, 9), fill: 'backwards' }));
   const suit = (l, dy, ms = 260) => { if (Math.abs(dy) > 1) l.forEach(el => el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: ms, easing: ms > 300 ? LENT : DOUX })); };
-  const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, script, dialog')) l.push(el); return l; };
+  const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, .barre-ordi, script, dialog')) l.push(el); return l; };
   const ecart = (avant, apres) => (Math.abs(avant - apres) < 200 ? avant - apres : 0);
   // Un onglet : la rangée rejoint sa place, et ce qui la suit (dans son bloc, puis dans l'écran) remonte ligne par ligne
   function place(row, haut) {
@@ -158,10 +158,16 @@
     if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top), 520);
     if (jeu) relaie(avant);
     if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
-    const rang = new Map(); let k = 0; setTimeout(() => { if (vols) { vols = 1; pose(); } }, 2800); // jamais bloqué par une image ou un écran parti
-    for (const c of vues()) {
-      const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1);
-      const im = c.querySelector('img'), old = (avant.m.get(g) || [])[i] || (jeu ? DOS : ''); // plus de cartes qu'avant : elles sortent aussi du dos
+    const rang = new Map(), l = [];
+    for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
+    releve(l);
+  }
+  // Chaque carte [emplacement, ancienne image] se tourne vers son image ; sans ancienne image, elle change tout de suite
+  function releve(l) {
+    if (calme()) return;
+    let k = 0; setTimeout(() => { if (vols) { vols = 1; pose(); } }, 2800); // jamais bloqué par une image ou un écran parti
+    for (const [c, old] of l) {
+      const im = c.querySelector('img');
       if (!im || !old || old === im.src) continue;
       const dos = new Image(); dos.decoding = 'sync'; dos.alt = ''; dos.className = 'og-dos'; dos.src = old; c.appendChild(dos);
       const delai = SUITE_MS * Math.min(k++, 10); vols++;
@@ -220,7 +226,7 @@
     const r = [...document.querySelectorAll(ROW)].find(x => cle(x) === p.k), v = r && items(r)[p.i];
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
-  window.CallItOnglets = { photo, tourne, retourne, reprise, apres };
+  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres };
   document.addEventListener('click', e => {
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
@@ -231,7 +237,7 @@
     const d0 = olds[0].getBoundingClientRect(), de = { left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = cle(row), ancienL = row.scrollLeft;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
     const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, avant = seul || rang ? null : photo();
-    if (it.tagName === 'A') { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // onglet = lien : pas de fondu de toute la page, le contenu change sur place
+    if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
     // On guette le nouvel affichage dès qu'il est posé (avant que l'écran ne soit peint), sinon on voit une image

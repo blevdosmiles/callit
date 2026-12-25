@@ -66,6 +66,9 @@
     for (const u of essais) if (u && await charge(u)) return u;
     return null;
   }
+  // Magic : les adresses des images arrivent après les cartes (app.js, chargerImages). Essayées trop tôt, aucune n'avait d'image et tout le
+  // bloc était retiré : l'accueil remontait de 444 px (25/12/2026)
+  const adresses = cs => new Promise(ok => { let fini = false; imagesPretes().then(() => { fini = true; }); const t = () => (fini || !cs.some(imAttente) ? ok() : setTimeout(t, 60)); t(); });
   let enCours = null, enJeu = null; // gardé une minute, pour le jeu en cours seulement (sinon le Top 5 Pokémon restait sur l'accueil d'un autre jeu)
   function choisir() {
     const jeu = typeof GAME === 'string' ? GAME : '';
@@ -75,7 +78,7 @@
     // presque pas d'une semaine à l'autre. Maintenant : toutes les hausses fiables (Pokémon : dès 10 €), une carte par Pokémon,
     // 5 par jour à tour de rôle (le même choix pour tout le monde, jamais les mêmes deux jours de suite), de la plus forte hausse à la plus faible.
     const vus = new Set(), tous = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= (PKM ? 10 : 20) && !(PKM && vus.has(c.dex)) && vus.add(PKM ? c.dex : c.key));
-    enCours = Promise.all(tous.map(([c]) => imageDe(c))).then(srcs => {
+    enCours = adresses(tous.map(([c]) => c)).then(() => Promise.all(tous.map(([c]) => imageDe(c)))).then(srcs => {
       const l = tous.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src), n = l.length;
       if (n <= 5) return l;
       const d0 = (Math.floor(Date.now() / 864e5) % Math.ceil(n / 5)) * 5;
@@ -91,7 +94,7 @@
       <div class="t5-inf"></div><div class="t5-dots">${top.map(() => '<i></i>').join('')}</div></div>`;
     const st = sec.querySelector('.t5-st'), inf = sec.querySelector('.t5-inf');
     const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
-    const me = { sec, key: top.map(x => x.c.key).join('|'), dort: true };
+    const me = { sec, jeu: GAME, key: top.map(x => x.c.key).join('|'), dort: true };
     const vivant = () => S === me && sec.isConnected;
     let pos = 0, k = 0, drag = null, vel = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -148,23 +151,30 @@
   }
 
   // Au chargement, l'accueil peut déjà être dessiné avant ce fichier : on regarde tout de suite, puis à chaque changement
+  let attendu = null; // le carrousel laissé en place en attendant le suivant
   function verifier() {
     inclinaisons();
     const tc = document.querySelector('.home-head .tc'); if (!tc || !window.CallItAttente || !CallItAttente.nebuleuse) return;
-    const vrai = e => e && e.classList.contains('t5') && !e.classList.contains('t5-place');
-    if (vrai(tc.previousElementSibling)) return;
+    const fait = () => { const e = tc.previousElementSibling; return e && e.classList.contains('t5') && !e.classList.contains('t5-place') && e !== attendu; };
+    if (fait()) return;
     let p; try { p = choisir(); } catch (e) { return; }
+    // L'accueil garde la place du Top 5 (app.js, top5Place). Le carrousel déjà affiché la reprend aussitôt ; si un autre jeu vient d'être
+    // choisi, il y reste, cartes face cachée, jusqu'à ce que celui du nouveau soit prêt : pas de bloc vide entre les deux
+    const libre = tc.parentNode.querySelector('.t5-place');
+    if (libre && S && (S.jeu === GAME || !S.dort)) { attendu = S.sec; attendu.inert = S.jeu !== GAME; libre.replaceWith(attendu); reveille(); }
     p.then(top => {
-      if (!tc.isConnected || vrai(tc.previousElementSibling)) return;
-      // La place gardée par l'accueil (app.js top5Place) : le Top 5 la prend, sans rien pousser
-      const place = tc.parentNode.querySelector('.t5-place');
+      if (!tc.isConnected || fait()) return;
+      const vieux = attendu && attendu.isConnected ? S : null, place = vieux ? attendu : tc.parentNode.querySelector('.t5-place'); attendu = null;
       if (top.length < 3) { if (place) place.remove(); return; }
-      const key = top.map(x => x.c.key).join('|');
-      if (!S || S.key !== key) S = construire(top);
+      if (vieux && vieux.key === top.map(x => x.c.key).join('|')) return;
+      const avant = vieux && [...vieux.sec.querySelectorAll('.t5-f')].map(f => (f.querySelector('.og-tourne') || f.querySelector('img')).src);
+      if (!S || S.key !== top.map(x => x.c.key).join('|')) S = construire(top);
       if (place) place.replaceWith(S.sec); else tc.parentNode.insertBefore(S.sec, tc);
-      if (S.dort) { S.dort = false; S.boucle(); }
+      reveille();
+      if (avant && window.CallItOnglets) CallItOnglets.releve([...S.sec.querySelectorAll('.t5-f')].map((f, i) => [f, avant[i] || avant[0]]));
     });
   }
+  const reveille = () => { if (S.dort) { S.dort = false; S.boucle(); } };
   new MutationObserver(verifier).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   verifier();
 })();

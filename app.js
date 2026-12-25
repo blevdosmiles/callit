@@ -212,7 +212,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   if (!GAMES[g] || (g === GAME && !switching) || g === switching) return;
   switching = g;
   markGame(g);
-  const rech = surRecherche(), O = window.CallItOnglets, tour = O && (page || rech) && !GAME_MEM.has(g) ? O.tourne() : 0; // déjà en mémoire : un seul tour, de l'ancienne carte à la nouvelle
+  const rech = surRecherche(), O = window.CallItOnglets, tour = O && (page || rech || /^(#\/?)?$/.test(location.hash)) && !GAME_MEM.has(g) ? O.tourne() : 0; // déjà en mémoire : un seul tour, de l'ancienne carte à la nouvelle
   document.querySelectorAll('select[data-act="game"]').forEach(x => { x.value = g; });
   let b;
   try { b = await fetchGame(g); } catch (e) {
