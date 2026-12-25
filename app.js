@@ -786,10 +786,11 @@ function coteFixe(q) {
   return '';
 }
 // Prix d'une carte : la cote CallIt! pour Pokémon ; pour les autres jeux, la tendance, sinon le prix bas
-// Autres jeux : tendance des ventes, sinon tendance en brillante (cartes qui n'existent qu'en brillante), sinon l'offre la moins chère
-const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : c.p[0]));
+// Autres jeux : la tendance (celle de la version brillante pour une carte qui n'existe qu'ainsi : mesures() dans outils/jeux_commun.py),
+// sinon l'offre la moins chère. C'est aussi la règle du relevé du matin (outils/releve_jeux.py) : le prix et sa courbe se suivent.
+const price = c => (!c.p ? null : PKM ? (quote(c) ? quote(c).v : null) : (c.p[1] != null ? c.p[1] : c.p[0] != null ? c.p[0] : c.p[3]));
 // Prix tiré de ventes (pas une simple offre) : seul compté pour classer les illustrateurs, une offre isolée peut être à 1 000 000 €
-const venteP = c => (!c.p ? 0 : PKM ? price(c) || 0 : (c.p[1] != null ? c.p[1] : c.p[3] != null ? c.p[3] : 0));
+const venteP = c => (!c.p ? 0 : PKM ? price(c) || 0 : c.p[1] || 0);
 // Une fourchette ou des frais sont des ordres de grandeur : « 290 à 400 € », « environ 45 € ». Jamais pour un prix : c'est eur()
 const roundP = v => { const a = Math.abs(v), st = a < 1 ? 0.01 : a < 10 ? 0.1 : a < 100 ? 1 : a < 1000 ? 5 : a < 10000 ? 50 : 500; return Math.round(v / st) * st; };
 function eurR(v) { if (v == null) return '—'; const cur = userCur(), r = rate(cur), x = roundP(r ? v * r : v); return money(x, r ? cur : 'EUR', Math.abs(x) >= 10 ? 0 : 2); }
@@ -7902,11 +7903,12 @@ function aSavoir(c) {
 
 /* ---------- Indices de prix (Cardmarket) : valeur cumulée et variation sur 30 jours ---------- */
 // Ce qu'une carte apporte à un indice : [sa cote, sa cote il y a 30 jours ou null], ou null si elle ne compte pas. Pokémon : la cote
-// CallIt! des cartes qui ont des ventes à 7 et à 30 jours ; autres jeux : la tendance. Mêmes cartes que dans outils/courbes_sets.py.
+// CallIt! des cartes qui ont des ventes à 7 et à 30 jours ; autres jeux : la tendance, s'il y a eu des ventes dans les 30 jours. Mêmes
+// cartes que dans outils/courbes_sets.py.
 function idxM(c) {
   if (c._ix !== undefined) return c._ix;
   let v = 0;
-  if (PKM) { const q = quote(c); if (q && q.src === 'moy' && q.m[3] > 0 && q.m[4] > 0) v = q.v; } else v = pf(c, 'trend');
+  if (PKM) { const q = quote(c); if (q && q.src === 'moy' && q.m[3] > 0 && q.m[4] > 0) v = q.v; } else if (pf(c, 'avg30') > 0) v = pf(c, 'trend');
   const ch = v > 0 ? evolDe(c) : null;
   return (c._ix = v > 0 ? [v, ch == null ? null : v / (1 + ch)] : null);
 }

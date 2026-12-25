@@ -13,6 +13,7 @@ if (!m || !n) { console.error('app.js : bloc <evol> ou cleanSeries introuvable')
 const { lireEvol, cleanSeries } = new Function(m[0] + n[0] + '\nreturn { lireEvol, cleanSeries };')();
 const lire = f => (fs.existsSync(path.join(racine, f)) ? JSON.parse(fs.readFileSync(path.join(racine, f), 'utf8')) : null);
 const JOUR = 864e5;
+const REGLES = lire('historique/jeux.json') || {}, ancienne = jeu => !!REGLES[jeu] && (REGLES[jeu].regle || 1) < 2; // relevés d'avant la règle 2, à refaire
 let erreurs = 0;
 const faute = msg => { erreurs++; if (erreurs <= 20) console.log('  ERREUR', msg); };
 
@@ -42,7 +43,18 @@ for (const jeu of ['pkm', 'pkm_plus', 'mtg', 'ygo', 'op', 'lor', 'fab', 'rb', 'g
     }
   }
   if (vues !== E.de.size) faute(jeu + ' : ' + (E.de.size - vues) + ' variations sans historique');
-  if (manque) faute(jeu + ' : ' + manque + ' cartes relevées depuis le début, sans variation');
+  // Autres jeux : le relevé du jour de la base est le prix affiché (price() dans app.js). 9 443 cartes Magic qui n'existent qu'en brillant suivaient une
+  // autre mesure (25/12/2026). Pas de contrôle tant que l'historique est celui de l'ancienne règle : la tâche GitHub le refait.
+  if (REGLES[jeu] && !ancienne(jeu)) {
+    const b = lire('data/jeux/' + jeu + '.json'), jour = b.generated.slice(0, 10), H = [...Array(100).keys()].map(k => lire(dossier + String(k).padStart(2, '0') + '.json'));
+    let n = 0, autres = 0;
+    for (const c of b.cards) {
+      const h = c.cm && c.p && !c.pu && H[c.cm % 100], s = h && h.p[c.cm], v = s && s[Math.round((Date.parse(jour) - Date.parse(h.start)) / JOUR)];
+      if (v) { n++; if (Math.abs(v - 100 * (c.p[1] != null ? c.p[1] : c.p[0] != null ? c.p[0] : c.p[3])) > 1) autres++; }
+    }
+    if (autres > n * 0.002) faute(jeu + ' : ' + autres + ' cartes sur ' + n + ' dont le relevé du ' + jour + ' n’est pas le prix affiché');
+  }
+  if (manque && !ancienne(jeu)) faute(jeu + ' : ' + manque + ' cartes relevées depuis le début, sans variation');
   for (const l of [E.haut, E.bas]) for (const id of l) if (!E.de.has(id) || E.doute.has(id) || Math.abs(E.de.get(id)) < 0.05 || E.de.get(id) > 0 !== (l === E.haut)) faute(jeu + ' ' + id + ' : n’a rien à faire dans les hausses et baisses');
   const C = jeu === 'pkm_plus' ? null : lire('data/courbes/' + jeu + '.json'), sets = Object.keys((C || {}).sets || {});
   for (const s of sets) { const a = C.sets[s], e = a[a.length - 1] / a[0] - 1; if (!(Math.abs(E.sets[s] / 1000 - e) <= 0.00051)) faute(jeu + ' ' + s + ' : ' + E.sets[s] / 10 + ' % pour le set, ' + (e * 100).toFixed(2) + ' % sur sa courbe'); }

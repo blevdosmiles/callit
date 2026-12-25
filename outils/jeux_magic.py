@@ -14,7 +14,7 @@ import json, sys, gzip
 from jeux_commun import Index, cardmarket_prices, write
 
 src, guide, dst = sys.argv[1:4]
-prices, gdate = cardmarket_prices(guide, 'mtg')
+prices, gdate = cardmarket_prices(guide)
 def read_cards(path):
     # Scryfall publie un fichier JSON Lines compressé (une carte par ligne), parfois un JSON classique
     op = gzip.open if open(path, 'rb').read(2) == b'\x1f\x8b' else open

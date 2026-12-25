@@ -38,6 +38,7 @@ from math import floor
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import releve_jeux as RJ  # noqa: E402
 import releve_prix as R  # noqa: E402
 
 JEUX = ('mtg', 'ygo', 'op', 'lor', 'fab', 'rb', 'gun', 'dg')
@@ -135,6 +136,12 @@ def pour_mille(ch):
 
 def ecarts(l):
     return [x - (l[i - 1] if i else 0) for i, x in enumerate(l)]
+
+
+def prix_affiches(base):
+    """{numéro Cardmarket: centimes} des cartes d'un autre jeu, comme price() dans app.js."""
+    it = [base['priceFields'].index(f) for f in ('trend', 'low', 'trendFoil')]
+    return {c['cm']: round(100 * next((c['p'][i] for i in it if c['p'][i] is not None), 0)) for c in base['cards'] if c.get('cm') and c.get('p')}
 
 
 def evolutions(hist, debut, k, cartes, sets=None, peut_bouger=None):
@@ -235,7 +242,12 @@ def main():
             continue
         poids = ecrire(f'{SORTIE}/{jeu}.json', d)
         k = d['j'][-1]
-        e = evolutions(hist, debut, k, {c['cm'] for c in base['cards'] if c.get('cm')}, d['sets'], sures_pokemon(base) if pkm else None)
+        suivies = {c['cm'] for c in base['cards'] if c.get('cm')}
+        if not pkm and jeu in RJ.a_refaire(R.lire('historique/jeux.json') or {}):
+            # Relevés remplis avec l'ancienne règle, pas encore refaits par la tâche GitHub : seulement les cartes où ils finissent au prix affiché
+            v = prix_affiches(base)
+            suivies = {i for i in suivies if abs(v.get(i, 0) - ((hist.get(str(i)) or [0])[min(k, len(hist.get(str(i)) or [0]) - 1)] or 0)) <= 1}
+        e = evolutions(hist, debut, k, suivies, d['sets'], sures_pokemon(base) if pkm else None)
         print(f"{jeu} : {len(d['sets'])} sets, {len(d.get('scelles', {}))} scellés, {len(d['j'])} relevés, {poids} ; évolution de {len(e['ids'])} cartes "
               f"du {e['depuis']} au {e['du']}, dont {len(e['doute'])} à confirmer, {len(e['haut'])} hausses, {len(e['bas'])} baisses, {ecrire(f'{EVOL}/{jeu}.json', e)}")
         if pkm and os.path.isdir('historique/plus'):  # cartes hors base : leur historique est à part (releve_prix.py)
