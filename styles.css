@@ -1596,6 +1596,13 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .fb-fab.glisse { opacity: 1; cursor: grabbing; box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); }
 @media (max-width: 699px) { .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; } }
+/* Téléphone : rangée contre le bord, dans la marge de 16 px des pages ; à 12 px du bord elle cachait les prix, alignés à droite (« 66 € » sur l'accueil, 25/12/2026) */
+@media (max-width: 699px) {
+  .fb-fab { right: 0; width: 16px; height: 44px; border-right: 0; border-radius: 12px 0 0 12px; }
+  .fb-fab.g { border-right: 1px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; }
+  .fb-fab.glisse { border: 1px solid var(--line); border-radius: 12px; }
+  .fb-fab svg { flex: none; width: 12px; height: 12px; }
+}
 @media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
 /* Centrage gardé sur un exemplaire : photos avec leurs traits */
 .ctr-garde-vue:empty { display: none; }
@@ -2130,7 +2137,7 @@ html.premiere #app > .loading .sub { display: none; }
 .tc-x::after { content: ''; position: absolute; inset: -6px 0; }
 .srch-cam::after { content: ''; position: absolute; inset: -2px; }
 .scd-box .scd-heart::after { inset: -9px; }
-@media (max-width: 699px) { .fb-fab::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; } }
+@media (max-width: 699px) { .fb-fab::after { content: ''; position: absolute; inset: -5px 0 -5px -7px; } .fb-fab.g::after { inset: -5px -7px -5px 0; } }
 :where(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 
 /* Critique du 17/12/2026, petits défauts visibles */

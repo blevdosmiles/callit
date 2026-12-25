@@ -8883,12 +8883,12 @@ function openCondSheet() {
   const maj = () => { b.hidden = /^#\/?(bulle|signaler)/.test(location.hash); b.setAttribute('aria-label', lab()); b.title = lab(); b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 3.5L16 11H5"/></svg><span>' + esc(lab()) + '</span>'; placer(); };
   // Place : côté (g ou d) et hauteur en part de l'écran ; rien d'enregistré = la place d'origine (CSS)
   let pos = load('fabPos', null);
-  const marge = () => innerWidth >= 700 ? 20 : 12;
+  const marge = () => innerWidth >= 700 ? 20 : 12, bord = () => innerWidth >= 700 ? 20 : 0; // du haut et du bas ; du côté
   function placer() {
     if (!pos || b.hidden) { if (!pos) { b.style.left = b.style.top = b.style.right = b.style.bottom = ''; } return; }
-    const h = b.offsetHeight || 38, y = Math.max(marge() + 56, Math.min(innerHeight - h - marge(), pos.y * innerHeight));
-    b.style.bottom = 'auto'; b.style.top = y + 'px';
-    if (pos.c === 'g') { b.style.left = marge() + 'px'; b.style.right = 'auto'; } else { b.style.right = marge() + 'px'; b.style.left = 'auto'; }
+    const h = b.offsetHeight || 38, y = Math.max(marge() + 56, Math.min(innerHeight - h - marge(), pos.y * innerHeight)), g = pos.c === 'g';
+    b.style.bottom = 'auto'; b.style.top = y + 'px'; b.classList.toggle('g', g);
+    b.style[g ? 'left' : 'right'] = bord() + 'px'; b.style[g ? 'right' : 'left'] = 'auto';
   }
   let d = null, bouge = false;
   b.addEventListener('pointerdown', e => { if (e.button) return; const r = b.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height }; bouge = false; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -8908,7 +8908,9 @@ function openCondSheet() {
     const r = b.getBoundingClientRect();
     if (b.animate && !calmMotion()) b.animate([{ transform: `translate(${avant.l - r.left}px, ${avant.t - r.top}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
   };
-  b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', fin);
+  // Geste repris par le téléphone (le retour d'Android part aussi du bord) : elle revient à sa place, rien n'est gardé
+  const rendu = () => { if (!d) return; d = null; bouge = false; b.classList.remove('glisse'); b.style.transform = ''; };
+  b.addEventListener('pointerup', fin); b.addEventListener('pointercancel', rendu);
   // Après un déplacement, le toucher n'ouvre pas la fenêtre
   b.addEventListener('click', e => { if (bouge) { bouge = false; e.preventDefault(); e.stopPropagation(); } }, true);
   const pose = () => { if (!document.body.contains(b)) document.body.appendChild(b); maj(); };
