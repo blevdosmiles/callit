@@ -41,7 +41,7 @@
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
-  const jeux = () => gamesRow(collection.map(it => [gameOf(it.key), it.qty || 1])); // la rangée des jeux (app.js)
+  const jeux = () => colJeux(collection.map(it => [gameOf(it.key), it.qty || 1])); // la rangée des jeux (app.js)
   // Un jeu touché dans cette rangée, sur Ma collection ou Vendre : on reste sur le même écran
   const goGame = g => switchGame(g, location.hash.split('?')[0]);
 
@@ -238,16 +238,18 @@
   }
 
   /* ---------- En-tête : valeur, mouvement, plus-value ---------- */
-  function chgTxt(c) {
+  function chgTxt(c, court) {
     const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
+    if (court) return r === 0 ? F('stable') : `${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
     if (abs !== 0 && r !== 0 && Math.abs(abs) < 0.5) return `${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
     return abs === 0 || (r === 0 && Math.abs(abs) < 1) ? `${moneyR(abs)} (${F('stable')})` : `${abs >= 0 ? '+' : ''}${moneyR(abs)} (${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %)`;
   }
   /* Courbe de la valeur (ordinateur seulement, 12/12/2026). Échelle d'au moins ±3 % autour de la valeur : un petit mouvement
      reste presque plat au lieu d'avoir l'air d'une chute. Verte si la valeur a monté sur la période, rouge sinon. */
   function sparkSvg() {
-    const d = window.CallItCollection && window.CallItCollection.data ? window.CallItCollection.data() : null; if (!d) return '';
-    const v = d.v.slice(-90), n = v.length, last = v[n - 1], w = 600, h = 120;
+    const w = 600, h = 120, K = window.CallItCollection, d = K && K.data ? K.data() : null;
+    if (!d) return `<svg class="ce-s0" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${h}H${w}" vector-effect="non-scaling-stroke"/></svg><div class="ce-sx" aria-hidden="true"><span>&nbsp;</span></div>`; // pas encore de courbe : sa place est gardée
+    const v = d.v.slice(-90), n = v.length, last = v[n - 1];
     let mn = Math.min(...v), mx = Math.max(...v); const pad = Math.max(last * 0.03, 0.5), mid = (mn + mx) / 2;
     if (mx - mn < 2 * pad) { mn = mid - pad; mx = mid + pad; }
     const y = x => (h - 8 - (x - mn) / (mx - mn) * (h - 16)).toFixed(1), X = i => (i / (n - 1) * w).toFixed(1);
@@ -262,12 +264,35 @@
   function moveInline() {
     const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
     if (!d) return `<span class="ce-mv ce-wait">${esc(F('suivi en cours'))}</span>`;
-    return `<span class="ce-mv"><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}">${chgTxt(d.c)}</b> <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
+    return `<span class="ce-mv"><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}"><span class="ce-lg">${chgTxt(d.c)}</span><span class="ce-ct">${chgTxt(d.c, true)}</span></b> <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
   }
+  // Grande collection sur un petit téléphone : le mouvement s'écrit en % seul au lieu de passer à la ligne, et le bloc garde sa hauteur d'un jeu à l'autre
+  function tient() {
+    const l = document.querySelector('#app .ce-vl'), m = l && l.querySelector('#ce-chg'); if (!m) return;
+    l.classList.remove('court');
+    const a = l.firstElementChild; l.classList.toggle('court', m.offsetTop > a.offsetTop + a.offsetHeight - 6);
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tient);
+  window.addEventListener('resize', tient, { passive: true });
   /* En-tête allégé (Jérémie, 12/12/2026) : la valeur et son évolution sur une ligne, le reste (plus-value, gain réel,
      hausses et baisses du jour) derrière le bouton ⌄, comme « Mes Pokémon préférés ». Choix gardé sur l'appareil. */
+  /* Le même haut d'écran sur les quatre onglets et dans tous les jeux (25/12/2026) : sans la valeur, « Mes envies », « Mes classeurs » et
+     « Mes decks » faisaient remonter les jeux et les onglets de 93 px au téléphone, de 222 px sur ordinateur. « Mes Pokémon préférés »
+     n'existe que pour Pokémon : à côté de la valeur sur ordinateur, sous les onglets de « Mes cartes » au téléphone. */
+  const large = matchMedia('(min-width: 860px)');
+  large.addEventListener('change', () => { if (document.querySelector('#app .ce-top')) render(true); });
+  const prefs = () => (window.CallItCompteur ? CallItCompteur.bloc() : '');
+  const cartesIci = () => allRows().length > 0 || mesScelles().length > 0;
+  function haut() {
+    if (!DB || (!collection.length && !mesScelles().length)) return '';
+    // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
+    const p = large.matches ? prefs() : '';
+    setTimeout(() => { fillDay().catch(() => {}); }, 0); queueMicrotask(tient); // posé juste après l'écran, avant qu'il ne soit peint
+    return `<div class="pad ce-top${p ? ' duo' : ''}">${valueBlock()}${p}</div>`;
+  }
   function valueBlock() {
     const p = portfolio();
+    if (!cartesIci()) return `<div class="ce-val"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(0)}</b></span></div></div><div class="ce-spark">${sparkSvg()}</div></div>`; // des cartes dans un autre jeu, aucune dans celui-ci
     const gain = p.base ? `<b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${esc(`${p.gain >= 0 ? '+' : ''}${moneyR(p.gain)} · ${p.gain >= 0 ? '+' : ''}${Math.round(p.gain / p.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
     return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
       <button class="cp-pl" data-ce="open" aria-expanded="${V.open}" aria-controls="ce-det" aria-label="${esc(V.open ? F('Masquer le détail') : F('Voir le détail'))}">${I.down}</button></div>
@@ -359,16 +384,14 @@
     // Modèle d'écran commun : menu ☰ à gauche (posé par voyage.js), titre collé à droite, une seule action à droite (« ⋯ »)
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     const rows = allRows();
-    if (!rows.length && !mesScelles().length) {
+    if (!cartesIci()) {
       const arr = window.CallItArrivee;
-      return head + jeux() + seg() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
+      return head + haut() + jeux() + seg() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
         points: [esc(F('Valeur totale et courbe sur 30 jours')), esc(F('Hausses et baisses du jour')), esc(F('Tes classeurs et ta salle 3D'))],
         actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
-    const al = colExtra('alert');
-    // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
-    const prefs = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
-    return head + `<div class="pad ce-top${prefs ? ' duo' : ''}">${valueBlock()}${prefs}</div>${jeux()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
+    const al = colExtra('alert'), pr = large.matches ? '' : prefs();
+    return head + haut() + `${jeux()}${seg()}${pr ? `<div class="pad">${pr}</div>` : ''}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
       <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
@@ -450,10 +473,16 @@
   });
   document.addEventListener('keydown', e => { if (e.target.id === 'ce-q' && e.key === 'Enter') e.target.blur(); });
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
-  document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); const sp = document.getElementById('ce-spark'); if (sp) sp.innerHTML = sparkSvg(); });
+  document.addEventListener('callit:curve', () => {
+    const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); tient();
+    const sp = document.getElementById('ce-spark'); if (!sp) return;
+    const vide = sp.querySelector('.ce-s0'); sp.innerHTML = sparkSvg(); const c = sp.querySelector('svg:not(.ce-s0)');
+    if (vide && c && !calmMotion()) c.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); // elle monte dans la place gardée
+  });
 
   window.CallItColScreen = {
-    view: () => { const h = screen(); setTimeout(watchMore, 0); setTimeout(() => { fillDay().catch(() => {}); }, 0); return h; },
+    view: () => { const h = screen(); setTimeout(watchMore, 0); return h; },
+    haut,
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

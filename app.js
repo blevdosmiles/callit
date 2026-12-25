@@ -190,14 +190,20 @@ const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k 
 // il y a dans les autres et change de jeu sans quitter l'écran (data-ce="game", collection-ecran.js). Elle n'était que sur Mes cartes
 // (24/12/2026) : ailleurs, ce qui venait d'un autre jeu était compté sans être montré. l : [jeu, nombre] de chaque ligne de l'écran.
 // On y voit les jeux de l'écran et ceux de la collection (le sport n'a que Mes cartes) ; rien pour qui n'a qu'un jeu.
-function gamesRow(l) {
-  const n = new Map(Object.keys(GAMES).map(g => [g, 0])), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key)));
+function gamesRow(l, onglets) {
+  const n = new Map(Object.keys(GAMES).map(g => [g, 0])), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key))), large = new Map();
   for (const [g, q] of l) if (n.has(g)) n.set(g, n.get(g) + q);
-  const vus = [...n].filter(([g, q]) => q > 0 || g === cur || (miens.has(g) && g !== 'sport'));
-  if (vus.length < 2) return '';
+  for (const o of onglets || []) { const m = new Map(); for (const [g, q] of o) if (q > 0) { miens.add(g); m.set(g, (m.get(g) || 0) + q); } for (const [g, q] of m) large.set(g, Math.max(q, large.get(g) || 0)); }
+  const vus = [...n].filter(([g, q]) => q > 0 || g === cur || (miens.has(g) && g !== 'sport')), nb = q => q.toLocaleString(LOCALE);
+  if (vus.length < 2 && !(onglets && miens.size > 1)) return '';
   queueMicrotask(jeuEnVue);
-  return `<div class="pad ce-games" role="group" aria-label="${esc(F('Jeu de cartes'))}">${vus.map(([g, q]) => `<button class="ce-game${g === cur ? ' on' : ''}" data-ce="game" data-v="${g}" aria-pressed="${g === cur}"><b>${esc(GAMES[g].name)}</b><span class="num">${q.toLocaleString(LOCALE)}</span></button>`).join('')}</div>`;
+  const place = (g, q) => (large.get(g) > q && nb(large.get(g)).length > nb(q).length ? `<span class="num bi"><span class="bi-x" aria-hidden="true">${nb(large.get(g))}</span><span>${nb(q)}</span></span>` : `<span class="num">${nb(q)}</span>`);
+  return `<div class="pad ce-games" role="group" aria-label="${esc(F('Jeu de cartes'))}">${vus.map(([g, q]) => `<button class="ce-game${g === cur ? ' on' : ''}" data-ce="game" data-v="${g}" aria-pressed="${g === cur}"><b>${esc(GAMES[g].name)}</b>${place(g, q)}</button>`).join('')}</div>`;
 }
+// Mes cartes, Mes envies, Mes classeurs et Mes decks : les mêmes jeux, et pour chacun la place de son plus grand nombre. La rangée ne bouge
+// pas d'un onglet à l'autre (25/12/2026).
+const colJeux = l => gamesRow(l, [collection.map(it => [gameOf(it.key), it.qty || 1]), wish.items.map(x => [gameOf(x.key), 1]), myDecks.map(d => [d.game || 'pkm', 1]),
+  window.CallItClasseurs && CallItClasseurs.nombres ? CallItClasseurs.nombres() : []]);
 // Avec quatre jeux ou plus, la rangée défile : elle garde sa place d'un affichage à l'autre, et le jeu ouvert reste en vue. Posé juste
 // après l'écran, avant qu'il ne soit peint.
 let jeuxX = 0;
@@ -5020,7 +5026,7 @@ function decksDuMoment() {
 }
 function viewJoueurHome() { return `${homeTop()}${myDecksBlock()}${revExtra('home')}${decksDuMoment()}${tabs('')}`; }
 // Mes decks (11/12/2026) : l'ancien accueil Joueur, rangé dans Ma collection
-function viewDecks() { return `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${gamesRow(myDecks.map(d => [d.game || 'pkm', 1]))}${colTabs('decks')}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
+function viewDecks() { return `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colHaut()}${colJeux(myDecks.map(d => [d.game || 'pkm', 1]))}${colTabs('decks')}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
 function viewDeck(id) {
   if (!META) { loadMeta(); return `<div class="top">${backBtn()}</div><div class="pad small">Chargement…</div>${tabs('')}`; }
   const d = (META.decks || []).find(x => x.id === id);
@@ -7034,7 +7040,7 @@ function viewWish() {
   const folders = wish.folders.map(f => [f, ici.filter(x => x.folder === f.id)]).filter(([f, xs]) => xs.length || !ailleurs.has(f.id));
   const cur = folders.find(([f]) => f.id === wishFolder) || null;
   const list = cur ? cur[1] : ici;
-  const head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${gamesRow(wish.items.map(x => [gameOf(x.key), 1]))}${colTabs('envies')}`;
+  const head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colHaut()}${colJeux(wish.items.map(x => [gameOf(x.key), 1]))}${colTabs('envies')}`;
   if (!ici.length) return head + videRiche({ demo: 'envies', titre: wish.items.length ? esc(F('Aucune carte de {0} dans tes envies', GI.name)) : F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
     points: [F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
@@ -7050,6 +7056,8 @@ function viewWish() {
 // « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
 // case « Je joue aussi » dans le menu ⋯ de Ma collection, ou dès qu'on a un deck.
 const showDecks = () => !!S.joue || myDecks.length > 0;
+// La valeur de la collection, en haut des quatre onglets : rien ne bouge en passant de l'un à l'autre (collection-ecran.js, 25/12/2026)
+const colHaut = () => (window.CallItColScreen && CallItColScreen.haut ? CallItColScreen.haut() : '');
 const colTabs = cur => `<div class="pad"><div class="ce-seg" role="tablist" aria-label="${esc(F('Ma collection'))}">${[['col', '#/collection', 'Mes cartes'], ['envies', '#/envies', 'Mes envies'], ['classeurs', '#/classeurs', 'Mes classeurs'], ['decks', '#/decks', 'Mes decks']].filter(([k]) => k !== 'decks' || cur === 'decks' || showDecks()).map(([k, h, l]) => `<a role="tab" aria-selected="${k === cur}" class="${k === cur ? 'on' : ''}" href="${h}">${esc(F(l))}</a>`).join('')}</div></div>`;
 
 /* Liste des illustrateurs */
@@ -7420,7 +7428,8 @@ async function loadEbayEnvies() {
   const sealOf = x => x.key.startsWith('sealed:') && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
   const items = wish.items.filter(x => BYKEY.get(x.key) || sealOf(x)).slice(0, 12), lues = [];
   for (const x of items) {
-    const c = BYKEY.get(x.key), y = c ? null : sealOf(x), q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|';
+    const c = BYKEY.get(x.key), y = c ? null : sealOf(x); if (!c && !y) return; // un autre jeu a été ouvert pendant la lecture
+    const q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|';
     let d = EBAY_ANN.get(k);
     if (d === undefined) {
       try { const r = await fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) })); d = r.ok ? await r.json() : null; } catch (e) { d = null; }

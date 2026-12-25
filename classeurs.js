@@ -92,9 +92,10 @@
   /* ---------- Écrans ---------- */
   const entete = (titre, action) => `<div class="top">${backBtn('#/classeurs')}<h1 class="title">${esc(titre)}</h1>${action || ''}</div>`;
 
+  const nombres = () => Object.keys(GAMES).map(g => [g, lire(g).liste.length]); // mes classeurs, jeu par jeu
   function vueListe() {
     const { liste, brut } = lire(), m = parId(), hors = brut.hors || {};
-    const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${gamesRow(Object.keys(GAMES).map(g => [g, lire(g).liste.length]))}${colTabs('classeurs')}`;
+    const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${colHaut()}${colJeux(nombres())}${colTabs('classeurs')}`;
     const salle = window.CallItSalle && CallItSalle.dispo() ? `<a class="mc-salle small" href="#/salle">${esc(T('Aussi dans ta salle 3D'))}</a>` : '';
     if (!collection.length && !liste.length && !wish.items.length) {
       return head + videRiche({ demo: 'classeurs', titre: esc(T('Range tes cartes en classeurs')), texte: esc(T('Choisis un format (2×2, 3×3, 4×3), une couleur, et place tes cartes page par page, comme dans un vrai classeur.')),
@@ -280,7 +281,7 @@
     if (b === 'modifier') return vueEditeur(a);
     return vueClasseur(a);
   }
-  window.CallItClasseurs = { view };
+  window.CallItClasseurs = { view, nombres };
 
   /* ---------- Partager le classeur : dans le Social (couverture + pages en images) ou l'image de la couverture ---------- */
   // une page en image 1080×1350 : bord de la couleur du classeur, page claire, cartes dans leurs pochettes
