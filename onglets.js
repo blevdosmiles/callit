@@ -51,9 +51,11 @@
   /* L'onglet touché reste sous le doigt (25/12/2026). Un contenu plus court (un dossier de « Mes envies »), « Mes decks » ou un autre jeu rouvraient
      la page plus haut : tout descendait de 40 à 200 px, la rangée par-dessus les lignes du dessus. On revient où l'on était. Devenue trop
      courte, la page garde sa hauteur jusqu'à ce qu'on remonte ou qu'on change d'écran. */
-  let tenue = null;
+  let tenue = null, geste = 0; // geste : la personne fait défiler elle-même pendant que l'écran change, on ne la ramène pas
+  for (const t of ['touchmove', 'wheel']) addEventListener(t, () => { geste = performance.now(); }, { passive: true, capture: true });
   const ecran = () => page(location.hash) || '#/', lache = () => { tenue = null; document.body.style.minHeight = ''; };
-  function tiens(el, haut, y0) {
+  function tiens(el, haut, y0, t0) {
+    if (geste > t0) return;
     const y = el ? Math.min(y0, scrollY + el.getBoundingClientRect().top - haut) : 0; if (y - scrollY < 1) return;
     if (y + innerHeight > document.documentElement.scrollHeight) { tenue = ecran(); document.body.style.minHeight = y + innerHeight + 'px'; }
     scrollTo({ top: y, behavior: 'instant' });
@@ -387,7 +389,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };
