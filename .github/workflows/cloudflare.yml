@@ -61,15 +61,17 @@ jobs:
           export R2_SECRET_ACCESS_KEY=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
           test -n "$R2_ACCESS_KEY_ID" && test "$R2_ACCESS_KEY_ID" != null
           python3 outils/r2_sync.py ${{ inputs.tout && '--tout' || '' }}
+      # Petites courbes de la recherche « Par collection » (data/courbes/) et évolution des prix sur 30 jours (data/evol/), à partir
+      # de nos relevés. Sans elles, les listes s'affichent sans courbe et l'appli n'écrit aucun pourcentage. Avant les bases de
+      # cartes, qui mettent en premier les images des hausses et des baisses.
+      - name: Courbes des sets et évolution des prix
+        continue-on-error: true
+        run: python3 outils/courbes_sets.py && node outils/test_evolutions.js || { rm -rf data/courbes data/evol; exit 1; }
       # Bases de cartes au format de l'appli (data/appli/, plus légères à télécharger) : faites ici, pas gardées
       # dans le dépôt. Sans elles, l'appli lit les fichiers d'origine : une erreur ici n'empêche pas la mise en ligne.
       - name: Bases au format de l'appli
         continue-on-error: true
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
-      # Petites courbes de la recherche « Par collection » (data/courbes/) : sans elles, la liste s'affiche sans courbe.
-      - name: Courbes des sets
-        continue-on-error: true
-        run: python3 outils/courbes_sets.py || { rm -rf data/courbes; exit 1; }
       - name: Code de l'appli rendu difficile à relire (seulement sur la copie envoyée)
         run: bash outils/rendre_illisible.sh
       - name: Worker et fichiers de l'appli

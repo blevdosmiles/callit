@@ -43,7 +43,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 img { display: block; }
 .sr { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
-#app { max-width: 560px; margin: 0 auto; min-height: 100vh; padding-bottom: 92px; }
+/* Centrée sur la fenêtre entière (100vw) et non sur la place que laisse la barre de défilement : sous Windows, toute la page se décalait de 7 px en passant
+   d'un écran long à un écran court (25/12/2026). Pareil pour la barre du haut, « Signaler » et la saisie des messages. */
+#app { max-width: 560px; margin: 0 auto 0 max(0px, calc(50vw - 280px)); min-height: 100vh; padding-bottom: 92px; }
 /* En-tête unique : bouton rond (☰ sur les 4 onglets, ← ailleurs), titre juste à droite, une action au plus à droite */
 .top { padding: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))) 16px 6px; display: flex; justify-content: flex-start; align-items: center; gap: 12px; min-height: 66px; }
 .top > .title { flex: 1 1 auto; min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
@@ -189,7 +191,7 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 
 /* Barre d'onglets : en bas sur téléphone, en haut sur ordinateur */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px -14px rgba(0,0,0,.3); z-index: 10; }
-.tabs nav { max-width: 560px; margin: 0 auto; display: flex; justify-content: space-around; padding: 6px 8px max(8px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+.tabs nav { max-width: 560px; margin: 0 auto 0 max(0px, calc(50vw - 280px)); display: flex; justify-content: space-around; padding: 6px 8px max(8px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 .tabs a { text-decoration: none; font-size: var(--t-s); font-weight: 600; color: var(--muted2); display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 6px 8px; border-radius: var(--r-m); }
 .tabs a[aria-current="page"] { color: var(--ink); background: var(--chip); }
 .tabs svg { width: 22px; height: 22px; }
@@ -198,9 +200,9 @@ body[data-face="marche"] .fiche-img { max-width: 170px; }
 @media (max-width: 699px) { .tabs nav a { flex: 1 1 0; min-width: 0; padding: 6px 2px; } }
 @media (max-width: 380px) { .tabs nav a { font-size: 11px; } }
 @media (min-width: 700px) {
-  #app { max-width: 980px; padding-bottom: 40px; padding-top: 64px; }
+  #app { max-width: 980px; margin-left: max(0px, calc(50vw - 490px)); padding-bottom: 40px; padding-top: 64px; }
   .tabs { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: 0 6px 20px -16px rgba(0,0,0,.3); }
-  .tabs nav { max-width: 980px; justify-content: flex-start; gap: 6px; padding: 10px 16px; align-items: center; }
+  .tabs nav { max-width: 980px; margin-left: max(0px, calc(50vw - 490px)); justify-content: flex-start; gap: 6px; padding: 10px 16px; align-items: center; }
   .tabs a { flex-direction: row; gap: 8px; font-size: var(--t-m); min-width: 0; padding: 9px 14px; border-radius: var(--r-pill); }
   .tabs svg { width: 18px; height: 18px; }
   .tabs .brand { display: block; font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); color: var(--ink); margin-right: auto; padding-left: 0; background: none !important; }
@@ -585,7 +587,6 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .tcard span { font-size: var(--t-s); line-height: 1.25; opacity: .85; }
 .tcard.on { outline: 3px solid var(--ink); outline-offset: 3px; }
 .tcard.on::after { content: "✓"; position: absolute; top: 7px; right: 8px; font-size: var(--t-s); font-weight: 800; }
-.tcard:active { transform: scale(.97); }
 .ctr-q { align-self: flex-end; max-width: 85%; background: var(--ink); color: var(--on-ink); padding: 8px 12px; border-radius: var(--r-m) var(--r-m) 4px var(--r-m); }
 .ctr-a { align-self: flex-start; max-width: 92%; background: var(--soft); padding: 8px 12px; border-radius: var(--r-m) var(--r-m) var(--r-m) 4px; line-height: 1.4; white-space: pre-line; }
 .ctr-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -628,6 +629,11 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .seal-sect { padding-top: 18px; align-items: center; }
 .seal-sect-logo { width: 64px; height: 28px; display: inline-flex; align-items: center; justify-content: center; position: relative; color: var(--muted); }
 .seal-sect-logo .seal-logo { max-width: 64px; max-height: 28px; object-fit: contain; }
+.set-tete { align-items: center; flex-wrap: wrap; min-height: 66px; } /* même hauteur pour les jeux sans « International / Asie » */
+.set-tete .chips { flex: none; flex-wrap: nowrap; }
+@media (max-width: 399px) { :lang(de) .set-tete .h2 { font-size: 18px; } } /* « Nach Erweiterung » */
+@media (max-width: 379px) { .set-tete { gap: 8px; } .set-tete .chips { gap: 6px; } .set-tete .chip { padding: 0 9px; } :lang(de) .set-tete .h2 { font-size: 17px; } }
+@media (max-width: 339px) { .set-tete { gap: 4px; } .set-tete .h2 { font-size: 17px; } }
 .seal-year { display: flex; align-items: center; gap: 10px; width: calc(100% - 32px); margin: 14px 16px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--soft); font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .seal-year b { font-family: var(--serif); font-size: var(--t-l); }
 .seal-year .sub { margin-left: auto; }
@@ -641,7 +647,7 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .year-pics.cartes { height: 56px; gap: 0 6px; }
 .year-pics .thumb.set-chase { flex: none; width: 40px; height: 56px; }
 .year-pics .thumb.set-chase .cimg { padding: 0; border-radius: 4px; }
-.year-pics .badge, .year-pics .fallback, .year-pics .heart { display: none; }
+.year-pics .badge, .year-pics .cimg .fallback, .year-pics .heart { display: none; }
 .year-pics .ph { display: none; }
 .year-pics .thumb.set-chase, .year-pics .cimg { background: none; border-color: transparent; box-shadow: none; }
 /* Chaque image arrive en petit pop (app.js, yearPop) ; pas de case vide ni d'icône cassée en attendant */
@@ -677,7 +683,10 @@ a.seal-coll { text-decoration: none; }
 .artist-id { min-width: 0; }
 .artist-facts { margin: 6px 0 0; font-size: var(--t-m); }
 .followbtn { flex: none; }
-.followbtn svg { margin-right: -2px; }
+/* Deux textes l'un sur l'autre : bi(), app.js */
+.bi { display: inline-grid; align-items: center; justify-items: center; font-variant-numeric: tabular-nums; }
+.bi > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.bi-x { visibility: hidden; }
 .ill-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
 .ill-line .btn.small { padding: 0 14px; }
 
@@ -726,11 +735,9 @@ a.seal-coll { text-decoration: none; }
   .vt-glisse[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-revient-g; }
   .reveal { animation: ci-reveal .25s ease-out both; }
   .tile .cimg { transition: transform .18s ease-out; }
-  .tile:active .cimg { transform: scale(.97); }
   .btn, .chip, .iconbtn, .facebtn, .heart, .tcard, .line, .profile-faces button { transition: transform .15s ease-out, opacity .15s; }
-  .btn:active, .chip:active, .iconbtn:active, .facebtn:active, .profile-faces button:active { transform: scale(.96); }
-  .line:active { transform: scale(.99); }
-  .heart:active { transform: scale(.85); }
+  /* Sous le doigt, un bouton pâlit un peu et garde sa taille (25/12/2026, Jérémie : « jamais s'agrandir ou se rétracter » ; il rétrécissait de 4 %) */
+  .btn:active, .chip:active, .iconbtn:active, .facebtn:active, .heart:active, .tcard:active, .profile-faces button:active { opacity: .75; }
   @media (hover: hover) {
     .tile:hover .cimg { transform: translateY(-3px); }
     .line:hover { transform: translateY(-1px); }
@@ -1288,6 +1295,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .vt-ch { font-size: var(--t-s); font-weight: 700; white-space: nowrap; }
 .vt-ch span { font-weight: 500; }
 .vt-ch.gain { color: #5ad897; } .vt-ch.loss { color: #ff8a80; }
+.vt-mv:empty { display: none; }
 .vt-go { display: grid; place-items: center; }
 /* Mur clair (Crème) : le néon brille moins, le texte du bas passe en noir */
 .vt.vn.clair .vn-wall::before { background: radial-gradient(44% 44% at 50% 22%, color-mix(in srgb, var(--neon) 22%, transparent), transparent 78%); }
@@ -1590,8 +1598,20 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fb-fab[hidden] { display: none; }
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .fb-fab.glisse { opacity: 1; cursor: grabbing; box-shadow: 0 10px 24px -10px rgba(0,0,0,.45); }
-@media (max-width: 699px) { .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; } }
-@media (min-width: 700px) { .fb-fab { bottom: 20px; right: 20px; } }
+@media (min-width: 700px) { .fb-fab { bottom: 20px; right: calc(20px - (100vw - 100%)); } } /* 100vw - 100% : la barre de défilement, si elle est là */
+@media (min-width: 1420px) { .fb-fab { right: calc(28px - (100vw - 100%)); } }
+/* Elle reste dans la marge des pages : posée dessus, elle cachait les prix, alignés à droite (« 66 € » sur l'accueil, 25/12/2026).
+   Le texte seulement quand il tient à côté de la page ; petit ordinateur : le drapeau ; téléphone et tablette : contre le bord, large comme la marge (16 px). */
+@media (max-width: 1419px) {
+  .fb-fab { width: 38px; height: 38px; padding: 0; justify-content: center; }
+  .fb-fab span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@media (max-width: 1069px) {
+  .fb-fab { right: 0; width: 16px; height: 44px; border-right: 0; border-radius: 12px 0 0 12px; }
+  .fb-fab.g { border-right: 1px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; }
+  .fb-fab.glisse { border: 1px solid var(--line); border-radius: 12px; }
+  .fb-fab svg { flex: none; width: 12px; height: 12px; }
+}
 /* Centrage gardé sur un exemplaire : photos avec leurs traits */
 .ctr-garde-vue:empty { display: none; }
 .ctr-garde-vue { margin-top: 8px; }
@@ -1823,7 +1843,8 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 /* Mosaïque des ETB en haut des Scellés */
 .seal-mosa { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 86px); grid-auto-columns: 74px; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 14px 16px 2px; }
 .seal-mosa::-webkit-scrollbar { display: none; }
-.seal-mosa a { display: flex; align-items: flex-end; justify-content: center; border-radius: var(--r-s); }
+.seal-mosa a { position: relative; display: flex; align-items: flex-end; justify-content: center; border-radius: var(--r-s); }
+.seal-mosa .og-boite { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); } /* la boîte d'avant, le temps de se tourner (onglets.js) */
 .seal-mosa .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 3px 4px rgba(0,0,0,.25)); }
 .seal-mosa .seal-face { height: 100%; aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; max-width: 100%; }
 .results .line .mid .meta .lg.fl { border-radius: 3px; overflow: visible; padding: 1px; }
@@ -1854,7 +1875,8 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .in-fond { position: absolute; inset: 0; background: url(pages-nebuleuse.webp) center top / cover no-repeat; opacity: .55; }
 .in-fond::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(17,17,19,.2), rgba(17,17,19,.75) 45%, #111113 75%); }
 .in-ecran { position: relative; height: 100%; max-width: 560px; margin: 0 auto; display: flex; flex-direction: column;
-  padding: calc(18px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom)); overflow-y: auto; }
+  padding: calc(18px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom)); overflow: hidden auto; scrollbar-width: none; } /* sur ordinateur, les jeux qui arrivent en volant faisaient paraître deux barres de défilement et tout se décalait (25/12/2026) */
+.in-ecran::-webkit-scrollbar { display: none; }
 .in-haut { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
 .in-lien { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(16,18,20,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #ececea; font: 600 var(--t-s) var(--sans); cursor: pointer; transition: background .2s, border-color .2s; }
 .in-lien:hover { background: rgba(16,18,20,.65); border-color: rgba(255,255,255,.35); }
@@ -1923,7 +1945,11 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .rv-bas { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 
 /* Illustrateurs : le n° 1 en vitrine (12/12/2026) */
-.ill-hero { margin: 2px 0 14px; }
+.ill-tri { margin: 4px 0 10px; }
+.ill-hero { margin: 2px 0 22px; }
+.ill-hero + .list { position: relative; }
+.ill-hero + .list > .letter:first-child { position: absolute; top: -19px; padding: 0 4px !important; line-height: 16px; } /* la 1re lettre tient dans l'espace : la liste ne descend pas */
+.ih-in, .ih-txt { position: relative; } /* les textes d'avant s'effacent à leur place (onglets.js) */
 .ih-in { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px 16px; align-items: start; background: var(--surface); border-radius: var(--r-m); padding: 14px; }
 .ih-st { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 12px; }
 .ih-st .ih-big { position: relative; z-index: 1; }
@@ -1940,18 +1966,19 @@ details.ctr-courbe:not([open]) { padding-top: 12px; padding-bottom: 12px; }
 .ih-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .ih-row a { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
 .ih-row .cimg { border-radius: 6px; padding: 0; }
-.ih-row .badge, .ih-row .fallback { display: none; }
+.ih-row .badge, .ih-row .cimg .fallback { display: none; }
 .ih-row .num { font-size: var(--t-s); font-weight: 600; text-align: center; }
 .ih-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 @media (max-width: 699px) {
   .ih-txt { display: contents; }
   .ih-in { grid-template-columns: 128px minmax(0, 1fr); }
   .ih-name, .ih-sub, .ih-max { grid-column: 2; }
-  .ih-in > .ih-st { grid-row: 1 / span 3; }
+  .ih-in > .ih-st { grid-row: 1 / span 3; min-height: 180px; display: grid; align-content: center; } /* la place d'un nom sur deux lignes : même hauteur dans les trois tris */
   .ih-txt .ih-btns { grid-column: 1 / -1; order: 2; }
   .ih-max { flex-direction: column; gap: 0; } .ih-max b { margin-left: 0; }
   .ih-row { order: 1; margin-top: 4px; }
 }
+@media (max-width: 359px) { .ih-in > .ih-st { min-height: 230px; } }
 @media (min-width: 700px) {
   .ih-in { grid-template-columns: 236px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
   .ih-st { padding: 22px 22px; }
@@ -2119,7 +2146,7 @@ html.premiere #app > .loading .sub { display: none; }
 .tc-x::after { content: ''; position: absolute; inset: -6px 0; }
 .srch-cam::after { content: ''; position: absolute; inset: -2px; }
 .scd-box .scd-heart::after { inset: -9px; }
-@media (max-width: 699px) { .fb-fab::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; } }
+@media (max-width: 1069px) { .fb-fab::after { content: ''; position: absolute; inset: -5px 0 -5px -7px; } .fb-fab.g::after { inset: -5px -7px -5px 0; } }
 :where(a, button, summary, [role="button"], [tabindex]):focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 
 /* Critique du 17/12/2026, petits défauts visibles */
@@ -2168,6 +2195,6 @@ html.premiere #app > .loading .sub { display: none; }
 .ctr-share .ch-fermer::after { content: ''; position: absolute; inset: -5px; }
 .ctr-sh-lg button { width: 40px; }
 /* Changement de jeu (onglets.js) : l'ancien nom et l'ancienne ligne d'onglets, le temps de s'effacer */
-.og-texte { position: absolute !important; pointer-events: none; }
+.og-texte { position: absolute !important; grid-area: auto !important; pointer-events: none; }
 .og-part { position: fixed !important; box-sizing: border-box; margin: 0 !important; pointer-events: none; z-index: 1; }
 .og-face { position: fixed !important; margin: 0; pointer-events: none; }

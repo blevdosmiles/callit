@@ -2,7 +2,9 @@
 /* « Ça monte en ce moment » dans la Recherche, et le compte anonyme de ce qui y est cherché (24/12/2026, choix de Jérémie).
    Le bloc : de vraies hausses de cote sur 30 jours. Pokémon : ceux dont les cartes valent en moyenne 10 € et plus (classement des
    Indices) ; autres jeux : les cartes en hausse (movers). Un jeu qui a moins de 5 hausses fiables garde « Essaie par exemple ».
-   Le compte : le jour où il sera assez grand, il donnera un vrai « Très recherché ». */
+   Le compte : le jour où il sera assez grand, il donnera un vrai « Très recherché ».
+   Chargé avant app.js (index.html) : la Recherche s'affiche avec ce bloc dès la première image. Chargé après, elle montrait d'abord les
+   exemples, puis tout descendait de 208 px (25/12/2026). */
 (() => {
   const N = 5, DOS = 'img/dos-callit.webp';
   let memo = { cle: null, l: [] };
@@ -32,7 +34,7 @@
   const texte = x => `<span class="tdc-b"><b class="tdc-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="tdc-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span></span>`;
   function bloc(l, attend) {
     const [a, ...r] = l;
-    return `<section class="tdc"${attend ? ' data-attend aria-busy="true"' : ''}><div class="tdc-h"><h2>Ça monte en ce moment</h2><span>sur 30 j</span></div>
+    return `<section class="tdc"${attend ? ' data-attend aria-busy="true"' : ''}><div class="tdc-h"><h2>Ça monte en ce moment</h2><span>${F('sur {0} j', moversJours())}</span></div>
       <a class="tdc-un" ${lien(a)}><span class="tdc-ev">${[0, 1, 2].map(i => a.cartes[i] || 0).map((c, i) => image(c, i ? ' tdc-c2' : '')).join('')}</span><span class="tdc-tx">${texte(a)}</span></a>
       <div class="tdc-l">${r.map(x => `<a ${lien(x)}>${image(x.cartes[0], ' tdc-c3')}${texte(x)}</a>`).join('')}</div></section>`;
   }

@@ -46,7 +46,7 @@
       ${B.show.max && e ? `<div class="bl-max">${F('Mon max ({0} %) :', B.maxPct)} <b class="num">${eur(e.mid * B.maxPct / 100)}</b></div>` : ''}
       ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, k)).join('')}</div>` : ''}
       ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
-      ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(pf(c, 'avg30')))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
+      ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(moy30(c)))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
       ${al ? `<div class="bl-alert">${esc(al)}</div>` : ''}
       ${others.length ? `<div class="small bl-lab">Pas celle-ci ?</div><div class="bl-list">${others.map(row).join('')}</div>` : ''}
       <button type="button" class="linkbtn bl-fiche" data-b="fiche">Ouvrir la fiche</button>`;
@@ -103,18 +103,17 @@
       .then(d => { EB.set(k, d || null); EBW.forEach(f => { try { f(c, l); } catch (e) {} }); if (lv.key === c.key && lv.mode === 'carte') draw(); });
     return 'attente';
   }
-  // Courbe de la cote sur 30 jours : la même que la fiche (moyennes Cardmarket puis nos relevés du matin)
+  // Courbe de la cote sur 30 jours : la même que la fiche (nos relevés du matin)
   const HB = new Map();
   function courbe(c) {
     if (!c.cm || typeof histPer !== 'function') return null;
     if (!HB.has(c.key)) {
       HB.set(c.key, null);
-      const n = histCle(c.cm);
+      const n = histCle(c.cm, c);
       (HIST.has(n) ? Promise.resolve() : fetch('historique/' + n + '.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(h => { if (h) HIST.set(n, h); }).catch(() => {}))
         .then(() => {
           const h = HIST.get(n); if (!h) return;
-          const t0 = new Date(h.start + 'T12:00:00').getTime();
-          HB.set(c.key, (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(t0 + i * 864e5), v / 100])).filter(Boolean));
+          HB.set(c.key, histPts(h, c.cm));
           if (lv.key === c.key && lv.mode === 'carte') draw();
         });
     }
@@ -123,7 +122,7 @@
   /* Mini-courbe de la cote (14/12/2026, « c'est quoi cette courbe ? ») :
      - échelle d'au moins 12 % de haut : un écart de 2 % reste presque plat (avant, le min et le max prenaient toute la hauteur
        et une cote stable avait l'air de grimper) ;
-     - ligne pointillée = le prix de départ du pourcentage (prix moyen vendu 30 j, ou premier relevé), à côté de la date
+     - ligne pointillée = le prix de départ du pourcentage (notre premier relevé, comme sur la fiche), à côté de la date
        du premier et du dernier point ; couleur neutre quand la variation est de 0 % ;
      - changement de période : l'ancienne courbe se transforme en la nouvelle (règle « flow », jamais de fondu). */
   const SPK_N = 41, SPK = new Map();
@@ -150,7 +149,7 @@
   function sparkBloc(s, k) {
     if (!s || s.pts.length < 2 || s.pc == null) return '';
     const L = typeof LOCALE !== 'undefined' ? LOCALE : undefined, d = x => x.toLocaleDateString(L, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
-    const t0 = s.pts[0][0], t1 = s.pts[s.pts.length - 1][0], ref = s.b30 ? tr('Pointillés : prix moyen vendu sur 30 jours.') : tr('Pointillés : cote du premier jour.');
+    const t0 = s.pts[0][0], t1 = s.pts[s.pts.length - 1][0], ref = tr('Pointillés : cote du premier jour.');
     if (k) queueMicrotask(sparkMorph);
     return `<span class="bl-k10-cb" title="${esc(F('Cote du {0} au {1}.', d(t0), d(t1)) + ' ' + ref)}">${spark(s, k)}<span class="bl-spk-d"><span>${esc(d(t0))}</span><span>${esc(d(t1))}</span></span><b class="bl-k10-pc ${sens(s.pc)}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>`;
   }
@@ -224,10 +223,11 @@
     const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
-    const langBtn = (court) => `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(court ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
+    const langBtn = `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
     const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
     const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
-    const seg = `<span class="bl-seg"><button type="button" class="${lv.grad ? '' : 'on'}" data-b="grad" data-v="0">${tr('Non gradée')}</button><button type="button" class="${lv.grad ? 'on' : ''}" data-b="grad" data-v="1">${tr('Gradée')}</button></span>`;
+    const segB = (on, v, t) => `<button type="button" class="${on ? 'on' : ''}" data-b="grad" data-v="${v}" data-t="${tr(t)}">${tr(t)}</button>`;
+    const seg = `<span class="bl-seg">${segB(!lv.grad, 0, 'Non gradée')}${segB(lv.grad, 1, 'Gradée')}</span>`;
     const cells = lv.grad
       ? prixNotes(d).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${p.n0 === lv.note ? ' vu' : ''}" data-b="note" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F(p.n > 1 ? '{0} ann.' : '{0} ann.', p.n) : tr('aucune')}</span></button>`).join('')
       : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
@@ -236,15 +236,14 @@
     const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${FLAG[l] || ''} ${(LANG[l] || { short: l }).short} · ${F('{0} ou mieux', 'NM')}`, true);
     const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
     return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
-      ${lv.grad ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${langBtn(true)}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}</div>`
-        : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn(false)}</div>${lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>`}
+      <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${lv.grad ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>` : ''}${langBtn}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eu">${tr('Je l’ai eu !')}</button><button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button></div>${liens}</div>`;
   }
   // « Je l'ai eu ! » : prix payé (le max proposé), état (ou note si gradée), langue, puis ajout à la collection
   function euHtml(c, l, d, mx, tete) {
     const cur = userCur() === 'EUR' ? '€' : userCur();
-    const paye = lv.paye != null ? lv.paye : mx ? Math.round(toUser(mx.v)) : '';
-    const ecart = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null;
+    const paye = lv.paye != null ? lv.paye : mx ? Math.round(prixAff(mx.v)) : '';
+    const ecart = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null;
     const choix = lv.grad
       ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${NOTES.map(n => `<button type="button" class="bl-opt${lv.note === n ? ' on' : ''}" data-b="eunote" data-v="${n}">${n}</button>`).join('')}`
       : LV_CONDS.map(k => `<button type="button" class="bl-cndb${(lv.euCond || 'NM') === k ? ' on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" data-b="eucond" data-v="${k}">${k}</button>`).join('');
@@ -423,7 +422,7 @@
     if (!isBulle()) return;
     const t = ev.target;
     if (t.id === 'bq') { st.q = t.value.trim(); clearTimeout(tmr); tmr = setTimeout(() => { st.results = search(st.q); st.key = st.results.length === 1 ? st.results[0].key : null; st.lang = null; st.cfg = false; draw(); }, 120); }
-    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
+    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
     else if (t.id === 'blpct') { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { B.maxPct = n; saveB(); } }
   });
   app.addEventListener('change', ev => {

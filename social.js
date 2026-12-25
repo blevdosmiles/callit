@@ -605,7 +605,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
-    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${p.j_aime ? '♥' : '♡'} ${p.aime}</button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
+    const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${bi(p.j_aime, '♡', '♥')} <span class="so-nb num" style="--n:${String(p.aime + (p.j_aime ? 0 : 1)).length}">${p.aime}</span></button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
     const why = !detail && (V.onglet === 'grader' || V.onglet === 'pour' || V.onglet === 'abos') && p._why && !p.mon_vote ? `<div class="so-why${p._ic === '1' ? ' n' : ''}" data-noi18n><i aria-hidden="true">${p._ic}</i>${esc(p._why)}</div>` : '';
     return `<article class="so-post" data-pid="${p.id}">${tete}${grTag(p)}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
@@ -715,7 +715,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const avatar = moi && !o.lien ? `<button class="so-av-btn" data-so="avatar" aria-label="${tr('Changer mon image')}">${av(uid, x.pseudo, 'xl')}<span class="so-av-crayon" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></span></button>` : av(uid, x.pseudo, 'xl');
     const chev = o.lien ? `<span class="so-hero-chev" aria-hidden="true">${CHEV}</span>` : '';
     const mutuel = !moi && !o.lien && x.suivi && x.suitMoi;
-    const suivre = o.lien || moi ? '' : `<button class="so-hero-suivre${x.suivi ? ' on' : ''}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.suivi ? '<path d="M5 12.5l4.5 4.5L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>${x.suivi ? tr('Abonné') : tr('Suivre')}</button>`;
+    const suivre = o.lien || moi ? '' : `<button class="so-hero-suivre${x.suivi ? ' on' : ''}" data-so="${x.suivi ? 'nesuisplus' : 'suivre'}" data-u="${uid}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x.suivi ? '<path d="M5 12.5l4.5 4.5L19 7"/>' : '<path d="M12 5v14M5 12h14"/>'}</svg>${bi(x.suivi, tr('Suivre'), tr('Abonné'))}</button>`;
     // Abonnés l'un de l'autre (13/12/2026) : « Te suit aussi » et le bouton « Écrire » à côté de « Abonné »
     const vend = puceVend(x.vend), ok = x.vend === 'boutique' && x.bq, sousNom = (vend ? `<span class="so-hero-vend${ok ? ' ok' : ''}">${ok ? CHK : ''}${vend}</span>` : '') + (!moi && !o.lien && x.suitMoi ? `<span class="so-hero-rang">${tr('Te suit aussi')}</span>` : '');
     const acts = mutuel ? `<div class="so-hero-acts">${suivre}<a class="so-hero-suivre so-hero-ecrire" href="#/salles/m/${esc(uid)}">${BULLE}${tr('Écrire')}</a></div>` : '';
@@ -810,7 +810,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else if (V.onglet === 'groupes' && !fil.posts.length) liste = (GR.mes && GR.mes.length) ? `<div class="so-vide small">${fil.charge ? tr('Chargement…') : tr('Rien de nouveau dans tes groupes. Publie la première carte !')}</div>` : '';
     else if (!fil.posts.length && V.onglet === 'moi') liste = `<div class="so-vide small">${tr('Tes publications s’afficheront ici.')}</div>`;
     else if (!fil.posts.length) liste = `<div class="so-vide"><p>${V.onglet === 'abos' ? tr('Tu ne suis encore personne. Touche « Suivre » sur une publication.') : V.onglet === 'moi' ? tr('Tu n’as encore rien publié.') : tr('Rien pour l’instant. À toi d’ouvrir le bal !')}</p><button class="btn primary" data-so="publier">+ ${tr('Publier')}</button></div>`;
-    else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? (V.onglet === 'abos' ? `<p class="so-sep small">${tr('C’est tout pour les collectionneurs que tu suis. D’autres publications t’attendent dans « Pour toi ».')}</p>` : '') : `<button class="btn so-plus-btn" data-so="encore">${fil.charge ? tr('Chargement…') : tr('Voir plus')}</button>`);
+    else liste = fil.posts.map(p => carteSure(p)).join('') + (fil.fin ? (V.onglet === 'abos' ? `<p class="so-sep small">${tr('C’est tout pour les collectionneurs que tu suis. D’autres publications t’attendent dans « Pour toi ».')}</p>` : '') : `<button class="btn so-plus-btn" data-so="encore">${bi(fil.charge, tr('Voir plus'), tr('Chargement…'))}</button>`);
     const accueil = load('slAccueilVu', false) ? '' : `<div class="so-blk so-accueil"><div class="so-accueil-h"><b class="grow">${tr('Bienvenue dans le Social')}</b><button class="iconbtn so-plus" data-so="accueilvu" aria-label="${tr('Fermer')}">✕</button></div><p class="small" style="margin:4px 0 0">${tr('Montre tes cartes, demande aux autres si elles valent le grading, vote sur les leurs et visite leurs salles 3D.')}</p><div class="so-acc-l"><span><b>1</b>${tr('Vote sur une carte')}</span><span><b>2</b>${tr('Suis un collectionneur')}</span><span><b>3</b>${tr('Publie la tienne')}</span></div><button type="button" class="btn primary small so-acc-go" data-so="publier">+ ${tr('Publier ma première carte')}</button></div>`;
     const moiTete = V.onglet === 'moi' ? blocMoi() : V.onglet === 'groupes' ? blocGroupes() : '';
     return `<div class="so">${tete}${ch}<div class="so-feed">${V.onglet === 'moi' ? '' : accueil}${moiTete}${liste}</div></div>${tabs('salles')}`;
@@ -830,7 +830,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const tri = triCom === 'recent' ? [...haut].sort((a, b) => String(b.cree).localeCompare(String(a.cree))) : haut;
     const reps = id => tous.filter(c => c.reponse_a === id).sort((a, b) => String(a.cree).localeCompare(String(b.cree)));
     const triB = haut.length > 1 ? `<div class="so-tri" role="group" aria-label="${tr('Trier les commentaires')}">${[['aime', 'Plus aimés'], ['recent', 'Plus récents']].map(([v, l]) => `<button data-so="tricom" data-v="${v}" class="${triCom === v ? 'on' : ''}" aria-pressed="${triCom === v}">${tr(l)}</button>`).join('')}</div>` : '';
-    const unCom = (c, r) => `<div class="so-com${r ? ' so-rep' : ''}">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt${c.vote.oui === true ? ' oui' : c.vote.oui === false ? ' non' : ''}">${c.vote.oui == null ? esc(condDe(c.vote.note) || '') : (c.vote.oui ? tr('oui') : tr('non')) + (c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : '')}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><span>${quand(c.cree)}</span><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${c.j_aime ? '♥' : '♡'}${c.aime ? ' ' + c.aime : ''}</button>${p.commentaires_ok ? `<button class="so-act" data-so="repondre" data-c="${r ? c.reponse_a : c.id}" data-n="${esc(c.pseudo || '')}">${tr('Répondre')}</button>` : ''}${(me && (c.user_id === me.id || moi)) ? `<button class="so-act so-act-d" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? `<button class="so-act so-act-d" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`;
+    const unCom = (c, r) => `<div class="so-com${r ? ' so-rep' : ''}">${av(c.user_id, c.pseudo, 'p')}<div class="grow"><a class="so-name" href="#/salles/u/${c.user_id}">${esc(c.pseudo || '?')}</a>${c.vote ? `<span class="so-vt${c.vote.oui === true ? ' oui' : c.vote.oui === false ? ' non' : ''}">${c.vote.oui == null ? esc(condDe(c.vote.note) || '') : (c.vote.oui ? tr('oui') : tr('non')) + (c.vote.note != null ? ' · ' + esc(noteTxt(c.vote.note)) : '')}</span>` : ''}<div data-noi18n>${esc(c.texte)}</div><div class="small so-com-pied"><span>${quand(c.cree)}</span><button class="so-act so-com-aime${c.j_aime ? ' on' : ''}" data-so="aimecom" data-id="${c.id}" data-p="${p.id}" aria-pressed="${!!c.j_aime}" aria-label="${tr('J’aime')}">${bi(c.j_aime, '♡', '♥')}<span class="so-nb num" style="--n:${String((c.aime || 0) + (c.j_aime ? 0 : 1)).length}">${c.aime || ''}</span></button>${p.commentaires_ok ? `<button class="so-act" data-so="repondre" data-c="${r ? c.reponse_a : c.id}" data-n="${esc(c.pseudo || '')}">${tr('Répondre')}</button>` : ''}${(me && (c.user_id === me.id || moi)) ? `<button class="so-act so-act-d" data-so="suppcom" data-c="${c.id}">${tr('Supprimer')}</button>` : me ? `<button class="so-act so-act-d" data-so="signaler" data-t="commentaire" data-c="${c.id}">${tr('Signaler')}</button>` : ''}</div></div></div>`;
     const coms = tri.map(c => unCom(c) + reps(c.id).map(r => unCom(r, true)).join('')).join('');
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><div class="so-rep-a" hidden><span class="grow"></span><button type="button" class="linkbtn" data-so="repondre-x">${tr('Annuler')}</button></div><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="so-prix-go" aria-label="${tr('Envoyer')}">${ICO_ENV}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
     return `<div class="so">${tete}<div class="so-feed">${carteSure(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
@@ -1176,6 +1176,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const estBloc = n => n.nodeType === 1 && BLOCS.some(k => n.classList.contains(k));
   const srcDe = n => n.nodeType === 1 ? n.outerHTML : n.nodeType === 3 ? '#' + n.nodeValue : null;
   function marquer(n) { n._src = srcDe(n); if (estBloc(n)) n.childNodes.forEach(marquer); }
+  // Un cœur touché ne change que lui : la fiche était refaite, sa carte et sa nébuleuse disparaissaient une fraction de seconde (25/12/2026)
+  const sansCoeur = s => s.replace(/<span class="heart[^>]*>/g, '♥');
+  function coeurs(o, nb) { const l = nb.querySelectorAll('.heart'); o.querySelectorAll('.heart').forEach((x, i) => { for (const at of l[i].attributes) x.setAttribute(at.name, at.value); }); }
   function fusion(a, b) {
     const vieux = [...a.childNodes], libres = new Map();
     for (const n of vieux) if (n._src != null) { if (!libres.has(n._src)) libres.set(n._src, []); libres.get(n._src).push(n); }
@@ -1184,6 +1187,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const src = srcDe(nb); let garde = null;
       const l = src != null && libres.get(src);
       while (l && l.length && !garde) { const o = l.shift(); if (!pris.has(o)) garde = o; }
+      if (!garde && nb.nodeType === 1 && !estBloc(nb) && src.includes('class="heart')) { // la même fiche, à un cœur près
+        const s = sansCoeur(src), o = vieux.find(x => !pris.has(x) && x.nodeType === 1 && x._src != null && sansCoeur(x._src) === s);
+        if (o) { coeurs(o, nb); o._src = src; garde = o; }
+      }
       if (!garde && estBloc(nb)) { // même contenant (même balise, mêmes classes) : on garde la boîte et on compare son contenu
         const o = vieux.find(x => !pris.has(x) && x.nodeType === 1 && x.tagName === nb.tagName && x.getAttribute('class') === nb.getAttribute('class'));
         if (o) {
@@ -1205,17 +1212,30 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const t = document.createElement('template'); t.innerHTML = html; fusion(el, t.content);
   }
 
+  // Ce qu'on regarde reste à sa place quand un bloc au-dessus change de hauteur (25/12/2026 : les annonces eBay des envies,
+  // refaites après un cœur, poussaient la carte qu'on venait de toucher). Repère : la première fiche ou publication à l'écran.
+  const REPERES = '.so-post[data-pid], .dc-fi', cleRepere = el => el.dataset.pid ? 'p' + el.dataset.pid : el.dataset.dcid || '';
+  function repere() {
+    if (scrollY < 1) return null;
+    for (const el of app.querySelectorAll(REPERES)) { const r = el.getBoundingClientRect(); if (r.bottom > 80) return r.top < innerHeight ? { el, cle: cleRepere(el), y: r.top } : null; }
+    return null;
+  }
+  function hautDe(rep, y) { // où défiler pour que le repère retrouve sa place ; y : le défilement d'avant, s'il a disparu
+    if (!rep) return y;
+    const el = rep.el.isConnected ? rep.el : rep.cle && [...app.querySelectorAll(REPERES)].find(x => cleRepere(x) === rep.cle);
+    return el ? el.getBoundingClientRect().top + scrollY - rep.y : y;
+  }
   function dessiner() {
     if (!isHere()) return;
     const [, a, b] = parts();
     if (!a && fil.garde) return; // onglet en cours de lecture : l'ancien contenu reste affiché (pas de « Chargement… » éclair)
-    const y = scrollY;
+    const y = scrollY, rep = a ? null : repere();
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
     const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
     poser(app, /class="tabs"/.test(html) ? html : html + barreOrdi(), (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
-    scrollTo(0, y); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
+    scrollTo(0, hautDe(rep, y)); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
     if (a !== 'p' && a !== 'u' && a !== 'messages' && a !== 'm' && a !== 'g') observer();
   }
 
@@ -1787,7 +1807,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const regle = `<div class="so-gr-regle">${INFO_ICO}<span>${tr('Pas de vente ni d’échange dans les groupes. Pour acheter : eBay ou Cardmarket.')}</span></div>`;
     const pubs = x.posts.map(p => carteSure(p)).join('');
     const vide = `<div class="so-vide"><p>${g.membre ? tr('Rien de publié pour l’instant. Montre la première carte !') : tr('Rien de publié pour l’instant.')}</p>${g.membre ? `<button class="btn primary" data-so="grpublier" data-id="${g.id}">+ ${tr('Publier ici')}</button>` : ''}</div>`;
-    const plusB = x.fin || !x.posts.length ? '' : `<button class="btn so-plus-btn" data-so="grencore" data-id="${g.id}">${x.charge ? tr('Chargement…') : tr('Voir plus')}</button>`;
+    const plusB = x.fin || !x.posts.length ? '' : `<button class="btn so-plus-btn" data-so="grencore" data-id="${g.id}">${bi(x.charge, tr('Voir plus'), tr('Chargement…'))}</button>`;
     return `<div class="so">${tete}<div class="so-feed">${hero}${regle}${pubs || (x.charge ? `<div class="so-vide small">${tr('Chargement…')}</div>` : vide)}${plusB}</div></div>${tabs('salles')}`;
   }
   // Une carte pour l'image du groupe (et pour l'image de profil) : sa collection, ou la recherche

@@ -13,11 +13,12 @@ const CODE = 'callit-code-' + SITE, DONNEES = 'callit-donnees', IMG = 'callit-im
 const RACINE = new URL('./', self.location).href;
 const FIXES = ['./', 'index.html', 'version.json', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 // Données du premier écran : copie gardée d'abord, relue ensuite. PREVENIR : l'appli les applique sans recharger.
+// data/evol/ : évolutions des prix sur 30 jours (outils/courbes_sets.py), refaites chaque matin.
 // data/appli/ : les bases au format de l'appli (outils/donnees_appli.py) ; IMMUABLE : les images de Magic (deux fichiers,
 // les cartes les plus chères puis les autres), dont le nom change avec le contenu (jamais relues ; les copies d'une version
 // précédente sont effacées quand la nouvelle arrive).
-const VITE = /^data\/(cards|prix|rates)\.json$|^data\/jeux\/[a-z]+\.json$|^data\/appli\/[\w-]+\.json$/;
-const PREVENIR = /^data\/(prix|rates)\.json$/;
+const VITE = /^data\/(cards|prix|rates)\.json$|^data\/(jeux|evol)\/[a-z_]+\.json$|^data\/appli\/[\w-]+\.json$/;
+const PREVENIR = /^data\/(prix|rates|evol\/[a-z_]+)\.json$/;
 const IMMUABLE = /^data\/appli\/([a-z]+)-images-([0-9a-f]+)(?:-[a-z]+)?\.json$/;
 const CODE_EXT = /\.(js|css|woff2|json|svg|png|webmanifest|wasm|traineddata|gz)$/;
 const IMG_HOTES = new Set(['assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com']);

@@ -122,7 +122,8 @@
       ${astuceVue() ? '' : `<div class="f3d-hint f3d-hint-1">${astuce()}</div>`}`;
     // L'astuce ne se montre qu'à la toute première fiche, 3 secondes (17/12/2026, test avec 6 profils)
     if (!astuceVue()) { try { localStorage.setItem('callit.v1.astuceFiche', '1'); } catch (e) {} }
-    const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now() };
+    const me = { key: c.key, src, el, n: 0, motif: '', ang: -14, tilt: 5, to: null, drag: null, t0: performance.now(), ne: performance.now() };
+    el.addEventListener('animationstart', e => { if (e.animationName === 'f3d-neb' && !me.neb) me.neb = performance.now(); });
     const card = el.querySelector('.f3d-card'), sh = el.querySelector('.f3d-sh'), spec = el.querySelector('.f3d-spec');
     const vivant = () => K === me && el.isConnected;
     me.fx = window.CallItReflets ? window.CallItReflets(c, el.querySelector('.f3d-f:not(.v)'), el, () => couleurs(src)) : null; // reflets selon la finition (fiche-reflets.js)
@@ -184,8 +185,21 @@
   // La cote du dos suit la version choisie (Normale / Reverse) comme le haut de la fiche
   window.CallItFiche3DCote = c => { if (K && K.key === c.key) { K.el.querySelector('.f3d-f.v').innerHTML = dos(c); ajuster(K); K.motif = ''; habiller(K); } };
 
+  // Une autre langue de la même carte : la scène reste, seule l'image change, une fois prête
+  function changer(me, src) {
+    me.src = src; const face = () => me.el.querySelector('.f3d-f:not(.v) img'), n = face().cloneNode(); n.src = src;
+    n.decode().then(() => { if (me.src === src) face().replaceWith(n); }, () => {});
+  }
+
   function poser(h, c, src) {
-    if (!K || K.key !== c.key || K.src !== src) { K = construire(c, src); K.dort = true; }
+    if (!K || K.key !== c.key) { K = construire(c, src); K.dort = true; }
+    else if (K.src !== src) changer(K, src);
+    if (K.el.parentNode === h) return; // déjà à sa place
+    // Remise en place : la nébuleuse et l'astuce continuent où elles en étaient. Une animation CSS repart de zéro sur un élément remis
+    // dans la page : la nébuleuse repassait par le noir à chaque geste (25/12/2026).
+    const st = K.el.style, t = performance.now();
+    if (K.dort) { K.neb = 0; st.removeProperty('--f3d-dn'); } else if (K.neb) st.setProperty('--f3d-dn', Math.round(K.neb - t) + 'ms');
+    st.setProperty('--f3d-da', Math.round(K.ne - t) + 'ms');
     K.el.querySelector('.f3d-cible').replaceChildren(); // jamais d'image à plat restée d'un vol précédent sous la carte 3D
     K.el.querySelector('.f3d-f.v').innerHTML = dos(c); K.motif = ''; if (!document.documentElement.classList.contains('vt-fiche')) habiller(K); // sinon le dos se dessine après le vol
     h.appendChild(K.el); h.classList.add('f3d-on'); ajuster(K);
@@ -194,13 +208,18 @@
     if (K.dort) { K.dort = false; K.boucle(); }
   }
 
-  new MutationObserver(() => {
+  const voir = () => {
     const h = document.querySelector('.fiche-img:not([data-f3d])'); if (!h) return;
     h.dataset.f3d = '1';
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return; // 11/12/2026 : aussi en visage Marché (Jérémie : « Y a pas la nébuleuse quand on cherche les cartes ? »)
     const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector('.cimg img'); if (!img) return; // pas d'image : la fiche garde son cadre « image indisponible »
+    // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait
+    // que l'image recréée soit chargée : le petit cadre plat passait 0,2 s, et toute la page remontait de 61 px puis redescendait (25/12/2026).
+    if (K && K.key === c.key) poser(h, c, K.src);
     const ok = () => { if (h.isConnected && img.naturalWidth > 40 && !/^data:/.test(img.currentSrc || img.src)) poser(h, c, img.currentSrc || img.src); };
     if (img.complete) ok(); else img.addEventListener('load', ok);
-  }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  };
+  new MutationObserver(voir).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
+  voir(); // fiche ouverte par un lien : elle peut être déjà là
 })();
