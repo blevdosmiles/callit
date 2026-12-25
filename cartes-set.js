@@ -117,12 +117,14 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     return l.length ? `<div class="pad st-trouves">${l.map(([, i]) => ligne(i)).join('')}</div>` : '';
   }
   const chev = '<svg class="st-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  // Gem Pack : le vrai sachet, pas la carte la plus chère (Jérémie, 25/12/2026). Images officielles de pokemon.cn, les mêmes que les boosters scellés
+  const image = (st, t) => { const v = /^CBB([1-7])C$/.exec(st.id); return v ? `<img class="st-sachet" src="${surSite('salle3d/boites/900000' + v[1] + '.webp')}" alt="" loading="lazy">` : cimg(t.ci); };
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span></span>${chev}</a>`;
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${image(st, t)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></span>${chev}</a>`;
   }
 
-  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${cimg(t.ci)}</span><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F('jusqu’à {0}', eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
+  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${image(st, t)}</span><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
 
   /* Depuis un scellé */
   const rang = st => (st ? DB.sets.indexOf(st) : -1);
@@ -137,6 +139,37 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const l = cartes(i).filter(c => !isHidden(c) && hasImg(c) && cote(c) > 0).sort((a, b) => cote(b) - cote(a)); if (l.length < 3) return '';
     return `<div class="sect between"><h2 class="h2">${tr('Les cartes du set')}</h2><a class="sub" href="#/recherche?set=${i}">${F('Voir les {0}', setTops().get(i).n)}</a></div>
     <div class="hrow st-bande">${l.slice(0, 12).map(c => tile(c, { meta: sous(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
+  }
+
+  /* Chercher un scellé dans les cartes, ou une carte dans les scellés (Jérémie, 25/12/2026) : un lien vers l'autre liste, avec le même texte */
+  const TYPES = /^(etbs?|displays?|boosters?|coffrets?|box(?:es)?|tins?|bundles?|blisters?|decks?|elite|trainer|scelles?)$/;
+  const mines = q => mots(norm((q || '').trim()).split(/\s+/).filter(Boolean)).l;
+  const versAutre = (q, t, n) => {
+    const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? 'Voir les {0} produits scellés' : 'Voir les {0} cartes trouvées';
+    return `<a class="st-lien" href="#/recherche?${p}">${icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
+  };
+  // Autant de produits que la liste des Scellés en montrera : ceux d'Europe, sinon ceux d'Asie, sans les langues exclues
+  function nbScelles(q) {
+    const l = mines(q), ex = excluded(), t = SEALED.vente.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
+    const vus = eu.length ? eu : t, langs = LANGS.map(x => x[0]).filter(c => ASIA.has(c) === !eu.length);
+    return langs.every(c => ex.has(c)) ? 0 : vus.length;
+  }
+  const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
+  function versScelles(q) {
+    if (!assez(q)) return '';
+    if (!SEALED) return `<div class="pad st-autre" data-st-q="${esc(q.trim())}"></div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
+    const n = nbScelles(q); return n ? `<div class="pad st-autre">${versAutre(q.trim(), 'scelles', n)}</div>` : '';
+  }
+  function attendus() {
+    if (!document.querySelector('[data-st-q]')) return;
+    Promise.resolve(loadSealed()).then(() => { const el = document.querySelector('[data-st-q]'); if (!el || !SEALED) return; const q = el.dataset.stQ, n = nbScelles(q); el.removeAttribute('data-st-q'); if (n) el.innerHTML = versAutre(q, 'scelles', n); });
+  }
+  // Les cartes qui ont tous ces mots. « etb », « display 151 » : on veut une boîte, pas une carte
+  let vuesQ = '', vuesN = 0;
+  function versCartes(q) {
+    if (!assez(q) || mines(q).some(m => TYPES.test(m))) return '';
+    const k = q.trim() + '|' + S.excluded.join(); if (k !== vuesQ) { vuesQ = k; vuesN = (searchCards(new URLSearchParams({ q: q.trim() })) || []).filter(c => !isHidden(c)).length; }
+    return vuesN ? `<div class="pad st-autre">${versAutre(q.trim(), '', vuesN)}</div>` : '';
   }
 
   // Même écran redessiné : la rangée des raretés reste là où le doigt l'a laissée
@@ -155,7 +188,47 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     tri = e.target.value; save('setTri', tri); refaire(parseHash().q);
   });
 
-  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (Jérémie, 25/12/2026), comme la carte sur sa fiche. La page se
+     redessine quand les prix arrivent : le même fond est remis à sa place, sinon il repasserait par le noir. */
+  /* Beaucoup de photos de boîtes ont un reste de fond blanc sur les bords : invisible sur une page claire, pas sur la nébuleuse. Le blanc
+     qui touche le bord devient transparent. Au-delà de 20 % de l'image, c'est la boîte elle-même qui est blanche : on n'y touche pas. */
+  const NETS = new Map();
+  function detoure(im, face) {
+    const w = face ? Math.min(im.naturalWidth, Math.round(im.naturalHeight * face)) : im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, w, h), p = d.data, blanc = i => p[i * 4 + 3] > 200 && Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) >= 238;
+    const vu = new Uint8Array(w * h), pile = []; let n = 0;
+    const va = i => { if (!vu[i] && blanc(i)) { vu[i] = 1; pile.push(i); } };
+    for (let x = 0; x < w; x++) { va(x); va((h - 1) * w + x); }
+    for (let y = 0; y < h; y++) { va(y * w); va(y * w + w - 1); }
+    while (pile.length) { const i = pile.pop(), x = i % w; n++; if (x) va(i - 1); if (x < w - 1) va(i + 1); if (i >= w) va(i - w); if (i < w * (h - 1)) va(i + w); }
+    if (n < w * h * 0.002 || n > w * h * 0.2) return '';
+    // le bord de la découpe, à moitié blanc, s'efface aussi à moitié
+    for (let i = 0; i < w * h; i++) if (vu[i]) p[i * 4 + 3] = 0; else if ((i % w && vu[i - 1]) || (i % w < w - 1 && vu[i + 1]) || vu[i - w] || vu[i + w]) p[i * 4 + 3] = 110;
+    g.putImageData(d, 0, 0); return cv.toDataURL('image/webp', 0.9);
+  }
+  function net(ph, src) {
+    const face = ph.tagName !== 'IMG' && (parseFloat(ph.style.getPropertyValue('--ra')) || 1);
+    const pose = u => { if (u) { if (face) ph.style.backgroundImage = `url('${u}')`; else ph.src = u; } };
+    if (NETS.has(src)) { pose(NETS.get(src)); return; }
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { let u = ''; try { u = detoure(im, face); } catch (e) { /* photo gardée telle quelle */ } NETS.set(src, u); if (ph.isConnected) pose(u); };
+    im.src = src;
+  }
+  let N = null;
+  function scene() {
+    const h = document.querySelector('.seal-hero.ph'); if (!h || !window.CallItAttente || !CallItAttente.nebuleuse) return;
+    const cle = location.hash.split('?')[0]; h.classList.add('neb');
+    const ph = h.querySelector('.seal-photo'), src = ph.getAttribute('src') || (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
+    if (src) net(ph, src);
+    if (N && N.cle === cle && !N.dort) { h.prepend(N.el); return; }
+    const el = document.createElement('div'), bg = document.createElement('div'), me = N = { cle, el, dort: false };
+    el.className = 'seal-neb'; bg.className = 'aa-bg'; el.append(bg); h.prepend(el);
+    const vivant = () => { if (!el.isConnected) me.dort = true; return !me.dort; };
+    (src && window.CallItCouleursImage ? CallItCouleursImage(src) : Promise.resolve(null)).then(u => { if (vivant()) CallItAttente.nebuleuse(el, bg, u, vivant, true); });
+  }
+
+  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();
