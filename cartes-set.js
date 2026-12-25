@@ -117,12 +117,14 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     return l.length ? `<div class="pad st-trouves">${l.map(([, i]) => ligne(i)).join('')}</div>` : '';
   }
   const chev = '<svg class="st-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  // Gem Pack : le vrai sachet, pas la carte la plus chère (Jérémie, 25/12/2026). Images officielles de pokemon.cn, les mêmes que les boosters scellés
+  const image = (st, t) => { const v = /^CBB([1-7])C$/.exec(st.id); return v ? `<img class="st-sachet" src="${surSite('salle3d/boites/900000' + v[1] + '.webp')}" alt="" loading="lazy">` : cimg(t.ci); };
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span></span>${chev}</a>`;
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${image(st, t)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span></span>${chev}</a>`;
   }
 
-  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${cimg(t.ci)}</span><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F('jusqu’à {0}', eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
+  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${image(st, t)}</span><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F('jusqu’à {0}', eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
 
   /* Depuis un scellé */
   const rang = st => (st ? DB.sets.indexOf(st) : -1);

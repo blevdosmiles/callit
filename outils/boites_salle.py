@@ -53,6 +53,8 @@ def grp(g):
 # Boosters et display japonais qui portent le même nom qu'en anglais : leur photo vient du catalogue japonais (tcgcsv.com, catégorie 85),
 # relue à l'œil le 25/12/2026. Avant, leur fiche montrait la version anglaise. { produit Cardmarket : produit TCGplayer }
 JAPON = {551781: 576906, 551891: 576905, 551926: 576924, 823796: 636736, 823797: 636737, 890359: 718621}
+# Gem Pack 1 à 7 (Chine) : absents de TCGplayer, sachets pris sur pokemon.cn le 25/12/2026 (9000001.webp à 9000007.webp, déjà dans SORTIE)
+GEM_PACK = {804854: 1, 821703: 2, 845909: 3, 866296: 4, 880327: 5, 898584: 6, 918512: 7}
 
 def correspondances(t, d):
     TT = []
@@ -255,5 +257,6 @@ if __name__ == '__main__':
         if not faites[cle]: continue
         nom, r = faites[cle]
         index[str(pid)] = [nom, r['ra'], r.get('rc', 0), 'd' if r.get('decoupe') else 'p' if mode == 'plat' else 'b'] + ([r['pli']] if r.get('pli') else [])
+    for pid, v in GEM_PACK.items(): index[str(pid)] = [f'900000{v}', 0.515, 0, 'p']
     json.dump({'actif': True, 'source': 'photos des produits (catalogue TCGplayer via tcgcsv.com), refaites en 3D', 'p': index}, open(os.path.join(SORTIE, 'index.json'), 'w'), separators=(',', ':'))
     print(len(index), 'produits habillés,', len([v for v in faites.values() if v]), 'images')
