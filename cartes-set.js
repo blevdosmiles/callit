@@ -121,10 +121,10 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   const image = (st, t) => { const v = /^CBB([1-7])C$/.exec(st.id); return v ? `<img class="st-sachet" src="${surSite('salle3d/boites/900000' + v[1] + '.webp')}" alt="" loading="lazy">` : cimg(t.ci); };
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${image(st, t)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}${t.p ? ' · ' + F('jusqu’à {0}', eur(t.p)) : ''}</span></span>${chev}</a>`;
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${image(st, t)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></span>${chev}</a>`;
   }
 
-  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${image(st, t)}</span><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F('jusqu’à {0}', eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
+  const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${image(st, t)}</span><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
 
   /* Depuis un scellé */
   const rang = st => (st ? DB.sets.indexOf(st) : -1);
@@ -188,7 +188,21 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     tri = e.target.value; save('setTri', tri); refaire(parseHash().q);
   });
 
-  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (Jérémie, 25/12/2026), comme la carte sur sa fiche. La page se
+     redessine quand les prix arrivent : le même fond est remis à sa place, sinon il repasserait par le noir. */
+  let N = null;
+  function scene() {
+    const h = document.querySelector('.seal-hero.ph'); if (!h || !window.CallItAttente || !CallItAttente.nebuleuse) return;
+    const cle = location.hash.split('?')[0]; h.classList.add('neb');
+    if (N && N.cle === cle && !N.dort) { h.prepend(N.el); return; }
+    const el = document.createElement('div'), bg = document.createElement('div'), me = N = { cle, el, dort: false };
+    el.className = 'seal-neb'; bg.className = 'aa-bg'; el.append(bg); h.prepend(el);
+    const vivant = () => { if (!el.isConnected) me.dort = true; return !me.dort; };
+    const ph = h.querySelector('.seal-photo'), src = ph.currentSrc || ph.src || (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
+    (src && window.CallItCouleursImage ? CallItCouleursImage(src) : Promise.resolve(null)).then(u => { if (vivant()) CallItAttente.nebuleuse(el, bg, u, vivant, true); });
+  }
+
+  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();
