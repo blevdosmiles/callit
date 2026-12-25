@@ -1063,13 +1063,16 @@ function setsParCode(code) {
   if (!CODES_IDX || CODES_IDX.db !== DB) { const m = new Map(); for (const s of DB.sets) for (const k of new Set(codesTapes(s))) m.set(k, (m.get(k) || new Set()).add(s)); CODES_IDX = { db: DB, m }; }
   return CODES_IDX.m.get(code) || null;
 }
-// Les zéros imprimés avec le code : « 040/086 »
-const numImprime = c => (!c.x && !c.nn && codeImprime(c.set) ? numLabel(c).replace(/^(\d{1,3})\/(\d+)$/, (_, a, b) => a.padStart(3, '0') + '/' + b.padStart(3, '0')) : numLabel(c));
+// Les zéros imprimés avec le code : « 040/086 ». Promos et énergies : pas de total sur la carte (« SVP 134 »)
+const SANS_TOTAL = new Set(['svp', 'sve', 'mep', 'mee']);
+const numImprime = c => PKM && !c.x && c.set.reg === 'en' && SANS_TOTAL.has(c.set.id) ? String(c.num) : (!c.x && !c.nn && codeImprime(c.set) ? numLabel(c).replace(/^(\d{1,3})\/(\d+)$/, (_, a, b) => a.padStart(3, '0') + '/' + b.padStart(3, '0')) : numLabel(c));
 // Le numéro tel qu'on le lit sur la carte : « CRI 040/086 ». Pour l'affichage seulement (les recherches chez les vendeurs gardent numLabel)
 function numCode(c) {
   const k = !c.x && !c.nn && codeImprime(c.set), n = numImprime(c);
   return !k || setName(c.set) === k || /-P$/.test(k) || /^(BW|XY)$/.test(c.set.serie) || n.includes(k) ? n : k + ' ' + n;
 }
+// Au scan : les deux codes, celui de la carte puis, plus discret, celui des listes (« CRI 040/086 me4 »). Rend du HTML.
+const numScan = c => esc(numCode(c)) + (!c.x && codeCourt(c.set) ? ` <span class="code-c">${codeCourt(c.set)}</span>` : '');
 function setName(s, lang) { const n = s.name; return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || codeImprime(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
@@ -2341,8 +2344,8 @@ function ctrQui(avantCalage) {
   const st = typeof scanState !== 'undefined' ? scanState : null;
   if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div></div></div></div>`;
   const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
-  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numCode(y))}</span></button>`;
-  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numCode(x))}</span>
+  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${numScan(y)}</span></button>`;
+  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${numScan(x)}</span>
     <div class="row ctr-qui-q" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>${F('C’est bien elle ?')}</span><button type="button" class="btn small primary" data-act="ctrqui" data-key="${esc(x.key)}">${F('Oui')}</button><button type="button" class="btn small" data-act="ctrquinon">${F('Non')}</button></div></div></div></div>`;
   const autres = res.slice(x && R.non ? 1 : 0, 7);
   return `<div class="panel ctr-qui stack" style="gap:10px"><b>${F(autres.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b>${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}
@@ -3895,7 +3898,7 @@ function agRef(c) {
 function agSearch(v) {
   const box = document.getElementById('agres'); if (!box) return;
   const w = v.trim().toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) { box.innerHTML = ''; return; }
-  const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || numLabel(c).toLowerCase().startsWith(x) || (w.length > 1 && codesTapes(c.set).includes(x))))
+  const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || c.numN === x || numLabel(c).toLowerCase().startsWith(x) || numImprime(c).toLowerCase() === x || (w.length > 1 && codesTapes(c.set).includes(x))))
     .sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12);
   box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
 }
@@ -5559,8 +5562,18 @@ function attaqueOuest(c, text) {
   const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(text);
   return !!ATTAQUES && !!t && ATTAQUES.some(([n, cs, lg]) => lg.length && cs.includes(c) && net(n).length >= 10 && ressemble(net(n), t) >= 0.85);
 }
+/* Code du set et langue lus en bas à gauche des cartes internationales récentes : « CRI FR 040/086 », « SVP EN 134 » (Jérémie,
+   25/12/2026 : « dans le scan surtout »). La langue doit suivre le code : « PAR », « MEW » ou « PRE » seuls sont aussi des mots. */
+let CODES_RE = null;
+function codesLus(text) {
+  if (!PKM || !text) return [];
+  if (!CODES_RE) CODES_RE = new RegExp('(?:^|[^A-Z0-9])(' + [...new Set(Object.values(CODES_INT))].join('|') + ')[ .]?(EN|FR|DE|IT|ES|PT)(?![A-Z])[^A-Z0-9/]*(\\d{3}(?!\\d))?', 'g');
+  return [...String(text).toUpperCase().matchAll(CODES_RE)].map(m => ({ code: m[1], l: m[2].toLowerCase(), num: m[3] ? m[3].replace(/^0+(?=\d)/, '') : '' }));
+}
 function langueLue(c, text) {
   if (!c || !text) return '';
+  const imprimee = [...new Set(codesLus(text).filter(x => c.set.reg === 'en' && x.code === codeImprime(c.set)).map(x => x.l))];
+  if (imprimee.length === 1) return imprimee[0]; // écrite à côté du code du set
   // La base n'a pas toutes les langues (Team Rocket sans l'italien) : une langue occidentale lue sur la carte passe devant
   const ecrite = PKM && c.set.reg === 'en' ? langueTexte(text) : '';
   if (ecrite && !c.langs.includes(ecrite)) return ecrite;
@@ -5582,7 +5595,10 @@ function matchScan(text, ja) {
   const jaOf = c => { if (!T) return null; if (!jh.has(c)) jh.set(c, jaHit(c, T, TS, nums.length > 0)); return jh.get(c); };
   // Code du set, imprimé en lettres latines sur les cartes japonaises (SV2a, S12a, SM12a, M1L…)
   const up = ' ' + String(text || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
-  const codeIn = c => c.set.reg === 'ja' && c.set.id.length >= 3 && /\d/.test(c.set.id) && up.includes(' ' + c.set.id.toUpperCase() + ' ');
+  const intl = codesLus(text), codesI = new Set(intl.map(x => x.code));
+  // Promo ou énergie : pas de total après le numéro (« SVP FR 134 »)
+  for (const x of intl) if (x.num) { const s = DB.sets.find(y => y.reg === 'en' && SANS_TOTAL.has(y.id) && codeImprime(y) === x.code); if (s) nums.push([x.num, totN({ set: s })]); }
+  const codeIn = c => c.set.reg === 'en' ? codesI.size > 0 && codesI.has(codeImprime(c.set)) : c.set.reg === 'ja' && c.set.id.length >= 3 && /\d/.test(c.set.id) && up.includes(' ' + c.set.id.toUpperCase() + ' ');
   // Noms d'attaques et de talents lus (« Call of the Night », « Danseflamme ») : rare = +3 par nom, courant (> 60 cartes) = +1
   const atk = new Map(), atkN = new Map(); // atkN : combien de noms d'attaque rares différents de cette carte sont lus
   if (ATTAQUES && GAME === 'pkm') {
@@ -5641,7 +5657,7 @@ function matchScan(text, ja) {
   // (« Venusaur » 1/16 de Pokémon Rumble lu sur un « Venusaur EX » 1/146 dont le « EX » n'a pas été lu)
   if (both.length === 1 && !total(both[0][0]) && scored.some(([o]) => o !== both[0][0] && total(o))) both = [];
   if (both.length === 1) return { nums, results: [both[0][0]], sure: true, langs: both[0][1].map(x => x[0]) };
-  // Carte japonaise : le code du set et le numéro complet (« SV2a » et « 025/165 ») suffisent, même sans le nom
+  // Le code du set et le numéro complet (« SV2a » et « 025/165 », « CRI FR 040/086 ») suffisent, même sans le nom
   const coded = scored.filter(([c]) => codeIn(c) && total(c));
   if (coded.length === 1) { const c = coded[0][0]; return { nums, results: [c], sure: true, langs: c.langs.slice(0, 1) }; }
   return { nums, results: scored.filter(x => x[1] >= Math.max(3, top * 0.6)).slice(0, 30).map(x => x[0]), sure: false, langs: [], atk, egal: scored.length > 1 && scored[1][1] === top, fort: fort.filter(c => !c.x).slice(0, 12) };
@@ -5842,7 +5858,9 @@ function codeMotif(c) {
   /* Gem Pack (16/12/2026, vraies photos) : chiffres en italique, la barre se lit souvent « 7 » ou « 1 » et un espace se glisse
      au milieu (« 120170748 », « 26 06/074 ») ; seules les versions d'un même Pokémon sont comparées. */
   if (PKM && c.tot && /^\d{4}$/.test(String(c.num || ''))) { const n = String(c.num), b = totN(c); const re = new RegExp('(^|[^0-9])' + n.slice(0, 2) + ' ?' + n.slice(2) + ' ?[/17|] ?0?' + b); re.slash = true; return re; }
-  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
+  if (PKM && !SANS_TOTAL.has(c.set.id)) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
+  // Promo ou énergie (« SVP FR 134 », « M-P 110 ») : trois chiffres seuls, tels quels (« aL i 0 » se lisait 110, 25/12/2026)
+  if (PKM && /^\d{3}$/.test(String(c.num || ''))) { const re = new RegExp('(^|[^0-9/])' + c.num + '([^0-9/]|$)'); re.slash = true; return re; }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
@@ -5952,13 +5970,61 @@ async function scanGem(file, im, worker) {
   } catch (e) { bon = null; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
   return bon;
 }
-async function scanCode(file, cands, opt) {
-  const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
-  const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
-  const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
+/* Cartes internationales depuis Écarlate et Violet : un petit cadre noir en bas à gauche porte le code du set et la langue en
+   blanc (« CRI FR »), toujours au même endroit. La lecture du coin en gris clair le perd souvent (texte blanc sur noir dans une
+   bande claire) : on cherche le cadre lui-même, puis on le lit seul, en négatif. card : la carte redressée. Le code doit exister
+   dans CODES_INT, sinon rien. Rend { code, l } (l vide si la langue n'est pas lue) ou null. (Jérémie, 25/12/2026) */
+async function scanBoite(card, w) {
+  if (!PKM || !card) return null;
+  const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.045 * W, y0 = 0.915 * H, sw = 0.19 * W, sh = 0.07 * H, k = 520 / sw;
+  const c = document.createElement('canvas'); c.width = 520; c.height = Math.round(sh * k);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(card, x0, y0, sw, sh, 0, 0, c.width, c.height);
+  const cw = c.width, ch = c.height, px = g.getImageData(0, 0, cw, ch).data, n = cw * ch, L = new Uint8Array(n);
+  for (let i = 0; i < n; i++) L[i] = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+  // Le cadre : une tache foncée de la bonne taille (environ 0,065 de la largeur de la carte) et de la bonne forme
+  const attendu = 0.062 * W * k, boites = [], file = new Int32Array(n);
+  for (const s of [70, 95, 120, 145]) {
+    const vu = new Uint8Array(n);
+    for (let d = 0; d < n; d++) {
+      if (vu[d] || L[d] > s) continue;
+      let a = 0, b = 0, xa = cw, xb = 0, ya = ch, yb = 0; file[b++] = d; vu[d] = 1;
+      while (a < b) {
+        const i = file[a++], x = i % cw, y = (i / cw) | 0; if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y;
+        if (x && !vu[i - 1] && L[i - 1] <= s) { vu[i - 1] = 1; file[b++] = i - 1; }
+        if (x < cw - 1 && !vu[i + 1] && L[i + 1] <= s) { vu[i + 1] = 1; file[b++] = i + 1; }
+        if (y && !vu[i - cw] && L[i - cw] <= s) { vu[i - cw] = 1; file[b++] = i - cw; }
+        if (y < ch - 1 && !vu[i + cw] && L[i + cw] <= s) { vu[i + cw] = 1; file[b++] = i + cw; }
+      }
+      const bw = xb - xa + 1, bh = yb - ya + 1;
+      if (bw < attendu * 0.75 || bw > attendu * 1.3 || bw / bh < 1.35 || bw / bh > 2.4 || b < bw * bh * 0.35) continue;
+      if (!boites.some(o => Math.abs(o[0] - xa) + Math.abs(o[1] - ya) + Math.abs(o[2] - bw) + Math.abs(o[3] - bh) < 10)) boites.push([xa, ya, bw, bh]);
+    }
+  }
+  let code = '', l = '', fois = 0;
+  // Lettres prises l'une pour l'autre dans ce petit cadre (« JIG » pour JTG, « SYP » pour SVP) : aucun code ne se confond avec un autre
+  const connus = [...new Set(Object.values(CODES_INT))], pareil = x => x.replace(/0/g, 'O').replace(/[1T]/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/Y/g, 'V');
+  try {
+    lire: for (const [xa, ya, bw, bh] of boites.slice(0, 3)) for (const [m, psm] of [[0.07, '7'], [0.03, '7'], [0.07, '6']]) {
+      const z = document.createElement('canvas'), zh = 110, ih = bh * (1 - 2 * m), iw = bw - 2 * m * bh, zw = Math.round(zh * iw / ih); z.width = zw + 60; z.height = zh + 60;
+      const h = z.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, z.width, z.height); h.imageSmoothingQuality = 'high';
+      h.filter = 'grayscale(1) invert(1) contrast(1.5)'; h.drawImage(card, x0 + (xa + m * bh) / k, y0 + (ya + m * bh) / k, iw / k, ih / k, 30, 30, zw, zh); h.filter = 'none';
+      await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' });
+      const t = ((await w.recognize(z)).data.text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const ok = connus.filter(x => pareil(t).startsWith(pareil(x)) || pareil(t.slice(1)).startsWith(pareil(x)));
+      if (ok.length !== 1 || (code && ok[0] !== code)) continue;
+      code = ok[0];
+      // La langue, plus petite, perd souvent sa première lettre : « N » seul = EN, « R » seul = FR ; les autres sont lues en entier
+      const r = t.slice(t.length > code.length && pareil(t[0]) !== pareil(code[0]) ? code.length + 1 : code.length);
+      l = /^(EN|FR|DE|IT|ES|PT)$/.test(r) ? r.toLowerCase() : r === 'N' ? 'en' : /^RR?$/.test(r) ? 'fr' : '';
+      if (l || ++fois >= 4) break lire;
+    }
+  } catch (e) { /* rien lu */ } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
+  return code ? { code, l } : null;
+}
+// La carte de la photo remise droite, pour lire son petit texte du bas
+async function carteDroite(file, souple) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
-  const souple = !!(opt && opt.souple);
   const url = URL.createObjectURL(file); let card = null;
   try {
     const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
@@ -5967,7 +6033,21 @@ async function scanCode(file, cands, opt) {
     if (q && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
-  if (!card) return null;
+  return card;
+}
+// Le petit cadre « CRI FR » de cette photo, lu une seule fois par photo
+const CADRES = new WeakMap();
+async function scanCadre(file, card, w) {
+  if (!CADRES.has(file)) { let r = null; try { r = await scanBoite(card || await carteDroite(file), w || await getOcr()); } catch (e) { r = null; } CADRES.set(file, r); }
+  return CADRES.get(file);
+}
+// La langue du cadre, si le cadre est bien celui du set de cette carte
+const langueCadre = (c, file) => { const x = c && CADRES.get(file); return x && x.l && c.set.reg === 'en' && codeImprime(c.set) === x.code ? x.l : ''; };
+async function scanCode(file, cands, opt) {
+  const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
+  const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
+  const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
+  const souple = !!(opt && opt.souple), card = await carteDroite(file, souple); if (!card) return null;
   // largeur de lecture : 1800 px par défaut ; « Scanner mon album » lit en 1200 px (2 fois plus rapide, 09/12/2026 : sur téléphone
   // la lecture à 1800 px dépassait souvent les 3 s permises, et les M2a n'étaient jamais départagées)
   const LW = (opt && opt.large) || 1800;
@@ -5982,7 +6062,16 @@ async function scanCode(file, cands, opt) {
   const vieux = PKM && !souple && String((cands[0].set || {}).date || '9') < '2017';
   const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? (z => vieux ? [...DROITE, ...z] : [...z, DROITE[0]])([[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]]) : [[0, 1, zone[0], zone[1]]];
   // opt.worker : un lecteur à part (« Scanner mon album » lit le code pendant que l'autre lecteur lit tout le texte)
-  const w = opt && opt.worker ? await opt.worker() : await getOcr(); let found = null; const proches = new Map(), lusD = [];
+  const w = opt && opt.worker ? await opt.worker() : await getOcr();
+  // Le code du set d'abord (« CRI FR ») : il départage à lui seul les éditions au même dessin, sinon il ne laisse que celles de son set
+  if (PKM && !fonce && cands.some(c => c.set.reg === 'en' && CODES_INT[c.set.id])) {
+    const cadre = await scanCadre(file, card, w);
+    if (cadre) {
+      const du = cands.filter(c => c.set.reg === 'en' && codeImprime(c.set) === cadre.code); if (du.length < 2) return du[0] || null;
+      cands = du; for (let i = motifs.length - 1; i >= 0; i--) if (!du.includes(motifs[i][0])) motifs.splice(i, 1);
+    }
+  }
+  let found = null; const proches = new Map(), lusD = [];
   try {
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
     const fin = opt && opt.max ? performance.now() + opt.max : Infinity; // opt.max : temps permis (ms), la lecture en cours se termine
@@ -6369,8 +6458,10 @@ async function runScanLecture(file, run) {
     let langue = '';
     if (m.sure && m.results[0] && (m.results[0].langs.length > 1 || (m.results[0].set.reg === 'en' && text.trim())) && scanState === run) {
       // Au Scanner, la carte s'affiche tout de suite : sa langue est lue ensuite (langueChoisie, scanner-carte.js) (23/12/2026)
-      if (!text.trim() && !run.reste) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
-      langue = langueLue(m.results[0], text);
+      const c0 = m.results[0]; if (PKM && !run.reste && c0.set.reg === 'en' && CODES_INT[c0.set.id]) await scanCadre(file);
+      langue = langueCadre(c0, file); // écrite à côté du code du set (« CRI FR »)
+      if (!langue && !text.trim() && !run.reste) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
+      langue = langue || langueLue(c0, text);
     }
     if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
     if (parNum && !m.sure) m = { ...m, results: [parNum, ...m.results.filter(c => c !== parNum)] };
@@ -6470,7 +6561,7 @@ function scanPanel() {
   const iaLeft = scanIaReady() && CallItIA.compte ? CallItIA.compte() : ''; // « Lectures restantes : 28 sur 30 »
   const iaBtn = done && st.photo && st.via !== 'ia' && !st.sure && scanIaReady() ? `<div class="row scan-iarow"><button class="btn small primary" data-act="scania">✦ ${esc(tr('Lire la carte'))}</button>${iaLeft ? `<span class="small">${esc(iaLeft)}</span>` : ''}</div>` : '';
   const notes = (st.iaErr ? `<div class="small">${esc(st.iaErr)}</div>` : '') + (iaNotes.length ? `<div class="small scan-ianotes">${iaNotes.map(esc).join('<br>')}</div>` : '');
-  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${esc(numCode(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numCode(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
+  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${numScan(c)}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${numScan(c)}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
   const ed1 = st.editions > 1; // éditions au même dessin : le numéro imprimé d'abord, c'est lui qu'on compare
   const head = `<div class="between scan-head"><b class="scan-title">${esc(tr(done && st.sure && st.results.length ? 'Carte reconnue' : done && st.results.length ? (st.editions > 1 ? 'Quelle édition ?' : 'Laquelle est-ce ?') : 'Scan de carte'))}</b><button class="iconbtn" data-act="scanclose" aria-label="${esc(tr('Fermer'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   const again = st.status !== 'lecture' && st.status !== 'ia' ? `<button class="btn small" data-act="scanagain">${icon('camera', 16)} ${F('Scanner une autre carte')}</button>` : '';
@@ -6482,7 +6573,7 @@ function scanPanel() {
     const check = st.read && st.via !== 'dessin' ? scanCheck(st.read.text, st.read.nums, c) : '';
     const rest = st.results.slice(1, 9);
     body = `<div class="scan-hero"><div class="scan-pics">${ph}<span class="scan-art">${cimg(c, { big: true, eager: true })}</span></div>
-      <div class="scan-info"><div><div class="scan-name">${esc(cardName(c))}</div><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))} · ${esc(year(c.set))}</div></div>
+      <div class="scan-info"><div><div class="scan-name">${esc(cardName(c))}</div><div class="small">${esc(setName(c.set))} · ${numScan(c)} · ${esc(year(c.set))}</div></div>
       <div class="scan-px"><b class="num">${p != null ? eurC(p) : '—'}</b><span class="small">${p != null ? (low > 0 ? F('dès') + ' ' + eur(low) : F('cote Cardmarket')) : F('pas de cote')}</span></div>
       ${colExtra('scanAdd', st)}
       <div class="row scan-acts"><a class="btn small" href="#/carte/${k}">${F('Voir la fiche')}</a>${scanFile ? `<button class="btn small" data-act="scanana">✦ ${F('Analyser son état')}</button><button class="btn small" data-act="scanctr">${icon('ruler', 16)} ${F('Mesurer le centrage')}</button>` : ''}</div>

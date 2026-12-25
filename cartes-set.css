@@ -22,3 +22,6 @@
 .st-val>span{white-space:nowrap}
 .fc-set{text-align:right}
 .fc-set .sub{margin-left:6px;white-space:nowrap}
+/* Scan : le code des listes (« me4 ») après celui de la carte (« CRI 040/086 »), plus discret */
+.code-c{margin-left:3px;font-size:.92em;opacity:.78}
+@media (max-width:640px){.sc-cand .code-c{display:none}} /* pas la place : la case tient sur 3 lignes */

@@ -248,7 +248,7 @@
          un numéro mal lu (SV3 012 lue SV9s 180, autre image du même Pokémon par le même illustrateur). */
       const imc = await pCode, c2 = imc && imc.code && imc.group[0];
       const memeDessin = c2 && (pCode.group.includes(c2) || !(window.CallItEmpreinte && CallItEmpreinte.aImage && CallItEmpreinte.aImage(c2.key)));
-      if (c2 && memeDessin && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); saveS(); }
+      if (c2 && memeDessin && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); if (imc.cadre && !it.main && !SS.lang) langCadre(it, imc.cadre); saveS(); }
     }
     if (!pTexte) { delete it.prov; saveS(); if (V.view === 'cam') drawCam(); return; }
     const text = await pTexte;
@@ -265,7 +265,7 @@
   }
   function corriger(it, text, ja) {
     delete it.prov;
-    if (it.main) { saveS(); return; } // langue choisie à la main dans la liste : elle reste
+    if (it.main || it.cadre) { saveS(); return; } // langue choisie à la main dans la liste, ou écrite à côté du code du set : elle reste
     const avant = it.key + '/' + it.lang;
     if (!SS.items.includes(it) || !(text || ja)) { saveS(); return; }
     let c = BYKEY.get(it.key); if (!c) return;
@@ -366,7 +366,7 @@
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
       const c = blob && await scanCode(blob, eds, { large: eds.some(c => c.tot && /^\d{4}$/.test(String(c.num || ''))) ? 1800 : 1200, worker: getOcrCode });
-      if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true };
+      if (c) return { ...im, group: [c], list: [{ c, d: im.best }, ...im.list.filter(x => x.c !== c)], gap: Math.max(im.gap, 20), code: true, cadre: langueCadre(c, blob) };
     } catch (e) { /* on garde le dessin seul */ }
     return im;
   }
@@ -382,7 +382,7 @@
     try {
       const blob = src instanceof Blob ? src : await new Promise(ok => src.toBlob(ok, 'image/jpeg', 0.92));
       const c = blob && await scanCode(blob, mt.fort, { large: 1200, souple: true, worker: getOcrCode });
-      if (c) return { how: 'code', list: [{ c, d: 0 }], group: [c], sure: true, best: 0, gap: 99, code: true };
+      if (c) return { how: 'code', list: [{ c, d: 0 }], group: [c], sure: true, best: 0, gap: 99, code: true, cadre: langueCadre(c, blob) };
     } catch (e) { /* on garde le dessin */ }
     return im;
   }
@@ -421,6 +421,8 @@
     for (const [r, o] of Object.entries(n)) m[r] = Object.entries(o).sort((a, b) => b[1] - a[1])[0][0];
     try { localStorage.setItem('scanLangues', JSON.stringify(m)); } catch (e) { /* rien */ }
   }
+  // Langue écrite à côté du code du set (« CRI FR ») : le reste du texte ne la change plus
+  const langCadre = (it, l) => { it.lang = l; it.lp = 1; it.cadre = 1; };
   // Langue lue sur la carte, '' si rien ne la dit
   function langPreuve(c, m, text) {
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
@@ -668,7 +670,9 @@
     // Région sûre : lue, celle de la session, carte désignée par son texte ou son code, ou carte d'une seule région
     const sur = !!(regS || mt.sure || (im && im.code) || !jumelles(c).length);
     const n = SS.items.length;
-    add(c, langFor(c, m, text), false, sur);
+    const lc = !SS.lang && im && im.cadre && im.group[0] === c ? im.cadre : '';
+    add(c, lc || langFor(c, m, text), false, sur);
+    if (lc && SS.items.length > n) { langCadre(SS.items[SS.items.length - 1], lc); saveS(); }
     // langue lue sur la carte (ou choisie en haut) : elle guide les cartes suivantes de la session (langSession)
     if (SS.items.length > n && (SS.lang || (text && langPreuve(c, m, text) && c.langs.length > 1))) SS.items[SS.items.length - 1].lp = 1;
     return true;
@@ -840,11 +844,11 @@
     if (V.ask && V.ask.step === 'dup') {
       const c = BYKEY.get(V.ask.key); if (!c) return '';
       const n = owned(c);
-      return `<div class="between"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div><div class="small">${esc(n > 1 ? F('Tu as déjà {0} exemplaires de cette carte.', n) : tr('Tu as déjà cette carte.'))} ${esc(tr('C’est un exemplaire de plus ?'))}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small primary" data-sc="dupyes">${esc(tr('Oui, l’ajouter'))}</button><button class="btn small" data-sc="dupno">${esc(tr('Non, carte suivante'))}</button></div>`;
+      return `<div class="between"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span></div><div class="small">${esc(n > 1 ? F('Tu as déjà {0} exemplaires de cette carte.', n) : tr('Tu as déjà cette carte.'))} ${esc(tr('C’est un exemplaire de plus ?'))}</div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small primary" data-sc="dupyes">${esc(tr('Oui, l’ajouter'))}</button><button class="btn small" data-sc="dupno">${esc(tr('Non, carte suivante'))}</button></div>`;
     }
     if (V.ask && V.ask.step === 'pick') {
       const cs = V.ask.cands.map(k => BYKEY.get(k)).filter(Boolean);
-      const list = cs.map(c => `<button class="sc-cand" data-sc="pickc" data-v="${esc(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span><span>${esc(numCode(c))}</span></span></button>`).join('');
+      const list = cs.map(c => `<button class="sc-cand" data-sc="pickc" data-v="${esc(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span><span>${numScan(c)}</span></span></button>`).join('');
       return `<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><div class="small">${esc(tr(cs.length ? 'Pas dedans ? Recopie le bas gauche de la carte :' : 'Recopie le bas gauche de la carte :'))}</div><div class="sc-code-row"><label class="sc-code-f"><span>${esc(tr('Code'))}</span><input id="sc-code" class="input" value="${esc(V.ask.code != null ? V.ask.code : codeCase())}" placeholder="${esc(tr('ex. :'))} M2a" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="sc-code-f"><span>${esc(tr('Numéro'))}</span><input id="sc-num" class="input" value="${esc(V.ask.num || '')}" placeholder="${esc(tr('ex. :'))} ${esc(numExemple())}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small primary" type="submit">${esc(tr('Ajouter'))}</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
     }
     const it = V.ask && SS.items.find(x => x.id === V.ask.id), c = it && BYKEY.get(it.key);
