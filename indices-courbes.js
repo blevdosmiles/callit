@@ -159,6 +159,11 @@
     trace(box);
   }
 
+  // Le temps de lire les relevés : les mêmes lignes que la courbe (périodes, courbe, dates, légende), pour que la liste des 100 cartes
+  // ne descende pas de 60 px à son arrivée (25/12/2026)
+  const attente = () => `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${n === per ? ' on' : ''}" disabled>${tr(l)}</button>`).join('')}</div><div class="ix-attente"></div><div class="ix-x ix-x-axe">&nbsp;</div>
+      <div class="small ix-cle" style="visibility:hidden">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(indices().vint.ch), fd(Date.now() - per * 864e5, true))}</div>`;
+
   // Bandeau sombre (12/12/2026, maquette validée) : la nébuleuse derrière tout le bloc, aux couleurs de la carte n° 1
   function nebuleuse() {
     const p = document.querySelector('.ix-sombre:not([data-neb])'); if (!p || !window.CallItAttente || !CallItAttente.nebuleuse) return;
@@ -171,7 +176,7 @@
     const box = document.getElementById('ixhist'); if (!box) return;
     const cards = indices().vint.cards, cle = GAME + ':' + cards.map(c => c.key).join(',');
     if (data && data.cle === cle) { dessine(); return; }
-    box.innerHTML = `<div class="ix-attente"></div>`;
+    box.innerHTML = attente();
     const r = await charge(cards);
     data = Object.assign(r, { cle });
     dessine();

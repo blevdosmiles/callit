@@ -5244,7 +5244,7 @@ function viewSearch(params) {
   // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026, Jérémie). Au-dessus de la recherche,
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
   const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
-  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { loadSealed(); loadBoites(); } }), 800); // « Scellés » s'ouvre alors tout de suite
+  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { loadSealed(); loadBoites(); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
   if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
   <form class="pad srch-form srch-sc" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, booster, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
@@ -6474,6 +6474,18 @@ const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays',
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d/i;
 const pageScelles = (h = location.hash) => /^#\/(recherche\?(.*&)?t=scelles|scelle\/)/.test(h);
 const scellesPrets = () => !!(SEALED && BOITES);
+/* Petits fichiers dont un écran a besoin pour se montrer entier : sans eux il s'affichait à moitié (« Chargement… », pas de liens de l'artiste,
+   pas de caméos), puis tout descendait (25/12/2026). Lus une seule fois : l'écran d'avant reste le temps qu'ils arrivent, ms au plus.
+   Une fonction par besoin : elle rend une promesse s'il manque quelque chose à l'adresse h ; les autres fichiers ajoutent les leurs (sorties.js). */
+const BESOINS = [
+  h => PKM && pageScelles(h) && !scellesPrets() && Promise.all([loadSealed(), loadBoites()]),
+  // Un nom tapé dans l'appli n'attend pas (les caméos sont lus dès que le champ est touché) ; un lien vers une recherche, si
+  h => PKM && !CAMEOS && (/^#\/(compteur\/|recherche\?(.*&)?(cameo|dex)=)/.test(h) || app.dataset.r == null && /^#\/recherche\?(.*&)?q=/.test(h)) && loadCameos(),
+  h => !ARTLINKS && /^#\/illustrateur\//.test(h) && loadArtLinks(),
+];
+const besoins = (h, ms) => { const l = BESOINS.map(f => f(h)).filter(Boolean); return l.length ? Promise.race([Promise.all(l), new Promise(f => setTimeout(f, ms))]) : null; }; // null : rien ne manque
+let enAttente = null; // un écran attend ses fichiers : d'ici là, l'arrivée de l'un d'eux ne le dessine pas à moitié (render est complété par les autres fichiers, d'où l'attente de la fin)
+document.addEventListener('DOMContentLoaded', () => { const tout = render; render = k => { if (!enAttente) tout(k); }; });
 function loadSealed() {
   if (SEALED || sealedLoading) return sealedLoading;
   sealedLoading = Promise.all([fetch('data/sealed.json').then(r => r.json()), loadPricesPlus()]).then(([j, pp]) => {
@@ -6482,7 +6494,7 @@ function loadSealed() {
       const cat = j.cats[ci]; const asia = SEAL_ASIA.test(name);
       return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
-    SEALED = { generated: (pp && pp.guide) || j.generated, items, byId: new Map(items.map(x => [x.id, x])) }; if (!/^#\/recherche/.test(location.hash) || pageScelles()) render(); // préparés d'avance sur l'écran des cartes : rien à redessiner
+    SEALED = { generated: (pp && pp.guide) || j.generated, items, byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/recherche/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes : rien à redessiner
   }).catch(() => { sealedLoading = null; toast('Impossible de charger les produits scellés'); });
   return sealedLoading;
 }
@@ -7181,11 +7193,11 @@ function followBtn(name, small) {
   return `<button class="btn${small ? ' small' : ''}${on ? '' : small ? ' primary ink' : ' primary'} followbtn" data-act="follow" data-v="${esc(name)}" aria-pressed="${on}">${bi(on, '+ ' + tr('Suivre'), icon('check', 16) + tr('Suivi'))}</button>`;
 }
 // Liens officiels des artistes (data/artistes.json, vérifiés à la main) : chargés à la première fiche ouverte
-let ARTLINKS = null;
-function loadArtLinks() {
-  if (ARTLINKS) return; ARTLINKS = {};
-  fetch('data/artistes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(d => { ARTLINKS = {}; for (const [k, v] of Object.entries(d)) if (k[0] !== '_') ARTLINKS[illKey(k)] = v; if (location.hash.startsWith('#/illustrateur/')) render(); }).catch(() => {});
-}
+let ARTLINKS = null, artLinksP = null;
+const loadArtLinks = () => artLinksP || (artLinksP = fetch('data/artistes.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => {
+  ARTLINKS = {}; for (const [k, v] of Object.entries(d)) if (k[0] !== '_') ARTLINKS[illKey(k)] = v;
+  if (location.hash.startsWith('#/illustrateur/')) render(); // arrivés après l'écran
+}));
 const ARTNET = [['instagram', 'Instagram'], ['x', 'X'], ['bluesky', 'Bluesky'], ['pixiv', 'pixiv'], ['site', 'Site officiel']];
 // Petits logos d'une seule couleur (celle du texte), à côté du nom du réseau
 const NET_ICON = {
@@ -8759,7 +8771,7 @@ function viewSettings() {
     + rgRow(RG.tiles, '#c58a12', 'Tout CallIt! sur l’accueil', 'Les fonctions en tuiles sous la recherche', `<span class="sw"><input type="checkbox" data-act="tuilessw"${tuilesOn() ? ' checked' : ''}><i></i></span>`, 'label');
   const jeux = `<div class="rg-jeux">${myGamesPanel().replace(/^<div class="pad">|<\/div>$/g, '')}</div>`;
   const pays = rgRow(RG.talk, '#3a6ea5', 'Langue de l’appli', '', uiLangSel(), 'label')
-    + rgRow(RG.pin, '#0a7a44', 'Pays', '', `<select data-act="set" data-k="country" aria-label="Pays">${COUNTRIES.slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1]), UI)).map(([c, n]) => `<option value="${c}" ${S.country === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`, 'label')
+    + rgRow(RG.pin, '#0a7a44', 'Pays', '', `<select data-act="set" data-k="country" aria-label="Pays">${COUNTRIES.slice().sort((a, b) => tr(a[1]).localeCompare(tr(b[1]), UI)).map(([c, n]) => `<option value="${c}" ${S.country === c ? 'selected' : ''}>${esc(tr(n))}</option>`).join('')}</select>`, 'label') /* déjà traduit : traduite après coup, la liste changeait de largeur au premier choix */
     + rgRow(RG.coin, '#a87412', 'Devise des prix', '', // le taux est en bas de page : la ligne garde sa hauteur quel que soit le pays
       `<select data-act="set" data-k="currency" aria-label="Devise des prix"><option value="auto" ${S.currency === 'auto' ? 'selected' : ''}>${F('Selon le pays ({0})', ctry.cur)}</option>${curs.map(c => `<option value="${c}" ${S.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`, 'label');
   const cartes = rgRow(RG.langs, '#7a3a44', 'Langues des cartes', S.excluded.length ? esc(andList(langNames(LANGS.map(l => l[0]).filter(c => !S.excluded.includes(c))))) : 'Toutes affichées', `<span class="rg-val">${nbLangs}</span>${rgChev}`, 'a', ' href="#/langues"')
@@ -9455,6 +9467,7 @@ document.addEventListener('change', e => {
     if (el.checked && el.closest('.vc') && window.CallItSalles) CallItSalles.depuisAnalyse(); }
 });
 let searchT;
+document.addEventListener('focusin', e => { if (PKM && (e.target.id === 'homeq' || e.target.id === 'q')) loadCameos(); }); // le nombre de caméos d'un Pokémon est alors là avec ses cartes
 document.addEventListener('input', e => {
   if (e.target.id === 'deckq') { const v = e.target.value.trim().toLowerCase(); let n = 0; document.querySelectorAll('#metadecks > .line').forEach(el => { const ok = !v || el.dataset.hay.includes(v); el.style.display = ok ? '' : 'none'; n += ok; }); const none = document.getElementById('deckq-none'); if (none) none.style.display = n ? 'none' : ''; return; }
   if (e.target.id === 'agq') { agSearch(e.target.value); return; }
@@ -9894,8 +9907,8 @@ window.addEventListener('hashchange', e => {
   const aPlat = f => { const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img'); if (!im3) return null;
     const plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); return plat; };
   const decode = im => im && im.decode ? Promise.race([im.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]) : Promise.resolve();
-  // Les scellés se téléchargent une fois : l'écran d'avant reste le temps qu'ils arrivent, au lieu de « Chargement… » (25/12/2026)
-  const pret = !pageScelles(ici) || !PKM || scellesPrets(), attends = ms => (pret ? Promise.resolve() : Promise.race([Promise.all([loadSealed(), loadBoites()]), new Promise(f => setTimeout(f, ms))]));
+  enAttente = null;
+  const attends = ms => { const b = besoins(ici, ms), moi = b && {}; if (b) enAttente = moi; return b && b.then(() => { if (enAttente === moi) enAttente = null; }); };
   const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
@@ -9937,9 +9950,9 @@ window.addEventListener('hashchange', e => {
     const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
     if (peut && sens) {
       vtClasse('vt-glisse', sens);
-      const vt = document.startViewTransition(() => attends(300).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
+      const vt = document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
       vtSuivre(vt, null, VT_CLASSES);
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; if (pret) suite(); else attends(700).then(suite); }
+    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
 // Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
@@ -9950,6 +9963,11 @@ function sensPage(de, vers, retour) {
   return retour ? 'g' : 'd';
 }
 
+// Ma collection, Mes envies, Social… sont dessinés ou complétés par des fichiers lus juste après celui-ci. Affichés avant eux, ces écrans se
+// montraient d'abord sans leur haut de page, puis tout descendait de 90 à 180 px (25/12/2026) : à l'ouverture, ils attendent ces fichiers
+// (moins d'un dixième de seconde, une demi-seconde au plus). L'accueil et la fiche d'une carte, déjà à leur place, n'attendent pas.
+const fichiersLus = () => /^#\/[^?]/.test(location.hash) && !/^#\/carte\//.test(location.hash) && document.readyState !== 'complete'
+  ? Promise.race([new Promise(ok => document.addEventListener('DOMContentLoaded', ok, { once: true })), new Promise(ok => setTimeout(ok, 500))]) : null;
 (async function start() {
   const pre = window.CALLIT_PRE || {};
   document.body.dataset.face = G() ? 'galerie' : 'marche';
@@ -9970,7 +9988,7 @@ function sensPage(de, vers, retour) {
   else if (!S.face && /^(#\/?)?$/.test(location.hash)) try { introDraw(); } catch (e) {}
   document.addEventListener('click', e => { if (!DB && e.target.closest && e.target.closest('#app button, #app [data-act], #app select') && !e.target.closest('[data-act="reload"], .intro [data-act="inext"], .intro [data-act="iback"], .intro [data-act="wjeu"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   let b0;
-  try { b0 = await fetchGame(GAME); setGame(b0); } catch (e) {
+  try { [b0] = await Promise.all([fetchGame(GAME), Promise.resolve(fichiersLus()).then(() => besoins(location.hash, 700))]); setGame(b0); } catch (e) {
     app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">Impossible de charger les cartes. Vérifie ta connexion puis recharge la page.</div><button class="btn" data-act="reload">Recharger</button></div>`; delete app.dataset.apercu; pre.pret = performance.now(); return;
   }
   lastRoute = location.hash.split('?')[0];
