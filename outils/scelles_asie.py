@@ -21,6 +21,7 @@ FAMILLE = re.compile(r'''
 | ^(?:Master[ ]Kit|Extra[ ]Regulation[ ]Box|Everyone's[ ]Exciting|Super[ ]Legend[ ]Set|Limited[ ]Collection[ ]Master|25th[ ]Anniversary[ ]Golden[ ]Box|Zacian[ ]\+[ ]Zamazenta|Rampardos[ ]the|Bastiodon[ ]the|PikaPika)
 | \b(?:Japan|Tokyo|Family[ ]?Mart|Pikachu[ ]World[ ]Collection|10th[ ]Movie|Pokémon[ ]Movie|Movie[ ]Koko)\b | \bNagaba\b | \bNAKANO\b | \bGET!?[ ]Campaign | \bExtra[ ]Battle[ ]Day\b | \bMinimum[ ]Pack\b | \bPokémon[ ]Card[ ]Game\b | \bYokohama[ ]Deck\b | \bKanazawa\b | \bGet[ ]Challenge\b | \bPlaymat[ ]Set\b | \bCard[ ]File[ ]Set\b | \bAnytime,[ ]Anywhere\b
 | \bEnhanced[ ]Expansion[ ]Pack\b | ^20th[ ]Anniversary[ ]Special[ ]Pack | ^Random[ ]Basic[ ]Pack\b | ^(?:Art[ ]Illustration|Pikachu[ ]Legendary)[ ]Celebration\b | ^Meowth's[ ]Little[ ]Tricks\b | ^Illustration[ ]Rare[ ]Metal[ ]Deck[ ]Box
+| ^Scarlet[ ]&[ ]Violet[ ]Battle[ ]Academy\b | \bPrecious[ ]Collector[ ]Box\b | \bPremium[ ]Deck[ ]Set\b
 | \b(?:Scorbunny[ ]&[ ]Sobble|Stamp|Frame[ ]Collection|Keychain|Treasure)[ ](?:Card[ ])?Box\b | \bReturn[ ]of[ ]the[ ]Dragon\b | \bPokémon[ ]Card[ ]Display[ ]Set\b | \bCollect[ ]151\b | \bDream[ ]Painting\b | \bGem[ ]Pack\b
 | \bMission[ ]Reward\b | \bLunar[ ]New[ ]Year\b | \bMagnetic[ ]Coin[ ]Set\b | \bPaldea[ ]Trainer[ ]\w+[ ]Box\b | \bBlade[ ]Awakening\b | ^(?:First[ ]Impact|Hidden[ ]Shadow|Sky[ ]Ruler|Tag[ ]Team[ ]Collection)[ ]Booster
 ''', re.X)
@@ -42,7 +43,7 @@ Plasma Gale|Spiral Force|Thunder Knuckle|Megalo Cannon|EX Battle Boost|Shiny Col
 Bonds to the End of Time|Beat of the Frontier|Advent of Arceus|Movie Commemoration Random Pack|Diamond Collection|Pearl Collection|Secret of the Lakes|Shining Darkness|Moonlit Pursuit|Dawn Dash
 Cry from the Mysterious|Temple of Anger|Intense Fight in the Destroyed Sky|Expansion Pack|Pokémon Card VS|Mystery of the Fossils|Rocket Gang|Leaders' Stadium|Challenge from the Darkness
 Gold, Silver, to a New World...|Crossing the Ruins...|Awakening Legends|Darkness, and to Light...|Base Expansion Pack|The Town on No Map|Wind from the Sea|Split Earth|Mysterious Mountains
-ADV Expansion Pack|Miracle of the Desert|Rulers of the Heavens|Magma VS Aqua|Undone Seal|Flight of Legends|Clash of the Blue Sky|Golden Sky, Silvery Ocean|Mirage Forest|Holon Research Tower
+Pokémon Jungle|ADV Expansion Pack|Miracle of the Desert|Rulers of the Heavens|Magma VS Aqua|Undone Seal|Flight of Legends|Clash of the Blue Sky|Golden Sky, Silvery Ocean|Mirage Forest|Holon Research Tower
 Holon Phantom|Miracle Crystal|Shiny VMAX Collection|Offense and Defense of the Furthest Ends|Pokémon Card Gym Promo
 """.strip().replace('\n', '|').split('|')
 DEBUT = re.compile(r'^(?:\d+(?:st|nd|rd|th) )?(?:' + '|'.join(re.escape(n) for n in sorted(LISTE, key=len, reverse=True)) + r')(?![A-Za-z0-9])', re.I)
