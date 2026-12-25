@@ -8911,7 +8911,7 @@ function openCondSheet() {
     if (!pos || b.hidden) { if (!pos) { b.style.left = b.style.top = b.style.right = b.style.bottom = ''; } return; }
     const h = b.offsetHeight || 38, y = Math.max(marge() + 56, Math.min(innerHeight - h - marge(), pos.y * innerHeight)), g = pos.c === 'g';
     b.style.bottom = 'auto'; b.style.top = y + 'px'; b.classList.toggle('g', g);
-    b.style[g ? 'left' : 'right'] = bord() + 'px'; b.style[g ? 'right' : 'left'] = 'auto';
+    b.style.left = g ? bord() + 'px' : ''; b.style.right = g ? 'auto' : ''; // à droite : la place de styles.css, qui tient compte de la barre de défilement
   }
   let d = null, bouge = false;
   b.addEventListener('pointerdown', e => { if (e.button) return; const r = b.getBoundingClientRect(); d = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: r.width, h: r.height }; bouge = false; try { b.setPointerCapture(e.pointerId); } catch (x) {} });
