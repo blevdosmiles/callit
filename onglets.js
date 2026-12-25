@@ -45,21 +45,31 @@
   };
   new MutationObserver(() => { if (LONGS.size) remets(); }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
   let enCours = null;
+  // La pastille porte une copie des textes, dans la couleur de l'onglet choisi, qui reste en face des vrais pendant qu'elle glisse : partout où
+  // elle passe le texte se lit (25/12/2026, elle restait noire et vide presque un dixième de seconde).
+  const PAS = Array.from({ length: 13 }, (_, n) => 1 - (1 - n / 12) ** 4);
   function glisse(row, de, vers, ancienL, i, k, depuis) {
-    const r = row.getBoundingClientRect(), b = vers.getBoundingClientRect(), cs = getComputedStyle(vers);
+    const r = row.getBoundingClientRect(), b = vers.getBoundingClientRect(), cs = getComputedStyle(vers), px = (x, y, w, h) => ({ left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
     if (!cs.backgroundColor || cs.backgroundColor === 'rgba(0, 0, 0, 0)') return;
-    const g = document.createElement('span'); g.className = 'og-ghost';
     if (getComputedStyle(row).position === 'static') row.style.position = 'relative';
-    Object.assign(g.style, { left: (b.left - r.left + row.scrollLeft) + 'px', top: (b.top - r.top) + 'px', width: b.width + 'px', height: b.height + 'px', borderRadius: cs.borderRadius, background: cs.backgroundColor });
-    row.insertBefore(g, row.firstChild); row.classList.add('og-row');
+    const l = items(row), autre = l[de.i] && !actif(l[de.i]) ? l[de.i] : l.find(x => x !== vers), at = autre && getComputedStyle(autre);
+    const X = b.left - r.left + row.scrollLeft, Y = b.top - r.top;
     const dx = de.left - b.left - (row.scrollLeft - ancienL), dy = de.top - (de.haut || r.top) - (b.top - r.top); // haut : la rangée a pu changer de place, c'est elle qui la rejoint (place)
-    vers.classList.add('og-cache');
-    const l0 = items(row);
-    const ct = vers.animate([{ color: getComputedStyle(l0.find(x => x !== vers) || vers).color }, { color: cs.color }], { duration: 220, easing: DOUX }); // le texte reste lisible en attendant la pastille
-    const a = g.animate([{ transform: `translate(${dx}px, ${dy}px) scaleX(${de.width / b.width})`, transformOrigin: 'left' }, { transform: 'none', transformOrigin: 'left' }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    if (depuis) a.currentTime = ct.currentTime = depuis;
+    const g = document.createElement('span'), textes = document.createElement('span'); g.className = 'og-ghost'; textes.className = 'og-calque'; g.setAttribute('aria-hidden', 'true');
+    Object.assign(g.style, px(X, Y, b.width, b.height), { borderRadius: cs.borderRadius, background: cs.backgroundColor });
+    const g0 = Math.min(X, X + dx), d0 = Math.max(X + b.width, X + dx + de.width);
+    for (const t of l) {
+      const z = t.getBoundingClientRect(), x = z.left - r.left + row.scrollLeft; if (x > d0 || x + z.width < g0) continue;
+      const c = t.cloneNode(true); c.removeAttribute('id'); c.inert = true; Object.assign(c.style, px(x, z.top - r.top, z.width, z.height), { color: cs.color }); textes.appendChild(c);
+    }
+    g.appendChild(textes); row.insertBefore(g, row.firstChild); row.classList.add('og-row');
+    if (at) { vers.style.setProperty('--og-fond', at.backgroundColor); vers.style.setProperty('--og-texte', at.color); vers.style.setProperty('--og-bord', at.borderTopColor); vers.classList.add('og-attend'); } // l'onglet choisi s'allume quand la pastille est sur lui
+    const o = { duration: 220, easing: 'linear' }, s = p => 1 + (de.width / b.width - 1) * (1 - p);
+    const a = g.animate(PAS.map(p => ({ transform: `translate(${dx * (1 - p)}px, ${dy * (1 - p)}px) scaleX(${s(p)})` })), o);
+    const at2 = textes.animate(PAS.map(p => ({ transform: `scaleX(${1 / s(p)}) translate(${-X - dx * (1 - p)}px, ${-Y - dy * (1 - p)}px)` })), o);
+    if (depuis) a.currentTime = at2.currentTime = depuis;
     const moi = enCours = { row, de, ancienL, i, k, a };
-    const fin = () => { if (enCours === moi) enCours = null; g.remove(); vers.classList.remove('og-cache'); row.classList.remove('og-row'); };
+    const fin = () => { if (enCours === moi) enCours = null; g.remove(); vers.classList.remove('og-attend'); row.classList.remove('og-row'); };
     a.onfinish = fin; a.oncancel = fin;
   }
   // Le contenu change sur place (24/12/2026, Jérémie n'aime pas le glissement) : rien ne part sur le côté. Les cartes visibles se
@@ -84,9 +94,9 @@
     if (row.closest('[data-og-seul]')) return;
     const app = document.getElementById('app'); let bloc = row; while (bloc.parentElement && bloc.parentElement !== app) bloc = bloc.parentElement;
     if (!app || bloc.parentElement !== app) return;
-    const dy = ecart(haut, row.getBoundingClientRect().top);
-    suit([bloc], dy); if (bloc !== row) monte(suivants(row).slice(0, 10));
-    monte(suivants(bloc).slice(0, 10), dy);
+    const z = row.getBoundingClientRect(), dy = ecart(haut, z.top);
+    suit([bloc], dy); if (bloc !== row) monte(suivants(row).filter(el => el.getBoundingClientRect().top > z.top + z.height / 2).slice(0, 10)); // ce qui est à côté, sur la même ligne, ne bouge pas
+    monte(suivants(bloc).filter(el => !el.matches('.seal-mosa, .seal-mosa + *')).slice(0, 10), dy); // la mosaïque reste en place : ses boîtes se tournent
   }
   // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
   // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
@@ -143,8 +153,26 @@
     for (const c of vues()) { const im = c.querySelector('.og-tourne') || c.querySelector('img'), g = genre(c); if (!m.has(g)) m.set(g, []); m.get(g).push(im && im.complete && im.naturalWidth ? im.currentSrc || im.src : ''); }
     const f = repere();
     const textes = [...document.querySelectorAll(TEXTES)].slice(0, 20).map(el => ({ s: el.className, el: el.cloneNode(true), h: el.innerHTML, x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth }));
-    return { m, textes, liste: f && liste() ? liste().getBoundingClientRect().top : null,
+    return { m, textes, boites: boites().map(a => a.firstElementChild.cloneNode(true)), liste: f && liste() ? liste().getBoundingClientRect().top : null,
       rangees: RANGEES.map(q => { const e = f && document.querySelector(q); return e && { el: e.cloneNode(true), r: e.getBoundingClientRect() }; }), y: f ? f.getBoundingClientRect().top : null };
+  }
+  // Scellés : les boîtes de la mosaïque se tournent vers celles du type choisi (25/12/2026)
+  const boites = () => [...document.querySelectorAll('#app .seal-mosa > a')].filter(a => { const r = a.getBoundingClientRect(); return a.firstElementChild && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }).slice(0, 40);
+  const photoDe = el => (el.matches('img') ? el : Object.assign(new Image(), { src: ((el.style.backgroundImage || '').match(/url\("?(.*?)"?\)/) || [])[1] || '' }));
+  function tourneBoites(avant) {
+    const l = boites(), mosa = document.querySelector('#app .seal-mosa'); if (!mosa) return;
+    const pas = i => ({ duration: TOUR_MS, delay: 30 * Math.min(i, 14), easing: 'linear' });
+    l.forEach((a, i) => {
+      const n = a.firstElementChild, v = avant[i]; if (v && v.outerHTML === n.outerHTML) return;
+      if (v) { v.classList.add('og-boite'); a.appendChild(v); }
+      n.style.visibility = 'hidden';
+      charge(photoDe(n)).then(() => {
+        const o = pas(i), t = v ? a.animate(TOUR, o) : a.animate([{ transform: TOUR[2].transform }, { transform: 'none' }], { ...o, duration: TOUR_MS / 2, fill: 'backwards' }); // sans boîte avant elle, elle arrive de la tranche
+        setTimeout(() => { n.style.visibility = ''; if (v) v.remove(); }, v ? o.delay + TOUR_MS / 2 : 0);
+        t.oncancel = () => { n.style.visibility = ''; if (v) v.remove(); };
+      });
+    });
+    avant.slice(l.length).forEach((v, i) => { const g = document.createElement('a'); g.setAttribute('aria-hidden', 'true'); g.appendChild(v); mosa.appendChild(g); const t = g.animate([TOUR[0], { transform: TOUR[1].transform }], { ...pas(l.length + i), duration: TOUR_MS / 2, fill: 'both' }); t.onfinish = t.oncancel = () => g.remove(); }); // moins de boîtes qu'avant
   }
   // Un écran redessiné en fond (courbes, cartes hors base arrivées) attend que les cartes aient fini de se retourner
   let vols = 0, file = [];
@@ -157,6 +185,7 @@
     const f = jeu && repere();
     if (f && avant.y != null) suit([f, ...suivants(f)], ecart(avant.y, f.getBoundingClientRect().top), 520);
     if (jeu) relaie(avant);
+    tourneBoites(avant.boites);
     if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];
     for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
@@ -234,7 +263,7 @@
     const row = it.parentElement; if (!row || !row.matches(ROW)) return;
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
-    const d0 = olds[0].getBoundingClientRect(), de = { left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = cle(row), ancienL = row.scrollLeft;
+    const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = cle(row), ancienL = row.scrollLeft;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
     const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, avant = seul || rang ? null : photo();
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place

@@ -70,10 +70,10 @@
 
 /* Onglets qui glissent (onglets.js, 13/12/2026) */
 .og-row > * { position: relative; z-index: 1; }
-.og-row > .og-ghost { position: absolute; z-index: 0; pointer-events: none; }
-.og-row.chips > .og-ghost { z-index: 2; } /* boutons pleins : la pastille passe devant eux, sous le texte de l'onglet choisi */
-.og-row > .og-cache { z-index: 3; }
-.og-cache { background: transparent !important; }
+.og-row > .og-ghost { position: absolute; z-index: 2; overflow: hidden; pointer-events: none; transform-origin: 0 0; }
+.og-calque { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.og-calque > * { position: absolute !important; box-sizing: border-box; margin: 0 !important; background: none !important; border-color: transparent !important; box-shadow: none !important; transition: none !important; }
+.og-attend { background: var(--og-fond) !important; color: var(--og-texte) !important; border-color: var(--og-bord) !important; }
 
 /* Blocs dépliables (13/12/2026) : ils s'ouvrent et se ferment en douceur au lieu de faire sauter la page
    (navigateurs récents ; ailleurs, ouverture immédiate comme avant) */

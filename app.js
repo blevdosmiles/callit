@@ -503,7 +503,7 @@ function evolArrive(b, e, plus) {
   for (const c of b.cards) c._ix = undefined;
   if (b !== GAME_MEM.get(GAME) || DB !== b.db) { b.cache = null; return; }
   EVOL = b.evol; EVOL_PLUS = b.evolPlus;
-  if (!plus) { moversCache = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; SIDX = new Map(); }
+  if (!plus) { moversCache = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; tranchesAt = 0; SIDX = new Map(); }
   const refait = () => render(true);
   if (window.CallItOnglets) CallItOnglets.apres(refait); else refait();
 }
@@ -5218,6 +5218,7 @@ function viewSearch(params) {
   // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026, Jérémie). Au-dessus de la recherche,
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
   const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
+  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { loadSealed(); loadBoites(); } }), 800); // « Scellés » s'ouvre alors tout de suite
   if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
   <form class="pad srch-form srch-sc" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, booster, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
@@ -6445,6 +6446,8 @@ const saveSealed = () => { save('sealed', sealedCol); syncSoon(); };
 const mesScelles = () => (PKM ? sealedCol : []);
 const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays', 'Pokémon Elite Trainer Boxes': 'ETB', 'Pokémon Box Set': 'Coffrets', 'Pokémon Tins': 'Tins', 'Pokémon Blisters': 'Blisters', 'Pokémon Theme Decks': 'Decks', 'Pokémon Trainer Kits': 'Kits dresseur', 'Pokémon Lot': 'Lots', 'PCG Set': 'Sets complets' };
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d/i;
+const pageScelles = (h = location.hash) => /^#\/(recherche\?(.*&)?t=scelles|scelle\/)/.test(h);
+const scellesPrets = () => !!(SEALED && BOITES);
 function loadSealed() {
   if (SEALED || sealedLoading) return sealedLoading;
   sealedLoading = Promise.all([fetch('data/sealed.json').then(r => r.json()), loadPricesPlus()]).then(([j, pp]) => {
@@ -6453,7 +6456,7 @@ function loadSealed() {
       const cat = j.cats[ci]; const asia = SEAL_ASIA.test(name);
       return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
-    SEALED = { generated: (pp && pp.guide) || j.generated, items, byId: new Map(items.map(x => [x.id, x])) }; render();
+    SEALED = { generated: (pp && pp.guide) || j.generated, items, byId: new Map(items.map(x => [x.id, x])) }; if (!/^#\/recherche/.test(location.hash) || pageScelles()) render(); // préparés d'avance sur l'écran des cartes : rien à redessiner
   }).catch(() => { sealedLoading = null; toast('Impossible de charger les produits scellés'); });
   return sealedLoading;
 }
@@ -6510,7 +6513,7 @@ const sealLogo = x => { const st = sealSet(x); return st ? `https://assets.tcgde
 /* Photos des produits scellés (11/12/2026, Jérémie : « mettre des images ») : les vraies photos des boîtes de la salle 3D
    (salle3d/boites/index.json, ~1 900 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
 let BOITES = null, boitesP = null;
-const loadBoites = () => boitesP || (boitesP = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { BOITES = j && j.actif && j.p ? j.p : {}; }).catch(() => { BOITES = {}; }).then(() => { if (/^#\/(recherche|scelle\/)/.test(location.hash)) render(true); }));
+const loadBoites = () => boitesP || (boitesP = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { BOITES = j && j.actif && j.p ? j.p : {}; }).catch(() => { BOITES = {}; }).then(() => { if (pageScelles()) render(true); }));
 // Image d'une boîte ('b') : la face avant à gauche, son côté à droite, et on ne montre que la face. Quand la coupure est tombée au milieu
 // de la boîte, on montre la photo entière : « côté » presque aussi large que la face (210 produits, dont l'ETB Étincelles Déferlantes),
 // ou image de la liste ci-dessous, relue à l'œil le 24/12/2026 (noms des fichiers de salle3d/boites/).
@@ -6591,15 +6594,18 @@ function sealedResults(params, type = '') {
     list = `<div class="list">${res.slice(0, sealedShown).map(x => sealedRow(x)).join('')}</div>
   ${res.length > sealedShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="smore">${voirPlus(res.length - sealedShown, res.length)}</button></div>` : ''}`;
   }
-  // Mosaïque des ETB (11/12/2026, idée de Jérémie) : quand on arrive sur les Scellés, toutes les ETB qui ont une vraie photo,
-  // de la plus récente à la plus ancienne, sur deux rangées qui défilent. Toucher une boîte ouvre sa fiche.
+  // Mosaïque (11/12/2026, idée de Jérémie) : quand on arrive sur les Scellés, toutes les ETB qui ont une vraie photo, de la plus récente à la
+  // plus ancienne, sur deux rangées qui défilent. Toucher une boîte ouvre sa fiche. Un type choisi montre ses propres photos (25/12/2026) :
+  // la mosaïque disparaissait et la liste montait de 211 px. Trop peu de photos (sets complets, lots) : les ETB restent.
   let mosa = '';
-  if (!BOITES) loadBoites();
-  if (!tokens.length && !cat && !asiaZone && BOITES) {
-    // Une seule ETB par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
-    const vu = new Set(), etb = SEALED.items.filter(x => !x.asia && x.catFr === 'ETB' && sealPhoto(x)).sort((a, b) => /Pok[eé]mon Center|Case|\b10\b/i.test(a.name) - /Pok[eé]mon Center|Case|\b10\b/i.test(b.name) || (sd(b) || b.added || '').localeCompare(sd(a) || a.added || ''))
-      .filter(x => { const st = sealSet(x), k = st ? st.id : x.id; if (vu.has(k)) return false; vu.add(k); return true; }).sort((a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || ''));
-    if (etb.length > 5) mosa = `<div class="seal-mosa" role="list">${etb.map(x => `<a role="listitem" href="#/scelle/${x.id}" title="${esc(sealNom(x))}">${sealPhoto(x)}</a>`).join('')}</div><div class="pad" style="margin-top:6px"><a class="linkbtn small" href="${qs('cat', 'ETB')}">${esc(F('Voir les {0} ETB', SEALED.items.filter(x => !x.asia && x.catFr === 'ETB').length))}</a></div>`;
+  if (!tokens.length) {
+    // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
+    const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
+    const photos = k => { const vu = new Set(); return SEALED.items.filter(x => !!x.asia === asiaZone && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
+    let quoi = asiaZone ? '' : cat || 'ETB', l = photos(quoi); if (!asiaZone && l.length < 6) l = photos(quoi = 'ETB');
+    const nb = SEALED.items.filter(x => !!x.asia === asiaZone && x.catFr === (quoi || 'Boosters')).length;
+    const lien = cat && (cat === quoi || asiaZone) ? [qs('cat', ''), F('Voir tous les produits')] : quoi ? [qs('cat', 'ETB'), F('Voir les {0} ETB', nb)] : [qs('cat', 'Boosters'), F('Voir les {0} boosters', nb)];
+    if (l.length) mosa = `<div class="seal-mosa" role="list">${l.slice(0, 80).map(x => `<a role="listitem" href="#/scelle/${x.id}" title="${esc(sealNom(x))}">${sealPhoto(x)}</a>`).join('')}</div><div class="pad" style="margin-top:6px"><a class="linkbtn small" href="${lien[0]}">${esc(lien[1])}</a></div>`;
   }
   // Allégé le 11/12/2026 : zone et types sur une seule ligne, sans les nombres ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
@@ -7731,7 +7737,18 @@ function neighbours(c) {
   const all = setCards(c).all, i = all.indexOf(c), prev = all[i - 1], next = all[i + 1];
   if (!prev && !next) return '';
   const b = (x, dir) => x ? `<a class="nb ${dir}" href="#/carte/${encodeURIComponent(x.key)}">${dir === 'prev' ? icon('back', 16) : ''}<span><span class="small">${x.nn ? F(dir === 'prev' ? 'Précédente' : 'Suivante') : F(dir === 'prev' ? 'Précédente · n° {0}' : 'Suivante · n° {0}', `<span class="nb-n">${esc(x.np || x.num)}</span>`)}</span><b>${esc(cardName(x))}</b></span>${dir === 'next' ? `<span style="transform:scaleX(-1);display:flex">${icon('back', 16)}</span>` : ''}</a>` : '<span></span>';
+  queueMicrotask(preparerVoisines);
   return `<div class="pad nbs">${b(prev, 'prev')}${b(next, 'next')}</div>`;
+}
+// Quand « Précédente / Suivante » arrive à l'écran, leur image se prépare : la carte suivante s'ouvrait sur une place vide (25/12/2026)
+let nbsIo = null;
+function preparerVoisines() {
+  const n = document.querySelector('#app .nbs'); if (nbsIo) nbsIo.disconnect(); if (!n || !window.IntersectionObserver) return;
+  nbsIo = new IntersectionObserver(l => {
+    if (!l.some(e => e.isIntersecting)) return; nbsIo.disconnect();
+    for (const a of n.querySelectorAll('a.nb')) { const c = BYKEY.get(decodeURIComponent(a.hash.slice(8))), t = document.createElement('template'); if (!c) continue; t.innerHTML = cimg(c, { big: true }); const im = t.content.querySelector('img'); if (im) new Image().src = im.src; }
+  });
+  nbsIo.observe(n);
 }
 const RAR_INFO = {
   'Common': 'Carte commune, repérable au rond noir en bas de la carte.',
@@ -7941,7 +7958,7 @@ function varGroupe(cards) {
 function idxPret() {
   if (idxTab === 'sets') return !!(IDX && IDX.setsPret());
   if (idxTab === 'pokemon' || idxTab === 'dresseurs') return !PKM || pokeDuCache();
-  if (idxTab === 'prix') return !PKM || !!(TIDX && TIDX.cur === userCur());
+  if (idxTab === 'prix') return tranchesPretes();
   return true;
 }
 let idxPrepT = 0;
@@ -7968,9 +7985,21 @@ function idxPrepare() {
       };
       pas(); return;
     }
-    if (idxTab === 'sets') indices().sets; else if (idxTab === 'prix') tranchesIdx(); else pokeIdx();
-    if (app.dataset.r === 'indices') render(true);
+    const pas = () => { if (app.dataset.r !== 'indices' || idxTab !== 'prix') return; if (tranchesEtape(12)) { render(true); return; } idxPrepT = setTimeout(pas, 0); };
+    pas();
   }, 16); });
+}
+/* Un onglet touché avant que son calcul soit fini (25/12/2026) : il s'allume tout de suite, et l'écran d'avant reste le temps du calcul
+   (0,9 s au plus) au lieu d'une page presque vide avec « Calcul en cours… ». « Par set » garde ses lignes qui arrivent une à une. */
+let idxTour = 0;
+function idxChange(b) {
+  if (b.dataset.v !== idxTab) IXFLIP = ixPodAvant();
+  idxTab = b.dataset.v;
+  const no = ++idxTour, fin = performance.now() + 900, fini = () => idxPret() || idxTab === 'sets' || performance.now() > fin;
+  if (!b.closest('.face') || fini()) { render(); return; }
+  b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  const pas = () => { if (no !== idxTour || app.dataset.r !== 'indices') return; if (idxTab === 'prix') tranchesEtape(12); else pokeEtape(12); if (fini()) render(); else setTimeout(pas, 0); };
+  setTimeout(pas, 0);
 }
 /* Onglets suivants calculés d'avance (13/12/2026, « le passage de Vintage 100 à Par set
    n'est toujours pas fluide ») : les sets par petits morceaux. Le toucher sur
@@ -7979,13 +8008,12 @@ let idxAvT = 0;
 function idxAvance() {
   // Pas par requestIdleCallback : la nébuleuse anime l'écran sans arrêt et les temps morts n'arrivaient que toutes les 3 s.
   // Morceaux de 8 ms toutes les 24 ms, après le tracé des courbes : l'écran garde ses images, les sets sont prêts en 2 à 3 s.
-  if (idxAvT || (IDX && IDX.setsPret())) return; // les Pokémon : pokeFond()
+  if (idxAvT || (IDX && IDX.setsPret() && tranchesPretes())) return; // les Pokémon : pokeFond()
   const pas = () => {
     idxAvT = 0;
     if (app.dataset.r !== 'indices') return;
     const I = indices();
-    if (I.setsPret()) return;
-    if (idxTab !== 'sets') I.setsEtape(8);
+    if (I.setsPret()) { if (tranchesEtape(8)) return; } else if (idxTab !== 'sets') I.setsEtape(8); // puis « Par prix »
     idxAvT = setTimeout(pas, 24);
   };
   idxAvT = setTimeout(pas, 1200);
@@ -8075,7 +8103,14 @@ function pokeFond() {
 /* Évolution des prix par tranche (29/11/2026) : toutes les cartes cotées (versions anglaises), rangées selon leur cote dans
    la devise affichée. Variation de la tranche : celle de la carte du milieu (varGroupe). */
 const TRANCHES = [5, 10, 25, 50, 100, 250, 500];
-let TIDX = null;
+let TIDX = null, tranchesAt = 0;
+const tranchesPretes = () => !PKM || !!(TIDX && TIDX.cur === userCur());
+// Les cotes d'abord, par petits morceaux (chaque carte garde la sienne), puis le classement, court
+function tranchesEtape(ms) {
+  if (tranchesPretes()) return true;
+  for (const fin = performance.now() + ms; tranchesAt < CARDS.length;) { const c = CARDS[tranchesAt++]; if (!c.x && c.set.reg === 'en') idxM(c); if (!(tranchesAt & 255) && performance.now() > fin) return false; }
+  tranchesIdx(); return true;
+}
 function tranchesIdx() {
   if (TIDX && TIDX.cur === userCur()) return TIDX;
   const T = TRANCHES.map(t => t * echDevise()), cs = idxUniq(CARDS.filter(c => !c.x && c.set.reg === 'en')), b = T.length + 1;
@@ -8083,7 +8118,7 @@ function tranchesIdx() {
   for (const c of cs) { const u = toUser(idxM(c)[0]); let i = T.findIndex(t => u < t); if (i < 0) i = b - 1; g[i].push(c); }
   const m = v => money(v, null, 0);
   TIDX = g.map((cards, i) => {
-    const a = agg(cards), up = cards.filter(c => evolGroupe(c) > 0.05).length, dn = cards.filter(c => evolGroupe(c) < -0.05).length;
+    const a = agg(cards), ev = cards.map(evolGroupe), up = ev.filter(x => x > 0.05).length, dn = ev.filter(x => x != null && x < -0.05).length;
     const label = i === 0 ? F('Moins de {0}', m(T[0])) : i === b - 1 ? F('Plus de {0}', m(T[b - 2])) : F('{0} à {1}', m(T[i - 1]), m(T[i]));
     return { label, n: a.n, ch: varGroupe(cards).ch, up, dn };
   });
@@ -9346,7 +9381,7 @@ document.addEventListener('click', e => {
   else if (a === 'cmcond') { const y = window.scrollY; cmCond = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'flang') { const y = window.scrollY; history.replaceState(history.state, '', location.pathname + location.search + '#/carte/' + encodeURIComponent(el.dataset.key) + '?lang=' + el.dataset.v); render(); window.scrollTo(0, y); }
   else if (a === 'vsort') { const y = window.scrollY; verSort = el.dataset.v; render(); window.scrollTo(0, y); }
-  else if (a === 'idx') { if (el.dataset.v !== idxTab) IXFLIP = ixPodAvant(); idxTab = el.dataset.v; render(); }
+  else if (a === 'idx') idxChange(el);
   else if (a === 'ixinfo') ixInfo();
   else if (a === 'ftab') { const avant = ficheTab; rangeeEnvieMaj(); ficheTab = el.dataset.v; app.querySelectorAll('.fc-tabs [role="tab"]').forEach(b => b.setAttribute('aria-selected', b === el)); ficheTabGlisse(avant, ficheTab); }
   else if (a === 'fshare' && window.CallItCherche && !el.dataset.direct) shareChoice(el.dataset.key); // Partager la fiche ou « Je cherche cette carte » (cherche.js)
@@ -9819,6 +9854,8 @@ window.addEventListener('hashchange', e => {
   const aPlat = f => { const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img'); if (!im3) return null;
     const plat = im3.cloneNode(); Object.assign(plat.style, { width: '100%', height: '100%', objectFit: 'cover', borderRadius: '11px', display: 'block' }); f.appendChild(plat); return plat; };
   const decode = im => im && im.decode ? Promise.race([im.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]) : Promise.resolve();
+  // Les scellés se téléchargent une fois : l'écran d'avant reste le temps qu'ils arrivent, au lieu de « Chargement… » (25/12/2026)
+  const pret = !pageScelles(ici) || !PKM || scellesPrets(), attends = ms => (pret ? Promise.resolve() : Promise.race([Promise.all([loadSealed(), loadBoites()]), new Promise(f => setTimeout(f, ms))]));
   const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
@@ -9860,9 +9897,9 @@ window.addEventListener('hashchange', e => {
     const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
     if (peut && sens) {
       vtClasse('vt-glisse', sens);
-      const vt = document.startViewTransition(go);
+      const vt = document.startViewTransition(() => attends(300).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
       vtSuivre(vt, null, VT_CLASSES);
-    } else { go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }
+    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; if (pret) suite(); else attends(700).then(suite); }
   }
 });
 // Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
@@ -9937,7 +9974,7 @@ async function dataChanged(f) {
     for (const c of b.db.cards) { const p = c.cm ? pj.row(c.cm, b.db.priceFields) : null; if (p) c.p = p; }
     for (const c of b.cards) c._q = c._qh = c._ix = undefined; // cotes déjà calculées avec les prix d'hier : à refaire (24/12/2026)
     if (b !== GAME_MEM.get(GAME)) { b.cache = null; return; } // listes calculées avec les anciens prix : refaites au retour
-    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; SIDX = new Map(); render(true); preparerRecherche();
+    PRIX = pj; moversCache = null; SET_TOP = null; IDX = null; PIDX = null; PETAT = null; TIDX = null; tranchesAt = 0; SIDX = new Map(); render(true); preparerRecherche();
   } else if (/^data\/evol\//.test(f)) {
     const g = f.slice(10, -5), plus = g === 'pkm_plus', b = GAME_MEM.get(plus ? 'pkm' : g), e = b && lireEvol(j), avant = b && (plus ? b.evolPlus : b.evol);
     if (e && !(avant && avant.du >= e.du)) evolArrive(b, e, plus);
