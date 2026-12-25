@@ -72,7 +72,7 @@ Toucher une carte retient la liste d'où elle vient, dans son ordre. Sur la fich
 clavier sur ordinateur) ouvre la suivante ou la précédente ; un geste lent tourne la carte 3D. Un écran qui ne montre qu'une partie de
 sa liste donne la liste entière dans `window.CallItListe = { page, cles }` ; les autres n'ont rien à faire. Sans liste : l'ordre du set.
 
-La carte d'avant et celle d'après dépassent sur les bords de la scène (`entourer`, fiche-3d.js) ; les toucher les ouvre. Du titre aux onglets, tout garde la même hauteur d'une carte à l'autre : le texte s'adapte à sa place (`.fc-titre`, `.fc-m1`, `.fc-m2`, `.fc-sous`), il ne la change pas.
+La carte d'avant et celle d'après dépassent sur les bords de la scène (`entourer`, fiche-3d.js) ; les toucher les ouvre. Du titre aux onglets, tout garde la même hauteur d'une carte à l'autre : le texte s'adapte à sa place (`.fc-titre`, `.fc-autre`, `.fc-id`, `.fc-sous`), il ne la change pas. Les prix roulent comme un compteur (`compter`), les lignes de texte tournent sur place (`tourner`, carte-suivante.js).
 
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :

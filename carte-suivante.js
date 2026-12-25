@@ -63,14 +63,66 @@
     passe = { sens }; if (scene) scene.part(sens);
     location.replace(adresse(c));
   }
+  /* Les textes passent d'une carte à l'autre comme un compteur (Jérémie, 25/12/2026) : chaque chiffre des prix roule jusqu'au nouveau,
+     les lignes de texte tournent sur place, vers le haut pour la suivante, vers le bas pour la précédente. Rien ne sort de sa ligne. */
+  const LIGNES = ['.fc-titre', '.fc-autre', '.fc-set', '.fc-num', '.fc-an', '.fc-lab', '.fc-sous > .small', '.fc-pill'], PRIX = ['.fc-v, .fc-vide', '.fc-offres .p'];
+  const TEMPS = 480, ROULE = 'cubic-bezier(.25,.8,.3,1)', el1 = s => document.querySelector('#app .fiche ' + s) || document.querySelector('#app .top ' + s);
+  const texte = e => e ? (e.dataset.cpt != null ? e.dataset.cpt : e.textContent) : '';
+  const valeur = t => { const m = /\d[\d\s.,]*/.exec(t); return m ? +m[0].replace(/\s/g, '').replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.') || 0 : 0; };
+  // Ce qui est affiché avant le changement : les lignes telles quelles, les prix en texte
+  function releve() { return { lignes: LIGNES.map(s => { const e = el1(s); return e && { e, t: e.textContent, w: e.offsetWidth }; }), prix: PRIX.map(s => texte(el1(s))) }; }
+  function changer(avant, sens) {
+    if (calmMotion() || !Element.prototype.animate) return;
+    LIGNES.forEach((s, i) => { const e = el1(s), a = avant.lignes[i]; if (e && a && a.t !== e.textContent) tourner(e, a, sens); });
+    PRIX.forEach((s, i) => { const e = el1(s); if (e && avant.prix[i] !== e.textContent) compter(e, avant.prix[i]); });
+  }
+  // Une ligne : l'ancienne sort par le haut, la nouvelle la pousse, chacune coupée au bord de la ligne
+  function tourner(e, a, sens) {
+    const o = { duration: 380, easing: ROULE, fill: 'both' }, haut = 'inset(100% 0 0 0)', bas = 'inset(0 0 100% 0)', plein = 'inset(0 0 0 0)', v = a.e;
+    if (e.matches('.fc-pill')) { // la pastille reste en place : sa largeur s'ajuste, son texte tourne dedans
+      const w = e.offsetWidth, n = document.createElement('span'); n.className = 'cpt-l'; n.append(...e.childNodes); e.append(n);
+      e.animate([{ width: a.w + 'px' }, { width: w + 'px' }], { duration: 380, easing: ROULE });
+      const p = document.createElement('span'); p.className = 'cpt-l cpt-p'; p.textContent = a.t; p.setAttribute('aria-hidden', 'true'); e.append(p);
+      p.animate([{ transform: 'none' }, { transform: `translateY(${-sens * 150}%)` }], o).onfinish = () => p.remove();
+      n.animate([{ transform: `translateY(${sens * 150}%)` }, { transform: 'none' }], o); return;
+    }
+    v.getAnimations({ subtree: true }).forEach(x => x.cancel()); v.setAttribute('aria-hidden', 'true');
+    Object.assign(v.style, { position: 'absolute', left: e.offsetLeft + 'px', top: e.offsetTop + 'px', width: e.offsetWidth + 'px', height: e.offsetHeight + 'px', margin: 0, boxSizing: 'border-box', pointerEvents: 'none' });
+    e.parentNode.append(v);
+    v.animate([{ transform: 'none', clipPath: plein }, { transform: `translateY(${-sens * 100}%)`, clipPath: sens > 0 ? haut : bas }], o).onfinish = () => v.remove();
+    e.animate([{ transform: `translateY(${sens * 100}%)`, clipPath: sens > 0 ? bas : haut }, { transform: 'none', clipPath: plein }], { ...o, fill: 'none' });
+  }
+  // Un prix : chaque chiffre passe par ceux du milieu, comme un compteur kilométrique ; les places en plus ou en moins s'ouvrent ou se ferment
+  function compter(e, avant) {
+    const apres = e.textContent, svg = e.querySelector('svg'), droite = !!svg, monte = valeur(apres) >= valeur(avant), fixe = (/^\D*/.exec(apres) || [''])[0], tete = fixe && avant.startsWith(fixe) ? fixe : '', // « dès » ne bouge pas
+      A = [...avant.slice(tete.length)], B = [...apres.slice(tete.length)], n = Math.max(A.length, B.length);
+    const h = document.createElement('span'), vrai = document.createElement('span'), r = document.createElement('span');
+    h.className = 'cpt'; vrai.className = 'cpt-vrai'; r.className = 'cpt-r' + (droite ? ' droite' : ''); r.setAttribute('aria-hidden', 'true');
+    [...e.childNodes].forEach(x => { if (x !== svg) vrai.append(x); }); h.append(vrai, r); e.prepend(h); e.dataset.cpt = apres;
+    const H = Math.round(parseFloat(getComputedStyle(e).fontSize) * 1.02), P = H, fait = [];
+    if (tete) { const t = document.createElement('span'); t.textContent = tete; t.style.cssText = `white-space:pre;line-height:${H}px`; r.append(t); }
+    const cases = []; for (let i = n - 1; i >= 0; i--) { // i : rang en partant de la droite
+      const x = A[A.length - 1 - i] || '', y = B[B.length - 1 - i] || '', cx = /\d/.test(x), cy = /\d/.test(y), suite = [x];
+      if (cx && cy) { let d = +x; while (d !== +y) { d = (d + (monte ? 1 : 9)) % 10; suite.push('' + d); } } else if (x !== y) suite.push(y);
+      const c = document.createElement('span'), col = document.createElement('span'); c.className = 'cpt-c'; c.style.height = H + 'px'; c.style.lineHeight = H + 'px'; col.className = 'cpt-col';
+      suite.forEach((t, j) => { const g = document.createElement('i'); g.textContent = t; g.style.top = (monte ? j : -j) * P + 'px'; col.append(g); });
+      c.append(col); r.append(c); cases.push({ c, col, i, k: suite.length - 1 });
+    }
+    cases.forEach(o => { const g = o.col.children; o.w0 = g[0].getBoundingClientRect().width; o.w1 = g[o.k].getBoundingClientRect().width; }); // toutes les mesures d'abord
+    cases.forEach(({ c, col, i, k, w0, w1 }) => {
+      const t = { duration: TEMPS + Math.min(i, 5) * 40, easing: ROULE, fill: 'both' };
+      c.style.width = w1 + 'px'; if (w0 !== w1) c.animate([{ width: w0 + 'px' }, { width: w1 + 'px' }], t);
+      if (k) fait.push(col.animate([{ transform: 'none' }, { transform: `translateY(${(monte ? -1 : 1) * k * P}px)` }], t).finished);
+    });
+    Promise.all(fait).then(() => { if (!h.isConnected) return; h.replaceWith(...vrai.childNodes); delete e.dataset.cpt; }, () => {});
+  }
   /* Appelé par app.js au changement de page. L'écran reste à sa hauteur, la nébuleuse reste en place (fiche-3d.js) ; seuls les textes
-     du haut arrivent dans le sens du geste. */
+     du haut changent, sur place. */
   function suivre(dessiner) {
     if (!passe) return false; const { sens } = passe; passe = null; const y = window.scrollY;
-    dessiner(); window.scrollTo(0, y);
+    const avant = releve(); dessiner(); window.scrollTo(0, y);
     const L = listeDe(cleDe(location.hash)), rang = L && L.page ? L.cles.indexOf(cleDe(location.hash)) + 1 : 0;
-    if (!calmMotion()) document.querySelectorAll('#app .title, #app .fc-meta, #app .fc-price .fc-v, #app .fc-offres .p').forEach((e, i) => { if (e.animate)
-      e.animate([{ opacity: 0, transform: `translateX(${sens * 18}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, delay: i * 20, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }); });
+    changer(avant, sens);
     return { rang, page: L ? L.page : '' };
   }
 
@@ -97,7 +149,7 @@
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="slider"], .hrow, .scroll')) return;
     e.preventDefault(); passer(s);
   });
-  window.CallItSuite = { voisines, suivre, passer, image };
+  window.CallItSuite = { voisines, suivre, passer, image, releve, changer };
   if (window.CallItFiche3D) CallItFiche3D.entourer(); // fiche ouverte avant la fin du chargement
   bientot();
 })();
