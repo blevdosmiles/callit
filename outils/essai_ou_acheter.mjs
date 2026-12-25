@@ -55,9 +55,9 @@ for (const [nom, oui, non] of [
   for (const t of non) egal(`${nom} doit écarter « ${t} »`, T.lire(t, E, base), null);
 }
 // Les produits voisins du catalogue (fiche d'un scellé, 24/12/2026) : le titre doit montrer ce qui distingue celui-ci, et rien de ce qui désigne un autre.
-// [nom, cote] : le premier est le produit ; { horsEurope } : vendu seulement en Asie
+// [nom, cote] : le premier est le produit ; { asia } : vendu seulement en Asie
 const parmi = liste => { const l = liste.map(([name, cote, plus], id) => ({ id, name, cote, added: '2026-01-01', ...plus })), ex = x => T.exigences(x, T.extensionDe(x.name, base), base), E = ex(l[0]); return T.distinguer(E, T.voisins(l[0], E, l).map(y => [ex(y), y.cote]), l[0].cote); };
-const JP = { horsEurope: true };
+const JP = { asia: true };
 for (const [liste, oui, non] of [
   [[['Delta Reign Sleeved Booster', 6], ['Delta Reign: Spritzee 1-Pack Blister', 9], ['Delta Reign: Delphox Premium Checklane Blister', 9], ['Delta Reign: Seel 3-Pack Blister', 18]],
     [['Booster Règne Delta sous blister carton', 'fr'], ['Delta Reign Sleeved Booster English', 'en'], ['Busta Dominio Delta in blister ITA', 'it']], ['Blister Règne Delta Fluvetin 1 booster', 'Delta Reign Checklane Blister Delphox', 'Tripack Règne Delta Otaria']],
@@ -79,6 +79,13 @@ for (const [liste, oui, non] of [
   [[['VSTAR Universe Booster Box', 140, JP], ['VSTAR Universe Booster', 11, JP]], [['Pokemon VSTAR Universe s12a Booster Box Japanese', 'ja'], ['Display Pokémon VSTAR Universe', null], ['Pokemon VSTAR Universe Booster Box Korean', 'ko']], ['Booster VSTAR Universe japonais', 'Pokemon Booster Box Japanese']],
   [[['Shiny Treasure ex: Iono Special Chinese Set Box', 60, JP]], [], ['Shiny Treasure ex Iono Special Set Box Japanese']],
   [[['Mega Evolution ID/TH Booster Box', 60, JP], ['Mega Evolution Booster Box', 190]], [['Pokemon Mega Evolution Booster Box Indonesian', 'id']], ['Pokemon Mega Evolution Booster Box', 'Pokemon Mega Evolution Booster Box Japanese']],
+  // Sept boîtes s'appellent « Gem Pack », à un chiffre près (25/12/2026) ; le code du set, imprimé sur la boîte chinoise, dit aussi le volume et la langue
+  [[['CBB4C: Gem Pack Vol. 4 Booster Box', 27, JP], ['CBB1C: Gem Pack Vol.1 Booster Box', 58, JP], ['CBB7C: Gem Pack Vol. 7 Booster Box', 32, JP], ['CBB4C: Gem Pack Vol. 4 Booster', 2, JP]],
+    [['Pokémon Gem Pack Vol. 4 Display 18 boosters chinois', 'zh'], ['Boîte Gem Pack 4 booster box chinoise', 'zh'], ['Gem Pack Volume 4 display neuve CBB4C', 'zh'], ['Pokemon Gem Pack V4 Display Chinesisch OVP', 'zh'], ['Display Gem Pack CBB4 cinese', 'zh']],
+    ['Pokémon Gem Pack Vol. 1 Display 15 boosters chinois', 'Display Gem Pack CBB7C chinois', 'Display Pokémon Gem Pack 18 boosters chinois', '4 displays Gem Pack chinois', '3 displays Gem Pack Vol. 4 chinois', 'Gem Pack 151C Vol 4 display chinois', 'Booster Gem Pack Vol. 4 chinois', 'Gem Pack Vol. 4 et Vol. 7 display chinois']],
+  [[['CBB4C: Gem Pack Vol. 4 Booster', 2, JP], ['CBB7C: Gem Pack Vol. 7 Booster', 1, JP]], [['Booster Pokémon Gem Pack 4 chinois', 'zh'], ['Gem Pack Vol.4 booster scellé CBB4C', 'zh']], ['Booster Gem Pack Vol. 7 chinois', '4 boosters Gem Pack chinois', 'Display Gem Pack Vol. 4 chinois']],
+  [[['151C: Collect 151 Journey Booster Box', 37, JP], ['151C: Collect 151 Journey Jumbo Booster Box', 126, JP], ['151C: Collect 151 Hope Booster Box', 37, JP]], [['Display Pokémon 151C Journey slim chinois', 'zh'], ['Pokemon Collect 151 Journey Booster Box 151C', 'zh']], ['Display 151C Hope slim chinois', 'Display 151C Journey Jumbo chinois', 'Display Pokémon 151 chinois']],
+  [[['Pokémon Card 151 Booster Box', 240, JP], ['151C: Collect 151 Journey Booster Box', 37, JP], ['151 Booster Bundle', 60]], [['Display Pokémon 151 SV2a japonaise 20 boosters', 'ja'], ['Pokémon SV2A 151 Collection display japonaise', 'ja']], ['Display Pokémon Collect 151 Vol. 1 15 boosters chinois', 'Display Pokémon 151C chinois', 'Pokémon Collect 151 slim booster box']],
 ]) {
   const E = parmi(liste), nom = liste[0][0];
   for (const [t, l] of oui) { const r = T.lire(t, E, base); egal(`${nom} (voisins) doit reconnaître « ${t} »`, r ? r.langue : 'écarté', l); }
@@ -116,6 +123,8 @@ egal('limites pour eBay.fr', T.bornes(display, 164, 1), '82-507'); egal('limites
 egal('eBay.fr', T.requete(produit('Prismatic Evolutions Elite Trainer Box'), 'fr'), '(Prismatic Evolutions, Évolutions Prismatiques) (ETB, Elite Trainer, Dresseur)');
 egal('eBay.de', T.requete(produit('Prismatic Evolutions Elite Trainer Box'), 'de'), '(Prismatic Evolutions, Prismatische Entwicklungen) (ETB, Elite Trainer, Top-Trainer)');
 egal('eBay.com', T.requete(produit('151 Booster Bundle'), 'com'), 'Pokemon 151 Bundle');
+egal('le volume et le code du set', T.requete(parmi([['CBB4C: Gem Pack Vol. 4 Booster Box', 27, JP]]), 'de'), 'Pokemon Gem (Display, Booster Box) (4, V4, Vol4, CBB4C) (Chinese, Chinesisch, CHN, CBB4C)');
+egal('au pluriel et au singulier', T.requete(parmi([['151C: Collect 151 Surprises Booster Box', 38, JP]]), 'fr'), 'Pokemon 151 (Surprises, Surprise) (Display, Booster Box) (Chinese, Chinois, CHN, 151C)');
 // Le catalogue dit quels produits ne se vendent qu'en Asie, même sans « Japanese » dans leur nom (outils/scelles_asie.py, 9e colonne)
 egal('produits asiatiques', JSON.parse(lireFichier('data/sealed.json')).items.filter(i => [681796, 550466, 606736, 903955, 798930, 271878].includes(i[0])).map(i => [i[1], i[8] || 0]).sort(),
   [['Awakening Legends Booster', 1], ['Dark Order Booster Box', 1], ['Delta Reign Elite Trainer Box', 0], ['HeartGold & SoulSilver Booster', 0], ['Prismatic Evolutions Elite Trainer Box', 0], ['VSTAR Universe Booster Box', 1]]);
@@ -174,14 +183,14 @@ egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('reche
 // 4) Ce qui est écrit : « à partir de » dans la langue de l'utilisateur, puis l'anglais (le japonais pour un produit asiatique), le même prix sous la photo,
 //    dans les langues et dans les annonces ; une ligne par langue dans la Boutique 3D (demandé par Jérémie le 24/12/2026)
 const SCELLES = JSON.parse(lireFichier('data/sealed.json')), NOMS = { fr: 'Français', en: 'Anglais', it: 'Italien', es: 'Espagnol', de: 'Allemand', pt: 'Portugais', ja: 'Japonais', ko: 'Coréen', 'zh-tw': 'Chinois traditionnel', 'zh-cn': 'Chinois simplifié' };
-const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => ({ id, name, added, low, trend, horsEurope: !!jp })), parId = new Map(articles.map(x => [x.id, x]));
+const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => ({ id, name, added, low, trend, asia: !!jp })), parId = new Map(articles.map(x => [x.id, x]));
 const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };
 let reponse = null, page = {}, chargee = false, lus = [];
 // Le serveur : les sites demandés, ou seulement le premier quand la journée est chargée
 const service = async u => { const m = new URL('https://x' + u).searchParams.getAll('m').slice(0, chargee ? 1 : 9); lus.push(m.join('+')); return { ok: !!reponse, json: async () => ({ sites: m.map(site => (reponse.sites || []).find(s => s.site === site) || { site, annonces: [] }) }) }; };
 const appli = vm.createContext({
   console, URLSearchParams, setTimeout, performance, innerHeight: 844, DB, CARDS: DB.cards, SEALED: { items: articles, byId: parId }, S: {}, UI: 'fr', LOCALE: 'fr-FR', SHARE_API: '', LANG: Object.fromEntries(Object.entries(NOMS).map(([l, name]) => [l, { name }])),
-  COUNTRY: { FR: { ebay: 'fr' }, IT: { ebay: 'it' }, DE: { ebay: 'de' } }, CM_LANG: {}, EBAY_WORD: {}, rate: () => 1, userCur: () => 'EUR', money: v => v + ' €', eur: v => (v == null ? '—' : Math.ceil(v) + ' €'), enEur: v => v,
+  COUNTRY: { FR: { ebay: 'fr' }, IT: { ebay: 'it' }, DE: { ebay: 'de' } }, CM_LANG: {}, EBAY_WORD: {}, rate: () => 1, userCur: () => 'EUR', money: v => v + ' €', eur: v => (v == null ? '—' : Math.ceil(v) + ' €'), prixAff: v => Math.ceil(v), toUser: v => v, enEur: v => v,
   sCote: x => x.trend || null, sPrice: x => x.trend || x.low, sealSet: () => null, sealNom: x => x.name, esc: s => String(s), tr: s => s, F: (s, ...v) => s.replace(/\{(\d)\}/g, (m, i) => v[i]), langNames: l => l.map(c => NOMS[c].toLowerCase()), linkTag: () => '',
   ebayHome: () => 'https://www.ebay.fr', ebayLink: url => ({ url, partner: true }), ebayEncheres: () => '', ebayCompte() {}, parseHash: () => ({ parts: [] }), render() {}, fetch: service, document: { querySelector: s => page[s] || null },
 });

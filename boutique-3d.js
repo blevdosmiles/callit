@@ -72,11 +72,11 @@
   });
 
   /* ---------- La fiche du produit en main ---------- */
-  const envie = x => { const on = !!wished('sealed:' + x.id); return `${icon('heart', 18)} ${esc(tr(on ? 'Dans mes envies' : 'Envie'))}`; };
+  const envie = x => !!wished('sealed:' + x.id);
   const contenu = x => { const p = sCote(x), plus = sealPlus(x); return `<div class="b3-tete"><div class="b3-nom"><h2>${esc(CallItOuAcheter.nom(x))}</h2>${plus ? `<p>${esc(plus)}</p>` : ''}${p ? `<p>${esc(tr('Cote Cardmarket'))} <b class="num">${eur(p)}</b>, ${esc(tr('toutes langues'))}</p>` : ''}</div>
       <button class="iconbtn" data-b3="fermer" aria-label="${esc(tr('Fermer'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${CallItOuAcheter.bloc(x)}
-    <div class="b3-actes"><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}">${envie(x)}</button><a class="btn" href="#/scelle/${x.id}">${esc(tr('Fiche complète'))}</a></div>`; };
+    <div class="b3-actes"><button class="btn wishbtn${envie(x) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}" aria-pressed="${envie(x)}">${icon('heart', 18)} ${esc(tr('Envie'))}</button><a class="btn" href="#/scelle/${x.id}">${esc(tr('Fiche complète'))}</a></div>`; };
   const bouger = (el, de, a, ms) => (calmMotion() || !el.animate ? Promise.resolve() : el.animate([{ transform: de }, { transform: a }], { duration: ms, easing: DOUX, fill: 'backwards' }).finished.catch(() => {}));
   // Le contenu change de hauteur : le haut de la fiche glisse vers sa nouvelle place, le produit suit
   function changer(faire) { if (!fiche) return; const f = fiche, h = f.offsetHeight; faire(); const d = f.offsetHeight - h; if (d) { cadrer(); if (!large()) bouger(f, `translateY(${d}px)`, 'none', 260); } }
@@ -113,7 +113,7 @@
   document.addEventListener('click', e => {
     const b = root && e.target.closest && e.target.closest('[data-b3], .b3-fiche [data-act="heart"]'); if (!b || !root.contains(b)) return;
     if (b.dataset.b3 === 'fermer') fermer(); else if (b.dataset.b3 === 'encore') monter();
-    else { const x = SEALED.byId.get(+pid); if (x) setTimeout(() => { b.innerHTML = envie(x); b.classList.toggle('on', !!wished('sealed:' + x.id)); }, 0); }
+    else { const x = SEALED.byId.get(+pid); if (x) setTimeout(() => { b.classList.toggle('on', envie(x)); b.setAttribute('aria-pressed', envie(x)); }, 0); } // le cœur se remplit, le bouton garde sa taille
   });
   addEventListener('keydown', e => { if (e.key === 'Escape' && root && pid && !document.querySelector('dialog[open]')) fermer(); });
   addEventListener('resize', () => { if (root) cadrer(); });
