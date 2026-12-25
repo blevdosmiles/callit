@@ -6581,8 +6581,10 @@ const boiteFace = v => v[3] === 'b' && (v[0] === '232863' || (v[2] < v[1] * 0.6 
 const boiteRatio = v => (v[3] === 'b' && !boiteFace(v) ? v[1] + v[2] : +v[1]) || 1;
 function sealPhoto(x) {
   if (!BOITES) { loadBoites(); return ''; }
-  // Display Gem Pack : pas de photo de la boîte, trois sachets du même volume (outils/displays_gem_pack.py)
-  const gem = /^CBB([1-7])C: .*Booster Box$/.exec(x.name), v = BOITES[x.id] || (gem && BOITES[804854] && ['900001' + gem[1], 0.9, 0, 'p']); if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0])) || v[0] === '513511') return ''; // 513511 : image « pas de photo » de TCGplayer
+  // Display Gem Pack : pas de photo de la boîte, donc le sachet du même volume et « ×18 », le nombre de sachets dedans (Jérémie, 25/12/2026)
+  const gem = BOITES[804854] && /^CBB([1-7])C: .*Booster Box$/.exec(x.name);
+  if (gem && !BOITES[x.id]) return `<span class="seal-photo seal-face seal-lot" style="--ra:.515;background-image:url('${surSite('salle3d/boites/900000' + gem[1] + '.webp')}')"><i>×${gem[1] < 3 ? 15 : 18}</i></span>`; // 15 dans les Vol. 1 et 2, 18 depuis le Vol. 3
+  const v = BOITES[x.id]; if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0])) || v[0] === '513511') return ''; // 513511 : image « pas de photo » de TCGplayer
   const src = surSite('salle3d/boites/' + v[0] + '.webp');
   return boiteFace(v) ? `<span class="seal-photo seal-face" style="--ra:${(+v[1] || 1).toFixed(3)};background-image:url('${src}')"></span>` : `<img class="seal-photo" src="${src}" alt="" loading="lazy">`;
 }
