@@ -6,7 +6,8 @@
    3. une carte à vendre dont la cote a atteint le prix voulu (collection.js).
    eBay donne 5 000 lectures par jour à tout CallIt! : 3 envies au plus par ouverture, celles lues il y a le plus longtemps, et jamais deux
    fois la même en 12 heures. Annonces gardées : vendeur bien noté, carte non gradée en bon état ou sans état écrit, ni lot, ni 1re édition, ni
-   autre numéro, et pas moins de 40 % de la cote (souvent une copie). La même offre n'est signalée qu'une fois. Lien partenaire, écrit dessus. */
+   autre numéro, et pas moins de 40 % de la cote (souvent une copie). Une carte occidentale
+   n'est jamais signalée pour un exemplaire asiatique, qui porte parfois le même numéro (151). La même offre n'est signalée qu'une fois. Lien partenaire, écrit dessus. */
 (() => {
   const PRES = 1.1, PAR_FOIS = 3, REPOS = 12 * 36e5, PLANCHER = .4;
   let fin = 0;
@@ -21,7 +22,8 @@
   // La meilleure annonce d'une envie : { px, offre } au prix de la personne, ou null
   function meilleure(e, d) {
     const max = wishMax(e.x), cote = price(e.c) ? toUser(price(e.c)) : 0; if (!(max > 0) || !d) return null;
-    const l = (d.vendeurs || []).filter(v => !v.g && !v.hors && !v.x && v.av && v.av.pc >= 95 && v.av.n >= 10 && (!v.e || /^(MT|NM|EX)$/.test(v.e)))
+    const asie = /^(ja|zh|ko)/.test(e.x.key) || !!(e.c.set && e.c.set.reg === 'ja');
+    const l = (d.vendeurs || []).filter(v => !v.g && !v.hors && !v.x && (asie || !v.j && !/^(JP|KR|CN|TW|HK|TH|ID)$/.test(v.pays || '')) && v.av && v.av.pc >= 95 && v.av.n >= 10 && (!v.e || /^(MT|NM|EX)$/.test(v.e)))
       .map(v => { const eur = enEur(v.prix, d.devise); return { ...v, px: eur == null ? null : toUser(eur) }; }).filter(v => v.px > 0 && v.px >= cote * PLANCHER).sort((a, b) => a.px - b.px);
     if (l[0] && l[0].px <= max) return { ...l[0], offre: false };
     const o = l.find(v => v.o); return o && o.px <= max * PRES ? { ...o, offre: true } : null;
