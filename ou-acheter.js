@@ -744,11 +744,16 @@
   }
   let attente = 0;
 
-  // La case « À partir de » change : son chiffre roule, son texte tourne (compter et tourner, carte-suivante.js)
+  /* La case « À partir de » change : son chiffre roule, son texte tourne (compter et tourner, carte-suivante.js). Un chiffre qui roule déjà
+     va jusqu'au bout : même prix, on n'y touche pas ; autre prix, il repart de là où il s'est arrêté */
+  const bas = d => [...d.querySelectorAll('.lab:not([aria-hidden])')].pop(), montant = v => (v.dataset.cpt != null ? v.dataset.cpt : v.textContent);
   function poser(d, html) {
-    const C = window.CallItSuite, v = C && !calmMotion() && d.querySelector('.val'), t = v && (v.dataset.cpt != null ? v.dataset.cpt : v.textContent), l = v && d.lastElementChild, a = l && { e: l, t: l.textContent, w: l.offsetWidth };
-    d.outerHTML = html; if (!v || !/\d/.test(t)) return;
-    const n = document.querySelector('.oa-depart'), p = n.querySelector('.val'); if (/\d/.test(p.textContent) && p.textContent !== t) C.compter(p, t); if (n.lastElementChild.textContent !== a.t) C.tourner(n.lastElementChild, a, 1);
+    const C = window.CallItSuite, v = C && !calmMotion() && d.querySelector('.val'); if (!v || !/\d/.test(montant(v))) { d.outerHTML = html; return; }
+    const m = document.createElement('div'); m.innerHTML = html; const n = m.firstElementChild, p = n.querySelector('.val'), l = bas(d), t = montant(v);
+    if (p.textContent === t && bas(n).textContent === l.textContent && !d.hasAttribute('aria-busy')) return;
+    if (v.dataset.cpt != null) { setTimeout(() => { if (d.isConnected) poser(d, html); }, 80); return; }
+    const a = { e: l, t: l.textContent, w: l.offsetWidth }; d.replaceWith(n);
+    if (/\d/.test(p.textContent) && p.textContent !== t) C.compter(p, t); if (bas(n).textContent !== a.t) C.tourner(bas(n), a, 1);
   }
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
