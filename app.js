@@ -5637,8 +5637,17 @@ const MOTS_TEXTE = {
   it: /(assegnat|questo|avversari|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|debolezza|ritirata|lunghezza|potere pokemon|addormentat)/g,
   es: /(puntos de|tu rival|lanza una|moneda|este ataque|descarta|debilidad|longitud|tu turno|tus pokemon)/g,
   pt: /(pontos de|oponente|esse ataque|este ataque causa|jogue uma|habilidade|fraqueza|recuo|comprimento|voce|seus pokemon)/g };
+/* Tournures des cartes Dresseur (26/12/2026) : elles n'ont ni faiblesse, ni retraite, ni attaque, donc aucun des mots ci-dessus.
+   Un « Tarragon » italien, au même nom en anglais, passait pour anglais. Seulement des tournures propres à une langue. */
+const MOTS_DRESSEUR = {
+  en: /(your (?:hand|turn|deck|bench|opponent)|you may (?:play|use)|\bdraw (?:a|\d|cards)|\breveal|\bsearch your|put (?:it|them) into|supporter card|\bchoose)/g,
+  fr: /(votre (?:main|tour|deck|banc|adversaire|pile)|vous (?:pouvez|ne pouvez)|\bpiochez|\bcherchez|\bchoisissez|\bmontrez|\bajoutez|une seule carte|carte supporter)/g,
+  de: /(deine[rnm]? (?:hand|deck|bank|zug)|du (?:darfst|kannst)|\bziehe?\b|\bdurchsuche|\bwahle|\bzeige|deinem zug|auf die hand|unterstutzerkarte|ablagestapel)/g,
+  it: /(carte che hai|hai in mano|\bprendi\b|\bpesca (?:una|due|tre|\d|carte|fino)|\bfino a\b|una sola carta|(?:il )?tuo turno|\bscegli|\bmostra(?:lo|la|le|li|te)|alle carte|carta aiuto|\bscarta(?:re|ne)?\b|pila degli scarti|\bcerca nel)/g,
+  es: /(\btu (?:mano|baraja|banca|pila)|solo puedes|\bpuedes (?:jugar|usar)|\bbaraja|\broba (?:una|\d|cartas|hasta)|\bbusca en|\bensena(?:lo|la|los|las)|\belige|carta de partidario|\bhasta \d)/g,
+  pt: /(\bsua mao|\bseu (?:baralho|turno|banco)|voce (?:pode|so)|\bbaralho|\bcompre\b|\bprocure|\brevele|\bescolha|carta de apoiador|pilha de descarte|\bcoloque)/g };
 function langueTexte(text) {
-  const t = norm(text || ''), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set(t.match(MOTS_TEXTE[l]) || []).size]).sort((a, b) => b[1] - a[1]);
+  const t = norm(text || '').replace(/\s+/g, ' '), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set([...(t.match(MOTS_TEXTE[l]) || []), ...(t.match(MOTS_DRESSEUR[l]) || [])]).size]).sort((a, b) => b[1] - a[1]);
   return n[0][1] >= 2 && n[0][1] >= n[1][1] + 2 ? n[0][0] : '';
 }
 // Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
@@ -5675,7 +5684,72 @@ function langueLue(c, text) {
   if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : langueCourante(t, atk); }
   return (mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs)) || ecrite;
 }
-function matchScan(text, ja) {
+/* Le nom lu est juge de paix (25/12/2026, Jérémie : « Tu peux pas suggérer des cartes avec des noms différents ») : le ou les noms
+   lus dans le TITRE de la carte. Un titre se reconnaît à ses PV sur la même ligne (« Tarragon », « Chikorita 70 »), ou à sa place
+   en haut du texte. « Évolue de Lépidonille » et les Pokémon cités dans la description ne sont pas le titre.
+   Nom de Pokémon de 6 lettres ou plus : une lettre fausse tolérée, deux à partir de 9 (« Aarrablast » pour « Karrablast »), et
+   seulement avec les PV à côté (« durante » n'est pas Fermite, « Durant » en anglais).
+   Renvoie [{ n, dex, k }] (k : lettres fausses), vide si aucun nom n'est lu. Jeu Pokémon seulement. */
+let NOMS = null; // { cartes, tous : nom → Set(n° du Pokédex, 0 = Dresseur), esp : [nom, dex] des Pokémon }
+const nomPlat = x => norm(x || '').replace(/[^a-z0-9'-]+/g, ' ').trim();
+function nomsIndex() {
+  if (NOMS && NOMS.cartes === CARDS) return NOMS;
+  const tous = new Map(), esp = new Map();
+  for (const c of CARDS) {
+    if (c.x) continue;
+    for (const n of new Set(Object.values(c.n || {}).map(nomPlat))) {
+      if (n.length < (c.dex ? 3 : 6) || !/[a-z]/.test(n) || (!c.dex && /energ/.test(n))) continue;
+      if (!tous.has(n)) tous.set(n, new Set()); tous.get(n).add(c.dex || 0);
+      if (c.dex && n.length >= 6 && !n.includes(' ')) esp.set(n, c.dex);
+    }
+  }
+  return (NOMS = { cartes: CARDS, tous, esp: [...esp] });
+}
+// Une carte sans nom en lettres latines ni n° du Pokédex : son nom ne peut pas être comparé
+const nomConnu = c => !!c.dex || Object.values(c.n || {}).some(n => /[a-z]{3}/.test(nomPlat(n)));
+// Distance d'édition, arrêtée dès qu'elle dépasse max
+function ecartMot(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let av = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const l = [i]; let mn = i; for (let j = 1; j <= b.length; j++) { l[j] = Math.min(av[j] + 1, l[j - 1] + 1, av[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (l[j] < mn) mn = l[j]; } if (mn > max) return max + 1; av = l; }
+  return av[b.length];
+}
+const NOM_CITE = /^(da|dal|de|du|from|aus|von|desde|di)$/; // « si evolve da Scatterbug »
+function nomsLus(text) {
+  if (GAME !== 'pkm' || !text) return [];
+  const { tous, esp } = nomsIndex(), lignes = norm(text).split('\n'), long = norm(text).length, exact = new Map(), flou = [];
+  let pos = 0;
+  for (const l0 of lignes) {
+    const haut = pos <= Math.max(120, long * 0.3); pos += l0.length + 1;
+    const mots = nomPlat(l0).split(' ').map(w => w.replace(/^['-]+|['-]+$/g, '')).filter(Boolean);
+    for (let i = 0; i < mots.length; i++) {
+      if (i && NOM_CITE.test(mots[i - 1])) continue;
+      const pv = mots.slice(i + 1, i + 7).some(w => /^\d{2,3}[a-z0]?$/.test(w));
+      if (!haut && !(pv && i <= 3)) continue;
+      for (let k = Math.min(5, mots.length - i); k >= 1; k--) {
+        const n = mots.slice(i, i + k).join(' '), d = tous.get(n);
+        if (d) { if (!exact.has(n)) exact.set(n, d); i += k - 1; break; }
+      }
+      const w = mots[i];
+      if (pv && i <= 3 && w.length >= 5) {
+        for (const [n, d] of esp) { const max = n.length >= 9 ? 2 : 1, e = ecartMot(w, n, max); if (e <= max) flou.push({ n, dex: [d], k: e }); }
+      }
+    }
+  }
+  if (exact.size) return [...exact].map(([n, d]) => ({ n, dex: [...d], k: 0 }));
+  const mn = Math.min(...flou.map(x => x.k)); return flou.filter(x => x.k === mn);
+}
+// La carte porte-t-elle un des noms lus ? (même Pokémon : « Chikorita » lu garde toutes les Germignon). true si on ne peut pas le savoir.
+function nomVa(c, noms) {
+  if (!noms || !noms.length || !c) return true;
+  if (c.dex && noms.some(x => x.dex.includes(c.dex))) return true;
+  const ns = Object.values(c.n || {}).map(nomPlat).filter(n => /[a-z]{3}/.test(n));
+  if (!ns.length) return !c.dex;
+  return ns.some(n => noms.some(x => (' ' + n + ' ').includes(' ' + x.n + ' ')));
+}
+// Les cartes trouvées par le texte, avec le nom lu dans le titre (noms)
+function matchScan(text, ja) { return { ...matchTexte(text, ja), noms: nomsLus(text) }; }
+function matchTexte(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
   const nums = [...t.matchAll(/\b([a-z]{0,3}\d{1,3}[a-z]?|\d{4})\s*\/\s*([a-z]{0,3}\d{1,3})\b/g)].map(m => [m[1].replace(/^0+(?=\d)/, ''), m[2].replace(/^0+(?=\d)/, '')]);
   const words = new Set(t.split(/[^a-z0-9éèêàâîïôûùç'-]+/).filter(w => w.length >= 3));
@@ -5874,6 +5948,36 @@ async function scanAutresDessins(base, cands) {
   if (!admis.length) return new Set();
   for (let i = 0; i < admis.length; i++) for (const c of [...reste]) { if (artRessemble(art.get(admis[i]), art.get(c)) >= DESSIN_PAREIL) { reste.delete(c); admis.push(c); } }
   return reste;
+}
+/* Numéro lu en partie (25/12/2026, idée de Jérémie : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
+   comparées aux bouts de numéro lus dans plusieurs lectures (« 08/088 » pour 085/088). Pour chaque carte : fort = lectures où
+   le numéro ET le total se retrouvent à un chiffre près ; faible = lectures où seul le numéro ou seul le total est lu en entier.
+   Renvoie { rang : Map(carte → points), sure : la carte ou null }. Sûre : deux lectures fortes au moins, et aucune autre carte n'en
+   a la moitié. Un bout seul ne fait que ranger. */
+function scanMorceaux(lus, cands) {
+  const rang = new Map(), forts = new Map();
+  const lectures = lus.map(T => [...new Set(T.split(' ').flatMap(w => (w.match(/\d{2,4}\/?\d{0,3}/g) || []).map(x => x.replace('/', ''))).filter(x => x.length >= 3))]);
+  for (const c of cands) {
+    const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) continue; // promo sans total : trois chiffres seuls trompent (Germignon 104)
+    const n = a.padStart(3, '0'), t = b.padStart(3, '0'); let fort = 0, faible = 0;
+    for (const xs of lectures) {
+      if (xs.some(x => x.length >= 5 && ecartMot(x, n + t, 1) <= 1)) fort++;
+      else if (xs.some(x => x === n || x === t)) faible++;
+    }
+    if (fort || faible) rang.set(c, fort * 5 + faible);
+    if (fort) forts.set(c, fort);
+  }
+  const xs = [...forts].sort((p, q) => q[1] - p[1]);
+  return { rang, sure: xs.length && xs[0][1] >= 2 && (!xs[1] || xs[1][1] * 2 < xs[0][1]) ? xs[0][0] : null };
+}
+/* Le numéro cherché parmi les cartes du nom lu : lecture normale, puis en ne laissant au lecteur que des chiffres, puis par
+   élimination avec les bouts lus. Renvoie { c : la carte ou null, rang }. */
+async function scanNumeroNom(file, cands, opt) {
+  const xs = cands.slice(0, 60), lus = [];
+  if (xs.length < 2) return { c: null, rang: new Map() };
+  const c = await scanCode(file, xs, { ...opt, lus }) || await scanCode(file, xs, { ...opt, lus, chiffres: true });
+  if (c && /^\d+$/.test(totN(c))) return { c, rang: new Map() };
+  const m = scanMorceaux(lus, xs); return { c: m.sure, rang: m.rang };
 }
 // Toutes les éditions de la 1re carte proposée (même Pokémon, même illustrateur), si une autre est aussi parmi les 6 premières
 function scanEditions(list) {
@@ -6163,6 +6267,7 @@ async function scanCode(file, cands, opt) {
   }
   let found = null; const proches = new Map(), lusD = [];
   try {
+    if (opt && opt.chiffres) await w.setParameters({ tessedit_char_whitelist: '0123456789/' }); // scanNumeroNom
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
     const fin = opt && opt.max ? performance.now() + opt.max : Infinity; // opt.max : temps permis (ms), la lecture en cours se termine
     for (const [x0, x1, y0, y1, gr, psms] of fonce ? [] : zones) {
@@ -6187,6 +6292,7 @@ async function scanCode(file, cands, opt) {
         const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
         let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
         if (psms) lusD.push(TS);
+        if (opt && opt.lus) opt.lus.push(TS); // bouts de numéro (scanMorceaux)
         /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
            aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
         if (souple && !ok.length) {
@@ -6229,7 +6335,7 @@ async function scanCode(file, cands, opt) {
       }
       if (found) break;
     }
-  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {} }
+  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', ...(opt && opt.chiffres ? { tessedit_char_whitelist: '' } : {}) }); } catch (e) {} }
   return found;
 }
 // La photo en couleur, au plus 2000 px de côté, pour la lecture par l'IA (l'OCR, lui, lit une version grise)
@@ -6248,7 +6354,28 @@ function colorPhoto(file) {
    - ou dessin nettement plus proche que tout autre dessin (im.sure), et une seule carte a ce dessin, ou une seule de celles
      qui l'ont est aussi trouvée par le texte (numéro ou nom lu).
    Sinon : les cartes trouvées par les deux d'abord, puis celles du dessin, puis celles du texte. */
-function fuseScan(m, im) {
+function fuseScan(m, im) { return nomJuge(fuseBrut(m, im), m.noms, im); }
+/* Le nom lu dans le titre passe avant le dessin (25/12/2026) : plus aucune carte d'un autre nom n'est proposée ni ajoutée, et
+   toutes celles de ce nom sont rangées par numéro lu, attaque lue, puis ressemblance du dessin (Estragon, « Tarragon », à l'ombre : 1re par
+   le nom, 4e à l'arrivée, derrière trois cartes au hasard). Exceptions : numéro et nom lus ensemble, code imprimé lu, ou dessin
+   presque identique à la carte et loin de toute autre. Un nom lu avec une lettre fausse ne contredit pas un dessin sûr. */
+function nomJuge(r, noms, im) {
+  if (!noms || !noms.length || !r) return r;
+  const va = c => nomVa(c, noms), tete = r.results[0];
+  if (im && im.sure && !im.group.some(va) && (im.code || noms[0].k || (im.best <= 24 && im.gap >= 16))) return { ...r, noms: [] };
+  if (r.sure && tete && (va(tete) || !im)) return { ...r, noms, results: r.results.filter(c => c === tete || va(c)) };
+  if (im && im.sure && im.group.some(va)) return { ...r, noms, results: r.results.filter(va) };
+  const memeNom = CARDS.filter(c => !c.x && nomConnu(c) && va(c));
+  if (!memeNom.length) return r;
+  const dd = im && window.CallItEmpreinte && CallItEmpreinte.proche ? CallItEmpreinte.proche(im, memeNom) : null;
+  const num = c => (r.nums || []).some(([a, b]) => c.numN === a && totN(c) === b.replace(/\D/g, '')) ? 1 : 0;
+  const atk = c => { const n = (r.atk && r.atk.get(c)) || 0; return n >= 3 ? n : 0; };
+  const rang = new Map(r.results.map((c, i) => [c, i])), d = c => dd && dd.has(c) ? dd.get(c) : 999, o = c => rang.has(c) ? rang.get(c) : 99;
+  const bouts = c => (im && im.bouts && im.bouts.get(c)) || 0; // numéro lu en partie (scanMorceaux)
+  const xs = memeNom.sort((a, b) => num(b) - num(a) || bouts(b) - bouts(a) || atk(b) - atk(a) || d(a) - d(b) || o(a) - o(b));
+  return { ...r, noms, results: xs.slice(0, 30), sure: false, autreNom: !!(im && im.sure) };
+}
+function fuseBrut(m, im) {
   if (!im || !im.list.length) return m;
   const txt = new Set(m.results), numOk = c => (m.nums || []).some(([a]) => c.numN === a);
   // Cartes vues par les deux : d'abord celles dont le numéro est lu (« 4/102 » sépare Base Set, Base Set 2, Legendary Collection…
@@ -6403,6 +6530,7 @@ async function runScanLecture(file, run) {
     if (!m.sure && !codeVu && scanState === run && GAME === 'pkm' && im && im.list.length > 1) {
       codeVu = true;
       try { parNum = await scanCode(file, im.list.map(x => x.c), { max: 2500, strict: true }); } catch (e) { parNum = null; }
+      if (parNum && !nomVa(parNum, m.noms)) parNum = null; // numéro d'une carte d'un autre nom : mal lu
       if (parNum) { ctx.garde = [parNum]; run.partiel = [parNum, ...(run.partiel || []).filter(c => c !== parNum)]; }
     }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
@@ -6416,6 +6544,14 @@ async function runScanLecture(file, run) {
         m = fuseScan(mt, im); run.partiel = m.results;
         text += '\n' + more.text; ja = more.ja;
       } catch (e) { /* on garde la 1re lecture */ }
+    }
+    // Nom lu, toujours pas sûre : le numéro, même lu en partie, départage les cartes de ce nom (scanNumeroNom)
+    if (!m.sure && scanState === run && m.noms && m.noms.length && m.results.length > 1 && !(im && im.sure && !m.autreNom)) {
+      try {
+        const r = await scanNumeroNom(file, m.results, { max: 1200 });
+        if (r.c) { m = { ...m, results: [r.c, ...m.results.filter(x => x !== r.c)], sure: true, via: 'code' }; ctx.garde = [r.c]; run.lu = r.c; }
+        else if (r.rang.size) { const b = c => r.rang.get(c) || 0; m = { ...m, results: m.results.slice().sort((x, y) => b(y) - b(x)) }; }
+      } catch (e) { /* on garde le nom et le dessin */ }
     }
     // Le dessin est sûr de l'illustration mais elle existe dans plusieurs éditions : on lit seulement la zone du code
     if (!m.sure && !codeVu && scanState === run && im && im.sure && im.group && im.group.length > 1) {
@@ -6432,7 +6568,7 @@ async function runScanLecture(file, run) {
            Beaucoup de mots en lettres latines lus sur la carte = carte occidentale ; des kana = japonaise (1/12/2026). */
         const lu = scanRegion(text, ja), pref = lu ? null : scanRegionPref(), reg = lu || (pref && pref.reg), dansReg = reg ? eds.filter(c => c.set && c.set.reg === reg) : [];
         // Texte pas lu : langue des cartes réglée (Japonais retiré = carte occidentale), sinon la langue choisie au dernier scan (devant, jamais « sûre »)
-        if (dansReg.length === 1 && (lu || pref.sur) && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
+        if (dansReg.length === 1 && !m.autreNom && (lu || pref.sur) && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
         else { im.group = dansReg.length ? [...dansReg, ...eds.filter(c => !dansReg.includes(c))] : eds; if (dansReg.length) m = { ...m, results: [...new Set([...dansReg, ...m.results])].slice(0, 30) }; }
         run.region = (lu || (pref ? 'pref-' + reg : '?')) + ' ' + scanRegion.vu;
       }
@@ -6465,18 +6601,20 @@ async function runScanLecture(file, run) {
        deux sets) = elles passent devant, sans choisir. */
     if (!m.sure && scanState === run && window.CallItContourRef && (m.results.length || (im && im.list.length))) {
       try {
-        const cands = [...new Set([...m.results.slice(0, 3), ...((im && im.list) || []).slice(0, 4).map(x => x.c), ...((im && im.group) || []).slice(0, 2)])].filter(c => c && c.key).slice(0, 6);
+        const cands = [...new Set([...m.results.slice(0, 3), ...((im && im.list) || []).slice(0, 4).map(x => x.c), ...((im && im.group) || []).slice(0, 2)])].filter(c => c && c.key && nomVa(c, m.noms)).slice(0, 6);
         const charge = (src, co) => new Promise((ok, ko) => { const i = new Image(); if (co) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
         const u = URL.createObjectURL(file); let ph = null; try { ph = await charge(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
-        const vus = [];
+        const vus = [], sansRef = []; // sansRef : image officielle pas chargée, carte jamais comparée
         for (const c of cands) {
           if (scanState !== run) break;
           let ref = null; try { const l = imgOrder(c, prefLang(c))[0]; ref = l && await charge(imgUrl(c, l, 'high'), true); } catch (e) { ref = null; }
-          if (!ref) continue;
+          if (!ref) { sansRef.push(c); continue; }
           await new Promise(r => setTimeout(r, 0)); // l'écran respire entre deux cartes
           let r = null; try { r = CallItContourRef.trouver(ph, ref); } catch (e) { r = null; }
           (r && r.s >= 0.6 ? vus : ctx.nonVus).push(c);
         }
+        // Même carte dans une autre édition, pas comparée : on ne tranche pas (Tarragon italienne donnée japonaise, 25/12/2026)
+        if (vus.length === 1) vus.push(...sansRef.filter(c => memeCarte(c, vus[0])));
         if (vus.length === 1) m = { ...m, results: [vus[0], ...m.results.filter(x => x !== vus[0])].slice(0, 30), sure: true, via: 'dessin' };
         else if (vus.length > 1) m = { ...m, results: [...new Set([...vus, ...m.results])].slice(0, 30) };
         ctx.vus = vus; run.verif = vus.length + '/' + cands.length;
@@ -6554,6 +6692,8 @@ async function runScanLecture(file, run) {
       langue = langue || langueLue(c0, text);
     }
     if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+    // Un nom lu dans le titre : aucune carte d'un autre nom (nomJuge)
+    { const xs = m.sure ? [] : m.results.filter(c => nomVa(c, m.noms)); if (xs.length) m = { ...m, results: xs }; }
     if (parNum && !m.sure) m = { ...m, results: [parNum, ...m.results.filter(c => c !== parNum)] };
     // Les cartes impossibles sont retirées, la carte sûre et les éditions à départager gardées
     if (artP && !m.sure) await Promise.race([artP, new Promise(ok => setTimeout(ok, 1500))]);
@@ -6563,7 +6703,7 @@ async function runScanLecture(file, run) {
     m = { ...m, results: scanPlausibles(m.results, im, ctx) };
     res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: langue ? [langue] : m.langs, langue, texte: text.slice(0, 4000), via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
-      ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: Math.min(im.group.length, m.results.length) } : {}) };
+      ...(!m.sure && !m.autreNom && im && im.sure && im.group && im.group.length > 1 ? { editions: Math.min(im.group.length, m.results.length) } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
     if (jumelles) res.editions = jumelles, res.jumelles = true;
