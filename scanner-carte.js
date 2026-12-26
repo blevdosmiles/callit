@@ -2,7 +2,7 @@
    un seul écran avec le RECTO (photo ou fichier), le VERSO (facultatif, pareil), puis jusqu'à 6 photos de détails (gros plans,
    photos sous une lampe). Il remplace l'Analyse poussée (#/lumiere renvoie ici) et les étapes Recto puis Verso de « Analyser la
    carte » (#/analyse sans photo renvoie ici). Le résultat de l'analyse reste l'écran d'avant (présentation v25 verrouillée).
-   - Chaque photo de face est calée toute seule (CallItRedresse.chargerAuto, redresse.js). Coins pas trouvés, ou « Recaler » :
+   - Chaque photo de face est calée toute seule (CallItRedresse.chargerAuto, redresse.js). Coins pas trouvés, ou « Recadrer » :
      l'écran du calage de #/analyse s'ouvre, puis on revient ici.
    - Sans compte : « Scanner la carte » = la reconnaissance gratuite d'avant (runScan, app.js).
    - Avec un compte (recto seul aussi, depuis le 29/11/2026) : « Scanner et analyser » = l'Analyse complète (ctrIaRun), les détails partant avec leur
@@ -44,7 +44,7 @@
   // on arrive toujours sur la page de l'Analyse complète, à partager. SC.cle : la carte vient de cet écran (une autre photo du
   // recto la remet en jeu) ; SC.sans : « Je ne la trouve pas », on continue sans carte.
   /* 26/12/2026 (Jérémie : « c'est super chiant de pas pouvoir commencer à mesurer le centrage pendant qu'il la reconnaît ») : la
-     lecture continue derrière « Caler la carte » et « Vérifier le centrage ». Son résultat ne redessine jamais l'écran sous un
+     lecture continue derrière « Cadrer la carte » et « Vérifier le centrage ». Son résultat ne redessine jamais l'écran sous un
      doigt posé (trait ou coin en cours de déplacement), ni pendant le calage. */
   let doigt = 0;
   document.addEventListener('pointerdown', () => { doigt = Date.now(); }, true);
@@ -166,7 +166,7 @@
     const L = CTR.key ? [c] : [...new Set([c, ...((st0 && st0.results) || []).slice(0, 3)])]; let ok = false, cle = k0;
     for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: ici }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
-    if (ok && SC.files.recto === file && R().trouvee) { (SC.calOk = SC.calOk || {}).recto = ok !== 'approx' && R().trouvee(); SC.approx = ok === 'approx'; } // retrouvée de justesse : « Caler la carte » s'ouvrira avant les traits
+    if (ok && SC.files.recto === file && R().trouvee) { (SC.calOk = SC.calOk || {}).recto = ok !== 'approx' && R().trouvee(); SC.approx = ok === 'approx'; } // retrouvée de justesse : « Cadrer la carte » s'ouvrira avant les traits
     if (ok && SC.files.recto === file) SC.refCle = cle;
     if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape(ok === 'garde' ? 'parcours/contour-confirme-par-image' : 'parcours/contour-par-reference'); if (route() === 'scanner') render(); }
     return ok;
@@ -524,14 +524,14 @@
     if (!SC.choix || !CTR.key) return false;
     SC.choix = false; langueChoisie(); location.hash = '#/centrage?carte=' + encodeURIComponent(CTR.key); return true;
   }
-  // Une face « à caler » : « Caler la carte » s'ouvre avant ses traits ; « Valider » mène tout droit aux traits (#/centrage)
+  // Une face « à caler » : « Cadrer la carte » s'ouvre avant ses traits ; « Valider » mène tout droit aux traits (#/centrage)
   // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
   async function calerAvant(f) {
     if (!SC.aCaler[f] || !R().recaler) return false;
     // 18/12/2026 (Jérémie : « j'ai mis l'avant et l'arrière, pourquoi il me fait repasser par l'arrière ? ») : carte trouvée à coup
     // sûr sur cette face (bords nets, ou image de la carte ou du dos) : pas de « Valider » sur un cadre déjà juste, on passe aux
-    // traits, qui restent à confirmer. « Recaler » sous la vignette et sur l'écran des traits reste là pour corriger.
-    // Contour douteux (coins carrés) que l'image de la carte n'a pas encore vérifié : « Caler la carte » s'ouvre (26/12/2026)
+    // traits, qui restent à confirmer. « Recadrer » sous la vignette et sur l'écran des traits reste là pour corriger.
+    // Contour douteux (coins carrés) que l'image de la carte n'a pas encore vérifié : « Cadrer la carte » s'ouvre (26/12/2026)
     if ((SC.calOk || {})[f] && !(f === 'recto' && SC.carre && !SC.refVu)) { SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; return false; }
     for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
     return false;
@@ -634,7 +634,7 @@
     return (r ? 30 : 0) + (c ? 15 : 0) + (imgOf('verso') ? 15 : 0) + (SC.det.length ? 5 : 0) + centrage;
   }
   function prochaine() {
-    if (SC.recal) return T('Cale la carte sur ses quatre coins, puis Valider.');
+    if (SC.recal) return T('Place le cadre sur les quatre coins de la carte, puis Valider.');
     if (CTR.scan) {
       const manque = FACES.find(f => imgOf(f) && !CTR.okd.has(imgOf(f)));
       return manque ? T(manque === 'recto' ? 'Vérifie les traits du recto, puis Valider les contours.' : 'Vérifie les traits du verso, puis Valider les contours.') : T('Centrage mesuré : partage-le ou lance l’analyse.');
@@ -664,9 +664,9 @@
   const CARTE = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>';
   /* 24/12/2026 (Lugia dorée de Jérémie : « les premiers contours qu'il propose sont vraiment sans aucun sens ») : un contour du
      recto dont l'appli n'est pas sûre n'est plus dessiné en vert avec un ✓ pendant la lecture de la carte. Il attend d'être
-     vérifié avec l'image de la carte. Renvoie 'sur' (contour et ✓), 'attente' (photo seule) ou 'acaler' (pas confirmé : photo seule et « À caler »). */
+     vérifié avec l'image de la carte. Renvoie 'sur' (contour et ✓), 'attente' (photo seule) ou 'acaler' (pas confirmé : photo seule et « À cadrer »). */
   function etatContour(f) {
-    const c = f === 'recto' && R().contour && R().contour(f); if (!c || c.main || SC.approx || !SC.aCaler[f] || (SC.calOk || {})[f]) return 'sur'; // aCaler : pas encore passée par « Caler la carte »
+    const c = f === 'recto' && R().contour && R().contour(f); if (!c || c.main || SC.approx || !SC.aCaler[f] || (SC.calOk || {})[f]) return 'sur'; // aCaler : pas encore passée par « Cadrer la carte »
     return SC.refVu ? 'acaler' : 'attente';
   }
   // Vignette : la photo d'origine autour de la carte, avec le contour retenu en vert (11/12/2026) : on voit le calage sans rouvrir
@@ -682,15 +682,15 @@
     const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m].map(v => Math.round(v)).join(' '), sw = Math.max(x1 - x0, y1 - y0) / 80;
     return `<svg class="scn-cont"${env} viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Contour de la carte'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/><path d="${R().traceCarte(P)}" data-coins="${P.map(p => p.map(v => Math.round(v)).join(' ')).join(' ')}" fill="none" stroke="var(--gain)" stroke-width="${sw.toFixed(1)}" stroke-linejoin="round"/></svg>`;
   }
-  // 26/12/2026 (Jérémie) : le centrage se lance entre « Recaler » et le picto « Changer la photo », sous le recto ; dès que la photo est
+  // 26/12/2026 (Jérémie) : le centrage se lance entre « Recadrer » et le picto « Changer la photo », sous le recto ; dès que la photo est
   // là, carte reconnue ou non, donc il ne bouge pas. Carte déjà analysée : « Voir le résultat » prend le relais (actions)
   const centrer = off => relance() || (CTR.key && analysee()) ? '' : `<button type="button" class="scn-b scn-centrer" data-sc="go" aria-label="${esc(T('Mesurer le centrage'))}"${off}>${T('Centrage')}</button>`;
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const offc = SC.busy && SC.busy !== 'recto' && SC.busy !== 'verso' ? ' disabled' : ''; // une photo se met en place : l'autre face peut déjà être choisie (elle attend son tour)
     const choix = `<span class="scn-acts">${guidee() ? `<button type="button" class="scn-b" data-sc="photo" data-v="${f}"${offc}>${CAM} ${T('Photo')}</button>` : tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${offc}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${offc}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${guidee() ? `<button type="button" class="scn-reprise" data-sc="photo" data-v="${f}" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}"${off}>${CAM}</button>` : tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${esc(T('Tourner'))}" title="${esc(T('Tourner'))}"${off}>${PIVOT}</button>${(SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler' ? `<span class="scn-acaler">${T('À caler')}</span>` : etatContour(f) === 'sur' ? '<span class="scn-ok" aria-hidden="true">✓</span>' : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button>${f === 'recto' ? centrer(off) : ''}<label class="scn-b soft scn-changer" title="${esc(T('Changer la photo'))}">${IMG}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off} aria-label="${esc(T('Changer la photo'))}"></label></span>` : '';
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${guidee() ? `<button type="button" class="scn-reprise" data-sc="photo" data-v="${f}" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}"${off}>${CAM}</button>` : tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${esc(T('Tourner'))}" title="${esc(T('Tourner'))}"${off}>${PIVOT}</button>${(SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler' ? `<span class="scn-acaler">${T('À cadrer')}</span>` : etatContour(f) === 'sur' ? '<span class="scn-ok" aria-hidden="true">✓</span>' : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recadrer')}</button>${f === 'recto' ? centrer(off) : ''}<label class="scn-b soft scn-changer" title="${esc(T('Changer la photo'))}">${IMG}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off} aria-label="${esc(T('Changer la photo'))}"></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   const sansDetail = () => !SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f));
@@ -1076,7 +1076,7 @@
     if (r === 'scanner') SC.suite = ''; // revenu au Scanner : on redemandera
     if (r === 'scanner' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && key !== CTR.key) neuf(key); else if (key) SC.fixe = key;
-      if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recaler »
+      if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recadrer »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
