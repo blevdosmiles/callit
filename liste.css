@@ -30,7 +30,7 @@
 .lk-ch .on { background: var(--ink); color: var(--bg); }
 .lk-date { position: absolute; left: 50%; bottom: 0; width: 25%; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .lk-bu { display: flex; align-items: center; gap: 12px; font-size: 14px; white-space: nowrap; }
-.lk-bu b { font-size: 18px; min-width: 52px; text-align: right; }
+.lk-bu b { font-size: 16px; min-width: 88px; text-align: right; }
 .lk-bu input { flex: 1; min-width: 0; height: 32px; margin: 0; appearance: none; -webkit-appearance: none; background: none; cursor: pointer; }
 .lk-bu input::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--gain) var(--v), rgba(128, 128, 128, .32) var(--v)); }
 .lk-bu input::-moz-range-track { height: 6px; border-radius: 9px; background: linear-gradient(90deg, var(--gain) var(--v), rgba(128, 128, 128, .32) var(--v)); }

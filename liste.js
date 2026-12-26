@@ -148,7 +148,8 @@
   /* ---------- La page des proches ---------- */
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
   const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
-  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: 5, ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', achat: null, pays: '', sortie: null, offres: {} };
+  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, // au départ sans limite : ses envies d'abord, toutes visibles
+    ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', achat: null, pays: '', sortie: null, offres: {} };
   const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
   const ici = () => parseHash().parts[0] === 'liste';
   const pays = () => P.pays || S.country, siteEbay = () => (COUNTRY[pays()] || COUNTRY[S.country] || COUNTRY.FR).ebay;
@@ -281,8 +282,9 @@
   function manquantes(t) {
     const cle = [P.code, P.d.maj, t.d || t.n, P.budget, !!CAMEOS].join('|'); if (memo.has(cle)) return memo.get(cle);
     const have = new Set(P.d.eues), sauf = new Set(P.d.envies.map(x => x.k)), tout = t.d ? CallItCompteur.compte(t.d, have).all : cartesArtiste(t.n).map(c => ({ c })), l = tout.filter(x => !have.has(x.c.key) && !sauf.has(x.c.key));
-    const B = budget() === Infinity ? 1e9 : budget(), v = x => toUser(price(x.c)) || 0, rang = x => { const p = v(x); return !p ? 9 : p > B * 1.15 ? 1 + Math.log(p / B) : Math.log(B * 1.15 / p); };
-    const r = { total: tout.length, manque: tout.filter(x => !have.has(x.c.key)).length, l: B === 1e9 ? l.sort((a, b) => v(b) - v(a)) : l.map(x => [rang(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) };
+    const B = budget() === Infinity ? 50 : budget(), // sans limite : des cartes autour de 50, un cadeau courant
+      v = x => toUser(price(x.c)) || 0, rang = x => { const p = v(x); return !p ? 9 : p > B * 1.15 ? 1 + Math.log(p / B) : Math.log(B * 1.15 / p); };
+    const r = { total: tout.length, manque: tout.filter(x => !have.has(x.c.key)).length, l: l.map(x => [rang(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) };
     if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
   }
   function blocCollection() {
