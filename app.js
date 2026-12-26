@@ -1121,8 +1121,36 @@ const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]
    lisait « 4ex »). Les sets d'avant Noir et Blanc n'ont pas de code imprimé : ils gardent leur nom. */
 const SET_CODE_SERIES = new Set(['BW', 'XY', 'SM', 'S', 'SV', 'M']);
 const setCode = s => (s && s.reg === 'ja' && SET_CODE_SERIES.has(s.serie) ? s.id : '');
+/* Code imprimé en bas à gauche des cartes internationales depuis Écarlate et Violet (« CRI FR 040/086 » ; Jérémie, 25/12/2026 :
+   « suggérer ce qu'il y a de noté en bas à gauche »). Relevé sur les images officielles, set par set. Avant, il n'y a qu'un
+   symbole : pas de code (ne pas en inventer), ni pour My First Battle et les réimpressions 30 ans (30th-c). */
+const CODES_INT = { sv01: 'SVI', sve: 'SVE', svp: 'SVP', sv02: 'PAL', '2023sv': 'M23', sv03: 'OBF', 'sv03.5': 'MEW', sv04: 'PAR', 'sv04.5': 'PAF', sv05: 'TEF', sv06: 'TWM', 'sv06.5': 'SFA', sv07: 'SCR', sv08: 'SSP', '2024sv': 'M24', 'sv08.5': 'PRE', sv09: 'JTG', sv10: 'DRI', 'sv10.5b': 'BLK', 'sv10.5w': 'WHT',
+  mee: 'MEE', mep: 'MEP', me01: 'MEG', me02: 'PFL', 'me02.5': 'ASC', me03: 'POR', me04: 'CRI', me05: 'PBL', me06: 'DLR', '30th': '30C', '2026me': 'M26' };
+// Sets d'Asie : l'identifiant est le code imprimé, sauf « SM1+ » (SM1p) et « 30th C » (M6a)
+const codeImprime = s => !PKM || !s ? '' : s.reg === 'en' ? CODES_INT[s.id] || '' : s.id === 'M6a' ? '30th C' : setCode(s).replace(/^(SM\d)p$/, '$1+');
+// L'autre code des sets internationaux récents, celui des listes de collectionneurs : « me4 », « sv3.5 »
+const codeCourt = s => PKM && s && s.reg === 'en' && /^(sv|me)\d/.test(s.id) ? s.id.replace(/^(sv|me)0/, '$1') : '';
+// Les deux, pour une page de set : « CRI · me4 »
+const codesSet = s => [codeImprime(s), codeCourt(s)].filter((x, i, l) => x && x !== setName(s) && l.indexOf(x) === i).join(' · ');
+// Tout ce qu'on peut taper pour désigner le set par son code, en minuscules et sans espace
+const codesTapes = s => (PKM && s ? [codeImprime(s), codeCourt(s), s.id] : []).filter(Boolean).map(x => x.toLowerCase().replace(/\s+/g, ''));
+let CODES_IDX = null; // code tapé → sets (« sv3 » : deux sets, un international et un japonais)
+function setsParCode(code) {
+  if (!CODES_IDX || CODES_IDX.db !== DB) { const m = new Map(); for (const s of DB.sets) for (const k of new Set(codesTapes(s))) m.set(k, (m.get(k) || new Set()).add(s)); CODES_IDX = { db: DB, m }; }
+  return CODES_IDX.m.get(code) || null;
+}
+// Les zéros imprimés avec le code : « 040/086 ». Promos et énergies : pas de total sur la carte (« SVP 134 »)
+const SANS_TOTAL = new Set(['svp', 'sve', 'mep', 'mee']);
+const numImprime = c => PKM && !c.x && c.set.reg === 'en' && SANS_TOTAL.has(c.set.id) ? String(c.num) : (!c.x && !c.nn && codeImprime(c.set) ? numLabel(c).replace(/^(\d{1,3})\/(\d+)$/, (_, a, b) => a.padStart(3, '0') + '/' + b.padStart(3, '0')) : numLabel(c));
+// Le numéro tel qu'on le lit sur la carte : « CRI 040/086 ». Pour l'affichage seulement (les recherches chez les vendeurs gardent numLabel)
+function numCode(c) {
+  const k = !c.x && !c.nn && codeImprime(c.set), n = numImprime(c);
+  return !k || setName(c.set) === k || /-P$/.test(k) || /^(BW|XY)$/.test(c.set.serie) || n.includes(k) ? n : k + ' ' + n;
+}
+// Au scan : les deux codes, celui de la carte puis, plus discret, celui des listes (« CRI 040/086 me4 »). Rend du HTML.
+const numScan = c => esc(numCode(c)) + (!c.x && codeCourt(c.set) ? ` <span class="code-c">${codeCourt(c.set)}</span>` : '');
 function setName(s, lang) { const n = s.name, gem = PKM && /^CBB(\d)C$/.exec(s.id); if (gem) return 'Gem Pack Vol. ' + gem[1]; // « Volume 7 » passait à la ligne (Jérémie, 25/12/2026), et les scellés écrivent déjà « Vol. »
-  return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || setCode(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
+  return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || codeImprime(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
 const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
@@ -1382,7 +1410,7 @@ function cardHay(c) {
     const ts = TIGHT_CH.test(s) ? nameTight(s) : s;
     if (!tk.includes(ts)) { tk.push(ts); t += ' | ' + (ts === s ? q : normN(ts)); }
   }
-  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
+  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
   let iq = ''; if (c.i != null) { iq = hayIll[c.i]; if (iq === undefined) iq = hayIll[c.i] = normQ(DB.ills[c.i] || ''); }
   let pq = ''; if (c.dex) { pq = haySp[c.dex]; if (pq === undefined) pq = haySp[c.dex] = normQ(DB.species[c.dex] || ''); }
   // ev : événement ou offre qui a distribué la carte (« Munch: A Retrospective ») : on la retrouve en le tapant
@@ -1437,6 +1465,12 @@ function searchCards(params) {
   const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
   if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
+  /* Code du set puis numéro, comme en bas à gauche de la carte (« CRI 040/086 », « me4 40 », « cri fr 40 ») : la carte elle-même
+     d'abord. Le code seul (« cri ») : son set d'abord, les plus chères en tête. « mew » reste le Pokémon : « mew 25 » trouve aussi
+     la carte 25 de 151 (code MEW), après les Mew. */
+  const cn = PKM && tokens.length > 1 && setsParCode(tokens[0]) ? tokens.slice(1).filter((t, i) => i || !/^(fr|en|de|it|es|pt)$/.test(t)) : [];
+  const cm = cn.length === 1 && /^0*(\d+[a-z]?)(?:\/0*(\d+))?$/.exec(cn[0]), parCode = cm ? setsParCode(tokens[0]) : null;
+  const codeSeul = PKM && tokens.length === 1 && tokens[0] !== 'mew' && setsParCode(tokens[0]);
   const out = [];
   for (const c of CARDS) {
     if (camSet && !camSet.has(camSet.byName ? nameKey(c.n.en) : c.key)) continue;
@@ -1444,12 +1478,13 @@ function searchCards(params) {
     if (dex && String(c.dex) !== dex) continue;
     if (set != null && String(c.s) !== set) continue;
     if (preset && !preset.test(c)) continue;
+    if (parCode && c.numN === cm[1] && parCode.has(c.set) && !(tokens[0] === 'mew' && c.hay.includes('mew')) && (!cm[2] || !totN(c) || totN(c) === cm[2])) { out.push([c, tokens[0] === 'mew' ? 2 : 50]); continue; }
     let ok = true, score = 0;
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
       if (rgb[i] && (rgb[i] === 'rgb' || c.numN === rgb[i]) && estRGB(c)) { score += 3; continue; }
       if (t.length === 1 && t >= 'a' && t <= 'z' && c.numN === t) { score += 3; continue; } // numéro d'une seule lettre : « mew r », « zarbi a »
-      const m = /^0*(\d+[a-z]?)\/(\d+)$/.exec(t);
+      const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
       if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += 3; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
       let at = c.hay.indexOf(t);
@@ -1462,7 +1497,7 @@ function searchCards(params) {
     if (c.x) score -= 1; // fiche Cardmarket seule (sans image) : après la carte de la base
     out.push([c, score]);
   }
-  const by = S.sort !== 'pert' || !dem || set != null ? S.sort : dem.cher ? 'prix-' : 'pert', duSet = by === 'pert' && dem && set == null && CallItSet.parPrix(tokens, out);
+  const by = S.sort !== 'pert' || !dem || set != null ? S.sort : dem.cher ? 'prix-' : 'pert', duSet = by === 'pert' && dem && !parCode && set == null && (codeSeul ? c => codeSeul.has(c.set) : CallItSet.parPrix(tokens, out));
   const pr = c => price(c) == null ? -1 : price(c);
   out.sort((a, b) =>
     by === 'prix-' ? pr(b[0]) - pr(a[0]) :
@@ -1609,7 +1644,7 @@ function* fzBuild() {
   yield;
   // Tous les textes cherchables bout à bout : savoir si un mot existe quelque part prend moins d'une milliseconde
   const tight = keys.map(nameTight).join('|'); yield;
-  const blob = '|' + keys.join('|') + '|' + tight + '|' + db.sets.map(x => norm(x.id + (x.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[x.id] ? ' ' + CallItSet.ANGLAIS[x.id] : ''))).join('|') + '|' + norm([...att].join('|')) + '|';
+  const blob = '|' + keys.join('|') + '|' + tight + '|' + db.sets.map(x => norm(x.id + ' ' + codesTapes(x).join(' ') + (x.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[x.id] ? ' ' + CallItSet.ANGLAIS[x.id] : ''))).join('|') + '|' + norm([...att].join('|')) + '|';
   FZ = { n: n0, db, blob, by };
 }
 // Distance entre deux mots (lettre ajoutée, retirée, changée ou deux lettres inversées), on arrête dès que max est dépassé
@@ -1846,7 +1881,7 @@ function ficheLangChips(c, sel) {
 }
 function lineRow(c, muted, sous) {
   const p = price(c);
-  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numLabel(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
+  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
 /* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
@@ -2394,8 +2429,8 @@ function ctrQui(avantCalage) {
   const st = typeof scanState !== 'undefined' ? scanState : null;
   if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div></div></div></div>`;
   const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
-  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${esc(numLabel(y))}</span></button>`;
-  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${esc(numLabel(x))}</span>
+  const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${numScan(y)}</span></button>`;
+  if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${numScan(x)}</span>
     <div class="row ctr-qui-q" style="gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>${F('C’est bien elle ?')}</span><button type="button" class="btn small primary" data-act="ctrqui" data-key="${esc(x.key)}">${F('Oui')}</button><button type="button" class="btn small" data-act="ctrquinon">${F('Non')}</button></div></div></div></div>`;
   const autres = res.slice(x && R.non ? 1 : 0, 7);
   return `<div class="panel ctr-qui stack" style="gap:10px"><b>${F(autres.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b>${autres.length ? `<div class="mc-tiles">${autres.map(tuile).join('')}</div>` : ''}
@@ -2426,7 +2461,7 @@ function viewCentrage(params) {
   const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
   <div class="pad stack${demande ? ' ctr-demande' : ''}" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}${CTR.recCle ? ` · <button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>${CTR.typeVoir ? '' : ` · <button type="button" class="linkbtn" data-act="ctrtypevoir">${F('Changer le type')}</button>`}` : ''}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}${CTR.recCle ? ` · <button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>${CTR.typeVoir ? '' : ` · <button type="button" class="linkbtn" data-act="ctrtypevoir">${F('Changer le type')}</button>`}` : ''}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${avant ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
     ${avant ? '' : ctrQui()}
     ${avant || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
@@ -2546,7 +2581,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
     ${okd ? '' : `${ctrTools(okd)}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${etapes}
     ${CTR.img && !r && res && !res.bad ? ctrCourbeBloc() : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
@@ -2680,7 +2715,7 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   const autre = `${ctrType()}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numLabel(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
     ${ia}
     <div class="stack" style="gap:8px">
@@ -3948,9 +3983,9 @@ function agRef(c) {
 function agSearch(v) {
   const box = document.getElementById('agres'); if (!box) return;
   const w = v.trim().toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) { box.innerHTML = ''; return; }
-  const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || numLabel(c).toLowerCase().startsWith(x)))
+  const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || c.numN === x || numLabel(c).toLowerCase().startsWith(x) || numImprime(c).toLowerCase() === x || (w.length > 1 && codesTapes(c.set).includes(x))))
     .sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12);
-  box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
+  box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
 }
 /* Verdict « À grader ? » (aussi sur « Ma carte », ma-carte.js). Depuis le 29/11/2026 (parcours carte unique validé par Jérémie) :
    il tient compte de l'état lu par l'Analyse complète (note maximale espérée, ctrNote). Sans état, un bon centrage ne suffit
@@ -4029,7 +4064,7 @@ function viewAGrader() {
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
   return `${top}<div class="pad stack" style="gap:14px">
-  ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
+  ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : sc && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><a class="ag-thumb" href="${sc.href}">${sc.thumb}</a><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(sc.name)}</b><span class="small">${esc(sc.sub)}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
@@ -4735,7 +4770,7 @@ function openVitrine() {
     const p = document.createElement('dialog'); p.className = 'sheet';
     const cur = vtPicks(dr, items).map(x => x.it.id);
     p.innerHTML = `<div class="sheet-in"><div class="between"><h2 class="h2" style="margin:0">Choisis une carte</h2><button class="iconbtn" data-close aria-label="Fermer">${VT_X}</button></div>
-      <div class="list mv-list">${items.slice(0, 400).map(x => `<button class="line" data-id="${esc(x.it.id)}"${cur.includes(x.it.id) ? ' aria-current="true"' : ''}><span class="thumb">${cimg(x.c, { it: x.it, lang: x.it.lang })}</span><span class="mid"><b>${esc(cardName(x.c))}</b><span>${esc(setName(x.c.set))} · ${esc(numLabel(x.c))}</span></span><span class="px"><b class="num">${x.v ? money(x.v) : ''}</b></span></button>`).join('')}</div></div>`;
+      <div class="list mv-list">${items.slice(0, 400).map(x => `<button class="line" data-id="${esc(x.it.id)}"${cur.includes(x.it.id) ? ' aria-current="true"' : ''}><span class="thumb">${cimg(x.c, { it: x.it, lang: x.it.lang })}</span><span class="mid"><b>${esc(cardName(x.c))}</b><span>${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="px"><b class="num">${x.v ? money(x.v) : ''}</b></span></button>`).join('')}</div></div>`;
     document.body.appendChild(p);
     if (typeof i18nApply === 'function') i18nApply(p);
     p.addEventListener('click', e => {
@@ -4936,7 +4971,7 @@ function movers() {
   return moversCache;
 }
 function moverRow([c, d]) {
-  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
+  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
 }
 function moverList(k, title, sub) {
   const m = movers()[k], all = moversAll[k];
@@ -5018,6 +5053,7 @@ const PART_OF = { pokemon: 'p', 'pokémon': 'p', trainer: 't', trainers: 't', dr
 // Codes de sets (TWM, MEG…) appris des listes de tournoi : code + numéro → clé CallIt!
 function setCodeMap() {
   const m = new Map(); if (!PKM) return m;
+  for (const id in CODES_INT) m.set(CODES_INT[id], id);
   for (const d of (META && META.decks) || []) for (const [, , code, num, key] of d.list || []) if (code && key) { const sid = key.split(':')[1]; if (!m.has(code.toUpperCase())) m.set(code.toUpperCase(), sid); }
   return m;
 }
@@ -5444,7 +5480,7 @@ function setBrowser(params) {
       return (h.includes('class="seal-logo"') ? h.replace('class="seal-logo"', `class="seal-logo${vu}"`) : h.replace('<img ', `<img class="${vu.trim()}" `)).replace('<img ', `<img data-yp="${esc(id)}" `); };
     return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i), cb = window.CallItCourbes ? window.CallItCourbes.set(st, ix) : ''; // courbe du set complet (courbes-sets.js)
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span>${cb ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))}</span>` : ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span>${cb}</a>`; };
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${(k => k ? esc(k) + ' · ' : '')(codesSet(st))}${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span>${cb ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))}</span>` : ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span>${cb}</a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
   // « International / Asie » à droite du titre : sur leur propre ligne, elles faisaient descendre la liste pour Pokémon seulement
   return `<div class="sect between set-tete"><h2 class="h2">${F('Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
@@ -5601,8 +5637,17 @@ const MOTS_TEXTE = {
   it: /(assegnat|questo|avversari|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|debolezza|ritirata|lunghezza|potere pokemon|addormentat)/g,
   es: /(puntos de|tu rival|lanza una|moneda|este ataque|descarta|debilidad|longitud|tu turno|tus pokemon)/g,
   pt: /(pontos de|oponente|esse ataque|este ataque causa|jogue uma|habilidade|fraqueza|recuo|comprimento|voce|seus pokemon)/g };
+/* Tournures des cartes Dresseur (26/12/2026) : elles n'ont ni faiblesse, ni retraite, ni attaque, donc aucun des mots ci-dessus.
+   Un « Tarragon » italien, au même nom en anglais, passait pour anglais. Seulement des tournures propres à une langue. */
+const MOTS_DRESSEUR = {
+  en: /(your (?:hand|turn|deck|bench|opponent)|you may (?:play|use)|\bdraw (?:a|\d|cards)|\breveal|\bsearch your|put (?:it|them) into|supporter card|\bchoose)/g,
+  fr: /(votre (?:main|tour|deck|banc|adversaire|pile)|vous (?:pouvez|ne pouvez)|\bpiochez|\bcherchez|\bchoisissez|\bmontrez|\bajoutez|une seule carte|carte supporter)/g,
+  de: /(deine[rnm]? (?:hand|deck|bank|zug)|du (?:darfst|kannst)|\bziehe?\b|\bdurchsuche|\bwahle|\bzeige|deinem zug|auf die hand|unterstutzerkarte|ablagestapel)/g,
+  it: /(carte che hai|hai in mano|\bprendi\b|\bpesca (?:una|due|tre|\d|carte|fino)|\bfino a\b|una sola carta|(?:il )?tuo turno|\bscegli|\bmostra(?:lo|la|le|li|te)|alle carte|carta aiuto|\bscarta(?:re|ne)?\b|pila degli scarti|\bcerca nel)/g,
+  es: /(\btu (?:mano|baraja|banca|pila)|solo puedes|\bpuedes (?:jugar|usar)|\bbaraja|\broba (?:una|\d|cartas|hasta)|\bbusca en|\bensena(?:lo|la|los|las)|\belige|carta de partidario|\bhasta \d)/g,
+  pt: /(\bsua mao|\bseu (?:baralho|turno|banco)|voce (?:pode|so)|\bbaralho|\bcompre\b|\bprocure|\brevele|\bescolha|carta de apoiador|pilha de descarte|\bcoloque)/g };
 function langueTexte(text) {
-  const t = norm(text || ''), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set(t.match(MOTS_TEXTE[l]) || []).size]).sort((a, b) => b[1] - a[1]);
+  const t = norm(text || '').replace(/\s+/g, ' '), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set([...(t.match(MOTS_TEXTE[l]) || []), ...(t.match(MOTS_DRESSEUR[l]) || [])]).size]).sort((a, b) => b[1] - a[1]);
   return n[0][1] >= 2 && n[0][1] >= n[1][1] + 2 ? n[0][0] : '';
 }
 // Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
@@ -5616,8 +5661,18 @@ function attaqueOuest(c, text) {
   const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(text);
   return !!ATTAQUES && !!t && ATTAQUES.some(([n, cs, lg]) => lg.length && cs.includes(c) && net(n).length >= 10 && ressemble(net(n), t) >= 0.85);
 }
+/* Code du set et langue lus en bas à gauche des cartes internationales récentes : « CRI FR 040/086 », « SVP EN 134 » (Jérémie,
+   25/12/2026 : « dans le scan surtout »). La langue doit suivre le code : « PAR », « MEW » ou « PRE » seuls sont aussi des mots. */
+let CODES_RE = null;
+function codesLus(text) {
+  if (!PKM || !text) return [];
+  if (!CODES_RE) CODES_RE = new RegExp('(?:^|[^A-Z0-9])(' + [...new Set(Object.values(CODES_INT))].join('|') + ')[ .]?(EN|FR|DE|IT|ES|PT)(?![A-Z])[^A-Z0-9/]*(\\d{3}(?!\\d))?', 'g');
+  return [...String(text).toUpperCase().matchAll(CODES_RE)].map(m => ({ code: m[1], l: m[2].toLowerCase(), num: m[3] ? m[3].replace(/^0+(?=\d)/, '') : '' }));
+}
 function langueLue(c, text) {
   if (!c || !text) return '';
+  const imprimee = [...new Set(codesLus(text).filter(x => c.set.reg === 'en' && x.code === codeImprime(c.set)).map(x => x.l))];
+  if (imprimee.length === 1) return imprimee[0]; // écrite à côté du code du set
   // La base n'a pas toutes les langues (Team Rocket sans l'italien) : une langue occidentale lue sur la carte passe devant
   const ecrite = PKM && c.set.reg === 'en' ? langueTexte(text) : '';
   if (ecrite && !c.langs.includes(ecrite)) return ecrite;
@@ -5629,7 +5684,72 @@ function langueLue(c, text) {
   if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : langueCourante(t, atk); }
   return (mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs)) || ecrite;
 }
-function matchScan(text, ja) {
+/* Le nom lu est juge de paix (25/12/2026, Jérémie : « Tu peux pas suggérer des cartes avec des noms différents ») : le ou les noms
+   lus dans le TITRE de la carte. Un titre se reconnaît à ses PV sur la même ligne (« Tarragon », « Chikorita 70 »), ou à sa place
+   en haut du texte. « Évolue de Lépidonille » et les Pokémon cités dans la description ne sont pas le titre.
+   Nom de Pokémon de 6 lettres ou plus : une lettre fausse tolérée, deux à partir de 9 (« Aarrablast » pour « Karrablast »), et
+   seulement avec les PV à côté (« durante » n'est pas Fermite, « Durant » en anglais).
+   Renvoie [{ n, dex, k }] (k : lettres fausses), vide si aucun nom n'est lu. Jeu Pokémon seulement. */
+let NOMS = null; // { cartes, tous : nom → Set(n° du Pokédex, 0 = Dresseur), esp : [nom, dex] des Pokémon }
+const nomPlat = x => norm(x || '').replace(/[^a-z0-9'-]+/g, ' ').trim();
+function nomsIndex() {
+  if (NOMS && NOMS.cartes === CARDS) return NOMS;
+  const tous = new Map(), esp = new Map();
+  for (const c of CARDS) {
+    if (c.x) continue;
+    for (const n of new Set(Object.values(c.n || {}).map(nomPlat))) {
+      if (n.length < (c.dex ? 3 : 6) || !/[a-z]/.test(n) || (!c.dex && /energ/.test(n))) continue;
+      if (!tous.has(n)) tous.set(n, new Set()); tous.get(n).add(c.dex || 0);
+      if (c.dex && n.length >= 6 && !n.includes(' ')) esp.set(n, c.dex);
+    }
+  }
+  return (NOMS = { cartes: CARDS, tous, esp: [...esp] });
+}
+// Une carte sans nom en lettres latines ni n° du Pokédex : son nom ne peut pas être comparé
+const nomConnu = c => !!c.dex || Object.values(c.n || {}).some(n => /[a-z]{3}/.test(nomPlat(n)));
+// Distance d'édition, arrêtée dès qu'elle dépasse max
+function ecartMot(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let av = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const l = [i]; let mn = i; for (let j = 1; j <= b.length; j++) { l[j] = Math.min(av[j] + 1, l[j - 1] + 1, av[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (l[j] < mn) mn = l[j]; } if (mn > max) return max + 1; av = l; }
+  return av[b.length];
+}
+const NOM_CITE = /^(da|dal|de|du|from|aus|von|desde|di)$/; // « si evolve da Scatterbug »
+function nomsLus(text) {
+  if (GAME !== 'pkm' || !text) return [];
+  const { tous, esp } = nomsIndex(), lignes = norm(text).split('\n'), long = norm(text).length, exact = new Map(), flou = [];
+  let pos = 0;
+  for (const l0 of lignes) {
+    const haut = pos <= Math.max(120, long * 0.3); pos += l0.length + 1;
+    const mots = nomPlat(l0).split(' ').map(w => w.replace(/^['-]+|['-]+$/g, '')).filter(Boolean);
+    for (let i = 0; i < mots.length; i++) {
+      if (i && NOM_CITE.test(mots[i - 1])) continue;
+      const pv = mots.slice(i + 1, i + 7).some(w => /^\d{2,3}[a-z0]?$/.test(w));
+      if (!haut && !(pv && i <= 3)) continue;
+      for (let k = Math.min(5, mots.length - i); k >= 1; k--) {
+        const n = mots.slice(i, i + k).join(' '), d = tous.get(n);
+        if (d) { if (!exact.has(n)) exact.set(n, d); i += k - 1; break; }
+      }
+      const w = mots[i];
+      if (pv && i <= 3 && w.length >= 5) {
+        for (const [n, d] of esp) { const max = n.length >= 9 ? 2 : 1, e = ecartMot(w, n, max); if (e <= max) flou.push({ n, dex: [d], k: e }); }
+      }
+    }
+  }
+  if (exact.size) return [...exact].map(([n, d]) => ({ n, dex: [...d], k: 0 }));
+  const mn = Math.min(...flou.map(x => x.k)); return flou.filter(x => x.k === mn);
+}
+// La carte porte-t-elle un des noms lus ? (même Pokémon : « Chikorita » lu garde toutes les Germignon). true si on ne peut pas le savoir.
+function nomVa(c, noms) {
+  if (!noms || !noms.length || !c) return true;
+  if (c.dex && noms.some(x => x.dex.includes(c.dex))) return true;
+  const ns = Object.values(c.n || {}).map(nomPlat).filter(n => /[a-z]{3}/.test(n));
+  if (!ns.length) return !c.dex;
+  return ns.some(n => noms.some(x => (' ' + n + ' ').includes(' ' + x.n + ' ')));
+}
+// Les cartes trouvées par le texte, avec le nom lu dans le titre (noms)
+function matchScan(text, ja) { return { ...matchTexte(text, ja), noms: nomsLus(text) }; }
+function matchTexte(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
   const nums = [...t.matchAll(/\b([a-z]{0,3}\d{1,3}[a-z]?|\d{4})\s*\/\s*([a-z]{0,3}\d{1,3})\b/g)].map(m => [m[1].replace(/^0+(?=\d)/, ''), m[2].replace(/^0+(?=\d)/, '')]);
   const words = new Set(t.split(/[^a-z0-9éèêàâîïôûùç'-]+/).filter(w => w.length >= 3));
@@ -5639,7 +5759,10 @@ function matchScan(text, ja) {
   const jaOf = c => { if (!T) return null; if (!jh.has(c)) jh.set(c, jaHit(c, T, TS, nums.length > 0)); return jh.get(c); };
   // Code du set, imprimé en lettres latines sur les cartes japonaises (SV2a, S12a, SM12a, M1L…)
   const up = ' ' + String(text || '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
-  const codeIn = c => c.set.reg === 'ja' && c.set.id.length >= 3 && /\d/.test(c.set.id) && up.includes(' ' + c.set.id.toUpperCase() + ' ');
+  const intl = codesLus(text), codesI = new Set(intl.map(x => x.code));
+  // Promo ou énergie : pas de total après le numéro (« SVP FR 134 »)
+  for (const x of intl) if (x.num) { const s = DB.sets.find(y => y.reg === 'en' && SANS_TOTAL.has(y.id) && codeImprime(y) === x.code); if (s) nums.push([x.num, totN({ set: s })]); }
+  const codeIn = c => c.set.reg === 'en' ? codesI.size > 0 && codesI.has(codeImprime(c.set)) : c.set.reg === 'ja' && c.set.id.length >= 3 && /\d/.test(c.set.id) && up.includes(' ' + c.set.id.toUpperCase() + ' ');
   // Noms d'attaques et de talents lus (« Call of the Night », « Danseflamme ») : rare = +3 par nom, courant (> 60 cartes) = +1
   const atk = new Map(), atkN = new Map(); // atkN : combien de noms d'attaque rares différents de cette carte sont lus
   if (ATTAQUES && GAME === 'pkm') {
@@ -5698,7 +5821,7 @@ function matchScan(text, ja) {
   // (« Venusaur » 1/16 de Pokémon Rumble lu sur un « Venusaur EX » 1/146 dont le « EX » n'a pas été lu)
   if (both.length === 1 && !total(both[0][0]) && scored.some(([o]) => o !== both[0][0] && total(o))) both = [];
   if (both.length === 1) return { nums, results: [both[0][0]], sure: true, langs: both[0][1].map(x => x[0]) };
-  // Carte japonaise : le code du set et le numéro complet (« SV2a » et « 025/165 ») suffisent, même sans le nom
+  // Le code du set et le numéro complet (« SV2a » et « 025/165 », « CRI FR 040/086 ») suffisent, même sans le nom
   const coded = scored.filter(([c]) => codeIn(c) && total(c));
   if (coded.length === 1) { const c = coded[0][0]; return { nums, results: [c], sure: true, langs: c.langs.slice(0, 1) }; }
   return { nums, results: scored.filter(x => x[1] >= Math.max(3, top * 0.6)).slice(0, 30).map(x => x[0]), sure: false, langs: [], atk, egal: scored.length > 1 && scored[1][1] === top, fort: fort.filter(c => !c.x).slice(0, 12) };
@@ -5826,6 +5949,36 @@ async function scanAutresDessins(base, cands) {
   for (let i = 0; i < admis.length; i++) for (const c of [...reste]) { if (artRessemble(art.get(admis[i]), art.get(c)) >= DESSIN_PAREIL) { reste.delete(c); admis.push(c); } }
   return reste;
 }
+/* Numéro lu en partie (25/12/2026, idée de Jérémie : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
+   comparées aux bouts de numéro lus dans plusieurs lectures (« 08/088 » pour 085/088). Pour chaque carte : fort = lectures où
+   le numéro ET le total se retrouvent à un chiffre près ; faible = lectures où seul le numéro ou seul le total est lu en entier.
+   Renvoie { rang : Map(carte → points), sure : la carte ou null }. Sûre : deux lectures fortes au moins, et aucune autre carte n'en
+   a la moitié. Un bout seul ne fait que ranger. */
+function scanMorceaux(lus, cands) {
+  const rang = new Map(), forts = new Map();
+  const lectures = lus.map(T => [...new Set(T.split(' ').flatMap(w => (w.match(/\d{2,4}\/?\d{0,3}/g) || []).map(x => x.replace('/', ''))).filter(x => x.length >= 3))]);
+  for (const c of cands) {
+    const a = String(c.numN || ''), b = totN(c); if (!/^\d+$/.test(a) || !/^\d+$/.test(b)) continue; // promo sans total : trois chiffres seuls trompent (Germignon 104)
+    const n = a.padStart(3, '0'), t = b.padStart(3, '0'); let fort = 0, faible = 0;
+    for (const xs of lectures) {
+      if (xs.some(x => x.length >= 5 && ecartMot(x, n + t, 1) <= 1)) fort++;
+      else if (xs.some(x => x === n || x === t)) faible++;
+    }
+    if (fort || faible) rang.set(c, fort * 5 + faible);
+    if (fort) forts.set(c, fort);
+  }
+  const xs = [...forts].sort((p, q) => q[1] - p[1]);
+  return { rang, sure: xs.length && xs[0][1] >= 2 && (!xs[1] || xs[1][1] * 2 < xs[0][1]) ? xs[0][0] : null };
+}
+/* Le numéro cherché parmi les cartes du nom lu : lecture normale, puis en ne laissant au lecteur que des chiffres, puis par
+   élimination avec les bouts lus. Renvoie { c : la carte ou null, rang }. */
+async function scanNumeroNom(file, cands, opt) {
+  const xs = cands.slice(0, 60), lus = [];
+  if (xs.length < 2) return { c: null, rang: new Map() };
+  const c = await scanCode(file, xs, { ...opt, lus }) || await scanCode(file, xs, { ...opt, lus, chiffres: true });
+  if (c && /^\d+$/.test(totN(c))) return { c, rang: new Map() };
+  const m = scanMorceaux(lus, xs); return { c: m.sure, rang: m.rang };
+}
 // Toutes les éditions de la 1re carte proposée (même Pokémon, même illustrateur), si une autre est aussi parmi les 6 premières
 function scanEditions(list) {
   if (GAME !== 'pkm' || !list || list.length < 2 || typeof CARDS === 'undefined') return [];
@@ -5899,7 +6052,9 @@ function codeMotif(c) {
   /* Gem Pack (16/12/2026, vraies photos) : chiffres en italique, la barre se lit souvent « 7 » ou « 1 » et un espace se glisse
      au milieu (« 120170748 », « 26 06/074 ») ; seules les versions d'un même Pokémon sont comparées. */
   if (PKM && c.tot && /^\d{4}$/.test(String(c.num || ''))) { const n = String(c.num), b = totN(c); const re = new RegExp('(^|[^0-9])' + n.slice(0, 2) + ' ?' + n.slice(2) + ' ?[/17|] ?0?' + b); re.slash = true; return re; }
-  if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
+  if (PKM && !SANS_TOTAL.has(c.set.id)) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
+  // Promo ou énergie (« SVP FR 134 », « M-P 110 ») : trois chiffres seuls, tels quels (« aL i 0 » se lisait 110, 25/12/2026)
+  if (PKM && /^\d{3}$/.test(String(c.num || ''))) { const re = new RegExp('(^|[^0-9/])' + c.num + '([^0-9/]|$)'); re.slash = true; return re; }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
 }
@@ -6009,13 +6164,61 @@ async function scanGem(file, im, worker) {
   } catch (e) { bon = null; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
   return bon;
 }
-async function scanCode(file, cands, opt) {
-  const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
-  const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
-  const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
+/* Cartes internationales depuis Écarlate et Violet : un petit cadre noir en bas à gauche porte le code du set et la langue en
+   blanc (« CRI FR »), toujours au même endroit. La lecture du coin en gris clair le perd souvent (texte blanc sur noir dans une
+   bande claire) : on cherche le cadre lui-même, puis on le lit seul, en négatif. card : la carte redressée. Le code doit exister
+   dans CODES_INT, sinon rien. Rend { code, l } (l vide si la langue n'est pas lue) ou null. (Jérémie, 25/12/2026) */
+async function scanBoite(card, w) {
+  if (!PKM || !card) return null;
+  const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.045 * W, y0 = 0.915 * H, sw = 0.19 * W, sh = 0.07 * H, k = 520 / sw;
+  const c = document.createElement('canvas'); c.width = 520; c.height = Math.round(sh * k);
+  const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(card, x0, y0, sw, sh, 0, 0, c.width, c.height);
+  const cw = c.width, ch = c.height, px = g.getImageData(0, 0, cw, ch).data, n = cw * ch, L = new Uint8Array(n);
+  for (let i = 0; i < n; i++) L[i] = Math.max(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+  // Le cadre : une tache foncée de la bonne taille (environ 0,065 de la largeur de la carte) et de la bonne forme
+  const attendu = 0.062 * W * k, boites = [], file = new Int32Array(n);
+  for (const s of [70, 95, 120, 145]) {
+    const vu = new Uint8Array(n);
+    for (let d = 0; d < n; d++) {
+      if (vu[d] || L[d] > s) continue;
+      let a = 0, b = 0, xa = cw, xb = 0, ya = ch, yb = 0; file[b++] = d; vu[d] = 1;
+      while (a < b) {
+        const i = file[a++], x = i % cw, y = (i / cw) | 0; if (x < xa) xa = x; if (x > xb) xb = x; if (y < ya) ya = y; if (y > yb) yb = y;
+        if (x && !vu[i - 1] && L[i - 1] <= s) { vu[i - 1] = 1; file[b++] = i - 1; }
+        if (x < cw - 1 && !vu[i + 1] && L[i + 1] <= s) { vu[i + 1] = 1; file[b++] = i + 1; }
+        if (y && !vu[i - cw] && L[i - cw] <= s) { vu[i - cw] = 1; file[b++] = i - cw; }
+        if (y < ch - 1 && !vu[i + cw] && L[i + cw] <= s) { vu[i + cw] = 1; file[b++] = i + cw; }
+      }
+      const bw = xb - xa + 1, bh = yb - ya + 1;
+      if (bw < attendu * 0.75 || bw > attendu * 1.3 || bw / bh < 1.35 || bw / bh > 2.4 || b < bw * bh * 0.35) continue;
+      if (!boites.some(o => Math.abs(o[0] - xa) + Math.abs(o[1] - ya) + Math.abs(o[2] - bw) + Math.abs(o[3] - bh) < 10)) boites.push([xa, ya, bw, bh]);
+    }
+  }
+  let code = '', l = '', fois = 0;
+  // Lettres prises l'une pour l'autre dans ce petit cadre (« JIG » pour JTG, « SYP » pour SVP) : aucun code ne se confond avec un autre
+  const connus = [...new Set(Object.values(CODES_INT))], pareil = x => x.replace(/0/g, 'O').replace(/[1T]/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/Y/g, 'V');
+  try {
+    lire: for (const [xa, ya, bw, bh] of boites.slice(0, 3)) for (const [m, psm] of [[0.07, '7'], [0.03, '7'], [0.07, '6']]) {
+      const z = document.createElement('canvas'), zh = 110, ih = bh * (1 - 2 * m), iw = bw - 2 * m * bh, zw = Math.round(zh * iw / ih); z.width = zw + 60; z.height = zh + 60;
+      const h = z.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, z.width, z.height); h.imageSmoothingQuality = 'high';
+      h.filter = 'grayscale(1) invert(1) contrast(1.5)'; h.drawImage(card, x0 + (xa + m * bh) / k, y0 + (ya + m * bh) / k, iw / k, ih / k, 30, 30, zw, zh); h.filter = 'none';
+      await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' });
+      const t = ((await w.recognize(z)).data.text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const ok = connus.filter(x => pareil(t).startsWith(pareil(x)) || pareil(t.slice(1)).startsWith(pareil(x)));
+      if (ok.length !== 1 || (code && ok[0] !== code)) continue;
+      code = ok[0];
+      // La langue, plus petite, perd souvent sa première lettre : « N » seul = EN, « R » seul = FR ; les autres sont lues en entier
+      const r = t.slice(t.length > code.length && pareil(t[0]) !== pareil(code[0]) ? code.length + 1 : code.length);
+      l = /^(EN|FR|DE|IT|ES|PT)$/.test(r) ? r.toLowerCase() : r === 'N' ? 'en' : /^RR?$/.test(r) ? 'fr' : '';
+      if (l || ++fois >= 4) break lire;
+    }
+  } catch (e) { /* rien lu */ } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
+  return code ? { code, l } : null;
+}
+// La carte de la photo remise droite, pour lire son petit texte du bas
+async function carteDroite(file, souple) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
-  const souple = !!(opt && opt.souple);
   const url = URL.createObjectURL(file); let card = null;
   try {
     const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
@@ -6024,7 +6227,21 @@ async function scanCode(file, cands, opt) {
     if (q && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
-  if (!card) return null;
+  return card;
+}
+// Le petit cadre « CRI FR » de cette photo, lu une seule fois par photo
+const CADRES = new WeakMap();
+async function scanCadre(file, card, w) {
+  if (!CADRES.has(file)) { let r = null; try { r = await scanBoite(card || await carteDroite(file), w || await getOcr()); } catch (e) { r = null; } CADRES.set(file, r); }
+  return CADRES.get(file);
+}
+// La langue du cadre, si le cadre est bien celui du set de cette carte
+const langueCadre = (c, file) => { const x = c && CADRES.get(file); return x && x.l && c.set.reg === 'en' && codeImprime(c.set) === x.code ? x.l : ''; };
+async function scanCode(file, cands, opt) {
+  const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
+  const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
+  const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
+  const souple = !!(opt && opt.souple), card = await carteDroite(file, souple); if (!card) return null;
   // largeur de lecture : 1800 px par défaut ; « Scanner mon album » lit en 1200 px (2 fois plus rapide, 09/12/2026 : sur téléphone
   // la lecture à 1800 px dépassait souvent les 3 s permises, et les M2a n'étaient jamais départagées)
   const LW = (opt && opt.large) || 1800;
@@ -6039,8 +6256,18 @@ async function scanCode(file, cands, opt) {
   const vieux = PKM && !souple && String((cands[0].set || {}).date || '9') < '2017';
   const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? (z => vieux ? [...DROITE, ...z] : [...z, DROITE[0]])([[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]]) : [[0, 1, zone[0], zone[1]]];
   // opt.worker : un lecteur à part (« Scanner mon album » lit le code pendant que l'autre lecteur lit tout le texte)
-  const w = opt && opt.worker ? await opt.worker() : await getOcr(); let found = null; const proches = new Map(), lusD = [];
+  const w = opt && opt.worker ? await opt.worker() : await getOcr();
+  // Le code du set d'abord (« CRI FR ») : il départage à lui seul les éditions au même dessin, sinon il ne laisse que celles de son set
+  if (PKM && !fonce && cands.some(c => c.set.reg === 'en' && CODES_INT[c.set.id])) {
+    const cadre = await scanCadre(file, card, w);
+    if (cadre) {
+      const du = cands.filter(c => c.set.reg === 'en' && codeImprime(c.set) === cadre.code); if (du.length < 2) return du[0] || null;
+      cands = du; for (let i = motifs.length - 1; i >= 0; i--) if (!du.includes(motifs[i][0])) motifs.splice(i, 1);
+    }
+  }
+  let found = null; const proches = new Map(), lusD = [];
   try {
+    if (opt && opt.chiffres) await w.setParameters({ tessedit_char_whitelist: '0123456789/' }); // scanNumeroNom
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
     const fin = opt && opt.max ? performance.now() + opt.max : Infinity; // opt.max : temps permis (ms), la lecture en cours se termine
     for (const [x0, x1, y0, y1, gr, psms] of fonce ? [] : zones) {
@@ -6065,6 +6292,7 @@ async function scanCode(file, cands, opt) {
         const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
         let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
         if (psms) lusD.push(TS);
+        if (opt && opt.lus) opt.lus.push(TS); // bouts de numéro (scanMorceaux)
         /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
            aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
         if (souple && !ok.length) {
@@ -6107,7 +6335,7 @@ async function scanCode(file, cands, opt) {
       }
       if (found) break;
     }
-  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {} }
+  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', ...(opt && opt.chiffres ? { tessedit_char_whitelist: '' } : {}) }); } catch (e) {} }
   return found;
 }
 // La photo en couleur, au plus 2000 px de côté, pour la lecture par l'IA (l'OCR, lui, lit une version grise)
@@ -6126,7 +6354,28 @@ function colorPhoto(file) {
    - ou dessin nettement plus proche que tout autre dessin (im.sure), et une seule carte a ce dessin, ou une seule de celles
      qui l'ont est aussi trouvée par le texte (numéro ou nom lu).
    Sinon : les cartes trouvées par les deux d'abord, puis celles du dessin, puis celles du texte. */
-function fuseScan(m, im) {
+function fuseScan(m, im) { return nomJuge(fuseBrut(m, im), m.noms, im); }
+/* Le nom lu dans le titre passe avant le dessin (25/12/2026) : plus aucune carte d'un autre nom n'est proposée ni ajoutée, et
+   toutes celles de ce nom sont rangées par numéro lu, attaque lue, puis ressemblance du dessin (Estragon, « Tarragon », à l'ombre : 1re par
+   le nom, 4e à l'arrivée, derrière trois cartes au hasard). Exceptions : numéro et nom lus ensemble, code imprimé lu, ou dessin
+   presque identique à la carte et loin de toute autre. Un nom lu avec une lettre fausse ne contredit pas un dessin sûr. */
+function nomJuge(r, noms, im) {
+  if (!noms || !noms.length || !r) return r;
+  const va = c => nomVa(c, noms), tete = r.results[0];
+  if (im && im.sure && !im.group.some(va) && (im.code || noms[0].k || (im.best <= 24 && im.gap >= 16))) return { ...r, noms: [] };
+  if (r.sure && tete && (va(tete) || !im)) return { ...r, noms, results: r.results.filter(c => c === tete || va(c)) };
+  if (im && im.sure && im.group.some(va)) return { ...r, noms, results: r.results.filter(va) };
+  const memeNom = CARDS.filter(c => !c.x && nomConnu(c) && va(c));
+  if (!memeNom.length) return r;
+  const dd = im && window.CallItEmpreinte && CallItEmpreinte.proche ? CallItEmpreinte.proche(im, memeNom) : null;
+  const num = c => (r.nums || []).some(([a, b]) => c.numN === a && totN(c) === b.replace(/\D/g, '')) ? 1 : 0;
+  const atk = c => { const n = (r.atk && r.atk.get(c)) || 0; return n >= 3 ? n : 0; };
+  const rang = new Map(r.results.map((c, i) => [c, i])), d = c => dd && dd.has(c) ? dd.get(c) : 999, o = c => rang.has(c) ? rang.get(c) : 99;
+  const bouts = c => (im && im.bouts && im.bouts.get(c)) || 0; // numéro lu en partie (scanMorceaux)
+  const xs = memeNom.sort((a, b) => num(b) - num(a) || bouts(b) - bouts(a) || atk(b) - atk(a) || d(a) - d(b) || o(a) - o(b));
+  return { ...r, noms, results: xs.slice(0, 30), sure: false, autreNom: !!(im && im.sure) };
+}
+function fuseBrut(m, im) {
   if (!im || !im.list.length) return m;
   const txt = new Set(m.results), numOk = c => (m.nums || []).some(([a]) => c.numN === a);
   // Cartes vues par les deux : d'abord celles dont le numéro est lu (« 4/102 » sépare Base Set, Base Set 2, Legendary Collection…
@@ -6281,6 +6530,7 @@ async function runScanLecture(file, run) {
     if (!m.sure && !codeVu && scanState === run && GAME === 'pkm' && im && im.list.length > 1) {
       codeVu = true;
       try { parNum = await scanCode(file, im.list.map(x => x.c), { max: 2500, strict: true }); } catch (e) { parNum = null; }
+      if (parNum && !nomVa(parNum, m.noms)) parNum = null; // numéro d'une carte d'un autre nom : mal lu
       if (parNum) { ctx.garde = [parNum]; run.partiel = [parNum, ...(run.partiel || []).filter(c => c !== parNum)]; }
     }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
@@ -6294,6 +6544,14 @@ async function runScanLecture(file, run) {
         m = fuseScan(mt, im); run.partiel = m.results;
         text += '\n' + more.text; ja = more.ja;
       } catch (e) { /* on garde la 1re lecture */ }
+    }
+    // Nom lu, toujours pas sûre : le numéro, même lu en partie, départage les cartes de ce nom (scanNumeroNom)
+    if (!m.sure && scanState === run && m.noms && m.noms.length && m.results.length > 1 && !(im && im.sure && !m.autreNom)) {
+      try {
+        const r = await scanNumeroNom(file, m.results, { max: 1200 });
+        if (r.c) { m = { ...m, results: [r.c, ...m.results.filter(x => x !== r.c)], sure: true, via: 'code' }; ctx.garde = [r.c]; run.lu = r.c; }
+        else if (r.rang.size) { const b = c => r.rang.get(c) || 0; m = { ...m, results: m.results.slice().sort((x, y) => b(y) - b(x)) }; }
+      } catch (e) { /* on garde le nom et le dessin */ }
     }
     // Le dessin est sûr de l'illustration mais elle existe dans plusieurs éditions : on lit seulement la zone du code
     if (!m.sure && !codeVu && scanState === run && im && im.sure && im.group && im.group.length > 1) {
@@ -6310,7 +6568,7 @@ async function runScanLecture(file, run) {
            Beaucoup de mots en lettres latines lus sur la carte = carte occidentale ; des kana = japonaise (1/12/2026). */
         const lu = scanRegion(text, ja), pref = lu ? null : scanRegionPref(), reg = lu || (pref && pref.reg), dansReg = reg ? eds.filter(c => c.set && c.set.reg === reg) : [];
         // Texte pas lu : langue des cartes réglée (Japonais retiré = carte occidentale), sinon la langue choisie au dernier scan (devant, jamais « sûre »)
-        if (dansReg.length === 1 && (lu || pref.sur) && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
+        if (dansReg.length === 1 && !m.autreNom && (lu || pref.sur) && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
         else { im.group = dansReg.length ? [...dansReg, ...eds.filter(c => !dansReg.includes(c))] : eds; if (dansReg.length) m = { ...m, results: [...new Set([...dansReg, ...m.results])].slice(0, 30) }; }
         run.region = (lu || (pref ? 'pref-' + reg : '?')) + ' ' + scanRegion.vu;
       }
@@ -6343,18 +6601,20 @@ async function runScanLecture(file, run) {
        deux sets) = elles passent devant, sans choisir. */
     if (!m.sure && scanState === run && window.CallItContourRef && (m.results.length || (im && im.list.length))) {
       try {
-        const cands = [...new Set([...m.results.slice(0, 3), ...((im && im.list) || []).slice(0, 4).map(x => x.c), ...((im && im.group) || []).slice(0, 2)])].filter(c => c && c.key).slice(0, 6);
+        const cands = [...new Set([...m.results.slice(0, 3), ...((im && im.list) || []).slice(0, 4).map(x => x.c), ...((im && im.group) || []).slice(0, 2)])].filter(c => c && c.key && nomVa(c, m.noms)).slice(0, 6);
         const charge = (src, co) => new Promise((ok, ko) => { const i = new Image(); if (co) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
         const u = URL.createObjectURL(file); let ph = null; try { ph = await charge(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
-        const vus = [];
+        const vus = [], sansRef = []; // sansRef : image officielle pas chargée, carte jamais comparée
         for (const c of cands) {
           if (scanState !== run) break;
           let ref = null; try { const l = imgOrder(c, prefLang(c))[0]; ref = l && await charge(imgUrl(c, l, 'high'), true); } catch (e) { ref = null; }
-          if (!ref) continue;
+          if (!ref) { sansRef.push(c); continue; }
           await new Promise(r => setTimeout(r, 0)); // l'écran respire entre deux cartes
           let r = null; try { r = CallItContourRef.trouver(ph, ref); } catch (e) { r = null; }
           (r && r.s >= 0.6 ? vus : ctx.nonVus).push(c);
         }
+        // Même carte dans une autre édition, pas comparée : on ne tranche pas (Tarragon italienne donnée japonaise, 25/12/2026)
+        if (vus.length === 1) vus.push(...sansRef.filter(c => memeCarte(c, vus[0])));
         if (vus.length === 1) m = { ...m, results: [vus[0], ...m.results.filter(x => x !== vus[0])].slice(0, 30), sure: true, via: 'dessin' };
         else if (vus.length > 1) m = { ...m, results: [...new Set([...vus, ...m.results])].slice(0, 30) };
         ctx.vus = vus; run.verif = vus.length + '/' + cands.length;
@@ -6426,10 +6686,14 @@ async function runScanLecture(file, run) {
     let langue = '';
     if (m.sure && m.results[0] && (m.results[0].langs.length > 1 || (m.results[0].set.reg === 'en' && text.trim())) && scanState === run) {
       // Au Scanner, la carte s'affiche tout de suite : sa langue est lue ensuite (langueChoisie, scanner-carte.js) (23/12/2026)
-      if (!text.trim() && !run.reste) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
-      langue = langueLue(m.results[0], text);
+      const c0 = m.results[0]; if (PKM && !run.reste && c0.set.reg === 'en' && CODES_INT[c0.set.id]) await scanCadre(file);
+      langue = langueCadre(c0, file); // écrite à côté du code du set (« CRI FR »)
+      if (!langue && !text.trim() && !run.reste) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
+      langue = langue || langueLue(c0, text);
     }
     if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+    // Un nom lu dans le titre : aucune carte d'un autre nom (nomJuge)
+    { const xs = m.sure ? [] : m.results.filter(c => nomVa(c, m.noms)); if (xs.length) m = { ...m, results: xs }; }
     if (parNum && !m.sure) m = { ...m, results: [parNum, ...m.results.filter(c => c !== parNum)] };
     // Les cartes impossibles sont retirées, la carte sûre et les éditions à départager gardées
     if (artP && !m.sure) await Promise.race([artP, new Promise(ok => setTimeout(ok, 1500))]);
@@ -6439,7 +6703,7 @@ async function runScanLecture(file, run) {
     m = { ...m, results: scanPlausibles(m.results, im, ctx) };
     res = { status: 'fini', text: shown.map(x => x.slice(0, 200)).join(' · '), results: m.results, nums: m.nums, sure: m.sure, langs: langue ? [langue] : m.langs, langue, texte: text.slice(0, 4000), via: m.via, photo, ...(run.reste ? { reste: true } : {}),
       // Dessin sûr mais même illustration dans plusieurs éditions, code pas lu : on ne propose que ces éditions
-      ...(!m.sure && im && im.sure && im.group && im.group.length > 1 ? { editions: Math.min(im.group.length, m.results.length) } : {}) };
+      ...(!m.sure && !m.autreNom && im && im.sure && im.group && im.group.length > 1 ? { editions: Math.min(im.group.length, m.results.length) } : {}) };
     res.read = { text, nums: m.nums }; // pour les points à vérifier (scanCheck)
     if (run.region) res.region = run.region;
     if (jumelles) res.editions = jumelles, res.jumelles = true;
@@ -6527,7 +6791,7 @@ function scanPanel() {
   const iaLeft = scanIaReady() && CallItIA.compte ? CallItIA.compte() : ''; // « Lectures restantes : 28 sur 30 »
   const iaBtn = done && st.photo && st.via !== 'ia' && !st.sure && scanIaReady() ? `<div class="row scan-iarow"><button class="btn small primary" data-act="scania">✦ ${esc(tr('Lire la carte'))}</button>${iaLeft ? `<span class="small">${esc(iaLeft)}</span>` : ''}</div>` : '';
   const notes = (st.iaErr ? `<div class="small">${esc(st.iaErr)}</div>` : '') + (iaNotes.length ? `<div class="small scan-ianotes">${iaNotes.map(esc).join('<br>')}</div>` : '');
-  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
+  const tile = c => { const p = price(c); return `<a class="scan-tile" href="#/carte/${encodeURIComponent(c.key)}"><span class="scan-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed1 ? `<b>${numScan(c)}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${numScan(c)}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></a>`; };
   const ed1 = st.editions > 1; // éditions au même dessin : le numéro imprimé d'abord, c'est lui qu'on compare
   const head = `<div class="between scan-head"><b class="scan-title">${esc(tr(done && st.sure && st.results.length ? 'Carte reconnue' : done && st.results.length ? (st.editions > 1 ? 'Quelle édition ?' : 'Laquelle est-ce ?') : 'Scan de carte'))}</b><button class="iconbtn" data-act="scanclose" aria-label="${esc(tr('Fermer'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   const again = st.status !== 'lecture' && st.status !== 'ia' ? `<button class="btn small" data-act="scanagain">${icon('camera', 16)} ${F('Scanner une autre carte')}</button>` : '';
@@ -6539,7 +6803,7 @@ function scanPanel() {
     const check = st.read && st.via !== 'dessin' ? scanCheck(st.read.text, st.read.nums, c) : '';
     const rest = st.results.slice(1, 9);
     body = `<div class="scan-hero"><div class="scan-pics">${ph}<span class="scan-art">${cimg(c, { big: true, eager: true })}</span></div>
-      <div class="scan-info"><div><div class="scan-name">${esc(cardName(c))}</div><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))} · ${esc(year(c.set))}</div></div>
+      <div class="scan-info"><div><div class="scan-name">${esc(cardName(c))}</div><div class="small">${esc(setName(c.set))} · ${numScan(c)} · ${esc(year(c.set))}</div></div>
       <div class="scan-px"><b class="num">${p != null ? eurC(p) : '—'}</b><span class="small">${p != null ? (low > 0 ? F('dès') + ' ' + eur(low) : F('cote Cardmarket')) : F('pas de cote')}</span></div>
       ${colExtra('scanAdd', st)}
       <div class="row scan-acts"><a class="btn small" href="#/carte/${k}">${F('Voir la fiche')}</a>${scanFile ? `<button class="btn small" data-act="scanana">✦ ${F('Analyser son état')}</button><button class="btn small" data-act="scanctr">${icon('ruler', 16)} ${F('Mesurer le centrage')}</button>` : ''}</div>
@@ -6567,6 +6831,10 @@ const saveSealed = () => { save('sealed', sealedCol); syncSoon(); };
 const mesScelles = () => (PKM ? sealedCol : []);
 const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays', 'Pokémon Elite Trainer Boxes': 'ETB', 'Pokémon Box Set': 'Coffrets', 'Pokémon Tins': 'Tins', 'Pokémon Blisters': 'Blisters', 'Pokémon Theme Decks': 'Decks', 'Pokémon Trainer Kits': 'Kits dresseur', 'Pokémon Lot': 'Lots', 'PCG Set': 'Sets complets' };
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d|^cs[a-z\d.]*c\b|^gem pack\b/i;
+/* Coffrets et boîtes vendus avec une figurine (25/12/2026, Jérémie). Cardmarket les range dans les coffrets, sous un nom anglais qui ne le dit
+   pas toujours : ces sept-là sont des « Figure Collection » chez l'éditeur (catalogue anglais relu le 25/12/2026). */
+const SEAL_FIG_IDS = new Set([296837, 311201, 311202, 361535, 393967, 393987, 899777]), estFigurine = (id, name) => SEAL_FIG_IDS.has(id) || /\bfigures?\b/i.test(name);
+const MOT_FIG = /^(figur\w*|statuin\w*|statuett\w*)$/; // le mot tapé, dans les cinq langues
 const pageScelles = (h = location.hash) => /^#\/(recherche\?(.*&)?t=scelles|scelle\/)/.test(h);
 const scellesPrets = () => !!(SEALED && BOITES);
 /* Petits fichiers dont un écran a besoin pour se montrer entier : sans eux il s'affichait à moitié (« Chargement… », pas de liens de l'artiste,
@@ -6589,7 +6857,8 @@ function loadSealed() {
     const items = j.items.map(([id, name, ci, added, low, trend, , , jp]) => {
       if (pp && pp.has(id)) { low = pp.get(id, 'low') || null; trend = pp.get(id, 'trend') || null; } // prix du jour
       const cat = j.cats[ci]; const asia = !!jp || SEAL_ASIA.test(name) || !!(window.CallItSet && CallItSet.asie(name)); // vendu seulement en Asie : marqué par outils/scelles_asie.py, ou son nom ou son set le dit
-      return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
+      return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, fig: !!(low || trend) && estFigurine(id, name), // ni prix ni photo (deux fiches vides de Cardmarket) : pas dans la rubrique
+        hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
     // vente : ce qu'on propose. Jamais un booster à l'unité (Jérémie, 25/12/2026 : on peut le peser avant de le vendre) ; items les garde pour ceux qui en possèdent
     SEALED = { generated: (pp && pp.guide) || j.generated, items, vente: items.filter(x => x.catFr !== 'Boosters'), byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/(recherche|live)\b/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes ou dans le Live : rien à redessiner
@@ -6600,10 +6869,10 @@ const sCote = x => (x.trend > COTE.ARTEFACT ? x.trend : null), sPrice = x => sCo
 // L'édition Pokémon Center et la boîte classique se ressemblent (« c'est quoi la dif de pokemon center et l'autre ? ») : depuis Écarlate et Violet
 // (2023), 11 boosters et 2 cartes promo contre 9 et 1 (pokemon.com) ; avant, ce qu'elle a de plus change d'une boîte à l'autre
 const sealPlus = x => (x.cat !== 'Pokémon Elite Trainer Boxes' || !/pok[eé]mon center/i.test(x.name) ? '' : tr(x.added >= '2023' ? 'Édition Pokémon Center : 11 boosters au lieu de 9, et 2 cartes promo au lieu d’une.' : 'Édition Pokémon Center : vendue seulement par la boutique officielle.'));
-const SEAL_CHINE = /\b(simplified|s-ch)\b|^(cs|cbb|cm|151)[a-z\d.]*c\b/i; // vendus seulement en chinois simplifié : « Japonais » était choisi d'office
+const SEAL_CHINE = /\b(simplified|s-ch|dream painting|charizard collector.s figure box)\b|^(cs|cbb|cm|151)[a-z\d.]*c\b/i; // vendus seulement en chinois simplifié : « Japonais » était choisi d'office
 const sealedLangs = x => LANGS.map(l => l[0]).filter(l => x.asia ? (SEAL_CHINE.test(x.name) ? l === 'zh-cn' : ASIA.has(l)) : !ASIA.has(l) && l !== 'es-mx' && l !== 'pt-br' && LANG[l]);
 // La langue que dit le nom d'un produit asiatique ; sans rien, c'est du japonais, la première de la liste
-const sealedLangDite = x => (!x.asia ? '' : /\bkorean\b/i.test(x.name) ? 'ko' : /\btraditional\b/i.test(x.name) ? 'zh-tw' : /\b(chinese|simplified|ch)\b|^(cs|cbb|cm|151)[a-z\d.]*c\b/i.test(x.name) ? 'zh-cn' : /\bthai\b|\bID\/TH\b/i.test(x.name) ? 'th' : /\bindonesian\b/i.test(x.name) ? 'id' : '');
+const sealedLangDite = x => (!x.asia ? '' : /\bkorean\b/i.test(x.name) ? 'ko' : /\btraditional\b/i.test(x.name) ? 'zh-tw' : /\b(chinese|simplified|ch)\b/i.test(x.name) || SEAL_CHINE.test(x.name) ? 'zh-cn' : /\bthai\b|\bID\/TH\b/i.test(x.name) ? 'th' : /\bindonesian\b/i.test(x.name) ? 'id' : '');
 // Petits dessins par type de produit (quand on n'a pas le logo de l'extension)
 const SEAL_SVG = {
   Boosters: '<path d="M7 3h10l1 2-1 1v12l1 1-1 2H7l-1-2 1-1V6L6 5z"/><path d="M9 9h6M9 12h6"/>',
@@ -6636,15 +6905,21 @@ const SEAL_TYPES_FR = [[/\b(\d+) Elite Trainer Box Case\b/i, 'Carton de $1 Coffr
   [/\b(\d+) Sleeved Booster Case\b/i, 'Carton de $1 boosters sous blister'], [/\bSleeved Booster Case\b/i, 'Carton de boosters sous blister'], [/\bBuild & Battle Box Display\b/i, 'Display de coffrets Build & Battle'],
   [/\bEnhanced Booster Box\b/i, 'Display Enhanced'], [/\bBooster Box\b/i, 'Display'],
   [/\bPokémon Center Elite Trainer Box\b/i, 'Coffret Dresseur d’Élite Pokémon Center'], [/\bElite Trainer Box\b/i, 'Coffret Dresseur d’Élite'], [/\bBooster Bundle\b/i, 'Bundle de boosters'], [/\bSleeved Booster\b/i, 'Booster sous blister'],
-  [/\bBuild & Battle Box\b/i, 'Coffret Build & Battle'], [/\bTheme Deck\b/i, 'Deck à thème'], [/\bPremium Collection\b/i, 'Collection Premium'], [/\bGift Box\b/i, 'Coffret cadeau'], [/\bEmpty Tin\b/i, 'Tin vide'], [/\((\d+) Cards\)/i, '($1 cartes)']];
+  [/\bBuild & Battle Box\b/i, 'Coffret Build & Battle'], [/\bTheme Deck\b/i, 'Deck à thème'], [/\bPremium Figure Collection\b/i, 'Collection Premium avec figurine'], [/\bFigure Collection\b/i, 'Collection avec figurine'], [/\bPremium Collection\b/i, 'Collection Premium'], [/\bGift Box\b/i, 'Coffret cadeau'], [/\bEmpty Tin\b/i, 'Tin vide'], [/\((\d+) Cards\)/i, '($1 cartes)']];
 const SEAL_DEVANT = /^(Carton de .+|Display de coffrets Build & Battle|Display Enhanced|Display|Coffret Dresseur d’Élite Pokémon Center|Coffret Dresseur d’Élite|Bundle de boosters|Booster sous blister|Coffret Build & Battle|Booster|Blister|Tin|Bundle)$/;
+// Boîtes à figurine chinoises : leur nom français (« Dream Painting Collection Eevee & Friends » ne disait pas ce que c'est)
+const SEAL_NOMS_FR = { 858270: 'Figurine surprise 151', 883477: 'Figurine surprise Pokémon Eau', 899777: 'Figurine surprise Évoli et ses évolutions', 911094: 'Figurine surprise Pikachu 30ᵉ Anniversaire', 903876: 'Coffret figurine Dracaufeu 30ᵉ Anniversaire' };
 function sealNom(x, nom) {
   if (!x) return nom || '';
+  if (UI === 'fr' && !nom && SEAL_NOMS_FR[x.id]) return SEAL_NOMS_FR[x.id];
   let n = (nom || x.name).replace(/^(?:cs|cbb|cm|151)[a-z\d.]*c: /i, ''), loc = ''; // « CBB7C: Gem Pack Vol. 7 » : le code cachait la fin du nom sur un téléphone
   const st = sealSet(x), en = st && st.name && st.name.en;
   if (en) { const l = setName(st), i = n.toLowerCase().indexOf(en.toLowerCase()); if (i >= 0 && l) { loc = l; n = n.slice(0, i).replace(/^EX $/i, /^EX /i.test(l) ? '' : '$&') + l + n.slice(i + en.length); } } // « EX Ruby & Sapphire » : EX est déjà dans « EX Rubis & Saphir »
   if (UI !== 'fr') return n;
   for (const [re, t] of SEAL_TYPES_FR) n = n.replace(re, t);
+  // « 30ᵉ Anniversaire: Mewtwo Collection avec figurine » → « Collection avec figurine Mewtwo (30ᵉ Anniversaire) »
+  const fg = x.fig && n.match(/^(.*?) ?(Collection (?:Premium )?avec figurine)(.*)$/);
+  if (fg) { const r = (fg[1] + fg[3]).trim().match(/^([^:]+): (.+)$/); return r ? `${fg[2]} ${r[2]} (${r[1]})` : `${fg[2]} ${(fg[1] + fg[3]).trim()}`; }
   // « Flammes Fantasmagoriques Display (18 Boosters) » → « Display Flammes Fantasmagoriques (18 Boosters) »
   if (loc && n.startsWith(loc + ' ')) { const m = n.slice(loc.length + 1).match(/^(.*?)(\s*\(.*\))?$/); if (m && SEAL_DEVANT.test(m[1])) n = m[1] + ' ' + loc + (m[2] || ''); }
   return n;
@@ -6673,7 +6948,7 @@ function sealPhoto(x) {
 const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;
 function sealedRow(x, extra, bas = '') {
   const p = sPrice(x);
-  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
+  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal"${x.fig && !sealPhoto(x) ? ` data-an="${x.id}"` : ''}>${x.fig && !sealPhoto(x) && window.CallItOuAcheter && CallItOuAcheter.vignette(x) || sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
 }
 let sealedShown = 40;
 /* Noms des produits scellés : en anglais (Cardmarket). « Dracaufeu » ne trouvait rien (11/12/2026) : un nom de Pokémon
@@ -6692,7 +6967,7 @@ function sealSpecies() {
   }
   return SEAL_SP;
 }
-function sealTokOk(x, t) { if (x.hay.includes(t)) return true; if (x.hayLoc === undefined) x.hayLoc = DB ? norm(sealNom(x)) : undefined; if (x.hayLoc && x.hayLoc.includes(t)) return true; const en = PKM && CARDS ? sealSpecies().get(t) : ''; return !!en && x.hay.includes(en); }
+function sealTokOk(x, t) { if (x.fig && MOT_FIG.test(t)) return true; if (x.hay.includes(t)) return true; if (x.hayLoc === undefined) x.hayLoc = DB ? norm(sealNom(x)) : undefined; if (x.hayLoc && x.hayLoc.includes(t)) return true; const en = PKM && CARDS ? sealSpecies().get(t) : ''; return !!en && x.hay.includes(en); }
 // Tri « par collection » : un bloc par extension, des plus récentes aux plus anciennes (date de sortie de l'extension,
 // pas la date d'ajout au catalogue). Les produits asiatiques sont à part : leurs noms ne disent pas l'extension anglaise.
 const SEAL_CAT_ORDER = ['Displays', 'ETB', 'Boosters', 'Coffrets', 'Tins', 'Blisters', 'Decks', 'Kits dresseur', 'Sets complets', 'Lots'];
@@ -6713,21 +6988,25 @@ function sealedResults(params, type = '') {
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat') === 'Boosters' ? null : params.get('cat'); // ancien lien vers les boosters : tous les produits
   if (window.CallItSet) tokens.splice(0, tokens.length, ...CallItSet.mots(tokens).l);
   const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
+  const figs = cat === 'Figurines' || tokens.some(t => MOT_FIG.test(t));
+  const duType = x => !cat || (cat === 'Figurines' ? x.fig : x.catFr === cat);
   const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
   // Toutes les langues mêlées, ou celle choisie dans le menu Langue ; « europe » et « asie » : anciens liens (25/12/2026)
   const zone = params.get('zone') || '', dansZone = (x, z) => !z || (z === 'europe' ? !x.asia : z === 'asie' ? x.asia : x.asia && origineScelle(x) === z);
   const trouve = SEALED.vente.filter(x => (!leSet || sealSet(x) === leSet) && tokens.every(t => sealTokOk(x, t)));
-  let res = trouve.filter(x => dansZone(x, zone) && (!cat || x.catFr === cat));
+  let res = trouve.filter(x => dansZone(x, zone) && duType(x));
   const asiaZone = res.length > 0 && res.every(x => x.asia), compte = f => trouve.filter(x => (showHidden || !(x.asia ? asiaHidden : euroHidden)) && f(x)).length;
-  SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...[...new Set(Object.values(CAT_FR))].map(k => [k, tr(k), compte(x => x.catFr === k && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
-  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(x => !cat || x.catFr === cat)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && (!cat || x.catFr === cat)), drapeaux(k)]).filter(o => o[2] || o[0] === zone)];
+  const typesScelles = [...new Set(Object.values(CAT_FR))]; typesScelles.splice(typesScelles.indexOf('Coffrets') + 1, 0, 'Figurines');
+  SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...typesScelles.map(k => [k, tr(k), compte(x => (k === 'Figurines' ? x.fig : x.catFr === k) && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
+  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(duType)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && duType(x)), drapeaux(k)]).filter(o => o[2] || o[0] === zone)];
   const hid = res.filter(x => x.asia ? asiaHidden : euroHidden);
   if (!showHidden) res = res.filter(x => !(x.asia ? asiaHidden : euroHidden));
   const sd = x => { const st = sealSet(x); return (st && st.date) || ''; };
   const ci = x => { const k = SEAL_CAT_ORDER.indexOf(x.catFr); return k < 0 ? 99 : k; };
-  const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone;
+  const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone && !figs;
   const sorts = { pert: (a, b) => (b.added || '').localeCompare(a.added || ''), 'prix-': (a, b) => (sPrice(b) || 0) - (sPrice(a) || 0), 'prix+': (a, b) => (sPrice(a) || 1e9) - (sPrice(b) || 1e9), recent: (a, b) => (b.added || '').localeCompare(a.added || ''), ancien: (a, b) => (sd(a) || a.added || '9').localeCompare(sd(b) || b.added || '9') };
   res.sort(sorts[S.sort] || sorts.pert);
+  if (figs) res.sort((a, b) => !sPrice(a) - !sPrice(b)); // sans prix : à la fin
   const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); return '#/recherche?' + q; };
   let list;
   if (byColl) {
@@ -6763,7 +7042,7 @@ function sealedResults(params, type = '') {
   if (!tokens.length) {
     // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
     const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
-    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => dansZone(x, zone || 'europe') && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
+    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => (k === 'Figurines' ? x.fig && dansZone(x, zone) : dansZone(x, zone || 'europe') && (!k || x.catFr === k)) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
     let quoi = asiaZone ? '' : cat || 'ETB', l = photos(quoi); if (!asiaZone && l.length < 6) l = photos(quoi = 'ETB');
     const nb = SEALED.vente.filter(x => dansZone(x, zone) && x.catFr === (quoi || 'Displays')).length;
     const lien = cat && (cat === quoi || asiaZone) ? [qs('cat', ''), F('Voir tous les produits')] : quoi ? [qs('cat', 'ETB'), F('Voir les {0} ETB', nb)] : [qs('cat', 'Displays'), F('Voir les {0} displays', nb)];
@@ -6772,7 +7051,7 @@ function sealedResults(params, type = '') {
   // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
   return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'), drapeaux(zone))}</div>${type}</div>
-  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && (!cat || x.catFr === cat), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:20px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && duType(x), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${window.CallItOuAcheter && (tokens.length || leSet) ? CallItOuAcheter.enRecherche(res) : window.CallItOuAcheter && cat === 'Figurines' ? CallItOuAcheter.enRecherche(res.filter(x => !sealPhoto(x)), 5) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:20px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone || figs ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
@@ -6796,8 +7075,9 @@ function viewSealed(id) {
   const dabord = possibles.includes(S.nameLang) ? S.nameLang : sealedLangDite(x) || vis[0] || possibles[0];
   const langs = [...new Set([dabord, x.asia ? 'ja' : 'en', ...possibles])].filter(l => possibles.includes(l)), lang = sealedLang.id === x.id && langs.includes(sealedLang.l) ? sealedLang.l : dabord;
   const OA = x.catFr !== 'Boosters' && window.CallItOuAcheter; // booster à l'unité : sa cote, jamais où l'acheter ; l'appli téléphone charge ses fichiers l'un après l'autre : la page se redessine quand il arrive
+  const annonce = OA && x.fig && !sealPhoto(x); // figurine sans photo au catalogue : celle de l'annonce eBay, dès qu'elle est lue
   return `<div class="top">${backBtn()}<h1 class="title">${esc(sealNom(x))}</h1></div>
-  <div class="pad"><div class="seal-hero${sealPhoto(x) ? ' ph' : ''}"><div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span></div>
+  <div class="pad"><div class="seal-hero${sealPhoto(x) ? ' ph' : annonce ? ' an' : ''}">${annonce && OA.photo(x, lang) || `<div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span>`}</div>
   <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · ' + tr('produit asiatique') : ' · ' + tr('édition européenne')}${x.added && x.added > '2008' ? ' · ' + F('au catalogue depuis {0}', x.added.slice(0, 4)) : ''}</div>
   ${sealPlus(x) ? `<p class="summary">${esc(sealPlus(x))}</p>` : ''}
   <div class="prices seal-prix">${OA ? OA.depart(x, lang) : ''}<div><div class="lab">${esc(tr('Cote Cardmarket'))}</div><div class="val num">${eur(sCote(x))}</div><div class="lab">${esc(tr('toutes langues'))}</div></div></div></div>
@@ -7006,7 +7286,7 @@ function viewStats() {
   const pctOf = (a, b) => b ? Math.round(100 * a / b) + ' % des comptes' : '';
   const cardLine = (r, i) => {
     const c = BYKEY.get(r.key), g = /^(mtg|ygo|op|lor|fab|rb|gun|dg):/.exec(r.key || ''), lab = c ? cardName(c) : (r.key || '');
-    const sub = c ? esc(setName(c.set)) + ' · ' + esc(numLabel(c)) : g ? esc(GAMES[g[1]].name) : '';
+    const sub = c ? esc(setName(c.set)) + ' · ' + esc(numCode(c)) : g ? esc(GAMES[g[1]].name) : '';
     const inner = `<span class="statrank">${i + 1}</span>${c ? `<span class="thumb">${cimg(c)}</span>` : ''}<span class="mid"><b>${esc(lab)}</b><span>${sub}</span></span><span class="px"><b class="num">${n(r.n)}</b><span class="small">${r.n > 1 ? 'personnes' : 'personne'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(r.key)}">${inner}</a>` : `<div class="line">${inner}</div>`;
   };
@@ -8523,7 +8803,7 @@ function viewIndices() {
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
     const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
     const ixRow = (c, i) => { const v = idxM(c)[0], part = v / I.vint.v;
-      return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span>`
+      return `<a class="line ix-line" href="#/carte/${encodeURIComponent(c.key)}"><span class="ix-rk">${i + 1}</span><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></span>`
         + `<span class="ix-yr">${esc(year(c.set))}</span><span class="ix-part"><span class="ix-bar"><i style="width:${Math.min(100, v / top1 * 100).toFixed(1)}%"></i></span><span>${F('{0} % de l’indice', (part * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))}</span></span>`
         + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(evolSur(c))}</span></a>`; };
     // 12/12/2026 (maquette validée) : bandeau sombre sur la nébuleuse, top 3 en éventail
@@ -8668,8 +8948,8 @@ function viewCard(key, params) {
     ${pli(tr('Détail de la cote'), (PKM ? coteSection(c, true) : priceSection(c, true)) + '<div id="hist-notes"></div>' + (PKM ? guideLinks([['valeur-carte', 'Combien vaut ta carte ?']]) : ''))}` : priceSection(c);
   const infosTab = `<div class="fc-lignes fc-facts">
     ${c.set.reg === 'ja' && c.n.ja && c.n.ja !== cardName(c) && !(c.n.en && c.n.ja === c.n.en) ? `<div class="setrow"><span>${tr('Nom japonais')}</span><b>${esc(c.n.ja)}</b></div>` : ''}
-    <div class="setrow"><span>${tr('Set')}</span><a href="#/recherche?set=${c.s}"><b>${esc(setName(c.set, nomLang))}</b></a></div>
-    <div class="setrow"><span>${tr('Numéro')}</span><b>${esc(numLabel(c))}</b></div>
+    <div class="setrow"><span>${tr('Set')}</span><span class="fc-set"><a href="#/recherche?set=${c.s}"><b>${esc(setName(c.set, nomLang))}</b></a>${(k => k ? ` <span class="sub" data-noi18n>${esc(k)}</span>` : '')(codesSet(c.set))}</span></div>
+    <div class="setrow"><span>${tr('Numéro')}</span><b>${esc(numCode(c))}</b></div>
     ${c.ev ? `<div class="setrow"><span>${tr('Distribuée lors de')}</span><b>${esc(c.ev)}</b></div>` : ''}
     ${year(c.set) ? `<div class="setrow"><span>${tr('Année')}</span><b>${year(c.set)}</b></div>` : ''}
     ${c.f & 2 ? `<div class="setrow"><span>${tr('1re édition')}</span><b>${tr('Existe aussi')}</b></div>` : ''}
@@ -8697,7 +8977,7 @@ function viewCard(key, params) {
   const grande = cimg(c, { big: true, eager: true, lang: wantLang, force: imgForce }), scene = !/^<div class="cimg noimg/.test(grande); // carte 3D à venir (fiche-3d.js) : sa place est déjà prise
   return `<div class="top top-start">${backBtn()}${ficheTitre(c)}<button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
   <div class="fiche"><div class="fiche-a pad"><div class="fiche-img${scene ? ' f3d-att' : ' fc-sansimg'}">${grande}</div>
-  <div class="fc-id"><a href="#/recherche?set=${c.s}"><span>${tr('Set')} <i aria-hidden="true">›</i></span><b class="fc-set">${esc(setName(c.set, nomLang))}</b></a>${numLabel(c) ? `<div><span>${tr(c.x ? 'Attaque' : 'Numéro')}</span><b class="fc-num num">${esc(numLabel(c))}</b></div>` : ''}${year(c.set) ? `<div><span>${tr('Année')}</span><b class="fc-an num">${year(c.set)}</b></div>` : ''}</div></div>
+  <div class="fc-id"><a href="#/recherche?set=${c.s}"><span>${tr('Set')} <i aria-hidden="true">›</i></span><b class="fc-set">${esc(setName(c.set, nomLang))}</b></a>${numLabel(c) ? `<div><span>${tr(c.x ? 'Attaque' : 'Numéro')}</span><b class="fc-num num">${esc(numCode(c))}</b></div>` : ''}${year(c.set) ? `<div><span>${tr('Année')}</span><b class="fc-an num">${year(c.set)}</b></div>` : ''}</div></div>
   <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>
@@ -8957,7 +9237,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   // Un montant déjà saisi (dans la devise du moment) est montré dans la devise affichée aujourd'hui
   const shown = v => (v == null ? '' : String(saisi(v, it.cur)).replace('.', ','));
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>
+  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>
   ${colExtra('photoField', it, c)}
   ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}${it && it.ctr ? `<div class="ctr-garde-vue" data-ctrvue="${esc(it.id)}"></div>` : ''}
   <label class="field">Langue de mon exemplaire<select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>

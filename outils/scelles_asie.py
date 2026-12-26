@@ -23,7 +23,7 @@ FAMILLE = re.compile(r'''
 | \bEnhanced[ ]Expansion[ ]Pack\b | ^20th[ ]Anniversary[ ]Special[ ]Pack | ^Random[ ]Basic[ ]Pack\b | ^(?:Art[ ]Illustration|Pikachu[ ]Legendary)[ ]Celebration\b | ^Meowth's[ ]Little[ ]Tricks\b | ^Illustration[ ]Rare[ ]Metal[ ]Deck[ ]Box
 | ^Scarlet[ ]&[ ]Violet[ ]Battle[ ]Academy\b | \bPrecious[ ]Collector[ ]Box\b | \bPremium[ ]Deck[ ]Set\b
 | \b(?:Scorbunny[ ]&[ ]Sobble|Stamp|Frame[ ]Collection|Keychain|Treasure)[ ](?:Card[ ])?Box\b | \bReturn[ ]of[ ]the[ ]Dragon\b | \bPokémon[ ]Card[ ]Display[ ]Set\b | \bCollect[ ]151\b | \bDream[ ]Painting\b | \bGem[ ]Pack\b
-| \bMission[ ]Reward\b | \bLunar[ ]New[ ]Year\b | \bMagnetic[ ]Coin[ ]Set\b | \bPaldea[ ]Trainer[ ]\w+[ ]Box\b | \bBlade[ ]Awakening\b | ^(?:First[ ]Impact|Hidden[ ]Shadow|Sky[ ]Ruler|Tag[ ]Team[ ]Collection)[ ]Booster
+| \bCharizard[ ]Collector's[ ]Figure[ ]Box\b | \bMission[ ]Reward\b | \bLunar[ ]New[ ]Year\b | \bMagnetic[ ]Coin[ ]Set\b | \bPaldea[ ]Trainer[ ]\w+[ ]Box\b | \bBlade[ ]Awakening\b | ^(?:First[ ]Impact|Hidden[ ]Shadow|Sky[ ]Ruler|Tag[ ]Team[ ]Collection)[ ]Booster
 ''', re.X)
 LISTE = """
 Scarlet ex|Violet ex|Triplet Beat|Snow Hazard|Clay Burst|Pokémon Card 151|Ruler of the Black Flame|Raging Surf|Ancient Roar|Future Flash|Shiny Treasure ex|Wild Force|Cyber Judge
