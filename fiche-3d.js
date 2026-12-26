@@ -42,7 +42,7 @@
       return ligne(`${q > 1 ? q + ' × ' : ''}${lang} · ${etat}`, val, 'moi');
     }).join('') + (owned.length > 2 ? `<div class="f3d-l vide"><span>${F('et {0} de plus', owned.length - 2)}</span></div>` : '');
     return `<div class="f3d-dos"><div class="f3d-cadre">
-      <div class="f3d-tete"><div class="t">${esc(cardName(c))}</div><div class="s"><u data-go="set">${esc(setName(c.set))}</u> · ${esc(numLabel(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</div></div>
+      <div class="f3d-tete"><div class="t">${esc(cardName(c))}</div><div class="s"><u data-go="set">${esc(setName(c.set))}</u> · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</div></div>
       <div class="f3d-bloc">${lignes}</div>
       <div class="f3d-bloc">${owned.length ? `<div class="f3d-l titre go" data-go="col"><span>${tr('Ma collection')}</span>${n > 1 ? `<b>${n}</b>` : ''}<i class="chev" aria-hidden="true"></i></div>` : `<div class="f3d-l titre"><span>${tr('Ma collection')}</span></div>`}${col}</div>
       <div class="f3d-pied"><span>${pr > 0 ? src : ''}</span><span class="f3d-logo">Call<i>It!</i></span></div>

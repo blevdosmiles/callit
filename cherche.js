@@ -137,7 +137,7 @@
     const w = readWant(q), p = price(c), wi = typeof wished === 'function' && wished(c.key);
     const line = (lab, val) => `<div class="cw-row"><span>${esc(lab)}</span><b>${val}</b></div>`;
     return top + `<div class="pad cw-page"><div class="cw-card">${cimg(c, { eager: true })}</div>
-      <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</div>
+      <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
       <div class="cw-rows">${line(F('État'), esc(condTxt(w)))}${line(F('Langues'), esc(langsTxt(c, w)))}${w.m ? line(F('Prix maximum'), `<span class="num">${esc(maxTxt(w))}</span>`) : ''}${p ? line(F('Cote {0} du jour', SRC()), `<span class="num">${esc(eurC(p))}</span>`) : ''}</div>
 </div></div>
       <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche'))} <span class="cw-tag">(eBay : ${esc(linkTag(ebayLink('https://www.ebay.fr/')))})</span></div>
