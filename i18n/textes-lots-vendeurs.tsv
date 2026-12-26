@@ -15,3 +15,19 @@ Voir ses annonces sur eBay	See their listings on eBay	Ihre Angebote auf eBay ans
 % : par rapport au prix moyen demandé sur eBay pour la même note.	%: compared with the average asking price on eBay for the same grade.	%: im Vergleich zum durchschnittlichen Angebotspreis auf eBay für dieselbe Note.	%: frente al precio medio pedido en eBay para la misma nota.	%: rispetto al prezzo medio richiesto su eBay per lo stesso voto.
 % : par rapport à la cote. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.	%: compared with the value. ↗ ↘: the value has been rising or falling for a month. Ruler: measure centering on the seller’s photos.	%: im Vergleich zum Wert. ↗ ↘: der Wert steigt oder fällt seit einem Monat. Lineal: Zentrierung auf den Fotos des Verkäufers messen.	%: frente a la cotización. ↗ ↘: la cotización sube o baja desde hace un mes. Regla: medir el centrado en las fotos del vendedor.	%: rispetto alla quotazione. ↗ ↘: la quotazione sale o scende da un mese. Righello: misura la centratura sulle foto del venditore.
 {0} % d’avis positifs sur {1}	{0}% positive out of {1} reviews	{0} % positiv von {1} Bewertungen	{0} % positivas de {1} valoraciones	{0} % positivi su {1} feedback
+Tous états	Any condition	Jeder Zustand	Cualquier estado	Tutte le condizioni
+{0} et mieux	{0} or better	{0} oder besser	{0} o mejor	{0} o meglio
+État ?	Condition?	Zustand?	¿Estado?	Condizione?
+État minimum	Minimum condition	Mindestzustand	Estado mínimo	Condizione minima
+{0} max	{0} max	max. {0}	máx. {0}	max {0}
+Budget	Budget	Budget	Presupuesto	Budget
+Ton montant	Your amount	Dein Betrag	Tu importe	Il tuo importo
+Sans limite	No limit	Ohne Limit	Sin límite	Senza limite
+Quoi chercher	What to look for	Wonach suchen	Qué buscar	Cosa cercare
+Illustrateur	Illustrator	Illustrator	Ilustrador	Illustratore
+{0} carte : {1}	{0} card: {1}	{0} Karte: {1}	{0} carta: {1}	{0} carta: {1}
+Recherche des annonces…	Searching listings…	Angebote werden gesucht…	Buscando anuncios…	Ricerca degli annunci…
+eBay ne répond pas. Réessaie dans un moment.	eBay isn’t responding. Try again in a moment.	eBay antwortet nicht. Versuch es gleich noch einmal.	eBay no responde. Inténtalo de nuevo en un momento.	eBay non risponde. Riprova tra poco.
+Aucun vendeur n’a plusieurs de ces cartes avec ces choix.	No seller has several of these cards with these choices.	Kein Verkäufer hat mehrere dieser Karten mit dieser Auswahl.	Ningún vendedor tiene varias de estas cartas con estas opciones.	Nessun venditore ha più di queste carte con queste scelte.
+En vert : au moins 15 % sous la cote pour cet état.	Green: at least 15% below the value for that condition.	Grün: mindestens 15 % unter dem Wert für diesen Zustand.	En verde: al menos un 15 % por debajo de la cotización para ese estado.	In verde: almeno il 15 % sotto la quotazione per quella condizione.
+% : par rapport à la cote pour cet état. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.	%: compared with the value for that condition. ↗ ↘: the value has been rising or falling for a month. Ruler: measure centering on the seller’s photos.	%: im Vergleich zum Wert für diesen Zustand. ↗ ↘: der Wert steigt oder fällt seit einem Monat. Lineal: Zentrierung auf den Fotos des Verkäufers messen.	%: frente a la cotización para ese estado. ↗ ↘: la cotización sube o baja desde hace un mes. Regla: medir el centrado en las fotos del vendedor.	%: rispetto alla quotazione per quella condizione. ↗ ↘: la quotazione sale o scende da un mese. Righello: misura la centratura sulle foto del venditore.
