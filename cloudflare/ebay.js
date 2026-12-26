@@ -143,6 +143,10 @@ export const horsRegle = t => PREMIERE.test(t || '') || SHADOWLESS.test(t || '')
 // MP (moderately played) compte en LP, HP (heavily played) en PL, comme dans les tableaux d'équivalence TCGplayer → Cardmarket.
 // « HP » collé à un nombre n'est pas lu (les PV d'une carte : « 120 HP »). Jamais lus : « EX » (Pokémon-EX), « PL » (cartes polonaises).
 const MOT = r => new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + r + ')(?=$|[^\\p{L}\\p{N}])', 'iu');
+// Exemplaire asiatique : langue écrite dans le titre, écriture asiatique, code d'un set japonais (sv2a) ou « Pokémon Card 151 », le nom japonais du set.
+// 151 a le même numéro en Europe et au Japon (175/165) : sans cela, une carte coréenne passait pour une bonne offre (26/12/2026).
+const ASIE = MOT('japon[a-zé]*|japan[a-z]*|giappon[a-z]*|jap|jpn|jp|cor[ée]en[a-z]*|corean[a-z]*|korea[a-z]*|kor|kr|chin(?:ois|ese|a|e)[a-z]*|cines[a-z]*|chines[a-z]*|chino|cn|tha[iï][a-z]*|indon[ée]s[a-z]*|(?:sv|sm|s|m)\\d+[a-z]|pok[ée]mon\\s+card\\s+151');
+export const enAsie = t => ASIE.test(t || '') || /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t || '');
 const ETATS_ECRITS = [
   ['NM', MOT('never[\\s-]*played|jamais[\\s-]*jou[ée]e?|mai[\\s-]*giocat[ao]|nie[\\s-]*gespielt|nunca[\\s-]*jugad[ao]')],
   ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
@@ -169,7 +173,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay20?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay21?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -283,6 +287,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     parVendeur.set(k, { u: i.seller.username, g, prix: +i.price.value, url: i.itemWebUrl, id: i.legacyItemId || null,
       pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i), ...(e ? { e } : {}), ...(hors ? { hors: 1 } : {}),
       ...((i.buyingOptions || []).includes('BEST_OFFER') ? { o: 1 } : {}), // le vendeur accepte les offres (alerte de prix d'une envie, 26/12/2026)
+      ...(!g && enAsie(i.title) ? { j: 1 } : {}),
       ...(!g && (LOT.test(i.title || '') || autreNum(i.title)) ? { x: 1 } : {}) }); // un lot, ou le numéro d'une autre carte
   }
   // Prix moyen demandé par note PSA (sans les 10 % d'annonces les plus chères et les moins chères), pour juger une gradée
