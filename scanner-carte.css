@@ -112,13 +112,11 @@ button.scn-reprise { border: 0; padding: 0; }
 .scn-vide .scn-b { max-width: 100%; padding: 0 10px; font-size: 13px; }
 .scn-h span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Ligne « Analyse poussée » avant la première analyse (17/12/2026) : la toucher ouvre le choix des gros plans */
-.scn-pousse { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: var(--r-m); background: var(--surface); cursor: pointer; }
-.scn-pousse b { font-weight: 600; }
-.scn-pousse-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); color: var(--ink); }
-.scn-pousse-ic svg { width: 16px; height: 16px; }
-.scn-pousse-plus { margin-left: auto; font-size: 22px; line-height: 1; color: var(--gain); }
-.scn-pousse:has(input:disabled) { opacity: .5; cursor: default; }
+/* « Analyse poussée » avant la première analyse : petit bouton à côté de « Mesurer le centrage » (26/12/2026) */
+.scn-go:has(> .scn-pousse) { flex-wrap: wrap; gap: 8px; }
+.scn-pousse { height: 44px; gap: 8px; }
+.scn-pousse .scn-plus-ic { color: var(--gain); }
+@media (max-width: 899px) { .scn-go:has(> .scn-pousse) .btn.primary { padding: 0 20px; } .scn-pousse { padding: 0 12px; gap: 4px; } }
 
 /* La carte entre le recto et le verso, compacte (17/12/2026, Jérémie : « en bas, ça prend beaucoup de place pour rien »,
    « en haut c'est un peu vide ») : téléphone = recto | verso puis la carte dessous ; ordinateur = recto | carte | verso */
@@ -235,3 +233,16 @@ button.scn-reprise { border: 0; padding: 0; }
 .scn-range { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
 .scn-range .scn-ranger { color: var(--ink); min-height: 36px; padding: 0; font-size: inherit; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 900px) { .scn-range { justify-content: center; } }
+
+/* 26/12/2026 : « Mesurer le centrage » toujours au même endroit ; au téléphone, juste sous les photos */
+.scn-faces > .scn-go { grid-column: 1 / -1; padding: 0; }
+@media (max-width: 899px) { .scn-faces:has(> .scn-carte) { grid-template-areas: "r c v" "g g g" "i i i"; } .scn-faces:has(> .scn-carte) > .scn-go { grid-area: g; } }
+/* L'étiquette de langue était coupée (« E… ») sur la petite vignette ; la langue se choisit juste à côté */
+.scn-carte .mc-row > .mc-art .fallback { display: none !important; }
+.scn-liens { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* Ordinateur : la case du milieu garde la hauteur des photos (la liste défile dedans si elle est plus longue), le bouton ne descend pas */
+@media (min-width: 900px) {
+  .scn-faces > .scn-carte { height: 0; min-height: 100%; overflow-y: auto; scrollbar-width: thin; justify-content: safe center; }
+  .scn-prop .mc-art { width: 32px; }
+  .scn-prop-b { padding: 4px 0; }
+}
