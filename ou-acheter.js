@@ -695,13 +695,14 @@
   const rang = (lu, l) => (!lu || lu.muet || enLangueDe(lu.offres, codeDe(l)).length ? 0 : aLire(lu, l) ? 1 : 2);
   const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => rang(lu, a) - rang(lu, b))];
   // Sous la photo : le prix de départ dans la langue choisie, la première des annonces d'en bas. Aucune ne dit sa langue : la moins chère
-  // d'eBay ou de Cardmarket. Ce que le prix compte est toujours écrit dessous
+  // d'eBay ou de Cardmarket. Dessous, une seule ligne : le site, ou la langue du produit si ce n'est pas celle choisie (26/12/2026, Jérémie :
+  // « toutes langues, sur Cardmarket, c'est pas de trop ? »)
   function depart(x, lu, lang) {
     if (!lu) return ['', ''];
     const c = langueTrouvee(x, lu.offres, codeDe(lang)), o = (c ? enLangueDe(lu.offres, c) : choisir(lu.offres, 3).map(chezEbay).sort(parPrix))[0], n = c && nomLangue(c), cm = !c && basSur(x);
-    if (cm && !(o && o.prix <= cm)) return [eur(cm), tr('toutes langues, sur Cardmarket')];
-    if (!o) return ['—', lu.muet ? '' : tr('aucun prix sûr pour l’instant')];
-    return [eur(o.prix), n ? F('en {0}, sur {1}', /^(fr|es|it)$/.test(UI) ? n.toLowerCase() : n, o.nom) : tr('langue à vérifier')];
+    if (cm && !(o && o.prix <= cm)) return [eur(cm), 'Cardmarket'];
+    if (!o) return ['—', lu.muet ? '' : tr('aucun prix sûr')];
+    return [eur(o.prix), !n ? tr('langue à vérifier') : c === codeDe(lang) ? o.nom : F('en {0}', /^(fr|es|it)$/.test(UI) ? n.toLowerCase() : n)];
   }
 
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
@@ -743,13 +744,20 @@
   }
   let attente = 0;
 
+  // La case « À partir de » change : son chiffre roule, son texte tourne (compter et tourner, carte-suivante.js)
+  function poser(d, html) {
+    const C = window.CallItSuite, v = C && !calmMotion() && d.querySelector('.val'), t = v && (v.dataset.cpt != null ? v.dataset.cpt : v.textContent), l = v && d.lastElementChild, a = l && { e: l, t: l.textContent, w: l.offsetWidth };
+    d.outerHTML = html; if (!v || !/\d/.test(t)) return;
+    const n = document.querySelector('.oa-depart'), p = n.querySelector('.val'); if (/\d/.test(p.textContent) && p.textContent !== t) C.compter(p, t); if (n.lastElementChild.textContent !== a.t) C.tourner(n.lastElementChild, a, 1);
+  }
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
     // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
-    depart(x, lang, lu = pret(x, lang)) {
-      const [prix, ou] = depart(x, lu, lang);
+    // En attendant eBay (vite), le prix Cardmarket, déjà connu : le chiffre roule ensuite jusqu'au prix de l'annonce (Jérémie, 26/12/2026)
+    depart(x, lang, lu = pret(x, lang), vite = false) {
+      const [prix, ou] = !lu && vite && basSur(x) ? [eur(basSur(x)), 'Cardmarket'] : depart(x, lu, lang);
       return `<button type="button" class="oa-depart" data-act="versachat"${prix ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('À partir de'))}</span><span class="val num">${prix}</span><span class="lab">${esc(ou)}</span></button>`;
     },
     /* Produit sans photo au catalogue (boîtes chinoises à figurine, 26/12/2026) : celle de l'annonce, telle que le vendeur l'a mise, et qui ouvre
@@ -805,7 +813,7 @@
       if (el.querySelector('[aria-busy]')) {
         const lu = await annonces(x, true); let lang; do { lang = el.dataset.lang; await completer(x, lu, lang); } while (lang !== el.dataset.lang); // une autre langue touchée entre-temps
         if (!el.isConnected) return; const d = document.querySelector('.oa-depart'), cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases);
-        el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) d.outerHTML = this.depart(x, lang, lu);
+        el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) poser(d, this.depart(x, lang, lu));
         const h = document.querySelector('.seal-hero.an'), ph = h && !h.querySelector('.oa-photo') && this.photo(x, lang, lu); if (ph) (h.querySelector('.seal-rg:not([data-s])') || h).innerHTML = ph; // au centre du rang (scelle-suivant.js)
         for (const l of langs) cases[l].lastChild.textContent = prixLangue(lu, l);
         if (z.hasAttribute('aria-busy')) { z.removeAttribute('aria-busy'); const range = ordre(lu, langs); if (range.join() !== langs.join()) z.append(...range.map(l => cases[l])); } // rangées une seule fois : rien ne bouge sous le doigt

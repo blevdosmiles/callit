@@ -138,11 +138,18 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     return t ? `<a class="st-lien" href="#/recherche?set=${i}">${icon('search', 16)}<span>${F('Voir les {0} cartes du set', t.n)}</span>${chev}</a>` : '';
   }
   // Fiche d'un scellé : les cartes les plus chères de son set, puis le lien vers toutes
+  // Retenues d'un produit au suivant : glisser entre deux scellés ne relit pas toutes les cartes à chaque fois
+  let garde = {};
+  function cheres(i) {
+    if (garde.cards !== CARDS || garde.nb !== CARDS.length || garde.ex !== S.excluded.join() || garde.prix !== priceDate()) garde = { cards: CARDS, nb: CARDS.length, ex: S.excluded.join(), prix: priceDate(), m: new Map() };
+    if (!garde.m.has(i)) garde.m.set(i, cartes(i).filter(c => !isHidden(c) && hasImg(c) && cote(c) > 0).sort((a, b) => cote(b) - cote(a)).slice(0, 12));
+    return garde.m.get(i);
+  }
   function bande(x) {
     const i = rang(sealSet(x)); if (i < 0) return '';
-    const l = cartes(i).filter(c => !isHidden(c) && hasImg(c) && cote(c) > 0).sort((a, b) => cote(b) - cote(a)); if (l.length < 3) return '';
+    const l = cheres(i); if (l.length < 3) return '';
     return `<div class="sect between"><h2 class="h2">${tr('Les cartes du set')}</h2><a class="sub" href="#/recherche?set=${i}">${F('Voir les {0}', setTops().get(i).n)}</a></div>
-    <div class="hrow st-bande">${l.slice(0, 12).map(c => tile(c, { meta: sous(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
+    <div class="hrow st-bande">${l.map(c => tile(c, { meta: sous(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
   }
 
   /* Chercher un scellé dans les cartes, ou une carte dans les scellés (Jérémie, 25/12/2026) : un lien vers l'autre liste, avec le même texte */
@@ -202,7 +209,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const suite = window.CallItScelleSuivant; if (suite) suite.poser(h);
     if (N && N.cle === cle && !N.dort) { h.prepend(N.el); return; }
     // D'un scellé au suivant (scelle-suivant.js) : la même nébuleuse, ses teintes glissent vers celles du nouveau produit
-    if (N && !N.dort && suite && suite.enCours()) { const me = N; me.cle = cle; h.prepend(me.el); if (src && window.CallItCouleursImage) CallItCouleursImage(src).then(u => CallItAttente.reteinter(me.el, u, () => N === me && me.cle === cle && !me.dort)); return; }
+    if (N && !N.dort && suite && suite.enCours()) { const me = N; me.cle = cle; h.prepend(me.el); const la = () => N === me && me.cle === cle && !me.dort, c = suite.palette(); if (c) CallItAttente.reteinter(me.el, c, la); else if (src && window.CallItCouleursImage) CallItCouleursImage(src).then(u => CallItAttente.reteinter(me.el, u, la)); return; }
     const el = document.createElement('div'), bg = document.createElement('div'), me = N = { cle, el, dort: false };
     el.className = 'seal-neb'; bg.className = 'aa-bg'; el.append(bg); h.prepend(el);
     const vivant = () => { if (!el.isConnected) me.dort = true; return !me.dort; };
