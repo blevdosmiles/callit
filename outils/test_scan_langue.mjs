@@ -34,6 +34,18 @@ const r = await page.evaluate(() => {
   neuf(); SS.lang = 'it'; scan(SHA, 'Shaymin 70'); o.choisie = etat();
   neuf(); V.photos = 2; scan(SHA, 'Shaymin 70'); scan(AUT, 'x'); o.photosAvant = etat(); V.photos = 0; A.demandeLangue(); o.photosApres = etat(); A.answer('lang', 'it'); o.photosFin = etat();
   neuf(); { const it = scan(SHA, 'Shaymin 70'); V.ask = null; delete it.lp; it.prov = 1; it.ld = 1; A.demandeLangue(); o.enLecture = etat(); }
+  // Illumise japonaise au milieu d'un classeur italien : le dessin est le même, son nom lu en japonais décide
+  const ILL = ['en:30th:004', 'ja:M6a:004'].map(C), imI = { how: 'carte', weak: false, sure: true, best: 34, gap: 18, group: ILL, list: [{ c: ILL[0], d: 34 }, { c: ILL[1], d: 46 }] };
+  const ill = t => { neuf(); scan(TAR, 'Tarragon\n' + lu.it); SS.items[0].reg = 'en'; A.onText(t, true, imI); return SS.items.slice(1).map(x => x.key + '/' + x.lang).join(); };
+  o.illJa = ill('ト 村 症 イル ミー ゼ 80@ 議'); o.illFlou = ill('イル ニー ゼ 80@ 議'); o.illBruit = ill('ト 村 症 ーー ウッ ルン 間 アッ ノ'); o.illIt = ill('Illumise 80\nDebolezza Ritirata ル ミー ゼ');
+  // HP, PV, KP ou PS à côté des points de vie (idée de Jérémie)
+  const G = A.SIGLES, L = t => { neuf(); scan(SHA, t); return etat(); };
+  o.kp = L('Shaymin 70\n' + G.KP); o.pv = L('Shaymin 70\n' + G.PV); o.ps = L('Shaymin 70\n' + G.PS);
+  neuf(); scan(TAR, 'Tarragon\n' + lu.it); scan(SHA, 'Shaymin 70\n' + G.PS); o.psItalien = etat();
+  neuf(); scan(TAR, 'Tarragon\n' + lu.it); scan(SHA, 'Shaymin 70\n' + G.KP); o.kpItalien = etat();
+  { const cv = document.createElement('canvas'); cv.width = 500; cv.height = 700; o.vide = CallItSigle.lire(cv).sigle; }
+  o.vieux = [CallItSigle.possibles(['en', 'fr', 'it'], 'PV', '2012-05-09'), CallItSigle.possibles(['en', 'fr', 'it'], 'PV', '2026-01-01')].join('|');
+  { neuf(); scan(TAR, 'Tarragon\n' + lu.it); SS.items[0].reg = 'en'; V.on = false; for (let i = 0; i < 3 && !V.ask; i++) A.onText('80\n' + G.HP, false, imI); o.hp = [V.ask && V.ask.step, (V.ask && V.ask.cands || []).join(), SS.items.length]; }
   neuf(); scan(SHA, 'Shaymin 70');
   return o;
 });
@@ -52,6 +64,15 @@ t('classeur de deux langues : on demande', r.melange.items.slice(0, 2).join() ==
 t('langue choisie au départ : aucune question', e(r.choisie, 'it+', null));
 t('plusieurs photos : une seule question, à la fin', r.photosAvant.ask === null && r.photosApres.ask === 'lang' && e(r.photosFin, 'it+,it', null));
 t('texte encore en lecture : on attend', r.enLecture.ask === null);
+t('Illumise japonaise au milieu d’italiennes : japonaise', r.illJa === 'ja:M6a:004/ja' && r.illFlou === 'ja:M6a:004/ja');
+t('quelques kana au hasard, ou de l’italien lu : elle suit le classeur', r.illBruit === 'en:30th:004/it' && r.illIt === 'en:30th:004/it');
+t('« KP » : allemande ; « PV » : française, sans question', e(r.kp, 'de+', null) && e(r.pv, 'fr+', null));
+t('« PS » seul : on demande, sans proposer l’anglais', r.ps.ask === 'lang' && /^(it|es|pt)/.test(r.ps.items[0]));
+t('« PS » dans un classeur italien : italienne, sans question', e(r.psItalien, 'it+,it', null));
+t('« KP » dans un classeur italien : allemande quand même', e(r.kpItalien, 'it+,de+', null));
+t('image vide : pas de sigle', r.vide === '');
+t('« PV » sur une carte de 2012 : française ou italienne', r.vieux === 'fr,it|fr');
+t('« HP » dans un classeur italien : on demande laquelle, anglaise ou japonaise', r.hp[0] === 'pick' && r.hp[1].includes('ja:M6a:004') && r.hp[2] === 1);
 t('la question est à l’écran, une langue déjà choisie, et le bouton répond', visible.n > 1 && visible.on === 1 && clic.l === 'it' && clic.ask === null);
 if (ok.includes(false)) console.log(JSON.stringify(r), visible, clic);
 if (errs.length) console.log('Erreurs de la page :', errs.slice(0, 3));

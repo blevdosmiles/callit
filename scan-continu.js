@@ -233,7 +233,7 @@
     if (!libre) { const ok = onText('', fromPhoto, im); demandeLangue(); return { im, ok }; }
     // Même carte que l'image d'avant (la caméra la voit deux fois avant d'ajouter) : son texte déjà lu sert encore
     const cle = im && im.group ? im.group.map(c => c.key).join(',') : '', tc = V.texteVu;
-    const text = tc && cle && tc.cle === cle && Date.now() - tc.at < 5000 ? tc.text : await lireLangue(cv, im, pTexte || lireTexte(cv));
+    const text = tc && cle && tc.cle === cle && Date.now() - tc.at < 5000 ? tc.text : avecSigle(await lireLangue(cv, im, pTexte || lireTexte(cv)), cv);
     if (cle) V.texteVu = { cle, text, at: Date.now() };
     if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
     im = await fortBorne(src, im, text);
@@ -253,7 +253,7 @@
       if (c2 && memeDessin && SS.items.includes(it)) { if (c2.key !== it.key) { it.key = c2.key; if (!c2.langs.includes(it.lang)) it.lang = langFor(c2, {}, ''); } it.reg = regDe(c2); saveS(); }
     }
     if (!pTexte) { delete it.prov; saveS(); if (V.view === 'cam') drawCam(); return; }
-    const text = await pTexte;
+    const text = avecSigle(await pTexte, cv);
     const c = BYKEY.get(it.key); if (!c) return;
     const xs = [c, ...jumelles(c)];
     // Rien d'occidental lu et la carte existe en japonais : le lecteur japonais relit (nom japonais lu → japonaise)
@@ -275,9 +275,7 @@
     let r = regLue(text, [c, ...jumelles(c)]);
     // Japonaise : seulement si le lecteur japonais a lu le nom japonais de cette carte (des kana seuls ne prouvent rien)
     if (!r && ja && sg && regDe(c) !== 'ja') {
-      const tw = jumelles(c).filter(x => regDe(x) === 'ja'), nj = x => typeof jaSkel === 'function' ? jaSkel((x.n && x.n.ja) || '') : '';
-      const lu = jaSkel(ja).replace(/\s+/g, '');
-      if (tw.some(x => { const n = nj(x); return n.length >= 3 && lu.includes(n); })) r = 'ja';
+      if (nomJaLu(jumelles(c), ja)) r = 'ja';
     }
     if (r && r !== regDe(c)) {
       const tw = jumelles(c).filter(x => regDe(x) === r).sort((a, b) => estPromo(a) - estPromo(b))[0];
@@ -285,8 +283,8 @@
     }
     if (r && regDe(c) === r) it.reg = r;
     const { l, sure } = langLue(c, matchScan(text), text);
-    if (l && (sure || !it.lp)) it.lang = l; else if (!c.langs.includes(it.lang)) it.lang = langFor(c, {}, '');
-    if (sure) it.lp = 1;
+    if (l && (sure || !it.lp)) it.lang = l; else if (!it.lp && !languesPossibles(c, text).includes(it.lang)) it.lang = langFor(c, {}, text);
+    if (sure) it.lp = 1; else if (sigleLu(text)) it.sg = SIGLES[sigleLu(text)];
     saveS();
     if (V.view === 'cam') drawCam(); else if (V.view === 'fin' && avant !== it.key + '/' + it.lang) draw();
   }
@@ -409,7 +407,8 @@
   function langFor(c, m, text) {
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
     if (SS.lang && langs.includes(SS.lang)) return SS.lang; // la langue choisie en haut de l'écran
-    return langPreuve(c, m, text) || langSession(c) || langHabituelle(c) || (langs.includes(prefLang(c)) || !langs.length ? prefLang(c) : langs[0]);
+    const ls = languesPossibles(c, text), ok = l => (ls.includes(l) ? l : '');
+    return langPreuve(c, m, text) || ok(langSession(c)) || ok(langHabituelle(c)) || ok(prefLang(c)) || ls[0] || prefLang(c);
   }
   /* Rien de lu sur la carte : la langue de mes derniers scans d'album (celle que j'ai confirmée ou choisie), sinon celle de la
      plupart de mes cartes de cette région dans ma collection (3 au moins). Avant (14/12/2026), la langue de l'appli : un
@@ -436,18 +435,32 @@
     try { localStorage.setItem('scanLangues', JSON.stringify(m)); } catch (e) { /* rien */ }
   }
   // Langue lue sur la carte, '' si rien ne la dit
+  /* HP, PV, KP ou PS à côté des points de vie (sigle-pv.js, 26/12/2026, idée de Jérémie). Il voyage avec le texte lu, sous la
+     forme d'un signe que rien d'autre n'utilise : tout ce qui relit ce texte plus tard (langue, région) en profite. */
+  const SIGLES = { HP: '\uE0A1', PV: '\uE0A2', KP: '\uE0A3', PS: '\uE0A4' };
+  const sigleLu = text => Object.keys(SIGLES).find(k => String(text || '').includes(SIGLES[k])) || '';
+  function avecSigle(text, cv) {
+    if (!window.CallItSigle || !cv || !cv.width || SS.lang || sigleLu(text)) return text;
+    try { const { sigle } = CallItSigle.lire(cv); return sigle ? (text || '') + '\n' + SIGLES[sigle] : text; } catch (e) { return text; }
+  }
+  // Les langues que cette carte peut avoir, d'après ce sigle
+  function languesPossibles(c, text) {
+    const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
+    return window.CallItSigle ? CallItSigle.possibles(langs, sigleLu(text), c.set.date) : langs;
+  }
   const langPreuve = (c, m, text) => langLue(c, m, text).l;
   // La même, en disant si elle est sûre : un nom d'attaque commun à deux langues ne tranche pas (26/12/2026)
   function langLue(c, m, text) {
     const sure = l => ({ l, sure: true });
-    const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
-    if (langs.length === 1) return sure(langs[0]);
+    const langs = languesPossibles(c, text);
+    // « HP » seul : anglaise, ou sa jumelle japonaise au même dessin. Tant que rien d'autre n'est lu, on ne tranche pas.
+    if (langs.length === 1) return { l: langs[0], sure: c.langs.length < 2 || sigleLu(text) !== 'HP' || regDe(c) === 'ja' || !jumelles(c).length || regLue(text, [c]) === 'en' };
     const t = norm(text || ''), seen = langs.filter(l => MARKS[l] && MARKS[l].test(t));
     // Les attaques et talents lus (« Annulla » → italien), puis les mots de toutes les cartes (« Faiblesse » → français)
     const atk = typeof langueAttaques === 'function' ? langueAttaques([c], text).filter(l => langs.includes(l)) : [];
     if (atk.length === 1) return sure(atk[0]);
     const phrase = typeof langueTexte === 'function' ? langueTexte(text) : '';
-    if (atk.length > 1) { const both = atk.filter(l => seen.includes(l)); if (both.length === 1) return sure(both[0]); if (atk.includes(phrase)) return sure(phrase); const s = langSession(c) || langHabituelle(c) || prefLang(c); return { l: atk.includes(s) ? s : atk[0], sure: false }; }
+    if (atk.length > 1) { const both = atk.filter(l => seen.includes(l)); if (both.length === 1) return sure(both[0]); if (atk.includes(phrase)) return sure(phrase); const s = [langSession(c), langHabituelle(c), prefLang(c)].find(l => l && atk.includes(l)); return { l: s || atk[0], sure: false }; }
     if (seen.length === 1) return sure(seen[0]);
     // Le nom de la carte dans une seule langue (« Dracolosse » → français, « Sarahs Hilfe » → allemand, 13/12/2026)
     { const ls = nomLangue(c, t, langs); if (ls.length === 1) return sure(ls[0]); }
@@ -467,7 +480,7 @@
      Sinon ld : la langue proposée n'est qu'une supposition (26/12/2026, deux cartes italiennes notées anglaises sans rien dire). */
   function noteLangue(it, c, m, text) {
     if (c.langs.length < 2) return;
-    if (SS.lang || (text && langLue(c, m, text).sure)) it.lp = 1; else it.ld = 1;
+    if (SS.lang || (text && langLue(c, m, text).sure)) it.lp = 1; else { it.ld = 1; const g = sigleLu(text); if (g) it.sg = SIGLES[g]; }
     saveS();
   }
   // La langue des dernières cartes, si elles sont toutes d'accord : un classeur d'une seule langue ne pose la question qu'une fois
@@ -480,7 +493,7 @@
     if (V.ask || V.photos || V.err || V.view !== 'cam' || !isScan()) return; // sans caméra, la fenêtre des questions n'existe pas : la langue se change dans la liste de fin
     for (const it of SS.items) {
       if (!it.ld || it.prov) continue; // prov : son texte est encore en lecture
-      const c = BYKEY.get(it.key), u = c && langUnie(c);
+      const c = BYKEY.get(it.key), u0 = c && langUnie(c), u = u0 && languesPossibles(c, it.sg).includes(u0) ? u0 : '';
       if (!c || it.lp || it.main || c.langs.length < 2) { delete it.ld; continue; }
       if (u) { it.lang = u; delete it.ld; continue; }
       V.ask = { id: it.id, step: 'lang' }; V.askC = false; V.hint = ''; saveS(); drawCam(); return;
@@ -547,16 +560,36 @@
      Le lecteur japonais, passé sur une carte occidentale (pleine illustration surtout), « voit » 40 à 60 kana dans les reflets,
      autant que sur une vraie carte japonaise : quelques kana ne disent donc plus « japonaise ». Signes sûrs d'une carte
      occidentale : le nom d'une de ses éditions occidentales lu en lettres latines (« Sarahs Hilfe », « Knattatox »), deux mots
-     courants du texte des attaques, un mot de toutes les cartes (« Faiblesse »), une de ses attaques. Rien de sûr pour une
-     japonaise (même 30 kana lus se voient sur des cartes allemandes) : '' et la session, le dessin ou une question décident. */
+     courants du texte des attaques, un mot de toutes les cartes (« Faiblesse »), une de ses attaques. Pour une
+     japonaise, seulement son nom lu en japonais (même 30 kana lus se voient sur des cartes allemandes) ; sinon '' et la session, le dessin ou une question décident. */
   function regLue(text, cs) {
-    const t = String(text || ''), n = norm(t);
+    const t = String(text || ''), n = norm(t), sg = sigleLu(t);
+    if (sg && sg !== 'HP') return 'en'; // PV, KP, PS : jamais sur une carte japonaise
     { const vus = new Set((n.match(MOTS_OUEST) || []).map(w => w.slice(0, 5))); if (vus.size >= 2) return 'en'; }
     if (WEST_WORDS.test(n)) return 'en';
     const occ = (cs || []).filter(c => c && c.set && c.set.reg === 'en');
     if (occ.length && nomOccLu(occ, n)) return 'en';
     if (occ.length && typeof langueAttaques === 'function' && langueAttaques(occ, t).some(l => !ASIA.has(l))) return 'en';
-    return '';
+    return nomJaLu(cs, t) ? 'ja' : '';
+  }
+  /* Le nom japonais d'une des éditions lu (à un signe près s'il en a 5), signe sûr d'une japonaise, contrairement à quelques kana (26/12/2026 :
+     Illumise japonaise au milieu d'un classeur italien, « イル ミー ゼ » lu, notée italienne d'après ses voisines). */
+  function nomJaLu(cs, t) {
+    if (typeof jaSkel !== 'function') return false;
+    const plat = x => jaSkel(x || '').replace(/\s+/g, ''), lu = plat(t);
+    return lu.length >= 3 && (cs || []).some(c => { const n = c && c.set && regDe(c) === 'ja' ? plat(c.n && c.n.ja) : ''; return n.length >= 3 && (lu.includes(n) || (n.length >= 5 && aUnePres(n, lu))); });
+  }
+  // Un mot trouvé dans un texte à un signe près (mal lu, oublié ou en trop)
+  function aUnePres(mot, lu) {
+    let d = new Array(lu.length + 1).fill(0);
+    for (let i = 1; i <= mot.length; i++) { const e = [i]; for (let j = 1; j <= lu.length; j++) e[j] = Math.min(d[j] + 1, e[j - 1] + 1, d[j - 1] + (mot[i - 1] === lu[j - 1] ? 0 : 1)); d = e; }
+    return d.some(x => x <= 1);
+  }
+  // « HP » lu alors qu'aucune des cartes sûres de la session n'est dans une langue qui l'écrit
+  function hpEtranger(text) {
+    if (sigleLu(text) !== 'HP') return false;
+    const ls = SS.items.slice(-8).filter(x => x.lp && x.lang).map(x => x.lang);
+    return ls.length > 0 && !ls.some(l => l === 'en' || ASIA.has(l));
   }
   // Le nom d'une édition occidentale lu (un mot de 6 lettres au moins de son nom, dans une langue occidentale)
   function nomOccLu(cs, n) {
@@ -664,7 +697,9 @@
     // Dessin sûr mais même dessin dans plusieurs éditions (japonaise M2a et française Héros Transcendants…) sans code lu :
     // l'édition de la langue de la session plutôt que « Laquelle ? » (06/12/2026)
     // Région de cette carte : lue sur la carte, sinon celle de la session (seulement si elle est sûre)
-    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession() || (SS.lang ? '' : regDessin(im));
+    // « HP » au milieu d'un classeur italien : anglaise ou japonaise, mais pas comme ses voisines. Ni elles ni le dessin ne décident.
+    const autre = !SS.lang && hpEtranger(text);
+    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || (autre ? '' : regSession() || (SS.lang ? '' : regDessin(im)));
     // Avec des photos (personne pour répondre), à défaut de région sûre : la dernière région choisie, sinon le dessin le plus proche
     const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
     const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
@@ -763,6 +798,7 @@
   }
   function answer(field, value) {
     const it = V.ask && SS.items.find(x => x.id === V.ask.id); if (!it) { V.ask = null; drawCam(); return; }
+    if (field === 'lang') { const c = BYKEY.get(it.key), j = c && !langsDe(c).includes(value) && jumelle(c, value); if (j) { it.key = j.key; it.reg = regDe(j); } } // même carte, édition de l'autre région
     if (field) it[field] = value;
     if (V.ask.step === 'lang') { it.lp = 1; delete it.ld; } // choisie, ou gardée : dans les deux cas confirmée
     saveS();
@@ -779,7 +815,7 @@
     const cvP = prepImage(f), pTexte = sansTexte ? Promise.resolve('') : cvP.then(cv => lireBorne(cv));
     let im = await drawing(f); pas('dessin');
     if (besoinCode(im)) { im = await codeBorne(f, im); pas('code'); }
-    const text = sansTexte ? '' : await lireLangue(await cvP, im, pTexte); pas('texte');
+    const text = avecSigle(sansTexte ? '' : await lireLangue(await cvP, im, pTexte), await cvP); pas('texte');
     im = await fortBorne(f, im, text); pas('fort'); delete t.t0;
     return { im, text, t };
   }
@@ -911,7 +947,7 @@
     if (!c) return '';
     const v = valOf(it);
     const head = `<div class="between"><b>${esc(cardName(c))}</b><b class="num">${fmt(v)}</b></div>`;
-    if (V.ask.step === 'lang') return `${head}<div class="small">${esc(tr('Quelle langue ?'))}</div><div class="sc-chips">${c.langs.map(l => `<button class="chip ${l === it.lang ? 'on' : ''}" data-sc="setlang" data-v="${l}">${esc(langName(l))}</button>`).join('')}</div><div class="row" style="gap:10px"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', langName(it.lang)))}</button></div>`;
+    if (V.ask.step === 'lang') return `${head}<div class="small">${esc(tr('Quelle langue ?'))}</div><div class="sc-chips">${[...c.langs, ...(it.ld && it.sg === SIGLES.HP && !c.langs.includes('ja') && jumelle(c, 'ja') ? ['ja'] : [])].map(l => `<button class="chip ${l === it.lang ? 'on' : ''}" data-sc="setlang" data-v="${l}">${esc(langName(l))}</button>`).join('')}</div><div class="row" style="gap:10px"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', langName(it.lang)))}</button></div>`;
     const cur = it.cond || SS.cond;
     return `${head}<div class="small">${esc(tr('Quel état ?'))}</div><div class="sc-chips">${CONDS.map(([k, n]) => `<button class="chip ${k === cur ? 'on' : ''}" data-sc="setcond" data-v="${k}">${esc(n)}</button>`).join('')}</div><div class="small sc-def">${esc(tr(COND_GUIDE[cur].sum))}</div><div class="row" style="gap:10px;flex-wrap:wrap"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', condName(cur)))}</button>${guideLink()}</div>`;
   }
@@ -1197,5 +1233,5 @@
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, langLue, demandeLangue, answer, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
+  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
 })();
