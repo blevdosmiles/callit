@@ -108,7 +108,8 @@
     const zMax = Math.max(v ? w * 100 / (h * asp) : h * 100 * asp / w, 1);
     // Haut et Bas : la loupe est bien moins haute que large, on serre davantage autour des deux traits (25/12/2026, Jérémie :
     // « ça m'a pas l'air zoomé en bas »)
-    const large = ecart * (v ? 2.6 : 1.6), tient = large <= zMax;
+    // Grande loupe de l'ordinateur (26/12/2026) : assez haute pour garder autour des traits autant de photo que Gauche et Droite
+    const large = ecart * (v || h >= 200 ? 2.6 : 1.6), tient = large <= zMax;
     const sel = CTR.sel === ib || CTR.sel === ic ? L[CTR.sel] : mil, centre = tient ? mil : sel;
     let z = Math.min(Math.max(large, zNet, 3), zMax), x0 = borne(z, centre - z / 2); const juste = z;
     if (LD && LD.armed && LD.sd === sd) { // pendant le glisser, la loupe ne bouge pas sous le doigt, sauf si le trait arrive au bord

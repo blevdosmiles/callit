@@ -242,3 +242,9 @@
   .vc-deux > .stack:last-child > * { order: 4; }
   .vc .vc-fin { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
 }
+
+/* 26/12/2026 (Jérémie : « sur PC, un zoom plus large, le rectangle est fin inutilement ») : la loupe prend la hauteur libre jusqu'à
+   « C'est bon » et sa ligne de type, sans faire défiler */
+@media (min-width: 900px) { .vc-loupe { height: clamp(160px, calc(100vh - 522px), 400px); height: clamp(160px, calc(100svh - 522px), 400px); } }
+/* Glisser un trait ne surligne plus les textes autour */
+.vc-deux { user-select: none; -webkit-user-select: none; }
