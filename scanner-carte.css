@@ -111,13 +111,11 @@ html:not([data-jeu="pkm"]) .scn-album { display: none; } /* l'album ne se scanne
 .scn-vide .scn-b { max-width: 100%; padding: 0 10px; font-size: 13px; }
 .scn-h span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Ligne « Analyse poussée » avant la première analyse (17/12/2026) : la toucher ouvre le choix des gros plans */
-.scn-pousse { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 14px; border-radius: var(--r-m); background: var(--surface); cursor: pointer; }
-.scn-pousse b { font-weight: 600; }
-.scn-pousse-ic { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--bg); color: var(--ink); }
-.scn-pousse-ic svg { width: 16px; height: 16px; }
-.scn-pousse-plus { margin-left: auto; font-size: 22px; line-height: 1; color: var(--gain); }
-.scn-pousse:has(input:disabled) { opacity: .5; cursor: default; }
+/* « Analyse poussée » avant la première analyse : petit bouton à côté de « Mesurer le centrage » (26/12/2026) */
+.scn-go:has(> .scn-pousse) { flex-wrap: wrap; gap: 8px; }
+.scn-pousse { height: 44px; gap: 8px; }
+.scn-pousse .scn-plus-ic { color: var(--gain); }
+@media (max-width: 899px) { .scn-go:has(> .scn-pousse) .btn.primary { padding: 0 20px; } .scn-pousse { padding: 0 12px; gap: 4px; } }
 
 /* La carte entre le recto et le verso, compacte (17/12/2026, Jérémie : « en bas, ça prend beaucoup de place pour rien »,
    « en haut c'est un peu vide ») : téléphone = recto | verso puis la carte dessous ; ordinateur = recto | carte | verso */

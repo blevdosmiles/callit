@@ -674,11 +674,14 @@
     const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
+  const sansDetail = () => !SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f));
+  // 26/12/2026 (Jérémie : la ligne prenait toute la largeur et « Mesurer le centrage » paraissait petit) : une option, donc un
+  // petit bouton à côté du bouton principal ; le toucher ouvre le choix des photos, puis la section des détails s'affiche
+  const pousse = () => sansDetail() ? `<label class="scn-b soft scn-pousse">${PLUS}${T('Analyse poussée')}<input type="file" accept="image/*" multiple class="sr" data-scdet="1"${SC.busy ? ' disabled' : ''} aria-label="${esc(T('Ajouter des gros plans'))}"></label>` : '';
   function details() {
     // Écran d'arrivée allégé (17/12/2026, test avec 6 profils) : les gros plans ne se proposent qu'une fois la carte analysée, ou s'il y en a déjà
-    // Avant l'analyse : une seule ligne « Analyse poussée » (17/12/2026, Jérémie ne trouvait pas comment la faire d'emblée) ;
-    // la toucher ouvre le choix des photos, puis la section des détails s'affiche
-    if (!SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f))) return imgOf('recto') ? `<label class="scn-pousse"><span class="scn-pousse-ic">${LAMPE}</span><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span><span class="scn-pousse-plus" aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${SC.busy ? ' disabled' : ''} aria-label="${esc(T('Ajouter des gros plans'))}"></label>` : '';
+    // Avant l'analyse : « Analyse poussée » est un petit bouton à côté de « Mesurer le centrage » (pousse())
+    if (sansDetail()) return '';
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
     const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt=""></button>` /* face et type trouvés tout seuls : plus de pastilles R/V ni d'icône (17/12/2026) */).join('');
     const plus = busy ? '<span class="scn-th scn-plus"><span class="lum-spin" aria-hidden="true"></span></span>'
@@ -785,7 +788,7 @@
     // tout de suite (Analyse poussée). Avant, « Mesurer le centrage » ramenait à l'ancien résultat sans lire les nouvelles photos.
     if (relance()) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button><span class="small">${T('La note est revue avec tes gros plans.')}</span></div>${quoi}`;
     if (CTR.key && analysee()) return quoi; // « Voir le résultat » est sous la carte reconnue (actions)
-    return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Mesurer le centrage')}</button>${deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : ''}</div>${quoi}`;
+    return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Mesurer le centrage')}</button>${pousse()}${deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : ''}</div>${quoi}`;
   }
   function view() {
     // Téléphone : le bouton est juste sous les photos, au-dessus de la carte trouvée ou des cartes possibles, donc il ne bouge pas
@@ -940,7 +943,7 @@
     function stop() {
       if (!A) return; const c = A.calque; A = null; if (c) c.remove();
       const f = q('.scn-faces'); if (f) { f.removeAttribute('style'); f.querySelectorAll('[style*="--scn"], .scn-anim-cache, [data-scn-b]').forEach(e => { e.classList.remove('scn-anim-cache'); e.removeAttribute('data-scn-b'); e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.contain = ''; e.style.overflow = ''; }); }
-      app.querySelectorAll('.scn-pousse, .scn-carte, .scn-mid, .scn-mid-nom > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
+      app.querySelectorAll('.scn-carte, .scn-mid, .scn-mid-nom > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
     }
     const montre = (el, k, origine) => { if (!el) return; const s = ressort(k), b = el.offsetHeight > 90 ? 0.88 : 0.3; el.style.transition = 'none'; el.style.transformOrigin = origine || '0% 50%'; el.style.visibility = k > 0 ? '' : 'hidden'; el.style.transform = k >= 1 ? '' : `translateY(${((1 - Math.min(1, s)) * 10).toFixed(1)}px) scale(${(b + (1 - b) * s).toFixed(3)})`; };
     function image(now) {
@@ -961,7 +964,6 @@
         f.style.columnGap = L(A.g0 / 2, A.g1, kS).toFixed(1) + 'px';
         (o ? m : mid || m).style.contain = 'size'; (o ? m : mid || m).style.overflow = 'hidden';
       } else { f.style.justifyContent = ''; f.style.gridTemplateColumns = ''; f.style.columnGap = ''; m.style.contain = ''; if (mid) mid.style.contain = ''; }
-      const pousse = q('.scn-pousse'); if (pousse) { const k = E.io(cl(t, 0, 0.9)); if (k < 1) { pousse.style.overflow = 'hidden'; pousse.style.minHeight = '0'; pousse.style.height = (48 * k) + 'px'; pousse.style.paddingTop = pousse.style.paddingBottom = (10 * k) + 'px'; pousse.style.marginBottom = ((k - 1) * 12) + 'px'; pousse.style.clipPath = `inset(0 0 ${((1 - k) * 100).toFixed(1)}% 0)`; pousse.style.visibility = k < .05 ? 'hidden' : ''; } else { pousse.style.height = pousse.style.paddingTop = pousse.style.paddingBottom = pousse.style.marginBottom = pousse.style.minHeight = pousse.style.overflow = pousse.style.clipPath = pousse.style.visibility = ''; } }
       // 2. la copie de la carte quitte la case du recto pour le centre (0,4 → 1,3 s)
       const slot = r.querySelector('.scn-slot'), sr = rect(slot), sw = sr.width * 0.84, sh = sw * 88 / 63;
       const dep = { x: sr.left + (sr.width - sw) / 2, y: sr.top + (sr.height - sh) / 2, w: sw, h: sh };
