@@ -244,7 +244,7 @@
     document.body.appendChild(d);
     d.addEventListener('close', () => {
       const v = d.returnValue; d.remove();
-      if (v === 'deja' && scan) feuilleScan();
+      if (v === 'deja' && scan) feuilleScan('page');
       else if (v === 'deja' || v === 'neuf') { ed = null; location.hash = '#/classeurs/nouveau'; }
     });
     d.showModal();
@@ -616,27 +616,31 @@
   }
 
   /* ---------- Scanner un vrai classeur, case par case (scan-continu.js) ---------- */
-  function feuilleScan() {
+  // page : une photo par page (page-classeur.js), proposée d'abord ; sinon carte par carte
+  function feuilleScan(page = 'page') {
+    const pages = !!window.CallItPages;
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in mc-form" method="dialog"><b style="font-size:var(--t-l)">${esc(T('Scanner un classeur'))}</b>
       <label class="field">${esc(T('Nom du classeur'))}<input name="nom" class="fld" maxlength="28" autocomplete="off" placeholder="${esc(T('Mon classeur'))}"></label>
       <div class="mc-rang"><span class="mc-lab">${esc(T('Format'))}</span><div class="face mc-fmt" role="group">${Object.keys(FORMATS).map(f => `<label><input type="radio" name="fmt" value="${f}"${f === '3x3' ? ' checked' : ''}><span>${fmtLabel(f)}</span></label>`).join('')}</div></div>
-      <div class="mc-rang"><span class="mc-lab">${esc(T('Cases'))}</span><div class="face mc-fmt" role="group"><label><input type="radio" name="ordre" value="S" checked><span>${esc(T('Automatique'))}</span></label><label><input type="radio" name="ordre" value="main"><span>${esc(T('Je choisis'))}</span></label></div></div>
-      <span class="small">${esc(T('Automatique : en S, vers la droite puis vers la gauche à la rangée suivante. Les cartes arrivent à leur place.'))}</span>
+      ${pages ? `<div class="mc-rang"><span class="mc-lab">${esc(T('Photos'))}</span><div class="face mc-fmt" role="group"><label><input type="radio" name="mode" value="page"${page === 'page' ? ' checked' : ''}><span>${esc(T('Page entière'))}</span></label><label><input type="radio" name="mode" value="carte"${page === 'page' ? '' : ' checked'}><span>${esc(T('Carte par carte'))}</span></label></div></div>` : ''}
+      <div class="mc-parcarte"${pages && page === 'page' ? ' hidden' : ''}><div class="mc-rang"><span class="mc-lab">${esc(T('Cases'))}</span><div class="face mc-fmt" role="group"><label><input type="radio" name="ordre" value="S" checked><span>${esc(T('Automatique'))}</span></label><label><input type="radio" name="ordre" value="main"><span>${esc(T('Je choisis'))}</span></label></div></div>
+      <span class="small">${esc(T('Automatique : en S, vers la droite puis vers la gauche à la rangée suivante. Les cartes arrivent à leur place.'))}</span></div>
       <div class="btns"><button class="btn" value="cancel">${esc(T('Annuler'))}</button><button class="btn primary" value="ok">${esc(T('Commencer'))}</button></div></form>`;
     document.body.appendChild(d);
+    d.addEventListener('change', e => { if (e.target.name === 'mode') d.querySelector('.mc-parcarte').hidden = e.target.value === 'page'; });
     d.addEventListener('close', () => {
       const f = d.querySelector('form'), v = d.returnValue; d.remove(); if (v !== 'ok') return;
       const l = lire().liste; if (l.length >= MAX) return;
       const cl = { id: 'm' + Date.now().toString(36), nom: (f.nom.value.trim() || T('Mon classeur')).slice(0, 28), couleur: COULEURS[0][0], format: f.fmt.value, cartes: [] };
       l.push(cl); if (!ecrire(l)) return;
-      CallItScanAlbum.classeur({ id: cl.id, nom: cl.nom, format: cl.format, debut: 0, ordre: f.ordre.value });
+      CallItScanAlbum.classeur({ id: cl.id, nom: cl.nom, format: cl.format, debut: 0, ordre: f.ordre.value, page: pages && f.mode.value === 'page' });
     });
     d.showModal();
   }
   function scanSuite(cl) {
     const [co, ra] = FORMATS[cl.format], par = co * ra, debut = Math.ceil(cl.cartes.length / par) * par;
-    CallItScanAlbum.classeur({ id: cl.id, nom: cl.nom || T('Mon classeur'), format: cl.format, debut, ordre: 'S' });
+    CallItScanAlbum.classeur({ id: cl.id, nom: cl.nom || T('Mon classeur'), format: cl.format, debut, ordre: 'S', page: !!window.CallItPages });
   }
   // la fin du scan : les cartes ajoutées à la collection prennent leur case (scan-continu.js appelle ceci)
   function poserScan(clId, places) { // places : [[case, idExemplaire]]
@@ -733,7 +737,7 @@
   }
   const libres = () => Math.max(0, MAX - lire().liste.length);
   function supprimer(ids) { const l = lire().liste.filter(x => !ids.includes(x.id)); ecrire(l); if (window.CallItDessin) ids.forEach(id => CallItDessin.garder(id, null)); }
-  Object.assign(window.CallItClasseurs, { poserScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
+  Object.assign(window.CallItClasseurs, { poserScan, feuilleScan, pour, FORMATS, creer, libres, supprimer, ouEst, feuilleRanger });
 
   /* ---------- Gestes ---------- */
   const ici = () => /^#\/classeurs(\/|$)/.test(location.hash);
