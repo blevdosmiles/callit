@@ -94,8 +94,18 @@
   // le bas du côté (ou gauche puis droite pour Haut et Bas), retenu par photo et par côté.
   const ENDROITS = [0.5, 0.2, 0.8], OU = {};
   const ouIdx = sd => (OU[CTR.img + '|' + sd] || 0);
+  // Trait choisi pas encore bougé (26/12/2026, Jérémie : « faudrait le faire clignoter pour que l'œil comprenne lequel est
+  // sélectionné ») : il clignote doucement dans la loupe et sur la photo ; dès qu'il a bougé une fois, il reste fixe.
+  const BOUGES = new Set(); let suivi = null;
+  function clignote() {
+    const k = CTR.img + '|' + CTR.sel, u = CTR.L[CTR.sel];
+    if (suivi && suivi.k === k && Math.abs(suivi.u - u) > 1e-6) BOUGES.add(k);
+    suivi = { k, u };
+    ['vcloupe', 'ctrwrap'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('vc-attend', !BOUGES.has(k)); });
+  }
   function loupe() {
     const lp = document.getElementById('vcloupe'), L = CTR.L; if (!lp || !L || !CTR.img) return;
+    clignote(); zoomSuit();
     const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd];
     const im = document.querySelector('#ctrwrap img'), w = lp.clientWidth, h = lp.clientHeight;
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
@@ -177,6 +187,41 @@
   const baseLoupe = ctrLoupe;
   ctrLoupe = function () { baseLoupe(); maj(); }; // eslint-disable-line no-global-assign
 
+  /* ---------- Zoom de la photo (26/12/2026, Jérémie : « donner la possibilité de zoomer un peu plus sur la photo ») ----------
+     − / + (sous la photo sur ordinateur, à côté au téléphone), molette sur ordinateur, deux doigts au téléphone (déjà là).
+     Le zoom part du trait choisi, et la photo agrandie glisse jusqu'au trait qu'on choisit ensuite. */
+  const ZMAX = 6, zoomEcrit = z => '×' + (Math.round(z * 10) / 10).toLocaleString(LOCALE);
+  const zoomBtn = cls => { const z = CTR.zoom || 1; return `<span class="vc-zoom ${cls}" role="group" aria-label="${F('Zoom')}"><button type="button" data-vc="zoom" data-v="-1" aria-label="${F('Dézoomer')}"${z <= 1 ? ' disabled' : ''}>−</button><b class="num">${zoomEcrit(z)}</b><button type="button" data-vc="zoom" data-v="1" aria-label="${F('Zoomer')}"${z >= ZMAX ? ' disabled' : ''}>+</button></span>`; };
+  function zoomDit() { const z = CTR.zoom || 1; document.querySelectorAll('.vc-zoom').forEach(o => { o.querySelector('b').textContent = zoomEcrit(z); o.querySelector('[data-v="-1"]').disabled = z <= 1; o.querySelector('[data-v="1"]').disabled = z >= ZMAX; }); }
+  // Milieu du trait choisi, en part de la photo
+  const visee = () => { const L = CTR.L, i = CTR.sel; return i < 4 ? [L[i] / 100, (L[5] + L[6]) / 200] : [(L[1] + L[2]) / 200, L[i] / 100]; };
+  let zoomA = 0;
+  function zoomVers(nz) {
+    const sc = document.getElementById('ctrscroll'), wrap = document.getElementById('ctrwrap'); if (!sc || !wrap || !CTR.L) return;
+    cancelAnimationFrame(zoomA);
+    const w = sc.clientWidth, h = sc.clientHeight, oz = CTR.zoom || 1, [cx, cy] = visee(), b = (x, m) => Math.max(0, Math.min(m, x));
+    const S0 = [sc.scrollLeft, sc.scrollTop], S1 = [b(cx * w * nz - w / 2, w * (nz - 1)), b(cy * h * nz - h / 2, h * (nz - 1))];
+    const pose = e => { const z = oz + (nz - oz) * e; CTR.zoom = z; wrap.style.width = z * 100 + '%'; sc.scrollLeft = S0[0] + (S1[0] - S0[0]) * e; sc.scrollTop = S0[1] + (S1[1] - S0[1]) * e; CTR.sx = sc.scrollLeft; CTR.sy = sc.scrollTop; };
+    const fin = () => { CTR.zoom = nz; pose(1); zoomDit(); };
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { fin(); return; }
+    const t0 = performance.now(), pas = t => { if (!wrap.isConnected) { CTR.zoom = nz; CTR.sx = S1[0]; CTR.sy = S1[1]; return; } const v = Math.min(1, Math.max(0, (t - t0) / 280)); if (v >= 1) { fin(); return; } pose(1 - Math.pow(1 - v, 3)); zoomA = requestAnimationFrame(pas); };
+    zoomA = requestAnimationFrame(pas);
+  }
+  // Trait choisi hors de la photo agrandie : elle glisse jusqu'à lui
+  let zoomSel = '';
+  function zoomSuit() {
+    const k = CTR.img + '|' + CTR.sel; if (k === zoomSel) return; zoomSel = k;
+    const z = CTR.zoom || 1, sc = document.getElementById('ctrscroll'); if (z <= 1.01 || !sc || LD) return;
+    const v = CTR.sel < 4, u = visee()[v ? 0 : 1] * (v ? sc.clientWidth : sc.clientHeight) * z - (v ? sc.scrollLeft : sc.scrollTop), m = v ? sc.clientWidth : sc.clientHeight;
+    if (u < 16 || u > m - 16) zoomVers(z);
+  }
+  document.addEventListener('wheel', e => {
+    if (!actif() || !(e.target.closest && e.target.closest('.vc #ctrscroll'))) return;
+    const z = CTR.zoom || 1; if (e.deltaY >= 0 && z <= 1) return; // déjà en entier : la page défile
+    e.preventDefault(); cancelAnimationFrame(zoomA); ctrZoomTo(z * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 16 : 1))) * .004), e.clientX, e.clientY); if (CTR.zoom < 1.03) ctrZoomTo(1); zoomDit();
+  }, { passive: false });
+  document.addEventListener('pointerup', () => { if (document.querySelector('.vc-zoom')) zoomDit(); }); // après deux doigts
+
   /* ---------- Écran 1 : vérifier une face ---------- */
   function photo(lines) {
     return `<div class="ctr-scroll${VC.lock ? ' vc-bloque' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}${cotesPhoto()}</div></div>`;
@@ -185,7 +230,7 @@
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
     const autre = FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
     const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Recto' : 'Verso')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
-    const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button></span>`;
+    const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button>${zoomBtn('tel')}</span>`;
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
     const ok = res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
@@ -194,7 +239,7 @@
     const type = CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(1)}
-      <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${live()}${photo(lines)}</div>
+      <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${live()}<div class="vc-photo">${photo(lines)}${zoomBtn('ordi')}</div></div>
       <div class="stack" style="gap:14px">${aide}
         <div class="vc-go">${ok}</div>${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}</div></div>
     </div>${tabs('')}`;
@@ -353,6 +398,7 @@
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
     const a = b.dataset.vc;
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
+    if (a === 'zoom') { const z = CTR.zoom || 1, n = +b.dataset.v > 0 ? z * 1.5 : z / 1.5; zoomVers(n < 1.1 ? 1 : Math.min(ZMAX, n)); return; }
     if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = (ouIdx(sd) + 1) % ENDROITS.length; const lp = document.getElementById('vcloupe');
       glisse(lp);
       loupe(); return; }
