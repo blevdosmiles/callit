@@ -27,6 +27,13 @@ Format : {"depuis": jour, "du": jour, "ids": [numéros Cardmarket, chacun compt�
            différents, et les cinq premiers relevés contre les cinq derniers vont dans le même sens.
 Pokémon : pkm.json pour les cartes de la base, pkm_plus.json pour celles de data/cm_extra.json, lues plus tard par l'appli.
 
+3) data/courbes/scelles_haut.json : « Ça bouge en ce moment » des produits scellés (scelles-tendance.js, 26/12/2026)
+Les produits qui ont une photo, sans les boosters ni les blisters à l'unité ni les cartons, à 20 € et plus, dont la cote monte ou baisse
+pour de bon sur 30 jours (evolution, « assez sûre ») et ne va pas dans l'autre sens sur 7 jours. Un saut de plus d'un quart d'un relevé à l'autre écarte le
+produit : c'est une annonce isolée, pas une tendance. Les produits d'Asie y sont même sans mouvement sûr : ils ont peu de photos.
+
+Format : {"start": jour, "l": [[produit, [[jour, centimes], ...], 1 monte, -1 baisse, 0 ni l'un ni l'autre], ...]}, la plus forte hausse d'abord
+
 Usage : python3 outils/courbes_sets.py   (depuis la racine du dépôt)
 Lancé à chaque mise en ligne (.github/workflows/cloudflare.yml) : les fichiers ne sont pas gardés dans le dépôt.
 Si un fichier manque, l'appli montre les listes sans courbe et n'écrit aucun pourcentage.
@@ -50,6 +57,9 @@ BOUGE = 0.05          # en dessous de 5 %, la carte n'a pas vraiment bougé
 LISTE, LISTE_MIN, LISTE_PRIX = 150, 500, 5  # hausses et baisses : longueur des listes, prix minimal avant et après (centimes), prix différents au moins
 # Mêmes produits que CallItCourbes.produit() dans courbes-sets.js
 SCELLES = re.compile(r'(?:Booster Box|Elite Trainer Box)$')
+HAUT_MIN, HAUT_SAUT, HAUT_FOIS = 2000, 1.25, 2  # scellés en hausse : prix minimal (centimes), plus grand saut d'un relevé à l'autre, plus grand mouvement sur la période
+HAUT_SANS = {'Pokémon Booster', 'Pokémon Blisters'}
+GEM_PACK = re.compile(r'^CBB[1-7]C: .*Booster Box$')  # photo : le sachet du volume (sealPhoto dans app.js)
 
 
 def historique(dossier):
@@ -209,6 +219,31 @@ def courbes(base, comptees, debut, hist, scelles=(), fin=None):
     return out
 
 
+def scelles_haut(debut, hist, k):
+    """Le contenu de data/courbes/scelles_haut.json."""
+    d, photos = R.lire('data/sealed.json'), (R.lire('salle3d/boites/index.json') or {}).get('p', {})
+    out = []
+    for x in d['items']:
+        i, nom, asie = str(x[0]), x[1], len(x) > 8 and x[8]
+        s = hist.get(i, ())
+        if d['cats'][x[2]] in HAUT_SANS or re.search(r'\bCase\b', nom) or not (i in photos or GEM_PACK.match(nom)):
+            continue
+        e = evolution(s, k) if len(s) > k and (s[k] or 0) >= HAUT_MIN else None
+        if not e or e[1]:  # un seul relevé fait tout le mouvement
+            continue
+        p = sans_pics(derniers(s, k))
+        if any(max(a, b) > HAUT_SAUT * min(a, b) for (_, a), (_, b) in zip(p, p[1:])):
+            continue
+        if not 1 / HAUT_FOIS <= p[-1][1] / p[0][1] <= HAUT_FOIS:  # moitié prix ou double en un mois : trop peu de ventes pour l'affirmer (Eevee Heroes, 26/12/2026)
+            continue
+        sens, sem = 1 if e[0] > 0 else -1, p[-1][1] - next(v for j, v in p if j >= k - 7)
+        sens = sens if e[2] and sem * sens >= 0 else 0
+        if sens or asie:
+            out.append((-e[0], x[0], p, sens))
+    out.sort(key=lambda o: o[:2])
+    return {'start': debut, 'l': [[i, p, m] for _, i, p, m in out]}
+
+
 def sures_pokemon(base):
     """Cartes admises dans les hausses et baisses de Pokémon : version occidentale, cote tirée de ventes, confiance moyenne ou
     bonne, et un lien Cardmarket qui ne sert pas à plusieurs cartes (cote à confirmer, DUP_CM dans app.js)."""
@@ -250,6 +285,9 @@ def main():
         e = evolutions(hist, debut, k, suivies, d['sets'], sures_pokemon(base) if pkm else None)
         print(f"{jeu} : {len(d['sets'])} sets, {len(d.get('scelles', {}))} scellés, {len(d['j'])} relevés, {poids} ; évolution de {len(e['ids'])} cartes "
               f"du {e['depuis']} au {e['du']}, dont {len(e['doute'])} à confirmer, {len(e['haut'])} hausses, {len(e['bas'])} baisses, {ecrire(f'{EVOL}/{jeu}.json', e)}")
+        if pkm:
+            h = scelles_haut(debut, hist, k)
+            print(f"pkm, scellés : {sum(x[2] > 0 for x in h['l'])} hausses et {sum(x[2] < 0 for x in h['l'])} baisses sur {len(h['l'])} produits gardés, {ecrire(f'{SORTIE}/scelles_haut.json', h)}")
         if pkm and os.path.isdir('historique/plus'):  # cartes hors base : leur historique est à part (releve_prix.py)
             debut, hist = historique('historique/plus')
             if hist:

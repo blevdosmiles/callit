@@ -179,6 +179,9 @@ const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
 // Source du prix d'une carte : celle du jeu, sauf les impressions Yu-Gi-Oh! pas encore reliées à Cardmarket (« pu » : prix TCGplayer)
 const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
+// Le haut de la Recherche : le jeu à droite du titre, dans un bouton qui s'agrandit en liste (Jérémie, 25/12/2026 : « beaucoup de boutons »)
+const boutonMenu = (act, nom, sur, titre, dr) => `<button type="button" class="btn small ce-menu${sur ? ' mis' : ''}" data-act="${act}" aria-haspopup="dialog" aria-label="${esc(titre + ' : ' + nom)}">${dr == null ? '' : `<i class="ce-dr">${dr}</i>`}<span>${esc(nom)}</span>${chevBas}</button>`;
+const hautRecherche = () => `<div class="top srch-top"><h1 class="title">Recherche</h1>${boutonMenu('jeumenu', GAMES[switching || GAME].name, false, tr('Jeu de cartes'))}</div>`;
 function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé
   queueMicrotask(jeuEnVue); // chaque jeu garde sa place dans la rangée (24/12/2026) : le jeu touché sautait en tête, sous le doigt
@@ -221,23 +224,23 @@ function colLigne(l, suite = '') {
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
 // Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (Jérémie, 25/12/2026 : « des éléments
-// qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre] ; nb : le nombre est dans le bouton
+// qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre, drapeaux] ; nb : le nombre est dans le bouton
 function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
   const ok = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   let btn = btn0;
-  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
+  const d = document.createElement('dialog'), b0 = btn.getBoundingClientRect(), W = document.documentElement.clientWidth, w = Math.min(W - 32, pied ? 300 : opts.some(o => o[3]) ? 288 : 232), x = Math.max(16, Math.min(b0.left, W - 16 - w));
   d.className = 'ce-pop'; d.setAttribute('aria-label', titre);
-  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}"><span>${esc(nom)}</span><i class="num">${n.toLocaleString(LOCALE)}</i>${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
+  d.innerHTML = `<div class="ce-pop-o"><div class="ce-pop-c"><div class="ce-pop-t"></div><div class="ce-pop-l" role="listbox" aria-label="${esc(titre)}">${opts.map(([v, nom, n, dr]) => `<button type="button" class="ch-opt" role="option" data-v="${esc(v)}" aria-selected="${v === cur}">${dr ? `<i class="ce-dr">${dr}</i>` : ''}<span>${esc(nom)}</span>${n == null ? '' : `<i class="num">${n.toLocaleString(LOCALE)}</i>`}${v === cur ? ok : '<i class="ch-vide"></i>'}</button>`).join('')}</div>${pied}</div></div>`;
   const o = d.firstElementChild, c = o.firstElementChild, tete = c.firstElementChild, liste = tete.nextElementSibling, calme = calmMotion();
   Object.assign(o.style, { left: x + 'px', top: b0.top + 'px', width: w + 'px' }); tete.style.paddingLeft = b0.left - x + 'px';
   const copie = btn.cloneNode(true); copie.removeAttribute('data-act'); copie.setAttribute('aria-label', F('Fermer')); tete.append(copie);
   document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true });
   const place = innerHeight - b0.top - 16; if (c.offsetHeight > place) liste.style.maxHeight = Math.max(144, liste.offsetHeight - (c.offsetHeight - place)) + 'px';
   const H = c.offsetHeight, ferme = r => `inset(0px ${w - (r.left - x) - r.width}px ${H - r.height}px ${r.left - x}px round 18px)`, ouvert = 'inset(0px 0px 0px 0px round 18px)', doux = 'cubic-bezier(.3,.9,.3,1)';
-  const fleche = copie.querySelector('svg'); btn.style.visibility = 'hidden';
+  const fleche = copie.querySelector(':scope > svg'); btn.style.visibility = 'hidden';
   if (!calme) { c.animate([{ clipPath: ferme(b0) }, { clipPath: ouvert }], { duration: 300, easing: doux }); fleche.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], { duration: 300, easing: doux, fill: 'forwards' }); }
   let parti = false;
-  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app .ce-ligne [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
+  const actuel = () => { if (!btn.isConnected) { btn = document.querySelector(`#app [data-act="${btn0.dataset.act}"]`) || btn; btn.style.visibility = 'hidden'; } return btn; }; // l'écran a pu être redessiné pendant que la liste était ouverte
   const part = (r, apres) => { // il se referme sur r, la place du bouton
     if (parti) return; parti = true; d.style.pointerEvents = 'none';
     const fin = () => { btn.style.visibility = ''; d.remove(); if (btn.isConnected) btn.focus({ preventScroll: true }); if (apres) apres(); };
@@ -245,22 +248,22 @@ function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
     fleche.animate([{ transform: 'rotate(180deg)' }, { transform: 'none' }], { duration: 260, easing: doux, fill: 'forwards' });
     const a = c.animate([{ clipPath: ouvert }, { clipPath: ferme(r) }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'forwards' }); a.onfinish = a.oncancel = fin;
   };
-  const choisi = el => { // le nom touché monte dans le bouton, à la place de l'ancien
-    const [, nom, n] = opts.find(q => q[0] === el.dataset.v), t = actuel().querySelector('span'), nb = btn.querySelector('.num'), l0 = t.getBoundingClientRect().width;
-    t.textContent = nom; if (nb) nb.textContent = n.toLocaleString(LOCALE);
-    const l1 = t.getBoundingClientRect().width, r = btn.getBoundingClientRect();
+  const choisi = el => { // le drapeau et le nom touchés montent dans le bouton, à la place des anciens
+    const [, nom, n, dr] = opts.find(q => q[0] === el.dataset.v), PARTS = [':scope > .ce-dr', ':scope > span', ':scope > .num'], vu = e => e && e.getBoundingClientRect().width > 0;
+    const pose = b => { const [i, t, k] = PARTS.map(q => b.querySelector(q)); if (i) i.innerHTML = dr || ''; t.textContent = nom; if (k) k.textContent = n.toLocaleString(LOCALE); };
+    const l0 = actuel().getBoundingClientRect().width, avant = PARTS.map(q => copie.querySelector(q)).filter(vu).map(e => [e.cloneNode(true), e.getBoundingClientRect()]);
+    pose(btn); const r = btn.getBoundingClientRect();
     if (!calme) {
-      if (Math.abs(l1 - l0) > 1) t.animate([{ width: l0 + 'px' }, { width: l1 + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
-      const ct = copie.querySelector('span'), cn = copie.querySelector('.num'), va = (de, vers, cible) => { // de : dans la liste ; vers : sa place dans le bouton
-        const p = de.getBoundingClientRect(), g = vers.cloneNode(true), v = cible.getBoundingClientRect(), k = parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(vers).fontSize);
-        g.className = 'ce-pop-v' + (vers.classList.contains('num') ? ' num' : ''); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); de.style.visibility = 'hidden';
-        const dx = p.left - v.left, dy = p.top + p.height / 2 - (v.top + v.height / 2) * 1; g.style.transformOrigin = '0 50%';
-        g.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)', fill: 'both' });
-      };
-      const vieux = ct.innerHTML, vn = cn && cn.innerHTML; ct.textContent = nom; if (cn) cn.textContent = n.toLocaleString(LOCALE);
-      const cibles = [ct, cn].filter(Boolean).map(e => { e.style.width = ''; return e; });
-      va(el.querySelector('span'), ct, ct); if (cn) va(el.querySelector('.num'), cn, cn);
-      cibles.forEach((e, i) => { e.style.color = 'transparent'; const g = document.createElement('span'); g.className = 'ce-pop-v' + (i ? ' num' : ''); g.innerHTML = i ? vn : vieux; const v = e.getBoundingClientRect(); Object.assign(g.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(g); g.animate([{ transform: 'none' }, { transform: 'translateY(-32px)' }], { duration: 200, easing: 'ease-in', fill: 'both' }); });
+      if (Math.abs(r.width - l0) > 1) btn.animate([{ width: l0 + 'px' }, { width: r.width + 'px' }], { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' }); // le bouton d'à côté suit
+      const vole = (e, v, de, vers, o) => { e.classList.add('ce-pop-v'); Object.assign(e.style, { left: v.left - x + 'px', top: v.top - b0.top + 'px' }); c.append(e); e.animate([{ transform: de }, { transform: vers }], { fill: 'both', ...o }); };
+      pose(copie);
+      for (const q of PARTS) {
+        const cible = copie.querySelector(q), de = el.querySelector(q); if (!vu(cible) || !vu(de)) continue;
+        const p = de.getBoundingClientRect(), v = cible.getBoundingClientRect(), k = q.includes('dr') ? 1 : parseFloat(getComputedStyle(de).fontSize) / parseFloat(getComputedStyle(cible).fontSize), g = cible.cloneNode(true);
+        g.style.transformOrigin = '0 50%'; de.style.visibility = 'hidden'; vole(g, v, `translate(${p.left - v.left}px, ${p.top + p.height / 2 - v.top - v.height / 2}px) scale(${k})`, 'none', { duration: 280, easing: 'cubic-bezier(.4,0,.15,1)' });
+      }
+      PARTS.forEach(q => { const e = copie.querySelector(q); if (e) e.style.opacity = 0; });
+      for (const [e, v] of avant) vole(e, v, 'none', 'translateY(-32px)', { duration: 200, easing: 'ease-in' });
       c.classList.add('part');
     }
     part(r, () => choisir(el.dataset.v));
@@ -1265,7 +1268,8 @@ function cimg(c, opts = {}) {
   const q = opts.big ? 'high' : 'low';
   const order = imgOrder(c, want, opts.force);
   const first = order[0];
-  const badge = opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : '';
+  const bl = opts.badge && LANG[opts.badge]; // une langue : son drapeau, sinon son code
+  const badge = !opts.badge ? '' : bl && langFlag(opts.badge) ? `<span class="badge fl" role="img" title="${esc(tr(bl.name))}" aria-label="${esc(tr(bl.name))}">${langFlag(opts.badge)}</span>` : `<span class="badge">${esc(bl ? bl.short : opts.badge)}</span>`;
   const label = esc(cardName(c));
   if (!first) return `<div class="cimg noimg">${badge}<div class="ph">${label}<br>image indisponible</div></div>`;
   return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span></div>`;
@@ -1275,8 +1279,12 @@ function imgNue(c, plus = ' alt=""') {
   const o = imgOrder(c, PKM ? prefLang(c) : 'x'); if (!o.length) return '';
   return `<img src="${esc(imgSrc(c, o[0], 'low'))}" loading="lazy" decoding="async" data-key="${esc(c.key)}" data-q="low" data-lang="${esc(o[0])}" data-order="${esc(o.join(','))}"${plus}>`;
 }
+// Sets japonais dont CardCorpus n'a que les images chinoises (30 ans, vérifié à l'œil le 26/12/2026) : le Dracaufeu chinois était marqué japonais
+const CC_LANGUE = { M6a: 'zh-cn' };
 function fbLabel(fb, short, long) {
-  fb.textContent = short;
+  const l = short.toLowerCase(), dr = langFlag(l); // une langue : son drapeau (Jérémie, 26/12/2026)
+  fb.classList.toggle('fl', !!dr);
+  if (dr) fb.innerHTML = dr; else fb.textContent = short;
   if (long) { const t = typeof tr === 'function' ? tr(long) : long; fb.title = t; fb.setAttribute('aria-label', t); } else { fb.removeAttribute('title'); fb.removeAttribute('aria-label'); }
 }
 function markFallback(img) {
@@ -1285,7 +1293,7 @@ function markFallback(img) {
   if (got === 'x' || got === 't') return;
   const fb = box.querySelector('.fallback');
   if (got[0] === '@') { // image prêtée par la même carte d'un autre set : on le dit toujours
-    const c = BYKEY.get(img.dataset.key), o = c && altCard(c), l = got === '@ptcg' ? 'en' : got === '@cc' ? (o && o.set.reg === 'en' ? 'en' : 'ja') : got.slice(1);
+    const c = BYKEY.get(img.dataset.key), o = c && altCard(c), l = got === '@ptcg' ? 'en' : got === '@cc' ? (o && CC_LANGUE[o.set.id] || (o && o.set.reg === 'en' ? 'en' : 'ja')) : got.slice(1);
     box.classList.add('fb'); box.classList.toggle('fb-langue', !!(o && c && o.set.reg !== c.set.reg));
     // Une pastille courte sur l'image (« EN », « autre set ») ; la phrase entière au survol et pour les lecteurs d'écran
     // Collection Classique (réimpression à tampon anniversaire) : l'image prêtée est celle de la carte d'origine, sans le tampon.
@@ -1294,7 +1302,10 @@ function markFallback(img) {
     else if (fb) fbLabel(fb, o && o.set.reg !== c.set.reg ? l.toUpperCase() : 'autre set', o && o.set.reg !== c.set.reg ? 'image de la version ' + (LANG_OF[l] || l) : 'image d’un autre set');
     return;
   }
-  if (got === 'cc') { box.classList.remove('fb'); if (fb) fbLabel(fb, '', ''); return; } // l'image de la carte elle-même, dans sa langue
+  if (got === 'cc') { // l'image de la carte elle-même, dans sa langue (sauf CC_LANGUE)
+    const c = BYKEY.get(img.dataset.key), l = c && CC_LANGUE[c.set.id];
+    box.classList.toggle('fb', !!l); box.classList.toggle('fb-langue', !!l); if (fb) fbLabel(fb, l || '', l ? 'image de la version ' + LANG_OF[l] : ''); return;
+  }
   box.classList.toggle('fb', want !== got);
   box.classList.toggle('fb-langue', want !== got); // simple écart de langue de l'image : caché sur les tuiles de Ma collection (17/12/2026), qui portent déjà la langue de mon exemplaire
   if (fb) { const g = got === 'ptcg' ? (want === 'en' ? '' : 'en') : want !== got ? got : ''; fbLabel(fb, g.toUpperCase(), g ? 'image de la version ' + (LANG_OF[g] || g) : ''); }
@@ -1854,7 +1865,7 @@ function metaLines(meta) {
 function tile(c, opts = {}) {
 
   const meta = (c.set.reg === 'ja' && !opts.cote ? (c.langs.length === 1 && c.langs[0] === 'zh-cn' ? 'CN · ' : 'JP · ') : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
-  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
+  return `<a class="tile${opts.voile ? ' voile' : ''}" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
 }
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
@@ -1870,7 +1881,7 @@ function ficheLangChips(c, sel) {
 }
 function lineRow(c, muted, sous) {
   const p = price(c);
-  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${muted ? ' · ' + tr('langue exclue') : ''}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
+  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
 /* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
@@ -4858,7 +4869,7 @@ function viewGalerieHome() {
   <div class="sect"><div class="small eyebrow">L'artiste de la semaine</div>
   <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.05;margin:4px 0 0">${esc(a.name)}</h2>
   <div class="sub" style="margin-top:4px">${a.n} cartes · <a href="${artistHref(a.name)}">tout voir</a></div></div>
-  <div class="hrow hero" style="padding-top:14px;padding-bottom:18px">${cards.map(c => tile(c, { big: true, eager: true })).join('')}</div>${!a.n ? '-->' : ''}
+  <div class="hrow hero" style="padding-top:14px;padding-bottom:18px">${cards.map(c => tile(c, { big: true })).join('')}</div>${!a.n ? '-->' : ''}
   ${cheap.length ? `<div class="sect between" style="padding-top:4px"><h2 class="h2">Petits prix</h2><a class="sub" href="#/recherche?preset=petitprix">tout voir</a></div><div class="hrow" style="padding-bottom:18px">${cheap.map(c => tile(c, { meta: setName(c.set) + ' · ' + eurC(price(c)) })).join('')}</div>` : ''}
   </div></div>
   ${tabs('')}`;
@@ -5348,10 +5359,12 @@ function viewSearch(params) {
     const qm = norm((params.get('q') || '').trim()), noms = all.slice(0, 60).flatMap(c => Object.values(c.n || {})).filter(v => typeof v === 'string').map(norm);
     // le mot n'apparaît qu'au milieu d'un autre mot (« fluffy »), jamais au début d'un mot d'un nom
     const ailleurs = !fx && all.length && qm.length >= 4 && /^[a-z]+$/.test(qm) && !params.get('set') && noms.some(v => v.includes(qm)) && !noms.some(v => v.split(/[^a-z0-9]+/).some(w => w.startsWith(qm)));
+    const camLien = spDex && camN && !cam ? `<a class="st-lien" href="${camQ(spDex)}"><span>${esc(F(camN > 1 ? '{0} caméos' : '{0} caméo', camN.toLocaleString(LOCALE)))}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>` : '';
     // Le même texte dans les scellés : sous les sets trouvés, ou tout en haut quand aucune carte n'a tous ces mots (« gem pack display »)
-    const enScelle = PKM && !ES && !cam && !params.get('ill') && !params.get('dex') && window.CallItSet ? CallItSet.versScelles(params.get('q')) : '', enTete = fx || !all.length && !hid.length;
+    const enScelle = PKM && !ES && !cam && !params.get('ill') && !params.get('dex') && window.CallItSet ? CallItSet.versScelles(params.get('q'), camLien) : camLien ? `<div class="pad st-autre">${camLien}</div>` : '', enTete = fx || !all.length && !hid.length;
     body = (enTete ? enScelle : '') + (fx ? fixNote(params.get('q'), fx) : '') + (ailleurs ? `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${F('Aucune carte {0} ne s’appelle « {1} ».', esc(GI.name), esc((params.get('q') || '').trim()))}</span>${autresJeuxRow(params.get('q'))}</div></div>` : '') + (ES ? ES.haut(params) : window.CallItSet && !cam && !params.get('ill') && !params.get('dex') ? CallItSet.trouves(fx ? fx.q : params.get('q'), res) : '') + (enTete ? '' : enScelle) + (all.length || hid.length ? `<div class="sect between res-tete" style="padding-top:16px"><b>${ES ? F(all.length > 1 ? '{0} cartes' : '{0} carte', all.length.toLocaleString(LOCALE)) : `${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}`}</b><div class="row" style="gap:8px;align-items:center"><label class="sub"><span class="tri-mot">tri : </span>${ES ? ES.choix() : `<select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</label>${vueSw()}</div></div>` : '') + `
-    ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? 'exclue' : '', from: true, cm: true, ...(ES ? { meta: ES.sous(c), cote: ES.prix(c) } : {}) })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c), ES && ES.sous(c))).join('')}</div>`}
+    ${page.some(isHidden) ? `<div class="pad srch-voile"><button class="linkbtn small" data-act="voile">${F('Pourquoi des cartes sont grisées ?')}</button></div>` : ''}
+    ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? c.langs[0] : '', voile: isHidden(c), from: true, cm: true, ...(ES ? { meta: ES.sous(c), cote: ES.prix(c) } : {}) })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c), ES && ES.sous(c))).join('')}</div>`}
     ${all.length > shown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="more">${voirPlus(all.length - shown, all.length)}</button></div>` : ''}
     ${hid.length && (all.length <= shown || !all.length) ? `<div class="pad srch-hid"><span>${esc(showHidden ? F('Les {0} résultats en {1} sont affichés pour cette recherche.', hid.length, andList(langNames(hidLangs))) : F(hid.length > 1 ? '{0} résultats masqués ({1}).' : '{0} résultat masqué ({1}).', hid.length, andList(langNames(hidLangs))))}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
     ${!all.length && !hid.length ? noResult(params.get('q')) : ''}`;
@@ -5361,13 +5374,13 @@ function viewSearch(params) {
   // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026, Jérémie). Au-dessus de la recherche,
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
   const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); q.delete('r'); q.delete('zone'); if (k && ES && SEALED && !SEALED.vente.some(x => sealSet(x) === DB.sets[+q.get('set')])) q.delete('set'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
-  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { loadSealed(); loadBoites(); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
-  if (params.get('t') === 'scelles') return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
+  if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { Promise.all([loadSealed(), loadBoites()]).then(() => { if (window.CallItScellesHaut) CallItScellesHaut.avance(); }).catch(() => {}); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
+  if (params.get('t') === 'scelles') return `${hautRecherche()}
   <form class="pad srch-form srch-sc" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher un produit scellé</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Display, ETB, coffret, nom du set…" value="${esc(params.get('q') || '')}"></form>
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
-  return `<div class="top"><h1 class="title">Recherche</h1></div><div class="pad gc-row">${gameChips()}</div>
+  return `${hautRecherche()}
   <form class="pad srch-form" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}">${PKM ? scanBtn('srch-cam', '') : ''}</form>
-  <div class="pad srch-ligne"><div class="chips${camChip || filt.length || S.excluded.length ? ' scroll' : ''} srch-filt">${filtres}<a class="chip" href="#/langues" title="${esc(tr('Langues'))}" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 5 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : S.excluded.length ? esc(langLabel) : `<span class="long">${esc(langLabel)}</span><span class="court">Langues</span>`}</a>${camChip}<button class="chip" data-act="cond">${esc(condLabel)}</button></div>${typeTabs}</div>
+  <div class="pad srch-ligne"><div class="chips${cam || filt.length ? ' scroll' : ''} srch-filt">${filtres}<a class="btn small ce-menu" href="#/langues" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 3 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : `<span>${esc(tr('Langue'))}</span>`}${chevBas}</a>${cam ? camChip : ''}<button class="btn small ce-menu${S.minCond === 'EX' ? '' : ' mis'}" data-act="cond" aria-label="${esc(tr('État') + ' : ' + tr(condLabel))}"><span>${esc(tr(S.minCond === 'EX' ? 'État' : CONDS.find(c => c[0] === S.minCond)[1]))}</span>${chevBas}</button></div>${typeTabs}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] && !ES ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
@@ -6694,6 +6707,7 @@ const besoins = (h, ms) => { const l = BESOINS.map(f => f(h)).filter(Boolean); r
 let enAttente = null; // un écran attend ses fichiers : d'ici là, l'arrivée de l'un d'eux ne le dessine pas à moitié (render est complété par les autres fichiers, d'où l'attente de la fin)
 document.addEventListener('DOMContentLoaded', () => { const tout = render; render = k => { if (!enAttente) tout(k); }; });
 function loadSealed() {
+  if (window.CallItScellesHaut) CallItScellesHaut.charge(); // le bloc du haut arrive avec les produits, pas après
   if (SEALED || sealedLoading) return sealedLoading;
   sealedLoading = Promise.all([fetch('data/sealed.json').then(r => r.json()), loadPricesPlus()]).then(([j, pp]) => {
     const items = j.items.map(([id, name, ci, added, low, trend, , , jp]) => {
@@ -6752,7 +6766,7 @@ function sealNom(x, nom) {
   if (!x) return nom || '';
   let n = (nom || x.name).replace(/^(?:cs|cbb|cm|151)[a-z\d.]*c: /i, ''), loc = ''; // « CBB7C: Gem Pack Vol. 7 » : le code cachait la fin du nom sur un téléphone
   const st = sealSet(x), en = st && st.name && st.name.en;
-  if (en) { const l = setName(st), i = n.toLowerCase().indexOf(en.toLowerCase()); if (i >= 0 && l) { loc = l; n = n.slice(0, i) + l + n.slice(i + en.length); } }
+  if (en) { const l = setName(st), i = n.toLowerCase().indexOf(en.toLowerCase()); if (i >= 0 && l) { loc = l; n = n.slice(0, i).replace(/^EX $/i, /^EX /i.test(l) ? '' : '$&') + l + n.slice(i + en.length); } } // « EX Ruby & Sapphire » : EX est déjà dans « EX Rubis & Saphir »
   if (UI !== 'fr') return n;
   for (const [re, t] of SEAL_TYPES_FR) n = n.replace(re, t);
   // « Flammes Fantasmagoriques Display (18 Boosters) » → « Display Flammes Fantasmagoriques (18 Boosters) »
@@ -6765,26 +6779,25 @@ const sealLogo = x => { const st = sealSet(x); if (!st || st.reg !== 'en' || SAN
   return `<img class="seal-logo" src="https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png"${alt ? ` data-alt="https://images.pokemontcg.io/${alt}/logo.png"` : ''} alt="" loading="lazy">`; };
 // Image du produit : logo de l'extension si on le trouve, sinon le dessin du type (aussi si le logo ne charge pas)
 /* Photos des produits scellés (11/12/2026, Jérémie : « mettre des images ») : les vraies photos des boîtes de la salle 3D
-   (salle3d/boites/index.json, ~1 900 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
+   (salle3d/boites/index.json, ~2 200 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
 let BOITES = null, boitesP = null;
 const loadBoites = () => boitesP || (boitesP = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { BOITES = j && j.actif && j.p ? j.p : {}; }).catch(() => { BOITES = {}; }).then(() => { if (pageScelles()) render(true); }));
-// Image d'une boîte ('b') : la face avant à gauche, son côté à droite, et on ne montre que la face. Quand la coupure est tombée au milieu
-// de la boîte, on montre la photo entière : « côté » presque aussi large que la face (210 produits, dont l'ETB Étincelles Déferlantes),
-// ou image de la liste ci-dessous, relue à l'œil le 24/12/2026 (noms des fichiers de salle3d/boites/).
-const BOITES_ENTIERES = new Set('91598 97729 97742 97775 97820 98030 98621 98640 100491 107102 107103 107114 107115 107602 107603 107605 107606 107607 107608 113531 117274 117278 121392 123439 123450 125109 125732 125733 125734 125735 125739 126570 129891 129892 131734 131865 133807 133811 149379 149380 153454 155665 158064 166409 169543 170280 175559 177528 179376 181696 181697 181709 181710 185245 185246 186994 189658 190324 191889 193439 194597 197563 199778 199780 199782 199784 199785 199786 200283 205160 205161 206036 206350 209532 209533 210200 210563 215162 215164 215766 216866 218794 218796 218797 218798 218799 218800 218802 218803 218806 221750 221751 222985 222988 222989 226128 226133 226137 228806 228825 228978 229134 230391 230392 231294 231295 231296 231297 232851 232866 232867 232872 232875 233315 233354 233359 234511 236549 237678 240975 240977 245732 245733 245877 245878 246414 246415 248071 248072 248208 260709 262968 264259 266002 270710 270713 270714 270715 270716 277568 283325 283599 286470 286476 286618 287228 451098 451099 453467 453468 477254 477255 477286 484213 488299 496929 497380 497841 502005 502007 516580 526914 527671 527674 528079 528080 528082 539385 551930 557326 557345 557354 558746 563857 564146 564274 564278 575185 575198 575706 583521 583776 593356 593359 600518 606605 616303 623029 625677 625695 629568 629647 630612 634383 635621 650799 653199 653203 654164 654188 654567 655747 664092 665113 668536 668537 672400 673436 678555 680666 684106 684455 684456 688712 690172 693133 701528 701530 704189 704193 704194 718643 735066 735069 735070 735465 735467'.split(' '));
-const boiteFace = v => v[3] === 'b' && (v[0] === '232863' || (v[2] < v[1] * 0.6 && !BOITES_ENTIERES.has(v[0]))); // 232863 : rien à droite, seulement du blanc
-const boiteRatio = v => (v[3] === 'b' && !boiteFace(v) ? v[1] + v[2] : +v[1]) || 1;
+// Image d'une boîte ('b') : la face avant à gauche, puis son côté s'il est sur la photo, et on ne montre que la face (outils/boites_salle.py).
+const boiteFace = v => v[3] === 'b' && v[2] > 0;
+const boiteRatio = v => +v[1] || 1;
 function sealPhoto(x) {
   if (!BOITES) { loadBoites(); return ''; }
-  // Display Gem Pack : pas de photo de la boîte, trois sachets du même volume (outils/displays_gem_pack.py)
-  const gem = /^CBB([1-7])C: .*Booster Box$/.exec(x.name), v = BOITES[x.id] || (gem && BOITES[804854] && ['900001' + gem[1], 0.9, 0, 'p']); if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0])) || v[0] === '513511') return ''; // 513511 : image « pas de photo » de TCGplayer
+  // Display Gem Pack : pas de photo de la boîte, donc le sachet du même volume et « ×18 », le nombre de sachets dedans (Jérémie, 25/12/2026)
+  const gem = BOITES[804854] && /^CBB([1-7])C: .*Booster Box$/.exec(x.name);
+  if (gem && !BOITES[x.id]) return `<span class="seal-photo seal-face seal-lot" style="--ra:.515;background-image:url('${surSite('salle3d/boites/900000' + gem[1] + '.webp')}')"><i>×${gem[1] < 3 ? 15 : 18}</i></span>`; // 15 dans les Vol. 1 et 2, 18 depuis le Vol. 3
+  const v = BOITES[x.id]; if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
   const src = surSite('salle3d/boites/' + v[0] + '.webp');
   return boiteFace(v) ? `<span class="seal-photo seal-face" style="--ra:${(+v[1] || 1).toFixed(3)};background-image:url('${src}')"></span>` : `<img class="seal-photo" src="${src}" alt="" loading="lazy">`;
 }
 const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;
 function sealedRow(x, extra, bas = '') {
   const p = sPrice(x);
-  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · Asie' : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
+  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
 }
 let sealedShown = 40;
 /* Noms des produits scellés : en anglais (Cardmarket). « Dracaufeu » ne trouvait rien (11/12/2026) : un nom de Pokémon
@@ -6808,17 +6821,30 @@ function sealTokOk(x, t) { if (x.hay.includes(t)) return true; if (x.hayLoc === 
 // pas la date d'ajout au catalogue). Les produits asiatiques sont à part : leurs noms ne disent pas l'extension anglaise.
 const SEAL_CAT_ORDER = ['Displays', 'ETB', 'Boosters', 'Coffrets', 'Tins', 'Blisters', 'Decks', 'Kits dresseur', 'Sets complets', 'Lots'];
 const SEAL_MORE = new Map(); let SEAL_OPEN = null, SEAL_PLI = null; // années et collections dépliées (« y:2026 », « c:sv10 ») ; SEAL_PLI : celles repliées là où tout est déplié
+const SEAL_MENUS = { cat: [], zone: [] }, ORIGINES = { europe: 'Français, anglais…', ja: 'Japonais', zh: 'Chinois', autre: 'Autres d’Asie' };
+const drapeaux = z => ({ europe: UI === 'en' ? ['en', 'fr'] : [UI, 'en'], ja: ['ja'], zh: ['zh-cn'], autre: ['ko', 'th'] }[z] || []).map(langFlag).join('');
+const origineScelle = x => { const l = sealedLangDite(x) || (SEAL_CHINE.test(x.name) ? 'zh' : 'ja'); return l === 'ja' ? 'ja' : /^zh/.test(l) ? 'zh' : 'autre'; };
+// Les 80 photos de la mosaïque partaient toutes ensemble et retardaient celles qu'on voit (26/12/2026) : les suivantes attendent que la page
+// soit posée, ou qu'on touche ou défile. Une fois demandées, elles restent.
+let mosaVue = false, mosaT = 0;
+function mosaTard() {
+  if (mosaVue) return ''; if (mosaT) return ' tard';
+  const tout = () => { if (mosaVue) return; mosaVue = true; clearTimeout(mosaT); ['pointerdown', 'scroll', 'wheel', 'keydown'].forEach(e => removeEventListener(e, tout, true)); document.querySelectorAll('.seal-mosa.tard').forEach(x => x.classList.remove('tard')); };
+  mosaT = setTimeout(tout, 2500); ['pointerdown', 'scroll', 'wheel', 'keydown'].forEach(e => addEventListener(e, tout, { capture: true, passive: true })); return ' tard';
+}
 function sealedResults(params, type = '') {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad srch-ligne"><div class="chips srch-filt"></div>${type}</div><div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat') === 'Boosters' ? null : params.get('cat'); // ancien lien vers les boosters : tous les produits
   if (window.CallItSet) tokens.splice(0, tokens.length, ...CallItSet.mots(tokens).l);
   const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
   const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
-  // La zone du set ; sinon celle choisie, ou l'Asie quand ce qui est tapé n'existe que là (« gem pack »)
-  const ici = z => SEALED.vente.some(x => !!x.asia === z && tokens.every(t => sealTokOk(x, t)));
-  const asiaZone = leSet ? leSet.reg === 'ja' : params.get('zone') ? params.get('zone') === 'asie' : tokens.length > 0 && !ici(false) && ici(true);
-  let res = SEALED.vente.filter(x => !!x.asia === asiaZone && (!leSet || sealSet(x) === leSet) && (!cat || x.catFr === cat) && tokens.every(t => sealTokOk(x, t)));
-  const nEu = SEALED.items.filter(x => !x.asia).length, nAs = SEALED.items.length - nEu;
+  // Toutes les langues mêlées, ou celle choisie dans le menu Langue ; « europe » et « asie » : anciens liens (25/12/2026)
+  const zone = params.get('zone') || '', dansZone = (x, z) => !z || (z === 'europe' ? !x.asia : z === 'asie' ? x.asia : x.asia && origineScelle(x) === z);
+  const trouve = SEALED.vente.filter(x => (!leSet || sealSet(x) === leSet) && tokens.every(t => sealTokOk(x, t)));
+  let res = trouve.filter(x => dansZone(x, zone) && (!cat || x.catFr === cat));
+  const asiaZone = res.length > 0 && res.every(x => x.asia), compte = f => trouve.filter(x => (showHidden || !(x.asia ? asiaHidden : euroHidden)) && f(x)).length;
+  SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...[...new Set(Object.values(CAT_FR))].map(k => [k, tr(k), compte(x => x.catFr === k && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
+  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(x => !cat || x.catFr === cat)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && (!cat || x.catFr === cat)), drapeaux(k)]).filter(o => o[2] || o[0] === zone)];
   const hid = res.filter(x => x.asia ? asiaHidden : euroHidden);
   if (!showHidden) res = res.filter(x => !(x.asia ? asiaHidden : euroHidden));
   const sd = x => { const st = sealSet(x); return (st && st.date) || ''; };
@@ -6826,8 +6852,7 @@ function sealedResults(params, type = '') {
   const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone;
   const sorts = { pert: (a, b) => (b.added || '').localeCompare(a.added || ''), 'prix-': (a, b) => (sPrice(b) || 0) - (sPrice(a) || 0), 'prix+': (a, b) => (sPrice(a) || 1e9) - (sPrice(b) || 1e9), recent: (a, b) => (b.added || '').localeCompare(a.added || ''), ancien: (a, b) => (sd(a) || a.added || '9').localeCompare(sd(b) || b.added || '9') };
   res.sort(sorts[S.sort] || sorts.pert);
-  const cats = [...new Set(Object.values(CAT_FR))].filter(k => SEALED.vente.some(x => !!x.asia === asiaZone && x.catFr === k));
-  const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); if (k === 'zone') { q.delete('cat'); q.delete('set'); } return '#/recherche?' + q; };
+  const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); return '#/recherche?' + q; };
   let list;
   if (byColl) {
     // Années → collections → types, chaque niveau se replie. Par défaut : l'année la plus récente ouverte,
@@ -6862,16 +6887,16 @@ function sealedResults(params, type = '') {
   if (!tokens.length) {
     // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
     const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
-    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => !!x.asia === asiaZone && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
+    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => dansZone(x, zone || 'europe') && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
     let quoi = asiaZone ? '' : cat || 'ETB', l = photos(quoi); if (!asiaZone && l.length < 6) l = photos(quoi = 'ETB');
-    const nb = SEALED.vente.filter(x => !!x.asia === asiaZone && x.catFr === (quoi || 'Displays')).length;
+    const nb = SEALED.vente.filter(x => dansZone(x, zone) && x.catFr === (quoi || 'Displays')).length;
     const lien = cat && (cat === quoi || asiaZone) ? [qs('cat', ''), F('Voir tous les produits')] : quoi ? [qs('cat', 'ETB'), F('Voir les {0} ETB', nb)] : [qs('cat', 'Displays'), F('Voir les {0} displays', nb)];
-    if (l.length) mosa = `<div class="seal-mosa" role="list">${l.slice(0, 80).map(x => `<a role="listitem" href="#/scelle/${x.id}" title="${esc(sealNom(x))}">${sealPhoto(x)}</a>`).join('')}</div><div class="pad" style="margin-top:6px"><a class="linkbtn small" href="${lien[0]}">${esc(lien[1])}</a></div>`;
+    if (l.length) mosa = `<div class="seal-mosa${mosaTard()}" role="list">${l.slice(0, 80).map(x => `<a role="listitem" href="#/scelle/${x.id}" title="${esc(sealNom(x))}">${sealPhoto(x)}</a>`).join('')}</div><div class="pad" style="margin-top:6px"><a class="linkbtn small" href="${lien[0]}">${esc(lien[1])}</a></div>`;
   }
-  // Allégé le 11/12/2026 : zone et types sur une seule ligne, sans les nombres ; note Cardmarket en petit, en bas
+  // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
-  return `<div class="pad srch-ligne"><div class="chips scroll srch-filt">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}<span class="face seal-zone" role="group" aria-label="${esc(tr('Zone'))}"><a class="${!asiaZone ? 'on' : ''}" href="${qs('zone', 'europe')}" aria-pressed="${!asiaZone}">${F('Europe, US')}</a><a class="${asiaZone ? 'on' : ''}" href="${qs('zone', 'asie')}" aria-pressed="${asiaZone}">${F('Asie')}</a></span><a class="chip ${!cat ? 'on' : ''}" href="${qs('cat', '')}">Tout</a>${cats.map(k => `<a class="chip ${cat === k ? 'on' : ''}" href="${qs('cat', k)}">${k}</a>`).join('')}</div>${type}</div>
-  ${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:14px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'), drapeaux(zone))}</div>${type}</div>
+  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && (!cat || x.catFr === cat), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:20px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
@@ -7689,12 +7714,13 @@ function gradeesBloc(d) {
 /* Mes envies : le prix eBay le plus bas (non gradée) sous chaque carte, en vert s'il est sous le prix max choisi.
    12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). La place de la ligne est gardée dès
    l'affichage : les prix arrivent l'un après l'autre, et chacun faisait descendre les cartes du dessous (25/12/2026). */
-function enviesEbay() {
+function enviesEbay(garde, max = 12) {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, l = [];
   for (const x of wish.items) {
+    if (garde && !garde(x)) continue;
     const c = BYKEY.get(x.key), y = !c && SEALED && x.key.startsWith('sealed:') ? SEALED.byId.get(+x.key.slice(7)) : null; if (!c && !y) continue;
     const q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0';
-    if (l.push({ x, c, q, k: q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|', params: { q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) } }) === 12) break;
+    if (l.push({ x, c, q, k: q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|', params: { q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) } }) === max) break;
   }
   return l;
 }
@@ -8952,7 +8978,7 @@ function viewCollection() {
   const tabsG = [...(DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['set', 'Sets'], ['lang', 'Langues']];
   return head + `<div class="pad sub" style="margin-top:2px">${qty} carte${qty > 1 ? 's' : ''} · ${nIll} illustrateur${nIll > 1 ? 's' : ''} · ${nLang} langue${nLang > 1 ? 's' : ''}</div>
   <div class="pad chips scroll" style="margin-top:14px" role="tablist" aria-label="Ranger par">${tabsG.map(([k, l]) => `<button class="chip ${groupBy === k ? 'on' : ''}" role="tab" aria-selected="${groupBy === k}" data-act="group" data-v="${k}">${l}</button>`).join('')}</div>
-  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: LANG[it.lang] ? LANG[it.lang].short : it.lang, meta: [setName(c.set), state(it)].filter(Boolean).join(' · ') })).join('')}</div>`).join('')}
+  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: it.lang, meta: [setName(c.set), state(it)].filter(Boolean).join(' · ') })).join('')}</div>`).join('')}
   ${mySealedBlock()}
   <div class="pad">${prog}${importBox()}</div>${tabs('collection')}`;
 }
@@ -9107,6 +9133,15 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
     }
     d.remove();
   });
+  d.showModal();
+}
+// Cartes d'une langue que je ne collectionne pas, sous un voile dans la recherche (Jérémie, 26/12/2026) : pourquoi, et où changer
+function openVoileSheet() {
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Cartes grisées')}</b><div class="sub">${F('Elles sont dans une langue que tu ne collectionnes pas.')}</div><div class="btns"><button class="btn primary" value="langues">${F('Choisir mes langues')}</button><button class="btn" value="">${F('Fermer')}</button></div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) d.close(''); });
+  d.addEventListener('close', () => { if (d.returnValue === 'langues') location.hash = '#/langues'; d.remove(); });
   d.showModal();
 }
 function openCondSheet() {
@@ -9502,6 +9537,8 @@ document.addEventListener('click', e => {
   const a = el.dataset.act;
   if (a === 'reload') { location.reload(); return; }
   if (a === 'gamechip') { switchGame(el.dataset.v); return; }
+  if (a === 'jeumenu') { menuBouton(el, F('Jeu de cartes'), shownGames().map(([k, g]) => [k, g.name, null]), switching || GAME, g => switchGame(g)); return; }
+  if (a === 'typemenu' || a === 'origmenu') { const k = a === 'typemenu' ? 'cat' : 'zone', p = parseHash().q; menuBouton(el, a === 'typemenu' ? F('Type') : F('Langue'), SEAL_MENUS[k], p.get(k) || '', v => { const q = parseHash().q; v ? q.set(k, v) : q.delete(k); location.hash = '#/recherche?' + q; }); return; }
   if (a === 'wjeu') { toggleWelcomeGame(el.dataset.v); return; }
   if (a === 'inext' || a === 'iback') { introGo(a === 'inext' ? 1 : -1); return; }
   if (a === 'wconnect') { document.documentElement.classList.remove('premiere'); presetLangs(); S.face = 'galerie'; S.langsSet = true; introStep = 0; saveS(); applyTheme(); acctMode = 'connecter'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages'; render(); }
@@ -9522,6 +9559,7 @@ document.addEventListener('click', e => {
   else if (a === 'more') { shown += 60; render(); }
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
   else if (a === 'cond') openCondSheet();
+  else if (a === 'voile') openVoileSheet();
   else if (a === 'add') openItemSheet(el.dataset.key);
   else if (a === 'ficheajout') ficheAjout(el.dataset.key);
   else if (a === 'ctradd') { // depuis l'analyse : la langue de l'exemplaire et l'état lu par l'IA (le plus abîmé des deux faces)

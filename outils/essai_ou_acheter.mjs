@@ -256,6 +256,8 @@ egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes
 
 // 5) Dans la recherche de scellés : une annonce par produit, jamais celle d'un vendeur presque sans avis, et un seul eBay lu
 appli.document.querySelectorAll = () => []; appli.clearTimeout = clearTimeout; appli.sealPic = () => '<i>';
+// La langue d'un produit asiatique : les vraies règles d'app.js
+vm.runInContext(['SEAL_CHINE', 'sealedLangDite', 'origineScelle'].map(n => lireFichier('app.js').match(new RegExp(`^const ${n} = .*$`, 'm'))[0].replace('const', 'var')).join('\n'), appli);
 const rang = noms => noms.map(name => { const x = { ...articles.find(y => y.name === name), id: 9e8 + ++numero, catFr: /Case/.test(name) ? 'Displays' : /Booster Box$/.test(name) ? 'Displays' : 'Boosters' }; parId.set(x.id, x); return x; });
 async function recherche(l, sites) {
   reponse = sites && { sites }; lus = []; Object.assign(appli.S, { country: 'FR', nameLang: 'fr' });
@@ -270,6 +272,9 @@ egal('recherche : la boîte d’abord, le vendeur bien noté', [rq.attendues, rq
 egal('recherche : l’annonce et sa photo', [/href="https:\/\/www\.ebay\.fr\/itm\/\d+" target="_blank" rel="noopener sponsored"/.test(rq.html[0]), rq.html[0].includes('src="https://i.ebayimg.com/a.jpg"')], [true, true]);
 egal('recherche : rien de sûr, la fiche', [rq.vues[1], rq.html[1].includes('href="#/scelle/')], ['CBB4C\u00a0: Gem Pack Vol. 4 Booster Voir les prix pas d’annonce sûre', true]);
 egal('recherche : un seul eBay par produit, gardé ensuite', [rq.lus, rq.apres.includes('aria-busy')], [['fr', 'fr'], false]);
+// Toutes les langues mêlées : une boîte de chaque langue d'abord, le français et l'anglais en tête
+const MELEES = rang(['151C: Collect 151 Surprises Jumbo Booster Box', 'CBB4C: Gem Pack Vol. 4 Booster Box', 'Eevee Heroes Booster Box', 'Evolving Skies Booster Box']);
+rq = await recherche(MELEES, null); egal('recherche : une boîte de chaque langue', rq.vues.map(v => (v.match(/Evolving|Eevee|CBB4C|151C|Gem Pack|Collect/) || [v])[0]).slice(0, 1).concat(rq.vues.slice(1, 3).map(v => /Eevee/.test(v)).sort()), ['Evolving', false, true]);
 // Depuis la Chine : seulement si c'est moins cher avec le port et la douane, jamais au-dessus de 150 €, ni une précommande
 const boite = 'Pokemon Gem Pack Vol 4 CBB4C Booster Box Simplified Chinese Sealed', deChine = async (prixChine, plus = {}, de = 'CN') => (await recherche(rang(['CBB4C: Gem Pack Vol. 4 Booster Box']), [{ site: 'fr', annonces: [ann(boite, g(1.2), { pays: 'DE', l: 5 })] }, { site: 'chine', de, annonces: [ann(boite, prixChine, { pays: 'CN', l: 3, ...plus })] }])).vues[0].replace('CBB4C\u00a0: Gem Pack Vol. 4 Booster Box ', '');
 const enEurope = `${g(1.2)} € + 5 € de port Chinois · ★ 100 % Allemagne`;

@@ -527,8 +527,7 @@ def _boites():
         if it[2] == 5 and not re.search(r'Pokémon Center|Case|Bundle', n_):
             m_ = re.match(r'(.*?) Elite Trainer Box', n_)
             if m_:
-                # « côté » presque aussi large que la face : la coupure est au milieu de la boîte, photo entière (24/12/2026)
-                etb.setdefault(nn(m_.group(1)), (e_[0], round(e_[1] + e_[2], 3) if e_[3] == 'b' and e_[2] >= e_[1] * .6 and e_[1] + e_[2] < 1.7 else e_[1], 'etb'))
+                etb.setdefault(nn(m_.group(1)), (e_[0], e_[1], 'etb'))
         elif it[2] == 0:
             m_ = re.match(r'(.*?) Booster$', n_)
             if m_:

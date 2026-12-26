@@ -110,7 +110,7 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .oa-bande > .pad { margin-bottom: 8px; }
 .oa-bande > .pad > span { font-size: var(--t-s); color: var(--muted); }
 .oa-v { flex: 0 0 160px; box-sizing: border-box; display: flex; flex-direction: column; padding: 10px; border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; font-size: var(--t-s); line-height: 17px; }
-.oa-v .thumb.seal { width: 100%; height: 72px; background: none; margin-bottom: 8px; }
+.oa-v .thumb.seal { --fh: 66px; width: 100%; height: 72px; background: none; margin-bottom: 8px; }
 .oa-vn { height: 34px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .oa-v > b { height: 21px; margin-top: 6px; font-size: var(--t-m); line-height: 21px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .oa-v > b.oa-voir { font-weight: 500; }

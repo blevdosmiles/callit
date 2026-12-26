@@ -7,14 +7,14 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), FOV = 48, TAN = Math.tan(FOV 
 // lim : [gauche, droite, bas, haut] de ce que l'on peut faire défiler autour de p ; arrets : positions où le glissement s'arrête
 export const ZONES = {
   table: { p: V(0, .84, 1.25), d: V(1, 0, 0), n: V(0, .42, 1), h: 1.66, l: 1.3, lim: [-.8, .8, -.83, 1.3], max: 2.9, milieu: 1 },
-  boosters: { p: V(PANNEAU.x, 1.56, -.2), d: V(0, 0, -1), n: V(1, 0, 0), h: 2.2, l: 1, lim: [-1.84, 1.84, -1.1, 1.1] },
+  blisters: { p: V(PANNEAU.x, 1.56, -.2), d: V(0, 0, -1), n: V(1, 0, 0), h: 2.2, l: 1, lim: [-1.84, 1.84, -1.1, 1.1] },
   mur: { p: V(0, (HU + FRONTON) / 2 - .005, Z_AVANT), d: V(1, 0, 0), n: V(0, 0, 1), h: 2.52, l: 1.34, lim: [-1.97, 1.97, -1.24, 1.24], arrets: UNITES, max: 3.12 },
   vintage: { p: V(3.02, 1.45, (ETAGERES_MUR.z0 + ETAGERES_MUR.z1) / 2), d: V(0, 0, 1), n: V(-1, .2, 0), h: 1.56, l: .9, lim: [-1.22, 1.22, -.78, .8] },
 };
 for (const z of Object.values(ZONES)) { z.n.normalize(); z.h1 = new THREE.Vector3().crossVectors(z.n, z.d).normalize(); z.q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(z.d, z.h1, z.n)); }
 // L'ordre du bouton › : on entre, les nouveautés, puis le tour de la pièce de gauche à droite
-export const TOUR = [['entree'], ['table'], ['boosters'], ['mur', 0, 'displays'], ['mur', 1, 'etb'], ['mur', 2, 'coffrets'], ['vintage']];
-export const ZONE_DE = { table: ['table'], boosters: ['boosters'], displays: ['mur', 0], etb: ['mur', 1], coffrets: ['mur', 2], vintage: ['vintage'] };
+export const TOUR = [['entree'], ['table'], ['blisters'], ['mur', 0, 'displays'], ['mur', 1, 'etb'], ['mur', 2, 'coffrets'], ['vintage']];
+export const ZONE_DE = { table: ['table'], blisters: ['blisters'], displays: ['mur', 0], etb: ['mur', 1], coffrets: ['mur', 2], vintage: ['vintage'] };
 
 export function vues(cam) {
   const E = { zone: 'entree', u: 0, v: 0, zoom: 1, lacet: 0, tangage: 0, cible: { u: 0, v: 0, zoom: 1, lacet: 0, tangage: 0 }, vit: { u: 0, v: 0, zoom: 0, lacet: 0, tangage: 0 }, raideur: 9 };

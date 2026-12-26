@@ -6,7 +6,7 @@
 # Lancer : python3 outils/boites_japon.py [--cache dossier] [--essai]   (opencv-python-headless et numpy ; --essai : la liste, sans rien écrire)
 import cv2, json, numpy as np, os, re, sys
 from concurrent.futures import ProcessPoolExecutor
-from boites_salle import CACHE, H, ICI, SORTIE, detourer, faces, masque, mode_de, telecharger
+from boites_salle import CACHE, H, ICI, SORTIE, detourer, masque, mode_de, plat, telecharger
 
 # La même extension sous deux noms anglais : { nom chez TCGplayer : nom chez Cardmarket }
 NOMS = {
@@ -115,10 +115,10 @@ def image(a):
         ra, q = COUVERCLE[t]; w = round(H * ra); droit = cv2.getPerspectiveTransform(np.float32(q), np.float32([(0, 0), (w, 0), (w, H), (0, H)]))
         r = cv2.warpPerspective(cv2.imread(src), droit, (w, H), flags=cv2.INTER_CUBIC), {'ra': ra}
     elif mode == 'plat':
-        r = faces(src, mode, H)
+        r = plat(cv2.imread(src), H)
         if r: im = rogner(r[0]); r = cv2.resize(im, (round(im.shape[1] * H / im.shape[0]), H), interpolation=cv2.INTER_CUBIC), {'ra': round(im.shape[1] / im.shape[0], 3)}
     else:
-        img = cv2.imread(src); m = None if img is None else contour(img, t, mode); r = None if m is None else de_face(img, m) if t in DE_FACE else detourer(img, m, H)
+        img = cv2.imread(src); m = None if img is None else contour(img, t, mode); r = None if m is None else de_face(img, m) if t in DE_FACE else detourer(img, m, H, 0 if t in CONTOUR or t in ENTIERE else 8, convexe=mode == 'boite' and t not in VALISE | ETALE | set(CONTOUR))
     if not r: return None
     im, r = r; nom = f'{t}' + ('d' if r.get('decoupe') else ''); cv2.imwrite(os.path.join(SORTIE, nom + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 76])
     return [nom, r['ra'], 0, 'd' if r.get('decoupe') else 'p' if mode == 'plat' else 'b'] + ([r['pli']] if r.get('pli') else [])

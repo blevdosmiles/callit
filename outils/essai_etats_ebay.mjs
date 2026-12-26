@@ -1,7 +1,7 @@
 // Essai (18/12/2026) : état écrit par le vendeur et rééditions lus dans les titres eBay (cloudflare/ebay.js).
 // Titres réels relevés sur eBay France et Royaume-Uni pour le Dracaufeu Set de Base 4/102, plus des cas pièges.
 // Lancer : node outils/essai_etats_ebay.mjs
-import { etatEcrit, etatDeclare, REIMP_RE, horsRegle } from '../cloudflare/ebay.js';
+import { etatEcrit, etatDeclare, REIMP_RE, horsRegle, enAsie } from '../cloudflare/ebay.js';
 
 let ko = 0;
 const egal = (nom, obtenu, attendu) => { if (obtenu !== attendu) { ko++; console.log('ÉCHEC', nom, '→', obtenu, 'au lieu de', attendu); } };
@@ -37,6 +37,10 @@ for (const t of ['Charizard 4/102 Base Set Unlimited Holo', 'Dracaufeu 4/102 Set
 // Pas la même carte (hors de la règle des prix) : 1re édition, gradée écrite dans le titre
 for (const [t, h] of [['Carte Pokémon Dracaufeu 4/102 Édition 1 - Set de Base - FR - Etat correct', true], ['Wizards Carte Pokémon JCC Dracaufeu 4/102 Holo 1re édition FR 120 PV 1999', true],
   ['CARTE POKEMON SET DE BASE 4/102 CHARIZARD US Ed 2 PSA 5 /4', true], ['Carte Pokémon : Dracaufeu 4/102 Set de Base Edition 2 Wizards Française', false]]) egal(t, horsRegle(t), h);
+
+// Exemplaire asiatique d'une carte qui porte le même numéro en Europe
+for (const [t, a] of [['Psyduck 175/165 SV2a coréen near mint', true], ['Psykokwak 175/165 AR japonais neuve', true], ['Psyduck 175/165 Pokémon Card 151', true], ['Psyduck コダック 175/165', true], ['Enton 175/165 JP', true],
+  ['Psykokwak 175/165 Pokémon 151 FR neuf', false], ['Psyduck 175/165 SV03.5 151 English NM', false], ['Enton 175/165 deutsch', false], ['Chinchou 170/165', false], ['Machamp 66 MEW EN', false]]) egal(t, enAsie(t), a);
 
 console.log(ko ? `${ko} échec(s)` : 'États et rééditions eBay : tout est bon');
 process.exit(ko ? 1 : 0);
