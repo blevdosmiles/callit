@@ -52,7 +52,8 @@
 
   /* L'animation du scan, 12 s en boucle, avec les mêmes gestes que le vrai scanner : la carte est reconnue, ses bords puis son cadre
      sont posés et mesurés, une loupe suit le tour de la carte, une lumière rasante passe sur la surface, la cote s'affiche. */
-  const D = 12000, T0 = performance.now();
+  const D = 12000, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
+  let repere = null; // une animation en cours : si l'accueil se redessine, la suivante reprend au même endroit
   const vus = new Map(); // élément suivi → ses animations, en pause hors de l'écran
   const oeil = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     const l = vus.get(e.target); if (!l) return; if (!e.target.isConnected) { l.forEach(a => a.cancel()); vus.delete(e.target); oeil.unobserve(e.target); return; }
@@ -102,7 +103,9 @@
     tx.innerHTML = etat.map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
     st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     // l'accueil se redessine quand des données arrivent : l'animation reprend où elle en était
-    liste.forEach(a => { a.currentTime = (performance.now() - T0) % D; });
+    const t = repere && repere.currentTime != null ? repere.currentTime : -CALME;
+    liste.forEach(a => { a.currentTime = t < 0 ? t : t % D; });
+    repere = liste[0];
     vus.set(st, liste); if (oeil) oeil.observe(st);
   }
 
@@ -309,7 +312,7 @@
     if (t === 'ar') setTimeout(arPrepare, 600); // le prochain tirage est prêt quand on touche le bouton
   }), { threshold: [0, .5] }) : null;
   function suivre() {
-    const g = document.querySelector('.acp'); if (!g) return;
+    const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début
     g.querySelectorAll('.scd-cw').forEach(animerScan);
     if (regard) g.querySelectorAll('[data-acp], .t5:not(.t5-place)').forEach(x => { if (!x._vu) { x._vu = 1; regard.observe(x); } });
   }
