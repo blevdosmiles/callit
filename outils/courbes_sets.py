@@ -57,7 +57,7 @@ BOUGE = 0.05          # en dessous de 5 %, la carte n'a pas vraiment bougé
 LISTE, LISTE_MIN, LISTE_PRIX = 150, 500, 5  # hausses et baisses : longueur des listes, prix minimal avant et après (centimes), prix différents au moins
 # Mêmes produits que CallItCourbes.produit() dans courbes-sets.js
 SCELLES = re.compile(r'(?:Booster Box|Elite Trainer Box)$')
-HAUT_MIN, HAUT_SAUT = 2000, 1.25  # scellés en hausse : prix minimal (centimes), plus grand saut d'un relevé à l'autre
+HAUT_MIN, HAUT_SAUT, HAUT_FOIS = 2000, 1.25, 2  # scellés en hausse : prix minimal (centimes), plus grand saut d'un relevé à l'autre, plus grand mouvement sur la période
 HAUT_SANS = {'Pokémon Booster', 'Pokémon Blisters'}
 GEM_PACK = re.compile(r'^CBB[1-7]C: .*Booster Box$')  # photo : le sachet du volume (sealPhoto dans app.js)
 
@@ -233,6 +233,8 @@ def scelles_haut(debut, hist, k):
             continue
         p = sans_pics(derniers(s, k))
         if any(max(a, b) > HAUT_SAUT * min(a, b) for (_, a), (_, b) in zip(p, p[1:])):
+            continue
+        if not 1 / HAUT_FOIS <= p[-1][1] / p[0][1] <= HAUT_FOIS:  # moitié prix ou double en un mois : trop peu de ventes pour l'affirmer (Eevee Heroes, 26/12/2026)
             continue
         sens, sem = 1 if e[0] > 0 else -1, p[-1][1] - next(v for j, v in p if j >= k - 7)
         sens = sens if e[2] and sem * sens >= 0 else 0
