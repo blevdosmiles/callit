@@ -15,11 +15,11 @@
 .sct-px { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; white-space: nowrap; } .sct-px > b { font-size: 20px; }
 .sct .sct-px .tdc-pc { margin: 0; font-size: 15px; }
 .sct-c { display: block; position: relative; height: 54px; margin: 8px 5px 0 0; }
-.sct-c svg { display: block; width: 100%; height: 100%; overflow: visible; color: #7df0b2; }
+.sct-c svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sct-c line { stroke: #fff; opacity: .4; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
 .sct-c polygon { fill: currentColor; opacity: .14; }
 .sct-c polyline { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.sct-c i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: #7df0b2; box-shadow: 0 0 0 4px rgba(125, 240, 178, .22); }
+.sct-c i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: currentColor; } .sct-c i::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: currentColor; opacity: .22; }
 .sct .tdc-l button { min-width: 0; font-size: 13px; line-height: 1.3; }
 .sct .tdc-l .sct-im { height: 84px; margin-bottom: 8px; }
 .sct .tdc-l .tdc-b { min-height: 3.9em; }
@@ -34,7 +34,7 @@
 .sct { position: relative; } .sct > :not(.sct-neb) { position: relative; z-index: 1; }
 .sct-neb { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; } .sct-neb.la { opacity: 1; } .sct-neb canvas { width: 100%; height: 100%; display: block; }
 .sct-neb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(10, 10, 24, .3), rgba(10, 10, 24, .55)); }
-.sct .tdc-pc.baisse { color: #ffb9a8; }
+.sct .tdc-pc.baisse { color: #ff9684; }
 @media (max-width: 759px) { .sct { min-height: 411px; } .sct .tdc-tx { min-height: 156px; } }
 @media (min-width: 760px) { .sct { min-height: 262px; } }
 .sct-tt { display: block; } 

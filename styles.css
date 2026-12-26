@@ -2217,3 +2217,6 @@ html.premiere #app > .loading .sub { display: none; }
 .st-autre > :last-child:not(:first-child) { flex: none; }
 @media (max-width: 375px) { .srch-ligne .ce-menu { padding: 0 8px 0 11px; gap: 3px; } .srch-ligne .ce-menu.mis { padding-right: 11px; } .srch-ligne .ce-menu.mis > svg { display: none; } }
 .ce-pop-c.part .ce-pop-l { opacity: 0; transition: opacity .12s; } /* la liste s'efface pendant que le choix monte dans le bouton */
+/* Mosaïque des scellés : les photos hors de l'écran attendent (mosaTard, app.js) */
+.seal-mosa.tard a:nth-child(n+27) .seal-face { background-image: none !important; }
+@media (max-width: 520px) { .seal-mosa.tard a:nth-child(n+11) .seal-face { background-image: none !important; } }

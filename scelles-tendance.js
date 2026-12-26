@@ -1,5 +1,5 @@
 'use strict';
-/* « Ça monte en ce moment » dans la recherche de scellés (26/12/2026, idée de Jérémie : un produit plus gros que les autres, et la courbe
+/* « Ça bouge en ce moment » dans la recherche de scellés (26/12/2026, idée de Jérémie : un produit plus gros que les autres, et la courbe
    de son prix selon la période ; elle suit le type et la langue choisis). Même bloc et même hauteur que celui des cartes (tendances.js) : passer de Cartes à Scellés ne fait rien
    descendre. Toucher un petit produit : il grandit à la place du grand, qui prend la sienne. Toucher le grand : sa fiche.
    La place du bloc est gardée pendant qu'il charge. Données : data/courbes/scelles_haut.json (outils/courbes_sets.py). */
@@ -7,14 +7,18 @@
   const N = 5, PTS = 40, PERIODES = [[7, '7 j'], [30, '1 mois'], [91, '3 mois'], [182, '6 mois'], [365, '1 an']];
   let D = null, route = null, jours = 30, ordre = [], cle = '';
   const charge = () => route || (route = fetch('data/courbes/scelles_haut.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { D = d || { l: [] }; if (document.querySelector('.srch-ligne') && /t=scelles/.test(location.hash)) render(true); }));
-  // Un seul produit par collection, à 100 € et plus d'abord, puis 50 €, puis tous. Le bloc suit le type et la langue choisis ; quand trop
-  // peu de prix montent (les displays chinois en décembre 2026), il montre les prix comme ils sont, avec un autre titre.
+  // Un seul produit par collection, à 100 € et plus d'abord, puis 50 €, puis tous. Hausses et baisses en alternance (Jérémie, 26/12/2026),
+  // une hausse en grand. Le bloc suit le type et la langue choisis ; sans aucune hausse (displays chinois en décembre 2026), les prix comme ils sont.
   const GROS = ['Displays', 'ETB', 'Coffrets'];
   function choisis(garde, type) {
     const tout = D.l.map(([id, p, m]) => ({ x: SEALED.items.find(y => +y.id === id), p, m })).filter(o => o.x && garde(o.x) && (type || GROS.includes(o.x.catFr)) && !PHOTO_ABIMEE.has(+o.x.id) && sealPhoto(o.x));
-    const tri = (l, min) => { const vus = new Set(); return l.filter(o => sPrice(o.x) >= min).filter(o => { const s = sealSet(o.x), k = s ? s.id : o.x.id; return !vus.has(k) && vus.add(k); }).slice(0, N); };
-    const monte = tout.filter(o => o.m); for (const m of [100, 50, 0]) { const l = tri(monte, m); if (l.length === N) return { l, monte: true }; }
-    const l = tri(tout, 0); return { l, monte: l.every(o => evol(o.p, 30) > 0) };
+    const un = (l, n, vus = new Set()) => { const k = o => { const s = sealSet(o.x); return s ? s.id : o.x.id; }, r = []; for (const min of [100, 50, 0]) for (const o of l) if (r.length < n && !r.includes(o) && sPrice(o.x) >= min && !vus.has(k(o))) { vus.add(k(o)); r.push(o); } return r; };
+    const sur = (s, l) => [...l.filter(o => o.m === s), ...l.filter(o => o.m !== s)], vus = new Set(); // les mouvements sûrs d'abord
+    const H = un(sur(1, tout.filter(o => evol(o.p, 30) > 0)), N, vus); if (!H.length) return { l: un(tout, N), titre: 'Les prix en ce moment' };
+    const B = un(sur(-1, tout.filter(o => evol(o.p, 30) < 0).reverse()), N >> 1, new Set(H.slice(0, N - (N >> 1)).map(o => (sealSet(o.x) || o.x).id)));
+    if (!B.length) return { l: H, titre: 'Ça monte en ce moment' };
+    const l = [], h = H.slice(0, N - B.length), b = [...B]; while (h.length || b.length) { if (h.length) l.push(h.shift()); if (b.length) l.push(b.shift()); }
+    return { l, titre: 'Ça bouge en ce moment' };
   }
   const depuis = (p, n) => { const fin = p[p.length - 1][0], q = p.filter(a => a[0] >= fin - n); return q.length > 1 ? q : p; };
   const evol = (p, n) => { const q = depuis(p, n); return Math.round((q[q.length - 1][1] / q[0][1] - 1) * 100); };
@@ -23,22 +27,27 @@
   function trace(p, n) {
     const q = depuis(p, n), a = q[0][0], z = q[q.length - 1][0] - a || 1, v = q.map(o => o[1]), lo = Math.min(...v), hi = Math.max(...v), mid = (lo + hi) / 2, h = Math.max(hi - lo, mid * .06) || 1;
     let i = 0; const Y = Array.from({ length: PTS }, (_, k) => { const t = a + z * k / (PTS - 1); while (i < q.length - 2 && q[i + 1][0] < t) i++; const [t0, v0] = q[i], [t1, v1] = q[Math.min(i + 1, q.length - 1)]; return 24 - ((t1 > t0 ? v0 + (v1 - v0) * Math.min(1, (t - t0) / (t1 - t0)) : v0) - mid) / h * 34; });
-    return { Y, b: 24 - (q[0][1] - mid) / h * 34 };
+    return { Y, b: 24 - (q[0][1] - mid) / h * 34, r: +(q[q.length - 1][1] < q[0][1]) }; // r : 1 en baisse (rouge), 0 en hausse (vert)
   }
   const pts = Y => Y.map((y, k) => (k / (PTS - 1) * 200).toFixed(1) + ',' + y.toFixed(1)).join(' ');
-  const courbe = ({ Y, b }) => `<span class="sct-c"><svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="200" y1="${b}" y2="${b}"/><polygon points="0,48 ${pts(Y)} 200,48"/><polyline points="${pts(Y)}"/></svg><i style="left:100%;top:${Y[PTS - 1] / 48 * 100}%"></i></span>`;
+  const teint = r => `rgb(${[[125, 255], [240, 150], [178, 132]].map(([v, w]) => Math.round(v + (w - v) * r)).join(',')})`;
+  const courbe = ({ Y, b, r }) => `<span class="sct-c" style="color:${teint(r)}"><svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="200" y1="${b}" y2="${b}"/><polygon points="0,48 ${pts(Y)} 200,48"/><polyline points="${pts(Y)}"/></svg><i style="left:100%;top:${Y[PTS - 1] / 48 * 100}%"></i></span>`;
   // La collection d'abord, puis le type : « Flammes Obsidiennes, ETB » se lit entier là où le nom complet était coupé
-  const nom = x => { const st = !x.asia && sealSet(x), n = st && setName(st); return n ? [n, /bundle/i.test(x.name) ? 'Bundle' : ({ Displays: tr('Display'), ETB: 'ETB', Coffrets: tr('Coffret') })[x.catFr] || ''] : [sealNom(x).split(':')[0].replace(/ (?:Booster Box|Display|League Battle Deck)$/, ''), ({ Displays: tr('Display'), ETB: 'ETB', Coffrets: tr('Coffret') })[x.catFr] || '']; };
+  const nom = x => { const st = !x.asia && sealSet(x), n = st && setName(st); return n ? [n, /bundle/i.test(x.name) ? 'Bundle' : ({ Displays: tr('Display'), ETB: 'ETB', Coffrets: tr('Coffret') })[x.catFr] || ''] : [sealNom(x).split(':')[0].replace(/Vol\.(?=\d)/, 'Vol. ').replace(/ (?:Booster Box|Display|League Battle Deck)$/, ''), ({ Displays: tr('Display'), ETB: 'ETB', Coffrets: tr('Coffret') })[x.catFr] || '']; };
   const PHOTO_ABIMEE = new Set([813966]); // Évolutions Prismatiques, collection super premium : photo mal découpée
   const image = x => `<span class="sct-im">${sealPhoto(x)}</span>`;
   const grand = o => `<a class="tdc-un sct-un" href="#/scelle/${o.x.id}">${image(o.x)}<span class="tdc-tx"><span class="sct-tt"><b class="tdc-n">${esc(nom(o.x)[0])}</b><span class="sct-ty">${esc(nom(o.x)[1])}</span><span class="sct-px"><b class="num">${eur(sPrice(o.x))}</b> <span class="tdc-pc num${evol(o.p, jours) < 0 ? ' baisse' : ''}">${pc(evol(o.p, jours))}</span></span></span>${courbe(trace(o.p, jours))}</span></a>`;
   const petit = (o, i) => `<button type="button" data-sct="${i}" aria-label="${esc(sealNom(o.x))}">${image(o.x)}<span class="tdc-b"><b class="tdc-n">${esc(nom(o.x)[0])}</b><span class="sct-ty">${esc(nom(o.x)[1])}</span><span class="tdc-pc num${evol(o.p, jours) < 0 ? ' baisse' : ''}">${pc(evol(o.p, jours))}</span></span></button>`;
+  // Les photos du bloc passent avant celles de la mosaïque, et sont prêtes avant qu'on touche « Scellés » (avance, appelé par l'onglet Cartes)
+  const demandees = new Set();
+  function photos(l) { for (const o of l) { const src = (/url\('([^']+)|src="([^"]+)/.exec(sealPhoto(o.x)) || []).slice(1).find(Boolean); if (!src || demandees.has(src)) continue; demandees.add(src); const i = new Image(); i.fetchPriority = 'high'; i.src = src; } }
+  const avance = () => charge().then(() => { if (SEALED && BOITES) photos(choisis(() => true, '').l); });
   function html(garde, k, type) {
     if (!D) { charge(); return '<section class="tdc sct" data-attend></section>'; }
-    const { l, monte } = choisis(garde, type); if (l.length < 3) return ''; queueMicrotask(apres); /* la page est posée, rien n’est encore dessiné : pas d’image vide */
+    const { l, titre } = choisis(garde, type); if (l.length < 3) return ''; photos(l); queueMicrotask(apres); /* la page est posée, rien n’est encore dessiné : pas d’image vide */
     if (k !== cle) { cle = k; ordre = l; avantTx = document.querySelector('.sct-vieux') ? [] : textes(); }
     const max = Math.max(...ordre.map(o => o.p[o.p.length - 1][0] - o.p[0][0])), per = PERIODES.filter(([n], i) => i < 2 || max >= n * .95);
-    return `<section class="tdc sct"><div class="tdc-h"><h2>${F(monte ? 'Ça monte en ce moment' : 'Les prix en ce moment')}</h2><span class="sct-per" role="group" aria-label="${esc(tr('Période'))}">${per.map(([n, t]) => `<button type="button" data-sctj="${n}" aria-pressed="${n === jours}">${tr(t)}</button>`).join('')}</span></div>${grand(ordre[0])}<div class="tdc-l">${ordre.slice(1).map((o, i) => petit(o, i + 1)).join('')}</div></section>`;
+    return `<section class="tdc sct"><div class="tdc-h"><h2>${F(titre)}</h2><span class="sct-per" role="group" aria-label="${esc(tr('Période'))}">${per.map(([n, t]) => `<button type="button" data-sctj="${n}" aria-pressed="${n === jours}">${tr(t)}</button>`).join('')}</span></div>${grand(ordre[0])}<div class="tdc-l">${ordre.slice(1).map((o, i) => petit(o, i + 1)).join('')}</div></section>`;
   }
   /* La nébuleuse prend les couleurs du produit en grand (Jérémie, 26/12/2026) : un seul dessin, gardé d'un affichage à l'autre ; quand le
      produit change, ses teintes glissent vers celles du nouveau. Couleur choisie à la main dans l'Analyse : elle reste. */
@@ -65,10 +74,10 @@
   function dessine() {
     const box = document.querySelector('.sct .sct-c'); if (!box || !etat) return false;
     const k = calme() ? 1 : Math.min(1, (performance.now() - etat.t0) / etat.ms), { de, vers } = etat, e = de ? k * k * (3 - 2 * k) : 1 - (1 - k) ** 2, [li, po, pl] = box.querySelector('svg').children, bout = box.querySelector('i');
-    const Y = de ? de.Y.map((y, i) => y + (vers.Y[i] - y) * e) : vers.Y, b = de ? de.b + (vers.b - de.b) * e : vers.b;
+    const Y = de ? de.Y.map((y, i) => y + (vers.Y[i] - y) * e) : vers.Y, b = de ? de.b + (vers.b - de.b) * e : vers.b, r = de ? de.r + (vers.r - de.r) * e : vers.r;
     const f = de ? PTS - 1 : e * (PTS - 1), n = Math.floor(f), yf = n >= PTS - 1 ? Y[PTS - 1] : Y[n] + (Y[n + 1] - Y[n]) * (f - n), x = (f / (PTS - 1) * 200).toFixed(1), l = pts(Y.slice(0, n + 1)) + (f > n ? ` ${x},${yf.toFixed(1)}` : '');
     li.setAttribute('y1', b); li.setAttribute('y2', b); pl.setAttribute('points', l); po.setAttribute('points', `0,48 ${l} ${x},48`); bout.style.top = yf / 48 * 100 + '%'; bout.style.left = x / 2 + '%';
-    etat.la = { Y, b };
+    box.style.color = teint(r); etat.la = { Y, b, r };
     if (etat.pcs) document.querySelectorAll('.sct .tdc-pc:not(.sct-vieux *)').forEach((el, i) => { const [p, q] = etat.pcs[i] || []; if (q == null) return; const v = Math.round(p + (q - p) * e); el.textContent = pc(v); el.classList.toggle('baisse', v < 0); });
     if (k === 1) { etat = null; return false; } return true;
   }
@@ -110,5 +119,5 @@
     const pose = (el, de) => { el.getAnimations().forEach(a => a.cancel()); const v = el.getBoundingClientRect(); if (!v.height) return; el.animate([{ transform: `translate(${de.left + de.width / 2 - v.left - v.width / 2}px,${de.top + de.height / 2 - v.top - v.height / 2}px) scale(${de.height / v.height})` }, { transform: 'none' }], { duration: MS, easing: doux }); };
     pose(q, rq); pose(g, rg);
   });
-  window.CallItScellesHaut = { html };
+  window.CallItScellesHaut = { html, charge, avance };
 })();

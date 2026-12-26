@@ -27,12 +27,12 @@ Format : {"depuis": jour, "du": jour, "ids": [numéros Cardmarket, chacun compt�
            différents, et les cinq premiers relevés contre les cinq derniers vont dans le même sens.
 Pokémon : pkm.json pour les cartes de la base, pkm_plus.json pour celles de data/cm_extra.json, lues plus tard par l'appli.
 
-3) data/courbes/scelles_haut.json : « Ça monte en ce moment » des produits scellés (scelles-tendance.js, 26/12/2026)
-Les produits qui ont une photo, sans les boosters ni les blisters à l'unité ni les cartons, à 20 € et plus, dont la cote monte pour de bon
-sur 30 jours (evolution, « assez sûre ») et pas en baisse sur 7 jours. Un saut de plus d'un quart d'un relevé à l'autre écarte le
-produit : c'est une annonce isolée, pas une tendance. Les produits d'Asie y sont même sans hausse : ils ont peu de photos.
+3) data/courbes/scelles_haut.json : « Ça bouge en ce moment » des produits scellés (scelles-tendance.js, 26/12/2026)
+Les produits qui ont une photo, sans les boosters ni les blisters à l'unité ni les cartons, à 20 € et plus, dont la cote monte ou baisse
+pour de bon sur 30 jours (evolution, « assez sûre ») et ne va pas dans l'autre sens sur 7 jours. Un saut de plus d'un quart d'un relevé à l'autre écarte le
+produit : c'est une annonce isolée, pas une tendance. Les produits d'Asie y sont même sans mouvement sûr : ils ont peu de photos.
 
-Format : {"start": jour, "l": [[produit, [[jour, centimes], ...], monte ? 1 : 0], ...]}, la plus forte hausse d'abord
+Format : {"start": jour, "l": [[produit, [[jour, centimes], ...], 1 monte, -1 baisse, 0 ni l'un ni l'autre], ...]}, la plus forte hausse d'abord
 
 Usage : python3 outils/courbes_sets.py   (depuis la racine du dépôt)
 Lancé à chaque mise en ligne (.github/workflows/cloudflare.yml) : les fichiers ne sont pas gardés dans le dépôt.
@@ -234,9 +234,10 @@ def scelles_haut(debut, hist, k):
         p = sans_pics(derniers(s, k))
         if any(max(a, b) > HAUT_SAUT * min(a, b) for (_, a), (_, b) in zip(p, p[1:])):
             continue
-        monte = e[2] and e[0] > 0 and p[-1][1] >= next(v for j, v in p if j >= k - 7)
-        if monte or asie:
-            out.append((-e[0], x[0], p, int(monte)))
+        sens, sem = 1 if e[0] > 0 else -1, p[-1][1] - next(v for j, v in p if j >= k - 7)
+        sens = sens if e[2] and sem * sens >= 0 else 0
+        if sens or asie:
+            out.append((-e[0], x[0], p, sens))
     out.sort(key=lambda o: o[:2])
     return {'start': debut, 'l': [[i, p, m] for _, i, p, m in out]}
 
@@ -284,7 +285,7 @@ def main():
               f"du {e['depuis']} au {e['du']}, dont {len(e['doute'])} à confirmer, {len(e['haut'])} hausses, {len(e['bas'])} baisses, {ecrire(f'{EVOL}/{jeu}.json', e)}")
         if pkm:
             h = scelles_haut(debut, hist, k)
-            print(f"pkm, scellés en hausse : {sum(x[2] for x in h['l'])} sur {len(h['l'])} produits gardés, {ecrire(f'{SORTIE}/scelles_haut.json', h)}")
+            print(f"pkm, scellés : {sum(x[2] > 0 for x in h['l'])} hausses et {sum(x[2] < 0 for x in h['l'])} baisses sur {len(h['l'])} produits gardés, {ecrire(f'{SORTIE}/scelles_haut.json', h)}")
         if pkm and os.path.isdir('historique/plus'):  # cartes hors base : leur historique est à part (releve_prix.py)
             debut, hist = historique('historique/plus')
             if hist:
