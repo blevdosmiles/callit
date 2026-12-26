@@ -39,8 +39,8 @@ export function produits(rendu, liste) {
       idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
     }
     o.fin = pos.length / 3; o.boite = b.expandByScalar(.006);
-    // ombre : au pied de la boîte, ou derrière le booster accroché
-    const n = ombre.pos.length / 3, w = o.w, accroche = o.coin === 'boosters', S = accroche ? [[-w * .62, -.026, -.02], [w * .62, -.026, -.02], [w * .62, o.h * 1.0, -.02], [-w * .62, o.h * 1.0, -.02]] : (() => { const D = Math.max(o.prof, .03), g = w * .6, a = D * .42 + .016, r = D * 1.25 + .012; return [[-g, .0018, a], [g, .0018, a], [g, .0018, -r], [-g, .0018, -r]]; })();
+    // ombre : au pied de la boîte, ou derrière le blister accroché
+    const n = ombre.pos.length / 3, w = o.w, accroche = o.coin === 'blisters', S = accroche ? [[-w * .62, -.026, -.02], [w * .62, -.026, -.02], [w * .62, o.h * 1.0, -.02], [-w * .62, o.h * 1.0, -.02]] : (() => { const D = Math.max(o.prof, .03), g = w * .6, a = D * .42 + .016, r = D * 1.25 + .012; return [[-g, .0018, a], [g, .0018, a], [g, .0018, -r], [-g, .0018, -r]]; })();
     m.makeRotationY(o.ry).setPosition(o.x, o.y, o.z); S.forEach((s, k) => { v.set(...s).applyMatrix4(m); ombre.pos.push(v.x, v.y, v.z); ombre.ctr.push(o.x, o.y, o.z); ombre.uv.push(k === 1 || k === 2 ? 1 : 0, k > 1 ? 1 : 0); ombre.f.push(accroche ? .5 : .8); }); ombre.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
   });
   const nb = pos.length / 3, nes = new Float32Array(nb).fill(1e9), nesO = new Float32Array(liste.length * 4).fill(1e9);
