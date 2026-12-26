@@ -306,10 +306,10 @@
     const s = P.sorties.filter(x => (x.jeu || 'pkm') === 'pkm' && x.zone === 'int' && x.set && /^\d{4}-\d\d-\d\d$/.test(x.d) && x.d <= jour(Date.now()) && (x.p || []).length).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
     return P.sortie = s ? SEALED.vente.filter(x => /(Booster Bundle|(?<!Center )Elite Trainer Box)$/i.test(x.name) && !x.asia && (sealSet(x) || {}).id === s.set).map(x => 'sealed:' + x.id) : [];
   }
-  function blocMagasin() {
+  function blocMagasin() { // prix au tiers des annonces : la moitié haute est faite de vendeurs qui espèrent beaucoup plus
     if (P.quand === 'calme') return '';
     const ks = derniere(); lirePrix(ks.map(k => [k, langDe(k)]));
-    const l = ks.map(k => { const r = P.prix.get(clePrix(k)), v = r ? r.annonces.map(x => toUser(enEur(x.p, x.d))).sort((a, b) => a - b) : []; return [k, v.length >= 3 ? v[v.length >> 1] : 0]; }).filter(x => x[1] && x[1] <= budget()).sort((a, b) => b[1] - a[1])[0], x = l && scelle(l[0]);
+    const l = ks.map(k => { const r = P.prix.get(clePrix(k)), v = r ? r.annonces.map(x => toUser(enEur(x.p, x.d))).sort((a, b) => a - b) : []; return [k, v.length >= 3 ? v[Math.floor(v.length / 3)] : 0]; }).filter(x => x[1] && x[1] <= budget()).sort((a, b) => b[1] - a[1])[0], x = l && scelle(l[0]);
     const ch = s => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
     return `<div class="panel lk-mg" data-b="magasin"><div class="lk-mh"><h2>${esc(F('En magasin'))}</h2><form data-lk-cp><input class="num" name="cp" value="${esc(P.cp)}" maxlength="40" autocomplete="postal-code" enterkeyhint="search" placeholder="${esc(F('Code postal'))}" aria-label="${esc(F('Code postal'))}"><button class="btn small soft" aria-label="${esc(F('Chercher'))}">${icon('search', 16)}</button></form></div>
       ${x ? `<div class="lk-dem" data-b="demander">${sealPic(x, 40)}<div><b>${esc(/Booster Bundle$/i.test(x.name) ? F('Bundle de 6 boosters') : sealNom(x))}</b><span>${esc(F('Scellé. {0}, la dernière extension. Autour de {1}.', setName(sealSet(x)), prixEn(Math.round(l[1]), userCur())))}</span></div></div>` : ''}
