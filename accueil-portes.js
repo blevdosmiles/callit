@@ -50,10 +50,11 @@
       <div class="scd-tx"><b>${tr('Scanne ta carte')}</b></div><span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></span></div></a>${coeur}</div>`;
   }
 
-  /* L'animation du scan, 14 s en boucle, dans l'ordre du vrai scanner (Jérémie, 26/12 : « pas l'impression que les étapes soient dans l'ordre ») :
+  /* L'animation du scan, 17 s en boucle, dans l'ordre du vrai scanner (Jérémie, 26/12 : « pas l'impression que les étapes soient dans l'ordre ») :
      la carte est lue, puis reconnue, sa cote s'affiche ; ensuite ses bords et son cadre sont posés et mesurés, une loupe suit le tour, une
-     lumière rasante passe sur la surface. */
-  const D = 13900, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
+     lumière rasante passe sur la surface, et le résultat de l'analyse se pose (son idée, 26/12) : le centrage est mesuré sur l'image, le reste est
+     celui d'une carte sans défaut, d'où « Exemple ». */
+  const D = 17000, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
   let repere = null; // une animation en cours : si l'accueil se redessine, la suivante reprend au même endroit
   const vus = new Map(); // élément suivi → ses animations, en pause hors de l'écran
   const oeil = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
@@ -72,8 +73,8 @@
     const mk = (cl, css, html) => { const e = document.createElement('span'); e.className = 'acx ' + cl; Object.assign(e.style, css || {}); if (html) e.innerHTML = html; cw.append(e); return e; };
     const vis = (e, a, b, t0 = 'none', t1 = 'none') => kf(e, [[0, { opacity: 0, transform: t0 }], [a, { opacity: 0, transform: t0 }], [a + 350, { opacity: 1, transform: t1 }], [b, { opacity: 1, transform: t1 }], [b + 300, { opacity: 0, transform: t1 }], [D, { opacity: 0, transform: t1 }]]);
     const penche = getComputedStyle(cw).getPropertyValue('--penche').trim() || '5deg';
-    kf(cw, [[0, { transform: `rotate(${penche})` }], [3400, { transform: `rotate(${penche})` }], [4000, { transform: 'none' }], [12400, { transform: 'none' }], [13100, { transform: `rotate(${penche})` }], [D, { transform: `rotate(${penche})` }]]);
-    cw.querySelectorAll(':scope > i').forEach(e => kf(e, [[0, { opacity: 1 }], [3400, { opacity: 1 }], [3800, { opacity: 0 }], [12400, { opacity: 0 }], [13100, { opacity: 1 }], [D, { opacity: 1 }]]));
+    kf(cw, [[0, { transform: `rotate(${penche})` }], [3400, { transform: `rotate(${penche})` }], [4000, { transform: 'none' }], [15700, { transform: 'none' }], [16400, { transform: `rotate(${penche})` }], [D, { transform: `rotate(${penche})` }]]);
+    cw.querySelectorAll(':scope > i').forEach(e => kf(e, [[0, { opacity: 1 }], [3400, { opacity: 1 }], [3800, { opacity: 0 }], [15700, { opacity: 0 }], [16400, { opacity: 1 }], [D, { opacity: 1 }]]));
     // la bande de lumière qui lit la carte
     const bande = mk('acx-b', {}, '<b></b>').firstChild;
     kf(bande, [[0, { transform: 'translateY(-100%)', opacity: 1 }], [1450, { transform: 'translateY(222%)', opacity: 1 }], [1500, { transform: 'translateY(222%)', opacity: 0 }], [D, { transform: 'translateY(222%)', opacity: 0 }]]);
@@ -81,11 +82,12 @@
     const traits = [['v', 0, 'o'], ['v', 100, 'o'], ['h', 0, 'o'], ['h', 100, 'o']];
     if (cadre) traits.push(['v', cadre[0], 'n'], ['v', 100 - cadre[2], 'n'], ['h', cadre[1], 'n'], ['h', 100 - cadre[3], 'n']);
     traits.forEach(([o, x, cl], i) => { const e = mk('acx-l ' + o + ' ' + cl, o === 'v' ? { left: x + '%' } : { top: x + '%' }), q = x < 50 ? -1 : 1; vis(e, 3950 + i * 150 + (i > 3 ? 150 : 0), 7650, o === 'v' ? `translate(${q * 22}px,0)` : `translate(0,${q * 22}px)`); });
-    let centrage = '';
+    let centrage = '', pire = 0;
     if (cadre) {
       const mm = v => F('{0} mm', v.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
       [[5400, cadre[0] * .63, 'g'], [5650, cadre[2] * .63, 'd'], [5900, cadre[1] * .88, 'ha'], [6150, cadre[3] * .88, 'ba']].forEach(([t, v, cote]) => vis(mk('acx-m ' + cote, {}, '<b>' + esc(mm(v)) + '</b>').firstChild, t, 7650, 'scale(.7)'));
       const g = Math.round(100 * cadre[0] / (cadre[0] + cadre[2])); centrage = Math.max(g, 100 - g) + '/' + Math.min(g, 100 - g);
+      const b = Math.round(100 * cadre[1] / (cadre[1] + cadre[3])); pire = Math.max(g, 100 - g, b, 100 - b);
     }
     // la loupe : elle part de la carte entière, suit le tour coin après coin et ressort
     const Z = petit ? 4.2 : 3.4, qw = petit ? (st.clientWidth < 326 ? 116 : 140) : 188, qh = petit ? 132 : 208;
@@ -103,6 +105,15 @@
     const etat = [[1500, 2650, 'Reconnue', cw.dataset.nm, 'n s1'], [2850, 4050, 'Cote', cw.dataset.px, 'p'], [6450, 7700, centrage ? 'Centrage' : '', centrage || tr('Bords de la carte'), centrage ? '' : 'n'], [8000, 11150, 'État', tr('Coins et bords'), 'n s1'], [11450, 12250, 'État', tr('Surface'), 'n s1']];
     tx.innerHTML = etat.map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
     st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
+    // le résultat, comme sur l'écran de l'Analyse : la note PSA, puis ce qui a été vérifié, ligne après ligne
+    const note = pire && PSA_CTR.find(x => pire <= x[1]);
+    if (note) {
+      const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
+      const ok = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+      re.innerHTML = `<p><small>PSA</small><b>${note[0]}</b><em>${esc(tr('Exemple'))}</em></p>` + [['Centrage', centrage], ['Coins', ok], ['Bords', ok], ['Surface', ok]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v}</i></div>`).join('');
+      st.append(re); vis(re, 12500, 15600, 'translateY(8px) scale(.96)');
+      re.querySelectorAll('i').forEach((e, i) => vis(e, 12950 + i * 220, 16200, 'scale(.5)'));
+    }
     // l'accueil se redessine quand des données arrivent : l'animation reprend où elle en était
     const t = repere && repere.currentTime != null ? repere.currentTime : -CALME;
     liste.forEach(a => { a.currentTime = t < 0 ? t : t % D; });
