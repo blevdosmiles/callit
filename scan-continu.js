@@ -656,6 +656,7 @@
   const regDe = c => c && c.set && c.set.reg === 'en' ? 'en' : 'ja';
   function regSession() {
     { const g = regChoisie(); if (g) return g; }
+    if (SS.langs.length > 1) return ''; // langues des deux régions cochées : la carte d'avant ne dit rien de celle-ci
     const n = { ja: 0, en: 0 }; for (const it of SS.items) if (it.reg === 'ja' || it.reg === 'en') n[it.reg]++;
     if (n.ja !== n.en) return n.ja > n.en ? 'ja' : 'en';
     const p = typeof scanRegionPref === 'function' && scanRegionPref();
