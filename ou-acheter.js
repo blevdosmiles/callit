@@ -758,6 +758,10 @@
       if (!lu) return ''; const c = langueTrouvee(x, lu.offres, codeDe(lang)), o = (c ? enLangueDe(lu.offres, c) : choisir(lu.offres, 3).map(chezEbay).sort(parPrix)).find(y => y.im);
       return o ? `<a class="oa-photo" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><img src="${esc(o.im.replace(/\/s-l\d+\./, '/s-l500.'))}" alt="${esc(nom(x))}" referrerpolicy="no-referrer"><span>${esc(tr('Photo de l’annonce eBay'))}</span></a>` : '';
     },
+    // La même, en petit, dans la liste : la ligne ouvre la fiche, où se trouve l'annonce
+    vignette(x, lu = luVite(x)) {
+      const o = lu && meilleure(x, lu); return o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+    },
     // Une autre langue : les prix et les annonces changent sur place, la page et sa courbe ne bougent pas
     langue(l) {
       const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return false; const lu = pret(x, l);
@@ -791,6 +795,7 @@
         await Promise.all(l.map(async x => {
           const lu = await lireVite(x).catch(e => { console.error(e); return { offres: [], muet: true }; });
           const el = document.querySelector(`.oa-v[aria-busy][data-pid="${x.id}"]`); if (el) el.outerHTML = vignette(x, lu); // la page a pu être redessinée entre-temps
+          const r = document.querySelector(`.line [data-an="${x.id}"]`), im = r && this.vignette(x, lu); if (im) r.innerHTML = im;
         }));
       }, 600);
     },
