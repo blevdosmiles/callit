@@ -25,27 +25,32 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - name: Écrire version.json
+      # Deux fusions rapprochées : main avance pendant ce travail (le numéro posé par la fusion d'avant, sur les mêmes lignes). On
+      # repart donc à chaque essai de l'état le plus récent de main, au lieu de fusionner. Avant (26/12/2026), ce conflit laissait
+      # l'ancien numéro : le site était à jour, mais les appareils gardaient leur copie sans rien proposer.
+      - name: Écrire le numéro et l'enregistrer
         run: |
-          python3 - <<'PY'
-          import json, datetime, os
+          git config user.name "callit-bot"
+          git config user.email "callit-bot@users.noreply.github.com"
+          cat > /tmp/numero.py <<'PY'
+          import json, datetime, re, sys
           v = json.load(open('version.json', encoding='utf-8'))
-          v['site'] = os.environ['GITHUB_SHA'][:9]
+          v['site'] = sys.argv[1][:9]
           v['date'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
           json.dump(v, open('version.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
           # Même numéro dans le service worker (nouvelle copie de l'appli) et dans demarrage.js (version qui tourne)
-          import re
           for f in ('sw.js', 'demarrage.js'):
               t = open(f, encoding='utf-8').read()
               t2, n = re.subn(r"const SITE = '[^']*';", "const SITE = '" + v['site'] + "';", t, count=1)
               if n != 1: raise SystemExit(f + ' : ligne « const SITE = … » introuvable')
               open(f, 'w', encoding='utf-8').write(t2)
           PY
-      - name: Enregistrer
-        run: |
-          git config user.name "callit-bot"
-          git config user.email "callit-bot@users.noreply.github.com"
-          git add version.json sw.js demarrage.js
-          git commit -m "Numéro de version du site" || exit 0
-          for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i*5)); done
+          for i in 1 2 3 4 5 6; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            python3 /tmp/numero.py "$(git rev-parse HEAD)" || exit 1
+            git add version.json sw.js demarrage.js
+            git commit -q -m "Numéro de version du site"
+            git push -q origin HEAD:main && exit 0
+            sleep $((i*3))
+          done
           exit 1
