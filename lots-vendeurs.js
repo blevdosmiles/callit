@@ -97,8 +97,8 @@
   const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c));
   const nomsDe = c => { const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
-  function demandes(k) {
-    const have = new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
+  function demandes(k, siennes) { // siennes : les cartes de quelqu'un d'autre (liste de cadeaux, liste.js)
+    const have = siennes || new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
     const cs = CARDS.filter(c => (dex ? String(c.dex) === v : illKey(ill(c) || '') === illKey(v)) && !have.has(c.key) && price(c) >= 1 && price(c) <= 100 && /\/|[a-z]/i.test(numero(c))).sort((a, b) => price(b) - price(a));
     let debut = 'pokemon';
     if (dex) { const n = new Map(); for (const c of cs) { const m = /^\(([^)]*)\)/.exec(ebayApiQuery(c)), x = m ? m[1] : ''; if (x && x.length < 45) n.set(x, (n.get(x) || 0) + 1); } const t = [...n].sort((a, b) => b[1] - a[1])[0]; debut = t ? `(${t[0]})` : speciesName(v); }
