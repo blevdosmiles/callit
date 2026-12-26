@@ -53,7 +53,7 @@
   /* L'animation du scan, 19 s en boucle, copiée sur le vrai Scanner (Jérémie, 26/12 : « c'est pas vraiment ça le scan ») : une petite loupe lit
      le nom, l'illustration et le numéro, la carte se retourne, une coche la valide, son nom, sa série et sa cote arrivent. Ensuite ses bords
      et son cadre sont mesurés, une loupe suit le tour, une lumière rasante passe sur la surface et le résultat de l'analyse se pose : le
-     centrage est mesuré sur l'image, le reste est celui d'une carte sans défaut, d'où « Exemple ». */
+     centrage est mesuré sur l'image, le reste est celui d'une carte sans défaut (« Exemple » écrit à côté, retiré à sa demande le 27/12). */
   const D = 18950, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
   let repere = null; // une animation en cours : si l'accueil se redessine, la suivante reprend au même endroit
   const vus = new Map(); // élément suivi → ses animations, en pause hors de l'écran
@@ -113,12 +113,11 @@
     tx.innerHTML = `<div class="id"><b>${esc(cw.dataset.nm)}</b><small>${esc(cw.dataset.set)}</small><b class="p">${esc(cw.dataset.px)}</b></div>` + etat.slice(1).map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
     st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     [...tx.firstChild.children].forEach((e, i) => vis(e, 3850 + i * 160, 6200, 'translateY(8px) scale(.9)'));
-    // le résultat, comme sur l'écran de l'Analyse : la note PSA, puis ce qui a été vérifié, ligne après ligne
+    // le résultat : la note PSA, puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
     if (note) {
       const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
-      const ok = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-      re.innerHTML = `<p><small>PSA</small><b>${note[0]}</b><em>${esc(tr('Exemple'))}</em></p>` + [['Centrage', centrage], ['Coins', ok], ['Bords', ok], ['Surface', ok]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v}</i></div>`).join('');
+      re.innerHTML = `<p><small>PSA</small><b>${note[0]}</b></p>` + [['Centrage', bgsCentrage(pire, null)], ['Coins', 10], ['Bords', 10], ['Surface', 10]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
       st.append(re); vis(re, 14450, 17550, 'translateY(8px) scale(.96)');
       re.querySelectorAll('i').forEach((e, i) => vis(e, 14900 + i * 220, 18150, 'scale(.5)'));
     }

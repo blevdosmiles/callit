@@ -79,10 +79,9 @@
 .acx-r p { display: flex; align-items: baseline; gap: 6px; margin: 0 0 4px; }
 .acx-r p small { font-size: 13px; color: rgba(255, 255, 255, .8); }
 .acx-r p b { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1; }
-.acx-r p em { margin-left: auto; font-style: normal; font-size: 11px; color: rgba(255, 255, 255, .7); }
 .acx-r div { display: flex; align-items: center; justify-content: space-between; height: 20px; font-size: 13px; }
 .acx-r i { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #7ff0b4; }
-.acx-r svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.acx-r i small { font-weight: 400; font-size: 11px; color: rgba(255, 255, 255, .7); }
 
 /* 2. En hausse (accueil-top5.js) : toute la largeur, on glisse n'importe où dans le bloc */
 .acp-h .t5-st, .acp-h > .sk { height: 364px; }
@@ -203,7 +202,7 @@
   .acx-m b { padding: 4px 8px; font-size: 12px; }
   .acx-m.g { left: -8px; } .acx-m.d { left: calc(100% + 8px); } .acx-m.ha { top: 0; } .acx-m.ba { top: 100%; }
   .acx-t { left: auto; right: 16px; width: 140px; top: 92px; height: 72px; }
-  .acx-r { right: 16px; top: 28px; width: 172px; padding: 16px; } .acx-r p { margin-bottom: 8px; } .acx-r p b { font-size: 33px; } .acx-r p em { font-size: 12px; } .acx-r div { height: 24px; font-size: 14px; }
+  .acx-r { right: 16px; top: 28px; width: 172px; padding: 16px; } .acx-r p { margin-bottom: 8px; } .acx-r p b { font-size: 33px; } .acx-r div { height: 24px; font-size: 14px; }
   .acx-t > div { display: block; }
   .acx-t small, .acx-t .s1 small { display: block; font-size: 15px; }
   .acx-t b { display: block; margin-top: 4px; font-size: 33px; line-height: 1.15; }
