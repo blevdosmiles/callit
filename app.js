@@ -1240,7 +1240,8 @@ function cimg(c, opts = {}) {
   const q = opts.big ? 'high' : 'low';
   const order = imgOrder(c, want, opts.force);
   const first = order[0];
-  const badge = opts.badge ? `<span class="badge">${esc(opts.badge)}</span>` : '';
+  const bl = opts.badge && LANG[opts.badge]; // une langue : son drapeau, sinon son code
+  const badge = !opts.badge ? '' : bl && langFlag(opts.badge) ? `<span class="badge fl" role="img" title="${esc(tr(bl.name))}" aria-label="${esc(tr(bl.name))}">${langFlag(opts.badge)}</span>` : `<span class="badge">${esc(bl ? bl.short : opts.badge)}</span>`;
   const label = esc(cardName(c));
   if (!first) return `<div class="cimg noimg">${badge}<div class="ph">${label}<br>image indisponible</div></div>`;
   return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span></div>`;
@@ -1250,8 +1251,12 @@ function imgNue(c, plus = ' alt=""') {
   const o = imgOrder(c, PKM ? prefLang(c) : 'x'); if (!o.length) return '';
   return `<img src="${esc(imgSrc(c, o[0], 'low'))}" loading="lazy" decoding="async" data-key="${esc(c.key)}" data-q="low" data-lang="${esc(o[0])}" data-order="${esc(o.join(','))}"${plus}>`;
 }
+// Sets japonais dont CardCorpus n'a que les images chinoises (30 ans, vérifié à l'œil le 26/12/2026) : le Dracaufeu chinois était marqué japonais
+const CC_LANGUE = { M6a: 'zh-cn' };
 function fbLabel(fb, short, long) {
-  fb.textContent = short;
+  const l = short.toLowerCase(), dr = langFlag(l); // une langue : son drapeau (Jérémie, 26/12/2026)
+  fb.classList.toggle('fl', !!dr);
+  if (dr) fb.innerHTML = dr; else fb.textContent = short;
   if (long) { const t = typeof tr === 'function' ? tr(long) : long; fb.title = t; fb.setAttribute('aria-label', t); } else { fb.removeAttribute('title'); fb.removeAttribute('aria-label'); }
 }
 function markFallback(img) {
@@ -1260,7 +1265,7 @@ function markFallback(img) {
   if (got === 'x' || got === 't') return;
   const fb = box.querySelector('.fallback');
   if (got[0] === '@') { // image prêtée par la même carte d'un autre set : on le dit toujours
-    const c = BYKEY.get(img.dataset.key), o = c && altCard(c), l = got === '@ptcg' ? 'en' : got === '@cc' ? (o && o.set.reg === 'en' ? 'en' : 'ja') : got.slice(1);
+    const c = BYKEY.get(img.dataset.key), o = c && altCard(c), l = got === '@ptcg' ? 'en' : got === '@cc' ? (o && CC_LANGUE[o.set.id] || (o && o.set.reg === 'en' ? 'en' : 'ja')) : got.slice(1);
     box.classList.add('fb'); box.classList.toggle('fb-langue', !!(o && c && o.set.reg !== c.set.reg));
     // Une pastille courte sur l'image (« EN », « autre set ») ; la phrase entière au survol et pour les lecteurs d'écran
     // Collection Classique (réimpression à tampon anniversaire) : l'image prêtée est celle de la carte d'origine, sans le tampon.
@@ -1269,7 +1274,10 @@ function markFallback(img) {
     else if (fb) fbLabel(fb, o && o.set.reg !== c.set.reg ? l.toUpperCase() : 'autre set', o && o.set.reg !== c.set.reg ? 'image de la version ' + (LANG_OF[l] || l) : 'image d’un autre set');
     return;
   }
-  if (got === 'cc') { box.classList.remove('fb'); if (fb) fbLabel(fb, '', ''); return; } // l'image de la carte elle-même, dans sa langue
+  if (got === 'cc') { // l'image de la carte elle-même, dans sa langue (sauf CC_LANGUE)
+    const c = BYKEY.get(img.dataset.key), l = c && CC_LANGUE[c.set.id];
+    box.classList.toggle('fb', !!l); box.classList.toggle('fb-langue', !!l); if (fb) fbLabel(fb, l || '', l ? 'image de la version ' + LANG_OF[l] : ''); return;
+  }
   box.classList.toggle('fb', want !== got);
   box.classList.toggle('fb-langue', want !== got); // simple écart de langue de l'image : caché sur les tuiles de Ma collection (17/12/2026), qui portent déjà la langue de mon exemplaire
   if (fb) { const g = got === 'ptcg' ? (want === 'en' ? '' : 'en') : want !== got ? got : ''; fbLabel(fb, g.toUpperCase(), g ? 'image de la version ' + (LANG_OF[g] || g) : ''); }
@@ -1822,10 +1830,8 @@ function metaLines(meta) {
 function tile(c, opts = {}) {
 
   const meta = (c.set.reg === 'ja' && !opts.cote ? (c.langs.length === 1 && c.langs[0] === 'zh-cn' ? 'CN · ' : 'JP · ') : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
-  return `<a class="tile" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
+  return `<a class="tile${opts.voile ? ' voile' : ''}" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
 }
-// Carte d'une langue que je ne suis pas : sa langue écrite sur l'image (« exclue » ne disait rien, Jérémie le 26/12/2026)
-const langCourte = l => /^zh/.test(l) ? tr('Chinois') : LANG[l] ? tr(LANG[l].name) : '';
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
   // Recherche allégée (11/12/2026) : plus de langues barrées, seulement celles que l'utilisateur garde
@@ -5321,7 +5327,8 @@ function viewSearch(params) {
     // Le même texte dans les scellés : sous les sets trouvés, ou tout en haut quand aucune carte n'a tous ces mots (« gem pack display »)
     const enScelle = PKM && !ES && !cam && !params.get('ill') && !params.get('dex') && window.CallItSet ? CallItSet.versScelles(params.get('q'), camLien) : camLien ? `<div class="pad st-autre">${camLien}</div>` : '', enTete = fx || !all.length && !hid.length;
     body = (enTete ? enScelle : '') + (fx ? fixNote(params.get('q'), fx) : '') + (ailleurs ? `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status"><span>${F('Aucune carte {0} ne s’appelle « {1} ».', esc(GI.name), esc((params.get('q') || '').trim()))}</span>${autresJeuxRow(params.get('q'))}</div></div>` : '') + (ES ? ES.haut(params) : window.CallItSet && !cam && !params.get('ill') && !params.get('dex') ? CallItSet.trouves(fx ? fx.q : params.get('q'), res) : '') + (enTete ? '' : enScelle) + (all.length || hid.length ? `<div class="sect between res-tete" style="padding-top:16px"><b>${ES ? F(all.length > 1 ? '{0} cartes' : '{0} carte', all.length.toLocaleString(LOCALE)) : `${all.length.toLocaleString(LOCALE)} résultat${all.length > 1 ? 's' : ''}`}</b><div class="row" style="gap:8px;align-items:center"><label class="sub"><span class="tri-mot">tri : </span>${ES ? ES.choix() : `<select data-act="sort" style="border:0;background:transparent;font-weight:600">${Object.entries(sortL).map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`}</label>${vueSw()}</div></div>` : '') + `
-    ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? langCourte(c.langs[0]) : '', from: true, cm: true, ...(ES ? { meta: ES.sous(c), cote: ES.prix(c) } : {}) })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c), ES && ES.sous(c))).join('')}</div>`}
+    ${page.some(isHidden) ? `<div class="pad srch-voile"><button class="linkbtn small" data-act="voile">${F('Pourquoi des cartes sont grisées ?')}</button></div>` : ''}
+    ${S.vue !== 'liste' ? `<div class="grid">${page.map(c => tile(c, { badge: isHidden(c) ? c.langs[0] : '', voile: isHidden(c), from: true, cm: true, ...(ES ? { meta: ES.sous(c), cote: ES.prix(c) } : {}) })).join('')}</div>` : `<div class="list results">${page.map(c => lineRow(c, isHidden(c), ES && ES.sous(c))).join('')}</div>`}
     ${all.length > shown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="more">${voirPlus(all.length - shown, all.length)}</button></div>` : ''}
     ${hid.length && (all.length <= shown || !all.length) ? `<div class="pad srch-hid"><span>${esc(showHidden ? F('Les {0} résultats en {1} sont affichés pour cette recherche.', hid.length, andList(langNames(hidLangs))) : F(hid.length > 1 ? '{0} résultats masqués ({1}).' : '{0} résultat masqué ({1}).', hid.length, andList(langNames(hidLangs))))}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
     ${!all.length && !hid.length ? noResult(params.get('q')) : ''}`;
@@ -8847,7 +8854,7 @@ function viewCollection() {
   const tabsG = [...(DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['set', 'Sets'], ['lang', 'Langues']];
   return head + `<div class="pad sub" style="margin-top:2px">${qty} carte${qty > 1 ? 's' : ''} · ${nIll} illustrateur${nIll > 1 ? 's' : ''} · ${nLang} langue${nLang > 1 ? 's' : ''}</div>
   <div class="pad chips scroll" style="margin-top:14px" role="tablist" aria-label="Ranger par">${tabsG.map(([k, l]) => `<button class="chip ${groupBy === k ? 'on' : ''}" role="tab" aria-selected="${groupBy === k}" data-act="group" data-v="${k}">${l}</button>`).join('')}</div>
-  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: LANG[it.lang] ? LANG[it.lang].short : it.lang, meta: [setName(c.set), state(it)].filter(Boolean).join(' · ') })).join('')}</div>`).join('')}
+  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: it.lang, meta: [setName(c.set), state(it)].filter(Boolean).join(' · ') })).join('')}</div>`).join('')}
   ${mySealedBlock()}
   <div class="pad">${prog}${importBox()}</div>${tabs('collection')}`;
 }
@@ -9002,6 +9009,15 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
     }
     d.remove();
   });
+  d.showModal();
+}
+// Cartes d'une langue que je ne collectionne pas, sous un voile dans la recherche (Jérémie, 26/12/2026) : pourquoi, et où changer
+function openVoileSheet() {
+  const d = document.createElement('dialog'); d.className = 'sheet';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Cartes grisées')}</b><div class="sub">${F('Elles sont dans une langue que tu ne collectionnes pas.')}</div><div class="btns"><button class="btn primary" value="langues">${F('Choisir mes langues')}</button><button class="btn" value="">${F('Fermer')}</button></div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) d.close(''); });
+  d.addEventListener('close', () => { if (d.returnValue === 'langues') location.hash = '#/langues'; d.remove(); });
   d.showModal();
 }
 function openCondSheet() {
@@ -9419,6 +9435,7 @@ document.addEventListener('click', e => {
   else if (a === 'more') { shown += 60; render(); }
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
   else if (a === 'cond') openCondSheet();
+  else if (a === 'voile') openVoileSheet();
   else if (a === 'add') openItemSheet(el.dataset.key);
   else if (a === 'ficheajout') ficheAjout(el.dataset.key);
   else if (a === 'ctradd') { // depuis l'analyse : la langue de l'exemplaire et l'état lu par l'IA (le plus abîmé des deux faces)
