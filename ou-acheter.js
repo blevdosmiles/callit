@@ -292,7 +292,7 @@
     const restes = [...new Set(r.trim().split(/ +/))].filter(m => m && !VIDES.test(m) && m !== annee && !(mega && m === 'mega') && !(serieNo && m === 'serie') && !(x.asia && ASIATIQUE.test(m)));
     if (/\bus version\b/.test(n)) restes.push('us');
     // Langue dite par le nom d'un produit asiatique ; les autres existent en japonais, en coréen et en chinois sous le même nom
-    const langue = !x.asia ? '' : /\bkorean\b/.test(N) ? 'ko' : code || /\b(chinese|simplified|traditional|ch)\b/.test(N) ? 'zh' : /\b(thai|indonesian|id th)\b/.test(N) ? 'id' : /\b(japanese|jp)\b/.test(N) ? 'ja' : '';
+    const langue = !x.asia ? '' : /\bkorean\b/.test(N) ? 'ko' : code || boiteFig(x.name) || /\b(chinese|simplified|traditional|ch)\b/.test(N) ? 'zh' : /\b(thai|indonesian|id th)\b/.test(N) ? 'id' : /\b(japanese|jp)\b/.test(N) ? 'ja' : '';
     const ecriture = langue !== 'zh' ? '' : /\btraditional\b/.test(N) ? 't' : code || /\b(simplified|s ch)\b/.test(N) ? 's' : '';
     // Rien ne le désigne, ou ce n'est pas un produit neuf : boîte vide, cartes au hasard, sets de cartes à l'unité
     const flou = /^(PCG Set|(Pokémon )?Lot)$/.test(x.cat || '') || /\b(empty|random|code)\b/.test(N) || !st && !pk.length && !restes.length && !mots.some(m => m[2]);
@@ -361,9 +361,30 @@
     return E;
   }
 
+  /* Les cinq boîtes chinoises à figurine (26/12/2026). Les quatre « Dream Painting » sont des boîtes surprises vendues à l'unité : les mots
+     qui écartent une annonce ailleurs (« blind box », « random », « Vol. 4 ») sont ici ceux du bon produit, d'où une lecture à part. */
+  const BOITES_FIG = [
+    [/^dream painting collection 151\b/, /\b(151c?|vol(?:ume)? ?1|v1)\b/, '(151, Vol.1)'],
+    [/^dream painting collection water\b/, /\b(water|aqua|eau|wasser\w*|acqua|agua|vol(?:ume)? ?2|v2)\b/, '(Water, Vol.2)'],
+    [/^dream painting collection eevee\b/, /\b(eevee\w*|eeveelution\w*|evoli\w*|vol(?:ume)? ?3|v3)\b/, '(Eevee, Eeveelutions, Evoli, Vol.3)'],
+    [/^dream painting collection pikachu\b/, /\b(pikachu|30(?:th|e|eme)?|vol(?:ume)? ?4|v4)\b/, '(Pikachu, Vol.4)'],
+    [/^30th celebration charizard collector ?s figure box\b/, /\b(charizard|dracaufeu|glurak)\b/, ''],
+  ];
+  const boiteFig = nom => { const n = brut(nom).replace(/[^a-z0-9]+/g, ' ').trim(); return BOITES_FIG.find(([re]) => re.test(n)) || null; };
+  // Plusieurs boîtes, boîte ouverte, figurine seule ou rare annoncée, protection
+  const PAS_BOITE_FIG = /\b(case|carton|karton|cartone|lots?|full set|set complet|complete set|komplett\w*|completo|(?:x ?)?(?:[2-9]|1\d) ?x|x ?(?:[2-9]|1\d)|(?:[2-9]|1\d) (?:sealed |blind |random )*(?:box|boxe|boxes|boites?|boxen|pieces|pcs|stuck|pezzi)|no shrink|confirmed|secrete?|hidden|chase|loose|sans boite|no box|ohne (?:box|ovp)|figure only|figurine seule|nur figur|solo figura|opened|ouverte?|geoffnet|apert[oa]|abiert[oa]|unsealed|vides?|empty|leer\w*|vuot[ao]|acryl\w*|plexi\w*|protect\w*|protege\w*|protezion\w*|schutz\w*|vitrine|display case|sleeves?|playmat|tapis|sticker|custom|proxy|replica|fake|handmade|3d|pvc|statue|damaged|abime\w*|beschadigt|danneggiat\w*)\b/;
+  function lireBoiteFig(titre, f) {
+    const t = ' ' + brut(titre).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', reste = t.replace(/\bvol(?:ume)? ?\d\b/g, ' ');
+    if (PAS_BOITE_FIG.test(reste) || /\b(japan\w*|japon\w*|giappon\w*|korean\w*|coreen\w*)\b/.test(t) || !f[1].test(t)) return null;
+    if (f[2]) { if (!/\bdream painting\b/.test(t) || BOITES_FIG.some(g => g !== f && g[2] && g[1].test(t))) return null; }
+    else if (!/\b30(?:th|e|eme)?\b/.test(t) || !/\bfigur\w*/.test(t) || !/\b(box|boite|coffret|scatola|caja|set)\b/.test(t)) return null;
+    return { langue: 'zh' }; // ces boîtes n'existent qu'en chinois
+  }
+
   // Le titre parle-t-il bien de cette boîte ? Renvoie null, ou { langue }
   function lire(titre, E, base, pays) {
     if (E.flou) return null;
+    const fig = E.asie && boiteFig(E.x.name); if (fig) return lireBoiteFig(titre, fig);
     // « 10 cartes », « jeu de cartes à collectionner » : la description du jeu, pas une carte vendue seule
     const net = brut(titre).replace(/\b(?:jeu de )?cartes? a collectionner\b|\b\d+[ -](?:cartes?|cards?|karten|cartas?)\b|\b(?:cartes?|cards?|karten?|cartas?) pokemon\b|\bpokemon (?:cartes?|cards?|karten?|cartas?)\b/g, ' pokemon ');
     const t = plat(titre), t1 = ' ' + net.replace(/[^a-z0-9]+/g, ' ').trim() + ' ', t2 = E.asie ? t1.replace(TRADUITE, ' display').replace(/ sous blister(?= )/g, ' scelle') : t1; // « neuf sous blister »
@@ -466,6 +487,7 @@
   /* La recherche à envoyer à eBay (100 caractères au plus) : « (nom anglais, nom local) (type, type) » */
   const SITE_LANGUE = { fr: 'fr', befr: 'fr', be: 'fr', de: 'de', at: 'de', ch: 'de', it: 'it', es: 'es' };
   function requete(E, site) {
+    const fig = E.asie && boiteFig(E.x.name); if (fig) return fig[2] ? 'Pokemon Dream Painting ' + fig[2] : 'Pokemon 30th (Charizard, Dracaufeu, Glurak) (Figure, Figurine) Box';
     const lg = SITE_LANGUE[site] || 'en', st = E.st;
     const net = s => s.replace(/[:()]/g, ' ').replace(/[ᵉ°º]\.?/g, 'e').replace(/&/g, ' ').replace(/\s+/g, ' ').trim();
     const ou = l => { const u = [...new Set(l.filter(Boolean))]; return u.length > 1 ? `(${u.join(', ')})` : u[0] || ''; };
@@ -694,7 +716,7 @@
   const rangType = x => { const k = RANG_TYPE.indexOf(x.catFr); return k < 0 ? 9 : k; };
   // Les boîtes d'abord, des plus récentes aux plus anciennes ; pas les cartons ni les lots, rarement vendus à l'unité
   const parmi = l => { const vu = new Set(), un = l.filter(x => { const k = x.asia ? origineScelle(x) : ''; return !vu.has(k) && vu.add(k); }).sort((a, b) => !!a.asia - !!b.asia); return [...un, ...l.filter(x => !un.includes(x))]; }; // une de chaque langue d'abord
-  const aChercher = l => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, EN_TETE);
+  const aChercher = (l, places) => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, places);
   const cleVite = x => x.id + S.country + 'r';
   function luVite(x) { const v = LUES.get(cleVite(x)); return dejaLu(x, true) || dejaLu(x) || (v && Date.now() - v.le < 6e5 ? v.lu : null); }
   const enRoute = new Map(); // la page se redessine parfois pendant la lecture : la même demande n'est pas refaite
@@ -730,6 +752,12 @@
       const [prix, ou] = depart(x, lu, lang);
       return `<button type="button" class="oa-depart" data-act="versachat"${prix ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('À partir de'))}</span><span class="val num">${prix}</span><span class="lab">${esc(ou)}</span></button>`;
     },
+    /* Produit sans photo au catalogue (boîtes chinoises à figurine, 26/12/2026) : celle de l'annonce, telle que le vendeur l'a mise, et qui ouvre
+       cette annonce. Rien n'est copié ni gardé chez nous : l'annonce finie, une autre prend sa place. */
+    photo(x, lang, lu = pret(x, lang)) {
+      if (!lu) return ''; const c = langueTrouvee(x, lu.offres, codeDe(lang)), o = (c ? enLangueDe(lu.offres, c) : choisir(lu.offres, 3).map(chezEbay).sort(parPrix)).find(y => y.im);
+      return o ? `<a class="oa-photo" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><img src="${esc(o.im.replace(/\/s-l\d+\./, '/s-l500.'))}" alt="${esc(nom(x))}" referrerpolicy="no-referrer"><span>${esc(tr('Photo de l’annonce eBay'))}</span></a>` : '';
+    },
     // Une autre langue : les prix et les annonces changent sur place, la page et sa courbe ne bougent pas
     langue(l) {
       const el = document.querySelector('.oa-fiche'), x = el && SEALED && SEALED.byId.get(+el.dataset.pid); if (!x) return false; const lu = pret(x, l);
@@ -750,8 +778,8 @@
       (faire || (f => f()))(() => { z.innerHTML = enBoutique(x, lu); z.removeAttribute('aria-busy'); });
     },
     // Au-dessus des résultats : la bande tout de suite, puis recherche() y met les annonces une fois la page affichée
-    enRecherche(res) {
-      const l = aChercher(res); if (!l.length) return '';
+    enRecherche(res, places = EN_TETE) {
+      const l = aChercher(res, places); if (!l.length) return '';
       return `<section class="oa-bande"><div class="pad between"><b>${esc(tr('Annonces eBay'))}</b>${ebayLink(ebayHome() + '/').partner ? `<span>${esc(tr('Liens partenaires'))}</span>` : ''}</div><div class="hrow">${l.map(x => vignette(x, luVite(x))).join('')}</div></section>`;
     },
     // Une demi-seconde sans rien taper avant de demander à eBay : chaque lettre serait une recherche
@@ -773,6 +801,7 @@
         const lu = await annonces(x, true); let lang; do { lang = el.dataset.lang; await completer(x, lu, lang); } while (lang !== el.dataset.lang); // une autre langue touchée entre-temps
         if (!el.isConnected) return; const d = document.querySelector('.oa-depart'), cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases);
         el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) d.outerHTML = this.depart(x, lang, lu);
+        const h = document.querySelector('.seal-hero.an'), ph = h && !h.querySelector('.oa-photo') && this.photo(x, lang, lu); if (ph) h.innerHTML = ph;
         for (const l of langs) cases[l].lastChild.textContent = prixLangue(lu, l);
         if (z.hasAttribute('aria-busy')) { z.removeAttribute('aria-busy'); const range = ordre(lu, langs); if (range.join() !== langs.join()) z.append(...range.map(l => cases[l])); } // rangées une seule fois : rien ne bouge sous le doigt
       }

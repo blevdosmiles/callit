@@ -106,6 +106,18 @@ for (const [liste, oui, non] of [
   for (const [t, l] of oui) { const r = T.lire(t, E, base); egal(`${nom} (voisins) doit reconnaître « ${t} »`, r ? r.langue : 'écarté', l); }
   for (const t of non) egal(`${nom} (voisins) doit écarter « ${t} »`, T.lire(t, E, base), null);
 }
+// Boîtes chinoises à figurine (26/12/2026) : « blind box », « random » et « Vol. 4 » y sont normaux ; ni le carton de 12, ni la figurine rare seule
+for (const [nom, oui, non] of [
+  ['Dream Painting Collection 151 Figure Set', ['Pokemon Dream Painting 151 Blind Box neuve', 'Dream Painting Vol.1 1 Random Box Sealed'], ['Dream Painting Vol.2 Water Blind Box', 'Dream Painting 151 Case 12 Blind Boxes']],
+  ['Dream Painting Collection Water Figure Set', ['Coffret figurine Pokémon Dream Painting vol.2', 'Dream Painting Water Blind Box chinois'], ['Dream Painting Vol.2 Water 12 Sealed Boxes']],
+  ['Dream Painting Collection Eevee & Friends', ['Pokemon Dream Painting Vol. 3 Evoli Blind Box', 'Dream Painting Eeveelutions Random 1 Blind Box'], ['Dream Painting Vol.3 Eevee Full Case 9 Boxes', 'Peluche Evoli chinoise']],
+  ['Dream Painting Collection Pikachu Figure Set', ['Pokemon Dream Painting 30th Pikachu Blind Box Vol.4', 'Dream Painting Pikachu 30ème anniversaire'], ['Secret Dream Painting 30th Pikachu Confirmed', 'Dream Painting Pikachu 12 pièces', 'Dream Painting Vol.3 Eevee Blind Box']],
+  ['30th Celebration Charizard Collector’s Figure Box', ['Pokemon 30th Charizard Figure Gift Box S-Chinese', 'Coffret figurine Dracaufeu 30ème anniversaire chinois'], ['Protection acrylique 30th Charizard Figure Box', 'Charizard Figure Box', 'Pokemon 30th Charizard figure no box']],
+]) {
+  const E = T.exigences({ name: nom, added: '2026-08-01', asia: 1 }, T.extensionDe(nom, base), base);
+  for (const t of oui) egal(`${nom} doit reconnaître « ${t} »`, (T.lire(t, E, base) || {}).langue, 'zh');
+  for (const t of non) egal(`${nom} doit écarter « ${t} »`, T.lire(t, E, base), null);
+}
 // Un prix qui ne peut pas être celui de cette boîte
 const display = produit('Delta Reign Booster Box');
 for (const [t, p, ok] of [['Display Règne Delta', 80, false], ['Display Règne Delta 36 boosters', 90, true], ['Display Règne Delta', 140, true], ['Display Règne Delta', 900, false]]) egal(`prix ${p} € « ${t} »`, T.plausible(display, t, p, 164), ok);
