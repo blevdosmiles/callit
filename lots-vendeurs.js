@@ -95,7 +95,7 @@
   /* Les cartes cherchées pour un goût : celles qu'on n'a pas, de 1 à 100 € (en dessous, le port coûte plus que la carte), les plus chères d'abord.
      eBay lit 100 caractères au plus : « (Psyduck, Psykokwak) (53/62, 65/82…) », ou les numéros seuls pour un illustrateur. Six recherches au plus. */
   const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c));
+  const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c));
   const nomsDe = c => { const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
   function demandes(k) {
     const have = new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
@@ -224,7 +224,7 @@
     const range = () => { cartes = g.cartes.slice().sort((a, b) => ok.has(b) - ok.has(a) || assez(b) - assez(a) || (a.p == null) - (b.p == null) || (a.p || 0) - (b.p || 0)); };
     const total = () => { const b = bilan(ok); return `<b>${esc(F(b.n > 1 ? '{0} cartes : {1}' : '{0} carte : {1}', b.n, eur(b.tot)))}${G2.budget ? ` <span class="lv-sur">/ ${esc(prixEn(G2.budget, userCur()))}</span>` : ''}</b>${pastille(b.p)}`; };
     const lignes = () => cartes.map((x, i) => { const l = lien(x.url); return `<div class="lv-c${!grad && x.id ? ' mes' : ''}${ok.has(x) ? '' : ' non'}"><button type="button" class="lv-ck" role="checkbox" aria-checked="${ok.has(x)}" data-lv-ck="${i}" aria-label="${esc(cardName(x.c))}">${COCHE}</button><a class="lv-c-a" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${vignette(x.c)}
-        <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${etatPil(x)}${esc(setName(x.c.set))} · ${esc(x.c.num)}</span></span>
+        <span class="lv-m"><b class="lv-cn"><span>${esc(cardName(x.c))}</span>${x.note ? `<span class="lv-note">PSA ${x.note}</span>` : ''}</b><span>${etatPil(x)}${esc(setName(x.c.set))} · ${esc(x.c.imp || x.c.num)}</span></span>
         <span class="lvd-x"><b class="num">${esc(eur(x.px))}</b><span class="lv-l2">${pastille(x.p, grad ? '' : fleche(x.c))}</span></span></a>
         ${!grad && x.id ? `<button type="button" class="lv-mes" data-ap-item="${esc(x.id)}" data-ap-key="${esc(x.c.key)}" title="${esc(F('Mesurer le centrage'))}" aria-label="${esc(F('Mesurer le centrage'))}">${icon('ruler', 18)}</button>` : ''}</div>`; }).join('') + `<div class="lv-tot">${total()}</div>`;
     const sous = [g.pays ? pays(g.pays) : '', g.av ? F('{0} % d’avis positifs sur {1}', g.av.pc.toLocaleString(LOCALE), g.av.n.toLocaleString(LOCALE)) : ''].filter(Boolean).join(' · ');
