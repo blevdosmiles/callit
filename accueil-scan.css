@@ -73,18 +73,19 @@
 .scd-free, .scd-lst { display: none; }
 @media (min-width: 700px) {
   .scd-box { margin-top: 12px; }
-  .scd .scd-st, .sk-scd { height: 212px; }
-  .scd-tx { left: 36px; top: 40px; right: auto; width: max-content; max-width: 420px; } /* italien : le titre passait sur deux lignes et « e unisciti ai Grader » sous le bouton (24/12/2026) */
+  /* Carte agrandie de 110 à 154 px (Jérémie, 26/12/2026 : « pas en bonne qualité ») : à 110 px son texte ne pouvait pas être lisible */
+  .scd .scd-st, .sk-scd { height: 270px; }
+  .scd-tx { left: 36px; top: 62px; right: auto; width: max-content; max-width: 420px; } /* italien : le titre passait sur deux lignes et « e unisciti ai Grader » sous le bouton (24/12/2026) */
   .scd-tx b { font-size: 36px; letter-spacing: -.01em; }
   .scd-tx span { margin-top: 8px; font-size: 16px; }
-  .scd-act { left: 36px; bottom: 36px; }
+  .scd-act { left: 36px; bottom: 62px; }
   .scd-go { height: 42px; padding: 0 18px 0 14px; font-size: 15px; }
   .scd-free { display: block; font-size: 13px; color: rgba(255, 255, 255, .72); white-space: nowrap; }
   /* La carte et ses annotations tiennent le bord droit du bandeau (Jérémie, 07/12/2026 : « la carte est très mal placée », elle
      flottait au milieu sur un grand écran). --lw = largeur des annotations, selon la langue. */
   .scd-box { --lw: 70px; --ld: 40px; }
   :lang(en) .scd-box { --lw: 102px; } :lang(de) .scd-box { --lw: 78px; } :lang(es) .scd-box { --lw: 160px; } :lang(it) .scd-box { --lw: 146px; }
-  .scd-cw { left: auto; right: calc(var(--ld) + var(--lw) + 52px); top: 30px; width: 110px; height: 154px; transform: rotate(4deg); }
+  .scd-cw { left: auto; right: calc(var(--ld) + var(--lw) + 52px); top: 27px; width: 154px; height: 216px; transform: rotate(4deg); }
   /* Ce que le scan lit, en annotations reliées à la carte par un trait fin (pas une liste à coches) */
   .scd-lst { display: block; position: absolute; z-index: 2; right: var(--ld); width: var(--lw); top: 50%; transform: translateY(-50%); margin: 0; padding: 0; list-style: none; }
   .scd-lst li { position: relative; height: 32px; line-height: 32px; font-size: 14px; color: rgba(255, 255, 255, .92); white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
@@ -92,7 +93,7 @@
   .scd-lst li::after { content: ""; position: absolute; top: calc(50% - 3px); right: calc(100% + 48px); width: 6px; height: 6px; border-radius: 50%; background: #4cc98a; box-shadow: 0 0 0 2px rgba(0, 0, 0, .35); }
   .scd:hover .scd-go { background: #f1f1f4; }
   /* Ordinateur : « Découvrir » centré sur le bas de la carte */
-  .scd-box .scd-heart { right: calc(var(--ld) + var(--lw) + 52px - 12px); top: 164px; width: 28px; height: 28px; }
+  .scd-box .scd-heart { right: calc(var(--ld) + var(--lw) + 52px - 12px); top: 218px; width: 28px; height: 28px; }
 }
 @media (min-width: 700px) and (max-width: 899px) { .scd-lst { display: none; } .scd-cw { left: auto; right: 64px; } .scd-box .scd-heart { right: 52px; } }
 
