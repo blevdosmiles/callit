@@ -298,6 +298,8 @@
   const comptesVus = new Set();
   const regard = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     e.target.classList.toggle('acp-la', e.isIntersecting); // les mouvements en CSS ne tournent qu'avec cette classe
+    // Calés sur l'horloge de la page : si l'accueil se redessine (des prix arrivent), le duel et « Jouer » continuent où ils en étaient
+    if (e.isIntersecting && e.target.getAnimations) for (const an of e.target.getAnimations({ subtree: true })) if (/^ac[qj]/.test(an.animationName || '')) an.startTime = 0;
     if (e.intersectionRatio < .5 || !DB) return;
     const t = e.target.dataset.acp || 'hausse', k = jourN() + t; if (comptesVus.has(k)) return; comptesVus.add(k); etape('accueil/vu-' + t);
     if (t === 'ar') setTimeout(arPrepare, 600); // le prochain tirage est prêt quand on touche le bouton
