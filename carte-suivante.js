@@ -149,7 +149,7 @@
     if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], [role="tablist"], [role="slider"], .hrow, .scroll')) return;
     e.preventDefault(); passer(s);
   });
-  window.CallItSuite = { voisines, suivre, passer, image, releve, changer };
+  window.CallItSuite = { voisines, suivre, passer, image, releve, changer, tourner, compter }; // tourner, compter : aussi pour les scellés (scelle-suivant.js)
   if (window.CallItFiche3D) CallItFiche3D.entourer(); // fiche ouverte avant la fin du chargement
   bientot();
 })();

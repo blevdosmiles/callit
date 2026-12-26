@@ -5,7 +5,7 @@
      l'écran, le cadre est retiré : la 3D ne tourne pas en arrière-plan.
    - L'appli lui envoie la collection (postMessage, rien ne quitte l'appareil) : dans les cadres, les 3 cartes de la
      vitrine de l'accueil ; ses 30 cartes les plus chères à choisir pour les cadres ; ses 3 cartes gradées les plus chères ;
-     un classeur par set commencé (jusqu'à 21, les plus remplis d'abord) ; ses produits de « Mes scellés » ; toutes ses
+     un classeur par set commencé (jusqu'à 40, les plus remplis d'abord ; 21 places dans la salle, on choisit lesquels montrer) ; ses produits de « Mes scellés » ; toutes ses
      cartes (5 000 au plus, les plus chères d'abord), pour remplir les classeurs que l'on se fait soi-même dans la salle
      (nom, couleur, format 2×2, 3×3 ou 4×3, gardés sur l'appareil comme le reste de la salle).
      Collection vide : la salle d'exemple.
@@ -76,7 +76,8 @@
     // étiquette du boîtier comme une vraie gradation : nom et set dans la langue de l'exemplaire (« Umbreon VMAX » pour une carte anglaise),
     // en anglais si cette langue ne s'écrit pas en lettres latines ; année et numéro imprimé ; jamais la société (17/12/2026, Jérémie)
     const etq = x => { const l0 = x.it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en'; return { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) }; };
-    const gradees = grad.slice(0, 3).map(x => ({ id: x.it.id, etq: etq(x), nom: cardName(x.c), serie: setName(x.c.set), note: x.it.grade == null ? '' : String(x.it.grade), societe: x.it.grader === 'Autre' ? '' : x.it.grader, holo: brille(x.c, x.it), urls: images(x.c, x.it.lang, 'high') }));
+    // les 3 premières sur le buffet, les suivantes dans la table basse vitrée si on l'a choisie
+    const gradees = grad.slice(0, 15).map(x => ({ id: x.it.id, etq: etq(x), nom: cardName(x.c), serie: setName(x.c.set), note: x.it.grade == null ? '' : String(x.it.grade), societe: x.it.grader === 'Autre' ? '' : x.it.grader, holo: brille(x.c, x.it), urls: images(x.c, x.it.lang, 'high') }));
     // un classeur par set commencé : chaque carte du set, possédée (avec son image) ou non (son numéro, son nom, sa cote)
     const sets = new Map();
     for (const x of items) {
@@ -84,7 +85,7 @@
       if (!g.a.has(x.c.key)) g.a.set(x.c.key, x.it);
       g.v += x.v;
     }
-    const classeurs = [...sets.values()].sort((a, b) => b.a.size - a.a.size || b.v - a.v).slice(0, 21).map(g => {
+    const classeurs = [...sets.values()].sort((a, b) => b.a.size - a.a.size || b.v - a.v).slice(0, 40).map(g => {
       const st = g.c.set, all = setCards(g.c).all;
       return {
         cle: String(st.id), titre: setName(st), set: setName(st), total: st.count || all.length, possede: g.a.size,
@@ -110,7 +111,7 @@
     const mur = vtPicks(cfg, items), choix = items.slice(0, 30);
     for (const x of mur) if (!choix.includes(x)) choix.push(x);
     const grad = items.filter(x => x.it.grader);
-    const gradees = grad.slice(0, 3).map(x => ({ id: x.it.id, nom: x.nom, serie: x.ligne, note: x.it.grade == null ? '' : String(x.it.grade), societe: x.it.grader === 'Autre' ? '' : String(x.it.grader), holo: luit(x), urls: urls(x) }));
+    const gradees = grad.slice(0, 15).map(x => ({ id: x.it.id, nom: x.nom, serie: x.ligne, note: x.it.grade == null ? '' : String(x.it.grade), societe: x.it.grader === 'Autre' ? '' : String(x.it.grader), holo: luit(x), urls: urls(x) }));
     const parSport = new Map();
     for (const x of items) { const k = x.sport || tr('Sport'); if (!parSport.has(k)) parSport.set(k, []); parSport.get(k).push(x); }
     const classeurs = [...parSport.entries()].sort((a, b) => b[1].length - a[1].length).slice(0, 21).map(([nom, l], i) => ({
@@ -234,6 +235,9 @@
     // ni prix, ni photos de l'appareil (adresses data: et blob:, comme les photos de cartes de sport) : rien de privé ne part
     const x = JSON.parse(JSON.stringify(d || {}, (k, v) => typeof v === 'string' && /^(data|blob):/i.test(v) ? '' : v));
     delete x.recherche; delete x.offres; // la visite ne cherche rien et n'ouvre aucune offre
+    // un classeur que la personne ne montre pas dans sa salle ne part pas
+    const vus = (etat && etat.appli && etat.appli.classeursVus) || {};
+    if (Array.isArray(x.classeurs)) x.classeurs = x.classeurs.filter(k => vus[k.cle] !== false);
     (x.classeurs || []).forEach(k => { (k.cartes || []).forEach(c => { c[2] = 0; c[7] = ''; }); });
     if (Array.isArray(x.possedees)) {
       // seulement les cartes rangées dans ses classeurs à soi (les autres ne servent pas à la visite)
