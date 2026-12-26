@@ -5,7 +5,7 @@
    Ordinateur : glisser à la souris, toucher une voisine, ou les flèches du clavier. Ouvert sans liste : les produits de la même extension.
    Le produit remplace le précédent dans l'historique : « Retour » ramène toujours à la liste (même règle que carte-suivante.js). */
 (() => {
-  const LIEN = 'a[href^="#/scelle/"]', MS = 420, DOUX = 'cubic-bezier(.3,.7,.25,1)', PETIT = .7, H = 176;
+  const LIEN = 'a[href^="#/scelle/"]', MS = 420, DOUX = 'cubic-bezier(.3,.7,.25,1)', RETOUR = 'cubic-bezier(.4,0,.2,1)', PETIT = .7, H = 176;
   const idDe = h => { const m = /^#\/scelle\/(\d+)/.exec(h || ''); return m ? +m[1] : 0; }, ici = () => idDe(location.hash);
   let liste = null, R = null, passe = 0, suit = false, g = null, glisse = false; // R : le rang affiché { id, el, c, v: { '-1', '1' } }
 
@@ -72,9 +72,10 @@
   // De l'endroit où il est jusqu'à sa nouvelle place, tout le rang ensemble
   const tous = () => [R.c, ...[-1, 1].filter(s => R.v[s]).map(s => R.v[s].el)];
   const etats = () => new Map(tous().map(e => { const c = getComputedStyle(e); return [e, { transform: c.transform }]; }));
-  function rejoindre(avant, neufs = {}) {
+  // RETOUR : un geste trop court ramène la boîte ; le doigt s'est arrêté, elle repart donc en douceur, sans coup sec
+  function rejoindre(avant, neufs = {}, courbe = DOUX) {
     if (calmMotion()) return;
-    for (const e of tous()) { const a = avant.get(e) || neufs[e.dataset.s]; if (!a) continue; e.getAnimations().forEach(x => x.cancel()); const fin = getComputedStyle(e).transform; e.animate([a, { transform: fin }], { duration: MS, easing: DOUX }); }
+    for (const e of tous()) { const a = avant.get(e) || neufs[e.dataset.s]; if (!a) continue; e.getAnimations().forEach(x => x.cancel()); const fin = getComputedStyle(e).transform; e.animate([a, { transform: fin }], { duration: MS, easing: courbe }); }
   }
   function arreter() { const m = etats(); for (const [e, a] of m) { if (!e.getAnimations().length) continue; e.getAnimations().forEach(x => x.cancel()); } return m; }
 
@@ -102,7 +103,7 @@
       const delai = 45 * rang++, neufs = ['.nm', '.mt'].map(q => [t.querySelector(q), o.querySelector(q)]), p = t.querySelector('.from b'), p0 = chiffre(o.querySelector('.from b'));
       const g = w; g.classList.add('og-dos'); g.setAttribute('aria-hidden', 'true'); c.append(g);
       prete(im).then(() => { if (!c.isConnected) return; const o = { duration: TOUR_MS, delay: delai }, k = c.animate(TOUR, o); g.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0, offset: .5 }, { opacity: 0 }], { ...o, fill: 'both' }); k.onfinish = k.oncancel = () => g.remove(); });
-      for (const [n, m] of neufs) if (n && m && n.textContent !== m.textContent) C.tourner(n, { e: m, t: m.textContent, w: r.width }, s);
+      for (const [n, m] of neufs) if (n && m && n.innerHTML !== m.innerHTML) C.tourner(n, { e: m, t: m.textContent, w: r.width }, s);
       if (p && p0 && p.textContent !== p0) C.compter(p, p0);
     });
   }
@@ -141,7 +142,7 @@
     if (!g.va) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; if (Math.abs(dx) < Math.abs(dy) * 1.2) { g = null; return; } g.va = glisse = true; arreter(); if (g.souris) document.documentElement.classList.add('seal-tire'); }
     g.dx = dx; if (!image) image = requestAnimationFrame(() => { image = 0; if (!g || !R) return; const s = g.dx < 0 ? 1 : -1, W = larg(), v = R.v[s], k = Math.min(1, Math.abs(g.dx) / (v ? placer(W, taille(SEALED.byId.get(R.id), W), taille(v.x, W)) : W * .6)); ranger(s * (R.v[s] ? k : k * .16)); });
   }, true);
-  function lacher(s) { const d = g; g = null; document.documentElement.classList.remove('seal-tire'); cancelAnimationFrame(image); image = 0; if (!d || !d.va || !R) return; if (s && R.v[s]) { passer(s); return; } const a = etats(); ranger(0); rejoindre(a); const n = ciel(); if (n) CallItAttente.relache(n, () => n.isConnected); }
+  function lacher(s) { const d = g; g = null; document.documentElement.classList.remove('seal-tire'); cancelAnimationFrame(image); image = 0; if (!d || !d.va || !R) return; if (s && R.v[s]) { passer(s); return; } const a = etats(); ranger(0); rejoindre(a, {}, RETOUR); const n = ciel(); if (n) CallItAttente.relache(n, () => n.isConnected); }
   addEventListener('pointerup', e => {
     doigts.delete(e.pointerId); if (!g || g.id !== e.pointerId) return; const { dx } = g, ms = Math.max(1, e.timeStamp - g.t);
     lacher(g.va && (Math.abs(dx) > Math.min(90, larg() * .26) || Math.abs(dx) > 30 && Math.abs(dx) / ms > .3) ? (dx < 0 ? 1 : -1) : 0);

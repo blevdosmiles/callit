@@ -46,6 +46,30 @@
   const choix = () => `<select data-st-tri style="border:0;background:transparent;font-weight:600">${TRIS.filter(([k]) => k !== 'hausse' || EVOL || k === tri).map(([k, t]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${tr(t)}</option>`).join('')}</select>`;
   // Dans un set, son nom ne se répète pas sous chaque carte : le numéro et la rareté à la place, et la cote qui sert au tri
   const sous = c => numImprime(c) + (cle(c) === '-' ? '' : ' · ' + tr(rarFr(c)));
+  /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de
+     rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
+     japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
+  const ETOILE = 'M8 1.2l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12.2l-4.3 2.4.9-4.9L1 6.3l4.9-.6z';
+  const etoiles = (...l) => `<svg viewBox="0 0 ${l.length * 14 + 2} 16" width="${(l.length * 14 + 2) * .8}" height="12.8" aria-hidden="true">${l.map((k, i) => `<path class="rs-${k}" transform="translate(${i * 14} 0)" d="${ETOILE}"/>`).join('')}</svg>`;
+  const forme = d => `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true">${d}</svg>`;
+  const BASES = { Common: forme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"/>'), Uncommon: forme('<path class="rs-n" d="M8 2.6l5.6 5.9L8 14.4 2.4 8.5z"/>'), Rare: etoiles('n') };
+  const SYMB = { 'Double rare': etoiles('n', 'n'), 'Ultra Rare': etoiles('a', 'a'), 'Illustration rare': etoiles('o'), 'Special illustration rare': etoiles('o', 'o'), 'Hyper rare': etoiles('o', 'o', 'o'), 'Mega Hyper Rare': etoiles('m'), 'Mega Attack Rare': etoiles('r', 'v'), 'ACE SPEC Rare': etoiles('r') };
+  const LETTRES = { 'Double rare': 'RR', 'Triple Rare': 'RRR', 'Ultra Rare': 'SR', 'Illustration rare': 'AR', 'Special illustration rare': 'SAR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
+  function symbole(c) {
+    const r = rar(c), s = c.set, d = s.date || ''; if (!PKM || !r) return '';
+    if (s.reg === 'ja') return LETTRES[r] && c.langs.includes('ja') ? `<b class="rs-l">${LETTRES[r]}</b>` : '';
+    return BASES[r] || (d >= '2023-03' && SYMB[r]) || '';
+  }
+  function ligneNum(c) {
+    const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
+    return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;
+  }
+  // Le nom d'une carte tient sur une ligne : un peu plus petit s'il le faut (« Méga-Amphinobi-ex » passait sur deux)
+  function noms() {
+    const grille = parseHash().q.get('set') != null, l = [...document.querySelectorAll(grille ? '#app .grid .tile .nm' : '#app .st-bande .nm')]; if (!l.length) return;
+    l.forEach(e => { e.style.whiteSpace = 'nowrap'; e.style.display = 'block'; }); const k = l.map(e => e.scrollWidth / e.clientWidth);
+    l.forEach((e, i) => { if (grille && k[i] > 1.22) e.style.whiteSpace = e.style.display = ''; else if (k[i] > 1) e.style.fontSize = Math.max(10.5, 13 / k[i] - .2).toFixed(1) + 'px'; }); // page du set : un nom vraiment long garde ses deux lignes
+  }
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
 
   /* Sets d'Asie (25/12/2026, Jérémie : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
@@ -149,7 +173,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const i = rang(sealSet(x)); if (i < 0) return '';
     const l = cheres(i); if (l.length < 3) return '';
     return `<div class="sect between"><h2 class="h2">${tr('Les cartes du set')}</h2><a class="sub" href="#/recherche?set=${i}">${F('Voir les {0}', setTops().get(i).n)}</a></div>
-    <div class="hrow st-bande">${l.map(c => tile(c, { meta: sous(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
+    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: ligneNum(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
   }
 
   /* Chercher un scellé dans les cartes, ou une carte dans les scellés (Jérémie, 25/12/2026) : un lien vers l'autre liste, avec le même texte */
@@ -203,6 +227,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
      redessine quand les prix arrivent : le même fond est remis à sa place, sinon il repasserait par le noir. */
   let N = null;
   function scene() {
+    noms();
     const h = document.querySelector('.seal-hero.ph'); if (!h || !window.CallItAttente || !CallItAttente.nebuleuse) return;
     const cle = location.hash.split('?')[0]; h.classList.add('neb');
     const ph = h.querySelector('.seal-photo'), src = ph && ph.getAttribute('src') || ph && (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
@@ -216,7 +241,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     (src && window.CallItCouleursImage ? CallItCouleursImage(src) : Promise.resolve(null)).then(u => { if (vivant()) CallItAttente.nebuleuse(el, bg, u, vivant, true); });
   }
 
-  window.CallItSet = { enSet, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  window.CallItSet = { ligne: ligneNum, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();
