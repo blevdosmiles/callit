@@ -1152,7 +1152,7 @@
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
@@ -1167,9 +1167,9 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Scanner mon album')}
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
       <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
-      <div class="pad small sc-sets"><span>${esc(SS.langs.length > 1 ? SS.langs.map(langName).join(', ') : SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${!AUTO && (SS.askLang || SS.askCond) ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr('Modifier'))}</button></div>
+      <div class="pad small sc-sets"><span>${esc(SS.langs.length > 1 ? SS.langs.map(langName).join(', ') : SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${!AUTO && (SS.askLang || SS.askCond) ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr(AUTO && !SS.langs.length ? 'Choisir les langues' : 'Modifier'))}</button></div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint" id="sc-hint" aria-live="polite">${hintHtml()}</div>
       ${SS.cl ? `<div class="pad" id="sc-cl">${clHtml()}</div>` : ''}
@@ -1420,10 +1420,10 @@
     if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
     if (DB && S.face && isScan()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
-      document.title = tr('Scanner mon album') + ' · CallIt!';
+      document.title = tr('Ajouter des cartes') + ' · CallIt!';
       if (!PKM) { location.hash = '#/'; return; }
       if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return; }
-      if (V.view === 'cam' && !SS.pourLive) V.view = 'setup'; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
+      if (V.view === 'cam' && !SS.pourLive && !V.direct) V.view = 'setup'; V.direct = false; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
       return;
     }
@@ -1444,5 +1444,11 @@
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, FILE, DOUTE, bordsCadre, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
+  // « Des cartes » de la fenêtre du scan (24/12/2026) : la caméra tout de suite ; des cartes pas encore validées : « Reprendre » d'abord
+  function cartes() {
+    if (live().length) { V.view = 'setup'; if (isScan()) draw(); else location.hash = '#/scan'; return; }
+    SS.cl = null; SS.pourLive = false; nouvelleSession(); V.view = 'cam';
+    if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
+  }
+  window.CallItScanAlbum = { cartes, onText, add, FILE, DOUTE, bordsCadre, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
 })();

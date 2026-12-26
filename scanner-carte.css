@@ -99,6 +99,7 @@ html:not([data-jeu="pkm"]) .scn-album { display: none; } /* l'album ne se scanne
 
 /* 11/12/2026 : reprendre la photo avec l'appareil, en haut à gauche de la vignette (le ↻ est à droite) */
 .scn-reprise { position: absolute; left: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: rgba(10,10,12,.62); color: #fff; display: grid; place-items: center; cursor: pointer; }
+button.scn-reprise { border: 0; padding: 0; }
 .scn-reprise svg { width: 17px; height: 17px; }
 
 /* « Échanger recto et verso » : bouton rond posé entre les deux faces (17/12/2026, Jérémie) */
