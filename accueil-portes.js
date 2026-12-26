@@ -185,7 +185,10 @@
   const bloc = (type, fond, titre, sous, corps, bas) => `<section class="acq acq-j j-${type}" data-acp="${type}">${neb(fond)}<div class="acp-h2"><b class="acp-t">${esc(titre).replace(/ ([?:!])/g, '\u00a0$1')}</b><span class="acp-s">${esc(sous)}</span></div>${corps}${bas ? `<div class="acp-a">${bas}</div>` : ''}</section>`;
   const eventail = l => `<div class="acj-ev" aria-hidden="true">${l.map(carte).join('')}</div>`;
   const belle = c => !c.x && c.set.reg === 'en' && hasImg(c) && !isHidden(c) && price(c) > 0;
-  const troisDe = (f, memeDex) => { const vusN = new Set(); return CARDS.filter(c => f(c) && belle(c)).sort((a, b) => price(b) - price(a)).filter(c => { const k = [c.dex ? 'd' + c.dex : cardName(c), c.s + '|' + c.i], ks = memeDex ? k.slice(1) : k; if (ks.some(x => vusN.has(x))) return false; ks.forEach(x => vusN.add(x)); return true; }).slice(0, 3); };
+  const troisDe = (f, memeDex) => { const vusN = new Set(); return CARDS.filter(c => f(c) && belle(c)).sort((a, b) => price(b) - price(a)).filter(c => { const k = [c.dex ? 'd' + c.dex : cardName(c), c.s + '|' + c.i], ks = memeDex ? k.slice(1) : k; if (ks.some(x => vusN.has(x))) return false; ks.forEach(x => vusN.add(x)); return true; }).slice(0, 9); };
+  // Certaines images annoncées n'existent pas à la source (Galerie de Dresseurs, 26/12) : seules les cartes qu'on voit vraiment sont montrées
+  const visible = c => new Promise(ok => { const u = srcDe(carte(c)); if (!u) { ok(false); return; } const i = new Image(); i.onload = () => ok(i.naturalWidth > 40); i.onerror = () => ok(false); i.src = u; setTimeout(ok, 8000, false); });
+  const montrables = async (l, n) => { const v = await Promise.all(l.slice(0, n).map(visible)), b = l.filter((_, i) => v[i]); return b.length >= n || l.length <= n ? b.slice(0, n) : montrables(b.concat(l.slice(n)), n); };
   const joue = (sujet, id) => `<button type="button" class="acp-go acj-jo" data-acpa="sujet" data-sujet="${sujet}" data-id="${esc(String(id))}">${tr('Jouer')}</button>`;
   const TYPES = {
     // Une sortie proche : 3 semaines avant, 2 semaines après
@@ -212,6 +215,7 @@
     async vote() {
       const l = CARDS.filter(c => (PKM ? rar(c) === 'Illustration rare' : price(c) >= 20) && belle(c)); if (l.length < 40) return '';
       const a = tire(l, 'vote1'), b = tire(l.filter(c => c.s === a.s && c.key !== a.key && (!PKM || c.dex !== a.dex)), 'vote2') || tire(l.filter(c => c !== a), 'vote3');
+      if (!a || !b || !(await visible(a)) || !(await visible(b))) return '';
       cleVote = cle('v', [a, b]);
       const fait = load('accVote', {}), mien = fait.c === cleVote ? fait.v : '';
       return bloc('vote', 'quiz', tr('Laquelle préfères-tu ?'), mien ? tr('Merci pour ton vote !') : tr('Touche une carte pour voter'), `<div class="acj-vo">${[a, b].map((c, i) => `<button type="button" data-acpa="vote" data-v="${'ab'[i]}"${mien ? ' disabled' : ''} class="${mien === 'ab'[i] ? 'mien' : ''}" aria-label="${esc(cardName(c))}">${carte(c)}<b class="acj-pc" hidden></b></button>`).join('')}</div>`, '');
@@ -225,15 +229,15 @@
       return bloc('salle', 'sortie', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
     },
     async quizpokemon() {
-      if (!PKM) return ''; const d = tire(SCAN_STARS, 'qp'), l = troisDe(c => c.dex === d, true); if (l.length < 3) return '';
+      if (!PKM) return ''; const d = tire(SCAN_STARS, 'qp'), l = await montrables(troisDe(c => c.dex === d, true), 3); if (l.length < 3) return '';
       return bloc('quizpokemon', 'enchere', F('Tu connais bien {0} ?', speciesName(d)), tr('5 questions sur ses cartes'), eventail(l), joue('dex', d));
     },
     async quizillustrateur() {
-      const a = tire(topArtists(), 'qi'); if (!a) return ''; const l = troisDe(c => c.i === a.i); if (l.length < 3) return '';
+      const a = tire(topArtists(), 'qi'); if (!a) return ''; const l = await montrables(troisDe(c => c.i === a.i), 3); if (l.length < 3) return '';
       return bloc('quizillustrateur', 'ar', F('Tu connais bien {0} ?', a.name), tr('5 questions sur ses cartes'), eventail(l), joue('ill', a.i));
     },
     async quizserie() {
-      const Q = window.CallItQuiz, si = Q && tire(Q.series(), 'qs'); if (si == null) return ''; const l = troisDe(c => c.s === si); if (l.length < 3) return '';
+      const Q = window.CallItQuiz, si = Q && tire(Q.series(), 'qs'); if (si == null) return ''; const l = await montrables(troisDe(c => c.s === si), 3); if (l.length < 3) return '';
       return bloc('quizserie', 'enchere', F('Tu connais bien {0} ?', setName(DB.sets[si])), tr('5 questions sur cette série'), eventail(l), joue('set', DB.sets[si].id));
     },
     // Une erreur d'impression dont l'endroit est connu (textes en français seulement, comme dans « Découvrir »)
@@ -244,7 +248,7 @@
       return bloc('erreur', 'enchere', F('{0} existe avec et sans erreur', cardName(c)), E.e[i][3], `<div class="acj-er" aria-hidden="true"><div class="acj-g">${carte(c)}<i class="acj-zo" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div></div>`, `<a class="acp-go" href="${lienCarte(c)}">${tr('Vérifier la mienne')}</a>`);
     },
     async illustrateur() {
-      const a = tire(topArtists(), 'ill'); if (!a) return ''; const l = troisDe(c => c.i === a.i); if (l.length < 3) return '';
+      const a = tire(topArtists(), 'ill'); if (!a) return ''; const l = await montrables(troisDe(c => c.i === a.i), 3); if (l.length < 3) return '';
       return bloc('illustrateur', 'ar', a.name, F('{0} cartes dessinées', a.n.toLocaleString(LOCALE)), eventail(l), `<a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a>`);
     }
   };
