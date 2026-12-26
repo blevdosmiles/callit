@@ -11,7 +11,7 @@ nf = int(lignes[i0].split()[1])
 F = [list(map(float, l.split())) for l in lignes[i0 + 1:i0 + 1 + nf]]
 brut = np.fromfile(sys.argv[2], np.float32).reshape(-1, 3)
 MES = next(int(l.split()[1]) for l in lignes if l.startswith('mesures '))  # les dernières faces sont les mesures des produits
-L, H, PLAGE, MARGE = 1024, 1024, 9.0, 2
+L, H, PLAGE, MARGE = 2048, 2048, 9.0, 2
 
 
 def lisser(a, force):

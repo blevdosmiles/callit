@@ -18,7 +18,7 @@
   const large = () => matchMedia('(min-width: 760px)').matches, DOUX = 'cubic-bezier(.2, .8, .2, 1)';
   window.CallItBoutique3D = { dispo: () => CADRE_OK && PKM };
 
-  let root = null, cadre = null, attente = 0, la = false, pid = '', fiche = null, marque = false, ouverte = false;
+  let root = null, cadre = null, attente = 0, la = false, pid = '', dessins = new Set(), fiche = null, marque = false, ouverte = false;
   const dire = (type, x) => { if (cadre && cadre.contentWindow) try { cadre.contentWindow.postMessage({ type: 'callit-boutique-' + type, ...x }, ORIGINE); } catch (e) { console.error(e); } };
   const MARQUE = '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>';
   const MESSAGES = {
@@ -54,16 +54,19 @@
   // Deux boîtes presque pareilles côte à côte, mais pas le même prix : l'étiquette dit laquelle est laquelle (Jérémie, 23/12/2026)
   const JUMELLES = { 895577: 196, 895578: 197 }; // les deux Ultra-Premium des 30 ans : Mentali et Noctali
   const mention = x => (/pok[eé]mon center/i.test(x.name) ? 'Pokémon Center' : JUMELLES[x.id] ? speciesName(JUMELLES[x.id]) : '');
-  async function garnir(moi, pids) {
+  // Trois boîtes en avant sur la table, un thème par jour, choisi par la pièce (outils/boutique-3d/rayons.mjs)
+  const JOURS = { offrir: () => tr('à offrir'), nouveautes: () => tr('nouveautés'), evoli: () => speciesName(133), dracaufeu: () => speciesName(6), pikachu: () => speciesName(25), japon: () => tr('Japon'), vintage: () => tr('Vintage') };
+  async function garnir(moi, pids, jour) {
     if (!SEALED) await loadSealed(); if (cadre !== moi) return; if (!SEALED) { message('reseau'); return; }
     CallItOuAcheter.preparer();
     const prix = {}, noms = {}, mentions = {}; for (const p of pids) { const x = SEALED.byId.get(+p); if (!x) continue; noms[p] = CallItOuAcheter.nom(x); const v = sPrice(x), m = mention(x); if (v) prix[p] = eur(v); if (m) mentions[p] = m; }
-    const T = { entree: 'Entrée', table: 'Nouveautés', blisters: 'Blisters', displays: 'Displays', etb: 'Coffrets Dresseur d’Élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique 3D' };
-    cadrer(); if (demande()) dire('choisir', { pid: demande() }); dire('donnees', { prix, noms, mentions, langue: UI, textes: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, tr(v)])) });
+    const T = { entree: 'Entrée', table: 'Nouveautés', blisters: 'Blisters', displays: 'Displays', etb: 'Coffrets Dresseur d’Élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', japon: 'Japon', chine: 'Chine', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique 3D' };
+    const textes = Object.fromEntries(Object.entries(T).map(([k, v]) => [k, tr(v)])); if (Object.hasOwn(JOURS, jour)) textes.table = tr('Aujourd’hui : {0}').replace('{0}', JOURS[jour]());
+    cadrer(); if (demande()) dire('choisir', { pid: demande() }); dire('donnees', { prix, noms, mentions, langue: UI, textes });
   }
   addEventListener('message', e => {
     if (!cadre || e.source !== cadre.contentWindow || e.origin !== ORIGINE) return; const m = e.data || {}; la = true;
-    if (m.type === 'callit-boutique-pret') garnir(cadre, Array.isArray(m.pids) ? m.pids.slice(0, 1000) : []);
+    if (m.type === 'callit-boutique-pret') { dessins = new Set(Array.isArray(m.dessins) ? m.dessins.map(String) : []); garnir(cadre, Array.isArray(m.pids) ? m.pids.slice(0, 1000) : [], m.theme); }
     else if (m.type === 'callit-boutique-ouverte') { clearTimeout(attente); ouverte = true; const a = root.querySelector('.b3-attente'); if (a) a.remove(); }
     else if (m.type === 'callit-boutique-produit' && /^\d+$/.test(m.pid)) prendre(m.pid);
     else if (m.type === 'callit-boutique-ferme') fermer();
@@ -73,7 +76,7 @@
 
   /* ---------- La fiche du produit en main ---------- */
   const envie = x => !!wished('sealed:' + x.id);
-  const contenu = x => { const p = sCote(x), plus = sealPlus(x); return `<div class="b3-tete"><div class="b3-nom"><h2>${esc(CallItOuAcheter.nom(x))}</h2>${plus ? `<p>${esc(plus)}</p>` : ''}${p ? `<p>${esc(tr('Cote Cardmarket'))} <b class="num">${eur(p)}</b>, ${esc(tr('toutes langues'))}</p>` : ''}</div>
+  const contenu = x => { const p = sCote(x), plus = sealPlus(x); return `<div class="b3-tete"><div class="b3-nom"><h2>${esc(CallItOuAcheter.nom(x))}</h2>${plus ? `<p>${esc(plus)}</p>` : ''}${dessins.has(String(x.id)) ? `<p>${esc(tr('Boîte dessinée, pas encore de photo'))}</p>` : ''}${p ? `<p>${esc(tr('Cote Cardmarket'))} <b class="num">${eur(p)}</b>, ${esc(tr('toutes langues'))}</p>` : ''}</div>
       <button class="iconbtn" data-b3="fermer" aria-label="${esc(tr('Fermer'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     ${CallItOuAcheter.bloc(x)}
     <div class="b3-actes"><button class="btn wishbtn${envie(x) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}" aria-pressed="${envie(x)}">${icon('heart', 18)} ${esc(tr('Envie'))}</button><a class="btn" href="#/scelle/${x.id}">${esc(tr('Fiche complète'))}</a></div>`; };

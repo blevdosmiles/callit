@@ -5,7 +5,7 @@
    Ordinateur : glisser à la souris, toucher une voisine, ou les flèches du clavier. Ouvert sans liste : les produits de la même extension.
    Le produit remplace le précédent dans l'historique : « Retour » ramène toujours à la liste (même règle que carte-suivante.js). */
 (() => {
-  const LIEN = 'a[href^="#/scelle/"]', MS = 420, DOUX = 'cubic-bezier(.3,.7,.25,1)', RETOUR = 'cubic-bezier(.4,0,.2,1)', PETIT = .7, H = 176;
+  const LIEN = 'a[href^="#/scelle/"]', MS = 420, DOUX = 'cubic-bezier(.3,.7,.25,1)', RETOUR = 'cubic-bezier(.4,0,.2,1)', PETIT = .7;
   const idDe = h => { const m = /^#\/scelle\/(\d+)/.exec(h || ''); return m ? +m[1] : 0; }, ici = () => idDe(location.hash);
   let liste = null, R = null, passe = 0, suit = false, g = null, glisse = false; // R : le rang affiché { id, el, c, v: { '-1', '1' } }
 
@@ -28,7 +28,8 @@
 
   /* Les places : la boîte du centre à sa vraie taille, les voisines plus petites, juste derrière ses bords. Sur un téléphone elles dépassent
      du cadre ; derrière un produit très large, elles attendent dehors. */
-  function taille(x, W) { const v = BOITES[x.id], gem = /class="[^"]*seal-lot/.test(sealPhoto(x)), r = gem ? .515 : v ? +v[1] || 1 : 0, l = W - 32; if (!r) return Math.min(l * .6, 180); return Math.min(l, H * r); }
+  const annonce = x => x.fig && !sealPhoto(x) && window.CallItOuAcheter; // figurine sans photo au catalogue : la photo d'une annonce eBay
+  function taille(x, W) { const H = R.c.offsetHeight || 300, v = BOITES[x.id], gem = /class="[^"]*seal-lot/.test(sealPhoto(x)), r = gem ? .515 : v ? +v[1] || 1 : 0, l = W - 32; if (!r) return annonce(x) ? Math.min(l, H) : Math.min(l * .6, 180); return Math.min(l, H * r); }
   const placer = (W, a, b) => Math.max(a / 2 + 14, Math.min(W / 2 - 26, a / 2 + 110)) + b * PETIT / 2; // du centre de l'écran au centre de la voisine
   const pose = (el, x, z) => { el.style.transform = `translate3d(${x.toFixed(1)}px,0,0) scale(${z.toFixed(4)})`; };
   const larg = () => R.el.clientWidth || 340;
@@ -40,7 +41,7 @@
     if (dv) pose(dv.el, s * cote(s) * (1 - k), PETIT + (1 - PETIT) * k);
     const o = R.v[-s]; if (o) pose(o.el, -s * (cote(-s) + W * .8 * k), PETIT);
   }
-  const boite = x => { const e = document.createElement('div'); e.className = 'seal-pic seal-rg'; e.innerHTML = sealPic(x, 56).replace(/ loading="lazy"/g, ''); e.querySelectorAll('img').forEach(i => { i.draggable = false; }); return e; };
+  const boite = x => { const e = document.createElement('div'); e.className = 'seal-pic seal-rg'; const A = annonce(x); e.innerHTML = (A && A.vignette(x, undefined, 500) || sealPic(x, 56)).replace(/ loading="lazy"/g, ''); e.querySelectorAll('img').forEach(i => { i.draggable = false; }); return e; };
   function voisines(x, garde = {}) {
     for (const s of [-1, 1]) {
       const y = voisin(x, s), a = garde[s]; if (!y) { R.v[s] = null; continue; }
@@ -52,7 +53,7 @@
   const PAL = new Map(), PRETES = new Map(), ciel = () => { const n = document.querySelector('.seal-hero .seal-neb'); return n && n._glH ? n : null; };
   const vueDe = el => { const p = el.querySelector('.seal-photo'); return p && (p.getAttribute('src') || (/url\(["']?([^"')]+)/.exec(p.style.backgroundImage) || [])[1]); };
   function preparer(x, el) {
-    const src = vueDe(el), A = window.CallItAttente; if (!PAL.has(x.id) && src && A && window.CallItCouleursImage) { PAL.set(x.id, null); CallItCouleursImage(src).then(u => u && A.palette(u)).then(c => { if (c && c.length) PAL.set(x.id, c); }).catch(() => PAL.delete(x.id)); }
+    const src = vueDe(el), A = window.CallItAttente; if (!PAL.has(x.id) && src && !/ebayimg/.test(src) && A && window.CallItCouleursImage) { PAL.set(x.id, null); CallItCouleursImage(src).then(u => u && A.palette(u)).then(c => { if (c && c.length) PAL.set(x.id, c); }).catch(() => PAL.delete(x.id)); }
     if (PRETES.has(x.id) || !window.CallItSet) return; const d = document.createElement('div'); d.innerHTML = CallItSet.bande(x);
     PRETES.set(x.id, [...d.querySelectorAll('.st-bande .cimg img')].slice(0, Math.ceil(innerWidth / 124)).map(i => { const n = new Image(); if (i.srcset) { n.sizes = i.sizes; n.srcset = i.srcset; } n.src = i.src; return n; }));
   }

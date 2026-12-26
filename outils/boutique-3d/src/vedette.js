@@ -48,7 +48,7 @@ export function vedette(rendu, pile, photo, demander) {
   H.pas = () => ecran.l - cadre.droite;
   H.actif = () => !!H.x; H.pleine = () => phase >= 1; H.photo = charger;
   H.avancer = (t, dt, vue, calme) => { // rend « fini » quand le produit est revenu à sa place
-    if (!H.x) return ''; let bouge = false; cam.fov = vue.fov; cam.aspect = vue.aspect; cam.projectionMatrix.copy(vue.projectionMatrix); cam.projectionMatrixInverse.copy(vue.projectionMatrixInverse);
+    if (!H.x) return ''; let bouge = false; cam.fov = vue.fov; cam.aspect = vue.aspect; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] = vue.projectionMatrix.elements[9]; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); // même image que la pièce, mais rien n'est coupé tout près : dans l'allée, la pièce ne commence qu'à un mètre
     if (sens) { const k = calme ? 1 : Math.min(1, (t - t0) / DUREE()), s = allure(Math.max(0, k)); phase = sens > 0 ? depuis + (1 - depuis) * s : depuis * (1 - s); bouge = true; if (k >= 1) { const fin = sens < 0; sens = 0; phase = fin ? 0 : 1; if (fin) { for (const y of [...tous]) retirer(y); H.x = null; nuit.material.opacity = 0; return 'fini'; } } }
     const d = pencheC - penche; if (Math.abs(d) > .002) { penche += d * (1 - Math.exp(-dt * 7)); bouge = true; } else penche = pencheC;
     for (const k of ['bas', 'droite']) { const d = cible[k] - cadre[k]; if (Math.abs(d) > .3 && !calme) { cadre[k] += d * (1 - Math.exp(-dt * 11)); bouge = true; } else cadre[k] = cible[k]; }
