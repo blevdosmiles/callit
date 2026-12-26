@@ -62,7 +62,7 @@ const JAPON = [garder([895668, 891464, 845910], 'djp'), garder([718514, 564175, 
 // Chine : pas encore de photo de ces boîtes. Ce sont des emballages dessinés (des : 1), avec le nom chinois du set : salle3d/boites/cn-<produit>.webp.
 // Les Gem Pack montrent leurs vrais sachets. L'appli le dit sur la fiche ; dès qu'une vraie photo est dans index.json, elle prend la place du dessin.
 const dessin = (l, t, ra, rc) => l.filter(id => { const x = PAR.get(id); if (PHOTOS[id]) return garder([id], t).length; if (!x || !(x[5] || x[4])) return manque(id); p[id] = { f: 'cn-' + id, ra, rc, m: t === 'gcn' ? 'd' : 'b', pli: 0, t, des: 1 }; return true; });
-const CHINE = [dessin([918517, 898585, 880331], 'gcn', .891, 0), dessin([866295, 845908, 821700], 'gcn', .891, 0), dessin([918521, 918518, 908934], 'dcn', .801, .41), dessin([889724, 885520, 873184], 'dcn', .801, .41), dessin([895487, 829958, 829956], 'dcn', 1.055, .41)];
+const CHINE = [dessin([918517, 898585, 880331], 'gcn', .891, 0), dessin([866295, 845908, 821700], 'gcn', .891, 0), garder([899777, 903876, 911094], 'fcn'), dessin([918521, 918518, 908934], 'dcn', .801, .41), dessin([889724, 885520, 873184], 'dcn', .801, .41)];
 // Trois boîtes mises en avant sur la table, un thème par jour (boutique.js choisit celui du jour ; les noms sont dans boutique-3d.js)
 const sortie = LISTES.table, THEMES = [
   { nom: 'offrir', boites: garder([878504, 903955, 894473]) },
