@@ -725,23 +725,38 @@ export function annoncesCadeau(d, { t, q, l, n, vieux }) {
   const cout = x => x.p + (x.port || 0), tri = out.sort((a, b) => cout(a) - cout(b)), plancher = tri.length >= 5 ? tri[tri.length >> 1].p / 4 : 0, vus = new Set();
   return tri.filter(x => x.p >= plancher && !vus.has(x.u) && vus.add(x.u));
 }
+// Nom de chaque langue sur chaque site eBay (« Langue:{Français} »), gardé 30 jours
+const LANGUES_LUES = new Map(), cleLangue = (s, l) => new Request(`https://cache.callitcards.com/ebay-langue1?m=${s}&l=${l}`);
+async function nomLangue(s, l) {
+  const k = s + l; if (LANGUES_LUES.has(k)) return LANGUES_LUES.get(k);
+  const r = await caches.default.match(cleLangue(s, l)); if (!r) return null;
+  const v = await r.text(); LANGUES_LUES.set(k, v); return v;
+}
+function retenirLangue(ctx, s, l, v) {
+  LANGUES_LUES.set(s + l, v);
+  ctx.waitUntil(caches.default.put(cleLangue(s, l), new Response(v, { headers: { 'cache-control': 'public, max-age=2592000' } })));
+}
 async function lireCadeau(env, ctx, part, site, pays, c) {
   const cle = new Request(`https://cache.callitcards.com/ebay-cadeau2?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
   const deja = await cache.match(cle); if (deja) return deja.json();
-  let marche = MARCHES[site], d = null;
+  const marche = MARCHES[site]; let d = null;
   if (c.t === 'carte') {
-    // Le nom que chaque site donne à la langue est lu dans la recherche sans filtre (la même que Mes envies, gardée 6 h)
-    let v = null, lu = false;
+    // Le nom que chaque site donne à la langue est lu dans la recherche sans filtre (la même que Mes envies, gardée 6 h), puis
+    // retenu : les cartes suivantes ne demandent plus qu'un appel à eBay au lieu de deux (part du jour, 26/12/2026)
     // Une carte française se vend surtout sur eBay.fr, deux fois moins cher que sur eBay.it (lu le 26/12/2026) : le site de sa langue d'abord, livré chez le proche
     const chez = UNION.has(pays) && ['fr', 'de', 'it', 'es'].includes(c.l) ? c.l : site;
     for (const s of [...new Set([chez, site, ...(UNION.has(pays) ? ['de', 'it'] : [])])].slice(0, c.l ? 3 : 1)) {
-      const base = c.l ? await lireMarche(env, ctx, part, c.q, MARCHES[s], CAT_JEUX, null, c.vieux) : null;
-      if (base) lu = true;
-      v = base && (base.langues || []).find(x => x.code === c.l); marche = MARCHES[s];
-      if (v) { v = `categoryId:${CAT_JEUX},${base.aspectLangue}:{${v.valeur}}`; break; }
+      let v = c.l ? await nomLangue(s, c.l) : null;
+      if (c.l && !v) {
+        const base = await lireMarche(env, ctx, part, c.q, MARCHES[s], CAT_JEUX, null, c.vieux), x = base && (base.langues || []).find(x => x.code === c.l);
+        if (base) d = d || {};
+        if (!x) continue;
+        v = `${base.aspectLangue}:{${x.valeur}}`; retenirLangue(ctx, s, c.l, v);
+      }
+      const lu = await chercherCadeau(env, part, MARCHES[s], pays, { q: c.q, category_ids: CAT_JEUX, ...(v ? { aspect_filter: `categoryId:${CAT_JEUX},${v}` } : {}) }, ',conditionIds:{4000}');
+      if (lu) d = lu;
+      if (!lu || (lu.itemSummaries || []).length) break;
     }
-    if (c.l && !v) d = lu ? {} : null;
-    else d = await chercherCadeau(env, part, marche, pays, { q: c.q, category_ids: CAT_JEUX, ...(v ? { aspect_filter: v } : {}) }, ',conditionIds:{4000}');
   } else d = await chercherCadeau(env, part, marche, pays, { q: c.q, ...(c.t === 'scelle' ? { category_ids: CAT_SCELLE } : {}) }, ',conditionIds:{1000}');
   if (!d) return null;
   const annonces = annoncesCadeau(d, c), res = { n: annonces.length, annonces: annonces.slice(0, 12) };

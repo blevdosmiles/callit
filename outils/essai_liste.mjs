@@ -34,10 +34,12 @@ t('figurine du bon Pokémon', noms([an('Funko Pop Psyduck 781', 20), an('Funko P
 t('protection pour ETB', noms([an('Boîtier acrylique ETB Pokémon', 18), an('ETB Pokémon Règne Delta', 60)], { t: 'etb', q: 'x', l: '', n: '' }), ['Boîtier acrylique ETB Pokémon']);
 // Langue sans annonce sur eBay.fr : ni les vendeurs des autres langues, ni un prix faux
 const G = new Map(); globalThis.caches = { default: { match: async r => G.get(r.url)?.clone(), put: async (r, v) => { G.set(r.url, v); } } };
-globalThis.fetch = async u => { u = String(u); if (/oauth2/.test(u)) return Response.json({ access_token: 'x', expires_in: 7200 });
+let appels = 0;
+globalThis.fetch = async u => { u = String(u); if (/oauth2/.test(u)) return Response.json({ access_token: 'x', expires_in: 7200 }); appels++;
   return Response.json({ total: 1, itemSummaries: [an('ピカチュウ 173/165', 19)], refinement: { aspectDistributions: [{ localizedAspectName: 'Langue', aspectValueDistributions: [{ localizedAspectValue: 'Japonais', matchCount: 1 }] }] } }); };
 const envE = { R2, EBAY_CLIENT_ID: 'x', EBAY_CLIENT_SECRET: 'x' }, ctx = { waitUntil: p => p }, lire = async s => { const u = new URL('https://callitcards.com/api/ebay/' + s); return (await routeEbay(new Request(u), envE, u, ctx, async () => false)).json(); };
 t('annonces : pas de vendeur d’une autre langue', (await lire('annonces?q=pikachu+173/165&m=fr&l=en')).vendeurs, []);
 t('cadeau : rien en anglais', (await lire('cadeau?m=fr&p=FR&t=carte&q=pikachu+173/165&l=en')).lots, [{ n: 0, annonces: [] }]);
 t('cadeau : japonais', (await lire('cadeau?m=fr&p=FR&t=carte&q=pikachu+173/165&l=ja')).lots[0].n, 1);
+appels = 0; await lire('cadeau?m=fr&p=FR&t=carte&q=raichu+12/165&l=ja'); t('cadeau : un seul appel à eBay par carte une fois la langue connue', appels, 1);
 process.exit(rate ? 1 : 0);

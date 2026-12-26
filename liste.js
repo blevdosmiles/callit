@@ -149,7 +149,7 @@
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
   const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
   const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, tient: 0, par: {}, pas: {}, get places() { return this.par[this.onglet] || []; }, set places(v) { this.par[this.onglet] = v; }, get passees() { return this.pas[this.onglet] || (this.pas[this.onglet] = new Set()); }, set passees(v) { this.pas[this.onglet] = v; }, // par onglet : on retrouve ses cartes comme on les a laissées
-    images: new Set(), avance: 0, lots: new Map(), lotsPrets: new Set(), etats: new Map(), lotsOuv: false, lot: '', // au départ sans limite : ses envies d'abord, toutes visibles
+    images: new Set(), avance: 0, lus: new Map(), lots: new Map(), lotsPrets: new Set(), etats: new Map(), lotsOuv: false, lot: '', // au départ sans limite : ses envies d'abord, toutes visibles
     ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', lieu: '', achat: null, pays: '', sortie: null, offres: {} };
   const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
   const ici = () => parseHash().parts[0] === 'liste';
@@ -286,7 +286,7 @@
     const cle = [P.code, P.d.maj, t.d || t.n, P.budget, !!CAMEOS].join('|'); if (memo.has(cle)) return memo.get(cle);
     const have = new Set(P.d.eues), sauf = new Set(P.d.envies.map(x => x.k)), tout = t.d ? CallItCompteur.compte(t.d, have).all : cartesArtiste(t.n).map(c => ({ c })), l = tout.filter(x => !have.has(x.c.key) && !sauf.has(x.c.key));
     const B = budget() === Infinity ? 50 : budget(), // sans limite : des cartes autour de 50, un cadeau courant
-      v = x => toUser(price(x.c)) || 0, rang = x => { const p = v(x); return !p ? 9 : p > B * 1.15 ? 1 + Math.log(p / B) : Math.log(B * 1.15 / p); };
+      v = x => toUser(price(x.c)) || 0, rang = x => { const p = v(x); return !p ? 9 : p > B * .85 ? 1 + Math.log(p / B) : Math.log(B * .85 / p); }; // sur eBay, port compris, une carte coûte plus que sa cote
     const r = { total: tout.length, manque: tout.filter(x => !have.has(x.c.key)).length, l: l.filter(x => hasImg(x.c)).map(x => [rang(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) };
     if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
   }
@@ -294,16 +294,22 @@
   const gardees = () => load('listeGardees', {})[P.code] || [];
   function choisir(t, M, i = P.onglet) {
     const G2 = new Set(gardees()), passees = P.pas[i] || new Set(), vues = [], lire = []; let restent = 0;
+    // Douze cartes lues au plus par choix (onglet, budget, délai, « D'autres cartes ») : eBay compte ses appels, et chaque proche a sa part du jour
+    const cl = [i, P.budget, P.quand, P.date, passees.size, P.montre].join('|'), lus = P.lus.get(cl) || new Set(); P.lus.set(cl, lus);
     for (const x of [...M.l.filter(x => G2.has(x.c.key)), ...M.l.filter(x => !G2.has(x.c.key))]) {
       const k = x.c.key; if (vues.length >= P.montre) { restent++; continue; }
       if (!G2.has(k)) { if (passees.has(k)) { restent++; continue; } if (P.prix.has(clePrix(k)) && place(k)) continue; }
-      if (!P.prix.has(clePrix(k)) && !P.offres[k]) lire.push([k, langDe(k)]); vues.push(x);
+      if (!P.prix.has(clePrix(k)) && !P.offres[k]) {
+        if (!G2.has(k) && !lus.has(k) && lus.size >= 12) { restent++; continue; }
+        lus.add(k); lire.push([k, langDe(k)]);
+      }
+      vues.push(x);
     }
     return { vues, lire, restent };
   }
   // Les autres onglets se préparent pendant qu'on regarde le premier : au clic, cartes, prix et images sont là
   function prevoir() {
-    if (P.avance >= 4 || !P.d || P.quand === 'jour' || P.quand === 'demain') return; P.avance++;
+    if (P.avance >= 1 || !P.d || P.quand === 'jour' || P.quand === 'demain') return; P.avance++;
     themes().slice(0, 4).forEach((t, i) => { if (i === P.onglet) return; const { vues, lire } = choisir(t, manquantes(t), i); lirePrix(lire, true);
       const d = document.createElement('div'); d.innerHTML = vues.map(x => imgNue(x.c)).join(''); d.querySelectorAll('img').forEach(im => { if (!P.images.has(im.src)) { P.images.add(im.src); im.loading = 'eager'; if (im.decode) im.decode().catch(() => {}); } }); });
   }
@@ -317,7 +323,7 @@
     try { if (qs.length) { const p = new URLSearchParams({ m: siteEbay() }); qs.forEach(q => p.append('q', q)); const x = await fetch(SHARE_API + '/api/ebay/lots?' + p); if (x.ok) lues = CallItLots.ranger(cartes.filter(c => hasImg(c)), await x.json()); } } catch (e) { /* pas de réseau */ }
     if (P.code !== code) return; const ok = new Set([court(P.d.cartes), 'en', 'ja', ...(P.d.langues || []).map(court)]);
     if (lues) lues = lues.map(([c, d]) => [c, { ...d, vendeurs: d.vendeurs.filter(v => { const l = (LG_TITRE.find(([, re]) => re.test(v.t)) || [])[0] || LG_PAYS[v.pays]; return !v.g && l && ok.has(l) && v.av && v.av.pc >= 98 && v.av.n >= 50; }) }]);
-    P.lots.set(cle, lues); if (!lues) setTimeout(() => { if (P.lots.get(cle) === null) P.lots.delete(cle); }, 6e4);
+    P.lots.set(cle, lues); if (!lues) setTimeout(() => { if (P.lots.get(cle) === null) { P.lots.delete(cle); P.lotsPrets.delete(cle); } }, 6e4);
     if (lues) for (let i = 0; i < 2; i++) { // l'état déclaré, seulement pour les cartes montrées
       const ids = lots(t).flatMap(g => g.ok.map(x => x.id)).filter(x => x && !P.etats.has(x)).slice(0, 12); if (!ids.length) break;
       try { const x = await fetch(SHARE_API + '/api/ebay/etats?' + new URLSearchParams({ m: siteEbay(), ids: ids.join(',') })), d = x.ok ? await x.json() : { etats: {} }; ids.forEach(id => P.etats.set(id, d.etats[id] || null)); } catch (e) { break; }
@@ -336,7 +342,7 @@
     const gs = pret ? lots(t) : [], port = c => { try { return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(c) || ''; } catch (e) { return ''; } };
     const rang = g => { const on = P.lot === g.u, moi = g.ok.every(x => P.offres[x.c.key]);
       return `<div class="lk-lot" data-b="lot:${esc(g.u)}"><button type="button" class="lk-lv" data-lk="lot" data-v="${esc(g.u)}" aria-expanded="${on}"><span class="lk-pile">${g.ok.slice(0, 3).map(x => imgNue(x.c)).join('')}</span><span class="lk-tx"><span class="lk-nm">${esc(F('{0} cartes', g.ok.length))}</span><span class="lk-sb">${esc([g.u, port(g.pays), ebayAvis(g.av)].filter(Boolean).join(' · '))}</span></span><b class="num">${esc(prixEn(g.tot, 'EUR'))}</b>${CHEVRON}</button>${on ? `<div class="lk-det">${g.ok.map(x => { const u = ebayLink(x.url); return `<a class="lk-an lk-lc" href="${esc(u.url)}" ${ebayRel(u)}><span class="lk-mi">${imgNue(x.c)}</span><span><b>${esc(cardName(x.c))}</b><span>${esc([setName(x.c.set) + ' · ' + numLabel(x.c), x.e].filter(Boolean).join(' · '))}</span></span><b class="num">${esc(prixEn(x.px, 'EUR'))}</b><span class="lk-go">${esc(F('Voir'))} ↗</span></a>`; }).join('')}${P.d.sienne ? '' : `<div class="lk-act"><button type="button" class="btn small ${moi ? 'soft' : 'primary'}" data-lk="${moi ? 'lotnon' : 'lotoui'}" data-v="${esc(g.u)}">${esc(F(moi ? 'Annuler' : 'J’offre ce lot'))}</button><span class="lk-sec">${esc(F('Un seul port si le vendeur regroupe'))}</span></div>`}</div>` : ''}</div>`; };
-    return `<button type="button" class="lk-pl lk-plot" data-b="lots" data-lk="lots" aria-expanded="${P.lotsOuv}"><span>${esc(F('Plusieurs cartes chez un même vendeur'))}</span>${CHEVRON}</button>${!P.lotsOuv ? '' : gs.length ? gs.map(rang).join('') : `<div class="lk-rien" data-b="lots:vide">${esc(F(pret ? 'Aucun vendeur n’a plusieurs de ces cartes avec ces choix.' : l === null ? 'eBay ne répond pas. Réessaie dans un moment.' : 'Recherche des annonces…'))}</div>`}`;
+    return `<button type="button" class="lk-pl lk-plot" data-b="lots" data-lk="lots" aria-expanded="${P.lotsOuv}"><span>${esc(F('Plusieurs cartes chez un même vendeur'))}</span>${CHEVRON}</button>${!P.lotsOuv ? '' : gs.length ? gs.map(rang).join('') : `<div class="lk-rien" data-b="lots:vide">${esc(F(l === null ? 'eBay ne répond pas. Réessaie dans un moment.' : pret ? 'Aucun vendeur n’a plusieurs de ces cartes avec ces choix.' : 'Recherche des annonces…'))}</div>`}`;
   }
   async function offrirLot(u, oui) {
     const g = lots(themes()[P.onglet]).find(x => x.u === u); if (!g) return; const ks = g.ok.map(x => x.c.key).filter(k => (oui ? !P.offres[k] : P.offres[k] === 'moi'));
@@ -482,7 +488,7 @@
   }
 
   async function ouvrir(code) {
-    P.lots.clear(); P.lotsPrets.clear(); Object.assign(P, { lotsOuv: false, lot: '', par: {}, pas: {}, avance: 0, code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
+    P.lus.clear(); P.lots.clear(); P.lotsPrets.clear(); Object.assign(P, { lotsOuv: false, lot: '', par: {}, pas: {}, avance: 0, code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
     const mien = Object.values(liens()).find(l => l.code === code);
     const [r, p] = await Promise.all([fetch(`${API}/${code}?${mien ? 'cle=' + mien.cle : 'j=' + jeton()}`).catch(() => null), P.pays ? null : fetch(SHARE_API + '/api/pays').then(x => x.json()).catch(() => null)]);
     if (P.code !== code) return; if (p && p.pays && COUNTRY[p.pays]) P.pays = p.pays;
