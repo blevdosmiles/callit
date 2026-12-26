@@ -184,8 +184,8 @@
   }
   /* ---------- Photo qui part toute seule (26/12/2026, Jérémie : « quand est-ce que la photo est prise ? ») ----------
      Quatre conditions : les 4 bords d'une carte dans le cadre, une carte différente de la précédente, une image immobile, une
-     image nette. Le trait vert fait le tour pendant ce temps, puis la photo rejoint la liste et se lit là. Rien n'est envoyé. */
-  const A = { pas: 70, tient: 380, marge: 0.15, net: 0.085, flou: 1600, file: 6 };
+     image nette. Une icône passe au vert à chaque étape, puis la photo rejoint la liste et se lit là. Rien n'est envoyé. */
+  const A = { pas: 70, icone: 130, plein: 450, marge: 0.15, net: 0.085, flou: 1600, file: 6 };
   /* Les 4 bords autour du cadre affiché : 4 lignes droites sur presque toute leur longueur, aux proportions d'une carte.
      Le dessin de la carte ne compte pas (264 AR, SIR, reprints et Mew RGB posés sur 4 fonds : 264 trouvés ; 798 images sans
      carte, trop loin ou à moitié dehors : 0). Reste possible : le cadre à cheval entre deux cartes l'une au-dessus de l'autre. */
@@ -247,10 +247,20 @@
     return top;
   }
   const dit = t => { if (V.hint !== t) { V.hint = t; drawHint(); } };
-  const tour = p => { const t = root && root.querySelector('.sc-frame .t'); if (t) t.style.strokeDashoffset = 100 - 100 * Math.min(1, p); };
+  /* Ce que l'appli vérifie, écrit sur l'image : chaque icône passe au vert quand c'est bon, puis la photo part (26/12/2026,
+     idée de Jérémie ; avant, un trait vert autour du cadre, trop rapide pour être suivi). */
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ETAPES = [['Cadre', ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>')], ['Immobile', ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>')], ['Nette', ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')], ['Photo', ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')]];
+  const etapesHtml = () => `<div class="sc-etapes" aria-hidden="true">${ETAPES.map(([n, d]) => `<span>${d}${esc(tr(n))}</span>`).join('')}</div>`;
+  const etape = n => {
+    const box = root && root.querySelector('.sc-etapes'); if (!box) return;
+    [...box.children].forEach((x, i) => x.classList.toggle('ok', i < n));
+    root.querySelector('.sc-frame').classList.toggle('ok', n === ETAPES.length);
+  };
   let vides = 0, numPhoto = 0;
   async function boucleAuto() {
-    let q0 = null, s0 = null, debut = 0, sans = 0, trou = 0; const pose = () => { q0 = s0 = null; debut = 0; tour(0); };
+    let q0 = null, s0 = null, debut = 0, sans = 0, trou = 0, n = 0, vu = 0, plein = 0;
+    const pose = () => { q0 = s0 = null; debut = n = 0; if (performance.now() > plein) etape(0); };
     vides = 0;
     while (V.on && isScan() && V.view === 'cam') {
       await wait(A.pas);
@@ -258,18 +268,22 @@
       const z = zone(); if (!z) continue;
       if (FILE.length >= A.file) { pose(); dit('Je finis de lire tes photos…'); continue; }
       const q = voirCarte(z, sans >= 6), s = sigFrame();
-      // un reflet peut cacher un bord un instant : une seule image sans bords ne remet pas le tour à zéro
+      // un reflet peut cacher un bord un instant : une seule image sans bords ne remet pas tout à zéro
       if (!q && q0 && !trou) { trou = 1; continue; }
       if (!q || q === 'loin') { sans++; vides++; pose(); if (sans >= 4) { V.ref = null; dit(q ? 'Rapproche-toi' : 'Place la carte dans le cadre'); } continue; }
       sans = trou = 0;
       if (V.ref && s) { if (ecart(s, V.ref) < PAREIL) { pose(); dit('Carte suivante !'); continue; } V.ref = null; }
       const t = performance.now();
-      if (!q0 || ecart(s, s0) > BOUGE) { if (q0) dit('Ne bouge plus'); q0 = q; s0 = s; debut = t; tour(0); continue; }
-      const net = nettete(z), dure = t - debut;
-      // La mise au point ne fera pas mieux au bout d'un moment : la photo part quand même, la lecture dira si elle suffit
-      if (net < A.net && dure < A.flou) { tour(Math.min(0.5, dure / A.tient)); if (dure > 500) dit('Trop flou'); continue; }
-      tour(dure / A.tient); if (dure < A.tient) continue;
-      prendre(false); pose();
+      if (!q0 || ecart(s, s0) > BOUGE) { if (q0) dit('Ne bouge plus'); plein = 0; pose(); q0 = q; s0 = s; debut = vu = t; n = 1; etape(1); continue; }
+      // Une icône à la fois, assez longtemps pour la voir : 1 cadre, 2 immobile, 3 nette
+      if (t - vu < A.icone) continue;
+      if (n < 3) {
+        // La mise au point ne fera pas mieux au bout d'un moment : la photo part quand même, la lecture dira si elle suffit
+        if (n === 2 && nettete(z) < A.net && t - debut < A.flou) { if (t - debut > 600) dit('Trop flou'); continue; }
+        etape(++n); vu = t; dit('Ne bouge plus'); continue;
+      }
+      etape(4);
+      plein = t + A.plein; prendre(false); pose(); // les icônes restent vertes un instant, le temps de voir que c'est pris
     }
   }
   // La photo : gardée sur l'appareil, lue pendant que la personne passe à la carte suivante
@@ -1030,7 +1044,7 @@
       const msg = V.err === 'refus' ? 'La caméra est bloquée pour CallIt!. Autorise-la dans les réglages du navigateur, ou scanne tes cartes avec des photos.' : 'Pas de caméra disponible ici. Tu peux scanner tes cartes avec des photos : choisis-en plusieurs d’un coup.';
       return `<div class="panel stack sc-nocam" style="gap:10px"><div>${esc(tr(msg))}</div><div class="row" style="gap:8px;flex-wrap:wrap">${photoInput('Choisir des photos', 'btn primary')}${V.err === 'refus' ? `<button class="btn small" data-sc="retry">${esc(tr('Réessayer la caméra'))}</button>` : ''}</div></div>`;
     }
-    return `<div class="sc-cam"><video id="sc-video" playsinline muted autoplay></video><div class="sc-frame${AUTO ? ' auto' : ''}" aria-hidden="true">${AUTO ? '<svg><rect class="b" width="100%" height="100%" rx="14"/><rect class="t" width="100%" height="100%" rx="14" pathLength="100"/></svg>' : ''}</div>${AUTO ? '<div class="sc-flash" id="sc-flash"></div>' : ''}<div class="sc-pop" id="sc-pop" aria-live="polite"></div><div class="sc-ask" id="sc-ask" role="dialog" aria-live="polite"></div></div>`;
+    return `<div class="sc-cam"><video id="sc-video" playsinline muted autoplay></video><div class="sc-frame${AUTO ? ' auto' : ''}" aria-hidden="true"></div>${AUTO ? etapesHtml() + '<div class="sc-flash" id="sc-flash"></div>' : ''}<div class="sc-pop" id="sc-pop" aria-live="polite"></div><div class="sc-ask" id="sc-ask" role="dialog" aria-live="polite"></div></div>`;
   }
   // En-tête commun : flèche retour à gauche, titre juste à droite (modèle d'écran du 27/11/2026)
   const topBar = title => `<div class="top"><button class="iconbtn" data-sc="close" data-back aria-label="${esc(tr('Retour'))}">${icon('back')}</button><h1 class="title">${esc(tr(title))}</h1></div>`;
@@ -1065,6 +1079,18 @@
   }
   // Fin de session : les cartes rangées par valeur, et le conseil de mesurer le centrage de celles qui valent le coup
   const TIERS = [[20, 'Plus de {0}', 'Une gradation ne vaut le coup que pour une carte chère ou très rare, en bon état et bien centrée : mesure son centrage, puis l’écran « À grader ? » compare la cote aux frais.'], [5, 'De {0} à {1}', 'À faire grader seulement si la carte est très rare et en très bon état.'], [0, 'Moins de {0}', ''], [-1, 'Sans cote', '']];
+  /* Grande session (26/12/2026, Jérémie : « plutôt que de faire une longue liste interminable, on pré-trie par rareté ») : les
+     cartes à 5 € ou plus restent en haut, les autres sont rangées par rareté, la plus rare d'abord, dans des groupes à ouvrir. */
+  const rangRar = c => { const r = rar(c); return !r || r === 'None' ? -1 : r === 'Common' ? 0 : r === 'Uncommon' ? 1 : r === 'Rare' ? 2 : r === 'Promo' ? 3 : /holo/i.test(r) ? 4 : r === 'Double rare' ? 5 : /special|hyper|rgb|black white|mega attack|futuristic/i.test(r) ? 9 : /illustration|character/i.test(r) ? 8 : /secret/i.test(r) ? 7 : 6; };
+  function parRarete(xs, row) {
+    const G = new Map(); for (const it of xs) { const c = BYKEY.get(it.key), n = rangRar(c) < 0 ? tr('Sans rareté') : tr(rarFr(c)); if (!G.has(n)) G.set(n, { n, k: rangRar(c), xs: [] }); G.get(n).xs.push(it); }
+    return [...G.values()].sort((a, b) => b.k - a.k).map(g => {
+      const sum = g.xs.reduce((s, it) => s + (valOf(it) || 0), 0), off = g.xs.filter(it => it.off).length;
+      g.xs.sort((a, b) => (valOf(b) || 0) - (valOf(a) || 0));
+      return `<details class="sc-rar" data-rar="${esc(g.n)}"${V.rarOuv && V.rarOuv.has(g.n) ? ' open' : ''}><summary><b>${esc(g.n)}</b><span class="small">${esc(nCards(g.xs.length - off))} · ${ownMoney(sum)}</span><i aria-hidden="true">›</i></summary><div class="list">${g.xs.map(row).join('')}</div></details>`;
+    }).join('');
+  }
+  document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sc-rar')) return; V.rarOuv = V.rarOuv || new Set(); if (d.open) V.rarOuv.add(d.dataset.rar); else V.rarOuv.delete(d.dataset.rar); }, true);
   function viewFin() {
     const xs = live(), n = xs.length, k = xs.filter(it => !it.off).length;
     const tierOf = it => { const v = valOf(it); return v == null ? -1 : v >= seuil(20) ? 20 : v >= seuil(5) ? 5 : 0; };
@@ -1075,11 +1101,12 @@
         ${t >= 5 && !SS.pourLive ? `<a class="sc-measure ${t >= 20 ? 'hot' : ''}" href="#/centrage?carte=${encodeURIComponent(c.key)}">${icon('ruler', 14)} ${esc(tr('Mesurer le centrage'))}</a>` : ''}</span>
         <span class="px"><b class="num">${fmt(v)}</b><button class="linkbtn small" data-sc="del" data-id="${esc(it.id)}">${esc(tr('Retirer'))}</button></span></div>`;
     };
-    const groups = TIERS.map(([t, label, tip]) => {
+    const reste = AUTO && n > 8 ? xs.filter(it => tierOf(it) < 5) : [];
+    const groups = (reste.length ? TIERS.filter(([t]) => t >= 5) : TIERS).map(([t, label, tip]) => {
       const g = xs.filter(it => tierOf(it) === t).sort((a, b) => (valOf(b) || 0) - (valOf(a) || 0)); if (!g.length) return '';
       const sum = g.reduce((s, it) => s + (valOf(it) || 0), 0);
       return `<div class="sect between sc-tier"><b>${esc(t < 0 ? tr(label) : F(label, seuilTxt(t || 5), seuilTxt(20)))}</b><span class="small">${esc(nCards(g.length))}${t >= 0 ? ' · ' + ownMoney(sum) : ''}</span></div>${tip && !SS.pourLive ? `<div class="pad small sc-tip">${esc(tr(tip))}</div>` : ''}<div class="list">${g.map(row).join('')}</div>`;
-    }).join('');
+    }).join('') + (reste.length ? `<div class="sc-rars">${parRarete(reste, row)}</div>` : '');
     return `<div class="sc">
       <div class="top"><button class="iconbtn" data-sc="back" data-back aria-label="${esc(tr('Reprendre le scan'))}">${icon('back')}</button><h1 class="title">${esc(tr('Fin de la session'))}</h1></div>
       <div class="pad"><div class="sc-total">${totalHtml()}</div></div>
@@ -1128,7 +1155,7 @@
 
   /* ---------- Actions ---------- */
   function nouvelleSession() {
-    videFile(); SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
+    videFile(); V.rarOuv = null; SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
   }
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
