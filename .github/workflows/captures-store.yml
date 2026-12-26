@@ -5,6 +5,11 @@ name: Captures pour les stores
 # dans le dépôt, on ne le fait donc que pour préparer une fiche de store.
 on:
   workflow_dispatch:
+    inputs:
+      iphone:
+        description: "Format App Store iPhone 6,3 pouces (1206 × 2622) au lieu du format Google Play"
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -19,10 +24,10 @@ jobs:
       - run: |
           (cd mobile/www && python3 -m http.server 8765 >/dev/null 2>&1 &)
           sleep 2
-          for l in fr en; do LANGUE=$l node mobile/outils/captures-store.js; done
+          for l in fr en; do IPHONE=${{ inputs.iphone && '1' || '' }} LANGUE=$l node mobile/outils/captures-store.js; done
       - run: |
           git config user.name "callit-bot"
           git config user.email "callit-bot@users.noreply.github.com"
-          git add mobile/store/captures
+          git add mobile/store/captures mobile/store/captures-iphone 2>/dev/null || git add mobile/store/captures
           git diff --cached --quiet || git commit -m "Captures pour les stores"
           git pull --rebase -q && git push
