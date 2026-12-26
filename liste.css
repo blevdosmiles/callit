@@ -122,6 +122,9 @@
 .lk-tu.pris .lk-tc, .lk-tu.pris .n { opacity: .5; }
 .lk-tc { aspect-ratio: 63 / 88; position: relative; display: block; }
 .lk-tc img { display: block; width: 100%; height: auto; aspect-ratio: 63 / 88; background: var(--ph1); object-fit: cover; border-radius: 6px; box-shadow: 0 2px 7px rgba(0, 0, 0, .2); }
+.lk-vide { border-radius: 6px; background: var(--soft); }
+.lk-vi { width: 46px; height: 64px; }
+.lk-it.on .lk-vi { width: 104px; height: 145px; }
 .lk-tu .n { display: block; max-width: 100%; margin-top: 8px; font-weight: 600; font-size: 13px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lk-tu .p { display: block; min-height: 20px; font-size: 14px; line-height: 20px; }
 .lk-tu .lk-att { margin-top: 4px; }
