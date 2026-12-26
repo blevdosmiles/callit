@@ -249,14 +249,23 @@
       const l = []; for (const [k, ix] of Object.entries(E.cartes || {})) { const c = BYKEY.get(k); if (!c || !hasImg(c)) continue; for (const i of ix) if (Z[i] && E.e[i] && ['corrigee', 'variante'].includes(E.e[i][0]) && E.e[i][3].length < 130 && !/on ne sait pas/.test(E.e[i][3])) l.push([c, i]); }
       const t = tire(l, 'erreur'); if (!t) return ''; const [c, i] = t, z = Z[i];
       return bloc('erreur', 'enchere', F('{0} existe avec et sans erreur', cardName(c)), E.e[i][3], `<div class="acj-er" aria-hidden="true"><div class="acj-g">${carte(c)}<i class="acj-zo" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div></div>`, `<a class="acp-go" href="${lienCarte(c)}">${tr('Vérifier la mienne')}</a>`);
-    },
-    async illustrateur() {
-      const a = tire(topArtists(), 'ill'); if (!a) return ''; const l = await montrables(troisDe(c => c.i === a.i), 3); if (l.length < 3) return '';
-      return bloc('illustrateur', 'ar', a.name, F('{0} cartes dessinées', a.n.toLocaleString(LOCALE)), eventail(l), `<a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a>`);
     }
   };
+  /* ---------- 6. L'artiste de la semaine, plus bas dans l'accueil (viewGalerieHome) ---------- */
+  let ART = null; // { sig, l } : ses cartes dont l'image existe
+  function artiste(a) {
+    const sig = GAME + '|' + a.i + '|' + CARDS.length, choix = () => { const n = CARDS.filter(c => c.i === a.i && c.set.reg === 'en' && (c.dex || !PKM) && hasImg(c) && !isHidden(c)).sort((x, y) => (price(y) || 0) - (price(x) || 0)).slice(0, 12); return n; };
+    if (!ART || ART.sig !== sig) {
+      const moi = ART = { sig, l: choix() };
+      montrables(moi.l, 5).then(l => { if (ART !== moi) return; const avant = moi.l.slice(0, 5).map(c => c.key).join(); moi.l = l; const e = document.querySelector('.acr-w'); if (e && l.map(c => c.key).join() !== avant) { e.outerHTML = artiste(a); suivre(); } });
+    }
+    if (ART.l.length < 3) return '';
+    return `<section class="acr acr-w" data-acp="artiste">${neb('enchere')}<div class="acp-h2"><b class="acp-t">${tr('L\'artiste de la semaine')}</b><span class="acp-s"><b>${esc(a.name)}</b><br>${esc(F('{0} cartes dessinées', a.n.toLocaleString(LOCALE)))}</span></div>
+      <div class="ar-cs">${ART.l.slice(0, 5).map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span></span><span class="ar-lg"><em>${esc(cardName(c))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
+      <div class="acp-a"><a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a></div></section>`;
+  }
   // Les quiz et les votes d'abord, un type différent chaque jour ; si un type n'a rien à montrer, le suivant prend sa place
-  const TOUR = ['quizpokemon', 'cache', 'vote', 'quizillustrateur', 'erreur', 'quizserie', 'salle', 'illustrateur'];
+  const TOUR = ['quizpokemon', 'cache', 'vote', 'quizillustrateur', 'erreur', 'quizserie', 'salle'];
   let J = null; // { sig, html, p }
   const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur()].join('|');
   async function choisirJour() {
@@ -318,5 +327,5 @@
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
+  window.CallItPortes = { haut, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
 })();

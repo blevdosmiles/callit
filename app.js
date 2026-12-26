@@ -4844,26 +4844,24 @@ document.addEventListener('click', e => {
   else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
 });
+/* Bas de l'accueil Galerie (26/12/2026, Jérémie : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
+   largeur par rangée, les blocs larges d'un bord à l'autre. Titres dans les blocs, plus de colonne étroite à gauche. */
 function viewGalerieHome() {
-
-  const arts = topArtists(); const a = arts[weekNo() % arts.length] || { i: -1, n: 0, name: '' };
-  const cards = CARDS.filter(c => c.i === a.i && c.set.reg === 'en' && (c.dex || !PKM) && !isHidden(c)).sort((x, y) => (price(y) || 0) - (price(x) || 0)).slice(0, 8);
-  const explore = [...(a.n ? [['Illustrateurs', '#/illustrateurs']] : []), ...Object.entries(PRESETS).filter(() => PKM).map(([k, p]) => [p.label, '#/recherche?preset=' + k])];
+  const arts = topArtists(); const a = arts[weekNo() % arts.length] || null;
+  const explore = [...(a ? [['Illustrateurs', '#/illustrateurs']] : []), ...Object.entries(PRESETS).filter(() => PKM).map(([k, p]) => [p.label, '#/recherche?preset=' + k])];
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
-  const vt = vitrine();
-  const myBlock = vt ? `<div class="pad vt-pad">${vt}</div>${acctBanner(true)}${pushSuggestBanner()}${bougeBlock()}${pokeVogueBlock()}`
-    : `${bougeBlock()}${pokeVogueBlock()}`;
-  return `${homeTop()}
-  ${vt ? '' : acctBanner() + pushSuggestBanner()}
-  <div class="home-cols"><div class="col-a col-vt">${myBlock}
-  <div class="pad stack" style="gap:8px;margin-top:18px"><div class="small eyebrow">${PKM ? 'Explorer par' : 'Explorer'}</div>
-  <div class="chips scroll">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div></div>
-  <div class="col-b">${revExtra('home')}${followedBlock()}${PKM ? '' : newestSetBlock()}${a.n ? '' : topCardsBlock()}${!a.n ? '<!--' : ''}
-  <div class="sect"><div class="small eyebrow">L'artiste de la semaine</div>
-  <h2 style="font-family:var(--serif);font-weight:500;font-size:var(--t-xl);line-height:1.05;margin:4px 0 0">${esc(a.name)}</h2>
-  <div class="sub" style="margin-top:4px">${a.n} cartes · <a href="${artistHref(a.name)}">tout voir</a></div></div>
-  <div class="hrow hero" style="padding-top:14px;padding-bottom:18px">${cards.map(c => tile(c, { big: true })).join('')}</div>${!a.n ? '-->' : ''}
-  </div></div>
+  const vt = vitrine(), top = homeTop(), bouge = bougeBlock();
+  // « Tes Pokémon préférés ? » : pas en double quand « Pour bien commencer » le propose déjà
+  let pref = revExtra('home'), demande = pref.includes('rv-ask'); if (demande && top.includes('class="dp') && top.includes('href="#/preferes"')) { pref = ''; demande = false; }
+  const demi = h => h && `<div class="hb-d">${h}</div>`, large = h => h && `<div class="hb-l">${h}</div>`;
+  const moities = [demi(vt), demi(demande ? pref : ''), demi(bouge && `<div class="panel hb-p">${bouge}</div>`),
+    demi(`<div class="panel hb-p">${pokeVogueBlock()}<div class="sect"><h2 class="h2">${PKM ? 'Explorer par' : 'Explorer'}</h2></div><div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div>`)].filter(Boolean);
+  const larges = [acctBanner(!!vt), pushSuggestBanner(), demande ? '' : pref, followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock()].map(large).filter(Boolean).join('');
+  const perso = vt || demande; // ce qui est à la personne passe devant ; sinon l'artiste de la semaine ouvre le bas de page
+  const debut = perso ? moities.splice(0, 2).join('') : '';
+  if (moities.length % 2) moities.push(moities.pop().replace('class="hb-d"', 'class="hb-d hb-l"')); // jamais une moitié toute seule
+  return `${top}
+  <div class="pad hb">${debut}${larges}${moities.join('')}</div>
   ${tabs('')}`;
 }
 
@@ -8607,7 +8605,7 @@ function pokeMarcheBlock() {
 function pokeVogueBlock() {
   if (!PKM) return '';
   const x = pokeIdx().up[0]; if (!x) return '';
-  return `<div class="sect"><div class="small eyebrow">Le Pokémon en vogue ce mois-ci</div></div>
+  return `<div class="sect"><h2 class="h2">Le Pokémon en vogue ce mois-ci</h2></div>
   <div class="list"><a class="line" href="#/recherche?dex=${x.dex}"><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span></span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a></div>`;
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };

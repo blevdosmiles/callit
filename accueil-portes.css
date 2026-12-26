@@ -258,3 +258,30 @@
   .tabs .tabs-moi { justify-content: center; padding: 0; border-radius: 50%; color: var(--ink); }
   .tabs .tabs-moi svg { display: block; width: 20px; height: 20px; }
 }
+
+/* Le bas de l'accueil : même grille que le haut (deux moitiés égales ou un bloc large), titres dans les blocs */
+.hb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 12px 0 24px; }
+.hb > div { min-width: 0; }
+.hb .pad, .hb .vt-pad { padding: 0 !important; margin: 0 !important; }
+.hb .panel { box-sizing: border-box; padding: 16px; border-radius: var(--r-m, 18px); }
+.hb .sect { padding: 0 0 8px; } .hb-p .chips + .sect, .hb-p .list + .sect { padding-top: 24px; }
+.hb .h2, .hb .rv-ask > b { font-family: var(--serif) !important; font-weight: 600; font-size: 20px !important; line-height: 1.25; }
+.hb .list { padding: 0; } .hb .chips.wrap { padding: 0; }
+.hb-p .list { gap: 0; } .hb-p .line { padding: 10px 0; border: 0; border-radius: 0; background: none; box-shadow: none; } .hb-p .line + .line { border-top: 1px solid var(--line-soft); }
+.hb-p .chip { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: transparent; } .hb-p .chips { margin-top: 4px; }
+.hb-l .hrow { padding-left: 0; padding-right: 0; }
+.home-head .dp { margin-top: 12px; }
+.acr-w .acp-s b { font-size: 16px; color: #fff; }
+@media (min-width: 700px) {
+  .hb { gap: 16px; margin: 16px 0 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hb-l { grid-column: 1 / -1; }
+  .hb-d > *, .hb-d .rv-ask { height: 100%; } .hb-d .rv-ask { justify-content: center; } .hb .panel { padding: 24px 28px; }
+  /* Seul sur sa rangée : ses deux parties côte à côte */
+  .hb-d.hb-l > .hb-p { display: grid; grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 40px; } .hb-d.hb-l .list + .sect { padding-top: 0; } .hb-d.hb-l .hb-p:not(:has(.list)) { display: block; }
+  .hb-l .acct-b { flex-direction: row; align-items: center; justify-content: space-between; padding: 16px 56px 16px 28px; }
+  .home-head .dp { max-width: none; margin-top: 16px; display: flex; flex-wrap: wrap; column-gap: 28px; padding: 20px 28px 12px; }
+  .home-head .dp-h, .home-head .dp-bar { flex: 1 0 100%; }
+  .home-head .dp-l { flex: 1 1 0; min-width: 0; align-items: flex-start; border-top: 0; padding: 12px 0; }
+}
+.acr-w .cimg { padding: 0 !important; background: none; }
+.hb .cp-home > * { margin-left: 0 !important; margin-right: 0 !important; } .hb-l > .sect:first-child { padding-top: 12px; }
