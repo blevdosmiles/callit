@@ -49,6 +49,7 @@
   }
   // Appelé à chaque dessin de la fiche (cartes-set.js) : la page se redessine quand les prix arrivent, le rang est remis à sa place tel quel
   function poser(h) {
+    const nom = document.querySelector('.seal-t > span'); if (nom && nom.scrollHeight > nom.clientHeight + 2) nom.parentNode.classList.add('long'); // un nom trop long pour sa place s'écrit plus petit, il n'est jamais coupé
     const id = ici(), x = SEALED && SEALED.byId.get(id), pic = h.querySelector('.oa-photo, .seal-pic:not(.seal-rg)'), eb = pic && pic.matches('.oa-photo') ? pic.outerHTML : ''; if (!x || !pic || !BOITES) return;
     if (R && R.id === id && R.liste === liste) { pic.replaceWith(R.el); if (eb && !R.c.querySelector('.oa-photo')) R.c.innerHTML = eb; if (!g) ranger(0); return; }
     const el = document.createElement('div'); el.className = 'seal-rang'; R = { id, liste, el, c: boite(x), v: {} };
