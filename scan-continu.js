@@ -16,16 +16,28 @@
 
   /* ---------- La session, gardée sur l'appareil (rien n'est perdu si la page se recharge) ---------- */
   // « Me demander l'état des cartes à 5 € ou plus » est coché d'office (modèle d'écran du 27/11/2026)
-  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true, cl: null, pourLive: false }, load('scanSession', {}));
+  const SS = Object.assign({ items: [], cond: 'NM', lang: '', askLang: false, askCond: true, cl: null, pourLive: false, langs: [] }, load('scanSession', {}));
+  if (!Array.isArray(SS.langs)) SS.langs = [];
   if (!Array.isArray(SS.items)) SS.items = [];
-  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl, pourLive: !!SS.pourLive });
+  const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl, pourLive: !!SS.pourLive, langs: SS.langs });
+
+  /* Photo qui part toute seule et plusieurs langues au départ (26/12/2026) : à l'essai. Allumé sur les copies de test
+     (workers.dev), éteint sur le site tant que Jérémie ne l'a pas validé. localStorage photoAuto = 1 / 0 pour forcer. */
+  const AUTO = (() => { let v = null; try { v = localStorage.getItem('photoAuto'); } catch (e) { /* rien */ } return v ? v === '1' : /\.workers\.dev$/.test(location.hostname); })();
+  if (!AUTO && SS.langs.length) { SS.langs = []; }
+  // Langues possibles d'une carte : les siennes, réduites à celles cochées avant de commencer (toutes si aucune ne va)
+  const permises = c => { const ls = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'], xs = SS.langs.length ? ls.filter(l => SS.langs.includes(l)) : ls; return xs.length ? xs : ls; };
+  // Région (japonaise ou occidentale) quand toutes les langues cochées en font partie, sinon ''
+  const regChoisie = () => { const g = new Set((SS.lang ? [SS.lang] : SS.langs).map(l => (ASIA.has(l) ? 'ja' : 'en'))); return g.size === 1 ? [...g][0] : ''; };
+  // Cocher ou décocher une langue ; une seule cochée = SS.lang, comme avec l'ancien choix unique
+  function cocheLangue(l) { SS.langs = SS.langs.includes(l) ? SS.langs.filter(x => x !== l) : [...SS.langs, l]; SS.lang = SS.langs.length === 1 ? SS.langs[0] : ''; saveS(); }
 
   /* ---------- Scanner un vrai classeur (13/12/2026, Jérémie) : chaque carte reconnue prend la case suivante, en S
      (vers la droite, puis vers la gauche à la rangée d'après), ou la case touchée (« Je choisis »). « Case vide » saute
      une poche. À la fin, les cartes ajoutées à la collection sont posées à leur place dans le classeur (classeurs.js). ---------- */
   const FMT = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };
   const clPar = () => { const f = FMT[SS.cl.format] || FMT['3x3']; return { co: f[0], ra: f[1], par: f[0] * f[1] }; };
-  const pris = () => new Set(live().filter(it => it.case != null).map(it => it.case).concat(SS.cl.vides || []));
+  const pris = () => new Set(live().filter(it => it.case != null).map(it => it.case).concat(SS.cl.vides || [], [...FILE, ...DOUTE].filter(p => p.case != null).map(p => p.case)));
   // la case de la k-ième poche en S, à partir de la première case du scan
   const caseS = k => { const { co, par } = clPar(), p = Math.floor(k / par), q = k % par, r = Math.floor(q / co), c = q % co; return SS.cl.debut + p * par + r * co + (r % 2 ? co - 1 - c : c); };
   function caseCourante() {
@@ -49,6 +61,7 @@
       <span class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-sc="clvide">${esc(tr('Case vide'))}</button><button type="button" class="linkbtn small" data-sc="clordre">${bi(main, esc(tr('Je choisis la case')), esc(tr('Automatique')))}</button></span></div></div>`;
   }
   let seq = 0;
+  const FILE = [], DOUTE = []; // photos prises : à lire, puis à vérifier par la personne
   const newId = () => Date.now().toString(36) + (seq++ % 46656).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 4);
   const live = () => SS.items.filter(it => BYKEY.has(it.key));
   // Valeur d'un exemplaire de la session : la même règle que la collection (cote, état, langue), dans la devise affichée
@@ -142,6 +155,7 @@
 
   // Lit le cadre, encore et encore, tant que l'écran est ouvert
   async function loop() {
+    if (AUTO) return boucleAuto();
     while (V.on && isScan() && V.view === 'cam') {
       if (document.hidden || V.ask) { await wait(300); continue; }
       /* Avant de lire (09/12/2026, Jérémie : « le scan continue si on ne déplace pas vite le téléphone ») :
@@ -167,6 +181,141 @@
       V.busy = false;
       await wait(150);
     }
+  }
+  /* ---------- Photo qui part toute seule (26/12/2026, Jérémie : « quand est-ce que la photo est prise ? ») ----------
+     Quatre conditions : les 4 bords d'une carte dans le cadre, une carte différente de la précédente, une image immobile, une
+     image nette. Le trait vert fait le tour pendant ce temps, puis la photo rejoint la liste et se lit là. Rien n'est envoyé. */
+  const A = { pas: 70, tient: 380, marge: 0.15, net: 0.085, flou: 1600, file: 6 };
+  /* Les 4 bords autour du cadre affiché : 4 lignes droites sur presque toute leur longueur, aux proportions d'une carte.
+     Le dessin de la carte ne compte pas (264 AR, SIR, reprints et Mew RGB posés sur 4 fonds : 264 trouvés ; 798 images sans
+     carte, trop loin ou à moitié dehors : 0). Reste possible : le cadre à cheval entre deux cartes l'une au-dessus de l'autre. */
+  function bordsCadre(px, w, h, c) {
+    const N = w * h, GX = new Float32Array(N), GY = new Float32Array(N), cw = c[2] - c[0], ch = c[3] - c[1];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x; let a = 0, b = 0;
+      for (let k = 0; k < 3; k++) { const u = Math.abs(px[(i + 1) * 4 + k] - px[(i - 1) * 4 + k]), v = Math.abs(px[(i + w) * 4 + k] - px[(i - w) * 4 + k]); if (u > a) a = u; if (v > b) b = v; }
+      GX[i] = a; GY[i] = b;
+    }
+    // part du côté suivie par un contour, pour une droite placée en p et penchée de d
+    const suit = (vert, p, d) => {
+      const a = vert ? c[1] + ch * 0.1 : c[0] + cw * 0.1, b = vert ? c[3] - ch * 0.1 : c[2] - cw * 0.1; let n = 0, t = 0;
+      for (let s = a; s <= b; s += 1.5) {
+        const z = Math.round(p + d * ((s - a) / (b - a) - 0.5)), r = Math.round(s); t++;
+        if (z < 1 || z >= (vert ? w : h) - 1) continue;
+        const i = vert ? r * w + z : z * w + r, g = vert ? GX[i] : GY[i];
+        if (g > 18 && g > (vert ? GY[i] : GX[i])) n++;
+      }
+      return n / t;
+    };
+    const cote = (vert, p0) => {
+      const L = [], j = cw * 0.1;
+      for (let p = Math.round(p0 - j); p <= p0 + j; p++) { let m = 0; for (let d = -5; d <= 5; d++) m = Math.max(m, suit(vert, p, d)); if (m >= 0.5) L.push([p, m]); }
+      return L.filter(([p, n]) => !L.some(([q, k]) => Math.abs(q - p) <= 2 && (k > n || (k === n && q < p))));
+    };
+    const G = cote(true, c[0]); if (!G.length) return null;
+    const D = cote(true, c[2]); if (!D.length) return null;
+    const H = cote(false, c[1]), B = cote(false, c[3]); let best = null;
+    for (const g of G) for (const d of D) for (const t of H) for (const b of B) {
+      if (Math.abs((b[0] - t[0]) / (d[0] - g[0]) / (88 / 63) - 1) > 0.05) continue;
+      const n = (g[1] + d[1] + t[1] + b[1]) / 4; if (!best || n > best.n) best = { n, q: [g[0], t[0], d[0], b[0]] };
+    }
+    return best && best.n >= 0.6 ? best.q : null;
+  }
+  // Le cadre dans l'image de la caméra
+  function zone() {
+    const vid = root && root.querySelector('#sc-video'), fr = root && root.querySelector('.sc-frame'); if (!vid || !fr || !vid.videoWidth) return null;
+    const vb = vid.getBoundingClientRect(), fb = fr.getBoundingClientRect(), s = Math.max(vb.width / vid.videoWidth, vb.height / vid.videoHeight);
+    return { vid, x: (fb.left - vb.left - (vb.width - vid.videoWidth * s) / 2) / s, y: (fb.top - vb.top - (vb.height - vid.videoHeight * s) / 2) / s, w: fb.width / s, h: fb.height / s };
+  }
+  const petite = document.createElement('canvas'), loupe = document.createElement('canvas');
+  // Carte dans le cadre : ses bords ; 'loin' si elle est là mais trop petite ; null sinon
+  function voirCarte(z, loin) {
+    const m = A.marge * z.w, W = petite.width = 156, k = W / (z.w + 2 * m), H = petite.height = Math.round((z.h + 2 * m) * k), g = petite.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#888'; g.fillRect(0, 0, W, H); g.drawImage(z.vid, z.x - m, z.y - m, z.w + 2 * m, z.h + 2 * m, 0, 0, W, H);
+    const px = g.getImageData(0, 0, W, H).data, c = f => { const a = z.w * k * f / 2, b = z.h * k * f / 2; return [W / 2 - a, H / 2 - b, W / 2 + a, H / 2 + b]; };
+    return bordsCadre(px, W, H, c(1)) || (loin && (bordsCadre(px, W, H, c(0.8)) || bordsCadre(px, W, H, c(0.65))) ? 'loin' : null);
+  }
+  // Netteté : part du détail très fin dans le détail, mesurée sur trois bandes de la carte (le bougé et le flou effacent le fin)
+  function nettete(z) {
+    const W = loupe.width = 600, H = loupe.height = 72, g = loupe.getContext('2d', { willReadFrequently: true }), e = 860 / z.w; let top = 0;
+    for (const f of [0.2, 0.5, 0.82]) {
+      g.drawImage(z.vid, z.x + z.w * 0.15, z.y + z.h * f - 36 / e, W / e, H / e, 0, 0, W, H);
+      const d = g.getImageData(0, 0, W, H).data, v = i => d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; let a = 0, b = 0;
+      for (let y = 0; y < H; y += 3) for (let x = 8; x < W - 8; x++) { const i = y * W + x, c = 2 * v(i); a += Math.abs(c - v(i - 1) - v(i + 1)); b += Math.abs(c - v(i - 8) - v(i + 8)); }
+      const n = H / 3 * (W - 16); top = Math.max(top, (a / n) / (b / n + 2));
+    }
+    return top;
+  }
+  const dit = t => { if (V.hint !== t) { V.hint = t; drawHint(); } };
+  const tour = p => { const t = root && root.querySelector('.sc-frame .t'); if (t) t.style.strokeDashoffset = 100 - 100 * Math.min(1, p); };
+  let vides = 0, numPhoto = 0;
+  async function boucleAuto() {
+    let q0 = null, s0 = null, debut = 0, sans = 0, trou = 0; const pose = () => { q0 = s0 = null; debut = 0; tour(0); };
+    vides = 0;
+    while (V.on && isScan() && V.view === 'cam') {
+      await wait(A.pas);
+      if (document.hidden || V.ask || V.finir) { pose(); continue; }
+      const z = zone(); if (!z) continue;
+      if (FILE.length >= A.file) { pose(); dit('Je finis de lire tes photos…'); continue; }
+      const q = voirCarte(z, sans >= 6), s = sigFrame();
+      // un reflet peut cacher un bord un instant : une seule image sans bords ne remet pas le tour à zéro
+      if (!q && q0 && !trou) { trou = 1; continue; }
+      if (!q || q === 'loin') { sans++; vides++; pose(); if (sans >= 4) { V.ref = null; dit(q ? 'Rapproche-toi' : 'Place la carte dans le cadre'); } continue; }
+      sans = trou = 0;
+      if (V.ref && s) { if (ecart(s, V.ref) < PAREIL) { pose(); dit('Carte suivante !'); continue; } V.ref = null; }
+      const t = performance.now();
+      if (!q0 || ecart(s, s0) > BOUGE) { if (q0) dit('Ne bouge plus'); q0 = q; s0 = s; debut = t; tour(0); continue; }
+      const net = nettete(z), dure = t - debut;
+      // La mise au point ne fera pas mieux au bout d'un moment : la photo part quand même, la lecture dira si elle suffit
+      if (net < A.net && dure < A.flou) { tour(Math.min(0.5, dure / A.tient)); if (dure > 500) dit('Trop flou'); continue; }
+      tour(dure / A.tient); if (dure < A.tient) continue;
+      prendre(false); pose();
+    }
+  }
+  // La photo : gardée sur l'appareil, lue pendant que la personne passe à la carte suivante
+  function prendre(main) {
+    const src = grabFrame(true); if (!src || V.ask) return;
+    const m = document.createElement('canvas'); m.width = 126; m.height = 176; m.getContext('2d').drawImage(src, src.width * 0.05, src.height * 0.04, src.width * 0.9, src.height * 0.92, 0, 0, 126, 176);
+    const ph = { id: ++numPhoto, src, mini: m.toDataURL('image/jpeg', 0.8), suite: !main && vides < 3 };
+    if (SS.cl) { ph.case = caseCourante(); SS.cl.force = null; }
+    vides = 0; V.lastSig = sigFrame(); retenir(); FILE.push(ph); V.again = null; V.hint = 'C’est pris, carte suivante !';
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) { /* sans vibreur */ }
+    const f = root.querySelector('#sc-flash'); if (f) { f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+    drawCam(); lireFile();
+  }
+  let enLecture = false;
+  async function lireFile() {
+    if (enLecture) return; enLecture = true;
+    while (FILE.length) {
+      const ph = FILE[0]; let ok = false;
+      try {
+        // Lecteur de texte encore en chargement : la photo attend (il est coupé au bout de 20 s s'il reste muet, voir startCam)
+        for (let i = 0; i < 90 && !lecteurPret && !sansTexte && !ph.annule; i++) await wait(250);
+        const cv = document.createElement('canvas'); cv.width = ph.src.width; cv.height = ph.src.height;
+        const g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(ph.src, 0, 0);
+        ok = (await traiter(ph.src, cv, true, ph)).ok;
+      } catch (e) { /* illisible : à vérifier */ }
+      ph.src = null; if (ph.annule) continue; // la file a été vidée entre-temps
+      FILE.shift(); if (!ok) { ph.cands = ph.cands || []; DOUTE.push(ph); }
+      if (V.view === 'cam') drawCam();
+      if (V.finir) verifier();
+    }
+    enLecture = false;
+  }
+  function videFile() { for (const p of [...FILE, ...DOUTE]) p.annule = true; FILE.length = DOUTE.length = 0; V.finir = false; }
+  function demander(p) { DOUTE.splice(DOUTE.indexOf(p), 1); V.ask = { step: 'pick', cands: p.cands, text: p.text, ph: p }; V.hint = ''; drawCam(); }
+  // « Terminer la session » : les photos à vérifier l'une après l'autre, puis la liste
+  function verifier() {
+    if (!V.finir || V.ask || V.view !== 'cam') return;
+    if (DOUTE.length) { demander(DOUTE[0]); return; }
+    if (FILE.length) { dit('Je finis de lire tes photos…'); return; }
+    // Réglages « me demander » : la langue et l'état des cartes prises toutes seules, posés ici plutôt que pendant le scan
+    for (const it of live()) {
+      if (!it.neuf) continue; delete it.neuf;
+      const c = BYKEY.get(it.key), lg = SS.askLang && c.langs.length > 1; V.askC = SS.askCond && (valOf(it) || 0) >= seuil(5);
+      if (lg || V.askC) { V.ask = { id: it.id, step: lg ? 'lang' : 'cond' }; V.hint = ''; drawCam(); return; }
+    }
+    V.finir = false; saveS(); stopCam(); V.view = 'fin'; draw(); window.scrollTo(0, 0);
   }
   /* ---------- Lecture rapide (13/12/2026, Jérémie : « faudrait du 1 sec par photo ») ----------
      Mesuré sur 106 photos : dessin 0,1 s, code en bas à gauche 0,8 s, texte 1,1 s (jusqu'à 4,7 s), lus l'un après l'autre.
@@ -203,8 +352,9 @@
     if (SS.lang || regSession()) return true; // pas le dessin seul : sur le banc, il se trompe de région 3 fois sur 37
     return im.group.length === 1 && (!!im.code || !jumelles(im.group[0]).length);
   }
-  async function traiter(src, cv, fromPhoto) {
-    const libre = !sansTexte && (fromPhoto || lecteurPret);
+  // ph : photo prise toute seule (voir FILE), lue pendant que la personne passe à la carte suivante
+  async function traiter(src, cv, fromPhoto, ph) {
+    const libre = !sansTexte && ((fromPhoto && !ph) || lecteurPret);
     const pTexte = libre && !lecture ? lireTexte(cv) : null; // le texte démarre tout de suite si le lecteur est libre
     const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); };
     let im = await drawing(src); pas('dessin');
@@ -214,7 +364,7 @@
     if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); pas('code'); codeApres = false; }
     tt.pret = pretSansTexte(im);
     if (tt.pret) {
-      const n = SS.items.length, ok = onText('', fromPhoto, im); pas('ajout');
+      const n = SS.items.length, ok = onText('', fromPhoto, im, ph); pas('ajout');
       const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
       /* Le texte corrige la langue même si la carte a été ajoutée avant que le lecteur soit prêt (14/12/2026 : classeur
          italien de Jérémie noté tout en « Français », cartes passées pendant que le lecteur se chargeait jamais relues). */
@@ -229,7 +379,7 @@
     const incertaine = langueIncertaine(im);
     // Langue à lire mais lecteur pas encore prêt (premières secondes) : on attend un peu plutôt que de demander
     if (!fromPhoto && incertaine && !lecteurPret && !sansTexte) { V.hint = 'Je lis la carte…'; drawHint(); return { im, ok: false }; }
-    if (!libre) return { im, ok: onText('', fromPhoto, im) };
+    if (!libre) return { im, ok: onText('', fromPhoto, im, ph) };
     // Même carte que l'image d'avant (la caméra la voit deux fois avant d'ajouter) : son texte déjà lu sert encore
     const cle = im && im.group ? im.group.map(c => c.key).join(',') : '', tc = V.texteVu;
     const text = tc && cle && tc.cle === cle && Date.now() - tc.at < 5000 ? tc.text : await lireLangue(cv, im, pTexte || lireTexte(cv));
@@ -237,7 +387,7 @@
     if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
     im = await fortBorne(src, im, text);
     if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
-    return { im, text, ok: onText(text, fromPhoto, im) };
+    return { im, text, ok: onText(text, fromPhoto, im, ph) };
   }
   // Le texte d'une carte déjà ajoutée : corrige sa langue et sa région (jumelle japonaise ↔ occidentale)
   async function suite(it, pTexte, cv, pCode) {
@@ -395,6 +545,7 @@
   function langFor(c, m, text) {
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
     if (SS.lang && langs.includes(SS.lang)) return SS.lang; // la langue choisie en haut de l'écran
+    if (SS.langs.length > 1) { const ls = permises(c), l = langPreuve(c, m, text) || langSession(c) || langHabituelle(c) || prefLang(c); return ls.includes(l) ? l : ls[0]; }
     return langPreuve(c, m, text) || langSession(c) || langHabituelle(c) || (langs.includes(prefLang(c)) || !langs.length ? prefLang(c) : langs[0]);
   }
   /* Rien de lu sur la carte : la langue de mes derniers scans d'album (celle que j'ai confirmée ou choisie), sinon celle de la
@@ -422,10 +573,10 @@
     try { localStorage.setItem('scanLangues', JSON.stringify(m)); } catch (e) { /* rien */ }
   }
   // Langue écrite à côté du code du set (« CRI FR ») : le reste du texte ne la change plus
-  const langCadre = (it, l) => { it.lang = l; it.lp = 1; it.cadre = 1; };
+  const langCadre = (it, l) => { if (SS.langs.length && !SS.langs.includes(l)) return; it.lang = l; it.lp = 1; it.cadre = 1; };
   // Langue lue sur la carte, '' si rien ne la dit
   function langPreuve(c, m, text) {
-    const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
+    const langs = permises(c);
     if (langs.length === 1) return langs[0];
     const t = norm(text || ''), seen = langs.filter(l => MARKS[l] && MARKS[l].test(t));
     // Les attaques et talents lus (« Annulla » → italien), puis les mots de toutes les cartes (« Faiblesse » → français)
@@ -490,7 +641,7 @@
      ajoutée confirmait les suivantes. Rien de sûr : '' (on demande alors laquelle c'est, une fois). */
   const regDe = c => c && c.set && c.set.reg === 'en' ? 'en' : 'ja';
   function regSession() {
-    if (SS.lang) return ASIA.has(SS.lang) ? 'ja' : 'en';
+    { const g = regChoisie(); if (g) return g; }
     const n = { ja: 0, en: 0 }; for (const it of SS.items) if (it.reg === 'ja' || it.reg === 'en') n[it.reg]++;
     if (n.ja !== n.en) return n.ja > n.en ? 'ja' : 'en';
     const p = typeof scanRegionPref === 'function' && scanRegionPref();
@@ -538,8 +689,8 @@
      désigne une carte imprimée dans plusieurs langues (Limonde japonaise ou française, Dracaufeu anglais ou italien…). */
   function langueIncertaine(im) {
     if (SS.lang || !im || !im.sure) return false;
-    const xs = editionsDessin(im);
-    return new Set(xs.map(regDe)).size > 1 || xs.some(c => c.langs.length > 1);
+    const g = regChoisie(), xs = editionsDessin(im).filter(c => !g || regDe(c) === g);
+    return new Set(xs.map(regDe)).size > 1 || xs.some(c => permises(c).length > 1);
   }
   // La même carte (même Pokémon, même illustrateur) existe-t-elle dans l'autre région ?
   const jumelles = c => typeof sigCarte !== 'function' || !c || !sigCarte(c) ? [] : CARDS.filter(x => x !== c && !x.x && x.set && regDe(x) !== regDe(c) && sigCarte(x) === sigCarte(c));
@@ -600,7 +751,7 @@
     if (!(im && im.sure)) xs = [...fort, ...atkLue, ...xs];
     xs = [...new Set([...xs, ...m.results.slice(0, 4)])].filter(c => !c.x && (!c.langs.length || visibleLangs(c).length));
     // Région lue (regLue : signes sûrs seulement, 13/12/2026) ; attaque d'une carte occidentale lue (« Meteorpugno ») : occidentale
-    const reg = SS.lang ? (ASIA.has(SS.lang) ? 'ja' : 'en') : (regLue(text, xs) || ([...fort, ...atkLue].some(c => c.set && c.set.reg === 'en') ? 'en' : '') || regDessin(im));
+    const reg = regChoisie() || (regLue(text, xs) || ([...fort, ...atkLue].some(c => c.set && c.set.reg === 'en') ? 'en' : '') || regDessin(im));
     if (reg) xs.sort((a, b) => (b.set.reg === reg) - (a.set.reg === reg));
     // les sets de la session d'abord (album rangé par set)
     { const ss = setsSession(); if (ss.size) xs.sort((a, b) => (ss.get(b.set.id) || 0) - (ss.get(a.set.id) || 0)); }
@@ -608,15 +759,16 @@
     if (typeof scanNumLu === 'function') xs.sort((a, b) => scanNumLu(b, text) - scanNumLu(a, text));
     return xs.slice(0, 6);
   }
-  function onText(text, fromPhoto, im) {
+  function onText(text, fromPhoto, im, ph) {
+    if (ph && ph.annule) return false;
     const mt = matchScan(text), m = typeof fuseScan === 'function' ? fuseScan(mt, im) : mt;
     // Dessin sûr mais même dessin dans plusieurs éditions (japonaise M2a et française Héros Transcendants…) sans code lu :
     // l'édition de la langue de la session plutôt que « Laquelle ? » (06/12/2026)
     // Région de cette carte : lue sur la carte, sinon celle de la session (seulement si elle est sûre)
-    const regS = (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession() || (SS.lang ? '' : regDessin(im));
+    const regS = regChoisie() || (SS.lang ? '' : regLue(text, [...editionsDessin(im), ...m.results.slice(0, 4)])) || regSession() || (SS.lang ? '' : regDessin(im));
     // Avec des photos (personne pour répondre), à défaut de région sûre : la dernière région choisie, sinon le dessin le plus proche
-    const pref = !regS && fromPhoto && typeof scanRegionPref === 'function' && scanRegionPref();
-    const reg = regS || (pref && pref.reg) || (fromPhoto && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
+    const pref = !regS && fromPhoto && !ph && typeof scanRegionPref === 'function' && scanRegionPref();
+    const reg = regS || (pref && pref.reg) || (fromPhoto && !ph && im && im.list && im.list[0] ? regDe(im.list[0].c) : '');
     let deuxRegions = null;
     if (!(m.sure && m.results[0]) && im && im.sure && im.how === 'carte') {
       const cs = candidates(m, im, text), ed = editionDe(cs, im, reg);
@@ -627,6 +779,7 @@
       if (!r) { deuxRegions = [m.results[0], ...jumelles(m.results[0])]; m.sure = false; }
       else if (r !== m.results[0]) m.results = [r, ...m.results.filter(x => x !== r)];
     }
+    if (deuxRegions && ph) { ph.cands = [...new Set(deuxRegions)].slice(0, 6).map(x => x.key); ph.text = text; return false; }
     // Même dessin en japonais et en français (ou anglais…), et rien ne dit laquelle : on demande, une fois. La réponse fixe la
     // région de la session pour les cartes suivantes (07/12/2026 : Limonde, Bruyverne, Kirlia japonaises notées françaises).
     if (deuxRegions && !fromPhoto) {
@@ -645,6 +798,7 @@
       if (V.seen.n < 2) { V.hint = 'Ne bouge pas…'; drawHint(); return false; }
     }
     if (!c || c.x) {
+      if (ph) { ph.cands = candidates(m, im, text).map(x => x.key); ph.text = text; return false; }
       if (fromPhoto) return false;
       const near = !!(im && im.how === 'carte' && im.best <= CallItEmpreinte.SURE_MAX + 10);
       // rien de lisible ni de dessin proche : la carte a sans doute été retirée
@@ -670,8 +824,10 @@
     // Région sûre : lue, celle de la session, carte désignée par son texte ou son code, ou carte d'une seule région
     const sur = !!(regS || mt.sure || (im && im.code) || !jumelles(c).length);
     const n = SS.items.length;
-    const lc = !SS.lang && im && im.cadre && im.group[0] === c ? im.cadre : '';
-    add(c, lc || langFor(c, m, text), false, sur);
+    const lc = !SS.lang && im && im.cadre && im.group[0] === c && (!SS.langs.length || SS.langs.includes(im.cadre)) ? im.cadre : '';
+    // Deux photos de suite sans que la carte ait quitté le cadre : la même carte, pas un exemplaire de plus
+    if (ph && ph.suite && lastIt && lastIt.key === c.key) { V.again = { key: c.key, lang: lastIt.lang, sur: !!lastIt.reg }; return true; }
+    add(c, lc || langFor(c, m, text), false, sur, ph);
     if (lc && SS.items.length > n) { langCadre(SS.items[SS.items.length - 1], lc); saveS(); }
     // langue lue sur la carte (ou choisie en haut) : elle guide les cartes suivantes de la session (langSession)
     if (SS.items.length > n && (SS.lang || (text && langPreuve(c, m, text) && c.langs.length > 1))) SS.items[SS.items.length - 1].lp = 1;
@@ -685,16 +841,17 @@
   const langsDe = c => c.langs.length ? c.langs : [regDe(c)];
   const jumelle = (c, l) => jumelles(c).filter(x => langsDe(x).includes(l)).sort((a, b) => estPromo(a) - estPromo(b))[0] || null;
   const langsListe = (c, lang) => { const xs = [...langsDe(c)]; if (!xs.includes(lang)) xs.push(lang); for (const x of jumelles(c)) for (const l of langsDe(x)) if (!xs.includes(l)) xs.push(l); return xs; };
-  function add(c, lang, ok, sur) {
+  function add(c, lang, ok, sur, ph) {
     // ok : true = ajout confirmé (exemplaire de plus), 'main' = carte choisie à la main
     // Déjà là : on demande si c'est bien un exemplaire de plus (scan caméra ; avec des photos, la liste de fin le signale)
-    if (ok !== true && !V.photos && owned(c)) { retenir(); V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
+    if (ok !== true && !V.photos && !ph && owned(c)) { retenir(); V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
     const it = { id: newId(), key: c.key, lang, cond: SS.cond, at: Date.now() };
-    if (SS.cl) { it.case = caseCourante(); SS.cl.force = null; }
+    if (SS.cl) { if (ph && ph.case != null) it.case = ph.case; else { it.case = caseCourante(); SS.cl.force = null; } }
     if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
     if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
-    if (!V.photos) retenir(); // cette carte ne sera plus relue tant qu'elle reste dans le cadre
+    if (ph && ok !== 'main') { ph.it = it.id; it.neuf = 1; V.again = null; drawCam(); return; } // la personne montre déjà la carte suivante : ni question ni prix par-dessus
+    if (!V.photos && !ph) retenir(); // cette carte ne sera plus relue tant qu'elle reste dans le cadre
     // Réglage « me demander » : la langue puis l'état de cette carte, avant de passer à la suivante (scan caméra seulement)
     // L'état n'est demandé que pour les cartes à 5 € ou plus (cote Near Mint) : en dessous, il ne change presque rien au total
     const askC = SS.askCond && (valOf(it) || 0) >= seuil(5);
@@ -821,6 +978,8 @@
   const fmt = v => (v == null ? tr('cote indisponible') : ownMoney(v));
   const photoInput = (label, cls = 'btn small') => `<label class="${cls}">${esc(tr(label))}<input type="file" accept="image/*" multiple class="sr" id="sc-photos"></label>`;
   const langSel = () => `<label class="field">${esc(tr('Langue des cartes'))}<select id="sc-lang">${[['', tr('Automatique')], ...LANGS.map(x => [x[0], tr(x[1])])].map(([k, n]) => `<option value="${k}" ${k === (SS.lang || '') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
+  // Plusieurs langues à cocher (son neveu : chinois, japonais et italien dans le même classeur) ; rien de coché = automatique
+  const langChoix = () => `<div class="stack" style="gap:8px"><div class="between"><b id="sc-lt">${esc(tr('Langues des cartes'))}</b><span class="small sc-lauto">${esc(SS.langs.length ? '' : tr('Automatique'))}</span></div><div class="sc-langs" role="group" aria-labelledby="sc-lt">${LANGS.map(([l, n]) => `<button type="button" data-sc="lg" data-v="${l}" aria-pressed="${SS.langs.includes(l)}">${langFlag(l)}${esc(tr(n))}</button>`).join('')}</div></div>`;
   const condSel = () => `<label class="field">${esc(tr('État de toutes les cartes'))}<select id="sc-cond">${CONDS.map(([k, n]) => `<option value="${k}" ${k === SS.cond ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>`;
   const guideLink = () => `<button class="linkbtn small" data-sc="guide">${esc(tr('Comment estimer l’état ?'))}</button>`;
 
@@ -829,15 +988,22 @@
     return `<span class="small">${esc(tr('Total de la session'))}</span><b class="num sc-sum">${ownMoney(total())}</b><span class="small">${esc(nCards(n))}</span>`;
   }
   const meta = it => `${langName(it.lang)} · ${condName(it.cond || SS.cond)}`;
+  // Photos prises, pas encore reconnues : elles attendent en haut de la liste
+  const phHtml = p => `<div class="sc-mini"><span class="thumb"><img src="${p.mini}" alt=""></span><span class="mid"><b>${esc(tr(p.cands ? 'À vérifier' : 'Lecture…'))}</b></span>${p.cands ? `<button class="btn small" data-sc="doute" data-v="${p.id}">${esc(tr('Choisir'))}</button>` : '<i class="sc-tourne" aria-hidden="true"></i>'}</div>`;
   function stripHtml() {
+    const att = [...FILE, ...DOUTE].sort((a, b) => b.id - a.id).map(phHtml).join('');
     const xs = live().slice(-6).reverse();
+    if (att) return att + xs.map(miniHtml).join('');
     if (!xs.length) return `<div class="small sc-empty">${esc(tr('Les cartes reconnues s’afficheront ici.'))}</div>`;
-    return xs.map(it => { const c = BYKEY.get(it.key), v = valOf(it); return `<div class="sc-mini"><span class="thumb">${cimg(c, { lang: it.lang })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))} · ${esc(meta(it))}</span></span><b class="num">${fmt(v)}</b></div>`; }).join('');
+    return xs.map(miniHtml).join('');
+  }
+  function miniHtml(it) {
+    const c = BYKEY.get(it.key), v = valOf(it); return `<div class="sc-mini"><span class="thumb">${cimg(c, { lang: it.lang })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))} · ${esc(meta(it))}</span></span><b class="num">${fmt(v)}</b></div>`;
   }
   function hintHtml() {
     if (V.photos) return `<span>${esc(F('Lecture des photos… encore {0}', V.photos))}</span>`;
     const again = V.gone < 2 && V.again && BYKEY.get(V.again.key);
-    return `${V.hint ? `<span>${esc(tr(V.hint))}</span>` : ''}${again ? `<button class="btn small" data-sc="again">${esc(F('+1 {0} (un autre exemplaire)', cardName(again)))}</button>` : ''}`;
+    return `${V.hint ? `<span>${esc(tr(V.hint))}</span>` : ''}${AUTO && !V.err && !V.ask && V.view === 'cam' ? `<button class="btn small sc-photo" data-sc="photo">${esc(tr('Prendre la photo'))}</button>` : ''}${again ? `<button class="btn small" data-sc="again">${esc(F('+1 {0} (un autre exemplaire)', cardName(again)))}</button>` : ''}`;
   }
   // La question posée sur la caméra : la langue, puis l'état, de la carte qui vient d'être reconnue
   function askHtml() {
@@ -849,13 +1015,13 @@
     if (V.ask && V.ask.step === 'pick') {
       const cs = V.ask.cands.map(k => BYKEY.get(k)).filter(Boolean);
       const list = cs.map(c => `<button class="sc-cand" data-sc="pickc" data-v="${esc(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))}</span><span>${numScan(c)}</span></span></button>`).join('');
-      return `<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><div class="small">${esc(tr(cs.length ? 'Pas dedans ? Recopie le bas gauche de la carte :' : 'Recopie le bas gauche de la carte :'))}</div><div class="sc-code-row"><label class="sc-code-f"><span>${esc(tr('Code'))}</span><input id="sc-code" class="input" value="${esc(V.ask.code != null ? V.ask.code : codeCase())}" placeholder="${esc(tr('ex. :'))} M2a" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="sc-code-f"><span>${esc(tr('Numéro'))}</span><input id="sc-num" class="input" value="${esc(V.ask.num || '')}" placeholder="${esc(tr('ex. :'))} ${esc(numExemple())}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small primary" type="submit">${esc(tr('Ajouter'))}</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
+      return `${V.ask.ph ? `<img class="sc-vue" src="${V.ask.ph.mini}" alt="${esc(tr('Ta photo'))}">` : ''}<div class="small"><b>${esc(tr(cs.length ? 'Je ne suis pas sûr. Laquelle est-ce ?' : 'Je ne reconnais pas cette carte.'))}</b></div>${list ? `<div class="sc-cands">${list}</div>` : ''}<form class="sc-code" data-sc-form="code"><div class="small">${esc(tr(cs.length ? 'Pas dedans ? Recopie le bas gauche de la carte :' : 'Recopie le bas gauche de la carte :'))}</div><div class="sc-code-row"><label class="sc-code-f"><span>${esc(tr('Code'))}</span><input id="sc-code" class="input" value="${esc(V.ask.code != null ? V.ask.code : codeCase())}" placeholder="${esc(tr('ex. :'))} M2a" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><label class="sc-code-f"><span>${esc(tr('Numéro'))}</span><input id="sc-num" class="input" value="${esc(V.ask.num || '')}" placeholder="${esc(tr('ex. :'))} ${esc(numExemple())}" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><button class="btn small primary" type="submit">${esc(tr('Ajouter'))}</button></div>${V.ask.err ? `<div class="small sc-err">${esc(tr(V.ask.err))}</div>` : ''}</form><div class="row"><button class="linkbtn small" data-sc="pickno">${esc(tr('Passer cette carte'))}</button></div>`;
     }
     const it = V.ask && SS.items.find(x => x.id === V.ask.id), c = it && BYKEY.get(it.key);
     if (!c) return '';
     const v = valOf(it);
     const head = `<div class="between"><b>${esc(cardName(c))}</b><b class="num">${fmt(v)}</b></div>`;
-    if (V.ask.step === 'lang') return `${head}<div class="small">${esc(tr('Quelle langue ?'))}</div><div class="sc-chips">${c.langs.map(l => `<button class="chip ${l === it.lang ? 'on' : ''}" data-sc="setlang" data-v="${l}">${esc(langName(l))}</button>`).join('')}</div><div class="row" style="gap:10px"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', langName(it.lang)))}</button></div>`;
+    if (V.ask.step === 'lang') return `${head}<div class="small">${esc(tr('Quelle langue ?'))}</div><div class="sc-chips">${[...c.langs].sort((a, b) => SS.langs.includes(b) - SS.langs.includes(a)).map(l => `<button class="chip ${l === it.lang ? 'on' : ''}" data-sc="setlang" data-v="${l}">${esc(langName(l))}</button>`).join('')}</div><div class="row" style="gap:10px"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', langName(it.lang)))}</button></div>`;
     const cur = it.cond || SS.cond;
     return `${head}<div class="small">${esc(tr('Quel état ?'))}</div><div class="sc-chips">${CONDS.map(([k, n]) => `<button class="chip ${k === cur ? 'on' : ''}" data-sc="setcond" data-v="${k}">${esc(n)}</button>`).join('')}</div><div class="small sc-def">${esc(tr(COND_GUIDE[cur].sum))}</div><div class="row" style="gap:10px;flex-wrap:wrap"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', condName(cur)))}</button>${guideLink()}</div>`;
   }
@@ -864,7 +1030,7 @@
       const msg = V.err === 'refus' ? 'La caméra est bloquée pour CallIt!. Autorise-la dans les réglages du navigateur, ou scanne tes cartes avec des photos.' : 'Pas de caméra disponible ici. Tu peux scanner tes cartes avec des photos : choisis-en plusieurs d’un coup.';
       return `<div class="panel stack sc-nocam" style="gap:10px"><div>${esc(tr(msg))}</div><div class="row" style="gap:8px;flex-wrap:wrap">${photoInput('Choisir des photos', 'btn primary')}${V.err === 'refus' ? `<button class="btn small" data-sc="retry">${esc(tr('Réessayer la caméra'))}</button>` : ''}</div></div>`;
     }
-    return `<div class="sc-cam"><video id="sc-video" playsinline muted autoplay></video><div class="sc-frame" aria-hidden="true"></div><div class="sc-pop" id="sc-pop" aria-live="polite"></div><div class="sc-ask" id="sc-ask" role="dialog" aria-live="polite"></div></div>`;
+    return `<div class="sc-cam"><video id="sc-video" playsinline muted autoplay></video><div class="sc-frame${AUTO ? ' auto' : ''}" aria-hidden="true">${AUTO ? '<svg><rect class="b" width="100%" height="100%" rx="14"/><rect class="t" width="100%" height="100%" rx="14" pathLength="100"/></svg>' : ''}</div>${AUTO ? '<div class="sc-flash" id="sc-flash"></div>' : ''}<div class="sc-pop" id="sc-pop" aria-live="polite"></div><div class="sc-ask" id="sc-ask" role="dialog" aria-live="polite"></div></div>`;
   }
   // En-tête commun : flèche retour à gauche, titre juste à droite (modèle d'écran du 27/11/2026)
   const topBar = title => `<div class="top"><button class="iconbtn" data-sc="close" data-back aria-label="${esc(tr('Retour'))}">${icon('back')}</button><h1 class="title">${esc(tr(title))}</h1></div>`;
@@ -876,7 +1042,7 @@
       <div class="pad stack" style="gap:12px">
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
-          <div class="row sc-defs">${langSel()}${condSel()}</div>
+          ${AUTO ? langChoix() : ''}<div class="row sc-defs">${AUTO ? '' : langSel()}${condSel()}</div>
           ${tog('sc-asklang', SS.askLang, 'Me demander la langue de chaque carte')}
           ${tog('sc-askcond', SS.askCond, F('Me demander l’état des cartes à {0} ou plus', seuilTxt(5)))}
           <button class="btn small soft" data-sc="guide" style="align-self:flex-start">${esc(tr('Comment estimer l’état ?'))}</button>
@@ -889,11 +1055,11 @@
     return `<div class="sc">
       ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Scanner mon album')}
       <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
-      <div class="pad small sc-sets"><span>${esc(SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${SS.askLang || SS.askCond ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr('Modifier'))}</button></div>
+      <div class="pad small sc-sets"><span>${esc(SS.langs.length > 1 ? SS.langs.map(langName).join(', ') : SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${!AUTO && (SS.askLang || SS.askCond) ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr('Modifier'))}</button></div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint" id="sc-hint" aria-live="polite">${hintHtml()}</div>
       ${SS.cl ? `<div class="pad" id="sc-cl">${clHtml()}</div>` : ''}
-      <div class="pad sc-actions"><button class="btn primary" data-sc="fin" ${live().length ? '' : 'disabled'}>${esc(tr('Terminer la session'))}</button>${V.err ? '' : photoInput('Ajouter des photos')}</div>
+      <div class="pad sc-actions"><button class="btn primary" data-sc="fin" ${live().length || FILE.length || DOUTE.length ? '' : 'disabled'}>${esc(tr('Terminer la session'))}</button>${V.err ? '' : photoInput('Ajouter des photos')}</div>
       <div class="pad"><div class="sc-strip" id="sc-strip">${stripHtml()}</div></div>
     </div>`;
   }
@@ -948,7 +1114,7 @@
     if (box && !!V.err !== !!box.querySelector('.sc-nocam')) { draw(); return; }
     const set = (id, h) => { const el = root.querySelector(id); if (el) el.innerHTML = h; };
     set('#sc-total', totalHtml()); set('#sc-strip', stripHtml()); if (SS.cl) set('#sc-cl', clHtml()); drawHint(); drawAsk();
-    const fin = root.querySelector('[data-sc="fin"]'); if (fin) fin.disabled = !live().length;
+    const fin = root.querySelector('[data-sc="fin"]'); if (fin) fin.disabled = !(live().length || FILE.length || DOUTE.length);
     const pop = root.querySelector('#sc-pop');
     if (pop && V.pop && Date.now() - V.popT < 1500) {
       pop.innerHTML = `<b class="num">${V.pop.v == null ? esc(tr('cote indisponible')) : '+' + ownMoney(V.pop.v)}</b><span>${esc(V.pop.name)}</span>`;
@@ -958,11 +1124,11 @@
     }
   }
   function drawHint() { const el = root && root.querySelector('#sc-hint'); if (el) el.innerHTML = hintHtml(); }
-  function drawAsk() { const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } }
+  function drawAsk() { if (AUTO) drawHint(); const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } }
 
   /* ---------- Actions ---------- */
   function nouvelleSession() {
-    SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
+    videFile(); SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
   }
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
@@ -1003,17 +1169,21 @@
     else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
     else if (a === 'clcase' && SS.cl) { SS.cl.force = +el.dataset.v; saveS(); drawCam(); }
     else if (a === 'clordre' && SS.cl) { SS.cl.ordre = SS.cl.ordre === 'main' ? 'S' : 'main'; SS.cl.force = null; saveS(); drawCam(); }
+    else if (a === 'lg') { cocheLangue(el.dataset.v); draw(); const b = root.querySelector(`[data-sc="lg"][data-v="${el.dataset.v}"]`); if (b) b.focus({ preventScroll: true }); }
+    else if (a === 'photo') prendre(true);
+    else if (a === 'doute') { const p = DOUTE.find(x => x.id === +el.dataset.v); if (p) demander(p); }
     else if (a === 'start') { V.view = 'cam'; draw(); }
     // Nouveau scan : la session repart vide (09/12/2026, Jérémie : l'historique de la fois d'avant restait affiché).
     // Les cartes jamais ajoutées à la collection de la session d'avant sont laissées de côté.
     else if (a === 'nouveau') { nouvelleSession(); V.view = 'cam'; draw(); }
     else if (a === 'setup') { stopCam(); V.ask = null; V.view = 'setup'; draw(); }
+    else if (a === 'fin' && (FILE.length || DOUTE.length || live().some(it => it.neuf))) { V.finir = true; V.ask = null; verifier(); }
     else if (a === 'fin') { stopCam(); V.ask = null; V.view = 'fin'; draw(); window.scrollTo(0, 0); }
     else if (a === 'back') { V.view = 'cam'; draw(); }
     else if (a === 'again') { const c = V.again && BYKEY.get(V.again.key); if (c) add(c, V.again.lang, true, V.again.sur); }
     else if (a === 'dupyes') { const c = V.ask && BYKEY.get(V.ask.key), l = V.ask && V.ask.lang, sur = V.ask && V.ask.sur; V.ask = null; if (c) add(c, l, true, sur); else drawCam(); }
     else if (a === 'dupno') { V.ask = null; V.hint = 'Carte suivante !'; V.gone = 0; drawCam(); }
-    else if (a === 'pickc') { const c = BYKEY.get(el.dataset.v), t = V.ask && V.ask.text; V.ask = null; if (c) add(c, langFor(c, { langs: [] }, t), 'main', true); else drawCam(); }
+    else if (a === 'pickc') { const c = BYKEY.get(el.dataset.v), t = V.ask && V.ask.text, ph = V.ask && V.ask.ph; V.ask = null; if (c) add(c, langFor(c, { langs: [] }, t), 'main', true, ph); else drawCam(); }
     else if (a === 'pickno') { V.ask = null; V.hint = 'Carte suivante !'; drawCam(); }
     else if (a === 'setlang') answer('lang', el.dataset.v);
     else if (a === 'setcond') answer('cond', el.dataset.v);
@@ -1023,6 +1193,7 @@
     else if (a === 'clear') { SS.items = []; saveS(); V.view = 'setup'; draw(); }
     else if (a === 'addall') addAll();
     else if (a === 'pickall') { const xs = live(), on = xs.every(it => !it.off); xs.forEach(it => { it.off = on; }); saveS(); draw(); }
+    if (AUTO && V.finir) verifier();
   });
   /* Code du set et numéro tapés : « M2a 070 », « M2a070 », « M2A 070/193 », « sv2a-25 », « base1 4/102 », ou le numéro seul
      tel qu'il est imprimé (« 070/193 »). Avant (09/12/2026) : sans espace, ou sans le code du set, « Carte introuvable ». */
@@ -1078,7 +1249,7 @@
       if (V.ask) { V.ask.err = 'Carte introuvable : vérifie le code et le numéro.'; V.ask.code = code; V.ask.num = num; }
       drawAsk(); const i = root && root.querySelector(num ? '#sc-num' : '#sc-code'); if (i) i.focus(); return;
     }
-    const t = V.ask && V.ask.text; V.ask = null; add(c, langFor(c, { langs: [] }, t), 'main', true);
+    const t = V.ask && V.ask.text, ph = V.ask && V.ask.ph; V.ask = null; add(c, langFor(c, { langs: [] }, t), 'main', true, ph); verifier();
   });
   document.addEventListener('change', e => {
     if (!isScan()) return;
@@ -1136,15 +1307,15 @@
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
   // Scanner un classeur (classeurs.js) : nouvelle session tournée vers ce classeur
   function classeur(o) {
-    SS.items = []; SS.cl = { id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
+    videFile(); SS.items = []; SS.cl = { id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
     saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
   // Scanner les cartes d'un live (lives.js) : nouvelle session, caméra tout de suite, fin = « Ajouter au live »
   function pourLive() {
-    SS.items = []; SS.cl = null; SS.pourLive = true; saveS();
+    videFile(); SS.items = []; SS.cl = null; SS.pourLive = true; saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
+  window.CallItScanAlbum = { onText, add, lirePhoto, traiter, corrections, FILE, DOUTE, bordsCadre, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
 })();
