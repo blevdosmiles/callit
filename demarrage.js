@@ -8,12 +8,12 @@
       les cartes soient prêtes ; app.js le remplace par le vrai dès qu'elles le sont. Les liens marchent tout de suite,
       les boutons attendent ce moment (une seconde environ). */
 (function () {
+  const SITE = '166e78a09'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Liste de cadeaux ouverte par son lien court (callitcards.com/liste-xxxxxx, liste.js) : la même page que #/liste/xxxxxx
   const liste = /^\/liste-([a-z0-9]{6})\/?$/.exec(location.pathname);
   if (liste) history.replaceState(null, '', '/#/liste/' + liste[1]);
-  const SITE = '480b3b685'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
-  let s = {};
-  try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Mêmes fichiers que GAMES dans app.js, même langue que pickUiLang dans i18n.js
   const FICHIERS = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',
     lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json', gun: 'data/jeux/gun.json', dg: 'data/jeux/dg.json', sport: 'data/jeux/sport.json' };
