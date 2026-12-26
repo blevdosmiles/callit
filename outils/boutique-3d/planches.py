@@ -8,7 +8,7 @@ from PIL import Image, ImageFilter
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); B = os.path.join(R, 'boutique3d')
 H, L, M = 256, 2048, 2  # hauteur d'une photo, largeur d'une planche, marge
-COINS = [['table', 'displays', 'bundles'], ['etb'], ['tins', 'upc', 'coffrets', 'tins2'], ['boosters'], ['vitrine', 'anciens', 'decks']]
+COINS = [['table', 'displays', 'bundles'], ['etb'], ['tins', 'upc', 'coffrets', 'tins2'], ['blisters'], ['vitrine', 'decks', 'decks2']]
 
 
 def flou(a):
@@ -28,25 +28,13 @@ def detourer(im):
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype(np.uint8), 'RGBA')
 
 
-def nettoyer(im, fu):
-    """Le côté de la boîte : les coins blancs laissés par le redressement prennent la couleur du reste de la même ligne."""
-    px = np.asarray(im.convert('RGB')).copy(); d = int(round(px.shape[1] * fu)); cote = px[:, d:].astype(np.int16)
-    if cote.shape[1] < 12: return im
-    blanc = cote.min(2) > 226; part = blanc.mean()
-    if not .02 < part < .6: return im
-    ok = ~blanc & (np.arange(cote.shape[1]) > cote.shape[1] * .12)[None]; tout = np.median(cote[ok], 0) if ok.any() else np.array([60, 60, 60])
-    for y in range(cote.shape[0]):
-        if blanc[y].any(): cote[y][blanc[y]] = np.median(cote[y][ok[y]], 0) if ok[y].sum() > 6 else tout
-    px[:, d:] = cote; return Image.fromarray(px)
-
-
 d = json.load(open(os.path.join(B, 'rayons.json'))); P = d['p']; vus = set(); total = 0
 for f in glob.glob(os.path.join(B, 'planche-*.webp')): os.remove(f)
 for k, coin in enumerate(COINS):
     lot = [i for r in coin for i in dict.fromkeys(map(str, d['r'][r])) if i not in vus and not vus.add(i)]; pose, x, y = [], 0, 0
     for i in lot:
         p = P[i]; im = Image.open(os.path.join(R, 'salle3d/boites', p['f'] + '.webp'))
-        im = detourer(im.convert('RGBA')) if p['m'] == 'd' else nettoyer(im.convert('RGB'), p['ra'] / (p['ra'] + p['rc'])) if p['rc'] else im.convert('RGB')
+        im = detourer(im.convert('RGBA')) if p['m'] == 'd' else im.convert('RGB')
         w = min(384, max(90, round(im.width * H / im.height))); im = im.resize((w, H), Image.LANCZOS)
         if x + w > L: x = 0; y += H + M
         pose.append((im, x, y)); p['c'] = [k, x, y, w]; x += w + M

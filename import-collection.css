@@ -73,7 +73,7 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 .ic-px { display: block; text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; min-height: 1em; }
 .ic-plus { text-align: center; margin-top: 10px; }
 .ic-sd { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex: none; }
-.ic-s .ic-st { width: 72px; height: 60px; flex: none; }
+.ic-s .ic-st { --fh: 54px; width: 72px; height: 60px; flex: none; }
 .ic-anim .ic-c { animation: icDonne .42s cubic-bezier(.2, .8, .25, 1) both paused; animation-delay: calc(var(--i) * 55ms); }
 .ic-anim.ic-go .ic-c, .ic-anim.ic-go .ic-s { animation-play-state: running; }
 @keyframes icDonne { from { transform: translate3d(0, 18px, 0) scale(0); } 70% { transform: translate3d(0, -2px, 0) scale(1.04); } to { transform: none; } }

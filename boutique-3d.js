@@ -58,7 +58,7 @@
     if (!SEALED) await loadSealed(); if (cadre !== moi) return; if (!SEALED) { message('reseau'); return; }
     CallItOuAcheter.preparer();
     const prix = {}, noms = {}, mentions = {}; for (const p of pids) { const x = SEALED.byId.get(+p); if (!x) continue; noms[p] = CallItOuAcheter.nom(x); const v = sPrice(x), m = mention(x); if (v) prix[p] = eur(v); if (m) mentions[p] = m; }
-    const T = { entree: 'Entrée', table: 'Nouveautés', boosters: 'Boosters', displays: 'Displays', etb: 'Coffrets Dresseur d’Élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique 3D' };
+    const T = { entree: 'Entrée', table: 'Nouveautés', blisters: 'Blisters', displays: 'Displays', etb: 'Coffrets Dresseur d’Élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique 3D' };
     cadrer(); if (demande()) dire('choisir', { pid: demande() }); dire('donnees', { prix, noms, mentions, langue: UI, textes: Object.fromEntries(Object.entries(T).map(([k, v]) => [k, tr(v)])) });
   }
   addEventListener('message', e => {
