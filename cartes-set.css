@@ -50,6 +50,4 @@
 .seal-neb { z-index: -1; }
 @media (min-width: 700px) { .seal-neb { top: -200px; height: calc(100% + 400px); } } /* bandeau large : sans cela, les bords restent noirs */
 .seal-hero.neb .seal-cat { display: none; } /* déjà écrit juste dessous */
-.seal-hero.neb .seal-pic { height: 200px; }
-.seal-hero.neb .seal-face { width: min(100%, calc(200px * var(--ra))); }
 .seal-hero.neb .seal-photo { filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); }
