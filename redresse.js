@@ -431,8 +431,9 @@
     const keep = RD.back && memeQ && CTR.L ? CTR.L.slice() : null; RD.back = false;
     // Image partagée : « Photo redressée automatiquement » seulement si les coins ont été trouvés par l'appli (RD.auto)
     if (straighten) (CTR.redr = CTR.redr || {})[url] = RD.auto && !RD.main ? 'auto' : 'main';
+    const img0 = CTR.img; // traits réglés à la main avant ce calage : ils le restent (ctrTouche)
     const face0 = CTR.side; // la face en cours peut changer pendant le chargement : la photo redressée ne va jamais sur l'autre face (16/12/2026)
-    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) CTR.L = keep; else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
+    img.onload = () => { if (CTR.side !== face0) { if (fin) fin(); return; } CTR.img = url; CTR.asp = img.naturalWidth / img.naturalHeight; if (keep) { if (typeof ctrTouche === 'function' && ctrTouche(img0, keep)) ctrAuto(url, []); CTR.L = keep; } else { try { CTR.L = ctrDetect(img, straighten ? { x: MARGIN / (1 + 2 * MARGIN) * 100, y: MARGIN / (RATIO + 2 * MARGIN) * 100 } : null); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } ctrAuto(url, CTR.L); CTR.sel = 0; } RD.open = false; render(); saveSoon(); if (fin) fin(); };
     img.src = url;
   }
 
@@ -1377,7 +1378,7 @@
   async function parReference(url, o) {
     const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
-    if (RD.img !== img || RD.src !== src) return false; // une autre photo entre-temps
+    if (RD.img !== img || RD.src !== src || (o && o.si && !o.si())) return false; // une autre photo entre-temps, ou plus sur l'écran qui l'a demandé
     let r = null; try { r = window.CallItContourRef.trouver(img, ref, { souple: !(o && o.bleu) }); } catch (e) { r = null; }
     const W = img.naturalWidth, H = img.naturalHeight;
     if (!r && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.affiner) {

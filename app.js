@@ -2348,12 +2348,21 @@ function ctrRepart() {
 }
 /* La carte est reconnue (ou choisie) après la photo : si son type change (e-Card : gauche et bas plus larges), les traits verts
    du recto sont replacés pour ce type, comme si on l'avait choisi à la main (Jérémie, 4/12/2026 : « ça s'adaptait pas tout le temps »). */
+// Traits posés par l'appli, par photo : la carte reconnue après coup ne remplace que ceux-là, jamais un trait déplacé ou
+// validé par la personne pendant la lecture (26/12/2026)
+const ctrAuto = (src, L) => { (CTR.auto = CTR.auto || new Map()).set(src, L.join()); };
+const ctrTouche = (src, L) => !!((CTR.vu && CTR.vu.has(src)) || (CTR.auto && CTR.auto.has(src) && CTR.auto.get(src) !== L.join()));
 function ctrAdapteType(avant) {
   if (CTR.type === avant) return;
-  const redo = (src, L, fin) => { const img = new Image(); img.onload = () => { try { const N = ctrDetect(img, { x: L[0], y: L[4] }); fin(L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v)); } catch (e) { /* traits gardés */ } render(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
-  if (CTR.side === 'recto' && CTR.img && CTR.L) redo(CTR.img, CTR.L, L => { CTR.L = L; });
-  else { const f = CTR.faces.recto; if (f && f.img && f.L) redo(f.img, f.L, L => { f.L = L; }); }
+  const lit = src => (CTR.img === src ? CTR.L : ((CTR.faces.recto || {}).img === src ? CTR.faces.recto.L : null));
+  const redo = src => { const img = new Image(); img.onload = () => {
+    const L = lit(src); if (!L || ctrTouche(src, L)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
+    try { const N = ctrDetect(img, { x: L[0], y: L[4] }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n); } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
+  const src = CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img;
+  if (src && lit(src)) redo(src);
 }
+// Redessiner sans gêner : dans le parcours du Scanner, jamais sous un doigt posé ni pendant le calage (scanner-carte.js)
+function ctrRendDoux() { if (CTR.scan && window.CallItScanner && CallItScanner.rendDoux) CallItScanner.rendDoux(); else render(); }
 /* « Mesurer le centrage » : la photo d'abord, puis la carte reconnue toute seule (la reconnaissance gratuite du scan) et
    « C'est bien elle ? ». Le type (e-Card…) vient alors de la carte ; il n'est demandé que si la carte n'est pas trouvée
    (Jérémie, 16/12/2026 : « il prend la photo, on la reconnaît, on lui demande si c'est bien elle, et après go »). */
@@ -6445,11 +6454,14 @@ window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe
    est-ce ? »), ou « Aucune carte reconnue » avec la recherche par le nom et « Envoyer ce scan ». Rien n'est inventé : ce sont
    les cartes que le dessin ou le texte ont déjà proposées. Une lecture qui finit après coup est ignorée. */
 const SCAN_MAX_MS = 10000, SCAN_IA_MAX_MS = 20000;
+// Lecture qui avance pendant que la personne cale ou mesure (parcours du Scanner) : ces écrans ne se redessinent pas à chaque
+// étape, sinon le trait ou le coin tenu au doigt serait lâché ; scanner-carte.js les met à jour une fois la carte connue (26/12/2026)
+const scanRend = () => { if (CTR.scan && scanState && scanState.reste && /^#\/?(centrage|analyse|analysis)\b/.test(location.hash)) return; render(); };
 async function runScan(file, o) {
   scanFile = file;
   const run = scanState = { status: 'lecture', progress: 0, text: '', results: [], ...(o && o.reste ? { reste: true } : {}) };
   // o.reste : « Scanner une carte » (ma-carte.js) garde son écran ; la lecture se montre sur « Ma carte »
-  if (o && o.reste) render(); else if (!location.hash.startsWith('#/recherche')) location.hash = '#/recherche?scan=1'; else render();
+  if (o && o.reste) scanRend(); else if (!location.hash.startsWith('#/recherche')) location.hash = '#/recherche?scan=1'; else render();
   let minuteur = 0;
   const lent = new Promise(ok => { minuteur = setTimeout(ok, SCAN_MAX_MS); });
   await Promise.race([runScanLecture(file, run), lent]);
@@ -6461,7 +6473,7 @@ async function runScan(file, o) {
   // Numéro déjà lu (scanCode) quand le temps est écoulé : la carte est connue, la suite n'était que des vérifications
   if (run.lu) run.partiel = [run.lu, ...(run.partiel || []).filter(c => c !== run.lu)];
   scanState = { status: 'fini', lent: true, text: '', results: scanPlausibles((run.partiel || []).filter(Boolean), run.im, run.ctx || {}).slice(0, 30), nums: [], sure: !!run.lu && (run.vuFait || !scanTampons(run.lu).length), langs: [], photo, ...(run.reste ? { reste: true } : {}) };
-  render();
+  scanRend();
   scanReleve('lent', scanState.results, 'lent');
   if (scanState.photo && !scanState.results.length && scanIaReady() && CallItIA.auto && CallItIA.auto()) scanIa();
 }
@@ -6535,7 +6547,7 @@ async function runScanLecture(file, run) {
     }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
-      run.step = 2; run.progress = 0; render();
+      run.step = 2; run.progress = 0; scanRend();
       try {
         const more = await scanCloser(file, run, text), m2 = more.m;
         // Toujours pas sûre : les cartes de la 2e lecture d'abord, puis celles de la 1re (aucune n'est perdue)
@@ -6724,7 +6736,7 @@ async function runScanLecture(file, run) {
     }
   } catch (e) { res = { status: 'erreur', text: String(e && e.message || e), photo, ...(run.reste ? { reste: true } : {}) }; }
   if (scanState !== run) return; // fermé, ou une autre carte scannée entre-temps
-  scanState = res; render();
+  scanState = res; scanRend();
   scanReleve(res.status === 'erreur' ? 'erreur' : res.sure && res.results.length ? 'sure' : res.results.length ? 'propose' : 'rien', res.results, res.via);
   // Rien de reconnu (ou lecture ratée) : l'IA prend le relais tout de suite, seulement si ses lectures ne sont pas comptées
   // (clé de l'appareil). Avec les lectures offertes, le bouton « Lire la carte » attend un geste de l'utilisateur.
@@ -6733,7 +6745,7 @@ async function runScanLecture(file, run) {
 // Lecture par l'IA de la photo du scan : remplace les propositions de la lecture gratuite
 async function scanIa() {
   const st0 = scanState; if (!st0 || !st0.photo || !scanIaReady()) return;
-  const run = scanState = Object.assign({}, st0, { status: 'ia' }); render();
+  const run = scanState = Object.assign({}, st0, { status: 'ia' }); scanRend();
   // L'IA non plus ne tourne pas sans fin : au bout de SCAN_IA_MAX_MS, on rend la main avec un mot (8/12/2026)
   let minuteur = 0;
   const r = await Promise.race([CallItIA.identify(st0.photo).catch(e => ({ err: tr('La lecture n’a pas marché. Réessaie, ou cherche la carte par son nom.') })),
@@ -6743,7 +6755,7 @@ async function scanIa() {
   if (r.err) scanState = Object.assign({}, st0, { status: 'fini', iaErr: r.err });
   else if (r.none) scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: [], sure: false, iaNone: r.none });
   else scanState = Object.assign({}, st0, { status: 'fini', via: 'ia', results: r.results, sure: r.sure, langs: r.lang ? [r.lang] : [], ia: r });
-  render();
+  scanRend();
   const fin = scanState;
   scanReleve(r.lent ? 'lent' : r.err ? 'erreur' : r.none ? 'rien-' + String(r.none).replace(/[^a-z]/g, '').slice(0, 12) : fin.sure && fin.results.length ? 'sure' : fin.results.length ? 'propose' : 'rien', fin.results, 'ia');
 }

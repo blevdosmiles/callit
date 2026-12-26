@@ -234,3 +234,16 @@ html:not([data-jeu="pkm"]) .scn-album { display: none; } /* l'album ne se scanne
 .scn-range { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
 .scn-range .scn-ranger { color: var(--ink); min-height: 36px; padding: 0; font-size: inherit; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (min-width: 900px) { .scn-range { justify-content: center; } }
+
+/* 26/12/2026 : « Mesurer le centrage » toujours au même endroit ; au téléphone, juste sous les photos */
+.scn-faces > .scn-go { grid-column: 1 / -1; padding: 0; }
+@media (max-width: 899px) { .scn-faces:has(> .scn-carte) { grid-template-areas: "r c v" "g g g" "i i i"; } .scn-faces:has(> .scn-carte) > .scn-go { grid-area: g; } }
+/* L'étiquette de langue était coupée (« E… ») sur la petite vignette ; la langue se choisit juste à côté */
+.scn-carte .mc-row > .mc-art .fallback { display: none !important; }
+.scn-liens { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+/* Ordinateur : la case du milieu garde la hauteur des photos (la liste défile dedans si elle est plus longue), le bouton ne descend pas */
+@media (min-width: 900px) {
+  .scn-faces > .scn-carte { height: 0; min-height: 100%; overflow-y: auto; scrollbar-width: thin; justify-content: safe center; }
+  .scn-prop .mc-art { width: 32px; }
+  .scn-prop-b { padding: 4px 0; }
+}
