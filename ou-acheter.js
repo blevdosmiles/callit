@@ -806,7 +806,7 @@
         const lu = await annonces(x, true); let lang; do { lang = el.dataset.lang; await completer(x, lu, lang); } while (lang !== el.dataset.lang); // une autre langue touchée entre-temps
         if (!el.isConnected) return; const d = document.querySelector('.oa-depart'), cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases);
         el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) d.outerHTML = this.depart(x, lang, lu);
-        const h = document.querySelector('.seal-hero.an'), ph = h && !h.querySelector('.oa-photo') && this.photo(x, lang, lu); if (ph) h.innerHTML = ph;
+        const h = document.querySelector('.seal-hero.an'), ph = h && !h.querySelector('.oa-photo') && this.photo(x, lang, lu); if (ph) (h.querySelector('.seal-rg:not([data-s])') || h).innerHTML = ph; // au centre du rang (scelle-suivant.js)
         for (const l of langs) cases[l].lastChild.textContent = prixLangue(lu, l);
         if (z.hasAttribute('aria-busy')) { z.removeAttribute('aria-busy'); const range = ordre(lu, langs); if (range.join() !== langs.join()) z.append(...range.map(l => cases[l])); } // rangées une seule fois : rien ne bouge sous le doigt
       }
