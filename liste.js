@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
-  const API = SHARE_API + '/api/liste', SITE_LISTE = 'https://callitcards.com/liste-';
+  const API = SHARE_API + '/api/liste', SITE_LISTE = (SHARE_API ? 'https://callitcards.com' : location.origin) + '/liste-'; // copie de test : son propre lien
   const jour = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const dateC = d => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const alea = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
