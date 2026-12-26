@@ -178,7 +178,7 @@
     if (p[0] === 'vendues') { app.innerHTML = viewSold(); document.title = tr('Vendre') + ' · CallIt!'; return; }
     if (p[0] === 'revente') {
       app.innerHTML = viewSell(); document.title = tr('Vendre') + ' · CallIt!';
-      const t = document.querySelector('.toast[data-sell]'); if (t) t.remove(); // on y est : le message d'alerte n'a plus lieu d'être
+      const t = document.querySelector('.alp a[href="#/revente"]'); if (t) t.closest('.alp').remove(); // on y est : le message d'alerte n'a plus lieu d'être
       return;
     }
     const si = p[1] != null && /^\d+$/.test(p[1]) ? +p[1] : null, m = si != null ? model(si) : null;
@@ -425,18 +425,16 @@
     const f = fresh(rows || sellRows()); if (!f.length) return '';
     return `<a class="col-alert" href="#/revente"><span class="col-dot" aria-hidden="true"></span><b>${hitTxt(f)}</b><span class="col-go">Voir</span></a>`;
   }
-  // Une fois par ouverture de l'appli : le message qui prévient
+  // Une fois par ouverture de l'appli : l'alerte avec la carte (alerte-prix.js). Les envies trouvées à leur prix passent avant.
   let warned = false;
   function warn() {
     if (warned) return; warned = true;
-    const rows = sellRows(); keepSeen(rows, false);
-    const f = fresh(rows); if (!f.length || parseHash().parts[0] === 'revente') return;
-    setTimeout(() => {
-      if (parseHash().parts[0] === 'revente' || document.querySelector('.col-alert')) return; // la page le dit déjà
-      const d = document.createElement('div'); d.innerHTML = hitTxt(f);
-      toastAction(d.textContent, 'Voir', () => { location.hash = '#/revente'; });
-      const t = document.querySelector('.toast'); if (t) { t.dataset.sell = '1'; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 8000); } // le temps de le lire
-    }, 1200);
+    keepSeen(sellRows(), false);
+    const vente = () => {
+      const f = fresh(sellRows()); if (!f.length || parseHash().parts[0] === 'revente' || document.querySelector('.col-alert')) return null; // la page le dit déjà
+      const r = f[0]; return { cartes: f.map(x => x.c), href: '#/revente', titre: F('Prix de vente atteint'), sous: f.length > 1 ? esc(f.slice(0, 3).map(x => cardName(x.c)).join(', ')) : `<span class="ok num">${ownMoney(r.est)}</span> · ${esc(cardName(r.c))}` };
+    };
+    setTimeout(() => { if (window.CallItAlerte) CallItAlerte.ouverture(vente); }, 1500);
   }
 
   const SELL = { all: false, pre: null };

@@ -148,17 +148,17 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? 'Voir les {0} produits scellés' : 'Voir les {0} cartes trouvées';
     return `<a class="st-lien" href="#/recherche?${p}">${icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
   };
-  // Autant de produits que la liste des Scellés en montrera : ceux d'Europe, sinon ceux d'Asie, sans les langues exclues
+  // Autant de produits que la liste des Scellés en montrera : toutes les langues, sauf celles exclues
   function nbScelles(q) {
-    const l = mines(q), ex = excluded(), t = SEALED.vente.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
-    const vus = eu.length ? eu : t, langs = LANGS.map(x => x[0]).filter(c => ASIA.has(c) === !eu.length);
-    return langs.every(c => ex.has(c)) ? 0 : vus.length;
+    const l = mines(q), ex = excluded(), cache = asie => LANGS.map(x => x[0]).filter(c => ASIA.has(c) === asie).every(c => ex.has(c)), sans = [cache(false), cache(true)];
+    return SEALED.vente.filter(x => !sans[+!!x.asia] && l.every(m => sealTokOk(x, m))).length;
   }
   const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
-  function versScelles(q) {
-    if (!assez(q)) return '';
-    if (!SEALED) return `<div class="pad st-autre" data-st-q="${esc(q.trim())}"></div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
-    const n = nbScelles(q); return n ? `<div class="pad st-autre">${versAutre(q.trim(), 'scelles', n)}</div>` : '';
+  function versScelles(q, plus = '') { // plus : le lien des caméos, sur la même ligne
+    const boite = l => l + plus ? `<div class="pad st-autre">${l}${plus}</div>` : '';
+    if (!assez(q)) return boite('');
+    if (!SEALED) return `<div class="pad st-autre"><span data-st-q="${esc(q.trim())}"></span>${plus}</div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
+    const n = nbScelles(q); return boite(n ? versAutre(q.trim(), 'scelles', n) : '');
   }
   function attendus() {
     if (!document.querySelector('[data-st-q]')) return;
@@ -190,37 +190,11 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
 
   /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (Jérémie, 25/12/2026), comme la carte sur sa fiche. La page se
      redessine quand les prix arrivent : le même fond est remis à sa place, sinon il repasserait par le noir. */
-  /* Beaucoup de photos de boîtes ont un reste de fond blanc sur les bords : invisible sur une page claire, pas sur la nébuleuse. Le blanc
-     qui touche le bord devient transparent. Au-delà de 20 % de l'image, c'est la boîte elle-même qui est blanche : on n'y touche pas. */
-  const NETS = new Map();
-  function detoure(im, face) {
-    const w = face ? Math.min(im.naturalWidth, Math.round(im.naturalHeight * face)) : im.naturalWidth, h = im.naturalHeight, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, w, h), p = d.data, blanc = i => p[i * 4 + 3] > 200 && Math.min(p[i * 4], p[i * 4 + 1], p[i * 4 + 2]) >= 238;
-    const vu = new Uint8Array(w * h), pile = []; let n = 0;
-    const va = i => { if (!vu[i] && blanc(i)) { vu[i] = 1; pile.push(i); } };
-    for (let x = 0; x < w; x++) { va(x); va((h - 1) * w + x); }
-    for (let y = 0; y < h; y++) { va(y * w); va(y * w + w - 1); }
-    while (pile.length) { const i = pile.pop(), x = i % w; n++; if (x) va(i - 1); if (x < w - 1) va(i + 1); if (i >= w) va(i - w); if (i < w * (h - 1)) va(i + w); }
-    if (n < w * h * 0.002 || n > w * h * 0.2) return '';
-    // le bord de la découpe, à moitié blanc, s'efface aussi à moitié
-    for (let i = 0; i < w * h; i++) if (vu[i]) p[i * 4 + 3] = 0; else if ((i % w && vu[i - 1]) || (i % w < w - 1 && vu[i + 1]) || vu[i - w] || vu[i + w]) p[i * 4 + 3] = 110;
-    g.putImageData(d, 0, 0); return cv.toDataURL('image/webp', 0.9);
-  }
-  function net(ph, src) {
-    const face = ph.tagName !== 'IMG' && (parseFloat(ph.style.getPropertyValue('--ra')) || 1);
-    const pose = u => { if (u) { if (face) ph.style.backgroundImage = `url('${u}')`; else ph.src = u; } };
-    if (NETS.has(src)) { pose(NETS.get(src)); return; }
-    const im = new Image(); im.crossOrigin = 'anonymous';
-    im.onload = () => { let u = ''; try { u = detoure(im, face); } catch (e) { /* photo gardée telle quelle */ } NETS.set(src, u); if (ph.isConnected) pose(u); };
-    im.src = src;
-  }
   let N = null;
   function scene() {
     const h = document.querySelector('.seal-hero.ph'); if (!h || !window.CallItAttente || !CallItAttente.nebuleuse) return;
     const cle = location.hash.split('?')[0]; h.classList.add('neb');
     const ph = h.querySelector('.seal-photo'), src = ph.getAttribute('src') || (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
-    if (src) net(ph, src);
     if (N && N.cle === cle && !N.dort) { h.prepend(N.el); return; }
     const el = document.createElement('div'), bg = document.createElement('div'), me = N = { cle, el, dort: false };
     el.className = 'seal-neb'; bg.className = 'aa-bg'; el.append(bg); h.prepend(el);

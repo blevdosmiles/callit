@@ -34,7 +34,7 @@ for (const c of UNITES) {
   B('plinthe', g + i, 0, F - .04, d - i, NIVEAUX[0] - EP / 2, F - .03, '+z', .03);
   B('laque', g, HU, -D / 2, d, HU + FRONTON, F + .01, '+z-x+x+y-y', .014);
 }
-// Panneau perforé des boosters
+// Panneau perforé des blisters
 { const P = PANNEAU, e = .035;
   B('perfore', -W / 2, P.y0, P.z0, P.x, P.y1, P.z1, '+x', .02);
   B('cadre', -W / 2, P.y1, P.z0 - e, P.x + .02, P.y1 + e, P.z1 + e, '+x+y-y', .03); B('cadre', -W / 2, P.y0 - e, P.z0 - e, P.x + .02, P.y0, P.z1 + e, '+x+y-y', .03);
