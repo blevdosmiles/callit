@@ -49,10 +49,10 @@
   }
   // Appelé à chaque dessin de la fiche (cartes-set.js) : la page se redessine quand les prix arrivent, le rang est remis à sa place tel quel
   function poser(h) {
-    const id = ici(), x = SEALED && SEALED.byId.get(id), pic = h.querySelector('.seal-pic:not(.seal-rg)'); if (!x || !pic || !BOITES) return;
-    if (R && R.id === id && R.liste === liste) { pic.replaceWith(R.el); if (!g) ranger(0); return; }
+    const id = ici(), x = SEALED && SEALED.byId.get(id), pic = h.querySelector('.oa-photo, .seal-pic:not(.seal-rg)'), eb = pic && pic.matches('.oa-photo') ? pic.outerHTML : ''; if (!x || !pic || !BOITES) return;
+    if (R && R.id === id && R.liste === liste) { pic.replaceWith(R.el); if (eb && !R.c.querySelector('.oa-photo')) R.c.innerHTML = eb; if (!g) ranger(0); return; }
     const el = document.createElement('div'); el.className = 'seal-rang'; R = { id, liste, el, c: boite(x), v: {} };
-    pic.replaceWith(el); el.append(R.c); voisines(x); ranger(0);
+    pic.replaceWith(el); if (eb) R.c.innerHTML = eb; el.append(R.c); voisines(x); ranger(0);
   }
   // De l'endroit où il est jusqu'à sa nouvelle place, tout le rang ensemble
   const tous = () => [R.c, ...[-1, 1].filter(s => R.v[s]).map(s => R.v[s].el)];
@@ -96,6 +96,7 @@
     if (!R || R.id !== ici() || !R.el.isConnected || e.button || document.querySelector('dialog[open]')) return; if (e.pointerType !== 'mouse' && (e.clientX < 24 || e.clientX > innerWidth - 24)) return;
     if (!e.target.closest || !e.target.closest(ZONE)) return; glisse = false; g = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp, dx: 0, va: false, souris: e.pointerType === 'mouse' };
   }, true);
+  addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.seal-rang')) e.preventDefault(); }, true); // la photo d'une annonce est un lien
   let image = 0;
   addEventListener('pointermove', e => {
     if (!g || g.id !== e.pointerId) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;

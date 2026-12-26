@@ -6,3 +6,5 @@
 /* Le nom tient toujours dans la même place : rien ne descend d'un produit à l'autre */
 @media (max-width: 599px) { .top > .title.seal-t { display: flex; align-items: center; height: 56px; } .seal-t > span { line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .seal-t.long > span { font-size: 17px; line-height: 18.5px; -webkit-line-clamp: 3; } }
 .seal-tire, .seal-tire * { cursor: grabbing !important; }
+/* Figurine sans photo au catalogue : la photo de l'annonce eBay et sa mention, au centre du rang */
+.seal-rang .oa-photo { color: rgba(255, 255, 255, .86); } .seal-rang .oa-photo img { height: 168px; }
