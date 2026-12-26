@@ -2220,17 +2220,22 @@ function ctrDetect(img, hint, type = CTR.type) {
   // e-Card : on sait où finit la bordure dorée (gauche ≈ 11 % de la largeur, droite ≈ 3,5 %, haut ≈ 2 à 4 % de la hauteur,
   // bas ≈ 6,5 %, mesurés sur les images officielles). Sans cette fenêtre, le saut le plus franc était le bas de la barre du nom
   // (holo pâle, moins contrasté que le dessin) ou la barre Faiblesse : trait du haut sous le nom (Lugia 30 ans, 21/12/2026).
-  const EC = { x: [[0.065, 0.165], [0.015, 0.09]], y: [[0.015, 0.09], [0.03, 0.115]] };
-  const pair = (p, P, n, o, B, ec) => {
+  // À droite et en bas, le cadre est le bord du panneau clair, comme à gauche et en haut (sur l'image officielle : haut = droite et
+  // gauche = bas). Le filet jaune du dessin le dépasse à droite, la languette du copyright le dépasse en bas : le trait s'y posait et
+  // la bordure sortait trop courte (Lugia 30 ans italien, 25/12/2026, Jérémie : « droite et bas un peu courts »). On lit donc la
+  // droite à hauteur du texte, et le bas près du coin droit, après la languette.
+  const EC = { x: [[0.065, 0.165], [0.015, 0.09]], y: [[0.015, 0.07], [0.055, 0.135]] };
+  const profEC = (n, m, [m1, m2], a, b, idx) => { const P = new Float32Array(n * 3), j0 = Math.round(m1 + (m2 - m1) * a), j1 = Math.round(m1 + (m2 - m1) * b); for (let i = 0; i < n; i++) { let r = 0, gg = 0, bb = 0, k = 0; for (let j = j0; j < j1; j++) { const o = idx(i, j) * 4; r += d[o]; gg += d[o + 1]; bb += d[o + 2]; k++; } P[i * 3] = r / k; P[i * 3 + 1] = gg / k; P[i * 3 + 2] = bb / k; } return P; };
+  const pair = (p, P, n, o, B, ec, P2) => {
     const [o1, o2] = o, span = o2 - o1;
-    if (ec) { const e1 = holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]), e2 = holo(P, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
+    if (ec) { const e1 = holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]), e2 = holo(P2, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
       if (e1 != null && e2 != null) return [o1, e1, e2 + 1, o2].map(v => v / n * 100); }
     const i1 = (B ? med(B.map(Q => holo(Q, o1, 1, span, 0.4))) ?? holo(P, o1, 1, span) : nette ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1);
     const i2 = (B ? med(B.map(Q => holo(Q, o2 - 1, -1, span, 0.4))) ?? holo(P, o2 - 1, -1, span) : nette ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
     return [o1, i1, i2 + 1, o2].map(v => v / n * 100);
   };
   const ec = type === 'ecard' && !dos ? EC : null;
-  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y)];
+  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x))];
 }
 // Parts gauche et haut (en %) d'une mesure
 const ctrShares = L => { const l = L[1] - L[0], r = L[3] - L[2], t = L[5] - L[4], b = L[7] - L[6]; return l > 0 && r > 0 && t > 0 && b > 0 ? [l / (l + r) * 100, t / (t + b) * 100] : null; };
