@@ -148,7 +148,7 @@
   /* ---------- La page des proches ---------- */
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
   const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
-  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, tient: 0, places: [], // au départ sans limite : ses envies d'abord, toutes visibles
+  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, tient: 0, places: [], passees: new Set(), images: new Set(), avance: 0, // au départ sans limite : ses envies d'abord, toutes visibles
     ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', lieu: '', achat: null, pays: '', sortie: null, offres: {} };
   const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
   const ici = () => parseHash().parts[0] === 'liste';
@@ -168,10 +168,11 @@
     const l = [sienne, 'en', 'ja', ...a].filter((z, i, t) => la.includes(z) && t.indexOf(z) === i); return l.length ? l : [la[0]];
   }
   // La même carte dans un set japonais : même Pokémon, même illustrateur, et même numéro (151) ou sortie dans les 14 mois autour. Plusieurs possibles : on ne propose rien.
-  const JA = new Map();
+  const JA = new Map(); let parSig = null;
+  const jaDe = s => { if (!parSig) { parSig = new Map(); for (const x of CARDS) if (x.set && x.set.reg === 'ja') { const k = sigCarte(x); if (k) parSig.has(k) ? parSig.get(k).push(x) : parSig.set(k, [x]); } } return parSig.get(s) || []; };
   function versionJa(c) {
     if (!PKM || !c.set || c.set.reg !== 'en') return null; if (JA.has(c.key)) return JA.get(c.key);
-    const j = d => Date.parse(d) / 864e5, l = CARDS.filter(x => x.set && x.set.reg === 'ja' && memeCarte(x, c)), num = l.filter(x => +x.num && +x.num === +c.num && c.set.date >= '2016'), pres = l.filter(x => Math.abs(j(x.set.date) - j(c.set.date)) < 425);
+    const j = d => Date.parse(d) / 864e5, l = jaDe(sigCarte(c)), num = l.filter(x => +x.num && +x.num === +c.num && c.set.date >= '2016'), pres = l.filter(x => Math.abs(j(x.set.date) - j(c.set.date)) < 425);
     const v = num.length === 1 ? num[0] : pres.length === 1 ? pres[0] : null; JA.set(c.key, v); return v;
   }
   const langDe = k => P.lang[k] || languesDe(k)[0];
@@ -184,8 +185,8 @@
   }
   const clePrix = (k, l = langDe(k)) => k + '|' + l;
   let file = [], enRoute = false;
-  function lirePrix(ks) { // ks : [[clé, langue]] ; six recherches par demande, une demande à la fois
-    for (const [k, l] of ks) { const c = clePrix(k, l); if (scelle(k) && window.CallItOuAcheter) { lireScelle(k, c); continue; } if (!P.prix.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c]); }
+  function lirePrix(ks, avance) { // ks : [[clé, langue]] ; six recherches par demande, une demande à la fois
+    for (const [k, l] of ks) { const c = clePrix(k, l); if (scelle(k) && window.CallItOuAcheter) { lireScelle(k, c); continue; } if (!P.prix.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c, avance]); }
     if (!enRoute && file.length) vider();
   }
   // Un produit scellé : les titres sont relus par ou-acheter.js (le bon produit, la bonne extension), dans sa langue
@@ -204,8 +205,8 @@
       let r = null; try { const f = await fetch(SHARE_API + '/api/ebay/cadeau?' + p); r = f.ok ? await f.json() : null; } catch (e) { /* pas de réseau */ }
       if (P.code !== code) break;
       file.splice(0, lot.length); lot.forEach(([, , c], i) => P.prix.set(c, (r && r.lots && r.lots[i]) || null));
-      await tourFin; if (P.code !== code) break;
-      if (ici()) bouge(dessiner);
+      if (!lot.every(x => x[3])) { await tourFin; if (P.code !== code) break; if (ici()) bouge(dessiner); }
+      if (!file.length && P.code === code) prevoir();
     }
     enRoute = false;
   }
@@ -274,12 +275,12 @@
     const tous = [...ENVIES(), ...OBJETS()], par = { cher: [], tard: [], rien: [] }, vus = []; for (const k of tous) { const p = place(k); if (p) par[p].push(k); else vus.push(k); }
     const partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
     const plis = PLIS.filter(([p]) => par[p].length).map(([p, t]) => `<button type="button" class="lk-pl" data-b="pli:${p}" data-lk="pli" data-v="${p}" aria-expanded="${P.plis.has(p)}"><span>${esc(p === 'tard' ? (limite() ? F('Arrive après le {0}', dateC(P.date + 'T12:00')) : F('Arrivent trop tard')) : F(t))}</span><span class="num">${par[p].length}</span>${CHEVRON}</button>${P.plis.has(p) ? par[p].map(k => ligne(k)).join('') : ''}`).join('');
-    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies">${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${vus.map(k => ligne(k)).join('')}${plis}</div>` : '';
+    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies"><h2>${esc(F('Ses envies'))}</h2>${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${vus.map(k => ligne(k)).join('')}${plis}</div>` : '';
   }
 
   // « Lucas collectionne » : les cartes qui manquent d'un Pokémon préféré ou d'un artiste suivi, les plus proches du budget d'abord
   const themes = () => [...P.d.pkm.filter(d => PKM && DB.species[d]).map(d => ({ d, nom: speciesName(d) })), ...P.d.art.map(n => ({ n, nom: n }))];
-  const memo = new Map();
+  const memo = new Map(), RECHARGER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg>';
   function manquantes(t) {
     const cle = [P.code, P.d.maj, t.d || t.n, P.budget, !!CAMEOS].join('|'); if (memo.has(cle)) return memo.get(cle);
     const have = new Set(P.d.eues), sauf = new Set(P.d.envies.map(x => x.k)), tout = t.d ? CallItCompteur.compte(t.d, have).all : cartesArtiste(t.n).map(c => ({ c })), l = tout.filter(x => !have.has(x.c.key) && !sauf.has(x.c.key));
@@ -288,21 +289,35 @@
     const r = { total: tout.length, manque: tout.filter(x => !have.has(x.c.key)).length, l: l.map(x => [rang(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) };
     if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
   }
+  // Les cartes proposées : celles qu'on a gardées, puis les suivantes. Sans annonce, trop chère ou trop tard, une carte laisse sa place.
+  const gardees = () => load('listeGardees', {})[P.code] || [];
+  function choisir(t, M) {
+    const G2 = new Set(gardees()), passees = P.passees, vues = [], lire = []; let restent = 0;
+    for (const x of [...M.l.filter(x => G2.has(x.c.key)), ...M.l.filter(x => !G2.has(x.c.key))]) {
+      const k = x.c.key; if (vues.length >= P.montre) { restent++; continue; }
+      if (!G2.has(k)) { if (passees.has(k)) { restent++; continue; } if (P.prix.has(clePrix(k)) && place(k)) continue; }
+      if (!P.prix.has(clePrix(k)) && !P.offres[k]) lire.push([k, langDe(k)]); vues.push(x);
+    }
+    return { vues, lire, restent };
+  }
+  // Les autres onglets se préparent pendant qu'on regarde le premier : au clic, cartes, prix et images sont là
+  function prevoir() {
+    if (P.avance >= 4 || !P.d || P.quand === 'jour' || P.quand === 'demain') return; P.avance++;
+    themes().slice(0, 4).forEach((t, i) => { if (i === P.onglet) return; const { vues, lire } = choisir(t, manquantes(t)); lirePrix(lire, true);
+      const d = document.createElement('div'); d.innerHTML = vues.map(x => imgNue(x.c)).join(''); d.querySelectorAll('img').forEach(im => { if (!P.images.has(im.src)) { P.images.add(im.src); im.loading = 'eager'; if (im.decode) im.decode().catch(() => {}); } }); });
+  }
   function blocCollection() {
     if (P.quand === 'jour' || P.quand === 'demain') return '';
     const T = themes(); if (!T.length) return ''; const t = T[Math.min(P.onglet, T.length - 1)], M = manquantes(t);
-    // On lit quelques cartes d'avance : une carte sans annonce, trop chère ou trop tard laisse sa place à la suivante
-    const vues = [], lire = []; let restent = 0;
-    for (const x of M.l) { const k = x.c.key, p = place(k); if (vues.length >= P.montre) { restent++; continue; } if (P.prix.has(clePrix(k)) && p) continue; if (!P.prix.has(clePrix(k)) && !P.offres[k]) lire.push([k, langDe(k)]); vues.push(x); }
-    lirePrix(lire);
+    const { vues, lire, restent } = choisir(t, M); lirePrix(lire);
     // Une carte déjà montrée garde sa place : seules les autres se retournent
     const avant = P.places.slice(0, vues.length), reste = vues.filter(x => !avant.includes(x.c.key));
     const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); if (!P.tient || Date.now() >= P.tient || !vues.some(x => !P.prix.has(clePrix(x.c.key)))) P.places = vues.map(x => x.c.key);
-    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = x => { const k = x.c.key; return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<button type="button" class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(F(P.offres[k] === 'pris' ? 'Déjà pris' : 'Tu l’offres'))}</span>` : prixTxt(k)}</span></button>`; };
+    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = x => { const k = x.c.key; return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(F(P.offres[k] === 'pris' ? 'Déjà pris' : 'Tu l’offres'))}</span>` : prixTxt(k)}</span></button>${P.offres[k] ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`; }, gd = new Set(gardees());
     const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
-    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Il en manque {0} sur {1}', M.manque.toLocaleString(LOCALE), M.total.toLocaleString(LOCALE)))}</span></span></div>
+    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Des idées selon ton budget'))}</span></span></div>
       ${T.length > 1 ? `<div class="lk-cho">${T.map((x, i) => `<button type="button" data-lk="theme" data-v="${i}" class="${x === t ? 'on' : ''}" aria-pressed="${x === t}">${esc(x.nom)}</button>`).join('')}</div>` : `<div class="lk-cho"><b>${esc(t.nom)}</b></div>`}
-      <div class="lk-gr">${vues.map(tuile).join('')}</div>${restent ? `<button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir les {0} autres', restent.toLocaleString(LOCALE)))}</button>` : ''}
+      <div class="lk-gr">${vues.map(tuile).join('')}</div>${restent ? `<div class="lk-suite"><button type="button" class="btn small soft" data-lk="autres">${RECHARGER}${esc(F('D’autres cartes'))}</button><button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir plus'))}</button></div>` : ''}
       ${objs.filter(k => !place(k)).map(k => ligne(k)).join('')}</div>`;
   }
 
@@ -372,11 +387,15 @@
   }
   // Tout ce qui change se réorganise d'un seul mouvement : une ligne ouverte pousse les suivantes, une ligne qui part se replie,
   // l'image et le nom de la carte touchée vont de leur ancienne place à la nouvelle.
-  function bouge(faire) {
-    if (calmMotion() || !app.querySelector('.lk-page')) return faire();
-    const lis = () => { const m = new Map(); app.querySelectorAll('.lk-page [data-b]').forEach(el => { const r = el.getBoundingClientRect(), f = {}; el.querySelectorAll('[data-f]').forEach(x => { if (x.closest('[data-b]') === el && !f[x.dataset.f]) f[x.dataset.f] = [x.getBoundingClientRect(), parseFloat(getComputedStyle(x).fontSize)]; }); const pr = el.parentElement.closest('[data-b]'); m.set(el.dataset.b, { el, r, f, pere: pr ? pr.dataset.b : '', avant: el.previousElementSibling && el.previousElementSibling.dataset.b }); }); return m; };
-    const a = lis(), y = scrollY; // un mouvement en cours repart d'où il en est
+  const figer = () => {
     app.getAnimations({ subtree: true }).forEach(x => { if (x.id === 'lc') x.cancel(); }); app.querySelectorAll('.lk-parti').forEach(x => { x.classList.remove('lk-parti'); x.remove(); }); app.querySelectorAll('.lk-tu').forEach(x => { x.style.visibility = ''; }); tourN++;
+  };
+  function bouge(faire) {
+    if (document.hidden) { figer(); return faire(); } // page cachée : rien à montrer, tout est en place au retour
+    if (calmMotion() || !app.querySelector('.lk-page')) return faire();
+    const lis = () => { const m = new Map(); app.querySelectorAll('.lk-page [data-b]').forEach(el => { const r = el.getBoundingClientRect(), f = {}; el.querySelectorAll('[data-f]').forEach(x => { if (x.closest('[data-b]') === el && !f[x.dataset.f]) f[x.dataset.f] = [x.getBoundingClientRect(), parseFloat(getComputedStyle(x).fontSize)]; }); const pr = el.parentElement.closest('[data-b]'); m.set(el.dataset.b, { el, r, f, pere: pr ? pr.dataset.b : '', rang: [...el.parentElement.children].indexOf(el) }); }); return m; };
+    const a = lis(), y = scrollY; // un mouvement en cours repart d'où il en est
+    figer();
     faire(); if (scrollY !== y) scrollTo(0, y); const b = lis(), o = { duration: P.glisse ? 300 : DUREE, easing: P.glisse ? 'cubic-bezier(.2,.7,.2,1)' : DOUX, id: 'lc' };
     const zero = { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, overflow: 'hidden' }, haut = (el, h) => { const s = getComputedStyle(el); return { height: h + 'px', paddingTop: s.paddingTop, paddingBottom: s.paddingBottom, marginTop: s.marginTop, marginBottom: s.marginBottom, overflow: 'hidden' }; };
     const vu = r => r.bottom > -200 && r.top < innerHeight + 200, jobs = [];
@@ -392,8 +411,8 @@
     }
     for (const [k, v] of a) { // ce qui part se replie à sa place
       if (b.has(k) || !vu(v.r) || v.el.matches('.lk-tu, .lk-large') || (v.pere && !b.has(v.pere))) continue;
-      const g = v.el, pere = v.pere ? b.get(v.pere).el : app.querySelector('.lk-page'), ap = v.avant && app.querySelector(`[data-b="${CSS.escape(v.avant)}"]`);
-      g.classList.add('lk-parti'); g.inert = true; if (ap && ap.parentElement === pere) ap.after(g); else if (v.pere) pere.prepend(g); else (app.querySelector('.lk-qq') || pere.lastChild).after(g);
+      const g = v.el, pere = v.pere ? b.get(v.pere).el : app.querySelector('.lk-page');
+      g.classList.add('lk-parti'); g.inert = true; if (v.pere && v.rang >= pere.children.length) pere.append(g); else if (pere.children[v.rang]) pere.insertBefore(g, pere.children[v.rang]); else pere.lastChild.before(g);
       jobs.push([g, [haut(g, v.r.height), zero], () => g.remove()]);
     }
     tourner(a, b, vu);
@@ -422,7 +441,7 @@
   }
 
   async function ouvrir(code) {
-    Object.assign(P, { code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
+    P.passees.clear(); Object.assign(P, { places: [], avance: 0, code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
     const mien = Object.values(liens()).find(l => l.code === code);
     const [r, p] = await Promise.all([fetch(`${API}/${code}?${mien ? 'cle=' + mien.cle : 'j=' + jeton()}`).catch(() => null), P.pays ? null : fetch(SHARE_API + '/api/pays').then(x => x.json()).catch(() => null)]);
     if (P.code !== code) return; if (p && p.pays && COUNTRY[p.pays]) P.pays = p.pays;
@@ -455,8 +474,18 @@
       if (v !== 'date') { P.quand = v; P.ouv = ''; bouge(dessiner); return; }
       const i = app.querySelector('.lk-date'); try { i.showPicker(); } catch (er) { i.focus(); i.click(); }
     } else if (q === 'pli') { if (P.plis.has(v)) P.plis.delete(v); else P.plis.add(v); bouge(dessiner); }
-    else if (q === 'theme') { P.onglet = +v; P.montre = 6; P.ouv = ''; bouge(dessiner); }
-    else if (q === 'plus') { P.montre += 6; bouge(dessiner); }
+    else if (q === 'theme') { P.tient = 0; P.places = []; P.onglet = +v; P.montre = 6; P.ouv = ''; bouge(dessiner); }
+    else if (q === 'plus') { P.passees.clear(); P.montre += 6; bouge(dessiner); }
+    else if (q === 'garder') {
+      const l = gardees(), on = !l.includes(k), t = load('listeGardees', {}); t[P.code] = on ? [...l, k].slice(-60) : l.filter(x => x !== k); save('listeGardees', t);
+      b.setAttribute('aria-pressed', on); if (!calmMotion()) b.firstElementChild.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' });
+    } else if (q === 'autres') { // les cartes gardées restent, les autres se retournent ; arrivé au bout, on reprend au début
+      const g = new Set(gardees()), t = themes()[P.onglet], M = manquantes(t); P.places.forEach(x => { if (!g.has(x)) P.passees.add(x); }); P.ouv = '';
+      if (P.places.length && P.places.every(x => g.has(x))) P.montre += 3;
+      const reste = choisir(t, M).vues.filter(x => !g.has(x.c.key)).length; if (reste < P.montre - P.places.filter(x => g.has(x)).length) { const vus = new Set(P.places); P.passees = new Set([...P.passees].filter(x => vus.has(x))); }
+      if (!calmMotion()) b.firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 600, easing: 'ease-in-out', iterations: 3 });
+      tenir(); bouge(dessiner);
+    }
     else if (q === 'lang') { P.lang[k] = v; bouge(dessiner); }
     else if (q === 'offre') { if (!P.offres[k]) reserver(k, 'offre'); }
     else if (q === 'annule') reserver(k, 'annule');
@@ -473,7 +502,8 @@
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.lk-in[data-lk]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('submit', e => { if (!e.target.matches('[data-lk-cp]')) return; e.preventDefault(); const i = e.target.cp; i.blur(); chercherShops(i.value.trim()); });
   let budgetT = 0, budgetR = 0;
-  const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.tient = Date.now() + 1500; setTimeout(() => { if (P.tient && P.tient <= Date.now() && ici()) bouge(dessiner); }, 1520); if (ici()) bouge(dessiner); };
+  const tenir = () => { P.tient = Date.now() + 1500; setTimeout(() => { if (P.tient && P.tient <= Date.now() && ici()) bouge(dessiner); }, 1520); };
+  const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.passees.clear(); tenir(); if (ici()) bouge(dessiner); };
   document.addEventListener('input', e => {
     const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save('listeNom', i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
     if (!ici()) return;
@@ -485,6 +515,7 @@
     }
   });
   document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.lk-bu input')) return budgetPose(); if (e.target.matches && e.target.matches('.lk-date') && e.target.value) choisirDate(e.target.value); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ici()) { figer(); if (P.tient) { P.tient = 0; dessiner(); } } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && P.achat && !P.achat.revenu && ici() && P.offres[P.achat.k] === 'moi') { P.achat.revenu = true; bouge(dessiner); } });
 
   const baseRender = render;

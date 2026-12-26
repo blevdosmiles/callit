@@ -37,7 +37,8 @@
 .lk-bu input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: #fff; border: 2px solid var(--gain); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 .lk-bu input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--gain); box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
 
-.lk-pan2 { padding: 0 14px; }
+.lk-pan2 { padding: 14px 14px 0; }
+.lk-pan2 > h2 { font: 600 18px/1.25 var(--serif); margin: 0; }
 .lk-it { position: relative; overflow: hidden; border-bottom: 1px solid var(--line-soft); }
 .lk-pan2 > :last-child, .lk-cc > .lk-it:last-child { border-bottom: 0; }
 .lk-in { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 0 12px; padding: 10px 0; }
@@ -109,7 +110,15 @@
 .lk-cho { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; }
 .lk-cho button { height: 36px; padding: 0 14px; font-size: 14px; }
 .lk-gr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
-.lk-tu { min-width: 0; border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; align-self: start; }
+.lk-tu { position: relative; min-width: 0; align-self: start; }
+.lk-tb { display: block; width: 100%; min-width: 0; border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.lk-gd { position: absolute; top: 0; right: 0; width: 40px; height: 40px; min-height: 0; border: 0; padding: 0; background: none; color: #16161a; display: grid; place-items: center; cursor: pointer; }
+.lk-gd::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.lk-gd svg { position: relative; }
+.lk-gd[aria-pressed="true"] { color: #0c7a43; }
+.lk-gd[aria-pressed="true"] svg { fill: currentColor; }
+.lk-suite { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.lk-suite .lk-plus { margin: 0; }
 .lk-tu.pris .lk-tc, .lk-tu.pris .n { opacity: .5; }
 .lk-tc { aspect-ratio: 63 / 88; position: relative; display: block; }
 .lk-tc img { display: block; width: 100%; height: auto; aspect-ratio: 63 / 88; background: var(--ph1); object-fit: cover; border-radius: 6px; box-shadow: 0 2px 7px rgba(0, 0, 0, .2); }
