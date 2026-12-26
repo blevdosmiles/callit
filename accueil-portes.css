@@ -166,7 +166,7 @@
   .scd-cw { right: 48px; } .acx-m.g { left: -26px; } .acx-m.d { left: calc(100% + 24px); } .scd-tx, .acx-t { width: 132px; } .scd-tx b { font-size: 21px; } .scd-box .scd-heart { display: none; } /* pas la place à côté de la loupe */
 }
 @media (max-width: 359px) {
-  .scd-cw { right: 34px; } .acx-m.d { left: calc(100% + 14px); } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
+  .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
   .acp-go { padding: 0 12px; font-size: 14px; } .acp-tv { font-size: 14px; }
   .acq-du { gap: 16px; } .acj-so { transform: scale(.86); }
 }

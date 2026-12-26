@@ -50,9 +50,10 @@
       <div class="scd-tx"><b>${tr('Scanne ta carte')}</b></div><span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></span></div></a>${coeur}</div>`;
   }
 
-  /* L'animation du scan, 12 s en boucle, avec les mêmes gestes que le vrai scanner : la carte est reconnue, ses bords puis son cadre
-     sont posés et mesurés, une loupe suit le tour de la carte, une lumière rasante passe sur la surface, la cote s'affiche. */
-  const D = 12000, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
+  /* L'animation du scan, 14 s en boucle, dans l'ordre du vrai scanner (Jérémie, 26/12 : « pas l'impression que les étapes soient dans l'ordre ») :
+     la carte est lue, puis reconnue, sa cote s'affiche ; ensuite ses bords et son cadre sont posés et mesurés, une loupe suit le tour, une
+     lumière rasante passe sur la surface. */
+  const D = 13900, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
   let repere = null; // une animation en cours : si l'accueil se redessine, la suivante reprend au même endroit
   const vus = new Map(); // élément suivi → ses animations, en pause hors de l'écran
   const oeil = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
@@ -71,35 +72,35 @@
     const mk = (cl, css, html) => { const e = document.createElement('span'); e.className = 'acx ' + cl; Object.assign(e.style, css || {}); if (html) e.innerHTML = html; cw.append(e); return e; };
     const vis = (e, a, b, t0 = 'none', t1 = 'none') => kf(e, [[0, { opacity: 0, transform: t0 }], [a, { opacity: 0, transform: t0 }], [a + 350, { opacity: 1, transform: t1 }], [b, { opacity: 1, transform: t1 }], [b + 300, { opacity: 0, transform: t1 }], [D, { opacity: 0, transform: t1 }]]);
     const penche = getComputedStyle(cw).getPropertyValue('--penche').trim() || '5deg';
-    kf(cw, [[0, { transform: `rotate(${penche})` }], [1500, { transform: `rotate(${penche})` }], [2100, { transform: 'none' }], [10500, { transform: 'none' }], [11200, { transform: `rotate(${penche})` }], [D, { transform: `rotate(${penche})` }]]);
-    cw.querySelectorAll(':scope > i').forEach(e => kf(e, [[0, { opacity: 1 }], [1500, { opacity: 1 }], [1900, { opacity: 0 }], [10500, { opacity: 0 }], [11200, { opacity: 1 }], [D, { opacity: 1 }]]));
+    kf(cw, [[0, { transform: `rotate(${penche})` }], [3400, { transform: `rotate(${penche})` }], [4000, { transform: 'none' }], [12400, { transform: 'none' }], [13100, { transform: `rotate(${penche})` }], [D, { transform: `rotate(${penche})` }]]);
+    cw.querySelectorAll(':scope > i').forEach(e => kf(e, [[0, { opacity: 1 }], [3400, { opacity: 1 }], [3800, { opacity: 0 }], [12400, { opacity: 0 }], [13100, { opacity: 1 }], [D, { opacity: 1 }]]));
     // la bande de lumière qui lit la carte
     const bande = mk('acx-b', {}, '<b></b>').firstChild;
     kf(bande, [[0, { transform: 'translateY(-100%)', opacity: 1 }], [1450, { transform: 'translateY(222%)', opacity: 1 }], [1500, { transform: 'translateY(222%)', opacity: 0 }], [D, { transform: 'translateY(222%)', opacity: 0 }]]);
     // blanc = bord de la carte, vert = cadre imprimé (« Vérifier le centrage ») ; ils arrivent de l'extérieur
     const traits = [['v', 0, 'o'], ['v', 100, 'o'], ['h', 0, 'o'], ['h', 100, 'o']];
     if (cadre) traits.push(['v', cadre[0], 'n'], ['v', 100 - cadre[2], 'n'], ['h', cadre[1], 'n'], ['h', 100 - cadre[3], 'n']);
-    traits.forEach(([o, x, cl], i) => { const e = mk('acx-l ' + o + ' ' + cl, o === 'v' ? { left: x + '%' } : { top: x + '%' }), q = x < 50 ? -1 : 1; vis(e, 2050 + i * 150 + (i > 3 ? 150 : 0), 5750, o === 'v' ? `translate(${q * 22}px,0)` : `translate(0,${q * 22}px)`); });
+    traits.forEach(([o, x, cl], i) => { const e = mk('acx-l ' + o + ' ' + cl, o === 'v' ? { left: x + '%' } : { top: x + '%' }), q = x < 50 ? -1 : 1; vis(e, 3950 + i * 150 + (i > 3 ? 150 : 0), 7650, o === 'v' ? `translate(${q * 22}px,0)` : `translate(0,${q * 22}px)`); });
     let centrage = '';
     if (cadre) {
       const mm = v => F('{0} mm', v.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-      [[3500, cadre[0] * .63, 'g'], [3750, cadre[2] * .63, 'd'], [4000, cadre[1] * .88, 'ha'], [4250, cadre[3] * .88, 'ba']].forEach(([t, v, cote]) => vis(mk('acx-m ' + cote, {}, '<b>' + esc(mm(v)) + '</b>').firstChild, t, 5750, 'scale(.7)'));
+      [[5400, cadre[0] * .63, 'g'], [5650, cadre[2] * .63, 'd'], [5900, cadre[1] * .88, 'ha'], [6150, cadre[3] * .88, 'ba']].forEach(([t, v, cote]) => vis(mk('acx-m ' + cote, {}, '<b>' + esc(mm(v)) + '</b>').firstChild, t, 7650, 'scale(.7)'));
       const g = Math.round(100 * cadre[0] / (cadre[0] + cadre[2])); centrage = Math.max(g, 100 - g) + '/' + Math.min(g, 100 - g);
     }
     // la loupe : elle part de la carte entière, suit le tour coin après coin et ressort
-    const Z = petit ? 4.2 : 3.4, qw = petit ? (st.clientWidth < 326 ? 116 : 148) : 188, qh = petit ? 132 : 208;
+    const Z = petit ? 4.2 : 3.4, qw = petit ? (st.clientWidth < 326 ? 116 : 140) : 188, qh = petit ? 132 : 208;
     const lp = mk('acx-z', { width: qw + 'px', height: qh + 'px', margin: `${-qh / 2}px 0 0 ${-qw / 2}px` }, '<u><svg viewBox="0 0 630 880" preserveAspectRatio="none"><rect x="2" y="2" width="626" height="876" rx="29" pathLength="1000"/></svg></u><i></i><i></i><i></i><i></i>'), u = lp.firstChild;
     Object.assign(u.style, { width: L * Z + 'px', height: H * Z + 'px', backgroundImage: `url("${src}")` });
     const vue = (x, y, s) => `translate(${(qw / 2 - L * Z * s * x / 100).toFixed(1)}px,${(qh / 2 - H * Z * s * y / 100).toFixed(1)}px) scale(${s})`, loin = vue(50, 50, 1 / Z);
-    kf(lp, [[0, { opacity: 0 }], [5850, { opacity: 0 }], [6100, { opacity: 1 }], [9350, { opacity: 1 }], [9600, { opacity: 0 }], [D, { opacity: 0 }]]);
-    kf(u, [[0, { transform: loin }], [6000, { transform: loin, easing: E1 }], [6650, { transform: vue(12, 9, 1) }], [6900, { transform: vue(12, 9, 1), easing: E1 }], [7500, { transform: vue(88, 9, 1) }], [7700, { transform: vue(88, 9, 1), easing: E1 }], [8300, { transform: vue(88, 91, 1) }], [8500, { transform: vue(88, 91, 1), easing: E1 }], [8900, { transform: vue(12, 91, 1), easing: E1 }], [9400, { transform: loin }], [D, { transform: loin }]]);
-    kf(u.querySelector('rect'), [[0, { strokeDashoffset: 1000, easing: 'linear' }], [6300, { strokeDashoffset: 1000, easing: 'cubic-bezier(.4,0,.3,1)' }], [9000, { strokeDashoffset: 0 }], [D, { strokeDashoffset: 0 }]]);
+    kf(lp, [[0, { opacity: 0 }], [7750, { opacity: 0 }], [8000, { opacity: 1 }], [11250, { opacity: 1 }], [11500, { opacity: 0 }], [D, { opacity: 0 }]]);
+    kf(u, [[0, { transform: loin }], [7900, { transform: loin, easing: E1 }], [8550, { transform: vue(12, 9, 1) }], [8800, { transform: vue(12, 9, 1), easing: E1 }], [9400, { transform: vue(88, 9, 1) }], [9600, { transform: vue(88, 9, 1), easing: E1 }], [10200, { transform: vue(88, 91, 1) }], [10400, { transform: vue(88, 91, 1), easing: E1 }], [10800, { transform: vue(12, 91, 1), easing: E1 }], [11300, { transform: loin }], [D, { transform: loin }]]);
+    kf(u.querySelector('rect'), [[0, { strokeDashoffset: 1000, easing: 'linear' }], [8200, { strokeDashoffset: 1000, easing: 'cubic-bezier(.4,0,.3,1)' }], [10900, { strokeDashoffset: 0 }], [D, { strokeDashoffset: 0 }]]);
     const lu = mk('acx-s', {}, '<b></b>');
-    kf(lu, [[0, { opacity: 0 }], [9450, { opacity: 0 }], [9700, { opacity: 1 }], [10400, { opacity: 1 }], [10650, { opacity: 0 }], [D, { opacity: 0 }]]);
-    kf(lu.firstChild, [[0, { transform: 'translateX(-22%)' }], [9500, { transform: 'translateX(-22%)', easing: 'cubic-bezier(.35,0,.45,1)' }], [10600, { transform: 'translateX(22%)' }], [D, { transform: 'translateX(22%)' }]]);
+    kf(lu, [[0, { opacity: 0 }], [11350, { opacity: 0 }], [11600, { opacity: 1 }], [12300, { opacity: 1 }], [12550, { opacity: 0 }], [D, { opacity: 0 }]]);
+    kf(lu.firstChild, [[0, { transform: 'translateX(-22%)' }], [11400, { transform: 'translateX(-22%)', easing: 'cubic-bezier(.35,0,.45,1)' }], [12500, { transform: 'translateX(22%)' }], [D, { transform: 'translateX(22%)' }]]);
     // ce que le scan lit, à côté de la carte
     const tx = document.createElement('div'); tx.className = 'acx-t'; tx.setAttribute('aria-hidden', 'true');
-    const etat = [[600, 1800, 'Reconnue', cw.dataset.nm, 'n s1'], [4550, 5800, centrage ? 'Centrage' : '', centrage || tr('Bords de la carte'), centrage ? '' : 'n'], [6100, 9250, 'État', tr('Coins et bords'), 'n s1'], [9550, 10350, 'État', tr('Surface'), 'n s1'], [10650, 11700, 'Cote', cw.dataset.px, 'p']];
+    const etat = [[1500, 2650, 'Reconnue', cw.dataset.nm, 'n s1'], [2850, 4050, 'Cote', cw.dataset.px, 'p'], [6450, 7700, centrage ? 'Centrage' : '', centrage || tr('Bords de la carte'), centrage ? '' : 'n'], [8000, 11150, 'État', tr('Coins et bords'), 'n s1'], [11450, 12250, 'État', tr('Surface'), 'n s1']];
     tx.innerHTML = etat.map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
     st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     // l'accueil se redessine quand des données arrivent : l'animation reprend où elle en était
