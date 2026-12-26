@@ -22,7 +22,8 @@ export function facesDe(p, h, prof) {
   const [a, b] = p.rc ? [fu + (1 - fu) * .05, 1 - (1 - fu) * .06] : [.965, .985]; // sans photo du côté : la couleur du bord de la face
   q([w / 2, 0, 0], [w / 2, 0, -D], [w / 2, h, -D], [w / 2, h, 0], a, b, e, 1 - e, .62);
   q([-w / 2, 0, -D], [-w / 2, 0, 0], [-w / 2, h, 0], [-w / 2, h, -D], a, b, e, 1 - e, .62);
-  q([-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -D], [-w / 2, h, -D], .12 * fu, .88 * fu, .965, .985, 1.05);
+  if (p.des) q([-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -D], [-w / 2, h, -D], .012 * fu, .024 * fu, .5, .52, 1.12); // emballage dessiné : le dessus est uni
+  else q([-w / 2, h, 0], [w / 2, h, 0], [w / 2, h, -D], [-w / 2, h, -D], .12 * fu, .88 * fu, .965, .985, 1.05);
   return F;
 }
 export function produits(rendu, liste) {
