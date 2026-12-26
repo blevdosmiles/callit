@@ -1,6 +1,6 @@
 // Les étiquettes de prix (une seule image pour toutes), les enseignes des rayons et le néon « CallIt! »
 import * as THREE from 'three';
-import { ETAGERES_MUR, HU, FRONTON, LU, NEON, PANNEAU, UNITES, W, Z_AVANT } from './scene.js';
+import { COIN, ETAGERES_MUR, HU, FRONTON, LU, NEON, PANNEAU, PU, UNITES, poseMur, W, Z_AVANT } from './scene.js';
 
 const F = (a, n) => new THREE.Float32BufferAttribute(a, n);
 function toile(l, h) { const c = document.createElement('canvas'); c.width = l; c.height = h; return [c, c.getContext('2d')]; }
@@ -34,6 +34,7 @@ export function enseignes(rendu, textes) {
     x.fillText(texte, gauche ? 8 : 512, c.height / 2 + k * .04); const o = new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshBasicMaterial({ map: carte(c, rendu), transparent: true, depthWrite: false })); o.position.set(...p); o.rotation.y = ry; o.renderOrder = 2; o.name = 'enseigne'; G.add(o);
   };
   ['displays', 'etb', 'coffrets'].forEach((k, i) => poser(textes[k], LU - .1, FRONTON * .9, .088, '#12382a', [UNITES[i], HU + FRONTON / 2, Z_AVANT + .0125], 0));
+  for (const n in COIN) poser(textes[n], COIN[n].l - .1, FRONTON * .9, .088, '#12382a', poseMur(COIN[n], 0, HU + FRONTON / 2, PU + .0125), COIN[n].mur === 'gauche' ? Math.PI / 2 : 0);
   poser(textes.blisters, 1.6, .2, .125, '#f3efe4', [-W / 2 + .012, PANNEAU.y1 + .16, PANNEAU.z1 - .8], Math.PI / 2, 1);
   poser(textes.vintage, 1.6, .2, .125, '#f3efe4', [W / 2 - .012, ETAGERES_MUR.y[1] + .36, ETAGERES_MUR.z0 + .8], -Math.PI / 2, 1);
   return G;

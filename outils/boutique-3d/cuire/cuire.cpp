@@ -16,10 +16,11 @@ static inline float dot(V a, V b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static inline V croix(V a, V b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 static inline V norme(V a) { return a * (1.f / std::sqrt(dot(a, a))); }
 struct R { uint64_t s; float f() { s ^= s >> 12; s ^= s << 25; s ^= s >> 27; return (uint32_t)((s * 2685821657736338717ull) >> 40) / 16777216.f; } };
-const int MAX = 96;
+const int MAX = 512;
 alignas(32) static float X0[MAX], Y0[MAX], Z0[MAX], X1[MAX], Y1[MAX], Z1[MAX];
 static int MB[MAX], NB = 0, NBA = 0, PAROI[6]; static V SALLE0, SALLE1;
-struct Lum { int t; V c, u, v, n, l; int deux; float ci, co; };
+alignas(32) static float GX0[MAX / 8], GY0[MAX / 8], GZ0[MAX / 8], GX1[MAX / 8], GY1[MAX / 8], GZ1[MAX / 8]; static int NG = 0;
+struct Lum { int t; V c, u, v, n, l; int deux; float ci, co; int petite = 0; };
 static std::vector<Lum> LU; static std::vector<V> MAT;
 struct Face { V o, u, v, n; int nu, nv; };
 static std::vector<Face> FA;
@@ -33,13 +34,20 @@ static float toucher(V o, V d, V &n, int &m) {
   if (tx <= ty && tx <= tz) { best = tx; n = {d.x > 0 ? -1.f : 1.f, 0, 0}; m = PAROI[d.x > 0 ? 1 : 0]; }
   else if (ty <= tz) { best = ty; n = {0, d.y > 0 ? -1.f : 1.f, 0}; m = PAROI[d.y > 0 ? 3 : 2]; }
   else { best = tz; n = {0, 0, d.z > 0 ? -1.f : 1.f}; m = PAROI[d.z > 0 ? 5 : 4]; }
-  alignas(32) float T[MAX];
-  for (int i = 0; i < NBA; i++) {
-    float a = (X0[i] - o.x) * inv.x, b = (X1[i] - o.x) * inv.x, c = (Y0[i] - o.y) * inv.y, e = (Y1[i] - o.y) * inv.y, f = (Z0[i] - o.z) * inv.z, g = (Z1[i] - o.z) * inv.z;
+  alignas(32) float TG[MAX / 8];
+  for (int i = 0; i < NG; i++) {
+    float a = (GX0[i] - o.x) * inv.x, b = (GX1[i] - o.x) * inv.x, c = (GY0[i] - o.y) * inv.y, e = (GY1[i] - o.y) * inv.y, f = (GZ0[i] - o.z) * inv.z, g = (GZ1[i] - o.z) * inv.z;
     float lo = std::fmax(std::fmax(std::fmin(a, b), std::fmin(c, e)), std::fmin(f, g)), hi = std::fmin(std::fmin(std::fmax(a, b), std::fmax(c, e)), std::fmax(f, g));
-    T[i] = (lo < hi && lo > 1e-5f) ? lo : 1e9f;
+    TG[i] = (lo <= hi && hi > 0) ? std::fmax(lo, 0.f) : 1e9f;
   }
-  for (int i = 0; i < NBA; i++) if (T[i] < best) { best = T[i]; qui = i; }
+  for (int q = 0; q < NG; q++) if (TG[q] < best) {
+    alignas(32) float T[8]; const int k0 = q * 8;
+    for (int j = 0; j < 8; j++) { int i = k0 + j;
+      float a = (X0[i] - o.x) * inv.x, b = (X1[i] - o.x) * inv.x, c = (Y0[i] - o.y) * inv.y, e = (Y1[i] - o.y) * inv.y, f = (Z0[i] - o.z) * inv.z, g = (Z1[i] - o.z) * inv.z;
+      float lo = std::fmax(std::fmax(std::fmin(a, b), std::fmin(c, e)), std::fmin(f, g)), hi = std::fmin(std::fmin(std::fmax(a, b), std::fmax(c, e)), std::fmax(f, g));
+      T[j] = (lo < hi && lo > 1e-5f) ? lo : 1e9f; }
+    for (int j = 0; j < 8; j++) if (T[j] < best) { best = T[j]; qui = k0 + j; }
+  }
   if (qui >= 0) {
     m = MB[qui]; V p = o + d * best;
     float e = 1e-4f + best * 1e-5f; n = {0, 0, 0};
@@ -51,24 +59,32 @@ static float toucher(V o, V d, V &n, int &m) {
 }
 static bool cache(V o, V d, float max) {
   V inv = {1.f / (std::fabs(d.x) < 1e-7f ? 1e-7f : d.x), 1.f / (std::fabs(d.y) < 1e-7f ? 1e-7f : d.y), 1.f / (std::fabs(d.z) < 1e-7f ? 1e-7f : d.z)};
-  int k = 0;
-  for (int i = 0; i < NBA; i++) {
-    float a = (X0[i] - o.x) * inv.x, b = (X1[i] - o.x) * inv.x, c = (Y0[i] - o.y) * inv.y, e = (Y1[i] - o.y) * inv.y, f = (Z0[i] - o.z) * inv.z, g = (Z1[i] - o.z) * inv.z;
+  alignas(32) int TG[MAX / 8];
+  for (int i = 0; i < NG; i++) {
+    float a = (GX0[i] - o.x) * inv.x, b = (GX1[i] - o.x) * inv.x, c = (GY0[i] - o.y) * inv.y, e = (GY1[i] - o.y) * inv.y, f = (GZ0[i] - o.z) * inv.z, g = (GZ1[i] - o.z) * inv.z;
     float lo = std::fmax(std::fmax(std::fmin(a, b), std::fmin(c, e)), std::fmin(f, g)), hi = std::fmin(std::fmin(std::fmax(a, b), std::fmax(c, e)), std::fmax(f, g));
-    k |= (lo < hi && hi > 1e-4f && lo < max);
+    TG[i] = (lo <= hi && hi > 0 && lo < max);
+  }
+  int k = 0;
+  for (int q = 0; q < NG && !k; q++) if (TG[q]) { const int k0 = q * 8;
+    for (int j = 0; j < 8; j++) { int i = k0 + j;
+      float a = (X0[i] - o.x) * inv.x, b = (X1[i] - o.x) * inv.x, c = (Y0[i] - o.y) * inv.y, e = (Y1[i] - o.y) * inv.y, f = (Z0[i] - o.z) * inv.z, g = (Z1[i] - o.z) * inv.z;
+      float lo = std::fmax(std::fmax(std::fmin(a, b), std::fmin(c, e)), std::fmin(f, g)), hi = std::fmin(std::fmin(std::fmax(a, b), std::fmax(c, e)), std::fmax(f, g));
+      k |= (lo < hi && hi > 1e-4f && lo < max); }
   }
   return k;
 }
 // Lumière directe reçue en p : une lumière tirée au sort selon ce que chacune apporte, puis son rayon d'ombre
 static V directe(V p, V n, R &r) {
-  int N = LU.size(); float w[64], som = 0; V dir[64], c[64]; float dist[64];
+  int N = LU.size(); float w[256], som = 0; V dir[256], c[256]; float dist[256]; const int tour = (int)(r.f() * 4);
   for (int i = 0; i < N; i++) {
-    const Lum &L = LU[i]; float a = r.f() * 2 - 1, b = r.f() * 2 - 1; w[i] = 0; V q, e;
+    const Lum &L = LU[i]; w[i] = 0; float loin = 1; if (L.t == 0 && L.petite) { V z = L.c - p; if (dot(z, z) > 2.2f) { if (((i + tour) & 3) != 0) continue; loin = 4; } } float a = r.f() * 2 - 1, b = r.f() * 2 - 1; V q, e;
     if (L.t == 0) q = L.c + L.u * a + L.v * b;
     else { float rr = L.u.x * std::sqrt(std::fabs(a)), th = b * 3.14159265f; q = L.c + V{rr * std::cos(th), 0, rr * std::sin(th)}; }
     V d = q - p; float d2 = dot(d, d), l = std::sqrt(d2); d = d * (1.f / l); float cs = dot(d, n); if (cs <= 0) continue;
     if (L.t == 0) { float cl = -dot(d, L.n); if (L.deux) cl = std::fabs(cl); if (cl <= 0) continue; V k = croix(L.u, L.v); float aire = 4 * std::sqrt(dot(k, k)); e = L.l * (cs * cl * aire / std::fmax(d2, 1e-4f)); }
     else { float ca = -dot(d, L.n), f = (ca - L.co) / (L.ci - L.co); if (f <= 0) continue; if (f > 1) f = 1; f = f * f * (3 - 2 * f); e = L.l * (f * cs / d2); }
+    if (loin > 1) e = e * loin;
     c[i] = e; dir[i] = d; dist[i] = l; w[i] = .3f * e.x + .6f * e.y + .1f * e.z; som += w[i];
   }
   if (som <= 0) return {0, 0, 0};
@@ -89,14 +105,16 @@ static V recue(V p, V n, R &r, int prof) {
 }
 static bool dedans(V p) { for (int i = 0; i < NB; i++) if (p.x > X0[i] + 1e-4f && p.x < X1[i] - 1e-4f && p.y > Y0[i] + 1e-4f && p.y < Y1[i] - 1e-4f && p.z > Z0[i] + 1e-4f && p.z < Z1[i] - 1e-4f) return true; return false; }
 int main(int c, char **v) {
-  FILE *f = fopen(v[1], "r"); int spp = c > 3 ? atoi(v[3]) : 128; float w, d, h; int n;
-  if (!f || fscanf(f, " salle %f %f %f", &w, &d, &h) != 3) return 1; SALLE0 = {-w / 2, 0, -d / 2}; SALLE1 = {w / 2, h, d / 2};
+  FILE *f = fopen(v[1], "r"); int spp = c > 3 ? atoi(v[3]) : 128; float w, d, h, ze; int n;
+  if (!f || fscanf(f, " salle %f %f %f %f", &w, &d, &h, &ze) != 4) return 1; SALLE0 = {-w / 2, 0, -d / 2}; SALLE1 = {w / 2, h, ze};
   if (fscanf(f, " matieres %d", &n) != 1) return 1; MAT.resize(n); for (auto &m : MAT) if (fscanf(f, "%f %f %f", &m.x, &m.y, &m.z) != 3) return 1;
   if (fscanf(f, " parois %d %d %d %d %d %d", PAROI, PAROI + 1, PAROI + 2, PAROI + 3, PAROI + 4, PAROI + 5) != 6) return 1;
   if (fscanf(f, " boites %d", &NB) != 1) return 1; for (int i = 0; i < NB; i++) if (fscanf(f, "%d %f %f %f %f %f %f", &MB[i], &X0[i], &Y0[i], &Z0[i], &X1[i], &Y1[i], &Z1[i]) != 7) return 1;
   NBA = (NB + 7) / 8 * 8; for (int i = NB; i < NBA; i++) { X0[i] = Y0[i] = Z0[i] = 1e6f; X1[i] = Y1[i] = Z1[i] = 1e6f; }
+  NG = NBA / 8; for (int q = 0; q < NG; q++) { GX0[q] = GY0[q] = GZ0[q] = 1e6f; GX1[q] = GY1[q] = GZ1[q] = -1e6f; for (int j = 0; j < 8; j++) { int i = q * 8 + j; if (i >= NB) continue; GX0[q] = std::fmin(GX0[q], X0[i]); GY0[q] = std::fmin(GY0[q], Y0[i]); GZ0[q] = std::fmin(GZ0[q], Z0[i]); GX1[q] = std::fmax(GX1[q], X1[i]); GY1[q] = std::fmax(GY1[q], Y1[i]); GZ1[q] = std::fmax(GZ1[q], Z1[i]); } }
   if (fscanf(f, " lumieres %d", &n) != 1) return 1; LU.resize(n);
   for (auto &L : LU) if (fscanf(f, "%d %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %d %f %f", &L.t, &L.c.x, &L.c.y, &L.c.z, &L.u.x, &L.u.y, &L.u.z, &L.v.x, &L.v.y, &L.v.z, &L.n.x, &L.n.y, &L.n.z, &L.l.x, &L.l.y, &L.l.z, &L.deux, &L.ci, &L.co) != 19) return 1;
+  for (auto &L : LU) L.petite = L.t == 0 && !L.deux && 4 * std::sqrt(dot(croix(L.u, L.v), croix(L.u, L.v))) < .05f;
   if (fscanf(f, " faces %d", &n) != 1) return 1; FA.resize(n);
   for (auto &F : FA) if (fscanf(f, "%f %f %f %f %f %f %f %f %f %f %f %f %d %d", &F.o.x, &F.o.y, &F.o.z, &F.u.x, &F.u.y, &F.u.z, &F.v.x, &F.v.y, &F.v.z, &F.n.x, &F.n.y, &F.n.z, &F.nu, &F.nv) != 14) return 1;
   fclose(f);

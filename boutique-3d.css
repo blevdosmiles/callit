@@ -64,9 +64,10 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 @supports (grid-template-rows: subgrid) { .prices.seal-prix { grid-template-rows: auto auto 1fr; } .prices.seal-prix > * { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* les deux prix à la même hauteur, même si un libellé passe à la ligne */
 .oa-depart { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; padding: 12px; border: 0; border-right: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* Fiche d'une figurine sans photo : celle de l'annonce eBay */
-.seal-hero.an { height: 232px; overflow: hidden; }
-.oa-photo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; color: var(--muted); font-size: var(--t-s); text-decoration: none; }
-.oa-photo img { height: 184px; max-width: 100%; object-fit: contain; border-radius: var(--r-s, 8px); }
+.seal-hero.an { overflow: hidden; }
+.oa-photo { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: var(--hb, 100%); color: var(--muted); font-size: var(--t-s); text-decoration: none; }
+.oa-photo span { position: absolute; top: 100%; left: 0; right: 0; line-height: 28px; text-align: center; }
+.oa-photo img { max-height: 100%; max-width: 100%; object-fit: contain; border-radius: var(--r-s, 8px); }
 .oa-depart:active { background: var(--soft); }
 .oa-depart:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; border-radius: var(--radius); }
 .oa-depart[aria-busy] .num, .oa-depart[aria-busy] .lab:last-child { height: 14px; margin: 6px 0 7px; border-radius: 6px; background: var(--chip); }
@@ -87,9 +88,15 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .oa-lgs[aria-busy] .oa-lg b:empty { display: block; width: 52px; height: 12px; margin: 4px 0; border-radius: 6px; background: currentColor; opacity: .14; }
 /* Sur la fiche d'un scellé : le même cadre que ses autres blocs */
 .oa-fiche .oa-ls, .oa-fiche .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+.oa-fiche-pz .oa-ls, .oa-fiche-pz .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+.oa-fiche-pz .fc-ench { padding: 2px 14px; }
+.oa-fiche-pz .fc-ench-l:first-child { border-top: 0; }
+.pz-dit { font-size: var(--t-s); font-weight: 600; color: var(--ink); }
+.oa-fiche-pz .fc-ench-titre { font-weight: 400; }
 .oa-fiche .fc-ench { margin-top: 12px; padding: 12px 14px 4px; }
-.oa-fiche .oa-plus { margin: 12px 0 0; padding-right: 44px; line-height: 1.6; } /* le bouton « Signaler un problème » flotte à droite, en bas de la page */
+.oa-fiche .oa-plus, .oa-fiche-pz .oa-plus { margin: 12px 0 0; padding-right: 44px; line-height: 1.6; } /* le bouton « Signaler un problème » flotte à droite, en bas de la page */
 .oa-fiche .oa-plus a { display: inline; }
+.oa-fiche-pz .oa-rien { border-bottom: 0; border-radius: var(--radius); background: var(--surface); }
 .oa-rien { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: var(--t-s); color: var(--muted); }
 @media (min-width: 760px) { /* une annonce par ligne, en colonnes */
   .oa-fiche .oa-l { justify-content: flex-start; min-height: 48px; }

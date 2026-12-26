@@ -4,6 +4,8 @@
 # Étapes : 1) catalogue des produits scellés Pokémon (tcgcsv.com) ; 2) correspondance avec data/sealed.json (noms Cardmarket) ;
 # 3) photos (tcgplayer-cdn.tcgplayer.com, 1000 px) ; 4) l'avant de chaque boîte redressé, suivi de son côté, ou la photo sans son fond ;
 # 5) salle3d/boites/<image>.webp et index.json { actif, p: { <produit Cardmarket>: [<image>, ra, rc, mode] } }.
+# Les cinq boîtes de figurines chinoises (858270, 883477, 899777, 903876, 911094) ne sont pas chez TCGplayer : photo du produit reprise de la fiche
+#    d'une boutique (Total Cards, TCGHobby) et détourée à part le 26/12/2026, à la demande de Jérémie. Ne pas les refaire avec cet outil.
 # Lancer : python3 outils/boites_salle.py [--essai] [--paires] [--refaire n°,n° | europe] [--cache dossier]   (opencv-python-headless et
 # numpy), puis outils/boites_japon.py : les produits japonais ont leur propre catalogue. --essai : la liste des changements, sans rien écrire.
 # --paires : seulement les corrections de PAIRES, sans chercher de photo pour les autres produits. --refaire 488309,712959 : redécoupe ces

@@ -534,7 +534,21 @@
     for (const o of tri) prendre(o, 1.3); return pris;
   }
 
-  G.CallItTitres = { plat, compter, especes, preparer, extensionDe, exigences, voisins, distinguer, lire, plausible, bornes, requete, langueTitre, confiance, louche, choisir, portEstime };
+  /* Booster vintage vendu à l'unité (26/12/2026, Jérémie : jamais de booster à l'unité, on peut le peser avant de le vendre ; sauf un vintage cher
+     dont l'annonce dit le poids). Renvoie null, ou { poids: 'lourd' | 'leger' | '', g, note } : ce que le titre affirme. « Lourd ? », « non
+     pesé », « possible heavy » n'affirment rien. */
+  const LOURD = /\b(heavy|lourde?|schwer\w*|pesante|pesado)\b/g, LEGER = /\b(light|leger|leicht\w*|leggero?|leggera|ligero)\b/g, PESE = /\b(pesee?|weighed|gewogen|pesat[ao])\b/g;
+  const PAS_PESE = /\b(non|not|pas|nicht|no|sin|jamais|never|nie|mai) (?:ete |been |stat[ao] )?(?:pes\w*|weigh\w*|gewogen)|\bun(?:weighed|gewogen)\b|\?|\b(possib\w*|peut etre|maybe|vielleicht|moglich\w*|forse|quizas?|likely|probabl\w*|wahrscheinlich)\b/;
+  const GRAMMES = /\b(\d\d)[.,](\d{1,3}) ?g(?:r|rams?|rammes?|ramm|rammi|ramos)?\b/g, NOTE = /\b(psa|cgc|bgs|pca) ?(10|[1-9](?:[.,]5)?)\b/g;
+  function poidsDit(titre) {
+    const t = brut(titre).replace(/[-_/|!]/g, ' ').replace(/ +/g, ' '), n = [...t.matchAll(NOTE)][0], note = n ? n[1].toUpperCase() + ' ' + n[2].replace(',', '.') : '';
+    const sur = !PAS_PESE.test(t), l = sur && t.search(LOURD) >= 0, p = sur && t.search(LEGER) >= 0, m = sur && [...t.matchAll(GRAMMES)][0], g = m ? +(m[1] + '.' + m[2]) : 0, pese = l !== p || !(l && p) && (t.search(PESE) >= 0 && sur || g > 15 && g < 30);
+    if (!pese && !note || l && p) return null;
+    // Le reste du titre se lit ensuite comme celui de n'importe quel booster
+    return { poids: l ? 'lourd' : p ? 'leger' : '', pese, g: g > 15 && g < 30 ? g : 0, note, titre: t.replace(NOTE, ' ').replace(GRAMMES, ' ').replace(LOURD, ' ').replace(LEGER, ' ').replace(PESE, ' ').replace(/\b(?:very|super|tres|ultra) (?= |$)/g, ' ') };
+  }
+
+  G.CallItTitres = { poidsDit, plat, compter, especes, preparer, extensionDe, exigences, voisins, distinguer, lire, plausible, bornes, requete, langueTitre, confiance, louche, choisir, portEstime };
   if (typeof render !== 'function') return;
 
   /* ---------- 4. Dans l'appli : les prix côte à côte ---------- */
@@ -689,6 +703,34 @@
     return `<div class="oa-ls">${rien}${[...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)].map(ligne).join('')}</div>
       ${ebayEncheres(encheres.filter(o => (!o.langue || o.langue === code) && Date.parse(o.fin) > Date.now()).slice(0, 3))}${ailleurs(x, lang, l.length && recherche)}`;
   }
+  /* Boosters vintage pesés ou gradés : les enchères, puis l'achat direct. Seulement les vendeurs bien notés (98 % d'avis positifs, 50 avis) : à
+     plusieurs centaines d'euros, un inconnu n'est jamais montré, même s'il est le seul. Un seul eBay lu : deux appels. */
+  const VINTAGE = { avant: '2012', cote: 100 };
+  const vintage = x => { const st = x.catFr === 'Boosters' && !x.asia && !/\(\d+ Cards?\)/i.test(x.name) && coteDe(x) >= VINTAGE.cote && sealSet(x); return !!st && !!st.date && st.date < VINTAGE.avant; };
+  const PESES = new Map(), pesesLus = x => { const v = PESES.get(x.id + S.country); return v && Date.now() - v.le < 6e5 ? v.l : null; };
+  async function lirePeses(x) {
+    const deja = pesesLus(x); if (deja) return deja;
+    await preparerTout(); const E = await savoir(x), cote = coteDe(x), site = marches()[0], d = await lireEbay(x, E, true, [site]); if (!d) return null;
+    const vus = new Map(), garder = (titre, av, pays, f) => {
+      const w = confiance(av) === 1 && vendDepuis(pays) && poidsDit(titre), lu = w && lire(w.titre, E, BASE, pays); if (!lu) return null;
+      return { ...w, titre, av, langue: langueTitre(titre, E.st.name, pays, [], true), ...f }; // lu dans le titre d'origine : « DE » y est en majuscules
+    };
+    const encheres = (d.encheres || []).map(a => garder(a.titre, a.vendeur, a.pays, { prix: a.prix, devise: a.devise, fin: a.fin, n: a.encheres, url: a.url, im: a.image, v: a.url })).filter(o => o && Date.parse(o.fin) > Date.now());
+    const direct = d.sites.flatMap(s => s.annonces).map(a => { const eu = enEur(a.p, a.d); return plausible(E, a.t, eu, cote) ? garder(a.t, a.av, a.pays, { prix: a.p, devise: a.d, eur: eu, port: a.l == null ? null : enEur(a.l, a.d), url: a.u, im: a.im, v: a.v }) : null; }).filter(Boolean).sort((a, b) => a.eur - b.eur)
+      .filter(o => { const n = vus.get(o.v) || 0; vus.set(o.v, n + 1); return n < 2; }); // deux annonces par vendeur : un seul remplissait la liste
+    // Un de chaque sorte à son tour (lourd, léger, gradé, pesé sans dire plus) : les moins chers sont tous légers
+    const sortes = new Map(); for (const o of direct) { const k = o.note ? 'note' : o.poids; if (!sortes.has(k)) sortes.set(k, []); sortes.get(k).push(o); }
+    const un = encheres.slice(0, 3), pris = []; for (let i = 0; i < direct.length; i++) for (const s of sortes.values()) if (s[i] && un.length + pris.length < 6) pris.push(s[i]);
+    const l = [...un, ...pris.sort((a, b) => a.eur - b.eur)]; PESES.set(x.id + S.country, { le: Date.now(), l }); return l;
+  }
+  function lignePesee(o) {
+    const l = ebayLink(o.url), g = o.g ? o.g.toLocaleString(LOCALE) + ' g' : '', dit = [o.note, o.poids ? tr(o.poids === 'lourd' ? 'Lourd' : 'Léger') : o.pese ? tr('Pesé') : '', g].filter(Boolean).join(' · ');
+    return `<a class="fc-ench-l" href="${esc(l.url)}" ${ebayRel(l)} title="${esc(o.titre + ebayAvisT(o.av))}">${o.im ? `<img src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
+      <span class="fc-ench-t"><span class="pz-dit">${esc(dit)}</span><span class="fc-ench-titre">${esc(o.titre)}</span><span class="small">${esc([nomLangue(o.langue), ebayAvis(o.av)].filter(Boolean).join(' · '))}</span></span>
+      <span class="fc-ench-p"><b>${esc(prixEn(o.prix, o.devise))}</b>${o.fin ? `<span class="fc-ebay-reste" data-fin="${esc(o.fin)}">${esc(ebayReste(o.fin))}</span><span class="small">${esc(F(o.n > 1 || (!o.n && UI !== 'fr') ? '{0} enchères' : '{0} enchère', o.n))}</span>` : `<span class="small">${esc(tr('Achat direct'))}</span><span class="small">${esc(port({ prix: o.eur, port: o.port }))}</span>`}</span></a>`;
+  }
+  const corpsPeses = l => (l && l.length ? `<div class="fc-ench">${l.map(lignePesee).join('')}</div><p class="oa-plus">${esc(tr('Poids annoncé par le vendeur. Lourd : sans doute une holo. Léger : sans doute pas.'))}${ebayLink(l[0].url).partner ? ' ' + esc(tr('Liens partenaires')) + '.' : ''}</p>`
+    : `<p class="oa-rien">${esc(tr(l ? 'Aucun booster pesé ou gradé chez un vendeur bien noté pour l’instant.' : 'eBay ne répond pas'))}</p>`);
   const enAttente = (x, lang) => `<div class="oa-ls" aria-busy="true">${vide(3)}${ligne(chezCardmarket(x, lang))}</div>`;
   const prixLangue = (lu, l) => { const o = lu && enLangueDe(lu.offres, codeDe(l))[0]; return o ? F('dès {0}', eur(o.prix)) : !lu || lu.muet ? '' : aLire(lu, l) ? tr('Voir') : '—'; };
   // La mienne d'abord, puis celles qui ont un prix, celles à chercher, et à la fin celles qui n'ont rien
@@ -757,7 +799,23 @@
   }
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
-    nom, annonces, // annonces(x) : les offres relues, pour la liste de cadeaux (liste.js)
+    nom, vintage,
+    annonces, // annonces(x) : les offres relues, pour la liste de cadeaux (liste.js)
+    // La case à gauche de la cote : la moins chère en achat direct (le prix d'une enchère en cours ne dit rien). La toucher descend aux annonces
+    departPese(x, l = pesesLus(x)) {
+      const o = l && l.filter(y => y.eur).sort((a, b) => a.eur - b.eur)[0], sous = o ? 'eBay' : l && l.length ? tr('aux enchères') : l ? tr('aucun prix sûr') : '';
+      return `<button type="button" class="oa-depart" data-act="versachat"${l ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('Pesé ou gradé'))}</span><span class="val num">${o ? F('dès {0}', eur(o.eur)) : l ? '—' : ''}</span><span class="lab">${esc(sous)}</span></button>`;
+    },
+    // Fiche d'un booster vintage, tout en bas de la page : rien ne bouge au-dessous quand les annonces arrivent
+    peses(x) {
+      const l = pesesLus(x);
+      return `<div class="sect"><h2 class="h2 oa-titre">${esc(tr('Pesés ou gradés sur eBay'))}</h2></div><div class="pad"><section class="oa oa-fiche-pz" data-pz="${x.id}"${l ? '' : ' aria-busy="true"'}>${l ? corpsPeses(l) : `<div class="oa-ls">${vide(3)}</div>`}</section></div>`;
+    },
+    async remplirPeses() {
+      const el = document.querySelector('[data-pz]'), x = el && SEALED && SEALED.byId.get(+el.dataset.pz); if (!x) return;
+      if (el.hasAttribute('aria-busy')) { const l = await lirePeses(x).catch(e => { console.error(e); return null; }), z = document.querySelector(`[data-pz="${x.id}"][aria-busy]`); if (z) { z.innerHTML = corpsPeses(l); z.removeAttribute('aria-busy'); const c = document.querySelector('.oa-depart'); if (c) poser(c, this.departPese(x, l || [])); } }
+      ebayCompte();
+    },
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
     // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
     // En attendant eBay (vite), le prix Cardmarket, déjà connu : le chiffre roule ensuite jusqu'au prix de l'annonce (Jérémie, 26/12/2026)

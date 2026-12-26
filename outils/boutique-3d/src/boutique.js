@@ -5,6 +5,7 @@ import { decor } from './decor.js';
 import { placer } from './rayons.js';
 import { produits } from './produits.js';
 import { enseignes, etiquettes, neon } from './etiquettes.js';
+import { drapeaux } from './drapeaux.js';
 import { TOUR, ZONES, ZONE_DE, vues } from './vues.js';
 import { vedette } from './vedette.js';
 
@@ -14,7 +15,7 @@ const AMIS = new Set([location.origin, 'https://localhost', 'http://localhost', 
 let origine = '*'; const dire = (type, x) => { if (parent !== window) try { parent.postMessage({ type: 'callit-boutique-' + type, ...x }, origine); } catch (e) { /* page fermée */ } };
 dire('la'); // la page est bien arrivée : sans ce signe, l'appli propose de réessayer sans attendre
 let heure = () => performance.now() / 1000;
-const TEXTES = { entree: 'Entrée', table: 'Nouveautés', blisters: 'Blisters', displays: 'Displays', etb: 'Coffrets Dresseur d’élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique en 3D' };
+const TEXTES = { entree: 'Entrée', table: 'Nouveautés', japon: 'Japon', chine: 'Chine', blisters: 'Blisters', displays: 'Displays', etb: 'Coffrets Dresseur d’élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique en 3D' };
 
 let rendu; try { rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: ESSAI }); } catch (e) { rendu = null; }
 if (!rendu) dire('erreur', { cause: '3d' }); else ouvrir().catch(e => { console.error(e); dire('erreur', { cause: 'reseau' }); });
@@ -32,19 +33,19 @@ async function ouvrir() {
     choisir: d => { if (pret) pret.choisir(String(d.pid)); else demande = String(d.pid); },
     fermer: () => { demande = 0; if (pret) pret.fermer(); },
   };
-  const [lumiere, R] = await ordre;
-  if (parent === window) recu(); else { dire('pret', { pids: Object.keys(R.p) }); await donnees; }
+  const [lumiere, R] = await ordre, theme = R.r.themes[Math.floor((Date.now() / 6e4 - new Date().getTimezoneOffset()) / 1440) % R.r.themes.length]; // un thème par jour, à minuit chez le visiteur
+  if (parent === window) recu(); else { dire('pret', { pids: Object.keys(R.p), theme: theme.nom, dessins: Object.keys(R.p).filter(i => R.p[i].des) }); await donnees; }
 
   /* ---- la pièce ---- */
   lumiere.channel = 1; lumiere.colorSpace = THREE.SRGBColorSpace; lumiere.generateMipmaps = false; lumiere.minFilter = THREE.LinearFilter;
-  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .06, 14), piece = decor(rendu, lumiere), liste = placer(R.r, R.p), P = produits(rendu, liste), enseigne = neon(), allume = []; scene.add(piece.groupe, P.boites, P.ombres, enseigne); P.initialiser();
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .06, 14), piece = decor(rendu, lumiere), liste = placer(R.r, R.p, theme), P = produits(rendu, liste), enseigne = neon(), drapeau = drapeaux(rendu), allume = []; scene.add(piece.groupe, P.boites, P.ombres, enseigne, drapeau.groupe); P.initialiser();
   const lampe = (o, c = o.material.color) => allume.push([c, c.clone()]); lampe(piece.bandes); lampe(enseigne); piece.verre.children.forEach(o => lampe(o));
   let tags = null, noms = null;
   function etiqueter() {
     for (const g of [tags, noms]) if (g) { scene.remove(g); g.traverse(o => { if (o.isMesh) { const i = allume.findIndex(a => a[0] === o.material.color); if (i >= 0) allume.splice(i, 1); o.geometry.dispose(); o.material.map.dispose(); o.material.dispose(); } }); }
     tags = etiquettes(rendu, liste, pid => D.prix[pid], pid => D.mentions[pid]); noms = enseignes(rendu, D.textes); scene.add(tags, noms); lampe(tags); noms.children.forEach(o => lampe(o)); eclairer(); nommer(); dessin();
   }
-  let jour = 0; function eclairer() { for (const m of piece.materiaux) m.lightMapIntensity = m.userData.force * jour; P.jour.value = jour; for (const [c, plein] of allume) c.copy(plein).multiplyScalar(plein === allume[1][1] ? Math.min(1, jour * 2.2) : jour); }
+  let jour = 0; function eclairer() { for (const m of piece.materiaux) m.lightMapIntensity = m.userData.force * jour; P.jour.value = jour; drapeau.forces.japon.value = drapeau.forces.chine.value = jour; for (const [c, plein] of allume) c.copy(plein).multiplyScalar(plein === allume[1][1] ? Math.min(1, jour * 2.2) : jour); }
 
   /* ---- vue, dessin à la demande ---- */
   const vue = vues(cam), E = vue.E, main = vedette(rendu, P.pile, f => '../salle3d/boites/' + f + '.webp', () => dessin());
@@ -86,7 +87,7 @@ async function ouvrir() {
     if (!m && marge) { let e = marge; for (const o of liste) if (present(o)) { const h = hautPx(o), l = h * o.w / o.h; o.boite.getCenter(v).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1) continue; const k = Math.hypot(Math.max(0, Math.abs((v.x + 1) / 2 * L - x) - l / 2), Math.max(0, Math.abs((1 - v.y) / 2 * H - y) - h / 2)); if (k < e) { e = k; m = o; } } } return m; // à côté : le plus proche du doigt
   }
   function versProduit(o, zoom) { const [z, k] = ZONE_DE[o.coin], Z = ZONES[z]; v.set(o.x, o.y + o.h / 2, o.z).sub(Z.p); aller(z, { u: z === 'mur' && !zoom ? Z.arrets[k] : v.dot(Z.d), v: zoom ? v.dot(Z.h1) : 0, zoom: zoom || 1 }); }
-  const COINS = [['mur', 0, [-1.93, 0, -3], [-.67, 2.5, -2.5]], ['mur', 1, [-.63, 0, -3], [.63, 2.5, -2.5]], ['mur', 2, [.67, 0, -3], [1.93, 2.5, -2.5]], ['blisters', 0, [-3.6, .4, -2.1], [-3.3, 2.7, 1.7]], ['vintage', 0, [2.3, 0, -1.4], [3.6, 2.7, 1.5]], ['table', 0, [-.85, 0, .55], [.85, 1.3, 1.45]]].map(([z, k, a, b]) => ({ z, k, b: new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)) }));
+  const COINS = [...ZONES.mur.arrets.map((x, k) => ['mur', k, [x - .63, 0, -3], [x + .63, 3, -2.5]]), ['blisters', 0, [-4.2, .4, -1], [-3.9, 2.7, 2.4]], ['japon', 0, [-4.1, 0, -2.5], [-3.65, 3, -1.36]], ['chine', 0, [-3.62, 0, -3], [-2.48, 3, -2.55]], ['vintage', 0, [2.55, 0, -1.4], [4.2, 2.7, 1.5]], ['table', 0, [-.85, 0, .55], [.85, 1.3, 1.45]]].map(([z, k, a, b]) => ({ z, k, b: new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)) }));
   function versCoin(x, y) { const r = viser(x, y); let m = null, d = 1e9; for (const c of COINS) if (r.intersectBox(c.b, v)) { const k = v.distanceTo(r.origin); if (k < d) { d = k; m = c; } } if (m) aller(m.z, m.z === 'mur' ? { u: ZONES.mur.arrets[m.k] } : bord(m.z, 1)); return !!m; }
   function toucher(x, y, doigt) {
     if (main.actif()) { if (main.ouvert && !main.touche(x, y)) { fermer(); dire('ferme'); } return; }

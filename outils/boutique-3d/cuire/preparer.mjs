@@ -1,8 +1,8 @@
 // Écrit la scène dans un fichier texte simple, lu par cuire.cpp
 import { writeFileSync } from 'node:fs';
-import { BOITES, LUMIERES, MATIERES, MESURES, W, D, H, faces } from '../src/scene.js';
+import { BOITES, LUMIERES, MATIERES, MESURES, W, D, H, ZE, faces } from '../src/scene.js';
 const noms = Object.keys(MATIERES), L = [];
-L.push(`salle ${W} ${D} ${H}`, `matieres ${noms.length}`, ...noms.map(n => MATIERES[n].join(' ')));
+L.push(`salle ${W} ${D} ${H} ${ZE}`, `matieres ${noms.length}`, ...noms.map(n => MATIERES[n].join(' ')));
 // matière des 6 parois, dans l'ordre -x +x -y +y -z +z
 L.push('parois ' + ['mur', 'mur', 'sol', 'plafond', 'mur', 'mur'].map(n => noms.indexOf(n)).join(' '));
 L.push(`boites ${BOITES.length}`, ...BOITES.map(b => [noms.indexOf(b.m), ...b.a, ...b.b].join(' ')));
