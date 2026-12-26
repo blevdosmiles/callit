@@ -11,7 +11,7 @@
   // une hausse en grand. Le bloc suit le type et la langue choisis ; sans aucune hausse (displays chinois en décembre 2026), les prix comme ils sont.
   const GROS = ['Displays', 'ETB', 'Coffrets'];
   function choisis(garde, type) {
-    const tout = D.l.map(([id, p, m]) => ({ x: SEALED.items.find(y => +y.id === id), p, m })).filter(o => o.x && garde(o.x) && (type || GROS.includes(o.x.catFr)) && !PHOTO_ABIMEE.has(+o.x.id) && sealPhoto(o.x));
+    const tout = D.l.map(([id, p, m]) => ({ x: SEALED.items.find(y => +y.id === id), p, m })).filter(o => o.x && garde(o.x) && (type || GROS.includes(o.x.catFr)) && sealPhoto(o.x));
     const un = (l, n, vus = new Set()) => { const k = o => { const s = sealSet(o.x); return s ? s.id : o.x.id; }, r = []; for (const min of [100, 50, 0]) for (const o of l) if (r.length < n && !r.includes(o) && sPrice(o.x) >= min && !vus.has(k(o))) { vus.add(k(o)); r.push(o); } return r; };
     const sur = (s, l) => [...l.filter(o => o.m === s), ...l.filter(o => o.m !== s)], vus = new Set(); // les mouvements sûrs d'abord
     const H = un(sur(1, tout.filter(o => evol(o.p, 30) > 0)), N, vus); if (!H.length) return { l: un(tout, N), titre: 'Les prix en ce moment' };
@@ -34,7 +34,6 @@
   const courbe = ({ Y, b, r }) => `<span class="sct-c" style="color:${teint(r)}"><svg viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="200" y1="${b}" y2="${b}"/><polygon points="0,48 ${pts(Y)} 200,48"/><polyline points="${pts(Y)}"/></svg><i style="left:100%;top:${Y[PTS - 1] / 48 * 100}%"></i></span>`;
   // La collection d'abord, puis le type : « Flammes Obsidiennes, ETB » se lit entier là où le nom complet était coupé
   const nom = x => { const st = !x.asia && sealSet(x), n = st && setName(st); return n ? [n, /bundle/i.test(x.name) ? 'Bundle' : ({ Displays: tr('Display'), ETB: 'ETB', Coffrets: tr('Coffret') })[x.catFr] || ''] : [sealNom(x).split(':')[0].replace(/Vol\.(?=\d)/, 'Vol. ').replace(/ (?:Booster Box|Display|League Battle Deck)$/, ''), ({ Displays: tr('Display'), ETB: 'ETB', Coffrets: tr('Coffret') })[x.catFr] || '']; };
-  const PHOTO_ABIMEE = new Set([813966]); // Évolutions Prismatiques, collection super premium : photo mal découpée
   const image = x => `<span class="sct-im">${sealPhoto(x)}</span>`;
   const grand = o => `<a class="tdc-un sct-un" href="#/scelle/${o.x.id}">${image(o.x)}<span class="tdc-tx"><span class="sct-tt"><b class="tdc-n">${esc(nom(o.x)[0])}</b><span class="sct-ty">${esc(nom(o.x)[1])}</span><span class="sct-px"><b class="num">${eur(sPrice(o.x))}</b> <span class="tdc-pc num${evol(o.p, jours) < 0 ? ' baisse' : ''}">${pc(evol(o.p, jours))}</span></span></span>${courbe(trace(o.p, jours))}</span></a>`;
   const petit = (o, i) => `<button type="button" data-sct="${i}" aria-label="${esc(sealNom(o.x))}">${image(o.x)}<span class="tdc-b"><b class="tdc-n">${esc(nom(o.x)[0])}</b><span class="sct-ty">${esc(nom(o.x)[1])}</span><span class="tdc-pc num${evol(o.p, jours) < 0 ? ' baisse' : ''}">${pc(evol(o.p, jours))}</span></span></button>`;
