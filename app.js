@@ -559,7 +559,8 @@ async function fetchGame(g) {
     c.langs = pkm ? regLangs[set.reg].filter(l => c.n[l]) : (c.lg ? [c.lg] : Object.keys(c.n).filter(l => LANG[l]));
     c.hay = null;
     c.key = (pkm ? set.reg : g) + ':' + set.id + ':' + c.num;
-    c.numN = String(c.num).replace(/^0+(?=\d)/, '').toLowerCase();
+    if (pkm && set.reg === 'en' && NUM_LETTRES[set.id]) numLettres(c, NUM_LETTRES[set.id]);
+    c.numN = String(c.imp || c.num).replace(/\/.*/, '').replace(/^0+(?=\d)/, '').toLowerCase();
     b.bykey.set(c.key, c);
   }
   b.cards = cards.slice(); // les cartes hors base (loadCmExtra) s'ajoutent à cette liste, pas à la base
@@ -571,6 +572,15 @@ async function fetchGame(g) {
   GAME_MEM.set(g, b);
   while (GAME_MEM.size > GAME_MEM_MAX) { const old = [...GAME_MEM.keys()].find(k => k !== g && k !== GAME); if (!old) break; GAME_MEM.delete(old); }
   return b;
+}
+/* Numéros à lettres, tels qu'imprimés (Jérémie, 26/12/2026 : l'Alakazam H1/H32 de Skyridge s'affichait « H01/144 »). Les cartes à part
+   d'un set ont leur propre total (« H1/H32 », « RC5/RC25 », « TG01/TG30 ») ; les promos, SH, SL, AR et RT n'en ont pas (« SWSH148 »).
+   Relevé sur les images officielles. set → { lettres : total ('' : aucun) }. c.num ne change pas : il sert aux clés et aux images. */
+const NUM_LETTRES = { ecard2: { H: 32 }, ecard3: { H: 32 }, bw11: { RC: 25 }, g1: { RC: 32 }, sma: { SV: 94 }, 'swsh4.5sv': { SV: 122 }, swsh9tg: { TG: 30 }, swsh10tg: { TG: 30 }, swsh11tg: { TG: 30 }, swsh12tg: { TG: 30 }, 'swsh12.5gg': { GG: 70 },
+  dp7: { SH: '' }, pl1: { SH: '' }, pl2: { RT: '' }, pl3: { SH: '', AR: '' }, pl4: { SH: '', AR: '' }, col1: { SL: '' }, dpp: { DP: '' }, hgssp: { HGSS: '' }, bwp: { BW: '' }, xyp: { XY: '' }, smp: { SM: '' }, swshp: { SWSH: '' } };
+function numLettres(c, t) {
+  const m = /^([A-Z]+)(\d+[a-z]?)$/.exec(c.num); if (!m || t[m[1]] === undefined) return;
+  c.imp = m[1] + (m[1] === 'H' ? m[2].replace(/^0+/, '') : m[2]) + (t[m[1]] ? '/' + m[1] + t[m[1]] : ''); // « H01 » dans la base, « H1 » sur la carte
 }
 // Évolutions arrivées après les cartes, ou refaites ce matin : appliquées sans recharger
 function evolArrive(b, e, plus) {
@@ -1153,9 +1163,10 @@ function setName(s, lang) { const n = s.name, gem = PKM && /^CBB(\d)C$/.exec(s.i
   return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || codeImprime(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
-const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
+const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.imp ? c.imp : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
 // Total imprimé à côté du numéro : celui du set, ou celui de la carte quand il change d'une carte à l'autre (Gem Pack chinois, « 0101/07 »)
-const totN = c => String(c.tot || c.set.count || '').replace(/^0+(?=\d)/, '');
+// (« H1/H32 » : 32 ; « SWSH148 » : aucun)
+const totN = c => c.imp ? (/\/\D*0*(\d+)$/.exec(c.imp) || ['', ''])[1] : String(c.tot || c.set.count || '').replace(/^0+(?=\d)/, '');
 const ill = c => (c.i != null ? DB.ills[c.i] : '');
 const RAR_FR = { Common: 'Commune', Uncommon: 'Peu commune', Rare: 'Rare', 'Rare Holo': 'Rare holo', 'Holo Rare': 'Rare holo', 'Secret Rare': 'Rare secrète', 'Ultra Rare': 'Ultra rare', 'Double rare': 'Double rare', 'Triple Rare': 'Triple rare', 'Illustration rare': 'Illustration rare', 'Special illustration rare': 'Illustration spéciale rare', 'Hyper rare': 'Hyper rare', 'Shiny rare': 'Rare chromatique', 'Shiny Ultra Rare': 'Ultra rare chromatique', 'Full Art Trainer': 'Dresseur pleine illustration', 'Amazing Rare': 'Magnifique rare', 'Radiant Rare': 'Radieuse', 'Prism Rare': 'Prisme rare', Vitrine: 'Showcase', None: '' };
 const rar = c => (c.r != null ? DB.rars[c.r] : '');
@@ -1444,6 +1455,10 @@ function prepareHay() {
 const RGB_MOTS = new Map([['rgb rvb r/g/b', 'rgb'], ['rouge red rot rojo rosso rossa 赤', 'r'], ['vert verte green grun verde 緑', 'g'], ['bleu bleue blue blau azul blu 青', 'b']]
   .flatMap(([mots, v]) => mots.split(' ').map(m => [m, v])));
 const estRGB = c => rar(c) === 'RGB Rare';
+// Numéro à lettres tapé (« h1/h32 », « tg05 ») : comparé sans les zéros, avec ou sans le total
+const NUM_LET = /^[a-z]{1,4}\d{1,3}[a-z]?(\/[a-z]{0,4}\d{1,3})?$/;
+const sansZeroLet = x => x.toLowerCase().replace(/([a-z])0+(?=\d)/g, '$1');
+const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return a === sansZeroLet(c.numN) && (!b || b.replace(/\D/g, '') === totN(c)); };
 function searchCards(params) {
   const raw = (params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC')); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
   const dem = PKM && window.CallItSet ? CallItSet.mots(norm(raw).split(/\s+/).filter(Boolean)) : null; // « gempack », « 151c chase card » (cartes-set.js)
@@ -1464,7 +1479,7 @@ function searchCards(params) {
   ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
   const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
-  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
+  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
   /* Code du set puis numéro, comme en bas à gauche de la carte (« CRI 040/086 », « me4 40 », « cri fr 40 ») : la carte elle-même
      d'abord. Le code seul (« cri ») : son set d'abord, les plus chères en tête. « mew » reste le Pokémon : « mew 25 » trouve aussi
      la carte 25 de 151 (code MEW), après les Mew. */
@@ -1487,6 +1502,7 @@ function searchCards(params) {
       const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
       if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += 3; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
+      if (c.imp && NUM_LET.test(t) && memeNumLet(c, t)) { score += 3; continue; } // « H1/H32 », « h01 », « swsh148 »
       let at = c.hay.indexOf(t);
       if (at < 0 && asie.has(t)) for (const v of asie.get(t)) { at = c.hay.indexOf(v); if (at >= 0) break; }
       if (at < 0) { ok = false; break; }
@@ -6052,6 +6068,10 @@ function codeMotif(c) {
   /* Gem Pack (16/12/2026, vraies photos) : chiffres en italique, la barre se lit souvent « 7 » ou « 1 » et un espace se glisse
      au milieu (« 120170748 », « 26 06/074 ») ; seules les versions d'un même Pokémon sont comparées. */
   if (PKM && c.tot && /^\d{4}$/.test(String(c.num || ''))) { const n = String(c.num), b = totN(c); const re = new RegExp('(^|[^0-9])' + n.slice(0, 2) + ' ?' + n.slice(2) + ' ?[/17|] ?0?' + b); re.slash = true; return re; }
+  /* Numéro à lettres et son total (26/12/2026), lettres écrites comme dans TS (S → 5). « H20/H32 » se lit souvent « H20/M32 »,
+     « H1M32 » ou « H1 1/H3Z » : la suite doit commencer par la barre, ou ressembler à « H32 ». C'est le H qui sépare la version
+     holo (H1/H32) de la normale (2/144), au même dessin. Pour RC, SV, TG et GG, les lettres et le numéro suffisent. */
+  if (PKM && c.imp && totN(c)) { const m = /^(\D+)0*(\d+)$/.exec(c.numN), l = codeNorm(m[1]), re = new RegExp(l === 'H' ? '(^|[^A-Z0-9])H ?' + m[2].split('').join(' ?') + ' ?(/|[HMN1]{1,2}[13][2Z])' : '(^|[^A-Z0-9])' + l + '0*' + m[2] + '([^0-9]|$)'); re.slash = true; return re; }
   if (PKM && !SANS_TOTAL.has(c.set.id)) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
   // Promo ou énergie (« SVP FR 134 », « M-P 110 ») : trois chiffres seuls, tels quels (« aL i 0 » se lisait 110, 25/12/2026)
   if (PKM && /^\d{3}$/.test(String(c.num || ''))) { const re = new RegExp('(^|[^0-9/])' + c.num + '([^0-9/]|$)'); re.slash = true; return re; }
@@ -7008,7 +7028,7 @@ function sealedResults(params, type = '') {
   res.sort(sorts[S.sort] || sorts.pert);
   if (figs) res.sort((a, b) => !sPrice(a) - !sPrice(b)); // sans prix : à la fin
   const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); return '#/recherche?' + q; };
-  let list;
+  let list, ordre = () => res; // ordre : celui de la page, pour passer d'un scellé au suivant (scelle-suivant.js)
   if (byColl) {
     // Années → collections → types, chaque niveau se replie. Par défaut : l'année la plus récente ouverte,
     // ses collections repliées. Pendant une recherche ou un filtre de type, tout est déplié.
@@ -7028,6 +7048,7 @@ function sealedResults(params, type = '') {
       const cb = window.CallItCourbes ? window.CallItCourbes.scelle(g.st, g.items) : null, nb = F(g.items.length > 1 ? '{0} produits' : '{0} produit', g.items.length); // courbe de la display (courbes-sets.js)
       return `<button class="seal-coll" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}${g.st && sealLogo(g.items[0]) ? `<span class="seal-sect-logo">${sealLogo(g.items[0])}</span>` : ''}<span class="mid"><b>${g.st ? esc(setName(g.st)) : esc(g.type)}</b>${cb ? `<span>${cb.ligne}</span><span>${nb}</span></span>${cb.courbe}` : `<span>${nb} · ${range(g.items)}</span></span>`}</button>
       ${o ? (g.st ? (window.CallItSet ? CallItSet.lien(g.st) : '') + types.map(t => { const its = g.items.filter(x => x.catFr === t); return `<div class="seal-type">${esc(t)} · ${its.length}</div><div class="list">${its.map(x => sealedRow(x)).join('')}</div>`; }).join('') : `<div class="list" style="margin-top:8px">${g.items.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')).slice(0, SEAL_MORE.get(k) || 30).map(x => sealedRow(x)).join('')}</div>${g.items.length > (SEAL_MORE.get(k) || 30) ? `<button class="btn small" data-act="smore2" data-k="${esc(k)}" style="margin:10px auto 0;display:block">${voirPlus(g.items.length - (SEAL_MORE.get(k) || 30), g.items.length, n => F('Voir plus ({0} restants)', n))}</button>` : ''}`) : ''}`; };
+    ordre = () => years.flatMap(y => Y.get(y)).flatMap(g => g.st ? g.items : g.items.slice().sort((a, b) => (b.added || '').localeCompare(a.added || '')));
     // « Tout déplier / Tout replier » retirés (11/12/2026) : chaque année et chaque collection se déplie d'un toucher
     list = years.map(y => { const gs = Y.get(y), k = 'y:' + y, o = open(k), n = gs.reduce((t, g) => t + g.items.length, 0);
         return `<button class="seal-year" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${gs[0].st ? F(gs.length > 1 ? (n > 1 ? '{0} collections · {1} produits' : '{0} collections · {1} produit') : n > 1 ? '{0} collection · {1} produits' : '{0} collection · {1} produit', gs.length, n) : F(gs.length > 1 ? '{0} types · {1} produits' : '{0} type · {1} produits', gs.length, n)}</span></button>${o ? `<div class="seal-colls">${gs.map(coll).join('')}</div>` : ''}`; }).join('');
@@ -7035,6 +7056,7 @@ function sealedResults(params, type = '') {
     list = `<div class="list">${res.slice(0, sealedShown).map(x => sealedRow(x)).join('')}</div>
   ${res.length > sealedShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="smore">${voirPlus(res.length - sealedShown, res.length)}</button></div>` : ''}`;
   }
+  window.CallItListeScelles = { page: location.hash, ids: () => ordre().map(x => x.id) };
   // Mosaïque (11/12/2026, idée de Jérémie) : quand on arrive sur les Scellés, toutes les ETB qui ont une vraie photo, de la plus récente à la
   // plus ancienne, sur deux rangées qui défilent. Toucher une boîte ouvre sa fiche. Un type choisi montre ses propres photos (25/12/2026) :
   // la mosaïque disparaissait et la liste montait de 211 px. Trop peu de photos (sets complets, lots) : les ETB restent.
@@ -7076,12 +7098,12 @@ function viewSealed(id) {
   const langs = [...new Set([dabord, x.asia ? 'ja' : 'en', ...possibles])].filter(l => possibles.includes(l)), lang = sealedLang.id === x.id && langs.includes(sealedLang.l) ? sealedLang.l : dabord;
   const OA = x.catFr !== 'Boosters' && window.CallItOuAcheter; // booster à l'unité : sa cote, jamais où l'acheter ; l'appli téléphone charge ses fichiers l'un après l'autre : la page se redessine quand il arrive
   const annonce = OA && x.fig && !sealPhoto(x); // figurine sans photo au catalogue : celle de l'annonce eBay, dès qu'elle est lue
-  return `<div class="top">${backBtn()}<h1 class="title">${esc(sealNom(x))}</h1></div>
-  <div class="pad"><div class="seal-hero${sealPhoto(x) ? ' ph' : annonce ? ' an' : ''}">${annonce && OA.photo(x, lang) || `<div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span>`}</div>
+  return `<div class="top">${backBtn()}<h1 class="title seal-t"><span>${esc(sealNom(x))}</span></h1></div>
+  <div class="pad"><div class="seal-hero ph${annonce ? ' an' : ''}">${annonce && OA.photo(x, lang) || `<div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span>`}</div>
   <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · ' + tr('produit asiatique') : ' · ' + tr('édition européenne')}${x.added && x.added > '2008' ? ' · ' + F('au catalogue depuis {0}', x.added.slice(0, 4)) : ''}</div>
-  ${sealPlus(x) ? `<p class="summary">${esc(sealPlus(x))}</p>` : ''}
   <div class="prices seal-prix">${OA ? OA.depart(x, lang) : ''}<div><div class="lab">${esc(tr('Cote Cardmarket'))}</div><div class="val num">${eur(sCote(x))}</div><div class="lab">${esc(tr('toutes langues'))}</div></div></div></div>
   <div class="pad btns" style="margin-top:14px"><button class="btn primary" data-act="sadd" data-id="${x.id}" data-lang="${lang}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}" aria-pressed="${!!wished('sealed:' + x.id)}">${icon('heart', 18)} ${tr('Envie')}</button></div>
+  ${sealPlus(x) ? `<div class="pad"><p class="summary">${esc(sealPlus(x))}</p></div>` : ''}
   ${window.CallItSet ? CallItSet.bande(x) : ''}
   <div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">toutes langues</span></div>
   <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${x.id}" data-key=""><div class="small">Chargement de l’historique…</div></div></div>
@@ -7736,7 +7758,7 @@ const ebayApiQuery = c => {
   }
   const noms = [...new Set(latins.map(n => n.replace(/[-\s]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|δ|☆|LV\.X)$/u, '').replace(/[(),&]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
   // Promo à numéro en lettres (XY178, SWSH050, SM60) : le numéro seul, les vendeurs n'écrivent pas « XY178/211 » (0 annonce, 05/12/2026)
-  const num = /[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c);
+  const num = /[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c);
   const q = n => (n.length > 1 ? '(' + n.join(', ') + ')' : n[0] || cardName(c)) + (c.nn ? '' : ' ' + num);
   while (noms.length > 1 && q(noms).length > 100) noms.pop(); // eBay lit au plus 100 caractères
   return q(noms);
@@ -10318,7 +10340,8 @@ function autreSujet(ici, avant, retour) {
 }
 window.addEventListener('hashchange', e => {
   // D'une carte à la suivante (carte-suivante.js) : la page est remplacée, l'écran ne glisse pas, « Retour » vise la nouvelle carte
-  const suite = window.CallItSuite && CallItSuite.suivre(() => { lastRoute = location.hash.split('?')[0]; navPile[navPile.length - 1] = location.hash; render(); });
+  const remplace = () => { lastRoute = location.hash.split('?')[0]; navPile[navPile.length - 1] = location.hash; render(); };
+  const suite = window.CallItSuite && CallItSuite.suivre(remplace) || window.CallItScelleSuivant && CallItScelleSuivant.suivre(remplace); // d'un scellé au suivant : scelle-suivant.js
   if (suite) { vtFrom = null; if (vtRetour) { vtRetour.href = location.hash; vtRetour.suite = true; } if (suite.page.startsWith('#/recherche') && suite.rang > shown) shown = Math.ceil(suite.rang / 60) * 60; return; }
   pageAvant = '#' + (String(e.oldURL || '').split('#')[1] || '/');
   const r = location.hash.split('?')[0], ici = location.hash || '#/', retour = navSuivre(ici, pageAvant), glisse = dejaGlisse, arriere = retour || versArriere; dejaGlisse = versArriere = false;

@@ -156,7 +156,7 @@
     const named = c => Object.values(c.n || {}).some(n => { const k = norm(n); return k.length >= 3 && (' ' + t + ' ').replace(/[^a-z0-9]+/g, ' ').includes(' ' + k.replace(/[^a-z0-9]+/g, ' ').trim() + ' '); });
     let res = m.results.slice();
     if (!res.some(named) && m.nums.length) {
-      const more = CARDS.filter(c => m.nums.some(([a, b]) => a === c.numN && (!c.set.count || String(c.set.count) === b.replace(/\D/g, ''))) && named(c));
+      const more = CARDS.filter(c => m.nums.some(([a, b]) => a === c.numN && (!totN(c) || totN(c) === b.replace(/\D/g, ''))) && named(c));
       res = more.concat(res);
     }
     res.sort((a, b) => named(b) - named(a));

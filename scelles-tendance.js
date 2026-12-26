@@ -11,7 +11,7 @@
   // une hausse en grand. Le bloc suit le type et la langue choisis ; sans aucune hausse (displays chinois en décembre 2026), les prix comme ils sont.
   const GROS = ['Displays', 'ETB', 'Coffrets'];
   function choisis(garde, type) {
-    const tout = D.l.map(([id, p, m]) => ({ x: SEALED.items.find(y => +y.id === id), p, m })).filter(o => o.x && garde(o.x) && (type || GROS.includes(o.x.catFr)) && sealPhoto(o.x));
+    const tout = D.l.map(([id, p, m]) => ({ x: SEALED.byId.get(+id), p, m })).filter(o => o.x && garde(o.x) && (type || GROS.includes(o.x.catFr)) && sealPhoto(o.x));
     const un = (l, n, vus = new Set()) => { const k = o => { const s = sealSet(o.x); return s ? s.id : o.x.id; }, r = []; for (const min of [100, 50, 0]) for (const o of l) if (r.length < n && !r.includes(o) && sPrice(o.x) >= min && !vus.has(k(o))) { vus.add(k(o)); r.push(o); } return r; };
     const sur = (s, l) => [...l.filter(o => o.m === s), ...l.filter(o => o.m !== s)], vus = new Set(); // les mouvements sûrs d'abord
     const H = un(sur(1, tout.filter(o => evol(o.p, 30) > 0)), N, vus); if (!H.length) return { l: un(tout, N), titre: 'Les prix en ce moment' };
@@ -40,7 +40,10 @@
   // Les photos du bloc passent avant celles de la mosaïque, et sont prêtes avant qu'on touche « Scellés » (avance, appelé par l'onglet Cartes)
   const demandees = new Set();
   function photos(l) { for (const o of l) { const src = (/url\('([^']+)|src="([^"]+)/.exec(sealPhoto(o.x)) || []).slice(1).find(Boolean); if (!src || demandees.has(src)) continue; demandees.add(src); const i = new Image(); i.fetchPriority = 'high'; i.src = src; } }
-  const avance = () => charge().then(() => { if (SEALED && BOITES) photos(choisis(() => true, '').l); });
+  const avance = () => charge().then(() => { if (SEALED && BOITES) photos(choisis(() => true, '').l); reperer(); });
+  // L'extension de chaque produit se cherche une fois, par petits morceaux et d'avance : sinon tout d'un coup au premier « Scellés »
+  let repere = false;
+  function reperer(i = 0) { if (!i && repere || !SEALED || !window.CallItSet) return; repere = true; const l = SEALED.items.slice(i, i + 120); l.forEach(sealSet); if (l.length) setTimeout(reperer, 16, i + 120); }
   function html(garde, k, type) {
     if (!D) { charge(); return '<section class="tdc sct" data-attend></section>'; }
     const { l, titre } = choisis(garde, type); if (l.length < 3) return ''; photos(l); queueMicrotask(apres); /* la page est posée, rien n’est encore dessiné : pas d’image vide */
@@ -118,5 +121,5 @@
     const pose = (el, de) => { el.getAnimations().forEach(a => a.cancel()); const v = el.getBoundingClientRect(); if (!v.height) return; el.animate([{ transform: `translate(${de.left + de.width / 2 - v.left - v.width / 2}px,${de.top + de.height / 2 - v.top - v.height / 2}px) scale(${de.height / v.height})` }, { transform: 'none' }], { duration: MS, easing: doux }); };
     pose(q, rq); pose(g, rg);
   });
-  window.CallItScellesHaut = { html, charge, avance };
+  window.CallItScellesHaut = { html, charge, avance, ids: () => ordre.map(o => o.x.id) };
 })();
