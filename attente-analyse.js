@@ -39,9 +39,9 @@
       const im = new Image(); im.onload = () => {
         try {
           const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d'); const mx = im.width * .14, my = im.height * .12; g.drawImage(im, mx, my, im.width - 2 * mx, im.height - 2 * my, 0, 0, 24, 34); // sans la bordure, pour garder les couleurs de l'illustration
-          const px = g.getImageData(0, 0, 24, 34).data, box = {};
+          const px = g.getImageData(0, 0, 24, 34).data, box = {}; let vives = 0, vus = 0; // l'écart moyen entre la plus forte et la plus faible des trois couleurs : presque rien sur une boîte noire, grise ou blanche
           for (let i = 0; i < px.length; i += 4) {
-            const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0; if (mx < 50 || sat < .15) continue;
+            const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0; if (px[i + 3] > 127) { vus++; vives += mx - mn; } if (mx < 50 || sat < .15) continue;
             const k = (r >> 5) + '-' + (gg >> 5) + '-' + (b >> 5), e = box[k] || (box[k] = { n: 0, r: 0, g: 0, b: 0, w: 0 }); e.n++; e.r += r; e.g += gg; e.b += b; e.w += sat;
           }
           const hue = e => { const r = e.r / e.n, gg = e.g / e.n, b = e.b / e.n, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn || 1; return (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; };
@@ -61,6 +61,7 @@
           // une couleur à peine présente (moins de 5 % de l'illustration : le vert d'un Dracaufeu) est remplacée par un violet ou un bleu de l'accueil
           const garde = out.filter((o, i) => i === 0 || o.part >= .05);
           for (const h of [265, 300, 230, 190, 330]) if (garde.length < 3 && garde.every(o => dist(o.h, h) > 50)) garde.push(Object.assign(mk(h), { n: 0, part: 0 }));
+          garde.terne = vus ? Math.max(0, Math.min(1, (16 - vives / vus) / 6)) : 0; if (garde.terne && !garde.length) [265, 230, 300].forEach(h => garde.push(Object.assign(mk(h), { n: 0, part: 0 })));
           ok(garde);
         } catch (e) { ok([]); }
       }; im.onerror = () => ok([]); im.src = src;
@@ -79,6 +80,7 @@
     const hs = h != null ? [h, (h + 320) % 360, (h + 280) % 360] : c.length ? [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 120 * i) % 360) : null;
     if (hs) hs.forEach((v, i) => st.style.setProperty('--aa-h' + (i + 1), v)); else [1, 2, 3].forEach(i => st.style.removeProperty('--aa-h' + i));
     st._glH = hs ? [hs[1], hs[0], hs[2]] : null; // ordre du dessin (frise, loupe et bouton gardent --aa-h1 = couleur principale)
+    st._terne = h == null && st.matches('.seal-neb, .sct-neb') ? c.terne || 0 : 0; // scellés seulement
     c.forEach((v, i) => st.style.setProperty('--aa-c' + (i + 1), v.c));
     st.style.setProperty('--aa-w2', .7); st.style.setProperty('--aa-w3', .5);
     const b = st.querySelector('.aa-nebb'); if (b) b.style.setProperty('--nb', `hsl(${hs ? hs[0] : 270} 80% 58%)`);
@@ -588,6 +590,8 @@ void main(){
       FRAG.slice(0, m) + 'uniform sampler2D N;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy / R.y; vec4 a = texture2D(N, gl_FragCoord.xy / R); vec3 col = a.rgb * a.rgb; float dens = a.a;\n' + FRAG.slice(i, FRAG.lastIndexOf('gl_FragColor')) + 'gl_FragColor = vec4(col, 1.);\n}'];
   })();
   const FIN_NUAGES = .5; // points de nuage par pixel de page (les étoiles : jusqu'à 1,5)
+  // Une boîte sans couleur (Pitch Black, 26/12/2026, Jérémie : « un peu surpris de la couleur ») a une nébuleuse de brume grise, pas les teintes de deux ou trois points
+  const ton = (h, terne = 0) => hsl2rgb(h, .8 - .72 * terne, .55 - .13 * terne);
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
   function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me || !!me.part); }
   // Le programme de la nébuleuse sur un contexte WebGL (partagé par glSur et par l'image partagée) ; null s'il ne se prépare pas
@@ -650,7 +654,7 @@ void main(){
       gl.useProgram(u.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, petit.f); gl.viewport(0, 0, pw, ph);
       gl.uniform2f(u.R, pw, ph); gl.uniform1f(u.T, h); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); /* l'accueil garde son mélange */
       if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else gl.uniform2f(u.W, wv(2), wv(3));
-      [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], change ? st._glC[i - 1] : hsl2rgb(hu(i), .8, .55)));
+      [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], change ? st._glC[i - 1] : ton(hu(i), st._terne)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.useProgram(e.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, hh); gl.uniform2f(e.R, w, hh); gl.uniform1f(e.T, h); gl.uniform1i(e.N, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); juste = true;
@@ -764,17 +768,17 @@ void main(){
   /* Une autre carte devant la même nébuleuse (fiche, 25/12/2026) : le dessin ne s'arrête pas, chaque nuage passe tout droit de son ancienne
      couleur à la nouvelle (26/12/2026, Jérémie : « les changements de couleur sont pas très fluides » : les teintes faisaient le tour de la
      roue, un bleu devenait jaune en passant par le vert). _glC : les trois couleurs du moment, le temps du passage. */
-  const couleursDe = st => st._glC || (st._glH ? st._glH.map(h => hsl2rgb(h, .8, .55)) : null), entre = (a, b, e) => a.map((c, i) => c.map((v, k) => v + (b[i][k] - v) * e));
+  const couleursDe = st => st._glC || (st._glH ? st._glH.map(h => ton(h, st._terne)) : null), entre = (a, b, e) => a.map((c, i) => c.map((v, k) => v + (b[i][k] - v) * e));
   function passer(st, de, alive) {
     if (!de || !st._glH || calm()) { st._glC = null; return; }
-    const moi = st._glP = {}, t0 = performance.now(), D = 900, pas = () => { if (st._glP !== moi) return; if (!alive()) { st._glC = null; return; } const q = Math.min(1, (performance.now() - t0) / D), e = q < .5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2; st._glC = q < 1 && st._glH ? entre(de, st._glH.map(h => hsl2rgb(h, .8, .55)), e) : null; if (q < 1) requestAnimationFrame(pas); };
+    const moi = st._glP = {}, t0 = performance.now(), D = 900, pas = () => { if (st._glP !== moi) return; if (!alive()) { st._glC = null; return; } const q = Math.min(1, (performance.now() - t0) / D), e = q < .5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2; st._glC = q < 1 && st._glH ? entre(de, st._glH.map(h => ton(h, st._terne)), e) : null; if (q < 1) requestAnimationFrame(pas); };
     st._glC = de; requestAnimationFrame(pas);
   }
   // c : la palette du nouveau produit, ou l'adresse de son image
   function reteinter(st, c, alive) { if (c) (Array.isArray(c) ? { then: f => f(c) } : palette(c)).then(p => { if (!alive()) return; const de = couleursDe(st); teintes(st, p); passer(st, de, alive); }); }
-  const versTeintes = (st, hs, alive) => { const de = couleursDe(st); st._glH = hs; passer(st, de, alive); };
+  const versTeintes = (st, hs, alive, terne = 0) => { const de = couleursDe(st); st._glH = hs; st._terne = terne; passer(st, de, alive); };
   // Pendant un glissement : une part k des couleurs du voisin, sous le doigt ; relache les ramène
-  function meler(st, c, k) { if (!st._glH || !c || !c.length || nebChoix() != null || calm()) return; st._glP = null; const h = [0, 1, 2].map(i => (c[i] ? c[i].h : (c[0].h + 120 * i) % 360)); st._glC = entre(st._glH.map(v => hsl2rgb(v, .8, .55)), [h[1], h[0], h[2]].map(v => hsl2rgb(v, .8, .55)), k); }
+  function meler(st, c, k) { if (!st._glH || !c || !c.length || nebChoix() != null || calm()) return; st._glP = null; const h = [0, 1, 2].map(i => (c[i] ? c[i].h : (c[0].h + 120 * i) % 360)); st._glC = entre(st._glH.map(v => ton(v, st._terne)), [h[1], h[0], h[2]].map(v => ton(v, c.terne)), k); }
   const relache = (st, alive) => { if (st._glC) passer(st, st._glC, alive); };
   window.CallItAttente = { reteinter, versTeintes, meler, relache, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();
