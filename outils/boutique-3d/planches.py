@@ -8,7 +8,7 @@ from PIL import Image, ImageFilter
 
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../..'); B = os.path.join(R, 'boutique3d')
 H, L, M = 256, 2048, 2  # hauteur d'une photo, largeur d'une planche, marge
-COINS = [['table', 'displays', 'bundles'], ['etb'], ['tins', 'upc', 'coffrets', 'tins2'], ['blisters'], ['vitrine', 'decks', 'decks2']]
+COINS = [['themes', 'table', 'displays', 'bundles'], ['etb'], ['tins', 'upc', 'coffrets', 'ilot'], ['blisters'], ['vitrine', 'decks', 'decks2'], ['japon'], ['chine']]
 
 
 def flou(a):
@@ -29,12 +29,13 @@ def detourer(im):
 
 
 d = json.load(open(os.path.join(B, 'rayons.json'))); P = d['p']; vus = set(); total = 0
+plat = lambda l: [i for x in l for i in (x['boites'] if isinstance(x, dict) else x if isinstance(x, list) else [x])]  # une liste, des planches (Japon, Chine) ou des thèmes du jour
 for f in glob.glob(os.path.join(B, 'planche-*.webp')): os.remove(f)
 for k, coin in enumerate(COINS):
-    lot = [i for r in coin for i in dict.fromkeys(map(str, d['r'][r])) if i not in vus and not vus.add(i)]; pose, x, y = [], 0, 0
+    lot = [i for r in coin for i in dict.fromkeys(map(str, plat(d['r'][r]))) if i not in vus and not vus.add(i)]; pose, x, y = [], 0, 0
     for i in lot:
         p = P[i]; im = Image.open(os.path.join(R, 'salle3d/boites', p['f'] + '.webp'))
-        im = detourer(im.convert('RGBA')) if p['m'] == 'd' else im.convert('RGB')
+        im = im.convert('RGBA' if p['m'] == 'd' else 'RGB') if p.get('des') else detourer(im.convert('RGBA')) if p['m'] == 'd' else im.convert('RGB')
         w = min(384, max(90, round(im.width * H / im.height))); im = im.resize((w, H), Image.LANCZOS)
         if x + w > L: x = 0; y += H + M
         pose.append((im, x, y)); p['c'] = [k, x, y, w]; x += w + M
