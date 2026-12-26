@@ -25,6 +25,13 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
+        with: # seulement les trois fichiers à écrire : télécharger tout le dépôt prenait plus de 5 minutes
+          filter: blob:none
+          sparse-checkout: |
+            /version.json
+            /sw.js
+            /demarrage.js
+          sparse-checkout-cone-mode: false
       # Deux fusions rapprochées : main avance pendant ce travail (le numéro posé par la fusion d'avant, sur les mêmes lignes). On
       # repart donc à chaque essai de l'état le plus récent de main, au lieu de fusionner. Avant (26/12/2026), ce conflit laissait
       # l'ancien numéro : le site était à jour, mais les appareils gardaient leur copie sans rien proposer.
