@@ -88,9 +88,15 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .oa-lgs[aria-busy] .oa-lg b:empty { display: block; width: 52px; height: 12px; margin: 4px 0; border-radius: 6px; background: currentColor; opacity: .14; }
 /* Sur la fiche d'un scellé : le même cadre que ses autres blocs */
 .oa-fiche .oa-ls, .oa-fiche .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+.oa-fiche-pz .oa-ls, .oa-fiche-pz .fc-ench { border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: none; }
+.oa-fiche-pz .fc-ench { padding: 2px 14px; }
+.oa-fiche-pz .fc-ench-l:first-child { border-top: 0; }
+.pz-dit { font-size: var(--t-s); font-weight: 600; color: var(--ink); }
+.oa-fiche-pz .fc-ench-titre { font-weight: 400; }
 .oa-fiche .fc-ench { margin-top: 12px; padding: 12px 14px 4px; }
-.oa-fiche .oa-plus { margin: 12px 0 0; padding-right: 44px; line-height: 1.6; } /* le bouton « Signaler un problème » flotte à droite, en bas de la page */
+.oa-fiche .oa-plus, .oa-fiche-pz .oa-plus { margin: 12px 0 0; padding-right: 44px; line-height: 1.6; } /* le bouton « Signaler un problème » flotte à droite, en bas de la page */
 .oa-fiche .oa-plus a { display: inline; }
+.oa-fiche-pz .oa-rien { border-bottom: 0; border-radius: var(--radius); background: var(--surface); }
 .oa-rien { margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: var(--t-s); color: var(--muted); }
 @media (min-width: 760px) { /* une annonce par ligne, en colonnes */
   .oa-fiche .oa-l { justify-content: flex-start; min-height: 48px; }

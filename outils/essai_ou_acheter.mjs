@@ -15,6 +15,17 @@ const T = globalThis.CallItTitres, DB = JSON.parse(lireFichier('data/cards.json'
 const base = T.preparer(DB.sets.filter(s => s.reg === 'en'), T.especes(T.compter(new Map(), DB.cards)));
 const produit = (name, added = '2026-01-01') => T.exigences({ name, added }, T.extensionDe(name, base), base);
 
+// 0) Booster vintage : ce que le titre affirme du poids ou de la note, et le booster reconnu une fois ces mots retirés (26/12/2026)
+{
+  const E = produit('Base Set Booster', '2007-01-01'), dit = t => { const w = T.poidsDit(t); return w && T.lire(w.titre, E, base, 'FR') ? [w.note, w.poids, w.g, w.pese] : null; };
+  for (const [t, attendu] of [
+    ['Booster Pokemon Set de Base Edition 1 Tortank Scellé LOURD', ['', 'lourd', 0, true]], ['Pokemon Base Set Booster Pack Heavy 21,32 g Blastoise', ['', 'lourd', 21.32, true]],
+    ['Pokémon Base Set Unlimited Booster LIGHT PACK', ['', 'leger', 0, true]], ['Pokemon Base Set Booster Pack 20.88g sealed', ['', '', 20.88, true]], ['Booster Pokemon Set de Base Edition 1 PSA 9 Neuf scellé', ['PSA 9', '', 0, false]],
+    ['Booster Pokemon Set de Base non pesé', null], ['Pokemon Base Set Booster Pack unweighed', null], ['Pokemon Base Set Booster 20,80g Heavy ?', null], ['Base Set Booster possible heavy', null], ['Booster Set de Base lourd ou léger', null],
+    ['Booster Pokemon Set de Base scellé', null], ['Pokemon Fossil Booster Pack heavy', null], ['Display Pokemon Set de Base lourd', null], ['Carte Dracaufeu Set de Base PSA 9', null],
+  ]) egal('poids : ' + t, dit(t), attendu);
+}
+
 // 1) nom Cardmarket, titres du bon produit [titre, langue lue], titres d'autre chose
 for (const [nom, oui, non] of [
   ['Prismatic Evolutions Elite Trainer Box',
