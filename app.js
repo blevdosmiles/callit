@@ -1394,7 +1394,7 @@ const PRESETS = {
   holo: { label: 'Holo anciennes', test: c => (c.f & 1) && c.set.date && c.set.date < '2003-07' && c.set.reg === 'en' },
   japon: { label: 'Japonaises', test: c => c.set.reg === 'ja' && c.langs.includes('ja') },
   first: { label: 'Éditions 1', test: c => c.f & 2 },
-  petitprix: { get label() { return 'IR et SIR à moins de ' + money(10 * echDevise(), null, 0); }, test: c => AR_SIR.has(rar(c)) && price(c) != null && toUser(price(c)) < 10 * echDevise() }
+  petitprix: { get label() { return 'IR et SIR à moins de ' + money(5 * echDevise(), null, 0); }, test: c => AR_SIR.has(rar(c)) && price(c) != null && toUser(price(c)) < 5 * echDevise() }
 };
 
 // Noms français connus pour des cartes dont la base n'a que le nom anglais
