@@ -636,7 +636,7 @@ void main(){
     /* 30 images par seconde au plus suffisent à des nuages aussi lents. Rien n'est redessiné hors de l'écran ni pendant que la page défile : la
        dernière image reste, et l'heure de la nébuleuse n'avance que quand elle est dessinée, donc elle repart d'où elle était, sans saut. */
     const dessiner = () => {
-      const t = performance.now(), change = !!st._glC; if (vues && (change ? t - avant < (pas > 40 ? 34 : 0) : t - avant < pas || t - defile < 140)) return; // couleurs en train de changer : à chaque image de l'écran s'il suit
+      const t = performance.now(), change = !!st._glC; if (vues && (t - avant < (change ? Math.min(pas, 34) : pas) || !change && t - defile < 140)) return; // couleurs en train de changer : le dessin ne s'arrête pas
       const r = st.getBoundingClientRect(); if (vues && (r.bottom < 0 || r.top > innerHeight)) return;
       const k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k); if (!w || !hh) return;
       const pw = Math.max(1, Math.round(r.width * FIN_NUAGES)), ph = Math.max(1, Math.round(r.height * FIN_NUAGES)), taille = [w, hh, pw, ph].join();
