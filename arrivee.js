@@ -103,7 +103,7 @@
     d.innerHTML = `<div class="in-fond" aria-hidden="true"></div><div class="arr-hits-in">
       <div class="arr-fan">${ordre.map((c, k) => `<span class="arr-f arr-f${k}">${cimg(c)}</span>`).join('')}</div>
       <h2 class="in-h">${esc(T('Tes plus belles cartes'))}</h2>
-      <div class="in-liste">${top.map(c => `<a class="in-li arr-li" href="#/scanner?carte=${encodeURIComponent(c.key)}" data-arr-hit="1"><div class="grow"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div><span class="arr-px">${moneyR(vals.get(c), userCur())}</span></a>`).join('')}</div>
+      <div class="in-liste">${top.map(c => `<a class="in-li arr-li" href="#/scanner?carte=${encodeURIComponent(c.key)}" data-arr-hit="1"><div class="grow"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></div><span class="arr-px">${moneyR(vals.get(c), userCur())}</span></a>`).join('')}</div>
       <div class="in-bas"><a class="btn primary in-btn" href="#/scanner?carte=${encodeURIComponent(top[0].key)}" data-arr-hit="1">${esc(T('Mesurer leur centrage'))}</a><button type="button" class="in-plus-tard" data-arr-hit="0">${esc(T('Plus tard'))}</button></div></div>`;
     document.body.appendChild(d); document.documentElement.classList.add('arr-bloque');
     requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('arr-on')));
