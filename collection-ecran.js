@@ -57,7 +57,7 @@
       const c = BYKEY.get(it.key); if (!c) return;
       const e = ownValue(it, c), n = it.qty || 1;
       const names = Object.values(c.n || {}).join(' ');
-      rows.push({ it, c, i, n, e, tot: e ? e.u * n : 0, hay: norm([names, cardName(c), setName(c.set), c.set.id, c.num, numLabel(c), ill(c), speciesFr(c)].join(' | ')) });
+      rows.push({ it, c, i, n, e, tot: e ? e.u * n : 0, hay: norm([names, cardName(c), setName(c.set), c.set.id, codeImprime(c.set), codeCourt(c.set), c.num, numLabel(c), ill(c), speciesFr(c)].join(' | ')) });
     });
     V.rows = rows; V.sig = sig; V.rowsOf = collection; return rows;
   }
@@ -172,7 +172,7 @@
     }
     const pd = ownPaid(it), g = e && pd != null && e.how !== 'paye' ? (e.u - toUser(pd)) * n : null;
     const under = e && e.how === 'paye' ? F('au prix payé') : g != null ? (g >= 0 ? '+' : '') + ownMoney(g) : !e ? (it.grader ? F('à estimer') : F('pas de cote')) : F('payé ?');
-    return `<a class="line" href="${href}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc([langShort(it.lang), stateOf(it), setName(c.set) + ' ' + numLabel(c), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${val}</b>${under ? `<span class="${g == null ? '' : g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${esc(under)}</span>` : ''}</span></a>`;
+    return `<a class="line" href="${href}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc([langShort(it.lang), stateOf(it), setName(c.set) + ' ' + numCode(c), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${val}</b>${under ? `<span class="${g == null ? '' : g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${esc(under)}</span>` : ''}</span></a>`;
   }
 
   /* ---------- Affichage par paquets ---------- */

@@ -20,6 +20,14 @@
 .st-vig .thumb { display: block; width: 100%; height: auto; aspect-ratio: 63 / 88; margin-bottom: 6px; }
 .st-vig b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
 .st-vig > span:last-child { color: var(--muted); }
+/* Code du set (« CRI · me4 ») et valeur du set : côte à côte, l'un sous l'autre au téléphone, jamais coupés */
+.st-val{display:flex;flex-wrap:wrap;column-gap:14px}
+.st-val>span{white-space:nowrap}
+.fc-set{text-align:right}
+.fc-set .sub{margin-left:6px;white-space:nowrap}
+/* Scan : le code des listes (« me4 ») après celui de la carte (« CRI 040/086 »), plus discret */
+.code-c{margin-left:3px;font-size:.92em;opacity:.78}
+@media (max-width:640px){.sc-cand .code-c{display:none}} /* pas la place : la case tient sur 3 lignes */
 .thumb .st-sachet { width: 100%; height: 100%; object-fit: contain; }
 .st-vig .st-sachet { object-position: left center; }
 /* Nombre de résultats, tri et affichage : toujours une seule ligne (Jérémie, 25/12/2026) */
