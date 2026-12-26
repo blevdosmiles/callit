@@ -3,7 +3,7 @@
 import { COIN, ETAGERES_MUR, ILOT, LU, MARCHE, MESURES, NIVEAUX, EP, PANNEAU, PU, poseMur, TABLE, UNITES, VERRE, Z_AVANT } from './scene.js';
 import { RECU } from './lumiere.js';
 
-export const HAUTEURS = { display: .272, etb: .226, bundle: .2, tin: .245, tinL: .218, upc: .236, coffret: .232, blister: .2, bb: .185, vieux: .205, deck: .205, bl3: .262, djp: .236, cjp: .2, dcn: .204, gcn: .21 };
+export const HAUTEURS = { display: .272, etb: .226, bundle: .2, tin: .245, tinL: .218, upc: .236, coffret: .232, blister: .2, bb: .185, vieux: .205, deck: .205, bl3: .262, djp: .236, cjp: .2, dcn: .204, gcn: .21, fcn: .24 };
 const PI2 = Math.PI / 2;
 
 // Remplit une planche avec les premiers produits de la file qui y tiennent, puis répartit l'espace entre eux
