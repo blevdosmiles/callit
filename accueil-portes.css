@@ -32,16 +32,20 @@
 @keyframes acpneb { from { transform: translate(-3%, -2%); } to { transform: translate(4%, 3%) scale(1.05); } }
 
 /* 1. Scanner : titre, ce qui est lu et bouton à gauche, la carte à droite */
-.scd .scd-st, .acp > .sk.scd-box { height: 176px; }
+.scd .scd-st, .acp > .sk.scd-box { height: 192px; }
 .scd-tx { left: 16px; top: 16px; right: auto; width: 150px; }
 .scd-tx b { font-size: 24px; line-height: 1.15; text-wrap: balance; }
 .scd-act { left: 16px; bottom: 16px; }
-.scd-cw { width: 84px; height: 118px; left: auto; right: 70px; top: 29px; margin: 0; }
+.scd-cw { width: 84px; height: 118px; left: auto; right: 70px; top: 37px; margin: 0; }
 .scd-cw .cimg { box-shadow: 0 12px 24px rgba(0, 0, 0, .5); }
 /* L'animation (accueil-portes.js) : tout est caché au départ, pour que l'accueil gardé d'une visite à l'autre soit juste */
 .acx { position: absolute; z-index: 4; opacity: 0; pointer-events: none; will-change: transform, opacity; }
-.acx-b { inset: 0; z-index: 2; opacity: 1; overflow: hidden; border-radius: 4.7% / 3.4%; }
-.acx-b b { position: absolute; left: 0; right: 0; top: 0; height: 45%; transform: translateY(-100%); background: linear-gradient(to bottom, rgba(76, 201, 138, 0), rgba(76, 201, 138, .08) 55%, rgba(170, 255, 210, .35) 92%, #e1ffee 99%, rgba(76, 201, 138, 0)); }
+.acx-lo { left: 0; top: 0; z-index: 6; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #fff, 0 8px 22px rgba(0, 0, 0, .45); background: #222; }
+.acx-lo u { position: absolute; left: 0; top: 0; display: block; background-size: 100% 100%; transform-origin: 0 0; }
+.acx-ok { right: -7px; bottom: -7px; width: 24px; height: 24px; }
+.acx-ok svg { display: block; width: 100%; height: 100%; }
+.acx-ok circle { fill: #22a565; }
+.acx-ok path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .acx-l { filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
 .acx-l.v { top: -8px; bottom: -8px; width: 0; margin-left: -.75px; border-left: 1.5px dashed #fff; }
 .acx-l.h { left: -8px; right: -8px; height: 0; margin-top: -.75px; border-top: 1.5px dashed #fff; }
@@ -65,9 +69,13 @@
 .acx-t small { font-size: 13px; color: rgba(255, 255, 255, .85); }
 .acx-t .s1 small { display: none; }
 .acx-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-weight: 600; font-size: 15px; line-height: 1.4; }
-.acx-t .p b { color: #7ff0b4; }
+.acx-t > .id { right: -28px; bottom: auto; top: -4px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; }
+.acx-t > .id > * { opacity: 0; min-width: 0; line-height: 18px; }
+.acx-t > .id small { grid-area: 2 / 1 / 3 / 3; font-size: 12px; line-height: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acx-t > .id .p { grid-area: 1 / 2; overflow: visible; }
+.acx-t .id .p { color: #7ff0b4; }
 /* Le résultat de l'analyse, à la place de la loupe sur téléphone, à droite de la carte sur ordinateur */
-.acx-r { position: absolute; z-index: 7; right: 44px; top: 16px; width: 144px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: radial-gradient(circle at 50% 30%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
+.acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 144px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: radial-gradient(circle at 50% 30%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
 .acx-r p { display: flex; align-items: baseline; gap: 6px; margin: 0 0 4px; }
 .acx-r p small { font-size: 13px; color: rgba(255, 255, 255, .8); }
 .acx-r p b { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1; }
@@ -200,6 +208,7 @@
   .acx-t small, .acx-t .s1 small { display: block; font-size: 15px; }
   .acx-t b { display: block; margin-top: 4px; font-size: 33px; line-height: 1.15; }
   .acx-t .n b { font-size: 18px; white-space: normal; }
+  .acx-t > .id { right: 0; top: -16px; display: block; } .acx-t > .id b { margin: 0; font-size: 20px; line-height: 1.25; white-space: normal; } .acx-t > .id small { margin: 4px 0 12px; font-size: 14px; line-height: 1.3; -webkit-line-clamp: 3; } .acx-t > .id .p { font-size: 30px; }
   /* En hausse : titre, nom et prix à gauche, les cartes défilent à droite (Jérémie, 25/12/2026 : « gros vide à gauche ») */
   .acp-h .t5-st, .acp-h > .sk { height: 392px; perspective: 1100px; perspective-origin: 44% 45%; }
   .t5-ti { left: 28px; right: auto; top: 36px; font-size: 27px; }
