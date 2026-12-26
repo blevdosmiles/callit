@@ -148,17 +148,17 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? 'Voir les {0} produits scellés' : 'Voir les {0} cartes trouvées';
     return `<a class="st-lien" href="#/recherche?${p}">${icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
   };
-  // Autant de produits que la liste des Scellés en montrera : ceux d'Europe, sinon ceux d'Asie, sans les langues exclues
+  // Autant de produits que la liste des Scellés en montrera : toutes les langues, sauf celles exclues
   function nbScelles(q) {
-    const l = mines(q), ex = excluded(), t = SEALED.vente.filter(x => l.every(m => sealTokOk(x, m))), eu = t.filter(x => !x.asia);
-    const vus = eu.length ? eu : t, langs = LANGS.map(x => x[0]).filter(c => ASIA.has(c) === !eu.length);
-    return langs.every(c => ex.has(c)) ? 0 : vus.length;
+    const l = mines(q), ex = excluded(), cache = asie => LANGS.map(x => x[0]).filter(c => ASIA.has(c) === asie).every(c => ex.has(c)), sans = [cache(false), cache(true)];
+    return SEALED.vente.filter(x => !sans[+!!x.asia] && l.every(m => sealTokOk(x, m))).length;
   }
   const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
-  function versScelles(q) {
-    if (!assez(q)) return '';
-    if (!SEALED) return `<div class="pad st-autre" data-st-q="${esc(q.trim())}"></div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
-    const n = nbScelles(q); return n ? `<div class="pad st-autre">${versAutre(q.trim(), 'scelles', n)}</div>` : '';
+  function versScelles(q, plus = '') { // plus : le lien des caméos, sur la même ligne
+    const boite = l => l + plus ? `<div class="pad st-autre">${l}${plus}</div>` : '';
+    if (!assez(q)) return boite('');
+    if (!SEALED) return `<div class="pad st-autre"><span data-st-q="${esc(q.trim())}"></span>${plus}</div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
+    const n = nbScelles(q); return boite(n ? versAutre(q.trim(), 'scelles', n) : '');
   }
   function attendus() {
     if (!document.querySelector('[data-st-q]')) return;
