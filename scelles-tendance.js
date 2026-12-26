@@ -53,7 +53,7 @@
   }
   /* La nébuleuse prend les couleurs du produit en grand (Jérémie, 26/12/2026) : un seul dessin, gardé d'un affichage à l'autre ; quand le
      produit change, ses teintes glissent vers celles du nouveau. Couleur choisie à la main dans l'Analyse : elle reste. */
-  let ciel = null, teinte = 0; const PAL = new Map();
+  let ciel = null; const PAL = new Map();
   function fond() {
     const S = document.querySelector('.sct'); if (!S || !window.CallItAttente || !window.CallItCouleursImage) return;
     if (ciel && !ciel.dort) { if (ciel.el.parentNode !== S) S.prepend(ciel.el); }
@@ -63,10 +63,9 @@
     PAL.get(src).then(c => {
       if (ciel !== me || ordre[0].x !== x || !c.length) return;
       const hs = [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 120 * i) % 360), vers = [hs[1], hs[0], hs[2]];
-      if (!me.lance) { me.lance = true; CallItAttente.nebuleuse(me.el, me.bg, null, () => { me.loin = me.el.isConnected ? 0 : (me.loin || 0) + 1; if (me.loin > 3) me.dort = true; return !me.dort; } /* la page réaffichée le repose à l'image suivante */, true); me.main = !!me.el._glH; if (!me.main) me.el._glH = vers; me.el.classList.add('la'); return; }
+      if (!me.lance) { me.lance = true; CallItAttente.nebuleuse(me.el, me.bg, null, () => { me.loin = me.el.isConnected ? 0 : (me.loin || 0) + 1; if (me.loin > 3) me.dort = true; return !me.dort; } /* la page réaffichée le repose à l'image suivante */, true); me.main = !!me.el._glH; if (!me.main) { me.el._glH = vers; me.el._terne = c.terne || 0; } me.el.classList.add('la'); return; }
       if (me.main) return;
-      const de = me.el._glH, t0 = performance.now(), n = ++teinte;
-      const pas = t => { if (n !== teinte) return; const k = calme() ? 1 : Math.min(1, (t - t0) / 700), e = k * k * (3 - 2 * k); me.el._glH = de.map((h, i) => (h + (((vers[i] - h) % 360 + 540) % 360 - 180) * e + 360) % 360); if (k < 1) requestAnimationFrame(pas); }; pas(t0);
+      CallItAttente.versTeintes(me.el, vers, () => !me.dort, c.terne);
     });
   }
   const doux = 'cubic-bezier(.4,0,.5,1)', MS = 480, calme = () => calmMotion();

@@ -695,13 +695,14 @@
   const rang = (lu, l) => (!lu || lu.muet || enLangueDe(lu.offres, codeDe(l)).length ? 0 : aLire(lu, l) ? 1 : 2);
   const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => rang(lu, a) - rang(lu, b))];
   // Sous la photo : le prix de départ dans la langue choisie, la première des annonces d'en bas. Aucune ne dit sa langue : la moins chère
-  // d'eBay ou de Cardmarket. Ce que le prix compte est toujours écrit dessous
+  // d'eBay ou de Cardmarket. Dessous, une seule ligne : le site, ou la langue du produit si ce n'est pas celle choisie (26/12/2026, Jérémie :
+  // « toutes langues, sur Cardmarket, c'est pas de trop ? »)
   function depart(x, lu, lang) {
     if (!lu) return ['', ''];
     const c = langueTrouvee(x, lu.offres, codeDe(lang)), o = (c ? enLangueDe(lu.offres, c) : choisir(lu.offres, 3).map(chezEbay).sort(parPrix))[0], n = c && nomLangue(c), cm = !c && basSur(x);
-    if (cm && !(o && o.prix <= cm)) return [eur(cm), tr('toutes langues, sur Cardmarket')];
-    if (!o) return ['—', lu.muet ? '' : tr('aucun prix sûr pour l’instant')];
-    return [eur(o.prix), n ? F('en {0}, sur {1}', /^(fr|es|it)$/.test(UI) ? n.toLowerCase() : n, o.nom) : tr('langue à vérifier')];
+    if (cm && !(o && o.prix <= cm)) return [eur(cm), 'Cardmarket'];
+    if (!o) return ['—', lu.muet ? '' : tr('aucun prix sûr')];
+    return [eur(o.prix), !n ? tr('langue à vérifier') : c === codeDe(lang) ? o.nom : F('en {0}', /^(fr|es|it)$/.test(UI) ? n.toLowerCase() : n)];
   }
 
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
@@ -716,7 +717,7 @@
   const rangType = x => { const k = RANG_TYPE.indexOf(x.catFr); return k < 0 ? 9 : k; };
   // Les boîtes d'abord, des plus récentes aux plus anciennes ; pas les cartons ni les lots, rarement vendus à l'unité
   const parmi = l => { const vu = new Set(), un = l.filter(x => { const k = x.asia ? origineScelle(x) : ''; return !vu.has(k) && vu.add(k); }).sort((a, b) => !!a.asia - !!b.asia); return [...un, ...l.filter(x => !un.includes(x))]; }; // une de chaque langue d'abord
-  const aChercher = (l, places) => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, places);
+  const aChercher = l => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, EN_TETE);
   const cleVite = x => x.id + S.country + 'r';
   function luVite(x) { const v = LUES.get(cleVite(x)); return dejaLu(x, true) || dejaLu(x) || (v && Date.now() - v.le < 6e5 ? v.lu : null); }
   const enRoute = new Map(); // la page se redessine parfois pendant la lecture : la même demande n'est pas refaite
@@ -743,13 +744,25 @@
   }
   let attente = 0;
 
+  /* La case « À partir de » change : son chiffre roule, son texte tourne (compter et tourner, carte-suivante.js). Un chiffre qui roule déjà
+     va jusqu'au bout : même prix, on n'y touche pas ; autre prix, il repart de là où il s'est arrêté */
+  const bas = d => [...d.querySelectorAll('.lab:not([aria-hidden])')].pop(), montant = v => (v.dataset.cpt != null ? v.dataset.cpt : v.textContent);
+  function poser(d, html) {
+    const C = window.CallItSuite, v = C && !calmMotion() && d.querySelector('.val'); if (!v || !/\d/.test(montant(v))) { d.outerHTML = html; return; }
+    const m = document.createElement('div'); m.innerHTML = html; const n = m.firstElementChild, p = n.querySelector('.val'), l = bas(d), t = montant(v);
+    if (p.textContent === t && bas(n).textContent === l.textContent && !d.hasAttribute('aria-busy')) return;
+    if (v.dataset.cpt != null) { setTimeout(() => { if (d.isConnected) poser(d, html); }, 80); return; }
+    const a = { e: l, t: l.textContent, w: l.offsetWidth }; d.replaceWith(n);
+    if (/\d/.test(p.textContent) && p.textContent !== t) C.compter(p, t); if (bas(n).textContent !== a.t) C.tourner(bas(n), a, 1);
+  }
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
     nom,
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
     // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
-    depart(x, lang, lu = pret(x, lang)) {
-      const [prix, ou] = depart(x, lu, lang);
+    // En attendant eBay (vite), le prix Cardmarket, déjà connu : le chiffre roule ensuite jusqu'au prix de l'annonce (Jérémie, 26/12/2026)
+    depart(x, lang, lu = pret(x, lang), vite = false) {
+      const [prix, ou] = !lu && vite && basSur(x) ? [eur(basSur(x)), 'Cardmarket'] : depart(x, lu, lang);
       return `<button type="button" class="oa-depart" data-act="versachat"${prix ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('À partir de'))}</span><span class="val num">${prix}</span><span class="lab">${esc(ou)}</span></button>`;
     },
     /* Produit sans photo au catalogue (boîtes chinoises à figurine, 26/12/2026) : celle de l'annonce, telle que le vendeur l'a mise, et qui ouvre
@@ -759,8 +772,8 @@
       return o ? `<a class="oa-photo" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><img src="${esc(o.im.replace(/\/s-l\d+\./, '/s-l500.'))}" alt="${esc(nom(x))}" referrerpolicy="no-referrer"><span>${esc(tr('Photo de l’annonce eBay'))}</span></a>` : '';
     },
     // La même, en petit, dans la liste : la ligne ouvre la fiche, où se trouve l'annonce
-    vignette(x, lu = luVite(x)) {
-      const o = lu && meilleure(x, lu); return o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+    vignette(x, lu = luVite(x), taille = 225) {
+      const o = lu && meilleure(x, lu); return o && o.im ? `<img class="seal-photo" src="${esc(o.im.replace(/\/s-l\d+\./, `/s-l${taille}.`))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
     },
     // Une autre langue : les prix et les annonces changent sur place, la page et sa courbe ne bougent pas
     langue(l) {
@@ -782,19 +795,20 @@
       (faire || (f => f()))(() => { z.innerHTML = enBoutique(x, lu); z.removeAttribute('aria-busy'); });
     },
     // Au-dessus des résultats : la bande tout de suite, puis recherche() y met les annonces une fois la page affichée
-    enRecherche(res, places = EN_TETE) {
-      const l = aChercher(res, places); if (!l.length) return '';
+    enRecherche(res) {
+      const l = aChercher(res); if (!l.length) return '';
       return `<section class="oa-bande"><div class="pad between"><b>${esc(tr('Annonces eBay'))}</b>${ebayLink(ebayHome() + '/').partner ? `<span>${esc(tr('Liens partenaires'))}</span>` : ''}</div><div class="hrow">${l.map(x => vignette(x, luVite(x))).join('')}</div></section>`;
     },
     // Une demi-seconde sans rien taper avant de demander à eBay : chaque lettre serait une recherche
     recherche() {
-      clearTimeout(attente); if (!document.querySelector('.oa-v[aria-busy]')) return;
+      clearTimeout(attente); if (!document.querySelector('.oa-v[aria-busy]') && !document.querySelector('.fig-im[aria-busy]')) return;
       attente = setTimeout(async () => {
-        const l = [...document.querySelectorAll('.oa-v[aria-busy]')].map(el => SEALED.byId.get(+el.dataset.pid)).filter(Boolean);
+        const l = [...document.querySelectorAll('.oa-v[aria-busy]'), ...document.querySelectorAll('.fig-im[aria-busy]')].map(el => SEALED.byId.get(+(el.dataset.pid || el.dataset.an))).filter(Boolean);
         await preparerTout();
         await Promise.all(l.map(async x => {
           const lu = await lireVite(x).catch(e => { console.error(e); return { offres: [], muet: true }; });
           const el = document.querySelector(`.oa-v[aria-busy][data-pid="${x.id}"]`); if (el) el.outerHTML = vignette(x, lu); // la page a pu être redessinée entre-temps
+          const g = document.querySelector(`.fig-im[data-an="${x.id}"]`), gi = g && this.vignette(x, lu, 500); if (g) g.removeAttribute('aria-busy'); if (gi) g.innerHTML = gi; // rubrique Figurines
           const r = document.querySelector(`.line [data-an="${x.id}"]`), im = r && this.vignette(x, lu); if (im) r.innerHTML = im;
         }));
       }, 600);
@@ -805,7 +819,7 @@
       if (el.querySelector('[aria-busy]')) {
         const lu = await annonces(x, true); let lang; do { lang = el.dataset.lang; await completer(x, lu, lang); } while (lang !== el.dataset.lang); // une autre langue touchée entre-temps
         if (!el.isConnected) return; const d = document.querySelector('.oa-depart'), cases = Object.fromEntries([...z.children].map(b => [b.dataset.v, b])), langs = Object.keys(cases);
-        el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) d.outerHTML = this.depart(x, lang, lu);
+        el.querySelector('.oa-lignes').innerHTML = surFiche(x, lu, lang); if (d) poser(d, this.depart(x, lang, lu));
         const h = document.querySelector('.seal-hero.an'), ph = h && !h.querySelector('.oa-photo') && this.photo(x, lang, lu); if (ph) (h.querySelector('.seal-rg:not([data-s])') || h).innerHTML = ph; // au centre du rang (scelle-suivant.js)
         for (const l of langs) cases[l].lastChild.textContent = prixLangue(lu, l);
         if (z.hasAttribute('aria-busy')) { z.removeAttribute('aria-busy'); const range = ordre(lu, langs); if (range.join() !== langs.join()) z.append(...range.map(l => cases[l])); } // rangées une seule fois : rien ne bouge sous le doigt

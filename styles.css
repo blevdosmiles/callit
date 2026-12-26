@@ -2257,3 +2257,18 @@ html.premiere #app > .loading .sub { display: none; }
 /* Mosaïque des scellés : les photos hors de l'écran attendent (mosaTard, app.js) */
 .seal-mosa.tard a:nth-child(n+27) .seal-face { background-image: none !important; }
 @media (max-width: 520px) { .seal-mosa.tard a:nth-child(n+11) .seal-face { background-image: none !important; } }
+
+/* Rubrique Figurines : grandes photos (26/12/2026) */
+.fig-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; padding: 0 16px; margin-top: 10px; }
+.fig-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; color: inherit; text-decoration: none; }
+.fig-im { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; margin-bottom: 4px; border-radius: var(--r-m); background: var(--surface); color: var(--gain); overflow: hidden; }
+.fig-im .seal-photo { max-width: 90%; max-height: 84%; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0,0,0,.28)); transition: transform .18s ease-out; }
+.fig-im .seal-face { width: min(90%, calc(84% * var(--ra))); aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
+.fig-im[data-an] .seal-photo { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; filter: none; } /* photo d'annonce : carrée, avec son fond */
+.fig-n { font-size: var(--t-m); line-height: 1.25; min-height: 2.5em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fig-p { display: flex; align-items: baseline; gap: 8px; font-size: var(--t-s); color: var(--muted); }
+.fig-p b { font-size: var(--t-m); color: var(--ink); }
+@media (min-width: 700px) { .fig-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 18px; } }
+@media (min-width: 1000px) { .fig-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (hover: hover) { .fig-t:hover .seal-photo { transform: scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .fig-im .seal-photo { transition: none; } }
