@@ -462,6 +462,22 @@ class Card:
     pass
 
 
+# Numéros à lettres tels qu'imprimés : la même table que NUM_LETTRES dans app.js (« H01 » dans la base, « H1/H32 » sur la carte)
+NUM_LETTRES = {'ecard2': {'H': 32}, 'ecard3': {'H': 32}, 'bw11': {'RC': 25}, 'g1': {'RC': 32}, 'sma': {'SV': 94}, 'swsh4.5sv': {'SV': 122},
+               'swsh9tg': {'TG': 30}, 'swsh10tg': {'TG': 30}, 'swsh11tg': {'TG': 30}, 'swsh12tg': {'TG': 30}, 'swsh12.5gg': {'GG': 70},
+               'dp7': {'SH': ''}, 'pl1': {'SH': ''}, 'pl2': {'RT': ''}, 'pl3': {'SH': '', 'AR': ''}, 'pl4': {'SH': '', 'AR': ''}, 'col1': {'SL': ''},
+               'dpp': {'DP': ''}, 'hgssp': {'HGSS': ''}, 'bwp': {'BW': ''}, 'xyp': {'XY': ''}, 'smp': {'SM': ''}, 'swshp': {'SWSH': ''}}
+
+
+def num_lettres(sid, num):
+    m = re.match(r'([A-Z]+)(\d+[a-z]?)$', num)
+    t = NUM_LETTRES.get(sid, {}).get(m.group(1)) if m else None
+    if t is None:
+        return ''
+    n = m.group(2).lstrip('0') if m.group(1) == 'H' else m.group(2)
+    return m.group(1) + n + (f'/{m.group(1)}{t}' if t else '')
+
+
 cards = []
 for idx, c in enumerate(db['cards']):
     s = SETS[c['s']]
@@ -477,7 +493,7 @@ for idx, c in enumerate(db['cards']):
     k.rar = RARS[c['r']] if c.get('r') is not None else ''
     k.type = c.get('t')
     k.dex = c.get('dex')
-    k.numlabel = c['num'] + ('/' + str(s['count']) if s.get('count') else '')
+    k.numlabel = num_lettres(s['id'], c['num']) or c['num'] + ('/' + str(s['count']) if s.get('count') else '')
     m = None
     if mask:
         m = D36.index(mask[idx * 2]) * 36 + D36.index(mask[idx * 2 + 1])

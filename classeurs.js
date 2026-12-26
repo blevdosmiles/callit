@@ -166,12 +166,12 @@
     const a = id && /^[kn]:/.test(id) ? id[0] : id ? 'moi' : (collection.some(x => x.key === c.key) ? 'moi' : '');
     const tog = id && /^[kn]:/.test(id) ? `<button type="button" class="mc-tog${a === 'n' ? ' on' : ''}" data-mct="${esc(c.key)}" aria-pressed="${a === 'n'}">${bi(a === 'n', esc(T('À trouver')), esc(T('Je l’ai')))}</button>` : '';
     const etat = !id && a === 'moi' ? `<span class="small mc-amoi">${esc(T('dans ta collection'))}</span>` : '';
-    return `<div class="mc-ch-w"><button type="button" class="mc-choix${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
+    return `<div class="mc-ch-w"><button type="button" class="mc-choix${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
   }
   function choixHtml() {
     const q = norm(edQ.trim());
     if (edSrc === 'envies') {
-      const l = wish.items.map(x => BYKEY.get(x.key)).filter(Boolean).filter(c => !q || norm(cardName(c) + ' ' + setName(c.set) + ' ' + c.num).includes(q)).slice(0, 300);
+      const l = wish.items.map(x => BYKEY.get(x.key)).filter(Boolean).filter(c => !q || norm(cardName(c) + ' ' + setName(c.set) + ' ' + c.num + ' ' + numCode(c)).includes(q)).slice(0, 300);
       if (!l.length) return `<p class="small mc-note">${esc(T(wish.items.length ? 'Aucune envie ne correspond.' : 'Tes envies apparaîtront ici. Touche le cœur sur une carte pour l’ajouter.'))}</p>`;
       return l.map(ligneCle).join('');
     }
@@ -183,9 +183,9 @@
     }
     const items = typeof vtItems === 'function' ? vtItems() : [];
     const pos = new Map(); let k = 0; ed.cartes.forEach(id => { if (id !== '-') pos.set(id, ++k); });
-    const l = items.filter(x => !q || norm(cardName(x.c) + ' ' + setName(x.c.set) + ' ' + x.c.num).includes(q)).slice(0, 300);
+    const l = items.filter(x => !q || norm(cardName(x.c) + ' ' + setName(x.c.set) + ' ' + x.c.num + ' ' + numCode(x.c)).includes(q)).slice(0, 300);
     if (!l.length) return `<p class="small mc-note">${esc(items.length ? T('Aucune carte de ta collection ne correspond.') : T('Ta collection est vide : choisis dans « Mes envies » ou « Toutes ».'))}</p>`;
-    return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-choix${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numLabel(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
+    return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-choix${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
       + (l.length === 300 ? `<p class="small mc-note">${esc(T('Cherche une carte pour voir les autres.'))}</p>` : '');
   }
   /* Suggestions pendant qu'on remplit (15/12/2026, demande de Jérémie : « faire des suggestions au fur et à mesure ») :
@@ -345,7 +345,7 @@
   function feuilleTrou(cl, i) {
     const id = cl.cartes[i], c = id && id.startsWith('k:') && BYKEY.get(id.slice(2)); if (!c) return;
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in mc-trou" method="dialog"><div class="mc-trou-c"><span class="mc-trou-im">${cimg(c)}</span><span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span><span class="small">${esc(T('Pas encore dans ta collection'))}</span></span></div>
+    d.innerHTML = `<form class="sheet-in mc-trou" method="dialog"><div class="mc-trou-c"><span class="mc-trou-im">${cimg(c)}</span><span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span><span class="small">${esc(T('Pas encore dans ta collection'))}</span></span></div>
       <div class="mc-trou-b"><button class="btn" value="jelai">${esc(T('Je l’ai'))}</button><button class="btn" value="retirer">${esc(T('Je n’en veux pas'))}</button><button class="btn" value="changer">${esc(T('Changer de carte'))}</button><button class="btn primary" value="offres">${esc(T('Voir les offres'))}</button></div>
       <div class="small">${esc(T('Offres eBay (lien partenaire) puis Cardmarket.'))}</div></form>`;
     document.body.appendChild(d);

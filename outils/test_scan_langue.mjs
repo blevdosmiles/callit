@@ -7,7 +7,7 @@ const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '
 const page = await (await b.newContext({ locale: 'fr-FR', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
 const errs = []; page.on('pageerror', e => errs.push(e.message));
 await page.route(/tcgdex|goatcounter/, r => r.abort());
-await page.addInitScript(() => { localStorage.setItem('onboarded', '1'); localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: 'pkm' })); });
+await page.addInitScript(() => { localStorage.setItem('onboarded', '1'); localStorage.setItem('photoAuto', '0'); /* question posée tout de suite ; avec la photo automatique, elle attend « Terminer la session » */ localStorage.setItem('callit.v1.settings', JSON.stringify({ face: 'galerie', langsSet: true, game: 'pkm' })); });
 await page.goto((process.env.SITE || 'http://localhost:8765/') + '#/scan');
 await page.waitForFunction(() => typeof CARDS !== 'undefined' && CARDS.length > 1000 && window.CallItScanAlbum, null, { timeout: 120000 });
 await page.evaluate(() => chargerAttaques());

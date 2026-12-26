@@ -38,13 +38,14 @@
   /* Au-dessus des cartes : la valeur du set, ses raretés, puis le nombre de cartes et le tri */
   function haut(params) {
     const si = +params.get('set'), ix = setIndex(si), cocher = !DB.sets[si].x && window.CallItCollection, l = raretes(si), r = params.get('r');
-    const v = ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', `<b class="num">${eur(ix.full.v)}</b>`)}</span>` : '<span></span>';
+    const k = codesSet(DB.sets[si]) ? `<span data-noi18n>${esc(codesSet(DB.sets[si]))}</span>` : '';
+    const v = ix.full.n >= 3 ? `<span class="st-val">${k}<span>${F('Set complet ≈ {0}', `<b class="num">${eur(ix.full.v)}</b>`)}</span></span>` : `<span>${k}</span>`;
     return `<div class="pad between st-haut">${v}${cocher ? `<a class="linkbtn small" href="#/set/${si}">${tr('Cocher les cartes que j’ai')}</a>` : ''}</div>
     ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}">${esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
   }
   const choix = () => `<select data-st-tri style="border:0;background:transparent;font-weight:600">${TRIS.filter(([k]) => k !== 'hausse' || EVOL || k === tri).map(([k, t]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${tr(t)}</option>`).join('')}</select>`;
   // Dans un set, son nom ne se répète pas sous chaque carte : le numéro et la rareté à la place, et la cote qui sert au tri
-  const sous = c => numLabel(c) + (cle(c) === '-' ? '' : ' · ' + tr(rarFr(c)));
+  const sous = c => numImprime(c) + (cle(c) === '-' ? '' : ' · ' + tr(rarFr(c)));
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
 
   /* Sets d'Asie (25/12/2026, Jérémie : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
@@ -95,7 +96,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   // Une recherche qui nomme un set (« 151c », « gem pack ») : ses cartes les plus chères d'abord, comme sur la page du set. Rend le test « cette carte est du set nommé »
   function parPrix(l, res) {
     if (!l.length || !res.length) return null;
-    const vu = new Map(), dans = c => { let v = vu.get(c.s); if (v === undefined) { const st = c.set, h = norm([...Object.values(st.name || {}), st.id, st.reg === 'ja' ? ANGLAIS[st.id] || '' : ''].join(' | ')); vu.set(c.s, v = l.every(m => h.includes(m))); } return v; };
+    const vu = new Map(), dans = c => { let v = vu.get(c.s); if (v === undefined) { const st = c.set, h = norm([...Object.values(st.name || {}), st.id, ...codesTapes(st).filter(k => k !== 'mew'), st.reg === 'ja' ? ANGLAIS[st.id] || '' : ''].join(' | ')); vu.set(c.s, v = l.every(m => h.includes(m))); } return v; };
     let n = 0; for (const x of res) if (dans(x[0])) n++;
     return n >= res.length * 0.5 ? dans : null;
   }
@@ -108,11 +109,13 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const l = [];
     DB.sets.forEach((st, i) => {
       if (st.x || !tops.has(i)) return;
-      const noms = [...new Set([setName(st), st.id, st.reg === 'ja' ? ANGLAIS[st.id] : '', ...Object.values(st.name || {})])].filter(x => x && typeof x === 'string').map(norm).filter(x => l0.every(m => debut(x, m)));
+      const noms = [...new Set([setName(st), st.id, ...codesTapes(st).filter(k => k !== 'mew'), st.reg === 'ja' ? ANGLAIS[st.id] : '', ...Object.values(st.name || {})])].filter(x => x && typeof x === 'string').map(norm).filter(x => l0.every(m => debut(x, m)));
       if (!noms.length) return;
       const part = Math.max(...noms.map(x => n.length / x.length));
       if (part >= 0.6 || !carte) l.push([part, i]);
     });
+    const code = n !== 'mew' && setsParCode(n.replace(/ /g, '')); // « cri », « me4 » : ce set-là, pas ceux dont le nom commence pareil
+    if (code) { const x = l.filter(([, i]) => code.has(DB.sets[i])); if (x.length) l.splice(0, l.length, ...x); }
     l.sort((a, b) => b[0] - a[0] || (DB.sets[b[1]].date || '').localeCompare(DB.sets[a[1]].date || ''));
     if (l.length > 3) return `<div class="hrow st-rangee">${l.slice(0, 12).map(([, i]) => vignette(i)).join('')}</div>`; // « gem pack » : sept volumes, côte à côte
     return l.length ? `<div class="pad st-trouves">${l.map(([, i]) => ligne(i)).join('')}</div>` : '';
@@ -122,7 +125,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   const image = (st, t) => { const v = /^CBB([1-7])C$/.exec(st.id); return v ? `<img class="st-sachet" src="${surSite('salle3d/boites/900000' + v[1] + '.webp')}" alt="" loading="lazy">` : cimg(t.ci); };
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${image(st, t)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></span>${chev}</a>`;
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${image(st, t)}</span><span class="mid"><b data-noi18n>${esc(nom(st))}</b><span>${st.reg === 'en' && codesSet(st) ? esc(codesSet(st)) + ' · ' : ''}${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></span>${chev}</a>`;
   }
 
   const vignette = i => { const st = DB.sets[i], t = setTops().get(i); return `<a class="st-vig" href="#/recherche?set=${i}"><span class="thumb">${image(st, t)}</span><b data-noi18n>${esc(nom(st))}</b><span>${F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></a>`; };
