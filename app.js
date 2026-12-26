@@ -6707,6 +6707,10 @@ const saveSealed = () => { save('sealed', sealedCol); syncSoon(); };
 const mesScelles = () => (PKM ? sealedCol : []);
 const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays', 'Pokémon Elite Trainer Boxes': 'ETB', 'Pokémon Box Set': 'Coffrets', 'Pokémon Tins': 'Tins', 'Pokémon Blisters': 'Blisters', 'Pokémon Theme Decks': 'Decks', 'Pokémon Trainer Kits': 'Kits dresseur', 'Pokémon Lot': 'Lots', 'PCG Set': 'Sets complets' };
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d|^cs[a-z\d.]*c\b|^gem pack\b/i;
+/* Coffrets et boîtes vendus avec une figurine (25/12/2026, Jérémie). Cardmarket les range dans les coffrets, sous un nom anglais qui ne le dit
+   pas toujours : ces sept-là sont des « Figure Collection » chez l'éditeur (catalogue anglais relu le 25/12/2026). */
+const SEAL_FIG_IDS = new Set([296837, 311201, 311202, 361535, 393967, 393987, 899777]), estFigurine = (id, name) => SEAL_FIG_IDS.has(id) || /\bfigures?\b/i.test(name);
+const MOT_FIG = /^(figur\w*|statuin\w*|statuett\w*)$/; // le mot tapé, dans les cinq langues
 const pageScelles = (h = location.hash) => /^#\/(recherche\?(.*&)?t=scelles|scelle\/)/.test(h);
 const scellesPrets = () => !!(SEALED && BOITES);
 /* Petits fichiers dont un écran a besoin pour se montrer entier : sans eux il s'affichait à moitié (« Chargement… », pas de liens de l'artiste,
@@ -6729,7 +6733,8 @@ function loadSealed() {
     const items = j.items.map(([id, name, ci, added, low, trend, , , jp]) => {
       if (pp && pp.has(id)) { low = pp.get(id, 'low') || null; trend = pp.get(id, 'trend') || null; } // prix du jour
       const cat = j.cats[ci]; const asia = !!jp || SEAL_ASIA.test(name) || !!(window.CallItSet && CallItSet.asie(name)); // vendu seulement en Asie : marqué par outils/scelles_asie.py, ou son nom ou son set le dit
-      return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
+      return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, fig: !!(low || trend) && estFigurine(id, name), // ni prix ni photo (deux fiches vides de Cardmarket) : pas dans la rubrique
+        hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
     // vente : ce qu'on propose. Jamais un booster à l'unité (Jérémie, 25/12/2026 : on peut le peser avant de le vendre) ; items les garde pour ceux qui en possèdent
     SEALED = { generated: (pp && pp.guide) || j.generated, items, vente: items.filter(x => x.catFr !== 'Boosters'), byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/(recherche|live)\b/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes ou dans le Live : rien à redessiner
@@ -6740,10 +6745,10 @@ const sCote = x => (x.trend > COTE.ARTEFACT ? x.trend : null), sPrice = x => sCo
 // L'édition Pokémon Center et la boîte classique se ressemblent (« c'est quoi la dif de pokemon center et l'autre ? ») : depuis Écarlate et Violet
 // (2023), 11 boosters et 2 cartes promo contre 9 et 1 (pokemon.com) ; avant, ce qu'elle a de plus change d'une boîte à l'autre
 const sealPlus = x => (x.cat !== 'Pokémon Elite Trainer Boxes' || !/pok[eé]mon center/i.test(x.name) ? '' : tr(x.added >= '2023' ? 'Édition Pokémon Center : 11 boosters au lieu de 9, et 2 cartes promo au lieu d’une.' : 'Édition Pokémon Center : vendue seulement par la boutique officielle.'));
-const SEAL_CHINE = /\b(simplified|s-ch)\b|^(cs|cbb|cm|151)[a-z\d.]*c\b/i; // vendus seulement en chinois simplifié : « Japonais » était choisi d'office
+const SEAL_CHINE = /\b(simplified|s-ch|dream painting|charizard collector.s figure box)\b|^(cs|cbb|cm|151)[a-z\d.]*c\b/i; // vendus seulement en chinois simplifié : « Japonais » était choisi d'office
 const sealedLangs = x => LANGS.map(l => l[0]).filter(l => x.asia ? (SEAL_CHINE.test(x.name) ? l === 'zh-cn' : ASIA.has(l)) : !ASIA.has(l) && l !== 'es-mx' && l !== 'pt-br' && LANG[l]);
 // La langue que dit le nom d'un produit asiatique ; sans rien, c'est du japonais, la première de la liste
-const sealedLangDite = x => (!x.asia ? '' : /\bkorean\b/i.test(x.name) ? 'ko' : /\btraditional\b/i.test(x.name) ? 'zh-tw' : /\b(chinese|simplified|ch)\b|^(cs|cbb|cm|151)[a-z\d.]*c\b/i.test(x.name) ? 'zh-cn' : /\bthai\b|\bID\/TH\b/i.test(x.name) ? 'th' : /\bindonesian\b/i.test(x.name) ? 'id' : '');
+const sealedLangDite = x => (!x.asia ? '' : /\bkorean\b/i.test(x.name) ? 'ko' : /\btraditional\b/i.test(x.name) ? 'zh-tw' : /\b(chinese|simplified|ch)\b/i.test(x.name) || SEAL_CHINE.test(x.name) ? 'zh-cn' : /\bthai\b|\bID\/TH\b/i.test(x.name) ? 'th' : /\bindonesian\b/i.test(x.name) ? 'id' : '');
 // Petits dessins par type de produit (quand on n'a pas le logo de l'extension)
 const SEAL_SVG = {
   Boosters: '<path d="M7 3h10l1 2-1 1v12l1 1-1 2H7l-1-2 1-1V6L6 5z"/><path d="M9 9h6M9 12h6"/>',
@@ -6776,15 +6781,21 @@ const SEAL_TYPES_FR = [[/\b(\d+) Elite Trainer Box Case\b/i, 'Carton de $1 Coffr
   [/\b(\d+) Sleeved Booster Case\b/i, 'Carton de $1 boosters sous blister'], [/\bSleeved Booster Case\b/i, 'Carton de boosters sous blister'], [/\bBuild & Battle Box Display\b/i, 'Display de coffrets Build & Battle'],
   [/\bEnhanced Booster Box\b/i, 'Display Enhanced'], [/\bBooster Box\b/i, 'Display'],
   [/\bPokémon Center Elite Trainer Box\b/i, 'Coffret Dresseur d’Élite Pokémon Center'], [/\bElite Trainer Box\b/i, 'Coffret Dresseur d’Élite'], [/\bBooster Bundle\b/i, 'Bundle de boosters'], [/\bSleeved Booster\b/i, 'Booster sous blister'],
-  [/\bBuild & Battle Box\b/i, 'Coffret Build & Battle'], [/\bTheme Deck\b/i, 'Deck à thème'], [/\bPremium Collection\b/i, 'Collection Premium'], [/\bGift Box\b/i, 'Coffret cadeau'], [/\bEmpty Tin\b/i, 'Tin vide'], [/\((\d+) Cards\)/i, '($1 cartes)']];
+  [/\bBuild & Battle Box\b/i, 'Coffret Build & Battle'], [/\bTheme Deck\b/i, 'Deck à thème'], [/\bPremium Figure Collection\b/i, 'Collection Premium avec figurine'], [/\bFigure Collection\b/i, 'Collection avec figurine'], [/\bPremium Collection\b/i, 'Collection Premium'], [/\bGift Box\b/i, 'Coffret cadeau'], [/\bEmpty Tin\b/i, 'Tin vide'], [/\((\d+) Cards\)/i, '($1 cartes)']];
 const SEAL_DEVANT = /^(Carton de .+|Display de coffrets Build & Battle|Display Enhanced|Display|Coffret Dresseur d’Élite Pokémon Center|Coffret Dresseur d’Élite|Bundle de boosters|Booster sous blister|Coffret Build & Battle|Booster|Blister|Tin|Bundle)$/;
+// Boîtes à figurine chinoises : leur nom français (« Dream Painting Collection Eevee & Friends » ne disait pas ce que c'est)
+const SEAL_NOMS_FR = { 858270: 'Figurine surprise 151', 883477: 'Figurine surprise Pokémon Eau', 899777: 'Figurine surprise Évoli et ses évolutions', 911094: 'Figurine surprise Pikachu 30ᵉ Anniversaire', 903876: 'Coffret figurine Dracaufeu 30ᵉ Anniversaire' };
 function sealNom(x, nom) {
   if (!x) return nom || '';
+  if (UI === 'fr' && !nom && SEAL_NOMS_FR[x.id]) return SEAL_NOMS_FR[x.id];
   let n = (nom || x.name).replace(/^(?:cs|cbb|cm|151)[a-z\d.]*c: /i, ''), loc = ''; // « CBB7C: Gem Pack Vol. 7 » : le code cachait la fin du nom sur un téléphone
   const st = sealSet(x), en = st && st.name && st.name.en;
   if (en) { const l = setName(st), i = n.toLowerCase().indexOf(en.toLowerCase()); if (i >= 0 && l) { loc = l; n = n.slice(0, i).replace(/^EX $/i, /^EX /i.test(l) ? '' : '$&') + l + n.slice(i + en.length); } } // « EX Ruby & Sapphire » : EX est déjà dans « EX Rubis & Saphir »
   if (UI !== 'fr') return n;
   for (const [re, t] of SEAL_TYPES_FR) n = n.replace(re, t);
+  // « 30ᵉ Anniversaire: Mewtwo Collection avec figurine » → « Collection avec figurine Mewtwo (30ᵉ Anniversaire) »
+  const fg = x.fig && n.match(/^(.*?) ?(Collection (?:Premium )?avec figurine)(.*)$/);
+  if (fg) { const r = (fg[1] + fg[3]).trim().match(/^([^:]+): (.+)$/); return r ? `${fg[2]} ${r[2]} (${r[1]})` : `${fg[2]} ${(fg[1] + fg[3]).trim()}`; }
   // « Flammes Fantasmagoriques Display (18 Boosters) » → « Display Flammes Fantasmagoriques (18 Boosters) »
   if (loc && n.startsWith(loc + ' ')) { const m = n.slice(loc.length + 1).match(/^(.*?)(\s*\(.*\))?$/); if (m && SEAL_DEVANT.test(m[1])) n = m[1] + ' ' + loc + (m[2] || ''); }
   return n;
@@ -6813,7 +6824,7 @@ function sealPhoto(x) {
 const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;
 function sealedRow(x, extra, bas = '') {
   const p = sPrice(x);
-  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal">${sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
+  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal"${x.fig && !sealPhoto(x) ? ` data-an="${x.id}"` : ''}>${x.fig && !sealPhoto(x) && window.CallItOuAcheter && CallItOuAcheter.vignette(x) || sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
 }
 let sealedShown = 40;
 /* Noms des produits scellés : en anglais (Cardmarket). « Dracaufeu » ne trouvait rien (11/12/2026) : un nom de Pokémon
@@ -6832,7 +6843,7 @@ function sealSpecies() {
   }
   return SEAL_SP;
 }
-function sealTokOk(x, t) { if (x.hay.includes(t)) return true; if (x.hayLoc === undefined) x.hayLoc = DB ? norm(sealNom(x)) : undefined; if (x.hayLoc && x.hayLoc.includes(t)) return true; const en = PKM && CARDS ? sealSpecies().get(t) : ''; return !!en && x.hay.includes(en); }
+function sealTokOk(x, t) { if (x.fig && MOT_FIG.test(t)) return true; if (x.hay.includes(t)) return true; if (x.hayLoc === undefined) x.hayLoc = DB ? norm(sealNom(x)) : undefined; if (x.hayLoc && x.hayLoc.includes(t)) return true; const en = PKM && CARDS ? sealSpecies().get(t) : ''; return !!en && x.hay.includes(en); }
 // Tri « par collection » : un bloc par extension, des plus récentes aux plus anciennes (date de sortie de l'extension,
 // pas la date d'ajout au catalogue). Les produits asiatiques sont à part : leurs noms ne disent pas l'extension anglaise.
 const SEAL_CAT_ORDER = ['Displays', 'ETB', 'Boosters', 'Coffrets', 'Tins', 'Blisters', 'Decks', 'Kits dresseur', 'Sets complets', 'Lots'];
@@ -6853,21 +6864,25 @@ function sealedResults(params, type = '') {
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat') === 'Boosters' ? null : params.get('cat'); // ancien lien vers les boosters : tous les produits
   if (window.CallItSet) tokens.splice(0, tokens.length, ...CallItSet.mots(tokens).l);
   const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
+  const figs = cat === 'Figurines' || tokens.some(t => MOT_FIG.test(t));
+  const duType = x => !cat || (cat === 'Figurines' ? x.fig : x.catFr === cat);
   const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
   // Toutes les langues mêlées, ou celle choisie dans le menu Langue ; « europe » et « asie » : anciens liens (25/12/2026)
   const zone = params.get('zone') || '', dansZone = (x, z) => !z || (z === 'europe' ? !x.asia : z === 'asie' ? x.asia : x.asia && origineScelle(x) === z);
   const trouve = SEALED.vente.filter(x => (!leSet || sealSet(x) === leSet) && tokens.every(t => sealTokOk(x, t)));
-  let res = trouve.filter(x => dansZone(x, zone) && (!cat || x.catFr === cat));
+  let res = trouve.filter(x => dansZone(x, zone) && duType(x));
   const asiaZone = res.length > 0 && res.every(x => x.asia), compte = f => trouve.filter(x => (showHidden || !(x.asia ? asiaHidden : euroHidden)) && f(x)).length;
-  SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...[...new Set(Object.values(CAT_FR))].map(k => [k, tr(k), compte(x => x.catFr === k && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
-  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(x => !cat || x.catFr === cat)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && (!cat || x.catFr === cat)), drapeaux(k)]).filter(o => o[2] || o[0] === zone)];
+  const typesScelles = [...new Set(Object.values(CAT_FR))]; typesScelles.splice(typesScelles.indexOf('Coffrets') + 1, 0, 'Figurines');
+  SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...typesScelles.map(k => [k, tr(k), compte(x => (k === 'Figurines' ? x.fig : x.catFr === k) && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
+  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(duType)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && duType(x)), drapeaux(k)]).filter(o => o[2] || o[0] === zone)];
   const hid = res.filter(x => x.asia ? asiaHidden : euroHidden);
   if (!showHidden) res = res.filter(x => !(x.asia ? asiaHidden : euroHidden));
   const sd = x => { const st = sealSet(x); return (st && st.date) || ''; };
   const ci = x => { const k = SEAL_CAT_ORDER.indexOf(x.catFr); return k < 0 ? 99 : k; };
-  const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone;
+  const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone && !figs;
   const sorts = { pert: (a, b) => (b.added || '').localeCompare(a.added || ''), 'prix-': (a, b) => (sPrice(b) || 0) - (sPrice(a) || 0), 'prix+': (a, b) => (sPrice(a) || 1e9) - (sPrice(b) || 1e9), recent: (a, b) => (b.added || '').localeCompare(a.added || ''), ancien: (a, b) => (sd(a) || a.added || '9').localeCompare(sd(b) || b.added || '9') };
   res.sort(sorts[S.sort] || sorts.pert);
+  if (figs) res.sort((a, b) => !sPrice(a) - !sPrice(b)); // sans prix : à la fin
   const qs = (k, v) => { const q = new URLSearchParams(params); v ? q.set(k, v) : q.delete(k); return '#/recherche?' + q; };
   let list;
   if (byColl) {
@@ -6903,7 +6918,7 @@ function sealedResults(params, type = '') {
   if (!tokens.length) {
     // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
     const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
-    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => dansZone(x, zone || 'europe') && (!k || x.catFr === k) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
+    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => (k === 'Figurines' ? x.fig && dansZone(x, zone) : dansZone(x, zone || 'europe') && (!k || x.catFr === k)) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
     let quoi = asiaZone ? '' : cat || 'ETB', l = photos(quoi); if (!asiaZone && l.length < 6) l = photos(quoi = 'ETB');
     const nb = SEALED.vente.filter(x => dansZone(x, zone) && x.catFr === (quoi || 'Displays')).length;
     const lien = cat && (cat === quoi || asiaZone) ? [qs('cat', ''), F('Voir tous les produits')] : quoi ? [qs('cat', 'ETB'), F('Voir les {0} ETB', nb)] : [qs('cat', 'Displays'), F('Voir les {0} displays', nb)];
@@ -6912,7 +6927,7 @@ function sealedResults(params, type = '') {
   // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
   return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'), drapeaux(zone))}</div>${type}</div>
-  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && (!cat || x.catFr === cat), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:20px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && duType(x), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${window.CallItOuAcheter && (tokens.length || leSet) ? CallItOuAcheter.enRecherche(res) : window.CallItOuAcheter && cat === 'Figurines' ? CallItOuAcheter.enRecherche(res.filter(x => !sealPhoto(x)), 5) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:20px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone || figs ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
@@ -6936,8 +6951,9 @@ function viewSealed(id) {
   const dabord = possibles.includes(S.nameLang) ? S.nameLang : sealedLangDite(x) || vis[0] || possibles[0];
   const langs = [...new Set([dabord, x.asia ? 'ja' : 'en', ...possibles])].filter(l => possibles.includes(l)), lang = sealedLang.id === x.id && langs.includes(sealedLang.l) ? sealedLang.l : dabord;
   const OA = x.catFr !== 'Boosters' && window.CallItOuAcheter; // booster à l'unité : sa cote, jamais où l'acheter ; l'appli téléphone charge ses fichiers l'un après l'autre : la page se redessine quand il arrive
+  const annonce = OA && x.fig && !sealPhoto(x); // figurine sans photo au catalogue : celle de l'annonce eBay, dès qu'elle est lue
   return `<div class="top">${backBtn()}<h1 class="title">${esc(sealNom(x))}</h1></div>
-  <div class="pad"><div class="seal-hero${sealPhoto(x) ? ' ph' : ''}"><div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span></div>
+  <div class="pad"><div class="seal-hero${sealPhoto(x) ? ' ph' : annonce ? ' an' : ''}">${annonce && OA.photo(x, lang) || `<div class="seal-pic">${sealPic(x, 56)}</div><span class="seal-cat">${SEAL_ICON(x.catFr, 16)} ${esc(x.catFr)}</span>`}</div>
   <div class="sub" style="margin-top:10px">${esc(x.catFr)}${x.asia ? ' · ' + tr('produit asiatique') : ' · ' + tr('édition européenne')}${x.added && x.added > '2008' ? ' · ' + F('au catalogue depuis {0}', x.added.slice(0, 4)) : ''}</div>
   ${sealPlus(x) ? `<p class="summary">${esc(sealPlus(x))}</p>` : ''}
   <div class="prices seal-prix">${OA ? OA.depart(x, lang) : ''}<div><div class="lab">${esc(tr('Cote Cardmarket'))}</div><div class="val num">${eur(sCote(x))}</div><div class="lab">${esc(tr('toutes langues'))}</div></div></div></div>
