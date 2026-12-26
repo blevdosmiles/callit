@@ -411,9 +411,10 @@ async function chercherScelle(env, part, site, pays, achat, params, prix = '', d
     return null;
   }
 }
+const finLivraison = i => ((i.shippingOptions || []).find(o => o.maxEstimatedDeliveryDate) || {}).maxEstimatedDeliveryDate || '';
 // b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
 async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gardee) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle3?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -429,6 +430,7 @@ async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gard
     annonces.push({
       id: i.legacyItemId || i.itemId, t: String(i.title || '').slice(0, 120), p: +i.price.value, d: i.price.currency, l: ports.length ? Math.min(...ports) : null,
       pays: (i.itemLocation && i.itemLocation.country) || null, v: (i.seller && i.seller.username) || null, av: vendeur(i),
+      ...(finLivraison(i) ? { a2: finLivraison(i) } : {}), // arrivée au plus tard, pour la liste de cadeaux (liste.js)
       ...(i.seller && i.seller.sellerAccountType === 'BUSINESS' ? { pro: 1 } : {}), u: String(i.itemWebUrl).split('?')[0],
       ...(i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}), // la photo du vendeur, affichée depuis eBay (recherche de scellés)
     });

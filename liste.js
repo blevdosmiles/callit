@@ -184,8 +184,16 @@
   const clePrix = (k, l = langDe(k)) => k + '|' + l;
   let file = [], enRoute = false;
   function lirePrix(ks) { // ks : [[clé, langue]] ; six recherches par demande, une demande à la fois
-    for (const [k, l] of ks) { const c = clePrix(k, l); if (!P.prix.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c]); }
+    for (const [k, l] of ks) { const c = clePrix(k, l); if (scelle(k) && window.CallItOuAcheter) { lireScelle(k, c); continue; } if (!P.prix.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c]); }
     if (!enRoute && file.length) vider();
+  }
+  // Un produit scellé : les titres sont relus par ou-acheter.js (le bon produit, la bonne extension), dans sa langue
+  const scellesEnCours = new Set();
+  async function lireScelle(k, c) {
+    if (P.prix.has(c) || scellesEnCours.has(c)) return; scellesEnCours.add(c); const x = scelle(k), code = P.code, la = court(P.d.cartes);
+    const lu = await CallItOuAcheter.annonces(x); scellesEnCours.delete(c); if (P.code !== code) return;
+    const l = lu.muet ? null : lu.offres.filter(o => !o.loin && (x.asia || o.langue === la || !o.langue));
+    P.prix.set(c, l && { n: l.length, annonces: l.map(o => ({ u: o.v || 'eBay', av: o.av, p: o.prix, d: 'EUR', port: o.port, pays: o.pays, a2: o.a2, url: o.u, im: o.im })) }); if (ici()) bouge(dessiner);
   }
   async function vider() {
     enRoute = true; const code = P.code;
