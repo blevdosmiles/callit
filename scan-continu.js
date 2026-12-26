@@ -21,9 +21,9 @@
   if (!Array.isArray(SS.items)) SS.items = [];
   const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl, pourLive: !!SS.pourLive, langs: SS.langs });
 
-  /* Photo qui part toute seule et plusieurs langues au départ (26/12/2026) : à l'essai. Allumé sur les copies de test
-     (workers.dev), éteint sur le site tant que Jérémie ne l'a pas validé. localStorage photoAuto = 1 / 0 pour forcer. */
-  const AUTO = (() => { let v = null; try { v = localStorage.getItem('photoAuto'); } catch (e) { /* rien */ } return v ? v === '1' : /\.workers\.dev$/.test(location.hostname); })();
+  /* Photo qui part toute seule et plusieurs langues au départ (en ligne le 26/12/2026, « Ok fusionne » de Jérémie).
+     Pour revenir à l'ancien scan sur un appareil : localStorage photoAuto = 0. */
+  const AUTO = (() => { try { return localStorage.getItem('photoAuto') !== '0'; } catch (e) { return true; } })();
   if (!AUTO && SS.langs.length) { SS.langs = []; }
   // Langues possibles d'une carte : les siennes, réduites à celles cochées avant de commencer (toutes si aucune ne va)
   const permises = c => { const ls = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'], xs = SS.langs.length ? ls.filter(l => SS.langs.includes(l)) : ls; return xs.length ? xs : ls; };
