@@ -210,7 +210,9 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-set b { color: var(--ink); font-weight: 700; margin-right: 4px; }
 
 /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : mêmes logos que le menu ☰, 4 par rangée */
-.tc { margin-top: 16px; }
+/* « section » : annonce-photos.css a aussi un .tc (annonces eBay) et, chargé après, ramenait cet écart à 4 px : le titre était collé au bloc du dessus (26/12/2026) */
+section.tc { display: block; margin-top: 24px; }
+section.tc > .tc-h { margin-bottom: 2px; } /* 8 px sous le titre à l'œil : « Tout voir » fait 32 px de haut */
 .tc-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
 .tc-h .h2 { margin: 0; }
 .tc-x { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: var(--t-s); color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 32px; }
@@ -222,7 +224,7 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .tc-t .hl-sw svg:not(.nofix) { width: 20px; height: 20px; }
 .hl-sw.sw-live { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .hl-sw.sw-live .lv-dot { background: #b4232a; width: 12px; height: 12px; }
-.sk-tuiles { height: 140px; margin-top: 16px; border-radius: var(--r-m); }
+.sk-tuiles { height: 134px; margin-top: 24px; border-radius: var(--r-m); }
 .hl-sw.sw-calme { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
 .hl-sw.sw-calme svg:not(.nofix) { color: var(--c) !important; stroke: var(--c); }
 :root[data-theme="dark"] .hl-sw.sw-calme svg:not(.nofix) { filter: brightness(1.6); }
