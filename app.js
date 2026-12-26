@@ -559,7 +559,8 @@ async function fetchGame(g) {
     c.langs = pkm ? regLangs[set.reg].filter(l => c.n[l]) : (c.lg ? [c.lg] : Object.keys(c.n).filter(l => LANG[l]));
     c.hay = null;
     c.key = (pkm ? set.reg : g) + ':' + set.id + ':' + c.num;
-    c.numN = String(c.num).replace(/^0+(?=\d)/, '').toLowerCase();
+    if (pkm && set.reg === 'en' && NUM_LETTRES[set.id]) numLettres(c, NUM_LETTRES[set.id]);
+    c.numN = String(c.imp || c.num).replace(/\/.*/, '').replace(/^0+(?=\d)/, '').toLowerCase();
     b.bykey.set(c.key, c);
   }
   b.cards = cards.slice(); // les cartes hors base (loadCmExtra) s'ajoutent à cette liste, pas à la base
@@ -571,6 +572,15 @@ async function fetchGame(g) {
   GAME_MEM.set(g, b);
   while (GAME_MEM.size > GAME_MEM_MAX) { const old = [...GAME_MEM.keys()].find(k => k !== g && k !== GAME); if (!old) break; GAME_MEM.delete(old); }
   return b;
+}
+/* Numéros à lettres, tels qu'imprimés (Jérémie, 26/12/2026 : l'Alakazam H1/H32 de Skyridge s'affichait « H01/144 »). Les cartes à part
+   d'un set ont leur propre total (« H1/H32 », « RC5/RC25 », « TG01/TG30 ») ; les promos, SH, SL, AR et RT n'en ont pas (« SWSH148 »).
+   Relevé sur les images officielles. set → { lettres : total ('' : aucun) }. c.num ne change pas : il sert aux clés et aux images. */
+const NUM_LETTRES = { ecard2: { H: 32 }, ecard3: { H: 32 }, bw11: { RC: 25 }, g1: { RC: 32 }, sma: { SV: 94 }, 'swsh4.5sv': { SV: 122 }, swsh9tg: { TG: 30 }, swsh10tg: { TG: 30 }, swsh11tg: { TG: 30 }, swsh12tg: { TG: 30 }, 'swsh12.5gg': { GG: 70 },
+  dp7: { SH: '' }, pl1: { SH: '' }, pl2: { RT: '' }, pl3: { SH: '', AR: '' }, pl4: { SH: '', AR: '' }, col1: { SL: '' }, dpp: { DP: '' }, hgssp: { HGSS: '' }, bwp: { BW: '' }, xyp: { XY: '' }, smp: { SM: '' }, swshp: { SWSH: '' } };
+function numLettres(c, t) {
+  const m = /^([A-Z]+)(\d+[a-z]?)$/.exec(c.num); if (!m || t[m[1]] === undefined) return;
+  c.imp = m[1] + (m[1] === 'H' ? m[2].replace(/^0+/, '') : m[2]) + (t[m[1]] ? '/' + m[1] + t[m[1]] : ''); // « H01 » dans la base, « H1 » sur la carte
 }
 // Évolutions arrivées après les cartes, ou refaites ce matin : appliquées sans recharger
 function evolArrive(b, e, plus) {
@@ -1125,9 +1135,10 @@ function setName(s, lang) { const n = s.name, gem = PKM && /^CBB(\d)C$/.exec(s.i
   return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || setCode(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)
-const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
+const numLabel = c => c.x ? (c.att || '').slice(0, 28) : c.nn ? tr('Sans numéro') : c.np ? c.np : c.imp ? c.imp : c.num + (PKM && (c.tot || c.set.count) ? '/' + (c.tot || c.set.count) : '');
 // Total imprimé à côté du numéro : celui du set, ou celui de la carte quand il change d'une carte à l'autre (Gem Pack chinois, « 0101/07 »)
-const totN = c => String(c.tot || c.set.count || '').replace(/^0+(?=\d)/, '');
+// (« H1/H32 » : 32 ; « SWSH148 » : aucun)
+const totN = c => c.imp ? (/\/\D*0*(\d+)$/.exec(c.imp) || ['', ''])[1] : String(c.tot || c.set.count || '').replace(/^0+(?=\d)/, '');
 const ill = c => (c.i != null ? DB.ills[c.i] : '');
 const RAR_FR = { Common: 'Commune', Uncommon: 'Peu commune', Rare: 'Rare', 'Rare Holo': 'Rare holo', 'Holo Rare': 'Rare holo', 'Secret Rare': 'Rare secrète', 'Ultra Rare': 'Ultra rare', 'Double rare': 'Double rare', 'Triple Rare': 'Triple rare', 'Illustration rare': 'Illustration rare', 'Special illustration rare': 'Illustration spéciale rare', 'Hyper rare': 'Hyper rare', 'Shiny rare': 'Rare chromatique', 'Shiny Ultra Rare': 'Ultra rare chromatique', 'Full Art Trainer': 'Dresseur pleine illustration', 'Amazing Rare': 'Magnifique rare', 'Radiant Rare': 'Radieuse', 'Prism Rare': 'Prisme rare', Vitrine: 'Showcase', None: '' };
 const rar = c => (c.r != null ? DB.rars[c.r] : '');
@@ -1416,6 +1427,10 @@ function prepareHay() {
 const RGB_MOTS = new Map([['rgb rvb r/g/b', 'rgb'], ['rouge red rot rojo rosso rossa 赤', 'r'], ['vert verte green grun verde 緑', 'g'], ['bleu bleue blue blau azul blu 青', 'b']]
   .flatMap(([mots, v]) => mots.split(' ').map(m => [m, v])));
 const estRGB = c => rar(c) === 'RGB Rare';
+// Numéro à lettres tapé (« h1/h32 », « tg05 ») : comparé sans les zéros, avec ou sans le total
+const NUM_LET = /^[a-z]{1,4}\d{1,3}[a-z]?(\/[a-z]{0,4}\d{1,3})?$/;
+const sansZeroLet = x => x.toLowerCase().replace(/([a-z])0+(?=\d)/g, '$1');
+const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return a === sansZeroLet(c.numN) && (!b || b.replace(/\D/g, '') === totN(c)); };
 function searchCards(params) {
   const raw = (params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC')); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
   const dem = PKM && window.CallItSet ? CallItSet.mots(norm(raw).split(/\s+/).filter(Boolean)) : null; // « gempack », « 151c chase card » (cartes-set.js)
@@ -1436,7 +1451,7 @@ function searchCards(params) {
   ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
   const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
-  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !FZ.blob.includes(t))) return [];
+  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
   const out = [];
   for (const c of CARDS) {
     if (camSet && !camSet.has(camSet.byName ? nameKey(c.n.en) : c.key)) continue;
@@ -1452,6 +1467,7 @@ function searchCards(params) {
       const m = /^0*(\d+[a-z]?)\/(\d+)$/.exec(t);
       if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += 3; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
+      if (c.imp && NUM_LET.test(t) && memeNumLet(c, t)) { score += 3; continue; } // « H1/H32 », « h01 », « swsh148 »
       let at = c.hay.indexOf(t);
       if (at < 0 && asie.has(t)) for (const v of asie.get(t)) { at = c.hay.indexOf(v); if (at >= 0) break; }
       if (at < 0) { ok = false; break; }
@@ -6003,6 +6019,10 @@ function codeMotif(c) {
   /* Gem Pack (16/12/2026, vraies photos) : chiffres en italique, la barre se lit souvent « 7 » ou « 1 » et un espace se glisse
      au milieu (« 120170748 », « 26 06/074 ») ; seules les versions d'un même Pokémon sont comparées. */
   if (PKM && c.tot && /^\d{4}$/.test(String(c.num || ''))) { const n = String(c.num), b = totN(c); const re = new RegExp('(^|[^0-9])' + n.slice(0, 2) + ' ?' + n.slice(2) + ' ?[/17|] ?0?' + b); re.slash = true; return re; }
+  /* Numéro à lettres et son total (26/12/2026), lettres écrites comme dans TS (S → 5). « H20/H32 » se lit souvent « H20/M32 »,
+     « H1M32 » ou « H1 1/H3Z » : la suite doit commencer par la barre, ou ressembler à « H32 ». C'est le H qui sépare la version
+     holo (H1/H32) de la normale (2/144), au même dessin. Pour RC, SV, TG et GG, les lettres et le numéro suffisent. */
+  if (PKM && c.imp && totN(c)) { const m = /^(\D+)0*(\d+)$/.exec(c.numN), l = codeNorm(m[1]), re = new RegExp(l === 'H' ? '(^|[^A-Z0-9])H ?' + m[2].split('').join(' ?') + ' ?(/|[HMN1]{1,2}[13][2Z])' : '(^|[^A-Z0-9])' + l + '0*' + m[2] + '([^0-9]|$)'); re.slash = true; return re; }
   if (PKM) { const a = String(c.numN || ''), b = totN(c); if (/^\d+$/.test(a) && /^\d+$/.test(b)) { const re = new RegExp('(^|[^0-9])0*' + a + '/0*' + b + '([^0-9]|$)'); re.slash = true; return re; } }
   if (GAME === 'ygo') { const m = String(c.num).match(/^([A-Z0-9]+)-([A-Z]{0,2})(\d+)$/i); if (m) return new RegExp(codeNorm(m[1]) + '[A-Z0-9]{0,2}' + codeNorm(m[3])); }
   const k = codeNorm(c.num); return k.length >= 3 ? new RegExp(k) : null;
@@ -7612,7 +7632,7 @@ const ebayApiQuery = c => {
   }
   const noms = [...new Set(latins.map(n => n.replace(/[-\s]+(ex|EX|GX|V|VMAX|VSTAR|V-UNION|δ|☆|LV\.X)$/u, '').replace(/[(),&]/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean))];
   // Promo à numéro en lettres (XY178, SWSH050, SM60) : le numéro seul, les vendeurs n'écrivent pas « XY178/211 » (0 annonce, 05/12/2026)
-  const num = /[a-z]/i.test(c.num || '') && !c.np && !c.x ? c.num : numLabel(c);
+  const num = /[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c);
   const q = n => (n.length > 1 ? '(' + n.join(', ') + ')' : n[0] || cardName(c)) + (c.nn ? '' : ' ' + num);
   while (noms.length > 1 && q(noms).length > 100) noms.pop(); // eBay lit au plus 100 caractères
   return q(noms);
