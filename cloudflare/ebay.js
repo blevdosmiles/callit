@@ -646,13 +646,15 @@ export function annoncesCadeau(d, { t, q, l, n, vieux }) {
   return tri.filter(x => x.p >= plancher && !vus.has(x.u) && vus.add(x.u));
 }
 async function lireCadeau(env, ctx, part, site, pays, c) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau1?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau2?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
   const deja = await cache.match(cle); if (deja) return deja.json();
   let marche = MARCHES[site], d = null;
   if (c.t === 'carte') {
     // Le nom que chaque site donne à la langue est lu dans la recherche sans filtre (la même que Mes envies, gardée 6 h)
     let v = null, lu = false;
-    for (const s of [...new Set([site, ...(UNION.has(pays) ? ['de', 'it'] : [])])].slice(0, c.l ? 3 : 1)) {
+    // Une carte française se vend surtout sur eBay.fr, deux fois moins cher que sur eBay.it (lu le 26/12/2026) : le site de sa langue d'abord, livré chez le proche
+    const chez = UNION.has(pays) && ['fr', 'de', 'it', 'es'].includes(c.l) ? c.l : site;
+    for (const s of [...new Set([chez, site, ...(UNION.has(pays) ? ['de', 'it'] : [])])].slice(0, c.l ? 3 : 1)) {
       const base = c.l ? await lireMarche(env, ctx, part, c.q, MARCHES[s], CAT_JEUX, null, c.vieux) : null;
       if (base) lu = true;
       v = base && (base.langues || []).find(x => x.code === c.l); marche = MARCHES[s];
