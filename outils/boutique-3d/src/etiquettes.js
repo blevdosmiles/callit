@@ -34,7 +34,7 @@ export function enseignes(rendu, textes) {
     x.fillText(texte, gauche ? 8 : 512, c.height / 2 + k * .04); const o = new THREE.Mesh(new THREE.PlaneGeometry(l, h), new THREE.MeshBasicMaterial({ map: carte(c, rendu), transparent: true, depthWrite: false })); o.position.set(...p); o.rotation.y = ry; o.renderOrder = 2; o.name = 'enseigne'; G.add(o);
   };
   ['displays', 'etb', 'coffrets'].forEach((k, i) => poser(textes[k], LU - .1, FRONTON * .9, .088, '#12382a', [UNITES[i], HU + FRONTON / 2, Z_AVANT + .0125], 0));
-  poser(textes.boosters, 1.6, .2, .125, '#f3efe4', [-W / 2 + .012, PANNEAU.y1 + .16, PANNEAU.z1 - .8], Math.PI / 2, 1);
+  poser(textes.blisters, 1.6, .2, .125, '#f3efe4', [-W / 2 + .012, PANNEAU.y1 + .16, PANNEAU.z1 - .8], Math.PI / 2, 1);
   poser(textes.vintage, 1.6, .2, .125, '#f3efe4', [W / 2 - .012, ETAGERES_MUR.y[1] + .36, ETAGERES_MUR.z0 + .8], -Math.PI / 2, 1);
   return G;
 }

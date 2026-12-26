@@ -14,7 +14,7 @@ const AMIS = new Set([location.origin, 'https://localhost', 'http://localhost', 
 let origine = '*'; const dire = (type, x) => { if (parent !== window) try { parent.postMessage({ type: 'callit-boutique-' + type, ...x }, origine); } catch (e) { /* page fermée */ } };
 dire('la'); // la page est bien arrivée : sans ce signe, l'appli propose de réessayer sans attendre
 let heure = () => performance.now() / 1000;
-const TEXTES = { entree: 'Entrée', table: 'Nouveautés', boosters: 'Boosters', displays: 'Displays', etb: 'Coffrets Dresseur d’élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique en 3D' };
+const TEXTES = { entree: 'Entrée', table: 'Nouveautés', blisters: 'Blisters', displays: 'Displays', etb: 'Coffrets Dresseur d’élite', coffrets: 'Coffrets et Tins', vintage: 'Vintage', avant: 'Rayon précédent', apres: 'Rayon suivant', scene: 'Boutique en 3D' };
 
 let rendu; try { rendu = new THREE.WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: ESSAI }); } catch (e) { rendu = null; }
 if (!rendu) dire('erreur', { cause: '3d' }); else ouvrir().catch(e => { console.error(e); dire('erreur', { cause: 'reseau' }); });
@@ -86,7 +86,7 @@ async function ouvrir() {
     if (!m && marge) { let e = marge; for (const o of liste) if (present(o)) { const h = hautPx(o), l = h * o.w / o.h; o.boite.getCenter(v).project(cam); if (v.z > 1 || Math.abs(v.x) > 1.1) continue; const k = Math.hypot(Math.max(0, Math.abs((v.x + 1) / 2 * L - x) - l / 2), Math.max(0, Math.abs((1 - v.y) / 2 * H - y) - h / 2)); if (k < e) { e = k; m = o; } } } return m; // à côté : le plus proche du doigt
   }
   function versProduit(o, zoom) { const [z, k] = ZONE_DE[o.coin], Z = ZONES[z]; v.set(o.x, o.y + o.h / 2, o.z).sub(Z.p); aller(z, { u: z === 'mur' && !zoom ? Z.arrets[k] : v.dot(Z.d), v: zoom ? v.dot(Z.h1) : 0, zoom: zoom || 1 }); }
-  const COINS = [['mur', 0, [-1.93, 0, -3], [-.67, 2.5, -2.5]], ['mur', 1, [-.63, 0, -3], [.63, 2.5, -2.5]], ['mur', 2, [.67, 0, -3], [1.93, 2.5, -2.5]], ['boosters', 0, [-3.6, .4, -2.1], [-3.3, 2.7, 1.7]], ['vintage', 0, [2.3, 0, -1.4], [3.6, 2.7, 1.5]], ['table', 0, [-.85, 0, .55], [.85, 1.3, 1.45]]].map(([z, k, a, b]) => ({ z, k, b: new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)) }));
+  const COINS = [['mur', 0, [-1.93, 0, -3], [-.67, 2.5, -2.5]], ['mur', 1, [-.63, 0, -3], [.63, 2.5, -2.5]], ['mur', 2, [.67, 0, -3], [1.93, 2.5, -2.5]], ['blisters', 0, [-3.6, .4, -2.1], [-3.3, 2.7, 1.7]], ['vintage', 0, [2.3, 0, -1.4], [3.6, 2.7, 1.5]], ['table', 0, [-.85, 0, .55], [.85, 1.3, 1.45]]].map(([z, k, a, b]) => ({ z, k, b: new THREE.Box3(new THREE.Vector3(...a), new THREE.Vector3(...b)) }));
   function versCoin(x, y) { const r = viser(x, y); let m = null, d = 1e9; for (const c of COINS) if (r.intersectBox(c.b, v)) { const k = v.distanceTo(r.origin); if (k < d) { d = k; m = c; } } if (m) aller(m.z, m.z === 'mur' ? { u: ZONES.mur.arrets[m.k] } : bord(m.z, 1)); return !!m; }
   function toucher(x, y, doigt) {
     if (main.actif()) { if (main.ouvert && !main.touche(x, y)) { fermer(); dire('ferme'); } return; }

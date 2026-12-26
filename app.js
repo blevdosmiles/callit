@@ -6633,7 +6633,7 @@ function sealNom(x, nom) {
   if (!x) return nom || '';
   let n = (nom || x.name).replace(/^(?:cs|cbb|cm|151)[a-z\d.]*c: /i, ''), loc = ''; // « CBB7C: Gem Pack Vol. 7 » : le code cachait la fin du nom sur un téléphone
   const st = sealSet(x), en = st && st.name && st.name.en;
-  if (en) { const l = setName(st), i = n.toLowerCase().indexOf(en.toLowerCase()); if (i >= 0 && l) { loc = l; n = n.slice(0, i) + l + n.slice(i + en.length); } }
+  if (en) { const l = setName(st), i = n.toLowerCase().indexOf(en.toLowerCase()); if (i >= 0 && l) { loc = l; n = n.slice(0, i).replace(/^EX $/i, /^EX /i.test(l) ? '' : '$&') + l + n.slice(i + en.length); } } // « EX Ruby & Sapphire » : EX est déjà dans « EX Rubis & Saphir »
   if (UI !== 'fr') return n;
   for (const [re, t] of SEAL_TYPES_FR) n = n.replace(re, t);
   // « Flammes Fantasmagoriques Display (18 Boosters) » → « Display Flammes Fantasmagoriques (18 Boosters) »
@@ -6646,21 +6646,18 @@ const sealLogo = x => { const st = sealSet(x); if (!st || st.reg !== 'en' || SAN
   return `<img class="seal-logo" src="https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png"${alt ? ` data-alt="https://images.pokemontcg.io/${alt}/logo.png"` : ''} alt="" loading="lazy">`; };
 // Image du produit : logo de l'extension si on le trouve, sinon le dessin du type (aussi si le logo ne charge pas)
 /* Photos des produits scellés (11/12/2026, Jérémie : « mettre des images ») : les vraies photos des boîtes de la salle 3D
-   (salle3d/boites/index.json, ~1 900 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
+   (salle3d/boites/index.json, ~2 200 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
 let BOITES = null, boitesP = null;
 const loadBoites = () => boitesP || (boitesP = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { BOITES = j && j.actif && j.p ? j.p : {}; }).catch(() => { BOITES = {}; }).then(() => { if (pageScelles()) render(true); }));
-// Image d'une boîte ('b') : la face avant à gauche, son côté à droite, et on ne montre que la face. Quand la coupure est tombée au milieu
-// de la boîte, on montre la photo entière : « côté » presque aussi large que la face (210 produits, dont l'ETB Étincelles Déferlantes),
-// ou image de la liste ci-dessous, relue à l'œil le 24/12/2026 (noms des fichiers de salle3d/boites/).
-const BOITES_ENTIERES = new Set('91598 97729 97742 97775 97820 98030 98621 98640 100491 107102 107103 107114 107115 107602 107603 107605 107606 107607 107608 113531 117274 117278 121392 123439 123450 125109 125732 125733 125734 125735 125739 126570 129891 129892 131734 131865 133807 133811 149379 149380 153454 155665 158064 166409 169543 170280 175559 177528 179376 181696 181697 181709 181710 185245 185246 186994 189658 190324 191889 193439 194597 197563 199778 199780 199782 199784 199785 199786 200283 205160 205161 206036 206350 209532 209533 210200 210563 215162 215164 215766 216866 218794 218796 218797 218798 218799 218800 218802 218803 218806 221750 221751 222985 222988 222989 226128 226133 226137 228806 228825 228978 229134 230391 230392 231294 231295 231296 231297 232851 232866 232867 232872 232875 233315 233354 233359 234511 236549 237678 240975 240977 245732 245733 245877 245878 246414 246415 248071 248072 248208 260709 262968 264259 266002 270710 270713 270714 270715 270716 277568 283325 283599 286470 286476 286618 287228 451098 451099 453467 453468 477254 477255 477286 484213 488299 496929 497380 497841 502005 502007 516580 526914 527671 527674 528079 528080 528082 539385 551930 557326 557345 557354 558746 563857 564146 564274 564278 575185 575198 575706 583521 583776 593356 593359 600518 606605 616303 623029 625677 625695 629568 629647 630612 634383 635621 650799 653199 653203 654164 654188 654567 655747 664092 665113 668536 668537 672400 673436 678555 680666 684106 684455 684456 688712 690172 693133 701528 701530 704189 704193 704194 718643 735066 735069 735070 735465 735467'.split(' '));
-const boiteFace = v => v[3] === 'b' && (v[0] === '232863' || (v[2] < v[1] * 0.6 && !BOITES_ENTIERES.has(v[0]))); // 232863 : rien à droite, seulement du blanc
-const boiteRatio = v => (v[3] === 'b' && !boiteFace(v) ? v[1] + v[2] : +v[1]) || 1;
+// Image d'une boîte ('b') : la face avant à gauche, puis son côté s'il est sur la photo, et on ne montre que la face (outils/boites_salle.py).
+const boiteFace = v => v[3] === 'b' && v[2] > 0;
+const boiteRatio = v => +v[1] || 1;
 function sealPhoto(x) {
   if (!BOITES) { loadBoites(); return ''; }
   // Display Gem Pack : pas de photo de la boîte, donc le sachet du même volume et « ×18 », le nombre de sachets dedans (Jérémie, 25/12/2026)
   const gem = BOITES[804854] && /^CBB([1-7])C: .*Booster Box$/.exec(x.name);
   if (gem && !BOITES[x.id]) return `<span class="seal-photo seal-face seal-lot" style="--ra:.515;background-image:url('${surSite('salle3d/boites/900000' + gem[1] + '.webp')}')"><i>×${gem[1] < 3 ? 15 : 18}</i></span>`; // 15 dans les Vol. 1 et 2, 18 depuis le Vol. 3
-  const v = BOITES[x.id]; if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0])) || v[0] === '513511') return ''; // 513511 : image « pas de photo » de TCGplayer
+  const v = BOITES[x.id]; if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
   const src = surSite('salle3d/boites/' + v[0] + '.webp');
   return boiteFace(v) ? `<span class="seal-photo seal-face" style="--ra:${(+v[1] || 1).toFixed(3)};background-image:url('${src}')"></span>` : `<img class="seal-photo" src="${src}" alt="" loading="lazy">`;
 }
