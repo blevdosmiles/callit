@@ -63,9 +63,9 @@
     PAL.get(src).then(c => {
       if (ciel !== me || ordre[0].x !== x || !c.length) return;
       const hs = [0, 1, 2].map(i => c[i] ? c[i].h : (c[0].h + 120 * i) % 360), vers = [hs[1], hs[0], hs[2]];
-      if (!me.lance) { me.lance = true; CallItAttente.nebuleuse(me.el, me.bg, null, () => { me.loin = me.el.isConnected ? 0 : (me.loin || 0) + 1; if (me.loin > 3) me.dort = true; return !me.dort; } /* la page réaffichée le repose à l'image suivante */, true); me.main = !!me.el._glH; if (!me.main) me.el._glH = vers; me.el.classList.add('la'); return; }
+      if (!me.lance) { me.lance = true; CallItAttente.nebuleuse(me.el, me.bg, null, () => { me.loin = me.el.isConnected ? 0 : (me.loin || 0) + 1; if (me.loin > 3) me.dort = true; return !me.dort; } /* la page réaffichée le repose à l'image suivante */, true); me.main = !!me.el._glH; if (!me.main) { me.el._glH = vers; me.el._terne = c.terne || 0; } me.el.classList.add('la'); return; }
       if (me.main) return;
-      CallItAttente.versTeintes(me.el, vers, () => !me.dort);
+      CallItAttente.versTeintes(me.el, vers, () => !me.dort, c.terne);
     });
   }
   const doux = 'cubic-bezier(.4,0,.5,1)', MS = 480, calme = () => calmMotion();
