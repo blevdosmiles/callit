@@ -244,6 +244,8 @@
     const ajout = cf && !dans ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter à ma collection')}</button><span class="small">${F('Avec ce centrage.')}</span></div>`
       : cf && !garde ? `<div class="vc-l"><button class="btn" data-vc="ajout">${F('Ajouter un double')}</button><span class="small">${F('Ta carte garde son centrage.')} <button type="button" class="linkbtn vc-remplace" data-vc="remplace">${F('Le remplacer')}</button></span></div>` : '';
     const fiche = cf ? `<div class="vc-l"><a class="btn" href="#/carte/${encodeURIComponent(cf.key)}">${F('Voir la fiche')}</a><span class="small">${F(garde ? 'Elle est dans ta collection, avec ce centrage.' : 'Sa cote, sa courbe de prix et les offres.')}</span></div>` : '';
+    // Mesurée avant que la carte soit connue (26/12/2026) : elle se choisit d'ici, puis on revient avec la même mesure
+    const choisir = !cf && sc && sc.choisirCarte && !sc.enLecture() ? `<div class="vc-l"><button class="btn" data-vc="choisir">${F('Choisir la carte')}</button><span class="small">${F('Pour voir sa cote et l’ajouter à ta collection.')}</span></div>` : '';
     // « À grader ? » ici même (17/12/2026, test avec 6 profils) : le verdict et son gain, sans repasser par un autre écran
     let grader = '', sansEtat = false;
     try {
@@ -260,7 +262,7 @@
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
       <div class="vc-deux">${dalle()}
       <div class="stack" style="gap:12px">${grader}
-        <div class="vc-choix">${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
+        <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
         ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
         </div>
         ${ctrCaseGraders()}${fiche ? `<div class="vc-choix">${fiche}</div>` : ''}${ctrComment()}</div></div>
@@ -357,6 +359,7 @@
       loupe(); return; }
     if (a === 'fin') { VC.fin = !VC.fin; render(); const r = VC.fin && app.querySelector('.vc-fin'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     else if (a === 'lock') { VC.lock = !VC.lock; try { localStorage.setItem('callit-ctr-fige', VC.lock ? '1' : '0'); } catch (e) {} render(); }
+    else if (a === 'choisir') CallItScanner.choisirCarte();
     else if (a === 'type') { VC.type = true; render(); }
     else if (a === 'ajout') { if (CTR.key && typeof quickAdd === 'function') { quickAdd(CTR.key); const n = collection[collection.length - 1]; if (n && n.key === CTR.key) CTR.itemId = n.id; if (typeof ctrGarde === 'function') ctrGarde(); render(); } }
     else if (a === 'remplace') { const it = [...collection].reverse().find(x => x.key === CTR.key); if (it && typeof ctrGarde === 'function') { CTR.itemId = it.id; CTR.gardeVu = false; ctrGarde(); render(); } }
