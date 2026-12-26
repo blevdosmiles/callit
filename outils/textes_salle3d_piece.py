@@ -195,6 +195,14 @@ ROWS = [
     ("Ne plus montrer", "Stop showing", "Nicht mehr zeigen", "Dejar de mostrar", "Non mostrare più"),
     ("Montrer dans la salle", "Show in the room", "Im Raum zeigen", "Mostrar en la sala", "Mostra nella sala"),
     ("Les 21 places sont prises : retire d’abord un classeur.", "All 21 spaces are taken: remove a binder first.", "Alle 21 Plätze sind belegt: Nimm zuerst einen Ordner heraus.", "Los 21 sitios están ocupados: quita antes una carpeta.", "I 21 posti sono occupati: togli prima un raccoglitore."),
+    ("Coin", "Corner", "Ecke", "Rincón", "Angolo"),
+    ("Bureau gaming", "Gaming desk", "Gaming-Schreibtisch", "Escritorio gaming", "Scrivania gaming"),
+    ("Chaise gaming", "Gaming chair", "Gaming-Stuhl", "Silla gaming", "Sedia gaming"),
+    ("Barre lumineuse", "Light bar", "Lichtleiste", "Barra de luz", "Barra luminosa"),
+    ("Le bureau", "The desk", "Der Schreibtisch", "El escritorio", "La scrivania"),
+    ("Lumière", "Light", "Licht", "Luz", "Luce"),
+    ("Chaud", "Warm", "Warm", "Cálida", "Calda"),
+    ("Craie", "Chalk", "Kreide", "Tiza", "Gesso"),
 ]
 
 with open('i18n/textes-salle3d-piece.tsv', 'w', encoding='utf-8') as f:
