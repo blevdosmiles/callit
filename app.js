@@ -4080,7 +4080,7 @@ function ctrLoad(file) {
 }
 // Glisser un trait : on prend le trait le plus proche du doigt, dans le bon sens
 // Photo du centrage : un doigt déplace le trait le plus proche, deux doigts zooment et déplacent la photo
-const CTRP = new Map(); let ctrDrag = null, ctrPinch = null;
+const CTRP = new Map(); let ctrDrag = null, ctrPinch = null, ctrPan = null;
 const ctrZoomTo = (z, mx, my) => {
   const sc = document.getElementById('ctrscroll'), wrap = document.getElementById('ctrwrap'); if (!sc || !wrap) return;
   const oz = CTR.zoom || 1, nz = Math.max(1, Math.min(6, z)), r = sc.getBoundingClientRect();
@@ -4130,6 +4130,8 @@ document.addEventListener('pointerdown', e => {
   const { best, dist } = ctrNear(wrap, e.clientX, e.clientY);
   // Au doigt : rien ne bouge encore ; le premier mouvement dit si on prend le trait ou si on fait défiler la page
   if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, pris: best > 3 && best === CTR.sel && dist <= CTR_PRISE, t0: e.timeStamp }; return; }
+  // Photo agrandie, souris loin de tout trait : on la déplace (26/12/2026)
+  if ((CTR.zoom || 1) > 1.01 && dist > CTR_GRAB && !fige) { const sc = document.getElementById('ctrscroll'); ctrPan = { id: e.pointerId, x: e.clientX, y: e.clientY, s: [sc.scrollLeft, sc.scrollTop] }; wrap.classList.add('ctr-pan'); return; }
   CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, armed: true };
   wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); wrap.classList.add('ctr-bouge'); ctrLoupe();
 });
@@ -4144,6 +4146,7 @@ document.addEventListener('pointermove', e => {
     const nz = CTR.zoom; ctrPinch.z0 = nz; ctrPinch.d0 = d; ctrPinch.m0 = m; ctrPinch.s0 = [sc.scrollLeft, sc.scrollTop];
     return;
   }
+  if (ctrPan && ctrPan.id === e.pointerId) { const sc = document.getElementById('ctrscroll'); sc.scrollLeft = ctrPan.s[0] - (e.clientX - ctrPan.x); sc.scrollTop = ctrPan.s[1] - (e.clientY - ctrPan.y); return; }
   if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
   if (ctrDrag.tap) {
     const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
@@ -4179,6 +4182,7 @@ const ctrLpUp = e => {
 document.addEventListener('pointerup', ctrLpUp); document.addEventListener('pointercancel', ctrLpUp);
 const ctrUp = e => {
   if (!CTRP.has(e.pointerId)) return; CTRP.delete(e.pointerId);
+  if (ctrPan && ctrPan.id === e.pointerId) { ctrPan = null; const w = document.getElementById('ctrwrap'); if (w) w.classList.remove('ctr-pan'); return; }
   if (ctrPinch) { if (CTRP.size === 0) ctrPinch = null; return; }
   if (ctrDrag && ctrDrag.id === e.pointerId) {
     const d = ctrDrag, wr = document.getElementById('ctrwrap'); ctrDrag = null; if (wr) wr.classList.remove('ctr-bouge');
