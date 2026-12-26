@@ -111,8 +111,8 @@
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; repos = performance.now(); }).observe(st);
     // La boucle : pos avance sans fin, la carte i est à la distance la plus courte ; on voit surtout celles qui arrivent (à droite)
-    const mod = v => ((v % n) + n) % n, tour = d => { d = mod(d); return d > n - .7 ? d - n : d; }, va = v => { k = v; gl = { a: pos, t: performance.now() }; repos = performance.now(); };
-    let large = true; new ResizeObserver(() => { large = st.clientWidth > 500; }).observe(st);
+    const mod = v => ((v % n) + n) % n, tour = d => { d = mod(d); return d > (large ? n - .7 : n / 2) ? d - n : d; }, va = v => { k = v; gl = { a: pos, t: performance.now() }; repos = performance.now(); };
+    let large = !matchMedia('(max-width: 540px)').matches; new ResizeObserver(() => { large = st.clientWidth > 500; }).observe(st);
     Promise.all(top.map(x => hueOf(petite(x.src)))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
@@ -128,9 +128,9 @@
       const bouge = vis && !calme(), sw = bouge ? Math.sin((now - t0) / 1500) : 0, sx = bouge ? Math.cos((now - t0) / 1900) : 0;
       for (let i = 0; i < n; i++) {
         const C = cards[i], o = tour(i - pos), a = Math.abs(o), near = Math.max(0, 1 - a * 1.5), th = Math.tanh(o * 2.2);
-        // Écran large : les cartes suivantes s'alignent à droite de celle de devant, presque à plat ; celle qui part s'efface à gauche
-        const x = large ? (o < 0 ? o * 50 + 24 * th : o * 118 + 78 * th) : (o * 78 + 40 * th) * .6, z = large ? 20 - 46 * a - 44 * Math.min(1, a) : 20 - 140 * a - 50 * Math.min(1, a),
-          ry = -th * (large ? 30 : 42 + 6 * Math.min(2, a)) + sw * 13 * near, rx = (4 + sx * 4) * near, op = large ? (o < 0 ? Math.max(0, 1 + o * 1.5) : Math.min(1, Math.max(0, 4.2 - a))) : Math.max(0, Math.min(1, 2.6 - a));
+        // Téléphone : une carte de chaque côté, pour donner envie de glisser. Écran large : les cartes suivantes s'alignent à droite de celle de devant, presque à plat ; celle qui part s'efface à gauche
+        const x = large ? (o < 0 ? o * 50 + 24 * th : o * 118 + 78 * th) : o * 78 + 42 * th, z = large ? 20 - 46 * a - 44 * Math.min(1, a) : 20 - 140 * a - 50 * Math.min(1, a),
+          ry = -th * (large ? 30 : 42 + 6 * Math.min(2, a)) + sw * 13 * near, rx = (4 + sx * 4) * near, op = large ? (o < 0 ? Math.max(0, 1 + o * 1.5) : Math.min(1, Math.max(0, 4.2 - a))) : Math.max(0, Math.min(1, 2.4 - a));
         C.el.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
         C.el.style.zIndex = Math.round(100 - a * 10); C.el.style.opacity = op.toFixed(3);
         C.dk.style.opacity = (.28 * Math.min(1, a) + .14 * Math.max(0, a - 1)).toFixed(3);
@@ -144,7 +144,7 @@
     };
     st.addEventListener('pointerdown', e => { if (e.target.closest('.t5-fl')) return; gl = null; drag = { x: e.clientX, p: pos, m: 0, lx: e.clientX, lt: performance.now() }; vel = 0; });
     st.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; drag.m = Math.max(drag.m, Math.abs(dx));
-      pos = drag.p - dx / (large ? 150 : 90);
+      pos = drag.p - dx / (large ? 150 : 115);
       const now = performance.now(); vel = -(e.clientX - drag.lx) / 120 / Math.max(.008, (now - drag.lt) / 1000); drag.lx = e.clientX; drag.lt = now; });
     const fin = () => { if (!drag) return; const moved = drag.m > 8; drag = null; repos = performance.now() + 4000; if (moved) tire = performance.now(); k = Math.round(pos + (moved ? vel * .12 : 0)); };
     st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);

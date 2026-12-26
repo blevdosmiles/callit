@@ -1,6 +1,6 @@
 /* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12 vues avec Jérémie, fil « Donner envie de cliquer sur l'accueil »).
    Plus de barre de recherche ni de tuiles : on vient pour scanner, regarder des cartes ou jouer. Dans l'ordre :
-   - téléphone : le scan en petit, les cartes en hausse à côté, puis les IR et SIR à saisir, le quiz et le bloc du jour ;
+   - téléphone : le scan peu haut, les cartes en hausse en grand, puis les IR et SIR à saisir, le quiz et le bloc du jour ;
    - ordinateur : le scan et « Une enchère en vue ? », les IR et SIR, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
    Règles : les titres sont DANS les blocs ; rien d'inventé (le scan montre une démonstration, jamais une note ni un défaut ; le taux de
    réussite du quiz ne s'affiche qu'avec assez de vraies réponses) ; le plus important est que ce soit fluide : une seule nébuleuse
@@ -87,7 +87,7 @@
       const g = Math.round(100 * cadre[0] / (cadre[0] + cadre[2])); centrage = Math.max(g, 100 - g) + '/' + Math.min(g, 100 - g);
     }
     // la loupe : elle part de la carte entière, suit le tour coin après coin et ressort
-    const Z = petit ? 4.2 : 3.4, qw = Math.min(st.clientWidth - 32, petit ? 148 : 188), qh = petit ? 132 : 208;
+    const Z = petit ? 4.2 : 3.4, qw = petit ? (st.clientWidth < 326 ? 116 : 148) : 188, qh = petit ? 132 : 208;
     const lp = mk('acx-z', { width: qw + 'px', height: qh + 'px', margin: `${-qh / 2}px 0 0 ${-qw / 2}px` }, '<u><svg viewBox="0 0 630 880" preserveAspectRatio="none"><rect x="2" y="2" width="626" height="876" rx="29" pathLength="1000"/></svg></u><i></i><i></i><i></i><i></i>'), u = lp.firstChild;
     Object.assign(u.style, { width: L * Z + 'px', height: H * Z + 'px', backgroundImage: `url("${src}")` });
     const vue = (x, y, s) => `translate(${(qw / 2 - L * Z * s * x / 100).toFixed(1)}px,${(qh / 2 - H * Z * s * y / 100).toFixed(1)}px) scale(${s})`, loin = vue(50, 50, 1 / Z);
