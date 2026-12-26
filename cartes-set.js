@@ -73,6 +73,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   function asie(nom, asiatique) {
     const nm = nom.toLowerCase().replace(/[’']/g, "'"), code = /^((?:cs|cbb|cm|151)[a-z\d.]*c)\b/i.exec(nom), gem = /^gem pack vol\. ?(\d+)/.exec(nm);
     if (code) return code[1];
+    if (/collector's figure box/.test(nm)) return ''; // coffret chinois : les cartes japonaises du même nom ne sont pas celles qu'il contient
     if (gem) return 'CBB' + gem[1] + 'C';
     if (/^collect 151\b/.test(nm)) return '151C';
     return trouveNom(nm, asiatique ? NOMS_ASIE : NOMS, !asiatique);
