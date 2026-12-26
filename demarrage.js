@@ -44,12 +44,15 @@
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   } catch (e) { /* rien */ }
 
-  // Accueil de la dernière visite : seulement s'il a été fait par cette version de l'appli, pour ce jeu, cette langue et ce visage
+  // Accueil de la dernière visite, pour ce jeu, cette langue et ce visage. Jusqu'au 26/12/2026 il était jeté à chaque mise en ligne
+  // (plusieurs par jour) : on revoyait alors les blocs gris pendant 5 secondes. Il est maintenant gardé d'une version à l'autre.
+  // AUGMENTER ACCUEIL quand le HTML de l'accueil change au point de ne plus aller avec les nouvelles feuilles de style.
+  const ACCUEIL = 1; P.accueil = ACCUEIL;
   try {
     const h = location.hash;
     if (!s.face || !(h === '' || h === '#' || h === '#/')) return;
     const a = JSON.parse(localStorage.getItem('callit.v1.apercu') || 'null');
-    if (!a || !a.html || a.site !== SITE || a.game !== game || a.ui !== ui || a.sface !== s.face || !(Date.now() - a.t < 30 * 864e5)) return;
+    if (!a || !a.html || a.v !== ACCUEIL || a.game !== game || a.ui !== ui || a.sface !== s.face || !(Date.now() - a.t < 30 * 864e5)) return;
     // On attend que la page ait fini de lire <main id="app"> (l'élément qui le suit existe) avant de le remplir
     const poser = () => {
       const el = document.getElementById('app');

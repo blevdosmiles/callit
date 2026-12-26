@@ -13,6 +13,7 @@ import { routeSport } from './sport.js';
 import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
+import { routeJour } from './compte-jour.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
@@ -160,6 +161,10 @@ const coeur = {
     // Change d'une annonce eBay dans une autre devise : Wise et taux des banques (cloudflare/wise.js)
     const wi = routeWise(request, env, url, ctx);
     if (wi) return wi;
+
+    // Question du jour et vote de l'accueil : combien ont répondu quoi (cloudflare/compte-jour.js)
+    const jo = routeJour(request, env, url, tropDEnvois);
+    if (jo) return jo;
 
     // Cartes de sport : recherche dans la base CardSight AI et petite image de la carte (cloudflare/sport.js)
     const spo = routeSport(request, env, url, ctx, tropDEnvois);
