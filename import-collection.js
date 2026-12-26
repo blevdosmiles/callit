@@ -386,7 +386,7 @@
     if (prods.length && typeof sealedCol !== 'undefined') {
       prods.forEach((x, k) => {
         const paye = montant(x.l.paye);
-        const lg = langueDe(x.l.langue) || (ANGLAIS.has(E.source) ? 'en' : (typeof S !== 'undefined' && S.nameLang && sealedLangs(x.p).includes(S.nameLang) ? S.nameLang : 'en'));
+        const dans = sealedLangs(x.p), lg = langueDe(x.l.langue) || [ANGLAIS.has(E.source) ? 'en' : S.nameLang, 'en', dans[0]].find(l => dans.includes(l)); // un produit japonais n'existe pas en anglais
         sealedCol.push({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id });
       });
       saveSealed();
@@ -514,7 +514,7 @@
       <div class="ic-bloc">${ORDRE.map(a => `<button type="button" class="ic-l ic-app" data-ic="appli" data-appli="${e(a)}">${marque(a)}<span class="ic-t"><b>${e(T(a))}</b><span class="sub">${e(T(GUIDE[a].sous))}</span></span>${CHEV}</button>`).join('')}</div>
       <p class="sub ic-note">${e(T('Rien n’est ajouté avant que tu aies vu tes cartes.'))}</p>
     </div>`;
-    const action = g.action === 'lien' ? `<div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn primary" data-ic="lien"${E.attente ? ' disabled' : ''}>${e(T(E.attente ? 'Lecture…' : 'Lire'))}</button></div>`
+    const action = g.action === 'lien' ? `<div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn primary" data-ic="lien"${E.attente ? ' disabled' : ''}>${bi(E.attente, e(T('Lire')), e(T('Lecture…')))}</button></div>`
       : g.action === 'fichier' ? `<div>${btnFichier()}</div>`
       : `<div>${btnFichier()}</div><textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Ou colle tes lignes ici'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire les lignes'))}</button></div>`;
     return `<div class="pad ic">

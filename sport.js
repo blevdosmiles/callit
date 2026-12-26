@@ -212,7 +212,7 @@
   function viewHome(asCol) {
     const all = mine(), list = sortCards(all.filter(it => !st.sport || it.sp === st.sport)), t = totals(all);
     const head = asCol
-      ? `<div class="top"><h1 class="title">${F(G() ? 'Ma collection' : 'Portefeuille')}</h1>${faceSwitch()}</div>${gamesRow(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
+      ? `<div class="top"><h1 class="title">${F(G() ? 'Ma collection' : 'Portefeuille')}</h1>${faceSwitch()}</div>${colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
       : `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px">${faceSwitch()}<a class="iconbtn" href="#/reglages" aria-label="${esc(F('Mon profil et réglages'))}">${icon('user')}</a></div></div>${(() => { const g = myGames(); return g.length > 1 ? `<div class="pad" style="padding-top:10px"><div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>` : ''; })()}</div>`; // les jeux choisis seulement, comme sur les autres accueils (17/12/2026 : la grille des 10 jeux prenait 4 lignes)
     const intro = asCol ? '' : `<div class="pad stack" style="gap:6px;margin-top:14px"><h1 class="h1">${F('Cartes de sport')}</h1><div class="sub">${F('Foot, F1, basket, tennis et les autres : ajoute tes cartes, mesure leur centrage et suis leur valeur.')}</div></div>`;
     const actions = `<div class="pad row sp-actions" style="gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn primary" href="#/sport/ajout">${F('Ajouter une carte')}</a><a class="btn" href="#/centrage">${icon('ruler', 18)} ${F('Mesurer le centrage')}</a></div>`;
@@ -228,8 +228,8 @@
     const w = norm(st.q).split(/\s+/).filter(Boolean);
     const hay = it => norm([it.name, it.team, it.year, it.brand, it.set, it.num, it.par, it.ser, SPORT[it.sp], tags(it).join(' '), it.note].map(x => s(x)).join(' '));
     const hits = w.length ? mine().filter(it => { const h = hay(it); return w.every(x => h.includes(x)); }) : [];
-    return `<div class="top"><h1 class="title">${F('Recherche')}</h1>${faceSwitch()}</div><div class="pad gc-row">${gameChips()}</div>
-      <form class="pad row" style="gap:8px" data-sp-form="base" autocomplete="off"><input class="fld" id="spq" value="${esc(st.q)}" placeholder="${esc(F('Joueur, carte, série…'))}" enterkeyhint="search" maxlength="80" aria-label="${esc(F('Chercher une carte de sport'))}" style="flex:1"><button class="btn primary" type="submit">${F('Chercher')}</button></form>
+    return `${hautRecherche()}
+      <form class="pad row" style="gap:8px;padding-top:12px" data-sp-form="base" autocomplete="off"><input class="fld" id="spq" value="${esc(st.q)}" placeholder="${esc(F('Joueur, carte, série…'))}" enterkeyhint="search" maxlength="80" aria-label="${esc(F('Chercher une carte de sport'))}" style="flex:1"><button class="btn primary" type="submit">${F('Chercher')}</button></form>
       <div id="spbase">${baseHtml()}</div>
       <div id="spres">${searchResults(hits, w.length)}</div><div style="height:20px"></div>${tabs('recherche')}`;
   }

@@ -114,7 +114,7 @@
     const n = g.cards.length, nOwn = g.cards.filter(c => own.has(c.key)).length, free = n - nOwn, nSel = g.cards.filter(c => SET.sel.has(c.key) && !own.has(c.key)).length, open = isOpen(m, g);
     const bits = [`<span>${nCards(n)}</span>`, nOwn === n ? '<span>tu les as toutes</span>' : nOwn ? `<span>tu en as ${nOwn}</span>` : '', nSel ? `<span>${nSel > 1 ? nSel + ' cochées' : nSel + ' cochée'}</span>` : ''].filter(Boolean).join(' · ');
     const name = `<span class="ms-gn"><b>${esc(rarName(g.k))}</b><span class="sub">${bits}</span></span>`;
-    return `<div class="ms-g" data-g="${gi}">${m.groups.length === 1 ? `<span class="ms-gh">${name}</span>` : `<button class="ms-gh" data-col="open" data-g="${gi}" aria-expanded="${open}">${CHEV(open)}${name}</button>`}${free ? `<button class="btn small" data-col="tickall" data-g="${gi}">${nSel >= free ? 'Tout décocher' : 'Tout cocher'}</button>` : ''}</div>`;
+    return `<div class="ms-g" data-g="${gi}">${m.groups.length === 1 ? `<span class="ms-gh">${name}</span>` : `<button class="ms-gh" data-col="open" data-g="${gi}" aria-expanded="${open}">${CHEV(open)}${name}</button>`}${free ? `<button class="btn small" data-col="tickall" data-g="${gi}">${bi(nSel >= free, 'Tout cocher', 'Tout décocher')}</button>` : ''}</div>`;
   }
   // Pastille « reverse » : sur chaque carte qui existe en reverse, à toucher pour ajouter ou enlever la reverse seule
   const revPill = (c, o) => (hasRev(c) && !o.has(c.key) ? `<span class="ms-rv${SET.rev.has(c.key) ? ' on' : ''}" role="button" data-col="revtog" data-key="${esc(c.key)}" aria-pressed="${SET.rev.has(c.key)}">+ reverse</span>` : '');
@@ -128,7 +128,7 @@
   const hasRev = c => PKM && !horsSet(c) && !!quoteHolo(c);
   const revPicked = m => { const o = ownRev(); return m.cards.filter(c => SET.rev.has(c.key) && !o.has(c.key)); };
   const masterFull = (m, own) => { const o = ownRev(), main = m.cards.filter(c => !horsSet(c)); return main.every(c => own.has(c.key) || SET.sel.has(c.key)) && main.every(c => !hasRev(c) || o.has(c.key) || SET.rev.has(c.key)); };
-  const masterLabel = (m, own) => (masterFull(m, own) && (picked(m, own).length || revPicked(m).length) ? 'Tout décocher' : 'Master set');
+  const masterLabel = (m, own) => bi(masterFull(m, own) && (picked(m, own).length || revPicked(m).length), 'Master set', 'Tout décocher');
   function bar(m, own) {
     const sel = picked(m, own), rv = revPicked(m), n = sel.length + rv.length;
     if (!n && SET.last && SET.last.length) {
@@ -139,7 +139,7 @@
     for (const c of rv) { const e = ownValue({ lang: SET.lang, cond: SET.cond, rev: true, grader: '' }, c); if (e) v += e.u; }
     return `<div class="ms-bar" id="ms-bar"><div class="ms-bar-t">${n ? `<span class="ms-bar-l"><b>${n > 1 ? n + ' cochées' : n + ' cochée'}</b><button type="button" class="linkbtn small ms-clear" data-col="clearsel">Tout décocher</button></span><span class="small">${rv.length ? `<span>${rv.length > 1 ? 'dont ' + rv.length + ' reverses' : 'dont 1 reverse'}</span>${v > 0 ? ' · ' : ''}` : ''}${v > 0 ? `<b class="num">${ownMoney(v)}</b>` : ''}</span>` : '<span class="sub">Aucune carte cochée</span>'}</div><button class="btn primary" data-col="addsel" ${n ? '' : 'disabled'}>Ajouter</button></div>`;
   }
-  const allLabel = (m, own) => { const free = m.cards.filter(c => !horsSet(c) && !own.has(c.key)), n = free.length; return n && free.every(c => SET.sel.has(c.key)) ? 'Tout décocher' : 'Tout le set'; };
+  const allLabel = (m, own) => { const free = m.cards.filter(c => !horsSet(c) && !own.has(c.key)), n = free.length; return bi(n && free.every(c => SET.sel.has(c.key)), 'Tout le set', 'Tout décocher'); };
   function viewSet(si) {
     const m = model(si);
     if (!m) return `<div class="top">${backBtn()}</div>${impasse('Set introuvable.', [['#/collection', 'Voir ma collection']])}${tabs('collection')}`;
@@ -170,15 +170,15 @@
     const m = model(SET.si); if (!m) return; const own = ownKeys();
     m.groups.forEach((g, gi) => { const el = app.querySelector(`.ms-g[data-g="${gi}"]`); if (el) el.outerHTML = groupHead(m, g, gi, own); });
     const b = document.getElementById('ms-bar'); if (b) b.outerHTML = bar(m, own);
-    const all = app.querySelector('[data-col="tickall"][data-g="-1"]'); if (all) all.textContent = allLabel(m, own);
-    const ms = app.querySelector('[data-col="master"]'); if (ms) ms.textContent = masterLabel(m, own);
+    const all = app.querySelector('[data-col="tickall"][data-g="-1"]'); if (all) all.innerHTML = allLabel(m, own);
+    const ms = app.querySelector('[data-col="master"]'); if (ms) ms.innerHTML = masterLabel(m, own);
   }
   function draw() {
     const p = parseHash().parts;
     if (p[0] === 'vendues') { app.innerHTML = viewSold(); document.title = tr('Vendre') + ' · CallIt!'; return; }
     if (p[0] === 'revente') {
       app.innerHTML = viewSell(); document.title = tr('Vendre') + ' · CallIt!';
-      const t = document.querySelector('.toast[data-sell]'); if (t) t.remove(); // on y est : le message d'alerte n'a plus lieu d'être
+      const t = document.querySelector('.alp a[href="#/revente"]'); if (t) t.closest('.alp').remove(); // on y est : le message d'alerte n'a plus lieu d'être
       return;
     }
     const si = p[1] != null && /^\d+$/.test(p[1]) ? +p[1] : null, m = si != null ? model(si) : null;
@@ -269,11 +269,11 @@
   }
 
   /* ---------- 3. Courbe de valeur ---------- */
-  const CUR = { sig: '', data: null, wait: '', info: null, failAt: 0 };
+  // Une courbe par jeu (25/12/2026) : les autres jeux ont leurs relevés depuis le 29 novembre, ils disaient toujours « suivi en cours »
+  const CURS = {}, courbeDuJeu = () => CURS[GAME] || (CURS[GAME] = { cle: 'colCurve' + (PKM ? '' : '.' + GAME), sig: '', data: null, wait: '', info: null, failAt: 0 });
   const dayN = s => Math.round(Date.parse(String(s).slice(0, 10) + 'T00:00:00Z') / 864e5);
   const dayS = n => new Date(n * 864e5).toISOString().slice(0, 10);
   const isDay = s => /^\d{4}-\d\d-\d\d/.test(s || '');
-  const bucket = cm => String(cm % 100).padStart(2, '0');
   const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   // Ce dont dépend la courbe : mes cartes, mes scellés, le jour des prix et la devise
   const curSig = () => hash(JSON.stringify([collection.filter(it => BYKEY.has(it.key)).map(it => [it.key, it.lang, it.cond, it.rev ? 1 : 0, it.grader || '', it.val, it.qty, it.cur, it.paid, it.date || '']),
@@ -282,30 +282,40 @@
 
   // Valeur de ce que j'ai aujourd'hui, jour par jour : chaque exemplaire vaut sa valeur du jour × (cote de ce jour-là ÷ cote du jour),
   // et ne compte qu'à partir de sa date d'achat. Rend null si les relevés ne sont pas joignables.
-  async function buildCurve() {
-    if (!CUR.info) CUR.info = await getJson('historique/info.json');
-    const info = CUR.info; if (!info || !isDay(info.start) || !isDay(info.last)) { CUR.info = null; return null; }
-    const today = isDay(priceDate()) ? dayN(priceDate()) : dayN(info.last);
-    const d0 = dayN(info.start), d1 = Math.max(dayN(info.last), today), n = d1 - d0 + 1;
-    if (!(n >= 1) || n > 4000) return null;
-    const rows = [], from = it => Math.max(0, Math.min(n - 1, isDay(it.date) ? dayN(it.date) - d0 : 0));
+  async function buildCurve(CUR) {
+    // Tout ce qui dépend du jeu ouvert est lu ici, avant le premier téléchargement : on peut changer de jeu pendant le calcul
+    const pkm = PKM, jourPrix = isDay(priceDate()) ? dayN(priceDate()) : null, rows = [];
     for (const it of collection) {
       const c = BYKEY.get(it.key); if (!c) continue; const e = ownValue(it, c); if (!e) continue;
-      const q = !it.grader && c.cm ? quote(c) : null; // les cartes gradées gardent l'estimation de leur propriétaire
-      rows.push({ tot: e.u * (it.qty || 1), i0: from(it), cm: q && q.v > 0 ? c.cm : 0, ref: q && q.v > 0 ? q.v * 100 : 0 });
+      const ref = !it.grader && c.cm ? price(c) || 0 : 0; // les cartes gradées gardent l'estimation de leur propriétaire
+      rows.push({ tot: e.u * (it.qty || 1), date: it.date, cm: ref ? c.cm : 0, f: ref ? histCle(c.cm, c) : '', ref: ref * 100 });
     }
-    if (SEALED) for (const it of mesScelles()) { const x = SEALED.byId.get(it.pid), v = x ? toUser(sPrice(x)) : null; if (v != null) rows.push({ tot: v * (it.qty || 1), i0: from(it), cm: 0, ref: 0 }); }
+    if (SEALED) for (const it of mesScelles()) { const x = SEALED.byId.get(it.pid), v = x ? prixAff(sPrice(x)) : null; if (v != null) rows.push({ tot: v * (it.qty || 1), date: it.date, cm: 0, f: '', ref: 0 }); }
     if (!rows.length) return { none: true };
+    const lis = async f => { if (!HIST.has(f)) { const h = await getJson('historique/' + f + '.json'); if (h && h.p && isDay(h.start)) HIST.set(f, h); } return HIST.get(f); };
     // Les relevés sont rangés en 100 fichiers. On lit ceux qui pèsent le plus dans la collection, dans la limite d'un
     // téléchargement raisonnable (il grossit avec le nombre de jours) ; les cartes des autres fichiers restent à leur valeur du jour.
-    const K = Math.max(6, Math.min(100, Math.floor(1200 / (3 + 2 * n))));
-    const byB = new Map(); for (const r of rows) if (r.cm) byB.set(bucket(r.cm), (byB.get(bucket(r.cm)) || 0) + r.tot);
-    const picks = new Set([...byB].sort((a, b) => b[1] - a[1]).slice(0, K).map(x => x[0]));
-    await Promise.all([...picks].map(async b => { if (!HIST.has(b)) { const h = await getJson('historique/' + b + '.json'); if (h && h.p && isDay(h.start)) HIST.set(b, h); } }));
+    const byB = new Map(); for (const r of rows) if (r.f) byB.set(r.f, (byB.get(r.f) || 0) + r.tot);
+    const files = [...byB].sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    let d0, d1, last; // premier et dernier jour du suivi : un petit fichier pour Pokémon, le premier relevé lu et le jour des prix pour les autres jeux
+    if (pkm) {
+      if (!CUR.info) CUR.info = await getJson('historique/info.json');
+      const info = CUR.info; if (!info || !isDay(info.start) || !isDay(info.last)) { CUR.info = null; return null; }
+      d0 = dayN(info.start); d1 = dayN(info.last); last = info.last;
+    } else {
+      if (!files.length) return { none: true };
+      const h = await lis(files[0]); if (!h) return null;
+      d0 = dayN(h.start); d1 = jourPrix || d0 + Math.max(...Object.values(h.p).slice(0, 50).map(l => l.length)) - 1; last = dayS(d1);
+    }
+    const today = jourPrix || d1; d1 = Math.max(d1, today);
+    const n = d1 - d0 + 1; if (!(n >= 1) || n > 4000) return null;
+    for (const r of rows) r.i0 = Math.max(0, Math.min(n - 1, isDay(r.date) ? dayN(r.date) - d0 : 0));
+    const K = Math.max(6, Math.min(100, Math.floor(1200 / (3 + 2 * n)))), picks = new Set(files.slice(0, K));
+    await Promise.all([...picks].map(lis));
     if (picks.size && ![...picks].some(b => HIST.has(b))) return null; // aucun relevé joignable : on réessaiera
     const v = new Array(n).fill(0), ti = today - d0; let flat = 0;
     for (const r of rows) {
-      const h = r.cm && picks.has(bucket(r.cm)) ? HIST.get(bucket(r.cm)) : null, s = h && h.p[r.cm];
+      const h = r.f && picks.has(r.f) ? HIST.get(r.f) : null, s = h && h.p[r.cm];
       if (s && r.ref > 0) {
         const off = dayN(h.start) - d0, k = new Array(n); let last = null, first = null;
         for (let i = 0; i < n; i++) { const x = s[i - off]; if (x > 0) { last = x; if (first == null) first = x; } k[i] = last; } // un jour sans relevé garde la cote de la veille
@@ -323,16 +333,17 @@
       return base > 0 ? { abs, pct: abs / base } : null;
     };
     const span = n - 1 - f;
-    return { start: dayS(d0 + f), v: v.slice(f).map(x => Math.round(fromUserToEur(x) * 100) / 100), all: change(span), c7: span >= 7 ? change(7) : null, c30: span >= 30 ? change(30) : null, flat, last: info.last };
+    return { start: dayS(d0 + f), v: v.slice(f).map(x => Math.round(fromUserToEur(x) * 100) / 100), all: change(span), c7: span >= 7 ? change(7) : null, c30: span >= 30 ? change(30) : null, flat, last };
   }
   async function loadCurve(sig) {
-    if (CUR.failAt && Date.now() - CUR.failAt < 60000) return;
+    const CUR = courbeDuJeu(); if (CUR.failAt && Date.now() - CUR.failAt < 60000) return;
     CUR.wait = sig;
-    let data = null; try { data = await buildCurve(); } catch (e) { data = null; }
+    let data = null; try { data = await buildCurve(CUR); } catch (e) { data = null; }
     if (CUR.wait !== sig) return;
     CUR.wait = '';
-    if (data) { CUR.failAt = 0; CUR.sig = sig; CUR.data = data; if (!data.none) save('colCurve', { sig, data }); }
+    if (data) { CUR.failAt = 0; CUR.sig = sig; CUR.data = data; if (!data.none) save(CUR.cle, { sig, data }); }
     else { CUR.failAt = Date.now(); if (!CUR.data) CUR.data = { none: true, fail: true }; }
+    if (CUR !== courbeDuJeu()) return; // un autre jeu est ouvert
     const box = document.getElementById('col-curve'), sp = document.getElementById('col-spark');
     if (box) box.innerHTML = curveHtml(CUR.data);
     if (sp) sp.innerHTML = sparkHtml(CUR.data) || spark();
@@ -340,9 +351,9 @@
   }
   // Demande la courbe si mes cartes, les prix ou la devise ont changé, et rend tout de suite la dernière connue
   function curveNow() {
-    const sig = curSig(), fresh = CUR.sig === sig || CUR.wait === sig;
+    const CUR = courbeDuJeu(), sig = curSig(), fresh = CUR.sig === sig || CUR.wait === sig;
     if (fresh && CUR.data) return CUR.data;
-    const c = load('colCurve', null), kept = c ? cleanCurve(c.data) : null;
+    const c = load(CUR.cle, null), kept = c ? cleanCurve(c.data) : null;
     if (!fresh) { if (kept && c.sig === sig) { CUR.sig = sig; CUR.data = kept; } else loadCurve(sig); } // déjà calculée aujourd'hui pour ces cartes : rien à retélécharger
     return CUR.data || kept;
   }
@@ -414,18 +425,16 @@
     const f = fresh(rows || sellRows()); if (!f.length) return '';
     return `<a class="col-alert" href="#/revente"><span class="col-dot" aria-hidden="true"></span><b>${hitTxt(f)}</b><span class="col-go">Voir</span></a>`;
   }
-  // Une fois par ouverture de l'appli : le message qui prévient
+  // Une fois par ouverture de l'appli : l'alerte avec la carte (alerte-prix.js). Les envies trouvées à leur prix passent avant.
   let warned = false;
   function warn() {
     if (warned) return; warned = true;
-    const rows = sellRows(); keepSeen(rows, false);
-    const f = fresh(rows); if (!f.length || parseHash().parts[0] === 'revente') return;
-    setTimeout(() => {
-      if (parseHash().parts[0] === 'revente' || document.querySelector('.col-alert')) return; // la page le dit déjà
-      const d = document.createElement('div'); d.innerHTML = hitTxt(f);
-      toastAction(d.textContent, 'Voir', () => { location.hash = '#/revente'; });
-      const t = document.querySelector('.toast'); if (t) { t.dataset.sell = '1'; clearTimeout(toastT); toastT = setTimeout(() => t.remove(), 8000); } // le temps de le lire
-    }, 1200);
+    keepSeen(sellRows(), false);
+    const vente = () => {
+      const f = fresh(sellRows()); if (!f.length || parseHash().parts[0] === 'revente' || document.querySelector('.col-alert')) return null; // la page le dit déjà
+      const r = f[0]; return { cartes: f.map(x => x.c), href: '#/revente', titre: F('Prix de vente atteint'), sous: f.length > 1 ? esc(f.slice(0, 3).map(x => cardName(x.c)).join(', ')) : `<span class="ok num">${ownMoney(r.est)}</span> · ${esc(cardName(r.c))}` };
+    };
+    setTimeout(() => { if (window.CallItAlerte) CallItAlerte.ouverture(vente); }, 1500);
   }
 
   const SELL = { all: false, pre: null };
@@ -433,7 +442,7 @@
     const { it, c, n, est, goal, paid, gain, hit } = r;
     const sums = [paid != null ? `<span>payé</span> <span class="num">${ownMoney(paid)}</span>` : '<span>prix payé à indiquer</span>', goal != null ? `<span>alerte à</span> <span class="num">${ownMoney(goal)}</span>` : '<span>pas d’alerte</span>', n > 1 && (paid != null || goal != null) ? '<span>par carte</span>' : ''].filter(Boolean).join(' · ');
     // Mouvement de la cote, le même que sur la fiche de la carte (rien si la cote est peu sûre ou si la carte est gradée)
-    const q = PKM && !it.grader ? quote(c) : null, d = q && q.v >= 1 && q.conf > 0 && q.dc != null ? q.dc : null;
+    const d = PKM && !it.grader ? evolSur(c) : null;
     const more = [hit ? '<span class="rs-hit">Alerte atteinte</span>' : '', d != null ? `<span>${pct(d)} <span>sur 30 j</span></span>` : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="line rs-line" data-col="sellrow" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(metaOf(it, c))}</span><span class="rs-m">${sums}</span>${more ? `<span class="rs-m">${more}</span>` : ''}</span><span class="px"><b class="num">${est != null ? ownMoney(est * n) : '—'}</b>${gain != null ? `<span class="${gain > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(gain * n)}</span> <span>net</span></span>` : ''}</span></button>`;
   }
@@ -475,7 +484,8 @@
   // x : l'exemplaire tel que la fiche le décrit (montants dans la devise affichée)
   function sellSync(f, x, c) {
     const on = !!(f.sell && f.sell.checked);
-    f.querySelectorAll('[data-show="sell"]').forEach(el => { el.style.display = on ? '' : 'none'; });
+    // Case décochée : les champs déjà montrés restent là, grisés, au lieu de disparaître (la feuille descendait de 160 px sous le doigt, 25/12/2026)
+    f.querySelectorAll('[data-show="sell"]').forEach(el => { if (on) el._vu = true; el.style.display = on || el._vu ? '' : 'none'; el.style.opacity = on ? '' : '.4'; el.inert = !on; });
     const box = f.querySelector('[data-sellnote]'); if (!box || !on) return;
     const e = ownValue(x, c), est = e ? e.u : null, bits = [];
     if (x.goal > 0) {
@@ -777,13 +787,13 @@
     },
     // Portefeuille : la courbe complète (pour les autres jeux, sans relevé quotidien : celle que l'appareil a notée)
     curve: () => (!hasCards() ? '' : !PKM ? `<div class="pad" style="margin-top:6px">${spark()}</div>` : `<div class="pad" id="col-curve" style="margin-top:16px">${curveHtml(curveNow())}</div>`),
-    // Écran Ma collection : le mouvement de la valeur sur 30 jours (sinon 7 jours, sinon depuis le début du suivi)
+    // Écran Ma collection : le mouvement de la valeur sur 30 jours, sinon sur toute la durée du suivi, celle de la courbe et de la fiche
     change: () => {
-      if (!PKM || !hasCards()) return null; const d = curveNow(); if (!d || d.none) return null;
-      return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.c7 ? { label: F('Sur 7 jours'), c: d.c7 } : d.all ? { label: F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
+      if (!hasCards()) return null; const d = curveNow(); if (!d || d.none) return null;
+      return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.all ? { label: d.c7 ? F('Sur {0} jours', d.v.length - 1) : F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
     },
-    // Écran Ma collection sur ordinateur : les valeurs jour par jour (Pokémon seulement)
-    data: () => { if (!PKM || !hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; },
+    // Écran Ma collection sur ordinateur : les valeurs jour par jour
+    data: () => { if (!hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; },
     // Accueil Marché : la même courbe, en petit
     spark: () => (!PKM || !hasCards() ? '' : `<div id="col-spark">${sparkHtml(curveNow()) || spark()}</div>`)
   };

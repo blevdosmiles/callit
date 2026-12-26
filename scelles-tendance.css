@@ -1,0 +1,43 @@
+/* « Ça monte en ce moment » des scellés (scelles-tendance.js) : le bloc des cartes (tendances.css), avec un produit et sa courbe */
+.sct button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
+.sct button:focus-visible { outline: 2px solid #7df0b2; outline-offset: 2px; border-radius: 10px; }
+.sct .tdc-h { align-items: center; padding-top: 12px; }
+.sct-per { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
+.sct .sct-per button { position: relative; padding: 0 11px; height: 28px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #dddce4; }
+.sct .sct-per button::before { content: ''; position: absolute; inset: -8px 0; }
+.sct .sct-per button[aria-pressed="true"] { background: #f4f3ee; color: #17171c; }
+.sct .tdc-un { gap: 16px; padding: 10px 16px 14px; }
+.sct-im { display: flex; align-items: center; justify-content: center; }
+.sct-un > .sct-im { flex: none; width: 150px; height: 150px; position: relative; z-index: 2; }
+.sct-im .seal-photo { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .45)); }
+.sct-im .seal-face { width: min(100%, calc(var(--fh, 150px) * var(--ra))); aspect-ratio: var(--ra); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; }
+.sct .tdc-tx .tdc-n { font-size: 17px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sct-px { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; white-space: nowrap; } .sct-px > b { font-size: 20px; }
+.sct .sct-px .tdc-pc { margin: 0; font-size: 15px; }
+.sct-c { display: block; position: relative; height: 54px; margin: 8px 5px 0 0; }
+.sct-c svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sct-c line { stroke: #fff; opacity: .4; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.sct-c polygon { fill: currentColor; opacity: .14; }
+.sct-c polyline { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sct-c i { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: currentColor; } .sct-c i::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: currentColor; opacity: .22; }
+.sct .tdc-l button { min-width: 0; font-size: 13px; line-height: 1.3; }
+.sct .tdc-l .sct-im { --fh: 84px; height: 84px; margin-bottom: 8px; }
+.sct .tdc-l .tdc-b { min-height: 3.9em; }
+.sct .tdc-l .tdc-n { font-size: 12.5px; }
+@media (min-width: 760px) { .sct .tdc-un { padding: 0 22px 20px; } .sct .tdc-l .sct-im { --fh: 104px; height: 104px; } }
+.sct .sct-ty { display: block; font-size: 13px; color: #dddce4; }
+.sct .tdc-l .tdc-b { display: flex; flex-direction: column; } .sct .tdc-l .tdc-pc { margin-top: auto; }
+@media (max-width: 520px) { .sct .tdc-h { gap: 8px; } .sct .tdc-h h2 { font-size: 18px; white-space: nowrap; } .sct .sct-per button { padding: 0 9px; } }
+@media (max-width: 375px) { .sct .tdc-h h2 { font-size: 16px; } .sct-un > .sct-im { --fh: 132px; width: 132px; height: 132px; } }
+.sct .tdc-l button { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; } .sct .tdc-l .tdc-b { flex: 1; }
+@media (max-width: 520px) { .sct .tdc-l .tdc-n { font-size: 11.5px; letter-spacing: -.02em; } .sct .tdc-l { gap: 8px; } }
+.sct { position: relative; } .sct > :not(.sct-neb) { position: relative; z-index: 1; }
+.sct-neb { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; } .sct-neb.la { opacity: 1; } .sct-neb canvas { width: 100%; height: 100%; display: block; }
+.sct-neb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(10, 10, 24, .3), rgba(10, 10, 24, .55)); }
+.sct .tdc-pc.baisse { color: #ff9684; }
+@media (max-width: 759px) { .sct { min-height: 411px; } .sct .tdc-tx { min-height: 156px; } }
+@media (min-width: 760px) { .sct { min-height: 262px; } }
+.sct-tt { display: block; } 
+.sct-tt, .sct .tdc-l .tdc-b { position: relative; } .sct-neuf { display: inherit; flex-direction: inherit; flex: 1; } .sct-tt .sct-neuf { display: block; }
+.sct .sct-vieux { position: absolute !important; inset: 0; min-height: 0; pointer-events: none; }
+.sct .sct-per button { transition: background-color .2s, color .2s; }

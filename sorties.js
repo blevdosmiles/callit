@@ -19,14 +19,11 @@
 
   let TAUX = null, SORTIES = null;
   const got = {};
-  function charge(nom, set) {
-    if (got[nom]) return; got[nom] = 1;
-    fetch('data/' + nom + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { set(j); render(); } }).catch(() => { got[nom] = 0; });
-  }
+  const charge = (nom, set) => got[nom] || (got[nom] = fetch('data/' + nom + '.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { set(j); render(); } }).catch(() => { got[nom] = 0; }));
   const taux = () => { if (!TAUX) charge('taux_drop', j => { TAUX = j; EV.clear(); }); return TAUX; };
   // Photos des produits (les mêmes que les boîtes de la salle 3D : salle3d/boites/index.json, PR #282)
   let PHOTOS = null;
-  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = 1; fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
+  const photos = () => { if (!PHOTOS) { if (!got.ph) { got.ph = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) { PHOTOS = j.actif && j.p ? j.p : {}; if (route() === 'rendement' || route() === 'sorties') render(); } }).catch(() => { got.ph = 0; }); } } return PHOTOS; };
   const sorties = () => { if (!SORTIES) charge('sorties', j => { SORTIES = j; }); return SORTIES; };
 
   const RAR = {
@@ -145,7 +142,7 @@
     if (!SEALED) { loadSealed(); return null; }
     if (!taux()) return null;
     const out = [];
-    for (const x of SEALED.items) {
+    for (const x of SEALED.vente) {
       const p = sPrice(x); if (!p || p < 3 || x.asia) continue;
       const k = calcul(x); if (k && k.part) out.push({ x, k });
     }
@@ -155,7 +152,7 @@
      comme le nombre de boosters. Displays = boîtes de 36 ou 18 boosters et caisses de 24 boosters sous blister. */
   const TYPES = [
     ['display', 'Displays', 'Displays'], ['etb', 'ETB', 'ETB'], ['bundle', 'Bundles', 'Boosters'],
-    ['coffret', 'Coffrets et UPC', 'Coffrets'], ['blister', 'Blisters', 'Blisters'], ['booster', 'Boosters', 'Boosters']
+    ['coffret', 'Coffrets et UPC', 'Coffrets'], ['blister', 'Blisters', 'Blisters']
   ];
   function typeDe(x) {
     const n = x.name;
@@ -222,7 +219,7 @@
     let corps = `<div class="pad"><div class="note">${tr('Chargement…')}</div></div>`, chips = '';
     if (L && !L.length) corps = `<div class="pad"><div class="note">${tr('Pas encore de calcul disponible.')}</div></div>`;
     else if (L) {
-      const par = new Map(TYPES.map(([k]) => [k, []])); L.forEach(r => par.get(typeDe(r.x)).push(r));
+      const par = new Map(TYPES.map(([k]) => [k, []])); L.forEach(r => (par.get(typeDe(r.x)) || par.get('coffret')).push(r));
       const presents = TYPES.filter(([k]) => par.get(k).length);
       if (typeVu !== 'tout' && !par.get(typeVu).length) typeVu = 'tout';
       chips = [['tout', 'Tout'], ...presents].map(([k, n]) => `<button class="chip ${typeVu === k ? 'on' : ''}" data-ty="${k}">${esc(tr(n))}${k === 'tout' ? '' : ` <span class="ev-nb">${par.get(k).length}</span>`}</button>`).join('');
@@ -407,6 +404,12 @@
     if (r === 'scelle' || r === '') taux(); // les taux arrivent, la fiche ou l'accueil se redessine
     baseRender(keepFocus);
   };
+  // Dates, photos, taux et prix arrivaient l'un après l'autre : l'écran se dessinait en quatre fois et la liste descendait à chaque fois (25/12/2026)
+  BESOINS.push(h => {
+    const r = (h.match(/^#\/(sorties|rendement|scelle)\b/) || [])[1]; if (!r) return null;
+    const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
+    return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
+  });
   window.CallItSorties = { boosters, ev, calcul };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

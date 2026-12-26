@@ -732,5 +732,13 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  window.CallItAttente = { ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  // Une autre carte devant la même nébuleuse (fiche, 25/12/2026) : ses couleurs changent en continu, le dessin ne s'arrête pas
+  function reteinter(st, src, alive) {
+    const de = st._glH; if (!src) return;
+    palette(src).then(c => { if (!alive()) return; teintes(st, c); const vers = st._glH; if (!de || !vers || calm()) return;
+      const t0 = performance.now(), pas = () => { if (!alive() || (st._glH !== vers && st._glH !== cours)) return; const q = Math.min(1, (performance.now() - t0) / 700), e = q * q * (3 - 2 * q);
+        for (let i = 0; i < 3; i++) cours[i] = (de[i] + (((vers[i] - de[i] + 540) % 360) - 180) * e + 360) % 360;
+        if (q < 1) { st._glH = cours; requestAnimationFrame(pas); } else st._glH = vers; }, cours = vers.slice(); pas(); });
+  }
+  window.CallItAttente = { reteinter, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();

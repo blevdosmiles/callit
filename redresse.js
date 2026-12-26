@@ -7,7 +7,7 @@
   'use strict';
   if (typeof ctrLoad !== 'function' || typeof render !== 'function') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
-  const RD = { open: false, src: null, img: null, q: null, drag: -1, lock: new Set() };
+  const RD = { open: false, src: null, img: null, q: null, drag: -1, lock: new Set(), sel: 0 };
   let RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63; // format de la carte (hauteur / largeur)
   window.addEventListener('callit:jeu', () => { RATIO = GAME === 'ygo' ? 86 / 59 : 88 / 63; }); // changement de jeu sans recharger
   const MARGIN = 0.06;     // fond gardé autour de la carte redressée, pour que l'outil voie les bords
@@ -410,7 +410,7 @@
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
       RD.dosVu = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
-      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
+      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
       if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
     } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
@@ -768,19 +768,71 @@
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
   const LZ = 4; // grossissement des loupes
-  // Une loupe par coin, posée à côté de son coin (deux au-dessus de la photo, deux en dessous)
-  // Quatre petites flèches par loupe : chaque toucher pousse CE coin d'un cran (appui long = répète), demande du 05/12/2026
-  const CHEV = r => `<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const fleches = i => [['u', 90, 'Haut'], ['d', -90, 'Bas'], ['l', 0, 'Gauche'], ['r', 180, 'Droite']].map(([k, r, n]) => `<button type="button" class="rd-ca rd-ca-${k}" data-rc="${i}" data-k="${k}" aria-label="${T(n)}">${CHEV(r)}</button>`).join('');
+  /* Écran du 25/12/2026 (Jérémie : « aérer », « sobre, style Apple ») : une loupe par coin, sans rien dessus ; le coin en cours (RD.sel)
+     garde sa loupe éclairée et un peu plus grande, les trois autres s'effacent. Une seule croix de flèches, cadenas au centre, le règle. */
+  const CHEV = r => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // Cadenas : un coin bien placé ne bouge plus par accident (demande du 05/12/2026)
-  const LK = o => `<svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="${o ? 'M5.5 7V5a2.5 2.5 0 0 1 4.9-.7' : 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-  const lp = i => { const on = RD.lock.has(i); return `<div class="rd-lp${on ? ' lock' : ''}"><canvas class="rd-loupe" data-i="${i}" aria-label="${T(['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'][i])}"></canvas>${fleches(i)}<button type="button" class="rd-lk" data-rl="${i}" aria-pressed="${on}" aria-label="${T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')}">${LK(!on)}</button></div>`; };
+  const LK = (o, t) => `<svg viewBox="0 0 16 16" width="${t}" height="${t}" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.6" fill="currentColor"/><path d="${o ? 'M5.5 7V5a2.5 2.5 0 0 1 4.9-.7' : 'M5.5 7V5a2.5 2.5 0 0 1 5 0v2'}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+  const COINS = ['Coin en haut à gauche', 'Coin en haut à droite', 'Coin en bas à droite', 'Coin en bas à gauche'];
+  const lp = i => `<div class="rd-lp${RD.lock.has(i) ? ' lock' : ''}${RD.sel === i ? ' on vif' : ''}"><canvas class="rd-loupe" data-i="${i}" role="button" tabindex="0" aria-pressed="${RD.sel === i}" aria-label="${T(COINS[i])}"></canvas><span class="rd-lkb">${LK(false, 12)}</span></div>`;
+  const nomCadenas = () => T(RD.lock.has(RD.sel) ? 'Déverrouiller ce coin' : 'Verrouiller ce coin');
+  const croix = () => { const i = RD.sel, on = RD.lock.has(i); return `<div class="rd-croix${on ? ' lock' : ''}" role="group" aria-label="${T(COINS[i])}">${[['u', 90, 'Haut'], ['l', 0, 'Gauche'], ['r', 180, 'Droite'], ['d', -90, 'Bas']].map(([k, r, n]) => `<button type="button" class="rd-ca rd-ca-${k}" data-rc="${i}" data-k="${k}" aria-label="${T(n)}">${CHEV(r)}</button>`).join('')}<button type="button" class="rd-lk" data-rl="${i}" aria-pressed="${on}" aria-label="${nomCadenas()}">${LK(!on, 18)}</button></div>`; };
+  // Coin en cours : sa loupe s'éclaire, la croix passe sur lui (sans redessiner l'écran, pour que le passage reste continu)
+  function choisir(i) {
+    RD.sel = i; const x = document.querySelector('.rd-croix'), on = RD.lock.has(i); if (!x) return;
+    x.classList.toggle('lock', on); x.setAttribute('aria-label', T(COINS[i])); x.querySelectorAll('[data-rc]').forEach(b => { b.dataset.rc = i; });
+    const k = x.querySelector('.rd-lk'); k.dataset.rl = i; k.setAttribute('aria-pressed', on); k.setAttribute('aria-label', nomCadenas()); k.innerHTML = LK(!on, 18);
+    eclaire();
+  }
+  // Un bord ou toute la photo qui bouge : les loupes des coins concernés s'éclairent aussi le temps du geste
+  function eclaire() {
+    const m = document.querySelector('.rd-mid'); if (m) m.classList.toggle('main', aLaMain());
+    document.querySelectorAll('.rd-lp').forEach(l => { const c = l.firstElementChild, i = +c.dataset.i, on = RD.sel === i;
+      l.classList.toggle('on', on); l.classList.toggle('lock', RD.lock.has(i)); c.setAttribute('aria-pressed', on);
+      l.classList.toggle('vif', on || PTS.size > 0 || !!(CD && CD.e != null && (CD.e === i || (CD.e + 1) % 4 === i))); });
+  }
+  const aLaMain = () => !!RD.main && peutDefaire('c');
+  // Message au-dessus de « Recaler » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
+  function etatPhoto() {
+    if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
+    if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('Verso reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button></div>`;
+    return RD.auto ? '' : `<div class="rd-msg"><span class="rd-state">${T('Carte pas trouvée')}</span></div>`;
+  }
+  // Fenêtre du bas de l'écran (la même que dans toute l'appli), touchée à côté : elle se ferme
+  function feuille(cls, h) {
+    const d = document.createElement('dialog'); d.className = 'sheet ' + cls; d.innerHTML = `<div class="sheet-in">${h}</div>`; document.body.appendChild(d);
+    d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+    d.showModal(); return d;
+  }
+  // Comment caler : montré une seule fois par appareil, puis avec le bouton « Aide »
+  const AIDE_VUE = 'callit-calage-aide';
+  function aideOuvre() {
+    if (document.querySelector('dialog.rd-aide-f')) return;
+    try { localStorage.setItem(AIDE_VUE, '1'); } catch (e) { /* stockage indisponible */ }
+    const tr = d => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    feuille('rd-aide-f', `<h2 class="h2">${T('Caler les coins')}</h2>
+      <p><i>${tr('<path d="M5 20V11a6 6 0 0 1 6-6h9"/><circle cx="7" cy="7" r="2.6" fill="currentColor"/>')}</i>${T('Touche le coin à régler')}</p>
+      <p><i>${tr('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>')}</i>${T('Pose le trait vert sur son bord')}</p>
+      <p><i>${LK(false, 24)}</i>${T('Bloque-le quand il est bon')}</p>
+      <button type="button" class="btn primary" data-close autofocus>${T('C’est parti')}</button>`);
+  }
+  let aideT = null;
+  function aideUneFois() {
+    try { if (localStorage.getItem(AIDE_VUE)) return; } catch (e) { return; }
+    clearTimeout(aideT); aideT = setTimeout(() => { if (RD.open && !CD && document.getElementById('rdview') && !document.querySelector('dialog[open]')) aideOuvre(); }, 1100); // la photo est posée, le cadre aussi
+  }
+  // Autre photo : au téléphone, la reprendre ou en choisir une ; sur ordinateur, le bouton ouvre directement les fichiers
+  const fichier = (cls, nom, dans, id, cap) => `<label class="${cls}"${nom ? ` aria-label="${T(nom)}" title="${T(nom)}"` : ''}>${dans}<input type="file" accept="image/*"${cap ? ' capture="environment"' : ''} class="sr" id="${id}"></label>`;
+  function photoBtn() {
+    if (window.CallItAnnonce && CallItAnnonce.actif()) return ''; // la photo vient de l'annonce
+    const ic = icon('camera', 20);
+    return matchMedia('(pointer: coarse)').matches ? `<button type="button" class="btn small soft rd-photo" data-rd="photo" aria-label="${T('Autre photo')}">${ic}</button>` : fichier('btn small soft rd-photo', 'Autre photo', ic, 'ctrfile2');
+  }
+  function photoOuvre() {
+    const d = feuille('rd-photo-f', `${fichier('btn primary', '', `${icon('camera', 18)} ${T('Reprendre la photo')}`, 'ctrfile', true)}${fichier('btn soft', '', T('Choisir une photo'), 'ctrfile2')}`);
+    d.addEventListener('change', () => d.close());
+  }
   function view() { const q = !scanEnCours() && typeof window.ctrDemandeEcran === 'function' ? window.ctrDemandeEcran() : ''; return q || pmSliders(view0()); }
-  // Consigne qui suit l'avancée : d'abord verrouiller un coin bien placé, puis caler les autres (demande du 06/12/2026)
-  const aide = () => { const n = RD.lock.size;
-    if (!n) return `<b class="rd-n">1</b> ${T('Verrouille d’abord le coin le mieux placé')} <i class="rd-lki">${LK(true)}</i>`;
-    if (n < 4) return `<b class="rd-n">2</b> ${T('Cale les autres coins avec leurs flèches ou les bords')}`;
-    return `✓ ${T('Les 4 coins sont calés : valide')}`; };
   // Calage ouvert depuis « Scanner une carte » (scanner-carte.js) : pas d'étape « Mesurer », on revient au scan (29/11/2026)
   const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
@@ -788,14 +840,15 @@
   const dosIci = () => !!(RD.dosVu && CTR.side === 'verso');
   function view0() {
     const deg = Math.round(-FR.a * 1800 / Math.PI) / 10;
-    return `<div class="top top-start">${backBtn()}<h1 class="title">${T('Caler la carte')}</h1></div>
-    <div class="pad stack" style="gap:12px">
-      ${scanEnCours() ? '' : `<div class="rd-step"><span class="rd-dot on">1</span><b>${T('Caler la carte')}</b><span class="rd-sep"></span><span class="rd-dot">2</span><span>${T('Mesurer')}</span></div>`}
-      <div class="rd-cal stack${RD.lock.size ? '' : ' rd-l0'}" style="gap:10px"><div class="rd-crow">${lp(0)}<div class="rd-mid">${RD.soucis && RD.soucis.length && RD.soucisDe === RD.src ? `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>` : `<div class="rd-state${RD.auto || dosIci() ? ' ok' : ''}">${dosIci() ? '✓ ' + T('Verso reconnu') : RD.auto ? '✓ ' + T('Carte trouvée') : T('Carte pas trouvée')}</div>`}${dosIci() ? `<button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button>` : ''}<span class="small rd-aide" id="rdaide">${aide()}</span></div>${lp(1)}</div>
-      <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="8"/></g>`).join('')}</g></svg></div>
-      <div class="rd-crow">${lp(3)}<div class="rd-mid"><button class="btn primary" data-rd="ok">${T('Valider')}</button><div class="rd-outils"><button class="linkbtn" data-rd="snap" aria-label="${T('Recaler tout seul')}">⌖ ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'linkbtn')}</div></div>${lp(2)}</div></div>
-      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${matchMedia('(pointer: coarse)').matches ? `<label class="btn small">${typeof icon === 'function' ? icon('camera', 16) : ''} ${T('Reprendre la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label>` : ''}<label class="btn small">${T('Changer la photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
-      ${CTR.img ? `<button class="linkbtn" data-rd="back" style="align-self:center">${T(scanEnCours() ? 'Revenir au scan' : 'Revenir à la mesure')}</button>` : ''}
+    // ← revient à la mesure (ou au scan) quand il y en a une ; sinon, à l'écran d'avant
+    const S = window.CallItScanner, retour = CTR.img ? backBtn().replace('data-act="back"', 'data-rd="back" data-back') : backBtn();
+    return `<div class="top top-start rd-top">${retour}<h1 class="title">${T('Caler la carte')}</h1>${photoBtn()}<button type="button" class="btn small soft" data-rd="aide">${T('Aide')}</button></div>
+    <div class="pad stack rd-ecran">
+      ${S && S.etapes ? S.etapes(scanEnCours() && CTR.scan ? 1 : 0) : ''}
+      <div class="rd-cal stack"><div class="rd-crow">${lp(0)}<div class="rd-mid${aLaMain() ? ' main' : ''}">${etatPhoto()}<button class="btn small soft" data-rd="snap" aria-label="${T('Recaler tout seul')}"><span class="rd-mire" aria-hidden="true">⌖</span> ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'btn small soft')}</div>${lp(1)}</div>
+      <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="6"/></g>`).join('')}</g></svg></div>
+      <div class="rd-crow">${lp(3)}<div class="rd-mid">${croix()}</div>${lp(2)}</div></div>
+      <button class="btn primary rd-ok" data-rd="ok">${T('Valider')}</button>
       <details class="rd-fin"${RD.fin ? ' open' : ''}><summary>${T('Réglages fins')}</summary><div class="stack" style="gap:12px;margin-top:10px">
       <label class="rd-slider"><span>${T('Échelle')}</span><input type="range" id="rdscale" min="-100" max="100" step="1" value="0"><b class="num" id="rdzoom">×1</b></label>
       <label class="rd-slider"><span>${T('Angle')}</span><input type="range" id="rdangle" min="-300" max="300" step="1" value="${Math.round(deg * 10)}"><b class="num" id="rddeg">${deg}°</b></label>
@@ -840,7 +893,7 @@
     const ca = Math.cos(FR.a), sa = Math.sin(FR.a), toS = ([x, y]) => { const dx = x - FR.c[0], dy = y - FR.c[1]; return [G.F[0] + (ca * dx + sa * dy) * G.k, G.F[1] + (-sa * dx + ca * dy) * G.k]; };
     return frameCorners().map(toS);
   }
-  function fit(cv) { const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } return r; }
+  function fit(cv) { const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } return r; }
   function refresh() {
     const G = geo(); if (!G || !RD.img) return; padShow();
     const cv = document.getElementById('rdcv'), r = fit(cv), ctx = cv.getContext('2d');
@@ -855,10 +908,11 @@
       fr.style.setProperty('--rd-a', e.toFixed(3));
       if (v < 1) requestAnimationFrame(() => { if (RD.arrive && RD.open) refresh(); }); else { RD.arrive = 0; fr.style.removeProperty('--rd-a'); }
     }
-    fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', !!(CD && CD.i === +h.dataset.i) || RD.hl === +h.dataset.i); h.classList.toggle('lk', RD.lock.has(+h.dataset.i)); });
+    fr.querySelectorAll('.rd-h').forEach(h => { const p = C[+h.dataset.i]; h.setAttribute('transform', `translate(${p[0]} ${p[1]})`); h.classList.toggle('on', RD.sel === +h.dataset.i); h.classList.toggle('lk', RD.lock.has(+h.dataset.i)); });
     fr.querySelectorAll('.rd-e').forEach(h => { const i = +h.dataset.e, a = C[i], b = C[(i + 1) % 4], ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
       h.setAttribute('transform', `translate(${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2}) rotate(${ang})`); h.classList.toggle('on', !!(CD && CD.e === i));
       h.classList.toggle('lk', RD.lock.has(i) && RD.lock.has((i + 1) % 4)); });
+    eclaire();
     fr.setAttribute('viewBox', `0 0 ${G.vw} ${G.vh}`); const rp = roundPath(C, G.fw * 0.05); fr.querySelector('.rd-fr').setAttribute('d', rp);
     fr.querySelector('.rd-dim').setAttribute('d', `M0 0H${G.vw}V${G.vh}H0Z ${rp}`);
     document.querySelectorAll('canvas.rd-loupe').forEach(el => {
@@ -942,13 +996,13 @@
     e.preventDefault();
     // Dans une loupe, le doigt déplace seulement CE coin du cadre (les trois autres restent en place)
     if (lp && RD.lock.has(+lp.dataset.i)) return;
-    if (lp) { CD = { id: e.pointerId, i: +lp.dataset.i, xy: [e.clientX, e.clientY] }; try { lp.setPointerCapture(e.pointerId); } catch (er) {} return; }
+    if (lp) { choisir(+lp.dataset.i); CD = { id: e.pointerId, i: +lp.dataset.i, xy: [e.clientX, e.clientY] }; try { lp.setPointerCapture(e.pointerId); } catch (er) {} return; }
     // Un doigt posé sur un rond de coin (ou tout près) : on tire ce coin seul, pour suivre un bord penché
     const G = geo();
     if (G && !PTS.size) {
       const R0 = G.v.getBoundingClientRect(), x = e.clientX - R0.left, y = e.clientY - R0.top, C = coinsEcran(G);
       let i = -1, dmin = 30; C.forEach((p, j) => { const d = Math.hypot(p[0] - x, p[1] - y); if (d < dmin && !RD.lock.has(j)) { dmin = d; i = j; } });
-      if (i >= 0) { CD = { id: e.pointerId, i, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
+      if (i >= 0) { choisir(i); CD = { id: e.pointerId, i, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
       const be = bordPres(G, x, y);
       if (be >= 0) { CD = { id: e.pointerId, e: be, xy: [e.clientX, e.clientY], rond: true }; try { G.v.setPointerCapture(e.pointerId); } catch (er) {} refresh(); return; }
     }
@@ -961,7 +1015,7 @@
     if (g0.two && g.two) { FR.h = Math.max(10, FR.h * g0.d / g.d); FR.a -= g.ang - g0.ang; }
     g0 = g; refresh();
   });
-  const up = e => { if (!PTS.has(e.pointerId)) return; PTS.delete(e.pointerId); g0 = PTS.size ? gesture() : null; };
+  const up = e => { if (!PTS.has(e.pointerId)) return; PTS.delete(e.pointerId); g0 = PTS.size ? gesture() : null; eclaire(); };
   document.addEventListener('pointerup', up); document.addEventListener('pointercancel', up);
   document.addEventListener('input', e => {
     if (!RD.open) return;
@@ -1030,10 +1084,17 @@
   document.addEventListener('click', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rl]'); if (!b) return;
     const i = +b.dataset.rl, on = !RD.lock.has(i); if (on) RD.lock.add(i); else RD.lock.delete(i);
-    const box = b.closest('.rd-lp'); box.classList.toggle('lock', on); b.setAttribute('aria-pressed', on);
-    b.setAttribute('aria-label', T(on ? 'Déverrouiller ce coin' : 'Verrouiller ce coin')); b.innerHTML = LK(!on); const v = document.getElementById('rdview'); if (v) v.classList.toggle('lk', RD.lock.size > 0);
-    const ai = document.getElementById('rdaide'); if (ai) ai.innerHTML = aide(); const cal = document.querySelector('.rd-cal'); if (cal) cal.classList.toggle('rd-l0', !RD.lock.size); refresh();
+    const v = document.getElementById('rdview'); if (v) v.classList.toggle('lk', RD.lock.size > 0);
+    choisir(i); refresh();
   });
+  // Toucher une loupe la choisit ; sur la photo, un coin bloqué aussi (un coin libre est choisi dès qu'on pose le doigt dessus)
+  document.addEventListener('click', e => {
+    if (!RD.open || !e.target.closest) return; const l = e.target.closest('canvas.rd-loupe'); if (l) { choisir(+l.dataset.i); refresh(); return; }
+    const G = e.target.closest('#rdview') && RD.lock.size && geo(); if (!G) return;
+    const R0 = G.v.getBoundingClientRect(), i = coinsEcran(G).findIndex((p, j) => RD.lock.has(j) && Math.hypot(p[0] - e.clientX + R0.left, p[1] - e.clientY + R0.top) < 30);
+    if (i >= 0) { choisir(i); refresh(); }
+  });
+  document.addEventListener('keydown', e => { const l = RD.open && (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('canvas.rd-loupe'); if (l) { e.preventDefault(); choisir(+l.dataset.i); refresh(); } });
   document.addEventListener('pointerdown', e => {
     const b = RD.open && e.target.closest && e.target.closest('[data-rn]'); if (!b) return; e.preventDefault();
     rnStop(); nudge(b.dataset.rn); rnT = setTimeout(() => { rnT = setInterval(() => nudge(b.dataset.rn), 50); }, 350);
@@ -1063,6 +1124,8 @@
         const r = im.getBoundingClientRect(); if (!r.width) return null; const fx = MARGIN / (1 + 2 * MARGIN), fy = MARGIN / (RATIO + 2 * MARGIN);
         return { left: r.left + r.width * fx, top: r.top + r.height * fy, width: r.width * (1 - 2 * fx), height: r.height * (1 - 2 * fy) }; };
       if (A && v && G) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, S0: coinsEcran(G), pendant: () => apply(true), cible, plat: () => CTR.img, marge: MARGIN }); else pause().then(() => apply(true)); }
+    else if (a === 'aide') aideOuvre();
+    else if (a === 'photo') photoOuvre();
     else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
@@ -1079,7 +1142,7 @@
     else if (a === 'flat') { push('c'); FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null; render(); saveSoon(); }
     else if (a === 'snap') {
       // « Recaler tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
-      if (b.disabled) return; b.disabled = true; push('c'); b.textContent = T('Recherche de la carte…');
+      if (b.disabled) return; b.disabled = true; push('c'); b.classList.add('cherche'); b.setAttribute('aria-busy', 'true');
       pause().then(() => {
       if (snapAnywhere()) { RD.auto = true; RD.main = false; render(); saveSoon(); toast(T('Cadre collé aux bords de la carte')); }
       else if (window.CallItIA && CallItIA.ready() && !RD.iaWait) {
@@ -1141,7 +1204,7 @@
       const r0 = ph0 && ph0.getBoundingClientRect(), src0 = ph0 && ph0.src;
       app.innerHTML = h; document.title = 'Centrage · CallIt!';
       if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
-      refresh();
+      refresh(); aideUneFois();
       if (r0 && r0.width && volPhoto(r0, src0)) return;
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
       if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
@@ -1170,7 +1233,9 @@
      « Annuler » y revient, une étape à la fois. Le travail (photos, calage, traits, recto et verso) est
      gardé sur l'appareil (IndexedDB) : fermer l'appli ou revenir en arrière ne fait rien perdre. */
   const UNDO = { m: [], c: [] };
-  function undoBtn(k) { return `<button class="btn small" data-rd="undo" data-k="${k}"${UNDO[k].length ? '' : ' disabled'}>↶ ${motDefaire()}</button>`; }
+  // Un appui sans effet (toucher une loupe pour la choisir) n'allume pas « Annuler »
+  const peutDefaire = k => { const cur = k === 'm' ? snapM() : snapC(); return UNDO[k].some(st => st !== cur); };
+  function undoBtn(k) { return `<button class="btn small" data-rd="undo" data-k="${k}"${peutDefaire(k) ? '' : ' disabled'}>↶ ${motDefaire()}</button>`; }
   const snapM = () => JSON.stringify({ L: CTR.L, sel: CTR.sel });
   const snapC = () => JSON.stringify(FR);
   function push(k) {
@@ -1194,7 +1259,7 @@
     else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, #vcloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
-  const refreshUndo = () => document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !UNDO[b.dataset.k].length; });
+  const refreshUndo = () => { document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !peutDefaire(b.dataset.k); }); if (RD.open) eclaire(); };
   ['pointerup', 'change'].forEach(t => document.addEventListener(t, () => { if (route() === 'centrage') { setTimeout(refreshUndo, 0); saveSoon(); } }));
 
   // Recto / verso : chaque face garde aussi sa photo d'origine et son calage

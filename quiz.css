@@ -92,7 +92,7 @@
 p.qz-apres { justify-content: center; }
 
 /* Cote : deux cartes, on touche la plus chère */
-.qz-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.qz-duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .qz-choix-carte { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 2px solid transparent; border-radius: var(--r-m); background: var(--surface); color: var(--ink); font: 600 var(--t-s) var(--sans); cursor: pointer; text-align: left; }
 .qz-choix-carte .cimg { border-radius: 6px; }
 .qz-choix-carte .qz-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -124,7 +124,7 @@ p.qz-apres { justify-content: center; }
 /* Ordinateur : la carte à gauche, la question et les réponses à droite */
 @media (min-width: 900px) {
   .qz-corps, .qz-gc, .qz-etapes { max-width: 640px; margin-left: auto; margin-right: auto; width: 100%; }
-  .qz-q { display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "scene tete" "scene bas"; align-content: center; column-gap: 56px; row-gap: 18px; max-width: 1040px; margin: 24px auto 0; }
+  .qz-q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "scene tete" "scene bas"; align-content: center; column-gap: 56px; row-gap: 18px; max-width: 1040px; margin: 24px auto 0; }
   .qz-tete { grid-area: tete; justify-content: flex-start; align-self: end; }
   .qz-question { text-align: left; font-size: 28px; }
   .qz-scene, .qz-duo { grid-area: scene; }
@@ -225,6 +225,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 
 /* 13/12/2026 (revue des écrans) : la question suivante glisse depuis la droite, le score grossit pendant qu'il défile */
 #app.qz-in > *:not(.top):not(.tabs):not(.qz-etapes):not(.qz-q) { animation: qz-glisse .32s cubic-bezier(.2, .8, .2, 1) both; }
+/* Au téléphone, la question arrive de 12 px plus loin que le bord : la page s'élargissait le temps du glissé et la bulle descendait de 26 px (25/12/2026) */
+@media (max-width: 600px) { #app.qz-in { overflow-x: clip; } }
 /* La nébuleuse reste en place : seules la question, la carte et les réponses glissent */
 #app.qz-in .qz-q .qz-tete, #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo, #app.qz-in .qz-q .qz-bas { animation: qz-glisse .34s cubic-bezier(.2, .8, .2, 1) both; }
 #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation-delay: .03s; }

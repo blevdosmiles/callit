@@ -341,6 +341,17 @@
 }
 .lv10 .bl-b10 .btn.soft { background: none; border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent); color: var(--ink); }
 .lv10 .bl-seg { flex-wrap: nowrap; }
+/* Gradée ou non, rien ne bouge : la ligne des annonces garde la place de deux lignes de texte (prise sur les marges), et quand la courbe
+   passe sous le prix, sa durée se met à côté d'elle (courbeDessous, live.js) */
+.lv10 .bl-src { min-height: 33px; margin: -3.4px 0; }
+.lv10 .bl-cnd.gr { padding: 1px 9px; }
+.lv10-large .bl-k10-cote { position: relative; }
+.lv10-large .bl-k10-cote > span:last-child { position: absolute; right: 12px; bottom: 12px; }
+.lv10-courbe { min-height: 143px; }
+.bl-lc { display: none; }
+@media (max-width: 699px) { .lv10-courbe { min-height: 138px; } }
+@media (max-width: 379px) { .lv10-courbe { min-height: 166px; } }
+@media (max-width: 359px) { .lv10-opts { flex-wrap: wrap; } .lv10-opts .bl-seg { flex: 1 0 auto; } .bl-lg { display: none; } .bl-lc { display: inline; } }
 .lv10 .bl-seg button { white-space: nowrap; }
 
 /* « Vues récemment » sur une seule ligne qui défile de côté (15/12/2026 : 8 cartes prenaient la moitié de la fenêtre flottante) */

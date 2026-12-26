@@ -11,21 +11,42 @@ data/cards.json (Pokémon), pour que l'appli les lise de la même façon :
 import json, datetime, os, sys
 
 FIELDS = ['low', 'trend', 'avg30', 'trendFoil', 'avg1', 'avg7']
-CM_KEYS = {'mtg': ['low', 'trend', 'avg30', 'trend-foil', 'avg1', 'avg7'],
-           'other': ['low', 'trend', 'avg30', 'trend-holo', 'avg1', 'avg7']}
+ARTEFACT = 0.02  # « tendance » que Cardmarket écrit quand il n'en calcule pas : jamais prise comme prix
 
 
-def cardmarket_prices(path, game='other'):
+def mesures(r):
+    """Les 6 mesures d'une ligne du guide Cardmarket, dans l'ordre de FIELDS ; None quand il n'y en a pas.
+
+    - « 0,02 », faute de ventes, n'est pas un prix : une carte Summer Magic à 421 € s'affichait « 0,02 € » (25/12/2026). Une carte
+      vraiment à 0,02 € (son offre la moins chère aussi) garde sa tendance.
+    - Une carte qui n'existe qu'en brillant n'a que les mesures de la version brillante (« foil » ou « holo » selon le guide) : sa
+      tendance est celle-là. Avant, son prix était cette tendance et sa courbe l'offre la moins chère : « 5,94 € » et « +254 % ».
+      Ses moyennes restent vides : elle n'entre pas dans le « Set complet » (idxM dans app.js), où les cartes numérotées à
+      100 exemplaires du Seigneur des anneaux ajouteraient 76 000 €.
+    Le relevé du matin (releve_jeux.py) lit les mêmes : le prix affiché et sa courbe suivent une seule règle."""
+    def g(k):
+        for n in (k, k.replace('foil', 'holo')):
+            v = r.get(n)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+                return round(v, 2)
+        return None
+    low = g('low')
+    vide = lambda v: v is None or (v <= ARTEFACT and not (low and low <= ARTEFACT))
+    normal = [g(k) for k in ('trend', 'avg30', 'avg1', 'avg7')]
+    brillant = [g(k) for k in ('trend-foil', 'avg30-foil', 'avg1-foil', 'avg7-foil')]
+    foil = brillant[0]
+    if all(map(vide, normal)) and not all(map(vide, brillant)):
+        normal, foil = [foil, None, None, None], None
+    trend, a30, a1, a7 = normal
+    return [low, None if vide(trend) else trend, a30, None if vide(foil) else foil, a1, a7]
+
+
+def cardmarket_prices(path):
     """Guide de prix public Cardmarket → {idProduct: [6 prix]}."""
     g = json.load(open(path, encoding='utf-8'))
     out = {}
     for r in g.get('priceGuides') or []:
-        vals = []
-        for k in CM_KEYS['mtg' if game == 'mtg' else 'other']:
-            v = r.get(k)
-            if v is None and k == 'trend-foil': v = r.get('trend-holo')
-            if v is None and k == 'trend-holo': v = r.get('trend-foil')
-            vals.append(round(v, 2) if isinstance(v, (int, float)) and v > 0 else None)
+        vals = mesures(r)
         if any(v is not None for v in vals):
             out[r['idProduct']] = vals
     return out, (g.get('createdAt') or '')

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d0c">
+<title>Boutique 3D · CallIt!</title>
+<!-- Boutique 3D : ouverte par l'appli (#/boutique-3d) dans un cadre ; source dans outils/boutique-3d (construire.sh) -->
+<link rel="stylesheet" href="boutique.css?v=eed012ff88">
+<link rel="preload" as="image" type="image/webp" href="lumiere.webp?v=eed012ff88" crossorigin>
+<script type="module" src="boutique.js?v=eed012ff88"></script>
+</head>
+<body>
+<canvas id="scene" role="img"></canvas>
+<div id="bulle" hidden></div>
+<nav id="barre" hidden>
+  <button id="avant" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span id="rayon" aria-live="polite"></span>
+  <button id="apres" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</nav>
+<div id="annonce" aria-live="polite"></div>
+</body>
+</html>

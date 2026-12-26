@@ -82,34 +82,18 @@
 .rd-fin > summary { cursor: pointer; font-weight: 600; font-size: var(--t-s); padding: 6px 0; }
 
 /* 29/11/2026 : une loupe à côté de chaque coin (deux au-dessus de la photo, deux en dessous) et un rond sur chaque coin du cadre */
-.rd-crow { display: grid; grid-template-columns: 92px minmax(0, 1fr) 92px; gap: 8px; align-items: center; }
-.rd-crow .rd-loupe { height: 92px; border-radius: 14px; }
+.rd-crow { display: grid; grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr); gap: 8px; align-items: center; }
+.rd-crow .rd-loupe { height: 112px; border-radius: 14px; }
 .rd-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
 .rd-mid .rd-state { align-self: center; }
-.rd-aide { color: var(--ink); font-weight: 600; line-height: 1.3; }
-.rd-aide span { display: block; font-weight: 400; color: var(--muted); margin-top: 2px; }
-.rd-h-o { fill: rgba(76, 201, 138, .22); stroke: rgba(255, 255, 255, .85); stroke-width: 1.5; }
 .rd-h-i { fill: #fff; stroke: #4cc98a; stroke-width: 3; }
-.rd-h.on .rd-h-o { fill: rgba(76, 201, 138, .4); }
-@media (min-width: 700px) { .rd-crow { grid-template-columns: 120px minmax(0, 1fr) 120px; } .rd-crow .rd-loupe { height: 110px; } }
+@media (min-width: 701px) { .rd-crow { grid-template-columns: 120px minmax(0, 1fr) 120px; } }
 /* Sur ordinateur, le bloc reste à la taille d'un téléphone : les loupes restent à côté de leurs coins */
 .rd-cal { width: 100%; max-width: 520px; margin: 0 auto; }
 .rd-cal .rd-view { max-height: 60vh; }
 
-/* Flèches posées sur chaque loupe (05/12/2026) : discrètes, pleines au toucher */
-.rd-lp .rd-ca { position: absolute; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: rgba(22, 22, 26, .55); color: #fff; display: flex; align-items: center; justify-content: center; touch-action: none; cursor: pointer; }
-.rd-lp .rd-ca:active, .rd-lp .rd-ca:focus-visible { background: var(--gain, #1a7f4b); outline: none; }
-.rd-ca-u { top: 4px; left: calc(50% - 14px); } .rd-ca-d { bottom: 4px; left: calc(50% - 14px); }
-.rd-ca-l { left: 4px; top: calc(50% - 14px); } .rd-ca-r { right: 4px; top: calc(50% - 14px); }
-.rd-lp .rd-loupe { height: 120px; }
 /* Téléphone : les réglages fins cachaient la photo ; les flèches des coins les remplacent */
 @media (max-width: 700px) { .rd-fin { display: none; } }
-/* Cadenas du coin : en haut à gauche de la loupe ; verrouillé = cadre vert, flèches cachées */
-.rd-lp .rd-lk { position: absolute; top: 4px; left: 4px; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .9); color: #16161a; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.rd-lp.lock .rd-loupe { outline: 3px solid var(--gain, #1a7f4b); outline-offset: -3px; }
-.rd-lp.lock .rd-lk { background: var(--gain, #1a7f4b); color: #fff; }
-.rd-lp.lock .rd-ca { display: none; }
-.rd-h.lk .rd-h-o { opacity: 0; } .rd-h.lk .rd-h-i { r: 6px; }
 /* Un coin verrouillé : la photo est figée, le doigt fait défiler la page */
 .rd-view.lk { touch-action: pan-y; }
 /* 06/12/2026 : poignée au milieu de chaque bord (pousse tout le bord), consigne par étape, Annuler visible en haut */
@@ -117,20 +101,67 @@
 .rd-e-i { fill: #fff; stroke: #4cc98a; stroke-width: 2.5; }
 .rd-e.on .rd-e-i { fill: #4cc98a; }
 .rd-e.lk { display: none; }
-.rd-mid [data-rd="undo"][disabled] { opacity: .45; }
-.rd-n { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--gain); color: #fff; font-size: 12px; margin-right: 2px; vertical-align: 1px; }
-.rd-lki { display: inline-flex; vertical-align: -2px; color: var(--gain); }
-.rd-l0 .rd-lp .rd-lk { box-shadow: 0 0 0 2.5px var(--gain); }
-/* 06/12/2026 (2) : en haut la consigne seule, en bas Valider puis Recaler / Annuler en liens discrets */
-.rd-outils { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-.rd-outils .linkbtn { font-size: var(--t-s); font-weight: 600; padding: 4px 2px; }
-.rd-outils .linkbtn[disabled] { opacity: .4; }
 /* 06/12/2026 : défiler la page sur la photo, les loupes ou leurs flèches ne bouge plus le cadre (geste après un appui) */
 .rd-view, .rd-view.lk, .rd-lp .rd-loupe { touch-action: pan-y; }
-.rd-lp .rd-ca { touch-action: manipulation; }
+.rd-croix button { touch-action: manipulation; }
 
 /* De « C'est bien elle ? » au calage : la photo vole jusqu'au cadre noir (le dessin du calage attend qu'elle soit posée),
    le reste de l'écran arrive en même temps */
 .rd-view.rd-vol canvas, .rd-view.rd-vol .rd-frame { visibility: hidden; }
 .pad.rd-entre > :not(.rd-view) { animation: rd-entre .32s ease both; }
 @keyframes rd-entre { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* 25/12/2026 (Jérémie : « dézoomer un peu pour faire tout rentrer, sans que les gens aient à défiler ») : au téléphone, la photo prend
+   la hauteur qui reste (--rd-reste = tout sauf la photo, marges du système comprises) */
+.pad.rd-ecran { gap: 16px; }
+.rd-cal.stack { gap: 14px; }
+@media (max-width: 700px) {
+  .rd-ecran { --rd-reste: calc(446px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 16px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+  .rd-cal .rd-view { aspect-ratio: auto; max-height: none; height: clamp(200px, calc(100vh - var(--rd-reste)), 125vw); height: clamp(200px, calc(100svh - var(--rd-reste)), 125vw); }
+}
+/* Ordinateur : jusqu'à Valider sans défiler */
+@media (min-width: 701px) { .rd-cal .rd-view { max-height: max(300px, min(60vh, calc(100svh - 546px))); } }
+
+/* 25/12/2026 : le coin en cours reste éclairé et un peu plus grand, les trois autres loupes s'effacent (« Projecteur », choix de Jérémie) */
+.rd-lp { opacity: .38; transition: opacity .3s ease, transform .3s cubic-bezier(.3, .7, .2, 1); }
+.rd-lp.vif { opacity: 1; }
+.rd-lp.on { transform: scale(1.07); }
+.rd-lp .rd-loupe { cursor: pointer; }
+.rd-lp .rd-loupe:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rd-lkb { position: absolute; top: 7px; right: 7px; width: 22px; height: 22px; border-radius: 50%; background: var(--gain); color: #fff; display: grid; place-items: center; pointer-events: none; opacity: 0; transform: scale(.4); transition: opacity .2s ease, transform .25s cubic-bezier(.3, .7, .2, 1); }
+.rd-lp.lock .rd-lkb { opacity: 1; transform: none; }
+.rd-h-i { r: 6px; transition: r .2s ease; }
+.rd-h-o { fill: rgba(255, 255, 255, .28); stroke: #fff; stroke-width: 1.5; opacity: 0; }
+.rd-h.on .rd-h-i { r: 8px; }
+.rd-h.on .rd-h-o { opacity: 1; animation: rd-souffle 1s ease-in-out infinite alternate; }
+.rd-h.on.lk .rd-h-o { animation: none; opacity: .6; }
+@keyframes rd-souffle { from { opacity: .25; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .rd-h.on .rd-h-o, .rd-mire { animation: none !important; } .rd-lp, .rd-lkb { transition: none; } }
+/* La croix : quatre flèches, cadenas au centre */
+.rd-croix { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 36px); gap: 2px 4px; }
+.rd-croix button { display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: var(--chip); color: var(--ink); cursor: pointer; user-select: none; -webkit-user-select: none; transition: opacity .2s ease, background-color .15s ease, color .2s ease; }
+.rd-ca-u { grid-area: 1 / 2; } .rd-ca-l { grid-area: 2 / 1; } .rd-ca-r { grid-area: 2 / 3; } .rd-ca-d { grid-area: 3 / 2; }
+.rd-croix .rd-lk { grid-area: 2 / 2; background: transparent; color: var(--muted); }
+.rd-croix .rd-ca:active { background: var(--line); }
+.rd-croix.lock .rd-lk { color: var(--gain); }
+.rd-croix.lock .rd-ca { opacity: .35; pointer-events: none; }
+/* Entre les deux loupes du haut : Recaler, puis Annuler qui se glisse dessous au premier réglage */
+.rd-mid .btn.small { min-width: 112px; max-width: 100%; padding-inline: 10px; white-space: nowrap; }
+.rd-mid [data-rd="undo"] { transition: opacity .25s ease, margin .3s cubic-bezier(.3, .7, .2, 1), visibility .25s; margin-top: 4px; }
+.rd-mid [data-rd="undo"][disabled], .rd-mid:not(.main):has(.rd-msg) [data-rd="undo"] { opacity: 0; visibility: hidden; margin-top: calc(-6px - var(--h-s)); }
+.rd-msg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rd-mid.main .rd-msg { display: none; }
+.rd-mid .rd-state { padding: 5px 10px; white-space: nowrap; }
+.cherche .rd-mire { display: inline-block; animation: rd-souffle .5s ease-in-out infinite alternate; }
+.rd-ecran > .rd-ok { align-self: center; min-width: 132px; }
+.rd-top .btn.small { min-height: 40px; }
+.rd-top .title { flex: 1; min-width: 0; }
+.rd-top .rd-photo { width: 40px; padding: 0; justify-content: center; flex: none; }
+/* Aide et choix de la photo */
+.rd-aide-f::backdrop { background: rgba(0, 0, 0, .62); }
+.rd-aide-f .sheet-in { padding: 26px 24px max(26px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); gap: 20px; }
+.rd-aide-f h2, .rd-aide-f p { margin: 0; }
+.rd-aide-f p { display: flex; align-items: center; gap: 16px; font-weight: 600; }
+.rd-aide-f p i { flex: none; width: 52px; height: 52px; border-radius: 14px; background: var(--chip); color: var(--gain); display: grid; place-items: center; }
+.rd-aide-f .btn, .rd-photo-f .btn { align-self: center; min-width: 200px; justify-content: center; }
+@media (min-width: 700px) { .rd-aide-f { max-width: 400px; } }

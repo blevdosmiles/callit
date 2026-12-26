@@ -92,9 +92,10 @@
   /* ---------- Écrans ---------- */
   const entete = (titre, action) => `<div class="top">${backBtn('#/classeurs')}<h1 class="title">${esc(titre)}</h1>${action || ''}</div>`;
 
+  const nombres = () => Object.keys(GAMES).map(g => [g, lire(g).liste.length]); // mes classeurs, jeu par jeu
   function vueListe() {
     const { liste, brut } = lire(), m = parId(), hors = brut.hors || {};
-    const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${gamesRow(Object.keys(GAMES).map(g => [g, lire(g).liste.length]))}${colTabs('classeurs')}`;
+    const head = `<div class="top"><h1 class="title">${esc(T('Ma collection'))}</h1></div>${colHaut()}${colTabs('classeurs')}${colLigne(nombres())}`;
     const salle = window.CallItSalle && CallItSalle.dispo() ? `<a class="mc-salle small" href="#/salle">${esc(T('Aussi dans ta salle 3D'))}</a>` : '';
     if (!collection.length && !liste.length && !wish.items.length) {
       return head + videRiche({ demo: 'classeurs', titre: esc(T('Range tes cartes en classeurs')), texte: esc(T('Choisis un format (2×2, 3×3, 4×3), une couleur, et place tes cartes page par page, comme dans un vrai classeur.')),
@@ -163,7 +164,7 @@
   function ligneCle(c) {
     const i = placeDe(c.key), id = i >= 0 ? ed.cartes[i] : '', n = i >= 0 ? ed.cartes.slice(0, i + 1).filter(x => x !== '-').length : 0;
     const a = id && /^[kn]:/.test(id) ? id[0] : id ? 'moi' : (collection.some(x => x.key === c.key) ? 'moi' : '');
-    const tog = id && /^[kn]:/.test(id) ? `<button type="button" class="mc-tog${a === 'n' ? ' on' : ''}" data-mct="${esc(c.key)}" aria-pressed="${a === 'n'}">${esc(T(a === 'n' ? 'Je l’ai' : 'À trouver'))}</button>` : '';
+    const tog = id && /^[kn]:/.test(id) ? `<button type="button" class="mc-tog${a === 'n' ? ' on' : ''}" data-mct="${esc(c.key)}" aria-pressed="${a === 'n'}">${bi(a === 'n', esc(T('À trouver')), esc(T('Je l’ai')))}</button>` : '';
     const etat = !id && a === 'moi' ? `<span class="small mc-amoi">${esc(T('dans ta collection'))}</span>` : '';
     return `<div class="mc-ch-w"><button type="button" class="mc-choix${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
   }
@@ -280,7 +281,7 @@
     if (b === 'modifier') return vueEditeur(a);
     return vueClasseur(a);
   }
-  window.CallItClasseurs = { view };
+  window.CallItClasseurs = { view, nombres };
 
   /* ---------- Partager le classeur : dans le Social (couverture + pages en images) ou l'image de la couverture ---------- */
   // une page en image 1080×1350 : bord de la couleur du classeur, page claire, cartes dans leurs pochettes
