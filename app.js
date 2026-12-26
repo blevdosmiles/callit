@@ -6756,7 +6756,7 @@ function sealedResults(params, type = '') {
   // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
   return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'), drapeaux(zone))}</div>${type}</div>
-  ${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:14px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && (!cat || x.catFr === cat), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${(tokens.length || leSet) && window.CallItOuAcheter ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:14px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
@@ -7338,7 +7338,7 @@ function viewArtist(name) {
     ${followBtn(a.name)}
   </div>
   ${artistLinks(a)}
-  ${best.length >= 3 ? `<div class="sect"><h2 class="h2">${tr('Ses cartes les plus cotées')}</h2></div><div class="hrow hero artist-best" style="padding-bottom:18px">${best.map(c => tile(c, { big: true, eager: true, meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
+  ${best.length >= 3 ? `<div class="sect"><h2 class="h2">${tr('Ses cartes les plus cotées')}</h2></div><div class="hrow hero artist-best" style="padding-bottom:2px">${best.map(c => tile(c, { big: true, eager: true, meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
   <div class="sect between"><h2 class="h2">${tr('Toutes ses cartes')}</h2><span class="sub">${list.length.toLocaleString(LOCALE)}</span></div>
   <div class="pad chips scroll" style="padding-bottom:12px">${sorts.map(([k, l]) => `<button class="chip${artSort === k ? ' on' : ''}" data-act="artsort" data-v="${k}">${tr(l)}</button>`).join('')}<button class="chip${artMissing ? ' on' : ''}" data-act="artmissing" aria-pressed="${artMissing}">${tr('Celles que je n’ai pas')}</button></div>
   ${shownList.length ? `<div class="grid">${shownList.map(c => tile(c, { meta: setName(c.set) + ' · ' + (price(c) ? eurC(price(c)) : year(c.set)) })).join('')}</div>` : `<div class="pad"><div class="note">${tr('Tu as toutes ses cartes.')}</div></div>`}
@@ -7573,12 +7573,13 @@ function gradeesBloc(d) {
 /* Mes envies : le prix eBay le plus bas (non gradée) sous chaque carte, en vert s'il est sous le prix max choisi.
    12 cartes au plus par affichage, une à la fois (le serveur limite les demandes par minute). La place de la ligne est gardée dès
    l'affichage : les prix arrivent l'un après l'autre, et chacun faisait descendre les cartes du dessous (25/12/2026). */
-function enviesEbay() {
+function enviesEbay(garde, max = 12) {
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, l = [];
   for (const x of wish.items) {
+    if (garde && !garde(x)) continue;
     const c = BYKEY.get(x.key), y = !c && SEALED && x.key.startsWith('sealed:') ? SEALED.byId.get(+x.key.slice(7)) : null; if (!c && !y) continue;
     const q = c ? ebayApiQuery(c) : sealQ(y), v = c && PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0';
-    if (l.push({ x, c, q, k: q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|', params: { q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) } }) === 12) break;
+    if (l.push({ x, c, q, k: q + '|' + m + (SPORT_ON ? '|s' : '') + (y ? '|scelle' : '') + '|', params: { q, m, sport: SPORT_ON ? '1' : '0', v, ...(y ? { scelle: '1' } : {}) } }) === max) break;
   }
   return l;
 }

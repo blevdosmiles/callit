@@ -1740,6 +1740,7 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .rg { padding-bottom: 24px; }
 .rg-sec { padding: 0 var(--pad, 16px); margin-top: 22px; }
 .rg-sec:first-child { margin-top: 10px; }
+.rg-cols .rg-sec:first-child { margin-top: 22px; } /* sous un autre bloc : même écart que les autres titres (26/12/2026) */
 .rg-h { font-family: var(--serif); font-weight: 500; font-size: var(--t-l); margin: 0 0 8px 2px; }
 .rg-sec + .pad { padding-top: 0; }
 .rg-panel { padding-top: 4px; padding-bottom: 4px; }

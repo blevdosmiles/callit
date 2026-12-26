@@ -165,7 +165,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
-  const cle = new Request(`https://cache.callitcards.com/ebay19?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay20?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -277,7 +277,9 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     if (o && o.prix <= +i.price.value) continue;
     const e = g ? null : etatAnnonce(i), hors = !g && horsRegle(i.title);
     parVendeur.set(k, { u: i.seller.username, g, prix: +i.price.value, url: i.itemWebUrl, id: i.legacyItemId || null,
-      pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i), ...(e ? { e } : {}), ...(hors ? { hors: 1 } : {}) });
+      pays: (i.itemLocation && i.itemLocation.country) || null, av: vendeur(i), ...(e ? { e } : {}), ...(hors ? { hors: 1 } : {}),
+      ...((i.buyingOptions || []).includes('BEST_OFFER') ? { o: 1 } : {}), // le vendeur accepte les offres (alerte de prix d'une envie, 26/12/2026)
+      ...(!g && (LOT.test(i.title || '') || autreNum(i.title)) ? { x: 1 } : {}) }); // un lot, ou le numéro d'une autre carte
   }
   // Prix moyen demandé par note PSA (sans les 10 % d'annonces les plus chères et les moins chères), pour juger une gradée
   const moyPSA = {};
@@ -373,7 +375,7 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   if (!ici) { part.fin(); return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part); }
   // Enchère : même langue que les annonces (même caractéristique eBay), sur l'eBay du pays seulement
   const lv = langue && (ici.langues || []).find(x => x.code === langue);
-  const enchere = langue && !lv ? null : await lireEnchere(env, ctx, part, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
+  const enchere = (langue && !lv) || url.searchParams.get('ench') === '0' ? null : await lireEnchere(env, ctx, part, q, MARCHES[m], cat, lv && ici.aspectLangue ? `categoryId:${cat},${ici.aspectLangue}:{${lv.valeur}}` : null);
   part.fin();
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
