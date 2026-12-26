@@ -49,6 +49,8 @@ on:
       - outils/essai_notifications.mjs
       - cloudflare/ebay.js
       - outils/essai_etats_ebay.mjs
+      - cloudflare/listes.js
+      - outils/essai_liste.mjs
       - cloudflare/wise.js
       - cloudflare/frais-cartes.js
       - outils/essai_frais_cartes.mjs
@@ -160,6 +162,7 @@ jobs:
             outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
+            outils/essai_liste.mjs
             outils/essai_frais_cartes.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
@@ -175,6 +178,8 @@ jobs:
         run: node outils/essai_notifications.mjs
       - name: États écrits et rééditions dans les titres eBay
         run: node outils/essai_etats_ebay.mjs
+      - name: Liste de cadeaux partagée (lien, réservations, annonces)
+        run: node outils/essai_liste.mjs
       - name: Frais de carte par banque dans une autre devise
         run: node outils/essai_frais_cartes.mjs
   boutique-3d:

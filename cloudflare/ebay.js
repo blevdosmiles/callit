@@ -13,6 +13,7 @@
 // 1 quater) /api/ebay/scelle?p=FR&m=fr&q=…&b=45-280&m=de&q=…&b=45-280 : « Où l'acheter » de la Boutique 3D (23/12/2026). Un produit scellé cherché
 //    sur plusieurs eBay à la fois, avec la livraison vers le pays de l'acheteur. L'appli relit les titres (ou-acheter.js).
 //    &e=1 (fiche d'un produit scellé, 24/12/2026) : en plus, ses enchères qui finissent bientôt, sur l'eBay de l'acheteur.
+// 1 quinquies) /api/ebay/cadeau : les annonces d'une liste de cadeaux partagée, avec port et dates d'arrivée (26/12/2026, liste.js).
 // 2) /api/ebay/suppression : avis « compte eBay supprimé » qu'eBay impose à toute appli en production.
 //    CallIt! ne garde aucune donnée de membres eBay : on répond seulement « reçu ».
 //
@@ -162,7 +163,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   if (langue) {
     base = await lireMarche(env, ctx, part, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
-    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
+    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, vendeurs: [], moyPSA: {}, langue } : null; // vendeurs aussi (26/12/2026) : ceux des autres langues restaient, et l'anglais affichait le prix du japonais
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
   const cle = new Request(`https://cache.callitcards.com/ebay19?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
@@ -597,8 +598,87 @@ async function suppression(request, env, url) {
   return json({ challengeResponse: hex });
 }
 
+/* ---------- Liste de cadeaux (liste.js, 26/12/2026) ---------- */
+// /api/ebay/cadeau?m=fr&p=FR puis, pour chaque cadeau (6 au plus), t, q, l et n ensemble : des annonces « Achat immédiat » livrées dans le pays du
+// proche, port et dates d'arrivée compris. eBay laisse acheter sans compte seulement en achat immédiat : pas d'enchère ici.
+//   t=carte : non gradée, dans la langue l. Rien dans cette langue sur l'eBay du pays : on regarde sur deux autres eBay d'Europe.
+//   t=scelle : produit scellé neuf. t=funko, peluche, etb, boite : neuf, et le titre doit dire que c'est bien cet objet (n : son Pokémon).
+const OBJETS = {
+  funko: /\bfunko\b/i, peluche: /\b(peluche|plush|pl[uü]sch\w*|pok[eé] ?plush)\b/i,
+  etb: /(?=.*\b(etb|elite trainer|dresseur d.?[ée]lite|top.trainer|allenatore fuoriclasse|entrenador [ée]lite)\b)(?=.*(acr[yi]l|protect|protez|schutz|case\b|bo[iî]tier))/i,
+  boite: /(?=.*\b(bo[iî]te|box|scatola|caja|aufbewahrung\w*|karton)\b)(?=.*\b(800|1[ .]?000)\b)/i,
+};
+const PAS_OBJET = /\b(lots? de [2-9]\d*|custom|fan ?made|replica|r[ée]plique|3d ?print\w*|impression 3d|imprim[ée]e? 3d|sticker|autocollant|case only|protector only|vide|empty|occasion|used|cl[ée]|keychain|porte.cl[ée]s?|t-?shirt|d[ée]guisement)\b/i;
+const INTERCALAIRE = /\b(binder\s*insert|insert|intercalaire|divider|placeholder|proxy|orica|print|poster|magnet|sleeve only|jumbo|lots?|bundle|playset|choose|choix|au choix|pick)\b/i;
+// La langue que dit le titre : un vendeur range parfois une carte japonaise ou coréenne en « anglais »
+const TITRE_LANGUE = [['ja', /\b(jap\w*|jpn?|giapp\w*)\b/i], ['ko', /\b(kor\w*|cor[ée]en\w*)\b/i], ['zh', /\b(chin\w*|cinese|s-chinese|t-chinese)\b/i], ['de', /\b(german|deutsch|allemand\w*|tedesc\w*)\b/i], ['it', /\b(italian\w*|italien\w*|ita)\b/i],
+  ['es', /\b(spanish|espa[ñn]ol|espagnol\w*)\b/i], ['fr', /\b(french|fran[çc]ais\w*|francese|franz[öo]sisch|vf)\b/i], ['en', /\b(english|anglais\w*|inglese|englisch|eng)\b/i]];
+const autreLangue = (t, l) => { const dites = TITRE_LANGUE.filter(([, r]) => r.test(t)).map(x => x[0]); return dites.length > 0 && !dites.includes(l); };
+const sansAccent = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+async function chercherCadeau(env, part, marche, pays, params, filtre) {
+  if (!(await part.prendre())) return null;
+  try {
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ limit: '60', ...params, filter: `buyingOptions:{FIXED_PRICE},deliveryCountry:${pays}${filtre}` }), {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche,
+        'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')) },
+    });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+export function annoncesCadeau(d, { t, q, l, n, vieux }) {
+  const num = t === 'carte' ? ((/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[1] || '').replace(/^0+/, '') : '', noms = sansAccent(n).split('|').filter(Boolean), out = [];
+  for (const i of (d && d.itemSummaries) || []) {
+    const titre = i.title || '', opts = i.buyingOptions || [];
+    if (!i.price || !(+i.price.value > 0) || !i.itemWebUrl || !i.seller || !i.seller.username || i.itemGroupType === 'SELLER_DEFINED_VARIATIONS' || opts.length && !opts.includes('FIXED_PRICE')) continue;
+    if (t === 'carte') {
+      if (i.conditionId === GRADEE || horsRegle(titre) || JUNK.test(titre) || INTERCALAIRE.test(titre) || (vieux && REIMP_RE.test(titre)) || (l && autreLangue(titre, l))) continue;
+      const dits = [...titre.matchAll(/\b0*(\d+)\s*\/\s*\d+\b/g)].map(x => x[1]); if (num && dits.length && !dits.includes(num)) continue; // un autre numéro : une autre carte
+    } else if (t === 'scelle') { if (VIDE.test(titre) || autreLangue(titre, l || 'fr') && l) continue; }
+    else if (!OBJETS[t].test(titre) || PAS_OBJET.test(titre) || (noms.length && !noms.some(x => sansAccent(titre).includes(x)))) continue;
+    const envois = (i.shippingOptions || []).filter(o => o.shippingCost && o.shippingCost.currency === i.price.currency && Number.isFinite(+o.shippingCost.value)).sort((a, b) => a.shippingCost.value - b.shippingCost.value), e = envois[0] || (i.shippingOptions || [])[0] || {};
+    out.push({ u: i.seller.username, av: vendeur(i), p: +i.price.value, d: i.price.currency, port: envois.length ? +envois[0].shippingCost.value : null, pays: (i.itemLocation && i.itemLocation.country) || null,
+      a1: e.minEstimatedDeliveryDate || null, a2: e.maxEstimatedDeliveryDate || null, url: i.itemWebUrl, ...(t !== 'carte' && i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}) });
+  }
+  // Moins du quart du prix du milieu : souvent une copie. Un vendeur compte une fois, avec son annonce la moins chère.
+  const cout = x => x.p + (x.port || 0), tri = out.sort((a, b) => cout(a) - cout(b)), plancher = tri.length >= 5 ? tri[tri.length >> 1].p / 4 : 0, vus = new Set();
+  return tri.filter(x => x.p >= plancher && !vus.has(x.u) && vus.add(x.u));
+}
+async function lireCadeau(env, ctx, part, site, pays, c) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau1?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const deja = await cache.match(cle); if (deja) return deja.json();
+  let marche = MARCHES[site], d = null;
+  if (c.t === 'carte') {
+    // Le nom que chaque site donne à la langue est lu dans la recherche sans filtre (la même que Mes envies, gardée 6 h)
+    let v = null, lu = false;
+    for (const s of [...new Set([site, ...(UNION.has(pays) ? ['de', 'it'] : [])])].slice(0, c.l ? 3 : 1)) {
+      const base = c.l ? await lireMarche(env, ctx, part, c.q, MARCHES[s], CAT_JEUX, null, c.vieux) : null;
+      if (base) lu = true;
+      v = base && (base.langues || []).find(x => x.code === c.l); marche = MARCHES[s];
+      if (v) { v = `categoryId:${CAT_JEUX},${base.aspectLangue}:{${v.valeur}}`; break; }
+    }
+    if (c.l && !v) d = lu ? {} : null;
+    else d = await chercherCadeau(env, part, marche, pays, { q: c.q, category_ids: CAT_JEUX, ...(v ? { aspect_filter: v } : {}) }, ',conditionIds:{4000}');
+  } else d = await chercherCadeau(env, part, marche, pays, { q: c.q, ...(c.t === 'scelle' ? { category_ids: CAT_SCELLE } : {}) }, ',conditionIds:{1000}');
+  if (!d) return null;
+  const annonces = annoncesCadeau(d, c), res = { n: annonces.length, annonces: annonces.slice(0, 12) };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
+  return res;
+}
+async function cadeau(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const P = url.searchParams, pays = (P.get('p') || '').toUpperCase(), site = MARCHES[P.get('m')] ? P.get('m') : 'fr', t = P.getAll('t'), l = P.getAll('l'), n = P.getAll('n'), v = P.getAll('v');
+  if (!/^[A-Z]{2}$/.test(pays)) return json({ erreur: 'pays' }, 400);
+  const demandes = P.getAll('q').slice(0, 6).map((q, i) => ({ q: q.replace(/\s+/g, ' ').trim().slice(0, 100), t: t[i] === 'carte' || t[i] === 'scelle' || Object.hasOwn(OBJETS, t[i] || '') ? t[i] : 'carte', l: /^[a-z]{2}$/.test(l[i] || '') ? l[i] : '', n: (n[i] || '').slice(0, 80), vieux: v[i] === '1' }));
+  if (!demandes.length || demandes.some(x => x.q.length < 3)) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), lots = await Promise.all(demandes.map(x => lireCadeau(env, ctx, part, site, pays, x)));
+  part.fin();
+  return avecPart(json({ lu: new Date().toISOString(), lots }, 200, lots.includes(null) ? 'no-store' : 'public, max-age=300'), part);
+}
+
 export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/annonces' && request.method === 'GET') return annonces(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/cadeau' && request.method === 'GET') return cadeau(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/annonce' && request.method === 'GET') return uneAnnonce(request, env, url, ctx, tropDEnvois);

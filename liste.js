@@ -1,0 +1,443 @@
+/* CallIt! · Liste de cadeaux (26/12/2026, idée de Jérémie : « une sorte de wishlist qu'on pourrait envoyer quand les gens cherchent des cadeaux à nous faire »).
+   - Mes envies : « Partager » ouvre un panneau sur place. Le lien envoie le dossier ouvert, ses Pokémon préférés et les illustrateurs qu'il suit.
+     Figurines et peluches ne sont proposées aux proches que s'il les a cochées : un cadeau qui ne plaît pas déçoit tout le monde.
+   - #/liste/<code> (callitcards.com/liste-<code>) : la page des proches, sans compte. La date et le budget sont demandés une fois, en haut, et trient tout.
+     « Je l'offre » réserve en secret ; de retour d'eBay, on demande si c'est acheté. Sans réponse, le cadeau redevient libre après 3 jours.
+   - Le lien suit la liste : envie ajoutée ou retirée, carte entrée dans la collection. Une envie sort des envies quand la carte entre dans la collection.
+   Prix : annonces eBay en achat immédiat (/api/ebay/cadeau). Pas de Cardmarket ici, pas de prix Amazon (leur règlement l'interdit).
+   Fichier séparé de app.js : il réutilise ses fonctions. */
+(function () {
+  'use strict';
+  if (typeof render !== 'function') return;
+  const API = SHARE_API + '/api/liste', SITE_LISTE = 'https://callitcards.com/liste-';
+  const jour = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  const dateC = d => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
+  const alea = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
+  const svg = (d, w, e = 2.2) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const COCHE = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 13, 2.6), CROIX = svg('<path d="M6 6l12 12M18 6L6 18"/>', 18), CHEVRON = svg('<path d="M6 9l6 6 6-6"/>', 16);
+  const FIGURINE = svg('<rect x="4" y="2.5" width="16" height="19" rx="1.8"/><rect x="8" y="6" width="8" height="6.6" rx="3"/><path d="M10.2 12.6l-.7 4.4h5l-.7-4.4M4 18.5h16"/>', 32, 1.6);
+  const PELUCHE = svg('<circle cx="6.8" cy="5.4" r="2.3"/><circle cx="17.2" cy="5.4" r="2.3"/><circle cx="12" cy="8.6" r="5.4"/><path d="M8.2 12.6C6.6 14 6 15.6 6 17.2c0 2.7 2.6 4.3 6 4.3s6-1.6 6-4.3c0-1.6-.6-3.2-2.2-4.6M10 8h.01M14 8h.01M11 10.5h2"/>', 32, 1.6);
+
+  /* ---------- Le propriétaire : panneau « Partager » de Mes envies ---------- */
+  const liens = () => load('listes', {}) || {}; // { 'pkm:f1' : { code, cle, h } }, sur cet appareil
+  const choix = () => Object.assign({ non: [], figurines: false, peluches: false }, load('listeChoix', {}));
+  const preferes = () => { const f = load('favs', {}); return PKM && Array.isArray(f.pkm) ? f.pkm.filter(x => x && x.t === 'dex').map(x => String(x.v)).slice(0, 12) : []; };
+  const artistes = () => follows.slice(0, 12);
+  let ouvert = false;
+  const dossierOuvert = () => wish.folders.find(f => f.id === wishFolder) || null;
+  const cleLien = (f, g = GAME) => g + ':' + (f ? f.id : '');
+  const nomme = f => (f && f.id !== 'f0' ? f.name : '');
+  function cases() { // [id, texte, coché] ; au-delà de deux, les Pokémon ou les artistes tiennent dans une seule case
+    const c = choix(), oui = id => !c.non.includes(id), p = preferes(), a = artistes(), l = [];
+    if (p.length > 2) l.push(['pkm', F('Mes {0} Pokémon', p.length), oui('pkm')]); else p.forEach(d => l.push(['pkm:' + d, speciesName(d), oui('pkm:' + d)]));
+    if (a.length > 2) l.push(['art', F('Mes {0} artistes', a.length), oui('art')]); else a.forEach(n => l.push(['art:' + n, n, oui('art:' + n)]));
+    if (p.length) l.push(['figurines', F('Figurines'), c.figurines], ['peluches', F('Peluches'), c.peluches]);
+    l.push(['protections', F('Protections et rangement'), oui('protections')]);
+    return l;
+  }
+  function envoi(f, jeu = GAME) { // ce qui part : jamais le reste de la collection
+    const c = choix(), oui = id => !c.non.includes(id), pris = (t, tous) => { const l = tous(); return l.length > 2 ? (oui(t) ? l : []) : l.filter(x => oui(t + ':' + x)); };
+    const pkm = pris('pkm', preferes), art = pris('art', artistes), have = new Set(collection.map(x => x.key)), eues = new Set();
+    for (const d of pkm) for (const x of CallItCompteur.compte(d, have).all) if (have.has(x.c.key)) eues.add(x.c.key);
+    for (const n of art) for (const x of cartesArtiste(n)) if (have.has(x.key)) eues.add(x.key);
+    return { nom: load('listeNom', '') || '', dossier: nomme(f), jeu, lang: UI, cartes: S.nameLang || COUNTRY_LANG[S.country] || UI, langues: [...new Set(collection.map(x => x.lang).filter(Boolean))],
+      envies: wish.items.filter(x => (!f || x.folder === f.id) && gameOf(x.key) === jeu).map(x => ({ k: x.key, l: x.lang || '' })), pkm, art, eues: [...eues],
+      plus: { figurines: !!c.figurines && pkm.length > 0, peluches: !!c.peluches && pkm.length > 0, protections: oui('protections') } };
+  }
+  const cartesArtiste = n => { const a = artistIndex().byKey.get(illKey(n)); return a ? CARDS.filter(c => a.idx.has(c.i)) : []; };
+  const bouton = () => (wish.items.some(x => gameOf(x.key) === GAME) ? `<button type="button" class="btn small soft lk-part" data-lk="part" aria-expanded="${ouvert}"${ouvert ? ' style="visibility:hidden"' : ''}>${icon('share', 16)} ${esc(F('Partager'))}</button>` : '');
+  function panneau() {
+    if (!ouvert) return '';
+    const f = dossierOuvert(), nom = nomme(f), lien = liens()[cleLien(f)];
+    return `<div class="pad lk-pli"><div class="panel lk-pan"><div class="lk-th"><h2>${esc(nom ? F('Partager « {0} » et aussi…', nom) : F('Partager mes envies et aussi…'))}</h2><button type="button" class="lk-x" data-lk="part" aria-label="${esc(F('Fermer'))}">${CROIX}</button></div>
+      <div class="lk-cases">${cases().map(([id, t, on]) => `<button type="button" data-lk="case" data-v="${esc(id)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? COCHE : ''}${esc(t)}</button>`).join('')}</div>
+      <div class="lk-env">${lien ? '' : `<input class="lk-nom" maxlength="24" autocomplete="given-name" value="${esc(load('listeNom', '') || '')}" placeholder="${esc(F('Ton prénom'))}" aria-label="${esc(F('Ton prénom'))}">`}<button type="button" class="btn primary" data-lk="copier">${esc(F('Copier le lien'))}</button><button type="button" class="btn soft" data-lk="envoyer"${lien ? '' : ` aria-label="${esc(F('Envoyer'))}"`}>${icon('share', 16)}${lien ? ' ' + esc(F('Envoyer')) : ''}</button>${lien ? `<button type="button" class="lk-stop" data-lk="stop">${esc(F('Arrêter'))}</button>` : ''}</div></div></div>`;
+  }
+  // Le même lien pour un dossier, mis à jour à chaque envoi
+  async function publier(f, jeu = GAME) {
+    if (PKM && !CAMEOS) await loadCameos();
+    const k = cleLien(f, jeu), l = liens(), d = envoi(f, jeu), h = JSON.stringify(d);
+    const appel = (m, u) => fetch(u, { method: m, headers: { 'content-type': 'application/json' }, body: h });
+    if (l[k]) {
+      if (l[k].h === empreinte(h)) return l[k];
+      const r = await appel('PUT', `${API}/${l[k].code}?cle=${l[k].cle}`);
+      if (r.ok) return noter(k, { ...l[k], h: empreinte(h) });
+      if (r.status !== 404) throw new Error('liste ' + r.status);
+    }
+    const r = await appel('POST', API); if (!r.ok) throw new Error('liste ' + r.status);
+    const n = await r.json(); return noter(k, { code: n.code, cle: n.cle, h: empreinte(h) });
+  }
+  const empreinte = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36) + s.length.toString(36); };
+  const noter = (k, v) => { const l = liens(); if (v) l[k] = v; else delete l[k]; save('listes', l); return v; };
+  // La liste change : les liens déjà donnés suivent, sans rien demander
+  let suiteT = 0;
+  function suivre() {
+    clearTimeout(suiteT);
+    if (Object.keys(liens()).length) suiteT = setTimeout(async () => {
+      for (const k of Object.keys(liens())) {
+        const i = k.indexOf(':'), jeu = k.slice(0, i), id = k.slice(i + 1), f = id ? wish.folders.find(x => x.id === id) : null;
+        if (jeu !== GAME || !DB) continue; // un autre jeu : ses cartes ne sont pas chargées, ce sera à sa prochaine ouverture
+        if (id && !f) { const l = liens()[k]; fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).then(r => { if (r.ok) noter(k, null); }).catch(() => {}); continue; } // dossier supprimé : son lien aussi
+        const d = envoi(f, jeu); if (!d.envies.length && !d.pkm.length && !d.art.length) continue;
+        await publier(f, jeu).catch(() => {});
+      }
+    }, 4000);
+  }
+  async function agirPart(b) {
+    const quoi = b.dataset.lk;
+    if (quoi === 'part') return plier(!ouvert);
+    if (quoi === 'case') {
+      const c = choix(), v = b.dataset.v;
+      if (v === 'figurines' || v === 'peluches') c[v] = !c[v]; else c.non = c.non.includes(v) ? c.non.filter(x => x !== v) : [...c.non, v];
+      save('listeChoix', c); const on = b.getAttribute('aria-pressed') !== 'true', t = b.textContent, l0 = b.offsetWidth;
+      b.setAttribute('aria-pressed', on); b.className = on ? 'on' : ''; b.innerHTML = (on ? COCHE : '') + esc(t); if (!calmMotion()) b.animate([{ width: l0 + 'px' }, { width: b.offsetWidth + 'px' }], { duration: 200, easing: 'ease-out' });
+      return suivre();
+    }
+    const f = dossierOuvert(), champ = app.querySelector('.lk-nom'); if (champ) save('listeNom', champ.value.trim().slice(0, 24));
+    if (quoi === 'stop') return ask(F('Arrêter de partager cette liste ? Le lien ne marchera plus.'), F('Arrêter'), async () => {
+      const k = cleLien(f), l = liens()[k]; if (!l) return;
+      const r = await fetch(`${API}/${l.code}?cle=${l.cle}`, { method: 'DELETE' }).catch(() => null);
+      if (r && (r.ok || r.status === 404)) { noter(k, null); render(); toast(F('Liste plus partagée')); } else toast(F('Envoi impossible, réessaie.'));
+    });
+    if (b.dataset.occupe) return; b.dataset.occupe = '1';
+    try {
+      const url = publier(f).then(l => SITE_LISTE + l.code);
+      if (quoi === 'copier') {
+        // La copie commence dans le geste (Safari la refuse après une attente) : le lien arrive dedans
+        try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': url.then(u => new Blob([u], { type: 'text/plain' })) })]); }
+        catch (e) { const u = await url; try { await navigator.clipboard.writeText(u); } catch (er) { prompt('', u); } }
+        await url; copieFaite(b); setTimeout(relire, 2100);
+      } else {
+        const u = await url, titre = load('listeNom', '') ? F('La liste de {0}', load('listeNom', '')) : F('Ma liste de cadeaux');
+        if (navigator.share) await navigator.share({ title: titre, text: titre, url: u }).catch(e => { if (e.name !== 'AbortError') throw e; });
+        else { await navigator.clipboard.writeText(u); toast(F('Lien copié')); }
+        relire();
+      }
+      if (window.CallItEtape) CallItEtape('partage/liste/' + quoi);
+    } catch (e) { toast(F('Envoi impossible, réessaie.')); }
+    delete b.dataset.occupe;
+  }
+  const relire = () => { const p = app.querySelector('.lk-pan'); if (p && ouvert) { const t = document.createElement('div'); t.innerHTML = panneau(); const n = t.querySelector('.lk-env'), a = p.querySelector('.lk-env'); if (n && !!a.querySelector('.lk-nom') !== !!n.querySelector('.lk-nom')) a.replaceWith(n); } };
+  // Le panneau s'ouvre sur place : ce qui est dessous descend avec lui
+  function plier(v) {
+    const top = app.querySelector('.top'), b = app.querySelector('.lk-part'); ouvert = v; if (!top) return;
+    let p = app.querySelector('.lk-pli');
+    if (v && !p) { top.insertAdjacentHTML('afterend', panneau()); p = app.querySelector('.lk-pli'); }
+    if (b) { b.style.visibility = v ? 'hidden' : ''; b.setAttribute('aria-expanded', v); }
+    if (!p) return; if (calmMotion()) { if (!v) p.remove(); return; }
+    const h = p.offsetHeight, pli = { height: 0, overflow: 'hidden' }, plein = { height: h + 'px', overflow: 'hidden' };
+    p.animate(v ? [pli, plein] : [plein, pli], { duration: 380, easing: DOUX }).onfinish = () => { if (!ouvert) p.remove(); };
+  }
+
+  /* ---------- Une carte des envies entre dans la collection : elle sort des envies ---------- */
+  let connus = new Set(collection.map(x => x.id));
+  function arrivees() {
+    const neuves = collection.filter(x => !connus.has(x.id)); connus = new Set(collection.map(x => x.id));
+    if (!neuves.length || neuves.length > 60) return; // une collection entière importée ou synchronisée : on ne touche à rien
+    const k = new Set(neuves.map(x => x.key)), parties = wish.items.filter(x => k.has(x.key)); if (!parties.length) return;
+    wish.items = wish.items.filter(x => !k.has(x.key)); parties.forEach(x => markDeleted(x.id, 'wish')); save('wish', wish);
+    setTimeout(() => toastAction(F(parties.length > 1 ? 'Ajoutées, et retirées de tes envies' : 'Ajoutée, et retirée de tes envies'), F('Rétablir'), () => {
+      const ids = new Set(parties.map(x => x.id)); deletedIds = deletedIds.filter(x => !ids.has(x.id)); save('deletedIds', deletedIds);
+      wish.items.push(...parties.filter(x => !wished(x.key))); saveWish(); render(true);
+    }, 5000), 60);
+    if (/^#\/envies/.test(location.hash)) render(true);
+  }
+  const baseSync = syncSoon;
+  syncSoon = function () { arrivees(); baseSync(); suivre(); };
+
+  /* ---------- La page des proches ---------- */
+  const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
+  const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
+  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: 5, ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', achat: null, pays: '', sortie: null, offres: {} };
+  const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
+  const ici = () => parseHash().parts[0] === 'liste';
+  const pays = () => P.pays || S.country, siteEbay = () => (COUNTRY[pays()] || COUNTRY[S.country] || COUNTRY.FR).ebay;
+  const langSite = () => ({ fr: 'fr', befr: 'fr', it: 'it', es: 'es', de: 'de', at: 'de', ch: 'de' }[siteEbay()] || 'en');
+  const court = l => String(l || '').slice(0, 2);
+  const MOTS = { etb: { fr: 'protection ETB Pokémon', en: 'acrylic case ETB Pokémon', de: 'Acryl Schutz ETB Pokémon', it: 'protezione ETB Pokémon', es: 'protector ETB Pokémon' },
+    boite: { fr: 'boîte rangement cartes 1000', en: 'card storage box 1000', de: 'Karten Aufbewahrungsbox 1000', it: 'scatola carte 1000', es: 'caja cartas 1000' }, peluche: { fr: 'peluche Pokémon', en: 'Pokémon plush', de: 'Pokémon Plüsch', it: 'peluche Pokémon', es: 'peluche Pokémon' } };
+  const scelle = k => (SEALED && k.startsWith('sealed:') ? SEALED.byId.get(+k.slice(7)) : null), objet = k => (k.startsWith('objet:') ? k.split(':') : null);
+  const nomDe = () => (P.d && P.d.nom) || '';
+
+  // Langues proposées pour une carte : la sienne d'abord, l'anglais toujours, les autres seulement s'il en collectionne déjà
+  function languesDe(k) {
+    const c = BYKEY.get(k), x = P.d.envies.find(y => y.k === k); if (!c) return [''];
+    if (x && x.l) return [court(x.l)];
+    const la = [...new Set((c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja']).map(court)), ...(versionJa(c) ? ['ja'] : [])], sienne = court(P.d.cartes), a = new Set((P.d.langues || []).map(court));
+    const l = [sienne, 'en', 'ja', ...a].filter((z, i, t) => la.includes(z) && t.indexOf(z) === i); return l.length ? l : [la[0]];
+  }
+  // La même carte dans un set japonais : même Pokémon, même illustrateur, et même numéro (151) ou sortie dans les 14 mois autour. Plusieurs possibles : on ne propose rien.
+  const JA = new Map();
+  function versionJa(c) {
+    if (!PKM || !c.set || c.set.reg !== 'en') return null; if (JA.has(c.key)) return JA.get(c.key);
+    const j = d => Date.parse(d) / 864e5, l = CARDS.filter(x => x.set && x.set.reg === 'ja' && memeCarte(x, c)), num = l.filter(x => +x.num && +x.num === +c.num && c.set.date >= '2016'), pres = l.filter(x => Math.abs(j(x.set.date) - j(c.set.date)) < 425);
+    const v = num.length === 1 ? num[0] : pres.length === 1 ? pres[0] : null; JA.set(c.key, v); return v;
+  }
+  const langDe = k => P.lang[k] || languesDe(k)[0];
+  function demande(k, l) { // ce qu'on cherche sur eBay pour un cadeau
+    const o = objet(k), c = BYKEY.get(k), x = scelle(k), s = langSite();
+    if (o) { const [, t, dex] = o, noms = dex ? [...new Set(['fr', 'en', 'de'].map(z => speciesName(dex, z)).filter(Boolean))] : [], n = dex ? speciesName(dex, s) || noms[0] : '';
+      return { t, q: t === 'funko' ? 'funko pop ' + n : MOTS[t][s] + (n ? ' ' + n : ''), l: '', n: noms.join('|'), v: '' }; }
+    if (x) return { t: 'scelle', q: sealQ(x), l: x.asia ? '' : court(P.d.cartes), n: '', v: '' };
+    return c ? { t: 'carte', q: ebayApiQuery((l === 'ja' && versionJa(c)) || c), l, n: '', v: PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '' } : null;
+  }
+  const clePrix = (k, l = langDe(k)) => k + '|' + l;
+  let file = [], enRoute = false;
+  function lirePrix(ks) { // ks : [[clé, langue]] ; six recherches par demande, une demande à la fois
+    for (const [k, l] of ks) { const c = clePrix(k, l); if (!P.prix.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c]); }
+    if (!enRoute && file.length) vider();
+  }
+  async function vider() {
+    enRoute = true; const code = P.code;
+    while (file.length && ici() && P.code === code) {
+      const lot = file.slice(0, 6), d = lot.map(([k, l]) => demande(k, l)), p = new URLSearchParams({ m: siteEbay(), p: pays() });
+      d.forEach(x => { p.append('t', x ? x.t : 'carte'); p.append('q', x ? x.q : '---'); p.append('l', x ? x.l : ''); p.append('n', x ? x.n : ''); p.append('v', x ? x.v : ''); });
+      let r = null; try { const f = await fetch(SHARE_API + '/api/ebay/cadeau?' + p); r = f.ok ? await f.json() : null; } catch (e) { /* pas de réseau */ }
+      if (P.code !== code) break;
+      file.splice(0, lot.length); lot.forEach(([, , c], i) => P.prix.set(c, (r && r.lots && r.lots[i]) || null));
+      if (ici()) bouge(dessiner);
+    }
+    enRoute = false;
+  }
+
+  // Vendeurs bien notés d'abord ; à défaut, ceux qui ont déjà quelques avis
+  function vendeurs(k, l) {
+    const r = P.prix.get(clePrix(k, l)); if (!r) return [];
+    const eu = r.annonces.map(x => ({ ...x, e: toUser(enEur(x.p + (x.port || 0), x.d)) })).filter(x => x.e != null).sort((a, b) => a.e - b.e);
+    const surs = eu.filter(x => x.av && x.av.pc >= 98 && x.av.n >= 50), moyens = eu.filter(x => x.av && x.av.pc >= 95 && x.av.n >= 10);
+    return surs.length ? surs : moyens;
+  }
+  const limite = () => (P.quand === 'date' && P.date ? new Date(P.date + 'T23:59:59').getTime() : 0);
+  const aTemps = x => !limite() || (x.a2 && Date.parse(x.a2) <= limite());
+  const budget = () => PALIERS[P.budget];
+  // Où va un cadeau : null (sa ligne), 'cher', 'tard' ou 'rien' (repliés, jamais supprimés)
+  function place(k) {
+    if (P.offres[k]) return null;
+    if (P.quand === 'jour' || (P.quand === 'demain' && !['objet:etb', 'objet:boite'].includes(k))) return 'tard';
+    if (P.quand === 'demain') return null;
+    const c = clePrix(k); if (!P.prix.has(c)) return null; // pas encore lu : il attend à sa place
+    const v = vendeurs(k); if (!v.length) return 'rien';
+    const t = v.filter(aTemps); if (!t.length) return 'tard';
+    return t[0].e > budget() ? 'cher' : null;
+  }
+  const meilleur = k => { const v = vendeurs(k); return v.find(aTemps) || v[0] || null; };
+
+  const titre = k => { const o = objet(k), c = BYKEY.get(k), x = scelle(k); return o ? (o[1] === 'etb' ? F('Protection pour ETB') : o[1] === 'boite' ? F('Boîte de rangement') : o[1] === 'funko' ? 'Funko Pop ' + speciesName(o[2]) : F('Peluche {0}', speciesName(o[2]))) : c ? cardName(c) : x ? sealNom(x) : ''; };
+  const sous = k => { const o = objet(k), c = BYKEY.get(k), x = scelle(k); return o ? (o[1] === 'etb' ? F('À l’abri de la poussière') : o[1] === 'boite' ? F('Jusqu’à 1 000 cartes') : o[1] === 'funko' ? F('Figurine neuve') : F('Peluche neuve')) : c ? setName(c.set) + ' · ' + numLabel(c) : x ? tr(x.catFr) : ''; };
+  function image(k) {
+    const o = objet(k), c = BYKEY.get(k), x = scelle(k), v = o && o[2] && meilleur(k);
+    if (c) return imgNue(c);
+    if (x) return sealPic(x, 26);
+    return o[1] === 'etb' ? '<img src="img/cadeaux/protection-etb.webp" alt="">' : o[1] === 'boite' ? '<img src="img/cadeaux/boite-rangement.webp" alt="">' : v && v.im ? `<img src="${esc(v.im)}" alt="" referrerpolicy="no-referrer">` : o[1] === 'funko' ? FIGURINE : PELUCHE;
+  }
+  const VENTE = { etb: 'Beaucoup de collectionneurs gardent leurs coffrets fermés. Cette boîte transparente les protège de la poussière et des rayures, et ils restent beaux à exposer.', boite: 'Pour ranger les cartes qui ne vont pas dans un classeur.' };
+  const amazon = k => { const o = objet(k), R = window.CallItRevenus; return o && MOTS[o[1]] && !o[2] && R ? R.shopLink('amazon', MOTS[o[1]][UI] || MOTS[o[1]].en) : null; };
+  const prixTxt = k => {
+    const c = clePrix(k), m = meilleur(k), am = P.quand === 'demain' && amazon(k);
+    if (am) return `<a class="lk-am" href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>`;
+    return m ? `<span class="lk-des">${esc(F('dès {0}', '')).trim()}</span> <b class="num" data-f="px">${esc(prixEn(m.p, m.d))}</b>` : P.prix.has(c) ? '' : '<i class="lk-att"></i>';
+  };
+  function actions(k) {
+    if (P.d.sienne) return '';
+    const o = P.offres[k];
+    if (o === 'pris') return `<span class="lk-ok">${icon('check', 16)}${esc(F('Déjà pris'))}</span>`;
+    if (P.achat && P.achat.k === k && P.achat.revenu && o === 'moi') return `<div class="lk-act lk-q"><span>${esc(P.achat.u ? F('Tu l’as acheté chez {0} ?', P.achat.u) : F('Tu l’as acheté ?'))}</span><button type="button" class="btn small primary" data-lk="achete" data-k="${esc(k)}">${esc(F('Oui'))}</button><button type="button" class="btn small soft" data-lk="pasencore">${esc(F('Pas encore'))}</button></div>`;
+    return `<div class="lk-act"><button type="button" class="btn small primary lk-offre" data-lk="offre" data-k="${esc(k)}" aria-pressed="${!!o}">${bi(!!o, esc(F('Je l’offre')), icon('check', 15) + esc(F(o === 'achete' ? 'Acheté' : 'Tu l’offres')))}</button>${o ? `<button type="button" class="lk-ann" data-lk="annule" data-k="${esc(k)}">${esc(F('Annuler'))}</button>` : `<span class="lk-sec">${esc(nomDe() ? F('Secret pour {0}', nomDe()) : F('Ça reste secret'))}</span>`}</div>`;
+  }
+  function detail(k) {
+    const v = vendeurs(k), t = v.filter(aTemps), l = (t.length ? t : v).slice(0, 3), r = P.prix.get(clePrix(k)), o = objet(k), moi = P.offres[k] === 'moi', lgs = languesDe(k), d = demande(k, langDe(k)), am = amazon(k);
+    const noms = z => (LANG[z] ? tr(LANG[z].name) : z === 'zh' ? tr('Chinois') : z), deja = k => { const m = vendeurs(...k)[0]; return m ? ' ' + prixEn(m.p, m.d) : ''; };
+    const lg = lgs.length > 1 ? `<div class="lk-lgs">${lgs.map(z => `<button type="button" class="${z === langDe(k) ? 'on' : ''}" data-lk="lang" data-k="${esc(k)}" data-v="${z}">${esc(noms(z))}<span class="num">${esc(deja([k, z]))}</span></button>`).join('')}</div>` : '';
+    const toutes = d ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(d.q)}&LH_BIN=1`) : null;
+    return `<div class="lk-det">${o && VENTE[o[1]] ? `<p>${esc(F(VENTE[o[1]]))}</p>` : ''}${lg}<div class="lk-eb"><span>${EBAY_LOGO}</span><b>${esc(F('Achat immédiat'))}</b><span class="small">${esc(F('Sans compte sous {0}', siteEbay() === 'co.uk' ? '£1,000' : prixEn(1000, 'EUR')))}</span></div>
+      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? `<span>${esc(F('Chez toi le {0} au plus tard', dateC(x.a2)))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
+      <div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
+  }
+  function ligne(k, cam) {
+    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = objet(k) && !objet(k)[2], m = !o && limite() && meilleur(k);
+    const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(F(pris ? 'Déjà pris' : o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
+    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
+  }
+  const PLIS = [['cher', 'Au-dessus de ton budget'], ['tard', ''], ['rien', 'Pas d’annonce en ce moment']];
+  const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite'] : []);
+  function blocEnvies() {
+    const tous = [...ENVIES(), ...OBJETS()], par = { cher: [], tard: [], rien: [] }, vus = []; for (const k of tous) { const p = place(k); if (p) par[p].push(k); else vus.push(k); }
+    const partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
+    const plis = PLIS.filter(([p]) => par[p].length).map(([p, t]) => `<button type="button" class="lk-pl" data-b="pli:${p}" data-lk="pli" data-v="${p}" aria-expanded="${P.plis.has(p)}"><span>${esc(p === 'tard' ? (limite() ? F('Arrive après le {0}', dateC(P.date + 'T12:00')) : F('Arrivent trop tard')) : F(t))}</span><span class="num">${par[p].length}</span>${CHEVRON}</button>${P.plis.has(p) ? par[p].map(k => ligne(k)).join('') : ''}`).join('');
+    return vus.length || plis ? `<div class="panel lk-pan2" data-b="envies">${partis.map(k => `<div class="lk-it lk-deja" data-b="deja:${esc(k)}">${esc(F('{0} : déjà dans sa collection', titre(k)))}</div>`).join('')}${vus.map(k => ligne(k)).join('')}${plis}</div>` : '';
+  }
+
+  // « Lucas collectionne » : les cartes qui manquent d'un Pokémon préféré ou d'un artiste suivi, les plus proches du budget d'abord
+  const themes = () => [...P.d.pkm.filter(d => PKM && DB.species[d]).map(d => ({ d, nom: speciesName(d) })), ...P.d.art.map(n => ({ n, nom: n }))];
+  const memo = new Map();
+  function manquantes(t) {
+    const cle = [P.code, P.d.maj, t.d || t.n, P.budget, !!CAMEOS].join('|'); if (memo.has(cle)) return memo.get(cle);
+    const have = new Set(P.d.eues), sauf = new Set(P.d.envies.map(x => x.k)), tout = t.d ? CallItCompteur.compte(t.d, have).all : cartesArtiste(t.n).map(c => ({ c })), l = tout.filter(x => !have.has(x.c.key) && !sauf.has(x.c.key));
+    const B = budget() === Infinity ? 1e9 : budget(), v = x => toUser(price(x.c)) || 0, rang = x => { const p = v(x); return !p ? 9 : p > B * 1.15 ? 1 + Math.log(p / B) : Math.log(B * 1.15 / p); };
+    const r = { total: tout.length, manque: tout.filter(x => !have.has(x.c.key)).length, l: B === 1e9 ? l.sort((a, b) => v(b) - v(a)) : l.map(x => [rang(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) };
+    if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
+  }
+  function blocCollection() {
+    if (P.quand === 'jour' || P.quand === 'demain') return '';
+    const T = themes(); if (!T.length) return ''; const t = T[Math.min(P.onglet, T.length - 1)], M = manquantes(t);
+    // On lit quelques cartes d'avance : une carte sans annonce, trop chère ou trop tard laisse sa place à la suivante
+    const vues = [], lire = []; let restent = 0;
+    for (const x of M.l) { const k = x.c.key, p = place(k); if (vues.length >= P.montre) { restent++; continue; } if (P.prix.has(clePrix(k)) && p) continue; if (!P.prix.has(clePrix(k)) && !P.offres[k]) lire.push([k, langDe(k)]); vues.push(x); }
+    lirePrix(lire);
+    const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = x => { const k = x.c.key; return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<button type="button" class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(F(P.offres[k] === 'pris' ? 'Déjà pris' : 'Tu l’offres'))}</span>` : prixTxt(k)}</span></button>`; };
+    const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
+    return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Il en manque {0} sur {1}', M.manque.toLocaleString(LOCALE), M.total.toLocaleString(LOCALE)))}</span></span></div>
+      ${T.length > 1 ? `<div class="lk-cho">${T.map((x, i) => `<button type="button" data-lk="theme" data-v="${i}" class="${x === t ? 'on' : ''}" aria-pressed="${x === t}">${esc(x.nom)}</button>`).join('')}</div>` : `<div class="lk-cho"><b>${esc(t.nom)}</b></div>`}
+      <div class="lk-gr">${vues.map(tuile).join('')}</div>${restent ? `<button type="button" class="lk-plus" data-lk="plus">${esc(F('Voir les {0} autres', restent.toLocaleString(LOCALE)))}</button>` : ''}
+      ${objs.filter(k => !place(k)).map(k => ligne(k)).join('')}</div>`;
+  }
+
+  // En magasin : seulement un produit scellé de la dernière extension sortie, au prix vu en ligne, dans le budget. On ne connaît pas le stock.
+  function derniere() {
+    if (!PKM || !SEALED || !P.sorties) return []; if (P.sortie) return P.sortie;
+    const s = P.sorties.filter(x => (x.jeu || 'pkm') === 'pkm' && x.zone === 'int' && x.set && /^\d{4}-\d\d-\d\d$/.test(x.d) && x.d <= jour(Date.now()) && (x.p || []).length).sort((a, b) => (a.d < b.d ? 1 : -1))[0];
+    return P.sortie = s ? SEALED.vente.filter(x => /(Booster Bundle|(?<!Center )Elite Trainer Box)$/i.test(x.name) && !x.asia && (sealSet(x) || {}).id === s.set).map(x => 'sealed:' + x.id) : [];
+  }
+  function blocMagasin() {
+    if (P.quand === 'calme') return '';
+    const ks = derniere(); lirePrix(ks.map(k => [k, langDe(k)]));
+    const l = ks.map(k => { const r = P.prix.get(clePrix(k)), v = r ? r.annonces.map(x => toUser(enEur(x.p, x.d))).sort((a, b) => a - b) : []; return [k, v.length >= 3 ? v[v.length >> 1] : 0]; }).filter(x => x[1] && x[1] <= budget()).sort((a, b) => b[1] - a[1])[0], x = l && scelle(l[0]);
+    const ch = s => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
+    return `<div class="panel lk-mg" data-b="magasin"><div class="lk-mh"><h2>${esc(F('En magasin'))}</h2><form data-lk-cp><input class="num" name="cp" value="${esc(P.cp)}" maxlength="40" autocomplete="postal-code" enterkeyhint="search" placeholder="${esc(F('Code postal'))}" aria-label="${esc(F('Code postal'))}"><button class="btn small soft" aria-label="${esc(F('Chercher'))}">${icon('search', 16)}</button></form></div>
+      ${x ? `<div class="lk-dem" data-b="demander">${sealPic(x, 40)}<div><b>${esc(/Booster Bundle$/i.test(x.name) ? F('Bundle de 6 boosters') : sealNom(x))}</b><span>${esc(F('Scellé. {0}, la dernière extension. Autour de {1}.', setName(sealSet(x)), prixEn(Math.round(l[1]), userCur())))}</span></div></div>` : ''}
+      ${(P.shops || []).map(s => `<div class="lk-sh" data-b="shop:${esc(String(s.id))}"><span><b>${esc(s.name)}</b><span>${esc([s.addr, s.quoi].filter(Boolean).join(' · '))}</span></span><a class="lk-go" href="${esc(ch(s))}" target="_blank" rel="noopener">${esc(F('Y aller'))} ↗</a></div>`).join('')}
+      ${P.shopsEtat ? `<div class="lk-st">${esc(F(P.shopsEtat))}</div>` : P.shops && P.shops.length ? `<div class="lk-st">${esc(F('Appelle avant : le stock change vite.'))}</div>` : ''}</div>`;
+  }
+  async function chercherShops(cp) {
+    P.cp = cp; if (!cp || !window.CallItBoutiques) return; P.shopsEtat = 'Recherche des boutiques…'; dessiner();
+    try { P.shops = await CallItBoutiques(cp, (COUNTRY[pays()] || {}).name || ''); P.shopsEtat = P.shops.length ? '' : 'Aucune boutique de cartes trouvée à moins de 15 km.'; } catch (e) { P.shopsEtat = 'La recherche ne répond pas. Réessaie dans une minute.'; }
+    if (ici()) bouge(dessiner);
+  }
+
+  const reglages = () => `<div class="panel lk-qq" data-b="reglages"><b class="t">${esc(F('C’est pour quand ?'))}</b><div class="lk-ch">${[['jour', F('Aujourd’hui')], ['demain', F('Demain')], ['date', P.quand === 'date' && P.date ? dateC(P.date + 'T12:00') : F('Une date')], ['calme', F('Pas pressé')]].map(([v, t]) => `<button type="button" data-lk="quand" data-v="${v}" class="${P.quand === v ? 'on' : ''}" aria-pressed="${P.quand === v}">${esc(t)}</button>`).join('')}<input type="date" class="lk-date" tabindex="-1" aria-label="${esc(F('Une date'))}" min="${jour(Date.now() + 864e5)}" value="${esc(P.date)}"></div>
+    <label class="lk-bu"><span>${esc(F('Mon budget'))}</span><input type="range" min="0" max="${PALIERS.length - 1}" step="1" value="${P.budget}" style="--v:${P.budget / (PALIERS.length - 1) * 100}%"><b class="num">${esc(budgetTxt())}</b></label></div>`;
+  const budgetTxt = () => (budget() === Infinity ? F('Sans limite') : prixEn(budget(), userCur()));
+
+  function vue() {
+    if (P.etat === 'perdue') return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
+    if (P.etat === 'panne') return `<div class="lk-haut">${logo(22)}</div><div class="loading"><div class="sub">${esc(F('La liste ne se charge pas. Vérifie ta connexion.'))}</div><button class="btn" data-act="reload">${esc(F('Recharger'))}</button></div>`;
+    if (!P.d) return `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div><div class="sub">${esc(F('Chargement de la liste…'))}</div></div>`;
+    const n = ENVIES().length + OBJETS().length;
+    lirePrix(P.quand === 'jour' ? [] : (P.quand === 'demain' ? [] : [...ENVIES(), ...OBJETS()]).map(k => [k, langDe(k)]));
+    if (P.ouv) lirePrix(languesDe(P.ouv).map(l => [P.ouv, l]));
+    const mag = blocMagasin(), env = blocEnvies(), col = blocCollection(), avant = P.quand !== 'date';
+    return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux'))}</h1><div class="sub">${esc([P.d.dossier, n ? F(n > 1 ? '{0} idées' : '{0} idée', n) : ''].filter(Boolean).join(' · '))}</div></div>
+      ${P.d.sienne ? `<div class="lk-sienne" data-b="sienne">${esc(F('C’est ta liste, vue par tes proches. Ce qui est réservé ne s’affiche pas chez toi.'))}</div>` : ''}${reglages()}${avant ? mag + env + col : env + mag + col}
+      <div class="lk-pied">${esc(F('eBay et Amazon : liens partenaires. Port en plus.'))} ${F('En tant que Partenaire Amazon, {0} réalise un bénéfice sur les achats remplissant les conditions requises.', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}${col && P.d.pkm.length ? ` ${esc(F('Caméos :'))} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a>` : ''}</div></div>`;
+  }
+  function dessiner() {
+    if (!ici()) return;
+    // Les images déjà affichées sont reprises telles quelles : redessiner ne les fait jamais clignoter
+    const vieux = new Map(); app.querySelectorAll('.lk-page img').forEach(i => { const l = vieux.get(i.getAttribute('src')) || []; l.push(i); vieux.set(i.getAttribute('src'), l); });
+    const champ = document.activeElement && document.activeElement.closest && document.activeElement.closest('.lk-mg input'), saisie = champ ? champ.value : null;
+    const t = document.createElement('template'); t.innerHTML = vue();
+    t.content.querySelectorAll('img').forEach(i => { const l = vieux.get(i.getAttribute('src')), v = l && l.shift(); if (v && v.complete) { v.className = i.className; i.replaceWith(v); } });
+    app.replaceChildren(t.content); app.dataset.r = 'liste'; document.body.dataset.face = G() ? 'galerie' : 'marche';
+    document.title = (nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux')) + ' · CallIt!';
+    if (saisie != null) { const c = app.querySelector('.lk-mg input'); if (c) { c.value = saisie; c.focus({ preventScroll: true }); } }
+    window.CallItLogoAnime?.scan(app);
+  }
+  // Tout ce qui change se réorganise d'un seul mouvement : une ligne ouverte pousse les suivantes, une ligne qui part se replie,
+  // l'image et le nom de la carte touchée vont de leur ancienne place à la nouvelle.
+  function bouge(faire) {
+    if (calmMotion() || !app.querySelector('.lk-page')) return faire();
+    app.querySelectorAll('.lk-parti').forEach(x => x.remove()); app.getAnimations({ subtree: true }).forEach(a => { if (a.id === 'lc') a.finish(); });
+    const lis = () => { const m = new Map(); app.querySelectorAll('.lk-page [data-b]').forEach(el => { const r = el.getBoundingClientRect(), f = {}; el.querySelectorAll('[data-f]').forEach(x => { if (x.closest('[data-b]') === el && !f[x.dataset.f]) f[x.dataset.f] = [x.getBoundingClientRect(), parseFloat(getComputedStyle(x).fontSize)]; }); const pr = el.parentElement.closest('[data-b]'); m.set(el.dataset.b, { el, r, f, pere: pr ? pr.dataset.b : '', avant: el.previousElementSibling && el.previousElementSibling.dataset.b }); }); return m; };
+    const a = lis(), y = scrollY; faire(); if (scrollY !== y) scrollTo(0, y); const b = lis(), o = { duration: DUREE, easing: DOUX, id: 'lc' };
+    const zero = { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, overflow: 'hidden' }, haut = (el, h) => { const s = getComputedStyle(el); return { height: h + 'px', paddingTop: s.paddingTop, paddingBottom: s.paddingBottom, marginTop: s.marginTop, marginBottom: s.marginBottom, overflow: 'hidden' }; };
+    const vu = r => r.bottom > -200 && r.top < innerHeight + 200, jobs = [];
+    for (const [k, n] of b) {
+      const v = a.get(k);
+      if (!v) { if (b.has(n.pere) && !a.has(n.pere) || !vu(n.r)) continue; if (n.el.matches('.lk-large, .lk-tu')) continue; jobs.push([n.el, [zero, haut(n.el, n.r.height)]]); continue; }
+      if (Math.abs(v.r.height - n.r.height) > .5 && !n.el.matches('.panel') && (vu(v.r) || vu(n.r))) jobs.push([n.el, [haut(n.el, v.r.height), haut(n.el, n.r.height)]]);
+      if (n.el.matches('.lk-tu') && v.el.matches('.lk-tu') && (Math.abs(v.r.left - n.r.left) > 1)) jobs.push([n.el, [{ transform: `translate(${v.r.left - n.r.left}px,${v.r.top - n.r.top}px)` }, { transform: 'none' }]]);
+      if (v.el.className !== n.el.className) for (const f in n.f) if (v.f[f]) {
+        const [r0, t0] = v.f[f], [r1, t1] = n.f[f], el = n.el.querySelector(`[data-f="${f}"]`), s = f === 'im' ? r0.width / r1.width : t0 / t1;
+        jobs.push([el, [{ transformOrigin: '0 0', transform: `translate(${r0.left - r1.left}px,${r0.top - (f === 'im' || n.el.matches('.lk-tu') || v.el.matches('.lk-tu') ? r1.top : r1.top) - (v.r.top - n.r.top) * (n.pere === v.pere && !n.el.matches('.lk-tu') && !v.el.matches('.lk-tu') ? 1 : 0)}px) scale(${s})` }, { transformOrigin: '0 0', transform: 'none' }]]);
+      }
+    }
+    for (const [k, v] of a) { // ce qui part se replie à sa place
+      if (b.has(k) || !vu(v.r) || v.el.matches('.lk-tu, .lk-large') || (v.pere && !b.has(v.pere))) continue;
+      const g = v.el, pere = v.pere ? b.get(v.pere).el : app.querySelector('.lk-page'), ap = v.avant && app.querySelector(`[data-b="${CSS.escape(v.avant)}"]`);
+      g.classList.add('lk-parti'); g.inert = true; if (ap && ap.parentElement === pere) ap.after(g); else if (v.pere) pere.prepend(g); else (app.querySelector('.lk-qq') || pere.lastChild).after(g);
+      jobs.push([g, [haut(g, v.r.height), zero], () => g.remove()]);
+    }
+    for (const [el, k, fin] of jobs) { const x = el.animate(k, { ...o, ...(fin ? { fill: 'forwards' } : {}) }); if (fin) x.onfinish = fin; }
+  }
+
+  async function ouvrir(code) {
+    Object.assign(P, { code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
+    const mien = Object.values(liens()).find(l => l.code === code);
+    const [r, p] = await Promise.all([fetch(`${API}/${code}?${mien ? 'cle=' + mien.cle : 'j=' + jeton()}`).catch(() => null), P.pays ? null : fetch(SHARE_API + '/api/pays').then(x => x.json()).catch(() => null)]);
+    if (P.code !== code) return; if (p && p.pays && COUNTRY[p.pays]) P.pays = p.pays;
+    const d = r && r.ok ? await r.json().catch(() => null) : null;
+    if (!d) { P.etat = r && r.status === 404 ? 'perdue' : 'panne'; if (ici()) dessiner(); return; }
+    P.d = d; P.offres = d.offres || {}; suite();
+  }
+  async function suite() { // les cartes du jeu de la liste, puis ce dont la page a besoin
+    if (!P.d || !ici()) return; if (P.d.jeu !== GAME) { ouvreJeu(P.d.jeu); return; }
+    await Promise.all([PKM && loadSealed(), PKM && loadBoites(), PKM && loadCameos(), P.sorties || fetch('data/sorties.json').then(x => x.json()).then(x => { P.sorties = x.sorties || []; }).catch(() => { P.sorties = []; })]);
+    P.pret = GAME; if (ici()) dessiner();
+  }
+  async function reserver(k, quoi) {
+    const avant = P.offres[k]; if (quoi === 'annule') delete P.offres[k]; else P.offres[k] = quoi === 'achete' ? 'achete' : 'moi';
+    if (quoi !== 'offre') P.achat = null; bouge(dessiner);
+    let r = null; try { r = await fetch(`${API}/${P.code}/offre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, quoi, jeton: jeton() }) }); } catch (e) { /* pas de réseau */ }
+    if (r && r.ok) { if (window.CallItEtape) CallItEtape('liste/' + quoi); return; }
+    if (r && r.status === 409) { P.offres[k] = 'pris'; P.ouv = ''; toast(F('Quelqu’un vient de le prendre')); }
+    else { if (avant) P.offres[k] = avant; else delete P.offres[k]; toast(F(r && r.status === 404 ? 'Cette liste n’est plus partagée' : 'Pas enregistré. Vérifie ta connexion et réessaie.')); }
+    if (ici()) bouge(dessiner);
+  }
+  const choisirDate = v => { P.quand = 'date'; P.date = v; P.ouv = ''; bouge(dessiner); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-lk]'); if (!b) return; const q = b.dataset.lk, k = b.dataset.k, v = b.dataset.v;
+    if (['part', 'case', 'copier', 'envoyer', 'stop'].includes(q)) { e.preventDefault(); agirPart(b); return; }
+    if (!ici()) return;
+    if (q === 'vendeur') { P.achat = { k, u: b.dataset.u }; return; } // le lien s'ouvre ; la question vient au retour
+    if (q === 'ligne') { if (e.target.closest('a, button') && e.target.closest('a, button') !== b) return; P.ouv = P.ouv === k ? '' : k; bouge(dessiner); montrer(k); }
+    else if (q === 'quand') {
+      if (v !== 'date') { P.quand = v; P.ouv = ''; bouge(dessiner); return; }
+      const i = app.querySelector('.lk-date'); try { i.showPicker(); } catch (er) { i.focus(); i.click(); }
+    } else if (q === 'pli') { if (P.plis.has(v)) P.plis.delete(v); else P.plis.add(v); bouge(dessiner); }
+    else if (q === 'theme') { P.onglet = +v; P.montre = 6; P.ouv = ''; bouge(dessiner); }
+    else if (q === 'plus') { P.montre += 6; bouge(dessiner); }
+    else if (q === 'lang') { P.lang[k] = v; bouge(dessiner); }
+    else if (q === 'offre') { if (!P.offres[k]) reserver(k, 'offre'); }
+    else if (q === 'annule') reserver(k, 'annule');
+    else if (q === 'achete') reserver(k, 'achete');
+    else if (q === 'pasencore') { P.achat = null; bouge(dessiner); }
+  });
+  function montrer(k) { // une carte ouverte en bas de l'écran : on descend juste ce qu'il faut pour la voir
+    if (P.ouv !== k) return; setTimeout(() => { const el = app.querySelector(`.lk-it[data-b="${CSS.escape(k)}"]`); if (!el) return; const r = el.getBoundingClientRect(), dy = Math.min(r.bottom + 14 - innerHeight, r.top - 12); if (dy > 4) scrollBy({ top: dy, behavior: calmMotion() ? 'instant' : 'smooth' }); }, calmMotion() ? 0 : DUREE);
+  }
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.lk-in[data-lk]')) { e.preventDefault(); e.target.click(); } });
+  document.addEventListener('submit', e => { if (!e.target.matches('[data-lk-cp]')) return; e.preventDefault(); const i = e.target.cp; i.blur(); chercherShops(i.value.trim()); });
+  let budgetT = 0;
+  document.addEventListener('input', e => {
+    const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save('listeNom', i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
+    if (!ici()) return;
+    if (i.matches('.lk-bu input')) { P.budget = +i.value; i.style.setProperty('--v', P.budget / (PALIERS.length - 1) * 100 + '%'); i.nextElementSibling.textContent = budgetTxt(); clearTimeout(budgetT); budgetT = setTimeout(() => { P.montre = 6; bouge(dessiner); }, 260); }
+  });
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.lk-date') && e.target.value) choisirDate(e.target.value); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && P.achat && !P.achat.revenu && ici() && P.offres[P.achat.k] === 'moi') { P.achat.revenu = true; bouge(dessiner); } });
+
+  const baseRender = render;
+  render = function (keepFocus) {
+    if (DB && ici()) {
+      if (!S.face) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); } // ouvert par un lien : droit à la liste, sans l'écran Bienvenue
+      const code = String(parseHash().parts[1] || '');
+      if (P.code !== code) { ouvrir(code); dessiner(); } else if (P.d && P.pret !== GAME) suite(); else if (!app.querySelector('.lk-page')) dessiner();
+      return;
+    }
+    if (P.code) { P.code = ''; P.d = null; }
+    baseRender(keepFocus);
+  };
+  window.CallItListe = { bouton, panneau };
+  if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
+  setTimeout(suivre, 8000);
+})();

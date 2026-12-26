@@ -10,6 +10,7 @@ import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
 import { routeSport } from './sport.js';
+import { routeListe, pageListe, LISTE } from './listes.js';
 import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
@@ -164,6 +165,11 @@ const coeur = {
     // Cartes de sport : recherche dans la base CardSight AI et petite image de la carte (cloudflare/sport.js)
     const spo = routeSport(request, env, url, ctx, tropDEnvois);
     if (spo) return spo;
+
+    // Liste de cadeaux partagée : données (/api/liste) et lien callitcards.com/liste-ab3cd4 (cloudflare/listes.js)
+    const li = await routeListe(request, env, url);
+    if (li) return li;
+    if (LISTE.test(url.pathname) && request.method === 'GET') return pageListe(env, url, await env.ASSETS.fetch(new Request(new URL('/index.html', url))));
 
     const a = await analyse(request, env, url);
     if (a) return a;

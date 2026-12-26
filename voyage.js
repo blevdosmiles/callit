@@ -186,6 +186,14 @@
     save('voyageCache', cache);
     return list;
   }
+  // Trois boutiques autour d'un code postal, pour la liste de cadeaux (liste.js). Rien n'est gardé de ce qui est tapé.
+  window.CallItBoutiques = async (cp, pays) => {
+    if (Date.now() - st.last < 1100) await new Promise(r => setTimeout(r, 1100)); // règle Nominatim : une requête par seconde
+    st.last = Date.now(); const p = (await geocode(cp + (pays ? ', ' + pays : '')))[0]; if (!p) return [];
+    const [osm, ov] = await Promise.all([osmShops(p.lat, p.lon, 15), overtureShops(p.lat, p.lon, 15), loadCurated()]);
+    const l = mergeShops(osm, ov).map(s => { const c = curatedFor(s, p), t = (c && c.tags) || []; return { s, t, n: t.some(x => (TAG[x] || {}).warn) ? -1 : t.includes('scelle') ? 3 : t.length ? 2 : s.sure ? 1 : -1 }; }).filter(x => x.n > 0).sort((a, b) => b.n - a.n || a.s.d - b.s.d);
+    return l.slice(0, 3).map(({ s, t }) => ({ id: s.id, name: s.name, addr: s.addr || '', lat: s.lat, lon: s.lon, quoi: t.filter(x => ['scelle', 'unite', 'japonais'].includes(x)).map(x => tr(TAG[x].label)).slice(0, 2).join(', ') }));
+  };
   // garde : un autre rayon. La liste reste à l'écran jusqu'à la nouvelle, sauf si elle se fait attendre
   async function loadTrip(garde) {
     if (!V.trip) return;
@@ -250,17 +258,17 @@
 
   /* ---------- Profil : fiches CallIt! + étiquettes de l'utilisateur ---------- */
   // Villes au même nom des deux côtés de l'Atlantique (Boston, Paris au Texas…) : une fiche des États-Unis ne sort que pour un voyage aux États-Unis, et inversement.
-  const sameSide = c => !V.trip || !V.trip.cc || (c.cc === 'us') === (V.trip.cc === 'US');
+  const sameSide = (c, l = V.trip) => !l || !l.cc || (c.cc === 'us') === (l.cc === 'US');
   function curatedHere() {
     if (!CURATED || !V.trip) return [];
     const n = norm(V.trip.name + ' ' + V.trip.label);
     return (CURATED.shops || []).filter(c => sameSide(c) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
   }
   // Fiche CallIt! d'une boutique OpenStreetMap : même nom, dans la même ville (la ville cherchée ou celle de la boutique)
-  function curatedFor(s) {
+  function curatedFor(s, l = V.trip) { // l : la ville cherchée
     if (!s || !CURATED) return null;
-    const where = norm([V.trip && V.trip.name, V.trip && V.trip.label, s.city, s.addr].filter(Boolean).join(' '));
-    return (CURATED.shops || []).find(c => sameSide(c) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
+    const where = norm([l && l.name, l && l.label, s.city, s.addr].filter(Boolean).join(' '));
+    return (CURATED.shops || []).find(c => sameSide(c, l) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
   }
   function tagsOf(s, cur) {
     const set = new Set([...(cur ? cur.tags : []), ...((marks[s.id] && marks[s.id].tags) || []), ...Object.keys(tagCounts(s)).filter(k => tagCounts(s)[k] > 0)]);
