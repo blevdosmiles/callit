@@ -84,10 +84,12 @@
     // Maintenant seulement les 5 du jour ; une carte sans image est remplacée par la suivante de la liste.
     const n = tous.length, d0 = n > 5 ? (Math.floor(Date.now() / 864e5) % Math.ceil(n / 5)) * 5 : 0;
     enCours = adresses(tous.map(([c]) => c)).then(async () => {
-      const pris = [], tour = tous.map((_, k) => tous[(d0 + k) % n]); let i = 0;
-      while (pris.length < 5 && i < n) {
-        const lot = tour.slice(i, i + 5 - pris.length); i += lot.length;
-        (await Promise.all(lot.map(([c]) => imageDe(c)))).forEach((src, k) => { if (src) pris.push({ c: lot[k][0], d: lot[k][1], src }); });
+      const pris = [], tour = tous.map((_, k) => tous[(d0 + k) % n]);
+      // 5 cartes, puis 5 de réserve s'il en manque, puis tout le reste d'un coup (images injoignables : on n'attend pas lot après lot)
+      for (const [a, b] of [[0, 5], [5, 10], [10, n]]) {
+        if (pris.length >= 5) break;
+        const lot = tour.slice(a, b);
+        (await Promise.all(lot.map(([c]) => imageDe(c)))).forEach((src, k) => { if (src && pris.length < 5) pris.push({ c: lot[k][0], d: lot[k][1], src }); });
       }
       return pris.sort((a, b) => b.d - a.d);
     });
