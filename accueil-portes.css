@@ -93,7 +93,7 @@
 .ar-bk { transform: rotateY(180deg); object-fit: cover; }
 .ar-lg { display: block; margin-top: 8px; text-align: center; }
 .ar-lg em { display: block; font-style: normal; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ar-lg b { height: 20px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.ar-lg b { height: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 600; }
 .ar-sa { padding: 2px 5px; border-radius: 5px; background: #f3c969; color: #221a05; font: 700 10.5px/1.2 var(--sans); }
 
 /* 4 et 5. Quiz et bloc du jour */
