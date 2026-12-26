@@ -203,6 +203,22 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-tile b { font-size: var(--t-l); font-weight: 700; }
 .dw-tile span:not(.hl-sw) { font-size: var(--t-s); color: var(--muted); line-height: 1.35; }
 .dw-tile .hl-sw svg:not(.nofix) { width: 24px; height: 24px; }
+/* « Ajouter à ma collection » et « Analyser une carte » (24/12/2026) */
+.dw-choix { gap: 12px; outline: 0; }
+.dw-choix h2 { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 700; }
+.dw-choix hr { width: 100%; margin: 6px 0 2px; border: 0; border-top: 1px solid var(--line); }
+.dw-choix > .btn { align-self: center; }
+.dw-choix .dw-tile { min-height: 0; }
+.dw-choix .dw-scan.trois { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dw-choix .dw-scan.trois { gap: 8px; }
+.dw-choix .dw-scan.trois .dw-tile { padding: 14px 9px; }
+.dw-choix .dw-scan.trois .dw-tile b { font-size: 16px; letter-spacing: -.01em; }
+.hl-sw.sw-noir { background: #16161a; }
+.hl-sw.sw-vert { background: #0a7a44; }
+.hl-sw.sw-classeur { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.dw-tile.dw-ana { flex-direction: row; align-items: center; gap: 14px; padding: 14px; background: color-mix(in srgb, #0a7a44 9%, var(--card-bg)); border-color: color-mix(in srgb, #0a7a44 38%, var(--line)); }
+.dw-tile.dw-ana .dw-t { display: flex; flex-direction: column; gap: 3px; }
+.dw-tile.dw-ana b { font-size: 17px; color: var(--ink); }
 .dw-set { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-m, 12px); color: var(--ink); text-decoration: none; font-size: var(--t-s); }
 .dw-set:active, .dw-set:hover { background: var(--soft); }
 .dw-set svg { flex: none; }

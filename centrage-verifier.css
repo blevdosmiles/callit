@@ -172,7 +172,7 @@
   .vc-deux > .stack { display: contents; }
   .vc-deux { grid-template-columns: 340px 1fr; gap: 12px 32px; }
   .vc-deux .vc-tete { grid-column: 1; grid-row: 1; }
-  .vc-deux #ctrscroll { grid-column: 1; grid-row: 2 / span 6; }
+  .vc-deux .vc-photo { grid-column: 1; grid-row: 2 / span 6; }
   .vc-deux .vc-live { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
   .vc-deux > .stack:last-child > * { grid-column: 2; }
 }
@@ -242,3 +242,22 @@
   .vc-deux > .stack:last-child > * { order: 4; }
   .vc .vc-fin { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
 }
+
+/* 26/12/2026 (Jérémie : « sur PC, un zoom plus large, le rectangle est fin inutilement ») : la loupe prend la hauteur libre jusqu'à
+   « C'est bon » et sa ligne de type, sans faire défiler */
+@media (min-width: 900px) { .vc-loupe { height: clamp(160px, calc(100vh - 522px), 400px); height: clamp(160px, calc(100svh - 522px), 400px); } }
+/* Glisser un trait ne surligne plus les textes autour */
+.vc-deux { user-select: none; -webkit-user-select: none; }
+/* Trait choisi pas encore bougé : il clignote doucement (opacité seule, rien à recalculer) */
+@keyframes vc-attend { from { opacity: 1; } to { opacity: .12; } }
+@media (prefers-reduced-motion: no-preference) {
+  .vc-loupe.vc-attend i.sel, .vc #ctrwrap.vc-attend .ctr-line.sel { animation: vc-attend .7s ease-in-out infinite alternate; }
+}
+/* Zoom de la photo (26/12/2026) : sous la photo sur ordinateur, à côté d'elle au téléphone ; jamais posé sur la carte */
+.vc-zoom { display: inline-flex; align-items: center; justify-content: space-between; height: 36px; border-radius: var(--r-pill); background: var(--chip); }
+.vc-zoom button { width: 40px; height: 36px; padding: 0; border: 0; background: none; color: var(--ink); font: 500 20px/1 var(--sans, inherit); cursor: pointer; touch-action: manipulation; }
+.vc-zoom button:disabled { opacity: .35; cursor: default; }
+.vc-zoom b { min-width: 34px; text-align: center; font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ctr-pan { cursor: grabbing; }
+@media (min-width: 900px) { .vc-zoom.tel { display: none; } .vc-photo { display: flex; flex-direction: column; align-items: center; gap: 10px; } }
+@media (max-width: 899px) { .vc-photo { display: contents; } .vc-zoom.ordi { display: none; } .vc-zoom button { width: 34px; } }
