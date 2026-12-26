@@ -32,6 +32,7 @@
 .st-vig .st-sachet { object-position: left center; }
 /* Nombre de résultats, tri et affichage : toujours une seule ligne (Jérémie, 25/12/2026) */
 .res-tete { align-items: center; }
+.res-tete:has(+ .seal-year) { padding-bottom: 0; } /* « 3 744 produits » plus près de la liste que du lien d'avant */
 .res-tete > b { font-size: 17px; white-space: nowrap; flex: none; }
 .res-tete label { min-width: 0; }
 @media (max-width: 599px) {
