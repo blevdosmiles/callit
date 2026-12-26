@@ -580,16 +580,24 @@ void main(){
   col += star(uv, 48., .6, dens) * 1.1 + star(uv + 3.1, 90., .45, dens * .8) * .8 + star(uv + 7.7, 17., 1., .22) * 1.3 + star(uv + 1.9, 8., 1.3, .07) * 1.2;
   gl_FragColor = vec4(col, 1.);
 }`;
+  /* À l'écran, le même dessin en deux temps (26/12/2026, Jérémie : « faut qu'on gagne en fluidité ») : les nuages, tout en douceur, sur une
+     petite image, puis les étoiles, nettes, à la vraie taille. Environ dix fois moins de travail pour la carte graphique, même aspect. */
+  const [NUAGES, ETOILES] = (() => {
+    const i = FRAG.indexOf('  col += star('), m = FRAG.indexOf('void main(){'), fin = '\n  gl_FragColor = vec4(col, 1.);\n}';
+    return [FRAG.slice(0, i) + 'gl_FragColor = vec4(sqrt(clamp(col, 0., 1.)), clamp(dens, 0., 1.));\n}', // racine : les tons sombres gardent leur finesse
+      FRAG.slice(0, m) + 'uniform sampler2D N;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy / R.y; vec4 a = texture2D(N, gl_FragCoord.xy / R); vec3 col = a.rgb * a.rgb; float dens = a.a;\n' + FRAG.slice(i, FRAG.lastIndexOf('gl_FragColor')) + 'gl_FragColor = vec4(col, 1.);\n}'];
+  })();
+  const FIN_NUAGES = .5; // points de nuage par pixel de page (les étoiles : jusqu'à 1,5)
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
   function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me || !!me.part); }
   // Le programme de la nébuleuse sur un contexte WebGL (partagé par glSur et par l'image partagée) ; null s'il ne se prépare pas
-  function glProg(gl) {
+  function glProg(gl, frag = FRAG) {
     const sh = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(pr);
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}')); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, frag)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    return Object.fromEntries(['R', 'W', 'T', 'RI', 'TR', 'C1', 'C2', 'C3'].map(k => [k, gl.getUniformLocation(pr, k)]));
+    return Object.fromEntries([['pr', pr], ...['R', 'W', 'T', 'RI', 'TR', 'C1', 'C2', 'C3', 'N'].map(k => [k, gl.getUniformLocation(pr, k)])]);
   }
   // Nébuleuse fixe aux couleurs d'une carte, pour l'image partagée (app.js, ctrShareImage, 23/12/2026). Rend un canvas, ou null
   // sans WebGL (l'image garde alors son fond uni). La dernière est gardée : l'image se refait dans les 5 langues à la suite.
@@ -613,34 +621,55 @@ void main(){
     })().catch(() => null);
     IMG = { cle, p }; return p;
   }
+  let defile = -1e9; addEventListener('scroll', () => { defile = performance.now(); }, { passive: true, capture: true });
+  let pas = 30, vuA = 0, juste = false; // temps entre deux dessins : l'écran qui n'arrive plus à suivre espace les siens (15 puis 8 par seconde), au lieu de saccader
+  const mesure = t => { if (t === vuA) return; const d = t - vuA; vuA = t; if (juste && d < 400) pas = Math.min(120, Math.max(30, pas + (d > 34 ? 12 : d < 22 ? -1 : 0))); juste = false; };
   function glSur(st, bg, alive, riche) {
     riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 (demande de Jérémie) ; false = l'ancienne
-    let gl = null, cv = null, u = null, t0 = performance.now();
+    let gl = null, cv = null, u = null, e = null, petit = null, T = 0, avant = 0, vues = ''; // u : les nuages, e : les étoiles, petit : l'image des nuages, T : l'heure de la nébuleuse
     // 04/12/2026 (« des fois la nébuleuse ne fonctionne pas ») : chaque écran créait un contexte WebGL sans jamais le rendre ; au-delà
     // d'une dizaine (moins sur téléphone), le navigateur coupait les plus anciens et la nébuleuse restait noire. Maintenant un seul
     // dessin par fond, rendu dès que l'écran n'est plus affiché, et refait tout seul si le navigateur le coupe quand même.
     bg.querySelectorAll('canvas.aa-gl').forEach(c => { if (c._stop) c._stop(); else c.remove(); });
     let fini = false;
     const rendre = () => { if (fini) return; fini = true; if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } if (cv) cv.remove(); gl = null; };
-    const tick = () => {
-      if (fini) return;
+    /* 30 images par seconde au plus suffisent à des nuages aussi lents. Rien n'est redessiné hors de l'écran ni pendant que la page défile : la
+       dernière image reste, et l'heure de la nébuleuse n'avance que quand elle est dessinée, donc elle repart d'où elle était, sans saut. */
+    const dessiner = () => {
+      const t = performance.now(); if (vues && (t - avant < pas || t - defile < 140)) return;
+      const r = st.getBoundingClientRect(); if (vues && (r.bottom < 0 || r.top > innerHeight)) return;
+      const k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k); if (!w || !hh) return;
+      const pw = Math.max(1, Math.round(r.width * FIN_NUAGES)), ph = Math.max(1, Math.round(r.height * FIN_NUAGES)), taille = [w, hh, pw, ph].join();
+      if (vues !== taille) {
+        vues = taille; cv.width = w; cv.height = hh; gl.bindTexture(gl.TEXTURE_2D, petit.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, pw, ph, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, petit.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, petit.t, 0);
+      }
+      if (avant) T += Math.min(t - avant, 140) / 1000; avant = t; const h = calm() ? 4 : T;
+      const gh = st._aaH || st._glH, cs = gh && st._aaW ? null : getComputedStyle(st), hu = i => gh ? gh[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1], // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
+        wv = i => { const v = parseFloat(cs.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; };
+      gl.useProgram(u.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, petit.f); gl.viewport(0, 0, pw, ph);
+      gl.uniform2f(u.R, pw, ph); gl.uniform1f(u.T, h); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); /* l'accueil garde son mélange */
+      if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else gl.uniform2f(u.W, wv(2), wv(3));
+      [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(e.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, hh); gl.uniform2f(e.R, w, hh); gl.uniform1f(e.T, h); gl.uniform1i(e.N, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); juste = true;
+    };
+    const tick = h => {
+      if (fini) return; mesure(h);
       if (!alive()) { rendre(); return; }
       if (!gl && cv !== false) {
         cv = document.createElement('canvas'); cv.className = 'aa-gl'; cv._stop = rendre; gl = cv.getContext('webgl', { antialias: false, alpha: false });
         if (gl) cv.addEventListener('webglcontextlost', e => { e.preventDefault(); cv.remove(); gl = null; cv = null; }); // coupé par le navigateur : refait à l'image suivante
         if (!gl) { cv = false; } else {
-          u = glProg(gl);
-          if (!u) { gl = null; cv = false; } else bg.appendChild(cv);
+          u = glProg(gl, NUAGES); e = u && glProg(gl, ETOILES);
+          if (!u || !e) { gl = null; cv = false; } else {
+            bg.appendChild(cv); vues = ''; petit = { t: gl.createTexture(), f: gl.createFramebuffer() }; gl.bindTexture(gl.TEXTURE_2D, petit.t);
+            for (const [a, b] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + a], gl[b]);
+          }
         }
       }
-      if (gl && !gl.isContextLost()) {
-        const r = st.getBoundingClientRect(), k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k);
-        if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; gl.viewport(0, 0, w, hh); }
-        const gh = st._aaH || st._glH, cs = gh ? null : getComputedStyle(st), hu = i => gh ? gh[i - 1] : parseFloat(cs.getPropertyValue('--aa-h' + i)) || [270, 30, 190][i - 1]; // _aaH / _aaW : teintes et poids donnés directement (Top 5 de l'accueil, sans relire le style à chaque image)
-        gl.uniform2f(u.R, w, hh); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); /* l'accueil garde son mélange */ if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else { const cw = getComputedStyle(st), wv = i => { const v = parseFloat(cw.getPropertyValue('--aa-w' + i)); return isNaN(v) ? 1 : v; }; gl.uniform2f(u.W, wv(2), wv(3)); } gl.uniform1f(u.T, calm() ? 4 : (performance.now() - t0) / 1000);
-        [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
+      if (gl && !gl.isContextLost()) dessiner();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

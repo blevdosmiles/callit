@@ -1,0 +1,8 @@
+/* D'un scellé au suivant (scelle-suivant.js) : le produit et ses deux voisins sur la même nébuleuse */
+.seal-hero { touch-action: pan-y pinch-zoom; } .seal-hero ~ .sub, .seal-prix { touch-action: pan-y pinch-zoom; }
+.seal-rang { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; }
+.seal-hero .seal-rang .seal-rg { position: absolute; inset: 16px; width: auto; height: 200px; color: rgba(255, 255, 255, .86); will-change: transform; }
+.seal-hero .seal-rg { pointer-events: none; } .seal-rg > * { pointer-events: auto; } .seal-rg[data-s] { cursor: pointer; }
+/* Le nom tient toujours dans la même place : rien ne descend d'un produit à l'autre */
+@media (max-width: 599px) { .top > .title.seal-t { display: flex; align-items: center; height: 56px; } .seal-t > span { line-height: 1.15; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .seal-t.long > span { font-size: 17px; line-height: 18.5px; -webkit-line-clamp: 3; } }
+.seal-tire, .seal-tire * { cursor: grabbing !important; }

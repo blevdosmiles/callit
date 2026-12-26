@@ -194,8 +194,11 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   function scene() {
     const h = document.querySelector('.seal-hero.ph'); if (!h || !window.CallItAttente || !CallItAttente.nebuleuse) return;
     const cle = location.hash.split('?')[0]; h.classList.add('neb');
-    const ph = h.querySelector('.seal-photo'), src = ph.getAttribute('src') || (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
+    const ph = h.querySelector('.seal-photo'), src = ph && ph.getAttribute('src') || ph && (/url\(["']?([^"')]+)/.exec(ph.style.backgroundImage) || [])[1];
+    const suite = window.CallItScelleSuivant; if (suite) suite.poser(h);
     if (N && N.cle === cle && !N.dort) { h.prepend(N.el); return; }
+    // D'un scellé au suivant (scelle-suivant.js) : la même nébuleuse, ses teintes glissent vers celles du nouveau produit
+    if (N && !N.dort && suite && suite.enCours()) { const me = N; me.cle = cle; h.prepend(me.el); if (src && window.CallItCouleursImage) CallItCouleursImage(src).then(u => CallItAttente.reteinter(me.el, u, () => N === me && me.cle === cle && !me.dort)); return; }
     const el = document.createElement('div'), bg = document.createElement('div'), me = N = { cle, el, dort: false };
     el.className = 'seal-neb'; bg.className = 'aa-bg'; el.append(bg); h.prepend(el);
     const vivant = () => { if (!el.isConnected) me.dort = true; return !me.dort; };
