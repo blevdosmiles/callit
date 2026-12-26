@@ -105,7 +105,7 @@
     if (typeof chargerAttaques === 'function') chargerAttaques();
   }
   function stopCam() {
-    V.on = false;
+    V.on = false; if (window.CallItPages) CallItPages.couper();
     if (V.stream) { V.stream.getTracks().forEach(t => t.stop()); V.stream = null; }
   }
 
@@ -952,7 +952,7 @@
     // Déjà là : on demande si c'est bien un exemplaire de plus (scan caméra ; avec des photos, la liste de fin le signale)
     if (ok !== true && !V.photos && !ph && owned(c)) { retenir(); V.ask = { step: 'dup', key: c.key, lang, sur }; V.hint = ''; drawCam(); return; }
     const it = { id: newId(), key: c.key, lang, cond: SS.cond, at: Date.now() };
-    if (SS.cl) { if (ph && ph.case != null) it.case = ph.case; else { it.case = caseCourante(); SS.cl.force = null; } }
+    if (SS.cl) { if (ph && ph.case != null) it.case = ph.case; else { it.case = V.place != null ? V.place : caseCourante(); SS.cl.force = null; } }
     if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
     if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
@@ -985,6 +985,32 @@
     if (!V.ask) { V.again = null; V.gone = 0; V.hint = 'Carte suivante !'; }
     drawCam(); demandeLangue();
   }
+
+  /* Une photo par page (page-classeur.js, 26/12/2026) : une carte de la page, lue par lirePhoto, prend la case demandée. Mêmes règles que
+     la caméra (vue deux fois), mais les questions sont rendues au lieu d'être posées : { it : carte ajoutée, cands : possibles }. */
+  function caseLue(im, text, place) {
+    const n = SS.items.length;
+    Object.assign(V, { photos: 1, place, ask: null, seen: null, unsure: 0, gone: 2, again: null });
+    try { for (let i = 0; i < 2 && SS.items.length === n && !V.ask; i++) onText(text, false, im); }
+    finally { V.photos = 0; V.place = null; V.pop = null; }
+    const a = V.ask; V.ask = null;
+    return { it: SS.items[n] || null, cands: a && a.step === 'pick' ? a.cands : [] };
+  }
+  // Carte choisie à la main pour une case de la page
+  function caseChoisie(c, text, place) {
+    const n = SS.items.length; Object.assign(V, { photos: 1, place });
+    try { ajoutMain(c, text || ''); } finally { V.photos = 0; V.place = null; V.pop = null; V.ask = null; }
+    return SS.items[n] || null;
+  }
+  // La langue d'une carte de la page, d'après ses voisines ; true s'il faut la demander
+  function langueADemander(it) {
+    const c = BYKEY.get(it.key); if (!c || it.lp || it.main || !it.ld || permises(c).length < 2) { delete it.ld; return false; }
+    const u = langUnie(c); if (u && languesPossibles(c, it.sg).includes(u)) { it.lang = u; delete it.ld; return false; }
+    return true;
+  }
+  const langueDite = (it, l) => { V.ask = { id: it.id, step: 'lang' }; V.askC = false; answer(l ? 'lang' : '', l); V.ask = null; };
+  const enPages = () => !!(SS.cl && SS.cl.page && window.CallItPages);
+  const vueScan = () => (enPages() ? 'page' : 'cam');
 
   // Sans caméra, ou en plus : plusieurs photos d'un coup, lues l'une après l'autre
   // Une photo → { im : ce que le dessin a vu, text : le texte lu } (aussi utilisé par le banc d'essai outils/essai_scan_album.mjs)
@@ -1157,11 +1183,12 @@
         <div class="panel stack" style="gap:12px">
           <h2 class="h2" style="margin:0">${esc(tr('Réglages du scan'))}</h2>
           ${AUTO ? langChoix() : ''}<div class="row sc-defs">${AUTO ? '' : langSel()}${condSel()}</div>
-          ${tog('sc-asklang', SS.askLang, 'Me demander la langue de chaque carte')}
-          ${tog('sc-askcond', SS.askCond, F('Me demander l’état des cartes à {0} ou plus', seuilTxt(5)))}
+          ${enPages() ? '' : `${tog('sc-asklang', SS.askLang, 'Me demander la langue de chaque carte')}
+          ${tog('sc-askcond', SS.askCond, F('Me demander l’état des cartes à {0} ou plus', seuilTxt(5)))}`}
           <button class="btn small soft" data-sc="guide" style="align-self:flex-start">${esc(tr('Comment estimer l’état ?'))}</button>
         </div>
-        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary big" data-sc="nouveau">${esc(tr('Commencer le scan'))}</button>${n ? `<button class="btn small" data-sc="start">${esc(F('Reprendre ({0} cartes)', n))}</button>` : ''}</div>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary big" data-sc="nouveau">${esc(tr('Commencer le scan'))}</button>${n || (enPages() && (SS.cl.pages || []).length) ? `<button class="btn small" data-sc="start">${esc(F('Reprendre ({0} cartes)', n))}</button>` : ''}</div>
+        ${!SS.cl && !SS.pourLive && window.CallItPages && window.CallItClasseurs && CallItClasseurs.feuilleScan ? `<button class="btn" data-sc="pages" style="align-self:flex-start">${esc(tr('Une photo par page de classeur'))}</button>` : ''}
       </div>
     </div>`;
   }
@@ -1210,6 +1237,7 @@
     return `<div class="sc">
       <div class="top"><button class="iconbtn" data-sc="back" data-back aria-label="${esc(tr('Reprendre le scan'))}">${icon('back')}</button><h1 class="title">${esc(tr('Fin de la session'))}</h1></div>
       <div class="pad"><div class="sc-total">${totalHtml()}</div></div>
+      ${enPages() ? CallItPages.resteHtml() : ''}
       ${n ? `<div class="pad sc-actions">${n > 1 ? `<button class="linkbtn small" data-sc="pickall">${bi(k === n, esc(tr('Tout cocher')), esc(tr('Tout décocher')))}</button>` : ''}${guideLink()}</div>${groups}
       <div class="pad sc-actions"><button class="btn primary" data-sc="addall" ${k ? '' : 'disabled'}>${esc(SS.pourLive ? (k > 1 ? F('Ajouter les {0} cartes au live', k) : tr('Ajouter la carte au live')) : k === n ? (n > 1 ? F('Ajouter les {0} cartes à ma collection', n) : tr('Ajouter la carte à ma collection')) : k > 1 ? F('Ajouter les {0} cartes cochées', k) : F('Ajouter la carte cochée'))}</button><button class="btn small" data-sc="back">${esc(tr('Reprendre le scan'))}</button><button class="linkbtn small" data-sc="clear">${esc(tr('Vider la session'))}</button></div>
       <p class="pad small sc-note">${esc(tr('Les cotes sont celles du guide de prix Cardmarket, ajustées selon l’état et la langue. Tu pourras modifier chaque carte dans ta collection.'))}</p>`
@@ -1226,6 +1254,7 @@
   }
   function draw() {
     if (!root || !app.contains(root)) return;
+    if (V.view === 'page') { if (enPages()) { CallItPages.vue(root); return; } V.view = 'setup'; }
     root.innerHTML = V.view === 'fin' ? viewFin() : V.view === 'setup' ? viewSetup() : viewCam();
     if (V.view === 'cam') {
       const vid = root.querySelector('#sc-video');
@@ -1255,12 +1284,13 @@
 
   /* ---------- Actions ---------- */
   function nouvelleSession() {
-    videFile(); V.rarOuv = null; SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; } saveS();
+    videFile(); V.rarOuv = null; SS.items = []; if (SS.cl) { SS.cl.vides = []; SS.cl.force = null; if (enPages()) CallItPages.vider(); } saveS();
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 });
   }
   // Ajoute les cartes cochées ; celles qu'on a décochées restent dans la session (on peut la vider ensuite)
   function addAll() {
     const xs = live().filter(it => !it.off); if (!xs.length) return;
+    if (enPages() && CallItPages.enLecture()) { toast(tr('Encore quelques secondes : les dernières cartes sont en cours de lecture.')); return; }
     // Cartes d'un live (lives.js, 14/12/2026) : elles vont dans « Annoncer mon live », pas dans la collection
     if (SS.pourLive && window.CallItLives && CallItLives.ajouterCartes) {
       const n = CallItLives.ajouterCartes(xs.map(it => it.key)), done = new Set(xs.map(it => it.id));
@@ -1272,11 +1302,11 @@
     retenirLangues(xs);
     const today = new Date().toISOString().slice(0, 10);
     const places = [];
-    for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: '' }); if (it.case != null) places.push([it.case, id]); }
+    for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: it.e1 ? tr('1re édition') : '' }); if (it.case != null) places.push([it.case, id]); }
     saveCol(); recordHistory();
     const cl = SS.cl;
     if (cl && window.CallItClasseurs && CallItClasseurs.poserScan) {
-      CallItClasseurs.poserScan(cl.id, places);
+      CallItClasseurs.poserScan(cl.id, places); if (enPages()) CallItPages.vider();
       const n = xs.length; SS.items = SS.items.filter(it => !xs.includes(it)); SS.cl = null; saveS(); V.view = 'setup'; V.again = null; V.hint = '';
       stopCam(); location.hash = '#/classeurs/' + cl.id;
       setTimeout(() => toast(F(n > 1 ? '{0} cartes rangées dans « {1} »' : '1 carte rangée dans « {1} »', n, cl.nom)), 50);
@@ -1299,14 +1329,16 @@
     else if (a === 'lg') { cocheLangue(el.dataset.v); draw(); const b = root.querySelector(`[data-sc="lg"][data-v="${el.dataset.v}"]`); if (b) b.focus({ preventScroll: true }); }
     else if (a === 'photo') prendre(true);
     else if (a === 'doute') { const p = DOUTE.find(x => x.id === +el.dataset.v); if (p) demander(p); }
-    else if (a === 'start') { V.view = 'cam'; draw(); }
+    else if (a === 'start') { V.view = vueScan(); draw(); }
+    else if (a === 'pagesreste') CallItPages.terminer();
+    else if (a === 'pages') CallItClasseurs.feuilleScan('page');
     // Nouveau scan : la session repart vide (09/12/2026, Jérémie : l'historique de la fois d'avant restait affiché).
     // Les cartes jamais ajoutées à la collection de la session d'avant sont laissées de côté.
-    else if (a === 'nouveau') { nouvelleSession(); V.view = 'cam'; draw(); }
+    else if (a === 'nouveau') { nouvelleSession(); V.view = vueScan(); draw(); }
     else if (a === 'setup') { stopCam(); V.ask = null; V.view = 'setup'; draw(); }
     else if (a === 'fin' && (FILE.length || DOUTE.length || live().some(it => it.neuf))) { V.finir = true; V.ask = null; verifier(); }
     else if (a === 'fin') { stopCam(); V.ask = null; V.view = 'fin'; draw(); window.scrollTo(0, 0); }
-    else if (a === 'back') { V.view = 'cam'; draw(); }
+    else if (a === 'back') { V.view = vueScan(); draw(); }
     else if (a === 'again') { const c = V.again && BYKEY.get(V.again.key); if (c) add(c, V.again.lang, true, V.again.sur); }
     else if (a === 'dupyes') { const c = V.ask && BYKEY.get(V.ask.key), l = V.ask && V.ask.lang, sur = V.ask && V.ask.sur, t = V.ask && V.ask.text, n = SS.items.length; V.ask = null; if (c) { add(c, l, true, sur); if (SS.items.length > n) { noteLangue(SS.items[n], c, {}, t); demandeLangue(); } } else drawCam(); }
     else if (a === 'dupno') { V.ask = null; V.hint = 'Carte suivante !'; V.gone = 0; drawCam(); }
@@ -1397,6 +1429,7 @@
   // Téléphone en veille ou autre onglet : on coupe la caméra, et on la rallume au retour
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopCam();
+    else if (isScan() && V.view === 'page' && root && app.contains(root)) draw();
     else if (isScan() && V.view === 'cam' && root && app.contains(root)) startCam();
   });
 
@@ -1423,7 +1456,7 @@
       document.title = tr('Scanner mon album') + ' · CallIt!';
       if (!PKM) { location.hash = '#/'; return; }
       if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return; }
-      if (V.view === 'cam' && !SS.pourLive) V.view = 'setup'; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
+      if ((V.view === 'cam' && !SS.pourLive) || V.view === 'page') V.view = 'setup'; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
       return;
     }
@@ -1434,7 +1467,8 @@
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
   // Scanner un classeur (classeurs.js) : nouvelle session tournée vers ce classeur
   function classeur(o) {
-    videFile(); SS.items = []; SS.cl = { id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
+    if (window.CallItPages) CallItPages.vider();
+    videFile(); SS.items = []; SS.cl = { page: !!o.page, pages: [], id: o.id, nom: o.nom, format: FMT[o.format] ? o.format : '3x3', debut: Math.max(0, o.debut | 0), ordre: o.ordre === 'main' ? 'main' : 'S', vides: [], force: null };
     saveS(); Object.assign(V, { ask: null, again: null, hint: '', pop: null, ref: null, lastSig: null }); V.view = 'setup';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
@@ -1444,5 +1478,5 @@
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
-  window.CallItScanAlbum = { onText, add, FILE, DOUTE, bordsCadre, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
+  window.CallItScanAlbum = { onText, add, FILE, DOUTE, bordsCadre, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, arret: stopCam, langsListe, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
 })();
