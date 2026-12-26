@@ -70,13 +70,17 @@ async function jetonApp(env) {
 // jour (cloudflare/limites.js) ; une fois les trois quarts du total partis, la part devient petite, pour que le reste
 // serve au plus grand nombre. Seuls les vrais appels à eBay comptent : une réponse déjà gardée en cache ne coûte rien.
 const PART = 600, PETITE_PART = 40, SEUIL = 3750;
-function partDuJour(env, request, ctx) {
+// Rubrique Figurines (26/12/2026) : ces cinq boîtes chinoises n'ont pas d'autre photo que celle de l'annonce. Leur recherche (la même pour tous,
+// gardée 6 h) reste possible à une connexion qui a fini sa part, tant que le total du jour le permet. Textes exacts de requete(), ou-acheter.js.
+const COMMUNE = 4700, RECHERCHES_COMMUNES = new Set(['Pokemon Dream Painting (151, Vol.1)', 'Pokemon Dream Painting (Water, Vol.2)', 'Pokemon Dream Painting (Eevee, Eeveelutions, Evoli, Vol.3)',
+  'Pokemon Dream Painting (Pikachu, Vol.4)', 'Pokemon 30th (Charizard, Dracaufeu, Glurak) (Figure, Figurine) Box']);
+function partDuJour(env, request, ctx, commune = false) {
   let etat = null, pris = 0;
   const charger = () => etat || (etat = (async () => {
     try {
       const qui = await marqueDuJour(request, 'ebay');
       const [moi, tous] = await Promise.all([lire(env, 'ebay', qui), lire(env, 'ebay', 'total')]);
-      return { qui, tous, reste: (tous >= SEUIL ? PETITE_PART : PART) - moi };
+      return { qui, tous, reste: Math.max(commune && tous < COMMUNE ? 12 : 0, (tous >= SEUIL ? PETITE_PART : PART) - moi) };
     } catch (e) { return { qui: null, tous: 0, reste: Infinity }; } // compteur illisible : on laisse passer
   })());
   const part = {
@@ -538,7 +542,7 @@ async function scelle(request, env, url, ctx, tropDEnvois) {
     .filter(x => MARCHES[x.m] && x.q.length >= 3 && !vus.has(MARCHES[x.m]) && vus.add(MARCHES[x.m])).slice(0, 5);
   if (!demandes.length) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-  const part = partDuJour(env, request, ctx);
+  const part = partDuJour(env, request, ctx, demandes.every(x => RECHERCHES_COMMUNES.has(x.q)));
   // Le premier site est toujours lu. Les autres pays : quand la journée est calme, sinon seulement s'ils sont déjà gardés (l'appli les redemande
   // un par un quand on touche leur langue)
   const charge = demandes.length > 1 && !await part.calme(), lire1 = (x, gardee) => lireScelle(env, ctx, part, x, pays, gardee);

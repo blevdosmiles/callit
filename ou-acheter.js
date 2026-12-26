@@ -716,7 +716,7 @@
   const rangType = x => { const k = RANG_TYPE.indexOf(x.catFr); return k < 0 ? 9 : k; };
   // Les boîtes d'abord, des plus récentes aux plus anciennes ; pas les cartons ni les lots, rarement vendus à l'unité
   const parmi = l => { const vu = new Set(), un = l.filter(x => { const k = x.asia ? origineScelle(x) : ''; return !vu.has(k) && vu.add(k); }).sort((a, b) => !!a.asia - !!b.asia); return [...un, ...l.filter(x => !un.includes(x))]; }; // une de chaque langue d'abord
-  const aChercher = (l, places) => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, places);
+  const aChercher = l => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, EN_TETE);
   const cleVite = x => x.id + S.country + 'r';
   function luVite(x) { const v = LUES.get(cleVite(x)); return dejaLu(x, true) || dejaLu(x) || (v && Date.now() - v.le < 6e5 ? v.lu : null); }
   const enRoute = new Map(); // la page se redessine parfois pendant la lecture : la même demande n'est pas refaite
@@ -759,8 +759,8 @@
       return o ? `<a class="oa-photo" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><img src="${esc(o.im.replace(/\/s-l\d+\./, '/s-l500.'))}" alt="${esc(nom(x))}" referrerpolicy="no-referrer"><span>${esc(tr('Photo de l’annonce eBay'))}</span></a>` : '';
     },
     // La même, en petit, dans la liste : la ligne ouvre la fiche, où se trouve l'annonce
-    vignette(x, lu = luVite(x)) {
-      const o = lu && meilleure(x, lu); return o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
+    vignette(x, lu = luVite(x), taille = 225) {
+      const o = lu && meilleure(x, lu); return o && o.im ? `<img class="seal-photo" src="${esc(o.im.replace(/\/s-l\d+\./, `/s-l${taille}.`))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '';
     },
     // Une autre langue : les prix et les annonces changent sur place, la page et sa courbe ne bougent pas
     langue(l) {
@@ -782,19 +782,20 @@
       (faire || (f => f()))(() => { z.innerHTML = enBoutique(x, lu); z.removeAttribute('aria-busy'); });
     },
     // Au-dessus des résultats : la bande tout de suite, puis recherche() y met les annonces une fois la page affichée
-    enRecherche(res, places = EN_TETE) {
-      const l = aChercher(res, places); if (!l.length) return '';
+    enRecherche(res) {
+      const l = aChercher(res); if (!l.length) return '';
       return `<section class="oa-bande"><div class="pad between"><b>${esc(tr('Annonces eBay'))}</b>${ebayLink(ebayHome() + '/').partner ? `<span>${esc(tr('Liens partenaires'))}</span>` : ''}</div><div class="hrow">${l.map(x => vignette(x, luVite(x))).join('')}</div></section>`;
     },
     // Une demi-seconde sans rien taper avant de demander à eBay : chaque lettre serait une recherche
     recherche() {
-      clearTimeout(attente); if (!document.querySelector('.oa-v[aria-busy]')) return;
+      clearTimeout(attente); if (!document.querySelector('.oa-v[aria-busy]') && !document.querySelector('.fig-im[aria-busy]')) return;
       attente = setTimeout(async () => {
-        const l = [...document.querySelectorAll('.oa-v[aria-busy]')].map(el => SEALED.byId.get(+el.dataset.pid)).filter(Boolean);
+        const l = [...document.querySelectorAll('.oa-v[aria-busy]'), ...document.querySelectorAll('.fig-im[aria-busy]')].map(el => SEALED.byId.get(+(el.dataset.pid || el.dataset.an))).filter(Boolean);
         await preparerTout();
         await Promise.all(l.map(async x => {
           const lu = await lireVite(x).catch(e => { console.error(e); return { offres: [], muet: true }; });
           const el = document.querySelector(`.oa-v[aria-busy][data-pid="${x.id}"]`); if (el) el.outerHTML = vignette(x, lu); // la page a pu être redessinée entre-temps
+          const g = document.querySelector(`.fig-im[data-an="${x.id}"]`), gi = g && this.vignette(x, lu, 500); if (g) g.removeAttribute('aria-busy'); if (gi) g.innerHTML = gi; // rubrique Figurines
           const r = document.querySelector(`.line [data-an="${x.id}"]`), im = r && this.vignette(x, lu); if (im) r.innerHTML = im;
         }));
       }, 600);

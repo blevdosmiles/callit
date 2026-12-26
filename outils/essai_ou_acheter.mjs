@@ -196,6 +196,12 @@ await Promise.all(attente); egal('appels comptés', compteurs.get(TOTAL), '3');
 compteurs.set(TOTAL, 2600); [st, d] = await demander(TROIS); egal('journée chargée : le site de l’acheteur seulement', [st, d.sites.map(s => s.site)], [200, ['it']]);
 compteurs.set(TOTAL, 100); let avant = appels.length; [st, d] = await demander(TROIS); egal('journée calme : les pays voisins aussi, sans relire ce qui est gardé', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 2]);
 await Promise.all(attente); compteurs.set(TOTAL, 2600); avant = appels.length; [st, d] = await demander(TROIS); egal('journée chargée : les pays déjà gardés servent quand même', [d.sites.map(s => s.site), appels.length - avant], [['it', 'de', 'fr'], 0]); compteurs.set(TOTAL, 100);
+// Une connexion qui a fini sa part du jour : plus de recherche, sauf les cinq boîtes à figurine, sans autre photo que celle de l'annonce
+const FIGS = ['Dream Painting Collection 151 Figure Set', 'Dream Painting Collection Water Figure Set', 'Dream Painting Collection Eevee & Friends', 'Dream Painting Collection Pikachu Figure Set', '30th Celebration Charizard Collector’s Figure Box'].map(name => T.requete(T.exigences({ name, added: '2026-08-01', asia: 1 }, T.extensionDe(name, base), base), 'fr'));
+await Promise.all(attente); const cleMoi = [...compteurs.keys()].find(k => k.includes('/ebay/') && k !== TOTAL), partMoi = compteurs.get(cleMoi); compteurs.set(cleMoi, 600);
+egal('part finie : refusé', (await demander('p=FR&m=fr&q=Autre+recherche'))[0], 429);
+for (const q of FIGS) egal(`part finie : « ${q} » passe`, (await demander('p=FR&m=fr&q=' + encodeURIComponent(q) + '&de=CN'))[0], 200);
+await Promise.all(attente); compteurs.set(TOTAL, 4800); egal('journée finie : refusé aussi', (await demander('p=FR&m=fr&b=1-2&q=' + encodeURIComponent(FIGS[0])))[0], 429); compteurs.set(TOTAL, 100); compteurs.set(cleMoi, partMoi);
 avant = appels.length; [st, d] = await demander('p=AT&m=at&q=Prismatische'); egal('filtre du lieu refusé par eBay : redemandé sans lui', [st, d.sites.length, appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation'))], [200, 1, [true, false]]);
 avant = appels.length; await demander('p=AT&m=at&q=Karmesin'); egal('puis plus jamais demandé sur ce site', appels.slice(avant).map(a => a.u.searchParams.get('filter').includes('itemLocation')), [false]);
 // Les enchères, seulement quand la fiche d'un scellé les demande (e=1), sur l'eBay de l'acheteur
