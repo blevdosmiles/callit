@@ -636,7 +636,7 @@ void main(){
     /* 30 images par seconde au plus suffisent à des nuages aussi lents. Rien n'est redessiné hors de l'écran ni pendant que la page défile : la
        dernière image reste, et l'heure de la nébuleuse n'avance que quand elle est dessinée, donc elle repart d'où elle était, sans saut. */
     const dessiner = () => {
-      const t = performance.now(); if (vues && (t - avant < pas || t - defile < 140)) return;
+      const t = performance.now(), change = !!st._glC; if (vues && (t - avant < (change ? Math.min(pas, 34) : pas) || !change && t - defile < 140)) return; // couleurs en train de changer : le dessin ne s'arrête pas
       const r = st.getBoundingClientRect(); if (vues && (r.bottom < 0 || r.top > innerHeight)) return;
       const k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k); if (!w || !hh) return;
       const pw = Math.max(1, Math.round(r.width * FIN_NUAGES)), ph = Math.max(1, Math.round(r.height * FIN_NUAGES)), taille = [w, hh, pw, ph].join();
@@ -650,7 +650,7 @@ void main(){
       gl.useProgram(u.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, petit.f); gl.viewport(0, 0, pw, ph);
       gl.uniform2f(u.R, pw, ph); gl.uniform1f(u.T, h); gl.uniform1f(u.RI, riche ? 1 : 0); gl.uniform1f(u.TR, st._aaH ? 0 : 1); /* l'accueil garde son mélange */
       if (st._aaW) gl.uniform2f(u.W, st._aaW[0], st._aaW[1]); else gl.uniform2f(u.W, wv(2), wv(3));
-      [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], hsl2rgb(hu(i), .8, .55)));
+      [1, 2, 3].forEach(i => gl.uniform3fv(u['C' + i], change ? st._glC[i - 1] : hsl2rgb(hu(i), .8, .55)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.useProgram(e.pr); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, hh); gl.uniform2f(e.R, w, hh); gl.uniform1f(e.T, h); gl.uniform1i(e.N, 0);
       gl.drawArrays(gl.TRIANGLES, 0, 3); juste = true;
@@ -761,13 +761,20 @@ void main(){
   // Nébuleuse seule sur un fond donné (écran « Vérifier les défauts », 29/11/2026) : mêmes couleurs que l'Analyse
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
-  // Une autre carte devant la même nébuleuse (fiche, 25/12/2026) : ses couleurs changent en continu, le dessin ne s'arrête pas
-  function reteinter(st, src, alive) {
-    const de = st._glH; if (!src) return;
-    palette(src).then(c => { if (!alive()) return; teintes(st, c); const vers = st._glH; if (!de || !vers || calm()) return;
-      const t0 = performance.now(), pas = () => { if (!alive() || (st._glH !== vers && st._glH !== cours)) return; const q = Math.min(1, (performance.now() - t0) / 700), e = q * q * (3 - 2 * q);
-        for (let i = 0; i < 3; i++) cours[i] = (de[i] + (((vers[i] - de[i] + 540) % 360) - 180) * e + 360) % 360;
-        if (q < 1) { st._glH = cours; requestAnimationFrame(pas); } else st._glH = vers; }, cours = vers.slice(); pas(); });
+  /* Une autre carte devant la même nébuleuse (fiche, 25/12/2026) : le dessin ne s'arrête pas, chaque nuage passe tout droit de son ancienne
+     couleur à la nouvelle (26/12/2026, Jérémie : « les changements de couleur sont pas très fluides » : les teintes faisaient le tour de la
+     roue, un bleu devenait jaune en passant par le vert). _glC : les trois couleurs du moment, le temps du passage. */
+  const couleursDe = st => st._glC || (st._glH ? st._glH.map(h => hsl2rgb(h, .8, .55)) : null), entre = (a, b, e) => a.map((c, i) => c.map((v, k) => v + (b[i][k] - v) * e));
+  function passer(st, de, alive) {
+    if (!de || !st._glH || calm()) { st._glC = null; return; }
+    const moi = st._glP = {}, t0 = performance.now(), D = 900, pas = () => { if (st._glP !== moi) return; if (!alive()) { st._glC = null; return; } const q = Math.min(1, (performance.now() - t0) / D), e = q < .5 ? 4 * q ** 3 : 1 - (2 - 2 * q) ** 3 / 2; st._glC = q < 1 && st._glH ? entre(de, st._glH.map(h => hsl2rgb(h, .8, .55)), e) : null; if (q < 1) requestAnimationFrame(pas); };
+    st._glC = de; requestAnimationFrame(pas);
   }
-  window.CallItAttente = { reteinter, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  // c : la palette du nouveau produit, ou l'adresse de son image
+  function reteinter(st, c, alive) { if (c) (Array.isArray(c) ? { then: f => f(c) } : palette(c)).then(p => { if (!alive()) return; const de = couleursDe(st); teintes(st, p); passer(st, de, alive); }); }
+  const versTeintes = (st, hs, alive) => { const de = couleursDe(st); st._glH = hs; passer(st, de, alive); };
+  // Pendant un glissement : une part k des couleurs du voisin, sous le doigt ; relache les ramène
+  function meler(st, c, k) { if (!st._glH || !c || !c.length || nebChoix() != null || calm()) return; st._glP = null; const h = [0, 1, 2].map(i => (c[i] ? c[i].h : (c[0].h + 120 * i) % 360)); st._glC = entre(st._glH.map(v => hsl2rgb(v, .8, .55)), [h[1], h[0], h[2]].map(v => hsl2rgb(v, .8, .55)), k); }
+  const relache = (st, alive) => { if (st._glC) passer(st, st._glC, alive); };
+  window.CallItAttente = { reteinter, versTeintes, meler, relache, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();

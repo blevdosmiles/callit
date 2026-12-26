@@ -9,7 +9,11 @@
 .st-trouves { padding-top: 8px; }
 .st-lien { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: var(--t-s); font-weight: 600; text-decoration: none; }
 .st-lien .st-chev { margin-left: 0; }
-.st-bande .tile .mt > span + span { min-height: 1.3em; }
+.st-bande .tile .nm { display: block; line-height: 16px; height: 16px; white-space: nowrap; }
+.tile .mt > .rs { display: flex; align-items: center; gap: 5px; } .rs-s { display: inline-flex; flex: none; }
+.rs-s path, .rs-s circle { stroke-linejoin: round; } .rs-n { fill: var(--ink); } .rs-l { color: var(--ink); font-size: 11.5px; }
+.rs-o { fill: #e9b93c; stroke: #a87a12; stroke-width: .8; } .rs-a { fill: #c3c8d1; stroke: #7d848f; stroke-width: 1; }
+.rs-m { fill: #f0c03c; stroke: #17171c; stroke-width: 2.4; paint-order: stroke; } .rs-r { fill: #e8559d; } .rs-v { fill: #7cc98f; }
 @media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
 /* Vers l'autre liste (cartes ou scellés) : même hauteur vide, le temps de charger */
 .st-autre { min-height: 50px; padding-top: 6px; box-sizing: border-box; }

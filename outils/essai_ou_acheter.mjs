@@ -248,29 +248,29 @@ const PRISMA = articles.find(x => x.name === 'Prismatic Evolutions Elite Trainer
 const sites = [{ site: 'fr', annonces: [ann('Pokémon ETB Évolutions Prismatiques EV8.5 scellé FR', p(1.2)), ann('Coffret Dresseur d’Élite Évolutions Prismatiques', p(1.1), { l: p(.2) }), ann('Prismatic Evolutions Elite Trainer Box SV08.5 English sealed', p(1))] },
   { site: 'it', annonces: [ann('Pokemon Set Allenatore Fuoriclasse Evoluzioni Prismatiche ITA sigillato', p(.8), { pays: 'IT', l: null })] }, { site: 'de', annonces: [ann('Pokemon Top-Trainer-Box Prismatische Entwicklungen Deutsch OVP', p(.9), { pays: 'DE', l: 12 })] }];
 let e = await ecrans(PRISMA, 'fr', sites);
-egal('sous la photo : ma langue', e.photo, `À partir de ${p(1.1)} € en français, sur eBay`);
+egal('sous la photo : ma langue', e.photo, `À partir de ${p(1.1)} € eBay`);
 egal('les langues : la mienne, l’anglais, puis celles qui ont un prix', e.langues, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`, `de dès ${p(.9)} €`, 'es —', 'pt —']);
 egal('les annonces : seulement ma langue, le prix écrit le plus bas d’abord', e.lignes, [`eBay ★ 100 % ${p(1.1)} € + ${p(.2)} € de port Lien partenaire`, `eBay ★ 100 % ${p(1.2)} € port offert Lien partenaire`, 'Cardmarket Voir les offres Lien sans commission']);
 egal('dans la boutique : une ligne par langue', e.boutique.map(l => l.replace(/ (port offert|\+).*/, '')), [`Français eBay, ★ 100 % dès ${p(1.1)} €`, `Anglais eBay, ★ 100 % dès ${p(1)} €`, `Italien eBay.it, ★ 100 % dès ${p(.8)} €`, `Toutes langues Cardmarket dès ${Math.ceil(parId.get(PRISMA).low)} €`]);
 e = await ecrans(PRISMA, 'it', sites, ['it', 'en', 'fr', 'es', 'de', 'pt'], 'IT');
-egal('un Italien', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${p(.8)} € en italien, sur eBay`, `it dès ${p(.8)} €`, `eBay ★ 100 % ${p(.8)} € + port Lien partenaire`]);
+egal('un Italien', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${p(.8)} € eBay`, `it dès ${p(.8)} €`, `eBay ★ 100 % ${p(.8)} € + port Lien partenaire`]);
 e = await ecrans(PRISMA, 'pt', sites, ['pt', 'en', 'fr', 'it', 'es', 'de']);
-egal('rien dans ma langue : l’anglais, et c’est écrit', [e.photo, e.langues[0], e.rien, e.lignes[0]], [`À partir de ${p(1)} € en anglais, sur eBay`, 'pt —', 'Aucune annonce en portugais pour l’instant.', `eBay Anglais, ★ 100 % ${p(1)} € port offert Lien partenaire`]);
-e = await ecrans(PRISMA, 'fr', null); egal('eBay ne répond pas : pas de « — » partout', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${Math.ceil(parId.get(PRISMA).low)} € toutes langues, sur Cardmarket`, 'fr ', 'eBay Voir les annonces Lien partenaire']);
+egal('rien dans ma langue : l’anglais, et c’est écrit', [e.photo, e.langues[0], e.rien, e.lignes[0]], [`À partir de ${p(1)} € en anglais`, 'pt —', 'Aucune annonce en portugais pour l’instant.', `eBay Anglais, ★ 100 % ${p(1)} € port offert Lien partenaire`]);
+e = await ecrans(PRISMA, 'fr', null); egal('eBay ne répond pas : pas de « — » partout', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${Math.ceil(parId.get(PRISMA).low)} € Cardmarket`, 'fr ', 'eBay Voir les annonces Lien partenaire']);
 // Journée chargée : le serveur ne lit que l'eBay de l'utilisateur. « — » voudrait dire « il n'y en a pas » : c'est « Voir », et l'eBay de cette langue est lu quand on la touche
 chargee = true; e = await ecrans(PRISMA, 'fr', sites); egal('journée chargée', e.langues, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, 'it Voir', 'es Voir', 'de Voir', 'pt —']);
-let t = await e.toucher('de'); egal('journée chargée : l’allemand touché', [t.pendant, lus, t.photo, t.langues, t.lignes[0]], [true, ['de'], `À partir de ${p(.9)} € en allemand, sur eBay.de`, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, 'it Voir', 'es Voir', `de dès ${p(.9)} €`, 'pt —'], `eBay.de ★ 100 % ${p(.9)} € + 12 € de port Lien partenaire`]);
-t = await e.toucher('es'); egal('journée chargée : rien en espagnol, l’anglais', [t.langues[3], t.rien, t.photo], ['es —', 'Aucune annonce en espagnol pour l’instant.', `À partir de ${p(1)} € en anglais, sur eBay`]);
-t = await e.toucher('de'); egal('déjà lu : tout de suite, sans rien redemander', [t.pendant, lus, t.photo], [false, [], `À partir de ${p(.9)} € en allemand, sur eBay.de`]);
+let t = await e.toucher('de'); egal('journée chargée : l’allemand touché', [t.pendant, lus, t.photo, t.langues, t.lignes[0]], [true, ['de'], `À partir de ${p(.9)} € eBay.de`, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, 'it Voir', 'es Voir', `de dès ${p(.9)} €`, 'pt —'], `eBay.de ★ 100 % ${p(.9)} € + 12 € de port Lien partenaire`]);
+t = await e.toucher('es'); egal('journée chargée : rien en espagnol, l’anglais', [t.langues[3], t.rien, t.photo], ['es —', 'Aucune annonce en espagnol pour l’instant.', `À partir de ${p(1)} € en anglais`]);
+t = await e.toucher('de'); egal('déjà lu : tout de suite, sans rien redemander', [t.pendant, lus, t.photo], [false, [], `À partir de ${p(.9)} € eBay.de`]);
 egal('celles qui ont un prix avant celles à chercher', (await ecrans(PRISMA, 'fr', [{ site: 'fr', annonces: [ann('Pokemon Top-Trainer-Box Prismatische Entwicklungen Deutsch OVP', p(1))] }])).langues, ['fr —', `de dès ${p(1)} €`, 'it Voir', 'es Voir', 'en —', 'pt —']);
-e = await ecrans(PRISMA, 'fr', sites, EU, 'IT'); egal('journée chargée, un Français en Italie : l’eBay de sa langue aussi', [e.photo, e.langues.slice(0, 3)], [`À partir de ${p(1.1)} € en français, sur eBay.fr`, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`]]); chargee = false;
-parId.get(PRISMA).low = Math.round(cote * .3); e = await ecrans(PRISMA, 'fr', []); egal('offre trop basse pour être la même boîte : pas de prix', [e.photo, e.langues[0]], ['À partir de — aucun prix sûr pour l’instant', 'fr —']);
+e = await ecrans(PRISMA, 'fr', sites, EU, 'IT'); egal('journée chargée, un Français en Italie : l’eBay de sa langue aussi', [e.photo, e.langues.slice(0, 3)], [`À partir de ${p(1.1)} € eBay.fr`, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`]]); chargee = false;
+parId.get(PRISMA).low = Math.round(cote * .3); e = await ecrans(PRISMA, 'fr', []); egal('offre trop basse pour être la même boîte : pas de prix', [e.photo, e.langues[0]], ['À partir de — aucun prix sûr', 'fr —']);
 const HEROS = articles.find(x => x.name === 'Eevee Heroes Booster Box').id, h = part => Math.round(parId.get(HEROS).trend * part);
 e = await ecrans(HEROS, 'fr', [{ site: 'fr', annonces: [ann('Pokemon Eevee Heroes Booster Box Korean sealed', h(.7)), ann('Display Pokémon Eevee Heroes s6a japonais scellé', h(1))] }], ['ja', 'ko', 'zh-tw', 'zh-cn']);
-egal('produit asiatique : le japonais', [e.photo, e.langues.slice(0, 2), e.boutique[0].replace(/ port.*/, '')], [`À partir de ${h(1)} € en japonais, sur eBay`, [`ja dès ${h(1)} €`, `ko dès ${h(.7)} €`], `Japonais eBay, ★ 100 % dès ${h(1)} €`]);
+egal('produit asiatique : le japonais', [e.photo, e.langues.slice(0, 2), e.boutique[0].replace(/ port.*/, '')], [`À partir de ${h(1)} € eBay`, [`ja dès ${h(1)} €`, `ko dès ${h(.7)} €`], `Japonais eBay, ★ 100 % dès ${h(1)} €`]);
 const GEM = articles.find(x => x.name === 'CBB4C: Gem Pack Vol. 4 Booster Box').id, g = part => Math.round(parId.get(GEM).trend * part), vendue = ann('Paquet de pierres précieuses Pokémon Vol. 4 chinois', g(1), { pays: 'DE' });
 e = await ecrans(GEM, 'fr', [{ site: 'fr', annonces: [vendue] }, { site: 'de', annonces: [{ ...vendue, t: 'Pokemon Gem Pack Vol. 4 Display Chinesisch OVP' }, ann('Pokemon Gem Pack Vol. 7 Display Chinesisch OVP', g(.9), { pays: 'DE' })] }], ['zh-cn']);
-egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes.length], [`À partir de ${g(1)} € en chinois, sur eBay.de`, 2]);
+egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes.length], [`À partir de ${g(1)} € eBay.de`, 2]);
 
 // 5) Dans la recherche de scellés : une annonce par produit, jamais celle d'un vendeur presque sans avis, et un seul eBay lu
 appli.document.querySelectorAll = () => []; appli.clearTimeout = clearTimeout; appli.sealPic = () => '<i>';
