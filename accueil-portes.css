@@ -82,7 +82,7 @@
 .acp-h .t5-inf .px b { font-size: 21px; }
 .acp-h .t5-dots { left: 12px; right: auto; bottom: 16px; }
 
-/* 3. AR et SAR à saisir */
+/* 3. IR et SIR à saisir */
 .acr { background: #0b1418; }
 .acp > .sk.acr { height: 344px; }
 .ar-cs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }

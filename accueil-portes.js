@@ -1,7 +1,7 @@
 /* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12 vues avec Jérémie, fil « Donner envie de cliquer sur l'accueil »).
    Plus de barre de recherche ni de tuiles : on vient pour scanner, regarder des cartes ou jouer. Dans l'ordre :
-   - téléphone : le scan en petit, les cartes en hausse à côté, puis les AR et SAR à saisir, le quiz et le bloc du jour ;
-   - ordinateur : le scan et « Une enchère en vue ? », les AR et SAR, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
+   - téléphone : le scan en petit, les cartes en hausse à côté, puis les IR et SIR à saisir, le quiz et le bloc du jour ;
+   - ordinateur : le scan et « Une enchère en vue ? », les IR et SIR, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
    Règles : les titres sont DANS les blocs ; rien d'inventé (le scan montre une démonstration, jamais une note ni un défaut ; le taux de
    réussite du quiz ne s'affiche qu'avec assez de vraies réponses) ; le plus important est que ce soit fluide : une seule nébuleuse
    animée par bloc du haut, ailleurs une image qui glisse ; tout ce qui bouge s'arrête hors de l'écran.
@@ -113,7 +113,7 @@
       <div class="acp-a"><a class="acp-go" href="#/annonce">${tr('Vérifier')}</a><a class="acp-lv" href="#/live"><i aria-hidden="true"></i>Mode Live</a></div></section>`;
   }
 
-  /* ---------- 3. AR et SAR à saisir : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
+  /* ---------- 3. IR et SIR à saisir : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
   const N_AR = 5, estSar = c => rar(c) === 'Special illustration rare';
   let AR = null, melee = 0; // { sig, ordre: les cartes mélangées, at }
   function arLot() {
@@ -123,7 +123,7 @@
       const l = CARDS.filter(c => !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR && AR.vues; if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
       const a = l.map(c => [h32(melee + '|' + c.key), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
       const encore = (garde || []).filter(c => l.includes(c)); // des données viennent d'arriver : les cartes affichées restent les mêmes
-      // Deux SAR par tirage de cinq (Jérémie, 26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
+      // Deux SIR par tirage de cinq (Jérémie, 26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
       const reste = a.filter(c => !encore.includes(c)), sar = reste.filter(estSar), simple = reste.filter(c => !estSar(c)), ordre = encore.slice(0, N_AR);
       while (sar.length >= 2 && simple.length >= 3) ordre.push(simple.pop(), sar.pop(), simple.pop(), simple.pop(), sar.pop());
       AR = { sig, ordre, at: 0, vues: null };
@@ -133,11 +133,11 @@
     return AR.vues;
   }
   const arSuite = () => { AR.at = (AR.at + N_AR) % AR.ordre.length; const l = []; for (let i = 0; i < N_AR; i++) l.push(AR.ordre[(AR.at + i) % AR.ordre.length]); return l; };
-  const arTexte = c => `<em>${esc(cardName(c))}</em><b>${estSar(c) ? '<i class="ar-sa">SAR</i>' : ''}${eurC(price(c))}</b>`;
+  const arTexte = c => `<em>${esc(cardName(c))}</em><b>${estSar(c) ? '<i class="ar-sa">SIR</i>' : ''}${eurC(price(c))}</b>`;
   const FLECHES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg>';
   function ar() {
     const l = arLot(); if (!l) return '';
-    return `<section class="acr" data-acp="ar">${neb('ar')}<div class="acp-h2"><b class="acp-t">${tr('AR et SAR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(10 * echDevise(), null, 0)))}</span></div>
+    return `<section class="acr" data-acp="ar">${neb('ar')}<div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(10 * echDevise(), null, 0)))}</span></div>
       <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg">${arTexte(c)}</span></a>`).join('')}</div>
       <div class="acp-a"><button type="button" class="acp-go" data-acpa="autres">${FLECHES}${tr('D’autres cartes')}</button><a class="acp-tv" href="#/recherche?preset=petitprix">${tr('Tout voir')}</a></div></section>`;
   }
