@@ -122,9 +122,19 @@ body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg > img.og-dos { position: absolute; inset: 0; box-sizing: border-box; padding: inherit; background: inherit; pointer-events: none; } /* l'ancienne carte, devant la nouvelle le temps de se retourner (onglets.js) */
 .cimg.noimg .ph { display: flex; }
 .badge { position: absolute; top: 6px; right: 6px; font-size: var(--t-s); font-weight: 700; background: var(--surface); padding: 1px 8px; border-radius: var(--r-pill); box-shadow: 0 0 0 1px rgba(0,0,0,.06); }
+/* Langue d'une vignette : en bas à gauche, comme .fallback ; en haut à droite, le cœur des envies la cachait. Ma collection (.ce-t) garde sa place */
+.tile:not(.ce-t) .badge { left: 8px; right: auto; top: auto; bottom: 8px; padding: 2px 8px; line-height: 18px; letter-spacing: .02em; background: rgba(22,22,26,.78); color: #fff; box-shadow: none; }
+.tile:not(.ce-t) .cimg.fb .badge { bottom: 34px; }
 /* Image d'une autre langue (ou d'un autre set) : un petit badge de langue, qui ne cache pas la carte */
 .fallback { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: var(--r-pill); font-size: var(--t-s); font-weight: 700; line-height: 18px; letter-spacing: .02em; background: rgba(22,22,26,.78); color: #fff; display: none; white-space: nowrap; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
 .cimg.fb .fallback { display: block; }
+/* Langue que je ne collectionne pas : la carte sous un voile sombre, le drapeau et le cœur restent nets */
+.tile.voile .cimg::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: rgba(22,22,26,.5); pointer-events: none; }
+.tile.voile .badge, .tile.voile .fallback { z-index: 1; }
+.srch-voile { margin: -4px 0 8px; }
+/* Une langue se montre par son drapeau, sans pastille autour (Jérémie, 26/12/2026) */
+.cimg .badge.fl.fl, .cimg .fallback.fl { padding: 0; background: none; border-radius: 3px; line-height: 0; overflow: visible; }
+.cimg .fl .lg-flag { width: 24px; height: 16px; margin: 0; box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 1px 4px rgba(0,0,0,.35); }
 
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; padding: 0 16px; }
 @media (min-width: 520px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -2237,6 +2247,12 @@ html.premiere #app > .loading .sub { display: none; }
 .st-autre > * { min-width: 0; } .st-autre .st-lien span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st-autre .st-lien svg { flex: none; }
 .st-autre > :last-child:not(:first-child) { flex: none; }
 @media (max-width: 375px) { .srch-ligne .ce-menu { padding: 0 8px 0 11px; gap: 3px; } .srch-ligne .ce-menu.mis { padding-right: 11px; } .srch-ligne .ce-menu.mis > svg { display: none; } }
+/* Langue, État, « Cartes / Scellés » sur une ligne : le bouton État passait sous « Cartes » en allemand, espagnol et italien, et sur petit téléphone (26/12/2026) */
+.srch-ligne .ce-menu > .fls { display: inline-flex; align-items: center; gap: 5px; overflow: visible; } .srch-ligne .fls .lg-flag { margin: 0; }
+@media (max-width: 440px) {
+  .srch-ligne:has(.fls) .ce-menu { padding: 0 9px 0 12px; gap: 5px; } .srch-ligne .fls .lg-flag { width: 18px; height: 12px; }
+}
+@media (max-width: 375px) { :is(:lang(de), :lang(es), :lang(it)) .srch-ligne:has(.fls) .ce-menu { padding: 0 10px; } :is(:lang(de), :lang(es), :lang(it)) .srch-ligne:has(.fls) .ce-menu > svg:last-child { display: none; } }
 .ce-pop-c.part .ce-pop-l { opacity: 0; transition: opacity .12s; } /* la liste s'efface pendant que le choix monte dans le bouton */
 /* Mosaïque des scellés : les photos hors de l'écran attendent (mosaTard, app.js) */
 .seal-mosa.tard a:nth-child(n+27) .seal-face { background-image: none !important; }

@@ -168,7 +168,7 @@
     const val = e ? ownMoney(e.u * n) : '—';
     if (viewMode() === 'grille') {
       const meta = [numLabel(c), stateOf(it)].filter(Boolean).join(' · ');
-      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: langShort(it.lang) })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${esc(meta)}</span><span class="ce-v num">${val}</span></a>`;
+      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${esc(meta)}</span><span class="ce-v num">${val}</span></a>`;
     }
     const pd = ownPaid(it), g = e && pd != null && e.how !== 'paye' ? (e.u - toUser(pd)) * n : null;
     const under = e && e.how === 'paye' ? F('au prix payé') : g != null ? (g >= 0 ? '+' : '') + ownMoney(g) : !e ? (it.grader ? F('à estimer') : F('pas de cote')) : F('payé ?');

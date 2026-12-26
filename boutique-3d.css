@@ -63,6 +63,10 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .prices.seal-prix { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-top: 12px; }
 @supports (grid-template-rows: subgrid) { .prices.seal-prix { grid-template-rows: auto auto 1fr; } .prices.seal-prix > * { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* les deux prix à la même hauteur, même si un libellé passe à la ligne */
 .oa-depart { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; padding: 12px; border: 0; border-right: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Fiche d'une figurine sans photo : celle de l'annonce eBay */
+.seal-hero.an { height: 232px; overflow: hidden; }
+.oa-photo { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; color: var(--muted); font-size: var(--t-s); text-decoration: none; }
+.oa-photo img { height: 184px; max-width: 100%; object-fit: contain; border-radius: var(--r-s, 8px); }
 .oa-depart:active { background: var(--soft); }
 .oa-depart:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; border-radius: var(--radius); }
 .oa-depart[aria-busy] .num, .oa-depart[aria-busy] .lab:last-child { height: 14px; margin: 6px 0 7px; border-radius: 6px; background: var(--chip); }
