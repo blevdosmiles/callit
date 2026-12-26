@@ -139,7 +139,7 @@ button.sc-cl-c { cursor: pointer; }
 /* Photo qui part toute seule (26/12/2026) : ce que l'appli vérifie passe au vert, puis la photo rejoint la liste */
 .sc-frame.auto { top: 47%; transition: border-color .15s; }
 .sc-frame.ok { border-color: #4cc98a; border-width: 4px; }
-.sc-etapes { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: 14px; }
+.sc-etapes { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; gap: min(14px, 2.6vw); }
 .sc-etapes span { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-s); font-weight: 600; color: rgba(255,255,255,.8); text-shadow: 0 1px 3px #000; transition: color .12s; }
 .sc-etapes svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000); }
 .sc-etapes .ok { color: #5fe0a0; }

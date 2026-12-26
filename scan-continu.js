@@ -21,9 +21,9 @@
   if (!Array.isArray(SS.items)) SS.items = [];
   const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl, pourLive: !!SS.pourLive, langs: SS.langs });
 
-  /* Photo qui part toute seule et plusieurs langues au départ (26/12/2026) : à l'essai. Allumé sur les copies de test
-     (workers.dev), éteint sur le site tant que Jérémie ne l'a pas validé. localStorage photoAuto = 1 / 0 pour forcer. */
-  const AUTO = (() => { let v = null; try { v = localStorage.getItem('photoAuto'); } catch (e) { /* rien */ } return v ? v === '1' : /\.workers\.dev$/.test(location.hostname); })();
+  /* Photo qui part toute seule et plusieurs langues au départ (en ligne le 26/12/2026, « Ok fusionne » de Jérémie).
+     Pour revenir à l'ancien scan sur un appareil : localStorage photoAuto = 0. */
+  const AUTO = (() => { try { return localStorage.getItem('photoAuto') !== '0'; } catch (e) { return true; } })();
   if (!AUTO && SS.langs.length) { SS.langs = []; }
   // Langues possibles d'une carte : les siennes, réduites à celles cochées avant de commencer (toutes si aucune ne va)
   const permises = c => { const ls = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'], xs = SS.langs.length ? ls.filter(l => SS.langs.includes(l)) : ls; return xs.length ? xs : ls; };
@@ -250,7 +250,7 @@
   /* Ce que l'appli vérifie, écrit sur l'image : chaque icône passe au vert quand c'est bon, puis la photo part (26/12/2026,
      idée de Jérémie ; avant, un trait vert autour du cadre, trop rapide pour être suivi). */
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const ETAPES = [['Cadre', ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>')], ['Immobile', ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>')], ['Nette', ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')], ['Photo', ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')]];
+  const ETAPES = [['Cadre', ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>')], ['Stable', ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>')], ['Nette', ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')], ['Photo', ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')]];
   const etapesHtml = () => `<div class="sc-etapes" aria-hidden="true">${ETAPES.map(([n, d]) => `<span>${d}${esc(tr(n))}</span>`).join('')}</div>`;
   const etape = n => {
     const box = root && root.querySelector('.sc-etapes'); if (!box) return;
