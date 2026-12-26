@@ -36,6 +36,8 @@
   }
   // Teintes d'une carte : Pokémon, la zone de l'illustration ; autres jeux, le bandeau du nom (la couleur de la carte)
   const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && location.protocol === 'https:' ? hueDe('/api/image?u=' + encodeURIComponent(src)) : null)); // illisible : null, la carte prend alors repli(i)
+  // les couleurs sont lues sur 48 × 68 points : la petite image suffit (15 Ko au lieu de 90, une demande à part à cause de ?cors=1)
+  const petite = src => src.replace(/^(https:\/\/assets\.tcgdex\.net\/.+)\/high\.webp$/, '$1/low.webp');
   const hueDe = src => new Promise(ok => {
     const im = new Image(); im.crossOrigin = 'anonymous';
     im.onload = () => { try {
@@ -78,11 +80,16 @@
     // presque pas d'une semaine à l'autre. Maintenant : toutes les hausses fiables (Pokémon : dès 10 €), une carte par Pokémon,
     // 5 par jour à tour de rôle (le même choix pour tout le monde, jamais les mêmes deux jours de suite), de la plus forte hausse à la plus faible.
     const vus = new Set(), tous = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= (PKM ? 10 : 20) && !(PKM && vus.has(c.dex)) && vus.add(PKM ? c.dex : c.key));
-    enCours = adresses(tous.map(([c]) => c)).then(() => Promise.all(tous.map(([c]) => imageDe(c)))).then(srcs => {
-      const l = tous.map(([c, d], i) => ({ c, d, src: srcs[i] })).filter(x => x.src), n = l.length;
-      if (n <= 5) return l;
-      const d0 = (Math.floor(Date.now() / 864e5) % Math.ceil(n / 5)) * 5;
-      return [0, 1, 2, 3, 4].map(i => l[(d0 + i) % n]).sort((a, b) => b.d - a.d);
+    // 26/12/2026 (Jérémie : « c'est très long ») : les grandes images de TOUTES les hausses (17, 1,6 Mo) étaient chargées pour n'en montrer que 5.
+    // Maintenant seulement les 5 du jour ; une carte sans image est remplacée par la suivante de la liste.
+    const n = tous.length, d0 = n > 5 ? (Math.floor(Date.now() / 864e5) % Math.ceil(n / 5)) * 5 : 0;
+    enCours = adresses(tous.map(([c]) => c)).then(async () => {
+      const pris = [], tour = tous.map((_, k) => tous[(d0 + k) % n]); let i = 0;
+      while (pris.length < 5 && i < n) {
+        const lot = tour.slice(i, i + 5 - pris.length); i += lot.length;
+        (await Promise.all(lot.map(([c]) => imageDe(c)))).forEach((src, k) => { if (src) pris.push({ c: lot[k][0], d: lot[k][1], src }); });
+      }
+      return pris.sort((a, b) => b.d - a.d);
     });
     const ce = enCours; ce.then(() => setTimeout(() => { if (enCours === ce) enCours = null; }, 60000));
     return enCours;
@@ -101,7 +108,7 @@
     new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(st);
     // Sur un écran large (ordinateur), cartes plus grandes et plus écartées
     let L = 1; new ResizeObserver(() => { L = Math.max(1, Math.min(1.9, st.clientWidth / 420)); }).observe(st);
-    Promise.all(top.map(x => hueOf(x.src))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
+    Promise.all(top.map(x => hueOf(petite(x.src)))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
       inf.innerHTML = `<div><b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span></div><div class="px"><b>${eurC(price(x.c))}</b><span class="g">+${Math.round(x.d * 100)} % ${esc(F('en {0} jours', moversJours()))}</span></div>`; inf.classList.remove('out'); }, shown < 0 ? 0 : 140); shown = i; };
