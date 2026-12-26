@@ -247,11 +247,12 @@
     return top;
   }
   const dit = t => { if (V.hint !== t) { V.hint = t; drawHint(); } };
-  /* Ce que l'appli vérifie, écrit sur l'image : chaque icône passe au vert quand c'est bon, puis la photo part (26/12/2026,
-     idée de Jérémie ; avant, un trait vert autour du cadre, trop rapide pour être suivi). */
+  /* Ce que l'appli vérifie, écrit sur l'image : chaque case passe au vert quand c'est bon, puis la photo part (26/12/2026,
+     idée de Jérémie ; avant, un trait vert autour du cadre, trop rapide pour être suivi). Trois cases : la photo, elle, se voit au flash. */
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const ETAPES = [['Cadre', ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>')], ['Stable', ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>')], ['Nette', ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')], ['Photo', ic('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>')]];
-  const etapesHtml = () => `<div class="sc-etapes" aria-hidden="true">${ETAPES.map(([n, d]) => `<span>${d}${esc(tr(n))}</span>`).join('')}</div>`;
+  const ETAPES = [['Cadre', ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>')], ['Stable', ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>')], ['Nette', ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')]];
+  const COCHE = ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'); // remplace l'icône quand c'est bon : pas seulement une couleur
+  const etapesHtml = () => `<div class="sc-etapes" aria-hidden="true">${ETAPES.map(([n, d]) => `<span>${d}${COCHE}${esc(tr(n))}</span>`).join('')}</div>`;
   const etape = n => {
     const box = root && root.querySelector('.sc-etapes'); if (!box) return;
     [...box.children].forEach((x, i) => x.classList.toggle('ok', i < n));
@@ -275,15 +276,14 @@
       if (V.ref && s) { if (ecart(s, V.ref) < PAREIL) { pose(); dit('Carte suivante !'); continue; } V.ref = null; }
       const t = performance.now();
       if (!q0 || ecart(s, s0) > BOUGE) { if (q0) dit('Ne bouge plus'); plein = 0; pose(); q0 = q; s0 = s; debut = vu = t; n = 1; etape(1); continue; }
-      // Une icône à la fois, assez longtemps pour la voir : 1 cadre, 2 immobile, 3 nette
+      // Une case à la fois, assez longtemps pour la voir : 1 cadre, 2 stable, 3 nette
       if (t - vu < A.icone) continue;
       if (n < 3) {
         // La mise au point ne fera pas mieux au bout d'un moment : la photo part quand même, la lecture dira si elle suffit
         if (n === 2 && nettete(z) < A.net && t - debut < A.flou) { if (t - debut > 600) dit('Trop flou'); continue; }
         etape(++n); vu = t; dit('Ne bouge plus'); continue;
       }
-      etape(4);
-      plein = t + A.plein; prendre(false); pose(); // les icônes restent vertes un instant, le temps de voir que c'est pris
+      plein = t + A.plein; prendre(false); pose(); // les cases restent vertes un instant, le temps de voir que c'est pris
     }
   }
   // La photo : gardée sur l'appareil, lue pendant que la personne passe à la carte suivante
