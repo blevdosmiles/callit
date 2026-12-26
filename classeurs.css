@@ -50,6 +50,7 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-champ-ligne { display: flex; align-items: center; gap: 12px; }
 .mc-champ { flex: 1; min-width: 0; }
 .mc-rang { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mc-parcarte:not([hidden]) { display: grid; gap: 12px; }
 .mc-lab { min-width: 62px; flex: none; font-weight: 600; font-size: var(--t-m); }
 .mc-teintes { display: flex; gap: 8px; flex-wrap: wrap; }
 .mc-teinte { width: 32px; height: 32px; border-radius: 999px; border: 0; background: var(--c); cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .15); }
