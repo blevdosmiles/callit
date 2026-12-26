@@ -7019,6 +7019,11 @@ function mosaTard() {
   const tout = () => { if (mosaVue) return; mosaVue = true; clearTimeout(mosaT); ['pointerdown', 'scroll', 'wheel', 'keydown'].forEach(e => removeEventListener(e, tout, true)); document.querySelectorAll('.seal-mosa.tard').forEach(x => x.classList.remove('tard')); };
   mosaT = setTimeout(tout, 2500); ['pointerdown', 'scroll', 'wheel', 'keydown'].forEach(e => addEventListener(e, tout, { capture: true, passive: true })); return ' tard';
 }
+// Rubrique Figurines (26/12/2026, Jérémie : « un peu petit… ça donne pas spécialement envie ») : de grandes photos au lieu des lignes
+function figTuile(x) {
+  const p = sPrice(x), ph = sealPhoto(x), an = !ph && window.CallItOuAcheter ? CallItOuAcheter.vignette(x, undefined, 500) : '';
+  return `<a class="fig-t" href="#/scelle/${x.id}"><span class="fig-im"${ph ? '' : ` data-an="${x.id}"${an ? '' : ' aria-busy="true"'}`}>${ph || an || `<span class="seal-ic">${SEAL_ICON(x.catFr, 40)}</span>`}</span><b class="fig-n">${esc(sealNom(x))}</b><span class="fig-p"><b class="num">${p ? eur(p) : '—'}</b>${x.low ? `<span>${esc('dès ' + eur(x.low))}</span>` : ''}</span></a>`;
+}
 function sealedResults(params, type = '') {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad srch-ligne"><div class="chips srch-filt"></div>${type}</div><div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat') === 'Boosters' ? null : params.get('cat'); // ancien lien vers les boosters : tous les produits
@@ -7028,6 +7033,7 @@ function sealedResults(params, type = '') {
   const duType = x => !cat || (cat === 'Figurines' ? x.fig : x.catFr === cat);
   const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
   // Toutes les langues mêlées, ou celle choisie dans le menu Langue ; « europe » et « asie » : anciens liens (25/12/2026)
+  const vitrine = cat === 'Figurines' && !tokens.length && !leSet;
   const zone = params.get('zone') || '', dansZone = (x, z) => !z || (z === 'europe' ? !x.asia : z === 'asie' ? x.asia : x.asia && origineScelle(x) === z);
   const trouve = SEALED.vente.filter(x => (!leSet || sealSet(x) === leSet) && tokens.every(t => sealTokOk(x, t)));
   let res = trouve.filter(x => dansZone(x, zone) && duType(x));
@@ -7068,6 +7074,8 @@ function sealedResults(params, type = '') {
     // « Tout déplier / Tout replier » retirés (11/12/2026) : chaque année et chaque collection se déplie d'un toucher
     list = years.map(y => { const gs = Y.get(y), k = 'y:' + y, o = open(k), n = gs.reduce((t, g) => t + g.items.length, 0);
         return `<button class="seal-year" data-act="sopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${gs[0].st ? F(gs.length > 1 ? (n > 1 ? '{0} collections · {1} produits' : '{0} collections · {1} produit') : n > 1 ? '{0} collection · {1} produits' : '{0} collection · {1} produit', gs.length, n) : F(gs.length > 1 ? '{0} types · {1} produits' : '{0} type · {1} produits', gs.length, n)}</span></button>${o ? `<div class="seal-colls">${gs.map(coll).join('')}</div>` : ''}`; }).join('');
+  } else if (vitrine) {
+    list = `<div class="fig-g">${res.map(figTuile).join('')}</div>`;
   } else {
     list = `<div class="list">${res.slice(0, sealedShown).map(x => sealedRow(x)).join('')}</div>
   ${res.length > sealedShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="smore">${voirPlus(res.length - sealedShown, res.length)}</button></div>` : ''}`;
@@ -7077,7 +7085,7 @@ function sealedResults(params, type = '') {
   // plus ancienne, sur deux rangées qui défilent. Toucher une boîte ouvre sa fiche. Un type choisi montre ses propres photos (25/12/2026) :
   // la mosaïque disparaissait et la liste montait de 211 px. Trop peu de photos (sets complets, lots) : les ETB restent.
   let mosa = '';
-  if (!tokens.length) {
+  if (!tokens.length && !vitrine) {
     // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
     const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
     const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => (k === 'Figurines' ? x.fig && dansZone(x, zone) : dansZone(x, zone || 'europe') && (!k || x.catFr === k)) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
@@ -7089,7 +7097,7 @@ function sealedResults(params, type = '') {
   // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
   return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'), drapeaux(zone))}</div>${type}</div>
-  ${leSet || tokens.length || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && duType(x), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${window.CallItOuAcheter && (tokens.length || leSet) ? CallItOuAcheter.enRecherche(res) : window.CallItOuAcheter && cat === 'Figurines' ? CallItOuAcheter.enRecherche(res.filter(x => !sealPhoto(x)), 5) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:20px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone || figs ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  ${leSet || tokens.length || vitrine || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && duType(x), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${window.CallItOuAcheter && (tokens.length || leSet) ? CallItOuAcheter.enRecherche(res) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:${vitrine ? 14 : 20}px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone || figs ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
