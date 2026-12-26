@@ -104,7 +104,7 @@
     return (rows || []).map(p => ({
       name: p.name || String(p.display_name || '').split(',')[0],
       label: String(p.display_name || '').split(',').slice(0, 3).map(x => x.trim()).filter(Boolean).join(', '),
-      lat: +p.lat, lon: +p.lon, cc: ((p.address && p.address.country_code) || '').toUpperCase()
+      lat: +p.lat, lon: +p.lon, cc: ((p.address && p.address.country_code) || '').toUpperCase(), adr: p.address || {}, imp: +p.importance || 0
     })).filter(p => isFinite(p.lat) && isFinite(p.lon));
   }
   async function reverse(lat, lon) {
@@ -187,12 +187,15 @@
     return list;
   }
   // Trois boutiques autour d'un code postal, pour la liste de cadeaux (liste.js). Rien n'est gardé de ce qui est tapé.
-  window.CallItBoutiques = async (cp, pays) => {
-    if (Date.now() - st.last < 1100) await new Promise(r => setTimeout(r, 1100)); // règle Nominatim : une requête par seconde
-    st.last = Date.now(); const p = (await geocode(cp + (pays ? ', ' + pays : '')))[0]; if (!p) return [];
+  window.CallItBoutiques = async (cp, cc, pays) => {
+    const lire = async q => { if (Date.now() - st.last < 1100) await new Promise(r => setTimeout(r, 1100)); st.last = Date.now(); return geocode(q); }; // règle Nominatim : une requête par seconde
+    // Un code postal existe dans plusieurs pays : d'abord celui du visiteur. Une ville se cherche partout, la sienne passant devant à taille proche.
+    const code = /\d/.test(cp) && !cp.includes(','), r = (code && pays && await lire(cp + ', ' + pays)) || [], l0 = r.length ? r : await lire(cp);
+    const p = l0.find(x => x.cc === cc && x.imp >= l0[0].imp * .75) || l0[0]; if (!p) return { lieu: '', l: [] };
+    const a = p.adr, lieu = [a.city || a.town || a.village || a.municipality || p.name, a.country].filter(Boolean).join(', ');
     const [osm, ov] = await Promise.all([osmShops(p.lat, p.lon, 15), overtureShops(p.lat, p.lon, 15), loadCurated()]);
     const l = mergeShops(osm, ov).map(s => { const c = curatedFor(s, p), t = (c && c.tags) || []; return { s, t, n: t.some(x => (TAG[x] || {}).warn) ? -1 : t.includes('scelle') ? 3 : t.length ? 2 : s.sure ? 1 : -1 }; }).filter(x => x.n > 0).sort((a, b) => b.n - a.n || a.s.d - b.s.d);
-    return l.slice(0, 3).map(({ s, t }) => ({ id: s.id, name: s.name, addr: s.addr || '', lat: s.lat, lon: s.lon, quoi: t.filter(x => ['scelle', 'unite', 'japonais'].includes(x)).map(x => tr(TAG[x].label)).slice(0, 2).join(', ') }));
+    return { lieu, l: l.slice(0, 3).map(({ s, t }) => ({ id: s.id, name: s.name, addr: s.addr || '', lat: s.lat, lon: s.lon, quoi: t.filter(x => ['scelle', 'unite', 'japonais'].includes(x)).map(x => tr(TAG[x].label)).slice(0, 2).join(', ') })) };
   };
   // garde : un autre rayon. La liste reste à l'écran jusqu'à la nouvelle, sauf si elle se fait attendre
   async function loadTrip(garde) {

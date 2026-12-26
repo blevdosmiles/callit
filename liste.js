@@ -148,8 +148,8 @@
   /* ---------- La page des proches ---------- */
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
   const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
-  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, // au départ sans limite : ses envies d'abord, toutes visibles
-    ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', achat: null, pays: '', sortie: null, offres: {} };
+  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, tient: 0, places: [], // au départ sans limite : ses envies d'abord, toutes visibles
+    ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', lieu: '', achat: null, pays: '', sortie: null, offres: {} };
   const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
   const ici = () => parseHash().parts[0] === 'liste';
   const pays = () => P.pays || S.country, siteEbay = () => (COUNTRY[pays()] || COUNTRY[S.country] || COUNTRY.FR).ebay;
@@ -204,6 +204,7 @@
       let r = null; try { const f = await fetch(SHARE_API + '/api/ebay/cadeau?' + p); r = f.ok ? await f.json() : null; } catch (e) { /* pas de réseau */ }
       if (P.code !== code) break;
       file.splice(0, lot.length); lot.forEach(([, , c], i) => P.prix.set(c, (r && r.lots && r.lots[i]) || null));
+      await tourFin; if (P.code !== code) break;
       if (ici()) bouge(dessiner);
     }
     enRoute = false;
@@ -237,7 +238,7 @@
     const o = objet(k), c = BYKEY.get(k), x = scelle(k), v = o && o[2] && meilleur(k);
     if (c) return imgNue(c);
     if (x) return sealPic(x, 26);
-    return o[1] === 'etb' ? '<img src="img/cadeaux/protection-etb.webp" alt="">' : o[1] === 'boite' ? '<img src="img/cadeaux/boite-rangement.webp" alt="">' : v && v.im ? `<img src="${esc(v.im)}" alt="" referrerpolicy="no-referrer">` : o[1] === 'funko' ? FIGURINE : PELUCHE;
+    return o[1] === 'etb' ? '<img src="data/cadeaux/protection-etb.webp" alt="">' : o[1] === 'boite' ? '<img src="data/cadeaux/boite-rangement.webp" alt="">' : v && v.im ? `<img src="${esc(v.im)}" alt="" referrerpolicy="no-referrer">` : o[1] === 'funko' ? FIGURINE : PELUCHE;
   }
   const VENTE = { etb: 'Beaucoup de collectionneurs gardent leurs coffrets fermés. Cette boîte transparente les protège de la poussière et des rayures, et ils restent beaux à exposer.', boite: 'Pour ranger les cartes qui ne vont pas dans un classeur.' };
   const amazon = k => { const o = objet(k), R = window.CallItRevenus; return o && MOTS[o[1]] && !o[2] && R ? R.shopLink('amazon', MOTS[o[1]][UI] || MOTS[o[1]].en) : null; };
@@ -294,6 +295,9 @@
     const vues = [], lire = []; let restent = 0;
     for (const x of M.l) { const k = x.c.key, p = place(k); if (vues.length >= P.montre) { restent++; continue; } if (P.prix.has(clePrix(k)) && p) continue; if (!P.prix.has(clePrix(k)) && !P.offres[k]) lire.push([k, langDe(k)]); vues.push(x); }
     lirePrix(lire);
+    // Une carte déjà montrée garde sa place : seules les autres se retournent
+    const avant = P.places.slice(0, vues.length), reste = vues.filter(x => !avant.includes(x.c.key));
+    const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); if (!P.tient || Date.now() >= P.tient || !vues.some(x => !P.prix.has(clePrix(x.c.key)))) P.places = vues.map(x => x.c.key);
     const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = x => { const k = x.c.key; return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<button type="button" class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(F(P.offres[k] === 'pris' ? 'Déjà pris' : 'Tu l’offres'))}</span>` : prixTxt(k)}</span></button>`; };
     const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
     return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Il en manque {0} sur {1}', M.manque.toLocaleString(LOCALE), M.total.toLocaleString(LOCALE)))}</span></span></div>
@@ -313,19 +317,19 @@
     const ks = derniere(); lirePrix(ks.map(k => [k, langDe(k)]));
     const l = ks.map(k => { const r = P.prix.get(clePrix(k)), v = r ? r.annonces.map(x => toUser(enEur(x.p, x.d))).sort((a, b) => a - b) : []; return [k, v.length >= 3 ? v[Math.floor(v.length / 3)] : 0]; }).filter(x => x[1] && x[1] <= budget()).sort((a, b) => b[1] - a[1])[0], x = l && scelle(l[0]);
     const ch = s => `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lon}`;
-    return `<div class="panel lk-mg" data-b="magasin"><div class="lk-mh"><h2>${esc(F('En magasin'))}</h2><form data-lk-cp><input class="num" name="cp" value="${esc(P.cp)}" maxlength="40" autocomplete="postal-code" enterkeyhint="search" placeholder="${esc(F('Code postal'))}" aria-label="${esc(F('Code postal'))}"><button class="btn small soft" aria-label="${esc(F('Chercher'))}">${icon('search', 16)}</button></form></div>
+    return `<div class="panel lk-mg" data-b="magasin"><div class="lk-mh"><h2>${esc(F('En magasin'))}</h2><form data-lk-cp><input class="num" name="cp" value="${esc(P.cp)}" maxlength="40" autocomplete="postal-code" enterkeyhint="search" placeholder="${esc(F('Ville ou code postal'))}" aria-label="${esc(F('Ville ou code postal'))}"><button class="btn small soft" aria-label="${esc(F('Chercher'))}">${icon('search', 16)}</button></form></div>
       ${x ? `<div class="lk-dem" data-b="demander">${sealPic(x, 40)}<div><b>${esc(/Booster Bundle$/i.test(x.name) ? F('Bundle de 6 boosters') : sealNom(x))}</b><span>${esc(F('Scellé. {0}, la dernière extension. Autour de {1}.', setName(sealSet(x)), prixEn(Math.round(l[1]), userCur())))}</span></div></div>` : ''}
       ${(P.shops || []).map(s => `<div class="lk-sh" data-b="shop:${esc(String(s.id))}"><span><b>${esc(s.name)}</b><span>${esc([s.addr, s.quoi].filter(Boolean).join(' · '))}</span></span><a class="lk-go" href="${esc(ch(s))}" target="_blank" rel="noopener">${esc(F('Y aller'))} ↗</a></div>`).join('')}
-      ${P.shopsEtat ? `<div class="lk-st">${esc(F(P.shopsEtat))}</div>` : P.shops && P.shops.length ? `<div class="lk-st">${esc(F('Appelle avant : le stock change vite.'))}</div>` : ''}</div>`;
+      ${P.shopsEtat || (P.shops && P.shops.length) ? `<div class="lk-st">${P.lieu ? esc(F('Autour de {0}.', P.lieu)) + ' ' : ''}${esc(F(P.shopsEtat || 'Appelle avant : le stock change vite.'))}</div>` : ''}</div>`;
   }
   async function chercherShops(cp) {
-    P.cp = cp; if (!cp || !window.CallItBoutiques) return; P.shopsEtat = 'Recherche des boutiques…'; dessiner();
-    try { P.shops = await CallItBoutiques(cp, (COUNTRY[pays()] || {}).name || ''); P.shopsEtat = P.shops.length ? '' : 'Aucune boutique de cartes trouvée à moins de 15 km.'; } catch (e) { P.shopsEtat = 'La recherche ne répond pas. Réessaie dans une minute.'; }
+    P.cp = cp; if (!cp || !window.CallItBoutiques) return; P.lieu = ''; P.shopsEtat = 'Recherche des boutiques…'; dessiner();
+    try { const r = await CallItBoutiques(cp, pays(), (COUNTRY[pays()] || {}).name || ''); if (P.cp !== cp) return; P.shops = r.l; P.lieu = r.lieu; P.shopsEtat = r.l.length ? '' : !r.lieu ? 'Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».' : 'Aucune boutique de cartes trouvée à moins de 15 km.'; } catch (e) { P.shopsEtat = 'La recherche ne répond pas. Réessaie dans une minute.'; }
     if (ici()) bouge(dessiner);
   }
 
   const reglages = () => `<div class="panel lk-qq" data-b="reglages"><b class="t">${esc(F('C’est pour quand ?'))}</b><div class="lk-ch">${[['jour', F('Aujourd’hui')], ['demain', F('Demain')], ['date', P.quand === 'date' && P.date ? dateC(P.date + 'T12:00') : F('Une date')], ['calme', F('Pas pressé')]].map(([v, t]) => `<button type="button" data-lk="quand" data-v="${v}" class="${P.quand === v ? 'on' : ''}" aria-pressed="${P.quand === v}">${esc(t)}</button>`).join('')}<input type="date" class="lk-date" tabindex="-1" aria-label="${esc(F('Une date'))}" min="${jour(Date.now() + 864e5)}" value="${esc(P.date)}"></div>
-    <label class="lk-bu"><span>${esc(F('Mon budget'))}</span><input type="range" min="0" max="${PALIERS.length - 1}" step="1" value="${P.budget}" style="--v:${P.budget / (PALIERS.length - 1) * 100}%"><b class="num">${esc(budgetTxt())}</b></label></div>`;
+    <label class="lk-bu"><span>${esc(F('Mon budget'))}</span><input type="range" min="0" max="${PALIERS.length - 1}" step="0.01" value="${P.budget}" aria-valuetext="${esc(budgetTxt())}" style="--v:${P.budget / (PALIERS.length - 1) * 100}%"><b class="num">${esc(budgetTxt())}</b></label></div>`;
   const budgetTxt = () => (budget() === Infinity ? F('Sans limite') : prixEn(budget(), userCur()));
 
   function vue() {
@@ -342,12 +346,26 @@
   }
   function dessiner() {
     if (!ici()) return;
+    const en = P.glisse && app.querySelector('.lk-page > [data-b="envies"]'); // le budget glisse : ses envies suivent, le reste attend qu'il se pose
     // Les images déjà affichées sont reprises telles quelles : redessiner ne les fait jamais clignoter
     const vieux = new Map(); app.querySelectorAll('.lk-page img').forEach(i => { const l = vieux.get(i.getAttribute('src')) || []; l.push(i); vieux.set(i.getAttribute('src'), l); });
     const champ = document.activeElement && document.activeElement.closest && document.activeElement.closest('.lk-mg input'), saisie = champ ? champ.value : null;
-    const t = document.createElement('template'); t.innerHTML = vue();
-    t.content.querySelectorAll('img').forEach(i => { const l = vieux.get(i.getAttribute('src')), v = l && l.shift(); if (v && v.complete) { v.className = i.className; i.replaceWith(v); } });
-    app.replaceChildren(t.content); app.dataset.r = 'liste'; document.body.dataset.face = G() ? 'galerie' : 'marche';
+    const t = document.createElement('template'); t.innerHTML = en ? blocEnvies() : vue();
+    // Nouveau budget : les cartes proposées ne changent qu'une fois, quand leurs prix sont lus
+    if (P.tient && !en) {
+      const c = app.querySelector('.lk-page > [data-b="collection"]'), c2 = t.content.querySelector('.lk-page > [data-b="collection"]');
+      if (c && c2 && P.tient > Date.now() && c2.querySelector('.lk-att')) c2.replaceWith(c); else P.tient = 0;
+    }
+    t.content.querySelectorAll('img').forEach(i => { if (!vieux.has(i.getAttribute('src'))) return; const l = vieux.get(i.getAttribute('src')), v = l && l.shift(); if (v && v.complete) { v.className = i.className; i.replaceWith(v); } });
+    if (en) { en.replaceWith(t.content); return; }
+    // Le bloc des réglages reste le même : le remplacer ferait lâcher le curseur qu'on est en train de glisser
+    const q = app.querySelector('.lk-page > .lk-qq'), q2 = t.content.querySelector('.lk-page > .lk-qq');
+    if (q && q2) {
+      const p = q.parentElement, n = q2.parentElement, i = [...n.childNodes].indexOf(q2), suite = [...n.childNodes];
+      const c = q.querySelector('.lk-ch'), c2 = q2.querySelector('.lk-ch'); if (c.innerHTML !== c2.innerHTML) c.replaceWith(c2);
+      [...p.childNodes].forEach(x => { if (x !== q) x.remove(); }); q.before(...suite.slice(0, i)); q.after(...suite.slice(i + 1));
+    } else app.replaceChildren(t.content);
+    app.dataset.r = 'liste'; document.body.dataset.face = G() ? 'galerie' : 'marche';
     document.title = (nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux')) + ' · CallIt!';
     if (saisie != null) { const c = app.querySelector('.lk-mg input'); if (c) { c.value = saisie; c.focus({ preventScroll: true }); } }
     window.CallItLogoAnime?.scan(app);
@@ -356,9 +374,10 @@
   // l'image et le nom de la carte touchée vont de leur ancienne place à la nouvelle.
   function bouge(faire) {
     if (calmMotion() || !app.querySelector('.lk-page')) return faire();
-    app.querySelectorAll('.lk-parti').forEach(x => x.remove()); app.getAnimations({ subtree: true }).forEach(a => { if (a.id === 'lc') a.finish(); });
     const lis = () => { const m = new Map(); app.querySelectorAll('.lk-page [data-b]').forEach(el => { const r = el.getBoundingClientRect(), f = {}; el.querySelectorAll('[data-f]').forEach(x => { if (x.closest('[data-b]') === el && !f[x.dataset.f]) f[x.dataset.f] = [x.getBoundingClientRect(), parseFloat(getComputedStyle(x).fontSize)]; }); const pr = el.parentElement.closest('[data-b]'); m.set(el.dataset.b, { el, r, f, pere: pr ? pr.dataset.b : '', avant: el.previousElementSibling && el.previousElementSibling.dataset.b }); }); return m; };
-    const a = lis(), y = scrollY; faire(); if (scrollY !== y) scrollTo(0, y); const b = lis(), o = { duration: DUREE, easing: DOUX, id: 'lc' };
+    const a = lis(), y = scrollY; // un mouvement en cours repart d'où il en est
+    app.getAnimations({ subtree: true }).forEach(x => { if (x.id === 'lc') x.cancel(); }); app.querySelectorAll('.lk-parti').forEach(x => { x.classList.remove('lk-parti'); x.remove(); }); app.querySelectorAll('.lk-tu').forEach(x => { x.style.visibility = ''; }); tourN++;
+    faire(); if (scrollY !== y) scrollTo(0, y); const b = lis(), o = { duration: P.glisse ? 300 : DUREE, easing: P.glisse ? 'cubic-bezier(.2,.7,.2,1)' : DOUX, id: 'lc' };
     const zero = { height: 0, paddingTop: 0, paddingBottom: 0, marginTop: 0, marginBottom: 0, overflow: 'hidden' }, haut = (el, h) => { const s = getComputedStyle(el); return { height: h + 'px', paddingTop: s.paddingTop, paddingBottom: s.paddingBottom, marginTop: s.marginTop, marginBottom: s.marginBottom, overflow: 'hidden' }; };
     const vu = r => r.bottom > -200 && r.top < innerHeight + 200, jobs = [];
     for (const [k, n] of b) {
@@ -377,11 +396,33 @@
       g.classList.add('lk-parti'); g.inert = true; if (ap && ap.parentElement === pere) ap.after(g); else if (v.pere) pere.prepend(g); else (app.querySelector('.lk-qq') || pere.lastChild).after(g);
       jobs.push([g, [haut(g, v.r.height), zero], () => g.remove()]);
     }
+    tourner(a, b, vu);
     for (const [el, k, fin] of jobs) { const x = el.animate(k, { ...o, ...(fin ? { fill: 'forwards' } : {}) }); if (fin) x.onfinish = fin; }
   }
 
+  // Une autre carte à la même place : la vignette se retourne dès que la nouvelle image est prête
+  let tourFin = Promise.resolve(), tourN = 0;
+  function tourner(a, b, vu) {
+    const run = ++tourN, finis = [];
+    const grille = app.querySelector('.lk-tu') && app.querySelector('.lk-tu').parentElement; if (!grille) return; if (getComputedStyle(grille).position === 'static') grille.style.position = 'relative';
+    const tuiles = m => [...m].filter(([, x]) => x.el.matches('.lk-tu')), vieilles = tuiles(a);
+    tuiles(b).forEach(([k, n], i) => {
+      const v = vieilles[i]; if (a.has(k) || !v || b.has(v[0]) || !vu(n.r)) return;
+      const g = v[1].el, im = n.el.querySelector('img'), T = 210;
+      g.removeAttribute('data-b'); g.inert = true; g.classList.add('lk-parti'); Object.assign(g.style, { position: 'absolute', margin: 0, left: n.el.offsetLeft + 'px', top: n.el.offsetTop + 'px', width: n.r.width + 'px' });
+      n.el.style.visibility = 'hidden'; grille.append(g);
+      finis.push(Promise.race([im && im.decode ? im.decode().catch(() => {}) : 0, new Promise(r => setTimeout(r, 700))]).then(() => {
+        if (run !== tourN) return;
+        const p = 'perspective(700px) ', x = g.animate([{ transform: p + 'rotateY(0)' }, { transform: p + 'rotateY(90deg)' }], { duration: T, delay: i * 25, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards', id: 'lc' });
+        x.onfinish = () => { g.remove(); n.el.style.visibility = ''; n.el.animate([{ transform: p + 'rotateY(-90deg)' }, { transform: p + 'rotateY(0)' }], { duration: T, easing: 'cubic-bezier(0,0,.2,1)', id: 'lc' }); };
+        return new Promise(r => setTimeout(r, 2 * T + i * 25 + 30));
+      }));
+    });
+    tourFin = Promise.all(finis);
+  }
+
   async function ouvrir(code) {
-    Object.assign(P, { code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
+    Object.assign(P, { code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
     const mien = Object.values(liens()).find(l => l.code === code);
     const [r, p] = await Promise.all([fetch(`${API}/${code}?${mien ? 'cle=' + mien.cle : 'j=' + jeton()}`).catch(() => null), P.pays ? null : fetch(SHARE_API + '/api/pays').then(x => x.json()).catch(() => null)]);
     if (P.code !== code) return; if (p && p.pays && COUNTRY[p.pays]) P.pays = p.pays;
@@ -425,15 +466,25 @@
   function montrer(k) { // une carte ouverte en bas de l'écran : on descend juste ce qu'il faut pour la voir
     if (P.ouv !== k) return; setTimeout(() => { const el = app.querySelector(`.lk-it[data-b="${CSS.escape(k)}"]`); if (!el) return; const r = el.getBoundingClientRect(), dy = Math.min(r.bottom + 14 - innerHeight, r.top - 12); if (dy > 4) scrollBy({ top: dy, behavior: calmMotion() ? 'instant' : 'smooth' }); }, calmMotion() ? 0 : DUREE);
   }
+  document.addEventListener('keydown', e => { // au clavier, un palier à la fois
+    const i = e.target, d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d || !i.matches || !i.matches('.lk-bu input')) return;
+    e.preventDefault(); i.value = Math.round(i.value) + d; i.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.lk-in[data-lk]')) { e.preventDefault(); e.target.click(); } });
   document.addEventListener('submit', e => { if (!e.target.matches('[data-lk-cp]')) return; e.preventDefault(); const i = e.target.cp; i.blur(); chercherShops(i.value.trim()); });
-  let budgetT = 0;
+  let budgetT = 0, budgetR = 0;
+  const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.tient = Date.now() + 1500; setTimeout(() => { if (P.tient && P.tient <= Date.now() && ici()) bouge(dessiner); }, 1520); if (ici()) bouge(dessiner); };
   document.addEventListener('input', e => {
     const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save('listeNom', i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
     if (!ici()) return;
-    if (i.matches('.lk-bu input')) { P.budget = +i.value; i.style.setProperty('--v', P.budget / (PALIERS.length - 1) * 100 + '%'); i.nextElementSibling.textContent = budgetTxt(); clearTimeout(budgetT); budgetT = setTimeout(() => { P.montre = 6; bouge(dessiner); }, 260); }
+    if (i.matches('.lk-bu input')) {
+      const b = Math.round(i.value); i.style.setProperty('--v', i.value / (PALIERS.length - 1) * 100 + '%');
+      clearTimeout(budgetT); budgetT = setTimeout(budgetPose, 350); if (b === P.budget) return;
+      P.budget = b; P.glisse = true; i.nextElementSibling.textContent = budgetTxt(); i.setAttribute('aria-valuetext', budgetTxt());
+      if (!budgetR) budgetR = requestAnimationFrame(() => { budgetR = 0; if (P.glisse) bouge(dessiner); });
+    }
   });
-  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.lk-date') && e.target.value) choisirDate(e.target.value); });
+  document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.lk-bu input')) return budgetPose(); if (e.target.matches && e.target.matches('.lk-date') && e.target.value) choisirDate(e.target.value); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && P.achat && !P.achat.revenu && ici() && P.offres[P.achat.k] === 'moi') { P.achat.revenu = true; bouge(dessiner); } });
 
   const baseRender = render;
