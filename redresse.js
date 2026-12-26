@@ -535,7 +535,7 @@
       if (f && f.score >= 0.75) { const r = aire(f.q) / (aire(q) || 1), cx = q.reduce((t, p) => t + p[0], 0) / 4, cy = q.reduce((t, p) => t + p[1], 0) / 4, xs = f.q.map(p => p[0]), ys = f.q.map(p => p[1]);
         if (r > 1.5 && r < 2.6 && cx > Math.min(...xs) && cx < Math.max(...xs) && cy > Math.min(...ys) && cy < Math.max(...ys)) q = f.q;
         // Le repérage par la couleur a pris la toploader, et la recherche par les bords a trouvé la carte dedans : on prend la carte
-        else if (f.dans && r > 1 / 1.75 && r < 1 / 1.25) { const qx = q.map(p => p[0]), qy = q.map(p => p[1]);
+        else if (f.dans && r > 1 / 1.75 && r < 1 / 1.25 && !estCarte(q) && !bordureCouleur(q, f.q)) { const qx = q.map(p => p[0]), qy = q.map(p => p[1]);
           if (f.q.every(([x, y]) => x > Math.min(...qx) && x < Math.max(...qx) && y > Math.min(...qy) && y < Math.max(...qy))) q = f.q; } } }
     // Carte posée sur un carton ou dans une toploader : on prend la carte (coins arrondis) ; sinon, carte dans un boîtier gradé ?
     let carte = null; // la carte trouvée dans son fond : déjà calée sur son bord, le recalage fin pourrait repartir sur le fond
@@ -731,6 +731,21 @@
     const q = snapEdges(); if (q && frameCover(RD.img, q) >= 0.55) { pose(versCarte(q) || q); return true; }
     const f = findCard(RD.img); if (!f) return false;
     const v = versCarte(f.q); if (v) pose(v); else { pose(f.q); if (!surCarte || estCarte(f.q)) refineSnap(f.q); } return true;
+  }
+  /* 26/12/2026 (Alakazam e-Card de Jérémie : « les contours présélectionnés n'ont aucun sens ») : le bon contour était remplacé
+     par le cadre intérieur, pris pour une carte dans une toploader (la bordure des e-Card est très large). À travers le plastique
+     d'une toploader on voit le fond ; une bordure imprimée est vive et d'une autre couleur que le fond de la photo : le grand
+     rectangle est alors déjà la carte. Mesuré sur 299 images : la règle ne servait que 9 fois, toujours à tort. */
+  function bordureCouleur(ext, int) {
+    const S = pix(RD.img), med = v => v.sort((a, b) => a - b)[v.length >> 1], med3 = L => [0, 1, 2].map(k => med(L.map(p => p[k])));
+    const at = (q, u, v) => [0, 1].map(k => (q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v), B = [], F = [];
+    for (let j = 0; j < 40; j++) { const t = 0.1 + 0.8 * j / 39;
+      for (const [u, v] of [[t, 0], [1, t], [t, 1], [0, t]]) { const a = at(ext, u, v), b = at(int, u, v);
+        for (const m of [0.35, 0.5, 0.65]) { const c = coul(S, (a[0] + (b[0] - a[0]) * m) * S.w, (a[1] + (b[1] - a[1]) * m) * S.h); if (c) B.push(c); }
+        const f = coul(S, 3 + u * (S.w - 7), 3 + v * (S.h - 7)); if (f) F.push(f); } }
+    if (B.length < 200 || F.length < 80) return false;
+    const b = med3(B), f = med3(F), vif = med(B.map(c => Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2])));
+    return vif >= 70 && Math.abs(b[0] - f[0]) + Math.abs(b[1] - f[1]) + Math.abs(b[2] - f[2]) >= 180;
   }
   // Rectangle aux coins arrondis (au moins deux arrondis, aucun carré) : c'est une carte
   // Le cadre trouvé est déjà la carte (format carte à 3 % près et coins arrondis) : on ne cherche pas de carte dans un boîtier,
