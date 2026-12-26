@@ -2258,7 +2258,7 @@ html.premiere #app > .loading .sub { display: none; }
 .st-autre > :last-child:not(:first-child) { flex: none; }
 @media (max-width: 375px) { .srch-ligne .ce-menu { padding: 0 8px 0 11px; gap: 3px; } .srch-ligne .ce-menu.mis { padding-right: 11px; } .srch-ligne .ce-menu.mis > svg { display: none; } }
 /* Langue, État, « Cartes / Scellés » sur une ligne : le bouton État passait sous « Cartes » en allemand, espagnol et italien, et sur petit téléphone (26/12/2026) */
-.srch-ligne .fls { display: inline-flex; align-items: center; gap: 5px; } .srch-ligne .fls .lg-flag { margin: 0; }
+.srch-ligne .ce-menu > .fls { display: inline-flex; align-items: center; gap: 5px; overflow: visible; } .srch-ligne .fls .lg-flag { margin: 0; }
 @media (max-width: 440px) {
   .srch-ligne:has(.fls) .ce-menu { padding: 0 9px 0 12px; gap: 5px; } .srch-ligne .fls .lg-flag { width: 18px; height: 12px; }
 }
