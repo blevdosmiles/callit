@@ -657,6 +657,8 @@
 
   /* ---------- L'écran ---------- */
   const CAM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+  // Tourner la photo (26/12/2026, Jérémie confondait ↻ avec « Changer ») : une carte et la flèche qui la fait pivoter
+  const PIVOT = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="10" width="9" height="12" rx="1.5"/><path d="M9 4h5a6 6 0 0 1 6 6v5"/><path d="M16.5 12l3.5 3.5 3.5-3.5"/></svg>';
   const IMG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
   const LAMPE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/></svg>';
   const CARTE = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/></svg>';
@@ -670,29 +672,33 @@
   // Vignette : la photo d'origine autour de la carte, avec le contour retenu en vert (11/12/2026) : on voit le calage sans rouvrir
   function vignette(f, img) {
     const c = R().contour && R().contour(f), e = etatContour(f);
+    // Carte tenue à l'envers : la vignette suit « Tourner » (26/12/2026 ; avant, seule la mesure tournait et le bouton semblait sans effet)
+    const env = c && Math.abs(c.q[1][0] - c.q[0][0]) * c.w > Math.abs(c.q[1][1] - c.q[0][1]) * c.h && c.q[1][0] < c.q[0][0] ? ' style="transform:rotate(180deg)"' : '';
     // Pas de contour à montrer : la photo entière
-    if (c && e !== 'sur') return `<svg class="scn-cont" viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Recto'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/></svg>`;
+    if (c && e !== 'sur') return `<svg class="scn-cont"${env} viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Recto'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/></svg>`;
     if (!c) return `<img src="${img}" alt="">`;
     const P = c.q.map(([x, y]) => [x * c.w, y * c.h]), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.max(x1 - x0, y1 - y0) * 0.07;
     const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m].map(v => Math.round(v)).join(' '), sw = Math.max(x1 - x0, y1 - y0) / 80;
-    return `<svg class="scn-cont" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Contour de la carte'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/><path d="${R().traceCarte(P)}" data-coins="${P.map(p => p.map(v => Math.round(v)).join(' ')).join(' ')}" fill="none" stroke="var(--gain)" stroke-width="${sw.toFixed(1)}" stroke-linejoin="round"/></svg>`;
+    return `<svg class="scn-cont"${env} viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Contour de la carte'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/><path d="${R().traceCarte(P)}" data-coins="${P.map(p => p.map(v => Math.round(v)).join(' ')).join(' ')}" fill="none" stroke="var(--gain)" stroke-width="${sw.toFixed(1)}" stroke-linejoin="round"/></svg>`;
   }
+  // 26/12/2026 (Jérémie) : le centrage se lance entre « Recaler » et le picto « Changer la photo », sous le recto ; dès que la photo est
+  // là, carte reconnue ou non, donc il ne bouge pas. Carte déjà analysée : « Voir le résultat » prend le relais (actions)
+  const centrer = off => relance() || (CTR.key && analysee()) ? '' : `<button type="button" class="scn-b scn-centrer" data-sc="go" aria-label="${esc(T('Mesurer le centrage'))}"${off}>${T('Centrage')}</button>`;
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const offc = SC.busy && SC.busy !== 'recto' && SC.busy !== 'verso' ? ' disabled' : ''; // une photo se met en place : l'autre face peut déjà être choisie (elle attend son tour)
     const choix = `<span class="scn-acts">${guidee() ? `<button type="button" class="scn-b" data-sc="photo" data-v="${f}"${offc}>${CAM} ${T('Photo')}</button>` : tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${offc}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${offc}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${guidee() ? `<button type="button" class="scn-reprise" data-sc="photo" data-v="${f}" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}"${off}>${CAM}</button>` : tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${T('Retourner')}" title="${T('Retourner')}"${off}>↻</button>${(SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler' ? `<span class="scn-acaler">${T('À caler')}</span>` : etatContour(f) === 'sur' ? '<span class="scn-ok" aria-hidden="true">✓</span>' : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button><label class="scn-b soft">${T('Changer')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off}></label></span>` : '';
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${guidee() ? `<button type="button" class="scn-reprise" data-sc="photo" data-v="${f}" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}"${off}>${CAM}</button>` : tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${esc(T('Tourner'))}" title="${esc(T('Tourner'))}"${off}>${PIVOT}</button>${(SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler' ? `<span class="scn-acaler">${T('À caler')}</span>` : etatContour(f) === 'sur' ? '<span class="scn-ok" aria-hidden="true">✓</span>' : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recaler')}</button>${f === 'recto' ? centrer(off) : ''}<label class="scn-b soft scn-changer" title="${esc(T('Changer la photo'))}">${IMG}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off} aria-label="${esc(T('Changer la photo'))}"></label></span>` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   const sansDetail = () => !SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f));
-  // 26/12/2026 (Jérémie : la ligne prenait toute la largeur et « Mesurer le centrage » paraissait petit) : une option, donc un
-  // petit bouton à côté du bouton principal ; le toucher ouvre le choix des photos, puis la section des détails s'affiche
+  // 26/12/2026 (Jérémie : la ligne prenait toute la largeur) : une option, donc un petit bouton sous les photos ; le toucher ouvre le choix des photos, puis la section des détails s'affiche
   const pousse = () => sansDetail() ? `<label class="scn-b soft scn-pousse">${PLUS}${T('Analyse poussée')}<input type="file" accept="image/*" multiple class="sr" data-scdet="1"${SC.busy ? ' disabled' : ''} aria-label="${esc(T('Ajouter des gros plans'))}"></label>` : '';
   function details() {
     // Écran d'arrivée allégé (17/12/2026, test avec 6 profils) : les gros plans ne se proposent qu'une fois la carte analysée, ou s'il y en a déjà
-    // Avant l'analyse : « Analyse poussée » est un petit bouton à côté de « Mesurer le centrage » (pousse())
+    // Avant l'analyse : « Analyse poussée » est un petit bouton sous les photos (pousse())
     if (sansDetail()) return '';
     const n = SC.det.length, busy = SC.busy === 'det', off = SC.busy ? ' disabled' : '', v = !!imgOf('verso');
     const ths = SC.det.map((x, i) => `<button type="button" class="scn-th" data-sc="voir" data-i="${i}" aria-label="${esc(T('Détail {0}', i + 1))}"${off}><img src="${x.th}" alt=""></button>` /* face et type trouvés tout seuls : plus de pastilles R/V ni d'icône (17/12/2026) */).join('');
@@ -764,7 +770,7 @@
     // Photos de l'Analyse poussée ajoutées avant l'analyse (17/12/2026, Jérémie ne trouvait pas comment la lancer) : « Lancer
     // l'analyse » en bouton principal, le centrage reste à côté
     const pousse = !analysee() && SC.det.length && iaOk(), lancer = pousse ? `<button type="button" class="btn primary" data-sc="relance"${off}>${T('Lancer l’analyse')}</button>` : '';
-    // 26/12/2026 (Jérémie : « du coup le bouton de centrage s'est décalé ») : « Mesurer le centrage » reste à sa place (bouton()), carte trouvée ou non
+    // 26/12/2026 (Jérémie : « du coup le bouton de centrage s'est décalé ») : le centrage reste à sa place (centrer()), carte trouvée ou non
     const fait = analysee() || pousse, mes = !relance() && analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : '';
     // Ajoutée d'ici : « Carte suivante » vide le Scanner
     if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${lancer}${ligneRange()}<button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}</div>`;
@@ -789,18 +795,19 @@
   // La case de la collection, le bouton, puis « Tu vas obtenir » (ce que le résultat montrera)
   function bouton() {
     const r = imgOf('recto'), off = SC.busy ? ' disabled' : '', ok = iaOk();
-    if (SC.busy === 'prep') return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Préparation…')}</button></div>`;
+    if (SC.busy === 'prep') return `<div class="scn-go"><span class="small" role="status">${T('Préparation…')}</span></div>`;
     const li = (t, x) => `<li><span aria-hidden="true">✓</span><span>${T(t)}${x ? ` <b>${T(x)}</b>` : ''}</span></li>`;
     const quoi = ''; // « Tu vas obtenir » et la ligne du compte retirés (17/12/2026) : l'écran garde le recto, le verso et le bouton
     const caseCol = '';
-    if (!r) return `<div class="scn-go"><button type="button" class="btn primary" disabled>${T('Mesurer le centrage')}</button><span class="small">${T('Ajoute au moins le recto.')}</span></div>${quoi}`;
+    if (!r) return quoi; // l'aide sous les étapes dit déjà d'ajouter le recto
     // 26/12/2026 : dès que le recto est là, la mesure peut commencer ; la carte se lit ou se choisit pendant ce temps
     const deja = ok && !aRelancer().length;
     // Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse
     // tout de suite (Analyse poussée). Avant, « Mesurer le centrage » ramenait à l'ancien résultat sans lire les nouvelles photos.
     if (relance()) return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button><span class="small">${T('La note est revue avec tes gros plans.')}</span></div>${quoi}`;
     if (CTR.key && analysee()) return quoi; // « Voir le résultat » est sous la carte reconnue (actions)
-    return `${caseCol}<div class="scn-go"><button type="button" class="btn primary" data-sc="go"${off}>${T('Mesurer le centrage')}</button>${pousse()}${deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : ''}</div>${quoi}`;
+    const reste = pousse() + (deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : '');
+    return reste ? `${caseCol}<div class="scn-go">${reste}</div>${quoi}` : quoi;
   }
   function view() {
     // Téléphone : le bouton est juste sous les photos, au-dessus de la carte trouvée ou des cartes possibles, donc il ne bouge pas

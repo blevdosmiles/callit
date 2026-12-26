@@ -3366,16 +3366,20 @@ function ctrLigne(it) {
    1re édition : Cardmarket ne sépare pas son prix, même repère prudent que le Mode Live (×2,5), toujours dit « estimation ».
    Langue : même règle que la collection (ownLangK). */
 const CTR_FIRST_K = 2.5;
+// Tampon « Edition 1 » dessiné (Mode Live et Scanner)
+const ED1_LOGO = `<svg class="lv-ed1" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#0b0b0b"/><defs><path id="lved1arc" d="M8.6 20.5a11.4 11.4 0 0 1 22.8 0"/></defs><text font-size="5.8" font-weight="700" fill="#fff" letter-spacing="1.1" font-family="Helvetica,Arial,sans-serif"><textPath href="#lved1arc" startOffset="50%" text-anchor="middle">EDITION</textPath></text><text x="20.4" y="32.4" font-size="16" font-weight="700" fill="#fff" text-anchor="middle" font-family="Georgia,'Times New Roman',serif">1</text></svg>`;
 function ctrEx(c, drapeaux) { // drapeaux : seulement au Scanner (22/12/2026), « Analyser la carte » garde EN, FR…
   if (!c || !PKM) return '';
   const ch = (k, v, on, lab) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="${k}" data-v="${v}" aria-pressed="${on}">${lab}</button>`;
-  const ed = c.f & 2 ? ch('first', '0', !CTR.first, F('Illimitée')) + ch('first', '1', !!CTR.first, F('1re édition')) : '';
+  /* Au Scanner (26/12/2026, Jérémie : « Illimitée / 1re édition » ne se comprenait pas) : le logo du tampon, puis Non / Oui */
+  const ed = !(c.f & 2) ? '' : drapeaux ? `<span class="ex-ed1">${ED1_LOGO}${F('1re édition')}</span><span class="ex-on" role="group" aria-label="${esc(tr('1re édition'))}">${ch('first', '0', !CTR.first, F('Non'))}${ch('first', '1', !!CTR.first, F('Oui'))}</span>`
+    : ch('first', '0', !CTR.first, F('Illimitée')) + ch('first', '1', !!CTR.first, F('1re édition'));
   const lus = CTR.langVue && CTR.langVue.key === c.key && !c.langs.includes(CTR.langVue.l) ? [...c.langs, CTR.langVue.l] : c.langs; // langue lue sur la carte, absente de la base
   const lg = lus.length > 1 ? lus.map(l => { const n = esc((LANG[l] || {}).name ? tr(LANG[l].name) : l.toUpperCase()); // drapeaux seuls, comme la fenêtre Partager (Jérémie, 22/12/2026)
     return drapeaux && langFlag(l) ? `<button class="chip ex-lg" data-act="ctrex" data-k="lang" data-v="${l}" aria-pressed="${CTR.lang === l}" aria-label="${n}" title="${n}">${langFlag(l)}</button>` : ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase())); }).join('') : '';
   if (!ed && !lg) return '';
   const vu = ed && CTR.first && CTR.ed1Vu === c.key ? `<div class="small">${F('Tampon « Edition 1 » repéré sur ta photo, à gauche sous l’illustration : vérifie qu’il est bien là.')}</div>` : '';
-  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap${drapeaux ? ' ex-lgs' : ''}" role="group" aria-label="${esc(tr('Langue'))}">${lg}</div>` : ''}</div>`;
+  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap${drapeaux ? ' ex-ed' : ''}">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap${drapeaux ? ' ex-lgs' : ''}" role="group" aria-label="${esc(tr('Langue'))}">${lg}</div>` : ''}</div>`;
 }
 // Cote CallIt! de l'exemplaire non gradé (devise de l'utilisateur, arrondie comme une cote) : { u, estim } ou null
 function ctrCote(c) {
