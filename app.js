@@ -738,7 +738,7 @@ const saisi = (v, cur) => {
 };
 const wishMax = x => saisi(x.max, x.cur); // prix max d'une envie
 // Montants ronds écrits en euros (5, 20, 50…) : × 1 en dollars, livres et francs suisses, × 10 en couronnes suédoises, × 500 en forints
-// (« AR et SIR à moins de 5 Ft » ne trouvait aucune carte, 24/12/2026)
+// (« AR et SAR à moins de 5 Ft » ne trouvait aucune carte, 24/12/2026)
 let ECH = [0, 1];
 const echDevise = () => {
   const r = rate(userCur()) || 1; if (ECH[0] === r) return ECH[1];
@@ -1394,7 +1394,7 @@ const PRESETS = {
   holo: { label: 'Holo anciennes', test: c => (c.f & 1) && c.set.date && c.set.date < '2003-07' && c.set.reg === 'en' },
   japon: { label: 'Japonaises', test: c => c.set.reg === 'ja' && c.langs.includes('ja') },
   first: { label: 'Éditions 1', test: c => c.f & 2 },
-  petitprix: { get label() { return 'AR et SIR à moins de ' + money(5 * echDevise(), null, 0); }, test: c => AR_SIR.has(rar(c)) && price(c) != null && toUser(price(c)) < 5 * echDevise() }
+  petitprix: { get label() { return 'AR et SAR à moins de ' + money(10 * echDevise(), null, 0); }, test: c => AR_SIR.has(rar(c)) && price(c) != null && toUser(price(c)) < 10 * echDevise() }
 };
 
 // Noms français connus pour des cartes dont la base n'a que le nom anglais

@@ -82,7 +82,7 @@
 .acp-h .t5-inf .px b { font-size: 21px; }
 .acp-h .t5-dots { left: 12px; right: auto; bottom: 16px; }
 
-/* 3. Art Rares à petit prix */
+/* 3. AR et SAR à saisir */
 .acr { background: #0b1418; }
 .acp > .sk.acr { height: 344px; }
 .ar-cs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
@@ -93,30 +93,44 @@
 .ar-bk { transform: rotateY(180deg); object-fit: cover; }
 .ar-lg { display: block; margin-top: 8px; text-align: center; }
 .ar-lg em { display: block; font-style: normal; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ar-lg b { font-size: 15px; font-weight: 600; }
+.ar-lg b { height: 20px; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.ar-sa { padding: 2px 5px; border-radius: 5px; background: #f3c969; color: #221a05; font: 700 10.5px/1.2 var(--sans); }
 
 /* 4 et 5. Quiz et bloc du jour */
 .acq-g { display: grid; gap: 12px; }
 .acq { display: flex; flex-direction: column; height: 388px; }
 .acq > .acp-a, .acq-pg { margin-top: auto; }
 .acq > .acp-a { padding-top: 16px; }
-.acq-du { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: 28px; margin-top: 24px; }
-.acq-du button { position: relative; width: 128px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; animation: 7s cubic-bezier(.45, .05, .25, 1) infinite paused; }
+.acq-du { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: 28px; margin-top: 32px; }
+.acq-du button { position: relative; width: 128px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transform-origin: 50% 45%; animation: 7s cubic-bezier(.45, .05, .25, 1) infinite paused; }
 .acq-du .cimg { width: 128px; height: 179px; box-shadow: 0 14px 26px rgba(0, 0, 0, .5); }
 .acq-du em { display: block; margin-top: 8px; font-style: normal; font-weight: 600; font-size: 14px; line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); }
+/* Chaque carte passe devant à son tour, en grand, avec « ? € » ; l'autre recule dans l'ombre (Jérémie, 26/12/2026) */
 .acq-du .g { transform: rotate(-3deg); animation-name: acqg; } .acq-du .d { transform: rotate(3deg); animation-name: acqd; }
-@keyframes acqg { 0%, 6%, 100% { transform: rotate(-3deg); } 14%, 44% { transform: translate(8px, -3px) rotate(0) scale(1.08); } 54%, 94% { transform: translate(-3px, 3px) rotate(-5deg) scale(.92); } }
-@keyframes acqd { 0%, 6%, 100% { transform: rotate(3deg); } 14%, 44% { transform: translate(3px, 3px) rotate(5deg) scale(.92); } 54%, 94% { transform: translate(-8px, -3px) rotate(0) scale(1.08); } }
+@keyframes acqg { 0%, 5%, 97%, 100% { transform: rotate(-3deg); z-index: 1; } 14%, 46% { transform: translate(20px, -2px) rotate(0) scale(1.17); z-index: 2; } 51% { z-index: 1; } 56%, 88% { transform: translate(6px, 0) rotate(-7deg) scale(.8); z-index: 1; } }
+@keyframes acqd { 0%, 5%, 97%, 100% { transform: rotate(3deg); z-index: 1; } 14%, 46% { transform: translate(-6px, 0) rotate(7deg) scale(.8); z-index: 1; } 51% { z-index: 2; } 56%, 88% { transform: translate(-20px, -2px) rotate(0) scale(1.17); z-index: 2; } }
+.acq-du button::after { content: ""; position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 128 / 179; border-radius: 4.7% / 3.4%; background: #05060f; opacity: 0; pointer-events: none; animation: 7s ease-in-out infinite paused; }
+.acq-du .g::after { animation-name: acqo2; } .acq-du .d::after { animation-name: acqo1; }
+@keyframes acqo1 { 0%, 5%, 56%, 100% { opacity: 0; } 14%, 46% { opacity: .6; } }
+@keyframes acqo2 { 0%, 46%, 97%, 100% { opacity: 0; } 56%, 88% { opacity: .6; } }
 .acq-du s { position: absolute; z-index: 3; top: 132px; padding: 5px 11px; border-radius: 999px; background: #fff; color: #12121a; font-family: var(--serif); font-weight: 600; font-size: 17px; text-decoration: none; transform: scale(0); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); animation: 7s cubic-bezier(.3, 1.4, .5, 1) infinite paused; }
 .acq-du .g s { left: -10px; animation-name: acqp1; } .acq-du .d s { right: -12px; animation-name: acqp2; }
-@keyframes acqp1 { 0%, 10%, 50%, 100% { transform: scale(0); } 16%, 44% { transform: scale(1); } }
-@keyframes acqp2 { 0%, 50%, 100% { transform: scale(0); } 56%, 94% { transform: scale(1); } }
+@keyframes acqp1 { 0%, 13%, 50%, 100% { transform: scale(0); } 18%, 45% { transform: scale(1); } }
+@keyframes acqp2 { 0%, 55%, 92%, 100% { transform: scale(0); } 60%, 87% { transform: scale(1); } }
+/* La personne choisit : les cartes s'arrêtent sous la souris */
+@media (hover: hover) { .acq-du:hover button, .acq-du:hover button::after, .acq-du:hover s { animation-play-state: paused !important; } }
+/* Bouton seul dans un bloc du jour : au milieu, sous les cartes. « Jouer » respire et envoie une onde */
+.acq > .acp-a > .acp-go:only-child { margin: 0 auto; }
+.acj-jo { position: relative; min-width: 120px; min-height: 44px; font-size: 16px; animation: acjj 3.2s ease-in-out infinite paused; }
+.acj-jo::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(255, 255, 255, .5); opacity: 0; animation: acjo 3.2s ease-out infinite paused; pointer-events: none; }
+@keyframes acjj { 0%, 52%, 100% { transform: none; } 12% { transform: scale(.96); } 26% { transform: scale(1.07); } 38% { transform: scale(.99); } }
+@keyframes acjo { 0%, 18% { transform: none; opacity: 0; } 24% { opacity: .55; } 62%, 100% { transform: scale(1.3, 1.75); opacity: 0; } }
 .acq-ec { position: absolute; z-index: -1; left: 50%; top: -8px; width: 100px; height: 230px; margin-left: -50px; overflow: visible; pointer-events: none; }
 .acq-ec path { fill: none; stroke-dasharray: 300; stroke-dashoffset: 300; animation: 3.5s linear infinite paused; }
 .acq-ec .h { stroke: #8dffc9; stroke-width: 14; opacity: 0; animation-name: acqh; } .acq-ec .c { stroke: #f4fff9; stroke-width: 4; animation-name: acqc; }
 @keyframes acqc { 0%, 2% { stroke-dashoffset: 300; opacity: 1; } 10% { stroke-dashoffset: 0; opacity: 1; } 20% { opacity: .8; } 45%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes acqh { 0%, 2% { stroke-dashoffset: 300; opacity: .4; } 10% { stroke-dashoffset: 0; opacity: .4; } 45%, 100% { stroke-dashoffset: 0; opacity: 0; } }
-.acp-la button, .acp-la .acq-du s, .acp-la .acq-ec path, .acp-la .acj-so img { animation-play-state: running; }
+.acp-la button, .acp-la button::before, .acp-la .acq-du button::after, .acp-la .acq-du s, .acp-la .acq-ec path, .acp-la .acj-so img { animation-play-state: running; }
 .acq-pg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .acq-pg u { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .28); } .acq-pg u:first-child { background: #fff; }
 .acq-n { margin-top: 8px; font-size: 13px; text-align: center; text-wrap: balance; }
@@ -206,7 +220,7 @@
   .ar-k:nth-child(n+4) { display: block; }
   .acq-g { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .acq { height: 420px; }
-  .acq-du { gap: 44px; } .acq-du button, .acq-du .cimg { width: 142px; } .acq-du .cimg { height: 199px; }
+  .acq-du { gap: 44px; } .acq-du button, .acq-du .cimg { width: 134px; } .acq-du .cimg { height: 187px; }
   .acj-ev .cimg { width: 140px; height: 196px; } .acj-ev .cimg:nth-child(2) { width: 160px; height: 224px; }
   .acj-so { width: 372px; }
   .acj-so img { width: 142px; height: 199px; } .acj-so img:nth-child(1) { left: 192px; } .acj-so img:nth-child(2) { left: 176px; } .acj-so img:nth-child(3) { left: 156px; }
@@ -217,7 +231,7 @@
   .acq:only-child > .acp-h2 { max-width: 320px; }
   .acq:only-child > .acj-ev, .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acj-er, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
   .acq:only-child > .acj-vo button { width: 188px; } .acq:only-child > .acj-ca { width: 400px; right: 28px; } .acq:only-child > .acj-ev { right: 40px; }
-  .acq:only-child > .acp-a { justify-content: flex-start; gap: 24px; }
+  .acq:only-child > .acp-a { justify-content: flex-start; gap: 24px; } .acq:only-child > .acp-a > .acp-go:only-child { margin: 0; }
 }
 @media (min-width: 700px) and (max-width: 899px) { .ar-k:nth-child(n+4) { display: none; } .ar-cs { grid-template-columns: repeat(3, 104px); justify-content: end; } .acr { height: 240px; } .acq { height: 440px; } }
 @media (min-width: 900px) {
@@ -232,7 +246,7 @@
   .acp-ec { position: absolute; right: 28px; top: 36px; width: 110px; height: 154px; transform: rotate(-4deg); }
   .acp-ec .cimg { box-shadow: 0 14px 26px rgba(0, 0, 0, .55); }
 }
-@media (prefers-reduced-motion: reduce) { .acp *, .acp *::before { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .acp *, .acp *::before, .acp *::after { animation: none !important; } }
 
 /* Barre du haut sur ordinateur (26/12/2026) : ni icônes ni fond, un trait vert sous la page ouverte, le profil en rond à côté du ☰ */
 @media (min-width: 700px) {

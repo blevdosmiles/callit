@@ -1,7 +1,7 @@
 /* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12 vues avec Jérémie, fil « Donner envie de cliquer sur l'accueil »).
    Plus de barre de recherche ni de tuiles : on vient pour scanner, regarder des cartes ou jouer. Dans l'ordre :
-   - téléphone : le scan en petit, les cartes en hausse à côté, puis les Art Rares à petit prix, le quiz et le bloc du jour ;
-   - ordinateur : le scan et « Une enchère en vue ? », les Art Rares, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
+   - téléphone : le scan en petit, les cartes en hausse à côté, puis les AR et SAR à saisir, le quiz et le bloc du jour ;
+   - ordinateur : le scan et « Une enchère en vue ? », les AR et SAR, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
    Règles : les titres sont DANS les blocs ; rien d'inventé (le scan montre une démonstration, jamais une note ni un défaut ; le taux de
    réussite du quiz ne s'affiche qu'avec assez de vraies réponses) ; le plus important est que ce soit fluide : une seule nébuleuse
    animée par bloc du haut, ailleurs une image qui glisse ; tout ce qui bouge s'arrête hors de l'écran.
@@ -113,28 +113,31 @@
       <div class="acp-a"><a class="acp-go" href="#/annonce">${tr('Vérifier')}</a><a class="acp-lv" href="#/live"><i aria-hidden="true"></i>Mode Live</a></div></section>`;
   }
 
-  /* ---------- 3. Art Rares à petit prix : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
-  const N_AR = 5;
+  /* ---------- 3. AR et SAR à saisir : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
+  const N_AR = 5, estSar = c => rar(c) === 'Special illustration rare';
   let AR = null, melee = 0; // { sig, ordre: les cartes mélangées, at }
   function arLot() {
     if (!PKM) return null;
     const sig = GAME + '|' + CARDS.length + '|' + userCur() + '|' + (typeof IMGS !== 'undefined' && IMGS ? 1 : 0);
     if (!AR || AR.sig !== sig) {
-      const l = CARDS.filter(c => rar(c) === 'Illustration rare' && !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR && AR.vues; if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
+      const l = CARDS.filter(c => !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR && AR.vues; if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
       const a = l.map(c => [h32(melee + '|' + c.key), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
       const encore = (garde || []).filter(c => l.includes(c)); // des données viennent d'arriver : les cartes affichées restent les mêmes
-      AR = { sig, ordre: encore.concat(a.filter(c => !encore.includes(c))), at: 0, vues: null };
+      // Deux SAR par tirage de cinq (Jérémie, 26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
+      const reste = a.filter(c => !encore.includes(c)), sar = reste.filter(estSar), simple = reste.filter(c => !estSar(c)), ordre = encore.slice(0, N_AR);
+      while (sar.length >= 2 && simple.length >= 3) ordre.push(simple.pop(), sar.pop(), simple.pop(), simple.pop(), sar.pop());
+      AR = { sig, ordre, at: 0, vues: null };
     }
     if (AR.ordre.length < N_AR * 2) return null;
     if (!AR.vues) AR.vues = AR.ordre.slice(0, N_AR);
     return AR.vues;
   }
   const arSuite = () => { AR.at = (AR.at + N_AR) % AR.ordre.length; const l = []; for (let i = 0; i < N_AR; i++) l.push(AR.ordre[(AR.at + i) % AR.ordre.length]); return l; };
-  const arTexte = c => `<em>${esc(cardName(c))}</em><b>${eurC(price(c))}</b>`;
+  const arTexte = c => `<em>${esc(cardName(c))}</em><b>${estSar(c) ? '<i class="ar-sa">SAR</i>' : ''}${eurC(price(c))}</b>`;
   const FLECHES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg>';
   function ar() {
     const l = arLot(); if (!l) return '';
-    return `<section class="acr" data-acp="ar">${neb('ar')}<div class="acp-h2"><b class="acp-t">${tr('Art Rares à petit prix')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(5 * echDevise(), null, 0)))}</span></div>
+    return `<section class="acr" data-acp="ar">${neb('ar')}<div class="acp-h2"><b class="acp-t">${tr('AR et SAR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(10 * echDevise(), null, 0)))}</span></div>
       <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg">${arTexte(c)}</span></a>`).join('')}</div>
       <div class="acp-a"><button type="button" class="acp-go" data-acpa="autres">${FLECHES}${tr('D’autres cartes')}</button><a class="acp-tv" href="#/recherche?preset=petitprix">${tr('Tout voir')}</a></div></section>`;
   }
@@ -173,7 +176,7 @@
     const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" data-k="${i}">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
     return `<section class="acq acq-q" data-acp="quiz">${neb('quiz')}<div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
       <div class="acq-du">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" aria-hidden="true"><path class="h" d="M62 4L40 76L59 86L36 150L55 159L40 226"/><path class="c" d="M62 4L40 76L59 86L36 150L55 159L40 226"/></svg></div>
-      <div class="acq-pg" aria-hidden="true">${'<u></u>'.repeat(10)}</div><span class="acp-s acq-n">${tr('Défi du jour : 10 questions, jusqu’à 2 points de grader')}</span></section>`;
+      <div class="acq-pg" aria-hidden="true">${'<u></u>'.repeat(10)}</div><span class="acp-s acq-n">${tr('Défi du jour : 10 questions')}</span></section>`;
   }
 
   /* ---------- 5. Le bloc du jour : une sortie quand elle est proche, sinon quelque chose de nouveau chaque jour ---------- */
@@ -183,7 +186,7 @@
   const eventail = l => `<div class="acj-ev" aria-hidden="true">${l.map(carte).join('')}</div>`;
   const belle = c => !c.x && c.set.reg === 'en' && hasImg(c) && !isHidden(c) && price(c) > 0;
   const troisDe = (f, memeDex) => { const vusN = new Set(); return CARDS.filter(c => f(c) && belle(c)).sort((a, b) => price(b) - price(a)).filter(c => { const k = [c.dex ? 'd' + c.dex : cardName(c), c.s + '|' + c.i], ks = memeDex ? k.slice(1) : k; if (ks.some(x => vusN.has(x))) return false; ks.forEach(x => vusN.add(x)); return true; }).slice(0, 3); };
-  const joue = (sujet, id) => `<button type="button" class="acp-go" data-acpa="sujet" data-sujet="${sujet}" data-id="${esc(String(id))}">${tr('Jouer')}</button>`;
+  const joue = (sujet, id) => `<button type="button" class="acp-go acj-jo" data-acpa="sujet" data-sujet="${sujet}" data-id="${esc(String(id))}">${tr('Jouer')}</button>`;
   const TYPES = {
     // Une sortie proche : 3 semaines avant, 2 semaines après
     async sortie(force) {
