@@ -203,7 +203,7 @@
 .lv-ed1chip { padding: 0 8px; display: inline-flex; align-items: center; }
 .lv-ed1chip .lv-ed1 { width: 30px; height: 30px; }
 .lv-cmbtn .lv-ed1 { width: 24px; height: 24px; }
-.lv-ed1chip:not(.on) .lv-ed1:not(.lv-ed0) { border-radius: 50%; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 35%, transparent); }
+.lv-ed1chip .lv-tampon { width: 40px; height: 30px; }
 .lv-opts { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .lv-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .lv-langs .lv-flagchip { padding: 0 9px; }

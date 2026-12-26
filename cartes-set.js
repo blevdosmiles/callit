@@ -186,7 +186,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   // Autant de produits que la liste des Scellés en montrera : toutes les langues, sauf celles exclues
   function nbScelles(q) {
     const l = mines(q), ex = excluded(), cache = asie => LANGS.map(x => x[0]).filter(c => ASIA.has(c) === asie).every(c => ex.has(c)), sans = [cache(false), cache(true)];
-    return SEALED.vente.filter(x => !sans[+!!x.asia] && l.every(m => sealTokOk(x, m))).length;
+    return scellesDits(l).filter(x => !sans[+!!x.asia]).length;
   }
   const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
   function versScelles(q, plus = '') { // plus : le lien des caméos, sur la même ligne
