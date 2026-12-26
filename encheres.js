@@ -304,8 +304,8 @@
     const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
     const tag = `<span class="av-count">${F(face === 'recto' ? 'Recto' : 'Dos')} · ${f.i + 1}/${a.photos.length}</span>`;
     if (!f.ok) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p${f.i}">${img(f.i)}${tag}</div>
-      <div class="av-ctr-info">${faces}<span class="small av-ctr-txt">${F('Les coins de la carte ne sont pas trouvés sur cette photo. Cale-la pour mesurer le centrage.')}</span>
-      <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Caler la carte')}</button></div></div>`;
+      <div class="av-ctr-info">${faces}<span class="small av-ctr-txt">${F('Les coins de la carte ne sont pas trouvés sur cette photo. Recadre-la pour mesurer le centrage.')}</span>
+      <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Cadrer la carte')}</button></div></div>`;
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
     const etat = pastille(ref.cc || 'NM'); // état en couleur (18/12/2026)
     const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, R, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
@@ -331,7 +331,7 @@
     return `<div class="av-ctr av-regle">${boite}<div class="av-ctr-info">
       ${coins ? vign : x ? rapports(Object.assign({ ec: J.f.ec }, x)) : ''}
       <span class="small av-ctr-txt">${F(J.attend ? 'Mesure du centrage…' : coins ? 'Pose chaque point sur un coin de la carte.' : 'Glisse les traits blancs sur les bords de la carte, les verts sur le cadre.')}</span>
-      <div class="av-regle-b"><button type="button" class="btn small primary" data-av-ok="1"${J.attend ? ' disabled' : ''}>${F('C’est bon')}</button><button type="button" class="btn small" data-av-non="1">${F('Annuler')}</button>${coins ? '' : `<button type="button" class="linkbtn small" data-av-caler="1">${F('Recaler la carte')}</button>`}</div>
+      <div class="av-regle-b"><button type="button" class="btn small primary" data-av-ok="1"${J.attend ? ' disabled' : ''}>${F('C’est bon')}</button><button type="button" class="btn small" data-av-non="1">${F('Annuler')}</button>${coins ? '' : `<button type="button" class="linkbtn small" data-av-caler="1">${F('Recadrer la carte')}</button>`}</div>
       ${coins ? '' : `<div class="av-pas"><button type="button" class="iconbtn" data-av-pas="-1" aria-label="${F('Reculer le trait')}">${J.sel < 4 ? '←' : '↑'}</button><span class="small">${F(CTR_NAMES[J.sel])}</span><button type="button" class="iconbtn" data-av-pas="1" aria-label="${F('Avancer le trait')}">${J.sel < 4 ? '→' : '↓'}</button></div>`}
     </div></div>`;
   }
