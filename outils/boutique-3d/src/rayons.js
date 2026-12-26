@@ -3,7 +3,7 @@
 import { ETAGERES_MUR, ILOT, LU, MARCHE, MESURES, NIVEAUX, EP, PANNEAU, TABLE, UNITES, VERRE, Z_AVANT } from './scene.js';
 import { RECU } from './lumiere.js';
 
-export const HAUTEURS = { display: .272, etb: .226, bundle: .2, tin: .245, tinL: .218, upc: .236, coffret: .232, booster: .232, blister: .2, bb: .185, vieux: .205, deck: .205, ancien: .205 };
+export const HAUTEURS = { display: .272, etb: .226, bundle: .2, tin: .245, tinL: .218, upc: .236, coffret: .232, accroche: .262, blister: .2, bb: .185, vieux: .205, deck: .205 };
 const PI2 = Math.PI / 2;
 
 // Remplit une planche avec les premiers produits de la file qui y tiennent, puis répartit l'espace entre eux
@@ -23,21 +23,21 @@ export function placer(R, P) {
   const d = H('display'), e = H('etb'); unite(0, 'displays', [[S.displays, d, .02], [S.displays, d, .02], [S.displays, d, .02], [S.displays, d, .02], [S.displays, d, .02], [S.bundles, H('bundle'), .022]]);
   unite(1, 'etb', [0, 1, 2, 3, 4, 5].map(() => [S.etb, e, .022, 5]));
   unite(2, 'coffrets', [[S.tins, H('tin'), .02], [S.upc, H('upc'), .016], [S.coffrets, H('coffret'), .016], [S.upc, H('upc'), .016], [S.coffrets, H('coffret'), .016], [S.tins2, H('tinL'), .016]]);
-  // le mur des boosters : du plus récent (en haut à gauche) au plus ancien
-  { const Q = PANNEAU, n = 5, m = Math.ceil(Math.min(S.boosters.length, 80) / n), pasZ = (Q.z1 - Q.z0 - .06) / m, pasY = (Q.y1 - Q.y0 - .03) / n, h = HAUTEURS.booster;
-    S.boosters.slice(0, n * m).forEach((pid, i) => { const c = i % m, r = i / m | 0, z = Q.z1 - .03 - (c + .5) * pasZ, y = Q.y1 - .03 - r * pasY - h; poser({ pid, coin: 'boosters', x: Q.x + .028, y, z, ry: PI2, h, w: h * P[pid].ra, mes: 'panneau', etiq: { x: Q.x + .012, y: y - .04, z, ry: PI2 } }); }); }
+  // le mur des blisters de deux ou trois boosters : du plus récent (en haut à gauche) au plus ancien. Jamais de booster à l'unité (Jérémie, 25/12/2026)
+  { const Q = PANNEAU, n = 5, m = 11, pasZ = (Q.z1 - Q.z0 - .05) / m, pasY = (Q.y1 - Q.y0 - .02) / n;
+    S.blisters.slice(0, n * m).forEach((pid, i) => { const ra = P[pid].ra, h = Math.min(HAUTEURS.accroche, .292 / ra), c = i % m, r = i / m | 0, z = Q.z1 - .025 - (c + .5) * pasZ, y = Q.y1 - .026 - r * pasY - h; poser({ pid, coin: 'blisters', x: Q.x + .03, y, z, ry: PI2, h, w: h * ra, mes: 'panneau', etiq: { x: Q.x + .012, y: y - .036, z, ry: PI2 } }); }); }
   // la table des nouveautés : les grandes boîtes derrière, le reste devant
-  { const T = TABLE, t = (...k) => S.table.filter(i => k.includes(P[i].t)), etb = t('etb'), dis = t('display'), petits = [...t('bundle'), ...t('bb'), ...t('blister'), ...t('booster')], y = T.y;
+  { const T = TABLE, t = (...k) => S.table.filter(i => k.includes(P[i].t)), etb = t('etb'), dis = t('display'), petits = [...t('bundle'), ...t('bb'), ...t('blister')], y = T.y;
     const fond = [etb[0], dis[0], etb[1]].filter(Boolean), hf = p => p.t === 'display' ? .315 : .262, M = MARCHE;
     rangee(fond, P, 1.3, hf, .03).forEach(a => poser({ pid: a.pid, coin: 'table', x: a.u, y: M.y, z: M.z1 - .03, h: a.h, w: a.w, mes: 'table', etiq: { x: a.u, y: M.y - .012, z: M.z1 + .004, ry: 0, monte: 1 } })); // monte : la table cache ce qui est plus bas
-    const hp = p => p.t === 'blister' ? .2 : p.t === 'booster' ? .18 : .195;
+    const hp = p => p.t === 'blister' ? .2 : .195;
     rangee(petits, P, 1.5, hp, .02).forEach(a => { const mince = P[a.pid].m === 'p'; poser({ pid: a.pid, coin: 'table', x: a.u, y, z: T.z1 - .15, rx: mince ? -.2 : 0, h: a.h, w: a.w, mes: 'table', etiq: { x: a.u, y: y + .002, z: T.z1 - .07, ry: 0, plat: 1 } }); });
     // sous la table : les autres sorties de l'année
     [S.ilot, S.ilot2].forEach((f, j) => rangee(f, P, 2 * ILOT.x - .06, p => HAUTEURS[p.t] || .22, .018).forEach(a => poser({ pid: a.pid, coin: 'table', x: a.u, y: ILOT.y[j] + EP / 2, z: ILOT.z1 - .034, h: a.h, w: a.w, mes: 'ilot' + j, etiq: { x: a.u, y: ILOT.y[j] - .0085, z: ILOT.z1 + .007, ry: 0 } }))); }
-  // la vitrine : les displays d'époque ; au mur, les decks et les boosters d'époque. Du plus ancien (à gauche) au plus récent
+  // la vitrine : les displays d'époque ; au mur, les decks d'époque. Du plus ancien (à gauche) au plus récent
   { const V = VERRE, E = ETAGERES_MUR, ry = -PI2;
     rangee(S.vitrine, P, V.z1 - V.z0 - .08, H('vieux'), .03).forEach(a => { const z = (V.z0 + V.z1) / 2 + a.u; poser({ pid: a.pid, coin: 'vintage', x: V.x0 + .2, y: V.y0, z, ry, rx: P[a.pid].pli ? 0 : -.18, h: a.h, w: a.w, mes: 'verre', etiq: { x: V.x0 + .07, y: V.y0 + .002, z, ry, plat: 1 } }); });
-    [[S.decks, 'deck', 0], [S.anciens, 'ancien', 1]].forEach(([f, t, j]) => rangee(f, P, E.z1 - E.z0 - .06, H(t), .05).forEach(a => { const z = (E.z0 + E.z1) / 2 + a.u, y = E.y[j] + .014; poser({ pid: a.pid, coin: 'vintage', x: E.x0 + (t === 'deck' ? .045 : .06), y, z, ry, rx: t === 'ancien' ? -.1 : 0, h: a.h, w: a.w, mes: 'mur' + j, etiq: { x: E.x0 - .006, y: E.y[j] - .004, z, ry } }); })); }
+    [S.decks, S.decks2].forEach((f, j) => rangee(f, P, E.z1 - E.z0 - .06, H('deck'), .05).forEach(a => { const z = (E.z0 + E.z1) / 2 + a.u, y = E.y[j] + .014; poser({ pid: a.pid, coin: 'vintage', x: E.x0 + .045, y, z, ry, h: a.h, w: a.w, mes: 'mur' + j, etiq: { x: E.x0 - .006, y: E.y[j] - .004, z, ry } }); })); }
   return L;
 }
 
