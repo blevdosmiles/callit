@@ -5587,8 +5587,17 @@ const MOTS_TEXTE = {
   it: /(assegnat|questo|avversari|panchina|infligge|attacco|rimischia|mazzo|moneta|difensore|debolezza|ritirata|lunghezza|potere pokemon|addormentat)/g,
   es: /(puntos de|tu rival|lanza una|moneda|este ataque|descarta|debilidad|longitud|tu turno|tus pokemon)/g,
   pt: /(pontos de|oponente|esse ataque|este ataque causa|jogue uma|habilidade|fraqueza|recuo|comprimento|voce|seus pokemon)/g };
+/* Tournures des cartes Dresseur (26/12/2026) : elles n'ont ni faiblesse, ni retraite, ni attaque, donc aucun des mots ci-dessus.
+   Un « Tarragon » italien, au même nom en anglais, passait pour anglais. Seulement des tournures propres à une langue. */
+const MOTS_DRESSEUR = {
+  en: /(your (?:hand|turn|deck|bench|opponent)|you may (?:play|use)|\bdraw (?:a|\d|cards)|\breveal|\bsearch your|put (?:it|them) into|supporter card|\bchoose)/g,
+  fr: /(votre (?:main|tour|deck|banc|adversaire|pile)|vous (?:pouvez|ne pouvez)|\bpiochez|\bcherchez|\bchoisissez|\bmontrez|\bajoutez|une seule carte|carte supporter)/g,
+  de: /(deine[rnm]? (?:hand|deck|bank|zug)|du (?:darfst|kannst)|\bziehe?\b|\bdurchsuche|\bwahle|\bzeige|deinem zug|auf die hand|unterstutzerkarte|ablagestapel)/g,
+  it: /(carte che hai|hai in mano|\bprendi\b|\bpesca (?:una|due|tre|\d|carte|fino)|\bfino a\b|una sola carta|(?:il )?tuo turno|\bscegli|\bmostra(?:lo|la|le|li|te)|alle carte|carta aiuto|\bscarta(?:re|ne)?\b|pila degli scarti|\bcerca nel)/g,
+  es: /(\btu (?:mano|baraja|banca|pila)|solo puedes|\bpuedes (?:jugar|usar)|\bbaraja|\broba (?:una|\d|cartas|hasta)|\bbusca en|\bensena(?:lo|la|los|las)|\belige|carta de partidario|\bhasta \d)/g,
+  pt: /(\bsua mao|\bseu (?:baralho|turno|banco)|voce (?:pode|so)|\bbaralho|\bcompre\b|\bprocure|\brevele|\bescolha|carta de apoiador|pilha de descarte|\bcoloque)/g };
 function langueTexte(text) {
-  const t = norm(text || ''), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set(t.match(MOTS_TEXTE[l]) || []).size]).sort((a, b) => b[1] - a[1]);
+  const t = norm(text || '').replace(/\s+/g, ' '), n = Object.keys(MOTS_TEXTE).map(l => [l, new Set([...(t.match(MOTS_TEXTE[l]) || []), ...(t.match(MOTS_DRESSEUR[l]) || [])]).size]).sort((a, b) => b[1] - a[1]);
   return n[0][1] >= 2 && n[0][1] >= n[1][1] + 2 ? n[0][0] : '';
 }
 // Part des lettres de n retrouvées dans le meilleur passage de t (distance d'édition, début et fin libres dans t)
