@@ -590,7 +590,7 @@
       const port = a.l == null ? null : enEur(a.l, a.d), n = confiance(a.av), nb = a.av ? a.av.n : 0;
       // Au même prix, dans la même langue et aussi bien notés : deux lignes pareilles n'apprennent rien, on garde le vendeur le plus connu
       const taxe = s.de ? douane() : 0, k = [s.site, s.de, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
-      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port) + taxe, taxe, pays: a.pays, loin: !!s.de, pro: a.pro, av: a.av, nb, v: a.v, u: a.u, im: a.im });
+      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port) + taxe, taxe, pays: a.pays, loin: !!s.de, pro: a.pro, av: a.av, nb, v: a.v, a2: a.a2 || null, u: a.u, im: a.im });
     }
     for (const a of (d && d.encheres) || []) {
       if (performance.now() - t0 > 5) await pause();
@@ -745,7 +745,7 @@
 
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
-    nom,
+    nom, annonces, // annonces(x) : les offres relues, pour la liste de cadeaux (liste.js)
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
     // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
     depart(x, lang, lu = pret(x, lang)) {
