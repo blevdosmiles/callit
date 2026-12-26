@@ -693,7 +693,8 @@
   const EN_TETE = 4, RANG_TYPE = ['Displays', 'ETB', 'Coffrets'];
   const rangType = x => { const k = RANG_TYPE.indexOf(x.catFr); return k < 0 ? 9 : k; };
   // Les boîtes d'abord, des plus récentes aux plus anciennes ; pas les cartons ni les lots, rarement vendus à l'unité
-  const aChercher = l => l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || '')).slice(0, EN_TETE);
+  const parmi = l => { const vu = new Set(), un = l.filter(x => { const k = x.asia ? origineScelle(x) : ''; return !vu.has(k) && vu.add(k); }).sort((a, b) => !!a.asia - !!b.asia); return [...un, ...l.filter(x => !un.includes(x))]; }; // une de chaque langue d'abord
+  const aChercher = l => parmi(l.filter(x => !/\b(case|lot|\d+x|empty)\b/i.test(x.name) && coteDe(x)).sort((a, b) => rangType(a) - rangType(b) || (b.added || '').localeCompare(a.added || ''))).slice(0, EN_TETE);
   const cleVite = x => x.id + S.country + 'r';
   function luVite(x) { const v = LUES.get(cleVite(x)); return dejaLu(x, true) || dejaLu(x) || (v && Date.now() - v.le < 6e5 ? v.lu : null); }
   const enRoute = new Map(); // la page se redessine parfois pendant la lecture : la même demande n'est pas refaite
