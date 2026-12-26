@@ -1,6 +1,5 @@
 /* CallIt! · Top 5 de la semaine sur l'accueil (accueil-top5.js) */
-.t5 { margin: 18px 0 4px; }
-.t5 > .h2 { margin: 0 0 10px; }
+.t5 { margin: 0; }
 .t5-st { position: relative; height: 390px; border-radius: var(--r-m, 18px); overflow: hidden; perspective: 620px; perspective-origin: 50% 32%; isolation: isolate; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   background: radial-gradient(70% 55% at 30% 30%, rgba(140,90,220,.4), transparent 70%), radial-gradient(60% 50% at 75% 60%, rgba(60,120,230,.3), transparent 70%), #0b0f1e; }
 .t5-st .aa-bg { position: absolute; inset: 0; pointer-events: none; }

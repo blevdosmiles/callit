@@ -1,6 +1,7 @@
 /* CallIt! · Top 5 de la semaine sur l'accueil (30/11/2026, demande de Jérémie, maquette testée sur son téléphone) :
    les 5 plus fortes hausses sur 30 jours (Pokémon : cartes à 20 € et plus) en carrousel 3D sur la nébuleuse de l'Analyse,
-   juste avant « Tout CallIt! ». Un seul mouvement continu : pos suit le doigt puis glisse vers la carte la plus proche ;
+   à la place gardée par top5Place() (app.js), dans le haut de l'accueil (accueil-portes.js). Un seul mouvement continu : pos suit le doigt
+   puis glisse vers la carte voulue. Depuis le 26/12/2026 les cartes tournent en boucle, toutes seules et en douceur (0,9 s par carte) ;
    cartes et couleurs de la nébuleuse (celles de la carte de devant, option A) sont tous
    calculés à partir de pos. Allégé pour le téléphone : un voile noir au lieu d'un filtre, ni reflet ni ombre au sol (retirés à la demande de Jérémie, 30/11).
    En bas, les grandes cartes s'inclinent sous le doigt (seulement pendant le toucher). Sans WebGL, le fond reste un dégradé. */
@@ -99,17 +100,19 @@
 
   function construire(top) {
     const n = top.length, sec = document.createElement('section'); sec.className = 't5'; sec.setAttribute('aria-label', tr('En hausse ce mois-ci'));
-    sec.innerHTML = `<h2 class="h2">${esc(tr('En hausse ce mois-ci'))}</h2><div class="t5-st"><div class="aa-bg" aria-hidden="true"></div><div class="t5-sol"></div><div class="t5-cw">${top.map((x, i) => `<a class="t5-c" href="#/carte/${encodeURIComponent(x.c.key)}" draggable="false" aria-label="${esc(cardName(x.c))}"><div class="t5-f"><img src="${esc(x.src)}" alt="" draggable="false"><div class="t5-sp"></div><div class="t5-dk"></div><span class="t5-rk">${i + 1}</span></div></a>`).join('')}</div>
-      <div class="t5-inf"></div><div class="t5-dots">${top.map(() => '<i></i>').join('')}</div></div>`;
+    sec.innerHTML = `<div class="t5-st"><div class="aa-bg" aria-hidden="true"></div><div class="t5-sol"></div><div class="t5-cw">${top.map((x, i) => `<a class="t5-c" href="#/carte/${encodeURIComponent(x.c.key)}" draggable="false" aria-label="${esc(cardName(x.c))}"><div class="t5-f"><img src="${esc(x.src)}" alt="" draggable="false"><div class="t5-sp"></div><div class="t5-dk"></div><span class="t5-rk">${i + 1}</span></div></a>`).join('')}</div>
+      <b class="acp-t t5-ti"><span>${esc(tr('En hausse ce mois-ci'))}</span><span>${esc(tr('En hausse'))}</span></b><div class="t5-inf"></div><div class="t5-dots">${top.map(() => '<i></i>').join('')}</div>
+      <div class="t5-fl">${[['-1', 'Carte précédente', 'M14.5 6l-6 6 6 6'], ['1', 'Carte suivante', 'M9.5 6l6 6-6 6']].map(([v, l, d]) => `<button type="button" data-v="${v}" aria-label="${esc(tr(l))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`).join('')}</div></div>`;
     const st = sec.querySelector('.t5-st'), inf = sec.querySelector('.t5-inf');
     const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
     const me = { sec, jeu: GAME, key: top.map(x => x.c.key).join('|'), dort: true };
     const vivant = () => S === me && sec.isConnected;
-    let pos = 0, k = 0, drag = null, vel = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
+    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vel = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    new IntersectionObserver(es => { vis = es[0].isIntersecting; }).observe(st);
-    // Sur un écran large (ordinateur), cartes plus grandes et plus écartées
-    let L = 1; new ResizeObserver(() => { L = Math.max(1, Math.min(1.9, st.clientWidth / 420)); }).observe(st);
+    new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; repos = performance.now(); }).observe(st);
+    // La boucle : pos avance sans fin, la carte i est à la distance la plus courte ; on voit surtout celles qui arrivent (à droite)
+    const mod = v => ((v % n) + n) % n, tour = d => { d = mod(d); return d > n - .7 ? d - n : d; }, va = v => { k = v; gl = { a: pos, t: performance.now() }; repos = performance.now(); };
+    let large = true; new ResizeObserver(() => { large = st.clientWidth > 500; }).observe(st);
     Promise.all(top.map(x => hueOf(petite(x.src)))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
@@ -117,31 +120,39 @@
     const frame = now => {
       if (!vivant()) { me.dort = true; me.neb = false; return; } // la nébuleuse rend son dessin quand l'accueil n'est plus affiché : refaite au retour
       const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
-      if (!drag) { pos += (k - pos) * (calme() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(k - pos) < .0005) pos = k; }
+      if (!vis) { requestAnimationFrame(frame); return; } // hors de l'écran : rien à calculer
+      // Toutes les 4,2 s la suivante, sauf si on vient d'y toucher ou si la souris est dessus
+      if (!drag && !gl && !calme() && now - repos > 4200 && !st.matches(':hover') && !document.hidden) va(Math.round(pos) + 1);
+      if (gl && !drag) { const q = calme() ? 1 : Math.min(1, (now - gl.t) / 900); pos = gl.a + (k - gl.a) * (q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2); if (q === 1) gl = null; }
+      else if (!drag) { pos += (k - pos) * (calme() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(k - pos) < .0005) pos = k; }
       const bouge = vis && !calme(), sw = bouge ? Math.sin((now - t0) / 1500) : 0, sx = bouge ? Math.cos((now - t0) / 1900) : 0;
       for (let i = 0; i < n; i++) {
-        const C = cards[i], o = i - pos, a = Math.abs(o), near = Math.max(0, 1 - a * 1.5), th = Math.tanh(o * 2.2);
-        const x = (o * 78 + 40 * th) * L, z = 20 - 140 * a - 50 * Math.min(1, a), ry = -th * (42 + 6 * Math.min(2, a)) + sw * 13 * near, rx = (4 + sx * 4) * near, op = Math.max(0, Math.min(1, 2.6 - a));
+        const C = cards[i], o = tour(i - pos), a = Math.abs(o), near = Math.max(0, 1 - a * 1.5), th = Math.tanh(o * 2.2);
+        // Écran large : les cartes suivantes s'alignent à droite de celle de devant, presque à plat ; celle qui part s'efface à gauche
+        const x = large ? (o < 0 ? o * 50 + 24 * th : o * 118 + 78 * th) : (o * 78 + 40 * th) * .6, z = large ? 20 - 46 * a - 44 * Math.min(1, a) : 20 - 140 * a - 50 * Math.min(1, a),
+          ry = -th * (large ? 30 : 42 + 6 * Math.min(2, a)) + sw * 13 * near, rx = (4 + sx * 4) * near, op = large ? (o < 0 ? Math.max(0, 1 + o * 1.5) : Math.min(1, Math.max(0, 4.2 - a))) : Math.max(0, Math.min(1, 2.6 - a));
         C.el.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
         C.el.style.zIndex = Math.round(100 - a * 10); C.el.style.opacity = op.toFixed(3);
         C.dk.style.opacity = (.28 * Math.min(1, a) + .14 * Math.max(0, a - 1)).toFixed(3);
         C.sp.style.opacity = near.toFixed(3); C.sp.style.transform = `translateX(${(-ry * 1.2).toFixed(1)}%)`;
       }
-      for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(i - pos)); dots[i].style.transform = `scaleX(${(1 + 1.7 * on).toFixed(3)})`; dots[i].style.opacity = (.35 + .65 * on).toFixed(3); }
-      const r = Math.max(0, Math.min(n - 1, Math.round(pos))); if (r !== shown) info(r);
-      if (hues) { const i0 = Math.max(0, Math.min(n - 1, Math.floor(pos))), i1 = Math.min(n - 1, i0 + 1), t = sm(Math.max(0, Math.min(1, pos - i0)));
+      for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(mod(i - pos + n / 2) - n / 2)); dots[i].style.transform = `scaleX(${(1 + 1.7 * on).toFixed(3)})`; dots[i].style.opacity = (.35 + .65 * on).toFixed(3); }
+      const r = mod(Math.round(pos)); if (r !== shown) info(r);
+      if (hues) { const f0 = Math.floor(pos), i0 = mod(f0), i1 = (i0 + 1) % n, t = sm(pos - f0);
         for (let j = 0; j < 3; j++) st._aaH[j] = mixH(hues[i0][j], hues[i1][j], t); }
       requestAnimationFrame(frame);
     };
-    st.addEventListener('pointerdown', e => { drag = { x: e.clientX, p: pos, m: 0, lx: e.clientX, lt: performance.now() }; vel = 0; });
+    st.addEventListener('pointerdown', e => { if (e.target.closest('.t5-fl')) return; gl = null; drag = { x: e.clientX, p: pos, m: 0, lx: e.clientX, lt: performance.now() }; vel = 0; });
     st.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; drag.m = Math.max(drag.m, Math.abs(dx));
-      let p = drag.p - dx / 120; if (p < 0) p *= .35; if (p > n - 1) p = n - 1 + (p - n + 1) * .35; pos = p;
+      pos = drag.p - dx / (large ? 150 : 90);
       const now = performance.now(); vel = -(e.clientX - drag.lx) / 120 / Math.max(.008, (now - drag.lt) / 1000); drag.lx = e.clientX; drag.lt = now; });
-    const fin = () => { if (!drag) return; const moved = drag.m > 8; drag = null; if (moved) { tire = performance.now(); k = Math.max(0, Math.min(n - 1, Math.round(pos + vel * .12))); } else k = Math.round(pos); };
+    const fin = () => { if (!drag) return; const moved = drag.m > 8; drag = null; repos = performance.now() + 4000; if (moved) tire = performance.now(); k = Math.round(pos + (moved ? vel * .12 : 0)); };
     st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
     // Toucher une carte de côté la fait venir devant ; toucher celle de devant ouvre sa fiche ; pas de fiche après un glissé
-    st.addEventListener('click', e => { if (performance.now() - tire < 400) { e.preventDefault(); return; } const a = e.target.closest('.t5-c'); if (!a) return;
-      const i = cards.findIndex(C => C.el === a); if (i !== Math.round(pos)) { e.preventDefault(); k = i; } });
+    st.addEventListener('click', e => { if (performance.now() - tire < 400) { e.preventDefault(); return; }
+      const fl = e.target.closest('.t5-fl button'); if (fl) { va(Math.round(gl ? k : pos) + +fl.dataset.v); repos += 4000; return; }
+      const a = e.target.closest('.t5-c'); if (!a) return;
+      const i = cards.findIndex(C => C.el === a); const o = Math.round(tour(i - Math.round(pos))); if (o) { e.preventDefault(); va(Math.round(pos) + o); repos += 4000; } });
     me.boucle = () => { last = 0; requestAnimationFrame(frame); if (!me.neb) { me.neb = true; window.CallItAttente.nebuleuse(st, st.querySelector('.aa-bg'), null, vivant, true); } };
     return me;
   }
@@ -163,22 +174,22 @@
   let attendu = null; // le carrousel laissé en place en attendant le suivant
   function verifier() {
     inclinaisons();
-    const tc = document.querySelector('.home-head .tc'); if (!tc || !window.CallItAttente || !CallItAttente.nebuleuse) return;
-    const fait = () => { const e = tc.previousElementSibling; return e && e.classList.contains('t5') && !e.classList.contains('t5-place') && e !== attendu; };
+    const bl = document.querySelector('.home-head .acp-h'); if (!bl || !window.CallItAttente || !CallItAttente.nebuleuse || !CARDS.length) return;
+    const fait = () => { const e = bl.lastElementChild; return e && e.classList.contains('t5') && !e.classList.contains('t5-place') && e !== attendu; };
     if (fait()) return;
     let p; try { p = choisir(); } catch (e) { return; }
     // L'accueil garde la place du Top 5 (app.js, top5Place). Le carrousel déjà affiché la reprend aussitôt ; si un autre jeu vient d'être
     // choisi, il y reste, cartes face cachée, jusqu'à ce que celui du nouveau soit prêt : pas de bloc vide entre les deux
-    const libre = tc.parentNode.querySelector('.t5-place');
+    const libre = bl.querySelector('.t5-place');
     if (libre && S && (S.jeu === GAME || !S.dort)) { attendu = S.sec; attendu.inert = S.jeu !== GAME; libre.replaceWith(attendu); reveille(); }
     p.then(top => {
-      if (!tc.isConnected || fait()) return;
-      const vieux = attendu && attendu.isConnected ? S : null, place = vieux ? attendu : tc.parentNode.querySelector('.t5-place'); attendu = null;
+      if (!bl.isConnected || fait()) return;
+      const vieux = attendu && attendu.isConnected ? S : null, place = vieux ? attendu : bl.querySelector('.t5-place'); attendu = null;
       if (top.length < 3) { if (place) place.remove(); return; }
       if (vieux && vieux.key === top.map(x => x.c.key).join('|')) return;
       const avant = vieux && [...vieux.sec.querySelectorAll('.t5-f')].map(f => (f.querySelector('.og-tourne') || f.querySelector('img')).src);
       if (!S || S.key !== top.map(x => x.c.key).join('|')) S = construire(top);
-      if (place) place.replaceWith(S.sec); else tc.parentNode.insertBefore(S.sec, tc);
+      if (place) place.replaceWith(S.sec); else bl.append(S.sec);
       reveille();
       if (avant && window.CallItOnglets) CallItOnglets.releve([...S.sec.querySelectorAll('.t5-f')].map((f, i) => [f, avant[i] || avant[0]]));
     });

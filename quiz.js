@@ -197,6 +197,8 @@
   }
   function tirer(seed, theme, cartes, unSet) {
     const r = rng(seed + '|ordre'), types = melange(plan(theme, unSet), r), out = [], pris = new Set();
+    // Défi du jour (26/12/2026) : la première question est toujours « Laquelle a la plus grosse cote ? », c'est elle que l'accueil pose
+    if (seed.startsWith('defi|')) { const i = types.indexOf('cote'); if (i > 0) types.unshift(...types.splice(i, 1)); }
     const L = cartes || pool().cartes;
     const ordre = plusPetits(L, seed, Math.min(L.length, 400));
     let at = 0;
@@ -240,10 +242,35 @@
     const si = L.find(i => DB.sets[i].id === id);
     return si != null ? si : (L.length ? L[0] : -1);
   }
-  function demarrer(mode, niv) {
+  /* Quiz sur un Pokémon, un illustrateur ou une série (26/12/2026, demande de Jérémie : « des quiz sur certains Pokémon ou illustrateurs »),
+     lancé depuis l'accueil : 5 questions, hors classement. On ne demande jamais ce que le sujet dit déjà (l'illustrateur dans un quiz
+     sur un illustrateur) ; la cote, l'année, le set et l'illustrateur viennent de la base, comme les autres questions. */
+  const SUJET = { dex: ['cote', 'ill', 'annee', 'cote', 'set', 'num'], ill: ['cote', 'set', 'annee', 'cote', 'num', 'set'], set: ['cote', 'ill', 'num', 'cote', 'ill', 'num'] };
+  function questionsSujet(type, id) {
+    const L = pool().cartes.filter(c => (type === 'dex' ? String(c.dex) === id : type === 'ill' ? String(c.i) === id : c.set.id === id)), graine = 's|' + Date.now() + '|' + Math.random(), r = rng(graine);
+    const ordre = melange(L, r), cheres = melange(L.filter(c => price(c) >= 2), r), pris = new Set(), out = [], prend = l => { while (l.length) { const c = l.shift(); if (!pris.has(c.key)) return c; } return null; };
+    for (const t of [...(SUJET[type] || []), 'annee', 'set', 'num']) {
+      if (out.length === 5) break; if (t === 'set' && type === 'set' || t === 'annee' && type === 'set') continue;
+      for (let q = null, n = 0; !q && n < 20; n++) {
+        const a = t === 'cote' ? prend(cheres) : prend(ordre), b = t === 'cote' && a ? cheres.find(c => !pris.has(c.key) && Math.max(price(a), price(c)) / Math.min(price(a), price(c)) >= 1.5) : null; if (!a || (t === 'cote' && !b)) break;
+        q = t === 'cote' ? qCote(a, b) : t === 'ill' ? qIll(a, r) : t === 'annee' ? qAnnee(a, r) : t === 'set' ? qSet(a, r) : qNum(a, r);
+        if (q) { q.cartes.forEach(c => pris.add(c.key)); out.push(q); }
+      }
+    }
+    return out;
+  }
+  const titreSujet = s => (s.type === 'dex' ? speciesName(+s.id) : s.type === 'ill' ? DB.ills[+s.id] : setName(DB.sets.find(x => x.id === s.id))) || F('Quiz');
+  function demarrer(mode, niv, puis) {
     if (mode === 'defi' && defiDuJour()) { draw(); return; }
     const go = () => {
       let cartes = null;
+      if (mode === 'sujet') {
+        const qs = questionsSujet(niv.type, niv.id);
+        if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
+        P = { mode, sujet: niv, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
+        precharger(0); if (window.CallItEtape) CallItEtape('quiz/sujet-' + niv.type + '/' + GAME);
+        entree(); return;
+      }
       if (mode === 'niv') {
         const seed = 'n|' + niv + '|' + Date.now() + '|' + Math.random();
         const qs = tirer(seed, 'niv' + niv, niv === 4 ? cartesAnciennes() : null, false);
@@ -267,7 +294,7 @@
       if (mode === 'defi') P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv: 0 }).catch(() => null) : null;
       precharger(0);
       if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
-      entree();
+      entree(); if (puis) puis();
     };
     if (PKM && !CAMEOS) loadCameos().then(go); else go();
   }
@@ -297,6 +324,7 @@
     const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.round(performance.now() - P.t0)), ok = q.opts[k].ok;
     const pts = ok ? 100 * q.x : 0;
     P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
+    if (P.mode === 'defi' && P.i === 0 && q.t === 'cote' && window.CallItPortes) { CallItPortes.compter(ok ? 'a' : 'b'); save('quizVu', GAME + jourUTC()); } // « … % de bonnes réponses » sur l'accueil
     P.mot = petitMot(ok);
     const avant = P.rep.slice(0, -1).reduce((a, r) => a + r.pts, 0);
     redraw();
@@ -730,7 +758,7 @@
   function vueQuestion() {
     const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
     const etapes = P.qs.map((x, i) => `<i class="${i < P.rep.length ? (P.rep[i].ok ? 'ok' : 'ko') : i === P.i ? 'ici' : ''}"></i>`).join('');
-    const titre = P.mode === 'defi' ? F('Défi du jour') : P.mode === 'niv' ? F('Niveau {0}', P.niv) : F('Entraînement');
+    const titre = P.mode === 'defi' ? F('Défi du jour') : P.mode === 'niv' ? F('Niveau {0}', P.niv) : P.mode === 'sujet' ? titreSujet(P.sujet) : F('Entraînement');
     const fermer = `<button class="iconbtn" data-qz="quitter" data-back aria-label="${esc(F('Quitter la partie'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
     const derniere = rep ? P.rep[P.rep.length - 1] : null;
     let scene, reponses;
@@ -782,14 +810,15 @@
     const recapBloc = recap ? `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Tes réponses'))}</h2>${recap}</div>` : '';
     if (P && P.mode === 'niv' && P.res === res) return vueNiveauFini(res).replace('RECAP_ICI', () => recapBloc);
     const defi = !P || P.mode === 'defi', fdp = finDePartie(res);
+    const sujet = P && P.mode === 'sujet' ? P.sujet : null, nom = defi ? F('Défi du jour') : sujet ? titreSujet(sujet) : F('Entraînement');
     chargerClassement();
-    return `${entete(defi ? F('Défi du jour') : F('Entraînement'), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
+    return `${entete(nom, `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
       <div class="pad qz-corps">
-        <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(defi ? F('Défi du jour') : F('Entraînement'))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="${surSite('reactions-quiz/')}${fdp.img}.png" alt="" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
+        <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(nom)}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="${surSite('reactions-quiz/')}${fdp.img}.png" alt="" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
           <div class="qz-res-info"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>
           <div class="qz-grille" aria-hidden="true">${grille}</div>
           ${defi && enDirect && P && P.res === res ? lignePoints(P.pts) : ''}
-          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="entrainement">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
+          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="${sujet ? 'resujet' : 'entrainement'}">${esc(F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
         ${recapBloc}
         ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
       </div>${tabs('quiz')}`;
@@ -908,6 +937,7 @@
     const a = b.dataset.qz;
     if (a === 'defi') demarrer('defi');
     else if (a === 'entrainement') demarrer('entrainement');
+    else if (a === 'resujet' && P && P.sujet) demarrer('sujet', P.sujet);
     else if (a === 'niv') { const n = +b.dataset.n; if (n >= 1 && n <= 5 && ouvert(niveaux().etoiles, n)) { nivChoisi = n; demarrer('niv', n); } }
     else if (a === 'nivsel') { nivChoisi = +b.dataset.n; draw(); }
     else if (a === 'rep') choisir(+b.dataset.k);
@@ -936,6 +966,18 @@
     if (DB && S.face && ici()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
     baseRender(keepFocus);
   };
-  window.CallItQuiz = { tirer, jourUTC };
+  /* Pour l'accueil (accueil-portes.js) : la première question du défi, y répondre, lancer un quiz sur un sujet */
+  const versQuiz = f => { if (ici()) { f(); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0), { once: true }); location.hash = '#/quiz'; };
+  let Q1 = null; // { id, cartes }
+  function question() {
+    const id = [GAME, jourUTC(), CARDS.length, typeof userCur === 'function' ? userCur() : ''].join('|');
+    if (!Q1 || Q1.id !== id) { const q = tirer('defi|' + jourUTC() + '|' + GAME, 'tout', null, false)[0]; Q1 = { id, cartes: q && q.t === 'cote' ? q.opts.map(o => o.c) : null }; }
+    return Q1.cartes;
+  }
+  // La réponse touchée sur l'accueil compte : on arrive sur la question, déjà corrigée. Elle est notée à 3 s : le temps de réflexion
+  // passé sur l'accueil n'est pas mesuré, et une réponse à 0,4 s donnerait un avantage au classement en cas d'égalité
+  const repondreDefi = k => { const c = (question() || [])[k]; versQuiz(() => demarrer('defi', null, () => { const go = (n = 0) => { if (!P || P.mode !== 'defi' || P.i || P.choisi !== -1) return;
+    if (!P.t0) { if (n < 60) setTimeout(() => go(n + 1), 80); return; } const i = P.qs[0].opts.findIndex(o => o.c === c); if (i >= 0) setTimeout(() => { if (P && !P.i && P.choisi === -1) { P.t0 -= 3000; repondre(i); } }, 450); }; go(); })); };
+  window.CallItQuiz = { tirer, jourUTC, question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), repondre: repondreDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(() => demarrer('sujet', { type, id: String(id) })) };
   if (DB && S.face && ici()) render();
 })();

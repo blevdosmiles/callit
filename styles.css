@@ -366,12 +366,7 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
   .home-cols .hrow.hero { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .home-cols .col-a .hrow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (min-width: 700px) {
-  .home-head { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; padding-top: 18px; }
-  .home-head .home-top { padding: 0 16px 0 0; }
-  .home-head .home-top > a.title { display: none; }
-  .home-head > .pad { flex: 1; padding-top: 0 !important; }
-}
+@media (min-width: 700px) { .home-head > .pad { padding-top: 0 !important; } }
 
 /* Scan de carte */
 .searchrow { display: flex; gap: 8px; align-items: center; }
@@ -1182,7 +1177,6 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 /* ---------- Modèle d'écran (27/11/2026) : accueil ---------- */
 /* Sous la recherche : Mode Live à gauche, mes jeux à droite (défilent si besoin) */
 .home-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-.home-row .lv-btn { flex: none; gap: 10px; background: var(--surface); }
 .home-row .home-games { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .home-games::-webkit-scrollbar { display: none; }
 .home-games button { flex: none; }
@@ -1657,10 +1651,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cameo-note a { color: inherit; font-weight: 600; }
 
 /* Devenir testeur (01/12/2026) : lien discret à droite du Mode Live, étapes, texte à côté du bouton */
-.home-row .home-test { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--t-s); color: var(--muted); text-decoration: none; padding: 6px 2px; }
-.home-row .home-test span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
-.home-row .home-test svg { flex: none; color: var(--gain); }
-.home-row .home-test:hover { color: var(--ink); }
 .tst-steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: var(--t-m); line-height: 1.4; }
 .tst-steps li::marker { color: var(--gain); font-weight: 700; }
 .tst-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }

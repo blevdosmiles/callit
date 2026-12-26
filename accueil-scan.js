@@ -1,6 +1,5 @@
 /* CallIt! · « Scanne ta carte » sur l'accueil (30/11/2026, demande de Jérémie).
-   1. Le grand bouton de l'accueil (dessiné par scanDay() dans app.js) : on y allume la nébuleuse de l'Analyse,
-      teintée par la carte du jour.
+   1. Le grand bouton de l'accueil (dessiné par accueil-portes.js) : on y allume la nébuleuse de l'Analyse, teintée par la carte du jour.
    2. La fenêtre de la première visite : « Scanne ta carte et rejoins les Graders », une seule fois par appareil,
       2 secondes après l'arrivée sur l'accueil. Pas pour ceux qui arrivent par un lien (analyse, carte, centrage…).
    Étapes comptées dans GoatCounter : parcours/0-fenetre-scan-vue, -ok, -plus-tard et parcours/0-bouton-scan-accueil. */
@@ -108,7 +107,7 @@
     const img = el.querySelector('.scz-img'), a = cw.getBoundingClientRect(), b = img.getBoundingClientRect();
     // Départ : la carte à sa place et inclinée comme dans le bandeau
     img.style.transition = 'none';
-    img.style.transform = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${a.width / b.width}) rotate(${innerWidth >= 700 ? 4 : 5}deg)`;
+    img.style.transform = `translate(${a.left + a.width / 2 - (b.left + b.width / 2)}px, ${a.top + a.height / 2 - (b.top + b.height / 2)}px) scale(${(cw.offsetWidth || a.width) / b.width}) rotate(${new DOMMatrixReadOnly(getComputedStyle(cw).transform).b ? 5 : 0}deg)`;
     img.offsetWidth; img.style.transition = ''; img.style.transform = '';
     requestAnimationFrame(() => { back.classList.add('ouvert'); el.classList.add('ouvert'); });
     let fini = false;
@@ -122,6 +121,7 @@
     el.querySelector('.btn.primary').focus({ preventScroll: true });
   }
 
+  window.CallItAgrandir = agrandir; // aussi pour « Où est … ? » (accueil-portes.js)
   function verifier() {
     allumer(); rendreNette();
     // Fenêtre « Scanne ta première carte » retirée (17/12/2026, test avec 6 profils) : le grand bouton de l'accueil dit déjà la même chose.

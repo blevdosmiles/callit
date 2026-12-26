@@ -635,29 +635,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
-  /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
-     (elles restent ici, et reviennent dans Réglages > Affichage). */
   // Picto de la salle 3D (29/11/2026) : un petit tableau, un grand à droite avec une carte, un banc, une plante en pot (sans symétrie : sinon on y voit un visage)
   const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>';
-  function tuiles() {
-    // Tuiles sans doublons (05/12/2026) : ni ce qui est dans la barre du bas (Ma collection, Social, Recherche, Profil avec
-    // Mes envies), ni le Scanner et le Live qui ont leur bouton en haut de l'accueil
-    // Quatre tuiles (17/12/2026, test avec 6 profils) : les plus utiles, le reste est dans le menu (« Tout voir »)
-    const t = [
-      ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      PKM || (DB && DB.ills && !DB.ills.length && GAME !== 'sport') ? ['#/indices', 'Indices de prix', icon('chart', 18), 'green'] : ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
-      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : [])
-    ];
-    // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
-    // clair et leur logo en couleur (règle 60-30-10)
-    const sw = (ic, c0, h, c = String(c0).replace(/^calme:/, '')) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
-    const tile = ([h, n, ic, c]) => h === 'scan'
-      ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
-      : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
-    return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vymenu">${esc(tr('Tout voir'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
-  }
-  window.CallItTuiles = tuiles;
   let drawer = null;
   // Côté du menu (gauche par défaut), gardé sur l'appareil
   const menuRight = () => { try { return localStorage.getItem('callit-menu-cote') === 'd'; } catch (e) { return false; } };
@@ -727,7 +706,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     // « Scanner » mène tout droit à l'écran Recto / Verso / Détails (Jérémie, 30/11/2026 : il arrivait sur la fiche de la carte
     // au lieu de pouvoir mesurer et analyser). L'album reste en lien sur cet écran.
     else if (a === 'vyscan') openScanChoice();
-    else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();
     else if (a === 'vyville') { const v = tr(el.dataset.v), i = document.getElementById('vyq'); if (i) i.value = v; searchCity(el.dataset.v, v); }
     else if (a === 'vyautre') { st.autre = !st.autre; draw(); }
