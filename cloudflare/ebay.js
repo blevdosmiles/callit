@@ -398,9 +398,9 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
 /* ---------- « Chez un même vendeur » selon les goûts ---------- */
 // Pas la carte mais un décor autour d'elle : intercalaires de classeur (« Extended Art Binder Insert », traduits par eBay en « Punta Binder »
 // ou « Binder Einsatz »), tirages A4, présentoirs. Vendus au nom et au numéro de la carte, ils passaient pour des lots à bon prix (lu le 27/12/2026)
-export const DECOR = /\b(binder|extended\s*art|connecting\s*art|(9|neuf)[\s-]*pocket|intercalaires?|divid(er|ers)|separator[ei]?|placeholders?|print|poster|affiche|display\s*mount)\b/i;
+export const DECOR = /\b(binder|inserts?|einsatz|extended\s*art|connecting\s*art|(9|neuf)[\s-]*pocket|intercalaires?|divid(er|ers)|separator[ei]?|placeholders?|print|poster|affiche|display\s*mount)\b/i;
 async function lireLot(env, ctx, part, q, marche) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-lots2?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-lots3?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
   const cache = caches.default, deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
