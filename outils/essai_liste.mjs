@@ -1,6 +1,6 @@
 // Liste de cadeaux partagée (cloudflare/listes.js) et ses annonces eBay (cloudflare/ebay.js). Usage : node outils/essai_liste.mjs (sans réseau).
 import { routeListe } from '../cloudflare/listes.js';
-import { routeEbay, annoncesCadeau } from '../cloudflare/ebay.js';
+import { routeEbay, annoncesCadeau, DECOR } from '../cloudflare/ebay.js';
 let rate = 0; const t = (n, vu, voulu) => { const a = JSON.stringify(vu), b = JSON.stringify(voulu); if (a !== b) rate++; console.log((a === b ? 'OK   ' : 'RATÉ ') + n + (a === b ? '' : ` : ${a} au lieu de ${b}`)); };
 const F = new Map(); let e = 0;
 const R2 = { get: async k => { await null; const o = F.get(k); return o ? { etag: o.e, text: async () => o.v, json: async () => JSON.parse(o.v) } : null; }, head: async k => F.get(k) || null, delete: async k => [].concat(k).forEach(x => F.delete(x)),
@@ -29,6 +29,8 @@ const an = (title, prix, plus = {}) => ({ title, price: { value: String(prix), c
 const envoi = { shippingOptions: [{ shippingCost: { value: '4.5', currency: 'EUR' }, minEstimatedDeliveryDate: '2026-12-29T00:00:00Z', maxEstimatedDeliveryDate: '2026-12-31T00:00:00Z' }] }, carte = { t: 'carte', q: 'Psykokwak 175/165', l: 'en', n: '' };
 const noms = (l, c2) => annoncesCadeau({ itemSummaries: l }, c2).map(x => x.u);
 t('carte : langue, numéro et objets', noms([an('Psyduck 175/165 English', 45), an('Psyduck 175/165 Japanese', 19), an('Psyduck 175/165 Binder Insert', 5), an('Psyduck 054/165', 9), an('PSA 9 Psyduck 175/165', 90), an('Psyduck 175/165', 50, { conditionId: '2750' })], carte), ['Psyduck 175/165 English']);
+t('décors écartés', ['Psyduck 193/182 Extended Art Binder Insert | 3x3 9-Pocket', 'Venusaur EX XY123 Promos Punta Binder Art Avanzata', 'Vulpix & Ninetales Connecting Art Binder Einsatz', 'Psyduck 226/217 Print A4 Card Display Mount'].filter(x => !DECOR.test(x)), []);
+t('vraies cartes gardées', ['Carte Pokémon : Florizarre EX XY123 XY Promo Coffret Génération Français', 'Mew V - 251/264 - Pokemon Fusion Strike Alternate Art NM', 'Pokemon Psyduck 175/165 Full Art'].filter(x => DECOR.test(x)), []);
 const x = annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, envoi)] }, carte)[0]; t('port et date la plus tardive', [x.port, x.a2.slice(0, 10)], [4.5, '2026-12-31']);
 t('figurine du bon Pokémon', noms([an('Funko Pop Psyduck 781', 20), an('Funko Pop Pikachu', 15), an('Psyduck figure', 5)], { t: 'funko', q: 'x', l: '', n: 'psykokwak|psyduck' }), ['Funko Pop Psyduck 781']);
 t('protection pour ETB', noms([an('Boîtier acrylique ETB Pokémon', 18), an('ETB Pokémon Règne Delta', 60)], { t: 'etb', q: 'x', l: '', n: '' }), ['Boîtier acrylique ETB Pokémon']);

@@ -396,8 +396,11 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
 }
 
 /* ---------- « Chez un même vendeur » selon les goûts ---------- */
+// Pas la carte mais un décor autour d'elle : intercalaires de classeur (« Extended Art Binder Insert », traduits par eBay en « Punta Binder »
+// ou « Binder Einsatz »), tirages A4, présentoirs. Vendus au nom et au numéro de la carte, ils passaient pour des lots à bon prix (lu le 27/12/2026)
+export const DECOR = /\b(binder|extended\s*art|connecting\s*art|(9|neuf)[\s-]*pocket|intercalaires?|divid(er|ers)|separator[ei]?|placeholders?|print|poster|affiche|display\s*mount)\b/i;
 async function lireLot(env, ctx, part, q, marche) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-lots1?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-lots2?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
   const cache = caches.default, deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
@@ -411,7 +414,7 @@ async function lireLot(env, ctx, part, q, marche) {
   } catch (e) {
     return null;
   }
-  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && i.legacyItemId && i.seller && i.seller.username && !JUNK.test(i.title || ''));
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && i.legacyItemId && i.seller && i.seller.username && !JUNK.test(i.title || '') && !DECOR.test(i.title || ''));
   const devise = items.length ? items[0].price.currency : null;
   const res = { devise, annonces: items.filter(i => i.price.currency === devise).map(i => {
     const t = i.title || '', graduee = i.conditionId === GRADEE, m = /\bPSA[\s:#-]*(10|9|8)(?![.,]\d|\d)/i.exec(t), g = graduee ? (m && !horsNote(t) ? +m[1] : -1) : 0, e = g ? null : etatAnnonce(i);
@@ -717,7 +720,7 @@ export function annoncesCadeau(d, { t, q, l, n, vieux }) {
     const titre = i.title || '', opts = i.buyingOptions || [];
     if (!i.price || !(+i.price.value > 0) || !i.itemWebUrl || !i.seller || !i.seller.username || i.itemGroupType === 'SELLER_DEFINED_VARIATIONS' || opts.length && !opts.includes('FIXED_PRICE')) continue;
     if (t === 'carte') {
-      if (i.conditionId === GRADEE || horsRegle(titre) || JUNK.test(titre) || INTERCALAIRE.test(titre) || (vieux && REIMP_RE.test(titre)) || (l && autreLangue(titre, l))) continue;
+      if (i.conditionId === GRADEE || horsRegle(titre) || JUNK.test(titre) || INTERCALAIRE.test(titre) || DECOR.test(titre) || (vieux && REIMP_RE.test(titre)) || (l && autreLangue(titre, l))) continue;
       const dits = [...titre.matchAll(/\b0*(\d+)\s*\/\s*\d+\b/g)].map(x => x[1]); if (num && dits.length && !dits.includes(num)) continue; // un autre numéro : une autre carte
     } else if (t === 'scelle') { if (VIDE.test(titre) || autreLangue(titre, l || 'fr') && l) continue; }
     else if (!OBJETS[t].test(titre) || PAS_OBJET.test(titre) || (noms.length && !noms.some(x => sansAccent(titre).includes(x)))) continue;
@@ -741,7 +744,7 @@ function retenirLangue(ctx, s, l, v) {
   ctx.waitUntil(caches.default.put(cleLangue(s, l), new Response(v, { headers: { 'cache-control': 'public, max-age=2592000' } })));
 }
 async function lireCadeau(env, ctx, part, site, pays, c) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau2?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau3?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
   const deja = await cache.match(cle); if (deja) return deja.json();
   const marche = MARCHES[site]; let d = null;
   if (c.t === 'carte') {
