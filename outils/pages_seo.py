@@ -29,7 +29,6 @@ T = {
                t_card='{name} {num} · {set} ({year}) | CallIt!',
                d_card='{name}, carte Pokémon n° {num} du set {set} ({year}){ill}. Rareté, noms dans les autres langues et cote du jour dans ta devise avec CallIt!',
                by=', illustrée par {0}',
-               t_set='{set} ({year}) : liste des {n} cartes | CallIt!', d_set='Liste complète des cartes Pokémon du set {set}, sorti en {year} : numéros, raretés, illustrateurs.',
                t_poke='Cartes {name} : les {n} cartes Pokémon et leur prix | CallIt!', d_poke='Les {n} cartes {name} : sets, numéros, années et illustrateurs.',
                t_ill='{name} : les {n} cartes Pokémon illustrées | CallIt!', d_ill='Les {n} cartes Pokémon illustrées par {name}, set par set.',
                t_sets='Tous les sets de cartes Pokémon, du plus récent au plus ancien | CallIt!', d_sets='Les {n} sets de cartes Pokémon, avec la liste complète de leurs cartes.',
@@ -50,7 +49,6 @@ T = {
                t_card='{name} {num} · {set} ({year}) | CallIt!',
                d_card='{name}, Pokémon card no. {num} from the {set} set ({year}){ill}. Rarity, names in other languages and today\'s price in your currency with CallIt!',
                by=', illustrated by {0}',
-               t_set='{set} ({year}): list of all {n} cards | CallIt!', d_set='Complete list of the Pokémon cards in the {set} set, released in {year}: numbers, rarities, illustrators.',
                t_poke='{name} cards: all {n} Pokémon cards and prices | CallIt!', d_poke='All {n} {name} cards: sets, numbers, years and illustrators.',
                t_ill='{name}: all {n} illustrated Pokémon cards | CallIt!', d_ill='The {n} Pokémon cards illustrated by {name}, set by set.',
                t_sets='All Pokémon card sets, newest first | CallIt!', d_sets='All {n} Pokémon card sets, with the complete list of their cards.',
@@ -71,7 +69,6 @@ T = {
                t_card='{name} {num} · {set} ({year}) | CallIt!',
                d_card='{name}, Pokémon-Karte Nr. {num} aus dem Set {set} ({year}){ill}. Seltenheit, Namen in anderen Sprachen und Tagespreis in deiner Währung mit CallIt!',
                by=', illustriert von {0}',
-               t_set='{set} ({year}): Liste aller {n} Karten | CallIt!', d_set='Vollständige Liste der Pokémon-Karten des Sets {set}, erschienen {year}: Nummern, Seltenheiten, Illustratoren.',
                t_poke='{name}-Karten: alle {n} Pokémon-Karten und Preise | CallIt!', d_poke='Alle {n} Karten {name}: Sets, Nummern, Jahre und Illustratoren.',
                t_ill='{name}: alle {n} illustrierten Pokémon-Karten | CallIt!', d_ill='Die {n} von {name} illustrierten Pokémon-Karten, Set für Set.',
                t_sets='Alle Pokémon-Kartensets, neueste zuerst | CallIt!', d_sets='Alle {n} Pokémon-Kartensets mit der vollständigen Liste ihrer Karten.',
@@ -92,7 +89,6 @@ T = {
                t_card='{name} {num} · {set} ({year}) | CallIt!',
                d_card='{name}, carta Pokémon n.º {num} del set {set} ({year}){ill}. Rareza, nombres en otros idiomas y precio de hoy en tu moneda con CallIt!',
                by=', ilustrada por {0}',
-               t_set='{set} ({year}): lista de las {n} cartas | CallIt!', d_set='Lista completa de las cartas Pokémon del set {set}, salido en {year}: números, rarezas, ilustradores.',
                t_poke='Cartas de {name}: las {n} cartas Pokémon y sus precios | CallIt!', d_poke='Las {n} cartas {name}: sets, números, años e ilustradores.',
                t_ill='{name}: las {n} cartas Pokémon ilustradas | CallIt!', d_ill='Las {n} cartas Pokémon ilustradas por {name}, set por set.',
                t_sets='Todos los sets de cartas Pokémon, del más reciente al más antiguo | CallIt!', d_sets='Los {n} sets de cartas Pokémon, con la lista completa de sus cartas.',
@@ -113,7 +109,6 @@ T = {
                t_card='{name} {num} · {set} ({year}) | CallIt!',
                d_card='{name}, carta Pokémon n. {num} del set {set} ({year}){ill}. Rarità, nomi nelle altre lingue e prezzo di oggi nella tua valuta con CallIt!',
                by=', illustrata da {0}',
-               t_set='{set} ({year}): elenco delle {n} carte | CallIt!', d_set='Elenco completo delle carte Pokémon del set {set}, uscito nel {year}: numeri, rarità, illustratori.',
                t_poke='Carte {name}: tutte le {n} carte Pokémon e i prezzi | CallIt!', d_poke='Le {n} carte {name}: set, numeri, anni e illustratori.',
                t_ill='{name}: le {n} carte Pokémon illustrate | CallIt!', d_ill='Le {n} carte Pokémon illustrate da {name}, set per set.',
                t_sets='Tutti i set di carte Pokémon, dal più recente | CallIt!', d_sets='I {n} set di carte Pokémon, con l\'elenco completo delle loro carte.',
@@ -969,6 +964,22 @@ def bloc_taux(si, l):
 
 
 # ---------- Pages des sets ----------
+# « pokemon card list », « liste carte pokemon », « lista carte pokemon » : la recherche la plus fréquente sur les cartes au
+# Royaume-Uni, parmi les premières en France et en Italie, presque toujours suivie du nom d'un set (Google Trends, 27/12/2026).
+SET_TX = {
+    'fr': dict(t='Liste des cartes {set} : les {n} cartes Pokémon et leur prix | CallIt!', t0='Liste des cartes {set} : les {n} cartes Pokémon | CallIt!',
+               d='Liste des cartes Pokémon {set} : numéros, raretés, illustrateurs.', top='La plus chère : {name} {num}, {cote}.'),
+    'en': dict(t='{set} card list: all {n} Pokémon cards and prices | CallIt!', t0='{set} card list: all {n} Pokémon cards | CallIt!',
+               d='{set} Pokémon card list: numbers, rarities, illustrators.', top='Most valuable: {name} {num}, {cote}.'),
+    'de': dict(t='{set} Kartenliste: alle {n} Pokémon-Karten mit Preisen | CallIt!', t0='{set} Kartenliste: alle {n} Pokémon-Karten | CallIt!',
+               d='{set}, Pokémon-Kartenliste: Nummern, Seltenheiten, Illustratoren.', top='Teuerste Karte: {name} {num}, {cote}.'),
+    'es': dict(t='Lista de cartas {set}: las {n} cartas Pokémon y su precio | CallIt!', t0='Lista de cartas {set}: las {n} cartas Pokémon | CallIt!',
+               d='Lista de cartas Pokémon {set}: números, rarezas, ilustradores.', top='La más cara: {name} {num}, {cote}.'),
+    'it': dict(t='Lista carte {set}: le {n} carte Pokémon e i prezzi | CallIt!', t0='Lista carte {set}: le {n} carte Pokémon | CallIt!',
+               d='Lista carte Pokémon {set}: numeri, rarità, illustratori.', top='La più cara: {name} {num}, {cote}.'),
+}
+# Nom tapé par les gens quand il n'est pas dans le nom officiel du set
+SET_RECH = {'30th': {'fr': '30 ans', 'en': '30th Anniversary'}}
 order_sets = sorted(by_set, key=lambda si: (SETS[si].get('date') or '', SETS[si]['id']), reverse=True)
 for si in order_sets:
     s, ks = SETS[si], by_set[si]
@@ -976,8 +987,18 @@ for si in order_sets:
     for l in set_langs[si]:
         t, sn = T[l], set_name(s, l)
         n = len(ks)
-        title = t['t_set'].format(set=sn, year=year(s), n=n)
-        desc = t['d_set'].format(set=sn, year=year(s))
+        # Titre et description avec les mots que les gens tapent (Google Trends, 27/12/2026)
+        cotees = [k for k in ks if k.cote]
+        sn = ' '.join(sn.split())
+        sr = SET_RECH.get(s['id'], {}).get(l)
+        nom = f'{sn} ({sr})' if sr else sn
+        sx = SET_TX[l]
+        title = sx['t' if len(cotees) * 2 >= n else 't0'].format(set=nom, n=n)
+        par = ', '.join(x for x in (sr, year(s) if year(s) not in sn else '') if x)
+        desc = sx['d'].format(set=f'{sn} ({par})' if par else sn)
+        if cotees:
+            top = max(cotees, key=lambda k: k.cote)
+            desc += ' ' + sx['top'].format(name=top.names.get(l) or top.names.get('en') or '', num=top.numlabel, cote=euros(top.cote, l))
         # Cartes secrètes : numérotées au-delà du total imprimé (« 104/103 »), comme sur les cartes elles-mêmes
         sec = sum(1 for k in ks if k.num.isdigit() and s.get('count') and int(k.num) > s['count'])
         nb = combien(t, n) + (' ' + t['secret'].format(base=n - sec, sec=sec) if sec else '')
