@@ -14,10 +14,11 @@ Fonctionnement :
 Variables attendues : R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
 R2_BUCKET (par défaut callit-site). Option --tout pour tout renvoyer.
 """
-import mimetypes, os, subprocess, sys
+import mimetypes, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
 import boto3
+from boto3.exceptions import S3UploadFailedError
 from botocore.config import Config
 
 DOSSIERS = ('img', 'fr', 'en', 'de', 'es', 'it')
@@ -72,7 +73,15 @@ def main():
     def envoyer(chemin):
         ext = os.path.splitext(chemin)[1].lower()
         ctype = TYPES.get(ext) or mimetypes.guess_type(chemin)[0] or 'application/octet-stream'
-        s3.upload_file(chemin, bucket, chemin, ExtraArgs={'ContentType': ctype})
+        # R2 refuse parfois un fichier un court moment (« ServiceUnavailable ») : on insiste, au lieu de perdre tout l'envoi
+        for attente in (5, 15, 45, None):
+            try:
+                return s3.upload_file(chemin, bucket, chemin, ExtraArgs={'ContentType': ctype})
+            except S3UploadFailedError as err:
+                if attente is None:
+                    raise
+                print(f'  {chemin} : nouvel essai dans {attente} s ({err})', flush=True)
+                time.sleep(attente)
 
     with ThreadPoolExecutor(32) as pool:
         for i, _ in enumerate(pool.map(envoyer, a_envoyer), 1):
