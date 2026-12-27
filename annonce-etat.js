@@ -138,7 +138,7 @@
     const vers = (t, v) => t[Object.keys(t).map(Number).filter(x => x <= Math.round(v)).sort((a, b) => b - a)[0]] || 1;
     let coins = vers(N_COINS, niveau(j, 'coins')); const cs = Object.values((j.zones_lues || {}).coins || {}).filter(x => x !== 'net' && x !== 'cache').length;
     if (cs === 1 && coins < 9 && coins >= 5) coins += 0.5; // un seul coin touché : un demi-point de plus
-    const lue = j.surface_lue, ta = String(j.taches || ''), dg = String(j.degats || '');
+    const lue = (j.corr || {}).surface ? null : j.surface_lue /* surface corrigée par le propriétaire : son niveau compte */, ta = String(j.taches || ''), dg = String(j.degats || '');
     let surface = Math.min(vers(N_SURFACE, lue ? lue.avant : niveau(j, 'surface')), lue ? lue.note : 10, N_PLI[j.plis] || 10);
     if (ta === 'nette' || ta === 'legere' && !(CallItPSA.tacheDouteuse && CallItPSA.tacheDouteuse(j))) surface = Math.min(surface, face === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5);
     surface = Math.min(surface, CallItPSA.PLAF.degats[dg] || 10, j.mk === true ? 4 : 10);
