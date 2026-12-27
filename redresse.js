@@ -808,7 +808,7 @@
       l.classList.toggle('vif', on || PTS.size > 0 || !!(CD && CD.e != null && (CD.e === i || (CD.e + 1) % 4 === i))); });
   }
   const aLaMain = () => !!RD.main && peutDefaire('c');
-  // Message au-dessus de « Recaler » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
+  // Message au-dessus de « Recadrer » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
   function etatPhoto() {
     if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
     if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('Verso reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button></div>`;
@@ -826,7 +826,7 @@
     if (document.querySelector('dialog.rd-aide-f')) return;
     try { localStorage.setItem(AIDE_VUE, '1'); } catch (e) { /* stockage indisponible */ }
     const tr = d => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-    feuille('rd-aide-f', `<h2 class="h2">${T('Caler les coins')}</h2>
+    feuille('rd-aide-f', `<h2 class="h2">${T('Placer les coins')}</h2>
       <p><i>${tr('<path d="M5 20V11a6 6 0 0 1 6-6h9"/><circle cx="7" cy="7" r="2.6" fill="currentColor"/>')}</i>${T('Touche le coin à régler')}</p>
       <p><i>${tr('<path d="M12 3v18M3 12h18M9.5 5.5 12 3l2.5 2.5M9.5 18.5 12 21l2.5-2.5M5.5 9.5 3 12l2.5 2.5M18.5 9.5 21 12l-2.5 2.5"/>')}</i>${T('Pose le trait vert sur son bord')}</p>
       <p><i>${LK(false, 24)}</i>${T('Bloque-le quand il est bon')}</p>
@@ -858,10 +858,10 @@
     const deg = Math.round(-FR.a * 1800 / Math.PI) / 10;
     // ← revient à la mesure (ou au scan) quand il y en a une ; sinon, à l'écran d'avant
     const S = window.CallItScanner, retour = CTR.img ? backBtn().replace('data-act="back"', 'data-rd="back" data-back') : backBtn();
-    return `<div class="top top-start rd-top">${retour}<h1 class="title">${T('Caler la carte')}</h1>${photoBtn()}<button type="button" class="btn small soft" data-rd="aide">${T('Aide')}</button></div>
+    return `<div class="top top-start rd-top">${retour}<h1 class="title">${T('Cadrer la carte')}</h1>${photoBtn()}<button type="button" class="btn small soft" data-rd="aide">${T('Aide')}</button></div>
     <div class="pad stack rd-ecran">
       ${S && S.etapes ? S.etapes(scanEnCours() && CTR.scan ? 1 : 0) : ''}
-      <div class="rd-cal stack"><div class="rd-crow">${lp(0)}<div class="rd-mid${aLaMain() ? ' main' : ''}">${etatPhoto()}<button class="btn small soft" data-rd="snap" aria-label="${T('Recaler tout seul')}"><span class="rd-mire" aria-hidden="true">⌖</span> ${T('Recaler')}</button>${undoBtn('c').replace('btn small', 'btn small soft')}</div>${lp(1)}</div>
+      <div class="rd-cal stack"><div class="rd-crow">${lp(0)}<div class="rd-mid${aLaMain() ? ' main' : ''}">${etatPhoto()}<button class="btn small soft" data-rd="snap" aria-label="${T('Recadrer tout seul')}"><span class="rd-mire" aria-hidden="true">⌖</span> ${T('Recadrer')}</button>${undoBtn('c').replace('btn small', 'btn small soft')}</div>${lp(1)}</div>
       <div class="rd-view${RD.lock.size ? ' lk' : ''}" id="rdview"><canvas id="rdcv"></canvas><svg class="rd-frame" id="rdframe"><path class="rd-dim" fill-rule="evenodd"/><path class="rd-fr"/><g class="rd-es">${[0, 1, 2, 3].map(i => `<g class="rd-e" data-e="${i}"><rect class="rd-e-o" x="-22" y="-14" width="44" height="28" rx="14"/><rect class="rd-e-i" x="-13" y="-3.5" width="26" height="7" rx="3.5"/></g>`).join('')}</g><g class="rd-hs">${[0, 1, 2, 3].map(i => `<g class="rd-h" data-i="${i}"><circle class="rd-h-o" r="17"/><circle class="rd-h-i" r="6"/></g>`).join('')}</g></svg></div>
       <div class="rd-crow">${lp(3)}<div class="rd-mid">${croix()}</div>${lp(2)}</div></div>
       <button class="btn primary rd-ok" data-rd="ok">${T('Valider')}</button>
@@ -1157,14 +1157,14 @@
     }
     else if (a === 'flat') { push('c'); FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null; render(); saveSoon(); }
     else if (a === 'snap') {
-      // « Recaler tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
+      // « Recadrer tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
       if (b.disabled) return; b.disabled = true; push('c'); b.classList.add('cherche'); b.setAttribute('aria-busy', 'true');
       pause().then(() => {
       if (snapAnywhere()) { RD.auto = true; RD.main = false; render(); saveSoon(); toast(T('Cadre collé aux bords de la carte')); }
       else if (window.CallItIA && CallItIA.ready() && !RD.iaWait) {
         const src = RD.src; RD.iaWait = true; toast(T('Recherche de la carte…'));
-        CallItIA.coins(src).then(r => { RD.iaWait = false; if (RD.src !== src) return; if (r.err || !r.q) { RD.auto = false; toast(T('Carte pas trouvée : cale le cadre avec les doigts')); } else { frameFromQuad(r.q); RD.auto = true; RD.main = false; } render(); saveSoon(); });
-      } else { RD.auto = false; render(); toast(T('Carte pas trouvée : cale le cadre avec les doigts')); }
+        CallItIA.coins(src).then(r => { RD.iaWait = false; if (RD.src !== src) return; if (r.err || !r.q) { RD.auto = false; toast(T('Carte pas trouvée : place le cadre avec les doigts')); } else { frameFromQuad(r.q); RD.auto = true; RD.main = false; } render(); saveSoon(); });
+      } else { RD.auto = false; render(); toast(T('Carte pas trouvée : place le cadre avec les doigts')); }
       });
     }
   });
@@ -1233,7 +1233,7 @@
     // Après la mesure : annuler, ou revenir au calage sans perdre les traits
     if (RD.src && CTR.img) {
       const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au calage')}</button></div>`);
+      if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
     } else if (CTR.img) {
       const w = app.querySelector('#ctrscroll');
       if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
@@ -1600,7 +1600,7 @@
     if (RD.open) { render(); saveSoon(); if (fin) fin(); return true; }
     RD.back = false; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); apply(true, fin); return true;
   }
-  // Rouvrir le calage de la face affichée (bouton « Recaler »)
+  // Rouvrir le calage de la face affichée (bouton « Recadrer »)
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };

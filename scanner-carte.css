@@ -58,9 +58,10 @@
 .scn-quoi li b { color: var(--ink); font-weight: 600; }
 .scn-case { display: flex; align-items: center; gap: 10px; padding: 2px; font-size: var(--t-m); cursor: pointer; }
 .scn-case input { width: 22px; height: 22px; accent-color: var(--gain); margin: 0; }
-.scn-album { text-align: center; color: var(--muted); padding: 4px 0 8px; }
-html:not([data-jeu="pkm"]) .scn-album { display: none; } /* l'album ne se scanne qu'en Pokémon : ailleurs, le lien ramenait à l'accueil (24/12/2026) */
-.scn-album a { color: var(--ink); font-weight: 600; }
+/* En bas : repartir sur une autre carte, retrouver ses analyses (26/12/2026, Jérémie) */
+.scn-bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 0 8px; }
+.scn-bas .scn-b { text-decoration: none; }
+@media (max-width: 899px) { :lang(de) .scn-faces:has(> .scn-carte) .scn-h b { font-size: 16px; } }
 .scn-carte .mc-row > .mc-art { width: 64px; }
 .scn-face.scn-over { outline: 2px dashed var(--gain); outline-offset: 2px; }
 .scn-prog { display: flex; flex-direction: column; gap: 6px; }
@@ -206,7 +207,6 @@ button.scn-reprise { border: 0; padding: 0; }
 .scn-tapis-cadre { position: absolute; overflow: visible; }
 .scn-tapis-cadre rect { fill: none; stroke: var(--gain); stroke-width: 2.5; rx: 6px; }
 .scn-cp-coche { position: absolute; display: none; overflow: visible; }
-@media (max-width: 899px) { .scn-etapes > .small { min-height: 2.8em; } } /* l'aide passe à 2 lignes une fois la carte lue : rien ne saute */
 
 /* 23/12/2026 : les cartes possibles en lignes compactes, agrandies avec la loupe */
 .scn-props { display: flex; flex-direction: column; }
@@ -253,6 +253,7 @@ button.scn-reprise { border: 0; padding: 0; }
 @media (max-width: 899px) {
   .scn-acts.row2 { display: flex; flex-flow: row wrap; gap: 8px 4px; }
   .scn-faces:has(> .scn-carte) .scn-acts.row2 .scn-b { flex: 100 0 auto; padding: 0 4px; }
+  .scn-faces:has(> .scn-carte) .scn-acts.row2 [data-sc="recaler"] { font-size: 12px; padding: 0 2px; } /* « Recadrer » et le picto sur une ligne */
   .scn-acts.row2 .scn-centrer { order: -1; flex-basis: 100% !important; }
   .scn-faces .scn-acts.row2 .scn-changer { flex: 1 0 32px !important; padding: 0 !important; }
   :lang(de) .scn-faces:has(> .scn-carte) .scn-acts.row2 .scn-b { font-size: 12px; }
@@ -260,7 +261,7 @@ button.scn-reprise { border: 0; padding: 0; }
 /* 26/12/2026 (Jérémie) : « 1re édition » avec le logo du tampon, Non ou Oui */
 .scn-carte .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; width: 100%; }
 .ex-ed1 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.ex-ed1 .lv-ed1 { width: 28px; height: 28px; flex: none; display: block; border-radius: 50%; box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent); }
+.ex-ed1 .lv-ed1 { width: 40px; height: 30px; flex: none; display: block; }
 .ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-pill); background: var(--chip); }
 .scn-carte .scn-ex .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
 .scn-carte .ex-on .chip:not(.on) { background: none; }
@@ -274,3 +275,20 @@ button.scn-reprise { border: 0; padding: 0; }
   .scn-carte .mc-row .scn-coche { width: 28px; height: 28px; right: -8px; bottom: -8px; }
   .scn-carte .scn-ex { margin-top: 0; }
 }
+/* 26/12/2026 : téléphone, « Ce n'est pas elle ? » dans la bande des titres Recto / Verso, 1re édition sous le nom de la carte */
+@media (max-width: 899px) {
+  .scn-mid { position: relative; }
+  .scn-mid-non.linkbtn { position: absolute; top: 0; left: 0; right: 0; height: 40px; padding: 0; font-size: 12px; text-align: center; white-space: nowrap; }
+  .scn-mid-ed { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+  .scn-mid-ed .ex-ed1 { gap: 4px; font-size: 12px; }
+  .scn-mid-ed .ex-ed1 .lv-ed1 { width: 32px; height: 24px; }
+  .scn-mid-ed .ex-on { margin: 0; }
+  .scn-mid-ed .ex-on .chip { min-height: 28px; height: 28px; padding: 0 12px; border: 0; font-size: 13px; }
+  .scn-mid-ed .ex-on .chip:not(.on) { background: none; }
+  .scn-faces > .scn-carte .ex-ed { display: none; }
+  .scn-faces > .scn-carte .scn-ex:not(:has(.ex-lgs, .ex-ed + .small)) { display: none; }
+  .scn-faces > .scn-carte .scn-ex:not(:has(.ex-lgs, .ex-ed + .small)) + .scn-ajout { margin-top: 0; }
+}
+/* « Analyse poussée » à côté de « Ma collection » (26/12/2026, Jérémie) */
+.scn-ajout .scn-pousse { padding: 0 12px; gap: 6px; }
+@container (max-width: 325px) { .scn-ajout .scn-pousse { font-size: 13px; padding: 0 10px; gap: 4px; } }
