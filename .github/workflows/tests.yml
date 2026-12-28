@@ -51,6 +51,7 @@ on:
       - outils/essai_notifications.mjs
       - cloudflare/ebay.js
       - outils/essai_etats_ebay.mjs
+      - outils/essai_notes_psa.mjs
       - cloudflare/wise.js
       - cloudflare/frais-cartes.js
       - outils/essai_frais_cartes.mjs
@@ -162,6 +163,7 @@ jobs:
             outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
+            outils/essai_notes_psa.mjs
             outils/essai_frais_cartes.mjs
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
