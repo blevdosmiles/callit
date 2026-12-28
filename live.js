@@ -834,7 +834,21 @@
      La version publique (CallIt! Pro) passera par un relais Supabase, clé rangée côté serveur. */
   const IA_FLAG = 'callit.liveIA', IA_KEY = 'callit.anthropicKey';
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-  const iaKey = v => v === undefined ? ls(IA_KEY) : ls(IA_KEY, v);
+  /* Clé de l'appareil refusée (28/12/2026 : celle de Jérémie avait expiré, son analyse s'arrêtait là alors que son compte
+     pouvait la faire) : mise de côté jusqu'au prochain chargement, l'appli passe par le compte. Elle n'est pas effacée. */
+  let cleKo = null;
+  const iaKey = v => { if (v !== undefined) { cleKo = null; return ls(IA_KEY, v); } const k = ls(IA_KEY); return k && k !== cleKo ? k : null; };
+  const estRefusee = e => { const A = window.AnthropicSDK || {}; return !!(A.AuthenticationError && e instanceof A.AuthenticationError); };
+  // Avant une analyse : la clé de l'appareil répond-elle encore ? (liste des modèles, gratuite.) Refusée : l'analyse part par le
+  // compte dès le début, crédits et ticket compris. Vérifiée une fois par clé ; sans réponse, on ne conclut rien.
+  let cleVue = null;
+  async function cleVerifie() {
+    const k = iaKey(); if (!k || cleVue === k) return;
+    try {
+      const r = await Promise.race([fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } }), new Promise(ok => setTimeout(() => ok(null), 4000))]);
+      if (r && r.status === 401) { cleKo = k; await relayCheck(true); } else if (r && r.ok) cleVue = k;
+    } catch (e) { /* pas de réseau : l'analyse le dira elle-même */ }
+  }
   // Testeurs : lecture IA offerte par CallIt!, via le relais Supabase « ia-relais » (la clé reste sur le serveur).
   // relay = réponse de ia_statut pour le compte connecté ({ testeur, reste, quota, reste_jour }), null tant qu'on ne sait pas.
   let relay = null, relayAt = 0, relayUser = null;
@@ -877,7 +891,14 @@
     if (key !== 'relais') {
       const Anthropic = await loadSdk();
       const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 });
-      return client.messages.create(body);
+      try { return await client.messages.create(body); }
+      catch (e) {
+        if (!estRefusee(e)) throw e;
+        cleKo = key; await relayCheck(true);
+        // Une lecture simple repart par le compte ; une analyse se paie d'avance, elle est à relancer
+        if (enAnalyse || !relayOn()) throw e;
+        return iaCall('relais', Object.assign({}, body, { model: iaModel() }));
+      }
     }
     const tok = await relayToken(); if (!tok) throw new Error('relais:connexion');
     const tk = anaTicket; if (tk) body = Object.assign({}, body, { ticket: tk });
@@ -1063,7 +1084,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   }
   function iaError(e) {
     const A = window.AnthropicSDK || {};
-    return A.AuthenticationError && e instanceof A.AuthenticationError ? 'Clé refusée par Anthropic : vérifie-la, ou efface-la et recolle-la.'
+    return A.AuthenticationError && e instanceof A.AuthenticationError ? (relayOn() ? 'Analyse interrompue : relance-la.' : 'L’analyse est indisponible pour le moment. Réessaie plus tard.')
       : A.PermissionDeniedError && e instanceof A.PermissionDeniedError ? 'Cette clé n’a pas accès à ce modèle.'
       : A.RateLimitError && e instanceof A.RateLimitError ? 'Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.'
       : A.APIConnectionError && e instanceof A.APIConnectionError ? 'Pas de connexion avec Anthropic.'
@@ -1076,6 +1097,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       : e && (e.message === 'relais:connexion' || e.message === 'relais:401') ? 'Reconnecte-toi à ton compte, puis réessaie.'
       : e && e.message === 'relais:pas_testeur' ? 'La lecture offerte n’est pas disponible pour le moment.'
       : e && e.message === 'relais:reseau' ? 'Pas de connexion avec CallIt!.'
+      : e && /^relais:(anthropic40[13]|pas_de_cle)$/.test(e.message) ? 'L’analyse est indisponible pour le moment. Réessaie plus tard.'
       : e && /^relais:/.test(e.message) ? 'Pas de réponse pour le moment : réessaie dans un instant.'
       : e && e.message === 'refus' ? 'Cette image n’a pas pu être analysée : essaie avec une autre.'
       : e && e.message === 'sdk' ? 'La lecture n’a pas pu démarrer : vérifie ta connexion, puis réessaie.'
@@ -2200,6 +2222,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // Aujourd'hui : clé de test sur l'appareil. Plus tard : réservé à l'abonnement (même porte d'entrée, ready()).
   window.CallItIA = {
     ready: () => iaOn() && !!iaAuth(),
+    verifie: cleVerifie, // la clé de l'appareil est-elle encore acceptée ? (avant une analyse)
     // Lectures comptées (relais de CallIt! : testeurs, ou 30 lectures par mois pour tout compte connecté) : ce qu'il en reste, à montrer près du bouton
     compte: () => relayOn() ? relayNote() : '',
     // Lecture IA lancée sans geste de l'utilisateur : seulement avec sa propre clé, pour ne jamais user ses lectures du mois à sa place

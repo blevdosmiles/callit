@@ -2679,6 +2679,9 @@ async function ctrIaRun(o) {
   if (oimg && oimg !== CTR.img && !(prev.j && (!prev.L || memeL(prev.L, of.L)))) jobs.push({ f: other, img: oimg, L: of.L });
   const put = (img, v) => { if (CTR.img === img) CTR.ia = v; else for (const k of ['recto', 'verso']) if (CTR.faces[k] && CTR.faces[k].img === img) CTR.faces[k].ia = v; };
   const garde = (j, r) => { (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice(), ...(lum(j.f).length ? { lampe: 1 } : {}) }; put(j.img, { img: j.img, ...r }); };
+  // Relance après un échec : l'ancienne erreur s'efface, sinon « Ma carte » croyait l'analyse déjà finie et n'ouvrait plus
+  // la page de l'Analyse complète à la fin (28/12/2026, Mew de Jérémie)
+  jobs.forEach(j => { const r = (CTR.iaAll || {})[j.img]; if (r && r.err) { delete CTR.iaAll[j.img]; put(j.img, null); } });
   put(CTR.img, { img: CTR.img, wait: true }); render();
   // Même photo, mêmes contours, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
   // relancer l'IA ni compter une analyse (CallItIA.dejaLu, live.js). Avant, la même photo du Poussifeu donnait 8 au mieux,
@@ -2695,6 +2698,7 @@ async function ctrIaRun(o) {
   const photos = new Set(todo.flatMap(j => [...gros(j.f), ...lum(j.f)].map(x => x && typeof x === 'object' ? x.url : x))).size; // un détail envoyé avec les deux faces ne compte qu'une fois
   // Analyse offerte pour une publication dès que le jury est coché, même coché d'avance (Jérémie, 07/12/2026 : « on peut offrir
   // au début, ça permet de faire du contenu »). Le serveur garde la limite de 3 par jour et par membre.
+  if (CallItIA.verifie) await CallItIA.verifie(); // clé de l'appareil refusée : l'analyse passe par le compte
   const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || juryCoche() }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(async q => {
     if (window.CallItAttente && CallItAttente.parti) await CallItAttente.parti(); // les photos se préparent une fois la carte posée (23/12/2026)
@@ -6135,17 +6139,21 @@ function gemCarte(t) {
   if (gemBase !== CARDS) gemBase = CARDS, gemParNum = new Map(CARDS.filter(c => c.tot && /^\d{4}$/.test(String(c.num || '')) && /^0?[1-9]$/.test(totN(c))).map(c => [c.num + '0' + (+totN(c)), c]));
   const m = String(t).replace(/\s+/g, '').match(/^(\d{4})[/17]?(0\d)$/); return m ? gemParNum.get(m[1] + m[2]) || null : null;
 }
-async function scanGem(file, im, worker) {
+/* parmi (28/12/2026) : ces cartes-là au lieu des Gem Pack. Sur les cartes récentes sans bordure, le numéro est écrit pareil, foncé
+   cerné de blanc (Mew-ex 30 ans « 152/128 », net sur la photo de Jérémie mais jamais lu dans une zone entière). Numéro ET total
+   doivent être ceux d'une seule de ces cartes. Sert quand la carte a été cadrée par la personne (file.callitQ). */
+async function scanGem(file, im, worker, parmi) {
+  const carteDe = !parmi ? gemCarte : t => { const x = String(t).replace(/\s+/g, '').match(/^0*(\d{1,3})\/0*(\d{2,3})$/), ok = x ? parmi.filter(c => String(c.numN) === x[1] && totN(c) === x[2]) : []; return ok.length === 1 ? ok[0] : null; };
   const R = window.CallItRedresse, E = window.CallItEmpreinte; if (!PKM || !R || !file) return null;
   // Dessin net d'une autre carte, aucune Gem ressemblante : rien à chercher (la place est laissée à la lecture de son numéro)
-  if (im && im.sure && im.best < DESSIN_NET && !im.list.slice(0, 12).some(x => x.c.tot && /^\d{4}$/.test(String(x.c.num || '')))) return null;
+  if (!parmi && im && im.sure && im.best < DESSIN_NET && !im.list.slice(0, 12).some(x => x.c.tot && /^\d{4}$/.test(String(x.c.num || '')))) return null;
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const url = URL.createObjectURL(file); let card;
   try {
-    const img = await ld(url), iw = img.naturalWidth, ih = img.naturalHeight, d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
+    const img = await ld(url), iw = img.naturalWidth, ih = img.naturalHeight, d = file.callitQ ? null : R.detectCorners(img); let q = file.callitQ || (d && d.ok ? d.q : null);
     if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = f.q; }
     if (!q) return null;
-    if (E && E.allonge) q = E.allonge(q, iw, ih);
+    if (E && E.allonge && !file.callitQ) q = E.allonge(q, iw, ih);
     card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
   const W = card.naturalWidth, H = card.naturalHeight, cw = Math.round(0.36 * W), ch = Math.round(0.1 * H), n = cw * ch;
@@ -6199,7 +6207,7 @@ async function scanGem(file, im, worker) {
     for (const [rogne, penchee] of [[pix, 0], [pix, 1], [Math.round(pix * 0.6), 0], [0, 0]]) {
       if (!voix.size && penchee === 0 && rogne < pix) break; // rien lu deux fois de suite : ce n'est pas une Gem lisible
       for (const t of taches) {
-        const o = image(t, rogne, penchee), c = o && gemCarte((await w.recognize(o)).data.text || ''); if (!c) continue;
+        const o = image(t, rogne, penchee), c = o && carteDe((await w.recognize(o)).data.text || ''); if (!c) continue;
         voix.set(c, (voix.get(c) || 0) + 1);
       }
       // deux numéros différents lus : le plus lu, seulement s'il a au moins deux voix d'avance
@@ -6266,10 +6274,10 @@ async function carteDroite(file, souple) {
   const R = window.CallItRedresse; if (!R) return null;
   const url = URL.createObjectURL(file); let card = null;
   try {
-    const img = await ld(url), d = R.detectCorners(img); let q = d && d.ok ? d.q : null;
+    const img = await ld(url), d = file.callitQ ? null : R.detectCorners(img); let q = file.callitQ || (d && d.ok ? d.q : null); // callitQ : coins validés au calage
     if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
     // carte trouvée trop courte (barre brillante prise pour le bas) : le numéro, en bas, serait coupé (empreinte.js)
-    if (q && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
+    if (q && !file.callitQ && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
     if (q) card = await ld(R.warp(img, q, 0, 1400));
   } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
   return card;
@@ -6536,6 +6544,8 @@ async function runScanLecture(file, run) {
     const autreRegion = im && im.sure && im.group.length === 1 ? im.list.slice(1, 6).map(x => x.c).filter(c => c.set && im.group[0].set && c.set.reg !== im.group[0].set.reg && memeCarte(c, im.group[0])) : [];
     // Gem Pack chinoise : son numéro se cherche d'abord, quel que soit le dessin (rien à lire sur les autres cartes)
     let gem = null; if (im && im.list) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
+    // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
+    if (!gem && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
     if (gem) { codeVu = true; m = avecCode(gem); ctx.garde = [gem]; ctx.memes = [gem]; run.lu = gem; }
     else if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
       /* Dessin net : le numéro est lu quand même (23/12/2026), parmi cette carte et ses autres éditions. Pas lu en 1,5 s : le dessin
