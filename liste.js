@@ -16,13 +16,13 @@
   // (Italie vers l'Italie 3 à 15 jours, France, Allemagne et Pays-Bas vers l'Italie 5 à 17, Royaume-Uni 22 à 24, Japon, États-Unis et Canada 11 à 52)
   const UNION = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '), VOISINS = [...UNION, 'GB', 'CH', 'NO'];
   const habituel = x => { const a = x && !x.a2 && !x.non && x.pays, b = a && pays(); return !a || !b ? null : a === b ? [4, 10] : UNION.includes(a) && UNION.includes(b) ? [7, 15] : VOISINS.includes(a) && VOISINS.includes(b) ? [15, 25] : [15, 45]; };
-  // Un camion et le délai en court, toujours sur une ligne ; « ~ » : durée habituelle, pas une date du vendeur. Le texte entier est lu à voix haute.
-  const CAMION = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17H2V6h12v11H8.5M14 10h4.5l3.5 3.5V17h-2.5M15.5 17H14"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>';
+  // Un camion et le délai en court, toujours sur une ligne ; « ≈ » : durée habituelle, pas une date du vendeur. Le texte entier est lu à voix haute.
+  const CAMION = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17H2V6h12v11H8.5M14 10h4.5l3.5 3.5V17h-2.5M15.5 17H14"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>';
   const dansJours = d => Math.max(1, Math.ceil((Date.parse(d) - Date.now()) / 864e5));
   const delai = x => { if (!x) return null; if (!x.a2) return habituel(x); const b = Math.max(2, dansJours(x.a2)); return [x.a1 ? Math.min(dansJours(x.a1), b) : b, b]; };
   const camion = (court, entier) => `<span class="lk-jr" role="img" title="${esc(entier)}" aria-label="${esc(entier)}">${CAMION}<span>${esc(court)}</span></span>`;
   const enJours = x => { const d = delai(x); if (!d) return ''; const [a, b] = d, sur = !!x.a2;
-    return camion((sur ? '' : '~') + (a < b ? F('{0}-{1} j', a, b) : F('{0} j', b)), !sur ? F('environ {0} à {1} jours', a, b) : a < b ? F('{0} à {1} jours', a, b) : F('{0} jours', b)); };
+    return camion((sur ? '' : '≈ ') + (a < b ? F('{0}-{1} j', a, b) : F('{0} j', b)), !sur ? F('environ {0} à {1} jours', a, b) : a < b ? F('{0} à {1} jours', a, b) : F('{0} jours', b)); };
   const entreDates = x => { const f = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' }), a = new Date(x.a1 || x.a2), b = new Date(x.a2), fin = f.format(b);
     if (!(a < b) || f.format(a) === fin) return fin; return f.formatRange && a.getMonth() === b.getMonth() ? f.formatRange(a, b) : f.format(a) + ' – ' + fin; };
   const dateC = d => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
@@ -233,7 +233,8 @@
     const r = P.prix.get(clePrix(k, l)); if (!r) return [];
     const eu = r.annonces.map(x => ({ ...x, e: toUser(enEur(x.p + (x.tri == null ? x.port || 0 : x.tri), x.d)) })).filter(x => x.e != null).sort((a, b) => a.e - b.e);
     const surs = eu.filter(x => x.av && x.av.pc >= 98 && x.av.n >= 50), moyens = eu.filter(x => x.av && x.av.pc >= 95 && x.av.n >= 10);
-    return surs.length ? surs : moyens;
+    const bons = surs.length ? surs : moyens, lent = x => (delai(x) || [0, 0])[1] > 45; // deux mois d'attente chez un vendeur (vu le 28/12/2026) : après ceux qui livrent normalement
+    return [...bons.filter(x => !lent(x)), ...bons.filter(lent)];
   }
   const limite = () => (P.quand === 'date' && P.date ? new Date(P.date + 'T23:59:59').getTime() : 0);
   const auPlusTard = x => (x.a2 ? Date.parse(x.a2) : habituel(x) ? Date.now() + habituel(x)[1] * 864e5 : Infinity);
