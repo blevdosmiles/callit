@@ -1,6 +1,6 @@
 // Liste de cadeaux partagée (cloudflare/listes.js) et ses annonces eBay (cloudflare/ebay.js). Usage : node outils/essai_liste.mjs (sans réseau).
 import { routeListe } from '../cloudflare/listes.js';
-import { routeEbay, annoncesCadeau, DECOR } from '../cloudflare/ebay.js';
+import { routeEbay, annoncesCadeau, DECOR, livraisonDe } from '../cloudflare/ebay.js';
 let rate = 0; const t = (n, vu, voulu) => { const a = JSON.stringify(vu), b = JSON.stringify(voulu); if (a !== b) rate++; console.log((a === b ? 'OK   ' : 'RATÉ ') + n + (a === b ? '' : ` : ${a} au lieu de ${b}`)); };
 const F = new Map(); let e = 0;
 const R2 = { get: async k => { await null; const o = F.get(k); return o ? { etag: o.e, text: async () => o.v, json: async () => JSON.parse(o.v) } : null; }, head: async k => F.get(k) || null, delete: async k => [].concat(k).forEach(x => F.delete(x)),
@@ -38,6 +38,7 @@ const x = annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, envoi)] }, 
 t('figurine du bon Pokémon', noms([an('Funko Pop Psyduck 781', 20), an('Funko Pop Pikachu', 15), an('Psyduck figure', 5)], { t: 'funko', q: 'x', l: '', n: 'psykokwak|psyduck' }), ['Funko Pop Psyduck 781']);
 t('protection pour ETB', noms([an('Boîtier acrylique ETB Pokémon', 18), an('ETB Pokémon Règne Delta', 60)], { t: 'etb', q: 'x', l: '', n: '' }), ['Boîtier acrylique ETB Pokémon']);
 // Langue sans annonce sur eBay.fr : ni les vendeurs des autres langues, ni un prix faux
+t('port et dates lus sur l’annonce', [livraisonDe(an('x', 5, envoi)).port, livraisonDe(an('x', 5))], [4.5, null]);
 t('offre possible', annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, { buyingOptions: ['FIXED_PRICE', 'BEST_OFFER'] }), an('Psyduck 175/165 b', 50)] }, carte).map(x => x.of), [1, undefined]);
 const G = new Map(); globalThis.caches = { default: { match: async r => G.get(r.url)?.clone(), put: async (r, v) => { G.set(r.url, v); } } };
 let appels = 0;

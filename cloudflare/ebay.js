@@ -505,6 +505,34 @@ async function etats(request, env, url, ctx, tropDEnvois) {
   return avecPart(json({ etats: out }, 200, 'public, max-age=300'), part);
 }
 
+// Port et dates d'arrivée d'annonces précises : la recherche ne les donne pas quand le vendeur est dans un autre pays que le proche.
+// /api/ebay/livraison?p=IT&a=fr:123456789&a=… (3 au plus, celles de la carte ouverte dans une liste de cadeaux, liste.js)
+export const livraisonDe = i => {
+  const o = (i.shippingOptions || []).filter(o => o.shippingCost && i.price && o.shippingCost.currency === i.price.currency && Number.isFinite(+o.shippingCost.value)).sort((a, b) => a.shippingCost.value - b.shippingCost.value)[0];
+  return o ? { port: +o.shippingCost.value, a1: o.minEstimatedDeliveryDate || null, a2: o.maxEstimatedDeliveryDate || null } : null;
+};
+async function livraison(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const pays = (url.searchParams.get('p') || '').toUpperCase(), lues = [...new Set(url.searchParams.getAll('a'))].map(x => /^([a-z.]{2,6}):(\d{9,15})$/.exec(x)).filter(x => x && MARCHES[x[1]]).slice(0, 3);
+  if (!/^[A-Z]{2}$/.test(pays) || !lues.length) return json({ erreur: 'annonce invalide' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), cache = caches.default, out = {};
+  await Promise.all(lues.map(async ([, site, id]) => {
+    const cle = new Request(`https://cache.callitcards.com/ebay-livraison1?id=${id}&m=${site}&p=${pays}`), deja = await cache.match(cle);
+    if (deja) { out[id] = await deja.json(); return; }
+    if (!(await part.prendre())) return;
+    try {
+      const r = await fetch('https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + id, { headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[site],
+        'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')) } });
+      if (!r.ok) return;
+      out[id] = livraisonDe(await r.json());
+      ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(out[id]), { headers: { 'cache-control': 'public, max-age=21600' } })));
+    } catch (e) { /* délai inconnu */ }
+  }));
+  part.fin();
+  return avecPart(json({ livraison: out }, 200, 'public, max-age=300'), part);
+}
+
 /* ---------- « Où l'acheter » : un produit scellé sur plusieurs eBay ---------- */
 // Code postal d'une grande ville du pays : eBay s'en sert pour donner le prix de la livraison (jamais l'adresse de la personne)
 const POSTAL = { FR: '75001', BE: '1000', LU: '1111', CH: '8001', DE: '10115', AT: '1010', IT: '00118', ES: '28001', PT: '1100-001', NL: '1012', IE: 'D01', GB: 'SW1A 1AA',
@@ -824,6 +852,7 @@ async function cadeau(request, env, url, ctx, tropDEnvois) {
 
 export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/annonces' && request.method === 'GET') return annonces(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/livraison' && request.method === 'GET') return livraison(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/cadeau' && request.method === 'GET') return cadeau(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
