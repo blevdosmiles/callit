@@ -1,4 +1,4 @@
-/* CallIt! · Le style de la personne (28/12/2026, idée de Jérémie) : un petit test, 15 cartes à noter sur 10, puis des cartes dans son style.
+/* CallIt! · Le style de la personne (28/12/2026, idée de Jérémie) : un petit test, un avis sur 15 cartes (pas pour moi, j'aime bien, j'adore), puis des cartes dans son style.
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Une seule carte ne juge pas un style : il faut 3 cartes différentes. Le test montre donc 10 cartes variées, puis 5 autres pour vérifier ce qui a plu.
    - Un style surtout présent dans la collection et les envies remonte un peu.
@@ -12,6 +12,7 @@
   // Les 10 premières cartes du test : à elles toutes, une fois chacun des 20 styles
   const TEST = ['en:sv02:203', 'en:sv10.5b:151', 'en:me02.5:284', 'en:sv03:202', 'en:sv06:186', 'en:sv03.5:201', 'en:sv09:187', 'en:sv10:203', 'en:sv04:254', 'en:sv05:166'];
   const AIME = 7, DEBUT = 15, SERIE = 10, SUR = 3; // SUR : le nombre de cartes notées à partir duquel un style est retenu
+  const AVIS = [[2, 'Pas pour moi'], [7, 'J’aime bien'], [10, 'J’adore']]; // ce que chaque réponse vaut sur 10
   const nom = k => tr(NOMS[k]);
 
   let notes = load('style', {}); if (!notes || typeof notes !== 'object' || Array.isArray(notes)) notes = {};
@@ -99,11 +100,11 @@
     if (!testFait()) {
       const cs = [1, 4, 3, 2, 0].map(i => BYKEY.get(TEST[i])).filter(Boolean); if (cs.length < 5) return '';
       const debut = Object.keys(notes).length;
-      return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Quel est ton style ?')).replace(/ \?/, '&nbsp;?')}</h2><p>${esc(tr('Note 15 cartes pour le découvrir.'))}</p><a class="btn primary" href="#/style/test">${esc(tr(debut ? 'Continuer le test' : 'Faire le test'))}</a></div>
+      return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Quel est ton style ?')).replace(/ \?/, '&nbsp;?')}</h2><p>${esc(tr('15 cartes pour le découvrir.'))}</p><a class="btn primary" href="#/style/test">${esc(tr(debut ? 'Continuer le test' : 'Faire le test'))}</a></div>
       <a class="gou-ev" href="#/style/test" tabindex="-1" aria-hidden="true">${cs.map(c => cimg(c)).join('')}</a></div>`;
     }
     if (!DATA) { charge(); return '<div class="panel gou-b gou-att"></div>'; }
-    return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Dans ton style'))}</h2><p><a href="#/style">${esc(titre(gouts()))}</a></p><a class="btn" href="#/style/test">${esc(tr('Noter d’autres cartes'))}</a></div><div class="gou-l">${tuiles(idees(8))}</div></div>`;
+    return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Dans ton style'))}</h2><p><a href="#/style">${esc(titre(gouts()))}</a></p><a class="btn" href="#/style/test">${esc(tr('Affiner mon style'))}</a></div><div class="gou-l">${tuiles(idees(8))}</div></div>`;
   }
 
   /* ---------- Écrans #/style (résultat) et #/style/test ---------- */
@@ -119,7 +120,7 @@
     const c = BYKEY.get(serie[i]), suite = serie[i + 1];
     return `${haut('Ton style')}<div class="pad gou-p"><div class="gou-av"><i><u style="width:${i / total * 100}%"></u></i><span>${esc(F('{0} sur {1}', i + 1, total))}</span></div>
     <div class="gou-te"><div class="gou-c">${cimg(c, { big: true, eager: true })}</div>
-    <div role="group" aria-label="${esc(tr('Ta note sur 10'))}"><div class="gou-n">${Array.from({ length: 10 }, (_, n) => `<button data-gou-note="${n + 1}">${n + 1}</button>`).join('')}</div><div class="gou-le"><span>${esc(tr('Pas pour moi'))}</span><span>${esc(tr('J’adore'))}</span></div></div></div>
+    <div class="gou-n" role="group" aria-label="${esc(tr('Ton avis'))}">${AVIS.map(([n, x]) => `<button data-gou-note="${n}">${esc(tr(x))}</button>`).join('')}</div></div>
     ${suite ? `<div hidden>${cimg(BYKEY.get(suite), { big: true, eager: true })}</div>` : ''}</div>${tabs('')}`;
   }
   function vueResultat() {
@@ -127,7 +128,7 @@
     const g = gouts(), top = aimes(g).slice(0, 3), reste = g.filter(x => !top.includes(x)), vues = x => esc(F('Aimées : {0} sur {1}', x.l, x.c));
     const cartes = x => { const l = idees(4, x.s); return l.length ? `<div class="gou-gr">${tuiles(l)}</div>` : ''; };
     return `${haut('Ton style')}<div class="pad gou-p gou-r"><div class="gou-ha"><h2>${esc(titre(g))}</h2>
-    <div class="gou-bt"><a class="btn primary" href="#/style/test">${esc(tr('Noter d’autres cartes'))}</a><button class="btn" data-gou-refaire>${esc(tr('Refaire le test'))}</button></div></div>
+    <div class="gou-bt"><a class="btn primary" href="#/style/test">${esc(tr('Affiner mon style'))}</a><button class="btn" data-gou-refaire>${esc(tr('Refaire le test'))}</button></div></div>
     ${top.length ? `<div class="gou-to">${top.map(x => `<section><h3>${esc(nom(x.s))}<span>${vues(x)}</span></h3>${cartes(x)}</section>`).join('')}</div>` : ''}
     ${reste.length ? `<div class="gou-au"><h3>${esc(tr('Les autres styles'))}</h3>${reste.map(x => `<details><summary><b>${esc(nom(x.s))}</b><span>${vues(x)}</span></summary>${cartes(x)}</details>`).join('')}</div>` : ''}</div>${tabs('')}`;
   }

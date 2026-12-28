@@ -16,11 +16,10 @@
 .gou-av i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .gou-av u { display: block; height: 100%; background: var(--gain); }
 .gou-c { width: min(328px, 84vw, 48vh); margin: 16px auto; }
 .gou-c .cimg { width: 100%; aspect-ratio: 245 / 342; padding: 0 !important; background: var(--soft); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
-.gou-n { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
-.gou-n button { height: 44px; padding: 0; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gou-n { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.gou-n button { min-height: 48px; padding: 4px; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .gou-n button.on { background: var(--gain); color: #fff; } :root[data-theme="dark"] .gou-n button.on { color: #0d1f15; }
 @media (hover: hover) { .gou-n button:not(.on):hover { background: var(--soft); } }
-.gou-le { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--muted); }
 .gou-r { display: grid; gap: 24px; align-content: start; }
 .gou-r > div { min-width: 0; }
 .gou-r h2 { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.2; } .gou-r h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
