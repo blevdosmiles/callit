@@ -196,16 +196,17 @@
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse;
     let card = null, how = 'photo';
-    const d = R && R.detectCorners(im);
+    // Coins déjà validés au calage du Scanner (28/12/2026, Mew-ex sur un tissu : bords introuvables tout seuls) : rien à chercher
+    const cale = src && src.callitQ, d = R && !cale && R.detectCorners(im);
     // Bords pas trouvés par la couleur (fond de la couleur du bord, carte petite ou penchée) : on cherche les 4 bords droits
     // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
-    let q = d && d.ok && d.q ? d.q : null;
+    let q = cale || (d && d.ok && d.q ? d.q : null);
     if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
     // Carte dans une toploader ou posée sur un fond aux coins carrés : la carte elle-même (coins arrondis), comme le calage
     // (versCarte). Lugia 30 ans en toploader (4/12/2026) : le plastique était pris pour la carte, dessin à 54, Flygon proposé.
-    if (q && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
+    if (q && !cale && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
     let long = false;
-    if (q && !sansAllonge) { const q2 = allonge(q, cv.width, cv.height); long = q2 !== q; q = q2; }
+    if (q && !cale && !sansAllonge) { const q2 = allonge(q, cv.width, cv.height); long = q2 !== q; q = q2; }
     if (q) {
       const P = q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2, ar = w / h, area = w * h / (cv.width * cv.height);

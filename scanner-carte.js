@@ -35,7 +35,7 @@
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
     CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; SC.suite = ''; SC.ajoutee = ''; SC.choix = false; SC.lectP = null; CTR.scan = false;
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; SC.suite = ''; SC.ajoutee = ''; SC.choix = false; SC.lectP = null; SC.lueCle = ''; SC.luFichier = null; CTR.scan = false;
   }
 
   /* ---------- La carte, validée dès le recto ---------- */
@@ -54,8 +54,23 @@
     if (doigt && Date.now() - doigt < 20000) { document.addEventListener('pointerup', () => setTimeout(rendDoux, 60), { once: true }); return; }
     if (route() === 'scanner' || route() === 'centrage') render();
   }
-  function lireCarte(file) { return (SC.lectP = lireCarte0(file)); }
-  async function lireCarte0(file) {
+  function lireCarte(file) { SC.lueCle = ''; return (SC.lectP = lireCarte0(file)); }
+  /* 28/12/2026 (Mew-ex 30 ans de Jérémie, posée sur un tissu, dans une pochette) : bords introuvables sur la photo, la lecture
+     comparait un cadre au hasard et ne proposait que d'autres cartes. Une fois la carte cadrée par la personne, ses 4 coins sont
+     connus : on relit la photo avec eux. Une fois par cadrage, et jamais si la carte est déjà trouvée ou choisie. */
+  function relireCalee() {
+    const f = SC.files.recto; if (!f || CTR.key || SC.sans || SC.lireApres || SC.busy || SC.aCaler.recto || (R().ouvert && R().ouvert())) return;
+    const c = R().contour && R().contour('recto'); if (!c || !c.q || (!c.main && (SC.calOk || {}).recto)) return;
+    const cle = c.q.flat().map(v => v.toFixed(3)).join(); if (SC.lueCle === cle) return;
+    SC.lueCle = cle; SC.lectP = relire0(f, c);
+  }
+  async function relire0(file, c) {
+    const im = await charge(c.src), cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0);
+    const b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.95)); if (!b || SC.files.recto !== file || CTR.key) return;
+    const calee = new File([b], 'carte.jpg', { type: 'image/jpeg' }); calee.callitQ = c.q;
+    return lireCarte0(file, calee);
+  }
+  async function lireCarte0(file, calee) {
     SC.toutes = false; SC.ajoutee = ''; CTR.itemId = null; CTR.prob = ''; // autre photo du recto : c'est peut-être un autre exemplaire (sa mesure ne va plus sur celui d'avant)
     // Carte d'une photo précédente (choisie ou reconnue, pas donnée par la fiche) : la nouvelle photo du recto la remet en jeu.
     // Avant, une carte choisie dans « Ma carte » restait pour les photos suivantes (Jérémie, 4/12/2026 : « restait bloqué sur
@@ -63,13 +78,15 @@
     if (SC.cle || (CTR.key && CTR.key !== SC.fixe)) { CTR.key = ''; CTR.ref = null; SC.cle = false; }
     SC.autre = false; SC.sans = false;
     if (CTR.key || typeof runScan !== 'function') { SC.refVu = true; return; }
-    await runScan(file, { reste: true });
-    if (SC.files.recto !== file) return; // une autre photo entre-temps
+    const n = SC.nLect = (SC.nLect || 0) + 1;
+    await runScan(calee || file, { reste: true });
+    if (SC.files.recto !== file || SC.nLect !== n) return; // une autre photo, ou une lecture plus récente, entre-temps
+    SC.luFichier = file;
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
     // Pas encore choisie, mais toutes les propositions sont du même type (e-Card…) : les traits s'y adaptent déjà (28/12/2026)
     else if (st && !CTR.key && typeof ctrTypeProbable === 'function') { const av = CTR.type; CTR.prob = ctrTypeProbable(st.results); ctrAdapteType(av); }
-    rendDoux();
+    if (calee && route() === 'ma-carte') render(); else rendDoux();
     calerParRef().catch(() => false).then(() => { if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
     langueChoisie();
   }
@@ -536,7 +553,8 @@
     // La lecture partie du Scanner n'est pas finie : on l'attend, sans la recommencer (26/12/2026)
     if (SC.lectP && enLecture() && SC.files.recto === fichier) { await SC.lectP; if (window.CallItEtape) CallItEtape(CTR.key ? 'parcours/4-carte-reconnue' : 'parcours/4-carte-pas-reconnue'); if (route() === 'ma-carte') render(); return; }
     if (typeof runScan !== 'function') return;
-    await runScan(fichier, { reste: true });
+    // Photo déjà lue sur cet écran, sans carte sûre : ses propositions restent, on ne la relit pas (10 s de plus pour rien, 28/12/2026)
+    if (!(SC.luFichier === fichier && stLu() && stLu().status === 'fini')) await runScan(fichier, { reste: true });
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (window.CallItEtape) CallItEtape(st && st.sure && st.results && st.results[0] ? 'parcours/4-carte-reconnue' : 'parcours/4-carte-pas-reconnue');
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { CTR.key = st.results[0].key; edition1(st); if (SC.ajout && window.CallItCollection && CallItCollection.ajouteScan) CallItCollection.ajouteScan(st); render(); }
@@ -1138,6 +1156,7 @@
       if (!lue && !SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return; }
     }
     baseRender(keepFocus);
+    if (r === 'centrage' && CTR.scan) setTimeout(relireCalee, 300);
     // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
     const etapeCentrage = r === 'centrage' && CTR.scan && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
     if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
