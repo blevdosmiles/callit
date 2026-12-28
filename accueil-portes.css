@@ -102,7 +102,7 @@
 .acp-h .t5-rk { left: 7px; top: 4px; font-size: 24px; }
 .acp-h .t5-cw { width: 156px; height: 218px; top: 60px; margin: 0 0 0 -78px; }
 .acp-h .t5-inf { bottom: 32px; }
-.acp-h .t5-inf > div:first-child { min-width: 0; }
+.acp-h .t5-inf > div:first-child { flex: 1; min-width: 0; }
 .acp-h .t5-inf > div:first-child b, .acp-h .t5-inf .s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acp-h .t5-inf .g { font-size: 13px; }
 
@@ -114,7 +114,9 @@
 .ar-ro { position: relative; display: block; aspect-ratio: 63 / 88; transform-style: preserve-3d; }
 .ar-fa, .ar-bk { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.7% / 3.4%; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .ar-bk { transform: rotateY(180deg); object-fit: cover; }
-.ar-lg { display: block; margin-top: 8px; text-align: center; }
+.ar-lg { position: relative; overflow: hidden; display: block; margin-top: 8px; text-align: center; }
+.ar-l { display: block; }
+.ar-l + .ar-l { position: absolute; inset: 0; }
 .ar-lg em { display: block; font-style: normal; font-size: 13px; line-height: 1.35; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-lg b { height: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 600; }
 .ar-sa { padding: 2px 5px; border-radius: 5px; background: #f3c969; color: #221a05; font: 700 10.5px/1.2 var(--sans); }
@@ -227,7 +229,8 @@
   .acp-h .t5-rk { left: 8px; top: 6px; font-size: 26px; }
   .acp-h .t5-inf { left: 28px; right: auto; top: 96px; bottom: auto; width: 270px; flex-direction: column; align-items: flex-start; gap: 12px; }
   .acp-h .t5-inf .px { text-align: left; } .acp-h .t5-inf > div:first-child b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .acp-h .t5-inf > div { max-width: 100%; }
-  .acp-h .t5-inf > div:first-child { display: flex; flex-direction: column; justify-content: flex-end; min-height: 84px; }
+  .acp-h .t5-inf > div:first-child { flex: none; min-height: 94px; box-sizing: border-box; }
+  .acp-h .t5-w { padding: 5px 0; margin: -5px 0; -webkit-mask-image: linear-gradient(transparent, #000 5px calc(100% - 5px), transparent); mask-image: linear-gradient(transparent, #000 5px calc(100% - 5px), transparent); }
   .acp-h .t5-inf b { font-size: 23px; }
   .acp-h .t5-inf .s { display: block; margin-top: 4px; font-size: 15px; }
   .acp-h .t5-inf .px b { font-size: 40px; line-height: 1.05; }

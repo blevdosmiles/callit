@@ -160,7 +160,7 @@
   function ar() {
     const l = arLot(); if (!l) return '';
     return `<section class="acr" data-acp="ar"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(5 * echDevise(), null, 0)))}</span></div>
-      <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg">${arTexte(c)}</span></a>`).join('')}</div>
+      <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg"><span class="ar-l">${arTexte(c)}</span></span></a>`).join('')}</div>
       <div class="acp-a"><button type="button" class="acp-go" data-acpa="autres">${FLECHES}${tr('D’autres cartes')}</button><a class="acp-tv" href="#/recherche?preset=petitprix">${tr('Tout voir')}</a></div></section>`;
   }
   // Les cartes montrent leur dos tout de suite, puis chacune se retourne dès que son image est là : jamais de carte vide
@@ -175,15 +175,16 @@
     const ic = bt.querySelector('svg'); if (ic && !calme()) ic.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(180deg)' }], { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)' });
     Promise.all([...sec.querySelectorAll('.ar-k')].map(async (k, i) => {
       const x = lot[i], ro = k.querySelector('.ar-ro'), fa = k.querySelector('.ar-fa'), lg = k.querySelector('.ar-lg');
-      const pose = () => { fa.innerHTML = x.h; lg.innerHTML = arTexte(x.c); k.href = lienCarte(x.c); };
-      if (calme() || !k.offsetWidth) { await x.p; pose(); return; }
+      const pose = () => { fa.innerHTML = x.h; k.href = lienCarte(x.c); lg.insertAdjacentHTML('beforeend', `<span class="ar-l">${arTexte(x.c)}</span>`); const [v, l] = lg.children; return [v, l]; };
+      if (calme() || !k.offsetWidth) { await x.p; pose()[0].remove(); return; }
       const o = { duration: 460, delay: i * 90, fill: 'both', easing: 'cubic-bezier(.45,0,.55,1)' };
-      lg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: i * 90, fill: 'both' });
       const a = ro.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg)' }], o);
-      await a.finished.catch(() => {}); await x.p; pose();
-      lg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 160, fill: 'both' });
+      await a.finished.catch(() => {}); await x.p;
+      // Le nom et le prix défilent pendant que la nouvelle carte se montre : l'ancien monte, le nouveau arrive d'en dessous, jamais de vide
+      const [vieux, neuf] = pose(), l = { duration: 460, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' };
+      vieux.animate([{ transform: 'none' }, { transform: 'translateY(-105%)' }], l); neuf.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], l);
       const b = ro.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }], { ...o, delay: 0, easing: 'cubic-bezier(.3,0,.2,1)' });
-      await b.finished.catch(() => {}); a.cancel(); b.cancel(); lg.getAnimations().forEach(y => y.cancel());
+      await b.finished.catch(() => {}); a.cancel(); b.cancel(); vieux.remove(); neuf.getAnimations().forEach(y => y.cancel());
     })).then(() => { arTourne = false; setTimeout(arPrepare, 200); });
   }
 
