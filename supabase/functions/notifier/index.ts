@@ -44,9 +44,22 @@ export function jetonMort(statut: number, corps: string): boolean {
   return /UNREGISTERED|registration token|message\.token/i.test(corps);
 }
 
+// La clé reçue est-elle celle du serveur ? Deux écritures existent (« service_role », puis « secret ») : la fonction n'en connaît
+// qu'une, le Worker peut avoir l'autre. Supabase tranche : cette page ne s'ouvre qu'avec une vraie clé du serveur, jamais avec
+// le jeton d'un membre ni la clé publique (28/12/2026). Même fonction dans ia-relais/index.ts.
+async function cleServeur(cle: string): Promise<boolean> {
+  if (!cle) return false;
+  if (cle === CLE_SERVICE) return true;
+  try {
+    const r = await fetch(`${URL_SB}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: cle, Authorization: `Bearer ${cle}` } });
+    await r.body?.cancel();
+    return r.ok;
+  } catch { return false; }
+}
+
 Deno.serve(async req => {
   if (req.method !== 'POST') return new Response('POST seulement', { status: 405 });
-  if ((req.headers.get('Authorization') || '') !== `Bearer ${CLE_SERVICE}`) return new Response('Réservé au serveur', { status: 401 });
+  if (!(await cleServeur((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()))) return new Response('Réservé au serveur', { status: 401 });
   const brut = Deno.env.get('FIREBASE_COMPTE_SERVICE');
   if (!brut) return new Response('Firebase pas encore configuré', { status: 503 });
   const sa = JSON.parse(brut);

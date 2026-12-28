@@ -173,6 +173,20 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
   return { corps: out, photos, versions };
 }
 
+// La clé reçue est-elle celle du serveur ? Supabase a deux écritures de cette clé (l'ancienne « service_role » et la nouvelle
+// « secret ») : la fonction n'en connaît qu'une, le Worker peut avoir l'autre (refusé pour cette raison le 28/12/2026). On
+// demande donc à Supabase une page réservée au serveur : elle ne s'ouvre qu'avec une vraie clé du serveur, jamais avec le
+// jeton d'un membre ni la clé publique. Même fonction dans notifier/index.ts.
+async function cleServeur(cle: string): Promise<boolean> {
+  if (!cle) return false;
+  if (cle === (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim()) return true;
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: cle, Authorization: `Bearer ${cle}` } });
+    await r.body?.cancel();
+    return r.ok;
+  } catch { return false; }
+}
+
 // La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
 // été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
 const cleAnthropic = () => (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
@@ -196,8 +210,7 @@ Deno.serve(async (req) => {
   // Contrôle du serveur du site (cloudflare/panne-analyses.js) : une vraie lecture d'un seul jeton, pour savoir si la clé et le
   // crédit marchent. Réservé à la clé de service, comme la fonction « notifier » ; rien n'est compté à personne.
   if (d && d.sonde === true) {
-    const service = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
-    if (!service || jeton !== service) return reponse(h, 401, { erreur: "connexion" });
+    if (!(await cleServeur(jeton))) return reponse(h, 401, { erreur: "connexion" });
     const cle = cleAnthropic(); if (!cle) return reponse(h, 503, { erreur: "pas_de_cle" });
     try {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
