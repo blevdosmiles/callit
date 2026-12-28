@@ -7849,7 +7849,7 @@ function ebayCompte() {
   const maj = () => {
     const els = document.querySelectorAll('.fc-ebay-reste');
     if (!els.length) { clearInterval(ebayTic); return; }
-    for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < 6 * 3600000); }
+    for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < (+el.dataset.vite || 6) * 3600000); }
   };
   maj(); ebayTic = setInterval(maj, 1000);
 }
@@ -10080,6 +10080,7 @@ function keepHome() {
     const cp = app.cloneNode(true); cp.querySelectorAll('canvas, .acx, .acx-t').forEach(x => x.remove());
     cp.querySelectorAll('.scd-cw').forEach(x => { delete x.dataset.anim; delete x.dataset.attend; }); cp.querySelectorAll('.scd-st').forEach(x => delete x.dataset.neb);
     cp.querySelectorAll('.scd-cw .cimg img').forEach(x => { x.style.opacity = ''; delete x.dataset.nette; });
+    cp.querySelectorAll('.rv-en-l').forEach(x => x.remove()); // les enchères ont changé d'ici la prochaine visite
     const html = cp.innerHTML.replace(/(<section class="vt vn [^"]*?)(?: vn-on)?" style="([^"]*?)(?:;--vn-delay:-?\d+ms)?"/, '$1 vn-on" style="$2"') // le néon de la vitrine s'allume à chaque ouverture
       .replace(/<img class="vn-rendu"[^>]*>/, '').replace(/ v3d-ok/, '').replace(/ data-v3d="[^"]*"/, ''); // l'image 3D vit le temps de la visite : reprise de la mémoire à l'ouverture
     if (html === keptHome || html.length > 600000) return;
