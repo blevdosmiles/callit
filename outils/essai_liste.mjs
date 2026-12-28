@@ -38,6 +38,7 @@ const x = annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, envoi)] }, 
 t('figurine du bon Pokémon', noms([an('Funko Pop Psyduck 781', 20), an('Funko Pop Pikachu', 15), an('Psyduck figure', 5)], { t: 'funko', q: 'x', l: '', n: 'psykokwak|psyduck' }), ['Funko Pop Psyduck 781']);
 t('protection pour ETB', noms([an('Boîtier acrylique ETB Pokémon', 18), an('ETB Pokémon Règne Delta', 60)], { t: 'etb', q: 'x', l: '', n: '' }), ['Boîtier acrylique ETB Pokémon']);
 // Langue sans annonce sur eBay.fr : ni les vendeurs des autres langues, ni un prix faux
+t('offre possible', annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, { buyingOptions: ['FIXED_PRICE', 'BEST_OFFER'] }), an('Psyduck 175/165 b', 50)] }, carte).map(x => x.of), [1, undefined]);
 const G = new Map(); globalThis.caches = { default: { match: async r => G.get(r.url)?.clone(), put: async (r, v) => { G.set(r.url, v); } } };
 let appels = 0;
 globalThis.fetch = async u => { u = String(u); if (/oauth2/.test(u)) return Response.json({ access_token: 'x', expires_in: 7200 }); appels++;

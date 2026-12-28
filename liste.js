@@ -4,13 +4,15 @@
    - #/liste/<code> (callitcards.com/liste-<code>) : la page des proches, sans compte. La date et le budget sont demandés une fois, en haut, et trient tout.
      « Je l'offre » réserve en secret ; de retour d'eBay, on demande si c'est acheté. Sans réponse, le cadeau redevient libre après 3 jours.
    - Le lien suit la liste : envie ajoutée ou retirée, carte entrée dans la collection. Une envie sort des envies quand la carte entre dans la collection.
-   Prix : annonces eBay en achat immédiat (/api/ebay/cadeau). Pas de Cardmarket ici, pas de prix Amazon (leur règlement l'interdit).
+   Prix : annonces eBay en achat immédiat (/api/ebay/cadeau). Pas de lien Cardmarket ici (la cote en vient, citée en bas), pas de prix Amazon (leur règlement l'interdit).
    Fichier séparé de app.js : il réutilise ses fonctions. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
   const API = SHARE_API + '/api/liste', SITE_LISTE = (SHARE_API ? 'https://callitcards.com' : location.origin) + '/liste-'; // copie de test : son propre lien
   const jour = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+  // Délai annoncé par le vendeur, en jours à partir d'aujourd'hui : « 3 à 6 jours »
+  const jours = x => { const n = d => Math.max(1, Math.ceil((Date.parse(d) - Date.now()) / 864e5)); if (!x || !x.a2) return ''; const b = Math.max(2, n(x.a2)), a = x.a1 ? Math.min(n(x.a1), b) : b; return a < b ? F('{0} à {1} jours', a, b) : F('{0} jours', b); };
   const dateC = d => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const alea = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   const svg = (d, w, e = 2.2) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -199,7 +201,7 @@
     if (P.prix.has(c) || scellesEnCours.has(c)) return; scellesEnCours.add(c); const x = scelle(k), code = P.code, la = court(P.d.cartes);
     const lu = await CallItOuAcheter.annonces(x); scellesEnCours.delete(c); if (P.code !== code) return;
     const l = lu.muet ? null : lu.offres.filter(o => !o.loin && (x.asia || o.langue === la || !o.langue));
-    P.prix.set(c, l && { n: l.length, annonces: l.map(o => ({ u: o.v || 'eBay', av: o.av, p: o.prix, d: 'EUR', port: o.port, pays: o.pays, a2: o.a2, url: o.u, im: o.im })) }); if (ici()) bouge(dessiner);
+    P.prix.set(c, l && { n: l.length, annonces: l.map(o => ({ u: o.v || 'eBay', av: o.av, p: o.prix, d: 'EUR', port: o.port, pays: o.pays, a1: o.a1, a2: o.a2, of: o.of, url: o.u, im: o.im })) }); if (ici()) bouge(dessiner);
   }
   async function vider() {
     lignesEbay++; const code = P.code;
@@ -249,7 +251,7 @@
   const prixTxt = k => {
     const c = clePrix(k), m = meilleur(k), am = P.quand === 'demain' && amazon(k);
     if (am) return `<a class="lk-am" href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>`;
-    return m ? `<span class="lk-des">${esc(F('dès {0}', '')).trim()}</span> <b class="num" data-f="px">${esc(prixEn(m.p, m.d))}</b>` : P.prix.has(c) ? '' : '<i class="lk-att"></i>';
+    return m ? `<span class="lk-des">${esc(F('dès {0}', '')).trim()}</span> <b class="num" data-f="px">${esc(prixEn(m.p, m.d))}</b>${jours(m) ? `<span class="lk-jr">${esc(jours(m))}</span>` : ''}` : P.prix.has(c) ? '' : '<i class="lk-att"></i>';
   };
   function actions(k) {
     if (P.d.sienne) return '';
@@ -264,13 +266,15 @@
     const lg = lgs.length > 1 ? `<div class="lk-lgs">${lgs.map(z => `<button type="button" class="${z === langDe(k) ? 'on' : ''}" data-lk="lang" data-k="${esc(k)}" data-v="${z}">${esc(noms(z))}<span class="num">${esc(deja([k, z]))}</span></button>`).join('')}</div>` : '';
     const toutes = d ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(d.q)}&LH_BIN=1`) : null;
     return `<div class="lk-det">${o && VENTE[o[1]] ? `<p>${esc(F(VENTE[o[1]]))}</p>` : ''}${lg}<div class="lk-eb"><span>${EBAY_LOGO}</span><b>${esc(F('Achat immédiat'))}</b><span class="small">${esc(F('Sans compte sous {0}', siteEbay() === 'co.uk' ? '£1,000' : prixEn(1000, 'EUR')))}</span></div>
-      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? `<span>${esc(F('Chez toi le {0} au plus tard', dateC(x.a2)))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
-      <div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
+      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? `<span>${esc(x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2)))}</span>` : ''}${x.of ? `<span class="lk-of">${esc(F('Offre possible'))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
+      ${l.some(x => x.of) ? `<p class="lk-sec">${esc(F('Faire une offre demande un compte eBay.'))}</p>` : ''}<div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
   }
+  // La cote (toutes langues ; celle de la version japonaise si on la regarde), pour juger le prix du vendeur
+  const cote = k => { const c = BYKEY.get(k), x = scelle(k), v = c ? price((langDe(k) === 'ja' && versionJa(c)) || c) : x ? sPrice(x) : null; return v ? eur(v) : ''; };
   function ligne(k, cam) {
     const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k);
     const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(pris ? par(k) : F(o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
-    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
+    return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}${on && cote(k) ? ' · ' + esc(F('Cote {0}', cote(k))) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
   }
   const PLIS = [['cher', 'Au-dessus de ton budget'], ['tard', ''], ['rien', 'Pas d’annonce en ce moment']];
   const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite', 'objet:coffre'] : []);
@@ -401,7 +405,7 @@
     const mag = blocMagasin(), env = blocEnvies(), col = blocCollection(), avant = P.quand !== 'date';
     return `<div class="lk-page"><div class="lk-haut">${logo(22)}</div><div class="lk-tit" data-b="titre"><h1 class="title">${esc(nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux'))}</h1><div class="sub">${esc([P.d.dossier, n ? F(n > 1 ? '{0} idées' : '{0} idée', n) : ''].filter(Boolean).join(' · '))}</div></div>
       ${P.d.sienne ? `<div class="lk-sienne" data-b="sienne">${esc(F('C’est ta liste, vue par tes proches. Ce qui est réservé ne s’affiche pas chez toi.'))}</div>` : ''}${reglages()}${avant ? mag + env + col : env + mag + col}
-      <div class="lk-pied">${esc(F('eBay et Amazon : liens partenaires. Port en plus.'))} ${F('En tant que Partenaire Amazon, {0} réalise un bénéfice sur les achats remplissant les conditions requises.', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}${col && P.d.pkm.length ? ` ${esc(F('Caméos :'))} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a>` : ''}</div></div>`;
+      <div class="lk-pied">${esc(F('eBay et Amazon : liens partenaires. Port en plus.'))} ${esc(F('Cote d’après Cardmarket.'))} ${F('En tant que Partenaire Amazon, {0} réalise un bénéfice sur les achats remplissant les conditions requises.', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}${col && P.d.pkm.length ? ` ${esc(F('Caméos :'))} <a href="${esc((CAMEOS && CAMEOS.url) || 'https://docs.google.com/spreadsheets/d/18nIkOgqQrHZTz0TrH_gL1e1nL1RcHiCmPF5finAjToY/htmlview')}" target="_blank" rel="noopener">RotomAmiti ↗</a>` : ''}</div></div>`;
   }
   function dessiner() {
     if (!ici()) return;

@@ -54,6 +54,9 @@
 .lk-arr { color: var(--ink); }
 .lk-px { white-space: nowrap; }
 .lk-des { font-size: 13px; color: var(--muted); }
+.lk-jr { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.lk-px { text-align: right; }
+.lk-an > span:first-child .lk-of { color: var(--ink); }
 .lk-px .lk-am { color: var(--ink); font-size: 13px; font-weight: 600; padding: 12px 0; }
 .lk-att { display: block; width: 44px; height: 12px; border-radius: 6px; background: var(--soft); }
 .lk-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--gain); font-weight: 600; font-size: 13px; white-space: nowrap; }
@@ -182,3 +185,4 @@
 .lk-mi + span span { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .lk-mi img { display: block; width: 40px; height: 56px; border-radius: 4px; object-fit: cover; }
 .lk-lot .lk-act { margin: 12px 0 4px; }
+.lk-det p.lk-sec { font-size: 13px; color: var(--muted); }

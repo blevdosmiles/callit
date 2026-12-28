@@ -536,10 +536,11 @@ async function chercherScelle(env, part, site, pays, achat, params, prix = '', d
     return null;
   }
 }
+const debutLivraison = i => ((i.shippingOptions || []).find(o => o.maxEstimatedDeliveryDate) || {}).minEstimatedDeliveryDate || '', offrePossible = i => ((i.buyingOptions || []).includes('BEST_OFFER') ? { of: 1 } : {}); // le vendeur accepte qu'on propose un prix
 const finLivraison = i => ((i.shippingOptions || []).find(o => o.maxEstimatedDeliveryDate) || {}).maxEstimatedDeliveryDate || '';
 // b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
 async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gardee) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-scelle3?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle4?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -555,7 +556,8 @@ async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gard
     annonces.push({
       id: i.legacyItemId || i.itemId, t: String(i.title || '').slice(0, 120), p: +i.price.value, d: i.price.currency, l: ports.length ? Math.min(...ports) : null,
       pays: (i.itemLocation && i.itemLocation.country) || null, v: (i.seller && i.seller.username) || null, av: vendeur(i),
-      ...(finLivraison(i) ? { a2: finLivraison(i) } : {}), // arrivée au plus tard, pour la liste de cadeaux (liste.js)
+      ...offrePossible(i),
+      ...(finLivraison(i) ? { a1: debutLivraison(i), a2: finLivraison(i) } : {}), // arrivée au plus tôt et au plus tard, et offre acceptée ou non, pour la liste de cadeaux (liste.js)
       ...(i.seller && i.seller.sellerAccountType === 'BUSINESS' ? { pro: 1 } : {}), u: String(i.itemWebUrl).split('?')[0],
       ...(i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}), // la photo du vendeur, affichée depuis eBay (recherche de scellés)
     });
@@ -764,7 +766,7 @@ export function annoncesCadeau(d, { t, q, l, n, vieux }) {
     else if (!OBJETS[t].test(titre) || PAS_OBJET.test(titre) || (noms.length && !noms.some(x => sansAccent(titre).includes(x)))) continue;
     const envois = (i.shippingOptions || []).filter(o => o.shippingCost && o.shippingCost.currency === i.price.currency && Number.isFinite(+o.shippingCost.value)).sort((a, b) => a.shippingCost.value - b.shippingCost.value), e = envois[0] || (i.shippingOptions || [])[0] || {};
     out.push({ u: i.seller.username, av: vendeur(i), p: +i.price.value, d: i.price.currency, port: envois.length ? +envois[0].shippingCost.value : null, pays: (i.itemLocation && i.itemLocation.country) || null,
-      a1: e.minEstimatedDeliveryDate || null, a2: e.maxEstimatedDeliveryDate || null, url: i.itemWebUrl, ...(t !== 'carte' && i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}) });
+      a1: e.minEstimatedDeliveryDate || null, a2: e.maxEstimatedDeliveryDate || null, ...offrePossible(i), url: i.itemWebUrl, ...(t !== 'carte' && i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}) });
   }
   // Moins du quart du prix du milieu : souvent une copie. Un vendeur compte une fois, avec son annonce la moins chère.
   const cout = x => x.p + (x.port || 0), tri = out.sort((a, b) => cout(a) - cout(b)), plancher = tri.length >= 5 ? tri[tri.length >> 1].p / 4 : 0, vus = new Set();
@@ -782,7 +784,7 @@ function retenirLangue(ctx, s, l, v) {
   ctx.waitUntil(caches.default.put(cleLangue(s, l), new Response(v, { headers: { 'cache-control': 'public, max-age=2592000' } })));
 }
 async function lireCadeau(env, ctx, part, site, pays, c) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau4?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau5?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
   const deja = await cache.match(cle); if (deja) return deja.json();
   const marche = MARCHES[site]; let d = null;
   if (c.t === 'carte') {
