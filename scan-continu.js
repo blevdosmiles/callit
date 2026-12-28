@@ -1127,6 +1127,14 @@
     const n = live().length;
     return `<span class="small">${esc(tr('Total de la session'))}</span><b class="num sc-sum">${ownMoney(total())}</b><span class="small">${esc(nCards(n))}</span>`;
   }
+  /* Haut de la caméra (28/12/2026, Jérémie : « pas très harmonieux ») : les réglages en images à côté du titre (drapeaux des
+     langues ou globe, sigle de l'état), qui s'ouvrent au toucher ; dessous une ligne, le total à gauche et le nombre à droite. */
+  const totalCam = () => `<b class="num sc-sum">${ownMoney(total())}</b><span class="small">${esc(nCards(live().length))}</span>`;
+  const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+  function reglagesHtml() {
+    const ls = SS.langs.length ? SS.langs : SS.lang ? [SS.lang] : [], nom = ls.length ? ls.map(langName).join(', ') : tr('Langue automatique');
+    return `<button class="sc-regl" data-sc="setup" title="${esc(nom + ' · ' + condName(SS.cond))}" aria-label="${esc(tr('Réglages du scan') + ' : ' + nom + ', ' + condName(SS.cond))}">${ls.length ? `<span class="sc-dr">${ls.slice(0, ls.length > 2 ? 1 : 2).map(l => langFlag(l) || esc(langName(l))).join('')}${ls.length > 2 ? `<b>+${ls.length - 1}</b>` : ''}</span>` : GLOBE}<i style="--c:${COND_COL[SS.cond]};--t:${COND_TXT[SS.cond] || '#fff'}">${SS.cond}</i></button>`;
+  }
   const meta = it => `${langName(it.lang)} · ${condName(it.cond || SS.cond)}`;
   // Photos prises, pas encore reconnues : elles attendent en haut de la liste
   const phHtml = p => `<div class="sc-mini"><span class="thumb"><img src="${p.mini}" alt=""></span><span class="mid"><b>${esc(tr(p.cands ? 'À vérifier' : 'Lecture…'))}</b></span>${p.cands ? `<button class="btn small" data-sc="doute" data-v="${p.id}">${esc(tr('Choisir'))}</button>` : '<i class="sc-tourne" aria-hidden="true"></i>'}</div>`;
@@ -1173,7 +1181,7 @@
     return `<div class="sc-cam"><video id="sc-video" playsinline muted autoplay></video><div class="sc-frame${AUTO ? ' auto' : ''}" aria-hidden="true"></div>${AUTO ? etapesHtml() + '<div class="sc-flash" id="sc-flash"></div>' : ''}<div class="sc-pop" id="sc-pop" aria-live="polite"></div><div class="sc-ask" id="sc-ask" role="dialog" aria-live="polite"></div></div>`;
   }
   // En-tête commun : flèche retour à gauche, titre juste à droite (modèle d'écran du 27/11/2026)
-  const topBar = title => `<div class="top"><button class="iconbtn" data-sc="close" data-back aria-label="${esc(tr('Retour'))}">${icon('back')}</button><h1 class="title">${esc(tr(title))}</h1></div>`;
+  const topBar = (title, plus = '') => `<div class="top"><button class="iconbtn" data-sc="close" data-back aria-label="${esc(tr('Retour'))}">${icon('back')}</button><h1 class="title">${esc(tr(title))}</h1>${plus}</div>`;
   function viewSetup() {
     const n = live().length;
     const tog = (id, on, label) => `<label class="sc-tog"><input type="checkbox" id="${id}" ${on ? 'checked' : ''}><span><b>${esc(tr(label))}</b></span></label>`;
@@ -1201,9 +1209,8 @@
   }
   function viewCam() {
     return `<div class="sc">
-      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
-      <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
-      <div class="pad small sc-sets"><span>${esc(SS.langs.length > 1 ? SS.langs.map(langName).join(', ') : SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${!AUTO && (SS.askLang || SS.askCond) ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr(AUTO && !SS.langs.length ? 'Choisir les langues' : 'Modifier'))}</button></div>
+      ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes', reglagesHtml())}
+      <div class="pad sc-tot" id="sc-total">${totalCam()}</div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
       <div class="pad sc-hint${AUTO ? ' mil' : ''}" id="sc-hint" aria-live="polite">${hintHtml()}</div>
       ${SS.cl ? `<div class="pad" id="sc-cl">${clHtml()}</div>` : ''}
@@ -1276,7 +1283,7 @@
     const box = root.querySelector('#sc-cambox');
     if (box && !!V.err !== !!box.querySelector('.sc-nocam')) { draw(); return; }
     const set = (id, h) => { const el = root.querySelector(id); if (el) el.innerHTML = h; };
-    set('#sc-total', totalHtml()); set('#sc-strip', stripHtml()); if (SS.cl) set('#sc-cl', clHtml()); drawHint(); drawAsk();
+    set('#sc-total', totalCam()); set('#sc-strip', stripHtml()); if (SS.cl) set('#sc-cl', clHtml()); drawHint(); drawAsk();
     const fin = root.querySelector('[data-sc="fin"]'); if (fin) fin.disabled = !(live().length || FILE.length || DOUTE.length);
     const pop = root.querySelector('#sc-pop');
     if (pop && V.pop && Date.now() - V.popT < 1500) {
