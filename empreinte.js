@@ -183,6 +183,7 @@
     idxPs.set(g, p); return p;
   }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const aImg = async b => { const u = URL.createObjectURL(b); try { return await ld(u); } finally { URL.revokeObjectURL(u); } };
   // La carte sur la photo, remise droite : { px, W, H } ; null si on ne la trouve pas.
   // Même repérage que le zoom du scan IA (cardZoom dans live.js) : CallItRedresse.detectCorners puis warp.
   async function cardPixels(src, sansAllonge) {
@@ -282,6 +283,78 @@
        077) : même dessin, texte chinois autour, comme une autre langue */
     return !!(c0 && x.c && c0.set && x.c.set && c0.set.id !== x.c.set.id) && p[0] <= 10 && p[0] + p[1] + W_COL * p[2] <= 34;
   };
+  /* 28/12/2026 (Lugia 30 ans et cartes couchées de Jérémie) : la carte lue sous plusieurs contours. Un bord perdu dans l'ombre
+     ou pris sur le panneau du texte suffit à éloigner l'empreinte (52 au lieu de 28) ; on essaie donc le contour repéré, puis
+     le même poussé de 7 % vers l'extérieur sur un ou plusieurs côtés (o.pousse). o.quarts : la photo tournée d'un quart de
+     tour aussi. Renvoie { d, q, quart, envers } : distance du dessin, contour (dans la photo tournée de quart × 90°), carte
+     tête en bas ; null si rien n'est à POSE_MAX (bonnes cartes : 20 à 34, autres cartes : 46 au moins). */
+  const POSE_MAX = 40;
+  // Empreintes de la carte dans le contour q (parts de l'image), sans la remettre à plat en grand : 132 × 184 points lus
+  function lireQuad(I, q) {
+    const W = 132, H = 184, px = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = (x + 0.5) / W, v = (y + 0.5) / H, f = k => (q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v;
+      const X = Math.max(0, Math.min(I.width - 1, Math.round(f(0) * I.width))), Y = Math.max(0, Math.min(I.height - 1, Math.round(f(1) * I.height))), a = (Y * I.width + X) * 4, b = (y * W + x) * 4;
+      px[b] = I.data[a]; px[b + 1] = I.data[a + 1]; px[b + 2] = I.data[a + 2]; px[b + 3] = 255;
+    }
+    return describeAll(px, W, H, 4, null, BANDES[jeu()] || null);
+  }
+  const toile = (im, quart, max) => {
+    const W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height, k = Math.min(1, max / Math.max(W0, H0)), w = Math.round(W0 * k), h = Math.round(H0 * k), c = document.createElement('canvas');
+    c.width = quart % 2 ? h : w; c.height = quart % 2 ? w : h;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.translate(c.width / 2, c.height / 2); g.rotate(quart * Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); return c;
+  };
+  const pousser = (q, m, v) => {
+    const o = q.map(p => p.slice()), u = (a, b) => [(q[a][0] - q[b][0]) * v, (q[a][1] - q[b][1]) * v];
+    [[0, 3], [1, 0], [2, 1], [3, 2]].forEach(([a, b], k) => { if (!(m >> k & 1)) return; const c = (k + 1) % 4, d = (b + 3) % 4, v1 = u(a, b), v2 = u(c, d); o[a][0] += v1[0]; o[a][1] += v1[1]; o[c][0] += v2[0]; o[c][1] += v2[1]; });
+    return o;
+  };
+  async function pose(im, o = {}) {
+    if (jeu() === 'sport') return null;
+    const R = window.CallItRedresse, ix = await load(jeu()); if (!R || !R.detectCorners) return null;
+    let best = null;
+    const essai = (I, q, quart) => { const Q = lireQuad(I, q); for (const s of [0, 1]) { const d = nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]; if (!best || d < best.d) best = { d, q, quart, envers: !!s }; } };
+    for (const quart of o.quarts || [0]) {
+      const c = toile(im, quart, 1200), I = c.getContext('2d').getImageData(0, 0, c.width, c.height), ic = await ld(c.toDataURL('image/jpeg', 0.92)), L = [];
+      for (const cherche of [() => R.detectCorners(ic), () => R.findCard(ic)]) {
+        let r = null; try { r = cherche(); } catch (e) { r = null; }
+        if (!r || !r.q) continue;
+        L.push(r.q); essai(I, r.q, quart); if (best.d <= 30) return best;
+        await new Promise(ok => setTimeout(ok));
+      }
+      if (o.pousse) for (const q of L) { for (let m = 1; m < 16; m++) essai(I, pousser(q, m, 0.07), quart); if (best.d <= 30) return best; await new Promise(ok => setTimeout(ok)); }
+    }
+    return best && best.d <= POSE_MAX ? best : null;
+  }
+  // Quart de tour (0 à 3, sens des aiguilles) qui met debout la carte lue dans le contour q d'une image W × H
+  const versDebout = (q, envers, W, H) => { const s = envers ? -1 : 1, a = Math.atan2(s * (q[1][1] - q[0][1]) * H, s * (q[1][0] - q[0][0]) * W); return ((4 - Math.round(a / (Math.PI / 2))) % 4 + 4) % 4; };
+  /* La photo remise droite quand la carte y est couchée ou à l'envers : { file, q } (q : son contour dans la nouvelle photo, ou
+     null si les bords suffisent), ou null : carte déjà debout, ou pas reconnue (on ne touche à rien). q : le contour trouvé. */
+  async function redresser(file, q) {
+    if (jeu() === 'sport' || !(file instanceof Blob)) return null;
+    const u = URL.createObjectURL(file);
+    try {
+      const im = await ld(u), ix = await load(jeu()), W = im.naturalWidth, H = im.naturalHeight; let p = null;
+      if (q) {
+        const c = toile(im, 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
+        const [d0, d1] = [0, 1].map(s => nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]);
+        if (Math.min(d0, d1) <= POSE_MAX) p = { q, quart: 0, envers: d1 < d0 };
+      }
+      if (!p) p = await pose(im, { quarts: [0, 1], pousse: W > H });
+      if (!p) return null;
+      const t = versDebout(p.q, p.envers, p.quart % 2 ? H : W, p.quart % 2 ? W : H), n = (p.quart + t) % 4;
+      if (!n) return null;
+      let Q = p.q.map(z => z.slice()); for (let k = 0; k < t; k++) Q = Q.map(([x, y]) => [1 - y, x]);
+      if (p.envers) Q = [2, 3, 0, 1].map(k => Q[k]);
+      const c = toile(im, n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
+      return b ? { file: new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), q: Q } : null;
+    } catch (e) { return null; } finally { URL.revokeObjectURL(u); }
+  }
+  // Le contour q de cette photo montre-t-il, debout, une carte connue ?
+  async function montre(file, q) {
+    const ix = await load(jeu()), c = toile(await aImg(file), 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
+    return nearest([Q[0], Q[2], Q[4]], ix.H, ix.n, 1)[0][1] <= POSE_MAX;
+  }
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
@@ -318,6 +391,16 @@
         if (r && (!mieux || r[1] < mieux[0])) mieux = [r[1], b];
       }
       if (mieux && mieux[0] <= near[0][1] - 8) { box = mieux[1]; qs = describeAll(cp.px, cp.W, cp.H, 4, box, bande); near = nearest(qs, ix.H, ix.n, opts.top || 40); }
+    }
+    // Photo d'une seule carte (opts.pousse) toujours loin de tout : les bords étaient peut-être mal placés (pose)
+    if (opts.pousse && near.length && near[0][1] > 44) {
+      try {
+        const im = typeof src === 'string' ? await ld(src) : src instanceof Blob ? await aImg(src) : src, p = await pose(im, { pousse: true });
+        if (p && p.d <= near[0][1] - 8) {
+          const c = toile(im, 0, 1200); qs = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), p.q);
+          near = nearest(qs, ix.H, ix.n, opts.top || 40); cp = Object.assign({}, cp, { how: 'carte' });
+        }
+      } catch (e) { /* lecture normale gardée */ }
     }
     if (jeu() !== g) return null; // le jeu a changé pendant la lecture
     const list = []; for (const [i, d] of near) for (const k of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(k); if (c) list.push({ c, d, i }); }
@@ -414,5 +497,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, montre, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);

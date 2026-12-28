@@ -71,7 +71,7 @@
     return lireCarte0(file, calee);
   }
   async function lireCarte0(file, calee) {
-    SC.toutes = false; SC.ajoutee = ''; CTR.itemId = null; // autre photo du recto : c'est peut-être un autre exemplaire (sa mesure ne va plus sur celui d'avant)
+    SC.toutes = false; SC.ajoutee = ''; CTR.itemId = null; CTR.prob = ''; // autre photo du recto : c'est peut-être un autre exemplaire (sa mesure ne va plus sur celui d'avant)
     // Carte d'une photo précédente (choisie ou reconnue, pas donnée par la fiche) : la nouvelle photo du recto la remet en jeu.
     // Avant, une carte choisie dans « Ma carte » restait pour les photos suivantes (Jérémie, 4/12/2026 : « restait bloqué sur
     // l'ancienne carte en mémoire »).
@@ -84,6 +84,8 @@
     SC.luFichier = file;
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
+    // Pas encore choisie, mais toutes les propositions sont du même type (e-Card…) : les traits s'y adaptent déjà (28/12/2026)
+    else if (st && !CTR.key && typeof ctrTypeProbable === 'function') { const av = CTR.type; CTR.prob = ctrTypeProbable(st.results); ctrAdapteType(av); }
     if (calee && route() === 'ma-carte') render(); else rendDoux();
     calerParRef().catch(() => false).then(() => { if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
     langueChoisie();
@@ -323,6 +325,16 @@
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
+    // 28/12/2026 (Jérémie : carte photographiée sur le côté, « il faudrait qu'il le fasse directement dans l'aperçu ») : la carte
+    // reconnue dans un autre sens → la photo entière est remise droite, contour, lecture et mesure compris
+    if (!res.err && f === 'recto' && window.CallItEmpreinte && CallItEmpreinte.redresser && CallItEmpreinte.on()) {
+      const droit = await CallItEmpreinte.redresser(file, R().cadre && R().cadre());
+      if (droit) try {
+        let r2 = await R().chargerAuto(droit.file);
+        if (!r2.err && !(await CallItEmpreinte.montre(droit.file, R().cadre()))) r2 = await R().chargerAuto(droit.file, droit.q); // les bords ont pris autre chose que la carte
+        if (r2.err) await R().chargerAuto(file); else { res = r2; file = droit.file; }
+      } catch (er) { /* photo d'origine gardée */ }
+    }
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
     // 21/12/2026 (Jérémie : « Dos non reconnu » sur un dos tout à fait normal) : sa photo est haute et la carte petite (un tiers
@@ -701,15 +713,18 @@
   // Vignette : la photo d'origine autour de la carte, avec le contour retenu en vert (11/12/2026) : on voit le calage sans rouvrir
   function vignette(f, img) {
     const c = R().contour && R().contour(f), e = etatContour(f);
-    // Carte tenue à l'envers : la vignette suit « Tourner » (26/12/2026 ; avant, seule la mesure tournait et le bouton semblait sans effet)
-    const env = c && Math.abs(c.q[1][0] - c.q[0][0]) * c.w > Math.abs(c.q[1][1] - c.q[0][1]) * c.h && c.q[1][0] < c.q[0][0] ? ' style="transform:rotate(180deg)"' : '';
-    // Pas de contour à montrer : la photo entière
-    if (c && e !== 'sur') return `<svg class="scn-cont"${env} viewBox="0 0 ${c.w} ${c.h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Recto'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/></svg>`;
+    /* Carte à l'envers (26/12/2026) ou couchée (28/12/2026, Jérémie : « il la remet pas droite… il faudrait qu'il le fasse
+       directement dans l'aperçu ») : la vignette montre la carte debout, comme elle sera mesurée. */
+    let a = 0; if (c) { const dx = (c.q[1][0] - c.q[0][0]) * c.w, dy = (c.q[1][1] - c.q[0][1]) * c.h; a = Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 180 : 0) : dy > 0 ? 270 : 90; }
+    const rot = ([x, y]) => a === 90 ? [-y, x] : a === 180 ? [-x, -y] : a === 270 ? [y, -x] : [x, y], boite = L => { const T2 = L.map(rot), xs = T2.map(p => p[0]), ys = T2.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
+    const photo = c && `<image href="${c.src}" width="${c.w}" height="${c.h}"/>`, g = h => a ? `<g transform="rotate(${a})">${h}</g>` : h;
+    // Pas de contour à montrer : la photo entière (tournée seulement si elle est elle-même en largeur : le contour n'est pas sûr)
+    if (c && e !== 'sur') { if (a % 180 && c.w <= c.h) a = 0; const [x0, y0, x1, y1] = boite([[0, 0], [c.w, c.h]]);
+      return `<svg class="scn-cont" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Recto'))}">${g(photo)}</svg>`; }
     if (!c) return `<img src="${img}" alt="">`;
-    const P = c.q.map(([x, y]) => [x * c.w, y * c.h]), xs = P.map(p => p[0]), ys = P.map(p => p[1]);
-    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), m = Math.max(x1 - x0, y1 - y0) * 0.07;
+    const P = c.q.map(([x, y]) => [x * c.w, y * c.h]), [x0, y0, x1, y1] = boite(P), m = Math.max(x1 - x0, y1 - y0) * 0.07;
     const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m].map(v => Math.round(v)).join(' '), sw = Math.max(x1 - x0, y1 - y0) / 80;
-    return `<svg class="scn-cont"${env} viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Contour de la carte'))}"><image href="${c.src}" width="${c.w}" height="${c.h}"/><path d="${R().traceCarte(P)}" data-coins="${P.map(p => p.map(v => Math.round(v)).join(' ')).join(' ')}" fill="none" stroke="var(--gain)" stroke-width="${sw.toFixed(1)}" stroke-linejoin="round"/></svg>`;
+    return `<svg class="scn-cont" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Contour de la carte'))}">${g(`${photo}<path d="${R().traceCarte(P)}" data-coins="${P.map(p => p.map(v => Math.round(v)).join(' ')).join(' ')}" fill="none" stroke="var(--gain)" stroke-width="${sw.toFixed(1)}" stroke-linejoin="round"/>`)}</svg>`;
   }
   // 26/12/2026 (Jérémie) : le centrage se lance entre « Recadrer » et le picto « Changer la photo », sous le recto ; dès que la photo est
   // là, carte reconnue ou non, donc il ne bouge pas. Carte déjà analysée : « Voir le résultat » prend le relais (actions)
