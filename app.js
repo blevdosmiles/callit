@@ -4618,8 +4618,9 @@ const V3D_MURS = {
   marbre: { n: 'Marbre', tex: 'marble_01', rep: 1.2, cadre: 'argent', css: ['marbre', 'creme'] }
 };
 const V3D_CADRES = {
+  slab: { n: 'Slab <span data-noi18n>Call<span class="it">It!</span></span>', boitier: 1, css: ['slab', ''] }, // le boîtier des gradées, sans note pour une carte qui n'est pas gradée (28/12/2026, Jérémie)
   sculpte: { n: 'Doré sculpté', modele: 'fancy_picture_frame_02', css: ['baroque', 'dore'] },
-  argent: { n: 'Argent sculpté', modele: 'fancy_picture_frame_02', fc: '#d9dce2', css: ['baroque', 'argent'] },
+  argent: { n: 'Argent sculpté', modele: 'fancy_picture_frame_02', fc: '#d9dce2', argent: 1, css: ['baroque', 'argent'] },
   perles: { n: 'Doré à perles', modele: 'fancy_picture_frame_01', rot: 1, css: ['classique', 'dore'] },
   noyer: { n: 'Noyer', modele: 'fancy_picture_frame_01', rot: 1, fc: '#6b4428', fm: 0, fr: .55, css: ['classique', 'noyer'] },
   laque: { n: 'Laque noire', modele: 'fancy_picture_frame_01', rot: 1, fc: '#303033', fm: .15, fr: .35, pp: '#f3f0ea', css: ['classique', 'noir'] },
@@ -4732,12 +4733,12 @@ function vitrine() {
 // surSite : dans l'appli téléphone, vitrine/ n'est pas sur le téléphone, on le lit sur le site (23/12/2026, vignettes et rendu absents)
 const V3D_BASE = surSite('vitrine/3d/'), V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
 let v3dCharge = null, v3dEnCours = null, v3dT = 0;
-const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=1'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
+const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=2'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
 const v3dHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 // étiquette du boîtier des gradées (comme dans la salle 3D) : nom et set dans la langue de l'exemplaire, année, numéro ; noire ou dorée seulement pour un 10
-function v3dGradee(x) {
-  const it = x.it; if (!it.grader) return null;
-  const l0 = it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en', note = it.grade == null ? '' : String(it.grade);
+function v3dGradee(x, boitier) {
+  const it = x.it; if (!it.grader && !boitier) return null;
+  const l0 = it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en', note = !it.grader || it.grade == null ? '' : String(it.grade);
   let teinte = 'blanc';
   if (parseFloat(note.replace(',', '.')) === 10) try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^callit-salle-3d.*-etiquettes$/.test(k)) { const t = (JSON.parse(localStorage.getItem(k) || '{}') || {})[it.id]; if (t) teinte = t; } } } catch (e) { /* rien */ }
   return { note, teinte, etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
@@ -4749,7 +4750,7 @@ function v3dMaj(sec, cfg0) {
   const R = sec.getBoundingClientRect(); if (R.width < 50) return;
   const W = Math.round(R.width), H = Math.round(R.height), dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cartes = [...sec.querySelectorAll('.vn-frames .vn-frame')].map((el, i) => { const ci = el.querySelector('.cimg') || el, r = ci.getBoundingClientRect(), im = ci.querySelector('img'), x = picks[i];
-    return { x: Math.round(r.left - R.left), y: Math.round(r.top - R.top), w: Math.round(r.width), h: Math.round(r.height), img: v3dImg(im && (im.currentSrc || im.src)), gradee: x ? v3dGradee(x) : null }; });
+    return { x: Math.round(r.left - R.left), y: Math.round(r.top - R.top), w: Math.round(r.width), h: Math.round(r.height), img: v3dImg(im && (im.currentSrc || im.src)), gradee: x ? v3dGradee(x, C.boitier) : null }; });
   if (!cartes.length || cartes.some(c => !c.img)) return; // images pas encore choisies : on réessaiera au prochain affichage
   const t = sec.querySelector('.vn-txt'), tr = t ? t.getBoundingClientRect() : null;
   const neon = tr ? { x: Math.round(tr.left - R.left), y: Math.round(tr.top - R.top), w: Math.round(tr.width), h: Math.round(tr.height), couleurs: (cfg.effet && cfg.effet !== 'uni' ? cfg.couleurs : [cfg.couleur]).map(k => VT_NEONS[k][0]) } : null;
