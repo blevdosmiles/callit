@@ -19,6 +19,7 @@
 //   vers l'appli : en cas d'erreur d'Anthropic, l'appli reçoit seulement un code.
 //
 // Demandes acceptées (POST, JSON) :
+//   { "sonde": true } (clé de service seulement) → { sonde: true } si une lecture passe, sinon le code de l'erreur
 //   { "statut": true }                        → { acces, testeur, offre, reste, quota, reste_jour, renouvelle? }
 //   { model, max_tokens, messages, system?, output_config? (effort, format json_schema), ticket? } → la réponse d'Anthropic, telle quelle
 
@@ -172,6 +173,10 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
   return { corps: out, photos, versions };
 }
 
+// La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
+// été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
+const cleAnthropic = () => (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
+
 Deno.serve(async (req) => {
   const h = entetes(req.headers.get("Origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
@@ -188,6 +193,23 @@ Deno.serve(async (req) => {
   let d: any;
   try { d = JSON.parse(brut); } catch { return reponse(h, 400, { erreur: "json" }); }
 
+  // Contrôle du serveur du site (cloudflare/panne-analyses.js) : une vraie lecture d'un seul jeton, pour savoir si la clé et le
+  // crédit marchent. Réservé à la clé de service, comme la fonction « notifier » ; rien n'est compté à personne.
+  if (d && d.sonde === true) {
+    const service = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+    if (!service || jeton !== service) return reponse(h, 401, { erreur: "connexion" });
+    const cle = cleAnthropic(); if (!cle) return reponse(h, 503, { erreur: "pas_de_cle" });
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": cle, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODELES[0], max_tokens: 1, messages: [{ role: "user", content: "ok" }] }),
+      });
+      await r.body?.cancel();
+      return r.ok ? reponse(h, 200, { sonde: true }) : reponse(h, 502, { erreur: "anthropic", statut: r.status });
+    } catch { return reponse(h, 502, { erreur: "anthropic", statut: 0 }); }
+  }
+
   if (d && d.statut === true) {
     const s = await rpc("ia_statut", jeton);
     return reponse(h, s ? 200 : 401, s || { testeur: false });
@@ -197,9 +219,7 @@ Deno.serve(async (req) => {
   if (!demande) return reponse(h, 400, { erreur: "demande" });
   const corps = demande.corps;
 
-  // La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
-  // été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
-  const cleIA = (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
+  const cleIA = cleAnthropic();
   if (!cleIA) return reponse(h, 503, { erreur: "pas_de_cle" });
 
   // Analyse complète déjà payée : son ticket donne le modèle payé (Rapide = Haiku, Précise = Sonnet)

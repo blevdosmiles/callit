@@ -41,6 +41,8 @@ on:
       - outils/essai_moderation.mjs
       - cloudflare/avis.js
       - cloudflare/rappels.js
+      - cloudflare/alertes.js
+      - cloudflare/panne-analyses.js
       - cloudflare/lives.js
       - supabase/functions/notifier/index.ts
       - outils/essai_avis.mjs

@@ -71,7 +71,7 @@ export function texteLimites(proches) {
     texte: proches.map(x => x.texte).join(' ') + ' Au-delà, les envois sont refusés.' };
 }
 
-async function prevenirAdmins(env, titre, texte, lien) {
+export async function prevenirAdmins(env, titre, texte, lien) {
   const admins = await (await lire(env, '/rest/v1/stats_admins?select=user_id')).json();
   const comptes = (admins || []).map(a => a.user_id).filter(Boolean);
   if (!comptes.length) return;
