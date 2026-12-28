@@ -262,8 +262,8 @@ button.scn-reprise { border: 0; padding: 0; }
 .scn-carte .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; width: 100%; }
 /* 28/12/2026 (Jérémie) : le même bloc sur « Mesurer le centrage » et « Analyser la carte » ; l'édition et les langues côte à côte s'il y a la place */
 .ctr-tete .ex-bloc { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
-.ctr-tete { display: grid; grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 12px; align-items: start; }
-.ctr-tete > .mc-art { grid-row: 1 / 3; width: 80px; aspect-ratio: 63 / 88; display: block; }
+.ctr-tete { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 12px; align-items: start; }
+.ctr-tete > .mc-art { grid-row: 1 / 3; width: 96px; aspect-ratio: 63 / 88; display: block; }
 .ctr-tete .cimg, .ctr-tete .cimg img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
 .ctr-tete .cimg { padding: 0 !important; background: none; box-shadow: none; }
 .ctr-tete-ph { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 4px; }
@@ -272,12 +272,13 @@ button.scn-reprise { border: 0; padding: 0; }
 .ctr-tete-n { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ctr-tete-n > b { font: 600 20px/1.2 var(--serif); }
 .ctr-tete-n > .small { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ctr-tete-c { font-size: 15px; } .ctr-tete-c > b { font-weight: 700; } .ctr-tete-c > .small { white-space: nowrap; }
 .ctr-tete-n .linkbtn { font-size: inherit; white-space: nowrap; }
 .ctr-tete .ex-bloc .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; }
 .ctr-tete .ex-bloc .ex-lg { padding: 0 6px; }
 .ctr-tete .ex-bloc > .small { flex-basis: 100%; }
 .ctr-tete .ex-bloc .ex-on { margin: 0; }
-.ctr-tete .ex-bloc .ex-lgs { margin-left: -7px; } /* le 1er drapeau aligné sur le nom */
+.ctr-tete .ex-bloc .ex-lgs { margin-left: -7px; gap: 2px; } /* le 1er drapeau aligné sur le nom */
 @media (max-width: 359px) { .ctr-tete { grid-template-rows: auto; } .ctr-tete > .mc-art { grid-row: 1; } .ctr-tete > .ex-bloc { grid-column: 1 / -1; } }
 .ctr-tete .ex-bloc .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
 .ctr-tete .ex-bloc .ex-on .chip:not(.on) { background: none; }
