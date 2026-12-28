@@ -54,7 +54,9 @@
 .lk-arr { color: var(--ink); }
 .lk-px { white-space: nowrap; }
 .lk-des { font-size: 13px; color: var(--muted); }
-.lk-jr { display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.lk-jr, .lk-an > span:first-child .lk-jr { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 1.4; white-space: nowrap; color: var(--muted); }
+.lk-px .lk-jr { justify-content: flex-end; }
+.lk-jr svg { flex: none; }
 .lk-px { text-align: right; }
 .lk-an > span:first-child .lk-of { color: var(--ink); }
 .lk-px .lk-am { color: var(--ink); font-size: 13px; font-weight: 600; padding: 12px 0; }

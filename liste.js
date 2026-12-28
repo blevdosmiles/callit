@@ -16,8 +16,15 @@
   // (Italie vers l'Italie 3 à 15 jours, France, Allemagne et Pays-Bas vers l'Italie 5 à 17, Royaume-Uni 22 à 24, Japon, États-Unis et Canada 11 à 52)
   const UNION = 'AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE'.split(' '), VOISINS = [...UNION, 'GB', 'CH', 'NO'];
   const habituel = x => { const a = x && !x.a2 && !x.non && x.pays, b = a && pays(); return !a || !b ? null : a === b ? [4, 10] : UNION.includes(a) && UNION.includes(b) ? [7, 15] : VOISINS.includes(a) && VOISINS.includes(b) ? [15, 25] : [15, 45]; };
-  const environ = x => { const h = habituel(x); return h ? F('environ {0} à {1} jours', h[0], h[1]) : ''; };
-  const jours = x => { const n = d => Math.max(1, Math.ceil((Date.parse(d) - Date.now()) / 864e5)); if (!x || !x.a2) return ''; const b = Math.max(2, n(x.a2)), a = x.a1 ? Math.min(n(x.a1), b) : b; return a < b ? F('{0} à {1} jours', a, b) : F('{0} jours', b); };
+  // Un camion et le délai en court, toujours sur une ligne ; « ~ » : durée habituelle, pas une date du vendeur. Le texte entier est lu à voix haute.
+  const CAMION = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 17H2V6h12v11H8.5M14 10h4.5l3.5 3.5V17h-2.5M15.5 17H14"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/></svg>';
+  const dansJours = d => Math.max(1, Math.ceil((Date.parse(d) - Date.now()) / 864e5));
+  const delai = x => { if (!x) return null; if (!x.a2) return habituel(x); const b = Math.max(2, dansJours(x.a2)); return [x.a1 ? Math.min(dansJours(x.a1), b) : b, b]; };
+  const camion = (court, entier) => `<span class="lk-jr" role="img" title="${esc(entier)}" aria-label="${esc(entier)}">${CAMION}<span>${esc(court)}</span></span>`;
+  const enJours = x => { const d = delai(x); if (!d) return ''; const [a, b] = d, sur = !!x.a2;
+    return camion((sur ? '' : '~') + (a < b ? F('{0}-{1} j', a, b) : F('{0} j', b)), !sur ? F('environ {0} à {1} jours', a, b) : a < b ? F('{0} à {1} jours', a, b) : F('{0} jours', b)); };
+  const entreDates = x => { const f = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'short' }), a = new Date(x.a1 || x.a2), b = new Date(x.a2), fin = f.format(b);
+    if (!(a < b) || f.format(a) === fin) return fin; return f.formatRange && a.getMonth() === b.getMonth() ? f.formatRange(a, b) : f.format(a) + ' – ' + fin; };
   const dateC = d => new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const alea = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join('');
   const svg = (d, w, e = 2.2) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -257,7 +264,7 @@
   const prixTxt = k => {
     const c = clePrix(k), m = meilleur(k), am = P.quand === 'demain' && amazon(k);
     if (am) return `<a class="lk-am" href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>`;
-    return m ? `<span class="lk-des">${esc(F('dès {0}', '')).trim()}</span> <b class="num" data-f="px">${esc(prixEn(m.p, m.d))}</b>${jours(m) || environ(m) ? `<span class="lk-jr">${esc(jours(m) || environ(m))}</span>` : ''}` : P.prix.has(c) ? '' : '<i class="lk-att"></i>';
+    return m ? `<span class="lk-des">${esc(F('dès {0}', '')).trim()}</span> <b class="num" data-f="px">${esc(prixEn(m.p, m.d))}</b>${enJours(m)}` : P.prix.has(c) ? '' : '<i class="lk-att"></i>';
   };
   function actions(k) {
     if (P.d.sienne) return '';
@@ -280,7 +287,7 @@
     const lg = lgs.length > 1 ? `<div class="lk-lgs">${lgs.map(z => `<button type="button" class="${z === langDe(k) ? 'on' : ''}" data-lk="lang" data-k="${esc(k)}" data-v="${z}">${esc(noms(z))}<span class="num">${esc(deja([k, z]))}</span></button>`).join('')}</div>` : '';
     const toutes = d ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(d.q)}&LH_BIN=1`) : null;
     return `<div class="lk-det">${o && VENTE[o[1]] ? `<p>${esc(F(VENTE[o[1]]))}</p>` : ''}${lg}<div class="lk-eb"><span>${EBAY_LOGO}</span><b>${esc(F('Achat immédiat'))}</b><span class="small">${esc(F('Sans compte sous {0}', siteEbay() === 'co.uk' ? '£1,000' : prixEn(1000, 'EUR')))}</span></div>
-      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : x.non ? F('ne livre pas ce pays') : x.lue ? F('port à voir sur eBay') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? `<span>${esc(x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2)))}</span>` : environ(x) ? `<span>${esc(F('Chez toi : {0}', environ(x)))}</span>` : ''}${x.of ? `<span class="lk-of">${esc(F('Offre possible'))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
+      ${l.map(x => { const u = ebayLink(x.url); return `<a class="lk-an" href="${esc(u.url)}" ${ebayRel(u)} data-lk="vendeur" data-k="${esc(k)}" data-u="${esc(x.u)}"><span><b>${esc(x.u)}</b><span>${esc([ebayAvis(x.av), x.port ? F('port {0}', prixEn(x.port, x.d)) : x.port === 0 ? F('port offert') : x.non ? F('ne livre pas ce pays') : x.lue ? F('port à voir sur eBay') : ''].filter(Boolean).join(' · '))}</span>${x.a2 ? camion(entreDates(x), x.a1 && dateC(x.a1) !== dateC(x.a2) ? F('Chez toi : {0} au {1}', dateC(x.a1), dateC(x.a2)) : F('Chez toi le {0} au plus tard', dateC(x.a2))) : enJours(x)}${x.of ? `<span class="lk-of">${esc(F('Offre possible'))}</span>` : ''}</span><b class="num">${esc(prixEn(x.p, x.d))}</b><span class="lk-go${moi ? ' v' : ''}">${esc(F(moi ? 'Acheter' : 'Voir'))} ↗</span></a>`; }).join('') || `<div class="lk-rien">${esc(F(P.prix.has(clePrix(k)) ? (r ? 'Aucun vendeur bien noté en ce moment.' : 'Les annonces ne se chargent pas. Réessaie dans une minute.') : 'Recherche des annonces…'))}</div>`}
       ${l.some(x => x.of) ? `<p class="lk-sec">${esc(F('Faire une offre demande un compte eBay.'))}</p>` : ''}<div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
   }
   // La cote (toutes langues ; celle de la version japonaise si on la regarde), pour juger le prix du vendeur
