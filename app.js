@@ -1177,7 +1177,9 @@ const RAR_TEXTURE = /illustration rare|special illustration|ultra rare|hyper rar
 // Réimpression anniversaire (25 ans, 30 ans) : la carte d'origine, imprimée avant avec le même nom et le même illustrateur
 // (Lugia Cristal 30ᵉ Anniversaire → Lugia Aquapolis 149/147). Elle garde la mise en page de l'origine (bordures e-Card).
 function origineTampon(c) {
-  if (!c || !c.set || typeof TAMPON_SETS === 'undefined' || !TAMPON_SETS.has(c.set.id) || c.i == null) return null;
+  if (!c || !c.set || typeof TAMPON_SETS === 'undefined' || c.i == null) return null;
+  // Version japonaise du 30ᵉ (Lugia 30th C 142/103, 28/12/2026) : l'origine de sa jumelle occidentale, même mise en page
+  if (!TAMPON_SETS.has(c.set.id)) { const j = rar(c) === 'Classic Collection' && c.set.reg === 'ja' && CARDS.find(x => x.set && x.set.id === '30th-c' && memeCarte(x, c)); return j ? origineTampon(j) : null; }
   const nom = norm(c.n && c.n.en || ''), num = String(c.num).replace(/^0+/, '');
   const l = CARDS.filter(x => x !== c && x.i === c.i && x.set && !TAMPON_SETS.has(x.set.id) && x.set.reg === c.set.reg && norm(x.n && x.n.en || '') === nom && (!c.set.date || !x.set.date || x.set.date < c.set.date));
   return l.find(x => String(x.num).replace(/^0+/, '') === num) || l[0] || null;
@@ -2007,9 +2009,10 @@ function ctrAuth() {
 }
 /* ---------- Centrage : photo de la carte, 8 traits (bords extérieurs et cadre intérieur), rapports et note PSA possible.
    La photo reste dans le navigateur : rien n'est envoyé. ---------- */
-const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', faces: {}, okd: new Set(), _t: 'cls', tm: '',
+const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', prob: '', faces: {}, okd: new Set(), _t: 'cls', tm: '',
   // Type de carte : choisi par la personne pour cette carte, sinon déduit de la carte reconnue (e-Card → bordures e-Card, 30/11/2026)
-  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const f = finitionCarte(this.key && BYKEY.get(this.key)); return f && f.ecard ? 'ecard' : f && f.rgb ? 'rgb' : f && f.bande ? 'bande' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
+  // prob : carte pas encore choisie, mais toutes les propositions ont le même type (28/12/2026 : e-Card mesurée comme une carte normale)
+  get type() { if (this.tm && (this.tm === this.key || !this.key)) return this._t; const k = this.key || this.prob, f = finitionCarte(k && BYKEY.get(k)); return f && f.ecard ? 'ecard' : f && f.rgb ? 'rgb' : f && f.bande ? 'bande' : this.tm && this.tm !== '*' ? 'cls' : this._t; }, // un choix fait pour une autre carte (e-Card) ne s'applique plus (01/12/2026 : Célébrations CC002 mesurée en e-Card)
   set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
@@ -2224,7 +2227,9 @@ function ctrDetect(img, hint, type = CTR.type) {
   // Dos Pokémon classique (bordure bleu foncé) : le tourbillon qui touche le cadre est bleu lui aussi,
   // la recherche « couleur différente de la bordure » s'arrêtait dans le dessin (dos du Noctali et du Gengar, 29/11/2026).
   // Le bord du cadre y est une droite nette : on prend le saut de couleur moyenné sur toute la bande, comme pour une bordure holo.
-  const ox = outer(col, W, hint && hint.x), oy = outer(row, H, hint && hint.y);
+  // bords : les 4 bords déjà posés sur cette photo, à garder tels quels (type changé après coup) ; en les cherchant à nouveau, on pouvait
+  // en trouver un autre, et le cadre se posait par rapport à lui (Empiflor Aquapolis, 28/12/2026 : bordure droite de 0,4 mm)
+  const BO = hint && hint.bords, ox = BO ? [BO[0] / 100 * W, BO[3] / 100 * W].map(Math.round) : outer(col, W, hint && hint.x), oy = BO ? [BO[4] / 100 * H, BO[7] / 100 * H].map(Math.round) : outer(row, H, hint && hint.y);
   const bord = (P, o, dir, span) => { let r = 0, g2 = 0, bb = 0, k = 0; for (let i = o + dir * Math.max(2, Math.round(span * 0.008)); Math.abs(i - o) <= span * 0.02; i += dir) { r += P[i * 3]; g2 += P[i * 3 + 1]; bb += P[i * 3 + 2]; k++; } return k ? [r / k, g2 / k, bb / k] : [0, 0, 0]; };
   const marine = c => c[2] > c[0] + 25 && c[2] > c[1] + 10 && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
   const dos = [[colC, ox, 1, 0], [colC, ox, -1, 1], [rowC, oy, 1, 0], [rowC, oy, -1, 1]].filter(([P, o, dir, j]) => marine(bord(P, o[j] - (dir < 0 ? 1 : 0), dir, o[1] - o[0]))).length >= 3; // 3 côtés sur 4 : un bord mal trouvé ne fait pas rater le dos
@@ -2286,18 +2291,24 @@ function ctrDetect(img, hint, type = CTR.type) {
   // gauche = bas). Le filet jaune du dessin le dépasse à droite, la languette du copyright le dépasse en bas : le trait s'y posait et
   // la bordure sortait trop courte (Lugia 30 ans italien, 25/12/2026, Jérémie : « droite et bas un peu courts »). On lit donc la
   // droite à hauteur du texte, et le bas près du coin droit, après la languette.
-  const EC = { x: [[0.065, 0.165], [0.015, 0.09]], y: [[0.015, 0.07], [0.055, 0.135]] };
+  /* 28/12/2026 (Jérémie : « je prendrais plutôt sous l'illustrateur ») : la gauche se lit au bord de l'illustration, le bas sous la
+     ligne de l'illustrateur. Mesuré sur 13 vraies e-Card et l'image entière du Lugia 30 ans (les images officielles d'époque sont rognées) :
+     illustration 7,1 mm et sous l'illustrateur 6,5 mm, soit 52/48. Avant, la gauche tombait tantôt sur l'illustration, tantôt sur le
+     panneau du texte (7,9 mm), et le bas toujours sur la ligne du dessus (8,5 mm) : une carte bien centrée pouvait sortir à 45/55. */
+  const EC = { x: [[0.071, 0.151], [0.015, 0.09]], y: [[0.015, 0.07], [0.055, 0.135]], sous: [0.0136, 0.0307] };
   const profEC = (n, m, [m1, m2], a, b, idx) => { const P = new Float32Array(n * 3), j0 = Math.round(m1 + (m2 - m1) * a), j1 = Math.round(m1 + (m2 - m1) * b); for (let i = 0; i < n; i++) { let r = 0, gg = 0, bb = 0, k = 0; for (let j = j0; j < j1; j++) { const o = idx(i, j) * 4; r += d[o]; gg += d[o + 1]; bb += d[o + 2]; k++; } P[i * 3] = r / k; P[i * 3 + 1] = gg / k; P[i * 3 + 2] = bb / k; } return P; };
-  const pair = (p, P, n, o, B, ec, P2) => {
+  const pair = (p, P, n, o, B, ec, P2, P1, sous) => {
     const [o1, o2] = o, span = o2 - o1;
-    if (ec) { const e1 = holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]), e2 = holo(P2, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
+    if (ec) { const e1 = P1 ? holo(P1, o1, 1, span, 1, ec[0][0], ec[0][1]) : holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]); let e2 = holo(P2, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
+      // Bas : la ligne du dessus (près du coin droit) est nette ; celle sous l'illustrateur est 1,2 à 2,7 mm plus bas
+      if (sous && e2 != null) { const h = (o2 - 1 - e2) / span; e2 = holo(sous, o2 - 1, -1, span, 1, Math.max(0.03, h - EC.sous[1]), h - EC.sous[0]) ?? e2; }
       if (e1 != null && e2 != null) return [o1, e1, e2 + 1, o2].map(v => v / n * 100); }
     const i1 = (B ? med(B.map(Q => holo(Q, o1, 1, span, 0.4))) ?? holo(P, o1, 1, span) : nette ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1);
     const i2 = (B ? med(B.map(Q => holo(Q, o2 - 1, -1, span, 0.4))) ?? holo(P, o2 - 1, -1, span) : nette ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
     return [o1, i1, i2 + 1, o2].map(v => v / n * 100);
   };
   const ec = type === 'ecard' && !dos ? EC : null;
-  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x))];
+  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x), ec && profEC(W, H, oy, 0.24, 0.40, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x), null, ec && profEC(H, W, ox, 0.56, 0.82, (y, x) => y * W + x))];
 }
 // Parts gauche et haut (en %) d'une mesure
 const ctrShares = L => { const l = L[1] - L[0], r = L[3] - L[2], t = L[5] - L[4], b = L[7] - L[6]; return l > 0 && r > 0 && t > 0 && b > 0 ? [l / (l + r) * 100, t / (t + b) * 100] : null; };
@@ -2368,7 +2379,7 @@ function ctrNavIntegre() {
    scan : sans ça, le verso d'avant revenait dans la nouvelle analyse (vu le 28/11/2026 sur le Dracaufeu de Blaine).
    redresse.js écoute l'évènement pour oublier aussi ses calages et la sauvegarde sur l'appareil. */
 function ctrRepart() {
-  CTR._t = 'cls'; CTR.tm = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (Jérémie, 4/12/2026)
+  CTR._t = 'cls'; CTR.tm = ''; CTR.prob = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (Jérémie, 4/12/2026)
   CTR.gardeVu = false; CTR.itemId = null; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear(); CTR.zoom = 1; CTR.sx = CTR.sy = 0;
   document.dispatchEvent(new Event('callit-ctr-repart'));
 }
@@ -2378,12 +2389,19 @@ function ctrRepart() {
 // validé par la personne pendant la lecture (26/12/2026)
 const ctrAuto = (src, L) => { (CTR.auto = CTR.auto || new Map()).set(src, L.join()); };
 const ctrTouche = (src, L) => !!((CTR.vu && CTR.vu.has(src)) || (CTR.auto && CTR.auto.has(src) && CTR.auto.get(src) !== L.join()));
+// Type commun à toutes les cartes proposées (« Laquelle est-ce ? ») : la mesure n'attend pas que la personne choisisse
+function ctrTypeProbable(l) {
+  const t = c => { const f = finitionCarte(c); return f ? [f.ecard, f.rgb, f.bande].map(Boolean).join() : ''; }, L = (l || []).slice(0, 5);
+  if (!L.length || !t(L[0])) return '';
+  // Toutes du même type, ou les deux premières le même Pokémon dans deux éditions du même type (Boustiflor Aquapolis 42 et H30)
+  return L.every(c => t(c) === t(L[0])) || (L[1] && L[0].dex && L[0].dex === L[1].dex && t(L[1]) === t(L[0])) ? L[0].key : '';
+}
 function ctrAdapteType(avant) {
   if (CTR.type === avant) return;
   const lit = src => (CTR.img === src ? CTR.L : ((CTR.faces.recto || {}).img === src ? CTR.faces.recto.L : null));
   const redo = src => { const img = new Image(); img.onload = () => {
     const L = lit(src); if (!L || ctrTouche(src, L)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
-    try { const N = ctrDetect(img, { x: L[0], y: L[4] }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n); } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
+    try { const N = ctrDetect(img, { x: L[0], y: L[4], bords: CTR.type === 'rgb' ? null : L }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n); } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
   const src = CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img;
   if (src && lit(src)) redo(src);
 }
@@ -2446,7 +2464,7 @@ function ctrReconnaitPrepare(file) {
   if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return null;
   if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
   if (/[?&]carte=/.test(location.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
-  CTR.key = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; // la langue et l'édition de la carte d'avant ne passent pas à celle-ci
+  CTR.key = ''; CTR.prob = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; // la langue et l'édition de la carte d'avant ne passent pas à celle-ci
   return CTR.rec = { etat: 'lecture', debut: true, file, src: URL.createObjectURL(file) };
 }
 async function ctrReconnait(file, R) {
@@ -6522,7 +6540,7 @@ async function runScanLecture(file, run) {
        1. le dessin (moins de 0,2 s) : une seule carte, très nette et loin de toutes les autres → réponse tout de suite ;
        2. même illustration dans plusieurs éditions → on lit seulement la petite zone du code (scanCode) ;
        3. sinon la lecture du texte de toute la carte, puis de plus près (scanCloser). */
-    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file).catch(() => null) : Promise.resolve(null);
+    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { pousse: true }).catch(() => null) : Promise.resolve(null);
     const phP = run.phP = colorPhoto(file), im = await imP;
     if (im && im.list) run.partiel = im.list.map(x => x.c);
     const ctx = run.ctx = { garde: [], vus: [], nonVus: [] }; run.im = im;
@@ -9865,7 +9883,7 @@ document.addEventListener('click', e => {
   else if (a === 'agsort') { S.agSort = el.dataset.v; saveS(); const y = window.scrollY; render(); window.scrollTo(0, y); }
   else if (a === 'ctrtype') { CTR.type = el.dataset.v; const y = window.scrollY; CTR.okd.delete(CTR.img);
     // photo déjà mesurée : on replace seulement les traits verts selon le nouveau type
-    if (CTR.img && CTR.L) { const img = new Image(); img.onload = () => { try { const o = CTR.L, L = ctrDetect(img, { x: o[0], y: o[4] }); CTR.L = o.map((v, i) => [1, 2, 5, 6].includes(i) ? L[i] : v); } catch (e) {} render(); window.scrollTo(0, y); }; img.src = CTR.img; }
+    if (CTR.img && CTR.L) { const img = new Image(); img.onload = () => { try { const o = CTR.L, L = ctrDetect(img, { x: o[0], y: o[4], bords: CTR.type === 'rgb' ? null : o }); CTR.L = o.map((v, i) => [1, 2, 5, 6].includes(i) ? L[i] : v); } catch (e) {} render(); window.scrollTo(0, y); }; img.src = CTR.img; }
     else { render(); window.scrollTo(0, y); } }
   else if (a === 'ctrkind') { CTR.sel = CTR_SIDE[ctrSideOf(CTR.sel)][+el.dataset.v]; ctrSoft(); }
   else if (a === 'ctrnudge') { if (ctrHoldClick) ctrHoldClick = false; else if (CTR.L) { ctrNudge(+el.dataset.v); ctrSoft(); } }
