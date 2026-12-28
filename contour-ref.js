@@ -233,5 +233,41 @@
     }
     return { q, s, s0 };
   }
-  window.CallItContourRef = { trouver, rognee, affiner, note };
+  /* 28/12/2026 (Lugia 30 ans italien de Jérémie, bas de la carte dans l'ombre : « ça fait de la merde ») : les bords avaient pris la
+     carte en haut et à gauche, mais le panneau du texte à droite et en bas, et affiner() s'arrêtait en chemin, trompé par
+     l'ombre. Ici chaque point est comparé à la moyenne de son voisinage (l'ombre et les reflets larges ne comptent plus), et on
+     part aussi du même contour agrandi d'un ou de plusieurs côtés. Renvoie { q, s, ss (note de chaque départ) } : s autour de 0,5 pour la bonne carte,
+     sous 0,2 pour une autre (0,39 au plus pour une autre carte de même mise en page, contour juste quand même). */
+  function local(G, r) {
+    const n = G.L.length, C = new Float32Array(n), m = flou(G, r).L; for (let i = 0; i < n; i++) C[i] = G.L[i] * G.L[i];
+    const m2 = flou({ w: G.w, h: G.h, L: C }, r).L, L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = (G.L[i] - m[i]) / (Math.sqrt(Math.max(0, m2[i] - m[i] * m[i])) + 6);
+    return { w: G.w, h: G.h, L };
+  }
+  function caler(photo, ref, departs) { const q0 = departs[0];
+    const P0 = flou(gris(photo, 700), 1), asp = P0.w / P0.h, lg = (q, a, b) => Math.hypot((q[a][0] - q[b][0]) * asp, q[a][1] - q[b][1]), haut = q => (lg(q, 0, 3) + lg(q, 1, 2)) / 2;
+    const hc = haut(q0), P = local(P0, Math.max(4, Math.round(hc * P0.h * 0.05)));
+    const refs = [56, 120].map(n => { const R0 = gris(ref, n * 4), R1 = local(flou(R0, 1), Math.round(n * 4 * 0.05)), w = Math.round(R1.w / 4), h = Math.round(R1.h / 4), L = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let t = 0; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) t += R1.L[Math.min(R1.h - 1, y * 4 + j) * R1.w + Math.min(R1.w - 1, x * 4 + i)]; L[y * w + x] = t / 16; } return { w, h, L }; });
+    // photo lissée à la taille des cases de la référence, sinon le grain compte plus que le dessin
+    const Ps = refs.map(r => flou(P, Math.max(1, Math.round(hc * P0.h / r.h / 2))));
+    // format : une carte fait 63 × 88 mm ; un cadre qui s'en écarte perd des points
+    const forme = q => Math.max(0, Math.abs(rapportVrai(q.map(([x, y]) => [x * P.w, y * P.h]), P.w, P.h) / (88 / 63) - 1) - 0.03) * 2;
+    const val = (q, n) => ressemblance(Ps[n], refs[n], q) - forme(q);
+    const G = []; for (let i = 0; i < 4; i++) for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.push([[i], d]);
+    for (let i = 0; i < 4; i++) for (const d of i % 2 ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]]) G.push([[i, (i + 1) % 4], d]);
+    for (const d of [[1, 0], [-1, 0], [0, 1], [0, -1]]) G.push([[0, 1, 2, 3], d]);
+    const monte = (q, n, pasL) => { let s = val(q, n);
+      for (const pas of pasL) for (let tour = 0; tour < 10; tour++) { let mieux = false;
+        for (const [ids, d] of G) { const c = q.map(p => p.slice()); for (const i of ids) { c[i][0] += d[0] * pas * hc / asp; c[i][1] += d[1] * pas * hc; } const v = val(c, n); if (v > s + 1e-4) { s = v; q = c; mieux = true; } }
+        if (!mieux) break; }
+      return { q, s }; };
+    // départs : chaque contour connu, dans les 4 sens, chaque côté laissé en place ou poussé de 7 % vers l'extérieur
+    const pousse = (q, m) => { const o = q.map(p => p.slice()), u = (a, b) => [(q[a][0] - q[b][0]) * 0.07, (q[a][1] - q[b][1]) * 0.07];
+      [[0, 3], [1, 0], [2, 1], [3, 2]].forEach(([a, b], k) => { if (!(m >> k & 1)) return; const c = (k + 1) % 4, d = (b + 3) % 4, v1 = u(a, b), v2 = u(c, d); o[a][0] += v1[0]; o[a][1] += v1[1]; o[c][0] += v2[0]; o[c][1] += v2[1]; }); return o; };
+    const D = []; for (const q1 of departs) for (let t = 0; t < 4; t++) { const c = q1.map((_, i) => q1[(i + t) % 4].slice()); for (let m = 0; m < 16; m++) { const q = pousse(c, m); D.push({ q, v: val(q, 0) }); } }
+    D.sort((a, b) => b.v - a.v); let best = null;
+    for (const d of D.slice(0, 6)) { const r = monte(d.q, 0, [0.02, 0.01, 0.005]); if (!best || r.s > best.s) best = r; }
+    return { ...monte(best.q, 1, [0.008, 0.004, 0.002, 0.001]), ss: departs.map(q => Math.max(...[0, 1, 2, 3].map(t => val(q.map((_, i) => q[(i + t) % 4]), 1)))) };
+  }
+  window.CallItContourRef = { trouver, rognee, affiner, caler, note };
 })();

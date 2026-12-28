@@ -1329,15 +1329,16 @@
   });
   /* « Scanner une carte » (scanner-carte.js) : la photo est calée toute seule quand ses coins sont trouvés, sans passer par
      l'écran du calage. Sinon le calage reste ouvert (RD.open) : scanner-carte.js l'affiche dans #/analyse. */
-  function chargerAuto(file) {
+  // q0 : contour déjà connu par le dessin de la carte (empreinte.js redresser), à confirmer ensuite avec son image
+  function chargerAuto(file, q0) {
     return new Promise(done => {
       const ko = () => { loadFail(); done({ ok: false, err: true }); }, r = new FileReader();
       r.onerror = ko;
       r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => pause().then(() => shrink(img0, r.result, async (img, src) => {
         try {
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
-          await pause(); const det = detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
-          await pause(); const trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
+          await pause(); const det = q0 ? { q: q0, ok: false } : detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
+          await pause(); let trouve = false; if (q0) { frameFromQuad(q0); refineSnap(q0); } else trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
           // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
           const AN = window.CallItRedresseAnim; RD.soucis = AN && AN.soucis ? AN.soucis(img, RD.q, !!det.ok) : []; RD.soucisDe = src; RD.reperage = { ok: !!det.ok };
@@ -1402,6 +1403,12 @@
       let a = null, rg = true; try { rg = window.CallItContourRef.rognee(ref); if (!rg) a = window.CallItContourRef.affiner(img, ref, frameCorners().map(([x, y]) => [x / W, y / H])); } catch (e) { a = null; }
       if (a && a.s >= 0.55 && a.s >= a.s0 + 0.05) r = { q: a.q, n: 0, s: a.s, rognee: false, affine: true };
     }
+    // 28/12/2026 (Lugia 30 ans dans l'ombre) : dessin pas retrouvé pour de bon, contour vérifié sans tenir compte de la lumière
+    // ou retrouvé par peu de points (17 pour ce Lugia, et un cadre de travers) : le nouveau contour doit alors ressembler nettement plus.
+    if ((!r || r.souple || r.affine || r.n < 40) && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.caler) {
+      let a = null; try { a = window.CallItContourRef.caler(img, ref, [frameCorners().map(([x, y]) => [x / W, y / H]), ...(r ? [r.q] : [])]); } catch (e) { a = null; }
+      if (a && a.s >= 0.35 && (!r || a.s >= a.ss[1] + 0.06) && formeCarte(a.q, W, H)) r = { q: a.q, n: 0, s: a.s, rognee: window.CallItContourRef.rognee(ref), souple: a.s < 0.42, cale: true };
+    }
     if (RD.img !== img || CTR.side !== face0) return false;
     if (!r || !formeCarte(r.q, W, H)) {
       // Carte introuvable par son image, et le contour des bords ne lui ressemble pas du tout (cartes bien calées : 0,29 au moins,
@@ -1450,7 +1457,10 @@
         // la main aux bords de la photo, qui avaient pris la sleeve sur deux côtés. Quand la fin du bleu a été trouvée pour de bon
         // sur les 4 côtés (bleuOk), c'est elle le bord de la carte, même si elle dépasse un peu du contour des bords.
         if (E && !bleuOk && !dansQuad(frameCorners(), E, FR.h * 0.004)) { Object.assign(FR, JSON.parse(av)); UNDO.c.pop(); garde = true; }
-      } else if (!pose) { const m = E && !r.rognee ? unCoinFaux(E, Rpx) : null; if (m) frameFromQuad(frac(m)); else refineSnap(r.q, o && o.serre); }
+      } else if (!pose) { const m = E && !r.rognee ? unCoinFaux(E, Rpx) : null; if (m) frameFromQuad(frac(m));
+        else { // contour calé sur l'image : chaque côté fini là où la couleur de la bordure s'arrête, si les 4 côtés le permettent
+          let b = null; if (r.cale) try { b = bordQuad(Rpx); } catch (e) { b = null; }
+          if (b && formeCarte(frac(b), W, H) && b.every((p, i) => Math.hypot(p[0] - Rpx[i][0], p[1] - Rpx[i][1]) < FR.h * 0.02)) frameFromQuad(frac(b)); else refineSnap(r.q, o && o.serre); } }
     }
     RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
