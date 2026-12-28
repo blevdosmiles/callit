@@ -1,11 +1,11 @@
 // Liste de cadeaux partagée (26/12/2026) : callitcards.com/liste-ab3cd4.
 // L'appli envoie un dossier de « Mes envies » (liste.js), reçoit un code et une clé. Le lien ouvre l'appli sur #/liste/<code>, sans compte.
-// Un proche qui prend un cadeau le réserve : les autres proches voient « Déjà pris », le propriétaire ne voit rien (sa demande porte sa
+// Un proche qui prend un cadeau le réserve : les autres proches voient « Offert par Marie » (« Déjà pris » sans prénom), le propriétaire ne voit rien (sa demande porte sa
 // clé : le serveur ne lui envoie pas les réservations).
 //
 // Rangement : R2 (bucket callit-site). listes/<code>.json : prénom écrit par le propriétaire, nom du dossier, clés des cartes, Pokémon et
 // illustrateurs suivis, et parmi leurs cartes celles qu'il a déjà. listes/<code>-offres.json : cadeau → empreinte du téléphone qui l'a réservé
-// et heure. Aucun nom de proche, aucune adresse. Effacé quand le propriétaire arrête le partage, ou un an après sa dernière mise à jour.
+// et heure, avec le prénom qu'il a écrit s'il l'a voulu (montré aux autres proches, jamais au propriétaire). Aucune adresse. Effacé quand le propriétaire arrête le partage, ou un an après sa dernière mise à jour.
 import { tropDEnvois } from './analyse.js';
 
 const DOSSIER = 'listes/', AN = 365 * 864e5;
@@ -94,7 +94,8 @@ export async function routeListe(request, env, url) {
       if (o && o.j !== j) return 'pris';
       if (d.quoi === 'annule') { delete l[d.k]; return null; }
       if (!o && Object.keys(l).length >= 300) return 'trop';
-      l[d.k] = { j, t: o ? o.t : Date.now(), ...(d.quoi === 'achete' || (o && o.a) ? { a: 1 } : {}) };
+      const n = typeof d.nom === 'string' ? texte(d.nom, 24) : (o && o.n) || '';
+      l[d.k] = { j, ...(n ? { n } : {}), t: o ? o.t : Date.now(), ...(d.quoi === 'achete' || (o && o.a) ? { a: 1 } : {}) };
       return null;
     });
     return refus ? json({ erreur: refus }, refus === 'pris' ? 409 : 503) : json({ ok: true });
@@ -103,9 +104,9 @@ export async function routeListe(request, env, url) {
     const { cle, v, cree, ...pub } = a, sienne = url.searchParams.has('cle') && await empreinte(url.searchParams.get('cle')) === cle;
     if (sienne) return json({ ...pub, sienne: true }); // le propriétaire : ses cadeaux réservés restent une surprise
     const o = await env.R2.get(DOSSIER + code + '-offres.json'), l = (o && await o.json().catch(() => null)) || {};
-    const jeton = url.searchParams.get('j'), j = jeton ? await empreinte(jeton) : '', offres = {};
-    for (const k in l) if (encore(l[k])) offres[k] = l[k].j === j ? (l[k].a ? 'achete' : 'moi') : 'pris';
-    return json({ ...pub, offres });
+    const jeton = url.searchParams.get('j'), j = jeton ? await empreinte(jeton) : '', offres = {}, par = {};
+    for (const k in l) if (encore(l[k])) { offres[k] = l[k].j === j ? (l[k].a ? 'achete' : 'moi') : 'pris'; if (l[k].n && offres[k] === 'pris') par[k] = l[k].n; }
+    return json({ ...pub, offres, par });
   }
   if (await empreinte(url.searchParams.get('cle') || '') !== a.cle) return json({ erreur: 'introuvable' }, 404);
   if (m === 'DELETE') { await effacer(env, code); return json({ ok: true }); }

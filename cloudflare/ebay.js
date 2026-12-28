@@ -691,13 +691,13 @@ async function suppression(request, env, url) {
 // /api/ebay/cadeau?m=fr&p=FR puis, pour chaque cadeau (6 au plus), t, q, l et n ensemble : des annonces « Achat immédiat » livrées dans le pays du
 // proche, port et dates d'arrivée compris. eBay laisse acheter sans compte seulement en achat immédiat : pas d'enchère ici.
 //   t=carte : non gradée, dans la langue l. Rien dans cette langue sur l'eBay du pays : on regarde sur deux autres eBay d'Europe.
-//   t=scelle : produit scellé neuf. t=funko, peluche, etb, boite : neuf, et le titre doit dire que c'est bien cet objet (n : son Pokémon).
+//   t=scelle : produit scellé neuf. t=funko, peluche, etb, boite, coffre : neuf, et le titre doit dire que c'est bien cet objet (n : son Pokémon).
 const OBJETS = {
   funko: /\bfunko\b/i, peluche: /\b(peluche|plush|pl[uü]sch\w*|pok[eé] ?plush)\b/i,
   etb: /(?=.*\b(etb|elite trainer|dresseur d.?[ée]lite|top.trainer|allenatore fuoriclasse|entrenador [ée]lite)\b)(?=.*(acr[yi]l|protect|protez|schutz|case\b|bo[iî]tier))/i,
-  boite: /(?=.*\b(bo[iî]te|box|scatola|caja|aufbewahrung\w*|karton)\b)(?=.*\b(800|1[ .]?000)\b)/i,
+  boite: /(?=.*\bultimate guard\b)(?=.*\bsidewinder\b)(?=.*\b1(00|33)\b)/i, coffre: /(?=.*\bultimate guard\b)(?=.*\barkhive\b)(?=.*\b800\b)/i,
 };
-const PAS_OBJET = /\b(lots? de [2-9]\d*|custom|fan ?made|replica|r[ée]plique|3d ?print\w*|impression 3d|imprim[ée]e? 3d|sticker|autocollant|case only|protector only|vide|empty|occasion|used|cl[ée]|keychain|porte.cl[ée]s?|t-?shirt|d[ée]guisement)\b/i;
+const PAS_OBJET = /\b(magic|mtg|lorcana|yu-?gi-?oh|one piece|star wars|flesh and blood|lots? de [2-9]\d*|custom|fan ?made|replica|r[ée]plique|3d ?print\w*|impression 3d|imprim[ée]e? 3d|sticker|autocollant|case only|protector only|vide|empty|occasion|used|cl[ée]|keychain|porte.cl[ée]s?|t-?shirt|d[ée]guisement)\b/i;
 const INTERCALAIRE = /\b(binder\s*insert|insert|intercalaire|divider|placeholder|proxy|orica|print|poster|magnet|sleeve only|jumbo|lots?|bundle|playset|choose|choix|au choix|pick)\b/i;
 // La langue que dit le titre : un vendeur range parfois une carte japonaise ou coréenne en « anglais »
 const TITRE_LANGUE = [['ja', /\b(jap\w*|jpn?|giapp\w*)\b/i], ['ko', /\b(kor\w*|cor[ée]en\w*)\b/i], ['zh', /\b(chin\w*|cinese|s-chinese|t-chinese)\b/i], ['de', /\b(german|deutsch|allemand\w*|tedesc\w*)\b/i], ['it', /\b(italian\w*|italien\w*|ita)\b/i],
@@ -744,7 +744,7 @@ function retenirLangue(ctx, s, l, v) {
   ctx.waitUntil(caches.default.put(cleLangue(s, l), new Response(v, { headers: { 'cache-control': 'public, max-age=2592000' } })));
 }
 async function lireCadeau(env, ctx, part, site, pays, c) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau3?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau4?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
   const deja = await cache.match(cle); if (deja) return deja.json();
   const marche = MARCHES[site]; let d = null;
   if (c.t === 'carte') {

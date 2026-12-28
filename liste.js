@@ -16,6 +16,7 @@
   const svg = (d, w, e = 2.2) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${e}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const COCHE = svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 13, 2.6), CROIX = svg('<path d="M6 6l12 12M18 6L6 18"/>', 18), CHEVRON = svg('<path d="M6 9l6 6 6-6"/>', 16);
   const FIGURINE = svg('<rect x="4" y="2.5" width="16" height="19" rx="1.8"/><rect x="8" y="6" width="8" height="6.6" rx="3"/><path d="M10.2 12.6l-.7 4.4h5l-.7-4.4M4 18.5h16"/>', 32, 1.6);
+  const BOITE = svg('<path d="M5 9.5h14v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM5 9.5L6.6 3h10.8L19 9.5M9.5 9.5v3.2h5V9.5"/>', 32, 1.6);
   const PELUCHE = svg('<circle cx="6.8" cy="5.4" r="2.3"/><circle cx="17.2" cy="5.4" r="2.3"/><circle cx="12" cy="8.6" r="5.4"/><path d="M8.2 12.6C6.6 14 6 15.6 6 17.2c0 2.7 2.6 4.3 6 4.3s6-1.6 6-4.3c0-1.6-.6-3.2-2.2-4.6M10 8h.01M14 8h.01M11 10.5h2"/>', 32, 1.6);
 
   /* ---------- Le propriétaire : panneau « Partager » de Mes envies ---------- */
@@ -148,8 +149,8 @@
   /* ---------- La page des proches ---------- */
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
   const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
-  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, tient: 0, par: {}, pas: {}, get places() { return this.par[this.onglet] || []; }, set places(v) { this.par[this.onglet] = v; }, get passees() { return this.pas[this.onglet] || (this.pas[this.onglet] = new Set()); }, set passees(v) { this.pas[this.onglet] = v; }, // par onglet : on retrouve ses cartes comme on les a laissées
-    images: new Set(), avance: 0, lus: new Map(), lots: new Map(), lotsPrets: new Set(), etats: new Map(), lotsOuv: false, lot: '', // au départ sans limite : ses envies d'abord, toutes visibles
+  const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, par: {}, pas: {}, get places() { return this.par[this.onglet] || []; }, set places(v) { this.par[this.onglet] = v; }, get passees() { return this.pas[this.onglet] || (this.pas[this.onglet] = new Set()); }, set passees(v) { this.pas[this.onglet] = v; }, // par onglet : on retrouve ses cartes comme on les a laissées
+    images: new Set(), avance: 0, lus: new Map(), par2: {}, lots: new Map(), lotsPrets: new Set(), etats: new Map(), lotsOuv: false, lot: '', // au départ sans limite : ses envies d'abord, toutes visibles
     ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', lieu: '', achat: null, pays: '', sortie: null, offres: {} };
   const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
   const ici = () => parseHash().parts[0] === 'liste';
@@ -157,8 +158,10 @@
   const langSite = () => ({ fr: 'fr', befr: 'fr', it: 'it', es: 'es', de: 'de', at: 'de', ch: 'de' }[siteEbay()] || 'en');
   const court = l => String(l || '').slice(0, 2);
   const MOTS = { etb: { fr: 'protection ETB Pokémon', en: 'acrylic case ETB Pokémon', de: 'Acryl Schutz ETB Pokémon', it: 'protezione ETB Pokémon', es: 'protector ETB Pokémon' },
-    boite: { fr: 'boîte rangement cartes 1000', en: 'card storage box 1000', de: 'Karten Aufbewahrungsbox 1000', it: 'scatola carte 1000', es: 'caja cartas 1000' }, peluche: { fr: 'peluche Pokémon', en: 'Pokémon plush', de: 'Pokémon Plüsch', it: 'peluche Pokémon', es: 'peluche Pokémon' } };
+    // Pas de carton (Jérémie, 28/12/2026 : « c'est très laid ») : des boîtes aimantées, gainées et doublées, d'une marque connue
+    boite: Object.fromEntries(['fr', 'en', 'de', 'it', 'es'].map(l => [l, 'Ultimate Guard Sidewinder 100'])), coffre: Object.fromEntries(['fr', 'en', 'de', 'it', 'es'].map(l => [l, 'Ultimate Guard Arkhive 800'])), peluche: { fr: 'peluche Pokémon', en: 'Pokémon plush', de: 'Pokémon Plüsch', it: 'peluche Pokémon', es: 'peluche Pokémon' } };
   const scelle = k => (SEALED && k.startsWith('sealed:') ? SEALED.byId.get(+k.slice(7)) : null), objet = k => (k.startsWith('objet:') ? k.split(':') : null);
+  const par = k => (P.par2[k] ? F('Offert par {0}', P.par2[k]) : F('Déjà pris')), prenom = () => load('listePrenom', '') || '';
   const nomDe = () => (P.d && P.d.nom) || '';
 
   // Langues proposées pour une carte : la sienne d'abord, l'anglais toujours, les autres seulement s'il en collectionne déjà
@@ -185,10 +188,10 @@
     return c ? { t: 'carte', q: ebayApiQuery((l === 'ja' && versionJa(c)) || c), l, n: '', v: PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '' } : null;
   }
   const clePrix = (k, l = langDe(k)) => k + '|' + l;
-  let file = [], enRoute = false;
-  function lirePrix(ks, avance) { // ks : [[clé, langue]] ; six recherches par demande, une demande à la fois
-    for (const [k, l] of ks) { const c = clePrix(k, l); if (scelle(k) && window.CallItOuAcheter) { lireScelle(k, c); continue; } if (!P.prix.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c, avance]); }
-    if (!enRoute && file.length) vider();
+  let file = [], lignesEbay = 0; const enCours = new Set();
+  function lirePrix(ks, avance) { // ks : [[clé, langue]] ; six recherches par demande, deux demandes à la fois
+    for (const [k, l] of ks) { const c = clePrix(k, l); if (scelle(k) && window.CallItOuAcheter) { lireScelle(k, c); continue; } if (!P.prix.has(c) && !enCours.has(c) && !file.some(x => x[2] === c)) file.push([k, l, c, avance]); }
+    while (lignesEbay < 2 && file.length > lignesEbay * 6) vider();
   }
   // Un produit scellé : les titres sont relus par ou-acheter.js (le bon produit, la bonne extension), dans sa langue
   const scellesEnCours = new Set();
@@ -199,17 +202,16 @@
     P.prix.set(c, l && { n: l.length, annonces: l.map(o => ({ u: o.v || 'eBay', av: o.av, p: o.prix, d: 'EUR', port: o.port, pays: o.pays, a2: o.a2, url: o.u, im: o.im })) }); if (ici()) bouge(dessiner);
   }
   async function vider() {
-    enRoute = true; const code = P.code;
+    lignesEbay++; const code = P.code;
     while (file.length && ici() && P.code === code) {
-      const lot = file.slice(0, 6), d = lot.map(([k, l]) => demande(k, l)), p = new URLSearchParams({ m: siteEbay(), p: pays() });
+      const lot = file.splice(0, 6), d = lot.map(([k, l]) => demande(k, l)), p = new URLSearchParams({ m: siteEbay(), p: pays() }); lot.forEach(x => enCours.add(x[2]));
       d.forEach(x => { p.append('t', x ? x.t : 'carte'); p.append('q', x ? x.q : '---'); p.append('l', x ? x.l : ''); p.append('n', x ? x.n : ''); p.append('v', x ? x.v : ''); });
       let r = null; try { const f = await fetch(SHARE_API + '/api/ebay/cadeau?' + p); r = f.ok ? await f.json() : null; } catch (e) { /* pas de réseau */ }
-      if (P.code !== code) break;
-      file.splice(0, lot.length); lot.forEach(([, , c], i) => P.prix.set(c, (r && r.lots && r.lots[i]) || null));
+      lot.forEach(x => enCours.delete(x[2])); if (P.code !== code) break;
+      lot.forEach(([, , c], i) => P.prix.set(c, (r && r.lots && r.lots[i]) || null));
       if (!lot.every(x => x[3]) || app.querySelector('.lk-att')) { await tourFin; if (P.code !== code) break; if (ici()) bouge(dessiner); }
-      if (!file.length && P.code === code) prevoir();
     }
-    enRoute = false;
+    lignesEbay--; if (!file.length && !lignesEbay && P.code === code) prevoir();
   }
 
   // Vendeurs bien notés d'abord ; à défaut, ceux qui ont déjà quelques avis
@@ -225,7 +227,7 @@
   // Où va un cadeau : null (sa ligne), 'cher', 'tard' ou 'rien' (repliés, jamais supprimés)
   function place(k) {
     if (P.offres[k]) return null;
-    if (P.quand === 'jour' || (P.quand === 'demain' && !['objet:etb', 'objet:boite'].includes(k))) return 'tard';
+    if (P.quand === 'jour' || (P.quand === 'demain' && !['objet:etb', 'objet:boite', 'objet:coffre'].includes(k))) return 'tard';
     if (P.quand === 'demain') return null;
     const c = clePrix(k); if (!P.prix.get(c)) return null; // pas encore lu, ou eBay ne répond pas : il attend à sa place
     const v = vendeurs(k); if (!v.length) return 'rien';
@@ -234,15 +236,15 @@
   }
   const meilleur = k => { const v = vendeurs(k); return v.find(aTemps) || v[0] || null; };
 
-  const titre = k => { const o = objet(k), c = BYKEY.get(k), x = scelle(k); return o ? (o[1] === 'etb' ? F('Protection pour ETB') : o[1] === 'boite' ? F('Boîte de rangement') : o[1] === 'funko' ? 'Funko Pop ' + speciesName(o[2]) : F('Peluche {0}', speciesName(o[2]))) : c ? cardName(c) : x ? sealNom(x) : ''; };
-  const sous = k => { const o = objet(k), c = BYKEY.get(k), x = scelle(k); return o ? (o[1] === 'etb' ? F('À l’abri de la poussière') : o[1] === 'boite' ? F('Jusqu’à 1 000 cartes') : o[1] === 'funko' ? F('Figurine neuve') : F('Peluche neuve')) : c ? setName(c.set) + ' · ' + numLabel(c) : x ? tr(x.catFr) : ''; };
+  const titre = k => { const o = objet(k), c = BYKEY.get(k), x = scelle(k); return o ? (o[1] === 'etb' ? F('Protection pour ETB') : o[1] === 'boite' ? F('Boîte à cartes aimantée') : o[1] === 'coffre' ? F('Grande boîte aimantée') : o[1] === 'funko' ? 'Funko Pop ' + speciesName(o[2]) : F('Peluche {0}', speciesName(o[2]))) : c ? cardName(c) : x ? sealNom(x) : ''; };
+  const sous = k => { const o = objet(k), c = BYKEY.get(k), x = scelle(k); return o ? (o[1] === 'etb' ? F('À l’abri de la poussière') : o[1] === 'boite' ? 'Ultimate Guard · ' + F('100 cartes') : o[1] === 'coffre' ? 'Ultimate Guard · ' + F('800 cartes') : o[1] === 'funko' ? F('Figurine neuve') : F('Peluche neuve')) : c ? setName(c.set) + ' · ' + numLabel(c) : x ? tr(x.catFr) : ''; };
   function image(k) {
-    const o = objet(k), c = BYKEY.get(k), x = scelle(k), v = o && o[2] && meilleur(k);
+    const o = objet(k), c = BYKEY.get(k), x = scelle(k), v = o && o[1] !== 'etb' && meilleur(k);
     if (c) return imgNue(c) || '<span class="lk-vide lk-vi"></span>';
     if (x) return sealPic(x, 26);
-    return o[1] === 'etb' ? '<img src="data/cadeaux/protection-etb.webp" alt="">' : o[1] === 'boite' ? '<img src="data/cadeaux/boite-rangement.webp" alt="">' : v && v.im ? `<img src="${esc(v.im)}" alt="" referrerpolicy="no-referrer">` : o[1] === 'funko' ? FIGURINE : PELUCHE;
+    return o[1] === 'etb' ? '<img src="data/cadeaux/protection-etb.webp" alt="">' : v && v.im ? `<img src="${esc(v.im)}" alt="" referrerpolicy="no-referrer">` : o[1] === 'funko' ? FIGURINE : o[1] === 'peluche' ? PELUCHE : BOITE;
   }
-  const VENTE = { etb: 'Beaucoup de collectionneurs gardent leurs coffrets fermés. Cette boîte transparente les protège de la poussière et des rayures, et ils restent beaux à exposer.', boite: 'Pour ranger les cartes qui ne vont pas dans un classeur.' };
+  const VENTE = { etb: 'Beaucoup de collectionneurs gardent leurs coffrets fermés. Cette boîte transparente les protège de la poussière et des rayures, et ils restent beaux à exposer.', boite: 'Pour garder ses plus belles cartes à l’abri et les emporter.', coffre: 'Pour ranger les cartes qui ne vont pas dans un classeur.' };
   const amazon = k => { const o = objet(k), R = window.CallItRevenus; return o && MOTS[o[1]] && !o[2] && R ? R.shopLink('amazon', MOTS[o[1]][UI] || MOTS[o[1]].en) : null; };
   const prixTxt = k => {
     const c = clePrix(k), m = meilleur(k), am = P.quand === 'demain' && amazon(k);
@@ -252,9 +254,9 @@
   function actions(k) {
     if (P.d.sienne) return '';
     const o = P.offres[k];
-    if (o === 'pris') return `<span class="lk-ok">${icon('check', 16)}${esc(F('Déjà pris'))}</span>`;
+    if (o === 'pris') return `<span class="lk-ok">${icon('check', 16)}${esc(par(k))}</span>`;
     if (P.achat && P.achat.k === k && P.achat.revenu && o === 'moi') return `<div class="lk-act lk-q"><span>${esc(P.achat.u ? F('Tu l’as acheté chez {0} ?', P.achat.u) : F('Tu l’as acheté ?'))}</span><button type="button" class="btn small primary" data-lk="achete" data-k="${esc(k)}">${esc(F('Oui'))}</button><button type="button" class="btn small soft" data-lk="pasencore">${esc(F('Pas encore'))}</button></div>`;
-    return `<div class="lk-act"><button type="button" class="btn small primary lk-offre" data-lk="offre" data-k="${esc(k)}" aria-pressed="${!!o}">${bi(!!o, esc(F('Je l’offre')), icon('check', 15) + esc(F(o === 'achete' ? 'Acheté' : 'Tu l’offres')))}</button>${o ? `<button type="button" class="lk-ann" data-lk="annule" data-k="${esc(k)}">${esc(F('Annuler'))}</button>` : `<span class="lk-sec">${esc(nomDe() ? F('Secret pour {0}', nomDe()) : F('Ça reste secret'))}</span>`}</div>`;
+    return `<div class="lk-act"><button type="button" class="btn small primary lk-offre" data-lk="offre" data-k="${esc(k)}" aria-pressed="${!!o}">${bi(!!o, esc(F('Je l’offre')), icon('check', 15) + esc(F(o === 'achete' ? 'Acheté' : 'Tu l’offres')))}</button>${o ? `<button type="button" class="lk-ann" data-lk="annule" data-k="${esc(k)}">${esc(F('Annuler'))}</button><label class="lk-par"><span>${esc(F('Offert par'))}</span><input maxlength="24" autocomplete="given-name" enterkeyhint="done" data-k="${esc(k)}" value="${esc(prenom())}" placeholder="${esc(F('Ton prénom'))}"></label><span class="lk-sec">${esc(nomDe() ? F('Visible par les autres proches, pas par {0}', nomDe()) : F('Visible par les autres proches seulement'))}</span>` : `<span class="lk-sec">${esc(nomDe() ? F('Secret pour {0}', nomDe()) : F('Ça reste secret'))}</span>`}</div>`;
   }
   function detail(k) {
     const v = vendeurs(k), t = v.filter(aTemps), l = (t.length ? t : v).slice(0, 3), r = P.prix.get(clePrix(k)), o = objet(k), moi = P.offres[k] === 'moi', lgs = languesDe(k), d = demande(k, langDe(k)), am = amazon(k);
@@ -266,12 +268,12 @@
       <div class="lk-tt">${toutes ? `<a href="${esc(toutes.url)}" ${ebayRel(toutes)}>${esc(F('Toutes les annonces'))} ↗</a>` : ''}${am ? `<a href="${esc(am.url)}" target="_blank" rel="noopener sponsored">Amazon ↗</a>` : ''}</div></div>`;
   }
   function ligne(k, cam) {
-    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = objet(k) && !objet(k)[2], m = !o && limite() && meilleur(k);
-    const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(F(pris ? 'Déjà pris' : o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
+    const on = P.ouv === k, o = P.offres[k], pris = o === 'pris', c = !!BYKEY.get(k), dess = k === 'objet:etb', m = !o && limite() && meilleur(k);
+    const etq = pris || o ? `<span class="lk-ok">${icon('check', 16)}${esc(pris ? par(k) : F(o === 'achete' ? 'Acheté' : 'Tu l’offres'))}</span>` : prixTxt(k);
     return `<div class="lk-it${on ? ' on' : ''}${pris ? ' pris' : ''}${c ? ' ca' : ' ob'}" data-b="${esc(k)}"><div class="lk-in" ${pris ? '' : `role="button" tabindex="0" aria-expanded="${on}" data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-im${scelle(k) ? ' scl' : ''}" data-f="im">${image(k)}${dess && on ? `<span class="lk-ill">${esc(F('Illustration'))}</span>` : ''}</span><span class="lk-tx"><span class="lk-nm" data-f="nm">${esc(titre(k))}</span><span class="lk-sb" data-f="sb">${esc(sous(k))}${cam ? ' · ' + esc(F('Caméo')) : ''}</span>${m && m.a2 && !on ? `<span class="lk-sb lk-arr">${esc(F('Chez toi le {0} au plus tard', dateC(m.a2)))}</span>` : ''}</span>${on ? actions(k) : `<span class="lk-px">${etq}</span>`}</div>${on ? detail(k) : ''}</div>`;
   }
   const PLIS = [['cher', 'Au-dessus de ton budget'], ['tard', ''], ['rien', 'Pas d’annonce en ce moment']];
-  const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite'] : []);
+  const ENVIES = () => P.d.envies.map(x => x.k).filter(k => BYKEY.has(k) || scelle(k)), OBJETS = () => (P.d.plus.protections && PKM ? ['objet:etb', 'objet:boite', 'objet:coffre'] : []);
   function blocEnvies() {
     const tous = [...ENVIES(), ...OBJETS()], par = { cher: [], tard: [], rien: [] }, vus = []; for (const k of tous) { const p = place(k); if (p) par[p].push(k); else vus.push(k); }
     const partis = Object.keys(P.offres).filter(k => P.offres[k] !== 'pris' && BYKEY.has(k) && P.d.eues.includes(k));
@@ -290,22 +292,17 @@
     const r = { total: tout.length, manque: tout.filter(x => !have.has(x.c.key)).length, l: l.filter(x => hasImg(x.c)).map(x => [rang(x), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) };
     if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
   }
-  // Les cartes proposées : celles qu'on a gardées, puis les suivantes. Sans annonce, trop chère ou trop tard, une carte laisse sa place.
+  // Les cartes proposées : celles qu'on a gardées, puis les plus proches du budget d'après leur cote. Elles s'affichent tout de suite, le prix
+  // eBay les rejoint (Jérémie, 28/12/2026 : « le chargement des cartes est toujours très long »). Pour un même choix (onglet, budget, délai,
+  // « D'autres cartes »), ce sont toujours les mêmes : une carte affichée ne change jamais toute seule. Sans annonce ou trop chère, elle
+  // laisse sa place au choix suivant.
   const gardees = () => load('listeGardees', {})[P.code] || [];
   function choisir(t, M, i = P.onglet) {
-    const G2 = new Set(gardees()), passees = P.pas[i] || new Set(), vues = [], lire = []; let restent = 0;
-    // Douze cartes lues au plus par choix (onglet, budget, délai, « D'autres cartes ») : eBay compte ses appels, et chaque proche a sa part du jour
-    const cl = [i, P.budget, P.quand, P.date, passees.size, P.montre].join('|'), lus = P.lus.get(cl) || new Set(); P.lus.set(cl, lus);
-    for (const x of [...M.l.filter(x => G2.has(x.c.key)), ...M.l.filter(x => !G2.has(x.c.key))]) {
-      const k = x.c.key; if (vues.length >= P.montre) { restent++; continue; }
-      if (!G2.has(k)) { if (passees.has(k)) { restent++; continue; } if (P.prix.has(clePrix(k)) && place(k)) continue; }
-      if (!P.prix.has(clePrix(k)) && !P.offres[k]) {
-        if (!G2.has(k) && !lus.has(k) && lus.size >= 12) { restent++; continue; }
-        lus.add(k); lire.push([k, langDe(k)]);
-      }
-      vues.push(x);
-    }
-    return { vues, lire, restent };
+    const G2 = new Set(gardees()), passees = P.pas[i] || new Set(), cl = [i, P.budget, P.quand, P.date, P.montre, ...passees].join('|'), fixe = P.lus.get(cl);
+    const libre = x => { const k = x.c.key; return !passees.has(k) && !(P.prix.has(clePrix(k)) && place(k)); };
+    let vues = fixe && M.l.filter(x => fixe.has(x.c.key));
+    if (!vues || vues.length < fixe.size) { vues = [...M.l.filter(x => G2.has(x.c.key)), ...M.l.filter(x => !G2.has(x.c.key) && libre(x))].slice(0, P.montre); P.lus.set(cl, new Set(vues.map(x => x.c.key))); }
+    return { vues, lire: vues.map(x => x.c.key).filter(k => !P.prix.has(clePrix(k)) && !P.offres[k]).map(k => [k, langDe(k)]), restent: M.l.length - vues.length };
   }
   // Les autres onglets se préparent pendant qu'on regarde le premier : au clic, cartes, prix et images sont là
   function prevoir() {
@@ -347,20 +344,20 @@
   async function offrirLot(u, oui) {
     const g = lots(themes()[P.onglet]).find(x => x.u === u); if (!g) return; const ks = g.ok.map(x => x.c.key).filter(k => (oui ? !P.offres[k] : P.offres[k] === 'moi'));
     ks.forEach(k => { if (oui) P.offres[k] = 'moi'; else delete P.offres[k]; }); bouge(dessiner);
-    let rate = 0; for (const k of ks) { let r = null; try { r = await fetch(`${API}/${P.code}/offre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, quoi: oui ? 'offre' : 'annule', jeton: jeton() }) }); } catch (e) { /* pas de réseau */ } if (!r || !r.ok) { rate++; if (r && r.status === 409) P.offres[k] = 'pris'; else if (oui) delete P.offres[k]; else P.offres[k] = 'moi'; } }
+    let rate = 0; for (const k of ks) { let r = null; try { r = await fetch(`${API}/${P.code}/offre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, quoi: oui ? 'offre' : 'annule', jeton: jeton(), nom: prenom() }) }); } catch (e) { /* pas de réseau */ } if (!r || !r.ok) { rate++; if (r && r.status === 409) P.offres[k] = 'pris'; else if (oui) delete P.offres[k]; else P.offres[k] = 'moi'; } }
     if (rate) { toast(F('Pas enregistré. Vérifie ta connexion et réessaie.')); if (ici()) bouge(dessiner); }
   }
+  // Sous une carte proposée : son prix, ou pourquoi il n'y en a pas
+  const prixTuile = k => { const r = P.prix.get(clePrix(k)), p = r && place(k); return p === 'rien' || p === 'tard' ? `<span class="lk-sec">${esc(F(p === 'rien' ? 'Pas d’annonce' : 'Arrive trop tard'))}</span>` : prixTxt(k); };
   function blocCollection() {
     if (P.quand === 'jour' || P.quand === 'demain') return '';
     const T = themes(); if (!T.length) return ''; const t = T[Math.min(P.onglet, T.length - 1)], M = manquantes(t);
     const { vues, lire, restent } = choisir(t, M); lirePrix(lire);
     // Une carte déjà montrée garde sa place : seules les autres se retournent
     const avant = P.places.slice(0, vues.length), reste = vues.filter(x => !avant.includes(x.c.key));
-    const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); if (!P.tient || Date.now() >= P.tient || !vues.some(x => !P.prix.has(clePrix(x.c.key)))) P.places = vues.map(x => x.c.key);
+    const rangees = vues.map((_, i) => vues.find(x => x.c.key === avant[i]) || reste.shift()); vues.splice(0, vues.length, ...rangees); P.places = vues.map(x => x.c.key);
     const ev = M.l.slice(0, 2).map(x => imgNue(x.c)).join(''), tuile = (x, i) => { const k = x.c.key;
-      // Prix pas encore lu : une place vide. Une carte affichée ne change plus toute seule.
-      if (!P.prix.has(clePrix(k)) && !P.offres[k] && !gd.has(k) && P.ouv !== k) return `<div class="lk-tu" data-b="att:${i}"><span class="lk-tc lk-vide"></span><span class="n">&nbsp;</span><span class="p"><i class="lk-att"></i></span></div>`;
-      return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(F(P.offres[k] === 'pris' ? 'Déjà pris' : 'Tu l’offres'))}</span>` : prixTxt(k)}</span></button>${P.offres[k] ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`; }, gd = new Set(gardees());
+      return P.ouv === k ? `<div class="lk-large" data-b="g:${esc(k)}">${ligne(k, x.cam)}</div>` : `<div class="lk-tu${P.offres[k] === 'pris' ? ' pris' : ''}" data-b="${esc(k)}"><button type="button" class="lk-tb" ${P.offres[k] === 'pris' ? 'disabled' : `data-lk="ligne" data-k="${esc(k)}"`}><span class="lk-tc" data-f="im">${imgNue(x.c)}${x.cam ? `<span class="lk-cam">${esc(F('Caméo'))}</span>` : ''}</span><span class="n" data-f="nm">${esc(cardName(x.c))}</span><span class="p">${P.offres[k] ? `<span class="lk-ok">${esc(P.offres[k] === 'pris' ? par(k) : F('Tu l’offres'))}</span>` : prixTuile(k)}</span></button>${P.offres[k] ? '' : `<button type="button" class="lk-gd" data-lk="garder" data-k="${esc(k)}" aria-pressed="${gd.has(k)}" aria-label="${esc(F('Garder cette carte'))}">${icon('heart', 16)}</button>`}</div>`; }, gd = new Set(gardees());
     const objs = t.d ? [P.d.plus.figurines && 'objet:funko:' + t.d, P.d.plus.peluches && 'objet:peluche:' + t.d].filter(Boolean) : []; lirePrix(objs.map(k => [k, '']));
     return `<div class="panel lk-cc" data-b="collection"><div class="lk-tete"><span class="lk-ev">${ev}</span><span><h2>${esc(nomDe() ? F('{0} collectionne', nomDe()) : F('Aussi dans sa collection'))}</h2><span>${esc(F('Des idées selon ton budget'))}</span></span></div>
       ${T.length > 1 ? `<div class="lk-cho">${T.map((x, i) => `<button type="button" data-lk="theme" data-v="${i}" class="${x === t ? 'on' : ''}" aria-pressed="${x === t}">${esc(x.nom)}</button>`).join('')}</div>` : `<div class="lk-cho"><b>${esc(t.nom)}</b></div>`}
@@ -411,13 +408,8 @@
     const en = P.glisse && app.querySelector('.lk-page > [data-b="envies"]'); // le budget glisse : ses envies suivent, le reste attend qu'il se pose
     // Les images déjà affichées sont reprises telles quelles : redessiner ne les fait jamais clignoter
     const vieux = new Map(); app.querySelectorAll('.lk-page img').forEach(i => { const l = vieux.get(i.getAttribute('src')) || []; l.push(i); vieux.set(i.getAttribute('src'), l); });
-    const champ = document.activeElement && document.activeElement.closest && document.activeElement.closest('.lk-mg input'), saisie = champ ? champ.value : null;
+    const champ = document.activeElement && document.activeElement.closest && document.activeElement.closest('.lk-mg input, .lk-par input'), saisie = champ ? champ.value : null;
     const t = document.createElement('template'); t.innerHTML = en ? blocEnvies() : vue();
-    // Nouveau budget : les cartes proposées ne changent qu'une fois, quand leurs prix sont lus
-    if (P.tient && !en) {
-      const c = app.querySelector('.lk-page > [data-b="collection"]'), c2 = t.content.querySelector('.lk-page > [data-b="collection"]');
-      if (c && c2 && P.tient > Date.now() && c2.querySelector('.lk-att')) c2.replaceWith(c); else P.tient = 0;
-    }
     t.content.querySelectorAll('img').forEach(i => { if (!vieux.has(i.getAttribute('src'))) return; const l = vieux.get(i.getAttribute('src')), v = l && l.shift(); if (v && v.complete) { v.className = i.className; i.replaceWith(v); } });
     if (en) { en.replaceWith(t.content); return; }
     // Le bloc des réglages reste le même : le remplacer ferait lâcher le curseur qu'on est en train de glisser
@@ -494,7 +486,7 @@
     if (P.code !== code) return; if (p && p.pays && COUNTRY[p.pays]) P.pays = p.pays;
     const d = r && r.ok ? await r.json().catch(() => null) : null;
     if (!d) { P.etat = r && r.status === 404 ? 'perdue' : 'panne'; if (ici()) dessiner(); return; }
-    P.d = d; P.offres = d.offres || {}; suite();
+    P.d = d; P.offres = d.offres || {}; P.par2 = d.par || {}; suite();
   }
   async function suite() { // les cartes du jeu de la liste, puis ce dont la page a besoin
     if (!P.d || !ici()) return; if (P.d.jeu !== GAME) { ouvreJeu(P.d.jeu); return; }
@@ -504,7 +496,7 @@
   async function reserver(k, quoi) {
     const avant = P.offres[k]; if (quoi === 'annule') delete P.offres[k]; else P.offres[k] = quoi === 'achete' ? 'achete' : 'moi';
     if (quoi !== 'offre') P.achat = null; bouge(dessiner);
-    let r = null; try { r = await fetch(`${API}/${P.code}/offre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, quoi, jeton: jeton() }) }); } catch (e) { /* pas de réseau */ }
+    let r = null; try { r = await fetch(`${API}/${P.code}/offre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, quoi, jeton: jeton(), nom: prenom() }) }); } catch (e) { /* pas de réseau */ }
     if (r && r.ok) { if (window.CallItEtape) CallItEtape('liste/' + quoi); return; }
     if (r && r.status === 409) { P.offres[k] = 'pris'; P.ouv = ''; toast(F('Quelqu’un vient de le prendre')); }
     else { if (avant) P.offres[k] = avant; else delete P.offres[k]; toast(F(r && r.status === 404 ? 'Cette liste n’est plus partagée' : 'Pas enregistré. Vérifie ta connexion et réessaie.')); }
@@ -521,7 +513,7 @@
       if (v !== 'date') { P.quand = v; P.ouv = ''; bouge(dessiner); return; }
       const i = app.querySelector('.lk-date'); try { i.showPicker(); } catch (er) { i.focus(); i.click(); }
     } else if (q === 'pli') { if (P.plis.has(v)) P.plis.delete(v); else P.plis.add(v); bouge(dessiner); }
-    else if (q === 'theme') { P.tient = 0; P.onglet = +v; P.montre = 6; P.ouv = ''; bouge(dessiner); }
+    else if (q === 'theme') { P.onglet = +v; P.montre = 6; P.ouv = ''; bouge(dessiner); }
     else if (q === 'plus') { P.passees.clear(); P.montre += 6; bouge(dessiner); }
     else if (q === 'garder') {
       const l = gardees(), on = !l.includes(k), t = load('listeGardees', {}); t[P.code] = on ? [...l, k].slice(-60) : l.filter(x => x !== k); save('listeGardees', t);
@@ -531,7 +523,7 @@
       if (P.places.length && P.places.every(x => g.has(x))) P.montre += 3;
       const reste = choisir(t, M).vues.filter(x => !g.has(x.c.key)).length; if (reste < P.montre - P.places.filter(x => g.has(x)).length) { const vus = new Set(P.places); P.passees = new Set([...P.passees].filter(x => vus.has(x))); }
       if (!calmMotion()) b.firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 600, easing: 'ease-in-out', iterations: 3 });
-      tenir(); bouge(dessiner);
+      bouge(dessiner);
     }
     else if (q === 'lots') { P.lotsOuv = !P.lotsOuv; P.lot = ''; bouge(dessiner); }
     else if (q === 'lot') { P.lot = P.lot === v ? '' : v; bouge(dessiner); }
@@ -550,10 +542,20 @@
     e.preventDefault(); i.value = Math.round(i.value) + d; i.dispatchEvent(new Event('input', { bubbles: true }));
   });
   document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.lk-in[data-lk]')) { e.preventDefault(); e.target.click(); } });
+  // Le prénom de celui qui offre : gardé au fil de la frappe, envoyé quand on quitte le champ, pour tous les cadeaux qu'il a pris ici
+  let envoye = null;
+  document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.lk-par input') && envoye == null) envoye = prenom(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('.lk-par input')) e.target.blur(); });
+  document.addEventListener('input', e => { if (e.target.matches && e.target.matches('.lk-par input')) save('listePrenom', e.target.value.trim().slice(0, 24)); });
+  document.addEventListener('change', async e => {
+    if (!e.target.matches || !e.target.matches('.lk-par input') || !ici()) return; save('listePrenom', e.target.value.trim().slice(0, 24)); if (envoye === prenom()) return; envoye = prenom();
+    const code = P.code; let rate = false;
+    for (const k of Object.keys(P.offres).filter(k => ['moi', 'achete'].includes(P.offres[k]))) { let r = null; try { r = await fetch(`${API}/${code}/offre`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k, quoi: P.offres[k] === 'achete' ? 'achete' : 'offre', jeton: jeton(), nom: envoye }) }); } catch (er) { /* pas de réseau */ } if (!r || !r.ok) rate = true; }
+    if (rate) { envoye = null; toast(F('Pas enregistré. Vérifie ta connexion et réessaie.')); }
+  });
   document.addEventListener('submit', e => { if (!e.target.matches('[data-lk-cp]')) return; e.preventDefault(); const i = e.target.cp; i.blur(); chercherShops(i.value.trim()); });
   let budgetT = 0, budgetR = 0;
-  const tenir = () => { P.tient = Date.now() + 1500; setTimeout(() => { if (P.tient && P.tient <= Date.now() && ici()) bouge(dessiner); }, 1520); };
-  const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.pas = {}; tenir(); if (ici()) bouge(dessiner); };
+  const budgetPose = () => { clearTimeout(budgetT); if (!P.glisse) return; P.glisse = false; P.montre = 6; P.pas = {}; if (ici()) bouge(dessiner); };
   document.addEventListener('input', e => {
     const i = e.target; if (!i.matches) return; if (i.matches('.lk-nom')) return save('listeNom', i.value.trim().slice(0, 24)); // gardé au fil de la frappe : la page peut se redessiner
     if (!ici()) return;
@@ -565,7 +567,7 @@
     }
   });
   document.addEventListener('change', e => { if (e.target.matches && e.target.matches('.lk-bu input')) return budgetPose(); if (e.target.matches && e.target.matches('.lk-date') && e.target.value) choisirDate(e.target.value); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && ici()) { figer(); if (P.tient) { P.tient = 0; dessiner(); } } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && ici()) { figer(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && P.achat && !P.achat.revenu && ici() && P.offres[P.achat.k] === 'moi') { P.achat.revenu = true; bouge(dessiner); } });
 
   const baseRender = render;

@@ -20,6 +20,8 @@ t('caché au propriétaire', 'offres' in (await api('GET', `/${c.code}?cle=${c.c
 const clef = `listes/${c.code}-offres.json`, vieillir = () => { const o = JSON.parse(F.get(clef).v); for (const k in o) o[k].t -= 4 * 864e5; F.set(clef, { v: JSON.stringify(o), e: 'v' + ++e }); };
 vieillir(); t('libre après 3 jours sans réponse', (await api('GET', `/${c.code}?j=${B}`)).offres, {});
 await api('POST', `/${c.code}/offre`, { k: 'sealed:12', jeton: B, quoi: 'achete' }); vieillir(); t('acheté : reste pris', (await api('GET', `/${c.code}?j=${A}`)).offres, { 'sealed:12': 'pris' });
+await api('POST', `/${c.code}/offre`, { k: 'sealed:12', jeton: B, quoi: 'achete', nom: ' Marie <b> ' }); const vuA = await api('GET', `/${c.code}?j=${A}`);
+t('offert par, vu par un autre', [vuA.offres, vuA.par], [{ 'sealed:12': 'pris' }, { 'sealed:12': 'Marie b' }]); t('offert par, caché au propriétaire', /Marie/.test(JSON.stringify(await api('GET', `/${c.code}?cle=${c.cle}`))), false);
 const deux = await Promise.all([A, B].map(jeton => api('POST', `/${c.code}/offre`, { k: 'en:sv03.5:175', jeton }))); t('deux proches en même temps : un seul l’a', deux.map(x => x.s).sort(), [200, 409]);
 t('mise à jour sans la clé refusée', (await api('PUT', `/${c.code}?cle=faux`, L)).s, 404); t('mise à jour', (await api('PUT', `/${c.code}?cle=${c.cle}`, { ...L, envies: [{ k: 'sealed:12' }] })).s, 200);
 t('envie retirée', (await api('GET', `/${c.code}`)).envies.length, 1);
@@ -29,6 +31,7 @@ const an = (title, prix, plus = {}) => ({ title, price: { value: String(prix), c
 const envoi = { shippingOptions: [{ shippingCost: { value: '4.5', currency: 'EUR' }, minEstimatedDeliveryDate: '2026-12-29T00:00:00Z', maxEstimatedDeliveryDate: '2026-12-31T00:00:00Z' }] }, carte = { t: 'carte', q: 'Psykokwak 175/165', l: 'en', n: '' };
 const noms = (l, c2) => annoncesCadeau({ itemSummaries: l }, c2).map(x => x.u);
 t('carte : langue, numéro et objets', noms([an('Psyduck 175/165 English', 45), an('Psyduck 175/165 Japanese', 19), an('Psyduck 175/165 Binder Insert', 5), an('Psyduck 054/165', 9), an('PSA 9 Psyduck 175/165', 90), an('Psyduck 175/165', 50, { conditionId: '2750' })], carte), ['Psyduck 175/165 English']);
+t('boîtes : pas de carton ni d’autre jeu', noms([an('Ultimate Guard Sidewinder 100+ XenoSkin Black', 24), an('Boîte carton rangement 1000 cartes', 9), an('Ultimate Guard Sidewinder 100+ Magic The Gathering', 26)], { t: 'boite', q: 'x', l: '', n: '' }), ['Ultimate Guard Sidewinder 100+ XenoSkin Black']);
 t('décors écartés', ['Psyduck 193/182 Extended Art Binder Insert | 3x3 9-Pocket', 'Venusaur EX XY123 Promos Punta Binder Art Avanzata', 'Vulpix & Ninetales Connecting Art Binder Einsatz', 'Psyduck 226/217 Print A4 Card Display Mount'].filter(x => !DECOR.test(x)), []);
 t('vraies cartes gardées', ['Carte Pokémon : Florizarre EX XY123 XY Promo Coffret Génération Français', 'Mew V - 251/264 - Pokemon Fusion Strike Alternate Art NM', 'Pokemon Psyduck 175/165 Full Art'].filter(x => DECOR.test(x)), []);
 const x = annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, envoi)] }, carte)[0]; t('port et date la plus tardive', [x.port, x.a2.slice(0, 10)], [4.5, '2026-12-31']);
