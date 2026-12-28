@@ -159,7 +159,7 @@
   const FLECHES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg>';
   function ar() {
     const l = arLot(); if (!l) return '';
-    return `<section class="acr" data-acp="ar">${neb('ar')}<div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(5 * echDevise(), null, 0)))}</span></div>
+    return `<section class="acr" data-acp="ar"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(5 * echDevise(), null, 0)))}</span></div>
       <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg">${arTexte(c)}</span></a>`).join('')}</div>
       <div class="acp-a"><button type="button" class="acp-go" data-acpa="autres">${FLECHES}${tr('D’autres cartes')}</button><a class="acp-tv" href="#/recherche?preset=petitprix">${tr('Tout voir')}</a></div></section>`;
   }
@@ -196,7 +196,7 @@
     const cle = cleQuiz(), sous = tr('Touche la bonne carte');
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
     const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" data-k="${i}">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
-    return `<section class="acq acq-q" data-acp="quiz">${neb('quiz')}<div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
+    return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
       <div class="acq-du">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" aria-hidden="true"><path class="h" d="M62 4L40 76L59 86L36 150L55 159L40 226"/><path class="c" d="M62 4L40 76L59 86L36 150L55 159L40 226"/></svg></div>
       <div class="acq-pg" aria-hidden="true">${'<u></u>'.repeat(10)}</div><span class="acp-s acq-n">${tr('Défi du jour : 10 questions')}</span></section>`;
   }
@@ -204,7 +204,7 @@
   /* ---------- 5. Le bloc du jour : une sortie quand elle est proche, sinon quelque chose de nouveau chaque jour ---------- */
   const fichiers = new Map(); // url → promesse
   const lire = u => { if (!fichiers.has(u)) fichiers.set(u, fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null)); return fichiers.get(u); };
-  const bloc = (type, fond, titre, sous, corps, bas) => `<section class="acq acq-j j-${type}" data-acp="${type}">${neb(fond)}<div class="acp-h2"><b class="acp-t">${esc(titre).replace(/ ([?:!])/g, '\u00a0$1')}</b><span class="acp-s">${esc(sous)}</span></div>${corps}${bas ? `<div class="acp-a">${bas}</div>` : ''}</section>`;
+  const bloc = (type, titre, sous, corps, bas) => `<section class="acq acq-j j-${type}" data-acp="${type}"><div class="acp-h2"><b class="acp-t">${esc(titre).replace(/ ([?:!])/g, '\u00a0$1')}</b><span class="acp-s">${esc(sous)}</span></div>${corps}${bas ? `<div class="acp-a">${bas}</div>` : ''}</section>`;
   const eventail = l => `<div class="acj-ev" aria-hidden="true">${l.map(carte).join('')}</div>`;
   const belle = c => !c.x && c.set.reg === 'en' && hasImg(c) && !isHidden(c) && price(c) > 0;
   const troisDe = (f, memeDex) => { const vusN = new Set(); return CARDS.filter(c => f(c) && belle(c)).sort((a, b) => price(b) - price(a)).filter(c => { const k = [c.dex ? 'd' + c.dex : cardName(c), c.s + '|' + c.i], ks = memeDex ? k.slice(1) : k; if (ks.some(x => vusN.has(x))) return false; ks.forEach(x => vusN.add(x)); return true; }).slice(0, 9); };
@@ -220,7 +220,7 @@
       if (!s) return '';
       const nom = ((s.n && (s.n[UI] || s.n.en)) || '').replace(/^.*(?:\s-\s|\s?[–—]\s?)/, ''), quand = new Date(s.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
       const im = u => `<img src="${esc(surSite(u))}" alt="" decoding="async">`;
-      return bloc('sortie', 'sortie', nom, F(Date.parse(s.d) > j ? 'Sortie le {0}' : 'Sorti le {0}', quand), `<div class="acj-so${(s.cartes || []).length === 3 ? '' : ' seule'}" aria-hidden="true">${(s.cartes || []).length === 3 ? s.cartes.map(im).join('') : ''}<img class="et" src="${esc(surSite(I[s.id].hero))}" alt=""></div>`,
+      return bloc('sortie', nom, F(Date.parse(s.d) > j ? 'Sortie le {0}' : 'Sorti le {0}', quand), `<div class="acj-so${(s.cartes || []).length === 3 ? '' : ' seule'}" aria-hidden="true">${(s.cartes || []).length === 3 ? s.cartes.map(im).join('') : ''}<img class="et" src="${esc(surSite(I[s.id].hero))}" alt=""></div>`,
         `<a class="acp-go" href="#/sorties">${tr('Voir la sortie')}</a><a class="acp-tv" href="#/voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>${tr('Près de chez toi')}</a>`);
     },
     // Un Pokémon glissé dans l'illustration d'une autre carte (places vérifiées à la main : data/cameos-pos.json)
@@ -230,7 +230,7 @@
         for (const [d, [x, y, w, h]] of Object.entries(ds)) if (+d !== c.dex && w * h < 260 && x > 6 && x + w < 94 && y > 15 && y + h < 58) l.push([c, d, [x, y, w, h]]); }
       const t = tire(l, 'cache'), nom = t && (speciesName(+t[1]) || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, ''); if (!nom) return '';
       const [c, , [x, y, w, h]] = t;
-      return bloc('cache', 'sortie', F('Où est {0} ?', nom), tr('Il s’est glissé dans l’illustration'), `<div class="acj-ca"><div class="acj-g" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set))}">${carte(c)}<i class="acj-o" style="left:${x + w / 2}%;top:${y + h / 2}%;width:${Math.max(16, w * 1.35)}%"></i></div></div>`,
+      return bloc('cache', F('Où est {0} ?', nom), tr('Il s’est glissé dans l’illustration'), `<div class="acj-ca"><div class="acj-g" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set))}">${carte(c)}<i class="acj-o" style="left:${x + w / 2}%;top:${y + h / 2}%;width:${Math.max(16, w * 1.35)}%"></i></div></div>`,
         `<button type="button" class="acp-go" data-acpa="grand">${tr('Agrandir la carte')}</button><button type="button" class="acp-tv" data-acpa="trouve">${tr('Voir la réponse')}</button>`);
     },
     // Laquelle préfères-tu ? Le même duo pour tout le monde
@@ -240,7 +240,7 @@
       if (!a || !b || !(await visible(a)) || !(await visible(b))) return '';
       cleVote = cle('v', [a, b]);
       const fait = load('accVote', {}), mien = fait.c === cleVote ? fait.v : '';
-      return bloc('vote', 'quiz', tr('Laquelle préfères-tu ?'), mien ? tr('Merci pour ton vote !') : tr('Touche une carte pour voter'), `<div class="acj-vo">${[a, b].map((c, i) => `<button type="button" data-acpa="vote" data-v="${'ab'[i]}"${mien ? ' disabled' : ''} class="${mien === 'ab'[i] ? 'mien' : ''}" aria-label="${esc(cardName(c))}">${carte(c)}<b class="acj-pc" hidden></b></button>`).join('')}</div>`, '');
+      return bloc('vote', tr('Laquelle préfères-tu ?'), mien ? tr('Merci pour ton vote !') : tr('Touche une carte pour voter'), `<div class="acj-vo">${[a, b].map((c, i) => `<button type="button" data-acpa="vote" data-v="${'ab'[i]}"${mien ? ' disabled' : ''} class="${mien === 'ab'[i] ? 'mien' : ''}" aria-label="${esc(cardName(c))}">${carte(c)}<b class="acj-pc" hidden></b></button>`).join('')}</div>`, '');
     },
     // Une salle 3D que son propriétaire a publiée
     async salle() {
@@ -248,26 +248,26 @@
       const g = q => fetch(SUPA.url + '/rest/v1/' + q, { headers: { apikey: SUPA.key } }).then(r => (r.ok ? r.json() : [])).catch(() => []);
       const l = await g('sl_salles?select=user_id,vignette&vignette=not.is.null&limit=200'), s = Array.isArray(l) && tire(l.filter(x => /^[0-9a-f-]{36}$/.test(x.user_id) && window.CallItSalles && CallItSalles.PHOTO_URL(x.vignette)), 'salle'); if (!s) return '';
       const p = (await g('sl_profils?select=pseudo&user_id=eq.' + s.user_id))[0]; if (!p || !p.pseudo) return '';
-      return bloc('salle', 'sortie', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
+      return bloc('salle', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
     },
     async quizpokemon() {
       if (!PKM) return ''; const d = tire(SCAN_STARS, 'qp'), l = await montrables(troisDe(c => c.dex === d, true), 3); if (l.length < 3) return '';
-      return bloc('quizpokemon', 'enchere', F('Tu connais bien {0} ?', speciesName(d)), tr('5 questions sur ses cartes'), eventail(l), joue('dex', d));
+      return bloc('quizpokemon', F('Tu connais bien {0} ?', speciesName(d)), tr('5 questions sur ses cartes'), eventail(l), joue('dex', d));
     },
     async quizillustrateur() {
       const a = tire(topArtists(), 'qi'); if (!a) return ''; const l = await montrables(troisDe(c => c.i === a.i), 3); if (l.length < 3) return '';
-      return bloc('quizillustrateur', 'ar', F('Tu connais bien {0} ?', a.name), tr('5 questions sur ses cartes'), eventail(l), joue('ill', a.i));
+      return bloc('quizillustrateur', F('Tu connais bien {0} ?', a.name), tr('5 questions sur ses cartes'), eventail(l), joue('ill', a.i));
     },
     async quizserie() {
       const Q = window.CallItQuiz, si = Q && tire(Q.series(), 'qs'); if (si == null) return ''; const l = await montrables(troisDe(c => c.s === si), 3); if (l.length < 3) return '';
-      return bloc('quizserie', 'enchere', F('Tu connais bien {0} ?', setName(DB.sets[si])), tr('5 questions sur cette série'), eventail(l), joue('set', DB.sets[si].id));
+      return bloc('quizserie', F('Tu connais bien {0} ?', setName(DB.sets[si])), tr('5 questions sur cette série'), eventail(l), joue('set', DB.sets[si].id));
     },
     // Une erreur d'impression dont l'endroit est connu (textes en français seulement, comme dans « Découvrir »)
     async erreur() {
       if (UI !== 'fr' || !PKM) return ''; const [E, Z] = await Promise.all([lire('data/erreurs.json'), lire('data/erreurs-zones.json')]); if (!E || !Z) return '';
       const l = []; for (const [k, ix] of Object.entries(E.cartes || {})) { const c = BYKEY.get(k); if (!c || !hasImg(c)) continue; for (const i of ix) if (Z[i] && E.e[i] && ['corrigee', 'variante'].includes(E.e[i][0]) && E.e[i][3].length < 130 && !/on ne sait pas/.test(E.e[i][3])) l.push([c, i]); }
       const t = tire(l, 'erreur'); if (!t) return ''; const [c, i] = t, z = Z[i];
-      return bloc('erreur', 'enchere', F('{0} existe avec et sans erreur', cardName(c)), E.e[i][3], `<div class="acj-er" aria-hidden="true"><div class="acj-g">${carte(c)}<i class="acj-zo" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div></div>`, `<a class="acp-go" href="${lienCarte(c)}">${tr('Vérifier la mienne')}</a>`);
+      return bloc('erreur', F('{0} existe avec et sans erreur', cardName(c)), E.e[i][3], `<div class="acj-er" aria-hidden="true"><div class="acj-g">${carte(c)}<i class="acj-zo" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div></div>`, `<a class="acp-go" href="${lienCarte(c)}">${tr('Vérifier la mienne')}</a>`);
     }
   };
   /* ---------- 6. L'artiste de la semaine, plus bas dans l'accueil (viewGalerieHome) ---------- */
@@ -279,7 +279,7 @@
       montrables(moi.l, 5).then(l => { if (ART !== moi) return; const avant = moi.l.slice(0, 5).map(c => c.key).join(); moi.l = l; const e = document.querySelector('.acr-w'); if (e && l.map(c => c.key).join() !== avant) { e.outerHTML = artiste(a); suivre(); } });
     }
     if (ART.l.length < 3) return '';
-    return `<section class="acr acr-w" data-acp="artiste">${neb('enchere')}<div class="acp-h2"><b class="acp-t">${tr('L\'artiste de la semaine')}</b><span class="acp-s"><b>${esc(a.name)}</b><br>${esc(F('{0} cartes dessinées', a.n.toLocaleString(LOCALE)))}</span></div>
+    return `<section class="acr acr-w" data-acp="artiste"><div class="acp-h2"><b class="acp-t">${tr('L\'artiste de la semaine')}</b><span class="acp-s"><b>${esc(a.name)}</b><br>${esc(F('{0} cartes dessinées', a.n.toLocaleString(LOCALE)))}</span></div>
       <div class="ar-cs">${ART.l.slice(0, 5).map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span></span><span class="ar-lg"><em>${esc(cardName(c))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
       <div class="acp-a"><a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a></div></section>`;
   }
