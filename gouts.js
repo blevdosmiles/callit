@@ -6,7 +6,7 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const NOMS = { S: 'Sombre', D: 'Très détaillé', G: 'Graphique', P: 'Pastel', M: 'Mignon', E: 'Explosif', N: 'Manga', B: 'Paysage', R: 'Réaliste', H: 'Drôle', F: 'Fait main', L: 'Flashy',
+  const NOMS = { S: 'Sombre', D: 'Très détaillé', G: 'Graphique', P: 'Pastel', M: 'Mignon', E: 'Explosif', N: 'Manga', B: 'Paysage', R: 'Réaliste', H: 'Cartoon', F: 'Fait main', L: 'Flashy',
     A: 'Aquarelle', C: 'BD rétro', U: 'Street art', V: 'Vitrail', O: 'Cosy', X: 'Néon', Z: 'Épuré', W: 'Œuvre d’art' }; // W : reprend une œuvre connue (Hokusai, Hiroshige, Van Gogh, Munch…)
   // Les 15 cartes du test : à elles toutes, les 20 styles
   const TEST = ['en:sv08.5:165', 'en:sv10.5b:151', 'en:sv04:216', 'en:sv10.5w:143', 'en:sv03:202', 'en:sv06:168', 'en:me02.5:292', 'en:sv02:203', 'en:me05:114', 'en:sv10.5w:138', 'en:sv03.5:200', 'en:me05:085', 'en:me04:118', 'en:sv09:170', 'en:sv06:188'];
@@ -33,7 +33,7 @@
   const aimes = g => g.filter(x => Math.round(x.n) >= AIME);
   function titre(g) {
     const a = aimes(g).slice(0, 2).map(x => nom(x.s));
-    return !a.length ? tr('Ton style se cherche encore') : a.length === 1 ? a[0] : F('{0} et {1}', a[0], UI === 'de' && /^(Landschaft|Manga|Aquarell|Retro-Comic|Street-Art|Buntglas|Neon|Kunstwerk)$/.test(a[1]) ? a[1] : a[1].replace(/^\p{Lu}(?!\p{Lu})/u, x => x.toLowerCase()));
+    return !a.length ? tr('Ton style se cherche encore') : a.length === 1 ? a[0] : F('{0} et {1}', a[0], UI === 'de' && /^(Landschaft|Manga|Aquarell|Retro-Comic|Street-Art|Buntglas|Neon|Kunstwerk|Cartoon)$/.test(a[1]) ? a[1] : a[1].replace(/^\p{Lu}(?!\p{Lu})/u, x => x.toLowerCase()));
   }
 
   // Un petit hasard qui change chaque jour, le même toute la journée
