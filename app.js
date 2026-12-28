@@ -2351,7 +2351,7 @@ async function ctrRefMeasure(c) {
 }
 function ctrRefAuto() {
   const key = CTR.key, c = BYKEY.get(key); if (!c) return; CTR.ref = { key, wait: true };
-  ctrRefMeasure(c).then(sh => { if (CTR.key !== key || !CTR.ref || CTR.ref.key !== key || !CTR.ref.wait) return; CTR.ref = sh ? { key, sh, on: true } : { key, err: true }; if (route() === 'centrage' || route() === 'ma-carte' || route() === 'scanner') render(); });
+  ctrRefMeasure(c).then(sh => { if (CTR.key !== key || !CTR.ref || CTR.ref.key !== key || !CTR.ref.wait) return; CTR.ref = sh ? { key, sh, on: true } : { key, err: true }; if (['centrage', 'ma-carte', 'scanner', 'a-grader'].includes(parseHash().parts[0])) render(); });
 }
 function ctrRef() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || CTR.side !== 'recto' || CTR.type === 'ecard') return '';
@@ -4085,7 +4085,7 @@ function agRef(c) {
   if (R && R.on && R.sh) return `<div class="small">${F('Recto comparé à l’image officielle de la carte.')}</div>`;
   if (R && R.wait) return `<div class="small">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.err) return `<div class="small">${F('Image officielle indisponible pour cette carte.')}</div>`;
-  return `<div class="small">${F('Tu peux aussi comparer le recto à l’image officielle, si c’est bien la même impression.')}</div><button class="btn small" data-act="ctrref" data-v="1" style="align-self:center">${F('Comparer à l’image officielle')}</button>`;
+  return ''; // bouton « Comparer à l'image officielle » retiré le 28/12/2026 (Jérémie), comme sur « Mesurer le centrage »
 }
 // Choix de la carte sur « À grader ? » : nom (toutes langues) et numéro
 function agSearch(v) {
