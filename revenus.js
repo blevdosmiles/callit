@@ -306,12 +306,12 @@
       <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chipFx(f, isFav(f), 'fav', ' data-go="1"')).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
-    const bloc = window.CallItCompteur ? window.CallItCompteur.bloc(() => encheres(fs)) : ''; // sans ce bloc (autres jeux), les enchères ont le leur
-    const cards = favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
+    // Pokémon (28/12/2026, Jérémie) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
+    // les enchères, puis le bloc « Dans ton style » (gouts.js)
+    const cards = PKM ? [] : favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
-    ${bloc ? `<div class="cp-home">${bloc}</div>` : ''}
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
-    ${bloc ? '' : `<div class="pad" style="margin-top:8px"><div class="panel">${encheres(fs)}</div></div>`}`;
+    <div class="pad"${cards.length ? ' style="margin-top:8px"' : ''}><div class="panel">${encheres(fs)}</div></div>`;
   }
 
   /* ---------- 2. Prendre soin de tes cartes ---------- */
