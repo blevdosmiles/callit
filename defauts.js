@@ -100,6 +100,7 @@
     if (vide(c)) delete s[k]; else s[k] = { t: Date.now(), z: c.z, add: c.add };
     store = Object.fromEntries(Object.entries(s).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).slice(0, MAX));
     try { localStorage.setItem(CLE, JSON.stringify(store)); } catch (e) { /* appareil plein : la correction reste jusqu'à la fermeture */ }
+    if (typeof ctrNoteGarde === 'function') ctrNoteGarde(); // la note gardée avec l'exemplaire suit la correction
   }
 
   /* La réponse de l'analyse d'une face, avec les corrections du propriétaire (copie : la réponse d'origine ne change jamais).

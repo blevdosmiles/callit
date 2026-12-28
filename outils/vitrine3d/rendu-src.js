@@ -51,7 +51,7 @@ function fauxQr(g, graine, x, y, cote, encre) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = R() < .5; if ((i < 8 && j < 8) || (i > 10 && j < 8) || (i < 8 && j > 10)) continue; if (p) carre(i, j); }
   for (const [a, b] of [[0, 0], [12, 0], [0, 12]]) { for (let k = 0; k < 6; k++) { carre(a + k, b); carre(a + 6, b + k); carre(a + 1 + k, b + 6); carre(a, b + 1 + k); } carre(a + 2, b + 2, 3); }
 }
-function etiquette({ etq, note, sous }, teinte) {
+function etiquette({ etq, note, sous, est }, teinte) {
   const E = etq || {}, c = document.createElement('canvas'); c.width = 1280; c.height = 320; const g = c.getContext('2d'); g.scale(2, 2);
   const [fond, encre] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc, X = 162;
   g.fillStyle = fond; g.fillRect(0, 0, 640, 160);
@@ -64,12 +64,15 @@ function etiquette({ etq, note, sous }, teinte) {
   }
   const L = fin - X, ligne = (t, poids, px, min, y) => { if (!t) return; let f = px; do g.font = `${poids} ${f}px Geist, sans-serif`; while (g.measureText(t).width > L && --f >= min); g.fillText(t, X, y, L); };
   if (sous && sous.length) {
-    ligne(E.nom, 700, 42, 20, 54); ligne([E.set, E.num].filter(Boolean).join(' '), 500, 21, 15, 84);
+    ligne(E.nom, 700, 42, 20, 54); ligne(est ? [E.num, est].filter(Boolean).join(', ') : [E.set, E.num].filter(Boolean).join(' '), 500, 21, 15, 84);
     let f = 16; const larg = () => { g.font = `500 ${f}px Geist, sans-serif`; return sous.map(x => g.measureText(x[0]).width); }; let l = larg(); const tot = () => l.reduce((a, v) => a + v, 0);
     while (tot() + 10 * (sous.length - 1) > L && f > 11) { f -= .5; l = larg(); }
     const esp = sous.length > 1 ? Math.max(6, Math.min(26, (L - tot()) / (sous.length - 1))) : 0; let x = X;
     sous.forEach(([nom, n], i) => { g.font = '700 25px Geist, sans-serif'; g.fillText(n, x, 121); g.font = `500 ${f}px Geist, sans-serif`; g.fillText(nom, x, 141); x += l[i] + esp; });
-  } else { ligne(E.nom, 700, 42, 20, 68); ligne([E.set, E.annee].filter(Boolean).join(' '), 500, 22, 15, 101); ligne(E.num, 500, 22, 15, 130); }
+  } else if (!note) { // aucune note : le nom prend toute la place, le numéro va au bout de la ligne
+    ligne(E.nom, 700, 64, 24, 86); g.font = '500 26px Geist, sans-serif'; const n = E.num ? g.measureText(E.num).width : 0; g.textAlign = 'right'; g.fillText(E.num || '', fin, 128); g.textAlign = 'left';
+    const t = [E.set, E.annee].filter(Boolean).join(' '), l = L - n - 16; let f = 26; while (g.measureText(t).width > l && f > 15) g.font = `500 ${--f}px Geist, sans-serif`; g.fillText(t, X, 128, l);
+  } else { ligne(E.nom, 700, 42, 20, 68); ligne([E.set, E.annee].filter(Boolean).join(' '), 500, 22, 15, 101); ligne([E.num, est].filter(Boolean).join(', '), 500, 22, 15, 130); }
   return texteEtq(c);
 }
 // CallIt! gravé en bas du boîtier
