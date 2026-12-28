@@ -4204,18 +4204,19 @@ function viewAGrader() {
   const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
+  // Ce qui manque se fait depuis sa ligne, à la place des trois gros boutons sous le verdict (29/12/2026, Jérémie : « pas très beau »)
+  const ligne = (lab, val, faire, lien) => val ? `<div class="ag-line"><span>${lab}</span><b class="num">${val}</b></div>` : `<a class="ag-line" ${lien}><span>${lab}</span><b>${F(faire)}<i aria-hidden="true">›</i></b></a>`;
   return `${top}<div class="pad stack" style="gap:14px">
   ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : sc && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><a class="ag-thumb" href="${sc.href}">${sc.thumb}</a><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(sc.name)}</b><span class="small">${esc(sc.sub)}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
     ${rrOk || rv ? `<span class="ag-pill">${F('Note visée : PSA {0} au mieux', psa)}</span>` : ''}
-    <div class="ag-line"><span>${F('Recto')}${rr && !rrOk ? ' · ' + F('indication') : ''}${frLab(rr)}</span><b class="num">${fr(rr)}</b></div><div class="ag-line"><span>${F('Verso')}</span><b class="num">${fr(rv)}</b></div>
-    <div class="ag-line"><span>${F('Coins, bords et surface')}</span><b class="num">${A.N ? F('PSA {0} au mieux', A.N.hi) : '—'}</b></div>
+    <div class="ag-lines">${ligne(F('Recto') + (rr && !rrOk ? ' · ' + F('indication') : '') + frLab(rr), rr && fr(rr), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="recto"')}
+    ${ligne(F('Verso'), rv && fr(rv), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="verso"')}
+    ${ligne(F('Coins, bords et surface'), A.N && F('PSA {0} au mieux', A.N.hi), 'Vérifier', `href="#/scanner${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}"`)}</div>
     <div class="ag-why">${why}</div></div>
-  ${A.N ? '' : `<a class="btn primary" href="#/scanner${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}" style="align-self:center">${F('Voir l’état de la carte')}</a>`}
   ${(uneven || CTR.type === 'ecard') && rr ? `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Le verso compte beaucoup ici')}</b><div class="small">${F('Sur ce type de carte, les bordures du recto ne sont pas égales par design. Le verso, avec sa bordure bleue identique sur toutes les cartes, donne la mesure la plus fiable du centrage.')}</div>${uneven ? agRef(c) : ''}</div>` : ''}
-  ${!rr || !rv ? `<a class="btn${(uneven || CTR.type === 'ecard') && !rv ? ' primary' : ''}" href="#/centrage" data-act="ctrside" data-v="${rr ? 'verso' : 'recto'}" style="align-self:center">${F(rr ? 'Mesurer aussi le verso' : 'Mesurer aussi le recto')}</a>` : ''}
   ${c || sc ? `<div class="panel stack" style="gap:2px"><h2 class="h2" style="margin-bottom:6px">${F('Prix selon la note')}</h2>
     ${sc ? row(F(sc.how === 'moi' ? 'Sans note (ma valeur)' : 'Sans note (prix payé)'), p != null ? eur(p) : '—', false) : row(F('Sans note (cote Cardmarket)'), eurC(p), false)}
     ${[...new Set([...Object.keys(A.aff).map(Number), ...(agRecente(c) ? [] : [8]), 9, 10, Math.min(10, psa)])].sort((a, b) => a - b).map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.aff[g] != null ? eur(A.aff[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}
