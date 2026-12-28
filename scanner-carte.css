@@ -127,7 +127,6 @@ button.scn-reprise { border: 0; padding: 0; }
 .scn-carte { padding: 12px 14px; gap: 10px; }
 .scn-carte .mc-row { gap: 12px; }
 .scn-carte .mc-row > .mc-art { width: 48px; }
-.scn-carte .scn-ex .small[style*="font-weight"] { display: none; } /* « Ton exemplaire » : les puces suffisent */
 .scn-carte .scn-ex .stack { flex-direction: row; flex-wrap: wrap; gap: 6px 12px !important; }
 .scn-carte .scn-ex .chip { min-height: 34px; padding: 0 12px; }
 /* 18/12/2026 : sur téléphone le bloc n'est pas en colonne souple, son « gap » ne joue pas : sans cette marge, les puces
@@ -261,6 +260,14 @@ button.scn-reprise { border: 0; padding: 0; }
 }
 /* 26/12/2026 (Jérémie) : « 1re édition » avec le logo du tampon, Non ou Oui */
 .scn-carte .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; width: 100%; }
+/* 28/12/2026 (Jérémie) : le même bloc sur « Mesurer le centrage » et « Analyser la carte » ; l'édition et les langues côte à côte s'il y a la place */
+.pad > .ex-bloc { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.pad > .ex-bloc .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; }
+.pad > .ex-bloc > .small { flex-basis: 100%; }
+.pad > .ex-bloc .ex-on { margin: 0; }
+.pad > .ex-bloc .ex-lgs { margin-left: -10px; } /* le 1er drapeau aligné sur le bord gauche */
+.pad > .ex-bloc .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
+.pad > .ex-bloc .ex-on .chip:not(.on) { background: none; }
 .ex-ed1 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ex-ed1 .lv-ed1 { width: 40px; height: 30px; flex: none; display: block; }
 .ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-pill); background: var(--chip); }
