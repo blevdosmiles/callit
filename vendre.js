@@ -367,8 +367,8 @@
     }
     // « À grader ? » : créer l'annonce avec les mesures
     if (DB && S.face && r === 'a-grader' && typeof CTR !== 'undefined' && CTR.key && BYKEY.get(CTR.key)) {
-      const v = app.querySelector('.ag-verdict');
-      if (v && !app.querySelector('.vd-entry')) v.insertAdjacentHTML('afterend', `<a class="btn vd-entry" href="#/vendre/${encodeURIComponent(CTR.key)}" style="align-self:center">${F('Créer une annonce avec ces mesures')}</a>`);
+      const v = app.querySelector('[data-pli="agwhere"]') || app.querySelector('.ag-verdict');
+      if (v && !app.querySelector('.vd-entry')) v.insertAdjacentHTML('afterend', `<a class="ag-suite vd-entry" href="#/vendre/${encodeURIComponent(CTR.key)}"><b>${F('Créer une annonce avec ces mesures')}</b><i aria-hidden="true">›</i></a>`);
     }
   };
   if (isHere()) render();

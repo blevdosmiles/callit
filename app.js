@@ -2351,7 +2351,7 @@ async function ctrRefMeasure(c) {
 }
 function ctrRefAuto() {
   const key = CTR.key, c = BYKEY.get(key); if (!c) return; CTR.ref = { key, wait: true };
-  ctrRefMeasure(c).then(sh => { if (CTR.key !== key || !CTR.ref || CTR.ref.key !== key || !CTR.ref.wait) return; CTR.ref = sh ? { key, sh, on: true } : { key, err: true }; if (route() === 'centrage' || route() === 'ma-carte' || route() === 'scanner') render(); });
+  ctrRefMeasure(c).then(sh => { if (CTR.key !== key || !CTR.ref || CTR.ref.key !== key || !CTR.ref.wait) return; CTR.ref = sh ? { key, sh, on: true } : { key, err: true }; if (['centrage', 'ma-carte', 'scanner', 'a-grader'].includes(parseHash().parts[0])) render(); });
 }
 function ctrRef() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || CTR.side !== 'recto' || CTR.type === 'ecard') return '';
@@ -2588,10 +2588,7 @@ function ctrSuite2() {
   if (CTR.scan) return ctrSuiteScan(other, !!(o && o.img) && (!ro || ro.bad));
   const manque = !ro || ro.bad;
   const etape = manque ? `<div class="ctr-etape ctr-etape-l"><b>${F('Les deux faces comptent')}</b><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
-  const choix = [
-    ['#/a-grader', 'À grader ?', 'Note possible et prix', 'grade'],
-    ['#/analyse' + k, 'Analyse complète', 'Coins, bords, surface', 'spark'],
-  ].map(([h, t, d]) => `<a class="ctr-choix" href="${h}"><b>${F(t)}</b><span class="small">${F(d)}</span><span class="ctr-choix-go" aria-hidden="true">›</span></a>`).join('');
+  const choix = `${agTuile()}<a class="ctr-choix" href="#/analyse${k}"><b>${F('Analyse complète')}</b><span class="small">${F('Coins, bords, surface')}</span><span class="ctr-choix-go" aria-hidden="true">›</span></a>`;
   return `${etape}<div class="ctr-suite ctr-suite-l"><div class="ctr-suite-t">${F('Et maintenant ?')}</div><div class="ctr-choix-g${manque ? ' apres' : ''}">${choix}</div>${ctrCaseGraders()}</div>
   <div class="row ctr-res-liens"><button class="btn small" data-act="ctrshare">${icon('share', 16)} ${F('Partager')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn small" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}<button class="linkbtn" data-act="ctredit">${F('Modifier les contours')}</button></div>`;
 }
@@ -2942,8 +2939,8 @@ function ctrPrixGrader(N) {
   const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
   if (brut == null) return '';
   // Prix gradés : ceux de la 1re édition pour une 1re édition (psa1) ; la médiane par société seulement sur 2 annonces ou plus
-  const P = d && (ed1 ? d.psa1 : d.psa) || {};
-  const gr = g => { const o = (P[g] || {}).moy != null ? { p: e(P[g].moy), n: P[g].n } : !ed1 && d && (((d.notes || {}).PSA || {})[g] || {}).med != null && d.notes.PSA[g].n >= 2 ? { p: e(d.notes.PSA[g].med), n: d.notes.PSA[g].n } : null; return o && o.p != null ? o : null; };
+  const dg = agEbay(c), P = dg && dg.devise ? (ed1 ? dg.psa1 : dg.psa) || {} : {}, eg = x => enEur(+x, dg.devise);
+  const gr = g => { const v = P[g] ? eg(P[g].moy) : null; return v != null ? { p: v, n: P[g].n } : null; };
   // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
   // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => { const f = psaCo ? gradeTier(psaCo, v) : null; return f == null ? null : f + GRADE_SHIP; };
@@ -4085,7 +4082,7 @@ function agRef(c) {
   if (R && R.on && R.sh) return `<div class="small">${F('Recto comparé à l’image officielle de la carte.')}</div>`;
   if (R && R.wait) return `<div class="small">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.err) return `<div class="small">${F('Image officielle indisponible pour cette carte.')}</div>`;
-  return `<div class="small">${F('Tu peux aussi comparer le recto à l’image officielle, si c’est bien la même impression.')}</div><button class="btn small" data-act="ctrref" data-v="1" style="align-self:center">${F('Comparer à l’image officielle')}</button>`;
+  return ''; // bouton « Comparer à l'image officielle » retiré le 28/12/2026 (Jérémie), comme sur « Mesurer le centrage »
 }
 // Choix de la carte sur « À grader ? » : nom (toutes langues) et numéro
 function agSearch(v) {
@@ -4104,27 +4101,61 @@ function agPrix(c) {
   const v = price(c); if (v == null || !PKM) return v;
   return v * ownLangK(c, CTR.lang) * (CTR.first && (c.f & 2) ? CTR_FIRST_K : 1);
 }
-/* Prix moyens des cartes notées PSA sur eBay (Jérémie, 16/12/2026 : « ça aurait du sens pour dire si ça vaut la peine de
-   faire grader avant de donner notre avis »). Même source et même cache que l'Analyse complète (ctrPrixGrader) : prix
-   DEMANDÉS, pas des ventes, c'est écrit sous le tableau. undefined : pas de carte ; null : en cours ; false : indisponible. */
+/* Prix moyens des cartes notées PSA sur eBay, de PSA 1 à PSA 10 (Jérémie, 28/12/2026 : « si tu prends la Rayquaza Star, même en PSA 3
+   ça vaut la peine »). Prix DEMANDÉS, pas des ventes, c'est écrit. undefined : pas de carte ; null : en cours ; false : indisponible. */
 function agEbay(c) {
   if (!c) return undefined;
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = c.key + '|' + m + '|' + v;
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1 = CTR.first && (c.f & 2) ? '1' : '0', k = 'notes|' + c.key + '|' + m + '|' + v + ed1;
   if (!CTR_PRIX.has(k)) {
     CTR_PRIX.set(k, null);
-    fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, sport: SPORT_ON ? '1' : '0', v }))
-      .then(r => r.ok ? r.json() : false).catch(() => false).then(x => { CTR_PRIX.set(k, x || false); if (document.querySelector('.ag-verdict, .ctr-grader')) render(); });
+    fetch(SHARE_API + '/api/ebay/gradees?' + new URLSearchParams({ q: ebayApiQuery(c), m, sport: SPORT_ON ? '1' : '0', v, ed1 }))
+      .then(r => r.ok ? r.json() : false).catch(() => false).then(x => { CTR_PRIX.set(k, x || false); if (document.querySelector('.ag-verdict, .ctr-grader, .ag-att')) render(); });
   }
   return CTR_PRIX.get(k);
 }
-// Prix moyen demandé (en euros) d'une note PSA, 1re édition à part ; la médiane seulement sur 2 annonces ou plus. null : pas d'annonce.
+// Prix demandé (en euros) d'une note PSA pour chiffrer un gain : au moins 3 annonces, au prix du milieu
+// (17/12/2026 : une seule annonce à 499 € donnait « +422 € »). null : pas assez d'annonces.
 function agPsaPrix(d, g, ed1) {
-  if (!d) return null;
-  const P = (ed1 ? d.psa1 : d.psa) || {}, cur = d.devise, e = x => x != null && cur ? enEur(+x, cur) : null;
-  // Un gain ne se chiffre qu'avec au moins 3 annonces de cette note, au prix du milieu (17/12/2026 : une seule annonce à 499 € donnait « +422 € »)
-  if ((P[g] || {}).moy != null) return P[g].n >= 3 ? e(P[g].med != null ? P[g].med : P[g].moy) : null;
-  const n = !ed1 && ((d.notes || {}).PSA || {})[g];
-  return n && n.med != null && n.n >= 2 ? e(n.med) : null;
+  const x = d && d.devise ? ((ed1 ? d.psa1 : d.psa) || {})[g] : null;
+  return x && x.n >= 3 ? enEur(+x.med, d.devise) : null;
+}
+// Prix moyen demandé de chaque note en vente (« À grader ? » et sa tuile sous le centrage) : une seule annonce suffit, comme sur la fiche.
+// Le tri des annonces est fait par le serveur (cloudflare/ebay.js, prixParNote). Rien d'estimé : pas d'annonce, pas de note.
+// Jérémie, 28/12/2026 : les petites notes, « c'est surtout pour les anciennes » ; les récentes (depuis 2017) ont souvent un 10, et
+// « si t'as pas 9 ou 10 ça sert à rien » : pour elles, PSA 9 et 10 seulement.
+const agRecente = c => !!(c && c.set && c.set.date && c.set.date >= '2017');
+function agPrixNotes(d, ed1, c) {
+  const P = d && d.devise ? (ed1 ? d.psa1 : d.psa) || {} : {}, o = {};
+  for (let g = agRecente(c) ? 9 : 1; g <= 10; g++) { const v = P[g] ? enEur(+P[g].moy, d.devise) : null; if (v != null) o[g] = v; }
+  return o;
+}
+// La plus petite note à partir de laquelle la carte notée dépasse son prix brut, frais et envoi compris (3 annonces au moins en tout).
+// Au-dessus du dernier palier relevé, on compte 10 % de la valeur : plus que ce que PSA demande pour ces cartes (4 à 10 %).
+function agSeuil(d, ed1, p, c) {
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], P = d ? (ed1 ? d.psa1 : d.psa) || {} : {}, aff = agPrixNotes(d, ed1, c);
+  let s = null, n = 0; if (p == null || !psaCo) return null;
+  for (let g = 10; g >= 1; g--) { if (aff[g] == null) continue; const f = gradeTier(psaCo, aff[g]) ?? aff[g] * 0.1; if (aff[g] - f - GRADE_SHIP <= p) break; s = g; n += P[g].n; }
+  return n >= 3 ? s : null;
+}
+// Tuile « À grader ? » sous le centrage : le prix moyen de chaque note PSA, l'une après l'autre (Jérémie, 28/12/2026). Pas de fondu ni de
+// ligne qui glisse : la même ligne reste en place et le prix compte jusqu'au suivant.
+function agTuile() {
+  const c = CTR.key && BYKEY.get(CTR.key), d = c ? agEbay(c) : false, gp = agPrixNotes(d, !!(c && CTR.first && (c.f & 2)), c);
+  const l = Object.keys(gp).map(g => [+g, gp[g]]);
+  const prix = l.length ? `<span class="ag-def" role="img" aria-label="${esc(l.map(([g, v]) => `PSA ${g} ${eur(v)}`).join(', '))}" data-ag-def="${esc(JSON.stringify(l))}">PSA ${l[0][0]} · <b class="num">${eur(l[0][1])}</b></span>` : '';
+  if (l.length > 1) requestAnimationFrame(agDefile);
+  return `<a class="ctr-choix${d === null ? ' ag-att' : ''}" href="#/a-grader"><b>${F('À grader ?')}</b>${prix}<span class="small">${F(l.length ? 'Prix moyen demandé' : 'Note possible et prix')}</span><span class="ctr-choix-go" aria-hidden="true">›</span></a>`;
+}
+// 0,7 s de passage d'un prix au suivant ; chaque prix reste 3 s en tout, 2 s quand il y a plus de 3 notes. Tout dépend de l'heure : un écran redessiné reprend là où il en était.
+let agDefT = 0;
+function agDefile() {
+  const el = document.querySelector('[data-ag-def]'); clearTimeout(agDefT); if (!el) return;
+  const l = JSON.parse(el.dataset.agDef), n = l.length; if (n < 2) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.innerHTML = l.map(([g, v]) => `PSA ${g} · <b class="num">${eur(v)}</b>`).join('<br>'); return; }
+  const D = n > 3 ? 2000 : 3000, t = Date.now() % (D * n), i = Math.floor(t / D), q = Math.max(0, t % D - D + 700) / 700, k = q * q * (3 - 2 * q);
+  const a = l[i], b = l[(i + 1) % n], h = `PSA ${k < 0.5 ? a[0] : b[0]} · <b class="num">${eur(a[1] + (b[1] - a[1]) * k)}</b>`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  if (q > 0) requestAnimationFrame(agDefile); else agDefT = setTimeout(agDefile, Math.max(16, D - 699 - t % D));
 }
 function agCalc() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
@@ -4134,22 +4165,24 @@ function agCalc() {
   const psaCtr = Math.min(rrOk ? rrOk.psa : 10, rvOk ? rvOk.psa : 10), p = c ? agPrix(c) : sc ? sc.p : null;
   const lu = ctrIaFaces().length > 0, N = lu ? ctrNote() : null, psa = N ? Math.min(psaCtr, N.hi) : psaCtr;
   const fee = gradeFee(p), ed1 = !!(c && CTR.first && (c.f & 2)), d = agEbay(c);
-  // Prix gradés PSA 8, 9, 10 ; une note plus chère que celle du dessus n'est pas la même carte (Dracolosse, ctrPrixGrader)
-  const gp = {}; for (const g of [8, 9, 10]) gp[g] = agPsaPrix(d, g, ed1);
-  if (gp[8] != null && gp[9] != null && gp[8] > gp[9]) gp[8] = null;
-  if (gp[9] != null && gp[10] != null && gp[9] > gp[10]) gp[9] = null;
+  const aff = agPrixNotes(d, ed1, c), seuil = agSeuil(d, ed1, p, c);
   // Gain une fois notée : prix PSA visé − frais PSA (selon la valeur déclarée) et envoi − prix brut
-  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv = psa >= 8 ? gp[Math.min(10, psa)] : null;
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv = agPsaPrix(d, Math.min(10, psa), ed1);
   const frais = gv != null && psaCo ? gradeTier(psaCo, gv) : null, gain = gv != null && frais != null && p != null ? gv - frais - GRADE_SHIP - arrondi(p) : null; // la cote telle qu'elle est affichée
   let verdict, why, cls;
   if (!rr && !rv && !N) return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, vide: true };
   if (!rrOk && !rvOk && !N && (rr || rv || {}).courbe) { verdict = 'À confirmer'; why = F('Carte courbée : le centrage n’est pas compté. Refais la photo avec la carte dans un toploader ou sous une vitre.'); cls = 'mid'; }
   else if (!rrOk && !rvOk && !N) { verdict = 'À confirmer'; why = F('Les bordures du recto de cette carte ne sont pas égales : mesure le verso pour une note fiable.'); cls = 'mid'; }
-  else if (psa <= 7) { verdict = 'Plutôt non'; why = N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa); cls = 'no'; }
   else if (gain != null && gain <= 0) { verdict = 'Plutôt non'; why = F('En PSA {0}, elle se vend environ {1} sur eBay : moins que sa cote ({2}) plus la gradation et l’envoi ({3}).', psa, eur(gv), eurC(p), eurR(frais + GRADE_SHIP)); cls = 'no'; }
   else if (gain != null && !N) { verdict = 'À confirmer'; why = F('En PSA {0}, elle rapporterait environ {1} de plus qu’en brut, frais compris. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa, eur(gain)); cls = 'mid'; }
   else if (gain != null) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}. Elle rapporterait environ {1} de plus qu’en brut, frais compris.', psa, eur(gain)); cls = 'yes'; }
+  else if (seuil != null && psa >= seuil) { verdict = N ? 'Oui, ça peut valoir le coup' : 'À confirmer'; why = F('D’après les prix demandés, la faire noter rapporte dès PSA {0}, frais compris.', seuil) + (N ? '' : ' ' + F('Il reste à voir les coins, les bords et la surface avant de payer une gradation.')); cls = N ? 'yes' : 'mid'; }
   else if ((c || sc) && p != null && fee && p < fee.fee + GRADE_SHIP) { verdict = 'Plutôt non'; why = F('La carte vaut environ {0} : moins qu’une note et son envoi (environ {1}).', eurC(p), eurR(fee.fee + GRADE_SHIP)); cls = 'no'; }
+  else if (agRecente(c) && psa <= 8) { verdict = 'Plutôt non'; why = (N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa)) + ' ' + F('Pour une carte récente, sans PSA 9 ou 10, ça vaut rarement le coup.'); cls = 'no'; }
+  else if (psa <= 7) { // une vieille carte chère peut valoir le coup même avec une petite note : sans prix pour le dire, pas de « non » (28/12/2026)
+    const chere = p != null && fee && p >= 4 * (fee.fee + GRADE_SHIP);
+    verdict = chere ? 'À voir' : 'Plutôt non'; cls = chere ? 'mid' : 'no';
+    why = (N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa)) + (chere ? ' ' + F('Pas assez d’annonces PSA {0} pour chiffrer le gain.', psa) : ''); }
   else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid';
     // Trop peu d'annonces pour chiffrer : on le dit, avec le lien vers celles qui existent
     const pg = d && ((ed1 ? d.psa1 : d.psa) || {})[Math.min(10, psa)];
@@ -4159,7 +4192,7 @@ function agCalc() {
   // Palier PSA appliqué (valeur maximale en euros), pour expliquer les frais
   const tr0 = gv != null && psaCo ? psaCo.tiers.find(([, m]) => m == null || gv * (psaCo.cur === 'EUR' ? 1 : rate(psaCo.cur) || 1) <= m) : null;
   const cap = tr0 && tr0[1] != null ? tr0[1] / (psaCo.cur === 'EUR' ? 1 : rate(psaCo.cur) || 1) : null;
-  return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, verdict, why, cls, gp, d, gain, gv, frais, cap };
+  return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, verdict, why, cls, aff, seuil, d, gain, gv, frais, cap };
 }
 function viewAGrader() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
@@ -4171,24 +4204,26 @@ function viewAGrader() {
   const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
+  const prix = Object.values(A.aff); // « Prix selon la note » : replié sur une ligne, du plus bas au plus haut (29/12/2026, Jérémie)
+  // Ce qui manque se fait depuis sa ligne, à la place des trois gros boutons sous le verdict (29/12/2026, Jérémie : « pas très beau »)
+  const ligne = (lab, val, faire, lien) => val ? `<div class="ag-line"><span>${lab}</span><b class="num">${val}</b></div>` : `<a class="ag-line" ${lien}><span>${lab}</span><b>${F(faire)}<i aria-hidden="true">›</i></b></a>`;
   return `${top}<div class="pad stack" style="gap:14px">
   ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : sc && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><a class="ag-thumb" href="${sc.href}">${sc.thumb}</a><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(sc.name)}</b><span class="small">${esc(sc.sub)}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`
     : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
     ${rrOk || rv ? `<span class="ag-pill">${F('Note visée : PSA {0} au mieux', psa)}</span>` : ''}
-    <div class="ag-line"><span>${F('Recto')}${rr && !rrOk ? ' · ' + F('indication') : ''}${frLab(rr)}</span><b class="num">${fr(rr)}</b></div><div class="ag-line"><span>${F('Verso')}</span><b class="num">${fr(rv)}</b></div>
-    <div class="ag-line"><span>${F('Coins, bords et surface')}</span><b class="num">${A.N ? F('PSA {0} au mieux', A.N.hi) : '—'}</b></div>
+    <div class="ag-lines">${ligne(F('Recto') + (rr && !rrOk ? ' · ' + F('indication') : '') + frLab(rr), rr && fr(rr), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="recto"')}
+    ${ligne(F('Verso'), rv && fr(rv), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="verso"')}
+    ${ligne(F('Coins, bords et surface'), A.N && F('PSA {0} au mieux', A.N.hi), 'Vérifier', `href="#/scanner${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}"`)}</div>
     <div class="ag-why">${why}</div></div>
-  ${A.N ? '' : `<a class="btn primary" href="#/scanner${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}" style="align-self:center">${F('Voir l’état de la carte')}</a>`}
   ${(uneven || CTR.type === 'ecard') && rr ? `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Le verso compte beaucoup ici')}</b><div class="small">${F('Sur ce type de carte, les bordures du recto ne sont pas égales par design. Le verso, avec sa bordure bleue identique sur toutes les cartes, donne la mesure la plus fiable du centrage.')}</div>${uneven ? agRef(c) : ''}</div>` : ''}
-  ${!rr || !rv ? `<a class="btn${(uneven || CTR.type === 'ecard') && !rv ? ' primary' : ''}" href="#/centrage" data-act="ctrside" data-v="${rr ? 'verso' : 'recto'}" style="align-self:center">${F(rr ? 'Mesurer aussi le verso' : 'Mesurer aussi le recto')}</a>` : ''}
-  ${c || sc ? `<div class="panel stack" style="gap:2px"><h2 class="h2" style="margin-bottom:6px">${F('Prix selon la note')}</h2>
+  <div class="stack" style="gap:8px">${c || sc ? ctrPli('agprix', F('Prix selon la note'), prix.length ? eur(Math.min(...prix)) + (prix.length > 1 ? ' – ' + eur(Math.max(...prix)) : '') : '', `<div>
     ${sc ? row(F(sc.how === 'moi' ? 'Sans note (ma valeur)' : 'Sans note (prix payé)'), p != null ? eur(p) : '—', false) : row(F('Sans note (cote Cardmarket)'), eurC(p), false)}
-    ${[8, 9, 10].map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.gp && A.gp[g] != null ? eur(A.gp[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}
+    ${[...new Set([...Object.keys(A.aff).map(Number), ...(agRecente(c) ? [] : [8]), 9, 10, Math.min(10, psa)])].sort((a, b) => a - b).map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.aff[g] != null ? eur(A.aff[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}
     ${A.gain != null ? `<div class="ag-calc"><div class="ag-row"><span>${F('Gain avec PSA {0}', psa)}</span><b class="num ${A.gain > 0 ? 'gain' : 'loss'}">${A.gain > 0 ? '+' : '−'}${eur(Math.abs(A.gain))}</b></div><div class="small">${F('{0} en PSA {1} − {2} de frais PSA − {3} d’envoi − {4} en brut', eur(A.gv), psa, eur(A.frais), eur(GRADE_SHIP), eurC(p))}</div>${A.cap != null ? `<div class="small">${F('Frais PSA : {0} pour une valeur jusqu’à {1}, soit {2} % du prix en PSA {3}.', eur(A.frais), eurR(A.cap), Math.max(1, Math.round(A.frais / A.gv * 100)), psa)}</div>` : ''}</div>` : ''}
-    <div class="small" style="margin-top:8px">${A.gp && [8, 9, 10].some(g => A.gp[g] != null) ? F('Prix PSA demandés sur eBay, pas des ventes.') + ' ' : ''}${ebayLink(ebayHome() + '/').partner ? F('Liens partenaires eBay.') : ''}</div></div>` : ''}
-  ${agWhere(p)}
+    <div class="small" style="margin-top:8px">${Object.keys(A.aff).length ? F(A.d.site === 'com' ? 'Prix PSA moyens demandés sur eBay.com, pas des ventes.' : 'Prix PSA moyens demandés sur eBay, pas des ventes.') + ' ' : ''}${ebayLink(ebayHome() + '/').partner ? F('Liens partenaires eBay.') : ''}</div></div>`) : ''}
+  ${agWhere(p)}</div>
   ${sc ? `<div class="panel stack" style="gap:6px"><h2 class="h2">${F('Population PSA')}</h2><div class="small">${F('Combien d’exemplaires ont été notés, et combien en 10 : plus une note est rare, plus l’écart de prix est grand.')}</div><a class="extlink" href="https://www.psacard.com/pop" target="_blank" rel="noopener"><b>${F('Rapport de population PSA')}</b><span class="small">${F('lien externe')}</span></a></div>` : ''}
   ${c ? `<div class="stack" style="gap:8px"><h2 class="h2">${F('Tendance')}</h2><div class="panel stack" style="gap:6px" id="hist" data-cm="${c.cm || ''}" data-key="${esc(c.key)}">${c.cm ? `<div class="small">${F('Chargement de l’historique…')}</div>` : `<div class="small">${F('Pas d’historique : cette carte n’est pas sur Cardmarket.')}</div>`}</div></div>
   <div class="panel stack" style="gap:6px"><h2 class="h2">${F('Population PSA')}</h2><div class="small">${F('Combien d’exemplaires ont été notés, et combien en 10 : plus une note est rare, plus l’écart de prix est grand.')}</div><a class="extlink" href="https://www.psacard.com/pop" target="_blank" rel="noopener"><b>${F('Rapport de population PSA')}</b><span class="small">${F('lien externe')}</span></a></div>` : ''}
