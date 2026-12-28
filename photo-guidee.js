@@ -1,5 +1,5 @@
 /* CallIt! · Photo guidée (24/12/2026, Jérémie : la photo se prend toute seule quand la carte est bien placée, recto puis verso).
-   Caméra plein écran ouverte par « Photo » de « Analyser une carte » (scanner-carte.js) et par « Recto et verso » de la fenêtre
+   Caméra plein écran ouverte par « Photo » de « Analyser une carte » (scanner-carte.js) et par « Analyser une carte » de la fenêtre
    du scan (voyage.js). Le contour suit la carte (detectCorners, redresse.js) ; carte entière, assez grande, téléphone à plat et
    immobile : le contour se remplit, la photo part. Rien n'est envoyé. Le déclencheur et la galerie restent toujours là.
    Netteté : vraie photo de l'appareil quand le navigateur sait la prendre (ImageCapture : Chrome Android) ; sinon (iPhone)

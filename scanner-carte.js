@@ -269,7 +269,7 @@
     CallItPhotoGuidee.ouvrir({ face: f, deux: f === 'recto' && !SC.fixe && !imgOf('recto') && !imgOf('verso'), reste: () => route() === 'scanner',
       async fini(p) { if (p.recto) await charger('recto', p.recto); if (p.verso && route() === 'scanner') await charger('verso', p.verso); } });
   }
-  // « Recto et verso » de la fenêtre du scan : la caméra s'ouvre dès que l'écran est là
+  // « Analyser une carte » de la fenêtre du scan : la caméra s'ouvre dès que l'écran est là
   function photoDirecte(n) {
     if (!guidee()) return;
     if (route() === 'scanner' && app.querySelector('.scn-faces')) photo('recto'); else if ((n || 0) < 40) setTimeout(() => photoDirecte((n || 0) + 1), 50);
