@@ -9,13 +9,19 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Numéro de version : augmente tout seul à chaque construction sur GitHub (exigé par Google Play)
         versionCode((System.getenv("VERSION_CODE") ?: "1").toInteger())
-        versionName "0.13"
+        versionName "0.14"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    // Version sans lecture d'écran (« Lire le live » et « Mesurer » de la bulle) : Google Play exige une déclaration avec vidéo
+    // pour la permission FOREGROUND_SERVICE_MEDIA_PROJECTION. Tant qu'elle n'est pas faite, la version envoyée à Google Play
+    // est construite sans (LECTURE_ECRAN=non) ; la page cache alors les deux boutons (peutSuivre / peutCapturer).
+    if (System.getenv("LECTURE_ECRAN") == "non") {
+        sourceSets.release.manifest.srcFile 'src/sansLectureEcran/AndroidManifest.xml'
     }
     buildTypes {
         release {
