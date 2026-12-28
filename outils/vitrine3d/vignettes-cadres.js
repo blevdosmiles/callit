@@ -13,7 +13,7 @@ const L = 70, H = 86, MUR = { uni: 1, teinte: '#b9b4ab', expo: 1.9 };
   for (const [k, cadre] of Object.entries(cadres)) {
     const CARTE = cadre.boitier ? 38 : 27, h = CARTE * 88 / 63, haut = cadre.boitier ? 6 : 0; // le slab n'a pas de cadre autour : carte plus grande
     const d = await p.evaluate(async o => { const f = await window.CALLIT_V3D.rendre(o); return new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.readAsDataURL(f); }); },
-      { w: L, h: H, dpr: 2, base: '/vitrine/3d/', mur: MUR, cadre, cartes: [{ x: (L - CARTE) / 2, y: (H - h) / 2 + haut, w: CARTE, h, img: carte, gradee: cadre.boitier ? { note: '', teinte: 'blanc', etq: { nom: 'Giratina V', set: 'Lost Origin', annee: '2022', num: '186' } } : null }], neon: null });
+      { w: L, h: H, dpr: 2, base: '/vitrine/3d/', mur: MUR, cadre, cartes: [{ x: (L - CARTE) / 2, y: (H - h) / 2 + haut, w: CARTE, h, img: carte, gradee: cadre.boitier ? { note: '', teinte: cadre.teinte || 'blanc', coque: cadre.teinte, etq: { nom: 'Giratina V', set: 'Lost Origin', annee: '2022', num: '186' } } : null }], neon: null });
     fs.writeFileSync(path.join(sortie, `cadre-${k}.webp`), Buffer.from(d, 'base64')); console.log(k);
   }
   await b.close();
