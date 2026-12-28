@@ -568,14 +568,7 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-suite-l .ctr-choix > b { font-size: 14px; }
 .ctr-suite-l .ctr-choix .small { font-size: 13px; }
 .ctr-suite-l .ctr-choix-go { right: 8px; }
-/* Prix PSA qui défilent dans la tuile « À grader ? » : une ligne visible, deux secondes chacune */
-.ag-def { display: block; height: 20px; overflow: hidden; font-size: 14px; line-height: 20px; white-space: nowrap; }
-.ag-def-l, .ag-def-l > span { display: block; }
-.ag-def-2 .ag-def-l { animation: agdef2 4s infinite; }
-.ag-def-3 .ag-def-l { animation: agdef3 6s infinite; }
-@keyframes agdef2 { 0%, 42% { transform: none; } 50%, 92% { transform: translateY(-20px); } 100% { transform: translateY(-40px); } }
-@keyframes agdef3 { 0%, 28% { transform: none; } 33.3%, 61.3% { transform: translateY(-20px); } 66.7%, 94.7% { transform: translateY(-40px); } 100% { transform: translateY(-60px); } }
-@media (prefers-reduced-motion: reduce) { .ag-def { height: auto; } .ag-def-l { animation: none !important; } .ag-def-l > [aria-hidden] { display: none; } }
+.ag-def { font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .ctr-suite-t { font-family: var(--serif); font-weight: 700; font-size: var(--t-m); }
 .ctr-choix-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

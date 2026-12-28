@@ -177,6 +177,8 @@ jobs:
         run: node outils/essai_notifications.mjs
       - name: États écrits et rééditions dans les titres eBay
         run: node outils/essai_etats_ebay.mjs
+      - name: Prix par note PSA
+        run: node outils/essai_notes_psa.mjs
       - name: Frais de carte par banque dans une autre devise
         run: node outils/essai_frais_cartes.mjs
   boutique-3d:

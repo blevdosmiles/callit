@@ -396,6 +396,72 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
+/* ---------- Prix par note PSA, de 1 à 10 (« À grader ? », Jérémie, 28/12/2026 : « même en PSA 3 ça vaut la peine ») ---------- */
+// Les 100 annonces de la recherche habituelle ne contiennent que quelques gradées : ici on ne demande que les gradées.
+const GR_AUTRE = /\b(cgc|bgs|beckett|pca|sgc|aog|gma|ccc|ap\s*grading|(tag|ace|mnt)[\s:#-]*(grading|\d))\b/i, GR_LOT = /\b(lots?|lote|lotto|bundle|set of|x\s?[2-9]|[2-9]\s?x)\b/i;
+const GR_NOTE = /\bPSA[\s:#-]*(10|[1-9])(?![.,]\d|\d|\s*\/)/gi;
+// La note écrite dans le titre ; null sans note PSA claire (deux notes, demi-note, autre société, lot, autre numéro de carte)
+export function noteTitre(t, numero) {
+  t = t || '';
+  if (GR_AUTRE.test(t) || GR_LOT.test(t) || ERREUR.test(t)) return null;
+  const nu = x => x.replace(/\s+/g, '').replace(/^0+/, '');
+  if (numero && (t.match(/\b\d+\s*\/\s*\d+\b/g) || []).some(x => nu(x) !== nu(numero))) return null;
+  const n = new Set([...t.matchAll(GR_NOTE)].map(m => +m[1]));
+  return n.size === 1 && !/\bPSA[\s:#-]*\d[.,]\d/i.test(t) ? [...n][0] : null;
+}
+// Prix moyen demandé de chaque note. l : [{ note, prix, url }]
+export function prixParNote(l) {
+  const T = [];
+  for (let n = 1; n <= 10; n++) {
+    const v = l.filter(x => x.note === n).sort((a, b) => a.prix - b.prix); if (!v.length) continue;
+    const mil = v[(v.length - 1) >> 1].prix, ok = v.filter(x => x.prix <= 3 * mil && x.prix >= mil / 3);
+    T.push({ g: n, n: ok.length, min: arrondi(ok[0].prix), med: arrondi(mediane(ok.map(x => x.prix))), moy: arrondi(ok.reduce((a, x) => a + x.prix, 0) / ok.length), max: arrondi(ok[ok.length - 1].prix), url: ok[0].url });
+  }
+  // Une note plus haute ne vaut pas moins (10 % de marge), et une ou deux annonces à plus de 10 fois la note du dessous sont un prix rêvé :
+  // on garde la suite de notes qui s'appuie sur le plus d'annonces, le reste n'est pas la même carte.
+  const suit = (a, b) => b.moy >= 0.9 * a.moy && !(b.n < 3 && b.moy > 10 * a.moy);
+  const B = T.map(x => ({ s: x.n, p: -1 }));
+  T.forEach((x, i) => { for (let j = 0; j < i; j++) if (suit(T[j], x) && B[j].s + x.n > B[i].s) B[i] = { s: B[j].s + x.n, p: j }; });
+  const o = {}; let i = B.reduce((m, x, k) => m < 0 || x.s > B[m].s ? k : m, -1);
+  for (; i >= 0; i = B[i].p) { const { g, ...r } = T[i]; o[g] = r; }
+  return o;
+}
+async function lireGradees(env, ctx, part, q, m, cat, vieux) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-notes1?q=${encodeURIComponent(q.toLowerCase())}&m=${MARCHES[m]}&c=${cat}&v=${vieux ? 1 : 0}`);
+  const cache = caches.default, deja = await cache.match(cle);
+  if (deja) return deja.json();
+  if (!(await part.prendre())) return null;
+  let d;
+  try {
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ q: q.length <= 96 ? q + ' PSA' : q, category_ids: cat, limit: '200', filter: `buyingOptions:{FIXED_PRICE},conditionIds:{${GRADEE}}` }), {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[m] },
+    });
+    if (!r.ok) return null;
+    d = await r.json();
+  } catch (e) { return null; }
+  const voulu = horsCopies(q), numero = (/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[0];
+  const it = (d.itemSummaries || []).filter(i => i.price && +i.price.value > 0 && !(voulu && voulu.test(i.title || '')) && !(vieux && REIMP_RE.test(i.title || '')));
+  const devise = it.length ? it[0].price.currency : null;
+  const l = it.filter(i => i.price.currency === devise && !SHADOWLESS.test(i.title || '')).map(i => ({ note: noteTitre(i.title, numero), prix: +i.price.value, url: i.itemWebUrl, un: PREMIERE.test(i.title || '') })).filter(x => x.note);
+  const res = { site: m, devise, psa: prixParNote(l.filter(x => !x.un)), psa1: prixParNote(l.filter(x => x.un)) };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=43200' } })));
+  return res;
+}
+// L'eBay du pays ; s'il a moins de 3 notes, eBay.com, où se vendent la plupart des vieilles cartes gradées
+async function gradees(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100), m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
+  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX, vieux = url.searchParams.get('v') === '1', ed1 = url.searchParams.get('ed1') === '1';
+  const nb = r => r ? Object.keys(ed1 ? r.psa1 : r.psa).length : -1;
+  let r = await lireGradees(env, ctx, part, q, m, cat, vieux);
+  if (nb(r) < 3 && m !== 'com') { const c = await lireGradees(env, ctx, part, q, 'com', cat, vieux); if (nb(c) > nb(r)) r = c; }
+  part.fin();
+  if (!r) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);
+  return avecPart(json(r, 200, 'public, max-age=300'), part);
+}
+
 /* ---------- Enchères des préférés (accueil, « Pour toi ») ---------- */
 // L'accueil met ces annonces en avant : seulement avec une photo, et chez un vendeur qui a déjà fait ses preuves (10 avis, 95 % positifs)
 export const enchereSure = i => !!(i.image && i.image.imageUrl && i.itemWebUrl && i.title && vendeur(i) && vendeur(i).n >= 10 && vendeur(i).pc >= 95);
@@ -721,6 +787,7 @@ async function suppression(request, env, url) {
 
 export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/annonces' && request.method === 'GET') return annonces(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/gradees' && request.method === 'GET') return gradees(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/annonce' && request.method === 'GET') return uneAnnonce(request, env, url, ctx, tropDEnvois);
