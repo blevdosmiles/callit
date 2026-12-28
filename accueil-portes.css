@@ -1,5 +1,6 @@
 /* CallIt! · Le haut de l'accueil (accueil-portes.js, 26/12/2026). Une grille : sur téléphone, un bloc par ligne, le scan peu haut puis les cartes en hausse en grand
    (26/12 au soir, Jérémie : « on voit pas assez les cartes en hausse », « très petit pour swiper ») ; sur ordinateur, scan et enchères, Art Rares, cartes en hausse, quiz et bloc du jour.
+   La nébuleuse reste sur le scan, les cartes en hausse et les enchères ; les autres blocs ont le fond des panneaux (28/12, Jérémie, version 2 sur 10).
    Écarts en multiples de 4 : 12 entre les blocs sur téléphone, 16 sur ordinateur. Seuls transform et opacity bougent. */
 .acp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 12px; }
 .acp > * { min-width: 0; margin: 0; }
@@ -11,6 +12,7 @@
 .acp-h:empty { display: none; }
 .acp .sk { border-radius: var(--r-m, 18px); background: #17151f; } /* sombre comme les blocs qui arrivent : pas d'éclair clair avant la nébuleuse */
 .acp .sk::after { opacity: .12; }
+.acp .sk:is(.acr, .acq) { background: var(--surface); }
 /* Les cartes des blocs : la vraie forme d'une carte (coins de 3 mm sur 63 × 88), sans cadre ni pastille */
 .acp .cimg { width: 100%; height: 100%; aspect-ratio: auto; padding: 0 !important; border: 0; background: none; border-radius: 4.7% / 3.4%; overflow: hidden; }
 .acp .cimg > :not(img):not(canvas) { display: none !important; }
@@ -25,9 +27,16 @@
 .acp-tv, .acp-lv { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 600 15px/1.2 var(--sans); text-decoration: none; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); cursor: pointer; }
 .acp-lv i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d57; }
 .acp a:focus-visible, .acp button:focus-visible { outline: 3px solid var(--gain); outline-offset: 2px; }
-.acr, .acq, .acp-e { position: relative; overflow: hidden; isolation: isolate; box-sizing: border-box; padding: 16px; border-radius: var(--r-m, 18px); color: #fff; background: #0b0b14; }
+.acr, .acq, .acp-e { position: relative; overflow: hidden; isolation: isolate; box-sizing: border-box; padding: 16px; border-radius: var(--r-m, 18px); }
+.acp-e { color: #fff; background: #0b0b14; }
+/* Blocs calmes : texte du thème, bouton discret pour que « Scanner » reste le plus visible */
+.acr, .acq { color: var(--ink); background: var(--surface); }
+:is(.acr, .acq) :is(.acp-t, .acp-tv) { color: inherit; text-shadow: none; }
+:is(.acr, .acq) .acp-s { color: var(--text2); text-shadow: none; }
+:is(.acr, .acq) .acp-go { background: color-mix(in srgb, var(--ink) 12%, transparent); color: inherit; }
+:is(.acr, .acq) .acp-go:hover { background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .acp-nb { position: absolute; z-index: -2; left: -9%; top: -9%; width: 118%; height: 118%; max-width: none; object-fit: cover; animation: acpneb 24s ease-in-out infinite alternate paused; }
-.acr::before, .acq::before, .acp-e::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to bottom, rgba(6, 8, 18, .45), rgba(6, 8, 18, .05) 42%, rgba(6, 8, 18, .5)); }
+.acp-e::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to bottom, rgba(6, 8, 18, .45), rgba(6, 8, 18, .05) 42%, rgba(6, 8, 18, .5)); }
 .acp-la .acp-nb { animation-play-state: running; }
 @keyframes acpneb { from { transform: translate(-3%, -2%); } to { transform: translate(4%, 3%) scale(1.05); } }
 
@@ -96,7 +105,6 @@
 .acp-h .t5-inf .g { font-size: 13px; }
 
 /* 3. IR et SIR à saisir */
-.acr { background: #0b1418; }
 .acp > .sk.acr { height: 344px; }
 .ar-cs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
 .ar-k { min-width: 0; color: inherit; text-decoration: none; perspective: 700px; }
@@ -105,7 +113,7 @@
 .ar-fa, .ar-bk { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 4.7% / 3.4%; overflow: hidden; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .ar-bk { transform: rotateY(180deg); object-fit: cover; }
 .ar-lg { display: block; margin-top: 8px; text-align: center; }
-.ar-lg em { display: block; font-style: normal; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-lg em { display: block; font-style: normal; font-size: 13px; line-height: 1.35; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-lg b { height: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 600; }
 .ar-sa { padding: 2px 5px; border-radius: 5px; background: #f3c969; color: #221a05; font: 700 10.5px/1.2 var(--sans); }
 
@@ -117,7 +125,7 @@
 .acq-du { position: relative; display: flex; align-items: flex-start; justify-content: center; gap: 28px; margin-top: 32px; }
 .acq-du button { position: relative; width: 128px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transform-origin: 50% 45%; animation: 7s cubic-bezier(.45, .05, .25, 1) infinite paused; }
 .acq-du .cimg { width: 128px; height: 179px; box-shadow: 0 14px 26px rgba(0, 0, 0, .5); }
-.acq-du em { display: block; margin-top: 8px; font-style: normal; font-weight: 600; font-size: 14px; line-height: 1.25; text-wrap: balance; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); }
+.acq-du em { display: block; margin-top: 8px; font-style: normal; font-weight: 600; font-size: 14px; line-height: 1.25; text-wrap: balance; }
 /* Chaque carte passe devant à son tour, en grand, avec « ? € » ; l'autre recule dans l'ombre (Jérémie, 26/12/2026) */
 .acq-du .g { transform: rotate(-3deg); animation-name: acqg; } .acq-du .d { transform: rotate(3deg); animation-name: acqd; }
 @keyframes acqg { 0%, 5%, 97%, 100% { transform: rotate(-3deg); z-index: 1; } 14%, 46% { transform: translate(20px, -2px) rotate(0) scale(1.17); z-index: 2; } 51% { z-index: 1; } 56%, 88% { transform: translate(6px, 0) rotate(-7deg) scale(.8); z-index: 1; } }
@@ -135,17 +143,18 @@
 /* Bouton seul dans un bloc du jour : au milieu, sous les cartes. « Jouer » respire et envoie une onde */
 .acq > .acp-a > .acp-go:only-child { margin: 0 auto; }
 .acj-jo { position: relative; min-width: 120px; min-height: 44px; font-size: 16px; animation: acjj 3.2s ease-in-out infinite paused; }
-.acj-jo::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: rgba(255, 255, 255, .5); opacity: 0; animation: acjo 3.2s ease-out infinite paused; pointer-events: none; }
+.acj-jo::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in srgb, var(--ink) 30%, transparent); opacity: 0; animation: acjo 3.2s ease-out infinite paused; pointer-events: none; }
 @keyframes acjj { 0%, 52%, 100% { transform: none; } 12% { transform: scale(.96); } 26% { transform: scale(1.07); } 38% { transform: scale(.99); } }
 @keyframes acjo { 0%, 18% { transform: none; opacity: 0; } 24% { opacity: .55; } 62%, 100% { transform: scale(1.3, 1.75); opacity: 0; } }
 .acq-ec { position: absolute; z-index: -1; left: 50%; top: -8px; width: 100px; height: 230px; margin-left: -50px; overflow: visible; pointer-events: none; }
 .acq-ec path { fill: none; stroke-dasharray: 300; stroke-dashoffset: 300; animation: 3.5s linear infinite paused; }
 .acq-ec .h { stroke: #8dffc9; stroke-width: 14; opacity: 0; animation-name: acqh; } .acq-ec .c { stroke: #f4fff9; stroke-width: 4; animation-name: acqc; }
+:root:not([data-theme="dark"]) .acq-ec .h { stroke: #4cc98a; } :root:not([data-theme="dark"]) .acq-ec .c { stroke: var(--gain); } /* l'éclair pâle ne se voyait pas sur blanc */
 @keyframes acqc { 0%, 2% { stroke-dashoffset: 300; opacity: 1; } 10% { stroke-dashoffset: 0; opacity: 1; } 20% { opacity: .8; } 45%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes acqh { 0%, 2% { stroke-dashoffset: 300; opacity: .4; } 10% { stroke-dashoffset: 0; opacity: .4; } 45%, 100% { stroke-dashoffset: 0; opacity: 0; } }
 .acp-la button, .acp-la button::before, .acp-la .acq-du button::after, .acp-la .acq-du s, .acp-la .acq-ec path, .acp-la .acj-so img { animation-play-state: running; }
 .acq-pg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.acq-pg u { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .28); } .acq-pg u:first-child { background: #fff; }
+.acq-pg u { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, transparent); } .acq-pg u:first-child { background: var(--ink); }
 .acq-n { margin-top: 8px; font-size: 13px; text-align: center; text-wrap: balance; }
 
 .acj-ev { display: flex; align-items: center; justify-content: center; margin: auto 0; }
@@ -286,7 +295,7 @@
 .hb-p .chip { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: transparent; } .hb-p .chips { margin-top: 4px; }
 .hb-l .hrow { padding-left: 0; padding-right: 0; }
 .home-head .dp { margin-top: 12px; }
-.acr-w .acp-s b { font-size: 16px; color: #fff; }
+.acr-w .acp-s b { font-size: 16px; color: var(--ink); }
 @media (min-width: 700px) {
   .hb { gap: 16px; margin: 16px 0 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hb-l { grid-column: 1 / -1; }
