@@ -262,13 +262,6 @@
     async quizserie() {
       const Q = window.CallItQuiz, si = Q && tire(Q.series(), 'qs'); if (si == null) return ''; const l = await montrables(troisDe(c => c.s === si), 3); if (l.length < 3) return '';
       return bloc('quizserie', F('Tu connais bien {0} ?', setName(DB.sets[si])), tr('5 questions sur cette série'), eventail(l), joue('set', DB.sets[si].id));
-    },
-    // Une erreur d'impression dont l'endroit est connu (textes en français seulement, comme dans « Découvrir »)
-    async erreur() {
-      if (UI !== 'fr' || !PKM) return ''; const [E, Z] = await Promise.all([lire('data/erreurs.json'), lire('data/erreurs-zones.json')]); if (!E || !Z) return '';
-      const l = []; for (const [k, ix] of Object.entries(E.cartes || {})) { const c = BYKEY.get(k); if (!c || !hasImg(c)) continue; for (const i of ix) if (Z[i] && E.e[i] && ['corrigee', 'variante'].includes(E.e[i][0]) && E.e[i][3].length < 130 && !/on ne sait pas/.test(E.e[i][3])) l.push([c, i]); }
-      const t = tire(l, 'erreur'); if (!t) return ''; const [c, i] = t, z = Z[i];
-      return bloc('erreur', F('{0} existe avec et sans erreur', cardName(c)), E.e[i][3], `<div class="acj-er" aria-hidden="true"><div class="acj-g">${carte(c)}<i class="acj-zo" style="left:${z[0]}%;top:${z[1]}%;width:${z[2]}%;height:${z[3]}%"></i></div></div>`, `<a class="acp-go" href="${lienCarte(c)}">${tr('Vérifier la mienne')}</a>`);
     }
   };
   /* ---------- 6. L'artiste de la semaine, plus bas dans l'accueil (viewGalerieHome) ---------- */
@@ -284,8 +277,14 @@
       <div class="ar-cs">${ART.l.slice(0, 5).map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span></span><span class="ar-lg"><em>${esc(cardName(c))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
       <div class="acp-a"><a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a></div></section>`;
   }
+  /* ---------- 7. Le Pokémon en vogue : ses 10 cartes les plus cotées, celles de sa moyenne (28/12/2026, Jérémie : « on voit rien », « son top 10 ») ---------- */
+  function vogue(x) {
+    return `<section class="acr acr-v"><div class="acp-h2"><b class="acp-t">${tr('Le Pokémon en vogue ce mois-ci')}</b><span class="acp-s"><b>${esc(x.name)}</b><br>${esc(F('Top {0} : cote moyenne', x.n))}<br><span class="acv-px"><b class="num">${eurC(x.avg)}</b> ${pct(x.ch)}</span></span></div>
+      <div class="ar-cs">${x.cards.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${cimg(c, { big: true })}</span></span><span class="ar-lg"><em>${esc(setName(c.set))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
+      <div class="acp-a"><a class="acp-go" href="#/recherche?dex=${x.dex}">${tr('Voir ses cartes')}</a></div></section>`;
+  }
   // Les quiz et les votes d'abord, un type différent chaque jour ; si un type n'a rien à montrer, le suivant prend sa place
-  const TOUR = ['quizpokemon', 'cache', 'vote', 'quizillustrateur', 'erreur', 'quizserie', 'salle'];
+  const TOUR = ['quizpokemon', 'cache', 'vote', 'quizillustrateur', 'quizserie', 'salle'];
   let J = null; // { sig, html, p }
   const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur()].join('|');
   async function choisirJour() {
@@ -347,5 +346,5 @@
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
+  window.CallItPortes = { haut, artiste, vogue, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
 })();

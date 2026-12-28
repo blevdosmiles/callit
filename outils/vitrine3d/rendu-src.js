@@ -12,6 +12,8 @@ let rendu = null, pmrem = null, envTex = null;
 const chargeTex = (url, srgb) => new Promise(ok => new THREE.TextureLoader().load(url, t => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; ok(t); }, undefined, () => ok(null)));
 const chargeImg = url => new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = url; });
 const chargeModele = (base, id) => MODELES[id] || (MODELES[id] = new Promise((ok, ko) => new GLTFLoader().load(`${base}${id}/${id}.gltf`, g => ok(g.scene), undefined, ko)));
+// Argent : le modèle scanné est doré ; on garde son relief et ses ombres, on enlève la couleur de sa photo (28/12/2026)
+const enArgent = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  { float g = dot( diffuseColor.rgb, vec3( .3, .59, .11 ) ); diffuseColor.rgb = min( vec3( .96, .98, 1. ) * g * 3.2, vec3( .92 ) ); }'); }; m.metalness = .35; return m; };
 const lum = hex => { const c = new THREE.Color(hex); return .2126 * c.r + .7152 * c.g + .0722 * c.b; };
 
 // Papier peint à rayures, dessiné (deux teintes du même ton) avec un léger grain de papier
@@ -37,7 +39,8 @@ function grainPeinture() {
 }
 
 // Étiquette du boîtier CallIt! des gradées : la même que dans la salle 3D (année + set, nom, numéro ; CallIt! et la note ; filet vert)
-const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#1d1d22', '#2f9e6a', '#1d1d22', '#55555c'], noir: ['#121214', '#f2f0ea', '#4cc98a', '#3a3a40', '#a9a69e'], or: ['#c9a24a', '#1d1a12', '#1d6b47', '#6e5522', '#4a3d22'] };
+// Écriture toute noire sur le doré, toute blanche sur le noir (28/12/2026, Jérémie) ; « It! » reste vert
+const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#1d1d22', '#2f9e6a', '#1d1d22', '#55555c'], noir: ['#121214', '#ffffff', '#4cc98a', '#3a3a40', '#ffffff'], or: ['#c9a24a', '#000000', '#1d6b47', '#6e5522', '#000000'] };
 function etiquette({ etq, note }, teinte) {
   const E = etq || {}, c = document.createElement('canvas'); c.width = 640; c.height = 160; const g = c.getContext('2d');
   const [fond, encre, vert, bord, gris] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc;
@@ -49,8 +52,8 @@ function etiquette({ etq, note }, teinte) {
   const haut = [E.annee, E.set].filter(Boolean).join(' ').toUpperCase(), bas = E.num ? '#' + E.num : '';
   ligne(haut, 600, 22, 13, 44, gris); ligne(String(E.nom || '').toUpperCase(), 700, 36, 18, 88, encre); ligne(bas, 600, 22, 13, 124, gris);
   g.fillStyle = encre; g.globalAlpha = .35; g.fillRect(470, 30, 3, 98); g.globalAlpha = 1;
-  g.font = '700 24px Fraunces, Georgia, serif'; const wc = g.measureText('Call').width, wi = g.measureText('It!').width, x0 = 548 - (wc + wi) / 2;
-  g.fillStyle = encre; g.fillText('Call', x0, 48); g.fillStyle = vert; g.fillText('It!', x0 + wc, 48);
+  const yc = note ? 48 : 92; g.font = `700 ${note ? 24 : 38}px Fraunces, Georgia, serif`; const wc = g.measureText('Call').width, wi = g.measureText('It!').width, x0 = 548 - (wc + wi) / 2;
+  g.fillStyle = encre; g.fillText('Call', x0, yc); g.fillStyle = vert; g.fillText('It!', x0 + wc, yc);
   g.textAlign = 'center'; g.fillStyle = encre; g.font = '700 70px Fraunces, Georgia, serif'; g.fillText(String(note || ''), 548, 124);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
@@ -103,9 +106,9 @@ export async function rendre(o) {
     if (img) { const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.needsUpdate = true; carte.material.map = t; }
     carte.castShadow = carte.receiveShadow = true;
     if (c.gradee) {
-      // boîtier en plexiglas épais, étiquette en haut
+      // boîtier en plexiglas épais, étiquette en haut (simple transparence : la « transmission » de three.js rendait la carte floue)
       const eH = cw * .27, bw = cw + cm(.9) * s, bh = ch + eH + cm(1.6) * s, ep = cm(.7) * s;
-      const boite = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, ep, 4, cm(.35) * s), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, transmission: .92, thickness: ep, ior: 1.49, envMapIntensity: 1.4 }));
+      const boite = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, ep, 4, cm(.35) * s), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, transparent: true, opacity: .13, depthWrite: false, envMapIntensity: 1.4 }));
       boite.position.set(0, 0, ep / 2); boite.castShadow = true; g.add(boite);
       const fond = new THREE.Mesh(new THREE.PlaneGeometry(bw - cm(.3) * s, bh - cm(.3) * s), new THREE.MeshStandardMaterial({ color: '#202024', roughness: .6, transparent: true, opacity: .25 })); fond.position.z = cm(.05); g.add(fond);
       const et = new THREE.Mesh(new THREE.PlaneGeometry(cw + cm(.2) * s, eH), new THREE.MeshStandardMaterial({ map: etiquette(c.gradee, c.gradee.teinte), roughness: .5 }));
@@ -117,7 +120,7 @@ export async function rendre(o) {
       src.traverse(m => { if (!m.isMesh) return; m.castShadow = m.receiveShadow = true; const n = (m.material.name || '').toLowerCase();
         if (n.includes('glass')) m.visible = false;
         else if (n.includes('canvas') || n.includes('artwork')) { ouv = m; m.material = new THREE.MeshStandardMaterial({ color: C.pp || '#e9e2d3', roughness: .95 }); }
-        else if (C.fc || C.fm != null) { m.material = m.material.clone(); if (C.fc) m.material.color = new THREE.Color(C.fc); if (C.fm != null) m.material.metalness = C.fm; if (C.fr != null) m.material.roughness = C.fr; } });
+        else if (C.fc || C.fm != null) { m.material = m.material.clone(); if (C.fc) m.material.color = new THREE.Color(C.fc); if (C.fm != null) m.material.metalness = C.fm; if (C.fr != null) m.material.roughness = C.fr; if (C.argent) enArgent(m.material); } });
       inner.updateMatrixWorld(true);
       const bo = new THREE.Box3().setFromObject(ouv || inner), so = bo.getSize(new THREE.Vector3()), co = bo.getCenter(new THREE.Vector3()), bf = new THREE.Box3().setFromObject(inner);
       const mb = cm(C.mb || 1.1) * s, sx = (cw + 2 * mb) / so.x, sy = (ch + 2 * mb) / so.y, kz = Math.max(sx, sy);
