@@ -104,16 +104,24 @@
     im.decode().then(() => { if (ici === champ && ici.isConnected && !scene && possible()) lance(c, boite); else abandon(); }, abandon);
   }
 
+  // Chaque lettre dans son propre morceau, exactement où elle était : à la suite l'une de l'autre, elles perdaient les écarts réglés
+  // par la police et le texte se décalait (28/12/2026, Jérémie)
+  function separe(texte) {
+    const n = texte.firstChild, x0 = texte.getBoundingClientRect(), g = document.createRange(), l = []; let i = 0;
+    for (const c of n.data) { g.setStart(n, i); g.setEnd(n, i += c.length); l.push([c, g.getBoundingClientRect().left - x0.left]); }
+    texte.style.width = x0.width + 'px'; texte.innerHTML = l.map(([c, x]) => `<i style="left:${x}px">${esc(c)}</i>`).join('');
+    return [...texte.children];
+  }
+
   function lance(c, boite) {
     const texte = champ.querySelector('.bh-lg'), mot = texte.textContent, r0 = champ.getBoundingClientRect(), W = r0.width;
     const bord = texte.getBoundingClientRect().right - r0.left; if (W - bord < 120) { boite.remove(); return suite(SUIVANTE); } // pas la place à côté du texte
-    texte.innerHTML = [...mot].map(x => `<i>${esc(x)}</i>`).join('');
     const nom = document.createElement('span'); nom.className = 'bh-nom'; nom.innerHTML = `<b>${esc(cardName(c))}</b>${eurC(price(c))}`; texte.after(nom);
-    const [fond, k, devant] = boite.children, lettres = [...texte.children];
+    const [fond, k, devant] = boite.children, genre = ORDRE[rang++ % ORDRE.length], lettres = genre === 'requin' ? separe(texte) : []; // ailleurs, le texte ne bouge pas
     const nuit = racine.dataset.theme === 'dark';
     const s = scene = { boite, nom, texte, mot, k, fond, devant, lettres, W, bord, lx: lettres.map(e => { const r = e.getBoundingClientRect(); return r.left + r.width / 2 - r0.left; }),
       couleurs: nuit ? ['#1c4358', '#2f7fa3', '#1b4c69', '#a9dcef', '#d5eef7'] : ['#d3e8f1', '#a5d3e8', '#7dbbd8', '#ffffff', '#7dbbd8'], raf: 0 };
-    const a = SORTIES[ORDRE[rang++ % ORDRE.length]](s); let t = 0, w = 0, h = 0, dessus = false, avant = 0;
+    const a = SORTIES[genre](s); let t = 0, w = 0, h = 0, dessus = false, avant = 0;
     k.addEventListener('pointerenter', () => { dessus = true; }); k.addEventListener('pointerleave', () => { dessus = false; });
     k.addEventListener('click', () => { dessus = false; t = Math.max(t, a.garde[1]); }); // la fiche s'ouvre, la carte replonge
     const pas = now => {
