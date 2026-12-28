@@ -119,6 +119,12 @@
 .ar-l + .ar-l { position: absolute; inset: 0; }
 .ar-lg em { display: block; font-style: normal; font-size: 13px; line-height: 1.35; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-lg b { height: 20px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; font-weight: 600; }
+/* Boutons du bloc (28/12/2026) : un contour fin au lieu du pavé gris, et « Tout voir » avec sa flèche */
+.acr .acp-go { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 28%, transparent); }
+.acr .acp-go:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.acr .acp-tv { gap: 4px; }
+.acr .acp-tv::after { content: ""; flex: none; width: 6px; height: 6px; margin: 1px 4px 0 2px; border: solid currentColor; border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.acr .acp-tv:hover { text-decoration: underline; text-underline-offset: 4px; }
 .ar-sa { padding: 2px 5px; border-radius: 5px; background: #f3c969; color: #221a05; font: 700 10.5px/1.2 var(--sans); }
 
 /* 4 et 5. Quiz et bloc du jour */
@@ -240,12 +246,13 @@
   .t5-fl button:hover { background: rgba(255, 255, 255, .26); }
   .t5-fl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .acp-h .t5-dots { left: 140px; right: auto; bottom: 53px; }
-  /* Art Rares : titre et boutons à gauche, cinq cartes à droite */
-  .acr { height: 272px; }
-  .acp > .sk.acr { height: 272px; }
-  .acr .acp-h2 { position: absolute; left: 28px; top: 36px; width: 220px; }
-  .acr .acp-a { position: absolute; left: 28px; bottom: 36px; margin: 0; }
-  .ar-cs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0 0 0 284px; }
+  /* Art Rares : titre et boutons à gauche, cinq cartes à droite. Les cartes donnent la hauteur du bloc (28/12/2026, Jérémie : « une bande
+     noire en dessous ») ; avant qu'elles arrivent, la place gardée a déjà cette hauteur, calculée sur la largeur */
+  .acp > .sk.acr { height: 0; padding: 0 0 calc(27.94% - 6px); }
+  .acr .acp-h2 { position: absolute; left: 28px; top: 24px; width: 220px; }
+  .acr .acp-a { position: absolute; left: 28px; bottom: 24px; margin: 0; flex-direction: column; align-items: flex-start; gap: 4px; }
+  .acr .acp-tv { margin-bottom: -10px; }
+  .ar-cs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin: 0 0 0 236px; }
   .ar-k:nth-child(n+4) { display: block; }
   .acq-g { gap: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .acq { height: 420px; }
@@ -262,7 +269,7 @@
   .acq:only-child > .acj-vo button { width: 188px; } .acq:only-child > .acj-ca { width: 400px; right: 28px; } .acq:only-child > .acj-ev { right: 40px; }
   .acq:only-child > .acp-a { justify-content: flex-start; gap: 24px; } .acq:only-child > .acp-a > .acp-go:only-child { margin: 0; }
 }
-@media (min-width: 700px) and (max-width: 899px) { .ar-k:nth-child(n+4) { display: none; } .ar-cs { grid-template-columns: repeat(3, 104px); justify-content: end; } .acr { height: 240px; } .acq { height: 440px; } }
+@media (min-width: 700px) and (max-width: 899px) { .ar-k:nth-child(n+4) { display: none; } .ar-cs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .acp > .sk.acr { padding-bottom: calc(46.56% - 58px); } .acq { height: 440px; } }
 @media (min-width: 900px) {
   .acp { grid-template-columns: minmax(0, 1.62fr) minmax(0, 1fr); }
   .acp > .acp-h, .acp > .acr, .acp > .acq-g { grid-column: 1 / -1; }

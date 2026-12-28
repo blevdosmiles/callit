@@ -74,6 +74,11 @@ sa liste donne la liste entière dans `window.CallItListe = { page, cles }` ; le
 
 La carte d'avant et celle d'après dépassent sur les bords de la scène (`entourer`, fiche-3d.js) ; les toucher les ouvre. Du titre aux onglets, tout garde la même hauteur d'une carte à l'autre : le texte s'adapte à sa place (`.fc-titre`, `.fc-autre`, `.fc-id`, `.fc-sous`), il ne la change pas. Les prix roulent comme un compteur (`compter`), les lignes de texte tournent sur place (`tourner`, carte-suivante.js).
 
+## La barre du haut sur ordinateur (`barre-haut.js`, `barre-haut.css`)
+Le champ « Chercher » remplace l'onglet Recherche. Sur la Recherche, le vrai champ de la page (`.srch-form`) se pose dessus : il n'y en a
+jamais deux. Ailleurs, une vraie carte Pokémon à petit prix en sort 2,5 s après l'arrivée puis toutes les 20 s, de trois façons à tour de rôle
+(`SORTIES`) ; jamais pendant qu'on écrit, ni sous 1 000 px, ni si l'appareil demande moins d'animations. Le téléphone n'est pas concerné.
+
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
 - **60 % de fond neutre** : gris clair (Galerie), blanc (Marché), gris très foncé en mode sombre.
