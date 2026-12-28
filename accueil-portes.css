@@ -308,4 +308,4 @@
   .home-head .dp-l { flex: 1 1 0; min-width: 0; align-items: flex-start; border-top: 0; padding: 12px 0; }
 }
 .acr-w .cimg { padding: 0 !important; background: none; }
-.hb .cp-home > * { margin-left: 0 !important; margin-right: 0 !important; } .hb-l > .sect:first-child { padding-top: 12px; }
+.hb-l > .sect:first-child { padding-top: 12px; }
