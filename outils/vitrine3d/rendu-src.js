@@ -39,6 +39,8 @@ function grainPeinture() {
 }
 
 // Étiquette du boîtier CallIt! des gradées : la même que dans la salle 3D (année + set, nom, numéro ; CallIt! et la note ; filet vert)
+// Slab doré ou noir choisi dans « Cadre » : le fond du boîtier prend la couleur, autour de la carte
+const COQUES = { or: { color: '#d3a43c', roughness: .38, metalness: .25 }, noir: { color: '#0d0d0f', roughness: .45 } };
 const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#1d1d22', '#2f9e6a', '#1d1d22', '#55555c'], noir: ['#121214', '#f2f0ea', '#4cc98a', '#3a3a40', '#a9a69e'], or: ['#c9a24a', '#1d1a12', '#1d6b47', '#6e5522', '#4a3d22'] };
 function etiquette({ etq, note }, teinte) {
   const E = etq || {}, c = document.createElement('canvas'); c.width = 640; c.height = 160; const g = c.getContext('2d');
@@ -109,7 +111,7 @@ export async function rendre(o) {
       const eH = cw * .27, bw = cw + cm(.9) * s, bh = ch + eH + cm(1.6) * s, ep = cm(.7) * s;
       const boite = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, ep, 4, cm(.35) * s), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, transparent: true, opacity: .13, depthWrite: false, envMapIntensity: 1.4 }));
       boite.position.set(0, 0, ep / 2); boite.castShadow = true; g.add(boite);
-      const fond = new THREE.Mesh(new THREE.PlaneGeometry(bw - cm(.3) * s, bh - cm(.3) * s), new THREE.MeshStandardMaterial({ color: '#202024', roughness: .6, transparent: true, opacity: .25 })); fond.position.z = cm(.05); g.add(fond);
+      const fond = new THREE.Mesh(new THREE.PlaneGeometry(bw - cm(.3) * s, bh - cm(.3) * s), new THREE.MeshStandardMaterial(COQUES[c.gradee.coque] || { color: '#202024', roughness: .6, transparent: true, opacity: .25 })); fond.position.z = cm(.05); g.add(fond);
       const et = new THREE.Mesh(new THREE.PlaneGeometry(cw + cm(.2) * s, eH), new THREE.MeshStandardMaterial({ map: etiquette(c.gradee, c.gradee.teinte), roughness: .5 }));
       et.position.set(0, bh / 2 - cm(.55) * s - eH / 2, ep * .55); g.add(et);
       carte.position.set(0, -bh / 2 + cm(.5) * s + ch / 2, ep * .55); g.add(carte);
