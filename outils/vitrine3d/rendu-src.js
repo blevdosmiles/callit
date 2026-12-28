@@ -78,8 +78,8 @@ function etiquette({ etq, note, sous, est }, teinte) {
 // CallIt! gravé en bas du boîtier
 function gravure() {
   const c = document.createElement('canvas'); c.width = 760; c.height = 190; const g = c.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 12; g.shadowOffsetY = 4;
-  g.font = '700 150px Fraunces, Georgia, serif'; const a = g.measureText('Call').width, x = 380 - (a + g.measureText('It!').width) / 2;
-  g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText('Call', x, 140); g.fillStyle = '#4cc98a'; g.fillText('It!', x + a, 140); return texteEtq(c);
+  g.font = '700 150px Fraunces, Georgia, serif'; const a = g.measureText('Call').width, m = g.measureText('CallIt!'), x = 380 - (a + g.measureText('It!').width) / 2, y = 95 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; // centré sur la hauteur réelle des lettres
+  g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText('Call', x, y); g.fillStyle = '#5fe3a1'; g.fillText('It!', x + a, y); return texteEtq(c);
 }
 
 /* o = { w, h, dpr, base, mur: {...}, cadre: {...}, cartes: [{ x, y, w, h, img, gradee }], neon: { x, y, w, h, couleurs } }
@@ -131,14 +131,14 @@ export async function rendre(o) {
     carte.castShadow = carte.receiveShadow = true;
     if (c.gradee) {
       // boîtier en plexiglas épais, étiquette en haut (simple transparence : la « transmission » de three.js rendait la carte floue)
-      const eH = cw * .27, bw = cw + cm(.9) * s, bh = ch + eH + cm(1.6) * s, ep = cm(.7) * s;
+      const eH = cw * .27, bw = cw + cm(.9) * s, bh = ch + eH + cm(1.9) * s, ep = cm(.7) * s;
       const boite = new THREE.Mesh(new RoundedBoxGeometry(bw, bh, ep, 4, cm(.35) * s), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .06, transparent: true, opacity: .13, depthWrite: false, envMapIntensity: 1.4 }));
       boite.position.set(0, 0, ep / 2); boite.castShadow = true; g.add(boite);
       const fond = new THREE.Mesh(new THREE.PlaneGeometry(bw - cm(.3) * s, bh - cm(.3) * s), new THREE.MeshStandardMaterial({ color: '#202024', roughness: .6, transparent: true, opacity: .25 })); fond.position.z = cm(.05); g.add(fond);
       const et = new THREE.Mesh(new THREE.PlaneGeometry(cw + cm(.2) * s, eH), new THREE.MeshStandardMaterial({ map: etiquette(c.gradee, c.gradee.teinte), roughness: .5 }));
       et.position.set(0, bh / 2 - cm(.55) * s - eH / 2, ep * .55); g.add(et);
-      carte.position.set(0, -bh / 2 + cm(.5) * s + ch / 2, ep * .55); g.add(carte);
-      const gr = new THREE.Mesh(new THREE.PlaneGeometry(cm(1.9) * s, cm(.475) * s), new THREE.MeshBasicMaterial({ map: gravure(), transparent: true })); gr.position.set(0, -bh / 2 + cm(.25) * s, ep + 1); g.add(gr);
+      carte.position.set(0, -bh / 2 + cm(.8) * s + ch / 2, ep * .55); g.add(carte);
+      const gr = new THREE.Mesh(new THREE.PlaneGeometry(cm(2.2) * s, cm(.55) * s), new THREE.MeshBasicMaterial({ map: gravure(), transparent: true, toneMapped: false })); gr.position.set(0, -bh / 2 + cm(.475) * s, ep + 1); g.add(gr); // au milieu de la bande visible sous la carte (0,8 cm moins le bord de 0,15)
     } else if (modele) {
       const src = modele.clone(true), inner = new THREE.Group(); inner.add(src); if (C.rot) inner.rotation.z = Math.PI / 2;
       let ouv = null;
