@@ -1,0 +1,54 @@
+/* Barre du haut sur ordinateur (28/12/2026, Jérémie) : le champ « Chercher » prend la place de l'onglet Recherche, le profil et le menu
+   n'ont plus de rond gris. De temps en temps, une vraie carte sort du champ (barre-haut.js). Au téléphone, rien ne change. */
+.bh-ch { display: none; }
+@media (min-width: 700px) {
+  #app { padding-top: 58px; }
+  .tabs nav { padding: 12px 16px; gap: 4px; }
+  .tabs .brand { margin: 0 20px 0 0; padding: 0; line-height: 1; }
+  .tabs .brand .logo { font-size: 32px !important; }
+  .tabs nav > a:not(.brand) { padding: 12px; line-height: 20px; }
+  .tabs nav > a[aria-current="page"]:not(.brand)::after { left: 12px; right: 12px; bottom: 4px; }
+  .tabs .tabs-end { gap: 4px; margin: 0 -10px 0 auto; }
+  .tabs .tabs-end .iconbtn { width: 44px; height: 44px; background: none; color: var(--muted); }
+  .tabs .tabs-end .iconbtn:hover, .tabs .tabs-end .iconbtn[aria-current="page"] { background: var(--chip); color: var(--ink); }
+  /* L'accueil gardé d'une visite d'avant n'a pas encore le champ : il garde son onglet Recherche le temps d'être remplacé */
+  .tabs nav:has(> .bh-ch) > a[href="#/recherche"] { display: none; }
+
+  .bh-ch { position: relative; flex: 1 1 0; min-width: 0; height: 44px; box-sizing: border-box; margin: 0 12px 0 20px; padding: 0 16px; display: flex; align-items: center; gap: 12px; border-radius: var(--r-s); background: var(--surface); color: var(--muted); font: 400 15px/20px var(--sans); }
+  .tabs .bh-ch > svg { position: relative; z-index: 2; flex: none; width: 18px; height: 18px; pointer-events: none; }
+  .tabs .bh-ch > .bh-l { position: absolute; inset: 0; min-width: 0; padding: 0; border-radius: inherit; }
+  .bh-ch:has(> .bh-l:hover) { color: var(--ink); }
+  .bh-tx { position: relative; z-index: 2; flex: 1; min-width: 0; height: 20px; white-space: nowrap; pointer-events: none; }
+  .bh-tx > span { position: absolute; left: 0; top: 0; height: 20px; max-width: 100%; }
+  .bh-tx > .bh-co { display: none; }
+  .bh-tx i { font-style: normal; display: inline-block; white-space: pre; }
+  .bh-tx > .bh-nom { overflow: hidden; text-overflow: ellipsis; visibility: hidden; }
+  .bh-tx > .bh-nom b { font-weight: 600; color: var(--ink); margin-right: 8px; }
+
+  /* La carte qui sort : coupée par le bas du champ, elle dépasse seulement en haut */
+  .bh-sc { position: absolute; inset: 0; clip-path: inset(-12px 0 0 0 round 0 0 var(--r-s) var(--r-s)); pointer-events: none; }
+  .tabs .bh-sc svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+  .tabs .bh-sc .bh-k { position: absolute; left: -20px; top: -28px; width: 40px; height: 56px; min-width: 0; padding: 0; border-radius: 3px; pointer-events: auto; will-change: transform; }
+  .bh-k img { display: block; width: 100%; height: 100%; border-radius: 3px; object-fit: cover; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+  .bh-k.vu::before { content: ''; position: absolute; inset: -20px -44px -20px -20px; } /* elle se redresse sous la souris sans lui échapper */
+
+  /* Sur la Recherche, le champ de la page vient dans la barre : un seul champ, à la même place (barre-haut.js donne --bh-x et --bh-w) */
+  .bh-pret .srch-form { position: fixed; z-index: 11; top: 12px; left: var(--bh-x); width: var(--bh-w); height: 44px; padding: 0 !important; }
+  .bh-pret .srch-form .search { height: 44px; padding-left: 46px; border: 0; background: transparent; font-size: 15px; border-radius: var(--r-s); text-overflow: ellipsis; }
+  .bh-pret .srch-form .srch-cam { right: 4px; bottom: 2px; }
+  .bh-pret #app:has(> .srch-form) .bh-tx, .bh-pret #app:has(> .srch-form) .bh-l { visibility: hidden; }
+  .bh-pret #app.enter > .srch-form { animation: none; }
+}
+@media (min-width: 700px) and (max-width: 1000px) {
+  .tabs nav { padding: 12px 16px; gap: 0; }
+  .tabs .brand { margin-right: 12px; }
+  .bh-ch { margin-left: 12px; }
+  .bh-tx > .bh-lg { display: none; } .bh-tx > .bh-co { display: block; overflow: hidden; text-overflow: ellipsis; }
+}
+/* Changement d'écran : le champ reste posé sur la barre, comme elle */
+@media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .vt-glisse .srch-form, .vt-fiche .srch-form { view-transition-name: barre-champ; }
+  ::view-transition-group(barre-champ) { animation: none; z-index: 4; }
+  ::view-transition-old(barre-champ) { animation: none; opacity: 0; }
+  ::view-transition-new(barre-champ) { animation: none; }
+}
