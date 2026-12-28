@@ -787,7 +787,10 @@ async function chercherCadeau(env, part, marche, pays, params, filtre) {
     return r.ok ? await r.json() : null;
   } catch (e) { return null; }
 }
-export function annoncesCadeau(d, { t, q, l, n, vieux }) {
+// Le filtre deliveryCountry d'eBay laisse passer des vendeurs qui n'envoient pas chez le proche : vérifié le 28/12/2026 sur 18 annonces
+// françaises pour l'Italie, 16 sans port ni date dans la recherche, toutes les 16 sans livraison vers l'Italie. Dans le pays du proche, on garde.
+export const livrePas = (x, pays) => !!(pays && x.pays && x.pays !== pays && x.port == null && !x.a2);
+export function annoncesCadeau(d, { t, q, l, n, vieux }, pays) {
   const num = t === 'carte' ? ((/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[1] || '').replace(/^0+/, '') : '', noms = sansAccent(n).split('|').filter(Boolean), out = [];
   for (const i of (d && d.itemSummaries) || []) {
     const titre = i.title || '', opts = i.buyingOptions || [];
@@ -802,7 +805,7 @@ export function annoncesCadeau(d, { t, q, l, n, vieux }) {
       a1: e.minEstimatedDeliveryDate || null, a2: e.maxEstimatedDeliveryDate || null, ...offrePossible(i), url: i.itemWebUrl, ...(t !== 'carte' && i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}) });
   }
   // Moins du quart du prix du milieu : souvent une copie. Un vendeur compte une fois, avec son annonce la moins chère.
-  const cout = x => x.p + (x.port || 0), tri = out.sort((a, b) => cout(a) - cout(b)), plancher = tri.length >= 5 ? tri[tri.length >> 1].p / 4 : 0, vus = new Set();
+  const cout = x => x.p + (x.port || 0), tri = out.filter(x => !livrePas(x, pays)).sort((a, b) => cout(a) - cout(b)), plancher = tri.length >= 5 ? tri[tri.length >> 1].p / 4 : 0, vus = new Set();
   return tri.filter(x => x.p >= plancher && !vus.has(x.u) && vus.add(x.u));
 }
 // Nom de chaque langue sur chaque site eBay (« Langue:{Français} »), gardé 30 jours
@@ -817,7 +820,7 @@ function retenirLangue(ctx, s, l, v) {
   ctx.waitUntil(caches.default.put(cleLangue(s, l), new Response(v, { headers: { 'cache-control': 'public, max-age=2592000' } })));
 }
 async function lireCadeau(env, ctx, part, site, pays, c) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau5?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau6?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
   const deja = await cache.match(cle); if (deja) return deja.json();
   const marche = MARCHES[site]; let d = null;
   if (c.t === 'carte') {
@@ -835,11 +838,11 @@ async function lireCadeau(env, ctx, part, site, pays, c) {
       }
       const lu = await chercherCadeau(env, part, MARCHES[s], pays, { q: c.q, category_ids: CAT_JEUX, ...(v ? { aspect_filter: `categoryId:${CAT_JEUX},${v}` } : {}) }, ',conditionIds:{4000}');
       if (lu) d = lu;
-      if (!lu || (lu.itemSummaries || []).length) break;
+      if (!lu || (lu.itemSummaries || []).length && annoncesCadeau(lu, c, pays).length === annoncesCadeau(lu, c).length || annoncesCadeau(lu, c, pays).length) break; // tous trop loin : le site suivant
     }
   } else d = await chercherCadeau(env, part, marche, pays, { q: c.q, ...(c.t === 'scelle' ? { category_ids: CAT_SCELLE } : {}) }, ',conditionIds:{1000}');
   if (!d) return null;
-  const annonces = annoncesCadeau(d, c), res = { n: annonces.length, annonces: annonces.slice(0, 12) };
+  const annonces = annoncesCadeau(d, c, pays), res = { n: annonces.length, annonces: annonces.slice(0, 12) };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
   return res;
 }

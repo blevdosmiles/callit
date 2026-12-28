@@ -157,7 +157,7 @@
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
   const PALIERS = [10, 15, 20, 30, 40, 50, 60, 80, 100, 150, 200, 300, 500, Infinity];
   const P = { code: '', d: null, etat: '', quand: 'calme', date: '', budget: PALIERS.length - 1, glisse: false, par: {}, pas: {}, get places() { return this.par[this.onglet] || []; }, set places(v) { this.par[this.onglet] = v; }, get passees() { return this.pas[this.onglet] || (this.pas[this.onglet] = new Set()); }, set passees(v) { this.pas[this.onglet] = v; }, // par onglet : on retrouve ses cartes comme on les a laissées
-    images: new Set(), avance: 0, lus: new Map(), par2: {}, lots: new Map(), lotsPrets: new Set(), etats: new Map(), lotsOuv: false, lot: '', // au départ sans limite : ses envies d'abord, toutes visibles
+    images: new Set(), avance: 0, lus: new Map(), par2: {}, lots: new Map(), lotsPrets: new Set(), etats: new Map(), livre: new Map(), lotsOuv: false, lot: '', // au départ sans limite : ses envies d'abord, toutes visibles
     ouv: '', plis: new Set(), prix: new Map(), lang: {}, onglet: 0, montre: 6, cp: '', shops: null, shopsEtat: '', lieu: '', achat: null, pays: '', sortie: null, offres: {} };
   const jeton = () => { let j = load('listeJeton', ''); if (!j) save('listeJeton', j = alea(24)); return j; };
   const ici = () => parseHash().parts[0] === 'liste';
@@ -205,7 +205,7 @@
   async function lireScelle(k, c) {
     if (P.prix.has(c) || scellesEnCours.has(c)) return; scellesEnCours.add(c); const x = scelle(k), code = P.code, la = court(P.d.cartes);
     const lu = await CallItOuAcheter.annonces(x); scellesEnCours.delete(c); if (P.code !== code) return;
-    const l = lu.muet ? null : lu.offres.filter(o => !o.loin && (x.asia || o.langue === la || !o.langue));
+    const l = lu.muet ? null : lu.offres.filter(o => !o.loin && (x.asia || o.langue === la || !o.langue) && !(o.pays && o.pays !== pays() && o.port == null && !o.a2)); // livraison chez le proche pas proposée
     P.prix.set(c, l && { n: l.length, annonces: l.map(o => ({ u: o.v || 'eBay', av: o.av, p: o.prix, d: 'EUR', port: o.port, pays: o.pays, a1: o.a1, a2: o.a2, of: o.of, url: o.u, im: o.im })) }); if (ici()) bouge(dessiner);
   }
   async function vider() {
@@ -344,11 +344,16 @@
       try { const x = await fetch(SHARE_API + '/api/ebay/etats?' + new URLSearchParams({ m: siteEbay(), ids: ids.join(',') })), d = x.ok ? await x.json() : { etats: {} }; ids.forEach(id => P.etats.set(id, d.etats[id] || null)); } catch (e) { break; }
       if (P.code !== code) return;
     }
+    if (lues) for (let i = 0; i < 2; i++) { // un vendeur d'un autre pays doit livrer chez le proche : lu sur une de ses annonces
+      const loin = lots(t).filter(g => g.pays && g.pays !== pays() && g.ok[0].id && !P.livre.has(g.u)); if (!loin.length) break;
+      try { const p = new URLSearchParams({ p: pays() }); loin.forEach(g => p.append('a', siteEbay() + ':' + g.ok[0].id)); const x = await fetch(SHARE_API + '/api/ebay/livraison?' + p), d = x.ok ? (await x.json()).livraison : {}; loin.forEach(g => { const v = d[g.ok[0].id]; P.livre.set(g.u, !(v && v.non)); }); } catch (e) { break; }
+      if (P.code !== code) return;
+    }
     P.lotsPrets.add(cle); if (ici()) bouge(dessiner);
   }
   function lots(t) { // les cartes les mieux placées par rapport à la cote, tant que le total tient dans le budget
     const lues = P.lots.get(cleT(t)); if (!Array.isArray(lues)) return [];
-    const bons = lues.filter(([c]) => P.offres[c.key] !== 'pris').map(([c, d]) => [c, { ...d, vendeurs: d.vendeurs.map(v => ({ ...v, e: P.etats.get(v.id) || v.e })).filter(v => !v.e || COND_RANK[v.e] <= COND_RANK.EX) }]);
+    const bons = lues.filter(([c]) => P.offres[c.key] !== 'pris').map(([c, d]) => [c, { ...d, vendeurs: d.vendeurs.filter(v => P.livre.get(v.u) !== false).map(v => ({ ...v, e: P.etats.get(v.id) || v.e })).filter(v => !v.e || COND_RANK[v.e] <= COND_RANK.EX) }]);
     return CallItLots.grouper(bons).brut.map(g => { const ok = []; let tot = 0; for (const x of g.cartes.slice().sort((a, b) => (a.p == null) - (b.p == null) || a.p - b.p)) if (!(x.p > .25) && ok.length < 6 && toUser(tot + x.px) <= budget()) { ok.push(x); tot += x.px; } return { ...g, ok, tot }; })
       .filter(g => g.ok.length > 1).sort((a, b) => b.ok.length - a.ok.length || a.tot - b.tot).slice(0, 3);
   }
@@ -498,7 +503,7 @@
   }
 
   async function ouvrir(code) {
-    P.lus.clear(); P.lots.clear(); P.lotsPrets.clear(); Object.assign(P, { lotsOuv: false, lot: '', par: {}, pas: {}, avance: 0, code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
+    P.lus.clear(); P.lots.clear(); P.lotsPrets.clear(); P.livre.clear(); Object.assign(P, { lotsOuv: false, lot: '', par: {}, pas: {}, avance: 0, code, d: null, etat: '', ouv: '', prix: new Map(), lang: {}, onglet: 0, montre: 6, shops: null, shopsEtat: '', lieu: '', achat: null, sortie: null, offres: {} }); P.plis.clear(); file = [];
     const mien = Object.values(liens()).find(l => l.code === code);
     const [r, p] = await Promise.all([fetch(`${API}/${code}?${mien ? 'cle=' + mien.cle : 'j=' + jeton()}`).catch(() => null), P.pays ? null : fetch(SHARE_API + '/api/pays').then(x => x.json()).catch(() => null)]);
     if (P.code !== code) return; if (p && p.pays && COUNTRY[p.pays]) P.pays = p.pays;

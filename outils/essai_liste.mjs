@@ -41,6 +41,7 @@ t('protection pour ETB', noms([an('Boîtier acrylique ETB Pokémon', 18), an('ET
 t('port et dates lus sur l’annonce', [livraisonDe(an('x', 5, envoi)).port, livraisonDe(an('x', 5))], [4.5, null]);
 const zone = (inclus, exclus = []) => ({ shipToLocations: { regionIncluded: inclus.map(([regionType, regionId]) => ({ regionType, regionId })), regionExcluded: exclus.map(regionId => ({ regionId })) } });
 t('livre ou non ce pays', [livreVers({}, 'IT'), livreVers(zone([['COUNTRY', 'FR']]), 'IT'), livreVers(zone([['WORLDWIDE', 'WORLDWIDE']], ['IT']), 'IT'), livreVers(zone([['WORLD_REGION', 'EUROPE']]), 'IT')], [true, false, false, true]);
+t('vendeur étranger sans port ni date écarté', ['FR', 'IT'].map(p => annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, { itemLocation: { country: 'FR' }, shippingOptions: [] }), an('Psyduck 175/165', 50, { itemLocation: { country: 'FR' }, ...envoi, seller: { username: 'b' } })] }, carte, p).length), [2, 1]);
 t('offre possible', annoncesCadeau({ itemSummaries: [an('Psyduck 175/165', 45, { buyingOptions: ['FIXED_PRICE', 'BEST_OFFER'] }), an('Psyduck 175/165 b', 50)] }, carte).map(x => x.of), [1, undefined]);
 const G = new Map(); globalThis.caches = { default: { match: async r => G.get(r.url)?.clone(), put: async (r, v) => { G.set(r.url, v); } } };
 let appels = 0;
