@@ -1,0 +1,38 @@
+/* Le style de la personne (gouts.js) : bloc de l'accueil, test et résultat */
+.gou-b { display: grid; gap: 16px; overflow: hidden; }
+.gou-att { min-height: 368px; }
+.gou-x { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.gou-x .h2 { margin: 0; } .gou-x p { margin: 0; font-size: 14px; color: var(--muted); } .gou-x p a { color: inherit; text-decoration: none; } .gou-x .btn { margin-top: 12px; }
+.gou-ev { display: flex; justify-content: center; padding: 8px 0; }
+.gou-ev .cimg { flex: none; width: 88px; aspect-ratio: 245 / 342; padding: 0 !important; background: none; border-radius: 6px; overflow: hidden; margin-left: -32px; box-shadow: -4px 4px 16px rgba(0, 0, 0, .3); }
+.gou-ev .cimg:first-child { margin-left: 0; }
+.gou-ev .cimg img, .gou-t .cimg img, .gou-c .cimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gou-l { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .gou-l::-webkit-scrollbar { display: none; }
+.gou-t { flex: none; width: 112px; min-width: 0; font-size: 14px; color: var(--ink); text-decoration: none; }
+.gou-t .cimg { width: 100%; aspect-ratio: 245 / 342; padding: 0 !important; background: none; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
+.gou-t span:not(.fallback) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gou-t b { display: block; margin-top: 4px; font-weight: 700; }
+.gou-p { padding-top: 8px; padding-bottom: 24px; min-height: 60vh; }
+.gou-av { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--muted); }
+.gou-av i { flex: 1; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .gou-av u { display: block; height: 100%; background: var(--gain); }
+.gou-c { width: min(328px, 84vw, 48vh); margin: 16px auto; }
+.gou-c .cimg { width: 100%; aspect-ratio: 245 / 342; padding: 0 !important; background: var(--soft); border-radius: 14px; overflow: hidden; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
+.gou-n { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.gou-n button { height: 44px; padding: 0; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.gou-n button.on { background: var(--gain); color: #fff; } :root[data-theme="dark"] .gou-n button.on { color: #0d1f15; }
+@media (hover: hover) { .gou-n button:not(.on):hover { background: var(--soft); } }
+.gou-le { display: flex; justify-content: space-between; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.gou-r { display: grid; gap: 24px; align-content: start; }
+.gou-r > div { min-width: 0; }
+.gou-r h2 { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.2; } .gou-r h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+.gou-g { display: grid; gap: 12px; margin-top: 16px; font-size: 14px; } .gou-g > div { display: grid; grid-template-columns: 112px 1fr 32px; gap: 12px; align-items: center; }
+.gou-g i { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; } .gou-g u { display: block; height: 100%; border-radius: 4px; background: var(--muted); opacity: .5; } .gou-g .ok u { background: var(--gain); opacity: 1; } .gou-g b { text-align: right; }
+.gou-bt { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.gou-gr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; } .gou-gr .gou-t { width: auto; }
+@media (min-width: 900px) {
+  .gou-b { grid-template-columns: 240px minmax(0, 1fr); align-items: center; gap: 32px; } .gou-att { min-height: 224px; }
+  .gou-ev { justify-content: flex-end; } .gou-ev .cimg { width: 128px; }
+  /* Une rangée pleine, sans carte coupée */
+  .gou-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-template-rows: auto; grid-auto-rows: 0; gap: 0 12px; margin: 0; padding: 0; overflow: hidden; } .gou-l .gou-t { width: auto; overflow: hidden; }
+  .gou-te { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 24px; } .gou-c { width: min(328px, 48vh); margin: 0; }
+  .gou-r { grid-template-columns: 1fr 1fr; gap: 32px; }
+}

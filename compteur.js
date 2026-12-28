@@ -62,9 +62,8 @@
   }
   const ensureCameos = () => { if (!CAMEOS && typeof loadCameos === 'function') loadCameos().then(() => render(true)); };
 
-  /* ---------- Bloc « Mes Pokémon préférés » (Ma collection, accueil) ---------- */
-  // encheres (accueil, revenus.js), appelée seulement bloc ouvert : les enchères de ces Pokémon, à droite sur ordinateur tant qu'il y a la place (3 Pokémon), dessous sinon
-  function bloc(encheres) {
+  /* ---------- Bloc « Mes Pokémon préférés » (Ma collection, profil) ---------- */
+  function bloc() {
     if (!PKM) return '';
     const ds = favDex(); if (!ds.length) return '';
     ensureCameos();
@@ -73,8 +72,8 @@
       const k = compte(d, have), pc = k.total ? Math.round(k.n / k.total * 100) : 0;
       return `<a class="cp-t" href="#/compteur/${encodeURIComponent(d)}"><span class="cp-pile">${eventail(d, have)}</span><span class="cp-nm">${esc(speciesName(d))}</span><span class="cp-c">${esc(F('{0} sur {1}', k.n.toLocaleString(LOCALE), k.total.toLocaleString(LOCALE))).replace(/^(\S+)/, '<b>$1</b>')}</span><span class="cp-bar"><i style="width:${pc}%"></i></span></a>`;
     }).join('');
-    return `<div class="cp-prefs${ferme ? ' ferme' : encheres && ds.length <= 3 ? ' cp-duo' : ''}"><div class="cp-ph"><b>${esc(F('Mes Pokémon préférés'))}</b><button class="cp-pl" data-cp="pli" data-k="prefs" aria-expanded="${!ferme}" aria-label="${esc(ferme ? F('Déplier') : F('Replier'))}">${CHEV}</button></div>
-      ${ferme ? '' : `<div class="cp-rang">${items}<a class="cp-t cp-plus" href="#/preferes"><span>+</span>${esc(F('Ajouter'))}</a></div>${encheres ? encheres() : ''}`}</div>`;
+    return `<div class="cp-prefs${ferme ? ' ferme' : ''}"><div class="cp-ph"><b>${esc(F('Mes Pokémon préférés'))}</b><button class="cp-pl" data-cp="pli" data-k="prefs" aria-expanded="${!ferme}" aria-label="${esc(ferme ? F('Déplier') : F('Replier'))}">${CHEV}</button></div>
+      ${ferme ? '' : `<div class="cp-rang">${items}<a class="cp-t cp-plus" href="#/preferes"><span>+</span>${esc(F('Ajouter'))}</a></div>`}</div>`;
   }
 
   /* ---------- Recherche d'un Pokémon : ligne sous les onglets Pokémon / Caméos ---------- */

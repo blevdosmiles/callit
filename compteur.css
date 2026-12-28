@@ -95,7 +95,7 @@
 .cp-bar i { display: block; height: 100%; background: var(--gain); }
 .cp-plus { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 84px; height: 96px; border: 1.5px dashed var(--line); border-radius: 10px; font-weight: 600; font-size: var(--t-s); }
 .cp-plus span { font-size: 22px; line-height: 1; color: var(--gain); }
-.sect + .cp-prefs, .cp-home .cp-prefs { margin: 0 16px 12px; }
+.sect + .cp-prefs { margin: 0 16px 12px; }
 
 /* Recherche : « Tu en as X sur N » */
 .cp-lien { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: var(--t-s); color: var(--ink); }
