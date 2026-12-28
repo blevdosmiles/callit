@@ -3150,6 +3150,7 @@
 "L’analyse a vu :": "The analysis saw:",
 "L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.": "The full analysis (corners, edges, surface) needs an account. The account is free.",
 "L’analyse complète n’est pas disponible pour le moment.": "The full analysis isn't available right now.",
+"L’analyse est indisponible pour le moment. Réessaie plus tard.": "Analysis is unavailable right now. Try again later.",
 "L’analyse poussée n’a pas marché. Ton résultat d’avant est gardé.": "The in-depth analysis didn’t work. Your previous result is kept.",
 "L’analyse poussée se fait après l’analyse de la carte (recto et verso) : analyse-la d’abord.": "The in-depth analysis comes after the card analysis (front and back): analyse your card first.",
 "L’analyse se fera sans la cote.": "The analysis will run without the price.",
