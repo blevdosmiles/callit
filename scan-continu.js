@@ -1143,7 +1143,7 @@
   function hintHtml() {
     if (V.photos) return `<span>${esc(F('Lecture des photos… encore {0}', V.photos))}</span>`;
     const again = V.gone < 2 && V.again && BYKEY.get(V.again.key);
-    return `${V.hint ? `<span>${esc(tr(V.hint))}</span>` : ''}${AUTO && !V.err && !V.ask && V.view === 'cam' ? `<button class="btn small sc-photo" data-sc="photo">${esc(tr('Prendre la photo'))}</button>` : ''}${again ? `<button class="btn small" data-sc="again">${esc(F('+1 {0} (un autre exemplaire)', cardName(again)))}</button>` : ''}`;
+    return `${V.hint ? `<span>${esc(tr(V.hint))}</span>` : ''}${again ? `<button class="btn small" data-sc="again">${esc(F('+1 {0} (un autre exemplaire)', cardName(again)))}</button>` : ''}`;
   }
   // La question posée sur la caméra : la langue, puis l'état, de la carte qui vient d'être reconnue
   function askHtml() {
@@ -1192,15 +1192,22 @@
       </div>
     </div>`;
   }
+  /* Sous la caméra, comme sur un appareil photo (28/12/2026, Jérémie : « Prendre la photo » sur le côté cassait la symétrie,
+     et trop de boutons) : le déclencheur rond au milieu, un simple mot de chaque côté. */
+  function basCam() {
+    const fin = (cls, mot) => `<button class="${cls}" data-sc="fin" ${live().length || FILE.length || DOUTE.length ? '' : 'disabled'}>${esc(tr(mot))}</button>`;
+    if (!AUTO || V.err) return `<div class="pad sc-actions">${fin('btn primary', 'Terminer la session')}${V.err ? '' : photoInput('Ajouter des photos')}</div>`;
+    return `<div class="pad sc-bas">${photoInput('Mes photos', 'sc-cote')}<button class="sc-dec" data-sc="photo" aria-label="${esc(tr('Prendre la photo'))}"></button>${fin('sc-cote', 'Terminer')}</div>`;
+  }
   function viewCam() {
     return `<div class="sc">
       ${topBar(SS.cl ? F('Scanner « {0} »', SS.cl.nom) : SS.pourLive ? 'Scanner les cartes du live' : 'Ajouter des cartes')}
       <div class="pad"><div class="sc-total" id="sc-total">${totalHtml()}</div></div>
       <div class="pad small sc-sets"><span>${esc(SS.langs.length > 1 ? SS.langs.map(langName).join(', ') : SS.lang ? langName(SS.lang) : tr('Langue automatique'))} · ${esc(condName(SS.cond))}${!AUTO && (SS.askLang || SS.askCond) ? ' · ' + esc(tr('je te demande à chaque carte')) : ''}</span><button class="linkbtn small" data-sc="setup">${esc(tr(AUTO && !SS.langs.length ? 'Choisir les langues' : 'Modifier'))}</button></div>
       <div class="pad" id="sc-cambox">${camBody()}</div>
-      <div class="pad sc-hint" id="sc-hint" aria-live="polite">${hintHtml()}</div>
+      <div class="pad sc-hint${AUTO ? ' mil' : ''}" id="sc-hint" aria-live="polite">${hintHtml()}</div>
       ${SS.cl ? `<div class="pad" id="sc-cl">${clHtml()}</div>` : ''}
-      <div class="pad sc-actions"><button class="btn primary" data-sc="fin" ${live().length || FILE.length || DOUTE.length ? '' : 'disabled'}>${esc(tr('Terminer la session'))}</button>${V.err ? '' : photoInput('Ajouter des photos')}</div>
+      ${basCam()}
       <div class="pad"><div class="sc-strip" id="sc-strip">${stripHtml()}</div></div>
     </div>`;
   }
@@ -1280,7 +1287,7 @@
     }
   }
   function drawHint() { const el = root && root.querySelector('#sc-hint'); if (el) el.innerHTML = hintHtml(); }
-  function drawAsk() { if (AUTO) drawHint(); const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } }
+  function drawAsk() { if (AUTO) drawHint(); const el = root && root.querySelector('#sc-ask'); if (el) { const h = askHtml(); el.innerHTML = h; el.classList.toggle('on', !!h); } const dec = root && root.querySelector('.sc-dec'); if (dec) dec.disabled = !!V.ask; }
 
   /* ---------- Actions ---------- */
   function nouvelleSession() {
