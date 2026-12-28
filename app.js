@@ -2961,12 +2961,17 @@ function ctrPrixGrader(N) {
   // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
   const cases = [[F('En brut'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Frais PSA + envoi'), eur(fr)]] : [])]; // le coût de la gradation, pas un prix (17/12/2026, Jérémie : « ils sortent d'où les 62 € de gradation ? »)
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
-  let verdict;
-  if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
+  /* Pas d'annonce gradée à cette note (28/12/2026, Jérémie : « Verdict, pas de verdict ») : le prix à partir duquel la gradation
+     est remboursée. « Plutôt non » dans les mêmes cas que « À grader ? » (PSA 7 au mieux, ou carte moins chère que les frais) ;
+     sinon la phrase seule, sans le mot Verdict. */
+  const frS = fr != null ? fraisDe(brut + fr) : null, seuil = frS != null ? eur(brut + frS) : null;
+  let verdict, sansV = false;
+  if (gHi == null && (hi <= 7 || (frS != null && brut < frS))) verdict = seuil ? F('plutôt non, il faudrait la vendre plus de {0} en PSA {1}.', seuil, hi) : F('plutôt non, PSA {0} au mieux.', hi);
+  else if (gHi == null) { sansV = true; verdict = seuil ? F('À faire grader si tu peux la vendre plus de {0} en PSA {1}.', seuil, hi) : ''; }
   else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
   else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
   else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}</b></p><p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
