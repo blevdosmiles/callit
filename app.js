@@ -4598,7 +4598,8 @@ const vtTeinte = f => f !== 'beton' && f !== 'marbre';
 /* Vitrine en rendu réaliste (18/12/2026, Jérémie : « un vrai rendu réaliste », « en vraie matière », « proposer d'autres décors et
    cadres », « tout blanc classique ») : le mur et les cadres sont calculés en 3D sur l'appareil (vitrine/3d/rendu.js, three.js), une
    seule fois par réglage, puis l'image est gardée (Cache Storage). Textures et cadres scannés : Poly Haven (CC0).
-   Chaque mur propose son cadre assorti (« les cadres ne vont pas très bien avec les matières ») ; on peut en changer ensuite.
+   Le mur et le cadre se choisissent séparément : changer de mur garde le cadre (28/12/2026). « cadre » dans V3D_MURS ne sert plus
+   que si aucun cadre n'est enregistré. Vignettes des cadres : toutes sur le même mur neutre (outils/vitrine3d/vignettes-cadres.js).
    css = le dessin d'avant (revêtement, couleur), montré pendant le calcul et sur les appareils sans 3D. */
 const V3D_MURS = {
   briques: { n: 'Briques rouges', tex: 'red_brick_03', rep: 2.6, teinte: '#b9a99b', cadre: 'sculpte', css: ['briques', 'terracotta'] },
@@ -4820,7 +4821,7 @@ function openVitrine() {
     if (vtTab === 'cadre') {
       return `<div class="mv-ths" role="radiogroup" aria-label="Cadre">${Object.entries(V3D_CADRES).map(([k, c]) => `<button class="mv-th" ${radio('cadre3d', k, k === dr.cadre3d, '', `<span class="mv-th-v mv-th-photo"><img src="${V3D_BASE}vignettes/cadre-${k}.webp" alt="" loading="lazy"></span><span class="mv-th-t">${c.n}</span>`)}</button>`).join('')}</div>`;
     }
-    if (vtTab === 'mur') { // chaque mur vient avec son cadre assorti (on peut en changer dans Cadre)
+    if (vtTab === 'mur') { // changer de mur ne touche pas au cadre (28/12/2026)
       return `<div class="mv-ths" role="radiogroup" aria-label="Mur">${Object.entries(V3D_MURS).map(([k, m]) => `<button class="mv-th" ${radio('decor', k, k === dr.decor, '', `<span class="mv-th-v mv-th-photo"><img src="${V3D_BASE}vignettes/mur-${k}.webp" alt="" loading="lazy"></span><span class="mv-th-t">${m.n}</span>`)}</button>`).join('')}</div>`;
     }
     return `<div class="face mv-mode" role="group" aria-label="Choix des cartes"><button data-vt="mode" data-v="auto" aria-pressed="${dr.mode !== 'choix'}">Les plus chères</button><button data-vt="mode" data-v="choix" aria-pressed="${dr.mode === 'choix'}">Je choisis</button></div>
@@ -4877,7 +4878,7 @@ function openVitrine() {
       for (const i of cible === 'tous' ? [0, 1, 2] : [cible]) dr.cadres[i][k] = v;
       if (cible === 'tous' && k !== 'tube') dr[k] = v;
     } else if (['couleur', 'ecriture', 'effet', 'fond', 'mur'].includes(k)) dr[k] = v;
-    else if (k === 'decor' && V3D_MURS[v]) { dr.decor = v; dr.cadre3d = V3D_MURS[v].cadre; vtCssDe(dr); }
+    else if (k === 'decor' && V3D_MURS[v]) { dr.decor = v; vtCssDe(dr); } // le cadre choisi reste (28/12/2026)
     else if (k === 'cadre3d' && V3D_CADRES[v]) { dr.cadre3d = v; vtCssDe(dr); }
     else if (k === 'couleurs' && VT_NEONS[v]) { // 2 à 5 couleurs, dans l'ordre touché ; toucher une couleur choisie la retire
       const j = dr.couleurs.indexOf(v);
