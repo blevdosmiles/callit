@@ -547,6 +547,15 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-etape { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-m); }
 .ctr-etape > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ctr-etape .btn { flex: none; }
+/* 28/12/2026 (Jérémie : « meilleure harmonie sur le texte ») : une phrase, un bouton, une seule ligne ; choix sans phrase coupée */
+.ctr-etape-l { justify-content: space-between; padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; }
+.ctr-etape-l { gap: 8px; }
+.ctr-etape-l > b { font-size: 14px; min-width: 0; text-wrap: balance; }
+.ctr-suite-l .ctr-choix { padding: 12px 20px 12px 12px; }
+.ctr-suite-l .ctr-choix > b { font-size: 14px; }
+.ctr-suite-l .ctr-graders .small { text-wrap: balance; }
+.ctr-suite-l .ctr-choix .small { font-size: 13px; }
+.ctr-suite-l .ctr-choix-go { right: 8px; }
 .ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .ctr-suite-t { font-family: var(--serif); font-weight: 700; font-size: var(--t-m); }
 .ctr-choix-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

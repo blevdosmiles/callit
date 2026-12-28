@@ -261,13 +261,26 @@ button.scn-reprise { border: 0; padding: 0; }
 /* 26/12/2026 (Jérémie) : « 1re édition » avec le logo du tampon, Non ou Oui */
 .scn-carte .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; width: 100%; }
 /* 28/12/2026 (Jérémie) : le même bloc sur « Mesurer le centrage » et « Analyser la carte » ; l'édition et les langues côte à côte s'il y a la place */
-.pad > .ex-bloc { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.pad > .ex-bloc .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; }
-.pad > .ex-bloc > .small { flex-basis: 100%; }
-.pad > .ex-bloc .ex-on { margin: 0; }
-.pad > .ex-bloc .ex-lgs { margin-left: -10px; } /* le 1er drapeau aligné sur le bord gauche */
-.pad > .ex-bloc .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
-.pad > .ex-bloc .ex-on .chip:not(.on) { background: none; }
+.ctr-tete .ex-bloc { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.ctr-tete { display: grid; grid-template-columns: 80px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 12px; align-items: start; }
+.ctr-tete > .mc-art { grid-row: 1 / 3; width: 80px; aspect-ratio: 63 / 88; display: block; }
+.ctr-tete .cimg, .ctr-tete .cimg img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.ctr-tete .cimg { padding: 0 !important; background: none; box-shadow: none; }
+.ctr-tete-ph { display: block; position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 4px; }
+.ctr-tete-ph img { position: absolute; max-width: none; }
+.ctr-tete .fallback { display: none !important; } /* la langue est choisie juste à côté */
+.ctr-tete-n { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ctr-tete-n > b { font: 600 20px/1.2 var(--serif); }
+.ctr-tete-n > .small { display: flex; flex-wrap: wrap; gap: 0 12px; }
+.ctr-tete-n .linkbtn { font-size: inherit; white-space: nowrap; }
+.ctr-tete .ex-bloc .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; }
+.ctr-tete .ex-bloc .ex-lg { padding: 0 6px; }
+.ctr-tete .ex-bloc > .small { flex-basis: 100%; }
+.ctr-tete .ex-bloc .ex-on { margin: 0; }
+.ctr-tete .ex-bloc .ex-lgs { margin-left: -7px; } /* le 1er drapeau aligné sur le nom */
+@media (max-width: 359px) { .ctr-tete { grid-template-rows: auto; } .ctr-tete > .mc-art { grid-row: 1; } .ctr-tete > .ex-bloc { grid-column: 1 / -1; } }
+.ctr-tete .ex-bloc .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
+.ctr-tete .ex-bloc .ex-on .chip:not(.on) { background: none; }
 .ex-ed1 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ex-ed1 .lv-ed1 { width: 40px; height: 30px; flex: none; display: block; }
 .ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-pill); background: var(--chip); }
