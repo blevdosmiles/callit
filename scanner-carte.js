@@ -87,15 +87,15 @@
     const it = CTR.lang && SC.ajoutee && SC.ajoutee === CTR.key && collection.find(x => x.id === CTR.itemId);
     if (it && it.lang !== CTR.lang) { it.lang = CTR.lang; saveCol(); }
   }
-  // ailleurs : la photo de « Mesurer le centrage » (langueDe). Là, seul le bloc de l'exemplaire est remplacé : la page n'est pas redessinée sous le doigt.
+  // ailleurs : la photo de « Mesurer le centrage » (langueDe). Là, seul le haut (la carte, sa langue) est remplacé : la page n'est pas redessinée sous le doigt.
   let photoAilleurs = null;
   function langueDe(file, st) {
     photoAilleurs = file; edition1(st);
     return langueChoisie(file, st);
   }
   function exemplaire() {
-    const el = document.querySelector('.ex-bloc'), c = BYKEY.get(CTR.key); if (!el || !c) return;
-    const t = document.createElement('template'); t.innerHTML = ctrEx(c); if (t.content.firstElementChild) el.replaceWith(t.content.firstElementChild);
+    const el = document.querySelector('.ctr-tete'), c = BYKEY.get(CTR.key); if (!el || !c) return;
+    const t = document.createElement('template'); t.innerHTML = ctrTete(c); if (t.content.firstElementChild) el.replaceWith(t.content.firstElementChild);
   }
   async function langueChoisie(ailleurs, etatLu) {
     const st = ailleurs ? etatLu : stLu(), k = CTR.key, file = ailleurs || SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);

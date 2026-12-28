@@ -2346,7 +2346,9 @@ function ctrRef() {
   if (R && R.wait) return `<div class="small" style="text-align:center">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.on && R.sh) return `<div class="small" style="text-align:center">${F('Comparée à l’image officielle ({0} · {1}) : seul l’écart compte.', Math.round(R.sh[0]) + '/' + Math.round(100 - R.sh[0]), Math.round(R.sh[1]) + '/' + Math.round(100 - R.sh[1]))} <button class="linkbtn" data-act="ctrref" data-v="0">${F('Mesure brute')}</button></div>`;
   if (R && R.err) return `<div class="small" style="text-align:center">${F('Image officielle indisponible pour cette carte.')}</div>`;
-  return `<button class="btn small" data-act="ctrref" data-v="1" style="align-self:center">${F('Comparer à l’image officielle')}</button>`;
+  // Bouton retiré le 28/12/2026 (Jérémie) : inutile sur une carte classique, et faux sur les vieux sets (images officielles rognées).
+  // Il reste aux cartes dont la bande du bas est plus large par dessin, comparées toutes seules, pour revenir après « Mesure brute ».
+  return CTR.type !== 'bande' ? '' : `<button class="btn small" data-act="ctrref" data-v="1" style="align-self:center">${F('Comparer à l’image officielle')}</button>`;
 }
 // Navigateur intégré de Facebook, Instagram, Messenger ou TikTok (lien ouvert depuis un post) : l'appareil photo
 // et le choix de fichier y sont souvent bloqués. On le dit, avec un bouton pour ouvrir le vrai navigateur sur Android.
@@ -2496,10 +2498,10 @@ function viewCentrage(params) {
   const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
   <div class="pad stack${demande ? ' ctr-demande' : ''}" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}${CTR.recCle ? ` · <button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>${CTR.typeVoir ? '' : ` · <button type="button" class="linkbtn" data-act="ctrtypevoir">${F('Changer le type')}</button>`}` : ''}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    ${avant ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
+    ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${avant || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
     ${avant ? '' : ctrQui()}
-    ${avant || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
+    ${avant || (okd && res && !res.bad) || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
     ${CTR.img ? '' : ctrNavIntegre()}
     ${okd && res && !res.bad ? '' : `<div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
 </div>`}
@@ -2507,13 +2509,13 @@ function viewCentrage(params) {
     ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
-      <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px"><div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${ctrCourbeIgn(CTR.img) ? '≈ ' : ''}${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${ctrCourbeIgn(CTR.img) ? '≈ ' : ''}${res.tb}/${100 - res.tb}</b></div></div>
-      ${ctrRef()}${ctrVerdict()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</div>` : ''}
+      <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>${c && CTR.recCle && !CTR.typeVoir && CTR.side === 'recto' ? `<button type="button" class="linkbtn small" data-act="ctrtypevoir" style="align-self:center">${F('Changer le type de bordure')}</button>` : ''}</div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrJauges(res)}
+      ${ctrRef()}${ctrVerdict(true)}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</div>` : ''}
     <div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${ctrCourbeTrace()}${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
     ${okd && res && !res.bad ? '' : ctrTools(okd)}
     ${res && !res.bad && !okd ? `<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>` : ''}
-    ${okd && res && !res.bad ? `${ctrBascule('analyser')}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details>` : ''}` : ''}
+` : ''}
   </div>${tabs('')}`;
 }
 /* Deux parcours (validés par Jérémie le 28/11/2026, maquette apercus/mesurer-ou-analyser) :
@@ -2565,13 +2567,13 @@ function ctrSuite2() {
   // Parcours du Scanner : l'autre face seulement si sa photo a été prise
   if (CTR.scan) return ctrSuiteScan(other, !!(o && o.img) && (!ro || ro.bad));
   const manque = !ro || ro.bad;
-  const etape = manque ? `<div class="ctr-etape"><div><b>${F(other === 'verso' ? 'Mesure aussi le verso' : 'Mesure aussi le recto')}</b><span class="small">${F('Les sociétés notent le centrage sur les deux faces.')}</span></div><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
+  const etape = manque ? `<div class="ctr-etape ctr-etape-l"><b>${F('Les deux faces comptent')}</b><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
   const choix = [
-    ['#/a-grader', 'À grader ?', 'Note possible, cote de la carte et prix d’une gradation.', 'grade'],
-    ['#/analyse' + k, 'Analyse complète', 'Coins, bords, surface et note estimée.', 'spark'],
+    ['#/a-grader', 'À grader ?', 'Note possible et prix', 'grade'],
+    ['#/analyse' + k, 'Analyse complète', 'Coins, bords, surface', 'spark'],
   ].map(([h, t, d]) => `<a class="ctr-choix" href="${h}"><b>${F(t)}</b><span class="small">${F(d)}</span><span class="ctr-choix-go" aria-hidden="true">›</span></a>`).join('');
-  return `${etape}<div class="ctr-suite"><div class="ctr-suite-t">${F('Et maintenant ?')}</div><div class="ctr-choix-g${manque ? ' apres' : ''}">${choix}</div>${ctrCaseGraders()}</div>
-  <div class="row ctr-res-liens"><button class="btn small" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn small" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}<button class="linkbtn" data-act="ctredit">${F('Modifier les contours')}</button></div>`;
+  return `${etape}<div class="ctr-suite ctr-suite-l"><div class="ctr-suite-t">${F('Et maintenant ?')}</div><div class="ctr-choix-g${manque ? ' apres' : ''}">${choix}</div>${ctrCaseGraders()}</div>
+  <div class="row ctr-res-liens"><button class="btn small" data-act="ctrshare">${icon('share', 16)} ${F('Partager')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn small" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}<button class="linkbtn" data-act="ctredit">${F('Modifier les contours')}</button></div>`;
 }
 function ctrBascule(vers) {
   const k = CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '';
@@ -2616,7 +2618,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
     ${okd ? '' : `${ctrTools(okd)}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
-    ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>${ctrEx(c)}` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
+    ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${etapes}
     ${CTR.img && !r && res && !res.bad ? ctrCourbeBloc() : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
@@ -3264,7 +3266,13 @@ function ctrGrades0(rr, rv) {
   G.pr = G.cgc === 10 ? (f[1] <= 50 + CTR_TOL ? 'oui' : f[1] <= 50 + CTR_TOL + 1 ? 'limite' : null) : null;
   return G;
 }
-function ctrVerdict() {
+// Gauche / Droite et Haut / Bas (28/12/2026, Jérémie : « présentés un peu autrement ») : le point penche du côté où penche le cadre,
+// la zone verte est celle du 10 chez PSA (55/45 au recto, 75/25 au verso)
+function ctrJauges(res) {
+  const v = CTR.side === 'verso', z = v ? 25 : 5, w = v ? 45 : 20, ap = ctrCourbeIgn(CTR.img) ? '≈ ' : '';
+  return `<div class="ctr-jg">${[[res.labs[0], res.lr], [res.labs[1], res.tb]].map(([t, x]) => `<span class="small">${F(t)}</span><span class="ctr-jg-l" aria-hidden="true"><i style="width:${z / w * 100}%"></i><b class="${Math.abs(x - 50) <= z ? 'ok' : ''}" style="left:${50 + Math.max(-w, Math.min(w, x - 50)) / w * 50}%"></b></span><b class="num">${ap}${x}/${100 - x}</b>`).join('')}</div>`;
+}
+function ctrVerdict(court) { // court : « Mesurer le centrage », les quatre notes sur une ligne ; la cote est en haut, avec la carte
   let rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
   const crb = [rr, rv].filter(r => r && r.courbe).length, crbTxt = `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="chip" style="pointer-events:none">≈ ${F('Carte courbée : non compté')}</span><button class="linkbtn small" data-act="ctrcourbecompte">${F('Le compter')}</button></div>`;
   if (crb && !(rr && !rr.courbe) && !(rv && !rv.courbe)) return crbTxt;
@@ -3272,9 +3280,14 @@ function ctrVerdict() {
   const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`, mid = `<b class="ctr-mid">${F('limite')}</b>`;
   const head = rr && rv ? F('Recto et verso') : rr ? F('Recto seulement') : F('Verso seulement');
   const sub = t => t ? `<span></span><span class="small">${t}</span>` : '';
-  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
+  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto.') : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso.') : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
   const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
   const noFront = F('Mesure le recto pour la note.');
+  if (court) {
+    const t = (nom, x, ok, bas) => `<span><span class="small">${nom}</span><b class="${ok ? 'gain' : bas ? 'loss' : ''}">${x}</b></span>`, moins = x => '&lt;&nbsp;' + n(x);
+    const notes = [bl, pr, rr ? '' : noFront, CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
+    return `${crb ? crbTxt : ''}<div class="ctr-notes"><div class="small">${F('Note au mieux')} · ${head}</div><div class="ctr-notes-l">${t('PSA', G.psa, G.psa >= 9, G.psa <= 7)}${G.bgs == null ? '' : t('BGS', G.bgs ? n(G.bgs) : moins(8), G.bgs >= 9.5)}${G.cgc == null ? '' : t('CGC', G.cgc || moins(9), G.cgc >= 9)}${G.tag == null ? '' : t('TAG', G.tag ? n(G.tag) : moins(8.5), G.tag >= 9)}</div>${notes.map(x => `<div class="small">${x}</div>`).join('')}</div>`;
+  }
   return `${crb ? crbTxt : ''}<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
   <b>PSA</b><span>${F('{0} au mieux', `<b class="${G.psa >= 9 ? 'gain' : G.psa <= 7 ? 'loss' : ''}">${G.psa}</b>`)}</span>
   <b>BGS</b><span>${G.bgs == null ? noFront : G.bgs ? F('sous-note centrage {0}', b(n(G.bgs), G.bgs >= 9.5)) : F('sous-note centrage : moins de 8')}</span>${sub(bl)}
@@ -3383,6 +3396,16 @@ function ctrEd1(c) {
   if (!c || !PKM || !(c.f & 2)) return '';
   const b = (v, on, t) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="first" data-v="${v}" aria-pressed="${on}">${t}</button>`;
   return `<span class="ex-ed1">${ED1_LOGO}<span>${F('1re édition')}</span></span><span class="ex-on" role="group" aria-label="${esc(tr('1re édition'))}">${b('0', !CTR.first, F('Non'))}${b('1', !!CTR.first, F('Oui'))}</span>`;
+}
+/* Haut de « Mesurer le centrage » et « Analyser la carte » (28/12/2026, Jérémie : « on devrait pas afficher l'image aussi ? ») : la carte
+   dans la langue de l'exemplaire, son nom à droite, puis l'édition et les langues */
+function ctrTete(c) {
+  // Pas d'image officielle dans cette langue : sa photo, coupée au bord de la carte, plutôt qu'une carte d'une autre langue
+  const l = CTR.lang, of = !l || !PKM || imgOrder(c, l)[0] === l, f = CTR.side === 'recto' ? CTR : CTR.faces.recto, L = f && f.img && f.L, w = L ? L[3] - L[0] : 0, h = L ? L[7] - L[4] : 0;
+  const im = of || !(w > 20 && h > 20) ? cimg(c, { eager: true, lang: l && c.langs.includes(l) ? l : '' })
+    : `<span class="ctr-tete-ph"><img src="${ctrSrc(f.img)}" alt="${esc(cardName(c))}" style="width:${1e4 / w}%;height:${1e4 / h}%;left:${-100 * L[0] / w}%;top:${-100 * L[4] / h}%"></span>`;
+  const q = ctrCote(c);
+  return `<div class="ctr-tete"><span class="mc-art">${im}</span><div class="ctr-tete-n"><b>${esc(cardName(c))}</b><span class="small"><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${CTR.recCle ? `<button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>` : ''}</span>${q ? `<span class="ctr-tete-c">${F(q.estim ? 'Cote estimée' : 'Cote')} <b>${ownMoney(q.u)}</b> <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ''}</div>${ctrEx(c)}</div>`;
 }
 // Le même partout (Scanner, Mesurer, Analyser) : logo du tampon Non / Oui, puis les drapeaux (28/12/2026, Jérémie ; avant, seulement au Scanner)
 function ctrEx(c) {
