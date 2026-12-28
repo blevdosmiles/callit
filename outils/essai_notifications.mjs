@@ -2,17 +2,19 @@
 // « téléphone à retirer » de la fonction notifier. Supabase est remplacé par un faux : aucune demande ne sort.
 // Usage : node outils/essai_notifications.mjs
 import { readFileSync } from 'node:fs';
+import { verifierAnalyses } from '../cloudflare/panne-analyses.js';
 import { envoyerRappels, annoncerSorties, lireTout, texteRappel } from '../cloudflare/rappels.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 const uid = i => '00000000-0000-4000-8000-' + String(i).padStart(12, '0');
-let tables = {}, appels = [], rangementOk = true;
+let tables = {}, appels = [], rangementOk = true, relais = null;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url); const u = new URL(url), methode = o.method || 'GET';
   appels.push({ url, methode, corps: o.body ? JSON.parse(o.body) : null });
   if (url.length > 8000) return J({ message: 'URI too long' }, 414); // comme la vraie passerelle
   if (u.pathname === '/functions/v1/notifier') return J({ envoyees: 1 });
+  if (u.pathname === '/functions/v1/ia-relais') return relais();
   const table = u.pathname.replace('/rest/v1/', '');
   if (methode === 'GET') {
     let l = tables[table] || [];
@@ -67,6 +69,23 @@ v('jeton qui n’en est pas un (400) : retiré', jetonMort(400, '{"error":{"code
 v('message refusé pour sa taille (400) : le téléphone reste', jetonMort(400, '{"error":{"code":400,"message":"Android message is too big","status":"INVALID_ARGUMENT"}}') === false);
 v('champ mal écrit (400) : le téléphone reste', jetonMort(400, '{"error":{"code":400,"message":"Invalid value at \'message.data[0].value\' (TYPE_STRING), 12","status":"INVALID_ARGUMENT"}}') === false);
 v('Firebase en panne (500, 503) ou trop de demandes (429) : le téléphone reste', !jetonMort(500, '') && !jetonMort(503, '') && !jetonMort(429, ''));
+
+console.log('— Analyses en panne —');
+{
+  const range = new Map(), R2 = { get: async k => range.has(k) ? { json: async () => JSON.parse(range.get(k)) } : null, put: async (k, x) => { range.set(k, x); } };
+  tables = { stats_admins: [{ user_id: uid(1) }] };
+  const e2 = { ...env, R2 }, MIN = 60e3; let t = Date.parse('2026-12-28T10:00:00Z');
+  const passe = async (n, rep) => { relais = rep; appels = []; let essais = 0; for (let i = 0; i < n; i++) { const a = appels.length; await verifierAnalyses(e2, t); if (appels.length > a) essais++; t += 5 * MIN; } return { titres: notifs().map(a => a.corps.titre), textes: notifs().map(a => a.corps.texte), essais }; };
+  const ok = () => J({ sonde: true }), ko = s => () => J({ erreur: 'anthropic', statut: s }, 502);
+  let r = await passe(12, ok); v('tout va bien : un essai par quart d’heure, aucune notification', r.essais === 4 && !r.titres.length, r);
+  r = await passe(2, ko(529)); const r2 = await passe(3, ok); v('surcharge de 5 à 10 minutes : aucune notification', !r.titres.length && !r2.titres.length, [r, r2]);
+  t += 15 * MIN; r = await passe(12, ko(401)); v('clé expirée : une seule notification en une heure, qui parle de la clé', r.titres.length === 1 && /en panne/.test(r.titres[0]) && /clé/.test(r.textes[0]), r);
+  r = await passe(288, ko(401)); v('toujours en panne : un rappel par jour', r.titres.length === 1, r.titres);
+  r = await passe(6, ok); v('réparé : une notification, puis plus rien', r.titres.length === 1 && /remarchent/.test(r.titres[0]), r);
+  t += 15 * MIN; r = await passe(3, ko(400)); v('crédit épuisé : notification qui parle du crédit', r.titres.length === 1 && /crédit/.test(r.textes[0]), r);
+  await passe(1, ok); t += 15 * MIN; r = await passe(4, () => { throw new Error('coupé'); }); v('relais muet : notification', r.titres.length === 1 && /ne répond plus/.test(r.textes[0]), r);
+  await passe(1, ok); t += 15 * MIN; r = await passe(6, () => J({ erreur: 'demande' }, 400)); v('ancien relais, sans la sonde : aucune fausse alerte', !r.titres.length, r);
+}
 
 console.log(`\n${bilan.filter(Boolean).length} points bons sur ${bilan.length}` + (bilan.every(Boolean) ? '' : ' — DES ÉCHECS'));
 process.exit(bilan.every(Boolean) ? 0 : 1);
