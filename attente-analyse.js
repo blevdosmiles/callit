@@ -780,5 +780,5 @@ void main(){
   // Pendant un glissement : une part k des couleurs du voisin, sous le doigt ; relache les ramène
   function meler(st, c, k) { if (!st._glH || !c || !c.length || nebChoix() != null || calm()) return; st._glP = null; const h = [0, 1, 2].map(i => (c[i] ? c[i].h : (c[0].h + 120 * i) % 360)); st._glC = entre(st._glH.map(v => ton(v, st._terne)), [h[1], h[0], h[2]].map(v => ton(v, c.terne)), k); }
   const relache = (st, alive) => { if (st._glC) passer(st, st._glC, alive); };
-  window.CallItAttente = { reteinter, versTeintes, meler, relache, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  window.CallItAttente = { repos: () => { defile = performance.now(); }, reteinter, versTeintes, meler, relache, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();

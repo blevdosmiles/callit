@@ -107,14 +107,20 @@
     const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
     const me = { sec, jeu: GAME, key: top.map(x => x.c.key).join('|'), dort: true };
     const vivant = () => S === me && sec.isConnected;
-    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vel = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
+    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vit = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; repos = performance.now(); }).observe(st);
     // La boucle : pos avance sans fin, la carte i est à la distance la plus courte ; on voit surtout celles qui arrivent (à droite)
-    const mod = v => ((v % n) + n) % n, tour = d => { d = mod(d); return d > n - .7 ? d - n : d; }, va = v => { k = v; gl = { a: pos, t: performance.now() }; repos = performance.now(); };
-    let large = true; new ResizeObserver(() => { large = st.clientWidth > 500; }).observe(st);
+    const mod = v => ((v % n) + n) % n, tour = d => { d = mod(d); return d > (large ? n - .7 : n / 2) ? d - n : d; }, va = v => { k = v; vit = 0; gl = { a: pos, t: performance.now() }; repos = performance.now(); };
+    let large = !matchMedia('(max-width: 540px)').matches; new ResizeObserver(() => { large = st.clientWidth > 500; }).observe(st);
     Promise.all(top.map(x => hueOf(petite(x.src)))).then(hs => { hues = hs.map((h, i) => h || repli(i)); });
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
+    // Un style n'est réécrit que s'il change : sinon le téléphone repeint tout le bloc à chaque image (26/12/2026, Jérémie : « pas l'air très fluide »)
+    const pose = (el, k, v) => { const m = el._p || (el._p = {}); if (m[k] !== v) { m[k] = v; el.style[k] = v; } };
+    // La carte de devant reste sous le doigt : px = où elle est pour un écart o, pxDe = le chemin du doigt, posDe = l'inverse
+    const px = o => large ? (o < 0 ? o * 50 + 24 * Math.tanh(o * 2.2) : o * 118 + 78 * Math.tanh(o * 2.2)) : o * 78 + 42 * Math.tanh(o * 2.2);
+    const PAS = 2 * (.5 * 78 + 42 * Math.tanh(1.1)), pxDe = p => { const c = Math.round(p); return c * PAS + (p - c) * 78 + 42 * Math.tanh((p - c) * 2.2); };
+    const posDe = d => { const c = Math.round(d / PAS), v = d - c * PAS; let a = -.5, b = .5; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (m * 78 + 42 * Math.tanh(m * 2.2) < v) a = m; else b = m; } return c + (a + b) / 2; };
     const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
       inf.innerHTML = `<div><b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span></div><div class="px"><b>${eurC(price(x.c))}</b><span class="g">+${Math.round(x.d * 100)} % ${esc(F('en {0} jours', moversJours()))}</span></div>`; inf.classList.remove('out'); }, shown < 0 ? 0 : 140); shown = i; };
     const frame = now => {
@@ -124,29 +130,34 @@
       // Toutes les 4,2 s la suivante, sauf si on vient d'y toucher ou si la souris est dessus
       if (!drag && !gl && !calme() && now - repos > 4200 && !st.matches(':hover') && !document.hidden) va(Math.round(pos) + 1);
       if (gl && !drag) { const q = calme() ? 1 : Math.min(1, (now - gl.t) / 900); pos = gl.a + (k - gl.a) * (q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2); if (q === 1) gl = null; }
-      else if (!drag) { pos += (k - pos) * (calme() ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(k - pos) < .0005) pos = k; }
+      else if (!drag && (pos !== k || vit)) { // ressort sans rebond, qui part à la vitesse du doigt : pas d'à-coup au lâcher
+        const d = pos - k, w = 11, j = vit + w * d, x = Math.exp(-w * dt); pos = k + (d + j * dt) * x; vit = (vit - w * j * dt) * x;
+        if (calme() || Math.abs(k - pos) < .0008 && Math.abs(vit) < .01) { pos = k; vit = 0; } }
       const bouge = vis && !calme(), sw = bouge ? Math.sin((now - t0) / 1500) : 0, sx = bouge ? Math.cos((now - t0) / 1900) : 0;
       for (let i = 0; i < n; i++) {
         const C = cards[i], o = tour(i - pos), a = Math.abs(o), near = Math.max(0, 1 - a * 1.5), th = Math.tanh(o * 2.2);
-        // Écran large : les cartes suivantes s'alignent à droite de celle de devant, presque à plat ; celle qui part s'efface à gauche
-        const x = large ? (o < 0 ? o * 50 + 24 * th : o * 118 + 78 * th) : (o * 78 + 40 * th) * .6, z = large ? 20 - 46 * a - 44 * Math.min(1, a) : 20 - 140 * a - 50 * Math.min(1, a),
-          ry = -th * (large ? 30 : 42 + 6 * Math.min(2, a)) + sw * 13 * near, rx = (4 + sx * 4) * near, op = large ? (o < 0 ? Math.max(0, 1 + o * 1.5) : Math.min(1, Math.max(0, 4.2 - a))) : Math.max(0, Math.min(1, 2.6 - a));
+        // Téléphone : une carte de chaque côté, pour donner envie de glisser. Écran large : les cartes suivantes s'alignent à droite de celle de devant, presque à plat ; celle qui part s'efface à gauche
+        const x = px(o), z = large ? 20 - 46 * a - 44 * Math.min(1, a) : 20 - 140 * a - 50 * Math.min(1, a),
+          ry = -th * (large ? 30 : 42 + 6 * Math.min(2, a)) + sw * 13 * near, rx = (4 + sx * 4) * near, op = large ? (o < 0 ? Math.max(0, 1 + o * 1.5) : Math.min(1, Math.max(0, 4.2 - a))) : Math.max(0, Math.min(1, 2.4 - a));
         C.el.style.transform = `translateX(${x.toFixed(1)}px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg)`;
-        C.el.style.zIndex = Math.round(100 - a * 10); C.el.style.opacity = op.toFixed(3);
-        C.dk.style.opacity = (.28 * Math.min(1, a) + .14 * Math.max(0, a - 1)).toFixed(3);
-        C.sp.style.opacity = near.toFixed(3); C.sp.style.transform = `translateX(${(-ry * 1.2).toFixed(1)}%)`;
+        pose(C.el, 'zIndex', String(100 - Math.round(a * 2))); pose(C.el, 'opacity', op.toFixed(2)); pose(C.el, 'visibility', op < .01 ? 'hidden' : 'visible');
+        pose(C.dk, 'opacity', (.28 * Math.min(1, a) + .14 * Math.max(0, a - 1)).toFixed(2));
+        pose(C.sp, 'opacity', near.toFixed(2)); if (near > 0) pose(C.sp, 'transform', `translateX(${(-ry * 1.2).toFixed(1)}%)`);
       }
-      for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(mod(i - pos + n / 2) - n / 2)); dots[i].style.transform = `scaleX(${(1 + 1.7 * on).toFixed(3)})`; dots[i].style.opacity = (.35 + .65 * on).toFixed(3); }
+      for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(mod(i - pos + n / 2) - n / 2)); pose(dots[i], 'transform', `scaleX(${(1 + 1.7 * on).toFixed(2)})`); pose(dots[i], 'opacity', (.35 + .65 * on).toFixed(2)); }
+      if (drag || gl || vit) window.CallItAttente.repos(); // les nébuleuses gardent leur dernière image pendant que les cartes bougent
       const r = mod(Math.round(pos)); if (r !== shown) info(r);
       if (hues) { const f0 = Math.floor(pos), i0 = mod(f0), i1 = (i0 + 1) % n, t = sm(pos - f0);
-        for (let j = 0; j < 3; j++) st._aaH[j] = mixH(hues[i0][j], hues[i1][j], t); }
+        const v = 1 - Math.exp(-dt * 5); for (let j = 0; j < 3; j++) st._aaH[j] = mixH(st._aaH[j], mixH(hues[i0][j], hues[i1][j], t), drag || gl || vit ? 0 : v); }
       requestAnimationFrame(frame);
     };
-    st.addEventListener('pointerdown', e => { if (e.target.closest('.t5-fl')) return; gl = null; drag = { x: e.clientX, p: pos, m: 0, lx: e.clientX, lt: performance.now() }; vel = 0; });
+    st.addEventListener('pointerdown', e => { if (e.target.closest('.t5-fl')) return; gl = null; vit = 0; drag = { x: e.clientX, p: pos, u: pxDe(pos), m: 0, h: [[e.clientX, e.timeStamp]] }; });
     st.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; drag.m = Math.max(drag.m, Math.abs(dx));
-      pos = drag.p - dx / (large ? 150 : 90);
-      const now = performance.now(); vel = -(e.clientX - drag.lx) / 120 / Math.max(.008, (now - drag.lt) / 1000); drag.lx = e.clientX; drag.lt = now; });
-    const fin = () => { if (!drag) return; const moved = drag.m > 8; drag = null; repos = performance.now() + 4000; if (moved) tire = performance.now(); k = Math.round(pos + (moved ? vel * .12 : 0)); };
+      pos = large ? drag.p - dx / 150 : posDe(drag.u - dx); drag.h.push([e.clientX, e.timeStamp]); while (drag.h.length > 2 && e.timeStamp - drag.h[0][1] > 80) drag.h.shift(); });
+    // Au lâcher : la vitesse des 80 dernières ms ; un petit geste (24 px, ou rapide) suffit pour passer à la carte suivante
+    const fin = e => { if (!drag) return; const d = drag, moved = d.m > 8, dx = e.clientX - d.x, [x0, t0] = d.h[0], ms = e.timeStamp - t0; drag = null; repos = performance.now() + 4000; if (!moved) { k = Math.round(pos); return; }
+      tire = performance.now(); const v = e.type === 'pointercancel' || ms < 1 || e.timeStamp - d.h[d.h.length - 1][1] > 90 ? 0 : -(d.h[d.h.length - 1][0] - x0) / ms * 1000 / (large ? 150 : PAS);
+      vit = Math.max(-9, Math.min(9, v)); k = Math.round(pos + vit * .14); const c = Math.round(d.p); if (k === c && e.type !== 'pointercancel' && Math.abs(dx) > 24 && vit * -dx >= 0) k = c - Math.sign(dx); };
     st.addEventListener('pointerup', fin); st.addEventListener('pointercancel', fin);
     // Toucher une carte de côté la fait venir devant ; toucher celle de devant ouvre sa fiche ; pas de fiche après un glissé
     st.addEventListener('click', e => { if (performance.now() - tire < 400) { e.preventDefault(); return; }

@@ -8,7 +8,7 @@
       les cartes soient prêtes ; app.js le remplace par le vrai dès qu'elles le sont. Les liens marchent tout de suite,
       les boutons attendent ce moment (une seconde environ). */
 (function () {
-  const SITE = 'd69297f0b'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
+  const SITE = 'c397fcbb0'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
   let s = {};
   try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
   // Liste de cadeaux ouverte par son lien court (callitcards.com/liste-xxxxxx, liste.js) : la même page que #/liste/xxxxxx
@@ -50,7 +50,7 @@
   // Accueil de la dernière visite, pour ce jeu, cette langue et ce visage. Jusqu'au 26/12/2026 il était jeté à chaque mise en ligne
   // (plusieurs par jour) : on revoyait alors les blocs gris pendant 5 secondes. Il est maintenant gardé d'une version à l'autre.
   // AUGMENTER ACCUEIL quand le HTML de l'accueil change au point de ne plus aller avec les nouvelles feuilles de style.
-  const ACCUEIL = 1; P.accueil = ACCUEIL;
+  const ACCUEIL = 2; P.accueil = ACCUEIL;
   try {
     const h = location.hash;
     if (!s.face || !(h === '' || h === '#' || h === '#/')) return;
