@@ -87,6 +87,9 @@ body[data-face="galerie"] .chip { border-color: transparent; }
 body[data-face="galerie"] .search { background: var(--field); border-color: transparent; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-s); font-weight: 600; }
 .field select, .field input { height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 12px; font-size: 16px; font-weight: 400; width: 100%; }
+.sous-notes { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-s); }
+.sous-notes > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sous-notes .field { font-weight: 400; gap: 4px; } .sous-notes .field input { padding: 0 8px; }
 
 /* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52), toujours en pilule */
 .btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: transparent; font-weight: 600; font-size: var(--t-m); padding: 5px 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }

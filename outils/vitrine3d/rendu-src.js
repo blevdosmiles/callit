@@ -38,24 +38,45 @@ function grainPeinture() {
   x.putImageData(f, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-// Étiquette du boîtier CallIt! des gradées : la même que dans la salle 3D (année + set, nom, numéro ; CallIt! et la note ; filet vert)
-// Écriture toute noire sur le doré, toute blanche sur le noir (28/12/2026, Jérémie) ; « It! » reste vert
-const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#1d1d22', '#2f9e6a', '#1d1d22', '#55555c'], noir: ['#121214', '#ffffff', '#4cc98a', '#3a3a40', '#ffffff'], or: ['#c9a24a', '#000000', '#1d6b47', '#6e5522', '#000000'] };
-function etiquette({ etq, note }, teinte) {
-  const E = etq || {}, c = document.createElement('canvas'); c.width = 640; c.height = 160; const g = c.getContext('2d');
-  const [fond, encre, vert, bord, gris] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc;
+// Étiquette du slab CallIt! (28/12/2026, dessin choisi par Jérémie) : faux QR code à gauche (décor, il ne mène nulle part), nom et set,
+// les 4 notes si elles sont remplies, la note en grand à droite. CallIt! est gravé en bas du boîtier.
+// Écriture toute blanche sur le noir et le vert sombre, toute noire sur le doré (encore choisi par étiquette dans la salle 3D).
+const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#16161a'], noir: ['#121214', '#ffffff'], or: ['#c9a24a', '#000000'], vert: ['#0d4431', '#ffffff'] };
+const texteEtq = t => { const x = new THREE.CanvasTexture(t); x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 16; return x; };
+// 19 carreaux de côté : un vrai QR code en a au moins 21, celui-ci ne peut donc pas être lu ; dessin propre à chaque carte
+function fauxQr(g, graine, x, y, cote, encre) {
+  const N = 19, u = cote / N; let s = 7; for (const l of graine) s = (s * 31 + l.charCodeAt(0)) % 2147483646 + 1; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9; i++) R();
+  g.fillStyle = encre; const carre = (i, j, n = 1) => g.fillRect(x + i * u, y + j * u, n * u + .2, n * u + .2);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = R() < .5; if ((i < 8 && j < 8) || (i > 10 && j < 8) || (i < 8 && j > 10)) continue; if (p) carre(i, j); }
+  for (const [a, b] of [[0, 0], [12, 0], [0, 12]]) { for (let k = 0; k < 6; k++) { carre(a + k, b); carre(a + 6, b + k); carre(a + 1 + k, b + 6); carre(a, b + 1 + k); } carre(a + 2, b + 2, 3); }
+}
+function etiquette({ etq, note, sous }, teinte) {
+  const E = etq || {}, c = document.createElement('canvas'); c.width = 1280; c.height = 320; const g = c.getContext('2d'); g.scale(2, 2);
+  const [fond, encre] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc, X = 162;
   g.fillStyle = fond; g.fillRect(0, 0, 640, 160);
-  if (teinte === 'or') { const lg = g.createLinearGradient(0, 0, 640, 160); lg.addColorStop(0, 'rgba(255,240,190,.45)'); lg.addColorStop(.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(90,60,10,.3)'); g.fillStyle = lg; g.fillRect(0, 0, 640, 160); }
-  g.strokeStyle = bord; g.lineWidth = 6; g.strokeRect(8, 8, 624, 144); g.fillStyle = vert; g.fillRect(14, 140, 612, 6);
-  g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-  const ligne = (t, poids, px, min, y, couleur) => { if (!t) return; g.fillStyle = couleur; let f = px; g.font = `${poids} ${f}px Geist, sans-serif`; while (g.measureText(t).width > 410 && f > min) { f -= 1; g.font = `${poids} ${f}px Geist, sans-serif`; } g.fillText(t, 34, y); };
-  const haut = [E.annee, E.set].filter(Boolean).join(' ').toUpperCase(), bas = E.num ? '#' + E.num : '';
-  ligne(haut, 600, 22, 13, 44, gris); ligne(String(E.nom || '').toUpperCase(), 700, 36, 18, 88, encre); ligne(bas, 600, 22, 13, 124, gris);
-  g.fillStyle = encre; g.globalAlpha = .35; g.fillRect(470, 30, 3, 98); g.globalAlpha = 1;
-  const yc = note ? 48 : 92; g.font = `700 ${note ? 24 : 38}px Fraunces, Georgia, serif`; const wc = g.measureText('Call').width, wi = g.measureText('It!').width, x0 = 548 - (wc + wi) / 2;
-  g.fillStyle = encre; g.fillText('Call', x0, yc); g.fillStyle = vert; g.fillText('It!', x0 + wc, yc);
-  g.textAlign = 'center'; g.fillStyle = encre; g.font = '700 70px Fraunces, Georgia, serif'; g.fillText(String(note || ''), 548, 124);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  if (teinte === 'or') { const lg = g.createLinearGradient(0, 0, 640, 160); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(90,60,10,.28)'); g.fillStyle = lg; g.fillRect(0, 0, 640, 160); }
+  fauxQr(g, [E.nom, E.set, E.num].join('|'), 18, 18, 124, encre);
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = encre; let fin = 616;
+  if (note) { // calée sur la hauteur réelle des chiffres
+    const pol = px => { g.font = `700 ${px}px Fraunces, Georgia, serif`; const m = g.measureText(note); return { m, l: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent }; };
+    const r = pol(100), q = pol(100 * Math.min(124 / r.h, 180 / r.l)); g.fillText(note, 616 - q.l + q.m.actualBoundingBoxLeft, 80 + (q.m.actualBoundingBoxAscent - q.m.actualBoundingBoxDescent) / 2); fin = 616 - q.l - 24;
+  }
+  const L = fin - X, ligne = (t, poids, px, min, y) => { if (!t) return; let f = px; do g.font = `${poids} ${f}px Geist, sans-serif`; while (g.measureText(t).width > L && --f >= min); g.fillText(t, X, y, L); };
+  if (sous && sous.length) {
+    ligne(E.nom, 700, 42, 20, 54); ligne([E.set, E.num].filter(Boolean).join(' '), 500, 21, 15, 84);
+    let f = 16; const larg = () => { g.font = `500 ${f}px Geist, sans-serif`; return sous.map(x => g.measureText(x[0]).width); }; let l = larg(); const tot = () => l.reduce((a, v) => a + v, 0);
+    while (tot() + 10 * (sous.length - 1) > L && f > 11) { f -= .5; l = larg(); }
+    const esp = sous.length > 1 ? Math.max(6, Math.min(26, (L - tot()) / (sous.length - 1))) : 0; let x = X;
+    sous.forEach(([nom, n], i) => { g.font = '700 25px Geist, sans-serif'; g.fillText(n, x, 121); g.font = `500 ${f}px Geist, sans-serif`; g.fillText(nom, x, 141); x += l[i] + esp; });
+  } else { ligne(E.nom, 700, 42, 20, 68); ligne([E.set, E.annee].filter(Boolean).join(' '), 500, 22, 15, 101); ligne(E.num, 500, 22, 15, 130); }
+  return texteEtq(c);
+}
+// CallIt! gravé en bas du boîtier
+function gravure() {
+  const c = document.createElement('canvas'); c.width = 760; c.height = 190; const g = c.getContext('2d'); g.shadowColor = 'rgba(0,0,0,.75)'; g.shadowBlur = 12; g.shadowOffsetY = 4;
+  g.font = '700 150px Fraunces, Georgia, serif'; const a = g.measureText('Call').width, x = 380 - (a + g.measureText('It!').width) / 2;
+  g.fillStyle = 'rgba(255,255,255,.92)'; g.fillText('Call', x, 140); g.fillStyle = '#4cc98a'; g.fillText('It!', x + a, 140); return texteEtq(c);
 }
 
 /* o = { w, h, dpr, base, mur: {...}, cadre: {...}, cartes: [{ x, y, w, h, img, gradee }], neon: { x, y, w, h, couleurs } }
@@ -114,6 +135,7 @@ export async function rendre(o) {
       const et = new THREE.Mesh(new THREE.PlaneGeometry(cw + cm(.2) * s, eH), new THREE.MeshStandardMaterial({ map: etiquette(c.gradee, c.gradee.teinte), roughness: .5 }));
       et.position.set(0, bh / 2 - cm(.55) * s - eH / 2, ep * .55); g.add(et);
       carte.position.set(0, -bh / 2 + cm(.5) * s + ch / 2, ep * .55); g.add(carte);
+      const gr = new THREE.Mesh(new THREE.PlaneGeometry(cm(1.9) * s, cm(.475) * s), new THREE.MeshBasicMaterial({ map: gravure(), transparent: true })); gr.position.set(0, -bh / 2 + cm(.25) * s, ep + 1); g.add(gr);
     } else if (modele) {
       const src = modele.clone(true), inner = new THREE.Group(); inner.add(src); if (C.rot) inner.rotation.z = Math.PI / 2;
       let ouv = null;
