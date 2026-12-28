@@ -507,6 +507,11 @@ async function etats(request, env, url, ctx, tropDEnvois) {
 
 // Port et dates d'arrivée d'annonces précises : la recherche ne les donne pas quand le vendeur est dans un autre pays que le proche.
 // /api/ebay/livraison?p=IT&a=fr:123456789&a=… (3 au plus, celles de la carte ouverte dans une liste de cadeaux, liste.js)
+// Le vendeur livre-t-il ce pays ? false seulement si l'annonce l'exclut ou ne cite que d'autres pays
+export const livreVers = (i, pays) => {
+  const s = i.shipToLocations || {}, inclus = s.regionIncluded || [], id = r => String(r.regionId || '').toUpperCase();
+  return !(s.regionExcluded || []).some(r => id(r) === pays) && !(inclus.length && inclus.every(r => r.regionType === 'COUNTRY' && id(r) !== pays));
+};
 export const livraisonDe = i => {
   const o = (i.shippingOptions || []).filter(o => o.shippingCost && i.price && o.shippingCost.currency === i.price.currency && Number.isFinite(+o.shippingCost.value)).sort((a, b) => a.shippingCost.value - b.shippingCost.value)[0];
   return o ? { port: +o.shippingCost.value, a1: o.minEstimatedDeliveryDate || null, a2: o.maxEstimatedDeliveryDate || null } : null;
@@ -518,14 +523,14 @@ async function livraison(request, env, url, ctx, tropDEnvois) {
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
   const part = partDuJour(env, request, ctx), cache = caches.default, out = {};
   await Promise.all(lues.map(async ([, site, id]) => {
-    const cle = new Request(`https://cache.callitcards.com/ebay-livraison1?id=${id}&m=${site}&p=${pays}`), deja = await cache.match(cle);
+    const cle = new Request(`https://cache.callitcards.com/ebay-livraison2?id=${id}&m=${site}&p=${pays}`), deja = await cache.match(cle);
     if (deja) { out[id] = await deja.json(); return; }
     if (!(await part.prendre())) return;
     try {
       const r = await fetch('https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + id, { headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[site],
         'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')) } });
       if (!r.ok) return;
-      out[id] = livraisonDe(await r.json());
+      const i = await r.json(); out[id] = livraisonDe(i) || (livreVers(i, pays) ? null : { non: 1 });
       ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(out[id]), { headers: { 'cache-control': 'public, max-age=21600' } })));
     } catch (e) { /* délai inconnu */ }
   }));
