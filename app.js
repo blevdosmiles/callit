@@ -4736,16 +4736,16 @@ function vitrine() {
 // surSite : dans l'appli téléphone, vitrine/ n'est pas sur le téléphone, on le lit sur le site (23/12/2026, vignettes et rendu absents)
 const V3D_BASE = surSite('vitrine/3d/'), V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
 let v3dCharge = null, v3dEnCours = null, v3dT = 0;
-const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=3'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
+const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=4'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
 const v3dHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 // étiquette du boîtier des gradées (comme dans la salle 3D) : nom et set dans la langue de l'exemplaire, année, numéro ; noire ou dorée seulement pour un 10
 function v3dGradee(x, C) {
   const it = x.it; if (!it.grader && !C.boitier) return null;
   const l0 = it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en', note = !it.grader || it.grade == null ? '' : String(it.grade);
-  let teinte = 'blanc', coque = ''; const dix = parseFloat(note.replace(',', '.')) === 10;
+  let teinte = 'blanc'; const dix = parseFloat(note.replace(',', '.')) === 10;
   if (dix) try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^callit-salle-3d.*-etiquettes$/.test(k)) { const t = (JSON.parse(localStorage.getItem(k) || '{}') || {})[it.id]; if (t) teinte = t; } } } catch (e) { /* rien */ }
-  if (C.teinte && (!it.grader || dix)) teinte = coque = C.teinte; // slab doré ou noir choisi dans « Cadre » : jamais sur une gradée en dessous de 10
-  return { note, teinte, ...(coque ? { coque } : {}), etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
+  if (C.teinte && (!it.grader || dix)) teinte = C.teinte; // étiquette dorée ou noire choisie dans « Cadre », boîtier toujours transparent : jamais sur une gradée en dessous de 10
+  return { note, teinte, etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
 }
 const v3dImg = u => !u || /^(data|blob):/.test(u) ? '' : /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|cards\.scryfall\.io)\//.test(u) || new URL(u, location.href).origin === location.origin ? u : SHARE_API + '/api/image?u=' + encodeURIComponent(u);
 function v3dMaj(sec, cfg0) {
