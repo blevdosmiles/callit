@@ -18,6 +18,8 @@ function cleanRow(o, kind) {
   for (const k of ['lang', 'cond', 'cur']) if (k in r && r[k] != null) r[k] = String(r[k]).replace(/[^\w-]/g, '').slice(0, 12);
   if ('qty' in r) r.qty = Math.max(1, Math.round(NUMV(r.qty, 1)));
   for (const k of ['paid', 'max', 'val', 'goal']) if (k in r) r[k] = r[k] == null || r[k] === '' ? null : NUMV(r[k], null);
+  if ('ana' in r) { const a = o.ana, n = v => { const x = NUMV(v, 0); return x >= 1 && x <= 10 ? x : null; }; r.ana = a && typeof a === 'object' && n(a.n) ? { n: n(a.n), sn: [0, 1, 2, 3].map(i => n((a.sn || [])[i])) } : null; }
+  if ('sn' in r) r.sn = Array.isArray(o.sn) ? [0, 1, 2, 3].map(i => String(o.sn[i] == null ? '' : o.sn[i]).slice(0, 4)) : null;
   for (const k of ['rev', 'sell']) if (k in r) r[k] = r[k] === true;
   if ('pid' in r && typeof r.pid !== 'number') r.pid = SAFE_ID(r.pid);
   for (const k of ['key', 'was', 'grader', 'grade', 'date', 'note', 'name', 'added', 'created', 'game']) if (k in r && r[k] != null && typeof r[k] !== 'string') r[k] = String(r[k]);
@@ -71,6 +73,7 @@ const LANG_FLAG = (() => {
 const langFlag = l => LANG_FLAG[l] || '';
 const COND_RANK = Object.fromEntries(CONDS.map(([c], i) => [c, i]));
 const GRADERS = ['PSA', 'CGC', 'BGS', 'PCA', 'AP Grading', 'Autre'];
+const SOUS_NOTES = ['Centrage', 'Coins', 'Bords', 'Surface']; // les 4 notes d'une carte gradée, facultatives (it.sn), écrites sur l'étiquette du slab
 
 // Pays → devise (la Bulgarie est passée à l'euro le 1er janvier 2026)
 const COUNTRIES = [
@@ -3342,6 +3345,12 @@ function ctrExemplaire(c, vide) {
   const tous = [...collection].reverse().filter(x => x.key === c.key);
   return vide ? tous.find(x => !x.ctr) || null : tous[0] || null;
 }
+// La note de l'analyse complète reste sur l'exemplaire (28/12/2026) : le slab CallIt! de la vitrine l'écrit si la carte n'est pas gradée
+function ctrNoteGarde() {
+  const it = CTR.itemId && collection.find(x => x.id === CTR.itemId && x.key === CTR.key); if (!it || !it.ctr || !ctrIaFaces().length) return;
+  const N = ctrNote(), n = { n: N.hi, sn: ['ctr', 'coins', 'bords', 'surface'].map(k => { const l = N.rows.find(q => q[0] === k); return l && l[2] != null ? l[2] : null; }) };
+  if (JSON.stringify(it.ana || null) !== JSON.stringify(n)) { it.ana = n; saveCol(); }
+}
 function ctrGarde() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c) return;
   const it = ctrExemplaire(c, true); if (!it) return;
@@ -3350,6 +3359,7 @@ function ctrGarde() {
   const G = ctrGrades(rr, rv);
   it.ctr = { r: rr ? [rr.lr, rr.tb] : null, v: rv ? [rv.lr, rv.tb] : null, e: rr && rr.ecard ? 1 : 0, psa: G.psa, d: new Date().toISOString().slice(0, 10), traits: it.ctr && it.ctr.traits === false ? false : true };
   saveCol();
+  ctrNoteGarde();
   const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice() } : null; };
   // L'analyse complète de chaque face part aussi avec l'exemplaire (17/12/2026 : Jérémie l'a perdue en revenant en arrière),
   // pour la revoir et la partager depuis sa collection (« Voir l'analyse »). Seulement une vraie réponse, telle quelle.
@@ -3372,7 +3382,7 @@ async function ctrOuvrir(id, voir) {
   // Analyse gardée avec l'exemplaire : « Voir l'analyse » ouvre son résultat, tel qu'il était
   const ia = voir && rec.ia; CTR.iaAll = CTR.iaAll || {};
   if (ia) for (const k of [first, other]) { const r = ia[k], f = rec[k]; if (!r || !f) continue; CTR.iaAll[f.img] = { img: f.img, ...r }; if (k === first) CTR.ia = { img: f.img, ...r }; else CTR.faces[k].ia = { img: f.img, ...r }; }
-  if (ia) { CTR.mode = 'analyser'; location.hash = '#/analyse?carte=' + encodeURIComponent(it.key); return; }
+  if (ia) { ctrNoteGarde(); CTR.mode = 'analyser'; location.hash = '#/analyse?carte=' + encodeURIComponent(it.key); return; }
   location.hash = '#/centrage?carte=' + encodeURIComponent(it.key);
 }
 // Photo du centrage avec ses traits (bleus : bords de la carte, verts : cadre de l'illustration), traits masquables
@@ -4620,6 +4630,7 @@ function startCta() {
    et son évolution sur 30 jours ne s'affichent dessous que si on le demande (Jérémie, 27/11 : « ça peut ruiner un peu la beauté »). */
 const VT_MURS = { vert: ['#2d4239', 'Vert sapin'], nuit: ['#262c3b', 'Bleu nuit'], ardoise: ['#3a3f47', 'Ardoise'], taupe: ['#4b4540', 'Taupe'], terracotta: ['#5a3a30', 'Terracotta'], bordeaux: ['#4a2328', 'Bordeaux'], creme: ['#cfc6b6', 'Crème'] };
 const VT_NEONS = { rose: ['#ff2a8a', 'Rose'], bleu: ['#22b4ff', 'Bleu'], violet: ['#9b5cff', 'Violet'], ambre: ['#ffb347', 'Ambre'], vert: ['#2dff9a', 'Vert'], rouge: ['#ff3a2e', 'Rouge'], blanc: ['#fff1dc', 'Blanc'] };
+const VT_NOTES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5', '4', '3', '2', '1'];
 const VT_ECRITURES = ['script', 'baton', 'manuscrite'];
 // Effet du néon : une couleur (uni), une couleur par lettre (mosaïque), couleurs qui glissent de lettre en lettre (vague), tout le néon qui change doucement (fondu)
 const VT_EFFETS = [['uni', 'Uni'], ['mosaique', 'Mosaïque'], ['vague', 'Vague'], ['fondu', 'Fondu']];
@@ -4655,7 +4666,7 @@ const V3D_MURS = {
 // place : largeur du cadre pour une carte de 1, puis largeur de carte la plus grande sur le mur (px) ; mesurées sur le rendu (styles.css, --e et --cm)
 const V3D_CADRES = {
   slab: { n: 'Slab <span data-noi18n>Call<span class="it">It!</span></span>', place: [1.16, 100], boitier: 1, css: ['slab', ''] }, // le boîtier des gradées, sans note pour une carte qui n'est pas gradée (28/12/2026, Jérémie)
-  slabor: { n: 'Slab doré', place: [1.16, 100], boitier: 1, teinte: 'or', css: ['slab', ''] },
+  slabvert: { n: 'Slab vert', place: [1.16, 100], boitier: 1, teinte: 'vert', css: ['slab', ''] },
   slabnoir: { n: 'Slab noir', place: [1.16, 100], boitier: 1, teinte: 'noir', css: ['slab', ''] },
   sculpte: { n: 'Doré sculpté', place: [2.22, 78], modele: 'fancy_picture_frame_02', css: ['baroque', 'dore'] },
   argent: { n: 'Argent sculpté', place: [2.22, 78], modele: 'fancy_picture_frame_02', fc: '#d9dce2', argent: 1, css: ['baroque', 'argent'] },
@@ -4693,8 +4704,10 @@ const vtCfg = () => {
     const x = Object.assign({ cadre: c.cadre, matiere: c.matiere, tube: '' }, old[i] || {});
     return { cadre: VT_CADRES[x.cadre] ? x.cadre : c.cadre, matiere: VT_MATIERES[x.matiere] ? x.matiere : c.matiere, tube: VT_NEONS[x.tube] ? x.tube : '' };
   });
+  c.notes = Object.fromEntries(Object.entries(c.notes && typeof c.notes === 'object' ? c.notes : {}).filter(([, n]) => VT_NOTES.includes(n))); // note écrite sur le slab, par carte
   c.infos = !!c.infos; // « Ma collection », sa valeur et son évolution sous la vitrine : seulement si on le demande
   const murChoisi = !!V3D_MURS[c.decor]; if (!murChoisi) c.decor = v3dMurDe(c);
+  if (c.cadre3d === 'slabor') c.cadre3d = 'slabvert'; // le slab doré est devenu vert sombre (28/12/2026, Jérémie)
   if (!V3D_CADRES[c.cadre3d]) c.cadre3d = murChoisi ? V3D_MURS[c.decor].cadre : v3dCadreDe(c);
   vtCssDe(c);
   c.couleurs = (Array.isArray(c.couleurs) ? c.couleurs : []).filter(k => VT_NEONS[k]).slice(0, 5);
@@ -4771,16 +4784,22 @@ function vitrine() {
 // surSite : dans l'appli téléphone, vitrine/ n'est pas sur le téléphone, on le lit sur le site (23/12/2026, vignettes et rendu absents)
 const V3D_BASE = surSite('vitrine/3d/'), V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
 let v3dCharge = null, v3dEnCours = null, v3dT = 0;
-const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=4'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
+const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=5'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
 const v3dHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
-// étiquette du boîtier des gradées (comme dans la salle 3D) : nom et set dans la langue de l'exemplaire, année, numéro ; noire ou dorée seulement pour un 10
-function v3dGradee(x, C) {
+const virgule = () => (1.5).toLocaleString(LOCALE).includes(',');
+// étiquette du slab CallIt! : nom et set dans la langue de l'exemplaire, année, numéro ; en couleur seulement pour un 10
+function v3dGradee(x, C, cfg) {
   const it = x.it; if (!it.grader && !C.boitier) return null;
   const l0 = it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en', note = !it.grader || it.grade == null ? '' : String(it.grade);
   let teinte = 'blanc'; const dix = parseFloat(note.replace(',', '.')) === 10;
   if (dix) try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^callit-salle-3d.*-etiquettes$/.test(k)) { const t = (JSON.parse(localStorage.getItem(k) || '{}') || {})[it.id]; if (t) teinte = t; } } } catch (e) { /* rien */ }
-  if (C.teinte && (!it.grader || dix)) teinte = C.teinte; // étiquette dorée ou noire choisie dans « Cadre », boîtier toujours transparent : jamais sur une gradée en dessous de 10
-  return { note, teinte, etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
+  const mise = cfg && cfg.notes && cfg.notes[it.id]; // note choisie dans « Ma vitrine » (28/12/2026, Jérémie : chacun met ce qu'il veut)
+  if (C.teinte && (!it.grader || (mise ? mise === '10' : dix))) teinte = C.teinte; // étiquette verte ou noire choisie dans « Cadre », boîtier toujours transparent : jamais sur une gradée en dessous de 10
+  const ana = !it.grader && it.ana && it.ana.n ? it.ana : null, sn = it.grader ? it.sn : ana && ana.sn, v = q => String(q == null ? '' : q).replace('.', virgule() ? ',' : '.');
+  // carte pas gradée mais analysée : la note de l'analyse CallIt!, toujours dite « estimée »
+  const sous = Array.isArray(sn) ? SOUS_NOTES.map((n, i) => [tr(n), v(sn[i])]).filter(q => q[1]) : [];
+  if (mise) return { note: v(mise), teinte, sous: [], est: '', etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
+  return { note: ana ? v(ana.n) : v(note), teinte, sous, est: ana ? tr('note estimée') : '', etq: { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) } };
 }
 const v3dImg = u => !u || /^(data|blob):/.test(u) ? '' : /^https:\/\/(assets\.tcgdex\.net|images\.pokemontcg\.io|cards\.scryfall\.io)\//.test(u) || new URL(u, location.href).origin === location.origin ? u : SHARE_API + '/api/image?u=' + encodeURIComponent(u);
 function v3dMaj(sec, cfg0) {
@@ -4789,7 +4808,7 @@ function v3dMaj(sec, cfg0) {
   const R = sec.getBoundingClientRect(); if (R.width < 50) return;
   const W = Math.round(R.width), H = Math.round(R.height), dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cartes = [...sec.querySelectorAll('.vn-frames .vn-frame')].map((el, i) => { const ci = el.querySelector('.cimg') || el, r = ci.getBoundingClientRect(), im = ci.querySelector('img'), x = picks[i];
-    return { x: Math.round(r.left - R.left), y: Math.round(r.top - R.top), w: Math.round(r.width), h: Math.round(r.height), img: v3dImg(im && (im.currentSrc || im.src)), gradee: x ? v3dGradee(x, C) : null }; });
+    return { x: Math.round(r.left - R.left), y: Math.round(r.top - R.top), w: Math.round(r.width), h: Math.round(r.height), img: v3dImg(im && (im.currentSrc || im.src)), gradee: x ? v3dGradee(x, C, cfg) : null }; });
   if (!cartes.length || cartes.some(c => !c.img)) return; // images pas encore choisies : on réessaiera au prochain affichage
   const t = sec.querySelector('.vn-txt'), tr = t ? t.getBoundingClientRect() : null;
   const neon = tr ? { x: Math.round(tr.left - R.left), y: Math.round(tr.top - R.top), w: Math.round(tr.width), h: Math.round(tr.height), couleurs: (cfg.effet && cfg.effet !== 'uni' ? cfg.couleurs : [cfg.couleur]).map(k => VT_NEONS[k][0]) } : null;
@@ -4859,7 +4878,9 @@ function openVitrine() {
       <div class="face mv-effets" role="group" aria-label="Effet du néon">${VT_EFFETS.map(([k, n]) => `<button data-vt="effet" data-v="${k}" aria-pressed="${k === dr.effet}">${n}</button>`).join('')}</div>`;
     }
     if (vtTab === 'cadre') {
-      return `<div class="mv-ths" role="radiogroup" aria-label="Cadre">${Object.entries(V3D_CADRES).map(([k, c]) => `<button class="mv-th" ${radio('cadre3d', k, k === dr.cadre3d, '', `<span class="mv-th-v mv-th-photo"><img src="${V3D_BASE}vignettes/cadre-${k}.webp" alt="" loading="lazy"></span><span class="mv-th-t">${c.n}</span>`)}</button>`).join('')}</div>`;
+      return `<div class="mv-ths" role="radiogroup" aria-label="Cadre">${Object.entries(V3D_CADRES).map(([k, c]) => `<button class="mv-th" ${radio('cadre3d', k, k === dr.cadre3d, '', `<span class="mv-th-v mv-th-photo"><img src="${V3D_BASE}vignettes/cadre-${k}.webp" alt="" loading="lazy"></span><span class="mv-th-t">${c.n}</span>`)}</button>`).join('')}</div>
+      ${V3D_CADRES[dr.cadre3d].boitier ? `<b class="mv-lab">${F('Note sur l’étiquette')}</b><div class="mv-notes">${picks.map(x => { const n = v3dGradee(x, V3D_CADRES[dr.cadre3d]), m = dr.notes[x.it.id] || '', w = q => q.replace('.', virgule() ? ',' : '.');
+        return `<label class="field"><span>${esc(cardName(x.c))}</span><select data-vtnote="${esc(x.it.id)}"><option value="">${esc(n.note ? F(n.est ? '{0} estimée' : '{0} gradée', n.note) : F('Sans note'))}</option>${VT_NOTES.map(q => `<option value="${q}"${q === m ? ' selected' : ''}>${w(q)}</option>`).join('')}</select></label>`; }).join('')}</div>` : ''}`;
     }
     if (vtTab === 'mur') { // changer de mur ne touche pas au cadre (28/12/2026)
       return `<div class="mv-ths" role="radiogroup" aria-label="Mur">${Object.entries(V3D_MURS).map(([k, m]) => `<button class="mv-th" ${radio('decor', k, k === dr.decor, '', `<span class="mv-th-v mv-th-photo"><img src="${V3D_BASE}vignettes/mur-${k}.webp" alt="" loading="lazy"></span><span class="mv-th-t">${m.n}</span>`)}</button>`).join('')}</div>`;
@@ -4937,6 +4958,11 @@ function openVitrine() {
     if (e.target.dataset.vt !== 'neon') return;
     dr.neon = e.target.value.replace(/\s+/g, ' ').trim().slice(0, 16); preview();
     d.querySelectorAll('.mv-pol button').forEach(b => { b.textContent = dr.neon || 'CallIt!'; });
+  });
+  d.addEventListener('change', e => {
+    const id = e.target.dataset.vtnote; if (!id) return;
+    if (e.target.value) dr.notes[id] = e.target.value; else delete dr.notes[id];
+    preview();
   });
   d.addEventListener('submit', e => e.preventDefault());
   d.addEventListener('close', () => { d.remove(); render(); });
@@ -9378,6 +9404,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}${it && it.ctr ? `<div class="ctr-garde-vue" data-ctrvue="${esc(it.id)}"></div>` : ''}
   <label class="field">Langue de mon exemplaire<select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>
   <div class="row"><label class="field" style="flex:1">Brute ou gradée<select name="grader"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><label class="field" style="flex:1" data-show="graded">Note<input name="grade" inputmode="decimal" placeholder="ex. 9" value="${esc(it ? it.grade || '' : '')}"></label></div>
+  <div class="sous-notes" data-show="graded" role="group" aria-label="${esc(F('Les 4 notes (facultatif)'))}"><b>${esc(F('Les 4 notes (facultatif)'))}</b><div>${SOUS_NOTES.map((n, i) => `<label class="field">${esc(tr(n))}<input name="sn${i}" inputmode="decimal" maxlength="4" value="${esc(it && Array.isArray(it.sn) ? it.sn[i] || '' : '')}"></label>`).join('')}</div></div>
   <div class="row" data-show="raw" style="align-items:flex-start"><label class="field" style="flex:1">État<select name="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="linkbtn small" data-sc="guide" style="align-self:flex-start;margin-top:4px">Comment estimer l’état ?</button></label>${hasRev ? `<label class="field" style="flex:1">Version<select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}</div>
   <label class="field" data-show="graded">${esc(F('Mon estimation ({0}, facultatif)', userCur()))}<input name="val" inputmode="decimal" placeholder="ex. 250" value="${it ? shown(it.val) : ''}"></label>
   <div class="row"><label class="field" style="flex:1">Prix payé (${esc(userCur())})<input name="paid" inputmode="decimal" placeholder="ex. 3,40" value="${it ? shown(it.paid) : ''}"></label><label class="field" style="width:96px">Quantité<input name="qty" type="number" min="1" max="999" value="${it ? it.qty || 1 : 1}"></label></div>
@@ -9391,8 +9418,10 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   { const bx = d.querySelector('[data-ctrvue]'); if (bx && it) ctrVueRemplir(bx, it); }
   const f = d.querySelector('form'), est = f.querySelector('[data-est]');
   const num = el => { const x = parseFloat(String(el.value).replace(/\s/g, '').replace(',', '.')); return isNaN(x) ? null : x; };
+  // Les 4 notes : de 1 à 10, vide si rien n'est rempli
+  const lireSn = () => { const l = SOUS_NOTES.map((_, i) => { const x = num(f['sn' + i]); return x >= 1 && x <= 10 ? String(x).replace('.', virgule() ? ',' : '.') : ''; }); return f.grader.value && l.some(Boolean) ? l : null; };
   // L'exemplaire tel que le formulaire le décrit en ce moment
-  const draft = () => Object.assign({ lang: f.lang.value, cond: f.cond.value, rev: hasRev ? f.rev.value === '1' : !!(it && it.rev), grader: f.grader.value || '', grade: f.grader.value ? f.grade.value.trim() : '', val: f.grader.value ? num(f.val) : null, paid: num(f.paid), cur: userCur() }, f.sell ? { sell: f.sell.checked, goal: f.sell.checked ? num(f.goal) : null } : {});
+  const draft = () => Object.assign({ lang: f.lang.value, cond: f.cond.value, rev: hasRev ? f.rev.value === '1' : !!(it && it.rev), grader: f.grader.value || '', grade: f.grader.value ? f.grade.value.trim() : '', sn: lireSn(), val: f.grader.value ? num(f.val) : null, paid: num(f.paid), cur: userCur() }, f.sell ? { sell: f.sell.checked, goal: f.sell.checked ? num(f.goal) : null } : {});
   const pctK = k => '\u00a0' + (k > 1 ? '+' : '−') + Math.round(Math.abs(k - 1) * 100) + '\u00a0%'; // espaces insécables : « Excellent −15 % » ne se coupe pas
   // Ce que vaut CET exemplaire, avec le détail du calcul : la cote, puis l'écart dû à l'état et à la langue
   function sync() {

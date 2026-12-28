@@ -87,6 +87,9 @@ body[data-face="galerie"] .chip { border-color: transparent; }
 body[data-face="galerie"] .search { background: var(--field); border-color: transparent; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-s); font-weight: 600; }
 .field select, .field input { height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 12px; font-size: 16px; font-weight: 400; width: 100%; }
+.sous-notes { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-s); }
+.sous-notes > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sous-notes .field { font-weight: 400; gap: 4px; } .sous-notes .field input { padding: 0 8px; }
 
 /* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52), toujours en pilule */
 .btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: transparent; font-weight: 600; font-size: var(--t-m); padding: 5px 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }
@@ -1445,6 +1448,7 @@ dialog.vt-sheet::backdrop { background: rgba(22,22,26,.12); } /* le mur reste bi
 .mv-th-t { font-size: var(--t-s); font-weight: 500; white-space: nowrap; }
 .mv-th-photo + .mv-th-t { white-space: normal; width: 76px; text-align: center; line-height: 1.2; }
 .mv-th[aria-checked="true"] .mv-th-v { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+.mv-notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mv-notes .field { gap: 4px; font-weight: 400; } .mv-notes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mv-notes select { padding: 0 8px; }
 .mv-th[aria-checked="true"] .mv-th-t { font-weight: 700; }
 /* Matières du cadre */
 .mv-sws { display: flex; gap: 10px; }
@@ -2243,11 +2247,14 @@ html.premiere #app > .loading .sub { display: none; }
 /* --n est déclarée (@property) donc jamais vide : le néon d'une seule couleur prend --neon, les lettres des effets prennent --n */
 .vt.vn.v3d-ok .vn-txt { text-shadow: 0 0 1px var(--neon), 0 0 2px var(--neon), 0 0 3px var(--neon), 0 0 8px var(--neon), 0 0 16px var(--neon), 0 0 28px var(--neon), 0 0 44px color-mix(in srgb, var(--neon) 60%, transparent); }
 .vt.vn.v3d-ok .vn-txt .l { text-shadow: 0 0 1px var(--n), 0 0 2px var(--n), 0 0 3px var(--n), 0 0 8px var(--n), 0 0 16px var(--n), 0 0 28px var(--n), 0 0 44px color-mix(in srgb, var(--n) 60%, transparent); }
-/* tube : cœur blanc, toute la couleur dans la lueur ; sur mur clair la lueur se voit moins, le tube garde donc sa couleur */
+/* tube : cœur blanc, toute la couleur dans la lueur ; sur mur clair, voir plus bas */
 .vt.vn.v3d-ok .vn-txt, .vt.vn.v3d-ok.e-mosaique .vn-txt .l, .vt.vn.v3d-ok.e-vague .vn-txt .l, .vt.vn.v3d-ok.e-fondu .vn-txt .l { color: #fff; }
-.vt.vn.v3d-ok.clair .vn-txt { color: color-mix(in srgb, var(--neon) 75%, #fff); }
-.vt.vn.v3d-ok.clair .vn-txt .l { color: color-mix(in srgb, var(--n) 75%, #fff); }
 .vt.vn.v3d-ok .vn-txt .it { text-shadow: 0 0 1px rgba(255,255,255,.95), 0 0 3px #2dff9a, 0 0 8px #2dff9a, 0 0 16px rgba(45,255,154,.55); }
+/* mur clair (28/12/2026, Jérémie : « on voit pas trop les écritures des néons ») : tube blanc cerné d'un trait plus foncé de sa couleur, lueur plus courte */
+.vt.vn.v3d-ok.clair .vn-txt, .vt.vn.v3d-ok.clair .vn-txt .l { --c: var(--neon); --bord: color-mix(in srgb, var(--c) 66%, #000); color: #fff; text-shadow: 0 0 1px var(--bord), 0 0 1px var(--bord), 0 0 2px var(--bord), 0 0 3px var(--bord), 0 0 6px var(--c), 0 0 14px color-mix(in srgb, var(--c) 60%, transparent); }
+.vt.vn.v3d-ok.clair .vn-txt .l { --c: var(--n); }
+.vt.vn.v3d-ok.clair.p-script .vn-txt { -webkit-text-stroke: .5px #fff; } .vt.vn.v3d-ok.clair.p-script .vn-txt .it { -webkit-text-stroke: 0; }
+.vt.vn.v3d-ok.clair .vn-txt .it { --c: #2dff9a; --bord: #0a7f49; color: #d9ffec; text-shadow: 0 0 1px var(--bord), 0 0 1px var(--bord), 0 0 2px var(--bord), 0 0 3px var(--bord), 0 0 6px var(--c), 0 0 14px rgba(45,255,154,.6); }
 @media (prefers-reduced-motion: reduce) { .vn-rendu { transition: none; } }
 /* Vignettes photo des murs et cadres (onglets Mur et Cadre) */
 .mv-th-photo::before { display: none; }
