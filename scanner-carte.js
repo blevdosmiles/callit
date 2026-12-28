@@ -185,7 +185,7 @@
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
-        <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>
+        <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>${cote(c)}
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
         ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c, true)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
@@ -211,13 +211,15 @@
   /* Téléphone (21/12/2026, maquette v4 validée par Jérémie) : entre le recto et le verso, la carte trouvée avec son nom, son set et
      « Ce n'est pas elle ? » ; dessous, seulement l'édition, la langue et les boutons. Pendant la lecture : la place de la carte
      (la loupe y passe) ; carte pas sûre : une carte « ? » (la liste des cartes possibles reste dessous). Ordinateur : caché. */
+  // La cote de l'exemplaire, dès que la carte est reconnue (Jérémie, 27/12/2026 : « on donne pas sa cote quand on scanne (on devrait ?) »)
+  const cote = c => { const q = typeof ctrCote === 'function' ? ctrCote(c) : null; return q ? `<span class="scn-cote">${T('Cote')} <b>${ownMoney(q.u)}</b></span>` : ''; };
   const COCHE = `<span class="scn-coche" aria-label="${esc(T('Validée'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span>`;
   function milieu() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     // 26/12/2026 (Jérémie : « un gros creux au-dessus de la carte ») : « Ce n'est pas elle ? » au-dessus, la 1re édition sous le nom
     if (c) { const ed = !SC.autre && typeof ctrEd1 === 'function' ? ctrEd1(c) : '';
-      return `<div class="scn-mid">${SC.cle ? `<button type="button" class="linkbtn mc-lien scn-mid-non" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}<span class="scn-mid-art">${cimg(c)}${COCHE}</span><div class="scn-mid-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>${ed ? `<div class="scn-mid-ed">${ed}</div>` : ''}</div></div>`; }
+      return `<div class="scn-mid">${SC.cle ? `<button type="button" class="linkbtn mc-lien scn-mid-non" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}<span class="scn-mid-art">${cimg(c)}${COCHE}</span><div class="scn-mid-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>${cote(c)}${ed ? `<div class="scn-mid-ed">${ed}</div>` : ''}</div></div>`; }
     if (enLecture()) return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide"></span></div>`;
     return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide scn-mid-q" aria-hidden="true">?</span></div>`;
   }
