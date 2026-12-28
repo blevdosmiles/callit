@@ -604,7 +604,7 @@
       const port = a.l == null ? null : enEur(a.l, a.d), n = confiance(a.av), nb = a.av ? a.av.n : 0;
       // Au même prix, dans la même langue et aussi bien notés : deux lignes pareilles n'apprennent rien, on garde le vendeur le plus connu
       const taxe = s.de ? douane() : 0, k = [s.site, s.de, lu.langue, Math.ceil(prix), port == null ? '' : Math.ceil(port), n > 2 ? '' : a.pro ? 'pro' : a.av.pc.toFixed(1)].join(), avant = offres.get(k); if (avant && avant.nb >= nb) continue;
-      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port) + taxe, taxe, pays: a.pays, loin: !!s.de, pro: a.pro, av: a.av, nb, v: a.v, u: a.u, im: a.im });
+      offres.set(k, { id: a.id, site: s.site, langue: lu.langue, prix, port, total: prix + (port == null ? portEstime(E, a.pays, S.country) : port) + taxe, taxe, pays: a.pays, loin: !!s.de, pro: a.pro, av: a.av, nb, v: a.v, a1: a.a1 || null, a2: a.a2 || null, of: a.of, u: a.u, im: a.im });
     }
     for (const a of (d && d.encheres) || []) {
       if (performance.now() - t0 > 5) await pause();
@@ -800,6 +800,7 @@
   let haut = {}; // la hauteur du bloc quand on change de langue ({ id, h }) : sans les enchères il est plus court, et en bas de page les boutons fileraient sous le doigt
   window.CallItOuAcheter = {
     nom, vintage,
+    annonces, // annonces(x) : les offres relues, pour la liste de cadeaux (liste.js)
     // La case à gauche de la cote : la moins chère en achat direct (le prix d'une enchère en cours ne dit rien). La toucher descend aux annonces
     departPese(x, l = pesesLus(x)) {
       const o = l && l.filter(y => y.eur).sort((a, b) => a.eur - b.eur)[0], sous = o ? 'eBay' : l && l.length ? tr('aux enchères') : l ? tr('aucun prix sûr') : '';
