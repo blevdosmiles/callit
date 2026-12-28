@@ -87,11 +87,21 @@
     const it = CTR.lang && SC.ajoutee && SC.ajoutee === CTR.key && collection.find(x => x.id === CTR.itemId);
     if (it && it.lang !== CTR.lang) { it.lang = CTR.lang; saveCol(); }
   }
-  async function langueChoisie() {
-    const st = stLu(), k = CTR.key, file = SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
+  // ailleurs : la photo de « Mesurer le centrage » (langueDe). Là, seul le bloc de l'exemplaire est remplacé : la page n'est pas redessinée sous le doigt.
+  let photoAilleurs = null;
+  function langueDe(file, st) {
+    photoAilleurs = file; edition1(st);
+    return langueChoisie(file, st);
+  }
+  function exemplaire() {
+    const el = document.querySelector('.ex-bloc'), c = BYKEY.get(CTR.key); if (!el || !c) return;
+    const t = document.createElement('template'); t.innerHTML = ctrEx(c); if (t.content.firstElementChild) el.replaceWith(t.content.firstElementChild);
+  }
+  async function langueChoisie(ailleurs, etatLu) {
+    const st = ailleurs ? etatLu : stLu(), k = CTR.key, file = ailleurs || SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
     if (!c || !file || CTR.lang || !c.langs || (c.langs.length < 2 && c.set.reg !== 'en') || typeof langueLue !== 'function') return;
-    const encore = () => CTR.key === k && SC.files.recto === file && !CTR.lang;
-    const pose = l => { if (l && encore()) { CTR.lang = l; CTR.langVue = { key: k, l }; langueRangee(); if (route() === 'scanner') render(); } return !!l; };
+    const encore = () => CTR.key === k && (ailleurs ? photoAilleurs : SC.files.recto) === file && !CTR.lang;
+    const pose = l => { if (l && encore()) { CTR.lang = l; CTR.langVue = { key: k, l }; if (ailleurs) exemplaire(); else { langueRangee(); if (route() === 'scanner') render(); } } return !!l; };
     try {
       // La langue imprimée à côté du code du set (« CRI FR »), sur les cartes récentes
       if (c.set.reg === 'en' && CODES_INT[c.set.id]) { await scanCadre(file); if (!encore() || pose(langueCadre(c, file))) return; }
@@ -187,7 +197,7 @@
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
         <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>${cote(c)}
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
-        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c, true)}</div>` : ''}
+        ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? liste(res) + plus(res) : ''}${chercher}</div>` : ''}</div>`;
     }
@@ -1114,7 +1124,7 @@
   };
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, photoDirecte, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), etapes, calerAvant, choisirCarte, enLecture, rendDoux,
+    SC, neuf, photoDirecte, traits, analyser, imgOf, iaOk, ajouteCarte, lu, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), etapes, calerAvant, choisirCarte, enLecture, rendDoux, langueDe,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
   if (route() === 'scanner') render();
