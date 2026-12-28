@@ -4617,15 +4617,16 @@ const V3D_MURS = {
   lambris: { n: 'Lambris', tex: 'dark_paneled_wood', rep: 1.6, expo: 1.5, cadre: 'medaillon', css: ['lambris', 'taupe'] },
   marbre: { n: 'Marbre', tex: 'marble_01', rep: 1.2, cadre: 'argent', css: ['marbre', 'creme'] }
 };
+// place : largeur du cadre pour une carte de 1, puis largeur de carte la plus grande sur le mur (px) ; mesurées sur le rendu (styles.css, --e et --cm)
 const V3D_CADRES = {
-  slab: { n: 'Slab <span data-noi18n>Call<span class="it">It!</span></span>', boitier: 1, css: ['slab', ''] }, // le boîtier des gradées, sans note pour une carte qui n'est pas gradée (28/12/2026, Jérémie)
-  sculpte: { n: 'Doré sculpté', modele: 'fancy_picture_frame_02', css: ['baroque', 'dore'] },
-  argent: { n: 'Argent sculpté', modele: 'fancy_picture_frame_02', fc: '#d9dce2', argent: 1, css: ['baroque', 'argent'] },
-  perles: { n: 'Doré à perles', modele: 'fancy_picture_frame_01', rot: 1, css: ['classique', 'dore'] },
-  noyer: { n: 'Noyer', modele: 'fancy_picture_frame_01', rot: 1, fc: '#6b4428', fm: 0, fr: .55, css: ['classique', 'noyer'] },
-  laque: { n: 'Laque noire', modele: 'fancy_picture_frame_01', rot: 1, fc: '#303033', fm: .15, fr: .35, pp: '#f3f0ea', css: ['classique', 'noir'] },
-  blanc: { n: 'Blanc mouluré', modele: 'hanging_picture_frame_02', pp: '#f6f4ef', css: ['classique', 'blanc'] },
-  medaillon: { n: 'Médaillon bois', modele: 'hanging_picture_frame_03', mb: 2, pp: '#d8cfbd', css: ['ovale', 'noyer'] }
+  slab: { n: 'Slab <span data-noi18n>Call<span class="it">It!</span></span>', place: [1.16, 100], boitier: 1, css: ['slab', ''] }, // le boîtier des gradées, sans note pour une carte qui n'est pas gradée (28/12/2026, Jérémie)
+  sculpte: { n: 'Doré sculpté', place: [2.22, 78], modele: 'fancy_picture_frame_02', css: ['baroque', 'dore'] },
+  argent: { n: 'Argent sculpté', place: [2.22, 78], modele: 'fancy_picture_frame_02', fc: '#d9dce2', argent: 1, css: ['baroque', 'argent'] },
+  perles: { n: 'Doré à perles', place: [1.52, 96], modele: 'fancy_picture_frame_01', rot: 1, css: ['classique', 'dore'] },
+  noyer: { n: 'Noyer', place: [1.52, 96], modele: 'fancy_picture_frame_01', rot: 1, fc: '#6b4428', fm: 0, fr: .55, css: ['classique', 'noyer'] },
+  laque: { n: 'Laque noire', place: [1.52, 96], modele: 'fancy_picture_frame_01', rot: 1, fc: '#303033', fm: .15, fr: .35, pp: '#f3f0ea', css: ['classique', 'noir'] },
+  blanc: { n: 'Blanc mouluré', place: [1.68, 82], modele: 'hanging_picture_frame_02', pp: '#f6f4ef', css: ['classique', 'blanc'] },
+  medaillon: { n: 'Médaillon bois', place: [1.86, 92], modele: 'hanging_picture_frame_03', mb: 2, pp: '#d8cfbd', css: ['ovale', 'noyer'] }
 };
 // Réglages d'avant le rendu réaliste : le mur et le cadre les plus proches
 const v3dMurDe = c => ({ briques: 'briques', beton: 'beton', lambris: 'lambris', marbre: 'marbre', papier: c.mur === 'vert' ? 'raye-vert' : 'raye-creme', velours: 'bordeaux' }[c.fond]
@@ -4712,7 +4713,7 @@ function vtFrames(picks, cfg, cible) {
 }
 const vtClair = (cfg, fond = cfg.fond) => vtTeinte(fond) && cfg.mur === 'creme';
 const vtClass = cfg => `vt vn${V3D_OK ? ' r3d' : ''} p-${cfg.ecriture}${cfg.effet && cfg.effet !== 'uni' ? ' e-' + cfg.effet : ''} f-${cfg.fond}${vtClair(cfg) ? ' clair' : ''}${cfg.infos ? '' : ' sans-infos'}`;
-const vtVars = cfg => `--mur:${VT_MURS[cfg.mur][0]};--neon:${VT_NEONS[cfg.couleur][0]}`;
+const vtVars = cfg => `--mur:${VT_MURS[cfg.mur][0]};--neon:${VT_NEONS[cfg.couleur][0]};--e:${V3D_CADRES[cfg.cadre3d].place[0]};--cm:${V3D_CADRES[cfg.cadre3d].place[1]}px`;
 // Vague et Fondu : le néon passe d'une couleur choisie à l'autre (avant : tout l'arc-en-ciel, 17/12/2026 « je pensais qu'on choisissait nous les couleurs »)
 const vtFx = cfg => { if (cfg.effet !== 'vague' && cfg.effet !== 'fondu') return ''; const cs = cfg.couleurs.map(k => VT_NEONS[k][0]), n = cs.length;
   return `<style>@keyframes vn-cyc{${cs.concat(cs[0]).map((c, i) => `${(i * 100 / n).toFixed(2)}%{--n:${c}}`).join('')}}</style>`; };
@@ -4923,15 +4924,16 @@ document.addEventListener('click', e => {
    largeur par rangée, les blocs larges d'un bord à l'autre. Titres dans les blocs, plus de colonne étroite à gauche. */
 function viewGalerieHome() {
   const arts = topArtists(); const a = arts[weekNo() % arts.length] || null;
-  const explore = [...(a ? [['Illustrateurs', '#/illustrateurs']] : []), ...Object.entries(PRESETS).filter(() => PKM).map(([k, p]) => [p.label, '#/recherche?preset=' + k])];
+  // Autres jeux : les sets récents. En Pokémon, « Explorer par » est retiré (28/12/2026, Jérémie : « hors sujet »).
+  const explore = !PKM && a ? [['Illustrateurs', '#/illustrateurs']] : [];
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
   const vt = vitrine(), top = homeTop(), bouge = bougeBlock();
   // « Tes Pokémon préférés ? » : pas en double quand « Pour bien commencer » le propose déjà
   let pref = revExtra('home'), demande = pref.includes('rv-ask'); if (demande && top.includes('class="dp') && top.includes('href="#/preferes"')) { pref = ''; demande = false; }
   const demi = h => h && `<div class="hb-d">${h}</div>`, large = h => h && `<div class="hb-l">${h}</div>`;
   const moities = [demi(vt), demi(demande ? pref : ''), demi(bouge && `<div class="panel hb-p">${bouge}</div>`),
-    demi(`<div class="panel hb-p">${pokeVogueBlock()}<div class="sect"><h2 class="h2">${PKM ? 'Explorer par' : 'Explorer'}</h2></div><div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div>`)].filter(Boolean);
-  const larges = [acctBanner(!!vt), pushSuggestBanner(), demande ? '' : pref, window.CallItStyle ? CallItStyle.bloc() : '', followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock()].map(large).filter(Boolean).join('');
+    demi(PKM ? '' : `<div class="panel hb-p"><div class="sect"><h2 class="h2">Explorer</h2></div><div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div>`)].filter(Boolean);
+  const larges = [acctBanner(!!vt), pushSuggestBanner(), demande ? '' : pref, window.CallItStyle ? CallItStyle.bloc() : '', followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock(), pokeVogueBlock()].map(large).filter(Boolean).join('');
   const perso = vt || demande; // ce qui est à la personne passe devant ; sinon l'artiste de la semaine ouvre le bas de page
   const debut = perso ? moities.splice(0, 2).join('') : '';
   if (moities.length % 2) moities.push(moities.pop().replace('class="hb-d"', 'class="hb-d hb-l"')); // jamais une moitié toute seule
@@ -8693,10 +8695,8 @@ function pokeMarcheBlock() {
 }
 // Accueil Galerie : seulement le Pokémon en vogue (celui dont le top 10 monte le plus)
 function pokeVogueBlock() {
-  if (!PKM) return '';
-  const x = pokeIdx().up[0]; if (!x) return '';
-  return `<div class="sect"><h2 class="h2">Le Pokémon en vogue ce mois-ci</h2></div>
-  <div class="list"><a class="line" href="#/recherche?dex=${x.dex}"><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span></span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a></div>`;
+  const x = PKM && window.CallItPortes && pokeIdx().up[0];
+  return x ? CallItPortes.vogue(x) : '';
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
 let idxTab = 'vintage';
