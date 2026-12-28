@@ -549,11 +549,23 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-etape .btn { flex: none; }
 /* 28/12/2026 (Jérémie : « meilleure harmonie sur le texte ») : une phrase, un bouton, une seule ligne ; choix sans phrase coupée */
 .ctr-etape-l { justify-content: space-between; padding: 12px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; margin-top: 4px; }
+/* Résultat de « Mesurer le centrage » : deux jauges, puis les quatre notes sur une ligne */
+.ctr-jg { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.ctr-jg > .num { font-size: 20px; text-align: right; }
+.ctr-jg-l { position: relative; height: 6px; border-radius: 3px; background: var(--chip); }
+.ctr-jg-l > i { position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); border-radius: 3px; background: color-mix(in srgb, var(--gain) 32%, transparent); }
+.ctr-jg-l > b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid var(--card-bg); }
+.ctr-jg-l > b.ok { background: var(--gain); }
+.ctr-notes { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
+.ctr-notes-l { display: flex; }
+.ctr-notes-l > span { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ctr-notes-l > span + span { border-left: 1px solid var(--line); }
+.ctr-notes-l b { font-size: 20px; line-height: 1.2; white-space: nowrap; }
+@media (min-width: 900px) { .ctr-jg, .ctr-notes-l { max-width: 560px; } }
 .ctr-etape-l { gap: 8px; }
 .ctr-etape-l > b { font-size: 14px; min-width: 0; text-wrap: balance; }
 .ctr-suite-l .ctr-choix { padding: 12px 20px 12px 12px; }
 .ctr-suite-l .ctr-choix > b { font-size: 14px; }
-.ctr-suite-l .ctr-graders .small { text-wrap: balance; }
 .ctr-suite-l .ctr-choix .small { font-size: 13px; }
 .ctr-suite-l .ctr-choix-go { right: 8px; }
 .ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
