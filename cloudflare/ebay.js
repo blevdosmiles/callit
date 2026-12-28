@@ -17,6 +17,8 @@
 // 1 quinquies) /api/ebay/lots?m=fr&q=…&q=… : « Chez un même vendeur » pour un Pokémon ou un illustrateur (26/12/2026). Une recherche porte sur
 //    une dizaine de cartes à la fois ; la réponse donne chaque annonce avec son titre, l'appli retrouve la carte par son numéro (lots-vendeurs.js).
 //    /api/ebay/etats?m=fr&ids=…,… : l'état déclaré par le vendeur (« Near Mint ou mieux »…), que la recherche d'eBay ne donne pas.
+// 1 sexies) /api/ebay/encheres?m=fr&q=…&q=… : les enchères qui finissent bientôt pour les préférés de l'accueil (28/12/2026).
+//    Une recherche par préféré (6 au plus), gardée 10 minutes pour tout le monde.
 // 2) /api/ebay/suppression : avis « compte eBay supprimé » qu'eBay impose à toute appli en production.
 //    CallIt! ne garde aucune donnée de membres eBay : on répond seulement « reçu ».
 //
@@ -393,6 +395,42 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   part.fin();
   const ailleurs = loin.map((r, i) => r && r.exemple ? { site: autres[i], devise: r.devise, prix: r.exemple.prix, url: r.exemple.url, image: r.exemple.image, vendeur: r.exemple.vendeur } : null).filter(Boolean);
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
+}
+
+/* ---------- Enchères des préférés (accueil, « Pour toi ») ---------- */
+// L'accueil met ces annonces en avant : seulement avec une photo, et chez un vendeur qui a déjà fait ses preuves (10 avis, 95 % positifs)
+export const enchereSure = i => !!(i.image && i.image.imageUrl && i.itemWebUrl && i.title && vendeur(i) && vendeur(i).n >= 10 && vendeur(i).pc >= 95);
+async function lireEncheresPrefere(env, ctx, part, q, marche, cat) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-encheres-pref1?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}`);
+  const cache = caches.default, deja = await cache.match(cle);
+  if (deja) return deja.json();
+  if (!(await part.prendre())) return null;
+  let d;
+  try {
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ q, category_ids: cat, limit: '50', filter: filtreScelle(cat, 'AUCTION'), sort: 'endingSoonest' }), {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche },
+    });
+    if (!r.ok) return null;
+    d = await r.json();
+  } catch (e) {
+    return null;
+  }
+  const voulu = horsCopies(q);
+  // 12 par préféré : l'appli en montre 8 au plus, et retire celles qui se terminent pendant que la réponse est gardée
+  const res = (d.itemSummaries || []).filter(i => enCours(i) && enchereSure(i) && !(voulu && voulu.test(i.title))).slice(0, 12).map(enchereDe);
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
+  return res;
+}
+async function encheresPreferes(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const qs = url.searchParams.getAll('q').map(q => q.replace(/\s+/g, ' ').trim().slice(0, 100)).slice(0, 6);
+  if (!qs.length || qs.some(q => q.length < 2)) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), marche = MARCHES[url.searchParams.get('m')] || 'EBAY_FR', cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX;
+  const listes = await Promise.all(qs.map(q => lireEncheresPrefere(env, ctx, part, q, marche, cat)));
+  part.fin();
+  if (!listes.some(Boolean)) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);
+  return avecPart(json({ listes: listes.map(l => l || []) }, 200, listes.every(Boolean) ? 'public, max-age=120' : 'no-store'), part); // une liste par recherche, dans l'ordre demandé
 }
 
 /* ---------- « Chez un même vendeur » selon les goûts ---------- */
@@ -788,6 +826,7 @@ export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/annonce' && request.method === 'GET') return uneAnnonce(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/encheres' && request.method === 'GET') return encheresPreferes(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/lots' && request.method === 'GET') return lots(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/etats' && request.method === 'GET') return etats(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/photo' && request.method === 'GET') return photo(request, env, url, ctx, tropDEnvois);

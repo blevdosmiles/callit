@@ -2433,7 +2433,7 @@ new MutationObserver(() => {
 }).observe(document.documentElement, { childList: true, subtree: true });
 function ctrPhoto(file) {
   const tot = ctrReconnaitPrepare(file);
-  if (!tot) { ctrLoad(file); return; }
+  if (!tot) { ctrLoad(file); if (CTR.key && CTR.side === 'recto' && !CTR.scan && window.CallItScanner) CallItScanner.langueDe(file, null); return; }
   render(); if (window.CallItRedresse && CallItRedresse.entreQuestion) CallItRedresse.entreQuestion();
   setTimeout(() => { ctrLoad(file); setTimeout(() => ctrReconnait(file, tot), 0); }, 90);
 }
@@ -2442,8 +2442,8 @@ function ctrReconnaitPrepare(file) {
   if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return null;
   if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
   if (/[?&]carte=/.test(location.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
-  CTR.key = ''; CTR.ref = null; CTR.recCle = false;
-  return CTR.rec = { etat: 'lecture', debut: true, src: URL.createObjectURL(file) };
+  CTR.key = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; // la langue et l'édition de la carte d'avant ne passent pas à celle-ci
+  return CTR.rec = { etat: 'lecture', debut: true, file, src: URL.createObjectURL(file) };
 }
 async function ctrReconnait(file, R) {
   if (!R || CTR.rec !== R) return;
@@ -2452,8 +2452,12 @@ async function ctrReconnait(file, R) {
   // Carte reconnue pour de bon : plus de « C'est bien elle ? Oui / Non » (17/12/2026, test avec 6 profils) ; « Ce n'est pas elle ? » reste sous son nom
   const st = typeof scanState !== 'undefined' ? scanState : null, x = st && st.sure && st.results && st.results[0];
   if (x && x.key && !CTR.key) { const av = CTR.type; CTR.key = x.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; ctrAdapteType(av); }
+  ctrExemplaireLu();
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
 }
+// Carte trouvée ou choisie sur « Mesurer le centrage » : la langue et le tampon « Edition 1 » lus sur la photo sont cochés, comme au
+// Scanner (28/12/2026, Jérémie : « la langue identifiée devrait être sélectionnée »)
+function ctrExemplaireLu() { if (CTR.key && CTR.rec && CTR.rec.file && window.CallItScanner) CallItScanner.langueDe(CTR.rec.file, scanState); }
 function ctrQui(avantCalage) {
   const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || (!CTR.img && !avantCalage)) return '';
   const ph = `<img class="mc-art ctr-qui-ph" src="${esc(R.src || ctrSrc(CTR.img))}" alt="">`;
@@ -3372,25 +3376,24 @@ function ctrLigne(it) {
    1re édition : Cardmarket ne sépare pas son prix, même repère prudent que le Mode Live (×2,5), toujours dit « estimation ».
    Langue : même règle que la collection (ownLangK). */
 const CTR_FIRST_K = 2.5;
-// Tampon « Edition 1 » dessiné d'après les cartes (26/12/2026) : 1 évidé dans un rond, EDITION en arc autour ; sombre ou clair selon le thème (Mode Live et Scanner)
-const ED1_LOGO = `<svg class="lv-ed1 lv-tampon" viewBox="0 0 44 33" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.25 21.5a10.75 10.75 0 1 0 21.5 0a10.75 10.75 0 1 0-21.5 0zM24 13.9h-1.4l-4 2.3.6 1.2 1.5-.5v10.2l-2.4.5v1.5h8v-1.5l-2.3-.5z"/><g font-size="10" font-weight="800" font-family="Arial,Helvetica,sans-serif" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"><text transform="translate(22 21.5) rotate(-81) translate(0 -13) scale(.86 1)" text-anchor="middle">E</text><text transform="translate(22 21.5) rotate(-54) translate(0 -13) scale(.86 1)" text-anchor="middle">D</text><text transform="translate(22 21.5) rotate(-26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(0) translate(0 -13) scale(.86 1)" text-anchor="middle">T</text><text transform="translate(22 21.5) rotate(26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(54) translate(0 -13) scale(.86 1)" text-anchor="middle">O</text><text transform="translate(22 21.5) rotate(81) translate(0 -13) scale(.86 1)" text-anchor="middle">N</text></g></svg>`;
+// Tampon « Edition 1 » dessiné d'après les cartes (26/12/2026) : jamais traduit (le « D » devenait « R » en allemand) ; 1 évidé dans un rond, EDITION en arc autour ; sombre ou clair selon le thème (Mode Live et Scanner)
+const ED1_LOGO = `<svg data-noi18n class="lv-ed1 lv-tampon" viewBox="0 0 44 33" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.25 21.5a10.75 10.75 0 1 0 21.5 0a10.75 10.75 0 1 0-21.5 0zM24 13.9h-1.4l-4 2.3.6 1.2 1.5-.5v10.2l-2.4.5v1.5h8v-1.5l-2.3-.5z"/><g font-size="10" font-weight="800" font-family="Arial,Helvetica,sans-serif" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"><text transform="translate(22 21.5) rotate(-81) translate(0 -13) scale(.86 1)" text-anchor="middle">E</text><text transform="translate(22 21.5) rotate(-54) translate(0 -13) scale(.86 1)" text-anchor="middle">D</text><text transform="translate(22 21.5) rotate(-26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(0) translate(0 -13) scale(.86 1)" text-anchor="middle">T</text><text transform="translate(22 21.5) rotate(26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(54) translate(0 -13) scale(.86 1)" text-anchor="middle">O</text><text transform="translate(22 21.5) rotate(81) translate(0 -13) scale(.86 1)" text-anchor="middle">N</text></g></svg>`;
 // 1re édition au Scanner (26/12/2026, Jérémie : « Illimitée / 1re édition » ne se comprenait pas) : le logo du tampon, puis Non / Oui
 function ctrEd1(c) {
   if (!c || !PKM || !(c.f & 2)) return '';
   const b = (v, on, t) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="first" data-v="${v}" aria-pressed="${on}">${t}</button>`;
   return `<span class="ex-ed1">${ED1_LOGO}<span>${F('1re édition')}</span></span><span class="ex-on" role="group" aria-label="${esc(tr('1re édition'))}">${b('0', !CTR.first, F('Non'))}${b('1', !!CTR.first, F('Oui'))}</span>`;
 }
-function ctrEx(c, drapeaux) { // drapeaux : seulement au Scanner (22/12/2026), « Analyser la carte » garde EN, FR…
+// Le même partout (Scanner, Mesurer, Analyser) : logo du tampon Non / Oui, puis les drapeaux (28/12/2026, Jérémie ; avant, seulement au Scanner)
+function ctrEx(c) {
   if (!c || !PKM) return '';
-  const ch = (k, v, on, lab) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="${k}" data-v="${v}" aria-pressed="${on}">${lab}</button>`;
-  const ed = !(c.f & 2) ? '' : drapeaux ? ctrEd1(c)
-    : ch('first', '0', !CTR.first, F('Illimitée')) + ch('first', '1', !!CTR.first, F('1re édition'));
+  const ed = ctrEd1(c);
   const lus = CTR.langVue && CTR.langVue.key === c.key && !c.langs.includes(CTR.langVue.l) ? [...c.langs, CTR.langVue.l] : c.langs; // langue lue sur la carte, absente de la base
-  const lg = lus.length > 1 ? lus.map(l => { const n = esc((LANG[l] || {}).name ? tr(LANG[l].name) : l.toUpperCase()); // drapeaux seuls, comme la fenêtre Partager (Jérémie, 22/12/2026)
-    return drapeaux && langFlag(l) ? `<button class="chip ex-lg" data-act="ctrex" data-k="lang" data-v="${l}" aria-pressed="${CTR.lang === l}" aria-label="${n}" title="${n}">${langFlag(l)}</button>` : ch('lang', l, CTR.lang === l, esc((LANG[l] || {}).short || l.toUpperCase())); }).join('') : '';
+  const lg = lus.length > 1 ? lus.map(l => { const n = esc((LANG[l] || {}).name ? tr(LANG[l].name) : l.toUpperCase()), dr = langFlag(l); // drapeaux seuls, comme la fenêtre Partager (Jérémie, 22/12/2026)
+    return `<button class="chip${dr ? ' ex-lg' : CTR.lang === l ? ' on' : ''}" data-act="ctrex" data-k="lang" data-v="${l}" aria-pressed="${CTR.lang === l}" aria-label="${n}" title="${n}">${dr || esc((LANG[l] || {}).short || l.toUpperCase())}</button>`; }).join('') : '';
   if (!ed && !lg) return '';
   const vu = ed && CTR.first && CTR.ed1Vu === c.key ? `<div class="small">${F('Tampon « Edition 1 » repéré sur ta photo, à gauche sous l’illustration : vérifie qu’il est bien là.')}</div>` : '';
-  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Ton exemplaire')}</div>${ed ? `<div class="chips wrap${drapeaux ? ' ex-ed' : ''}">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap${drapeaux ? ' ex-lgs' : ''}" role="group" aria-label="${esc(tr('Langue'))}">${lg}</div>` : ''}</div>`;
+  return `<div class="stack ex-bloc">${ed ? `<div class="chips wrap ex-ed">${ed}</div>${vu}` : ''}${lg ? `<div class="chips wrap ex-lgs" role="group" aria-label="${esc(tr('Langue'))}">${lg}</div>` : ''}</div>`;
 }
 // Cote CallIt! de l'exemplaire non gradé (devise de l'utilisateur, arrondie comme une cote) : { u, estim } ou null
 function ctrCote(c) {
@@ -7850,7 +7853,7 @@ function ebayCompte() {
   const maj = () => {
     const els = document.querySelectorAll('.fc-ebay-reste');
     if (!els.length) { clearInterval(ebayTic); return; }
-    for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < 6 * 3600000); }
+    for (const el of els) { el.textContent = ebayReste(el.dataset.fin); el.classList.toggle('vite', Date.parse(el.dataset.fin) - Date.now() < (+el.dataset.vite || 6) * 3600000); }
   };
   maj(); ebayTic = setInterval(maj, 1000);
 }
@@ -9796,7 +9799,7 @@ document.addEventListener('click', e => {
   else if (a === 'scania') scanIa();
   else if (a === 'scanagain') { if (window.CallItScanChoice) CallItScanChoice(); else { const i = document.getElementById('scanfile'); if (i) i.click(); } }
   else if (a === 'scanana') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f && window.CallItScanner) CallItScanner.depuisScan(f, c ? c.key : ''); else if (f) { ctrRepart(); location.hash = '#/analyse' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => ctrLoad(f), 60); } }
-  else if (a === 'scanctr') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f) { ctrRepart(); location.hash = '#/centrage' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => ctrLoad(f), 60); } }
+  else if (a === 'scanctr') { const f = scanFile, c = scanState && scanState.sure && scanState.results[0]; if (f) { ctrRepart(); location.hash = '#/centrage' + (c ? '?carte=' + encodeURIComponent(c.key) : ''); setTimeout(() => { ctrLoad(f); if (c && window.CallItScanner) CallItScanner.langueDe(f, scanState); }, 60); } }
   else if (a === 'scanclose') { scanState = null; const { q } = parseHash(); if (q.get('scan')) { q.delete('scan'); location.hash = '#/recherche' + (q.toString() ? '?' + q : ''); } else render(); }
   else if (a === 'heart') { e.preventDefault(); e.stopPropagation(); const k = el.dataset.key; toggleWish(k); coeurPop(k); }
   else if (a === 'offres') { e.preventDefault(); allerAuxOffres(); }
@@ -9812,8 +9815,8 @@ document.addEventListener('click', e => {
   }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
   else if (a === 'scanenvoi') openEnvoiScan();
-  else if (a === 'ctrqui') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; if (CTR.rec) CTR.rec.non = false; ctrAdapteType(av); render(); }
-  else if (a === 'ctrquinon') { if (CTR.rec) CTR.rec.non = true; if (CTR.recCle) { const av = CTR.type; CTR.key = ''; CTR.ref = null; CTR.recCle = false; ctrAdapteType(av); } render(); }
+  else if (a === 'ctrqui') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; if (CTR.rec) CTR.rec.non = false; ctrAdapteType(av); ctrExemplaireLu(); render(); }
+  else if (a === 'ctrquinon') { if (CTR.rec) CTR.rec.non = true; if (CTR.recCle) { const av = CTR.type; CTR.key = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; ctrAdapteType(av); } render(); }
   else if (a === 'ctrtypevoir') { CTR.typeVoir = true; render(); }
   else if (a === 'ctrquisans') { if (CTR.rec) CTR.rec.sans = true; render(); }
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
@@ -10081,6 +10084,7 @@ function keepHome() {
     const cp = app.cloneNode(true); cp.querySelectorAll('canvas, .acx, .acx-t').forEach(x => x.remove());
     cp.querySelectorAll('.scd-cw').forEach(x => { delete x.dataset.anim; delete x.dataset.attend; }); cp.querySelectorAll('.scd-st').forEach(x => delete x.dataset.neb);
     cp.querySelectorAll('.scd-cw .cimg img').forEach(x => { x.style.opacity = ''; delete x.dataset.nette; });
+    cp.querySelectorAll('.rv-en-l').forEach(x => x.remove()); // les enchères ont changé d'ici la prochaine visite
     const html = cp.innerHTML.replace(/(<section class="vt vn [^"]*?)(?: vn-on)?" style="([^"]*?)(?:;--vn-delay:-?\d+ms)?"/, '$1 vn-on" style="$2"') // le néon de la vitrine s'allume à chaque ouverture
       .replace(/<img class="vn-rendu"[^>]*>/, '').replace(/ v3d-ok/, '').replace(/ data-v3d="[^"]*"/, ''); // l'image 3D vit le temps de la visite : reprise de la mémoire à l'ouverture
     if (html === keptHome || html.length > 600000) return;
