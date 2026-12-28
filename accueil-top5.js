@@ -107,7 +107,7 @@
     const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
     const me = { sec, jeu: GAME, key: top.map(x => x.c.key).join('|'), dort: true };
     const vivant = () => S === me && sec.isConnected;
-    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vit = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
+    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vit = 0, shown = -1, last = 0, hues = null, arrive = 0, vis = true, tire = 0;
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; repos = performance.now(); }).observe(st);
     // La boucle : pos avance sans fin, la carte i est à la distance la plus courte ; on voit surtout celles qui arrivent (à droite)
@@ -145,10 +145,11 @@
         pose(C.sp, 'opacity', near.toFixed(2)); if (near > 0) pose(C.sp, 'transform', `translateX(${(-ry * 1.2).toFixed(1)}%)`);
       }
       for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(mod(i - pos + n / 2) - n / 2)); pose(dots[i], 'transform', `scaleX(${(1 + 1.7 * on).toFixed(2)})`); pose(dots[i], 'opacity', (.35 + .65 * on).toFixed(2)); }
-      if (drag || gl || vit) window.CallItAttente.repos(); // les nébuleuses gardent leur dernière image pendant que les cartes bougent
+      if (drag || gl || vit) window.CallItAttente.repos(st); // les autres nébuleuses (le scan) gardent leur dernière image pendant que les cartes bougent
       const r = mod(Math.round(pos)); if (r !== shown) info(r);
       if (hues) { const f0 = Math.floor(pos), i0 = mod(f0), i1 = (i0 + 1) % n, t = sm(pos - f0);
-        const v = 1 - Math.exp(-dt * 5); for (let j = 0; j < 3; j++) st._aaH[j] = mixH(st._aaH[j], mixH(hues[i0][j], hues[i1][j], t), drag || gl || vit ? 0 : v); }
+        // La couleur suit la carte, en même temps qu'elle (28/12/2026) ; le fondu ne sert qu'à l'arrivée des vraies couleurs
+        arrive = Math.min(1, arrive + dt / .8); for (let j = 0; j < 3; j++) st._aaH[j] = mixH(DEF[j], mixH(hues[i0][j], hues[i1][j], t), sm(arrive)); }
       requestAnimationFrame(frame);
     };
     st.addEventListener('pointerdown', e => { if (e.target.closest('.t5-fl')) return; gl = null; vit = 0; drag = { x: e.clientX, p: pos, u: pxDe(pos), m: 0, h: [[e.clientX, e.timeStamp]] }; });

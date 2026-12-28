@@ -37,6 +37,8 @@
 :is(.acr, .acq) .acp-go:hover { background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .acp-nb { position: absolute; z-index: -2; left: -9%; top: -9%; width: 118%; height: 118%; max-width: none; object-fit: cover; animation: acpneb 24s ease-in-out infinite alternate paused; }
 .acp-e::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to bottom, rgba(6, 8, 18, .45), rgba(6, 8, 18, .05) 42%, rgba(6, 8, 18, .5)); }
+/* L'accueil gardé d'une ancienne version a encore une nébuleuse dans ces blocs : cachée, plutôt que de jeter cet accueil (demarrage.js) */
+:is(.acr, .acq) .acp-nb { display: none; }
 .acp-la .acp-nb { animation-play-state: running; }
 @keyframes acpneb { from { transform: translate(-3%, -2%); } to { transform: translate(4%, 3%) scale(1.05); } }
 

@@ -321,7 +321,7 @@
   }
   function repondre(k) {
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || k < 0) return;
-    const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.round(performance.now() - P.t0)), ok = q.opts[k].ok;
+    const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.max(P.vue && !P.i ? 3000 : 0, Math.round(performance.now() - P.t0))), ok = q.opts[k].ok;
     const pts = ok ? 100 * q.x : 0;
     P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
     if (P.mode === 'defi' && P.i === 0 && q.t === 'cote' && window.CallItPortes) { CallItPortes.compter(ok ? 'a' : 'b'); save('quizVu', GAME + jourUTC()); } // « … % de bonnes réponses » sur l'accueil
@@ -974,10 +974,9 @@
     if (!Q1 || Q1.id !== id) { const q = tirer('defi|' + jourUTC() + '|' + GAME, 'tout', null, false)[0]; Q1 = { id, cartes: q && q.t === 'cote' ? q.opts.map(o => o.c) : null }; }
     return Q1.cartes;
   }
-  // La réponse touchée sur l'accueil compte : on arrive sur la question, déjà corrigée. Elle est notée à 3 s : le temps de réflexion
-  // passé sur l'accueil n'est pas mesuré, et une réponse à 0,4 s donnerait un avantage au classement en cas d'égalité
-  const repondreDefi = k => { const c = (question() || [])[k]; versQuiz(() => demarrer('defi', null, () => { const go = (n = 0) => { if (!P || P.mode !== 'defi' || P.i || P.choisi !== -1) return;
-    if (!P.t0) { if (n < 60) setTimeout(() => go(n + 1), 80); return; } const i = P.qs[0].opts.findIndex(o => o.c === c); if (i >= 0) setTimeout(() => { if (P && !P.i && P.choisi === -1) { P.t0 -= 3000; repondre(i); } }, 450); }; go(); })); };
-  window.CallItQuiz = { tirer, jourUTC, question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), repondre: repondreDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(() => demarrer('sujet', { type, id: String(id) })) };
+  // Toucher une carte de l'accueil ouvre le défi sans répondre (28/12/2026 : un toucher pour regarder validait une réponse).
+  // La question a pu être lue sur l'accueil : sa réponse compte 3 s au moins, sinon elle avantagerait au classement en cas d'égalité
+  const ouvrirDefi = () => versQuiz(() => demarrer('defi', null, () => { P.vue = true; }));
+  window.CallItQuiz = { tirer, jourUTC, question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(() => demarrer('sujet', { type, id: String(id) })) };
   if (DB && S.face && ici()) render();
 })();

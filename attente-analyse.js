@@ -626,6 +626,7 @@ void main(){
     IMG = { cle, p }; return p;
   }
   let defile = -1e9; addEventListener('scroll', () => { defile = performance.now(); }, { passive: true, capture: true });
+  let geste = -1e9, sauf = null; // repos(st) : un bloc bouge, les autres nébuleuses gardent leur dernière image, la sienne (sauf) continue
   let pas = 30, vuA = 0, juste = false; // temps entre deux dessins : l'écran qui n'arrive plus à suivre espace les siens (15 puis 8 par seconde), au lieu de saccader
   const mesure = t => { if (t === vuA) return; const d = t - vuA; vuA = t; if (juste && d < 400) pas = Math.min(120, Math.max(30, pas + (d > 34 ? 12 : d < 22 ? -1 : 0))); juste = false; };
   function glSur(st, bg, alive, riche) {
@@ -640,7 +641,7 @@ void main(){
     /* 30 images par seconde au plus suffisent à des nuages aussi lents. Rien n'est redessiné hors de l'écran ni pendant que la page défile : la
        dernière image reste, et l'heure de la nébuleuse n'avance que quand elle est dessinée, donc elle repart d'où elle était, sans saut. */
     const dessiner = () => {
-      const t = performance.now(), change = !!st._glC; if (vues && (t - avant < (change ? Math.min(pas, 34) : pas) || !change && t - defile < 140)) return; // couleurs en train de changer : le dessin ne s'arrête pas
+      const t = performance.now(), change = !!st._glC; if (vues && (t - avant < (change ? Math.min(pas, 34) : pas) || !change && (t - defile < 140 || st !== sauf && t - geste < 140))) return; // couleurs en train de changer : le dessin ne s'arrête pas
       const r = st.getBoundingClientRect(); if (vues && (r.bottom < 0 || r.top > innerHeight)) return;
       const k = Math.min(1.5, window.devicePixelRatio || 1), w = Math.round(r.width * k), hh = Math.round(r.height * k); if (!w || !hh) return;
       const pw = Math.max(1, Math.round(r.width * FIN_NUAGES)), ph = Math.max(1, Math.round(r.height * FIN_NUAGES)), taille = [w, hh, pw, ph].join();
@@ -780,5 +781,5 @@ void main(){
   // Pendant un glissement : une part k des couleurs du voisin, sous le doigt ; relache les ramène
   function meler(st, c, k) { if (!st._glH || !c || !c.length || nebChoix() != null || calm()) return; st._glP = null; const h = [0, 1, 2].map(i => (c[i] ? c[i].h : (c[0].h + 120 * i) % 360)); st._glC = entre(st._glH.map(v => ton(v, st._terne)), [h[1], h[0], h[2]].map(v => ton(v, c.terne)), k); }
   const relache = (st, alive) => { if (st._glC) passer(st, st._glC, alive); };
-  window.CallItAttente = { repos: () => { defile = performance.now(); }, reteinter, versTeintes, meler, relache, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
+  window.CallItAttente = { repos: st => { geste = performance.now(); sauf = st; }, reteinter, versTeintes, meler, relache, ouvrir, annule, fin, fermer, apres, parti, vitrine, nebuleuse, nebImage, palette, dos: dosDe, ouvert: () => !!S, davance: () => !!(S && S.pre) };
 })();
