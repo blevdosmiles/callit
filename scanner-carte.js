@@ -375,9 +375,16 @@
     if (!CTR.img) return;
     CTR.okd.delete(CTR.img); SC.traits = CTR.img; location.hash = '#/centrage';
   }
-  // Carte à l'envers sur la photo : un demi-tour, puis la carte est redressée à nouveau
+  /* « Tourner ». Carte repérée : son contour la montre déjà debout, il ne manque qu'un demi-tour. Carte pas repérée (Mew-ex
+     couchée, 28/12/2026) : la photo entière tourne d'un quart de tour, puis elle est lue à nouveau. */
   async function tourner(f) {
-    if (SC.busy) return; face(f);
+    if (SC.busy) return; const c0 = R().contour && R().contour(f), file = SC.files[f];
+    if (file && c0 && !c0.main && !(SC.calOk || {})[f] && (f === 'verso' || etatContour(f) !== 'sur') && window.CallItEmpreinte && CallItEmpreinte.quart) {
+      SC.busy = f; render(); const t = await CallItEmpreinte.quart(file).catch(() => null); SC.busy = '';
+      if (t && SC.files[f] === file) return charger(f, t, true);
+      render(); return;
+    }
+    face(f);
     for (let k = 0; k < 40 && !(R().recaler && CTR.side === f && CTR.img); k++) await new Promise(r => setTimeout(r, 25));
     SC.busy = f; render(); await souffle();
     await new Promise(r => { if (!(R().retourner && R().retourner(r))) r(); });

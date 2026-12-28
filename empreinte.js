@@ -349,6 +349,11 @@
       return b ? { file: new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), q: Q } : null;
     } catch (e) { return null; } finally { URL.revokeObjectURL(u); }
   }
+  // La photo tournée d'un quart de tour (« Tourner » du Scanner, tous les jeux)
+  async function quart(file) {
+    const c = toile(await aImg(file), 1, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
+    return b ? new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }) : null;
+  }
   // Le contour q de cette photo montre-t-il, debout, une carte connue ?
   async function montre(file, q) {
     const ix = await load(jeu()), c = toile(await aImg(file), 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
@@ -496,5 +501,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, montre, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, quart, montre, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
