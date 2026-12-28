@@ -39,3 +39,15 @@
   .gou-r { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 24px 32px; } .gou-to { grid-column: 2; grid-row: 1 / 3; }
   .gou-gr { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gou-gr .gou-t:nth-child(4) { display: block; }
 }
+
+/* Le style sur la fiche d'une carte, et la page de toutes les cartes d'un style */
+.gou-f[hidden] { display: none; }
+.gou-fs { display: flex; align-items: center; gap: 4px; text-align: right; } .gou-fs a { color: var(--ink); }
+.gou-cr { flex: none; display: grid; place-items: center; width: 32px; height: 44px; margin: -8px -8px -8px 0; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .gou-cr:hover { color: var(--ink); } }
+.artist-facts a, .gou-to h3 a { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; }
+.gou-st { position: relative; padding-top: 8px; } .gou-st .chip { text-decoration: none; }
+.gou-tr { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; padding-bottom: 12px; font-size: 14px; color: var(--muted); }
+.gou-tr select { height: 40px; padding: 0 8px; border: 1px solid var(--field-line); border-radius: var(--r-s); background: var(--field); color: var(--ink); font: inherit; }
+.gou-su { margin-top: 16px; }
+.gou-co { gap: 16px; } .gou-co .chip:not(.on) { background: color-mix(in srgb, var(--ink) 8%, transparent); } .gou-co h2 { margin: 0; } .gou-co p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }

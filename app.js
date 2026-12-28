@@ -7695,7 +7695,7 @@ function viewArtist(name) {
   return `<div class="top">${backBtn()}<h1 class="title">${esc(a.name)}</h1></div>
   <div class="artist-head pad">
     <div class="artist-id">
-      <p class="sub artist-facts">${F(a.n > 1 ? '{0} cartes' : '{0} carte', a.n)}${years.length ? ' · ' + (years[0] === years[years.length - 1] ? years[0] : years[0] + '–' + years[years.length - 1]) : ''}${owned ? ' · ' + F(owned > 1 ? '{0} dans ma collection' : '{0} dans ma collection', owned) : ''}${genre ? ' · ' + esc(genre) : ''}</p></div>
+      <p class="sub artist-facts">${F(a.n > 1 ? '{0} cartes' : '{0} carte', a.n)}${years.length ? ' · ' + (years[0] === years[years.length - 1] ? years[0] : years[0] + '–' + years[years.length - 1]) : ''}${owned ? ' · ' + F(owned > 1 ? '{0} dans ma collection' : '{0} dans ma collection', owned) : ''}${genre ? ' · ' + genre : ''}</p></div>
     ${followBtn(a.name)}
   </div>
   ${artistLinks(a)}
@@ -9018,6 +9018,7 @@ function viewCard(key, params) {
     ${c.f & 2 ? `<div class="setrow"><span>${tr('1re édition')}</span><b>${tr('Existe aussi')}</b></div>` : ''}
     ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${esc(rarFr(c))}</b></div>` : ''}
     ${ill(c) ? `<div class="setrow"><span>${tr('Illustrateur')}</span><span class="row" style="gap:8px"><a href="${artistHref(ill(c))}"><b>${esc(ill(c))}</b></a>${followBtn(ill(c), true)}</span></div>` : ''}
+    ${window.CallItStyle ? CallItStyle.fiche(c) : ''}
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>
     <div class="setrow"><span>${tr('Ma collection')}</span><span class="fc-miens">${mesExemplaires(c)}</span></div>
     ${imgLangs}
@@ -10028,7 +10029,7 @@ function render(keepFocus) {
   else if (r === 'reglages') { if (q.get('compte') || (!me && !lienCompteVu && /[?&]ref=lien-analyse\b/.test(location.search) && (lienCompteVu = true))) { acctMode = q.get('compte') === 'connecter' ? 'connecter' : 'creer'; acctVoir = true; acctInconnu = ''; history.replaceState(null, '', '#/reglages'); } html = viewSettings(); title = 'Réglages · CallIt!'; }
   else if (r === 'signaler') { history.replaceState(null, '', '#/reglages'); html = viewSettings(); title = 'Réglages · CallIt!'; setTimeout(openFeedback, 60); }
   else if (r === 'langues') { html = viewLangs(); title = 'Langues · CallIt!'; }
-  else if (r === 'style') { html = window.CallItStyle ? CallItStyle.vue(parts[1]) : ''; title = tr('Ton style') + ' · CallIt!'; }
+  else if (r === 'style') { html = window.CallItStyle ? CallItStyle.vue(parts[1]) : ''; title = (window.CallItStyle ? CallItStyle.titre(parts[1]) : tr('Ton style')) + ' · CallIt!'; }
   else if (r === 'illustrateurs') { html = viewArtists(); title = 'Illustrateurs · CallIt!'; }
   else if (r === 'illustrateur') { const nm = decodeURIComponent(parts[1] || ''); html = viewArtist(nm); title = nm + ' · CallIt!'; }
   else if (r === 'envies') { html = viewWish(); title = 'Mes envies · CallIt!'; }
