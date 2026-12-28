@@ -89,6 +89,16 @@
     if (calee && route() === 'ma-carte') render(); else rendDoux();
     calerParRef().catch(() => false).then(() => { if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
     langueChoisie();
+    if (!calee) sensJa(file).catch(() => {});
+  }
+  // Carte toujours inconnue et sens incertain : le lecteur japonais, une fois la lecture finie (cartes japonaises et chinoises couchées)
+  async function sensJa(file) {
+    const libre = () => SC.files.recto === file && !CTR.key && !SC.busy && route() === 'scanner' && SC.tourneeMain !== file && SC.droite !== file && !((R().contour && R().contour('recto')) || {}).main;
+    if (!libre() || GAME === 'sport') return;
+    const n = await sensTexte(file, true); if (n == null || !libre()) return;
+    if (!n) { SC.droite = file; return; }
+    const t = await CallItEmpreinte.quart(file, n); if (!t || !libre()) return;
+    SC.droite = t; await charger('recto', t, true);
   }
   // Tampon « Edition 1 » repéré par la lecture (runScan) : « 1re édition » est cochée pour cet exemplaire, avec un mot pour vérifier
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
@@ -303,6 +313,27 @@
       }
     } finally { SC.suit = false; }
   }
+  /* 28/12/2026 (Jérémie : « pq tu peux pas remettre toi la carte droite directement ? », Mew-ex couchée, dessin pas reconnu) : la
+     photo est lue dans les 4 sens ; seul le bon donne de vrais mots. Renvoie le nombre de quarts de tour à faire (0 : déjà droite),
+     ou null si rien n'est sûr (on ne touche à rien). Mesuré sur 44 photos : dans le bon sens 13 lettres ou plus, dans un mauvais
+     jamais plus d'une sur trois. ja : le lecteur japonais, plus lent (cartes japonaises et chinoises). */
+  async function sensTexte(file, ja) {
+    if (GAME === 'sport' || typeof getOcr !== 'function') return null; // sport : beaucoup de cartes sont imprimées en largeur
+    const im = await charge(URL.createObjectURL(file)); URL.revokeObjectURL(im.src);
+    const w = await (ja ? getOcrJa() : getOcr()), max = ja ? 1400 : 1100, mot = ja ? /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u : /^[\p{L}'’.,-]{3,}$/u;
+    const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), W = Math.round(im.naturalWidth * k), H = Math.round(im.naturalHeight * k), N = [0, 0, 0, 0];
+    try {
+      for (const n of [0, 1, 3, 2]) {
+        const c = document.createElement('canvas'); c.width = n % 2 ? H : W; c.height = n % 2 ? W : H;
+        const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.3)'; g.translate(c.width / 2, c.height / 2); g.rotate(n * Math.PI / 2); g.drawImage(im, -W / 2, -H / 2, W, H);
+        await w.setParameters({ tessedit_pageseg_mode: '11' });
+        N[n] = ((await w.recognize(c)).data.words || []).filter(x => x.confidence > 75 && mot.test(x.text)).reduce((s, x) => s + x.text.length, 0);
+        if (N[n] >= 60) return n; // un mauvais sens n'a jamais passé 43
+      }
+    } finally { await w.setParameters({ tessedit_pageseg_mode: '6' }); }
+    const b = N.indexOf(Math.max(...N)), autres = Math.max(...N.filter((_, i) => i !== b));
+    return N[b] >= (ja ? 15 : 12) && N[b] >= 3 * autres ? b : null;
+  }
   async function charger0(f, file, sansDos) {
     if (SC.busy || !file) return;
     // Photo d'un dos posée sur le recto (verso encore vide) : elle va au verso toute seule (17/12/2026, dos.js, sans IA).
@@ -327,13 +358,20 @@
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
     // 28/12/2026 (Jérémie : carte photographiée sur le côté, « il faudrait qu'il le fasse directement dans l'aperçu ») : la carte
     // reconnue dans un autre sens → la photo entière est remise droite, contour, lecture et mesure compris
-    if (!res.err && f === 'recto' && window.CallItEmpreinte && CallItEmpreinte.redresser && CallItEmpreinte.on()) {
+    if (!res.err && f === 'recto' && SC.tourneeMain !== file && SC.droite !== file && window.CallItEmpreinte && CallItEmpreinte.redresser && CallItEmpreinte.on()) {
       const droit = await CallItEmpreinte.redresser(file, R().cadre && R().cadre());
       if (droit) try {
         let r2 = await R().chargerAuto(droit.file);
         if (!r2.err && !(await CallItEmpreinte.montre(droit.file, R().cadre()))) r2 = await R().chargerAuto(droit.file, droit.q); // les bords ont pris autre chose que la carte
-        if (r2.err) await R().chargerAuto(file); else { res = r2; file = droit.file; }
+        if (r2.err) await R().chargerAuto(file); else { res = r2; file = SC.droite = droit.file; }
       } catch (er) { /* photo d'origine gardée */ }
+      // Carte pas reconnue : le sens de son texte
+      else if (droit === null) try {
+        const n = await sensTexte(file, false), t = n ? await CallItEmpreinte.quart(file, n) : null;
+        if (n === 0) SC.droite = file;
+        if (t) { const r2 = await R().chargerAuto(t); if (r2.err) await R().chargerAuto(file); else { res = r2; file = SC.droite = t; } }
+      } catch (er) { /* photo d'origine gardée */ }
+      else SC.droite = file;
     }
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
@@ -392,9 +430,16 @@
     if (!CTR.img) return;
     CTR.okd.delete(CTR.img); SC.traits = CTR.img; location.hash = '#/centrage';
   }
-  // Carte à l'envers sur la photo : un demi-tour, puis la carte est redressée à nouveau
+  /* « Tourner ». Carte repérée : son contour la montre déjà debout, il ne manque qu'un demi-tour. Carte pas repérée (Mew-ex
+     couchée, 28/12/2026) : la photo entière tourne d'un quart de tour, puis elle est lue à nouveau. */
   async function tourner(f) {
-    if (SC.busy) return; face(f);
+    if (SC.busy) return; const c0 = R().contour && R().contour(f), file = SC.files[f];
+    if (file && c0 && !c0.main && !(SC.calOk || {})[f] && (f === 'verso' || etatContour(f) !== 'sur') && window.CallItEmpreinte && CallItEmpreinte.quart) {
+      SC.busy = f; render(); const t = await CallItEmpreinte.quart(file).catch(() => null); SC.busy = '';
+      if (t && SC.files[f] === file) { SC.tourneeMain = t; return charger(f, t, true); } // tournée par la personne : l'appli ne la retourne plus
+      render(); return;
+    }
+    face(f);
     for (let k = 0; k < 40 && !(R().recaler && CTR.side === f && CTR.img); k++) await new Promise(r => setTimeout(r, 25));
     SC.busy = f; render(); await souffle();
     await new Promise(r => { if (!(R().retourner && R().retourner(r))) r(); });
@@ -719,7 +764,7 @@
     const rot = ([x, y]) => a === 90 ? [-y, x] : a === 180 ? [-x, -y] : a === 270 ? [y, -x] : [x, y], boite = L => { const T2 = L.map(rot), xs = T2.map(p => p[0]), ys = T2.map(p => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; };
     const photo = c && `<image href="${c.src}" width="${c.w}" height="${c.h}"/>`, g = h => a ? `<g transform="rotate(${a})">${h}</g>` : h;
     // Pas de contour à montrer : la photo entière (tournée seulement si elle est elle-même en largeur : le contour n'est pas sûr)
-    if (c && e !== 'sur') { if (a % 180 && c.w <= c.h) a = 0; const [x0, y0, x1, y1] = boite([[0, 0], [c.w, c.h]]);
+    if (c && e !== 'sur') { if ((a % 180 && c.w <= c.h) || (f === 'recto' && SC.files.recto && (SC.droite === SC.files.recto || SC.tourneeMain === SC.files.recto))) a = 0; const [x0, y0, x1, y1] = boite([[0, 0], [c.w, c.h]]);
       return `<svg class="scn-cont" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Recto'))}">${g(photo)}</svg>`; }
     if (!c) return `<img src="${img}" alt="">`;
     const P = c.q.map(([x, y]) => [x * c.w, y * c.h]), [x0, y0, x1, y1] = boite(P), m = Math.max(x1 - x0, y1 - y0) * 0.07;

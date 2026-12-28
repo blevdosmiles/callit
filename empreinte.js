@@ -329,7 +329,7 @@
   // Quart de tour (0 à 3, sens des aiguilles) qui met debout la carte lue dans le contour q d'une image W × H
   const versDebout = (q, envers, W, H) => { const s = envers ? -1 : 1, a = Math.atan2(s * (q[1][1] - q[0][1]) * H, s * (q[1][0] - q[0][0]) * W); return ((4 - Math.round(a / (Math.PI / 2))) % 4 + 4) % 4; };
   /* La photo remise droite quand la carte y est couchée ou à l'envers : { file, q } (q : son contour dans la nouvelle photo, ou
-     null si les bords suffisent), ou null : carte déjà debout, ou pas reconnue (on ne touche à rien). q : le contour trouvé. */
+     null si les bords suffisent), false si la carte est reconnue et déjà debout, null si elle n'est pas reconnue. q : le contour trouvé. */
   async function redresser(file, q) {
     if (jeu() === 'sport' || !(file instanceof Blob)) return null;
     const u = URL.createObjectURL(file);
@@ -343,12 +343,17 @@
       if (!p) p = await pose(im, { quarts: [0, 1], pousse: W > H });
       if (!p) return null;
       const t = versDebout(p.q, p.envers, p.quart % 2 ? H : W, p.quart % 2 ? W : H), n = (p.quart + t) % 4;
-      if (!n) return null;
+      if (!n) return false;
       let Q = p.q.map(z => z.slice()); for (let k = 0; k < t; k++) Q = Q.map(([x, y]) => [1 - y, x]);
       if (p.envers) Q = [2, 3, 0, 1].map(k => Q[k]);
       const c = toile(im, n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
       return b ? { file: new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), q: Q } : null;
     } catch (e) { return null; } finally { URL.revokeObjectURL(u); }
+  }
+  // La photo tournée de n quarts de tour (tous les jeux)
+  async function quart(file, n) {
+    const c = toile(await aImg(file), n == null ? 1 : n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
+    return b ? new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }) : null;
   }
   // Le contour q de cette photo montre-t-il, debout, une carte connue ?
   async function montre(file, q) {
@@ -497,5 +502,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, montre, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, quart, montre, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
