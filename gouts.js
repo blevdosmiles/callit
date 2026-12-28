@@ -1,4 +1,4 @@
-/* CallIt! · Le style de la personne (28/12/2026, idée de Jérémie) : un petit test, 10 cartes à noter sur 10, puis des cartes dans son style.
+/* CallIt! · Le style de la personne (28/12/2026, idée de Jérémie) : un petit test, 15 cartes à noter sur 10, puis des cartes dans son style.
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Un style noté 7 ou plus en moyenne est un style aimé ; « Noter d'autres cartes » affine le résultat au fil du temps.
    - Les notes restent sur l'appareil. Pokémon seulement. */
@@ -6,9 +6,10 @@
   'use strict';
   if (typeof render !== 'function') return;
 
-  const NOMS = { S: 'Sombre', D: 'Très détaillé', G: 'Graphique', P: 'Pastel', M: 'Mignon', E: 'Explosif', N: 'Manga', B: 'Paysage', R: 'Réaliste', H: 'Drôle', F: 'Fait main', L: 'Flashy' };
-  // Les 10 cartes du test : à elles toutes, les 12 styles
-  const TEST = ['en:sv08.5:165', 'en:sv10.5b:151', 'en:sv10.5w:143', 'en:sv03:202', 'en:sv10.5w:138', 'en:me02.5:292', 'en:sv02:203', 'en:me04:118', 'en:me05:085', 'en:sv06:188'];
+  const NOMS = { S: 'Sombre', D: 'Très détaillé', G: 'Graphique', P: 'Pastel', M: 'Mignon', E: 'Explosif', N: 'Manga', B: 'Paysage', R: 'Réaliste', H: 'Drôle', F: 'Fait main', L: 'Flashy',
+    A: 'Aquarelle', C: 'BD rétro', U: 'Street art', V: 'Vitrail', O: 'Cosy', X: 'Néon', Z: 'Épuré', W: 'Œuvre d’art' }; // W : reprend une œuvre connue (Hokusai, Hiroshige, Van Gogh, Munch…)
+  // Les 15 cartes du test : à elles toutes, les 20 styles
+  const TEST = ['en:sv08.5:165', 'en:sv10.5b:151', 'en:sv04:216', 'en:sv10.5w:143', 'en:sv03:202', 'en:sv06:168', 'en:me02.5:292', 'en:sv02:203', 'en:me05:114', 'en:sv10.5w:138', 'en:sv03.5:200', 'en:me05:085', 'en:me04:118', 'en:sv09:170', 'en:sv06:188'];
   const AIME = 7, SERIE = 10;
   const nom = k => tr(NOMS[k]);
 
@@ -32,7 +33,7 @@
   const aimes = g => g.filter(x => Math.round(x.n) >= AIME);
   function titre(g) {
     const a = aimes(g).slice(0, 2).map(x => nom(x.s));
-    return !a.length ? tr('Ton style se cherche encore') : a.length === 1 ? a[0] : F('{0} et {1}', a[0], UI === 'de' && /^(Landschaft|Manga)$/.test(a[1]) ? a[1] : a[1].charAt(0).toLowerCase() + a[1].slice(1));
+    return !a.length ? tr('Ton style se cherche encore') : a.length === 1 ? a[0] : F('{0} et {1}', a[0], UI === 'de' && /^(Landschaft|Manga|Aquarell|Retro-Comic|Street-Art|Buntglas|Neon|Kunstwerk)$/.test(a[1]) ? a[1] : a[1].replace(/^\p{Lu}(?!\p{Lu})/u, x => x.toLowerCase()));
   }
 
   // Un petit hasard qui change chaque jour, le même toute la journée
@@ -80,9 +81,9 @@
   function bloc() {
     if (!PKM) return '';
     if (!testFait()) {
-      const cs = [1, 6, 4, 0, 9].map(i => BYKEY.get(TEST[i])).filter(Boolean); if (cs.length < 5) return '';
+      const cs = [1, 7, 4, 0, 14].map(i => BYKEY.get(TEST[i])).filter(Boolean); if (cs.length < 5) return '';
       const debut = TEST.some(k => notes[k]);
-      return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Quel est ton style ?')).replace(/ \?/, '&nbsp;?')}</h2><p>${esc(tr('Note 10 cartes pour le découvrir.'))}</p><a class="btn primary" href="#/style/test">${esc(tr(debut ? 'Continuer le test' : 'Faire le test'))}</a></div>
+      return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Quel est ton style ?')).replace(/ \?/, '&nbsp;?')}</h2><p>${esc(tr('Note 15 cartes pour le découvrir.'))}</p><a class="btn primary" href="#/style/test">${esc(tr(debut ? 'Continuer le test' : 'Faire le test'))}</a></div>
       <a class="gou-ev" href="#/style/test" tabindex="-1" aria-hidden="true">${cs.map(c => cimg(c)).join('')}</a></div>`;
     }
     if (!DATA) { charge(); return '<div class="panel gou-b gou-att"></div>'; }
