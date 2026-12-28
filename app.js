@@ -8696,9 +8696,10 @@ function pokeMarcheBlock() {
   <div class="sect between"><h2 class="h2" style="font-family:var(--sans)">Par tranche de prix</h2><span class="sub">${F('sur {0} j', moversJours())}</span></div>
   <div class="list">${T.map(trancheRow).join('')}</div>`;
 }
-// Accueil Galerie : seulement le Pokémon en vogue (celui dont le top 10 monte le plus)
+// Accueil Galerie : seulement le Pokémon en vogue (celui dont le top 10 monte le plus, parmi ceux à 10 € de cote moyenne ou plus :
+// en dessous, quelques centimes suffisaient pour passer premier ; 28/12/2026, Jérémie)
 function pokeVogueBlock() {
-  const x = PKM && window.CallItPortes && pokeIdx().up[0];
+  const x = PKM && window.CallItPortes && pokeIdx().mo[0];
   return x ? CallItPortes.vogue(x) : '';
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
