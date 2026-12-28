@@ -46,13 +46,15 @@
 
   // Accueil de la dernière visite, pour ce jeu, cette langue et ce visage. Jusqu'au 26/12/2026 il était jeté à chaque mise en ligne
   // (plusieurs par jour) : on revoyait alors les blocs gris pendant 5 secondes. Il est maintenant gardé d'une version à l'autre.
-  // AUGMENTER ACCUEIL quand le HTML de l'accueil change au point de ne plus aller avec les nouvelles feuilles de style.
-  const ACCUEIL = 2; P.accueil = ACCUEIL;
+  // Changer ACCUEIL jette l'accueil gardé de tout le monde : la première ouverture après la mise à jour redevient lente (28/12/2026,
+  // « un chargement super long »). Préférer une règle CSS qui fait aller l'ancien HTML avec les nouvelles feuilles (voir .acp-nb,
+  // accueil-portes.css), et n'augmenter ACCUEIL et DEPUIS que si l'ancien accueil serait vraiment cassé.
+  const ACCUEIL = 2, DEPUIS = 1; P.accueil = ACCUEIL;
   try {
     const h = location.hash;
     if (!s.face || !(h === '' || h === '#' || h === '#/')) return;
     const a = JSON.parse(localStorage.getItem('callit.v1.apercu') || 'null');
-    if (!a || !a.html || a.v !== ACCUEIL || a.game !== game || a.ui !== ui || a.sface !== s.face || !(Date.now() - a.t < 30 * 864e5)) return;
+    if (!a || !a.html || !(a.v >= DEPUIS) || a.game !== game || a.ui !== ui || a.sface !== s.face || !(Date.now() - a.t < 30 * 864e5)) return;
     // On attend que la page ait fini de lire <main id="app"> (l'élément qui le suit existe) avant de le remplir
     const poser = () => {
       const el = document.getElementById('app');

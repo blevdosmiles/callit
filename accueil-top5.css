@@ -14,8 +14,10 @@
 .t5-dk { will-change: opacity; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .t5-sp { will-change: transform, opacity; position: absolute; inset: -30%; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.28) 48%, rgba(255,255,255,.06) 56%, transparent 64%); }
 .t5-rk { position: absolute; left: 8px; top: 6px; font-family: var(--serif, Georgia, serif); font-weight: 700; font-size: 26px; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.7); }
-.t5-inf { position: absolute; left: 16px; right: 16px; bottom: 34px; z-index: 200; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); transition: opacity .14s; pointer-events: none; }
-.t5-inf.out { opacity: 0; }
+.t5-inf { position: absolute; left: 16px; right: 16px; bottom: 34px; z-index: 200; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.6); pointer-events: none; }
+/* Une fenêtre pour le nom, une pour le prix : les textes des cinq cartes y défilent (accueil-top5.js) */
+.t5-w { display: grid; padding: 8px 0; margin: -8px 0; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 8px calc(100% - 8px), transparent); mask: linear-gradient(transparent, #000 8px calc(100% - 8px), transparent); }
+.t5-l { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; will-change: transform; }
 .t5-inf b { display: block; font-family: var(--serif, Georgia, serif); font-size: 19px; line-height: 1.15; }
 .t5-inf .s { font-size: 12px; color: rgba(255,255,255,.7); }
 .t5-inf .px { text-align: right; white-space: nowrap; }

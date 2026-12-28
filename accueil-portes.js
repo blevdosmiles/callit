@@ -160,7 +160,7 @@
   function ar() {
     const l = arLot(); if (!l) return '';
     return `<section class="acr" data-acp="ar"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(5 * echDevise(), null, 0)))}</span></div>
-      <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg">${arTexte(c)}</span></a>`).join('')}</div>
+      <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg"><span class="ar-l">${arTexte(c)}</span></span></a>`).join('')}</div>
       <div class="acp-a"><button type="button" class="acp-go" data-acpa="autres">${FLECHES}${tr('D’autres cartes')}</button><a class="acp-tv" href="#/recherche?preset=petitprix">${tr('Tout voir')}</a></div></section>`;
   }
   // Les cartes montrent leur dos tout de suite, puis chacune se retourne dès que son image est là : jamais de carte vide
@@ -175,15 +175,16 @@
     const ic = bt.querySelector('svg'); if (ic && !calme()) ic.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(180deg)' }], { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)' });
     Promise.all([...sec.querySelectorAll('.ar-k')].map(async (k, i) => {
       const x = lot[i], ro = k.querySelector('.ar-ro'), fa = k.querySelector('.ar-fa'), lg = k.querySelector('.ar-lg');
-      const pose = () => { fa.innerHTML = x.h; lg.innerHTML = arTexte(x.c); k.href = lienCarte(x.c); };
-      if (calme() || !k.offsetWidth) { await x.p; pose(); return; }
+      const pose = () => { fa.innerHTML = x.h; k.href = lienCarte(x.c); lg.insertAdjacentHTML('beforeend', `<span class="ar-l">${arTexte(x.c)}</span>`); const [v, l] = lg.children; return [v, l]; };
+      if (calme() || !k.offsetWidth) { await x.p; pose()[0].remove(); return; }
       const o = { duration: 460, delay: i * 90, fill: 'both', easing: 'cubic-bezier(.45,0,.55,1)' };
-      lg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, delay: i * 90, fill: 'both' });
       const a = ro.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(180deg)' }], o);
-      await a.finished.catch(() => {}); await x.p; pose();
-      lg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 160, fill: 'both' });
+      await a.finished.catch(() => {}); await x.p;
+      // Le nom et le prix défilent pendant que la nouvelle carte se montre : l'ancien monte, le nouveau arrive d'en dessous, jamais de vide
+      const [vieux, neuf] = pose(), l = { duration: 460, fill: 'both', easing: 'cubic-bezier(.3,0,.2,1)' };
+      vieux.animate([{ transform: 'none' }, { transform: 'translateY(-105%)' }], l); neuf.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], l);
       const b = ro.animate([{ transform: 'rotateY(180deg)' }, { transform: 'rotateY(360deg)' }], { ...o, delay: 0, easing: 'cubic-bezier(.3,0,.2,1)' });
-      await b.finished.catch(() => {}); a.cancel(); b.cancel(); lg.getAnimations().forEach(y => y.cancel());
+      await b.finished.catch(() => {}); a.cancel(); b.cancel(); vieux.remove(); neuf.getAnimations().forEach(y => y.cancel());
     })).then(() => { arTourne = false; setTimeout(arPrepare, 200); });
   }
 
@@ -193,9 +194,9 @@
   function quiz() {
     const Q = window.CallItQuiz; if (!Q || !Q.question || Q.fait()) return '';
     const q = Q.question(); if (!q) return '';
-    const cle = cleQuiz(), sous = tr('Touche la bonne carte');
+    const cle = cleQuiz(), sous = tr('Touche une carte pour jouer');
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
-    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" data-k="${i}">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
+    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
     return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
       <div class="acq-du">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" aria-hidden="true"><path class="h" d="M62 4L40 76L59 86L36 150L55 159L40 226"/><path class="c" d="M62 4L40 76L59 86L36 150L55 159L40 226"/></svg></div>
       <div class="acq-pg" aria-hidden="true">${'<u></u>'.repeat(10)}</div><span class="acp-s acq-n">${tr('Défi du jour : 10 questions')}</span></section>`;
@@ -318,7 +319,7 @@
     const b = e.target.closest('a, button'); if (b) etape('accueil/clic-' + (s.dataset.acp || 'hausse'));
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();
     if (a === 'autres') autres(b);
-    else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.repondre(+b.dataset.k); }
+    else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.ouvrir(); }
     else if (a === 'sujet') { if (window.CallItQuiz) CallItQuiz.sujet(b.dataset.sujet, b.dataset.id); }
     else if (a === 'grand') { const g = s.querySelector('.acj-g'); if (g && window.CallItAgrandir) CallItAgrandir(g); }
     else if (a === 'trouve') { s.classList.toggle('vu'); b.textContent = tr(s.classList.contains('vu') ? 'Cacher la réponse' : 'Voir la réponse'); }

@@ -107,7 +107,7 @@
     const cards = [...st.querySelectorAll('.t5-c')].map(el => ({ el, sp: el.querySelector('.t5-sp'), dk: el.querySelector('.t5-dk') })), dots = [...st.querySelectorAll('.t5-dots i')];
     const me = { sec, jeu: GAME, key: top.map(x => x.c.key).join('|'), dort: true };
     const vivant = () => S === me && sec.isConnected;
-    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vit = 0, shown = -1, last = 0, hues = null, vis = true, tire = 0;
+    let pos = 0, k = 0, gl = null, repos = 0, drag = null, vit = 0, shown = -1, last = 0, hues = null, arrive = 0, vis = true, tire = 0;
     const t0 = performance.now(), sm = t => t * t * (3 - 2 * t), calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; repos = performance.now(); }).observe(st);
     // La boucle : pos avance sans fin, la carte i est à la distance la plus courte ; on voit surtout celles qui arrivent (à droite)
@@ -121,8 +121,12 @@
     const px = o => large ? (o < 0 ? o * 50 + 24 * Math.tanh(o * 2.2) : o * 118 + 78 * Math.tanh(o * 2.2)) : o * 78 + 42 * Math.tanh(o * 2.2);
     const PAS = 2 * (.5 * 78 + 42 * Math.tanh(1.1)), pxDe = p => { const c = Math.round(p); return c * PAS + (p - c) * 78 + 42 * Math.tanh((p - c) * 2.2); };
     const posDe = d => { const c = Math.round(d / PAS), v = d - c * PAS; let a = -.5, b = .5; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (m * 78 + 42 * Math.tanh(m * 2.2) < v) a = m; else b = m; } return c + (a + b) / 2; };
-    const info = i => { const x = top[i]; inf.classList.add('out'); setTimeout(() => { if (shown !== i) return;
-      inf.innerHTML = `<div><b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span></div><div class="px"><b>${eurC(price(x.c))}</b><span class="g">+${Math.round(x.d * 100)} % ${esc(F('en {0} jours', moversJours()))}</span></div>`; inf.classList.remove('out'); }, shown < 0 ? 0 : 140); shown = i; };
+    // Nom et prix défilent avec les cartes, comme un compteur : l'ancien monte pendant que le nouveau arrive d'en dessous, au même rythme.
+    // Ils s'éteignaient puis se rallumaient avec le nouveau prix (28/12/2026, Jérémie : « y a un flash avec un nouveau prix »).
+    inf.innerHTML = ['', 'px'].map(c => `<div class="t5-w ${c}">${top.map(() => '<div class="t5-l"></div>').join('')}</div>`).join('');
+    const lig = [...inf.children].map(w => [...w.children]);
+    const info = i => { shown = i; top.forEach((x, q) => [`<b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span>`,
+      `<b>${eurC(price(x.c))}</b><span class="g">+${Math.round(x.d * 100)} % ${esc(F('en {0} jours', moversJours()))}</span>`].forEach((h, w) => { const e = lig[w][q]; if (e._h !== h) { e._h = h; e.innerHTML = h; } })); };
     const frame = now => {
       if (!vivant()) { me.dort = true; me.neb = false; return; } // la nébuleuse rend son dessin quand l'accueil n'est plus affiché : refaite au retour
       const dt = Math.min(.05, (now - (last || now)) / 1000); last = now;
@@ -144,11 +148,13 @@
         pose(C.dk, 'opacity', (.28 * Math.min(1, a) + .14 * Math.max(0, a - 1)).toFixed(2));
         pose(C.sp, 'opacity', near.toFixed(2)); if (near > 0) pose(C.sp, 'transform', `translateX(${(-ry * 1.2).toFixed(1)}%)`);
       }
-      for (let i = 0; i < n; i++) { const on = Math.max(0, 1 - Math.abs(mod(i - pos + n / 2) - n / 2)); pose(dots[i], 'transform', `scaleX(${(1 + 1.7 * on).toFixed(2)})`); pose(dots[i], 'opacity', (.35 + .65 * on).toFixed(2)); }
-      if (drag || gl || vit) window.CallItAttente.repos(); // les nébuleuses gardent leur dernière image pendant que les cartes bougent
+      for (let i = 0; i < n; i++) { const e = mod(i - pos + n / 2) - n / 2, on = Math.max(0, 1 - Math.abs(e)); pose(dots[i], 'transform', `scaleX(${(1 + 1.7 * on).toFixed(2)})`); pose(dots[i], 'opacity', (.35 + .65 * on).toFixed(2));
+        for (const w of lig) { pose(w[i], 'visibility', on > 0 ? 'visible' : 'hidden'); if (on > 0) pose(w[i], 'transform', `translateY(calc(${e.toFixed(3)} * (100% + 16px)))`); } }
+      if (drag || gl || vit) window.CallItAttente.repos(st); // les autres nébuleuses (le scan) gardent leur dernière image pendant que les cartes bougent
       const r = mod(Math.round(pos)); if (r !== shown) info(r);
       if (hues) { const f0 = Math.floor(pos), i0 = mod(f0), i1 = (i0 + 1) % n, t = sm(pos - f0);
-        const v = 1 - Math.exp(-dt * 5); for (let j = 0; j < 3; j++) st._aaH[j] = mixH(st._aaH[j], mixH(hues[i0][j], hues[i1][j], t), drag || gl || vit ? 0 : v); }
+        // La couleur suit la carte, en même temps qu'elle (28/12/2026) ; le fondu ne sert qu'à l'arrivée des vraies couleurs
+        arrive = Math.min(1, arrive + dt / .8); for (let j = 0; j < 3; j++) st._aaH[j] = mixH(DEF[j], mixH(hues[i0][j], hues[i1][j], t), sm(arrive)); }
       requestAnimationFrame(frame);
     };
     st.addEventListener('pointerdown', e => { if (e.target.closest('.t5-fl')) return; gl = null; vit = 0; drag = { x: e.clientX, p: pos, u: pxDe(pos), m: 0, h: [[e.clientX, e.timeStamp]] }; });
