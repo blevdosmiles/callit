@@ -178,14 +178,10 @@
 .acj-pc { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: #fff; color: #16161a; font: 600 17px/1.2 var(--serif); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); white-space: nowrap; }
 .acj-ca { flex: 1; position: relative; min-height: 0; margin: 16px 0 0; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
 .acj-ca .acj-g { position: absolute; left: -7%; width: 114%; top: 0; aspect-ratio: 63 / 88; transform: translateY(-13%); }
-.acj-ca .cimg, .acj-er .cimg { border-radius: 0; }
+.acj-ca .cimg { border-radius: 0; }
 .acj-o { position: absolute; aspect-ratio: 1; border-radius: 50%; border: 3px solid #4cf09d; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .5), 0 0 0 999px rgba(6, 8, 18, .55); transform: translate(-50%, -50%) scale(1.6); opacity: 0; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; pointer-events: none; }
 .vu .acj-o { opacity: 1; transform: translate(-50%, -50%); }
 .acj-sa { width: 100%; height: 100%; object-fit: cover; display: block; }
-.acj-er { margin: 16px auto 0; flex: 1; min-height: 0; aspect-ratio: 63 / 88; }
-.acj-er .acj-g { position: relative; height: 100%; }
-.acj-er .cimg { border-radius: 4.7% / 3.4%; }
-.acj-zo { position: absolute; border: 2px solid #4cf09d; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
 .acj-so { position: relative; flex: 1; width: 324px; max-width: 100%; margin: 0 auto; }
 .acj-so img { position: absolute; top: 12px; width: 124px; height: 174px; object-fit: cover; border-radius: 4.7% / 3.4%; box-shadow: 0 14px 28px rgba(0, 0, 0, .55); transform-origin: 20% 100%; animation: 7s ease-in-out infinite alternate paused; }
 .acj-so img:nth-child(1) { left: 142px; transform: rotate(22deg); animation-name: acje1; } .acj-so img:nth-child(2) { left: 128px; transform: rotate(11deg); animation-name: acje2; } .acj-so img:nth-child(3) { left: 112px; transform: rotate(1deg); animation-name: acje3; }
@@ -265,7 +261,7 @@
   /* Un seul bloc (quiz déjà fait) : sur toute la largeur, le texte à gauche et l'image à droite */
   .acq-g > .acq:only-child { grid-column: 1 / -1; height: 320px; }
   .acq:only-child > .acp-h2 { max-width: 320px; }
-  .acq:only-child > .acj-ev, .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acj-er, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
+  .acq:only-child > .acj-ev, .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
   .acq:only-child > .acj-vo button { width: 188px; } .acq:only-child > .acj-ca { width: 400px; right: 28px; } .acq:only-child > .acj-ev { right: 40px; }
   .acq:only-child > .acp-a { justify-content: flex-start; gap: 24px; } .acq:only-child > .acp-a > .acp-go:only-child { margin: 0; }
 }
@@ -321,3 +317,15 @@
 }
 .acr-w .cimg { padding: 0 !important; background: none; }
 .hb-l > .sect:first-child { padding-top: 12px; }
+
+/* Le Pokémon en vogue : ses 10 cartes, à faire glisser au téléphone, sur deux rangées sur ordinateur */
+.acr-v .acp-s > b { font-size: 16px; color: var(--ink); }
+.acr-v .acv-px { display: inline-block; margin-top: 4px; font-size: 16px; } .acr-v .acv-px b { color: var(--ink); }
+.acr-v .cimg { padding: 0 !important; background: none; }
+@media (max-width: 699px) {
+  .acr-v .ar-cs { display: flex; gap: 12px; margin: 16px -16px 0; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
+  .acr-v .ar-cs::-webkit-scrollbar { display: none; }
+  .acr-v .ar-k { display: block; flex: none; width: 132px; scroll-snap-align: start; }
+}
+@media (min-width: 700px) { .acr-v .ar-cs { row-gap: 16px; } }
+@media (min-width: 700px) and (max-width: 899px) { .acr-v .ar-cs { display: flex; overflow-x: auto; scrollbar-width: none; } .acr-v .ar-k:nth-child(n) { display: block; flex: none; width: 132px; } }
