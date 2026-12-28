@@ -2,7 +2,9 @@
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Une seule carte ne juge pas un style : il faut 3 cartes différentes. Le test montre donc 10 cartes variées, puis 5 autres pour vérifier ce qui a plu.
    - Un style surtout présent dans la collection et les envies remonte un peu.
-   - Les notes restent sur l'appareil. Pokémon seulement. */
+   - Les notes restent sur l'appareil. Pokémon seulement.
+   - #/style/sombre, #/style/pastel… : toutes les cartes d'un style. La fiche d'une carte y mène (onglet Infos), avec un crayon pour proposer
+     un autre style ; la proposition part dans « retours », data/styles.json est corrigé à la main ensuite. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -14,12 +16,16 @@
   const AIME = 7, DEBUT = 15, SERIE = 10, SUR = 3; // SUR : le nombre de cartes notées à partir duquel un style est retenu
   const AVIS = [[2, 'Pas pour moi'], [7, 'J’aime bien'], [10, 'J’adore']]; // ce que chaque réponse vaut sur 10
   const nom = k => tr(NOMS[k]);
+  const slug = k => NOMS[k].toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]+/g, '-');
+  const lien = k => `<a href="#/style/${slug(k)}">${esc(nom(k))}</a>`;
+  const liens = codes => [...codes].map(lien).join(', ');
 
   let notes = load('style', {}); if (!notes || typeof notes !== 'object' || Array.isArray(notes)) notes = {};
   let DATA = null, attente = null, serie = null, total = 0, pose = false;
   const charge = () => attente || (attente = fetch('data/styles.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
     if (!d || !d.cartes) { attente = null; return; } // sans réseau : on réessaiera à la prochaine ouverture
     DATA = d;
+    document.querySelectorAll('[data-gou-f]').forEach(e => { const c = BYKEY.get(e.dataset.gouF), h = c && ligne(c); if (h) { e.innerHTML = h; e.hidden = false; } });
     if (PKM && (['style', 'illustrateur'].includes(app.dataset.r) || document.querySelector('.gou-att'))) render(true);
   }));
 
@@ -112,7 +118,26 @@
   function vue(sous) {
     if (!PKM) return `${haut('Ton style')}${impasse('Le test de style existe pour Pokémon.', [['#/', 'Accueil']])}${tabs('')}`;
     if (!DATA) { charge(); return `${haut('Ton style')}<div class="pad gou-p"></div>${tabs('')}`; }
-    return sous === 'test' || !testFait() ? vueTest() : vueResultat();
+    const st = Object.keys(NOMS).find(k => slug(k) === sous);
+    return st ? vueStyle(st) : sous === 'test' || !testFait() ? vueTest() : vueResultat();
+  }
+
+  // Toutes les cartes d'un style ; la rangée du haut passe d'un style à l'autre
+  const PAR = 48, TRIS = [['prix-', 'Prix décroissant'], ['prix+', 'Prix croissant'], ['recent', 'Plus récentes'], ['ancien', 'Plus anciennes'], ['artiste', 'Illustrateur']];
+  const TRI = { 'prix-': (a, b) => (price(b) || 0) - (price(a) || 0), 'prix+': (a, b) => (price(a) || 1e9) - (price(b) || 1e9),
+    recent: (a, b) => (b.set.date || '').localeCompare(a.set.date || ''), ancien: (a, b) => (a.set.date || '9').localeCompare(b.set.date || '9'),
+    artiste: (a, b) => (ill(a) || '~').localeCompare(ill(b) || '~') || (b.set.date || '').localeCompare(a.set.date || '') };
+  let tri = 'prix-', montre = PAR, ouvert = '';
+  function vueStyle(st) {
+    if (ouvert !== st) { ouvert = st; montre = PAR; }
+    const l = Object.keys(DATA.cartes).filter(k => codes(k).includes(st)).map(k => BYKEY.get(k)).filter(c => c && !isHidden(c)).sort(TRI[tri]);
+    window.CallItListe = { page: location.hash, cles: () => l.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
+    setTimeout(() => { const n = app.querySelector('.gou-st'), a = n && n.querySelector('.on'); if (a) n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; });
+    return `<div class="top top-start">${backBtn()}<h1 class="title">${esc(nom(st))}</h1></div>
+    <nav class="pad chips scroll gou-st" aria-label="${esc(tr('Styles'))}">${Object.keys(NOMS).sort((a, b) => nom(a).localeCompare(nom(b), UI)).map(k => `<a class="chip${k === st ? ' on' : ''}" href="#/style/${slug(k)}"${k === st ? ' aria-current="page"' : ''}>${esc(nom(k))}</a>`).join('')}</nav>
+    <div class="pad gou-tr"><span>${esc(F(l.length > 1 ? '{0} cartes' : '{0} carte', l.length))}</span><select data-gou-tri aria-label="${esc(tr('Trier'))}">${TRIS.map(([k, x]) => `<option value="${k}"${k === tri ? ' selected' : ''}>${esc(tr(x))}</option>`).join('')}</select></div>
+    <div class="grid">${l.slice(0, montre).map(c => tile(c, { meta: (tri === 'artiste' ? ill(c) || '' : setName(c.set)) + ' · ' + (price(c) ? eurC(price(c)) : year(c.set)) })).join('')}</div>
+    ${l.length > montre ? `<div class="pad gou-su"><button class="btn" data-gou-plus>${esc(F('Voir plus ({0})', l.length - montre))}</button></div>` : ''}<div style="height:24px"></div>${tabs('')}`;
   }
   function vueTest() {
     const i = prepare();
@@ -129,12 +154,14 @@
     const cartes = x => { const l = idees(4, x.s); return l.length ? `<div class="gou-gr">${tuiles(l)}</div>` : ''; };
     return `${haut('Ton style')}<div class="pad gou-p gou-r"><div class="gou-ha"><h2>${esc(titre(g))}</h2>
     <div class="gou-bt"><a class="btn primary" href="#/style/test">${esc(tr('Affiner mon style'))}</a><button class="btn" data-gou-refaire>${esc(tr('Refaire le test'))}</button></div></div>
-    ${top.length ? `<div class="gou-to">${top.map(x => `<section><h3>${esc(nom(x.s))}<span>${vues(x)}</span></h3>${cartes(x)}</section>`).join('')}</div>` : ''}
+    ${top.length ? `<div class="gou-to">${top.map(x => `<section><h3>${lien(x.s)}<span>${vues(x)}</span></h3>${cartes(x)}</section>`).join('')}</div>` : ''}
     ${reste.length ? `<div class="gou-au"><h3>${esc(tr('Les autres styles'))}</h3>${reste.map(x => `<details><summary><b>${esc(nom(x.s))}</b><span>${vues(x)}</span></summary>${cartes(x)}</details>`).join('')}</div>` : ''}</div>${tabs('')}`;
   }
 
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-gou-note], [data-gou-refaire]'); if (!b) return;
+    const b = e.target.closest && e.target.closest('[data-gou-note], [data-gou-refaire], [data-gou-plus], [data-gou-avis]'); if (!b) return;
+    if (b.hasAttribute('data-gou-plus')) { montre += PAR; render(true); return; }
+    if (b.hasAttribute('data-gou-avis')) { corriger(b.dataset.gouAvis); return; }
     if (b.hasAttribute('data-gou-refaire')) { notes = {}; save('style', notes); serie = null; location.hash = '#/style/test'; return; }
     if (pose || !serie) return;
     const k = serie.find(x => !notes[x]); if (!k) return;
@@ -143,13 +170,56 @@
     setTimeout(() => { pose = false; notes[k] = +b.dataset.gouNote; save('style', notes); if (app.dataset.r === 'style') render(true); }, 180);
   });
 
+  document.addEventListener('change', e => {
+    if (!e.target.matches || !e.target.matches('[data-gou-tri]')) return;
+    tri = e.target.value; montre = PAR; render(true);
+  });
+
+  // Fiche d'une carte, onglet Infos : une ligne avec son ou ses deux styles. Rien quand la carte n'est pas classée.
+  const ligne = c => codes(c.key) ? `<span>${esc(tr('Style'))}</span><span class="gou-fs"><b>${liens(codes(c.key))}</b><button class="gou-cr" data-gou-avis="${esc(c.key)}" aria-label="${esc(tr('Proposer un autre style'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button></span>` : '';
+  function fiche(c) {
+    if (!PKM) return '';
+    if (DATA) { const h = ligne(c); return h ? `<div class="setrow gou-f">${h}</div>` : ''; }
+    charge(); return `<div class="setrow gou-f" data-gou-f="${esc(c.key)}" hidden></div>`;
+  }
+
+  // Proposer un autre style : un ou deux, puis Envoyer
+  function corriger(key) {
+    const c = BYKEY.get(key), avant = codes(key); if (!c || !avant) return;
+    const d = document.createElement('dialog'); d.className = 'sheet';
+    let choix = [...avant];
+    const pareil = () => !choix.length || [...choix].sort().join('') === [...avant].sort().join('');
+    d.innerHTML = `<form class="sheet-in gou-co" method="dialog"><div><h2 class="h2">${esc(tr('Quel style lui va le mieux ?')).replace(/ \?/, '&nbsp;?')}</h2><p>${esc(tr('Un ou deux styles.'))}</p></div>
+    <div class="chips wrap">${Object.keys(NOMS).sort((a, b) => nom(a).localeCompare(nom(b), UI)).map(k => `<button type="button" class="chip" data-s="${k}">${esc(nom(k))}</button>`).join('')}</div>
+    <div class="btns"><button class="btn" value="cancel">${esc(tr('Annuler'))}</button><button class="btn primary" value="ok">${esc(tr('Envoyer'))}</button></div></form>`;
+    const montrer = () => { d.querySelectorAll('[data-s]').forEach(b => { const x = choix.includes(b.dataset.s); b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); }); d.querySelector('[value="ok"]').disabled = pareil(); };
+    d.addEventListener('click', e => {
+      if (e.target === d) { d.close(); return; }
+      const b = e.target.closest('[data-s]'); if (!b) return;
+      const s = b.dataset.s;
+      choix = choix.includes(s) ? choix.filter(x => x !== s) : [...choix, s].slice(-2); // un troisième remplace le plus ancien
+      montrer();
+    });
+    d.addEventListener('close', async () => {
+      d.remove(); if (d.returnValue !== 'ok' || pareil()) return;
+      const n = l => [...l].map(k => NOMS[k]).join(' + ');
+      try {
+        const s = await supa(); if (!s) throw new Error('hors ligne');
+        const { error } = await s.from('retours').insert({ kind: 'idee', texte: `Style de ${cardName(c, 'fr')} (${key}) : ${n(avant)} → ${n(choix)}`, capture: null, page: '#/carte/' + key, langue: UI, appareil: navigator.userAgent.slice(0, 300) });
+        if (error) throw error;
+        toast(tr('Merci, c’est bien reçu !'));
+      } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard ou écris à request@callitcards.com')); }
+    });
+    montrer(); document.body.appendChild(d); d.showModal();
+  }
+
   // Fiche d'un illustrateur : son style, en un ou deux mots
   function artiste(name) {
     if (!PKM) return '';
     if (!DATA) { charge(); return ''; }
     const k = Object.keys(DATA.artistes).find(a => illKey(a) === illKey(name));
-    return k ? [...DATA.artistes[k]].map(nom).join(', ') : '';
+    return k ? liens(DATA.artistes[k]) : '';
   }
 
-  window.CallItStyle = { bloc, vue, artiste };
+  window.CallItStyle = { bloc, vue, artiste, fiche, titre: s => { const k = Object.keys(NOMS).find(x => slug(x) === s); return k ? nom(k) : tr('Ton style'); } };
 })();
