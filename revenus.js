@@ -215,10 +215,49 @@
   }
   // Enchères eBay qui finissent bientôt (tri « fin la plus proche »), pour un préféré
   const favEbay = f => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(favQuery(f))}&LH_Auction=1&_sop=1`);
-  function favEbayRows(fs) {
-    const ls = fs.map(f => [f, favEbay(f)]), anyP = ls.some(x => x[1].partner);
-    return `<div class="panel rv-list"><div class="between rv-head"><b>${esc(tr('Enchères qui finissent bientôt'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires eBay') : tr('Liens externes'))}</span></div>
-    ${ls.map(([f, l]) => `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b><span class="small">${esc(F('Sur eBay.{0}, fin la plus proche d’abord', ebayDomain()))}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>`;
+  const favEbayRows = fs => fs.slice(0, 3).map(f => { const l = favEbay(f);
+    return `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b></span><span class="btn small">${esc(tr('Voir'))}</span></a>`; }).join('');
+
+  /* Les vraies annonces (28/12/2026, Jérémie : « on voit pas les annonces ? ») : photo, prix et temps restant des enchères de ses préférés,
+     lues par le serveur (cloudflare/ebay.js). Si eBay ne répond pas ou n'a rien, un lien par préféré, comme avant. */
+  const ENCH = new Map(), ENCH_MAX = 8, ENCH_AGE = 10 * 60000;
+  // Tous les noms du Pokémon : sur eBay France, une même carte est vendue sous « Psykokwak » ou « Psyduck »
+  function enchQuery(f) {
+    if (f.t !== 'dex' || !PKM) return favQuery(f);
+    const noms = [...new Set([pokeName(f.v), ...['en', 'fr', 'de', 'it', 'es'].map(l => speciesName(f.v, l))])].filter(n => n && /^[\x20-\u024f’]+$/.test(n)).map(n => n.replace(/[(),]/g, ' ').trim());
+    while (noms.length > 1 && noms.join(', ').length > 96) noms.pop();
+    return noms.length > 1 ? `(${noms.join(', ')})` : noms[0] || favQuery(f);
+  }
+  // Chaque préféré à son tour (sinon le plus vendu prend toutes les places), puis la fin la plus proche d'abord
+  function enchChoix(listes) {
+    const files = listes.map(l => l.filter(e => Date.parse(e.fin) > Date.now() + 60000)), vu = new Set(), out = [];
+    for (let i = 0; out.length < ENCH_MAX && files.some(l => i < l.length); i++) for (const l of files) { const e = l[i], id = e && e.url.split('?')[0]; if (e && !vu.has(id) && out.length < ENCH_MAX) { vu.add(id); out.push(e); } }
+    return out.sort((a, b) => Date.parse(a.fin) - Date.parse(b.fin));
+  }
+  // « Nintendo Pokémon JCC Psyduck No.054 » → « Psyduck No.054 » : le nom de la carte d'abord, le titre entier au survol
+  const enchTitre = t => t.replace(/^(?:(?:nintendo|cartes?|cards?|karten?|carta|carte|pok[ée]mon|jcc|tcg|gcc|the|game|lot)(?=[\s:·|-])[\s:·|-]*)+/i, '') || t;
+  const enchTuile = e => { const l = ebayLink(e.url);
+    return `<a class="rv-en-t" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(e.titre + ebayAvisT(e.vendeur))}"><span class="rv-en-ph"><img src="${esc(e.image.replace(/\/s-l\d+\./, '/s-l300.'))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+      <span class="rv-en-n">${esc(enchTitre(e.titre))}</span><b class="num">${esc(prixEn(e.prix, e.devise))}</b><span class="fc-ebay-reste" data-vite="1" data-fin="${esc(e.fin)}">${esc(ebayReste(e.fin))}</span></a>`; };
+  function enchCorps(fs, d) {
+    if (d === undefined) return `<div class="rv-en-l" aria-hidden="true">${'<span class="rv-en-t rv-en-att"><span class="rv-en-ph"></span></span>'.repeat(ENCH_MAX)}</div>`;
+    const l = d ? enchChoix(d) : [];
+    return l.length ? `<div class="rv-en-l">${l.map(enchTuile).join('')}</div>` : favEbayRows(fs);
+  }
+  function encheres(fs) {
+    fs = fs.slice(0, 6);
+    const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, qs = fs.map(enchQuery), k = [GAME, m, ...qs].join('|'), g = ENCH.get(k);
+    if (!g || (!g.cours && Date.now() - g.t > ENCH_AGE)) {
+      const o = { cours: true, t: Date.now(), d: g && g.d }; ENCH.set(k, o);
+      const p = new URLSearchParams({ m, sport: GAME === 'sport' ? '1' : '0' }); qs.forEach(q => p.append('q', q));
+      fetch(SHARE_API + '/api/ebay/encheres?' + p).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+        o.cours = false; o.t = Date.now(); o.d = d && Array.isArray(d.listes) ? d.listes : null;
+        const el = [...document.querySelectorAll('.rv-en')].find(x => x.dataset.k === k);
+        if (el) { el.querySelector('.rv-en-c').innerHTML = enchCorps(fs, o.d); ebayCompte(); }
+      });
+    } else if (g.d) queueMicrotask(ebayCompte); // l'écran est posé juste après : le compte à rebours repart
+    const partner = favEbay(fs[0]).partner;
+    return `<div class="rv-en" data-k="${esc(k)}"><div class="rv-en-h"><b>${esc(tr('Enchères qui finissent bientôt'))}</b><span class="small">${esc(tr(partner ? 'Liens partenaires eBay' : 'Liens externes'))}</span></div><div class="rv-en-c">${enchCorps(fs, ENCH.get(k).d)}</div></div>`;
   }
 
   // Vitrine en haut de « Tes préférés » : la carte la plus cotée du dernier nom touché (hauteur fixe, rien ne bouge en dessous)
@@ -267,11 +306,12 @@
       <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chipFx(f, isFav(f), 'fav', ' data-go="1"')).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
+    const bloc = window.CallItCompteur ? window.CallItCompteur.bloc(() => encheres(fs)) : ''; // sans ce bloc (autres jeux), les enchères ont le leur
     const cards = favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
-    ${window.CallItCompteur ? `<div class="cp-home">${window.CallItCompteur.bloc()}</div>` : ''}
+    ${bloc ? `<div class="cp-home">${bloc}</div>` : ''}
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
-    <div class="pad" style="margin-top:6px">${favEbayRows(fs.slice(0, 3))}</div>`;
+    ${bloc ? '' : `<div class="pad" style="margin-top:8px"><div class="panel">${encheres(fs)}</div></div>`}`;
   }
 
   /* ---------- 2. Prendre soin de tes cartes ---------- */
