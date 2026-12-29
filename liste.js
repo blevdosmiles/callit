@@ -612,7 +612,9 @@
     if (P.code) { P.code = ''; P.d = null; }
     baseRender(keepFocus);
   };
-  window.CallItListe = { bouton, panneau };
+  // 29/12/2026 : ce nom-là, pas « CallItListe » : Mes cartes, la recherche et quatre autres écrans y rangent déjà leur liste de cartes
+  // (carte-suivante.js). L'un effaçait l'autre, et « Mes envies » ne s'ouvrait plus en venant de « Mes cartes » (LC.bouton is not a function).
+  window.CallItListeEnvies = { bouton, panneau };
   if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
   setTimeout(suivre, 8000);
 })();
