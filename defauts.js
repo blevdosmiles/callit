@@ -181,9 +181,6 @@
     out.sort((a, b) => CR.indexOf(a.k) - CR.indexOf(b.k) || (a.f === b.f ? 0 : a.f === 'recto' ? -1 : 1) || o0(a)[1] - o0(b)[1] || o0(a)[0] - o0(b)[0]);
     /* Numéro affiché (nn), 22/12/2026, Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? » : le défaut du
        verso qui est le même endroit qu'un défaut du recto porte son numéro ; les autres se suivent. n reste le repère interne. */
-    // Rangés par partie, coins puis bords puis surface, recto d'abord (29/12/2026, Jérémie : « mieux trié et ordonné ») : les numéros
-    // affichés suivent cet ordre partout (planche, un par un, carte de l'analyse). n ne bouge pas.
-    const ORD = { coins: 0, bords: 1, surface: 2 }; out.sort((a, b) => ORD[a.k] - ORD[b.k] || a.n - b.n);
     try { const d = jumeaux(out), par = {}; let m = 0; out.forEach(it => { if (!d.has(it.n)) par[it.n] = it.nn = ++m; }); out.forEach(it => { if (d.has(it.n)) it.nn = par[d.get(it.n)] || ++m; }); } catch (er) { out.forEach(it => { it.nn = it.n; }); }
     return out;
   }
