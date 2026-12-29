@@ -1272,12 +1272,16 @@ const RS_BASES = { Common: rsForme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"
 const RS_SYMB = { 'Double rare': rsEtoiles('n', 'n'), 'Ultra Rare': rsEtoiles('a', 'a'), 'Illustration rare': rsEtoiles('o'), 'Special illustration rare': rsEtoiles('o', 'o'), 'Hyper rare': rsEtoiles('o', 'o', 'o'), 'Mega Hyper Rare': rsEtoiles('m'), 'Mega Attack Rare': rsEtoiles('r', 'v'), 'ACE SPEC Rare': rsEtoiles('r') };
 /* 29/12/2026 (Jérémie : « t'as mis la rareté futuristique aussi comme les Mew des 30 ans ? promo aussi ? ») : symboles relevés sur les cartes.
    Étoile dorée en contour : chromatiques de Destinées de Paldea (une, deux pour les ultra rares). Étoile pleine + étoile en contour :
-   Foudre Noire et Flamme Blanche. Anneau rouge, vert, bleu : les trois Mew du 30e anniversaire. Étoile noire barrée : les Black Star Promos
-   (le mot PROMO traverse l'étoile, illisible à cette taille). Rare futuriste : une étoile de la couleur de la carte (verte sur Mew-ex 158,
+   Foudre Noire et Flamme Blanche. Anneau rouge, vert, bleu : les trois Mew du 30e anniversaire. Étoile noire traversée par le mot PROMO : les Black Star Promos
+   (RS_PROMO, plus bas). Rare futuriste : une étoile de la couleur de la carte (verte sur Mew-ex 158,
    violette sur Mewtwo-ex 157), donc carte par carte. « Pikachu Rare » (tête de Pikachu et n/30) et « Collection Classique » restent écrites. */
 Object.assign(RS_SYMB, { 'Shiny rare': rsEtoiles('oc'), 'Shiny Ultra Rare': rsEtoiles('oc', 'oc'), 'Black White Rare': rsEtoiles('n', 'nc'),
   'RGB Rare': rsForme('<g fill="none" stroke-width="3"><path class="rs-rgb-r" d="M3.7 8.5A4.3 4.3 0 0 1 10.15 4.78"/><path class="rs-rgb-b" d="M10.15 4.78A4.3 4.3 0 0 1 10.15 12.22"/><path class="rs-rgb-v" d="M10.15 12.22A4.3 4.3 0 0 1 3.7 8.5"/></g>') });
-const RS_PROMO = rsForme('<path class="rs-n" d="M8 1.2l2.1 4.5 4.9.6-.85.8H1.85L1 6.3l4.9-.6zM3.97 9.1h8.06l-.63.6.9 4.9L8 12.2l-4.3 2.4.9-4.9z"/>');
+/* L'étoile noire avec « PROMO » écrit dessus, comme sur les cartes (29/12/2026, Jérémie : « on peut pas mettre l'étoile avec écrit promo dessus ? »).
+   Le mot traverse l'étoile, plus large qu'elle : on voit sa pointe au-dessus et ses deux branches du bas en dessous. Lettres dessinées (pas de police),
+   une seule forme pleine, donc lisible sur tous les fonds, en clair comme en sombre. 28 × 16 : plus large que haut, comme les symboles à deux étoiles ;
+   dessinée à 14 px de haut (12,8 pour les autres) : ses lettres font 5 px, le minimum pour les lire sur un écran d'ordinateur. */
+const RS_PROMO = '<svg viewBox="0 0 28 16" width="24.5" height="14" aria-hidden="true"><path class="rs-n" d="M14 0.13L16.02 4.45L11.98 4.45zM18.3 11.95L18.99 15.67L14 12.89L9.01 15.67L9.7 11.95zM1.00 5.20h2.50q1.50 0 1.50 1.85q0 1.85 -1.50 1.85h-1.25v2.30h-1.25zM2.25 6.25v1.60h1.20q0.45 0 0.45 -0.80q0 -0.80 -0.45 -0.80zM5.85 5.20h2.50q1.50 0 1.50 1.85q0 1.85 -1.50 1.85h-1.25v2.30h-1.25zM7.10 6.25v1.60h1.20q0.45 0 0.45 -0.80q0 -0.80 -0.45 -0.80zM7.75 8.50h1.35l1.05 2.70h-1.40zM12.80 5.20h0.60a1.90 1.90 0 0 1 1.90 1.90v2.20a1.90 1.90 0 0 1 -1.90 1.90h-0.60a1.90 1.90 0 0 1 -1.90 -1.90v-2.20a1.90 1.90 0 0 1 1.90 -1.90zM12.15 7.10v2.20a0.65 0.65 0 0 0 0.65 0.65h0.60a0.65 0.65 0 0 0 0.65 -0.65v-2.20a0.65 0.65 0 0 0 -0.65 -0.65h-0.60a0.65 0.65 0 0 0 -0.65 0.65zM16.15 11.20v-6.00h1.50l1.30 3.30l1.30 -3.30h1.50v6.00h-1.25v-3.60l-1.10 3.00h-0.90l-1.10 -3.00v3.60zM24.50 5.20h0.60a1.90 1.90 0 0 1 1.90 1.90v2.20a1.90 1.90 0 0 1 -1.90 1.90h-0.60a1.90 1.90 0 0 1 -1.90 -1.90v-2.20a1.90 1.90 0 0 1 1.90 -1.90zM23.85 7.10v2.20a0.65 0.65 0 0 0 0.65 0.65h0.60a0.65 0.65 0 0 0 0.65 -0.65v-2.20a0.65 0.65 0 0 0 -0.65 -0.65h-0.60a0.65 0.65 0 0 0 -0.65 0.65z"/></svg>';
 const RS_FUTUR = { '30th:157': rsEtoiles('fp'), '30th:158': rsEtoiles('fv') };
 const RS_LETTRES = { 'Double rare': 'RR', 'Triple Rare': 'RRR', 'Ultra Rare': 'SR', 'Illustration rare': 'AR', 'Special illustration rare': 'SAR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
 function rarSymbole(c) { // le dessin seul, ou rien
@@ -1928,7 +1932,7 @@ const VX_CADRES = {
   pkm: ['en:xy12:11', 245 / 337, 0, 100, 0, 100, 4, 95.9, 2.8, 97.2], // Dracaufeu, Évolutions
   mtg: ['mtg:lea:232', 488 / 680, 0, 100, 0, 100, 5.5, 94.9, 4.2, 95.3], // Black Lotus, Alpha
   op: ['op:OP-01:OP01-001', 220 / 307, 0, 100, 0, 100, 3.7, 96.1, 3.1, 97.1], // Roronoa Zoro, Romance Dawn
-  ygo: ['ygo:LOB-374:LOB-E001', 220 / 321, 3.2, 96.6, 2.2, 97.7, 5.1, 95, 3.6, 95.1], // Dragon Blanc aux Yeux Bleus : son image a une marge autour de la carte
+  ygo: ['ygo:LOB-374:LOB-E001', 220 / 321, 0, 100, 0, 100, 3.2, 96.6, 2.2, 97.6], // Dragon Blanc aux Yeux Bleus : le liseré gris-bleu du tour EST sa bordure (pas une marge de l'image), 1,9 mm
   lor: ['lor:1:42', 220 / 307, 0, 100, 0, 100, 3.9, 96.1, 3.1, 93.3], // Elsa, Esprit de l'hiver
   fab: ['fab:WTR-U:WTR150', 220 / 307, 0, 100, 0, 100, 4.5, 95.5, 3.2, 96.5] // Fyendal's Spring Tunic
 };
@@ -1936,13 +1940,14 @@ const VX_CADRES = {
 function vxCadre(c) {
   const f = VX_CADRES[GAME], cf = f && BYKEY.get(f[0]);
   if (!cf || !imgOrder(cf, PKM ? prefLang(cf) : 'x').length) return { c, t: [0, 100, 0, 100] };
-  const R = 63 / 88, kx = Math.max(1, f[1] / R), ky = Math.max(1, R / f[1]);
-  return { c: cf, t: f.slice(2).map((v, i) => Math.min(100, Math.max(0, +(50 + (v - 50) * (i % 4 < 2 ? kx : ky)).toFixed(2)))) };
+  // Carte d'un autre format (Yu-Gi-Oh! : 59 × 86 mm) : sa place prend la largeur de son image (w), sinon « cover » rognait sa bordure du haut et du bas
+  const R = 63 / 88, autre = Math.abs(f[1] / R - 1) > 0.02, kx = autre ? 1 : Math.max(1, f[1] / R), ky = autre ? 1 : Math.max(1, R / f[1]);
+  return { c: cf, w: autre ? +(95 * f[1]).toFixed(1) : 0, t: f.slice(2).map((v, i) => Math.min(100, Math.max(0, +(50 + (v - 50) * (i % 4 < 2 ? kx : ky)).toFixed(2)))) };
 }
 // Les traits : blancs au bord de la carte (gauche, droit, haut, bas), verts à la fin de sa bordure quand elle est connue
-function vxTraits(t) {
+function vxTraits(t, w) {
   const un = (cls, v, k) => `<i class="${k % 4 < 2 ? 'v' : 'h'} ${cls}" style="${k % 4 < 2 ? 'left' : 'top'}:${v}%"></i>`;
-  return `<span class="vx-traits-c">${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
+  return `<span class="vx-traits-c"${w ? ` style="--vxw:${w}px"` : ''}>${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
 }
 // Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
@@ -1964,7 +1969,7 @@ function vrDemo(kind, c) {
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
-    annonce: () => `${k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}${vxTraits(cadre.t)}${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
+    annonce: () => `${cadre.w ? k.replace('class="vx-k"', `class="vx-k" style="--vxw:${cadre.w}px"`) : k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}${vxTraits(cadre.t, cadre.w)}${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
     encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';

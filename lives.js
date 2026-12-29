@@ -170,7 +170,7 @@
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
     /* 29/12/2026 (Jérémie : « préviens tes acheteurs, on peut le mettre à la ligne ? », « Annoncer mon live, on met un petit picto à côté ? ») :
        la question sur une ligne, la réponse dessous, et un porte-voix dans le bouton. */
-    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow lv-an-t"><b>${T('Tu vends en live ?')}</b><span class="small">${T('Préviens tes acheteurs.')}</span></span><a class="btn small" href="#/lives/annoncer">${PORTE_VOIX}<span>${T('Annoncer mon live')}</span></a></div></div>`;
+    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow lv-an-t"><b>${T('Tu vends en live ?')}</b><span class="small">${T('Préviens tes acheteurs.')}</span></span><a class="btn small" href="#/lives/annoncer">${PORTE_VOIX}<span class="lv-an-long">${T('Annoncer mon live')}</span><span class="lv-an-court">${T('Annoncer')}</span></a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
     const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub" data-noi18n>${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
     // Pas encore de liste (1re visite) : la page a déjà sa forme finale (live à la une sur sa nébuleuse, deux lignes),
@@ -434,6 +434,18 @@
     e.preventDefault(); if (!envoi) publier(f);
   });
 
+  // « Annoncer mon live » reste à droite des deux lignes de texte. S'il n'y tient pas (allemand, espagnol, petit téléphone),
+  // le bouton prend son nom court au lieu de passer dessous (29/12/2026, Jérémie : « rester sur deux lignes seulement »).
+  function annonceTient() {
+    const b = document.querySelector('.lv-annonce'), t = b && b.querySelector('.lv-an-t'), a = b && b.querySelector('.btn'); if (!t || !a) return;
+    const dessous = () => a.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1;
+    b.classList.remove('court'); if (!dessous()) return;
+    b.classList.add('court'); if (dessous()) b.classList.remove('court'); // même court il passe dessous : autant garder le nom entier
+  }
+  let annonceT = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(annonceT); annonceT = requestAnimationFrame(annonceTient); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(annonceTient);
+
   /* ---------- Routeur ---------- */
   const baseRender = render;
   render = function (keepFocus) {
@@ -444,6 +456,7 @@
       app.innerHTML = sous === 'annoncer' ? vueAnnoncer() : sous ? vueFiche(sous) : vueListe();
       app.dataset.r = 'lives';
       nebuleuse();
+      if (!sous) requestAnimationFrame(annonceTient); // après la traduction de la page, qui change la largeur des textes
       document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
       return;
     }

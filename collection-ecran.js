@@ -293,10 +293,13 @@
     setTimeout(() => { fillDay().catch(() => {}); }, 0); queueMicrotask(tient); // posé juste après l'écran, avant qu'il ne soit peint
     return `<div class="pad ce-top${p ? ' duo' : ''}">${valueBlock()}${p}</div>`;
   }
+  // Le gain en euros, puis son pourcentage dans une pastille (la même que sur Vendre) : plus deux chiffres à la suite,
+  // « ça se comprend mal » (29/12/2026, Jérémie).
+  const gainPc = (gain, base, plus) => `<span class="ce-gl"><b class="num ${plus ? 'gain' : 'loss'}">${esc(`${gain >= 0 ? '+' : ''}${moneyR(gain)}`)}</b><i class="ce-pc num ${plus ? 'gain' : 'loss'}" data-noi18n>${gain >= 0 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</i></span>`;
   function valueBlock() {
     const p = portfolio();
     if (!cartesIci()) return `<div class="ce-val"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(0)}</b></span></div></div><div class="ce-spark">${sparkSvg()}</div></div>`; // des cartes dans un autre jeu, aucune dans celui-ci
-    const gain = p.base ? `<b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${esc(`${p.gain >= 0 ? '+' : ''}${moneyR(p.gain)} · ${p.gain >= 0 ? '+' : ''}${Math.round(p.gain / p.base * 100)}\u00a0%`)}</b>` : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
+    const gain = p.base ? gainPc(p.gain, p.base, p.gain >= 0) : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
     return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
       <button class="cp-pl" data-ce="open" aria-expanded="${V.open}" aria-controls="ce-det" aria-label="${esc(V.open ? F('Masquer le détail') : F('Voir le détail'))}">${I.down}</button></div>
       <div class="ce-spark" id="ce-spark">${sparkSvg()}</div>
@@ -306,7 +309,7 @@
   // Gain réel : ce que les cartes vendues ont rapporté, frais déduits, par rapport à leur prix payé (seulement s'il y a des ventes)
   function soldBox() {
     const m = window.CallItCollection && window.CallItCollection.soldSum ? window.CallItCollection.soldSum() : null; if (!m) return '';
-    const g = m.base > 0 ? `<b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${esc(`${m.gain >= 0 ? '+' : ''}${moneyR(m.gain)} · ${m.gain >= 0 ? '+' : ''}${Math.round(m.gain / m.base * 100)}\u00a0%`)}</b>` : `<b class="ce-wait">${esc(F('prix payés inconnus'))}</b>`;
+    const g = m.base > 0 ? gainPc(m.gain, m.base, m.gain > -0.005) : `<b class="ce-wait">${esc(F('prix payés inconnus'))}</b>`;
     return `<a class="ce-sold" href="#/vendues"><div><span>${esc(F('Gain réel'))}</span>${g}<span>${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))}</span></div>${I.chev}</a>`;
   }
 

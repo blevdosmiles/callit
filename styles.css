@@ -363,6 +363,8 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .lc-cur[hidden], .lc-tip[hidden] { display: none; }
 /* Autres versions : on n'affiche pas les cartes dont aucune image n'existe */
 .hrow.versions .tile:has(.noimg) { display: none; }
+/* « Autres versions » : le nom tient sur une ligne, coupé par « … » comme le set dessous (29/12/2026, Jérémie). Sur deux lignes, « Magmar d'Auguste » décalait son prix et son set. */
+.hrow.versions .tile .nm { display: block; white-space: nowrap; }
 .tile .from { font-size: var(--t-s); color: var(--muted); margin-top: 1px; }
 .tile .from b { color: var(--ink); font-weight: 700; }
 

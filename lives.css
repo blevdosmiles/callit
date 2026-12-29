@@ -30,6 +30,9 @@ span.lv-mini { display: flex; gap: 5px; margin-top: 5px; align-items: center; }
 .lv-annonce { flex-wrap: wrap; row-gap: 12px; }
 .lv-annonce .lv-an-t { display: flex; flex-direction: column; gap: 2px; flex: 1 0 auto; white-space: nowrap; }
 .lv-an-t > b { font-size: var(--t-m); font-weight: 600; line-height: 1.3; }
+/* Le nom court du bouton ne sert que s'il ne tient pas à droite du texte (lives.js, annonceTient) */
+.lv-annonce .lv-an-court, .lv-annonce.court .lv-an-long { display: none; }
+.lv-annonce.court .lv-an-court { display: inline; }
 
 /* Fiche du live */
 .lv-tete { display: flex; gap: 12px; align-items: center; }
