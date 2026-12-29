@@ -373,7 +373,7 @@
   /* Une seule durée et une seule courbe pour tout ce qui bouge ensemble (Jérémie, 26/12/2026 : « des petits à-coups », « un petit ralenti ») : avec des
      durées de 340, 400, 480 et 560 ms, chaque morceau s'arrêtait à son tour, et la longue fin de courbe se voyait comme un ralenti. */
   const PASSE_MS = 480, FLUIDE = 'cubic-bezier(.4,0,.5,1)', FLUIDE_INV = 'cubic-bezier(.5,0,.6,1)';
-  const LIGNE_MS = PASSE_MS, LIGNE = '#app .pad.ce-ligne' /* la ligne de l'écran, pas celles du bloc « Chez un même vendeur », dont les boutons traversaient la rangée en quittant Mes envies (29/12/2026) */, VALEURS = ['#app .ce-big', '#app #ce-chg'];
+  const LIGNE_MS = PASSE_MS, LIGNE = '#app .pad.ce-ligne' /* la ligne de l'écran, pas celles du bloc « Chez un même vendeur », dont les boutons traversaient la rangée en quittant Mes envies (29/12/2026) */, VALEURS = ['#app .ce-big', '#app #ce-chg', '#app #ce-pv'];
   const net = el => { const c = el.cloneNode(true); c.querySelectorAll('.og-rg').forEach(x => x.remove()); c.querySelectorAll('.og-r').forEach(x => x.replaceWith(...x.childNodes)); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); return c; };
   // Le « rideau » (choix de Jérémie, 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
   const TEXTE_MS = PASSE_MS;
@@ -421,9 +421,10 @@
     queueMicrotask(() => {
       const ap = lireLigne(), hote = document.querySelector(LIGNE); if (!hote) return;
       const H = hote.getBoundingClientRect(), haut = parseFloat(getComputedStyle(hote).paddingTop), dans = (r, y) => ({ x: r.left - H.left, y: y == null ? r.top - H.top : y, w: r.width, h: r.height }); let change = false;
+      const attend = !!document.querySelector(VALEURS[1] + ' .ce-wait'), connu = () => !!(window.CallItCollection && window.CallItCollection.change && window.CallItCollection.change()); // la pastille du titre (#ce-pv) attend avec son mouvement
       VALEURS.forEach((q, i) => { const e = document.querySelector(q); if (!e || !vals[i] || net(e).innerHTML === vals[i].h) return; change = true;
-        const w = e.querySelector('.ce-wait'), h = e.innerHTML; if (!w) return roule(e, vals[i].h, { deja, l: i ? 0 : vals[i].l });
-        e.innerHTML = vals[i].h; setTimeout(() => { if (e.isConnected && net(e).innerHTML === vals[i].h) { e.innerHTML = h; roule(e, vals[i].h); } }, 700); // son évolution se calcule : l'ancienne attend la nouvelle (callit:curve)
+        const w = i === 2 ? attend : e.querySelector('.ce-wait'), h = e.innerHTML; if (!w) return roule(e, vals[i].h, { deja, l: i ? 0 : vals[i].l });
+        e.innerHTML = vals[i].h; setTimeout(() => { if (e.isConnected && net(e).innerHTML === vals[i].h && !(i === 2 && connu())) { e.innerHTML = h; roule(e, vals[i].h); } }, 700); // son évolution se calcule : l'ancienne attend la nouvelle (callit:curve)
       });
       for (const [k, x] of ap) {
         const v = de.get(k); if (v && v.h === x.h) continue;

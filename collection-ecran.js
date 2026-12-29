@@ -242,6 +242,14 @@
     if (abs !== 0 && r !== 0 && Math.abs(abs) < 0.5) return `${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
     return abs === 0 || (r === 0 && Math.abs(abs) < 1) ? `${moneyR(0)} (${F('stable')})` : `${abs >= 0 ? '+' : ''}${moneyR(abs)} (${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %)`;
   }
+  // Les deux morceaux du mouvement, pour les écrire à deux endroits : le montant (absent si rien n'a bougé ou s'il fait moins de 0,50 €) et le pourcentage
+  function chgParts(c) {
+    const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
+    const pc = `${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)}\u00a0%`;
+    if (abs !== 0 && r !== 0 && Math.abs(abs) < 0.5) return { p: pc };
+    if (abs === 0 || (r === 0 && Math.abs(abs) < 1)) return { p: F('stable') };
+    return { m: `${abs >= 0 ? '+' : ''}${moneyR(abs)}`, p: pc };
+  }
   /* Courbe de la valeur (ordinateur seulement, 12/12/2026). Échelle d'au moins ±3 % autour de la valeur : un petit mouvement
      reste presque plat au lieu d'avoir l'air d'une chute. Verte si la valeur a monté sur la période, rouge sinon. */
   function sparkSvg() {
@@ -258,12 +266,18 @@
       <path d="M${line} L${w} ${h} L0 ${h}Z" fill="url(#ce-sg)"/><path d="M${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
       <div class="ce-sx"><span>${esc(fd(t0))}</span><span>${esc(fd(t0 + (n - 1) * 864e5))}</span></div>`;
   }
-  // Mouvement en une ligne, à côté de la valeur (en-tête replié) : « +2 € (+5 %) depuis le 11 déc. »
+  /* Mouvement à côté de la valeur : « +2 € depuis le 11 déc. ». Son pourcentage est en pastille à droite du titre (29/12/2026 au soir, Jérémie :
+     « le pourcentage, tu peux le mettre directement à côté de valeur de ta collection ») : plus deux nombres à la suite. Sans montant à écrire,
+     ou sans place, la pastille descend à la place du montant, devant la période (classe « court », posée par tient()). */
+  const mouvement = () => (window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null);
+  const pcMvt = (d, plus = '') => `<i class="ce-pc num ${d.c.abs > -0.005 ? 'gain' : 'loss'}${plus}" data-noi18n>${esc(chgParts(d.c).p)}</i>`;
   function moveInline() {
-    const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
+    const d = mouvement();
     if (!d) return `<span class="ce-mv ce-wait">${esc(F('suivi en cours'))}</span>`;
-    return `<span class="ce-mv"><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}"><span class="ce-lg">${chgTxt(d.c)}</span><span class="ce-ct">${chgTxt(d.c, true)}</span></b> <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
+    const m = chgParts(d.c).m;
+    return `<span class="ce-mv"${m ? '' : ' data-sans'}>${m ? `<b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'} ce-lg">${esc(m)}</b>` : ''}${pcMvt(d, ' ce-ct')} <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
   }
+  const pcValeur = () => { const d = mouvement(); return d ? pcMvt(d) : ''; };
   // Le même mouvement sous la vitrine de l'accueil, en % seul : elle avait son propre calcul, « -9 % » quand Ma collection écrivait « -11 % » (25/12/2026)
   function moveVitrine() {
     const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
@@ -271,9 +285,17 @@
   }
   // Grande collection sur un petit téléphone : le mouvement s'écrit en % seul au lieu de passer à la ligne, et le bloc garde sa hauteur d'un jeu à l'autre
   function tient() {
-    const l = document.querySelector('#app .ce-vl'), m = l && l.querySelector('#ce-chg'); if (!m) return;
-    l.classList.remove('court');
-    const a = l.firstElementChild; l.classList.toggle('court', m.offsetTop > a.offsetTop + a.offsetHeight - 6);
+    const vm = document.querySelector('#app .ce-vm'), l = vm && vm.querySelector('.ce-vl'), m = l && l.querySelector('#ce-chg'); if (!m) return;
+    vm.classList.remove('court');
+    const a = l.firstElementChild, t = vm.querySelector('.ce-lt'), mv = m.querySelector('.ce-mv');
+    vm.classList.toggle('court', !!(mv && mv.hasAttribute('data-sans')) || m.offsetTop > a.offsetTop + a.offsetHeight - 6 || !!(t && t.scrollWidth > t.clientWidth + 1));
+    pastilles();
+  }
+  // Les pastilles des deux cases (plus-value, gain réel) : à droite du titre si elles y tiennent dans les deux cases, sinon à droite du montant
+  function pastilles() {
+    const g = document.querySelector('#app #ce-det:not([hidden]) .ce-gains'); if (!g) return;
+    g.classList.remove('ce-gbas');
+    g.classList.toggle('ce-gbas', [...g.querySelectorAll('.ce-bx')].some(b => { const p = b.querySelector('.ce-pc'), t = b.firstElementChild; return p && p.offsetTop > t.offsetTop + t.offsetHeight / 2; }));
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(tient);
   window.addEventListener('resize', tient, { passive: true });
@@ -293,24 +315,24 @@
     setTimeout(() => { fillDay().catch(() => {}); }, 0); queueMicrotask(tient); // posé juste après l'écran, avant qu'il ne soit peint
     return `<div class="pad ce-top${p ? ' duo' : ''}">${valueBlock()}${p}</div>`;
   }
-  // Le gain en euros, puis son pourcentage dans une pastille (la même que sur Vendre) : plus deux chiffres à la suite,
-  // « ça se comprend mal » (29/12/2026, Jérémie).
-  const gainPc = (gain, base, plus) => `<span class="ce-gl"><b class="num ${plus ? 'gain' : 'loss'}">${esc(`${gain >= 0 ? '+' : ''}${moneyR(gain)}`)}</b><i class="ce-pc num ${plus ? 'gain' : 'loss'}" data-noi18n>${gain >= 0 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</i></span>`;
+  // Le pourcentage du gain dans une pastille (la même que sur Vendre), à droite du titre de la case, et le gain en euros dessous : plus deux chiffres
+  // à la suite, « ça se comprend mal », ni de pastille à la ligne sous le montant, « ça rajoute des trucs » (29/12/2026, Jérémie).
+  const gainPc = (gain, base, plus) => `<i class="ce-pc num ${plus ? 'gain' : 'loss'}" data-noi18n>${gain >= 0 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</i><b class="num ${plus ? 'gain' : 'loss'}">${esc(`${gain >= 0 ? '+' : ''}${moneyR(gain)}`)}</b>`;
   function valueBlock() {
     const p = portfolio();
     if (!cartesIci()) return `<div class="ce-val"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(0)}</b></span></div></div><div class="ce-spark">${sparkSvg()}</div></div>`; // des cartes dans un autre jeu, aucune dans celui-ci
     const gain = p.base ? gainPc(p.gain, p.base, p.gain >= 0) : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
-    return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
+    return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lt"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span id="ce-pv">${pcValeur()}</span></span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
       <button class="cp-pl" data-ce="open" aria-expanded="${V.open}" aria-controls="ce-det" aria-label="${esc(V.open ? F('Masquer le détail') : F('Voir le détail'))}">${I.down}</button></div>
       <div class="ce-spark" id="ce-spark">${sparkSvg()}</div>
-      <div id="ce-det"${V.open ? '' : ' hidden'}><div class="ce-two"><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div>${soldBox()}</div><div id="ce-day">${DAY.html}</div></div></div>`;
+      <div id="ce-det"${V.open ? '' : ' hidden'}><div class="ce-two ce-gains"><div class="ce-bx"><span class="ce-gt">${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span class="ce-gs">${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div>${soldBox()}</div><div id="ce-day">${DAY.html}</div></div></div>`;
   }
 
   // Gain réel : ce que les cartes vendues ont rapporté, frais déduits, par rapport à leur prix payé (seulement s'il y a des ventes)
   function soldBox() {
     const m = window.CallItCollection && window.CallItCollection.soldSum ? window.CallItCollection.soldSum() : null; if (!m) return '';
     const g = m.base > 0 ? gainPc(m.gain, m.base, m.gain > -0.005) : `<b class="ce-wait">${esc(F('prix payés inconnus'))}</b>`;
-    return `<a class="ce-sold" href="#/vendues"><div><span>${esc(F('Gain réel'))}</span>${g}<span>${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))}</span></div>${I.chev}</a>`;
+    return `<a class="ce-sold" href="#/vendues"><div class="ce-bx"><span class="ce-gt">${esc(F('Gain réel'))}</span>${g}<span class="ce-gs">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))}</span></div>${I.chev}</a>`;
   }
 
   /* ---------- Hausses et baisses du jour sur MES cartes (30/11/2026) ----------
@@ -474,7 +496,7 @@
     else if (a === 'open') {
       V.open = !V.open; keep();
       const v = el.closest('.ce-val'), d = document.getElementById('ce-det');
-      if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open;
+      if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open; pastilles();
       el.setAttribute('aria-expanded', V.open); el.setAttribute('aria-label', V.open ? F('Masquer le détail') : F('Voir le détail'));
     }
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }
@@ -490,7 +512,10 @@
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
   document.addEventListener('callit:curve', () => {
     const b = document.getElementById('ce-chg'), O = window.CallItOnglets, h = moveInline(), h0 = b && (O ? O.net(b).innerHTML : ''), t = document.createElement('i'); t.innerHTML = h;
-    if (b && h0 !== t.innerHTML) { b.innerHTML = h; if (O) O.roule(b, h0); } tient();
+    if (b && h0 !== t.innerHTML) { b.innerHTML = h; if (O) O.roule(b, h0); }
+    const pv = document.getElementById('ce-pv'), p1 = pcValeur(), p0 = pv && (O ? O.net(pv).innerHTML : pv.innerHTML); t.innerHTML = p1;
+    if (pv && p0 !== t.innerHTML) { pv.innerHTML = p1; if (O) O.roule(pv, p0); }
+    tient();
     poseVitrine();
     const sp = document.getElementById('ce-spark'); if (!sp) return;
     const vide = sp.querySelector('.ce-s0'); sp.innerHTML = sparkSvg(); const c = sp.querySelector('svg:not(.ce-s0)');
