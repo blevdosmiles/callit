@@ -4,4 +4,5 @@
 set -e
 D=${1:?chemin du dépôt}
 cp "$D/outils/vitrine3d/rendu-src.js" ./rendu-src.js
+cp "$D/outils/vitrine3d/etiquette-slab.js" ./etiquette-slab.js
 npx esbuild rendu-src.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile="$D/vitrine/3d/rendu.js"
