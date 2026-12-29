@@ -16,6 +16,7 @@ export function dessinerEtiquette({ etq, note, sous, est }, teinte) {
   const [fond, encre] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc, X = 162;
   g.fillStyle = fond; g.fillRect(0, 0, 640, 160);
   if (teinte === 'or') { const lg = g.createLinearGradient(0, 0, 640, 160); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(90,60,10,.28)'); g.fillStyle = lg; g.fillRect(0, 0, 640, 160); }
+  g.fillStyle = teinte === 'noir' || teinte === 'vert' ? '#4cc98a' : '#2f9e6a'; g.fillRect(0, 151, 640, 9); // le trait vert de la première étiquette, au ras du bas (29/12/2026, Jérémie)
   fauxQr(g, [E.nom, E.set, E.num].join('|'), 18, 18, 124, encre);
   g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = encre; let fin = 616;
   if (note) { // calée sur la hauteur réelle des chiffres
