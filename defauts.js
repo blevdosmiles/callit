@@ -306,25 +306,31 @@
       if (mode === 'ajtype') return `<p class="dv2-q">${Fx('C’est quoi ?')}</p>${partieHtml()}<div class="chips ctr-dv-chips">${chips(defPartie(), 'ok')}</div>${intHtml()}${autreHtml()}${s.tag ? envoiHtml() : ''}
         <div class="dv2-two"><button type="button" class="btn" data-dv="bilan">${Fx('Annuler')}</button><button type="button" class="btn primary" data-dv="ajouter"${s.tag && s.k ? '' : ' disabled'}>${Fx('Ajouter')}</button></div>`;
       // Planche (29/12/2026) : les boutons ; les gros plans sont dans grilleHtml()
-      return `${aVoir().length ? `<p class="dv2-q">${Fx('Touche ce qui n’est pas un défaut')}</p>` : items().length ? '' : `<p class="dv2-q">${Fx('Aucun défaut repéré par l’analyse')}</p>`}
-        <div class="dv2-two dv2-fin"><button type="button" class="btn" data-dv="ajout">${Fx('+ Défaut oublié')}</button><button type="button" class="btn primary" data-dv="fermer">${Fx('Valider')}</button></div>
+      return `${aVoir().length ? `<p class="dv2-q">${Fx('Retire ce qui n’est pas un défaut')}</p>` : items().length ? '' : `<p class="dv2-q">${Fx('Aucun défaut repéré par l’analyse')}</p>`}
+        <div class="dv2-two dv2-fin"><button type="button" class="btn" data-dv="ajout">${Fx('+ Défaut oublié')}</button><button type="button" class="btn primary" data-dv="fermer">${validerTxt()}</button></div>
         ${aVoir().length ? `<button type="button" class="linkbtn dv2-skip" data-dv="unpar">${Fx('Les voir un par un')}</button>` : ''}`;
     };
     /* Planche des gros plans (29/12/2026, Jérémie : « c'est super long de cliquer, valider, sélectionner ») : tous les défauts
        d'un coup d'œil, on touche seulement ceux qui n'en sont pas, puis « Valider » confirme les autres. 16 défauts : quelques
-       touchers au lieu de 32. Un appui long (ou « Les voir un par un ») ouvre le défaut sur la carte, avec zoom, original,
+       touchers au lieu de 32. Toucher un gros plan (ou « Les voir un par un ») ouvre le défaut sur la carte, avec zoom, original,
        « Préciser » et « Déplacer le repère ». Elle remplace aussi l'ancienne liste de fin. */
-    const tSous = it => it.e && it.e.v === 'no' ? Fx('Retiré') : it.e && it.e.mv ? Fx('déplacé par toi') : fx.length > 1 ? Fx(it.f === 'verso' ? 'Verso' : 'Recto') : Fx(CRIT[it.k]);
-    const grilleHtml = () => `<div class="dv2-grille">${items().map(it => { const v = it.e ? it.e.v : '';
-      return `<div class="dv2-t${v ? ' ' + v : ''}" data-n="${it.n}"><button type="button" class="dv2-tb" data-dv="${it.ai != null ? 'rien' : 'bascule'}" data-n="${it.n}" aria-pressed="${v === 'no'}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}"><canvas width="10" height="10"></canvas><i>${it.nn}</i></button><b>${esc(titre(it))}</b>${it.ai != null ? `<button type="button" class="linkbtn" data-dv="annule" data-n="${it.n}">${Fx('Retirer')}</button>` : `<small>${esc(tSous(it))}</small>`}</div>`; }).join('')}</div>`;
+    /* 29/12/2026 au soir, Jérémie : « le vert, c'est la couleur des trucs bien, validés », « appuie sur moins, sur le défaut, et ça
+       l'enlève », puis « le griser une fois qu'on appuie sur moins, ça évite d'avoir à bouger les trucs » : chaque gros plan a son
+       « − » ; le défaut retiré reste à sa place, en gris, avec un « + » pour le remettre. Toucher le gros plan l'ouvre sur la carte. */
+    const estNon = it => !!(it.e && it.e.v === 'no');
+    const tSous = it => it.e && it.e.mv && it.e.v !== 'no' ? Fx('déplacé par toi') : estNon(it) ? Fx('Retiré') : it.ai != null ? Fx('Ajouté par toi') : fx.length > 1 ? Fx(it.f === 'verso' ? 'Verso' : 'Recto') : Fx(CRIT[it.k]);
+    const validerTxt = () => { const n = new Set(items().filter(it => !estNon(it)).map(it => it.nn)).size; return n > 1 ? Fx('Valider {0} défauts', n) : n ? Fx('Valider 1 défaut') : Fx('Valider'); };
+    const tmHtml = it => { const non = estNon(it); return `<button type="button" class="dv2-tm" data-dv="${it.ai != null ? 'annule' : 'bascule'}" data-n="${it.n}" aria-label="${esc(Fx(non ? 'Remettre ce défaut' : 'Retirer ce défaut'))}">${non ? '+' : '−'}</button>`; };
+    const tuile = it => `<div class="dv2-t${it.e ? ' ' + it.e.v : ''}" data-n="${it.n}"><div class="dv2-tw"><button type="button" class="dv2-tb" data-dv="${it.ai != null ? 'rien' : 'voir'}" data-n="${it.n}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}"><canvas width="10" height="10"></canvas><i>${it.nn}</i></button>${tmHtml(it)}</div><b>${esc(titre(it))}</b><small>${esc(tSous(it))}</small></div>`;
+    const grilleHtml = () => `<div class="dv2-grille">${items().map(tuile).join('')}</div>`;
     const ims = {}; // une image chargée par photo, pour tous ses gros plans
     const grilleDraw = () => items().forEach(it => { const cv = d.querySelector(`.dv2-t[data-n="${it.n}"] canvas`); if (!cv) return;
       const im = ims[it.img] || (ims[it.img] = Object.assign(new Image(), { src: it.img }));
       const go = () => { if (!cv.isConnected) return; const W = im.naturalWidth, H = im.naturalHeight, r = Math.max(0.05, it.t / 100 * 1.3) * W, S = 240; cv.width = cv.height = S; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.drawImage(im, it.x / 100 * W - r, it.y / 100 * H - r, 2 * r, 2 * r, 0, 0, S, S); };
       if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); });
-    // Un toucher sur la planche ne refait que ce qui change : la vignette, le titre et la note (pas d'image redessinée)
-    const grilleMaj = () => { items().forEach(it => { const t = d.querySelector(`.dv2-t[data-n="${it.n}"]`); if (!t) return; const v = it.e ? it.e.v : ''; t.className = 'dv2-t' + (v ? ' ' + v : ''); t.querySelector('.dv2-tb').setAttribute('aria-pressed', String(v === 'no')); const sm = t.querySelector('small'); if (sm) sm.textContent = tSous(it); });
-      const nt = d.querySelector('.dv2-note'); if (nt) nt.outerHTML = noteHtml(); const h = d.querySelector('.dv2-top .title'); if (h) h.textContent = titreEcran(); };
+    // Un « − » ou un « + » ne refait que ce qui change : le gros plan, la note et le bouton (pas d'image redessinée)
+    const grilleMaj = () => { items().forEach(it => { const t = d.querySelector(`.dv2-t[data-n="${it.n}"]`); if (!t) return; t.className = 'dv2-t' + (it.e ? ' ' + it.e.v : ''); t.querySelector('.dv2-tm').outerHTML = tmHtml(it); t.querySelector('small').textContent = tSous(it); });
+      const nt = d.querySelector('.dv2-note'); if (nt) nt.outerHTML = noteHtml(); const h = d.querySelector('.dv2-top .title'); if (h) h.textContent = titreEcran(); const bv = d.querySelector('[data-dv="fermer"]'); if (bv) bv.textContent = validerTxt(); };
     const faceHtml = () => `<div class="face dv2-face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</div>`;
     const titreEcran = () => { const L = aVoir(); if (mode === 'q' || mode === 'type' || mode === 'deplace') return Fx('Défaut {0} sur {1}', L.findIndex(it => it.n === cur.n) + 1, L.length);
       return Fx(mode === 'bilan' ? (L.length && L.every(it => it.e) ? 'C’est vérifié' : 'Défauts') : 'Défaut oublié'); };
@@ -445,11 +451,7 @@
     // Tout ce qui n'a pas été retiré est confirmé d'un coup (sans type ni intensité : la note de l'analyse ne change pas)
     const toutOk = () => { const parImg = {}; restants().forEach(it => (parImg[it.img] = parImg[it.img] || []).push(it.i));
       Object.entries(parImg).forEach(([img, is]) => change(img, c => { is.forEach(i => { if (!c.z[i]) c.z[i] = { v: 'ok' }; }); })); };
-    const remis = new Map(); let long = false, lt = 0; // planche : réponse d'avant un retrait ; appui long = ouvrir le défaut sur la carte
-    d.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('.dv2-tb[data-dv="bascule"]'); clearTimeout(lt); long = false; if (!b) return;
-      lt = setTimeout(() => { const it = reprend(+b.dataset.n); if (it && d.isConnected && mode === 'bilan') { long = true; va(it, true); } }, 480); });
-    ['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(t => d.addEventListener(t, () => clearTimeout(lt), true));
-    d.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.dv2-tb')) e.preventDefault(); });
+    const remis = new Map(); // planche : la réponse d'avant un retrait, remise par « + »
     const premier = () => aVoir().find(it => !it.e) || null;
     const va = (it, pres) => { if (pres && it) zSur(it); else zRaz(); cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
     const majAppli = () => { try { if (typeof render === 'function') render(); } catch (e) { /* l'écran se refera au prochain passage */ } };
@@ -487,8 +489,8 @@
       if (a === 'retour') { retour(); return; }
       if (a === 'rien') return;
       if (a === 'fermer') { if (mode === 'type') fini(); if (mode === 'bilan') toutOk(); d.close(); return; }
-      // Planche : un toucher retire le défaut, un autre le remet comme il était
-      if (a === 'bascule') { if (long) { long = false; return; } const it = reprend(+b.dataset.n); if (!it || it.ai == null && it.i == null) return; const k = it.img + '|' + it.i;
+      // Planche : « − » retire le défaut, « + » le remet comme il était
+      if (a === 'bascule') { const it = reprend(+b.dataset.n); if (!it || it.ai == null && it.i == null) return; const k = it.img + '|' + it.i;
         change(it.img, c => { const e0 = c.z[it.i]; if (e0 && e0.v === 'no') { if (remis.has(k)) c.z[it.i] = remis.get(k); else delete c.z[it.i]; remis.delete(k); } else { if (e0) remis.set(k, e0); c.z[it.i] = { v: 'no' }; } }); grilleMaj(); return; }
       if (a === 'unpar') { va(premier() || aVoir()[0] || null); return; }
       // Oui ou Non : un seul toucher, le défaut suivant arrive tout de suite (avant le 29/12/2026 : un 2e écran « C'est quoi ? » puis « Défaut suivant »)
