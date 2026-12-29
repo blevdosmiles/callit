@@ -186,6 +186,12 @@ const coeur = {
 
     const l = url.searchParams.get('l');
     if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
+      // Applis des stores (chargeur.js : « index.html?t=… ») : la page avec la liste complète des scripts, elles cherchent app.js et ont
+      // leur copie de secours fichier par fichier. Le site, lui, reçoit la page aux fichiers regroupés (outils/regrouper.mjs, 29/12/2026).
+      if (url.pathname === '/index.html' && url.searchParams.has('t')) {
+        const complete = await env.ASSETS.fetch(new Request(new URL('/index-appli.html', url), request));
+        if (complete.ok) return ouvert(complete);
+      }
       const r = await servirFichier(request, env, url);
       const choisie = (APERCU[l] || l === 'fr') ? l : null;
       return ouvert(r.ok ? apercuLangue(r, choisie || 'en', !choisie) : r);
