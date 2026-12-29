@@ -3586,7 +3586,7 @@ async function ctrLink(rr, rv, lang) {
   // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
   if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
     ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
-      const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1000) / 10, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1000) / 10; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
+      const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1e4) / 100, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1e4) / 100; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
   // Sans photo du verso, la carte 3D du lien montre le dos qui va avec la carte et sa langue (attente-analyse.js, dosDe)
   const dos = window.CallItAttente && CallItAttente.dos ? CallItAttente.dos(d.carte, CTR.lang) : ''; d.dos = dos;
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
@@ -3618,9 +3618,9 @@ function ctrLinkFaces(link) {
     const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (!f.img || !f.L || !CTR.okd.has(f.img)) return;
     const i = new Image(); i.onload = () => {
       const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
-      const cv = document.createElement('canvas'); cv.width = 630; cv.height = 880; const g = cv.getContext('2d'), m = link.marge ? 4 : 0, e = 100 / (100 + 2 * m); // centrage seul : un peu de marge, pour voir le bord de la carte
-      g.fillStyle = '#8a8a84'; g.fillRect(0, 0, 630, 880); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, 630, 880);
-      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', .85);
+      const cv = document.createElement('canvas'); const k2 = link.marge ? 2 : 1, cw = 630 * k2, ch = 880 * k2; cv.width = cw; cv.height = ch; const g = cv.getContext('2d'), m = link.marge ? 4 : 0, e = 100 / (100 + 2 * m); // centrage seul : un peu de marge, pour voir le bord de la carte
+      g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cw, ch); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, cw, ch); // deux fois plus fine : on corrige au dixième de millimètre
+      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', link.marge ? .8 : .85);
     }; i.src = f.img;
   });
 }

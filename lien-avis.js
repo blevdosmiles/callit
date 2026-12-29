@@ -67,6 +67,14 @@
   const bord = (l, cls) => { const [x0, x1, y0, y1] = bout(l); return `<g class="${cls}">${trait(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`)}</g>`; };
   const bouge = (g, L) => !L || [0, 3, 4, 7].some(i => Math.abs(g[i] - L[i]) >= .3);
   const marge = l => { const [x0, x1, y0, y1] = bout(l), [a, b, c, d] = [l[1], l[2], l[5], l[6]].map(px); return `clip-path:polygon(evenodd,${x0}% ${y0}%,${x1}% ${y0}%,${x1}% ${y1}%,${x0}% ${y1}%,${x0}% ${y0}%,${a}% ${c}%,${b}% ${c}%,${b}% ${d}%,${a}% ${d}%,${a}% ${c}%)`; };
+  // Loupe : le bord d'un côté agrandi, avec ses traits [classe, place]. Les corrections se jouent à un ou deux points, soit un ou
+  // deux dixièmes de millimètre : invisibles sur la carte entière (30/12/2026, Jérémie : « ce sera beaucoup plus fin que ça »)
+  const loupe = (f, v, mil, W, w, h, traits) => { const H = W * 88 / 63, x = w / 2 - (v ? px(mil) / 100 : .5) * W, y = h / 2 - (v ? .5 : px(mil) / 100) * H;
+    return `<img src="${esc(C.faces[f])}" alt="" draggable="false" style="width:${W}px;height:${H}px;left:${x}px;top:${y}px">${traits.map(([c, p]) => `<i class="${c} ${v ? 'v' : 'h'}" style="${v ? `left:${x + px(p) / 100 * W}px` : `top:${y + px(p) / 100 * H}px`}"></i>`).join('')}`; };
+  const COTES = [[0, 1], [4, 5], [3, 2], [7, 6]]; // gauche, haut, droite, bas : [bord de la carte, fin de la bordure]
+  // Correction choisie : le côté où elle s'écarte le plus, agrandi sur la photo
+  const ecart = (L, g) => { const d = COTES.map(([a, b], i) => Math.max(Math.abs(L[a] - g[a]), Math.abs(L[b] - g[b])) * (i % 2 ? 88 / 63 : 1)), i = d.indexOf(Math.max(...d)), [a, b] = COTES[i], v = !(i % 2); if (d[i] < .02) return '';
+    return `<div class="vt-lp c${i}">${loupe(face, v, (L[b] + g[b]) / 2, 1500, 132, 96, [['w', L[a]], ['g', L[b]], ...(Math.abs(L[a] - g[a]) > .02 ? [['b', g[a]]] : []), ['b', g[b]]])}</div>`; };
   function voteDessine() {
     if (!vote) return;
     const a = (C.appli || {})[face], L = a && a.l, J = R.juste || { oui: 0, non: 0 }, N = J.oui + J.non, dit = mien || moi.j || Object.keys(moi.c || {}).length;
@@ -79,7 +87,7 @@
     // Une seule action verte : reprendre des traits (propriétaire), sinon créer son compte
     const actions = !dit ? '' : mien ? (g ? `<div class="btns">${g.l ? `<a class="btn p" href="/#/analyses?reprendre=${C.code}&face=${face}&l=${g.l.join('_')}">${esc(T.vRep)}</a>` : ''}<button type="button" class="btn" data-av="quig">${esc(T.qui)}</button></div>` : '')
       : `${gagne ? `<p class="vt-pl">${esc(fmt(T.vPl, gagne))}</p>` : ''}<div class="btns">${g ? `<button type="button" class="btn s" data-av="quig">${esc(T.qui)}</button>` : ''}<button type="button" class="lnk" data-av="changer">${esc(T.vCh)}</button></div>${compte === false ? `<div class="vt-c"><p><b>${esc(T.vCpt)}</b> ${esc(fmt(T.vCptS, C.premiere, C.offertes))}</p><div class="btns"><a class="btn p" href="/?ref=avis-centrage#/reglages?compte=creer">${esc(T.vCr)}</a></div></div>` : ''}`;
-    vote.innerHTML = `<div class="vt-v"><div class="vt-p"><img src="${esc(C.faces[face] || `/a/${C.code}-${face}.jpg`)}" alt="" draggable="false">${L ? `<i class="vt-h" style="${marge(L)}"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${M ? bord(L, 'o') + bord(L, 'w') : ''}${cadre(L, 'v')}${g && g.l ? (bouge(g.l, L) ? bord(g.l, 'b') : '') + cadre(g.l, 'b') : ''}</svg>` : ''}</div>${deux.length > 1 ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
+    vote.innerHTML = `<div class="vt-v"><div class="vt-p"><img src="${esc(C.faces[face] || `/a/${C.code}-${face}.jpg`)}" alt="" draggable="false">${L ? `<i class="vt-h" style="${marge(L)}"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${M ? bord(L, 'o') + bord(L, 'w') : ''}${cadre(L, 'v')}${g && g.l ? (bouge(g.l, L) ? bord(g.l, 'b') : '') + cadre(g.l, 'b') : ''}</svg>${g && g.l && M ? ecart(L, g.l) : ''}` : ''}</div>${deux.length > 1 ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
       <div class="box vt-b">${tete}${actions}</div>${autres ? '' : `<button type="button" class="lnk vt-d" data-av="defaut">${esc(T.vDef)}</button>`}`;
     // Les photos partent juste après la copie du lien : une page ouverte trop vite les redemande quelques fois
     const im = vote.querySelector('img'), k = face; im.onerror = () => { im.style.visibility = 'hidden'; if ((essais[k] = (essais[k] || 0) + 1) < 8) setTimeout(() => { C.faces[k] = `/a/${C.code}-${k}.jpg?e=${essais[k]}`; if (im.isConnected) { im.src = C.faces[k]; } }, 3000); };
@@ -161,15 +169,30 @@
     let el = document.getElementById('av-ctr');
     if (!ctrEd) { if (el) el.remove(); const v = document.getElementById('av-dim'); if (v && !feuille) v.remove(); return; }
     if (!document.getElementById('av-dim')) document.body.insertAdjacentHTML('beforeend', '<div id="av-dim" class="av-dim" data-av="fermer"></div>');
-    if (!el) { el = document.createElement('div'); el.id = 'av-ctr'; el.className = 'av-sheet av-ctr'; document.body.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'av-ctr'; el.className = 'av-sheet av-ctr' + (M ? ' fin' : ''); document.body.appendChild(el); }
     const E = ctrEd, L = E.l[E.f], m = mesure(L, E.f), a = (C.appli || {})[E.f];
     const ln = (k, cls, pos, v) => `<i class="av-ln ${cls}${C.seul ? ' w' : ''} ${v ? 'v' : 'h'}" data-ln="${k}" style="${v ? 'left' : 'top'}:${px(pos)}%"></i>`;
     el.innerHTML = `<div class="av-grab"></div><div class="row sp"><b class="h2">${esc(T.ctrT)}</b>${faces.length > 1 ? `<div class="av-seg">${faces.map(k => `<button type="button" data-av="cface" data-v="${k}" class="${k === E.f ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
       <div class="av-cc" id="av-cc"><img src="${esc(C.faces[E.f])}" alt="" draggable="false">
         ${ln('bl', 'b', L.bl, 1)}${ln('br', 'b', L.br, 1)}${ln('bt', 'b', L.bt, 0)}${ln('bb', 'b', L.bb, 0)}${ln('gl', 'g', L.gl, 1)}${ln('gr', 'g', L.gr, 1)}${ln('gt', 'g', L.gt, 0)}${ln('gb', 'g', L.gb, 0)}</div>
-      <div class="small" style="text-align:center">${esc(C.seul ? T.ctrAideB : T.ctrAide)}</div>
+      ${M ? fin(L) : `<div class="small" style="text-align:center">${esc(C.seul ? T.ctrAideB : T.ctrAide)}</div>`}
       <div class="box"><div class="row sp"><span class="small">${esc(T.ctrT)}</span><b class="num">${m ? rat(m.lr, m.tb) : '–'}</b></div>${a ? `<div class="row sp"><span class="small">${esc(T.ctrApp)}</span><span class="small num">${nb(a.lr)}/${nb(Math.round((100 - a.lr) * 10) / 10)} · ${nb(a.tb)}/${nb(Math.round((100 - a.tb) * 10) / 10)}</span></div>` : ''}</div>
       <div class="row sp"><button type="button" class="btn s" data-av="fermer">${esc(T.annuler)}</button><div class="row"><span class="small">${esc(T.unAvis)}</span><button type="button" class="btn p" data-av="cenvoyer"${m ? '' : ' disabled'}>${esc(T.envoyer)}</button></div></div>`;
+  }
+  // Réglage fin (centrage seul) : un côté à la fois, agrandi ; on glisse un des deux traits, ou on l'avance pas à pas
+  const CLE = [['bl', 'gl'], ['bt', 'gt'], ['br', 'gr'], ['bb', 'gb']];
+  const finTaille = () => { const w = Math.min(320, innerWidth - 32 - 2 * 44 - 16); return [w, 128]; };
+  function finEchelle(L) { const E = ctrEd, i = E.c || 0, v = !(i % 2), [w, h] = finTaille(), [a, b] = CLE[i], d = Math.max(1, Math.abs(L[a] - L[b])) / (100 + 2 * M); if (!E.z) E.z = { W: Math.min(1700, (v ? w : h * 63 / 88) / d / 1.8), m: (L[a] + L[b]) / 2 }; return E.z; }
+  function finLoupe(L) { const E = ctrEd, i = E.c || 0, [w, h] = finTaille(), z = finEchelle(L), [a, b] = CLE[i]; return loupe(E.f, !(i % 2), z.m, z.W, w, h, [['w' + (E.t ? ' on' : ''), L[a]], ['g' + (E.t ? '' : ' on'), L[b]]]); }
+  function fin(L) { const E = ctrEd, i = E.c || 0, [w, h] = finTaille(), f = i % 2 ? ['↑', '↓'] : ['←', '→'];
+    return `<div class="av-seg av-cot">${T.cotes.map((n, k) => `<button type="button" data-av="cote" data-v="${k}" class="${k === i ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
+      <div class="av-fin"><button type="button" class="btn" data-av="pas" data-v="-1" aria-label="${esc(T.plus[0])}">${f[0]}</button><div class="av-lp" id="av-lp" style="width:${w}px;height:${h}px">${finLoupe(L)}</div><button type="button" class="btn" data-av="pas" data-v="1" aria-label="${esc(T.plus[1])}">${f[1]}</button></div>`; }
+  // Un trait a bougé : la photo, la loupe et la mesure suivent, sans tout redessiner sous le doigt
+  function pose(k, val) {
+    const L = ctrEd.l[ctrEd.f]; L[k] = Math.round(Math.max(-M, Math.min(100 + M, val)) * 100) / 100;
+    const el = document.querySelector(`.av-ln[data-ln="${k}"]`); if (el) el.style[/[lr]$/.test(k) ? 'left' : 'top'] = px(L[k]) + '%';
+    const lp = document.getElementById('av-lp'); if (lp) lp.innerHTML = finLoupe(L);
+    const m = mesure(L, ctrEd.f), n = document.querySelector('#av-ctr .num'), e = document.querySelector('#av-ctr [data-av="cenvoyer"]'); if (n) n.textContent = m ? rat(m.lr, m.tb) : '–'; if (e) e.disabled = !m;
   }
   // Bordures inégales par dessin (e-Card…) : l'appli en tient compte dans sa mesure, le même écart s'ajoute à celle du visiteur
   function mesure(L, f) {
@@ -192,17 +215,26 @@
   // Glisser un trait
   let drag = null;
   document.addEventListener('pointerdown', e => {
+    const lp = ctrEd && e.target.closest('#av-lp');
+    if (lp) { // le trait le plus proche du doigt, déplacé à l'échelle de la loupe
+      const L = ctrEd.l[ctrEd.f], i = ctrEd.c || 0, v = !(i % 2), z = finEchelle(L), r = lp.getBoundingClientRect(), T1 = (v ? z.W : z.W * 88 / 63) / (100 + 2 * M), p = z.m + (v ? e.clientX - r.left - r.width / 2 : e.clientY - r.top - r.height / 2) / T1;
+      ctrEd.t = Math.abs(L[CLE[i][0]] - p) < Math.abs(L[CLE[i][1]] - p) ? 1 : 0; const k = CLE[i][ctrEd.t ? 0 : 1];
+      drag = { k, v, fin: T1, d: v ? e.clientX : e.clientY, o: L[k] }; lp.setPointerCapture && lp.setPointerCapture(e.pointerId); pose(k, L[k]); e.preventDefault(); return;
+    }
     const t = e.target.closest('.av-ln'); if (!t || !ctrEd) return;
     const box = document.getElementById('av-cc').getBoundingClientRect(); drag = { k: t.dataset.ln, v: t.classList.contains('v'), box };
     t.setPointerCapture && t.setPointerCapture(e.pointerId); e.preventDefault();
+    if (M) { const c = CLE.findIndex(x => x.includes(drag.k)); if (c !== (ctrEd.c || 0)) ctrEd.z = null; ctrEd.c = c; ctrEd.t = drag.k[0] === 'b' ? 1 : 0; }
   });
   document.addEventListener('pointermove', e => {
-    if (!drag) return; const b = drag.box, p = drag.v ? (e.clientX - b.left) / b.width * 100 : (e.clientY - b.top) / b.height * 100;
+    if (!drag) return; if (drag.fin) { pose(drag.k, drag.o + ((drag.v ? e.clientX : e.clientY) - drag.d) / drag.fin); return; }
+    const b = drag.box, p = drag.v ? (e.clientX - b.left) / b.width * 100 : (e.clientY - b.top) / b.height * 100;
+    if (M) { pose(drag.k, p * (100 + 2 * M) / 100 - M); return; }
     ctrEd.l[ctrEd.f][drag.k] = Math.round((Math.max(0, Math.min(100, p)) * (100 + 2 * M) / 100 - M) * 10) / 10;
     const el = document.querySelector(`.av-ln[data-ln="${drag.k}"]`); if (el) el.style[drag.v ? 'left' : 'top'] = px(ctrEd.l[ctrEd.f][drag.k]) + '%';
     const m = mesure(ctrEd.l[ctrEd.f], ctrEd.f), nEl = document.querySelector('#av-ctr .num'); if (nEl) nEl.textContent = m ? rat(m.lr, m.tb) : '–';
   });
-  document.addEventListener('pointerup', () => { if (drag) { drag = null; ctrDessine(); } });
+  document.addEventListener('pointerup', () => { if (drag) { drag = null; if (ctrEd) ctrEd.z = null; ctrDessine(); } });
 
   document.addEventListener('input', e => { const i = e.target.closest('[data-av-in]'); if (i && feuille) { feuille.a = i.value; const b = document.querySelector('#av-sheet [data-av="envoyer"]'); if (b) b.disabled = !i.value.trim(); } });
   document.addEventListener('click', async e => {
@@ -236,7 +268,9 @@
     if (a === 'doute') { moi.dt = !moi.dt; dessine(); await envoyer(moi.dt ? T.douteOn : ''); return; }
     if (a === 'signaler') { try { await api('signaler', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(app ? { app } : {}) }); toast(T.signale); } catch (er) { toast(T.erreur); } return; }
     if (a === 'ctr') { const l = {}; faces.forEach(k => { l[k] = traits(k); }); ctrEd = { f: face, l }; dessine(); return; }
-    if (a === 'cface') { ctrEd.f = b.dataset.v; ctrDessine(); return; }
+    if (a === 'cote') { ctrEd.c = +b.dataset.v; ctrEd.z = null; ctrDessine(); return; }
+    if (a === 'pas') { const k = CLE[ctrEd.c || 0][ctrEd.t ? 0 : 1]; pose(k, ctrEd.l[ctrEd.f][k] + .05 * b.dataset.v); return; } // environ un demi-point
+    if (a === 'cface') { ctrEd.z = null; ctrEd.f = b.dataset.v; ctrDessine(); return; }
     if (a === 'cenvoyer') { const m = mesure(ctrEd.l[ctrEd.f], ctrEd.f); if (!m) return; const av = { j: moi.j, c: moi.c }; moi.j = 0; moi.c = Object.assign({}, moi.c, { [ctrEd.f]: m }); ctrEd = null; if (!await envoyer(vote ? '' : T.merci)) { Object.assign(moi, av); dessine(); } return; }
   });
 
