@@ -197,13 +197,15 @@
        probable prête déjà son dessin ; si une autre est choisie ensuite, on recommence avec la sienne. */
     const st0 = stLu(), k0 = CTR.key || (st0 && st0.results && st0.results[0] && st0.results[0].key) || '';
     const c = k0 && typeof BYKEY !== 'undefined' && BYKEY.get(k0), file = SC.files.recto;
-    if (!c || !file || ((SC.calOk || {}).recto && SC.refCle === k0) || ((SC.calOk || {}).recto && !SC.refCle && !SC.carre) || CTR.side !== 'recto' || !R().parReference) return false;
+    if (!c || !file || ((SC.calOk || {}).recto && SC.refCle === k0) || CTR.side !== 'recto' || !R().parReference) return false;
+    // Contour déjà sûr : seulement comparé à l'image de la carte, et remplacé s'il est faux (29/12/2026, redresse.js, o.verifie)
+    const verifie = !!((SC.calOk || {}).recto && !SC.refCle && !SC.carre);
     const fait = k0 + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
     // Carte pas encore validée : si la première proposition n'est pas dans la photo, les deux suivantes sont essayées (24/12/2026)
     const ici = () => route() === 'scanner'; // la personne est partie caler ou mesurer : sa photo ne bouge plus toute seule
     if (!ici()) { SC.refFait = ''; return false; }
-    const L = CTR.key ? [c] : [...new Set([c, ...((st0 && st0.results) || []).slice(0, 3)])]; let ok = false, cle = k0;
-    for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: ici }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
+    const L = CTR.key || verifie ? [c] : [...new Set([c, ...((st0 && st0.results) || []).slice(0, 3)])]; let ok = false, cle = k0;
+    for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: ici, verifie }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
     if (ok && SC.files.recto === file && R().trouvee) { (SC.calOk = SC.calOk || {}).recto = ok !== 'approx' && R().trouvee(); SC.approx = ok === 'approx'; } // retrouvée de justesse : « Cadrer la carte » s'ouvrira avant les traits
     if (ok && SC.files.recto === file) SC.refCle = cle;
