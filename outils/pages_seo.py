@@ -18,6 +18,8 @@ from collections import Counter, defaultdict
 SITE = 'https://callitcards.com'
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANGS = ['fr', 'en', 'de', 'es', 'it']
+# Textes de la page « Outil de centrage » (plus bas), lus ici car le pied de toutes les pages y mène
+CTO = json.load(open(os.path.join(ROOT, 'outils/outil_centrage.json'), encoding='utf-8'))
 LOCALE = {'fr': 'fr_FR', 'en': 'en_GB', 'de': 'de_DE', 'es': 'es_ES', 'it': 'it_IT'}
 
 T = {
@@ -776,7 +778,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <meta property="og:url" content="{SITE}{alts[l]}">
 <meta property="og:locale" content="{LOCALE[l]}">
 <meta name="twitter:card" content="summary">'''
-    foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a> · <a href="https://www.instagram.com/callitcards/" rel="me noopener" target="_blank">Instagram</a></p>
+    foot = f'''<footer><p><a href="/{l}/set/">{e(t['allsets'])}</a> · <a href="/{l}/pokemon/">{e(t['allpoke'])}</a> · <a href="/{l}/{t['ill']}/">{e(t['allill'])}</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a> · <a href="/{l}/{CTO[l]["nom"]}.html">{e(CTO[l]["court"])}</a> · <a href="/confidentialite.html">{e(t['privacy'])}</a> · <a href="https://www.instagram.com/callitcards/" rel="me noopener" target="_blank">Instagram</a></p>
 <p class="small">{e(t['legal'])}</p></footer>''' if not light else f'<footer><p class="small">{e(t["legal_short"])} <a href="/{l}/">CallIt!</a> · <a href="/{l}/{GDIR[l][0]}/">{e(GDIR[l][1])}</a></p></footer>'
     hdr = f'<span class="lg">{langsw}</span>' if not light else ''
     return marque(f'''<!doctype html>
@@ -1313,6 +1315,38 @@ for l in LANGS:
     write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<h1>{e(gt["name"])}</h1><p class="sub">{e(gt["d_index"])}</p><ul class="cards">{li}</ul>',
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
+
+# ---------- Outil de centrage ----------
+# 29/12/2026, question de Jérémie : « si quelqu'un demande à ChatGPT, Claude ou Grok un outil de centrage gratuit, comment sortir en premier ? ».
+# L'outil était à /#/centrage, sans page à lui (ce qui suit un # n'est pas une adresse pour les moteurs). La photo choisie ici
+# s'ouvre directement dans l'outil (centrage-depot.js). En anglais : « centering », le mot que tapent les collectionneurs.
+# Seuils : les mêmes que l'appli (PSA_CTR, BGS_CTR, CGC et TAG_CTR dans app.js, sources officielles notées à côté).
+CTO_SEUILS = [('PSA', '55/45', '75/25', '60/40', '90/10'), ('BGS', '50/50', '55/45', '55/45', '70/30'),
+              ('CGC', '55/45', '75/25', '60/40', '90/10'), ('TAG', '55/45', '65/35', '60/40', '75/25')]
+cto_alts = {l: f"/{l}/{CTO[l]['nom']}.html" for l in LANGS}
+cto_carte = next(k for k in cards if k.set['id'] == 'base1' and k.num == '4')  # Dracaufeu du Set de Base : un cadre jaune bien visible
+for l in LANGS:
+    x = CTO[l]
+    lignes = ''.join(f'<tr><th>{s_}</th><td>{a}</td><td>{b}</td><td>{c}</td><td>{d}</td></tr>' for s_, a, b, c, d in CTO_SEUILS)
+    body = (f'<div class="outil"><section class="hero2"><div class="htx"><h1>{e(x["h1"])}</h1><p class="chapo">{e(x["chapo"])}</p>'
+            f'<p class="acts"><label class="cta big vert" for="ctphoto">{e(x["bouton"])}</label><span class="small">{e(x["gratuit"])}</span></p>'
+            f'<input type="file" accept="image/*" id="ctphoto" class="sr"></div>'
+            f'<label class="neb" for="ctphoto" aria-hidden="true"><span class="cw"><img src="{e(img_url(cto_carte, l, "high"))}" width="245" height="342" alt="" onerror="this.remove()">'
+            f'<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><span class="ln"></span></span></label></section>'
+            f'<h2>{e(x["h_seuils"])}</h2><table class="seuils"><thead><tr><th></th><th colspan="2">{e(x["n10"])}</th><th colspan="2">{e(x["n9"])}</th></tr>'
+            f'<tr><th></th><th>{e(x["recto"])}</th><th>{e(x["verso"])}</th><th>{e(x["recto"])}</th><th>{e(x["verso"])}</th></tr></thead><tbody>{lignes}</tbody></table>'
+            f'<p class="small">{e(x["seuils_note"])}</p>'
+            f'<h2>{e(x["h_etapes"])}</h2><ol>{"".join(f"<li>{e(y)}</li>" for y in x["etapes"])}</ol>'
+            f'<h2>{e(x["h_faq"])}</h2>{"".join(f"<h3>{e(q)}</h3><p>{e(r)}</p>" for q, r in x["faq"])}'
+            f'<p><a href="{guide_alts["gradation"][l]}">{e(next(g["h1"] for g in GUIDES[l] if g["id"] == "gradation"))} ›</a></p></div>'
+            f'<script src="/centrage-depot.js?v={ver("centrage-depot.js")}" defer></script>')
+    ld = [{'@context': 'https://schema.org', '@type': 'WebApplication', 'name': x['app'], 'url': SITE + cto_alts[l], 'description': x['desc'],
+           'applicationCategory': 'UtilitiesApplication', 'operatingSystem': 'Web', 'browserRequirements': 'JavaScript', 'inLanguage': l, 'isAccessibleForFree': True,
+           'offers': {'@type': 'Offer', 'price': '0', 'priceCurrency': 'EUR'},
+           'publisher': {'@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/'}},
+          {'@context': 'https://schema.org', '@type': 'FAQPage', 'inLanguage': l, 'mainEntity': [
+              {'@type': 'Question', 'name': q, 'acceptedAnswer': {'@type': 'Answer', 'text': r}} for q, r in x['faq']]}]
+    write(cto_alts[l], page(l, cto_alts, x['titre'], x['desc'], body, [('CallIt!', f'/{l}/'), (x['court'], cto_alts[l])], ld=ld), l)
 
 # ---------- Pages des cartes ----------
 # 10/12/2026 (demande de Jérémie : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
