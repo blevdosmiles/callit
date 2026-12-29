@@ -118,7 +118,7 @@
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
     if (note) {
       const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
-      re.innerHTML = `<p><small>${esc(tr('Note CallIt!'))}</small><b>${note[0]}</b></p>` + [['Centrage', bgsCentrage(pire, null)], ['Coins', 10], ['Bords', 10], ['Surface', 10]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
+      re.innerHTML = `<p><b>${note[0]}</b><small>${esc(tr('Note CallIt!'))}</small></p>` + [['Centrage', bgsCentrage(pire, null)], ['Coins', 10], ['Bords', 10], ['Surface', 10]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
       st.append(re); vis(re, 14450, 17550, 'translateY(8px) scale(.96)');
       re.querySelectorAll('i').forEach((e, i) => vis(e, 14900 + i * 220, 18150, 'scale(.5)'));
     }
