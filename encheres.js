@@ -361,8 +361,8 @@
     const im = new Image(); im.src = ANN().moyenne(u); await im.decode().catch(() => {}); if (chk.adj !== J) return;
     Object.assign(J, { i, q: COINS0.map(p => p.slice()), asp: im.naturalWidth ? im.naturalWidth / im.naturalHeight : .75 }); suivre(); draw2();
   }
-  /* À grader ? dans la page, une fois l'état lu : la note au mieux, le prix demandé sur eBay dans cette note, et ce que coûtent l'achat, la
-     gradation PSA et l'envoi (mêmes tarifs que l'écran « À grader ? »). Rien n'est estimé : des prix affichés, côte à côte. */
+  /* À grader ? dans la page, une fois l'état lu : la note au mieux, le prix demandé sur eBay dans cette note, et ce que coûtent l'achat et la
+     gradation PSA, hors envoi (mêmes tarifs que l'écran « À grader ? »). Rien n'est estimé : des prix affichés, côte à côte. */
   function aGrader(c, ref, a) {
     const AE = window.CallItAnnonceEtat, R = chk.ctr, vu = AE && a && !ref.gr && R && R !== 'wait' ? AE.note(a, c, R, ETAT_PSA[ref.cc || 'NM'] || 10, '') : null; if (!vu) return '';
     const g = vu.v >= 9.5 ? 10 : Math.floor(vu.v), m = chk.m && chk.m !== 'wait' ? chk.m : null, n = m && m.notes && m.notes.PSA && m.notes.PSA[g];
@@ -370,8 +370,8 @@
     if (g <= 7) return ligne('Plutôt non', 'loss', F('PSA {0} au mieux.', g));
     const p = parseNum(chk.price), r = rate(userCur()) || 1, gv = n && n.med != null && n.n >= 3 ? enEur(+n.med, m.devise) : null, fr = gv != null ? gradeTier(GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv) : null;
     if (!p || gv == null || fr == null) return ligne('À voir', 'mid', chk.m === 'wait' ? '' : F('Pas assez d’annonces PSA {0} pour comparer.', g));
-    const cout = p / r + fr + GRADE_SHIP, oui = gv > cout, e = v => prixEn(v * r);
-    return ligne(oui ? 'Oui, ça peut valoir le coup' : 'Plutôt non', oui ? 'ok' : 'loss', F('PSA {0} demandée {1} sur eBay. Achat, gradation et envoi : {2}.', g, e(gv), e(cout)));
+    const cout = p / r + fr, oui = gv > cout, e = v => prixEn(v * r);
+    return ligne(oui ? 'Oui, ça peut valoir le coup' : 'Plutôt non', oui ? 'ok' : 'loss', F('PSA {0} demandée {1} sur eBay. Achat et gradation : {2}, hors envoi.', g, e(gv), e(cout)));
   }
   // La règle des prix : la photo de l'annonce posée là où tombe son prix, à côté du maximum conseillé, de la cote et des prix demandés sur eBay
   // Achat immédiat / Enchère (et sa fin), en tête du bloc prix
