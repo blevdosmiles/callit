@@ -435,6 +435,18 @@
     for (const c of cards) { const i = rangDe(ix, c.key); if (i == null) continue; let d = Infinity; for (const q of o.qs) d = Math.min(d, dist(q, ix.H, i)); out.set(c, d); }
     return out.size ? out : null;
   }
+  /* Quelle carte, parmi quelques-unes seulement (les réimpressions à tampon, 29/12/2026) ? img : la carte remise droite, parfois
+     avec le bord de la toploader autour : on essaie des cadres un peu plus petits. Peu de cartes comparées, donc peu de risque
+     de ressemblance par hasard. Renvoie [[carte, distance]], la plus proche d'abord ; [] si l'index n'est pas chargé. */
+  function parmi(img, cards) {
+    const ix = IDXS.get(jeu()), W0 = img && (img.naturalWidth || img.width); if (!ix || !W0) return [];
+    const W = 264, H = Math.round(W * (img.naturalHeight || img.height) / W0), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+    const I = integrale(g.getImageData(0, 0, W, H).data, W, H, 4), out = cards.map(x => [x, rangDe(ix, x.key), Infinity]).filter(x => x[1] != null);
+    for (const k of [1, 0.96, 0.92, 0.88, 0.84, 0.8]) { const r = (1 - k) / 2, pas = r ? [-r, -r / 2, 0, r / 2, r] : [0];
+      for (const dy of pas) for (const dx of pas) { const q = describeI(I, [r + dx, r + dy, 1 - r + dx, 1 - r + dy]); for (const o of out) o[2] = Math.min(o[2], dist(q, ix.H, o[1])); } }
+    return out.map(o => [o[0], o[2]]).sort((x, y) => x[1] - y[1]);
+  }
   /* Chercher la carte dans une image où le repérage a échoué ou s'est trompé (« Lire le live », 10/12/2026 : la main du
      vendeur, une toploader ou un boîtier cassent les bords). Banc d'essai : avec les vrais coins, le dessin reconnaît la carte
      même à moitié cachée (100 % sur 354 images) ; c'est le repérage qui rate. On essaie donc des cadres de la forme d'une
@@ -502,5 +514,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, quart, montre, memeDessin, proche, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, quart, montre, memeDessin, proche, parmi, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
