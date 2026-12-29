@@ -1,0 +1,237 @@
+{
+ "fr": {
+  "nom": "scanner-carte-pokemon",
+  "app": "CallIt! : scanner de cartes",
+  "court": "Scanner une carte",
+  "titre": "Scanner une carte Pokémon en ligne : prix gratuit | CallIt!",
+  "desc": "Scanne ta carte Pokémon avec une simple photo et vois son nom, son set et son prix du jour. Gratuit, dans le navigateur, sans compte et sans application à installer.",
+  "h1": "Scanner une carte Pokémon pour connaître son prix",
+  "chapo": "Envoie une photo : tu vois de quelle carte il s’agit et combien elle vaut aujourd’hui.",
+  "bouton": "Choisir une photo",
+  "gratuit": "Gratuit, sans compte.",
+  "h_liste": "Ce que tu obtiens",
+  "liste": [
+   "Le nom, le set et le numéro de la carte.",
+   "Sa cote du jour, dans ta devise.",
+   "Son centrage, mesuré sur la même photo.",
+   "Un bouton pour l’ajouter à ta collection."
+  ],
+  "h_etapes": "Scanner une carte en 3 étapes",
+  "etapes": [
+   "Photographie la carte entière, bien en face et sans reflet.",
+   "Vérifie le set, le numéro et la langue de la carte trouvée. Tu peux en choisir une autre.",
+   "Lis sa cote, puis mesure son centrage ou ajoute-la à ta collection."
+  ],
+  "h_faq": "Questions fréquentes",
+  "faq": [
+   [
+    "Faut-il installer une application ?",
+    "Non. Le scanner marche dans le navigateur, sur téléphone et sur ordinateur, sans compte."
+   ],
+   [
+    "D’où vient le prix ?",
+    "La cote est calculée à partir du guide de prix public de Cardmarket, le principal site européen de vente de cartes. C’est un repère : le prix de vente réel dépend surtout de l’état de ta carte."
+   ],
+   [
+    "Ça marche avec les cartes japonaises ?",
+    "Oui, avec les cartes japonaises, françaises, anglaises et dans d’autres langues. Vérifie bien la langue de la carte trouvée : le prix peut beaucoup changer."
+   ],
+   [
+    "Le scanner dit-il si une carte est vraie ou fausse ?",
+    "Non. Il retrouve la carte officielle, ce qui te permet de comparer le texte, les couleurs et les bordures avec la tienne. Au moindre doute, fais-la examiner en main."
+   ],
+   [
+    "Peut-on scanner d’autres cartes que Pokémon ?",
+    "Oui. Choisis le jeu dans CallIt! avant de scanner : Magic, Yu-Gi-Oh!, One Piece ou Lorcana, par exemple."
+   ]
+  ]
+ },
+ "en": {
+  "nom": "pokemon-card-scanner",
+  "app": "CallIt! card scanner",
+  "court": "Card scanner",
+  "titre": "Free Pokémon Card Scanner Online: Price Check | CallIt!",
+  "desc": "Scan your Pokémon card from a photo and see its name, set and today’s price. Free, in your browser, no account and no app to install.",
+  "h1": "Free Pokémon card scanner and price check",
+  "chapo": "Send one photo to see which card you have and what it is worth today.",
+  "bouton": "Choose a photo",
+  "gratuit": "Free, no account.",
+  "h_liste": "What you get",
+  "liste": [
+   "The card’s name, set and number.",
+   "Today’s value in your currency.",
+   "Its centering, measured from the same photo.",
+   "A button to add it to your collection."
+  ],
+  "h_etapes": "Scan a card in 3 steps",
+  "etapes": [
+   "Photograph the whole card, straight on and without glare.",
+   "Check the set, number and language of the card found. You can pick another one.",
+   "Read its value, then measure its centering or add it to your collection."
+  ],
+  "h_faq": "Frequently asked questions",
+  "faq": [
+   [
+    "Do I need to install an app?",
+    "No. The scanner runs in your browser, on phone and computer, with no account."
+   ],
+   [
+    "Where does the price come from?",
+    "The value is based on the public price guide of Cardmarket, Europe’s main card marketplace. Use it as a guide: the real selling price depends mostly on the condition of your card."
+   ],
+   [
+    "Does it work with Japanese cards?",
+    "Yes, with Japanese, English, French and other languages. Check the language of the card found, because the price can change a lot."
+   ],
+   [
+    "Can the scanner tell if a card is real or fake?",
+    "No. It finds the official card, so you can compare the text, colours and borders with yours. If in doubt, have the card checked in hand."
+   ],
+   [
+    "Can I scan cards other than Pokémon?",
+    "Yes. Choose the game in CallIt! before scanning: Magic, Yu-Gi-Oh!, One Piece or Lorcana, for example."
+   ]
+  ]
+ },
+ "de": {
+  "nom": "pokemon-karten-scanner",
+  "app": "CallIt! Kartenscanner",
+  "court": "Karte scannen",
+  "titre": "Pokémon-Karten scannen: Wert online kostenlos | CallIt!",
+  "desc": "Scanne deine Pokémon-Karte mit einem Foto und sieh Name, Set und aktuellen Wert. Kostenlos im Browser, ohne Konto und ohne App.",
+  "h1": "Pokémon-Karte scannen und Wert erfahren",
+  "chapo": "Ein Foto genügt: Du siehst, welche Karte du hast und was sie heute wert ist.",
+  "bouton": "Foto auswählen",
+  "gratuit": "Kostenlos, ohne Konto.",
+  "h_liste": "Das bekommst du",
+  "liste": [
+   "Name, Set und Nummer der Karte.",
+   "Den aktuellen Wert in deiner Währung.",
+   "Die Zentrierung, auf demselben Foto gemessen.",
+   "Einen Knopf, um sie deiner Sammlung hinzuzufügen."
+  ],
+  "h_etapes": "In 3 Schritten scannen",
+  "etapes": [
+   "Fotografiere die ganze Karte gerade von vorn und ohne Spiegelung.",
+   "Prüfe Set, Nummer und Sprache der gefundenen Karte. Du kannst auch eine andere wählen.",
+   "Lies den Wert ab, miss dann die Zentrierung oder füge sie deiner Sammlung hinzu."
+  ],
+  "h_faq": "Häufige Fragen",
+  "faq": [
+   [
+    "Muss ich eine App installieren?",
+    "Nein. Der Scanner läuft im Browser, auf Handy und Computer, ohne Konto."
+   ],
+   [
+    "Woher kommt der Preis?",
+    "Der Wert beruht auf dem öffentlichen Preisführer von Cardmarket, dem wichtigsten europäischen Marktplatz für Karten. Er ist ein Richtwert: Der echte Verkaufspreis hängt vor allem vom Zustand deiner Karte ab."
+   ],
+   [
+    "Funktioniert es mit japanischen Karten?",
+    "Ja, mit japanischen, deutschen, englischen und weiteren Sprachen. Prüfe die Sprache der gefundenen Karte, denn der Preis kann sich stark unterscheiden."
+   ],
+   [
+    "Erkennt der Scanner, ob eine Karte echt ist?",
+    "Nein. Er findet die offizielle Karte, damit du Text, Farben und Ränder mit deiner vergleichen kannst. Lass die Karte im Zweifel vor Ort prüfen."
+   ],
+   [
+    "Kann ich auch andere Karten scannen?",
+    "Ja. Wähle vor dem Scannen das Spiel in CallIt!, zum Beispiel Magic, Yu-Gi-Oh!, One Piece oder Lorcana."
+   ]
+  ]
+ },
+ "es": {
+  "nom": "escaner-cartas-pokemon",
+  "app": "CallIt!: escáner de cartas",
+  "court": "Escanear una carta",
+  "titre": "Escanear cartas Pokémon online: precio gratis | CallIt!",
+  "desc": "Escanea tu carta Pokémon con una foto y mira su nombre, su set y su precio de hoy. Gratis, en el navegador, sin cuenta y sin instalar ninguna app.",
+  "h1": "Escanear una carta Pokémon para saber su precio",
+  "chapo": "Envía una foto y verás qué carta es y cuánto vale hoy.",
+  "bouton": "Elegir una foto",
+  "gratuit": "Gratis, sin cuenta.",
+  "h_liste": "Qué obtienes",
+  "liste": [
+   "El nombre, el set y el número de la carta.",
+   "Su valor de hoy en tu moneda.",
+   "Su centrado, medido en la misma foto.",
+   "Un botón para añadirla a tu colección."
+  ],
+  "h_etapes": "Escanear en 3 pasos",
+  "etapes": [
+   "Fotografía la carta entera, de frente y sin reflejos.",
+   "Comprueba el set, el número y el idioma de la carta encontrada. Puedes elegir otra.",
+   "Mira su valor y luego mide su centrado o añádela a tu colección."
+  ],
+  "h_faq": "Preguntas frecuentes",
+  "faq": [
+   [
+    "¿Hay que instalar una app?",
+    "No. El escáner funciona en el navegador, en el móvil y en el ordenador, sin cuenta."
+   ],
+   [
+    "¿De dónde sale el precio?",
+    "El valor se calcula con la guía de precios pública de Cardmarket, el principal sitio europeo de venta de cartas. Es una referencia: el precio real de venta depende sobre todo del estado de tu carta."
+   ],
+   [
+    "¿Funciona con cartas japonesas?",
+    "Sí, con cartas japonesas, españolas, inglesas y de otros idiomas. Comprueba el idioma de la carta encontrada, porque el precio puede cambiar mucho."
+   ],
+   [
+    "¿El escáner dice si una carta es falsa?",
+    "No. Encuentra la carta oficial para que puedas comparar el texto, los colores y los bordes con la tuya. En caso de duda, pide que la examinen en mano."
+   ],
+   [
+    "¿Se pueden escanear cartas que no sean de Pokémon?",
+    "Sí. Elige el juego en CallIt! antes de escanear: Magic, Yu-Gi-Oh!, One Piece o Lorcana, por ejemplo."
+   ]
+  ]
+ },
+ "it": {
+  "nom": "scanner-carte-pokemon",
+  "app": "CallIt!: scanner di carte",
+  "court": "Scansiona una carta",
+  "titre": "Scannerizzare carte Pokémon online: prezzo gratis | CallIt!",
+  "desc": "Scannerizza la tua carta Pokémon con una foto e scopri nome, set e prezzo di oggi. Gratis, nel browser, senza account e senza app da installare.",
+  "h1": "Scannerizzare una carta Pokémon per sapere il valore",
+  "chapo": "Invia una foto e scopri che carta è e quanto vale oggi.",
+  "bouton": "Scegli una foto",
+  "gratuit": "Gratis, senza account.",
+  "h_liste": "Cosa ottieni",
+  "liste": [
+   "Il nome, il set e il numero della carta.",
+   "Il valore di oggi nella tua valuta.",
+   "La centratura, misurata sulla stessa foto.",
+   "Un pulsante per aggiungerla alla tua collezione."
+  ],
+  "h_etapes": "Scannerizzare in 3 passaggi",
+  "etapes": [
+   "Fotografa la carta intera, di fronte e senza riflessi.",
+   "Controlla set, numero e lingua della carta trovata. Puoi sceglierne un’altra.",
+   "Leggi il valore, poi misura la centratura o aggiungila alla tua collezione."
+  ],
+  "h_faq": "Domande frequenti",
+  "faq": [
+   [
+    "Serve installare un’app?",
+    "No. Lo scanner funziona nel browser, su telefono e computer, senza account."
+   ],
+   [
+    "Da dove viene il prezzo?",
+    "Il valore è calcolato dalla guida ai prezzi pubblica di Cardmarket, il principale sito europeo di vendita di carte. È un riferimento: il prezzo reale di vendita dipende soprattutto dalle condizioni della carta."
+   ],
+   [
+    "Funziona con le carte giapponesi?",
+    "Sì, con carte giapponesi, italiane, inglesi e in altre lingue. Controlla la lingua della carta trovata, perché il prezzo può cambiare molto."
+   ],
+   [
+    "Lo scanner dice se una carta è originale?",
+    "No. Trova la carta ufficiale, così puoi confrontare testo, colori e bordi con la tua. In caso di dubbio, falla esaminare dal vivo."
+   ],
+   [
+    "Si possono scannerizzare altre carte oltre a Pokémon?",
+    "Sì. Scegli il gioco in CallIt! prima di scannerizzare: Magic, Yu-Gi-Oh!, One Piece o Lorcana, per esempio."
+   ]
+  ]
+ }
+}

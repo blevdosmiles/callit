@@ -430,7 +430,7 @@ main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: cente
 .outil h3 { font-size: 16px; margin: 16px 0 4px; }
 .outil p, .outil li { line-height: 1.6; max-width: 720px; }
 .outil h3 + p { margin: 0; }
-.outil ol { margin: 0; padding-left: 20px; }
+.outil ol, .outil ul { margin: 0; padding-left: 20px; }
 .outil li { margin: 4px 0; }
 .outil .seuils { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
 .outil .seuils th, .outil .seuils td { width: auto; text-align: center; padding: 8px 4px; }
