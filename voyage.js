@@ -496,7 +496,7 @@
     const s = findShop(id);
     if (!s) {
       if (!CURATED) loadCurated().then(draw);
-      return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${esc(tr(CURATED ? 'Cette boutique n’est plus dans les recherches gardées sur l’appareil. Cherche à nouveau la ville.' : 'Chargement…'))}</div><a class="btn small" style="margin-top:12px" href="#/voyage">En voyage</a></div>${tabs('')}`;
+      return `<div class="top">${backBtn()}<h1 class="title">Boutique</h1></div><div class="pad"><div class="note">${esc(tr(CURATED ? 'Cette boutique n’est plus dans les recherches gardées sur l’appareil. Cherche à nouveau la ville.' : 'Chargement…'))}</div><a class="btn small" style="margin-top:12px" href="#/voyage">En voyage</a></div>${tabs('')}`;
     }
     const cur = cur0 || curatedFor(s), tg = tagsOf(s, cur), m = marks[s.id] || { tags: [] }, h = parseHours(s.hours);
     // Alerte fiabilité : seulement si au moins 2 visiteurs la donnent (ou moi, ou la fiche CallIt!)

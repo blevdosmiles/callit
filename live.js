@@ -908,6 +908,8 @@
     const left = tk ? null : r.headers.get('X-CallIt-Reste'); if (left != null && left !== '' && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
     const j = await r.json().catch(() => null);
     if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } else if (relay && j && j.erreur === 'solde' && isFinite(+j.reste)) relay.reste = +j.reste; throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
+    // Réponse vide ou illisible (page d'erreur d'un serveur intermédiaire…) : ce n'est pas la photo qui est en cause, on le dit
+    if (!j || !Array.isArray(j.content)) throw new Error('relais:vide');
     return j;
   }
   // Modèle choisi : Rapide (Haiku, par défaut) ou Précis (Sonnet, environ 20 fois plus cher, lit mieux les cartes difficiles)
