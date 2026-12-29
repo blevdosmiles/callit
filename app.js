@@ -6306,6 +6306,58 @@ function tamponFreres(c) {
   if (!tamponIdx) scanTampons({ set: { id: '' }, i: 0, n: { en: '' } });
   return ((tamponIdx && tamponIdx.get(nk(c))) || []).filter(x => x !== c && x.set.id !== c.set.id && x.set.reg === c.set.reg);
 }
+/* Le tampon anniversaire d'abord (29/12/2026, Jérémie, Lugia 30 ans : « il y a un Pikachu avec écrit 30 dessus, comment il peut se
+   poser la question ? »). Il n'était cherché qu'en dernier, après toutes les lectures de texte : sur téléphone, la limite de 10 s
+   (SCAN_MAX_MS) tombait avant, et la liste « Laquelle est-ce ? » montrait la carte d'origine en tête. Le chercher prend moins
+   d'une seconde. Vu : c'est forcément une réimpression anniversaire, celle au dessin le plus proche parmi elles ; puis une seule
+   petite lecture (le texte sous l'illustration) sépare l'occidentale de la japonaise et donne la langue.
+   Renvoie { cartes, sure, text } ou null (tampon pas vu, ou dessin d'aucune réimpression : la lecture normale continue). */
+const TAMPON_DESSIN = 44, TAMPON_ECART = 6;
+let tamponTous = null;
+async function scanTamponTot(file, run, im) {
+  if (GAME !== 'pkm' || !im || !im.list || !window.CallItTampon || !CallItEmpreinte.parmi) return null;
+  const est = c => c.set && TAMPON_SETS.has(c.set.id);
+  // Dessin sûr d'une carte jamais réimprimée avec un tampon : rien à chercher
+  if (im.sure && !im.list.slice(0, 10).some(x => est(x.c) || scanTampons(x.c).length)) return null;
+  let vu = null; try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; }
+  run.vuTp = vu; run.vuFait = true;
+  if (!vu || !(vu.score >= 1)) return null;
+  if (!tamponTous) tamponTous = CARDS.filter(est);
+  const rang = vu.carte && vu.img ? CallItEmpreinte.parmi(vu.img, tamponTous) : [], pr = CallItEmpreinte.proche(im, tamponTous);
+  if (pr) for (const [c, d] of pr) { const x = rang.find(r => r[0] === c); if (x) x[1] = Math.min(x[1], d); else rang.push([c, d]); }
+  rang.sort((a, b) => a[1] - b[1]);
+  const top = rang[0]; if (!top) return null;
+  const freres = tamponFreres(top[0]), autre = rang.find(x => x[0] !== top[0] && !freres.includes(x[0]));
+  if (top[1] > TAMPON_DESSIN || (autre && autre[1] - top[1] < TAMPON_ECART)) return null;
+  // 25 ou 30 ans, quand la carte existe dans les deux
+  let eds = [top[0], ...freres];
+  if (freres.length) { const an = CallItTampon.quelAn(vu), de = c => c.set.id === 'cel25cc' ? 25 : 30; if (an && an.an) eds = eds.filter(c => de(c) === an.an); }
+  // La même en japonais (30th Celebration, même tampon)
+  const ja = eds.some(c => c.set.id === '30th-c') ? CARDS.filter(c => c.set && c.set.reg === 'ja' && rar(c) === 'Classic Collection' && memeCarte(c, top[0])) : [];
+  run.tampons = [...eds, ...ja];
+  if (!ja.length) return { cartes: eds, sure: eds.length === 1, fini: eds.length > 1, text: '' };
+  if (scanState !== run) return null;
+  // Le texte des attaques, sous l'illustration : en lettres latines sur l'occidentale
+  let text = '';
+  try {
+    let src = vu.carte && vu.img ? vu.img : null, W, H, x0 = 0, y0, y1, cw;
+    if (src) { W = src.naturalWidth; H = src.naturalHeight; y0 = 0.52 * H; y1 = 0.88 * H; cw = W; }
+    else { // carte mal repérée : la place du texte d'après le tampon (joues écartées d'environ 8 % de la largeur de la carte)
+      const u = URL.createObjectURL(file); src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; }).finally(() => URL.revokeObjectURL(u));
+      W = src.naturalWidth; H = src.naturalHeight; const l = vu.d * W / 0.08; x0 = Math.max(0, vu.x * W - l); cw = Math.min(W, vu.x * W + l) - x0; y0 = vu.y * H + 0.06 * l; y1 = Math.min(H, vu.y * H + 0.5 * l); }
+    const k = 900 / cw, c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.max(8, Math.round((y1 - y0) * k));
+    // toujours 900 px de large : une petite photo est agrandie, sinon rien ne se lit
+    const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(src, x0, y0, cw, y1 - y0, 0, 0, c.width, c.height);
+    const [w] = await Promise.all([getOcr(), chargerAttaques()]);
+    // Réglage et lecture demandés d'un coup : une lecture précédente qui finit encore ne peut pas changer le réglage entre les deux
+    w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).catch(() => {});
+    text = (await w.recognize(c)).data.text || '';
+  } catch (e) { text = ''; }
+  const ouest = scanRegion(text, '') === 'en' || !!langueTexte(text) || WEST_WORDS.test(norm(text)) || eds.some(c => attaqueLue(c, text) || attaqueOuest(c, text));
+  if (ouest) run.tampons = eds;
+  // fini : 25 ou 30 ans, chiffres trop petits pour être lus. Même numéro, même texte : rien d'autre à lire, on le demande tout de suite
+  return { cartes: run.tampons, sure: run.tampons.length === 1, fini: ouest && eds.length > 1, text };
+}
 // Langue de la carte d'après le texte lu : 'ja' (kana), 'en' (beaucoup de mots en lettres latines : textes d'attaque en anglais,
 // français, allemand…), '' si on ne sait pas. Une carte japonaise a aussi un peu de latin (illustrateur, © Nintendo) : d'où le seuil.
 const SCAN_KANA = 30, SCAN_MOTS_OUEST = /\b(weakness|resistance|retreat|faiblesse|retraite|schwache|resistenz|ruckzug|debilidad|resistencia|retirada|debolezza|resistenza|ritirata|fraqueza|recuo|damage|degats|schaden|danni|dano|energy|energie|energia|opponent|adversaire|gegner|avversario|rival|pokemon actif|active pokemon|benched|banc|evolves|evolue|stage|niveau|basic|attack|attaque)\b/g;
@@ -6758,7 +6810,10 @@ async function runScan(file, o) {
   if (file.callitQ) { try { await Promise.race([getOcr().then(w => w.setParameters({})), new Promise(ok => setTimeout(ok, SCAN_MAX_MS))]); } catch (e) { /* la lecture continue sans */ } if (scanState !== run) return; }
   let minuteur = 0;
   const lent = new Promise(ok => { minuteur = setTimeout(ok, SCAN_MAX_MS); });
-  await Promise.race([runScanLecture(file, run), lent]);
+  const lecture = runScanLecture(file, run);
+  await Promise.race([lecture, lent]);
+  // Tampon anniversaire vu, il ne reste que son petit texte à lire : 4 s de plus au lieu de poser une question inutile (29/12/2026)
+  if (scanState === run && run.tampons && run.tampons.length > 1) await Promise.race([lecture, new Promise(ok => setTimeout(ok, 4000))]);
   clearTimeout(minuteur);
   if (scanState !== run) return; // lecture finie à temps (ou fermée, ou une autre carte scannée)
   let photo = null;
@@ -6766,6 +6821,9 @@ async function runScan(file, o) {
   if (scanState !== run) return;
   // Numéro déjà lu (scanCode) quand le temps est écoulé : la carte est connue, la suite n'était que des vérifications
   if (run.lu) run.partiel = [run.lu, ...(run.partiel || []).filter(c => c !== run.lu)];
+  // Tampon vu : seulement ces réimpressions. Cherché et pas vu : pas de réimpression à tampon dans la liste
+  if (run.tampons) run.partiel = run.tampons;
+  if (run.ctx && run.vuFait) run.ctx.sansTampon = !!(run.im && run.im.how === 'carte' && !(run.vuTp && run.vuTp.score >= 0.7));
   scanState = { status: 'fini', lent: true, text: '', results: scanPlausibles((run.partiel || []).filter(Boolean), run.im, run.ctx || {}).slice(0, 30), nums: [], sure: !!run.lu && (run.vuFait || !scanTampons(run.lu).length), langs: [], photo, ...(run.reste ? { reste: true } : {}) };
   scanRend();
   scanReleve('lent', scanState.results, 'lent');
@@ -6792,11 +6850,21 @@ async function runScanLecture(file, run) {
        laquelle. Le Dracolosse Fossile français était pris pour la japonaise PMCG3 depuis que son empreinte existe (13/12/2026,
        japonaise à 24, anglaise à 44 : le texte français l'éloigne de l'image anglaise). On lit le code, puis le texte. */
     const autreRegion = im && im.sure && im.group.length === 1 ? im.list.slice(1, 6).map(x => x.c).filter(c => c.set && im.group[0].set && c.set.reg !== im.group[0].set.reg && memeCarte(c, im.group[0])) : [];
+    // Tampon anniversaire (Pikachu « 25 » ou « 30 ») : cherché avant toute lecture de texte
+    let tot = null; try { tot = await scanTamponTot(file, run, im); } catch (e) { tot = null; }
+    if (scanState !== run) return;
+    if (tot) { run.partiel = tot.cartes; if (tot.sure) run.lu = tot.cartes[0]; }
+    if (tot && tot.fini) {
+      photo = await phP; if (scanState !== run) return;
+      scanState = { status: 'fini', text: tot.text.replace(/\s+/g, ' ').trim().slice(0, 200), results: tot.cartes, nums: [], sure: false, langs: [], texte: tot.text.slice(0, 4000), via: 'dessin', photo, read: { text: tot.text, nums: [] }, editions: tot.cartes.length, tampon: true, ...(run.reste ? { reste: true } : {}) };
+      scanRend(); scanReleve('propose', tot.cartes, 'dessin'); return;
+    }
     // Gem Pack chinoise : son numéro se cherche d'abord, quel que soit le dessin (rien à lire sur les autres cartes)
-    let gem = null; if (im && im.list) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
+    let gem = null; if (im && im.list && !(tot && tot.sure)) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
     // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
-    if (!gem && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
-    if (gem) { codeVu = true; m = avecCode(gem); ctx.garde = [gem]; ctx.memes = [gem]; run.lu = gem; }
+    if (!gem && !(tot && tot.sure) && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
+    if (tot && tot.sure) { codeVu = true; text = tot.text; m = avecCode(tot.cartes[0]); ctx.garde = tot.cartes.slice(); }
+    else if (gem) { codeVu = true; m = avecCode(gem); ctx.garde = [gem]; ctx.memes = [gem]; run.lu = gem; }
     else if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
       /* Dessin net : le numéro est lu quand même (23/12/2026), parmi cette carte et ses autres éditions. Pas lu en 1,5 s : le dessin
          décide, comme avant. */
@@ -6935,7 +7003,7 @@ async function runScanLecture(file, run) {
     // Pas sûre, réimpression anniversaire en tête (même texte que l'originale) : sans tampon vu, l'originale passe devant (4/12/2026)
     const estTp = c => c && c.set && TAMPON_SETS.has(c.set.id), topTp = GAME === 'pkm' && !m.sure && estTp(m.results[0]) && m.results.some(x => !estTp(x));
     if ((tp.length || topTp) && scanState === run && window.CallItTampon) {
-      let vu = null; try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; } run.vuTp = vu; run.vuFait = true;
+      let vu = run.vuTp || null; if (!run.vuFait) { try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; } run.vuTp = vu; run.vuFait = true; }
       if (topTp && !(vu && vu.score >= 1)) {
         let o = m.results.filter(x => !estTp(x));
         const pref = !scanRegion(text, ja) && scanRegionPref(), o1 = pref && o[0].set.reg !== pref.reg && o.slice(1, 4).find(c => c.set && c.set.reg === pref.reg && memeCarte(c, o[0]));
@@ -7000,6 +7068,12 @@ async function runScanLecture(file, run) {
       langue = langue || langueLue(c0, text);
     }
     if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
+    // Tampon vu dès le départ, occidentale ou japonaise pas départagées : rien d'autre que ces réimpressions n'est possible
+    if (run.tampons && !tot.sure) {
+      const reg = scanRegion(text, ja), xs = reg ? run.tampons.filter(c => c.set.reg === reg) : [], c = xs.length === 1 ? xs[0] : m.sure && run.tampons.includes(m.results[0]) ? m.results[0] : null;
+      tpEd = c ? 0 : run.tampons.filter(x => x.set.reg === run.tampons[0].set.reg).length; if (tpEd < 2) tpEd = 0;
+      m = { ...m, results: c ? [c] : run.tampons, sure: !!c, via: 'dessin' }; ctx.garde = m.results.slice();
+    }
     // Un nom lu dans le titre : aucune carte d'un autre nom (nomJuge)
     { const xs = m.sure ? [] : m.results.filter(c => nomVa(c, m.noms)); if (xs.length) m = { ...m, results: xs }; }
     if (parNum && !m.sure) m = { ...m, results: [parNum, ...m.results.filter(c => c !== parNum)] };
