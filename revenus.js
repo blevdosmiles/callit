@@ -276,7 +276,7 @@
     return `<div class="rv-vit">${c ? `<a class="rv-vit-carte" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a>` : `<div class="rv-vit-carte vide"></div>`}
     <div class="rv-vit-info">${f ? `<b class="rv-vit-nom">${esc(favLabel(f))}</b>${c ? `<span class="rv-vit-set">${esc(setName(c.set))}${p ? ' · ' + eurC(p) : ''}</span><span class="rv-vit-quoi">${esc(tr('Sa carte la plus cotée'))}</span>
       <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Voir ses cartes'))}</a>` : ''}`
-      : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom : on te montre sa carte la plus cotée.'))}</span>`}</div></div>`;
+      : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom pour voir sa carte.'))}</span>`}</div></div>`;
   }
 
   function viewFavs(q) {

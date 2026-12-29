@@ -560,7 +560,7 @@
     const L = CL.lignes || [], top = L.filter(l => l.rang <= (court ? 3 : 20)), moi = L.find(l => l.moi && l.rang > (court ? 3 : 20));
     const ligne = l => `<div class="qz-cl${l.moi ? ' moi' : ''}"><span class="n">${l.rang}</span><span class="p">${esc(l.moi ? F('Toi') : l.pseudo)}</span><span class="s">${esc(nb(l.score))}</span></div>`;
     let pied = '';
-    if (!me) pied = `<div class="qz-ligne-btn"><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button><span class="small">${esc(F('Pour gagner des points de grader et entrer au classement.'))}</span></div>`;
+    if (!me) pied = `<div class="qz-ligne-btn"><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button><span class="small">${esc(F('Pour entrer au classement.'))}</span></div>`;
     else if (pseudoQ === null) pied = `<div class="qz-ligne-btn"><a class="btn small" href="#/salles">${esc(F('Choisir un pseudo'))}</a><span class="small">${esc(F('Pour apparaître au classement.'))}</span></div>`;
     return `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Classement du jour'))}</h2>
       ${top.length ? top.map(ligne).join('') + (moi ? ligne(moi) : '') : `<p class="small" style="margin:8px 0 0">${esc(F('Personne n’a encore joué aujourd’hui.'))}</p>`}${pied}</div>`;
