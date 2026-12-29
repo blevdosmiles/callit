@@ -3032,8 +3032,9 @@ function ctrPrixGrader(N) {
   if (notes.length === 2 && notes[0].o && notes[1].o && notes[0].o.p > notes[1].o.p) notes[0].o = null;
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
-  // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
-  const cases = [[F('Cote sans note'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Faire noter chez PSA'), eur(fr)]] : [])]; // le coût de la gradation, pas un prix (17/12/2026, Jérémie : « ils sortent d'où les 62 € de gradation ? »)
+  const frB = vus.length > 1 ? fraisDe(vus[0].o.p) : null; // PSA facture selon la valeur : les deux tarifs s'ils diffèrent
+  // Une ligne par chiffre, en toutes lettres (29/12/2026, Jérémie : « En brut », « Frais PSA » puis « Cote sans note » « ça ne se comprend pas très bien »)
+  const cases = [[F('Ta carte vaut aujourd’hui'), eur(brut)], ...(fr != null ? [[F('La faire noter chez PSA coûte'), (frB != null && frB < fr ? eur(frB) + ' – ' : '') + eur(fr)]] : []), ...vus.map(x => [F('Notée PSA {0}, elle se vend', x.g), eur(x.o.p)])];
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
   /* Pas d'annonce gradée à cette note (28/12/2026, Jérémie : « Verdict, pas de verdict ») : le prix à partir duquel la gradation
      est remboursée. « Plutôt non » dans les mêmes cas que « À grader ? » (carte moins chère que les frais, récente à PSA 8 au mieux, ou PSA 7
@@ -3049,7 +3050,7 @@ function ctrPrixGrader(N) {
   /* Pas rentable chez PSA, mais on peut vouloir la grader pour soi (29/12/2026, Jérémie : « si c'est pour la protéger et l'embellir, les sociétés qui font payer moins cher ») :
      la société la moins chère du pays, hors envoi. Rien si c'est PSA ou s'il faut passer la douane. */
   const gf = non ? gradeFee(brut) : null, pourSoi = gf && gf.g.name !== 'PSA' && !gradeCustoms(gf.g) ? F('Pour la protéger et l’embellir, c’est dès {0} chez {1}, hors envoi.', gradeTxt(gf.fee), gf.g.name) : '';
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
