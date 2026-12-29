@@ -167,7 +167,7 @@
   function vueListe() {
     chargerListe(); chargerMiens();
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
-    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Préviens ceux qui cherchent tes cartes.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
+    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Préviens tes acheteurs.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
     const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub" data-noi18n>${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
     // Pas encore de liste (1re visite) : la page a déjà sa forme finale (live à la une sur sa nébuleuse, deux lignes),
@@ -181,9 +181,9 @@
     const reste = tri.slice(1);
     const corps = tri.length ? `${aLaUne(tri[0])}${reste.length ? `<div class="sect between"><h2 class="h2">${T('Ensuite')}</h2><span class="sub" data-noi18n>${F(reste.length > 1 ? '{0} lives' : '{0} live', reste.length)}</span></div><div class="pad"><div class="lv-liste">${reste.map(ligneLive).join('')}</div></div>` : ''}`
       : listeErr ? `<div class="pad"><div class="note">${T('Pas de connexion : réessaie dans un instant.')}</div></div>`
-      : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('Quand un vendeur annonce un live avec une carte de tes envies, tu es prévenu sur ton téléphone.'), actions: [['#/envies', T('Voir mes envies'), false]] });
+      : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('On te prévient quand un vendeur annonce un live avec une carte de tes envies.'), actions: [['#/envies', T('Voir mes envies'), false]] });
     return `${top}${corps}${blocMiens}${annoncer}
-      <div class="pad"><p class="note">${T('Les lives sont annoncés par les vendeurs eux-mêmes. CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
+      <div class="pad"><p class="note">${T('CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
   }
 
   /* ---------- Sur le profil (social.js) : « Ses lives à venir » / « Mes lives » ---------- */
@@ -262,7 +262,7 @@
     const id = parseHash().q.get('id');
     const top = `<div class="top top-start">${backBtn('#/lives')}<h1 class="title">${id ? T('Modifier mon live') : T('Annoncer mon live')}</h1></div>`;
     if (!acctReady()) return `${top}${impasse(T('Bientôt disponible.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
-    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('Les membres qui ont une de tes cartes dans leurs envies sont prévenus sur leur téléphone, puis au début du live.'), points: [T('eBay Live, Whatnot, TikTok…'), T('Tes cartes scannées en quelques secondes')], actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
+    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('On prévient les membres qui cherchent une de tes cartes.'), points: [T('eBay Live, Whatnot, TikTok…'), T('Tes cartes scannées en quelques secondes')], actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
     lireDroit(); chargerMiens();
     if (DROIT === null) return `${top}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
     if (DROIT === false) return `${top}${videRiche({ titre: F('Inclus dans {0} Pro', MARQUE), texte: T('Annoncer tes lives sera inclus dans l’abonnement Pro, sans frais par live. Il ouvre bientôt ; les testeurs y ont déjà accès.'), points: [T('Les membres qui cherchent tes cartes sont prévenus'), T('Un rappel au début du live')], actions: [['#/testeur', T('Devenir testeur'), true], ['#/lives', T('Voir les lives à venir'), false]] })}${tabs('')}`;

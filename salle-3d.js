@@ -73,11 +73,10 @@
     const mur = vtPicks(cfg, items), choix = items.slice(0, 30);
     for (const x of mur) if (!choix.includes(x)) choix.push(x);
     const grad = items.filter(x => x.it.grader);
-    // étiquette du boîtier comme une vraie gradation : nom et set dans la langue de l'exemplaire (« Umbreon VMAX » pour une carte anglaise),
-    // en anglais si cette langue ne s'écrit pas en lettres latines ; année et numéro imprimé ; jamais la société (17/12/2026, Jérémie)
-    const etq = x => { const l0 = x.it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en'; return { nom: cardName(x.c, l), set: setName(x.c.set, l), annee: year(x.c.set), num: numLabel(x.c) }; };
+    // étiquette du slab : la même que dans la vitrine (nom et set dans la langue de l'exemplaire, 4 notes, note choisie dans « Ma vitrine »)
+    const lab = x => { const g = v3dGradee(x, {}, cfg); return { etq: g.etq, note: g.note, sous: g.sous }; };
     // les 3 premières sur le buffet, les suivantes dans la table basse vitrée si on l'a choisie
-    const gradees = grad.slice(0, 15).map(x => ({ id: x.it.id, etq: etq(x), nom: cardName(x.c), serie: setName(x.c.set), note: x.it.grade == null ? '' : String(x.it.grade), societe: x.it.grader === 'Autre' ? '' : x.it.grader, holo: brille(x.c, x.it), urls: images(x.c, x.it.lang, 'high') }));
+    const gradees = grad.slice(0, 15).map(x => ({ id: x.it.id, ...lab(x), nom: cardName(x.c), serie: setName(x.c.set), societe: x.it.grader === 'Autre' ? '' : x.it.grader, holo: brille(x.c, x.it), urls: images(x.c, x.it.lang, 'high') }));
     // un classeur par set commencé : chaque carte du set, possédée (avec son image) ou non (son numéro, son nom, sa cote)
     const sets = new Map();
     for (const x of items) {

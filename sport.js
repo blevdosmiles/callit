@@ -159,7 +159,7 @@
   const tileOf = it => `<a class="tile" href="#/sport/carte/${encodeURIComponent(it.id)}">${pic(it)}<span class="nm">${esc(title(it))}</span><span class="mt">${esc([s(it.year), s(it.brand), tags(it).join(' ')].filter(Boolean).join(' · ') || tr(SPORT[it.sp] || ''))}</span>${(() => { const e = value(it); return `<span class="from">${e ? `<b>${ownMoney(toUser(e.v) * (it.qty || 1))}</b>` : esc(F('à estimer'))}</span>`; })()}</a>`;
   function rowOf(it) {
     const e = value(it), q = it.qty || 1;
-    return `<a class="line" href="#/sport/carte/${encodeURIComponent(it.id)}"><span class="thumb">${pic(it)}</span><span class="mid"><b>${esc(title(it))}</b><span>${esc([line(it), stateTxt(it), q > 1 ? q + ' ×' : ''].filter(Boolean).join(' · ') || tr(SPORT[it.sp] || ''))}</span></span><span class="px"><b class="num">${e ? ownMoney(toUser(e.v) * q) : '—'}</b><span>${e ? (e.how === 'moi' ? F('ma valeur') : F('au prix payé')) : F('à estimer')}</span></span></a>`;
+    return `<a class="line" href="#/sport/carte/${encodeURIComponent(it.id)}"><span class="thumb">${pic(it)}</span><span class="mid"><b>${esc(title(it))}</b><span>${[esc(line(it)), it.grader || !it.cond ? esc(stateTxt(it)) : etatH(it.cond, true), q > 1 ? q + ' ×' : ''].filter(Boolean).join(' · ') || esc(tr(SPORT[it.sp] || ''))}</span></span><span class="px"><b class="num">${e ? ownMoney(toUser(e.v) * q) : '—'}</b><span>${e ? (e.how === 'moi' ? F('ma valeur') : F('au prix payé')) : F('à estimer')}</span></span></a>`;
   }
   const sportChips = list => {
     const have = SPORTS.filter(([k]) => list.some(it => it.sp === k));

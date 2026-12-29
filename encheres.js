@@ -194,7 +194,7 @@
         <div>${F('Cote CallIt!')} <b class="num">${cote ? eurC(cote) : '—'}</b>${est && est.kind === 'estim' ? ` <span class="small">${F('estimation')}</span>` : ''}</div>
         ${ref.gr ? `<div class="small">${F('Carte gradée : la cote est celle de la carte non gradée, une carte gradée se vend souvent plus cher.')}</div>` : ''}
         ${inForm && suggV ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span>${F('Maximum conseillé ({0} % de la cote)', pctMax())} <b class="num">${prixEn(suggV)}</b></span>${id === 'form' ? `<button class="btn small" type="button" data-en="usemax" data-v="${suggV}">${F('Utiliser')}</button>` : ''}</div>` : ''}
-        ${cm ? `<div class="stack" style="gap:4px;align-items:flex-start"><a class="btn small" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a><span class="small">${esc([lg ? LANG[lg].short : tr('Toutes langues'), F('{0} ou mieux', ref.cc || 'NM')].join(' · '))} · ${F('lien externe, sans commission')}</span></div>` : ''}
+        ${cm ? `<div class="stack" style="gap:4px;align-items:flex-start"><a class="btn small" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a><span class="small">${[lg ? langueH(lg) : esc(tr('Toutes langues')), condDot(ref.cc || 'NM') + esc(F('{0} ou mieux', ref.cc || 'NM'))].join(lg ? ' ' : ' · ')} · ${F('lien externe, sans commission')}</span></div>` : ''}
         ${pickSel}
       </div></div>`;
   }
@@ -476,7 +476,7 @@
   function ailleurs(c, ref, cm, lg) {
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, p = parseNum(chk.price), id = chk.a && chk.a.id;
     const l = m && m.liste ? m.liste.filter(x => x.id !== id && !GRADED_RE.test(norm(x.titre))).slice(0, 3) : [];
-    const cmTxt = cm ? `<a class="av-link" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a> <span class="small">${esc([lg ? LANG[lg].short : tr('Toutes langues'), F('{0} ou mieux', ref.cc || 'NM')].join(' · '))}, ${F('sans commission')}</span>` : '';
+    const cmTxt = cm ? `<a class="av-link" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a> <span class="small">${[lg ? langueH(lg) : esc(tr('Toutes langues')), condDot(ref.cc || 'NM') + esc(F('{0} ou mieux', ref.cc || 'NM'))].join(lg ? ' ' : ' · ')}, ${F('sans commission')}</span>` : '';
     if (!l.length) return cm ? `<div class="panel av-others"><div class="av-cm">${cmTxt}</div></div>` : '';
     return `<div class="panel av-others"><div class="between"><b>${F('Ailleurs sur eBay')}</b><span class="small">${F('achat immédiat')}</span></div>
       ${l.map(x => { const q = prixUser(x.prix, m.devise), lk = partnerLink(x.url); return `<a class="av-rec" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}"><img src="${esc(x.image)}" alt="" loading="lazy"><span class="av-rec-t"><b class="num${p && q != null && q < p ? ' av-moins' : ''}">${q != null ? prixEn(q) : '—'}</b><span class="small">${esc(x.titre)}</span></span><span class="btn small">${F('Voir')}</span></a>`; }).join('')}
@@ -493,7 +493,7 @@
   const ilYa = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? F('à l’instant') : m < 60 ? F('il y a {0} min', m) : m < 1440 ? F('il y a {0} h', Math.round(m / 60)) : m < 2880 ? F('hier') : F('il y a {0} j', Math.round(m / 1440)); };
   function videView() {
     const l = load(RECENTS, []).filter(x => cardOf(x.key)), coller = navigator.clipboard && navigator.clipboard.readText;
-    const demo = typeof videRiche === 'function' ? videRiche({ demo: 'annonce', cls: 'vr-dans', titre: F('Le plus rapide : depuis l’appli eBay'), texte: F('Sur l’annonce, touche Partager puis choisis CallIt! : tu vois tout de suite son centrage, sa cote et le prix à ne pas dépasser.') }) : '';
+    const demo = typeof videRiche === 'function' ? videRiche({ demo: 'annonce', cls: 'vr-dans', titre: F('Depuis l’appli eBay'), texte: F('Sur l’annonce, touche Partager puis CallIt! : centrage, cote et prix à ne pas dépasser.') }) : '';
     return `${demo}<form class="panel av-form" data-en-check="1" autocomplete="off">
         <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${esc(F('Lien eBay ou titre, ex. {0}', carteExemple()))}" value="${esc(chk.url || chk.title)}"></label>
         <div class="av-form-act"><button class="btn primary" type="submit">${F('Vérifier')}</button>${coller ? `<button class="btn" type="button" data-av-coller="1">${F('Coller le lien')}</button>` : ''}</div>
@@ -506,7 +506,7 @@
   function checkView() {
     if (!chk.ref && chk.title) { chk.ref = {}; matchCard(chk.ref, chk.title); }
     const ref = chk.ref, c = ref && cardOf(ref.card), link = chk.url ? partnerLink(chk.url) : null;
-    const top = `<div class="top av-top">${backBtn()}<h1 class="title">${F('Vérifier une annonce eBay')}</h1></div>`;
+    const top = `<div class="top av-top">${backBtn()}<h1 class="title">${F('Vérifier une annonce')}</h1></div>`;
     if (!ref || chk.editing) {
       const attente = !chk.editing && chk.url && chk.a === 'wait';
       // Le lien seul : la page a déjà sa forme, elle se remplit au fur et à mesure
@@ -623,12 +623,12 @@
     const perm = canNotify() ? Notification.permission : 'absent';
     const editing = st.edit && items.find(x => x.id === st.edit);
     return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>
-    ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
+    ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et ton prix maximum : on te prévient avant la fin.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
     <div class="pad stack" style="gap:14px${!items.length && !st.form && !editing ? ';padding-top:14px' : ''}">
       ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour recevoir une alerte quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
       ${st.form || editing ? formHtml(editing) : !items.length ? '' : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
       ${list.map(it => itemHtml(it, now)).join('')}
-      ${items.length || !st.form ? '' : `<div class="note">${F('Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.')}</div>`}
+      ${items.length || !st.form ? '' : `<div class="note">${F('Colle le lien d’une enchère eBay et ton prix maximum : on te prévient avant la fin.')}</div>`}
       ${perm === 'denied' ? `<div class="note">${F('Notifications bloquées dans ce navigateur : utilise « Ajouter à mon agenda ».')}</div>` : ''}
       ${items.length ? `<div class="small">${F('Les notifications marchent tant que CallIt! est ouvert (onglet ou appli). Pour ne rien rater, ajoute l’enchère à ton agenda.')}</div>` : ''}
       <!-- Enchère de dernière seconde : encart retiré tant que la fonction n’existe pas (revue du 27/11/2026) -->

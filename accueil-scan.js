@@ -48,7 +48,10 @@
     if (cv) cv.replaceWith(neuf); else im.after(neuf);
     im.style.opacity = '0';
   }
-  const rendreNette = () => document.querySelectorAll('.scd-cw .cimg img').forEach(im => {
+  // Une seule image par carte : la sienne. Au changement de jeu, la carte se tourne et reçoit en plus l'image de son dos (onglets.js).
+  // Traitées toutes les deux, chacune remplaçait sans fin le dessin de l'autre : la page se bloquait et vidait la mémoire (29/12/2026).
+  const rendreNette = () => document.querySelectorAll('.scd-cw .cimg').forEach(ci => {
+    const im = ci.querySelector(':scope > img[data-key]'); if (!im) return;
     if (!im.dataset.nette) { im.dataset.nette = '1'; im.addEventListener('load', () => { try { nette(im); } catch (e) {} }); }
     try { nette(im); } catch (e) {}
   });
