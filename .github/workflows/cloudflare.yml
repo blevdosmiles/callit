@@ -74,6 +74,10 @@ jobs:
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
       - name: Code de l'appli rendu difficile à relire (seulement sur la copie envoyée)
         run: bash outils/rendre_illisible.sh
+      # 56 feuilles de style et 80 scripts → quelques fichiers, pour ouvrir plus vite la première fois. En cas d'erreur, rien n'est
+      # écrit et le site part avec ses fichiers séparés, comme avant.
+      - name: Feuilles de style et scripts regroupés
+        run: node outils/regrouper.mjs || echo "::warning::Fichiers non regroupés, le site part avec ses fichiers séparés"
       - name: Worker et fichiers de l'appli
         # Version figée par son empreinte : cette action reçoit le jeton Cloudflare, elle ne doit pas changer sans relecture.
         # Empreinte de l'étiquette v3 relevée le 06/12/2026 dans le journal de mise en ligne. Pour la mettre à jour : remplacer l'empreinte.
