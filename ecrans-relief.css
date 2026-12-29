@@ -372,7 +372,7 @@
 
 /* Carte des petites scènes : jamais le cadre blanc ni la pastille de langue des images « d'une autre langue »
    (16/12/2026, Jérémie : « l'image est mal découpée ») : la carte remplit toute sa place. */
-.vx-k .cimg { padding: 0; background: none; }
+.vx-k .cimg, body[data-face="galerie"] .vx-k .cimg { padding: 0; background: none; } /* la marge de 4 px des images de la face Collection (styles.css) passait devant : carte plus petite que sa place, traits du centrage posés 4 px en dehors (29/12/2026, Jérémie) */
 .vx-k .cimg .fallback { display: none; }
 
 /* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026, Jérémie :
