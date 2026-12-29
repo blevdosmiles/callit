@@ -11,16 +11,20 @@ function fauxQr(g, graine, x, y, cote, encre) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const p = R() < .5; if ((i < 8 && j < 8) || (i > 10 && j < 8) || (i < 8 && j > 10)) continue; if (p) carre(i, j); }
   for (const [a, b] of [[0, 0], [12, 0], [0, 12]]) { for (let k = 0; k < 6; k++) { carre(a + k, b); carre(a + 6, b + k); carre(a + 1 + k, b + 6); carre(a, b + 1 + k); } carre(a + 2, b + 2, 3); }
 }
-export function dessinerEtiquette({ etq, note, sous, est }, teinte) {
+export function dessinerEtiquette({ etq, note, sous, est }, teinte, cadre) {
   const E = etq || {}, c = document.createElement('canvas'); c.width = 1280; c.height = 320; const g = c.getContext('2d'); g.scale(2, 2);
   const [fond, encre] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc, X = 162;
   g.fillStyle = fond; g.fillRect(0, 0, 640, 160);
   if (teinte === 'or') { const lg = g.createLinearGradient(0, 0, 640, 160); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(90,60,10,.28)'); g.fillStyle = lg; g.fillRect(0, 0, 640, 160); }
+  // le trait vert de la première étiquette, même épaisseur et mêmes verts, sans toucher les bords (29/12/2026, Jérémie) ; le reste est réduit juste au-dessus
+  const vif = teinte === 'noir' || teinte === 'vert' ? '#4cc98a' : '#2f9e6a', [mx, my, k, ty] = cadre ? [26, 22, .87, 140] : [18, 14, .9, 139], D = 18 + (640 - 2 * mx) / k;
+  g.fillStyle = vif; if (cadre) { g.fillRect(14, ty, 612, 6); g.strokeStyle = teinte === 'noir' || teinte === 'vert' ? '#ffffff' : '#1d1d22'; g.lineWidth = 6; g.strokeRect(8, 8, 624, 144); } else g.fillRect(18, ty, 604, 6);
+  g.translate(mx, my); g.scale(k, k); g.translate(-18, -18);
   fauxQr(g, [E.nom, E.set, E.num].join('|'), 18, 18, 124, encre);
-  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = encre; let fin = 616;
+  g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillStyle = encre; let fin = D;
   if (note) { // calée sur la hauteur réelle des chiffres
     const pol = px => { g.font = `700 ${px}px Fraunces, Georgia, serif`; const m = g.measureText(note); return { m, l: m.actualBoundingBoxLeft + m.actualBoundingBoxRight, h: m.actualBoundingBoxAscent + m.actualBoundingBoxDescent }; };
-    const r = pol(100), q = pol(100 * Math.min(124 / r.h, 180 / r.l)); g.fillText(note, 616 - q.l + q.m.actualBoundingBoxLeft, 80 + (q.m.actualBoundingBoxAscent - q.m.actualBoundingBoxDescent) / 2); fin = 616 - q.l - 24;
+    const r = pol(100), q = pol(100 * Math.min(124 / r.h, 180 / r.l)); g.fillText(note, D - q.l + q.m.actualBoundingBoxLeft, 80 + (q.m.actualBoundingBoxAscent - q.m.actualBoundingBoxDescent) / 2); fin = D - q.l - 24;
   }
   const L = fin - X, ligne = (t, poids, px, min, y) => { if (!t) return; let f = px; do g.font = `${poids} ${f}px Geist, sans-serif`; while (g.measureText(t).width > L && --f >= min); g.fillText(t, X, y, L); };
   if (sous && sous.length) {
