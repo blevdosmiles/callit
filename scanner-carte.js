@@ -291,12 +291,11 @@
     if (SC.busy) { SC.aSuivre = [f, file, sansDos]; suivre(); return; }
     await charger0(f, file, sansDos); suivre();
   }
-  // Photo guidée (24/12/2026, photo-guidee.js) : la photo se prend toute seule, recto puis verso. Une carte déjà choisie (SC.fixe)
-  // ouvre son calage dès le recto : une seule face à la fois, comme avant.
+  // Photo guidée (24/12/2026, photo-guidee.js) : la photo se prend toute seule, une face à la fois : dès le recto pris,
+  // la carte se charge ; le verso s'ajoute ensuite, si on veut, depuis sa case (29/12/2026, Jérémie).
   const guidee = () => !!(window.CallItPhotoGuidee && CallItPhotoGuidee.dispo());
   function photo(f) {
-    CallItPhotoGuidee.ouvrir({ face: f, deux: f === 'recto' && !SC.fixe && !imgOf('recto') && !imgOf('verso'), reste: () => route() === 'scanner',
-      async fini(p) { if (p.recto) await charger('recto', p.recto); if (p.verso && route() === 'scanner') await charger('verso', p.verso); } });
+    CallItPhotoGuidee.ouvrir({ face: f, recto: SC.files.recto, reste: () => route() === 'scanner', fini: file => charger(f, file) });
   }
   // « Analyser une carte » de la fenêtre du scan : la caméra s'ouvre dès que l'écran est là
   function photoDirecte(n) {

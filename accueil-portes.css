@@ -86,12 +86,14 @@
 .acx-t > .id .p { grid-area: 1 / 2; overflow: visible; }
 .acx-t .id .p { color: #7ff0b4; }
 /* Le résultat de l'analyse, à la place de la loupe sur téléphone, à droite de la carte sur ordinateur */
-.acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 144px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: radial-gradient(circle at 50% 30%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
-.acx-r p { display: flex; align-items: baseline; gap: 6px; margin: 0 0 4px; }
-.acx-r p small { font-size: 13px; color: rgba(255, 255, 255, .8); }
+.acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 156px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: rgba(16, 14, 34, .58); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2); }
+.acx-r p { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.acx-r p small { white-space: nowrap; font-size: 13px; color: rgba(255, 255, 255, .8); }
 .acx-r p b { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1; }
-.acx-r div { display: flex; align-items: center; justify-content: space-between; height: 20px; font-size: 13px; }
-.acx-r i { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #7ff0b4; }
+.acx-r div { display: flex; align-items: center; gap: 4px; height: 20px; font-size: 13px; }
+.acx-r .ctr-pic { flex: none; width: 16px; height: 16px; color: rgba(255, 255, 255, .8); }
+.acx-r div span { flex: 1; white-space: nowrap; }
+.acx-r i { position: relative; top: -1px; font-family: var(--serif); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #4cc98a; }
 .acx-r i small { font-weight: 400; font-size: 11px; color: rgba(255, 255, 255, .7); }
 
 /* 2. En hausse (accueil-top5.js) : toute la largeur, on glisse n'importe où dans le bloc */
@@ -194,10 +196,10 @@
 @media (max-width: 699px) { :lang(de) .scd-tx b, :lang(it) .scd-tx b { font-size: 21px; } }
 @media (min-width: 700px) and (max-width: 899px) { .t5-ti { width: 220px; } } /* le titre passait sur la carte */
 @media (max-width: 374px) {
-  .scd-cw { right: 48px; } .acx-m.g { left: -26px; } .acx-m.d { left: calc(100% + 24px); } .acx-r { right: 20px; width: 140px; } .scd-tx, .acx-t { width: 132px; } .scd-tx b { font-size: 21px; } .scd-box .scd-heart { display: none; } /* pas la place à côté de la loupe */
+  .scd-cw { right: 48px; } .acx-m.g { left: -26px; } .acx-m.d { left: calc(100% + 24px); } .acx-r { right: 20px; width: 156px; } .scd-tx, .acx-t { width: 132px; } .scd-tx b { font-size: 21px; } .scd-box .scd-heart { display: none; } /* pas la place à côté de la loupe */
 }
 @media (max-width: 359px) {
-  .acx-r { right: 8px; width: 128px; } .acx-r p { gap: 4px; } .acx-r p b { font-size: 24px; } .acx-r p small { font-size: 11px; } .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
+  .acx-r { right: 8px; width: 148px; } .acx-r p { gap: 4px; } .acx-r p b { font-size: 24px; } .acx-r p small { font-size: 11px; } .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
   .acp-go { padding: 0 12px; font-size: 14px; } .acp-tv { font-size: 14px; }
   .acq-du { gap: 16px; } .acj-so { transform: scale(.86); }
 }
@@ -217,7 +219,7 @@
   .acx-m b { padding: 4px 8px; font-size: 12px; }
   .acx-m.g { left: -8px; } .acx-m.d { left: calc(100% + 8px); } .acx-m.ha { top: 0; } .acx-m.ba { top: 100%; }
   .acx-t { left: auto; right: 16px; width: 140px; top: 92px; height: 72px; }
-  .acx-r { right: 16px; top: 28px; width: 172px; padding: 16px; } .acx-r p { margin-bottom: 8px; } .acx-r p b { font-size: 33px; } .acx-r div { height: 24px; font-size: 14px; }
+  .acx-r { right: 16px; top: 28px; width: 180px; padding: 16px; } .acx-r p { margin-bottom: 8px; } .acx-r p b { font-size: 33px; } .acx-r div { height: 24px; font-size: 14px; }
   .acx-t > div { display: block; }
   .acx-t small, .acx-t .s1 small { display: block; font-size: 15px; }
   .acx-t b { display: block; margin-top: 4px; font-size: 33px; line-height: 1.15; }
