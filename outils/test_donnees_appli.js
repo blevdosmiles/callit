@@ -22,12 +22,19 @@ for (const [jeu, source] of Object.entries(SOURCES)) {
   const fichier = 'data/appli/' + jeu + '.json';
   if (!fs.existsSync(path.join(racine, fichier))) { faute(fichier + ' absent (lancer python3 outils/donnees_appli.py)'); continue; }
   const orig = lire(source);
+  // Prix que l'appli lit dans le relevé du jour : absents de la base, et chacun doit bien être dans le relevé
+  const brut = lire(fichier), rel = brut.prixAPart ? lire('data/prix.json') : null;
+  if (rel) {
+    if (rel.guide !== brut.prixAPart) faute(jeu + ' : base faite avec un autre relevé (' + brut.prixAPart + ')');
+    if (rel.guide.slice(0, 19) < String(orig.generated || '').slice(0, 19)) faute(jeu + ' : relevé plus vieux que la base');
+    const ids = new Set(rel.ids); for (const c of orig.cards) if (ids.has(c.cm)) delete c.p;
+  }
   const t0 = process.hrtime.bigint();
   const db = lireBase(lire(fichier));
   const ms = Number(process.hrtime.bigint() - t0) / 1e6;
   // En-tête : tout sauf les cartes, à l'identique (le nom du fichier des images en plus)
   for (const k of Object.keys(orig)) if (k !== 'cards' && JSON.stringify(orig[k]) !== JSON.stringify(db[k])) faute(jeu + ' : en-tête « ' + k + ' » différent');
-  for (const k of Object.keys(db)) if (!(k in orig) && k !== 'images' && k !== 'imAttente') faute(jeu + ' : en-tête « ' + k + ' » en trop');
+  for (const k of Object.keys(db)) if (!(k in orig) && k !== 'images' && k !== 'imAttente' && k !== 'prixAPart') faute(jeu + ' : en-tête « ' + k + ' » en trop');
   if (db.cards.length !== orig.cards.length) { faute(jeu + ' : ' + db.cards.length + ' cartes au lieu de ' + orig.cards.length); continue; }
   let images = '';
   if (db.images) {
