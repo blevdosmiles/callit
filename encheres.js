@@ -506,7 +506,7 @@
   function checkView() {
     if (!chk.ref && chk.title) { chk.ref = {}; matchCard(chk.ref, chk.title); }
     const ref = chk.ref, c = ref && cardOf(ref.card), link = chk.url ? partnerLink(chk.url) : null;
-    const top = `<div class="top av-top">${backBtn()}<h1 class="title">${F('Vérifier une annonce')}</h1></div>`;
+    const top = `<div class="top av-top">${backBtn()}<h1 class="title">${F('Vérifier une annonce')}</h1></div>${onglets('annonce')}`;
     if (!ref || chk.editing) {
       const attente = !chk.editing && chk.url && chk.a === 'wait';
       // Le lien seul : la page a déjà sa forme, elle se remplit au fur et à mesure
@@ -534,7 +534,7 @@
         <div class="av-bas">${chk.adj ? '' : aGrader(c, ref, a)}
         ${chk.a === 'wait' || chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(curSym())}</span></label></div>`}
         <div data-en-verdict>${g}${signaux(ref)}</div>
-        ${link && !lit ? `<div class="av-act"><a class="btn${propose ? '' : ' primary'}" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a><span class="small">${esc(linkTag(link))}</span></div>` : ''}
+        ${link && !lit ? `<div class="av-act"><a class="btn${propose ? '' : ' primary'}" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a>${a && a.enchere ? (n => `<button type="button" class="btn" data-en-chk="suivre"${n ? ' disabled' : ''}>${F(n ? 'Suivie' : 'Suivre l’enchère')}</button>`)(items.some(x => itemId(x.url) === a.id)) : ''}<span class="small">${esc(linkTag(link))}</span></div>` : ''}
         ${wiseNote(a)}</div>
       </div>
       <div class="av-side">${ailleurs(c, ref, cm, lg)}${pick ? `<div class="panel">${pick}</div>` : ''}</div>
@@ -617,22 +617,81 @@
       <div class="small">${link.partner ? F('Lien partenaire : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.') + ' ' + F('Ça nous aide à garder un maximum de fonctionnalités gratuites.') : F('Lien eBay direct, sans commission.')}${it.max != null ? ' ' + F('Le montant est copié pour que tu le colles dans « Enchérir ».') : ''}</div>
     </div>`;
   }
+  /* ---------- Mes enchères, refait le 29/12/2026 (demande de Jérémie) ----------
+     Des enchères de ses préférés proposées d'office, le centrage gardé avec l'enchère, tout effacé 48 h après la fin. */
+  const GARDE = 48 * 36e5;
+  const onglets = ici => `<div class="pad en-ong"><div class="face" role="group">${[['encheres', 'Mes enchères'], ['annonce', 'Vérifier une annonce']].map(([k, n]) => `<a href="#/${k}" class="${k === ici ? 'on' : ''}"${k === ici ? ' aria-current="page"' : ''}>${F(n)}</a>`).join('')}</div></div>`;
+  const SLAB_RE = /\b(psa|bgs|cgc|beckett|pca|sgc|ace|ccc|graad|aura|collectaura|nova|tag \d|gradee?|graded|slab|gem mint|(9|10|8)[.,]5)\b/;
+  // Le numéro écrit dans le titre doit être celui de la carte, total compris : une cote d'une autre carte ferait une fausse affaire
+  const CODE_RE = /\b(?:sm|xy|swsh|svp?|bw|tg|gg)\s?0*(\d{2,3})\b/i, memeNumero = (t, c) => { const m = /(\d{1,3})\s*\/\s*(\d{2,3})/.exec(t); if (m) return +m[1] === parseInt(c.numN, 10) && +totN(c) === +m[2]; const k = CODE_RE.exec(t); return !!k && numCode(c).replace(/\s/g, '').toLowerCase().endsWith(k[0].replace(/\s/g, '').toLowerCase()); };
+  const REEDITION = /celebr|\b(25|30)\s?(ans|th|anni|jahre)|reprint|classi[cqk]/; // réédition d'une vieille carte, même numéro : pas la même cote
+  const PROP = { k: '', l: undefined }, uneParCarte = l => { const v = new Set(); return l.filter(x => !v.has(x.c.key) && v.add(x.c.key)); };
+  // Enchères des préférés dont la carte est reconnue et dont le prix est encore sous la cote
+  function proposer() {
+    const R = window.CallItRevenus, q = R && R.encheresFavs ? R.encheresFavs() : null; if (!q) return;
+    if (PROP.k === q.k) return;
+    PROP.k = q.k; PROP.l = undefined;
+    q.lire().then(listes => {
+      if (PROP.k !== q.k) return;
+      const vu = new Set();
+      PROP.l = (listes || []).flat().filter(e => { const id = itemId(e.url); return id && !vu.has(id) && vu.add(id) && !SLAB_RE.test(norm(e.titre)) && !MOTS_COPIE.test(e.titre) && !/\b(lot|chin|coree|korea|thai|indo)/.test(norm(e.titre)); }).map(e => {
+        const ref = {}; matchCard(ref, e.titre); const c = cardOf(ref.card); if (!c || ref.odd || !memeNumero(e.titre, c) || (REEDITION.test(norm(e.titre)) && String(c.set.date || '') < '2021')) return null;
+        const est = API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }), cote = est && est.mid ? toUser(est.mid) : null, p = prixUser(e.prix, e.devise);
+        return cote && p != null && p < cote ? { e, ref, c, cote, p } : null;
+      }).filter(Boolean).sort((x, y) => Date.parse(x.e.fin) - Date.parse(y.e.fin));
+      draw();
+    });
+  }
+  const petite = u => String(u || '').replace(/\/s-l\d+\./, '/s-l300.');
+  const vig = (u, c, cl) => `<span class="en-vig">${u ? `<img src="${esc(petite(u))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : c ? cimg(c, { lang: cl || undefined }) : ''}</span>`;
+  const versAnnonce = (u, t) => '#/annonce?' + new URLSearchParams({ lien: u, titre: t || '' });
+  const prixDe = (v, n) => `<span class="en-l-px">${n == null ? '' : `<span class="small">${n ? F(n > 1 ? '{0} offres' : '{0} offre', n) : F('Départ')}</span>`}<b class="num">${prixEn(v)}</b></span>`;
+  const ligne = (href, v, c, titre, plus, prix, act, cls) => `<div class="en-l${cls || ''}"><a class="en-l-a" href="${esc(href)}" aria-label="${esc(c ? cardName(c) : titre)}"></a>${v}
+      <span class="en-l-t"><b class="en-1l">${esc(c ? cardName(c) : titre)}</b><span class="small en-1l">${c ? esc(setName(c.set)) + ' · ' + esc(numCode(c)) : ''}</span>${plus}</span>
+      <span class="en-l-p">${prix}${act}</span></div>`;
+  function ligneSuivie(it, now) {
+    matchCard(it, it.title); const c = cardOf(it.card), ms = it.end - now, fini = ms <= 0, k = it.ctr;
+    const plus = `<span class="small en-l-c">${k ? `${F('Centrage')} <span class="av-pill ${k.main ? ratioCls(k.w) : 'pv'}"${k.main ? '' : ` title="${F('Traits posés tout seuls, à vérifier')}"`}>${k.main ? '' : '≈ '}${k.w}/${100 - k.w}</span>` : k === 0 ? F('Centrage à mesurer') : F('Mesure du centrage…')}</span>
+      <span class="small en-l-r${!fini && ms < 36e5 ? ' vite' : ''}"${fini ? '' : ` data-en-left="${esc(it.id)}"`}>${fini ? F('Terminée, s’efface dans {0} h', Math.max(1, Math.ceil((it.end + GARDE - now) / 36e5))) : left(ms)}</span>`;
+    const act = fini ? '' : `<button type="button" class="linkbtn small" data-en="edit" data-v="${esc(it.id)}" aria-expanded="${st.edit === it.id}">${it.max != null ? F('Ton max {0}', prixEn(it.max, it.cur)) : F('Fixer mon max')}</button>`;
+    return ligne(versAnnonce(it.url, it.title), vig(it.img, c, it.cl), c, it.title, plus, it.p != null ? prixDe(it.p, fini ? null : it.nb) : '', act, fini ? ' fini' : '') + (st.edit === it.id ? reglageMax(it, c) : '');
+  }
+  function reglageMax(it, c) {
+    const est = c && API() && API().estimer(c, { cond: it.cc || 'NM', lang: it.cl || null }), sg = est && est.mid && !it.gr ? prixAff(est.mid * pctMax() / 100) : null;
+    return `<form class="en-max2" data-en-max="${esc(it.id)}" autocomplete="off"><label class="small">${F('Ton maximum, port compris')}<input name="max" inputmode="decimal" value="${it.max != null ? esc(String(it.max).replace('.', ',')) : ''}" placeholder="${sg ? esc(F('conseillé {0}', prixEn(sg))) : ''}"></label>
+      <div class="en-rap small" role="group" aria-label="${F('Me prévenir')}"><span>${F('Me prévenir')}</span>${REMINDS.map(([m]) => `<label><input type="checkbox" name="r${m}" ${it.remind.includes(m) ? 'checked' : ''}>${m === 60 ? '1 h' : m + ' min'}</label>`).join('')}</div>
+      <div class="en-max2-b"><button class="btn small primary" type="submit">${F('Valider')}</button><button class="btn small" type="button" data-en="ics" data-v="${esc(it.id)}">${F('Agenda')}</button><button class="linkbtn small" type="button" data-en="del" data-v="${esc(it.id)}">${F('Ne plus suivre')}</button></div></form>`;
+  }
+  const ligneProposee = x => { const ms = Date.parse(x.e.fin) - Date.now(); return ligne(versAnnonce(x.e.url, x.e.titre), vig(x.e.image), x.c, '',
+    `<span class="small">${F('Cote {0}', prixEn(x.cote))}</span><span class="small en-l-r${ms < 36e5 ? ' vite' : ''}">${left(ms)}</span>`, prixDe(x.p, x.e.encheres), `<button type="button" class="btn small" data-en="suivre" data-v="${esc(itemId(x.e.url))}">${F('Suivre')}</button>`); };
   function view() {
     const now = Date.now();
+    if (items.some(x => x.end + GARDE < now)) { items = items.filter(x => x.end + GARDE >= now); saveItems(); }
+    proposer();
     const list = items.slice().sort((a, b) => (a.end < now) - (b.end < now) || (a.end < now ? b.end - a.end : a.end - b.end));
-    const perm = canNotify() ? Notification.permission : 'absent';
-    const editing = st.edit && items.find(x => x.id === st.edit);
-    return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>
-    ${!items.length && !st.form && !editing && typeof videRiche === 'function' ? videRiche({ demo: 'encheres', titre: F('Ne rate plus la fin d’une enchère'), texte: F('Colle le lien d’une enchère eBay et ton prix maximum : on te prévient avant la fin.'), actions: [[null, `${GAVEL} ${F('Ajouter une enchère')}`, true, ' data-en="new"']] }) : ''}
-    <div class="pad stack" style="gap:14px${!items.length && !st.form && !editing ? ';padding-top:14px' : ''}">
-      ${perm === 'default' ? `<div class="panel row" style="gap:10px;align-items:center;justify-content:space-between"><span class="small">${F('Autorise les notifications pour recevoir une alerte quand CallIt! est ouvert.')}</span><button class="btn small" type="button" data-en="perm">${F('Activer')}</button></div>` : ''}
-      ${st.form || editing ? formHtml(editing) : !items.length ? '' : `<button class="btn" type="button" data-en="new" style="align-self:flex-start">${GAVEL} ${F('Ajouter une enchère')}</button>`}
-      ${list.map(it => itemHtml(it, now)).join('')}
-      ${items.length || !st.form ? '' : `<div class="note">${F('Colle le lien d’une enchère eBay et ton prix maximum : on te prévient avant la fin.')}</div>`}
-      ${perm === 'denied' ? `<div class="note">${F('Notifications bloquées dans ce navigateur : utilise « Ajouter à mon agenda ».')}</div>` : ''}
-      ${items.length ? `<div class="small">${F('Les notifications marchent tant que CallIt! est ouvert (onglet ou appli). Pour ne rien rater, ajoute l’enchère à ton agenda.')}</div>` : ''}
-      <!-- Enchère de dernière seconde : encart retiré tant que la fonction n’existe pas (revue du 27/11/2026) -->
+    const pris = new Set(items.map(x => itemId(x.url)));
+    const prop = uneParCarte((PROP.l || []).filter(x => !pris.has(itemId(x.e.url)) && Date.parse(x.e.fin) > now + 6e4)).slice(0, 6);
+    return `<div class="top">${backBtn()}<h1 class="title">${F('Mes enchères')}</h1></div>${onglets('encheres')}
+    <div class="pad en-page">
+      <div class="en-g">${`<form class="en-add" data-en-lien="1" autocomplete="off"><input name="q" inputmode="url" aria-label="${F('Lien de l’annonce eBay')}" placeholder="${F('Lien de l’enchère eBay')}"><button class="btn primary" type="submit">${F('Ajouter')}</button></form>`}
+      ${list.length ? `<div class="panel en-list">${list.map(it => ligneSuivie(it, now)).join('')}</div>` : ''}</div>
+      ${prop.length ? `<div class="en-d"><div class="en-h"><h2 class="h2">${F('Pour toi')}</h2><a class="small" href="#/preferes">${F('Mes préférés')}</a></div>
+        <div class="panel en-list">${prop.map(ligneProposee).join('')}</div><div class="small en-foot">${F('Liens partenaires eBay.')}</div></div>` : ''}
     </div>`;
+  }
+  // Suivre une enchère : prix, fin et photo viennent d'eBay, le centrage se mesure sur la photo du vendeur et reste avec elle
+  async function suivreEnchere(url, titre, nb) {
+    const A = ANN(), id = itemId(url); if (!A || !id) { toast(F('Colle le lien d’une annonce eBay (il commence par https://www.ebay.).')); return; }
+    if (items.some(x => itemId(x.url) === id)) { toast(F('Cette enchère est déjà dans ta liste')); return; }
+    const a = await A.lire(id, A.domaineDe(url));
+    if (!a || a.erreur || !a.enchere || !a.fin) { toast(F('Ce lien n’est pas une enchère en cours.')); return; }
+    const it = { id: Date.now().toString(36), url: a.url || url, title: a.titre || titre || '', end: Date.parse(a.fin), max: null, cur: userCur(), okAt: null, remind: [10], done: {}, img: (a.photos || [])[0], p: prixUser(a.prix, a.devise), nb };
+    items = [it, ...items]; saveItems(); draw();
+    matchCard(it, it.title); garderCentrage(it, it.card ? await A.centreAuto(a, it.card).catch(() => null) : null); draw();
+  }
+  function garderCentrage(it, r) {
+    const ok = r ? ['recto', 'verso'].map(f => r[f]).filter(x => x && x.ok) : [];
+    it.ctr = ok.length ? { w: Math.max(...ok.map(x => x.worst)), psa: Math.min(...ok.map(x => x.psa)), main: ok.every(x => x.main) } : it.ctr || 0; saveItems();
   }
   const draw = () => { if (isHere()) render(); };
   const draw2 = () => { if (isCheck()) render(); };
@@ -664,14 +723,15 @@
   }
   document.addEventListener('click', ev => {
     const k = ev.target.closest && ev.target.closest('[data-en-chk]');
-    if (k && isCheck()) { if (k.dataset.enChk === 'prix') { chk.pAuto = false; draw2(); const i = app.querySelector('input[name="chkprice"]'); if (i) i.focus(); return; } chk.editing = true; draw2(); return; }
+    if (k && isCheck()) { if (k.dataset.enChk === 'suivre') { suivreEnchere(chk.url, chk.title).then(draw2); return; } if (k.dataset.enChk === 'prix') { chk.pAuto = false; draw2(); const i = app.querySelector('input[name="chkprice"]'); if (i) i.focus(); return; } chk.editing = true; draw2(); return; }
     const b = ev.target.closest && ev.target.closest('[data-en]'); if (!b || !isHere()) return;
     const a = b.dataset.en, it = items.find(x => x.id === b.dataset.v);
     if (a === 'new') { st.cardRef = null; st.shared = false; st.draft = null; st.form = true; st.edit = null; st.err = ''; draw(); }
     else if (a === 'cancel') { st.cardRef = null; st.shared = false; st.draft = null; st.form = false; st.edit = null; st.err = ''; draw(); }
     else if (a === 'usemax') { const f = app.querySelector('[data-en-form] input[name="max"]'); if (f) { f.value = String(b.dataset.v).replace('.', ','); f.focus(); } }
-    else if (a === 'edit' && it) { st.cardRef = null; st.draft = null; st.edit = it.id; st.form = false; st.err = ''; draw(); window.scrollTo(0, 0); }
+    else if (a === 'edit' && it) { st.cardRef = null; st.draft = null; st.edit = st.edit === it.id ? null : it.id; draw(); }
     else if (a === 'del' && it) { items = items.filter(x => x !== it); saveItems(); toast(F('Enchère retirée')); draw(); }
+    else if (a === 'suivre') { const x = (PROP.l || []).find(y => itemId(y.e.url) === b.dataset.v); if (x) { b.disabled = true; suivreEnchere(x.e.url, x.e.titre, x.e.encheres); } }
     else if (a === 'ics' && it) downloadIcs(it);
     else if (a === 'open' && it && it.max != null && navigator.clipboard) navigator.clipboard.writeText(String(it.max).replace('.', ',')).catch(() => {});
     else if (a === 'perm' && canNotify()) Notification.requestPermission().then(draw);
@@ -727,6 +787,13 @@
     const x = load(RECENTS, []).filter(y => cardOf(y.key))[+t.dataset.avRecent]; if (!x) return;
     neuve({ url: x.url || '', title: x.title || '', err: '' }); if (x.cl) { chk.ref = {}; matchCard(chk.ref, chk.title); chk.ref.cl = x.cl; } draw2();
   });
+  document.addEventListener('submit', ev => {
+    const id = ev.target.dataset && ev.target.dataset.enMax, it = id && isHere() && items.find(x => x.id === id); if (!it) return;
+    ev.preventDefault(); const fd = new FormData(ev.target), t = String(fd.get('max') || '').trim(), v = t ? parseNum(t) : null;
+    if (t && !(v > 0)) { toast(F('Le montant maximum doit être un nombre, par exemple 42,50.')); return; }
+    Object.assign(it, { max: v, cur: userCur(), okAt: v ? Date.now() : null, remind: REMINDS.map(r => r[0]).filter(m => fd.get('r' + m)) }); st.edit = null; saveItems(); draw();
+  });
+  document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enLien && isHere()) { ev.preventDefault(); const g = fromShare(String(new FormData(ev.target).get('q') || ''), ''); suivreEnchere(g.url, g.title); } });
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enForm && isHere()) { ev.preventDefault(); submit(ev.target); } });
 
   /* ---------- Branchement dans l'appli ---------- */
@@ -742,6 +809,7 @@
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
       const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; CallItPage.poser(app, checkView() + tabs(''), true); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
+      const sv = chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && items.find(x => itemId(x.url) === chk.a.id); if (sv) garderCentrage(sv, chk.ctr);
       if (c && !chk.editing) retenir(c, chk.ref);
       return;
     }
