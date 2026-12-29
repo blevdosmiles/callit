@@ -947,8 +947,11 @@ a.seal-coll { text-decoration: none; }
 .ctr-grader p { margin: 0; font-size: var(--t-s); line-height: 1.45; color: var(--ink); }
 .ctr-prix3 { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .ctr-prix3 > span { flex: 1; display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; min-width: 0; }
+.ctr-prix3 > span:first-child:nth-last-child(n+3), .ctr-prix3 > span:first-child:nth-last-child(n+3) ~ span { flex: 1 1 auto; min-width: min-content; justify-content: space-between; } /* 3 ou 4 cases : chacune à la largeur de son texte */
 .ctr-prix3 > span + span { border-left: 1px solid var(--line); }
 .ctr-prix3 small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.ctr-prix3 > span:first-child:nth-last-child(n+4) ~ span:last-child small, .ctr-prix3 > span:first-child:nth-last-child(n+4) small { white-space: normal; } /* 4 cases : le texte passe à la ligne */
+.ctr-prix3 b { white-space: nowrap; }
 .ctr-prix3 b { font-size: var(--t-m); }
 .ctr-grader-prix { margin: 0; font-size: var(--t-s); line-height: 1.45; }
 .ctr-grader-src { margin: -4px 0 0; color: var(--muted); }
