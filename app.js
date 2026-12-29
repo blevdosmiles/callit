@@ -2334,13 +2334,20 @@ function ctrDetect(img, hint, type = CTR.type) {
   // ou le liseré doré d'une full art (Mew RGB du 29/11/2026 : bleu sur le fond noir, centrage 1/5).
   const proche = (p, c, w) => { const a = Math.max(1, Math.round(c - w)), b = Math.min(p.length - 2, Math.round(c + w)); let mx = 0; for (let i = a; i <= b; i++) mx = Math.max(mx, p[i]);
     let best = peak(p, c - w, c + w), sm = -1; for (let i = a; i <= b; i++) if (p[i] >= mx * 0.4 && p[i] >= p[i - 1] && p[i] >= p[i + 1]) { const sc = p[i] * Math.exp(-Math.abs(i - c) / (w * 0.5)); if (sc > sm) { sm = sc; best = i; } } return best; };
-  const outer = (p, n, h) => { const w = n * 0.025; return h ? [proche(p, h / 100 * n, w), proche(p, (1 - h / 100) * n, w)] : [peak(p, 1, n * 0.2), peak(p, n * 0.8, n - 1)]; };
+  /* Yu-Gi-Oh!, recto (29/12/2026) : le calage pose maintenant le contour sur le bord du liseré de la carte (lisereYgo, redresse.js).
+     À ±2,5 %, le saut le plus net était parfois ailleurs : le bord de la photo, noir dans la marge de l'image redressée, à 1 ou
+     1,6 mm du contour (2 photos de vendeurs sur 23 au contour juste), ou le saut liseré → cadre, 2,3 mm dans la carte, quand le
+     fond est aussi sombre que le liseré. On cherche donc à ±0,8 mm seulement, et sans saut net on garde le contour du calage. */
+  const YGO = typeof GAME !== 'undefined' && GAME === 'ygo' && type === 'cls' && !(typeof CTR !== 'undefined' && CTR.side === 'verso');
+  const procheY = (p, c, w) => { let g = 0, mx = 0; for (let i = 1; i < p.length - 1; i++) if (p[i] > g) g = p[i]; for (let i = Math.max(1, Math.round(c - w)); i <= Math.min(p.length - 2, Math.round(c + w)); i++) mx = Math.max(mx, p[i]); return mx >= g * 0.12 ? proche(p, c, w) : Math.round(c); };
+  const outer = (p, n, h, mmJeu) => { const w = n * 0.025; if (h && YGO) { const wy = 0.8 * n * (1 - 2 * h / 100) / mmJeu; return [procheY(p, h / 100 * n, wy), procheY(p, (1 - h / 100) * n, wy)]; }
+    return h ? [proche(p, h / 100 * n, w), proche(p, (1 - h / 100) * n, w)] : [peak(p, 1, n * 0.2), peak(p, n * 0.8, n - 1)]; };
   // Dos Pokémon classique (bordure bleu foncé) : le tourbillon qui touche le cadre est bleu lui aussi,
   // la recherche « couleur différente de la bordure » s'arrêtait dans le dessin (dos du Noctali et du Gengar, 29/11/2026).
   // Le bord du cadre y est une droite nette : on prend le saut de couleur moyenné sur toute la bande, comme pour une bordure holo.
   // bords : les 4 bords déjà posés sur cette photo, à garder tels quels (type changé après coup) ; en les cherchant à nouveau, on pouvait
   // en trouver un autre, et le cadre se posait par rapport à lui (Empiflor Aquapolis, 28/12/2026 : bordure droite de 0,4 mm)
-  const BO = hint && hint.bords, ox = BO ? [BO[0] / 100 * W, BO[3] / 100 * W].map(Math.round) : outer(col, W, hint && hint.x), oy = BO ? [BO[4] / 100 * H, BO[7] / 100 * H].map(Math.round) : outer(row, H, hint && hint.y);
+  const BO = hint && hint.bords, ox = BO ? [BO[0] / 100 * W, BO[3] / 100 * W].map(Math.round) : outer(col, W, hint && hint.x, 59), oy = BO ? [BO[4] / 100 * H, BO[7] / 100 * H].map(Math.round) : outer(row, H, hint && hint.y, 86);
   const bord = (P, o, dir, span) => { let r = 0, g2 = 0, bb = 0, k = 0; for (let i = o + dir * Math.max(2, Math.round(span * 0.008)); Math.abs(i - o) <= span * 0.02; i += dir) { r += P[i * 3]; g2 += P[i * 3 + 1]; bb += P[i * 3 + 2]; k++; } return k ? [r / k, g2 / k, bb / k] : [0, 0, 0]; };
   const marine = c => c[2] > c[0] + 25 && c[2] > c[1] + 10 && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
   const dos = [[colC, ox, 1, 0], [colC, ox, -1, 1], [rowC, oy, 1, 0], [rowC, oy, -1, 1]].filter(([P, o, dir, j]) => marine(bord(P, o[j] - (dir < 0 ? 1 : 0), dir, o[1] - o[0]))).length >= 3; // 3 côtés sur 4 : un bord mal trouvé ne fait pas rater le dos
@@ -2456,6 +2463,34 @@ function ctrDetect(img, hint, type = CTR.type) {
         if (court ? part >= 0.6 : part <= 0.5) pose(ci, w);
       });
     }
+  }
+  /* Yu-Gi-Oh!, recto (29/12/2026, Jérémie sur une photo cadrée serré : le trait « sur l'intérieur ») : la bordure d'une carte
+     Yu-Gi-Oh! est son liseré gris-bleu, 2,2 mm (de 1 à 3,3 mm selon le centrage), sombre contre le cadre de couleur. Les lectures
+     du dessus s'y trompaient sur une photo de vendeur sur deux, même avec un contour juste : la ligne du © est aussi sombre que le
+     liseré et le trait du bas filait jusqu'au cadre du texte (5,1 mm), le haut jusqu'à la barre du nom (3,3 à 4,5 mm), ou le trait
+     s'arrêtait dans le dégradé du liseré (1,1 mm). On lit donc chaque côté dans 12 tranches (couleur médiane de chaque rang : le
+     texte du © n'y pèse pas) : le saut le plus net entre 0,9 et 3,4 mm du bord. Le côté est gardé si au moins 7 tranches tombent
+     d'accord à 0,3 mm ; sinon le trait reste où les lectures du dessus l'ont mis (cadre noir ou blanc, carte abîmée).
+     Banc : /mnt/project-files/outils-banc/allegement-29-12/soir/ (centrage-banc.js, cadre-ygo-proto.py). */
+  // (pas de « !dos » ici : le liseré gris-bleu foncé d'une carte Yu-Gi-Oh! passe souvent pour le dos bleu d'une carte Pokémon)
+  if (YGO) {
+    // couleur médiane d'un rang de la tranche : rang q, points along (un sur deux)
+    const med3 = (vert, q, along) => { const n = along.length, R = new Uint8Array(n), G = new Uint8Array(n), B = new Uint8Array(n); for (let k = 0; k < n; k++) { const o = (vert ? along[k] * W + q : q * W + along[k]) * 4; R[k] = d[o]; G[k] = d[o + 1]; B[k] = d[o + 2]; } R.sort(); G.sort(); B.sort(); const m = n >> 1; return [R[m], G[m], B[m]]; };
+    const d3 = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]), N = 12;
+    [[true, ox[0], 1, oy, (ox[1] - ox[0]) / 59], [true, ox[1] - 1, -1, oy, (ox[1] - ox[0]) / 59], [false, oy[0], 1, ox, (oy[1] - oy[0]) / 86], [false, oy[1] - 1, -1, ox, (oy[1] - oy[0]) / 86]].forEach(([vert, o, dir, lg, pm], ci) => {
+      if (!(pm > 3)) return; // carte trop petite sur la photo pour y lire un liseré
+      const a0 = lg[0] + (lg[1] - lg[0]) * 0.1, pas = (lg[1] - lg[0]) * 0.8 / N, lim = vert ? W : H, h = Math.max(2, Math.round(0.25 * pm)), k0 = Math.round(0.9 * pm), k1 = Math.round(3.4 * pm), deb = k0 - h - 1, v = [];
+      for (let j = 0; j < N; j++) {
+        const along = []; for (let u = Math.round(a0 + j * pas); u < a0 + (j + 1) * pas; u += 2) along.push(u);
+        const P = []; for (let k = deb; k <= k1 + h + 1; k++) { const q = o + dir * k; P.push(q < 0 || q >= lim ? null : med3(vert, q, along)); }
+        const g = P.map((c, i) => i >= h && i + h < P.length && P[i - h] && P[i + h] ? d3(P[i - h], P[i + h]) : 0); let best = -1;
+        for (let i = h + 1; i < P.length - h - 1; i++) { if (g[i] < 35 || (best >= 0 && g[i] <= g[best])) continue; let m = g[i] > g[i + 1]; for (let e = -h; e <= h && m; e++) if (g[i + e] > g[i]) m = false; if (m) best = i; }
+        if (best >= 0) v.push(deb + best);
+      }
+      if (v.length < 7) return; v.sort((a, c) => a - c); const w = v[v.length >> 1];
+      if (v.filter(x => Math.abs(x - w) <= 0.3 * pm).length < 7) return;
+      if (ci === 0) Lc[1] = (ox[0] + w) / W * 100; else if (ci === 1) Lc[2] = (ox[1] - w) / W * 100; else if (ci === 2) Lc[5] = (oy[0] + w) / H * 100; else Lc[6] = (oy[1] - w) / H * 100;
+    });
   }
   return Lc;
 }
