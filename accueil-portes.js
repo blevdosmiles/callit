@@ -114,11 +114,11 @@
     tx.innerHTML = `<div class="id"><b>${esc(cw.dataset.nm)}</b><small>${esc(cw.dataset.set)}</small><b class="p">${esc(cw.dataset.px)}</b></div>` + etat.slice(1).map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
     st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     [...tx.firstChild.children].forEach((e, i) => vis(e, 3850 + i * 160, 6200, 'translateY(8px) scale(.9)'));
-    // le résultat : la note PSA, puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
+    // le résultat : la note CallIt! (29/12/2026, Jérémie : plutôt que « PSA »), puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
     if (note) {
       const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
-      re.innerHTML = `<p><small>PSA</small><b>${note[0]}</b></p>` + [['Centrage', bgsCentrage(pire, null)], ['Coins', 10], ['Bords', 10], ['Surface', 10]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
+      re.innerHTML = `<p><small>${esc(tr('Note CallIt!'))}</small><b>${note[0]}</b></p>` + [['Centrage', bgsCentrage(pire, null)], ['Coins', 10], ['Bords', 10], ['Surface', 10]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
       st.append(re); vis(re, 14450, 17550, 'translateY(8px) scale(.96)');
       re.querySelectorAll('i').forEach((e, i) => vis(e, 14900 + i * 220, 18150, 'scale(.5)'));
     }

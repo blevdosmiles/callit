@@ -87,8 +87,8 @@
 .acx-t .id .p { color: #7ff0b4; }
 /* Le résultat de l'analyse, à la place de la loupe sur téléphone, à droite de la carte sur ordinateur */
 .acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 144px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: radial-gradient(circle at 50% 30%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
-.acx-r p { display: flex; align-items: baseline; gap: 6px; margin: 0 0 4px; }
-.acx-r p small { font-size: 13px; color: rgba(255, 255, 255, .8); }
+.acx-r p { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin: 0 0 4px; }
+.acx-r p small { white-space: nowrap; font-size: 13px; color: rgba(255, 255, 255, .8); }
 .acx-r p b { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1; }
 .acx-r div { display: flex; align-items: center; justify-content: space-between; height: 20px; font-size: 13px; }
 .acx-r i { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #7ff0b4; }
