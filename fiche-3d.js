@@ -193,7 +193,8 @@
       requestAnimationFrame(loop);
       // La nébuleuse démarre une fois la carte posée : son premier dessin est lourd et figeait la carte en plein vol (14/12/2026)
       const apresVol = () => new Promise(ok => { const t = () => document.documentElement.classList.contains('vt-fiche') ? setTimeout(t, 50) : ok(); t(); });
-      couleurs(me.src).then(u => apresVol().then(() => { if (vivant()) window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), u, vivant, true); }));
+      const k = me.key, meme = () => vivant() && me.key === k; // les couleurs peuvent arriver après le passage à une autre carte (Magmar sur fond bleu, 29/12/2026) : elles sont alors ignorées
+      couleurs(me.src).then(u => apresVol().then(() => { if (!vivant()) return; window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), null, vivant, true); if (u && meme()) CallItAttente.reteinter(el, u, meme); }));
     };
     return me;
   }
@@ -262,7 +263,7 @@
     }
     entourer(me);
     const vivant = () => K === me && me.key === c.key && me.el.isConnected;
-    couleurs(src).then(u => { if (vivant() && CallItAttente.reteinter) CallItAttente.reteinter(me.el, u, vivant); });
+    couleurs(src).then(u => { if (vivant() && CallItAttente.reteinter) CallItAttente.reteinter(me.el, u || [], vivant); }); // image illisible : teintes par défaut, jamais celles de la carte d'avant
   }
   // Première ou dernière carte de la liste : elle avance un peu et revient
   function bute(sens) {

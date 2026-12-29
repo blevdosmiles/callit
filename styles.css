@@ -348,14 +348,11 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 .lc-cle b { font-size: var(--t-l, 1.15rem); font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
 .lc-cle span { display: flex; align-items: center; gap: 6px; font-size: var(--t-s); color: var(--muted); line-height: 1.25; }
 /* colonnes à la largeur de leur texte : « media 30 d », « avg. 30 d » dépassaient à 360 px (17/12/2026) */
-.lc-cles.lc-ventes { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 2px; align-items: end; }
-.lc-ventes .lc-cle:not(:last-child) .lc-k { display: none; }
-.lc-ventes .lc-cle:last-child { padding-left: 8px; }
-.lc-ventes .lc-cle { padding: 6px 6px 5px; margin: 0; border-radius: var(--r-s); }
-.lc-ventes .lc-cle span { white-space: nowrap; gap: 5px; }
-.lc-ventes .lc-cle:not(:last-child) b { font-size: var(--t-m); font-weight: 600; }
-.lc-ventes .lc-cle:last-child { padding-right: 0; }
-@media (max-width: 340px) { .lc-ventes .lc-cle:last-child .lc-k { display: none; } .lc-ventes .lc-cle { padding-left: 3px; padding-right: 3px; } }
+.lc-cles.lc-ventes { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 4px; }
+.lc-ventes .lc-cle { padding: 4px 8px; margin: 0; border-radius: var(--r-s); }
+.lc-ventes .lc-cle .lc-k { display: none; }
+.lc-ventes .lc-cle span { white-space: nowrap; }
+.lc-ventes .lc-cle b { font-size: var(--t-m); font-weight: 600; }
 .lc-cle.on { background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .lc-cle.on b { color: var(--gain); }
 .lc-cle:last-child { text-align: right; align-items: flex-end; }
@@ -1071,6 +1068,7 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 .fc-id > a { flex: 1 1 0; min-width: 0; max-width: none; }
 .fc-id span, .fc-id b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fc-id i { font-style: normal; }
+.fc-id .fc-set { text-align: left; } /* cartes-set.css l'aligne à droite dans l'onglet Infos */
 .fc-id span { font-size: var(--t-s); line-height: 18px; color: var(--muted); font-weight: 600; }
 .fc-id b { font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
 .fc-nom { flex: 1 1 auto; min-width: 0; height: 50px; position: relative; }
@@ -1216,6 +1214,30 @@ body[data-face="marche"] .fiche .fiche-img { max-width: 170px; }
 @media (min-width: 700px) {
   .fiche .fiche-img { max-width: none; }
   .fc-top { margin-top: 0; }
+  .fiche-g { min-width: 0; }
+}
+/* Téléphone et tablette droite : la colonne de gauche ne contient que la carte, qui reste collée en haut sur tablette */
+@media (min-width: 700px) and (max-width: 899px) { .fiche-g { height: 100%; } }
+/* Ordinateur (29/12/2026) : sous la carte, les deux boutons puis « Premier prix par langue » ; la colonne est haute, elle défile avec la page */
+@media (min-width: 900px) {
+  .fiche-g .fiche-a { position: static; }
+  .fiche .fiche-a .fiche-img.f3d-on, .fiche .fiche-a .fiche-img.f3d-att, .fiche .fiche-a .fiche-img.fc-sansimg { margin-top: 0 !important; }
+  .fiche-a .fc-btns { margin-top: 16px; }
+  .fiche-a .fc-ajout { flex: 1 1 auto; min-width: 0; padding: 0 12px; }
+  .fiche-a .fc-envie { flex: none; padding: 0 16px; }
+  .fc-langues > .sect { padding-top: 24px; align-items: baseline; }
+  .fc-langues > .sect .h2 { font-size: 16px; white-space: nowrap; }
+  .fc-langues > .chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; overflow: visible; }
+  .fc-langues > .chips .chip { justify-content: center; min-width: 0; padding: 0; gap: 4px; }
+  .fc-langues > .chips .cnd-n { display: none; } /* le nom de l'état s'affiche au survol */
+  .fc-langues > .chips .cnd-d { margin-right: 0; }
+  .fc-langues .cm-langs .extlink { padding: 0 8px 0 12px; gap: 4px; }
+  .fc-langues .cm-langs .extlink b { hyphens: auto; overflow-wrap: anywhere; }
+  .fiche-g { position: sticky; top: min(84px, calc(100vh - var(--hg, 2000px) - 16px)); } /* plus haute que l'écran : elle défile puis s'arrête sur son bas (hauteur : ficheColonne, app.js) */
+  .fc-price .fc-offres { margin-top: 4px; }
+  .fc-price { position: relative; }
+  .fc-sous { height: 36px; }
+  .fc-price .fc-pill { position: absolute; top: 16px; right: 16px; margin: 0; }
 }
 
 /* ---------- Modèle d'écran (27/11/2026) : accueil ---------- */
