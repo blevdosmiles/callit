@@ -309,7 +309,7 @@
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
     const etat = pastille(ref.cc || 'NM'); // état en couleur (18/12/2026)
     const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, R, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
-    const rep = vu ? AE.reperes(a, c, face) : ''; // les défauts entourés sur la photo, comme sur la carte du Scanner
+    const rep = vu ? AE.reperes(a, c, face, f) : ''; // les défauts entourés sur la photo, comme sur la carte du Scanner
     const why = psaE < psaC ? F('limitée par l’état {0}', etat) : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', etat);
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, g = m && m.notes && m.notes.PSA && m.notes.PSA[note];
     const gp = g && g.med ? prixUser(g.med, m.devise) : null;
@@ -771,6 +771,12 @@
   document.addEventListener('submit', ev => {
     if (!(ev.target.dataset && ev.target.dataset.enCheck && isCheck())) return;
     ev.preventDefault(); verifier(String(new FormData(ev.target).get('q') || '').trim());
+  });
+  // Une case de l'analyse touchée : la photo montre la face concernée, et seulement ses défauts (annonce-etat.js)
+  document.addEventListener('callit:case', ev => {
+    const AE = window.CallItAnnonceEtat, c = isCheck() && chk.ref && cardOf(chk.ref.card), k = ev.detail.k; if (!c || !chk.a || chk.a === 'wait' || !chk.ctr || chk.ctr === 'wait' || chk.adj) return;
+    const f = AE.suit(chk.a, c, chk.ctr, k, chk.ctr[chk.face] ? chk.face : 'recto'), bouge = f !== chk.face || k && AE.caches(); if (!bouge) return;
+    chk.face = f; if (k) AE.oeil(false); draw2();
   });
   document.addEventListener('click', ev => {
     const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-ae-oeil], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent], [data-av-ok], [data-av-non], [data-av-caler], [data-av-pas], [data-av-photo], [data-av-prix]'); if (!t || !isCheck()) return;

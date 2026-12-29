@@ -2887,7 +2887,7 @@ function ctrIa() {
   /* Les lignes, leurs mots et leurs couleurs sont celles de « Vérifier une annonce » (AE.cases, annonce-etat.js) : un seul compte rendu
      partout (29/12/2026, Jérémie). La phrase courte et les défauts entourés sont dans le détail de la ligne. */
   const AE = CallItAnnonceEtat, dn = ctrCentre10(agFace('recto'), agFace('verso')), partout = fx.some(x => x.j.raye_partout);
-  const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb })));
+  const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard })));
   const rows = AE.cases(N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = k === 'ctr' ? [] : AE.zones(ctrFacesZ(fx), k), rien = k !== 'ctr' && sc >= 9 && !zk.length && !(k === 'surface' && partout);
     const mot = sc == null ? F(word) : k === 'ctr' ? ctr.mot : rien ? F('Rien de visible') : AE.mot(k, sc, zk, partout);
     const dit = PI.lignes[k] ? esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1)) : '', parDef = zk.some(z => z.q); // chaque défaut a sa phrase : la phrase de la ligne ne se répète pas
@@ -3163,11 +3163,12 @@ const ctrRond = z => !ctrTypeDef(z) ? '' : z.large ? `<i class="ctr-rond lg ${ct
 function ctrZooms(zs, att) { // att : l'attribut du bouton pour une annonce (annonce-etat.js)
   if (!zs.length) return '';
   return `<div class="ctr-defs">${zs.map((z, i) => { const ty = ctrTypeDef(z);
-    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span>${ty ? `<b>${F(CTR_TYPES_DEF[ty])}</b>` : ''}${z.q ? `<span>${esc(z.q)}</span>` : ''}</span></div>`; }).join('')}</div>`;
+    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span><b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b><span${ty ? ' class="ctr-dq"' : ''}>${esc(z.ou ? z.dit || (ty ? F(CTR_TYPES_DEF[ty]) : '') : z.q)}</span></span></div>`; }).join('')}</div>`;
 }
 // zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
-function ctrZoomView(i, zs) {
-  const N = zs ? null : ctrNote(), z = zs ? zs[i] : N.zooms[i]; if (!z) return;
+// Dans le gros plan, ‹ et › (ou un glissement) passent au défaut suivant de la même case (29/12/2026). d : la fenêtre déjà ouverte
+function ctrZoomView(i, zs, d) {
+  const N = zs ? null : ctrNote(), tous = zs || N.zooms, z = tous[i]; if (!z) return;
   const row = zs ? [z.k, { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[z.k], null, 'À vérifier', ''] : N.rows.find(r => r[0] === z.k), im = new Image();
   im.onload = () => {
     const W = im.naturalWidth, H = im.naturalHeight, { hw, hh, cx, cy } = ctrZoomBox(z);
@@ -3183,9 +3184,16 @@ function ctrZoomView(i, zs) {
       trace(); g.setLineDash([lw * 3, lw * 2]); g.lineWidth = lw * 1.5; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }
     else if (ctrTypeDef(z)) { const col = getComputedStyle(document.documentElement).getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(2, cv.width / 230);
       g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 1.5; g.strokeStyle = col; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
-    const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';
-    d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap"><b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>${z.q || row[4] ? `<span>${esc(z.q || row[4])}</span>` : ''}</div>` : ''}</form>`;
+    const neuf = !d; if (neuf) { d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; } else if (!d.isConnected) return;
+    const pas = tous.length > 1, fl = (s, t) => pas ? `<button type="button" class="ctr-zv-pas" data-pas="${s}" aria-label="${F(t)}">${s < 0 ? '‹' : '›'}</button>` : '';
+    d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap${pas ? ' pas' : ''}">${fl(-1, 'Précédent')}<div>${z.ou ? `<b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou)}</b>` : `<b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>`}${z.dit || z.q || row[4] ? `<span>${esc(z.dit || z.q || row[4])}</span>` : ''}</div>${fl(1, 'Suivant')}</div>` : ''}</form>`;
+    const va = s => ctrZoomView((i + s + tous.length) % tous.length, zs, d);
+    d.querySelectorAll('[data-pas]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); va(+b.dataset.pas); }));
+    d.onkeydown = e => { if (pas && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); va(e.key === 'ArrowLeft' ? -1 : 1); } };
+    d.ontouchstart = e => { d._x = e.touches.length === 1 ? e.touches[0].clientX : null; };
+    d.ontouchend = e => { const dx = d._x == null ? 0 : e.changedTouches[0].clientX - d._x; if (pas && Math.abs(dx) > 48) { e.preventDefault(); va(dx > 0 ? -1 : 1); } };
     d.querySelector('.ph-view-in').appendChild(cv);
+    if (!neuf) return;
     document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', () => d.close()); d.showModal();
   };
   im.src = z.img;
@@ -3247,7 +3255,7 @@ function ctrIaFaces(raw) {
   return ['recto', 'verso'].map(face => { const img = imgOf(face), r = img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null)); return r && r.j && r.j.visible !== false ? { j: cor ? CallItDefauts.corrige(r.j, img, face) : r.j, face, img } : null; }).filter(Boolean);
 }
 // Les faces lues, au format des défauts d'une annonce (AE.zones, annonce-etat.js)
-const ctrFacesZ = fx => ({ faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
+const ctrFacesZ = fx => ({ scan: true, faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
 function ctrNote(raw) {
   const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv), main = [rr, rv].find(r => r && !r.courbe);
   const fx = ctrIaFaces(raw), ias = fx.map(x => x.j);

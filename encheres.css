@@ -315,6 +315,22 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .en-4 { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .en-4 > span { display: grid; } .en-4 small { font-size: 12px; color: var(--text2); } .en-4 b { font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
 :root[data-theme="dark"] .en-ana { background: var(--card-bg); }
 /* Défauts sur la photo de l'annonce : mêmes cercles et même œil que la carte du Scanner (defauts.css) ; les traits du centrage s'effacent */
-.av-ctr-img .dcar-t { right: 8px; bottom: 8px; } .av-ctr-img.dcar-on .ctr-line { display: none; }
+.av-ctr-img .dcar-t { right: 24px; bottom: 28px; } .av-ctr-img.dcar-on .ctr-line { display: none; }
 .av-ctr-img.dcar-on .av-count { display: none; } .av-ctr-img .dcar-p { z-index: 4; }
 .ae-c { flex-basis: 100%; color: var(--text2); } .ae-c b { color: var(--ink); }
+
+/* La case touchée et la carte (29/12/2026, Jérémie) : seulement ses défauts ; pour le centrage, les quatre marges, la plus large en couleur */
+[data-ae-k="ctr"] .dcar-on .dcar-p, [data-ae-k="coins"] .dcar-on .dcar-p:not([data-k="coins"]), [data-ae-k="bords"] .dcar-on .dcar-p:not([data-k="bords"]), [data-ae-k="surface"] .dcar-on .dcar-p:not([data-k="surface"]),
+[data-ae-k="ctr"] .aa.ici .aa-pin, [data-ae-k="coins"] .aa.ici .aa-pin:not([data-k="coins"]), [data-ae-k="bords"] .aa.ici .aa-pin:not([data-k="bords"]), [data-ae-k="surface"] .aa.ici .aa-pin:not([data-k="surface"]) { display: none; }
+[data-ae-k="ctr"] .aa.ici .aa-cat, [data-ae-k="coins"] .aa.ici .aa-cat:not([data-k="coins"]), [data-ae-k="bords"] .aa.ici .aa-cat:not([data-k="bords"]), [data-ae-k="surface"] .aa.ici .aa-cat:not([data-k="surface"]) { opacity: .4; }
+.aa.ici .aa-pin[data-ae-zoom] { pointer-events: auto; cursor: zoom-in; }
+.ae-mg { display: none; position: absolute; inset: 0; z-index: 3; pointer-events: none; } .aa.ici .ae-mg { inset: auto; }
+[data-ae-k="ctr"] .dcar-on .ae-mg, [data-ae-k="ctr"] .aa.ici .ae-mg { display: block; }
+.ae-mb { position: absolute; box-sizing: border-box; background: rgba(255,255,255,.28); --m: #16161a; }
+.ae-mb.ok { --m: #0e8a4f; } .ae-mb.mid { --m: #c2660a; } .ae-mb.loss { --m: #cf3a30; }
+.ae-mb.w { background: color-mix(in srgb, var(--m) 72%, transparent); }
+.ae-mb.g { border-right: 1.5px solid #fff; } .ae-mb.d { border-left: 1.5px solid #fff; } .ae-mb.h { border-bottom: 1.5px solid #fff; } .ae-mb.b { border-top: 1.5px solid #fff; }
+.ae-mb b { position: absolute; z-index: 1; min-width: 20px; padding: 0 4px; border-radius: 999px; border: 1px solid #fff; background: rgba(20,20,24,.82); color: #fff; font: 700 11px/16px var(--sans); text-align: center; box-sizing: border-box; }
+.ae-mb.w b { background: var(--m); }
+.ae-mb.g b { left: 2px; top: 50%; transform: translateY(-50%); } .ae-mb.d b { right: 2px; top: 50%; transform: translateY(-50%); }
+.ae-mb.h b { top: 2px; left: 50%; transform: translateX(-50%); } .ae-mb.b b { bottom: 2px; left: 50%; transform: translateX(-50%); }

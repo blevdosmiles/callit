@@ -175,11 +175,18 @@
       (Array.isArray(j.zones) ? j.zones : []).forEach((z, i) => { if (z && CRIT[z.critere] && isFinite(+z.x) && isFinite(+z.y)) { const e = c.z[i] || null, mv = e && e.mv; out.push({ n: ++n, f, img, j, i, ty: z.type || '', k: z.critere, x: mv ? mv.x : +z.x, y: mv ? mv.y : +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), e }); } });
       c.add.forEach((a, ai) => out.push({ n: ++n, f, img, j, ai, k: a.k, x: a.x, y: a.y, t: 6, e: { v: 'add', tag: a.tag, autre: a.autre } }));
     });
+    // Rangés comme dans le compte rendu et sur une annonce (29/12/2026) : Coins, Bords, Surface ; recto d'abord, puis de haut en bas
+    const CR = ['coins', 'bords', 'surface'];
+    const o0 = it => { const z = it.ai == null ? it.j.zones[it.i] : it; return [+z.x, +z.y]; }; // place d'origine : déplacer un repère ne change pas l'ordre ; n ne bouge jamais
+    out.sort((a, b) => CR.indexOf(a.k) - CR.indexOf(b.k) || (a.f === b.f ? 0 : a.f === 'recto' ? -1 : 1) || o0(a)[1] - o0(b)[1] || o0(a)[0] - o0(b)[0]);
     /* Numéro affiché (nn), 22/12/2026, Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? » : le défaut du
        verso qui est le même endroit qu'un défaut du recto porte son numéro ; les autres se suivent. n reste le repère interne. */
     try { const d = jumeaux(out), par = {}; let m = 0; out.forEach(it => { if (!d.has(it.n)) par[it.n] = it.nn = ++m; }); out.forEach(it => { if (d.has(it.n)) it.nn = par[d.get(it.n)] || ++m; }); } catch (er) { out.forEach(it => { it.nn = it.n; }); }
     return out;
   }
+
+  // Le numéro d'un défaut de l'analyse, le même que sur la carte et dans « Vérifier les défauts »
+  const numero = (img, k, x, y) => { const it = tous(ctrIaFaces(true)).find(t => t.img === img && t.k === k && Math.abs(t.x - x) < .06 && Math.abs(t.y - y) < .06); return it ? it.nn : null; };
 
   // ---------- Écran « Défauts repérés » ----------
   const Fx = (k, ...a) => typeof F === 'function' ? F(k, ...a) : k;
@@ -564,31 +571,37 @@
   const OEIL = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
   const reperes = () => tous(typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []).filter(it => !(it.e && it.e.v === 'no'));
   const bouton = () => `<button type="button" class="dcar-t" data-dc="vus" aria-pressed="${vus}" aria-label="${esc(Fx('Défauts'))}" title="${esc(Fx('Défauts'))}">${OEIL}</button>`; // 21/12/2026, Jérémie : « on pourrait juste mettre l'œil »
-  const pin = (it, st) => `<button type="button" class="dcar-p" data-dc="n" data-n="${it.n}" data-f="${it.f}" style="${st}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}">${it.nn}</button>`;
+  const pin = (it, st) => `<button type="button" class="dcar-p" data-dc="n" data-k="${it.k}" data-n="${it.n}" data-f="${it.f}" style="${st}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}">${it.nn}</button>`;
   // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros (positions en px)
   const ecarte = (pts, d0) => { pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < d0) { if (d) { p.x += dx / d * (d0 - d); p.y += dy / d * (d0 - d); } else p.y += d0; } } }); return pts; };
   const enCarte = (v, a, b) => b - a > 1 ? (v - a) / (b - a) * 100 : v;
   // Téléphone : la petite carte (photo en « cover » dans un cadre 63/88) ; les cercles se posent une fois l'image chargée
-  function hero(c) {
-    const im = c.querySelector('img'), btn = c.querySelector('.ctr-hero-img'), img = CTR.img, its = reperes().filter(it => it.img === img);
-    if (!im || !btn || !its.length) return;
-    c.classList.toggle('dcar-on', vus); c.insertAdjacentHTML('beforeend', bouton());
-    const pose = () => { if (!im.naturalWidth || !c.isConnected) return; btn.querySelectorAll('.dcar-p').forEach(e => e.remove());
+  // Une case de l'analyse touchée (annonce-etat.js) : la carte passe sur la face concernée ; « Recto / Dos » revient à l'autre
+  const faceVue = face => { const d = ctrFacesVues()[face], r = d && typeof agFace === 'function' ? agFace(face) : null; return d ? { img: d.img, L: d.L, lr: r && r.lr, tb: r && r.tb, ec: r && r.ecard } : null; };
+  const bandes = (face, carte) => { const f = faceVue(face), AE = window.CallItAnnonceEtat; return f && AE && AE.marges ? AE.marges(f, face, carte) : ''; };
+  const cible = (k, vue) => { const AE = window.CallItAnnonceEtat, fx = typeof ctrIaFaces === 'function' ? ctrIaFaces() : []; return k && AE && AE.faceDe ? AE.faceDe(ctrFacesZ(fx), k, { recto: faceVue('recto'), verso: faceVue('verso') }, vue) : vue; };
+  function hero(c, face) {
+    const im = c.querySelector('img'), btn = c.querySelector('.ctr-hero-img'), F0 = ctrFacesVues(); if (!im || !btn) return;
+    if (!F0[face]) face = CTR.side === 'verso' ? 'verso' : 'recto'; const img = (F0[face] || {}).img || CTR.img, tousIts = reperes(), its = tousIts.filter(it => it.img === img), mg = bandes(face);
+    c.dataset.face = face; c.querySelectorAll('.dcar-t, .dcar-f').forEach(e => e.remove()); if (!tousIts.length && !mg) return;
+    const src = typeof ctrSrc === 'function' ? ctrSrc(img) : img; if (im.getAttribute('src') !== src) im.src = src;
+    c.classList.toggle('dcar-on', vus); c.insertAdjacentHTML('beforeend', bouton() + (F0.recto && F0.verso ? `<button type="button" class="dcar-f" data-dc="face">${esc(Fx(face === 'recto' ? 'Recto' : 'Dos'))}</button>` : ''));
+    const pose = () => { if (!im.naturalWidth || !c.isConnected || c.dataset.face !== face) return; btn.querySelectorAll('.dcar-p, .ae-mg').forEach(e => e.remove());
       const w = im.clientWidth, h = im.clientHeight, k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
       const pts = ecarte(its.map(it => ({ it, x: (w - dw) / 2 + it.x / 100 * dw, y: (h - dh) / 2 + it.y / 100 * dh })), 19);
-      btn.insertAdjacentHTML('beforeend', pts.map(p => pin(p.it, `left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px`)).join('')); };
-    if (im.complete) pose(); else im.addEventListener('load', pose, { once: true });
+      btn.insertAdjacentHTML('beforeend', (mg ? `<span class="ae-mg" style="left:${im.offsetLeft + (w - dw) / 2}px;top:${im.offsetTop + (h - dh) / 2}px;width:${dw}px;height:${dh}px">${mg}</span>` : '') + pts.map(p => pin(p.it, `left:${(im.offsetLeft + p.x).toFixed(1)}px;top:${(im.offsetTop + p.y).toFixed(1)}px`)).join('')); };
+    if (im.complete && im.naturalWidth) pose(); else im.addEventListener('load', pose, { once: true });
   }
   // Ordinateur : la carte qui tourne (vitrine de attente-analyse.js). Les cercles sont posés à plat par-dessus la carte (dans
   // la carte en 3D, la face cachée attrapait les clics) : la carte se met à plat, de face, et les cercles de la face visible
   // suivent son rectangle ; ils s'effacent le temps d'un retournement.
   function vitrine(host) {
     host.querySelectorAll('.dcar-ov, .dcar-t').forEach(e => e.remove());
-    const faces = typeof ctrFacesVues === 'function' ? ctrFacesVues() : {}, its = reperes(), cw = host.querySelector('.aa-cw'); if (!its.length || !cw) return;
+    const faces = typeof ctrFacesVues === 'function' ? ctrFacesVues() : {}, its = reperes(), cw = host.querySelector('.aa-cw'); if (!cw || !its.length && !['recto', 'verso'].some(f => bandes(f, true))) return;
     const W = 172, H = 240, ov = document.createElement('div'); ov.className = 'dcar-ov';
-    for (const f of ['recto', 'verso']) { const d = faces[f], L = d && Array.isArray(d.L) && d.L.length === 8 ? d.L : null, here = d ? its.filter(it => it.img === d.img) : []; if (!here.length) continue;
+    for (const f of ['recto', 'verso']) { const d = faces[f], L = d && Array.isArray(d.L) && d.L.length === 8 ? d.L : null, here = d ? its.filter(it => it.img === d.img) : [], mg = d ? bandes(f, true) : ''; if (!here.length && !mg) continue;
       const pts = ecarte(here.map(it => ({ it, x: (L ? enCarte(it.x, L[0], L[3]) : it.x) / 100 * W, y: (L ? enCarte(it.y, L[4], L[7]) : it.y) / 100 * H })), 15);
-      ov.insertAdjacentHTML('beforeend', `<div class="dcar-l" data-f="${f}">${pts.map(p => pin(p.it, `left:${(p.x / W * 100).toFixed(2)}%;top:${(p.y / H * 100).toFixed(2)}%`)).join('')}</div>`); }
+      ov.insertAdjacentHTML('beforeend', `<div class="dcar-l" data-f="${f}">${mg ? `<div class="ae-mg">${mg}</div>` : ''}${pts.map(p => pin(p.it, `left:${(p.x / W * 100).toFixed(2)}%;top:${(p.y / H * 100).toFixed(2)}%`)).join('')}</div>`); }
     host.appendChild(ov); host.insertAdjacentHTML('beforeend', bouton()); montre(host);
     const card = cw.querySelector('.aa-card');
     const suit = () => { if (!ov.isConnected) return; requestAnimationFrame(suit); if (!vus) return;
@@ -601,6 +614,13 @@
     host.classList.toggle('dcar-on', vus); const cw = host.querySelector('.aa-cw'); if (!cw) return;
     cw.classList.toggle('dcar-plat', vus); if (vus) cw.dispatchEvent(new CustomEvent('callit:loupe', { bubbles: true, detail: { on: true } })); // la carte se met à plat, de face
   }
+  // Une case touchée : les défauts s'affichent, et la carte montre la face concernée
+  document.addEventListener('callit:case', ev => {
+    const k = ev.detail.k, h = document.querySelector('.ctr-hero-c'), v = document.querySelector('.ctr-vit'); if (!k || !h && !v) return; finLoupe(); vus = true;
+    document.querySelectorAll('.dcar-t').forEach(t => t.setAttribute('aria-pressed', 'true'));
+    if (h) hero(h, cible(k, h.dataset.face || CTR.side));
+    if (v) { montre(v); const cw = v.querySelector('.aa-cw'), ov = v.querySelector('.dcar-ov'), la = ov && ov.dataset.f || 'recto', f = cible(k, la); if (cw) cw.dispatchEvent(new CustomEvent('callit:loupe', { bubbles: true, detail: { on: true, face: f } })); }
+  });
   // La loupe ronde sur un défaut (ordinateur) : la photo de l'analyse, grossie 3 fois autour du repère, à côté du cercle
   function loupe(b) {
     const n = +b.dataset.n, it = reperes().find(x => x.n === n), face = b.closest('.dcar-ov'), host = b.closest('.ctr-vit');
@@ -624,6 +644,7 @@
     e.preventDefault(); e.stopPropagation();
     if (b.dataset.dc === 'vus') { vus = !vus; if (!vus) finLoupe(); document.querySelectorAll('.dcar-t').forEach(t => t.setAttribute('aria-pressed', String(vus)));
       document.querySelectorAll('.ctr-hero-c').forEach(c => c.classList.toggle('dcar-on', vus)); document.querySelectorAll('.ctr-vit').forEach(montre); return; }
+    if (b.dataset.dc === 'face') { const h = b.closest('.ctr-hero-c'); hero(h, h.dataset.face === 'recto' ? 'verso' : 'recto'); return; }
     if (b.closest('.ctr-vit')) loupe(b); else ouvrir(b.dataset.f, b.dataset.n);
   }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && lz) finLoupe(); });
@@ -634,5 +655,5 @@
     if (lz && !lz.b.isConnected) finLoupe();
   }).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, _capOf: capOf, _garder: garder };
+  window.CallItDefauts = { corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _capOf: capOf, _garder: garder };
 })();

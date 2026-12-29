@@ -973,9 +973,10 @@ a.seal-coll { text-decoration: none; }
 .ctr-rond.lg.v { width: 46%; height: 86%; } .ctr-rond.lg.h { width: 86%; height: 46%; }
 .ctr-defs { display: grid; gap: 8px; flex-basis: 100%; }
 .ctr-def { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; }
-.ctr-def > span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ctr-def > span > b { display: flex; align-items: center; gap: 7px; font-size: 13.5px; }
-.ctr-def > span > b::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--k); flex: none; }
+.ctr-def > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ctr-def > span > b { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.ctr-n { flex: none; display: inline-block; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: #16161a; color: #fff; font: 700 11px/20px var(--sans); text-align: center; } :root[data-theme="dark"] .ctr-def .ctr-n { background: #f6f5f1; color: #16161a; }
+.ctr-dq { display: flex; align-items: baseline; gap: 8px; } .ctr-dq::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--k); flex: none; }
 .ctr-def > span > span { color: var(--muted); }
 .ctr-zoom, .ctr-th { background-color: #101014; overflow: hidden; }
 button.ctr-zoom { position: relative; background-color: #101014; }
@@ -988,6 +989,9 @@ button.ctr-zoom { flex: none; padding: 0; margin: 0; background-color: transpare
 .ctr-zv form { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .ctr-zv-cap { display: flex; flex-direction: column; gap: 2px; max-width: min(92vw, 72vh); padding: 8px 14px; border-radius: 12px; background: rgba(10,10,12,.72); text-align: center; color: #fff; font-size: var(--t-s); }
 .ctr-zv-cap span { color: rgba(255,255,255,.78); }
+.ctr-zv-cap.pas { flex-direction: row; align-items: center; gap: 8px; padding: 8px; width: min(92vw, 420px); box-sizing: border-box; } .ctr-zv-cap.pas > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ctr-zv-cap .ctr-n { margin-right: 8px; background: #fff; color: #16161a; }
+.ctr-zv-pas { flex: none; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font: 400 26px/40px var(--sans); cursor: pointer; }
 .ctr-why { display: block; font-size: var(--t-s); color: var(--muted); margin-top: 2px; }
 .ctr-tag { display: inline-block; vertical-align: 1px; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: var(--r-pill); white-space: nowrap; color: var(--muted); border: 1px solid var(--line); }
 .ctr-tag.m { color: var(--gain); border-color: color-mix(in srgb, var(--gain) 35%, transparent); }

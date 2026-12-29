@@ -190,7 +190,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .ctr-hero-c > .ctr-hero-img { position: relative; display: block; width: 100%; }
 .dcar-t { position: absolute; z-index: 3; display: inline-flex; flex-direction: row; min-height: 0; margin: 0; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.7); background: rgba(20,20,24,.7); color: #fff; font: 600 12px/1.2 var(--sans); cursor: pointer; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 .dcar-t[aria-pressed="true"] { background: #fff; border-color: #fff; color: #16161a; }
-.ctr-hero-c .dcar-t { left: 6px; bottom: 6px; }
+.ctr-hero-c .dcar-t { left: 24px; bottom: 28px; } /* ni sur un coin ni au milieu d'un bord : les numéros et les marges y sont */
 .ctr-vit { position: relative; }
 /* 21/12/2026 (Jérémie : « l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
    coin haut gauche du cadre, en face de la pastille de couleur */
@@ -207,3 +207,8 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 @media (min-width: 900px) { .ctr-hero-c .dcar-t { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .dcar-on .dcar-p { animation: dcar-in .18s ease-out; } }
 @keyframes dcar-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* Recto / Dos sur la petite carte de l'analyse (téléphone), quand les défauts sont montrés (29/12/2026) */
+.dcar-f { display: none; position: absolute; z-index: 3; right: 24px; bottom: 28px; height: 32px; min-height: 0; margin: 0; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: rgba(20,20,24,.7); color: #fff; font: 600 12px/1 var(--sans); cursor: pointer; }
+.dcar-on .dcar-f { display: block; }
+@media (min-width: 900px) { .ctr-hero-c .dcar-f { display: none; } }
