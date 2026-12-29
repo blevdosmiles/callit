@@ -136,9 +136,9 @@
   /* Notes entières (30/12/2026, Jérémie : « pourquoi 4,5 et pas 4 ou 5 ? », puis « 9,5 genre si y a un point blanc, ou micro rayure aussi ») :
      arrondies vers le bas ; 9,5 reste pour le centrage presque parfait et pour un seul défaut minuscule sur la face. */
   const entier = n => n === 9.5 ? 9.5 : Math.floor(n);
-  const seulPoint = (j, k, code) => { const l = Object.values((j.zones_lues || {})[k] || {}).filter(x => x !== 'net' && x !== 'cache'); return !(j.corr || {})[k] && l.length === 1 && l[0] === code; };
+  const seulPoint = (j, k) => !(j.corr || {})[k] && CallItPSA.pointSeul(j.zones_lues) === k;
   function sousFace(j, face) {
-    const coins = seulPoint(j, 'coins', 'pointe') ? 9.5 : niveau(j, 'coins'), bords = seulPoint(j, 'bords', 'un_point') ? 9.5 : niveau(j, 'bords');
+    const coins = seulPoint(j, 'coins') ? 9.5 : niveau(j, 'coins'), bords = seulPoint(j, 'bords') ? 9.5 : niveau(j, 'bords');
     const lue = (j.corr || {}).surface ? null : j.surface_lue /* surface corrigée par le propriétaire : son niveau compte */, ta = String(j.taches || ''), dg = String(j.degats || '');
     let surface = Math.min(lue ? lue.avant : niveau(j, 'surface'), lue ? lue.note : 10, N_PLI[j.plis] || 10);
     if (ta === 'nette' || ta === 'legere' && !(CallItPSA.tacheDouteuse && CallItPSA.tacheDouteuse(j))) surface = Math.min(surface, face === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5);

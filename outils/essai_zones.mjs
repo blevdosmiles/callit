@@ -127,7 +127,7 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
   for (const [nom, side, z, attendu] of VRAIES) { const j = lire(z, side), c = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${c} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} » · ${j.etat}`); cas.push([`${nom} : ${attendu}`, c === attendu && j.psa[1] === attendu]); }
   const j1 = lire(Z({ coins: { ...N, hd: 'blanchi' }, bords: { ...B, bas: 'cache' }, plis: 'net', ou: 'en travers du texte', x: 50, y: 80 }));
   cas.push(
-    ['1 coin « pointe » : 9', cap(Z({ coins: { ...N, hg: 'pointe' } })) === 9],
+    ['1 seul point blanc minuscule (coin ou bord) : 10 possible ; 2 coins, ou un coin et un bord : 9', cap(Z({ coins: { ...N, hg: 'pointe' } })) === 10 && cap(Z({ bords: { ...B, haut: 'un_point' } })) === 10 && cap(Z({ coins: { ...N, hg: 'pointe', hd: 'pointe' } })) === 9 && cap(Z({ coins: { ...N, hg: 'pointe' }, bords: { ...B, haut: 'un_point' } })) === 9],
     ['3 coins « pointe » : 8', cap(Z({ coins: { hg: 'pointe', hd: 'pointe', bg: 'pointe', bd: 'net' } })) === 8],
     ['1 coin blanchi : 8 ; 3 coins blanchis : 7', cap(Z({ coins: { ...N, bd: 'blanchi' } })) === 8 && cap(Z({ coins: { hg: 'blanchi', hd: 'blanchi', bg: 'blanchi', bd: 'net' } })) === 7],
     ['coin arrondi : 4 ; blanc continu sur un morceau de bord : 4, sur deux : 3 ; coin arrondi et bord usé ensemble : 3', cap(Z({ coins: { ...N, hg: 'arrondi' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure', bas: 'usure' } })) === 3 && cap(Z({ coins: { ...N, hg: 'arrondi' }, bords: { ...B, haut: 'usure' } })) === 3],

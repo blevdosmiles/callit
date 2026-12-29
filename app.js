@@ -2976,7 +2976,7 @@ function ctrPsaInfo(N, fx) {
   // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
   lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
-    su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
+    su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(x => x && x.cap < 10).sort((a, b) => a.cap - b.cap)[0];
   // Seul le centrage limite la note : la note au-dessus et le centrage qu'elle demande (28/12/2026, idée du rapport TAG)
   let mieux = null;
   if (lim && lim.k === 'ctr' && N.by === 'ctr' && !cs[0].approx && !cs[0].courbe) { const i = cs[1] === 'verso' ? 2 : 1, w = cs[0].worst, sup = PSA_CTR.filter(x => x[0] > cs[0].psa && x[i] < w).pop(), seuil = sup && sup[i];
