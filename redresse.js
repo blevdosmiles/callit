@@ -286,6 +286,9 @@
     // Un rectangle extérieur aux coins arrondis (au moins 2, aucun carré) est déjà la carte, ou sa pochette : on ne cherche rien dedans
     const S0 = pix(img), k0 = S0.w / W, arO = coinsArrondis(S0, pick.P.map(([x, y]) => [x * k0, y * k0])), dejaUneCarte = arO.filter(v => v === 1).length >= 2 && !arO.includes(0);
     const carteDedans = dejaUneCarte ? [] : cands.filter(c => { if (c.area * 1.3 > pick.area || c.area * 1.7 < pick.area || c.score < best.score * 0.85 || !dedans(c, pick)) return false;
+      // Dans le même sens que la toploader (29/12/2026, Noctali VMAX sur fond noir) : un morceau du dessin plus large que haut
+      // passait pour une carte couchée dans une toploader debout, et la carte s'affichait tournée d'un quart de tour
+      const ax = axeL(c), ao = axeL(pick); if (Math.abs(ax[0] * ao[0] + ax[1] * ao[1]) < 0.9) return false;
       // plus étroite ET moins haute : un rectangle qui garde les bords gauche et droit de la carte (bande du nom → texte) n'est pas une carte dedans
       const hauteur = o => Math.max(len(o.P[0], o.P[1]), len(o.P[1], o.P[2])), rl = largeur(pick) / largeur(c), rh = hauteur(pick) / hauteur(c);
       if (rl < 1.16 || rl > 1.35 || rh < 1.04 || rh > 1.35) return false; // toploader : 76 / 63 = 1,21 en largeur ; pochette de couleur → cadre imprimé : 1,16
@@ -1366,7 +1369,10 @@
      plus petit que la carte, et le recalage fin l'accrochait au bas du cadre jaune. Désormais :
      - le contour trouvé sur les bords, s'il entoure ce cadre de près, est gardé (seule l'orientation vient de l'image) ;
      - sinon, pour un scan rogné, le bord de la carte est le premier bord net au-delà du cadre (versDehors) ;
-     - sans bord net, le cadre de l'image est posé tel quel et la carte reste « pas repérée » : à caler à la main. */
+     - sans bord net, le cadre de l'image est posé tel quel et la carte reste « pas repérée » : à caler à la main.
+     29/12/2026 (Noctali VMAX sur fond noir, Jérémie : « comment il peut pas reprendre les contours selon l'original ? ») : un
+     contour qui semblait sûr n'était jamais comparé à l'image. o.verifie : il l'est aussi, et seule une carte retrouvée pour de
+     bon (trouver, sans les rattrapages) peut le remplacer ; au moindre doute, il reste tel quel. */
   // Le contour E (trouvé par les bords) et le cadre R (venu de l'image) désignent-ils la même carte ? Coins en px de la photo.
   // Renvoie le décalage k (E[(i + k) % 4] est le coin i de la carte), ou -1. Scan rogné : E doit entourer R, de 5 % au plus.
   function accordRef(E, R, rognee) {
@@ -1391,12 +1397,25 @@
     const aire = Q.reduce((v, p, i) => { const n = Q[(i + 1) % 4]; return v + p[0] * n[1] - n[0] * p[1]; }, 0), sg = aire > 0 ? 1 : -1;
     return C.every(([x, y]) => Q.every((p, i) => { const n = Q[(i + 1) % 4], l = Math.hypot(n[0] - p[0], n[1] - p[1]) || 1; return sg * ((n[0] - p[0]) * (y - p[1]) - (n[1] - p[1]) * (x - p[0])) / l >= -tol; }));
   }
+  /* Contrôle rapide d'un contour qui semble sûr : on l'ajuste sur l'image de la carte (affiner, 0,1 s, contre 0,8 s pour trouver).
+     S'il ne bouge presque pas, il est bon. Mesuré le 29/12/2026 : contours justes, 1 % au plus ; faux, 3 % ou plus. Une image
+     rognée (vieux sets) est plus petite que la carte : on tolère davantage. C : coins en px de la photo. */
+  function contourConfirme(img, ref, C) {
+    const W = img.naturalWidth, H = img.naturalHeight, len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), h = (len(C[0], C[3]) + len(C[1], C[2])) / 2 || 1;
+    try { const X = window.CallItContourRef, a = X.affiner(img, ref, C.map(([x, y]) => [x / W, y / H])), tol = X.rognee(ref) ? 0.045 : 0.015;
+      return !!a && a.s >= 0.5 && a.q.every(([x, y], i) => len([x * W, y * H], C[i]) <= h * tol);
+    } catch (e) { return true; }
+  }
   async function parReference(url, o) {
     const img = RD.img, src = RD.src, face0 = CTR.side; if (!img || !url || !window.CallItContourRef) return false;
     let ref = null; try { ref = await new Promise((ok, ko) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = url; }); } catch (e) { return false; }
     if (RD.img !== img || RD.src !== src || (o && o.si && !o.si())) return false; // une autre photo entre-temps, ou plus sur l'écran qui l'a demandé
-    let r = null; try { r = window.CallItContourRef.trouver(img, ref, { souple: !(o && o.bleu) }); } catch (e) { r = null; }
-    const W = img.naturalWidth, H = img.naturalHeight;
+    const W = img.naturalWidth, H = img.naturalHeight, verifie = !!(o && o.verifie);
+    // Les 4 côtés suivent un bord net d'un bout à l'autre : c'est le vrai bord, plus sûr que l'image (Gengar Diamant et Perle : l'image le
+    // décalait de 3 %). Mesuré le 29/12/2026 : ce Gengar 1, contours faux 0,96 au plus.
+    if (verifie && (frameCover(img, frameCorners().map(([x, y]) => [x / W, y / H])) >= 0.97 || contourConfirme(img, ref, frameCorners()))) return 'garde';
+    let r = null; try { r = window.CallItContourRef.trouver(img, ref, { souple: !(o && o.bleu) && !verifie }); } catch (e) { r = null; }
+    if (verifie && (!r || !formeCarte(r.q, W, H))) return false;
     if (!r && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.affiner) {
       // 21/12/2026 (Mewtwo-ex de Jérémie, petite photo floue) : image de la carte pas retrouvée dans la photo. On part du contour
       // des bords et on l'ajuste sur l'image de la carte ; gardé seulement si la ressemblance monte nettement et qu'il bouge peu.
@@ -1405,7 +1424,7 @@
     }
     // 28/12/2026 (Lugia 30 ans dans l'ombre) : dessin pas retrouvé pour de bon, contour vérifié sans tenir compte de la lumière
     // ou retrouvé par peu de points (17 pour ce Lugia, et un cadre de travers) : le nouveau contour doit alors ressembler nettement plus.
-    if ((!r || r.souple || r.affine || r.n < 40) && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.caler) {
+    if (!verifie && (!r || r.souple || r.affine || r.n < 40) && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.caler) {
       let a = null; try { a = window.CallItContourRef.caler(img, ref, [frameCorners().map(([x, y]) => [x / W, y / H]), ...(r ? [r.q] : [])]); } catch (e) { a = null; }
       if (a && a.s >= 0.35 && (!r || a.s >= a.ss[1] + 0.06) && formeCarte(a.q, W, H)) r = { q: a.q, n: 0, s: a.s, rognee: window.CallItContourRef.rognee(ref), souple: a.s < 0.42, cale: true };
     }
@@ -1426,12 +1445,13 @@
     const E = RD.auto && !RD.main ? frameCorners() : null, k = E ? accordRef(E, Rpx, !!r.rognee) : -1;
     const Ek = k >= 0 ? frac(E.map((p, i) => E[(i + k) % 4])) : null;
     let pose = null, garde = false, sur = true; // pose : le cadre à poser (null = on garde celui des bords)
-    if (Ek && (!r.rognee || estCarte(Ek))) garde = true; // même carte, et coins arrondis vus sur la photo : c'est bien son bord
+    if (Ek && (!r.rognee || verifie || estCarte(Ek))) garde = true; // même carte, et coins arrondis vus sur la photo : c'est bien son bord
     else if (r.rognee) {
       const av = snapC(); frameFromQuad(r.q); const s2 = versDehors(r.q); Object.assign(FR, JSON.parse(av));
       // Le premier bord net au-delà du cadre est celui que les bords avaient trouvé (à 0,8 % près) : on garde ce contour
       if (Ek && (!s2 || s2.every((p, i) => Math.hypot((p[0] - Ek[i][0]) * W, (p[1] - Ek[i][1]) * H) < FR.h * 0.008))) garde = true;
       else if (s2) pose = s2;
+      else if (verifie) return false;
       else { pose = r.q; sur = false; } // aucun bord net autour : cadre de l'image, plus petit que la carte, à caler à la main
     }
     if (garde && o && o.bleu) {
