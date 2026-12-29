@@ -1743,7 +1743,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cnd-t, .lg-pic, .st-i { font-style: normal; } .cnd-t { white-space: nowrap; } .cnd-t .cnd-d { width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
 .lg-pic { display: inline-block; line-height: 0; vertical-align: -1px; } .lg-pic .lg-flag, .chip .lg-pic .lg-flag { width: 17px; height: 11px; margin: 0; border-radius: 2px; vertical-align: 0; }
 .chip .lg-pic { vertical-align: -2px; } .chip .lg-pic .lg-flag { width: 21px; height: 14px; }
-.lg-pic { margin-right: 3px; } .vd-step .chip .lg-pic, .bl-chips .chip .lg-pic { margin-right: 0; } /* drapeau puis état : un vrai écart entre les deux images */
+.lg-pic + .cnd-t { margin-left: 3px; } /* drapeau puis état : un vrai écart entre les deux images */
 .tile-dr { margin-right: 5px; }
 /* Langue de l'exemplaire (Scanner) : drapeaux seuls, la langue choisie cerclée de vert comme dans Partager (22/12/2026) */
 .chips.ex-lgs { gap: 4px; margin-left: -6px; }
