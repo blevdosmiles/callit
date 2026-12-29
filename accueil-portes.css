@@ -57,10 +57,13 @@
 .acx-ok svg { display: block; width: 100%; height: 100%; }
 .acx-ok circle { fill: #22a565; }
 .acx-ok path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.acx-l { filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
-.acx-l.v { top: -8px; bottom: -8px; width: 0; margin-left: -.75px; border-left: 1.5px dashed #fff; }
-.acx-l.h { left: -8px; right: -8px; height: 0; margin-top: -.75px; border-top: 1.5px dashed #fff; }
-.acx-l.n { border-color: #22c55e; }
+/* Traits fins, les mêmes que dans « Vérifier le centrage » (29/12/2026, Jérémie : « si tu les mets tous les deux côte à côte, ils font la taille du
+   bord » : sur la carte de 84 px, la bordure fait 3 à 4 px et les deux traits de 1,5 px, avec leur liseré, la couvraient). --tw, --th : styles.css.
+   Le trait est centré par sa marge : son transform sert à l'animation (accueil-portes.js). */
+.acx-l { filter: drop-shadow(0 0 var(--th, .6px) rgba(0, 0, 0, .95)); --tl: #fff; }
+.acx-l.n { --tl: #22c55e; }
+.acx-l.v { top: -8px; bottom: -8px; width: 0; margin-left: calc(var(--tw, 1px) / -2); border-left: var(--tw, 1px) solid var(--tl); border-image: repeating-linear-gradient(to bottom, var(--tl) 0 4px, transparent 4px 7px) 0 0 0 1; }
+.acx-l.h { left: -8px; right: -8px; height: 0; margin-top: calc(var(--tw, 1px) / -2); border-top: var(--tw, 1px) solid var(--tl); border-image: repeating-linear-gradient(to right, var(--tl) 0 4px, transparent 4px 7px) 1 0 0 0; }
 .acx-m { opacity: 1; display: grid; place-items: center; place-content: center; width: 0; height: 0; }
 .acx-m b { padding: 3px 6px; border-radius: 6px; background: #fff; color: #16161a; font: 600 11px/1.2 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); opacity: 0; }
 .acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; top: -18px; } .acx-m.ba { left: 50%; top: calc(100% + 18px); }

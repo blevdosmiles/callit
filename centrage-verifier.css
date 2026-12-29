@@ -105,9 +105,11 @@
 @media not all and (any-pointer: coarse) { .vc-outils .vc-lock { display: none; } }
 .vc-bloque, .vc-bloque .ctr-wrap { touch-action: none; }
 .vd .vd-img { position: relative; max-width: 132px; }
-.vd-t { position: absolute; pointer-events: none; filter: drop-shadow(0 0 .6px rgba(0,0,0,.9)); }
-.vd-t.v { top: 0; bottom: 0; border-left: 1px dashed var(--tb); } .vd-t.h { left: 0; right: 0; border-top: 1px dashed var(--tb); }
-.vd-t.in { border-color: var(--tc); }
+/* Mêmes traits fins que l'écran des contours (--tw, styles.css) : ici la carte ne fait que 132 px de large */
+.vd-t { position: absolute; pointer-events: none; filter: drop-shadow(0 0 var(--th) rgba(0,0,0,.9)); --tl: var(--tb); }
+.vd-t.in { --tl: var(--tc); }
+.vd-t.v { top: 0; bottom: 0; border-left: var(--tw) solid var(--tl); border-image: repeating-linear-gradient(to bottom, var(--tl) 0 4px, transparent 4px 7px) 0 0 0 1; transform: translateX(calc(var(--tw) / -2)); }
+.vd-t.h { left: 0; right: 0; border-top: var(--tw) solid var(--tl); border-image: repeating-linear-gradient(to right, var(--tl) 0 4px, transparent 4px 7px) 1 0 0 0; transform: translateY(calc(var(--tw) / -2)); }
 /* Largeur de chaque bordure en mm, posée sur la photo comme une cote (Jérémie, 07/12/2026) */
 .vc-cph { position: absolute; inset: 0; pointer-events: none; }
 .vc-cp { position: absolute; transform: translate(-50%, -50%); display: inline-flex; align-items: baseline; gap: 1px; padding: 1px 5px; border-radius: 5px; background: rgba(12, 14, 13, .72); color: #fff; font-size: 11px; line-height: 1.35; white-space: nowrap; }
