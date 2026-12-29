@@ -257,7 +257,7 @@
   function view(c) {
     const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vendre ma carte')}</h1></div>`;
 
-    if (!c) return `${top}${videRiche({ demo: 'vendre', titre: F('Vends ta carte au bon prix'), texte: F('Choisis la carte dans ta collection : on te prépare le prix conseillé, le texte de l’annonce et les sites où la vendre dans ton pays.'), actions: [['#/collection', F('Choisir dans ma collection'), true]] })}`;
+    if (!c) return `${top}${videRiche({ demo: 'vendre', titre: F('Vends ta carte au bon prix'), texte: F('On prépare le prix conseillé, le texte de l’annonce et les sites où la vendre.'), actions: [['#/collection', F('Choisir dans ma collection'), true]] })}`;
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';
@@ -267,12 +267,13 @@
     const lab = txt => `<span class="small" style="font-weight:600;align-self:center">${txt}</span>`;
     const auction = V.where === 'ebay' && V.fmt === 'enchere', k = auction ? 'start' : 'fixe', mine = askNum(c, k);
 
-    const s1 = `<div class="chips">${lab(F('État'))}${CONDS.map(([k2]) => B(V.cond === k2, 'cond', k2, k2)).join('')}</div>
-        <div class="vd-def">${CONDS.map(([k2, n]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}><b>${esc(n)}</b> · ${F(COND_DEF[k2] || '')}</div>`).join('')}</div>
-        ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
+    // État : un seul menu, avec sa pastille de couleur (choix.js), au lieu de 7 boutons qui sortaient de l'écran (29/12/2026)
+    const s1 = `<div class="chips vd-etat">${lab(F('État'))}<select class="vd-sel" data-vd-in="cond" aria-label="${F('État')}">${CONDS.map(([k2, n]) => `<option value="${k2}"${V.cond === k2 ? ' selected' : ''}>${esc(tr(n))}</option>`).join('')}</select></div>
+        <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')}</div>`).join('')}</div>
+        ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
         <div class="chips wrap">${lab(F('Sur'))}${B(V.where === 'ebay', 'where', 'ebay', 'eBay')}${B(V.where === 'fb', 'where', 'fb', 'Facebook')}${B(V.where === 'vinted', 'where', 'vinted', 'Vinted')}${paList().map(k2 => B(V.where === k2, 'where', k2, esc(PA_SITES[k2][0]))).join('')}${B(V.where === 'autre', 'where', 'autre', F('Autre site'))}</div>
         <div class="chips"${V.where === 'ebay' ? '' : ' style="visibility:hidden" aria-hidden="true"'}>${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>`; // hors eBay, la ligne garde sa place : « Continuer » ne bouge pas
-    const sum1 = [V.cond, V.lang ? (LANG[V.lang] || { name: V.lang }).name : '', site].filter(Boolean).join(' · ');
+    const sum1 = [(V.lang ? langueH(V.lang) + ' ' : '') + etatH(V.cond), esc(site)].filter(Boolean).join(' · ');
 
     const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(port()).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
         <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="hand" ${V.hand ? 'checked' : ''}><span>${F('Remise en main propre')}</span></label>
@@ -321,6 +322,7 @@
     else if (t.dataset.vdIn === 'ship') { const v = parseFloat(String(t.value).replace(',', '.')); V.ship = isNaN(v) || v < 0 ? 0 : v; V.cur = userCur(); saveV(); render(); }
     else if (t.dataset.vdIn === 'ask') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(c.key, Object.assign({}, ask(c), { [t.dataset.k]: t.value.replace(/[^0-9.,]/g, '').slice(0, 10) })); render(); } }
     else if (t.dataset.vdIn === 'cities') { V.cities = t.value.slice(0, 120); saveV(); render(); }
+    else if (t.dataset.vdIn === 'cond') { if (CONDS.some(x => x[0] === t.value)) { V.cond = t.value; saveV(); render(); } }
   });
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-vd]'); if (!b || !isHere()) return;

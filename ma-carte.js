@@ -99,7 +99,7 @@
 
   function view() {
     if (!imgOf('recto')) return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ma carte')}</h1></div>
-      <div class="pad stack" style="gap:12px"><a class="btn primary" href="#/scanner" style="align-self:flex-start">${F('Scanner une carte')}</a></div>${tabs('')}`;
+      ${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // même écran vide que « À grader ? » (29/12/2026) : un bouton seul laissait la page vide
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ma carte')}</h1></div>
     <div class="pad stack mc" style="gap:12px">
       ${blocCarte()}${blocCentrage()}${blocEtat()}${blocGrader()}

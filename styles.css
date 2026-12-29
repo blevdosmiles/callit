@@ -1739,6 +1739,13 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cnd-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; vertical-align: 1px; }
 .lg-flag { display: inline-block; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: none; margin-right: 10px; vertical-align: -2px; }
 .chip .lg-flag { width: 18px; height: 12px; margin-right: 7px; }
+/* État ou langue dans une ligne de texte (etatH, langueH, app.js) : pastille et drapeau à la taille du texte, jamais séparés de leur mot */
+.cnd-t, .lg-pic, .st-i { font-style: normal; } .cnd-t { white-space: nowrap; } .cnd-t .cnd-d { width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
+.lg-pic { display: inline-block; line-height: 0; vertical-align: -1px; } .lg-pic .lg-flag, .chip .lg-pic .lg-flag { width: 17px; height: 11px; margin: 0; border-radius: 2px; vertical-align: 0; }
+.chip .lg-pic { vertical-align: -2px; } .chip .lg-pic .lg-flag { width: 21px; height: 14px; }
+.lg-pic + .cnd-t { margin-left: 3px; } /* drapeau puis état : un vrai écart entre les deux images */
+.fc-ebay-langs .chip .lg-pic { margin-right: 4px; } /* drapeau puis nombre d'annonces : la puce est en flex, l'espace écrit entre les deux ne compte pas */
+.tile-dr { margin-right: 5px; }
 /* Langue de l'exemplaire (Scanner) : drapeaux seuls, la langue choisie cerclée de vert comme dans Partager (22/12/2026) */
 .chips.ex-lgs { gap: 4px; margin-left: -6px; }
 .scn-carte .scn-ex .chip.ex-lg, .chip.ex-lg { padding: 0 9px; min-height: 36px; background: none; border-color: transparent; box-shadow: none; }
@@ -2287,7 +2294,7 @@ html.premiere #app > .loading .sub { display: none; }
 /* Scellés trouvés et caméos sur une ligne ; un mot long se coupe, rien ne passe dessous */
 .st-autre { display: flex; column-gap: 20px; }
 .st-autre > * { min-width: 0; } .st-autre .st-lien span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st-autre .st-lien svg { flex: none; }
-.st-autre > :last-child:not(:first-child) { flex: none; }
+.st-autre > :first-child:not(:last-child) { flex: none; } /* les caméos, courts, d'abord et entiers ; le lien des scellés, plus long, se coupe s'il le faut */
 @media (max-width: 375px) { .srch-ligne .ce-menu { padding: 0 8px 0 11px; gap: 3px; } .srch-ligne .ce-menu.mis { padding-right: 11px; } .srch-ligne .ce-menu.mis > svg { display: none; } }
 /* Langue, État, « Cartes / Scellés » sur une ligne : le bouton État passait sous « Cartes » en allemand, espagnol et italien, et sur petit téléphone (26/12/2026) */
 .srch-ligne .ce-menu > .fls { display: inline-flex; align-items: center; gap: 5px; overflow: visible; } .srch-ligne .fls .lg-flag { margin: 0; }

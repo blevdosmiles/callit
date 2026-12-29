@@ -637,10 +637,13 @@
   // Petit écran : deux annonces dans la boutique, pour garder le produit bien visible au-dessus
   const PLACES = () => (innerHeight < 720 ? 2 : 3);
   const DITE = { 'zh-tw': 'zh', 'zh-cn': 'zh', th: 'id' }, nomLangue = l => (l === 'zh' ? tr('Chinois') : l && l !== 'id' && LANG[l] ? tr(LANG[l].name) : ''); // « id » : thaï ou indonésien, le titre ne dit pas toujours lequel
+  // La langue en drapeau, comme partout (règle du 28/12/2026). « zh » et « id » : deux écritures, deux pays, et le titre de l'annonce ne le
+  // dit pas : celui du produit (x) quand on le connaît, sinon le mot reste
+  const drapeau = (l, x) => { if (typeof LANG_FLAG === 'undefined' || typeof langueH !== 'function') return ''; const p = x && typeof sealedLangDite === 'function' ? sealedLangDite(x) : '', c = LANG_FLAG[l] ? l : p && DITE[p] === l ? p : ''; return c ? langueH(c) : ''; };
   const chezEbay = o => {
     const dom = o.site === 'befr' ? 'be' : o.site;
     const note = confiance(o.av) < 3 ? '★ ' + (Math.round(o.av.pc * 10) / 10).toLocaleString(LOCALE) + ' %' : '', qui = !note ? tr('peu d’avis') : o.pro ? tr('vendeur pro') : note;
-    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui, o.loin ? origine(o) : ''], taxe: o.taxe, pays: o.pays, prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, note, peu: confiance(o.av) === 3 };
+    return { nom: o.site === marches()[0] ? 'eBay' : 'eBay.' + dom, sous: [nomLangue(o.langue), qui, o.loin ? origine(o) : ''], taxe: o.taxe, pays: o.pays, prix: o.prix, port: o.port, total: o.total, lien: ebayLink(o.u), im: o.im, note, peu: confiance(o.av) === 3, lg: o.langue };
   };
   const rechercheEbay = (x, E, suite = '') => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(E ? requete(E, marches()[0]) : x.name)}${suite}`);
   /* Cardmarket. Dans la boutique : l'offre la moins chère du guide de prix du jour ; loin sous le prix moyen, c'est rarement la même
@@ -655,8 +658,9 @@
   // Le prix tel qu'il s'écrit, sans centimes à partir de 10 (prixAff, app.js) : le port qui suit aussi
   const ecrit = o => (o.prix ? prixAff(o.prix) : 1e9);
   const port = o => (o.port == null ? tr('+ port') : !o.port ? tr('port offert') : F('+ {0} de port', ecrit(o) >= 10 ? money(Math.ceil(toUser(o.port) - 1e-9), userCur(), 0) : eur(o.port)));
-  const ligne = o => `<a class="oa-l" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><span class="oa-q"><b>${esc(o.nom)}</b><span>${esc(maj(o.sous.filter(Boolean).join(', ')))}</span></span>
-    <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}<span>${esc(tr(o.lien.partner ? 'Lien partenaire' : 'Lien sans commission'))}</span></span></a>`;
+  // Le drapeau devant le nom de la langue (boutique : une ligne par langue), ou à sa place quand elle n'est qu'une précision sous « eBay »
+  const ligne = (o, x) => { const d = drapeau(o.lg, x), n = d && nomLangue(o.lg), sous = o.sous.filter(Boolean), dit = d && o.nom !== n && sous[0] === n; return `<a class="oa-l" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><span class="oa-q"><b>${d && o.nom === n ? d + ' ' : ''}${esc(o.nom)}</b><span>${dit ? d + ' ' + esc(maj(sous.slice(1).join(', '))) : esc(maj(sous.join(', ')))}</span></span>
+    <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}<span>${esc(tr(o.lien.partner ? 'Lien partenaire' : 'Lien sans commission'))}</span></span></a>`; };
   const vide = n => Array.from({ length: n }, () => '<div class="oa-l oa-vide" aria-hidden="true"><span class="oa-q"><b></b><span></span></span><span class="oa-p"><b></b><span></span></span></div>').join('');
 
   /* Chercher ailleurs : le nom du produit et le pays sont déjà remplis. De simples liens, rien n'est lu ni recopié chez eux.
@@ -693,14 +697,14 @@
     let l = [...new Set([mienne, deuxieme(x), ...suite])].filter(c => tete[c]).slice(0, PLACES()).map(c => ({ ...tete[c], nom: nomLangue(c) || tr('Autre langue'), sous: [tete[c].nom, tete[c].sous[1]], des: true }));
     if (!l.length) l = choisir(offres, 1).map(chezEbay); // des annonces, mais aucune ne dit sa langue
     if (!l.length) l = [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: rechercheEbay(x, E, '&LH_BIN=1') }];
-    return [...l, chezCardmarket(x)].map(ligne).join('');
+    return [...l, chezCardmarket(x)].map(o => ligne(o, x)).join('');
   }
   // Sur la fiche : la langue choisie juste au-dessus. Rien dans cette langue : on le dit, puis les annonces dont le prix est sous la photo
   function surFiche(x, lu, lang) {
     const { E, offres, encheres } = lu, code = codeDe(lang), c = langueTrouvee(x, offres, code), dedans = c === code, recherche = rechercheEbay(x, E);
     const l = c ? enLangueDe(offres, c).map(o => ({ ...o, sous: o.sous.slice(dedans ? 1 : 0) })) : choisir(offres, 3).map(chezEbay).sort(parPrix);
     const rien = l.length && !dedans && !aLire(lu, code) ? `<p class="oa-rien">${esc(F('Aucune annonce en {0} pour l’instant.', langNames([lang])[0]))}</p>` : '';
-    return `<div class="oa-ls">${rien}${[...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)].map(ligne).join('')}</div>
+    return `<div class="oa-ls">${rien}${[...(l.length ? l : [{ nom: 'eBay', sous: [], voir: tr('Voir les annonces'), lien: recherche }]), chezCardmarket(x, lang)].map(o => ligne(o, x)).join('')}</div>
       ${ebayEncheres(encheres.filter(o => (!o.langue || o.langue === code) && Date.parse(o.fin) > Date.now()).slice(0, 3))}${ailleurs(x, lang, l.length && recherche)}`;
   }
   /* Boosters vintage pesés ou gradés : les enchères, puis l'achat direct. Seulement les vendeurs bien notés (98 % d'avis positifs, 50 avis) : à
@@ -726,7 +730,7 @@
   function lignePesee(o) {
     const l = ebayLink(o.url), g = o.g ? o.g.toLocaleString(LOCALE) + ' g' : '', dit = [o.note, o.poids ? tr(o.poids === 'lourd' ? 'Lourd' : 'Léger') : o.pese ? tr('Pesé') : '', g].filter(Boolean).join(' · ');
     return `<a class="fc-ench-l" href="${esc(l.url)}" ${ebayRel(l)} title="${esc(o.titre + ebayAvisT(o.av))}">${o.im ? `<img src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
-      <span class="fc-ench-t"><span class="pz-dit">${esc(dit)}</span><span class="fc-ench-titre">${esc(o.titre)}</span><span class="small">${esc([nomLangue(o.langue), ebayAvis(o.av)].filter(Boolean).join(' · '))}</span></span>
+      <span class="fc-ench-t"><span class="pz-dit">${esc(dit)}</span><span class="fc-ench-titre">${esc(o.titre)}</span><span class="small">${drapeau(o.langue) ? drapeau(o.langue) + ' ' + esc(ebayAvis(o.av)) : esc([nomLangue(o.langue), ebayAvis(o.av)].filter(Boolean).join(' · '))}</span></span>
       <span class="fc-ench-p"><b>${esc(prixEn(o.prix, o.devise))}</b>${o.fin ? `<span class="fc-ebay-reste" data-fin="${esc(o.fin)}">${esc(ebayReste(o.fin))}</span><span class="small">${esc(F(o.n > 1 || (!o.n && UI !== 'fr') ? '{0} enchères' : '{0} enchère', o.n))}</span>` : `<span class="small">${esc(tr('Achat direct'))}</span><span class="small">${esc(port({ prix: o.eur, port: o.port }))}</span>`}</span></a>`;
   }
   const corpsPeses = l => (l && l.length ? `<div class="fc-ench">${l.map(lignePesee).join('')}</div><p class="oa-plus">${esc(tr('Poids annoncé par le vendeur. Lourd : sans doute une holo. Léger : sans doute pas.'))}${ebayLink(l[0].url).partner ? ' ' + esc(tr('Liens partenaires')) + '.' : ''}</p>`
@@ -782,7 +786,7 @@
     const o = lu && meilleure(x, lu), pic = `<span class="thumb seal">${o && o.im ? `<img class="seal-photo" src="${esc(o.im)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : sealPic(x, 26)}</span><span class="oa-vn">${esc(nom(x))}</span>`;
     if (!lu) return `<a class="oa-v" href="#/scelle/${x.id}" data-pid="${x.id}" aria-busy="true">${pic}<b></b><span></span><span></span></a>`;
     if (!o) return `<a class="oa-v" href="#/scelle/${x.id}">${pic}<b class="oa-voir">${esc(tr('Voir les prix'))}</b><span>${esc(tr(lu.muet ? 'eBay ne répond pas' : 'pas d’annonce sûre'))}</span><span></span></a>`;
-    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${esc(maj([o.sous[0], o.note].filter(Boolean).join(' · ')))}</span><span>${esc(origine(o))}</span></a>`;
+    return `<a class="oa-v" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}">${pic}<b><span class="num">${eur(o.prix)}</span> <small>${esc(port(o))}</small></b><span>${drapeau(o.lg, x) ? drapeau(o.lg, x) + ' ' + esc(o.note) : esc(maj([o.sous[0], o.note].filter(Boolean).join(' · ')))}</span><span>${esc(origine(o))}</span></a>`;
   }
   let attente = 0;
 
@@ -844,7 +848,7 @@
     },
     bloc(x, lang, langs) {
       const lu = dejaLu(x, !!lang);
-      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"${haut.id === x.id ? ` style="min-height:${haut.h}px"` : ''}><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
+      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"${haut.id === x.id ? ` style="min-height:${haut.h}px"` : ''}><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${langFlag(l)}${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
         <div class="oa-lignes">${pret(x, lang) ? surFiche(x, lu, lang) : enAttente(x, lang)}</div></section>`;
       return `<section class="oa"><h3>${esc(tr('Où l’acheter'))}</h3><div class="oa-ls"${lu ? '' : ' aria-busy="true"'}>${lu ? enBoutique(x, lu) : vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`;
     },

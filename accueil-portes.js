@@ -64,7 +64,8 @@
   function animerScan(cw) {
     if (cw.dataset.anim || calme() || !cw.animate || app.dataset.apercu) return;
     const im = cw.querySelector('.cimg img'); if (!im) return;
-    if (!im.complete || !im.naturalWidth) { if (!cw.dataset.attend) { cw.dataset.attend = '1'; im.addEventListener('load', () => animerScan(cw), { once: true }); } return; }
+    // Magic, One Piece… : l'image vide d'attente (1 px, app.js IMG_VIDE) n'est pas la carte. La loupe et le gros plan restaient vides (29/12/2026)
+    if (!im.complete || im.naturalWidth < 8) { if (!cw.dataset.attend) { cw.dataset.attend = '1'; const f = () => { if (im.naturalWidth < 8) return; im.removeEventListener('load', f); animerScan(cw); }; im.addEventListener('load', f); } return; }
     if (!cw.offsetWidth) return;
     cw.dataset.anim = '1';
     const st = cw.closest('.scd-st'), src = im.currentSrc || im.src, L = cw.offsetWidth, H = cw.offsetHeight, petit = L < 100, c = BYKEY.get(cw.dataset.key), cadre = cadreDe(c), liste = [];

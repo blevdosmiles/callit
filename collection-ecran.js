@@ -46,8 +46,6 @@
   const goGame = g => switchGame(g, location.hash.split('?')[0]);
 
   /* ---------- Les cartes, prêtes à trier et filtrer ---------- */
-  const stateOf = it => [it.grader ? (it.grader + ' ' + (it.grade || '')).trim() : it.cond, it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
-  const langShort = l => (LANG[l] ? LANG[l].short : l);
   const langName = l => (LANG[l] ? LANG[l].name : l);
   function allRows() {
     const sig = collection.length + '|' + (collection.length ? collection[0].id + collection[collection.length - 1].id : '') + '|' + CARDS.length + '|' + userCur() + '|' + priceDate();
@@ -167,12 +165,12 @@
     const { it, c, e, n } = r, href = `#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}`;
     const val = e ? ownMoney(e.u * n) : '—';
     if (viewMode() === 'grille') {
-      const meta = [numLabel(c), stateOf(it)].filter(Boolean).join(' · ');
-      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${esc(meta)}</span><span class="ce-v num">${val}</span></a>`;
+      const meta = [esc(numLabel(c)), exEtatH(it)].filter(Boolean).join(' · ');
+      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${meta}</span><span class="ce-v num">${val}</span></a>`;
     }
     const pd = ownPaid(it), g = e && pd != null && e.how !== 'paye' ? (e.u - toUser(pd)) * n : null;
     const under = e && e.how === 'paye' ? F('au prix payé') : g != null ? (g >= 0 ? '+' : '') + ownMoney(g) : !e ? (it.grader ? F('à estimer') : F('pas de cote')) : F('payé ?');
-    return `<a class="line" href="${href}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc([langShort(it.lang), stateOf(it), setName(c.set) + ' ' + numCode(c), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${val}</b>${under ? `<span class="${g == null ? '' : g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${esc(under)}</span>` : ''}</span></a>`;
+    return `<a class="line" href="${href}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${[exH(it), esc(setName(c.set) + ' ' + numCode(c)), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · ')}</span></span><span class="px"><b class="num">${val}</b>${under ? `<span class="${g == null ? '' : g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${esc(under)}</span>` : ''}</span></a>`;
   }
 
   /* ---------- Affichage par paquets ---------- */

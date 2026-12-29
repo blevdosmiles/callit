@@ -438,7 +438,7 @@
   }
   function passport() {
     const stamps = Object.entries(marks).filter(([, m]) => m.visited && m.snap).sort((a, b) => b[1].visited.localeCompare(a[1].visited));
-    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Touche « Tamponner mon passeport » sur la fiche d’une boutique quand tu y passes. Ton passeport reste sur ton appareil.</p>`;
+    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Tamponne ton passeport sur la fiche d’une boutique quand tu y passes.</p>`;
     const cities = new Set(stamps.map(([, m]) => norm(m.snap.city || '')).filter(Boolean));
     return `<div class="sect between"><h2 class="h2">Mon passeport</h2><span class="sub">${esc(F(stamps.length > 1 ? '{0} boutiques' : '{0} boutique', stamps.length))}${cities.size ? ' · ' + esc(F(cities.size > 1 ? '{0} villes' : '{0} ville', cities.size)) : ''}</span></div>
       <div class="vy-pass">${stamps.slice(0, 24).map(([id, m]) => `<a class="vy-stamp" href="#/boutique/${encodeURIComponent(id)}"><b data-noi18n>${esc(m.snap.name)}</b><span>${esc(m.snap.city || '')}</span><span>${esc(fdateShort(m.visited))}</span></a>`).join('')}</div>`;
@@ -496,7 +496,7 @@
     const s = findShop(id);
     if (!s) {
       if (!CURATED) loadCurated().then(draw);
-      return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${esc(tr(CURATED ? 'Cette boutique n’est plus dans les recherches gardées sur l’appareil. Cherche à nouveau la ville.' : 'Chargement…'))}</div><a class="btn small" style="margin-top:12px" href="#/voyage">En voyage</a></div>${tabs('')}`;
+      return `<div class="top">${backBtn()}<h1 class="title">Boutique</h1></div><div class="pad"><div class="note">${esc(tr(CURATED ? 'Cette boutique n’est plus dans les recherches gardées sur l’appareil. Cherche à nouveau la ville.' : 'Chargement…'))}</div><a class="btn small" style="margin-top:12px" href="#/voyage">En voyage</a></div>${tabs('')}`;
     }
     const cur = cur0 || curatedFor(s), tg = tagsOf(s, cur), m = marks[s.id] || { tags: [] }, h = parseHours(s.hours);
     // Alerte fiabilité : seulement si au moins 2 visiteurs la donnent (ou moi, ou la fiche CallIt!)

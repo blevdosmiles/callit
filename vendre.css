@@ -34,6 +34,8 @@
 .vd-step .chips::-webkit-scrollbar { display: none; }
 .vd-step .chips .chip { flex: none; }
 .vd-step .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.vd-step .chips.vd-etat { overflow: visible; margin: 0; padding: 0; }
+.vd-sel { flex: none; height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background-color: var(--field); padding: 0 12px; font-size: 16px; }
 
 .vd-sug { gap: 10px; padding: 10px 14px; border-radius: var(--r-s); border: 1.5px dashed color-mix(in srgb, var(--gain) 60%, var(--line)); }
 .vd-sug b { font-size: var(--t-l); color: var(--gain); }

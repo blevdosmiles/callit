@@ -31,6 +31,18 @@ const CAUSE = {
   muet: 'Le service de lecture ne répond plus depuis plus de 10 minutes.',
 };
 
+/* /api/analyses/etat → { panne: true } quand la sonde a raté 3 fois de suite, le seuil de l'alerte (29/12/2026). L'appli le demande
+   avant de faire payer une Analyse complète (credits.js) : du 26 au 28/12, chaque essai prenait ses crédits au membre pour une
+   lecture qui ne pouvait pas partir. Rien d'autre n'est dit (ni la cause ni l'heure). Sans mémoire ou sans réponse : pas de panne. */
+export async function routeAnalysesEtat(request, env, url) {
+  if (url.pathname !== '/api/analyses/etat') return null;
+  const h = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*' };
+  if (request.method !== 'GET') return new Response('{"erreur":"methode"}', { status: 405, headers: h });
+  let panne = false;
+  try { const o = env.R2 && await env.R2.get(ETAT), e = o && await o.json(); panne = !!(e && e.rates >= RATES); } catch (e) { panne = false; }
+  return new Response(JSON.stringify({ panne }), { headers: h });
+}
+
 export async function verifierAnalyses(env, maintenant = Date.now()) {
   if (!env.SUPABASE_SERVICE_KEY || !env.R2) return;
   const o = await env.R2.get(ETAT), e = (o && await o.json().catch(() => null)) || {};
