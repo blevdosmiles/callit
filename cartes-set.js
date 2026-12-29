@@ -190,9 +190,10 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   }
   const assez = q => (q || '').trim().length >= 3 && !/^\d+$/.test(q.trim());
   function versScelles(q, plus = '') { // plus : le lien des caméos, sur la même ligne
-    const boite = l => l + plus ? `<div class="pad st-autre">${l}${plus}</div>` : '';
+    // Les caméos d'abord (29/12/2026) : le lien des scellés arrive parfois 3 s après la page, et poussait celui des caméos de 217 px vers la droite
+    const boite = l => l + plus ? `<div class="pad st-autre">${plus}${l}</div>` : '';
     if (!assez(q)) return boite('');
-    if (!SEALED) return `<div class="pad st-autre"><span data-st-q="${esc(q.trim())}"></span>${plus}</div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
+    if (!SEALED) return `<div class="pad st-autre">${plus}<span data-st-q="${esc(q.trim())}"></span></div>`; // pas encore chargés : la place est gardée, rien ne descend ensuite
     const n = nbScelles(q); return boite(n ? versAutre(q.trim(), 'scelles', n) : '');
   }
   function attendus() {

@@ -44,7 +44,7 @@ const LANG = Object.fromEntries([...LANGS, ...LANGS_RARES].map(([c, n, s]) => [c
 const LANG_MTG = { zhs: 'zh-cn', zht: 'zh-tw' };
 const LANG_OF = { en: 'anglaise', fr: 'française', de: 'allemande', es: 'espagnole', it: 'italienne', pt: 'portugaise', ja: 'japonaise', ko: 'coréenne', 'zh-tw': 'chinoise (trad.)', 'zh-cn': 'chinoise (simpl.)', th: 'thaïe', id: 'indonésienne' };
 const ASIA = new Set(['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id']);
-const ASIA_NOTE = 'Vendue surtout hors Europe : port et douane en plus';
+const ASIA_NOTE = 'Port et douane en plus';
 
 const CONDS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 'Good'], ['LP', 'Light Played'], ['PL', 'Played'], ['PO', 'Poor']];
 /* États en couleur, du vert (Mint) au rouge foncé (Poor), mêmes teintes que le guide des états (scan-continu.js) ; le texte reste écrit (04/12/2026, Jérémie) */
@@ -71,6 +71,16 @@ const LANG_FLAG = (() => {
   };
 })();
 const langFlag = l => LANG_FLAG[l] || '';
+/* Un état s'écrit toujours avec sa pastille de couleur et une langue avec son drapeau, partout dans l'appli (29/12/2026, Jérémie :
+   « les états qui traînent sans la couleur NM ou les langues sans le drapeau »). Ces fonctions rendent du HTML déjà protégé,
+   dans un <i> : bien des listes mettent chaque <span> sur sa ligne (.line .mid span, .tile .mt > span).
+   Les menus <select> d'états ou de langues reçoivent leur pastille ou leur drapeau tout seuls (choix.js). */
+const etatNom = k => (CONDS.find(x => x[0] === k) || ['', k || ''])[1];
+const etatH = (k, long) => (COND_COL[k] ? `<i class="cnd-t">${condDot(k)}${esc(long ? tr(etatNom(k)) : k)}</i>` : esc(long ? tr(etatNom(k)) : k || ''));
+const langueH = l => (LANG_FLAG[l] ? `<i class="lg-pic" role="img" title="${esc(tr(LANG[l].name))}" aria-label="${esc(tr(LANG[l].name))}">${LANG_FLAG[l]}</i>` : esc(LANG[l] ? LANG[l].short : l || ''));
+// Exemplaire d'une collection : « PSA 9 » pour une carte gradée, sinon son état ; « reverse » à la suite
+const exEtatH = it => [it.grader ? esc((it.grader + ' ' + (it.grade || '')).trim()) : etatH(it.cond), it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
+const exH = it => (langueH(it.lang) + ' ' + exEtatH(it)).trim(); // un exemplaire : son drapeau puis son état, sans point entre les deux
 const COND_RANK = Object.fromEntries(CONDS.map(([c], i) => [c, i]));
 const GRADERS = ['PSA', 'CGC', 'BGS', 'PCA', 'AP Grading', 'Autre'];
 const SOUS_NOTES = ['Centrage', 'Coins', 'Bords', 'Surface']; // les 4 notes d'une carte gradée, facultatives (it.sn), écrites sur l'étiquette du slab
@@ -1882,14 +1892,16 @@ function backBtn(to) { return `<button class="iconbtn" data-act="back"${to ? ` d
 // « dès X € » : prix bas Cardmarket (l'offre la moins chère, tous états), sinon la cote
 function fromPrice(c) { const lo = pf(c, 'low'), p = lo > 0 ? lo : price(c); return p > 0 ? 'dès <b>' + eur(p) + '</b>' : 'pas encore de prix'; }
 // Infos d'une vignette sur deux lignes : le set (coupé s'il est long), puis l'année ou le prix
-function metaLines(meta) {
+function metaLines(meta, dr = '') {
   const p = String(meta || '').split(' · ');
-  return p.length < 2 ? `<span>${esc(meta)}</span>` : `<span>${esc(p[0])}</span><span>${esc(p.slice(1).join(' · '))}</span>`;
+  return p.length < 2 ? `<span>${dr}${esc(meta)}</span>` : `<span>${dr}${esc(p[0])}</span><span>${esc(p.slice(1).join(' · '))}</span>`;
 }
 function tile(c, opts = {}) {
 
-  const meta = (c.set.reg === 'ja' && !opts.cote ? (c.langs.length === 1 && c.langs[0] === 'zh-cn' ? 'CN · ' : 'JP · ') : '') + (opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`);
-  return `<a class="tile${opts.voile ? ' voile' : ''}" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${opts.ligne || metaLines(meta)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
+  // Carte d'Asie : le drapeau de sa langue devant le set (avant le 29/12/2026 : « JP » ou « CN » écrit seul sur une ligne)
+  const dr = c.set.reg === 'ja' && !opts.cote && !opts.badge ? `<i class="lg-pic tile-dr" aria-hidden="true">${langFlag(c.langs.length === 1 && langFlag(c.langs[0]) ? c.langs[0] : 'ja')}</i>` : '';
+  const meta = opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`;
+  return `<a class="tile${opts.voile ? ' voile' : ''}" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}<span class="nm">${esc(cardName(c))}</span><span class="mt">${opts.ligne || metaLines(meta, dr)}</span>${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.cm ? cmGo(c) : ''}${opts.bas || ''}</a>`;
 }
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
@@ -2528,7 +2540,7 @@ function viewCentrage(params) {
     ${CTR.img ? '' : ctrNavIntegre()}
     ${okd && res && !res.bad ? '' : `<div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
 </div>`}
-    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li><li>${F('Ensuite : en blanc les bords de la carte, en vert le cadre de l’illustration')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`}
+    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`}
     ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
@@ -4207,7 +4219,7 @@ function agCalc() {
 function viewAGrader() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
   const top = `<div class="top top-start">${backBtn()}<h1 class="title">${F('À grader ?')}</h1></div>`;
-  if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), texte: F('On mesure le centrage sur ta photo, puis on compare le prix de la carte gradée au coût du grading.'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
+  if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
   const A = agCalc(), { uneven, rrOk, psa, p, fee, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
   const q = c ? (PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) : sc ? sc.q : '';
@@ -5261,7 +5273,7 @@ function viewMyDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.', [['#/mondeck/nouveau', 'Créer un deck']])}${tabs('')}`;
   const k = deckNeeds(d), parts = deckParts();
   const row = ({ x: [n, name, set, num, key], own, need, c, p }) => {
-    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<span class="loss">${F('il en manque {0}', need)}</span>` : `<span class="gain">${F('complet')}</span>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
+    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<i class="st-i loss">${F('il en manque {0}', need)}</i>` : `<i class="st-i gain">${F('complet')}</i>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   const editing = deckEditId === d.id;
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
@@ -5297,7 +5309,7 @@ function decksDuMoment() {
     const decks = META.decks.slice(0, 15);
     const hay = d => [d.name, ...(d.list || []).map(x => { const c = x[4] && BYKEY.get(x[4]); return (c ? cardName(c) + ' ' : '') + (x[1] || ''); })].join(' ').toLowerCase();
     body = `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les decks les plus joués</h2></div>
-  <p class="pad small" style="margin:0 0 10px">${F(META.online !== false ? 'Format {0} · {1} tournois en ligne et {2} joueurs, du {3} au {4}. Classés par nombre de places dans le top 8.' : 'Format {0} · {1} tournois et {2} joueurs, du {3} au {4}. Classés par nombre de places dans le top 8.', esc(tr(META.format === 'STANDARD' ? 'Standard' : META.format || 'Standard')), META.tournaments, (META.players || 0).toLocaleString(LOCALE), fdate(META.from), fdate(META.to))}</p>
+  <p class="pad small" style="margin:0 0 10px">${F(META.online !== false ? 'Format {0} · {1} tournois en ligne, {2} joueurs, du {3} au {4}.' : 'Format {0} · {1} tournois, {2} joueurs, du {3} au {4}.', esc(tr(META.format === 'STANDARD' ? 'Standard' : META.format || 'Standard')), META.tournaments, (META.players || 0).toLocaleString(LOCALE), fdate(META.from), fdate(META.to))}</p>
   <div class="pad" style="padding-top:0;padding-bottom:10px"><label for="deckq" class="sr">${F('Chercher un deck ou une carte')}</label><input id="deckq" class="search" type="search" autocomplete="off" placeholder="${F('Chercher un deck ou une carte')}"></div>
   <div class="list" id="metadecks">${decks.map((d, i) => { const c = deckCard(d), k = deckCost(d); return `<a class="line" data-hay="${esc(hay(d))}" href="#/deck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${i + 1}. ${esc(d.name)}</b><span>${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} top 8</span></span><span class="px"><b class="num">${k.t ? eur(k.t) : '—'}</b><span>le deck${k.miss ? ' (≈)' : ''}</span></span></a>`; }).join('')}</div>
   <p class="pad small" id="deckq-none" style="display:none">${F('Aucun deck du moment ne correspond.')}</p>
@@ -5511,7 +5523,7 @@ function viewSearch(params) {
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
   return `${hautRecherche()}
   <form class="pad srch-form" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}">${PKM ? scanBtn('srch-cam', '') : ''}</form>
-  <div class="pad srch-ligne"><div class="chips${cam || filt.length ? ' scroll' : ''} srch-filt">${filtres}<a class="btn small ce-menu" href="#/langues" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 3 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : `<span>${esc(tr('Langue'))}</span>`}${chevBas}</a>${cam ? camChip : ''}<button class="btn small ce-menu${S.minCond === 'EX' ? '' : ' mis'}" data-act="cond" aria-label="${esc(tr('État') + ' : ' + tr(condLabel))}"><span>${esc(tr(S.minCond === 'EX' ? 'État' : CONDS.find(c => c[0] === S.minCond)[1]))}</span>${chevBas}</button></div>${typeTabs}</div>
+  <div class="pad srch-ligne"><div class="chips${cam || filt.length ? ' scroll' : ''} srch-filt">${filtres}<a class="btn small ce-menu" href="#/langues" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 3 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : `<span>${esc(tr('Langue'))}</span>`}${chevBas}</a>${cam ? camChip : ''}<button class="btn small ce-menu${S.minCond === 'EX' ? '' : ' mis'}" data-act="cond" aria-label="${esc(tr('État') + ' : ' + tr(condLabel))}"><span>${S.minCond === 'EX' ? esc(tr('État')) : etatH(S.minCond, true)}</span>${chevBas}</button></div>${typeTabs}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] && !ES ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}
@@ -5544,7 +5556,7 @@ function fixNote(q, fx) {
 // Rien du tout, même en corrigeant : jamais un cul-de-sac, on propose d'autres façons de trouver la carte
 function noResult(q) {
   const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : []; // les noms dans la langue de l'appli (24/12/2026)
-  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc(F('Aucune carte pour « {0} ».', esc((q || '').trim())), `<span class="sub">${F('Essaie seulement le nom, le nom anglais ou le numéro écrit en bas de la carte (par exemple 65/82).')}</span>`)}
+  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
   <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>${autresJeuxRow(q)}
   ${ideas.length ? `<div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div>` : ''}</div></div>`;
 }
@@ -5611,7 +5623,7 @@ function setBrowser(params) {
       return (h.includes('class="seal-logo"') ? h.replace('class="seal-logo"', `class="seal-logo${vu}"`) : h.replace('<img ', `<img class="${vu.trim()}" `)).replace('<img ', `<img data-yp="${esc(id)}" `); };
     return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i), cb = window.CallItCourbes ? window.CallItCourbes.set(st, ix) : ''; // courbe du set complet (courbes-sets.js)
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${(k => k ? esc(k) + ' · ' : '')(codesSet(st))}${t.p ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span>${cb ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))}</span>` : ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span>${cb}</a>`; };
+    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid">${logo(st)}<b>${esc(setName(st))}</b><span>${(k => k ? esc(k) + ' · ' : '')(codesSet(st))}${t.p && !cb ? F(t.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', t.n, eur(t.p)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span>${cb ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))}</span>` : ix && ix.full.n >= 3 ? `<span>${F('Set complet ≈ {0}', eur(ix.full.v))} · ${pct(ix.full.ch)}</span><span>${F('Top 3 cartes')} · ${pct(ix.top.ch)} ${F('sur 30 j')}</span>` : ''}</span>${cb}</a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
   // « International / Asie » à droite du titre : sur leur propre ligne, elles faisaient descendre la liste pour Pokémon seulement
   return `<div class="sect between set-tete"><h2 class="h2">${F('Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
@@ -7095,7 +7107,7 @@ function sealPhoto(x) {
 const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;
 function sealedRow(x, extra, bas = '') {
   const p = sPrice(x);
-  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal"${x.fig && !sealPhoto(x) ? ` data-an="${x.id}"` : ''}>${x.fig && !sealPhoto(x) && window.CallItOuAcheter && CallItOuAcheter.vignette(x) || sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + (origineScelle(x) === 'autre' ? tr('Asie') : tr(ORIGINES[origineScelle(x)])) : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
+  return `<a class="line" href="#/scelle/${x.id}"><span class="thumb seal"${x.fig && !sealPhoto(x) ? ` data-an="${x.id}"` : ''}>${x.fig && !sealPhoto(x) && window.CallItOuAcheter && CallItOuAcheter.vignette(x) || sealPic(x, 26)}</span><span class="mid"><b>${esc(sealNom(x))}</b><span>${esc(x.catFr)}${x.asia ? ' · ' + langueH(sealedLangDite(x) || 'ja') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}${extra ? ' · ' + extra : ''}</span>${bas}</span><span class="px"><b class="num">${p ? eur(p) : '—'}</b><span>${x.low ? 'dès ' + eur(x.low) : p ? 'cote' : 'pas de cote'}</span></span></a>`;
 }
 let sealedShown = 40;
 /* Noms des produits scellés : en anglais (Cardmarket). « Dracaufeu » ne trouvait rien (11/12/2026) : un nom de Pokémon
@@ -7272,7 +7284,7 @@ function mySealedBlock() {
   if (!mesScelles().length) return '';
   if (!SEALED) { loadSealed(); return ''; }
   const rows = sealedCol.map(it => [it, SEALED.byId.get(it.pid)]).filter(r => r[1]);
-  return `<div class="sect between"><h2 class="h2">Mes scellés</h2><span class="sub">${money(sealedValue())}</span></div><div class="list">${rows.map(([it, x]) => sealedRow(x, (LANG[it.lang] ? LANG[it.lang].short : it.lang) + ' · ' + (it.qty || 1) + ' ×')).join('')}</div>`;
+  return `<div class="sect between"><h2 class="h2">Mes scellés</h2><span class="sub">${money(sealedValue())}</span></div><div class="list">${rows.map(([it, x]) => sealedRow(x, (x.asia ? '' : langueH(it.lang) + ' · ') + (it.qty || 1) + ' ×')).join('')}</div>`;
 }
 
 /* ---------- Comptes (Supabase) : connexion par lien e-mail, collection synchronisée ---------- */
@@ -7936,7 +7948,7 @@ async function loadEbay() {
   // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
   const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
-  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? LANG[x.code].short : 'ZH') + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${esc(t)}</button>`).join('')}</div>` : '';
+  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : 'ZH') + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
   const ex = d.exemple && ebayLink(d.exemple.url);
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
@@ -9037,7 +9049,7 @@ function fichePrice(c, lang) {
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
 function mesExemplaires(c) {
   const l = collection.filter(it => it.key === c.key);
-  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${it.qty > 1 ? it.qty + ' × ' : ''}${esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang))} · ${esc(it.grader ? it.grader + ' ' + (it.grade || '') : (CONDS.find(x => x[0] === it.cond) || ['', '—'])[1])}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
+  return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${it.qty > 1 ? it.qty + ' × ' : ''}${langueH(it.lang)} ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—'}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
 }
 // Bouton de la fiche : « Ajouter à ma collection » et « Ajoutée » sont posés l'un sur l'autre, le bouton garde donc toujours la même taille.
 // Un second clic retire la carte ; si on y a noté quelque chose (prix payé, photo, note…), on demande d'abord.
@@ -9265,7 +9277,6 @@ function viewCollection() {
   }
   const qty = items.reduce((s, x) => s + (x.it.qty || 1), 0);
   const nIll = new Set(items.map(x => x.c.i)).size, nLang = new Set(items.map(x => x.it.lang)).size;
-  const state = it => [it.grader ? (it.grader + ' ' + (it.grade || '')).trim() : it.cond, it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
   if (!G()) {
     const p = portfolio();
     const rows = items.map(({ it, c }) => { const e = ownValue(it, c), n = it.qty || 1, pd = ownPaid(it); return { it, c, e, n, tot: e ? e.u * n : 0, g: e && pd != null ? (e.u - toUser(pd)) * n : null }; }).sort((a, b) => b.tot - a.tot);
@@ -9276,7 +9287,7 @@ function viewCollection() {
     ${p.graded ? `<div class="small" style="margin-top:6px">${p.graded > 1 ? p.graded + ' cartes gradées comptées au prix payé. Indique ton estimation sur leur fiche.' : '1 carte gradée comptée au prix payé. Indique ton estimation sur sa fiche.'}</div>` : ''}</div>
     ${revExtra('insurance', p)}
     ${colExtra('curve')}
-    <div class="list" style="margin-top:14px">${rows.map(r => { const { it, c, e, n } = r; return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc([LANG[it.lang] ? LANG[it.lang].short : it.lang, state(it), setName(c.set), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u * n) : '—'}</b><span class="${r.g == null || e.how === 'paye' ? '' : r.g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${under(r)}</span></span></a>`; }).join('')}</div>
+    <div class="list" style="margin-top:14px">${rows.map(r => { const { it, c, e, n } = r; return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${[exH(it), esc(setName(c.set)), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · ')}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u * n) : '—'}</b><span class="${r.g == null || e.how === 'paye' ? '' : r.g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${under(r)}</span></span></a>`; }).join('')}</div>
     ${mySealedBlock()}
     <div class="pad" style="margin-top:14px"><div class="note">${PKM
       ? F('Valeur estimée en {0} : cote {1} du jour, ajustée selon l’état et la langue de chaque carte. Ce sont des règles générales du marché, pas des ventes mesurées.', esc(userCur()), esc(SRC()))
@@ -9298,7 +9309,7 @@ function viewCollection() {
   const tabsG = [...(DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['set', 'Sets'], ['lang', 'Langues']];
   return head + `<div class="pad sub" style="margin-top:2px">${qty} carte${qty > 1 ? 's' : ''} · ${nIll} illustrateur${nIll > 1 ? 's' : ''} · ${nLang} langue${nLang > 1 ? 's' : ''}</div>
   <div class="pad chips scroll" style="margin-top:14px" role="tablist" aria-label="Ranger par">${tabsG.map(([k, l]) => `<button class="chip ${groupBy === k ? 'on' : ''}" role="tab" aria-selected="${groupBy === k}" data-act="group" data-v="${k}">${l}</button>`).join('')}</div>
-  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: it.lang, meta: [setName(c.set), state(it)].filter(Boolean).join(' · ') })).join('')}</div>`).join('')}
+  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: it.lang, ligne: `<span>${esc(setName(c.set))}</span><span>${exEtatH(it)}</span>` })).join('')}</div>`).join('')}
   ${mySealedBlock()}
   <div class="pad">${prog}${importBox()}</div>${tabs('collection')}`;
 }
@@ -9348,7 +9359,7 @@ function viewSettings() {
       `<select data-act="set" data-k="currency" aria-label="Devise des prix"><option value="auto" ${S.currency === 'auto' ? 'selected' : ''}>${F('Selon le pays ({0})', ctry.cur)}</option>${curs.map(c => `<option value="${c}" ${S.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select>`, 'label');
   const cartes = rgRow(RG.langs, '#7a3a44', 'Langues des cartes', S.excluded.length ? esc(andList(langNames(LANGS.map(l => l[0]).filter(c => !S.excluded.includes(c))))) : 'Toutes affichées', `<span class="rg-val">${nbLangs}</span>${rgChev}`, 'a', ' href="#/langues"')
     + rgRow(RG.name, '#3a6ea5', 'Noms des cartes en', '', `<select data-act="set" data-k="nameLang" aria-label="Noms des cartes en">${LANGS.map(([c, n]) => `<option value="${c}" ${S.nameLang === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`, 'label')
-    + rgRow(RG.star, '#0a7a44', 'État minimum', '', `<select data-act="set" data-k="minCond" aria-label="État minimum">${CONDS.map(([c, n]) => `<option value="${c}" ${S.minCond === c ? 'selected' : ''}>${n}${c === 'PO' ? '' : ' et mieux'}</option>`).join('')}</select>`, 'label');
+    + rgRow(RG.star, '#0a7a44', 'État minimum', '', `<select data-act="set" data-k="minCond" aria-label="État minimum">${CONDS.map(([c, n]) => `<option value="${c}" ${S.minCond === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`, 'label'); // « minimum » est déjà dans le titre : « et mieux » coupait le menu (29/12/2026)
   const donnees = (window.CallItImport ? rgRow(RG.up, '#a15c00', 'Importer depuis une autre appli', 'Collectr, Dex, PriceCharting, Excel…', rgChev, 'a', ' href="#/importer"') + rgRow(RG.dl, '#0a7a44', 'Exporter en Excel (CSV)', 'Pour une autre appli ou ton tableur', rgChev, 'button', ' data-act="export-csv"') : '')
     + rgRow(RG.dl, '#0a7a44', 'Exporter ma collection', 'Une copie dans un fichier', rgChev, 'button', ' data-act="export"')
     + rgRow(RG.up, '#3a6ea5', 'Importer une sauvegarde', 'Un fichier CallIt!', `${rgChev}<input type="file" accept="application/json,.json" data-act="import" class="sr">`, 'label')
@@ -9368,7 +9379,7 @@ function viewLangs() {
   const ex = excluded();
   const counts = {}; for (const c of CARDS) for (const l of c.langs) counts[l] = (counts[l] || 0) + 1;
   const L = PKM ? LANGS : LANGS.filter(([c]) => counts[c]); // autres jeux : pas de langue à 0 carte (24/12/2026)
-  const langRow = ([c, n]) => { const off = ex.has(c); const note = c === S.nameLang ? 'Langue des noms' : c === 'it' && S.country === 'IT' ? 'Ton pays' : ASIA.has(c) ? ASIA_NOTE : ''; return `<div class="setrow"><div><div style="font-weight:600;font-size:var(--t-m)">${n}</div><div class="small">${note ? note + ' · ' : ''}${(counts[c] || 0).toLocaleString(LOCALE)} ${counts[c] > 1 ? 'cartes' : 'carte'}</div></div><button class="pmbtn${off ? ' add' : ''}" data-act="lang" data-v="${c}" aria-label="${esc(F(off ? 'Ajouter {0}' : 'Retirer {0}', tr(n)))}">${off ? '+' : '−'}</button></div>`; };
+  const langRow = ([c, n]) => { const off = ex.has(c); const note = c === S.nameLang ? 'Langue des noms' : c === 'it' && S.country === 'IT' ? 'Ton pays' : ASIA.has(c) ? ASIA_NOTE : ''; return `<div class="setrow"><div><div style="font-weight:600;font-size:var(--t-m)">${langFlag(c)}${n}</div><div class="small">${note ? note + ' · ' : ''}${(counts[c] || 0).toLocaleString(LOCALE)} ${counts[c] > 1 ? 'cartes' : 'carte'}</div></div><button class="pmbtn${off ? ' add' : ''}" data-act="lang" data-v="${c}" aria-label="${esc(F(off ? 'Ajouter {0}' : 'Retirer {0}', tr(n)))}">${off ? '+' : '−'}</button></div>`; };
   return `<div class="top top-start">${backBtn()}<h1 class="title">Langues des cartes</h1></div>
   <div class="sect small" style="font-weight:600;padding-top:16px">${F('Mes langues ({0})', L.filter(([c]) => !ex.has(c)).length)}</div>
   <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">${L.filter(([c]) => !ex.has(c)).map(langRow).join('')}</div></div>
@@ -9378,7 +9389,7 @@ function viewLangs() {
   <div class="sect small" style="font-weight:600">Où appliquer l'exclusion</div>
   <div class="pad"><div class="panel" style="padding-top:0;padding-bottom:0">
    <label class="setrow"><span style="font-size:var(--t-m);font-weight:600">Recherche et Galerie</span><input type="checkbox" data-act="exclsearch" ${S.exclSearch ? 'checked' : ''}></label></div>
-  <div class="note stack" style="margin-top:14px;gap:6px"><span>Les autres langues sont masquées des résultats. Elles restent consultables à tout moment avec « voir ».</span><span>Pour une exception, ouvre la fiche de la carte : « Toutes les langues me vont ».</span></div></div>${tabs('reglages')}`;
+  <div class="note stack" style="margin-top:14px;gap:6px"><span>Les autres langues sont masquées des résultats.</span></div></div>${tabs('reglages')}`;
 }
 
 /* ---------- Formulaire d'ajout / modification ---------- */
@@ -9434,7 +9445,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
       html = (x.val > 0 ? '' : esc(F('Sans estimation de ta part, une carte gradée compte au prix payé.')) + ' ') + (l => `<a href="${esc(l.url)}" target="_blank" rel="noopener sponsored">${esc(F('Voir les ventes terminées sur eBay'))}</a> <span class="small">(${esc(linkTag(l))})</span>`)(ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`));
     } else if (!e) html = esc(F('Pas de cote pour cette carte : elle ne compte pas dans la valeur de ta collection.'));
     else if (e.how === 'cote') html = F('Valeur de mon exemplaire : {0}, la cote {1}.', `<b class="num">${ownMoney(e.u)}</b>`, esc(SRC()));
-    else html = F('Estimation de mon exemplaire : {0}', `<b class="num">${ownMoney(e.u)}</b>`) + `<div class="small" style="margin-top:4px">${[F('Cote {0}', eurC(e.base)) + (e.holo ? ' (' + esc(F('reverse ou holo')) + ')' : ''), e.ck !== 1 ? esc((CONDS.find(k => k[0] === x.cond) || ['', x.cond])[1]) + pctK(e.ck) : '', e.lk !== 1 ? esc(tr(LANG[x.lang] ? LANG[x.lang].name : x.lang)) + pctK(e.lk) : ''].filter(Boolean).join(' · ')}</div>`;
+    else html = F('Estimation de mon exemplaire : {0}', `<b class="num">${ownMoney(e.u)}</b>`) + `<div class="small" style="margin-top:4px">${[F('Cote {0}', eurC(e.base)) + (e.holo ? ' (' + esc(F('reverse ou holo')) + ')' : ''), e.ck !== 1 ? etatH(x.cond, true) + pctK(e.ck) : '', e.lk !== 1 ? langueH(x.lang) + pctK(e.lk) : ''].filter(Boolean).join(' · ')}</div>`;
     est.innerHTML = html;
     colExtra('sellSync', f, x, c); // « À revendre » : ce qu'il resterait au prix visé
   }
@@ -9467,9 +9478,9 @@ function openVoileSheet() {
   d.showModal();
 }
 function openCondSheet() {
-  const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">État minimum</b>${CONDS.map(([k, n]) => `<button class="btn ${S.minCond === k ? 'primary' : ''}" value="${k}">${n}${k === 'PO' ? '' : ' et mieux'}</button>`).join('')}
-  <div class="note">L'état choisi sert aux liens Cardmarket. Ta collection, elle, montre toutes tes cartes.</div></form>`;
+  const d = document.createElement('dialog'); d.className = 'sheet ch-sheet ch-menu';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="ch-tete"><b>État minimum</b><button class="ch-fermer" value="" aria-label="Fermer">✕</button></div><div class="ch-liste" role="listbox">${CONDS.map(([k, n]) => `<button class="ch-opt" role="option" value="${k}" aria-selected="${S.minCond === k}"><span>${condDot(k)}${n}${k === 'PO' ? '' : ' et mieux'}</span>${S.minCond === k ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS.check}</svg>` : ''}</button>`).join('')}</div>
+  <div class="small">Sert aux liens vers les offres.</div></form>`;
   document.body.appendChild(d);
   d.addEventListener('close', () => { if (COND_RANK[d.returnValue] != null) { S.minCond = d.returnValue; saveS(); render(); } d.remove(); });
   d.showModal();
@@ -9727,8 +9738,8 @@ function viewMesAnalyses() {
     <div class="mesa-bt"><a class="btn small" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Ouvrir')}</a>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
   const info = me ? `${mesOeil()}<div class="small">${MESA ? F('{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max) : ''}</div>`
-    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses partagées s’effacent après 7 jours. Avec un compte, tes 50 dernières sont gardées.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn primary small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="creer">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
-  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse partagée'), texte: F('Partage une analyse depuis « Analyser la carte » : elle apparaît ici, avec les avis des visiteurs.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
+    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="creer">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
+  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse partagée'), texte: F('Tes analyses partagées apparaissent ici, avec les avis des visiteurs.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${corps}</div>${tabs('')}`;
 }
@@ -9775,7 +9786,7 @@ function viewTester() {
     <label class="stack" style="gap:6px"><span class="tst-lbl"><b style="font-size:var(--t-m)">${ios ? 'Ton adresse e-mail' : 'Ton adresse Gmail'}</b>${ios ? '' : '<span class="small">celle du Play Store</span>'}</span>
     <input class="fld" type="email" name="email" required maxlength="254" autocomplete="email" value="${esc(mail)}" placeholder="${ios ? 'nom@exemple.com' : 'nom@gmail.com'}"></label>
     <div class="tst-row"><button class="btn primary"${testerBusy ? ' disabled' : ''}>${ios ? 'M’inscrire sur la liste' : 'M’inscrire'}</button><span class="small">${ios ? 'L’appli iPhone arrive bientôt.' : 'Gratuit, sans engagement.'}</span></div></form>`}
-  ${ios ? '' : `<div class="note"><b>Bonus testeur :</b> 4 000 crédits de scan offerts chaque mois pendant les tests, comme CallIt! Pro (environ 400 analyses complètes). Connecte-toi à CallIt! avec la même adresse.</div>`}
+  ${ios ? '' : `<div class="note"><b>Bonus testeur :</b> 4 000 crédits de scan par mois pendant les tests (environ 400 analyses), avec la même adresse.</div>`}
   ${done ? '' : `<div class="tst-row">${invite}<span class="small">Plus on est de testeurs, plus vite l’appli sort.</span></div>`}
   <p class="small" style="margin:0">Ton adresse sert seulement au test de l’appli. Elle n’est ni vendue ni utilisée pour de la publicité. <a href="#/confidentialite">Données personnelles</a></p>
   </div>${tabs('')}`;

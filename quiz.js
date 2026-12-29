@@ -560,7 +560,7 @@
     const L = CL.lignes || [], top = L.filter(l => l.rang <= (court ? 3 : 20)), moi = L.find(l => l.moi && l.rang > (court ? 3 : 20));
     const ligne = l => `<div class="qz-cl${l.moi ? ' moi' : ''}"><span class="n">${l.rang}</span><span class="p">${esc(l.moi ? F('Toi') : l.pseudo)}</span><span class="s">${esc(nb(l.score))}</span></div>`;
     let pied = '';
-    if (!me) pied = `<div class="qz-ligne-btn"><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button><span class="small">${esc(F('Pour entrer au classement.'))}</span></div>`;
+    if (!me) pied = `<div class="qz-ligne-btn"><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button><span class="small">${esc(F('Pour gagner des points de grader et entrer au classement.'))}</span></div>`;
     else if (pseudoQ === null) pied = `<div class="qz-ligne-btn"><a class="btn small" href="#/salles">${esc(F('Choisir un pseudo'))}</a><span class="small">${esc(F('Pour apparaître au classement.'))}</span></div>`;
     return `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Classement du jour'))}</h2>
       ${top.length ? top.map(ligne).join('') + (moi ? ligne(moi) : '') : `<p class="small" style="margin:8px 0 0">${esc(F('Personne n’a encore joué aujourd’hui.'))}</p>`}${pied}</div>`;
@@ -647,8 +647,7 @@
     const N = niveaux(), et = N.etoiles, cur = nivCourant(et), tot = et.reduce((x, y) => x + y, 0);
     const pas = NIV.map((_, i) => { const n = i + 1, e = et[i] || 0, ok = ouvert(et, n), cls = (e > 0 ? 'fait' : ok ? 'libre' : 'ferme') + (n === cur ? ' ici' : '');
       return `<button type="button" class="qz-nv ${cls}" ${ok ? `data-qz="nivsel" data-n="${n}"` : 'disabled'} aria-label="${esc(F('Niveau {0}', n) + ' · ' + F(nivTxt(i)[0]))}" aria-pressed="${n === cur}"><span class="r">${ok ? n : CADENAS}</span><span class="e">${e > 0 ? etoiles(e) : n === cur ? esc(F('À jouer')) : '&nbsp;'}</span></button>`; }).join('');
-    const pts = !me
-      ? `<div class="qz-nv-pts"><span class="small">${esc(F('Connecte-toi pour gagner des points de grader.'))}</span><button class="btn small" data-qz="compte">${esc(F('Me connecter'))}</button></div>`
+    const pts = !me ? '' // un seul « Me connecter » sur l'écran : celui du classement, plus bas (29/12/2026)
       : N.local ? '' : `<div class="qz-nv-pts">${typeof badgeRang === 'function' && typeof MESP !== 'undefined' && MESP ? `<span class="b">${badgeRang(MESP.rang, 34, true)}</span>` : ''}<span class="small">${esc(N.quiz >= N.max ? F('Le quiz t’a rapporté ses {0} points de grader.', N.max) : F('{0} points de grader gagnés au quiz', N.quiz || 0))}</span><a class="small" href="#/analyses">${esc(F('Mon rang'))}</a></div>`;
     if (me && typeof mespCharger === 'function') mespCharger();
     return `<div class="panel qz-bloc"><div class="qz-nv-tete"><h2 class="h2">${esc(F('Mes niveaux'))}</h2><span class="small">${esc(F(tot > 1 ? '{0} étoiles sur 15' : '{0} étoile sur 15', tot))}</span></div>
@@ -737,7 +736,7 @@
     const defi = d
       ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
          <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div></div>`
-      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde. Prends ton temps.'))}</p>
+      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde.'))}</p>
          <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>

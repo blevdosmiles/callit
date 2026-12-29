@@ -844,7 +844,7 @@
     },
     bloc(x, lang, langs) {
       const lu = dejaLu(x, !!lang);
-      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"${haut.id === x.id ? ` style="min-height:${haut.h}px"` : ''}><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
+      if (lang) return `<section class="oa oa-fiche" data-pid="${x.id}" data-lang="${lang}"${haut.id === x.id ? ` style="min-height:${haut.h}px"` : ''}><div class="oa-lgs" role="group" aria-label="${esc(tr('Langues'))}"${lu ? '' : ' aria-busy="true"'}>${ordre(lu, langs).map(l => `<button type="button" class="oa-lg${l === lang ? ' on' : ''}" data-act="slang" data-v="${l}" aria-pressed="${l === lang}"><span>${langFlag(l)}${esc(tr(LANG[l].name))}</span><b class="num">${prixLangue(lu, l)}</b></button>`).join('')}</div>
         <div class="oa-lignes">${pret(x, lang) ? surFiche(x, lu, lang) : enAttente(x, lang)}</div></section>`;
       return `<section class="oa"><h3>${esc(tr('Où l’acheter'))}</h3><div class="oa-ls"${lu ? '' : ' aria-busy="true"'}>${lu ? enBoutique(x, lu) : vide(x.added > '2015' ? PLACES() + 1 : 3)}</div>${ailleurs(x)}</section>`;
     },

@@ -42,10 +42,10 @@
     const al = A.alertOf(c);
     const others = B.show.autres ? st.results.filter(x => x.key !== c.key).slice(0, 4) : [];
     return `<div class="bl-card">${B.show.img ? `<span class="bl-img">${cimg(c)}</span>` : ''}<div class="bl-info"><b class="bl-name">${esc(cardName(c))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
-        <div class="bl-price num">${e ? eur(e.mid) : '—'}</div><div class="small">${e ? (e.kind === 'cote' ? tr('Cote, moyenne 30 jours') : esc(F('Estimation {0}', B.cond + (st.lang ? ' · ' + (LANG[st.lang] || { short: st.lang }).short : '')))) : tr('Pas de cote')}</div></div></div>
+        <div class="bl-price num">${e ? eur(e.mid) : '—'}</div><div class="small">${e ? (e.kind === 'cote' ? tr('Cote, moyenne 30 jours') : F('Estimation {0}', (st.lang ? langueH(st.lang) + ' ' : '') + etatH(B.cond))) : tr('Pas de cote')}</div></div></div>
       ${B.show.max && e ? `<div class="bl-max">${F('Mon max ({0} %) :', B.maxPct)} <b class="num">${eur(e.mid * B.maxPct / 100)}</b></div>` : ''}
-      ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, k)).join('')}</div>` : ''}
-      ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
+      ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, condDot(k) + k)).join('')}</div>` : ''}
+      ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
       ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(moy30(c)))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
       ${al ? `<div class="bl-alert">${esc(al)}</div>` : ''}
       ${others.length ? `<div class="small bl-lab">Pas celle-ci ?</div><div class="bl-list">${others.map(row).join('')}</div>` : ''}
@@ -85,7 +85,8 @@
      annonces eBay « Achat immédiat » par état (≥ 3 annonces, sinon notre estimation, en gris) dans la langue choisie,
      gradées par société et note, liens eBay puis Cardmarket, et « Je l'ai eu ! » qui ajoute la carte à la collection. */
   const CHERCHE_MS = 12000;
-  const FLAG = { fr: '🇫🇷', en: '🇬🇧', ja: '🇯🇵', de: '🇩🇪', it: '🇮🇹', es: '🇪🇸', pt: '🇵🇹', ko: '🇰🇷', 'zh-tw': '🇹🇼', 'zh-cn': '🇨🇳', th: '🇹🇭', id: '🇮🇩' };
+  // Les mêmes drapeaux que partout dans l'appli (29/12/2026) : les drapeaux en émoji s'écrivent « FR », « GB » sur Windows
+  const FLAG = Object.fromEntries(Object.keys(LANG_FLAG).map(k => [k, `<i class="lg-pic" aria-hidden="true">${LANG_FLAG[k]}</i>`]));
   const COND_TXT = { EX: '#16161a', GD: '#16161a', LP: '#16161a' };
   const SOCS = ['PSA', 'CGC', 'BGS', 'PCA'], NOTES = [10, 9, 8, 7];
   const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Carte pas reconnue : utiliser une lecture')}</label>`;
@@ -233,7 +234,7 @@
       : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${FLAG[l] || ''} ${(LANG[l] || { short: l }).short} · ${F('{0} ou mieux', 'NM')}`, true);
+    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${langueH(l)} ${condDot('NM')}${esc(F('{0} ou mieux', 'NM'))}`, true);
     const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
     return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
       <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${lv.grad ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>` : ''}${langBtn}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>
@@ -250,13 +251,13 @@
     return `<div class="bl-lv bl-v10">${tete}<span class="small bl-eu-t">${tr('Je l’ai eu ! Ajoute-la à ta collection.')}</span>
       <div class="bl-rg"><span class="small bl-lab">${tr('Payé')}</span><label class="bl-eur big"><input id="blpaye" type="number" inputmode="decimal" min="0" step="1" value="${paye}"><span>${esc(cur)}</span></label><span class="small bl-ecart" id="blecart">${ecart == null ? '' : ecart > 0 ? F('{0} sous ton max', eur(fromUserToEur(ecart))) : ecart < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-ecart))) : tr('pile ton max')}</span></div>
       ${lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
-      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang">${FLAG[l] || ''} ${esc((LANG[l] || { short: l }).short)} ▾</button></div>
+      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang" aria-label="${esc(nomL(l))}">${FLAG[l] || esc((LANG[l] || { short: l }).short)} ▾</button></div>
       ${lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>` : ''}
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eufin">${tr('Annuler')}</button><button type="button" class="btn small bl-add" data-b="euok"><span>${tr('Ajouter à')} ${marque}</span></button></div></div>`;
   }
   // Deux vrais boutons côte à côte : eBay d'abord (lien partenaire signalé), puis les offres Cardmarket déjà filtrées
   function boutonsAchat(eb, cm, filtre, court) {
-    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b class="bl-ebay">${window.EBAY_LOGO ? `<span class="ebay-marque">${EBAY_LOGO}</span>` : 'eBay'} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${esc(filtre || tr('Toutes langues'))}</span></a></div>`;
+    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b class="bl-ebay">${window.EBAY_LOGO ? `<span class="ebay-marque">${EBAY_LOGO}</span>` : 'eBay'} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${filtre || esc(tr('Toutes langues'))}</span></a></div>`; // filtre : déjà prêt à afficher (drapeau et pastille)
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {

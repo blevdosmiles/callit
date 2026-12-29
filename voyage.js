@@ -438,7 +438,7 @@
   }
   function passport() {
     const stamps = Object.entries(marks).filter(([, m]) => m.visited && m.snap).sort((a, b) => b[1].visited.localeCompare(a[1].visited));
-    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Touche « Tamponner mon passeport » sur la fiche d’une boutique quand tu y passes. Ton passeport reste sur ton appareil.</p>`;
+    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Tamponne ton passeport sur la fiche d’une boutique quand tu y passes.</p>`;
     const cities = new Set(stamps.map(([, m]) => norm(m.snap.city || '')).filter(Boolean));
     return `<div class="sect between"><h2 class="h2">Mon passeport</h2><span class="sub">${esc(F(stamps.length > 1 ? '{0} boutiques' : '{0} boutique', stamps.length))}${cities.size ? ' · ' + esc(F(cities.size > 1 ? '{0} villes' : '{0} ville', cities.size)) : ''}</span></div>
       <div class="vy-pass">${stamps.slice(0, 24).map(([id, m]) => `<a class="vy-stamp" href="#/boutique/${encodeURIComponent(id)}"><b data-noi18n>${esc(m.snap.name)}</b><span>${esc(m.snap.city || '')}</span><span>${esc(fdateShort(m.visited))}</span></a>`).join('')}</div>`;

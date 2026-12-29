@@ -28,6 +28,8 @@
     document.querySelectorAll('[data-gou-f]').forEach(e => { const c = BYKEY.get(e.dataset.gouF), h = c && ligne(c); if (h) { e.innerHTML = h; e.hidden = false; } });
     if (PKM && (['style', 'illustrateur'].includes(app.dataset.r) || document.querySelector('.gou-att'))) render(true);
   }));
+  // La fiche d'un illustrateur attend son style (25 Ko) : arrivé après, il ajoutait une ligne sous le nom et tout descendait de 21 px (29/12/2026)
+  if (typeof BESOINS !== 'undefined') BESOINS.push(h => PKM && !DATA && /^#\/illustrateur\//.test(h) && charge());
 
   const testFait = () => Object.keys(notes).length >= DEBUT;
   const codes = k => (DATA && DATA.cartes[k]) || '';

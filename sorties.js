@@ -117,13 +117,13 @@
   </div></div>
   ${e.top.length ? `<div class="sect between"><h2 class="h2" style="font-size:var(--t-m);font-family:var(--sans)">${tr('Les cartes les plus recherchées')}</h2><span class="sub">${tr('chance par booster')}</span></div>
   <div class="list">${e.top.map(t => `<a class="line" href="#/carte/${encodeURIComponent(t.c.key)}"><span class="thumb">${cimg(t.c)}</span><span class="mid"><b>${esc(cardName(t.c))}</b><span>${esc(rarNom(t.k))} · ${esc(t.c.num)}</span></span><span class="px"><b class="num">${eur(t.p)}</b><span>${t.chance ? F('1 sur {0}', unSur(t.chance)) : tr('pas encore mesurée')}</span></span></a>`).join('')}</div>` : ''}
-  <div class="pad" style="margin-top:10px"><div class="note">${F('Taux mesurés par TCGplayer sur {0} boosters anglais ({1}).', nb(S0.n), `<a href="${esc(S0.u)}" target="_blank" rel="noopener">${tr('article du')} ${fdate(S0.d)}</a>`)} ${F('Cotes CallIt! du {0}.', fdate(priceDate()))}
+  <div class="pad" style="margin-top:12px"><div class="small">${tr('Chaque ouverture est différente : c’est une moyenne sur beaucoup de boosters, pas une promesse.')}</div>
+    <details class="ctr-seuils" style="margin-top:8px"><summary>${tr('Comment c’est calculé')}</summary><p class="small">${F('Taux mesurés par TCGplayer sur {0} boosters anglais ({1}).', nb(S0.n), `<a href="${esc(S0.u)}" target="_blank" rel="noopener">${tr('article du')} ${fdate(S0.d)}</a>`)} ${F('Cotes CallIt! du {0}.', fdate(priceDate()))}
     ${sansTop != null && top1.p * top1.chance * b.n > total * 0.25 ? F('La moyenne est tirée vers le haut par {0} ({1}, 1 chance sur {2} par booster) : sans elle, {3}.', esc(cardName(top1.c)), eur(top1.p), unSur(top1.chance), eur(sansTop)) : ''}
     ${tr('Communes, peu communes, rares et reverses non comptées : la vraie moyenne est un peu plus haute.')}
     ${e.inconnu.length ? F('Pas de taux fiable pour : {0} (non comptées).', esc(e.inconnu.map(rarNom).join(', '))) : ''}
     ${b.plus ? F('Le coffret contient aussi {0}, non compté.', esc(tr(b.plus))) : ''}
-    ${S0.note === 'petit échantillon' ? tr('Échantillon petit : ces taux sont approximatifs.') : ''}
-    ${tr('Chaque ouverture est différente : c’est une moyenne sur beaucoup de boosters, pas une promesse.')}</div></div>`;
+    ${S0.note === 'petit échantillon' ? tr('Échantillon petit : ces taux sont approximatifs.') : ''}</p></details></div>`;
   }
 
   const baseSealed = viewSealed;
@@ -228,7 +228,7 @@
         ? presents.map(([k, n]) => { const A = par.get(k); return entete(k, n, A.length) + `<div class="list">${A.slice(0, 3).map(ligneAchat).join('')}</div>`
           + (A.length > 3 ? `<div class="pad" style="margin-top:8px"><button class="btn small" data-ty="${k}">${F('Voir les {0}', A.length)}</button></div>` : ''); }).join('')
         : (([k, n]) => entete(k, n, par.get(k).length) + `<div class="list">${par.get(k).map(ligneAchat).join('')}</div>`)(TYPES.find(([k]) => k === typeVu));
-      corps = `<div class="pad"><p class="summary" style="margin-top:10px">${tr('Valeur moyenne des cartes rares qu’on tire en ouvrant le produit, comparée à sa cote. Au-dessus de 100 %, ouvrir rapporte en moyenne plus que revendre fermé.')}</p></div>
+      corps = `<div class="pad"><p class="summary" style="margin-top:10px">${tr('Valeur moyenne des cartes rares tirées, comparée au prix du produit fermé.')}</p></div>
     ${listes}
     <div class="pad" style="margin-top:12px"><div class="note">${tr('Taux de tirage : articles « Pull Rates » de TCGplayer, cités sur chaque fiche. Seuls les produits dont on connaît le nombre de boosters sont classés.')}</div></div>`;
     }
@@ -371,7 +371,7 @@
       SRC_COMMUNE = new Map(); L.forEach(s => s.src.forEach(x => { if (nb.get(x.t) > 1 && !SRC_COMMUNE.has(x.t)) SRC_COMMUNE.set(x.t, x.u); }));
       amazonVu = false; corps = groupe('À venir', fut, 'Pas encore de sortie annoncée officiellement. Les dates arrivent ici dès leur annonce.') + groupe('Déjà sorties', pas, 'Rien pour l’instant.')
         + ligneMoyenne()
-        + `<div class="pad" style="margin-top:14px"><div class="note">${!PKM ? F('Dates annoncées par {0}, l’éditeur du jeu, pour l’Europe.', EDITEUR[GAME] || GI.name) : zone === 'int' ? tr('Europe et États-Unis : The Pokémon Company International sort chaque extension le même jour en France, en Italie, en Allemagne, en Espagne, au Royaume-Uni, aux États-Unis… Les coffrets réservés à un pays le disent.') : tr('Japon : dates de The Pokémon Company au Japon. Les extensions japonaises sortent souvent quelques mois avant l’Europe, sous un autre nom.')} ${F('Chaque date vient d’une annonce officielle, mise à jour le {0}.', fdate(D.maj))}${SRC_COMMUNE.size ? ' ' + tr('Source :') + ' ' + [...SRC_COMMUNE].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tr(t))}</a>`).join(' · ') + '.' : ''}${amazonVu ? ' ' + tr('Amazon : lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.') : ''}</div></div>`;
+        + `<div class="pad" style="margin-top:14px"><div class="note">${!PKM ? F('Dates annoncées par {0}, l’éditeur du jeu, pour l’Europe.', EDITEUR[GAME] || GI.name) : zone === 'int' ? tr('Dates officielles, les mêmes en Europe et aux États-Unis.') : tr('Dates officielles au Japon, souvent quelques mois avant l’Europe et sous un autre nom.')} ${F('Mises à jour le {0}.', fdate(D.maj))}${SRC_COMMUNE.size ? ' ' + tr('Source :') + ' ' + [...SRC_COMMUNE].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tr(t))}</a>`).join(' · ') + '.' : ''}${amazonVu ? ' ' + tr('Amazon : lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.') : ''}</div></div>`;
     }
     return `<div class="top">${backBtn()}<h1 class="title">${tr('Sorties')}</h1></div>
     ${chips ? `<div class="pad chips scroll" style="margin-top:4px">${chips}</div>` : ''}${corps}${tabs('')}`;
