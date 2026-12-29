@@ -18,5 +18,8 @@
     zone.addEventListener('dragover', e => e.preventDefault());
     zone.addEventListener('drop', e => { e.preventDefault(); ouvrir([...e.dataTransfer.files].find(f => /^image\//.test(f.type))); });
   }
+  // Nom et numéro écrits à la main : la recherche de l'appli
+  const r = document.querySelector('.outil .rech');
+  if (r) r.addEventListener('submit', e => { e.preventDefault(); const q = r.q.value.trim(); if (q) location.href = '/#/recherche?q=' + encodeURIComponent(q); else r.q.focus(); });
   addEventListener('pageshow', () => document.body.classList.remove('ct-ouvre'));
 })();

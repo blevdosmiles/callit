@@ -1332,11 +1332,14 @@ def pages_outil(textes, vers, milieu, guides, autre):
     alts = {l: f"/{l}/{textes[l]['nom']}.html" for l in LANGS}
     for l in LANGS:
         x = textes[l]
+        # Nom et numéro écrits à la main, comme sur Cardmarket (30/12/2026, Jérémie) : ouvre la recherche de l'appli
+        rech = (f'<form class="rech" action="/"><input type="search" name="q" id="ctq" placeholder="{e(x["rech"][0])}" aria-label="{e(x["rech"][1])}" autocomplete="off" enterkeyhint="search">'
+                f'<button class="cta">{e(x["rech"][2])}</button></form>') if x.get('rech') else ''
         coins = '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>'
         liens = [(guide_alts[g][l], next(y['h1'] for y in GUIDES[l] if y['id'] == g)) for g in guides] + [(f"/{l}/{autre[l]['nom']}.html", autre[l]['court'])]
         body = (f'<div class="outil"><section class="hero2"><div class="htx"><h1>{e(x["h1"])}</h1><p class="chapo">{e(x["chapo"])}</p>'
                 f'<p class="acts"><label class="cta big vert" for="ctphoto">{e(x["bouton"])}</label><span class="small">{e(x["gratuit"])}</span></p>'
-                f'<input type="file" accept="image/*" id="ctphoto" class="sr" data-vers="{vers}"></div>'
+                f'<input type="file" accept="image/*" id="ctphoto" class="sr" data-vers="{vers}">{rech}</div>'
                 f'<label class="neb" for="ctphoto" aria-hidden="true"><span class="cw"><img src="{e(img_url(cto_carte, l, "high"))}" width="245" height="342" alt="" onerror="this.remove()">'
                 f'{coins}<span class="ln"></span></span></label></section>'
                 f'{milieu(x)}'

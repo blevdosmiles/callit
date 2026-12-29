@@ -6,7 +6,7 @@
   "titre": "Scanner une carte Pokémon en ligne : prix gratuit | CallIt!",
   "desc": "Scanne ta carte Pokémon avec une simple photo et vois son nom, son set et son prix du jour. Gratuit, dans le navigateur, sans compte et sans application à installer.",
   "h1": "Scanner une carte Pokémon pour connaître son prix",
-  "chapo": "Envoie une photo : tu vois de quelle carte il s’agit et combien elle vaut aujourd’hui.",
+  "chapo": "Envoie une photo, ou écris le nom et le numéro : tu vois combien la carte vaut aujourd’hui.",
   "bouton": "Choisir une photo",
   "gratuit": "Gratuit, sans compte.",
   "h_liste": "Ce que tu obtiens",
@@ -44,6 +44,11 @@
     "Peut-on scanner d’autres cartes que Pokémon ?",
     "Oui. Choisis le jeu dans CallIt! avant de scanner : Magic, Yu-Gi-Oh!, One Piece ou Lorcana, par exemple."
    ]
+  ],
+  "rech": [
+   "Ou écris : Dracaufeu 4/102",
+   "Nom et numéro de la carte",
+   "Chercher"
   ]
  },
  "en": {
@@ -53,7 +58,7 @@
   "titre": "Free Pokémon Card Scanner Online: Price Check | CallIt!",
   "desc": "Scan your Pokémon card from a photo and see its name, set and today’s price. Free, in your browser, no account and no app to install.",
   "h1": "Free Pokémon card scanner and price check",
-  "chapo": "Send one photo to see which card you have and what it is worth today.",
+  "chapo": "Send a photo, or type the name and number, and see what the card is worth today.",
   "bouton": "Choose a photo",
   "gratuit": "Free, no account.",
   "h_liste": "What you get",
@@ -91,6 +96,11 @@
     "Can I scan cards other than Pokémon?",
     "Yes. Choose the game in CallIt! before scanning: Magic, Yu-Gi-Oh!, One Piece or Lorcana, for example."
    ]
+  ],
+  "rech": [
+   "Or type: Charizard 4/102",
+   "Card name and number",
+   "Search"
   ]
  },
  "de": {
@@ -100,7 +110,7 @@
   "titre": "Pokémon-Karten scannen: Wert online kostenlos | CallIt!",
   "desc": "Scanne deine Pokémon-Karte mit einem Foto und sieh Name, Set und aktuellen Wert. Kostenlos im Browser, ohne Konto und ohne App.",
   "h1": "Pokémon-Karte scannen und Wert erfahren",
-  "chapo": "Ein Foto genügt: Du siehst, welche Karte du hast und was sie heute wert ist.",
+  "chapo": "Schick ein Foto oder schreib Name und Nummer: Du siehst, was die Karte heute wert ist.",
   "bouton": "Foto auswählen",
   "gratuit": "Kostenlos, ohne Konto.",
   "h_liste": "Das bekommst du",
@@ -138,6 +148,11 @@
     "Kann ich auch andere Karten scannen?",
     "Ja. Wähle vor dem Scannen das Spiel in CallIt!, zum Beispiel Magic, Yu-Gi-Oh!, One Piece oder Lorcana."
    ]
+  ],
+  "rech": [
+   "Oder: Glurak 4/102",
+   "Name und Nummer der Karte",
+   "Suchen"
   ]
  },
  "es": {
@@ -147,7 +162,7 @@
   "titre": "Escanear cartas Pokémon online: precio gratis | CallIt!",
   "desc": "Escanea tu carta Pokémon con una foto y mira su nombre, su set y su precio de hoy. Gratis, en el navegador, sin cuenta y sin instalar ninguna app.",
   "h1": "Escanear una carta Pokémon para saber su precio",
-  "chapo": "Envía una foto y verás qué carta es y cuánto vale hoy.",
+  "chapo": "Envía una foto o escribe el nombre y el número: verás cuánto vale la carta hoy.",
   "bouton": "Elegir una foto",
   "gratuit": "Gratis, sin cuenta.",
   "h_liste": "Qué obtienes",
@@ -185,6 +200,11 @@
     "¿Se pueden escanear cartas que no sean de Pokémon?",
     "Sí. Elige el juego en CallIt! antes de escanear: Magic, Yu-Gi-Oh!, One Piece o Lorcana, por ejemplo."
    ]
+  ],
+  "rech": [
+   "O escribe: Charizard 4/102",
+   "Nombre y número de la carta",
+   "Buscar"
   ]
  },
  "it": {
@@ -194,7 +214,7 @@
   "titre": "Scannerizzare carte Pokémon online: prezzo gratis | CallIt!",
   "desc": "Scannerizza la tua carta Pokémon con una foto e scopri nome, set e prezzo di oggi. Gratis, nel browser, senza account e senza app da installare.",
   "h1": "Scannerizzare una carta Pokémon per sapere il valore",
-  "chapo": "Invia una foto e scopri che carta è e quanto vale oggi.",
+  "chapo": "Invia una foto, o scrivi nome e numero: scopri quanto vale la carta oggi.",
   "bouton": "Scegli una foto",
   "gratuit": "Gratis, senza account.",
   "h_liste": "Cosa ottieni",
@@ -232,6 +252,11 @@
     "Si possono scannerizzare altre carte oltre a Pokémon?",
     "Sì. Scegli il gioco in CallIt! prima di scannerizzare: Magic, Yu-Gi-Oh!, One Piece o Lorcana, per esempio."
    ]
+  ],
+  "rech": [
+   "O scrivi: Charizard 4/102",
+   "Nome e numero della carta",
+   "Cerca"
   ]
  }
 }
