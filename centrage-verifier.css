@@ -283,7 +283,6 @@
   .vg .ctr-scroll, .vg .ctr-wrap { touch-action: none; }
   .vg-zone { position: absolute; z-index: 2; box-sizing: border-box; border-radius: 4px; background: rgba(31,163,92,.42); box-shadow: 0 0 0 2px var(--gain), 0 0 0 3px rgba(0,0,0,.4); pointer-events: none; }
   .vg-bord { position: absolute; z-index: 1; pointer-events: none; background: repeating-linear-gradient(-45deg, rgba(6,84,44,.62) 0 1px, transparent 1px 6px); }
-  .vg-cote { position: absolute; z-index: 1; border-radius: 4px; background: rgba(24,24,28,.42); pointer-events: none; }
   .vg .scn-et span { font-size: 0; gap: 0; } /* la barre suffit ici : le titre dit déjà l'étape */
   .vg .vc-cp-l, .vg .vc-cp-r { top: 34% !important; } .vg .vc-cp-t, .vg .vc-cp-b { left: 35% !important; }
   .vg #ctrwrap .ctr-line.v { border-left-width: 1px; transform: translateX(-.5px); }
@@ -305,7 +304,7 @@
   .vg-fin[data-sd="t"] i.c::after, .vg-fin[data-sd="b"] i.b::after { top: 100%; border-radius: 0 0 9px 9px; transform-origin: top; }
   .vg-fin .vc-loupe i.sel::after { transform: scale(1.2); }
   .vg-cotes { align-self: center; }
-  .vg-top .face { flex: none; margin-right: auto; } .vg-top .face button { padding-inline: 12px; } .vg-top .vg-rec span { display: inline; }
+  .vg-top .face { flex: none; margin-right: auto; } .vg-top .face button { padding-inline: 12px; }
   .vg-t .vg-photo { width: min(100% - 40px, max(150px, calc((100svh - var(--vg-reste) - 52px) * .737))); } .vg .vc-type { text-align: center; }
   .vg-l { display: flex; justify-content: center; align-items: center; gap: 8px; }
   .vg-go { display: flex; align-items: stretch; justify-content: center; gap: 8px; }
@@ -313,16 +312,10 @@
   .vg-fin .vc-loupe i:not(.sel) { opacity: 1; }
   body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))); bottom: auto; } /* en bas, il couvrait les boutons */
   .vg-site { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.1; } .vg-site small { font-size: 11px; font-weight: 600; color: var(--muted); }
-  .vg-top .title { flex: 1; min-width: 0; } .vg-top .vg-rec { flex: none; gap: 4px; } .vg-top { gap: 8px; }
+  .vg-top .title { flex: 1; min-width: 0; white-space: nowrap; } .vg-top { gap: 8px; }
 }
-/* « Recadrer » garde toujours son mot (29/12/2026, Jérémie croyait le bouton enlevé) : quand la place manque, le mot passe sous le signe */
-@media (max-width: 899px) { .vg-top .vg-rec.seul { flex-direction: column; justify-content: center; gap: 0; height: 40px; padding: 0 8px; font-size: 16px; line-height: 1; } .vg-top .vg-rec.seul span { font-size: 11px; line-height: 1.2; } }
-@media (max-width: 380px) { .vg-top .vg-rec { flex-direction: column; justify-content: center; gap: 0; height: 40px; padding: 0 8px; font-size: 16px; line-height: 1; } .vg-top .vg-rec span { font-size: 11px; line-height: 1.2; } .vg-top .title { font-size: 22px; } .vg-top .face button { padding-inline: 8px; font-size: 13px; } }
-@media (max-width: 429px) {
-  :root:not([lang^="fr"]) .vg-top .vg-rec { flex-direction: column; justify-content: center; gap: 0; height: 40px; padding: 0 8px; font-size: 16px; line-height: 1; } :root:not([lang^="fr"]) .vg-top .vg-rec span { font-size: 11px; line-height: 1.2; }
-  :root:not([lang^="fr"]) .vg-top .title { font-size: 21px; }
-  :root:not([lang^="fr"]) .vg-top .face button { padding-inline: 6px; font-size: 12px; }
-  :root[lang^="de"] .vg-top { gap: 6px; } :root[lang^="de"] .vg-top .title { font-size: 18px; } :root[lang^="de"] .vg-top .face button { padding-inline: 5px; font-size: 11px; } :root[lang^="de"] .vg-top .face ~ .vg-site small { display: none; } /* « Vorderseite / Rückseite » */
-}
-@media (max-width: 380px) { :root[lang^="de"] .vg-top { gap: 4px; } :root[lang^="de"] .vg-top .vg-rec { padding: 0 4px; } :root[lang^="de"] .vg-top .title { font-size: 15px; } :root[lang^="de"] .vg-top .face button { padding-inline: 3px; font-size: 10.5px; } :root[lang^="de"] .vg-top .vg-site .logo { font-size: 17px !important; } }
-@media (max-width: 899px) and (max-height: 700px) { .pad.vc.vg { --vg-loupe: 72px; gap: 8px !important; } .pad.vc.vg .scn-etapes { display: none; } .pad.vc.vg .vg-photo { width: max(120px, calc((100svh - 446px) * .737)); } .vg .vc-cph { display: none; } }
+/* « Recadrer » n'est plus sur cet écran (30/12/2026, Jérémie : « il ne sert jamais à rien ») : il reste sous la photo, écran d'avant */
+@media (max-width: 399px) { .vg-top .title { font-size: 24px; } .vg-top .face button { padding-inline: 8px; font-size: 13px; } }
+@media (max-width: 429px) { :root[lang^="de"] .vg-top .face button { padding-inline: 5px; font-size: 11px; } :root[lang^="de"] .vg-top .face ~ .vg-site small { display: none; } } /* « Vorderseite / Rückseite » */
+/* Écran bas (téléphone avec la barre du navigateur) : pas d'étapes ni de mm sur la photo, la loupe prend ce qu'elle peut */
+@media (max-width: 899px) and (max-height: 760px) { .pad.vc.vg { --vg-loupe: max(72px, min(120px, calc(100svh - 600px))); gap: 8px !important; } .pad.vc.vg .scn-etapes { display: none; } .pad.vc.vg .vg-photo { width: max(120px, calc((100svh - 378px - var(--vg-loupe)) * .737)); } .vg .vc-cph { display: none; } }

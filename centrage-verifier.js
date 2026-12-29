@@ -242,7 +242,7 @@
     return `<div class="vg-l"><div class="face vc-cotes vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div><button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button></div>
       <div class="vg-fin" data-sd="${sd}">${fleche(-1)}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i></div>${fleche(1)}</div>`;
   }
-  /* Zone montrée dans la loupe, en vert sur la carte, et tout le côté où elle peut glisser en gris (29/12/2026, Jérémie : « pour
+  /* Zone montrée dans la loupe, en vert sur la carte (la bande grise du côté est enlevée le 30/12/2026 : « ça se comprend pas très bien ») (29/12/2026, Jérémie : « pour
      qu'on voie où se situe le zoom », « la partie grisée… et celle qui correspond vraiment au zoom en vert ») : elle glisse le
      long du côté quand le doigt glisse sur la carte dans ce sens. En travers du côté, le doigt prend le trait. */
   function zone(sd, v, x0, z, long, le) {
@@ -251,8 +251,6 @@
     const d0 = Math.max(0, m - long / 2), d1 = Math.min(100, m + long / 2); // la zone ne sort jamais de la photo
     o.style.left = (v ? x0 : d0) + '%'; o.style.top = (v ? d0 : x0) + '%';
     o.style.width = (v ? z : d1 - d0) + '%'; o.style.height = (v ? d1 - d0 : z) + '%';
-    const k = document.querySelector('.vg-cote'), a = Math.min(L[1], L[0]), b = Math.max(L[2], L[3]), h = Math.min(L[4], L[5]), d = Math.max(L[6], L[7]);
-    k.style.left = (v ? x0 : a) + '%'; k.style.width = (v ? z : b - a) + '%'; k.style.top = (v ? h : x0) + '%'; k.style.height = (v ? d - h : z) + '%';
   }
   let ZG = null;
   document.addEventListener('pointerdown', e => {
@@ -327,9 +325,9 @@
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
     const type = lit ? '' : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
-    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<button class="btn small soft vg-rec${deux ? ' seul' : ''}" data-rd="again" aria-label="${F('Recadrer')}">⌖<span>${F('Recadrer')}</span></button><span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
+    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
     <div class="pad vc vg${type ? ' vg-t' : ''}">${etapes(1)}${live()}
-      <div class="vg-photo">${photo(lines + ['l', 'r', 't', 'b'].map(k => `<div class="vg-bord ${k}" aria-hidden="true"></div>`).join('') + '<div class="vg-cote" aria-hidden="true"></div><div class="vg-zone" aria-hidden="true"></div>')}</div>
+      <div class="vg-photo">${photo(lines + ['l', 'r', 't', 'b'].map(k => `<div class="vg-bord ${k}" aria-hidden="true"></div>`).join('') + '<div class="vg-zone" aria-hidden="true"></div>')}</div>
       ${res ? barre() : ''}
       <div class="vg-go">${!ok || lit || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
     </div>${tabs('')}`;

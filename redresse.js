@@ -1234,6 +1234,7 @@
     if (route() !== 'centrage') return;
     if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
     // Après la mesure : annuler, ou revenir au calage sans perdre les traits
+    if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
     if (RD.src && CTR.img) {
       const w = app.querySelector('#ctrscroll');
       if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
