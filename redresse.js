@@ -286,6 +286,9 @@
     // Un rectangle extérieur aux coins arrondis (au moins 2, aucun carré) est déjà la carte, ou sa pochette : on ne cherche rien dedans
     const S0 = pix(img), k0 = S0.w / W, arO = coinsArrondis(S0, pick.P.map(([x, y]) => [x * k0, y * k0])), dejaUneCarte = arO.filter(v => v === 1).length >= 2 && !arO.includes(0);
     const carteDedans = dejaUneCarte ? [] : cands.filter(c => { if (c.area * 1.3 > pick.area || c.area * 1.7 < pick.area || c.score < best.score * 0.85 || !dedans(c, pick)) return false;
+      // Dans le même sens que la toploader (29/12/2026, Noctali VMAX sur fond noir) : un morceau du dessin plus large que haut
+      // passait pour une carte couchée dans une toploader debout, et la carte s'affichait tournée d'un quart de tour
+      const ax = axeL(c), ao = axeL(pick); if (Math.abs(ax[0] * ao[0] + ax[1] * ao[1]) < 0.9) return false;
       // plus étroite ET moins haute : un rectangle qui garde les bords gauche et droit de la carte (bande du nom → texte) n'est pas une carte dedans
       const hauteur = o => Math.max(len(o.P[0], o.P[1]), len(o.P[1], o.P[2])), rl = largeur(pick) / largeur(c), rh = hauteur(pick) / hauteur(c);
       if (rl < 1.16 || rl > 1.35 || rh < 1.04 || rh > 1.35) return false; // toploader : 76 / 63 = 1,21 en largeur ; pochette de couleur → cadre imprimé : 1,16
