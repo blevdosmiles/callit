@@ -118,8 +118,10 @@
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
     if (note) {
       const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
-      re.innerHTML = `<p><b>${note[0]}</b><small>${esc(tr('Note CallIt!'))}</small></p>` + [['Centrage', bgsCentrage(pire, null)], ['Coins', 10], ['Bords', 10], ['Surface', 10]].map(([k, v]) => `<div><span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
+      re.innerHTML = `<p><b>${note[0]}</b><small>${esc(tr('Note CallIt!'))}</small></p>` + [['ctr', 'Centrage', bgsCentrage(pire, null)], ['coins', 'Coins', 10], ['bords', 'Bords', 10], ['surface', 'Surface', 10]].map(([p, k, v]) => `<div>${CTR_PICTO[p]}<span>${esc(tr(k))}</span><i>${v.toLocaleString(LOCALE)}<small>/10</small></i></div>`).join('');
       st.append(re); vis(re, 14450, 17550, 'translateY(8px) scale(.96)');
+      // sur téléphone, le résultat prend la place de la carte : elle s'efface dessous, on ne voit que la nébuleuse à travers le verre
+      if (petit) kf(cw, [[0, { opacity: 1 }], [14450, { opacity: 1 }], [14800, { opacity: 0 }], [17600, { opacity: 0 }], [17900, { opacity: 1 }], [D, { opacity: 1 }]]);
       re.querySelectorAll('i').forEach((e, i) => vis(e, 14900 + i * 220, 18150, 'scale(.5)'));
     }
     // l'accueil se redessine quand des données arrivent : l'animation reprend où elle en était
