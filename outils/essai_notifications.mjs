@@ -2,7 +2,7 @@
 // « téléphone à retirer » de la fonction notifier. Supabase est remplacé par un faux : aucune demande ne sort.
 // Usage : node outils/essai_notifications.mjs
 import { readFileSync } from 'node:fs';
-import { verifierAnalyses } from '../cloudflare/panne-analyses.js';
+import { verifierAnalyses, routeAnalysesEtat } from '../cloudflare/panne-analyses.js';
 import { envoyerRappels, annoncerSorties, lireTout, texteRappel } from '../cloudflare/rappels.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
@@ -77,11 +77,19 @@ console.log('— Analyses en panne —');
   const e2 = { ...env, R2 }, MIN = 60e3; let t = Date.parse('2026-12-28T10:00:00Z');
   const passe = async (n, rep) => { relais = rep; appels = []; let essais = 0; for (let i = 0; i < n; i++) { const a = appels.length; await verifierAnalyses(e2, t); if (appels.length > a) essais++; t += 5 * MIN; } return { titres: notifs().map(a => a.corps.titre), textes: notifs().map(a => a.corps.texte), essais }; };
   const ok = () => J({ sonde: true }), ko = s => () => J({ erreur: 'anthropic', statut: s }, 502);
+  // Ce que l'appli demande avant de faire payer une analyse (/api/analyses/etat, 29/12/2026)
+  const ETAT_URL = 'https://callitcards.com/api/analyses/etat', etat = async (e = e2, m = 'GET') => { const x = await routeAnalysesEtat(new Request(ETAT_URL, { method: m }), e, new URL(ETAT_URL)); return [x.status, (await x.json()).panne]; };
   let r = await passe(12, ok); v('tout va bien : un essai par quart d’heure, aucune notification', r.essais === 4 && !r.titres.length, r);
-  r = await passe(2, ko(529)); const r2 = await passe(3, ok); v('surcharge de 5 à 10 minutes : aucune notification', !r.titres.length && !r2.titres.length, [r, r2]);
+  v('état public : pas de panne', (await etat())[1] === false, await etat());
+  r = await passe(2, ko(529)); v('état public : deux essais ratés ne font pas une panne', (await etat())[1] === false, await etat());
+  const r2 = await passe(3, ok); v('surcharge de 5 à 10 minutes : aucune notification', !r.titres.length && !r2.titres.length, [r, r2]);
   t += 15 * MIN; r = await passe(12, ko(401)); v('clé expirée : une seule notification en une heure, qui parle de la clé', r.titres.length === 1 && /en panne/.test(r.titres[0]) && /clé/.test(r.textes[0]), r);
+  v('état public : en panne, et rien d’autre n’est dit', JSON.stringify(await etat()) === '[200,true]' && Object.keys(await (await routeAnalysesEtat(new Request(ETAT_URL), e2, new URL(ETAT_URL))).json()).join() === 'panne', await etat());
   r = await passe(288, ko(401)); v('toujours en panne : un rappel par jour', r.titres.length === 1, r.titres);
   r = await passe(6, ok); v('réparé : une notification, puis plus rien', r.titres.length === 1 && /remarchent/.test(r.titres[0]), r);
+  v('état public : réparé', (await etat())[1] === false, await etat());
+  v('état public : sans mémoire ou mémoire illisible, pas de panne', (await etat({ ...env }))[1] === false && (await etat({ ...env, R2: { get: async () => { throw new Error('coupé'); } } }))[1] === false);
+  v('état public : lecture seule, et aucune autre adresse', (await etat(e2, 'POST'))[0] === 405 && await routeAnalysesEtat(new Request('https://callitcards.com/api/pays'), e2, new URL('https://callitcards.com/api/pays')) === null);
   t += 15 * MIN; r = await passe(3, ko(400)); v('crédit épuisé : notification qui parle du crédit', r.titres.length === 1 && /crédit/.test(r.textes[0]), r);
   await passe(1, ok); t += 15 * MIN; r = await passe(4, () => { throw new Error('coupé'); }); v('relais muet : notification', r.titres.length === 1 && /ne répond plus/.test(r.textes[0]), r);
   await passe(1, ok); t += 15 * MIN; r = await passe(6, () => J({ erreur: 'demande' }, 400)); v('ancien relais, sans la sonde : aucune fausse alerte', !r.titres.length, r);

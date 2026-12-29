@@ -2732,14 +2732,18 @@ async function ctrIaRun(o) {
   const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || juryCoche() }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(async q => {
     if (window.CallItAttente && CallItAttente.parti) await CallItAttente.parti(); // les photos se préparent une fois la carte posée (23/12/2026)
+    // Panne connue du service : rien n'a été payé, et le message reste sous « Coins, bords et surface » comme pour une lecture ratée
+    if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (window.CallItAttente) CallItAttente.fermer(); render(); return; }
     if (q && q.ok === false) {
       CTR.socialOffert = false; if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
       if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); acctVoir = true; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
       return;
     }
+    // Analyse échouée (compte, panne, réseau) : on ne propose pas de la publier, et la proposition reste entière pour le prochain
+    // essai. Avant, « Montrer cette analyse aux Graders ? » sortait sous le message d'erreur, puis plus jamais (29/12/2026)
     let restent = todo.length, reussie = false;
     todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, Object.assign({ carte: finitionIA(CTR.key && BYKEY.get(CTR.key), j.f), ref: refIA(CTR.key && BYKEY.get(CTR.key), j.f) }, plus(j.f))).then(r => { garde(j, r); if (r && r.j && !r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); if (window.CallItAttente && CallItAttente.apres) CallItAttente.apres(render); else render(); })
-      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); if (reussie) { ctrGarde(); if (window.CallItDepart) CallItDepart.marque('mesure'); } ctrSoumettreApres(); if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
+      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); if (reussie) { ctrGarde(); if (window.CallItDepart) CallItDepart.marque('mesure'); ctrSoumettreApres(); } if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
   });
 }
 // Sans compte, le bouton de l'analyse complète n'existe pas : on dit pourquoi et on propose le compte gratuit
@@ -9840,7 +9844,9 @@ function copieFaite(b) {
   b.classList.add('copie-faite'); b.setAttribute('aria-live', 'polite');
   setTimeout(() => { if (!b.isConnected) return; b.classList.remove('copie-faite'); b.innerHTML = avant; delete b.dataset.copie; b.style.width = b.style.height = ''; }, 2000);
 }
-function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), 2200); }
+function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); } t.classList.remove('sortie'); t.textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => toastSortie(t), toastDuree(msg)); }
+// Un message long reste le temps d'être lu : avant, les trois lignes de « Il te faut 10 crédits… » partaient en 2 s (29/12/2026)
+function toastDuree(msg) { return Math.min(8000, 2200 + Math.max(0, String(msg || '').length - 45) * 40); }
 // Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)
 function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove(); t.classList.add('sortie'); toastT = setTimeout(() => t.remove(), 160); }
 

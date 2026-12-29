@@ -5,7 +5,7 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
-import { verifierAnalyses } from './panne-analyses.js';
+import { verifierAnalyses, routeAnalysesEtat } from './panne-analyses.js';
 import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { verifierLives } from './lives.js';
@@ -143,6 +143,10 @@ const coeur = {
     // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
+
+    // Les analyses sont-elles en panne ? L'appli le demande avant de prendre des crédits (cloudflare/panne-analyses.js)
+    const pa = await routeAnalysesEtat(request, env, url);
+    if (pa) return pa;
 
     // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
     const mo = routeModeration(request, env, url, tropDEnvois);
