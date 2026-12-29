@@ -2473,8 +2473,19 @@ function ctrAdapteType(avant) {
   if (CTR.type === avant) return;
   const lit = src => (CTR.img === src ? CTR.L : ((CTR.faces.recto || {}).img === src ? CTR.faces.recto.L : null));
   const redo = src => { const img = new Image(); img.onload = () => {
-    const L = lit(src); if (!L || ctrTouche(src, L)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
-    try { const N = ctrDetect(img, { x: L[0], y: L[4], bords: CTR.type === 'rgb' ? null : L }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n); } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
+    const L = lit(src), touche = !!L && ctrTouche(src, L);
+    // 29/12/2026 (Jérémie, Lugia mesurée avant d'être reconnue : « c'est pas le bon truc… qu'on fasse valider après ») : dans le
+    // parcours du Scanner, les traits verts sont replacés pour ce type même s'ils avaient été réglés, et le recto est à valider de
+    // nouveau ; « Garder mes traits » les rend. Ailleurs (page de l'analyse…), un trait réglé à la main reste.
+    const ici = CTR.scan && ['ecard', 'rgb', 'bande', 'full'].includes(CTR.type) && /^#\/(centrage|scanner)/.test(location.hash);
+    if (!L || (touche && !ici)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
+    const miens = L.slice();
+    try { const N = ctrDetect(img, { x: L[0], y: L[4], bords: CTR.type === 'rgb' ? null : L }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n);
+      if (ici && /^#\/centrage/.test(location.hash)) {
+        if (touche) { CTR.okd.delete(src); if (CTR.vu) CTR.vu.delete(src); }
+        const c = BYKEY.get(CTR.key), nom = c ? cardName(c) : '', dit = nom ? F('{0} : bordures différentes, vérifie les traits verts.', nom) : F('Bordures différentes sur cette carte, vérifie les traits verts.');
+        if (touche) toastAction(dit, F('Garder mes traits'), () => { if (CTR.img === src) CTR.L = miens; else if ((CTR.faces.recto || {}).img === src) CTR.faces.recto.L = miens; ctrAuto(src, n); render(); }, 9000); else toast(dit);
+      } } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
   const src = CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img;
   if (src && lit(src)) redo(src);
 }

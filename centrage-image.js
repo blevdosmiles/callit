@@ -113,4 +113,16 @@
     const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = fichier.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     toast(F('Image enregistrée'));
   };
+
+  /* « Copier le lien » dès l'écran des traits (29/12/2026, Jérémie : « peut-être on met juste copier le lien pour l'analyse ») :
+     le même lien que « Partager mon centrage », avec les mêmes réglages. L'image et les faces suivent en arrière-plan. */
+  window.ctrCopieLien = async function (rr, rv, b) {
+    const lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI; if (b) b.disabled = true;
+    const lien = ctrLink(rr, rv, lang).then(l => { if (!l) throw new Error('lien'); return l; }), url = lien.then(l => l.url); url.catch(() => {});
+    try {
+      try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': url.then(u => new Blob([u], { type: 'text/plain' })) })]); }
+      catch (e) { const u = await url; try { await navigator.clipboard.writeText(u); } catch (er) { prompt('', u); } }
+      const l = await lien; if (b) b.disabled = false; toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); return l;
+    } catch (e) { if (b) b.disabled = false; toast(F('Pas de lien sans connexion')); return null; }
+  };
 })();

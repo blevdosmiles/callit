@@ -237,10 +237,10 @@
   // La loupe reste sous la carte, ses flèches de chaque côté
   function fleche(d) { const v = CTR.sel < 4; return `<button class="btn soft vg-f" data-act="ctrnudge" data-v="${d}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}">${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</button>`; }
   function barre() {
-    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', cad = CADRE(CTR.sel);
-    // Les languettes sont dans la loupe, une par trait (essai du 29/12/2026 : « ça surcharge » sur la carte) : dessinées en CSS sur ses deux traits
-    return `<div class="face vc-cotes vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
-      <div class="vg-fin" data-sd="${sd}">${fleche(-1)}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><button type="button" class="vc-tag b${cad ? '' : ' on'}" data-vc="trait" data-v="0">${F('Bord de la carte')}</button><button type="button" class="vc-tag c${cad ? ' on' : ''}" data-vc="trait" data-v="1">${F('Fin de la bordure')}</button></div>${fleche(1)}</div>`;
+    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r';
+    // Les languettes sont dans la loupe, une par trait, sans légende (essai du 29/12/2026 : « ça surcharge » sur la carte) : dessinées en CSS sur ses deux traits
+    return `<div class="vg-l"><div class="face vc-cotes vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div><button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button></div>
+      <div class="vg-fin" data-sd="${sd}">${fleche(-1)}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i></div>${fleche(1)}</div>`;
   }
   /* Zone montrée dans la loupe, en vert sur la carte, et tout le côté où elle peut glisser en gris (29/12/2026, Jérémie : « pour
      qu'on voie où se situe le zoom », « la partie grisée… et celle qui correspond vraiment au zoom en vert ») : elle glisse le
@@ -302,6 +302,14 @@
   if (TEL.addEventListener) TEL.addEventListener('change', () => { if (app.querySelector('.vc')) render(); });
 
   /* ---------- Écran 1 : vérifier une face ---------- */
+  /* Carte encore en lecture (29/12/2026, Jérémie) : les traits se règlent déjà, mais on ne valide et on ne copie qu'une fois la carte
+     connue, car une e-Card ou une carte sans bordure ne se mesure pas pareil. 12 s au plus : jamais bloqué par une lecture trop longue. */
+  let lecture = { img: '', t: 0, r: 0 };
+  function attendCarte() {
+    const sc = window.CallItScanner, img = imgOf('recto'); if (CTR.key || !img || !sc || !sc.enLecture || !sc.enLecture()) return false;
+    if (lecture.img !== img) { clearTimeout(lecture.r); lecture = { img, t: Date.now(), r: setTimeout(() => { if (app.querySelector('.vc')) (sc.rendDoux || render)(); }, 12100) }; }
+    return Date.now() - lecture.t < 12000;
+  }
   function photo(lines) {
     return `<div class="ctr-scroll${VC.lock && !grand() ? ' vc-bloque' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}${cotesPhoto()}</div></div>`;
   }
@@ -312,15 +320,17 @@
     const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button>${zoomBtn('tel')}</span>`;
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
-    const ok = res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
+    const lit = attendCarte();
+    const ok = lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
-    const type = CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
-    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog : ''}<button class="btn small soft vg-rec" data-rd="again" aria-label="${F('Recadrer')}">⌖<span>${F('Recadrer')}</span></button>${logo(22)}</div>
-    <div class="pad vc vg">${etapes(1)}${live()}
+    const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
+    const type = lit ? '' : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<button class="btn small soft vg-rec${deux ? ' seul' : ''}" data-rd="again" aria-label="${F('Recadrer')}">⌖<span>${F('Recadrer')}</span></button><span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
+    <div class="pad vc vg${type ? ' vg-t' : ''}">${etapes(1)}${live()}
       <div class="vg-photo">${photo(lines + ['l', 'r', 't', 'b'].map(k => `<div class="vg-bord ${k}" aria-hidden="true"></div>`).join('') + '<div class="vg-cote" aria-hidden="true"></div><div class="vg-zone" aria-hidden="true"></div>')}</div>
       ${res ? barre() : ''}
-      <div class="vg-go"><button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${ok}${ok ? `<button class="btn soft vg-cop" data-vc="copier">${F('Copier')}</button>` : ''}</div>${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
+      <div class="vg-go">${!ok || lit || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
     </div>${tabs('')}`;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(1)}
@@ -487,8 +497,14 @@
     const a = b.dataset.vc;
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
     /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le
-       centrage ») : l'image est copiée et les traits sont validés, comme avec « C'est bon ». */
-    if (a === 'copier') { const verif = app.querySelector('.vg'); if (verif && CTR.img) CTR.okd.add(CTR.img); ctrCopieCentrage(agFace('recto'), agFace('verso')); const ok = verif && verif.querySelector('[data-act="ctrok"]'); if (ok) ok.click(); return; }
+       centrage ») : l'image ou le lien se copie avec les traits du moment, sans quitter l'écran. */
+    if (a === 'copier' || a === 'lien') { const avant = new Set(CTR.okd), verif = !!app.querySelector('.vg'); if (verif) CTR.okd.add(CTR.img);
+      const rr = agFace('recto'), rv = agFace('verso'); if (verif && typeof ctrGarde === 'function') ctrGarde();
+      if (a === 'copier') ctrCopieCentrage(rr, rv);
+      else { const lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, img = CTR.img, L = CTR.L.join(), valide = new Set(CTR.okd);
+        ctrCopieLien(rr, rv, b).then(async l => { if (!l) return; const bl = await ctrShareImage(lang, rr, rv, l).catch(() => null); if (CTR.img !== img || CTR.L.join() !== L) return; // traits changés entre-temps : cette image ne va plus avec ce lien
+          if (bl) ctrLinkImage(l, bl, lang, rr, rv); const o = CTR.okd; CTR.okd = valide; ctrLinkFaces(l); CTR.okd = o; }); }
+      if (verif) CTR.okd = avant; return; } // on reste sur l'écran : « Suivant » mène au résultat
     if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; ctrLoupe(); return; }
     if (a === 'zoom') { const z = CTR.zoom || 1, n = +b.dataset.v > 0 ? z * 1.5 : z / 1.5; zoomVers(n < 1.1 ? 1 : Math.min(ZMAX, n)); return; }
     if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = ENDROITS[(ENDROITS.indexOf(ouT(sd)) + 1) % ENDROITS.length]; const lp = document.getElementById('vcloupe');

@@ -268,7 +268,7 @@
 /* 29/12/2026, téléphone : la carte en grand, une poignée par trait, la loupe dessous et sa zone grisée sur la carte.
    Tout tient sans défiler : --vg-reste = tout sauf la photo. */
 @media (max-width: 899px) {
-  .pad.vc.vg { --vg-loupe: 120px; --vg-reste: calc(402px + var(--vg-loupe) + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 16px) + max(0px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) - 8px)); display: flex; flex-direction: column; gap: 12px !important; padding-top: 4px; user-select: none; -webkit-user-select: none; }
+  .pad.vc.vg { --vg-loupe: 120px; --vg-reste: calc(406px + var(--vg-loupe) + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 16px) + max(0px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)) - 8px)); display: flex; flex-direction: column; gap: 12px !important; padding-top: 4px; user-select: none; -webkit-user-select: none; }
   .vg .vc-live.vc-haut { position: static; gap: 8px; padding: 8px; }
   .vg-notes { display: grid; grid-template-columns: repeat(5, 1fr) auto; flex-basis: 100%; }
   .vg-notes span { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 4px; line-height: 1.2; }
@@ -293,24 +293,28 @@
   .vg-fin { display: flex; align-items: center; gap: 8px; }
   .vg-fin .vc-loupe { flex: 1; min-width: 0; max-width: none; height: var(--vg-loupe); border-radius: 12px; }
   .vg-fin .vg-f { flex: none; width: 44px; height: var(--vg-loupe); padding: 0; border-radius: 12px; font-size: 18px; }
-  .vg-fin .vc-tag { font-size: 11px; padding: 2px 8px; }
   .vg-fin .vc-loupe.v i.sel { width: 2px; margin-left: -1px; } .vg-fin .vc-loupe.h i.sel { height: 2px; margin-top: -1px; } .vg-fin .vc-loupe i.sel { opacity: 1; }
   /* Languettes : une par trait, au milieu de la loupe, tournées dos à dos ; celle du trait choisi est plus grande */
-  .vg-fin .vc-loupe i::after { content: ''; position: absolute; width: 18px; height: 30px; background: linear-gradient(90deg, transparent 7px, rgba(0,0,0,.55) 7px 8px, transparent 8px 10px, rgba(0,0,0,.55) 10px 11px, transparent 11px) center / 18px 12px no-repeat #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); transition: transform .16s ease; }
+  .vg-fin .vc-loupe i::after { content: ''; position: absolute; width: 20px; height: 40px; background: linear-gradient(90deg, transparent 8px, rgba(0,0,0,.55) 8px 9px, transparent 9px 11px, rgba(0,0,0,.55) 11px 12px, transparent 12px) center / 20px 14px no-repeat #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35); transition: transform .16s ease; }
   .vg-fin .vc-loupe i.c::after { background-color: var(--tc); }
-  .vg-fin .vc-loupe.h i::after { width: 30px; height: 18px; background-image: linear-gradient(transparent 7px, rgba(0,0,0,.55) 7px 8px, transparent 8px 10px, rgba(0,0,0,.55) 10px 11px, transparent 11px); background-size: 12px 18px; }
-  .vg-fin .vc-loupe.v i::after { top: calc(50% - 15px); } .vg-fin .vc-loupe.h i::after { left: calc(50% - 15px); }
+  .vg-fin .vc-loupe.h i::after { width: 40px; height: 20px; background-image: linear-gradient(transparent 8px, rgba(0,0,0,.55) 8px 9px, transparent 9px 11px, rgba(0,0,0,.55) 11px 12px, transparent 12px); background-size: 14px 20px; }
+  .vg-fin .vc-loupe.v i::after { top: calc(50% - 20px); } .vg-fin .vc-loupe.h i::after { left: calc(50% - 20px); }
   .vg-fin[data-sd="l"] i.b::after, .vg-fin[data-sd="r"] i.c::after { right: 100%; border-radius: 9px 0 0 9px; transform-origin: right; }
   .vg-fin[data-sd="l"] i.c::after, .vg-fin[data-sd="r"] i.b::after { left: 100%; border-radius: 0 9px 9px 0; transform-origin: left; }
   .vg-fin[data-sd="t"] i.b::after, .vg-fin[data-sd="b"] i.c::after { bottom: 100%; border-radius: 9px 9px 0 0; transform-origin: bottom; }
   .vg-fin[data-sd="t"] i.c::after, .vg-fin[data-sd="b"] i.b::after { top: 100%; border-radius: 0 0 9px 9px; transform-origin: top; }
   .vg-fin .vc-loupe i.sel::after { transform: scale(1.2); }
   .vg-cotes { align-self: center; }
-  .vg-top .face { flex: none; margin-right: auto; }
-  .vg-go { display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .vg-go .btn { white-space: nowrap; flex: none; } .vg-go .btn.primary { padding-block: 0; flex: 0 1 auto; min-width: 0; padding-inline: 16px; white-space: normal; line-height: 1.15; text-wrap: balance; }
-  .vg-top .title { flex: 1; min-width: 0; } .vg-top .vg-rec { flex: none; gap: 4px; } .vg-top .logo { flex: none; }
+  .vg-top .face { flex: none; margin-right: auto; } .vg-top .face button { padding-inline: 12px; } .vg-top .seul span { display: none; }
+  .vg-t .vg-photo { width: min(100% - 40px, max(150px, calc((100svh - var(--vg-reste) - 52px) * .737))); } .vg .vc-type { text-align: center; }
+  .vg-l { display: flex; justify-content: center; align-items: center; gap: 8px; }
+  .vg-go { display: flex; align-items: stretch; justify-content: center; gap: 8px; }
+  .vg-go .btn { flex: 0 1 auto; min-width: 0; padding: 0 12px; font-size: 14px; line-height: 1.15; white-space: normal; text-wrap: balance; }
+  .vg-fin .vc-loupe i:not(.sel) { opacity: 1; }
+  body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))); bottom: auto; } /* en bas, il couvrait les boutons */
+  .vg-site { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.1; } .vg-site small { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .vg-top .title { flex: 1; min-width: 0; } .vg-top .vg-rec { flex: none; gap: 4px; } .vg-top { gap: 8px; }
 }
-@media (max-width: 380px) { .vg-rec span { display: none; } .vg-go .btn { padding-block: 0; } .vg-go .btn.primary, .vg-go .vg-cop { padding-inline: 12px; font-size: 14px; } }
+@media (max-width: 380px) { .vg-rec span { display: none; } }
 @media (max-width: 429px) { :root:not([lang^="fr"]) .vg-rec span { display: none; } } /* « Zentrierung » et « Zuschneiden » ne tiennent pas ensemble */
-@media (max-width: 899px) and (max-height: 700px) { .pad.vc.vg { --vg-loupe: 86px; } .vg .vc-cph { display: none; } }
+@media (max-width: 899px) and (max-height: 700px) { .pad.vc.vg { --vg-loupe: 72px; gap: 8px !important; } .pad.vc.vg .scn-etapes { display: none; } .pad.vc.vg .vg-photo { width: max(120px, calc((100svh - 446px) * .737)); } .vg .vc-cph { display: none; } }
