@@ -107,7 +107,7 @@
   "recto": "Vorne",
   "verso": "Hinten",
   "seuils_note": "Schlechteste noch akzeptierte Zentrierung laut den offiziellen Skalen, gelesen im November und Dezember 2026. TAG: Werte für Sammelkartenspiele.",
-  "h_etapes": "Zentrierung in 3 Schritten messen",
+  "h_etapes": "In 3 Schritten messen",
   "etapes": [
    "Fotografiere die Karte flach, gerade von oben und ohne Spiegelung.",
    "Bestätige den Zuschnitt und dann die Linien an den Rändern; alles lässt sich mit Finger oder Maus verschieben.",
@@ -199,7 +199,7 @@
   "recto": "Fronte",
   "verso": "Retro",
   "seuils_note": "Centratura peggiore accettata, secondo le scale ufficiali lette a novembre e dicembre 2026. TAG: soglie per i giochi di carte.",
-  "h_etapes": "Misurare la centratura in 3 passaggi",
+  "h_etapes": "Misurare in 3 passaggi",
   "etapes": [
    "Fotografa la carta in piano, ben di fronte e senza riflessi.",
    "Conferma l’inquadratura, poi le linee poste sui bordi; puoi spostare tutto con il dito o il mouse.",
