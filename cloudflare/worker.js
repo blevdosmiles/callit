@@ -113,6 +113,12 @@ function proteger(r) {
   return o;
 }
 
+// Pages de l'outil de centrage (mêmes adresses que CTO dans outils/pages_seo.py)
+const OUTIL_CENTRAGE = {
+  centering: '/en/card-centering-tool.html', centring: '/en/card-centering-tool.html', centrage: '/fr/outil-centrage-carte.html',
+  centratura: '/it/centratura-carte.html', centrado: '/es/centrado-cartas.html', zentrierung: '/de/karten-zentrierung.html',
+};
+
 const coeur = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -139,6 +145,10 @@ const coeur = {
     if (/^\/(testeur|tester|testers?)\/?$/i.test(url.pathname)) {
       return Response.redirect(url.origin + '/#/testeur', 302);
     }
+
+    // Adresse courte de l'outil de centrage, facile à dire et à écrire : callitcards.com/centering, /centrage
+    const oc = url.pathname.toLowerCase().match(/^\/(centering|centring|centrage|centratura|centrado|zentrierung)\/?$/);
+    if (oc) return Response.redirect(url.origin + OUTIL_CENTRAGE[oc[1]], 301);
 
     // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
