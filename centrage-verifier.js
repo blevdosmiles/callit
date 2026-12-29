@@ -232,19 +232,15 @@
   }, { passive: false });
   document.addEventListener('pointerup', () => { if (document.querySelector('.vc-zoom')) zoomDit(); }); // après deux doigts
 
-  /* ---------- Téléphone : poignées, flèches et loupe de passage (29/12/2026) ---------- */
-  // Blanc = bord de la carte, tiré vers l'extérieur ; vert = fin de la bordure, tirée vers l'intérieur. Jamais face à face.
-  const COTE = i => ['l', 'l', 'r', 'r', 't', 't', 'b', 'b'][i], CADRE = i => i % 4 === 1 || i % 4 === 2;
-  function poignees() {
-    const noms = { l: 'Gauche', t: 'Haut', r: 'Droite', b: 'Bas' };
-    return `<div class="vg-ps">${CTR.L.map((v, i) => { const s = COTE(i), c = CADRE(i);
-      return `<button type="button" class="vg-p ${s} ${c ? 'c' : 'o'}${CTR.sel === i ? ' on' : ''}" data-p="${i}" style="${i < 4 ? 'left' : 'top'}:${v}%" aria-label="${F(noms[s])} : ${F(c ? 'Fin de la bordure' : 'Bord de la carte')}"><i></i></button>`; }).join('')}</div>`;
-  }
+  /* ---------- Téléphone : zone de la loupe, côtés et flèches (29/12/2026) ---------- */
+  const CADRE = i => i % 4 === 1 || i % 4 === 2;
   // La loupe reste sous la carte, ses flèches de chaque côté
   function fleche(d) { const v = CTR.sel < 4; return `<button class="btn soft vg-f" data-act="ctrnudge" data-v="${d}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}">${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</button>`; }
   function barre() {
     const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r', cad = CADRE(CTR.sel);
-    return `<div class="vg-fin">${fleche(-1)}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><button type="button" class="vc-tag b${cad ? '' : ' on'}" data-vc="trait" data-v="0">${F('Bord de la carte')}</button><button type="button" class="vc-tag c${cad ? ' on' : ''}" data-vc="trait" data-v="1">${F('Fin de la bordure')}</button></div>${fleche(1)}</div>`;
+    // Les languettes sont dans la loupe, une par trait (essai du 29/12/2026 : « ça surcharge » sur la carte) : dessinées en CSS sur ses deux traits
+    return `<div class="face vc-cotes vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
+      <div class="vg-fin" data-sd="${sd}">${fleche(-1)}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><button type="button" class="vc-tag b${cad ? '' : ' on'}" data-vc="trait" data-v="0">${F('Bord de la carte')}</button><button type="button" class="vc-tag c${cad ? ' on' : ''}" data-vc="trait" data-v="1">${F('Fin de la bordure')}</button></div>${fleche(1)}</div>`;
   }
   /* Zone montrée dans la loupe, en vert sur la carte, et tout le côté où elle peut glisser en gris (29/12/2026, Jérémie : « pour
      qu'on voie où se situe le zoom », « la partie grisée… et celle qui correspond vraiment au zoom en vert ») : elle glisse le
@@ -260,7 +256,7 @@
   }
   let ZG = null;
   document.addEventListener('pointerdown', e => {
-    const w = e.target.closest && e.target.closest('.vg #ctrwrap'); if (!w || !CTR.L || e.target.closest('.vg-p')) return;
+    const w = e.target.closest && e.target.closest('.vg #ctrwrap'); if (!w || !CTR.L) return;
     if (ZG) { ZG = null; return; } // deux doigts : zoom de la photo
     const { best, dist } = ctrNear(w, e.clientX, e.clientY), sd = ctrSideOf(dist <= CTR_GRAB ? best : CTR.sel) || 'l', r = w.getBoundingClientRect();
     ZG = { id: e.pointerId, sd, i: dist <= CTR_GRAB ? best : CTR.sel, v: sd === 'l' || sd === 'r', x: e.clientX, y: e.clientY, t: ouT(sd), r, pris: false };
@@ -287,7 +283,8 @@
   // Sens de la loupe et des flèches quand on change de côté
   function coteLoupe() {
     const f = document.querySelector('.vg-fin'), lp = f && f.querySelector('#vcloupe'); if (!lp) return;
-    const v = CTR.sel < 4; if (lp.classList.contains(v ? 'v' : 'h')) return;
+    document.querySelectorAll('.vg-cotes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === ctrSideOf(CTR.sel))));
+    f.dataset.sd = ctrSideOf(CTR.sel) || 'l'; const v = CTR.sel < 4; if (lp.classList.contains(v ? 'v' : 'h')) return;
     lp.classList.toggle('v', v); lp.classList.toggle('h', !v);
     f.querySelectorAll('.vg-f').forEach(b => { const d = document.createElement('div'); d.innerHTML = fleche(+b.dataset.v); b.textContent = d.textContent; b.setAttribute('aria-label', d.firstElementChild.getAttribute('aria-label')); });
     lp.querySelectorAll('i').forEach(x => { x.style.left = x.style.top = ''; });
@@ -300,28 +297,8 @@
   }
   function poseP() {
     bords();
-    document.querySelectorAll('.vg-p').forEach(b => { const i = +b.dataset.p; b.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; b.classList.toggle('on', i === CTR.sel); });
     coteLoupe();
   }
-  // Poignée prise : le trait suit tout de suite. Doigt lent = trois fois plus fin, pour poser au dixième de millimètre.
-  let PG = null;
-  document.addEventListener('pointerdown', e => {
-    const b = e.target.closest && e.target.closest('.vg-p'); if (!b || !CTR.L || PG) return;
-    e.preventDefault(); e.stopPropagation(); const i = +b.dataset.p, w = document.getElementById('ctrwrap').getBoundingClientRect();
-    PG = { id: e.pointerId, i, v: i < 4, p: i < 4 ? e.clientX : e.clientY, t: e.timeStamp, taille: i < 4 ? w.width : w.height };
-    try { b.setPointerCapture(e.pointerId); } catch (er) {}
-    CTR.sel = i; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i));
-    document.getElementById('ctrwrap').classList.add('ctr-bouge'); WIN = null; ctrLoupe();
-  }, true);
-  document.addEventListener('pointermove', e => {
-    if (!PG || e.pointerId !== PG.id || !CTR.L) return;
-    e.stopPropagation(); const p = PG.v ? e.clientX : e.clientY, d = p - PG.p, dt = Math.max(1, e.timeStamp - PG.t); if (!d) return;
-    PG.p = p; PG.t = e.timeStamp; const k = Math.abs(d) / dt < 0.09 ? 1 / 3 : 1;
-    CTR.L[PG.i] = Math.max(0, Math.min(100, CTR.L[PG.i] + d * k / PG.taille * 100));
-    const el = document.querySelector(`#ctrwrap [data-i="${PG.i}"]`); if (el) el.style[PG.v ? 'left' : 'top'] = CTR.L[PG.i] + '%'; ctrLoupe();
-  }, true);
-  const pgFin = e => { if (!PG || e.pointerId !== PG.id) return; PG = null; const w = document.getElementById('ctrwrap'); if (w) w.classList.remove('ctr-bouge'); ctrSoft(); document.dispatchEvent(new Event('change')); };
-  document.addEventListener('pointerup', pgFin, true); document.addEventListener('pointercancel', pgFin, true);
   if (TEL.addEventListener) TEL.addEventListener('change', () => { if (app.querySelector('.vc')) render(); });
 
   /* ---------- Écran 1 : vérifier une face ---------- */
@@ -339,10 +316,9 @@
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const type = CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
-    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="title">${F('Centrage')}</h1><button class="btn small soft vg-rec" data-rd="again" aria-label="${F('Recadrer')}">⌖<span>${F('Recadrer')}</span></button>${logo(22)}</div>
+    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog : ''}<button class="btn small soft vg-rec" data-rd="again" aria-label="${F('Recadrer')}">⌖<span>${F('Recadrer')}</span></button>${logo(22)}</div>
     <div class="pad vc vg">${etapes(1)}${live()}
-      ${deux ? `<div class="vg-faces">${tog}</div>` : ''}
-      <div class="vg-photo${deux ? ' vg-2' : ''}">${photo(lines + ['l', 'r', 't', 'b'].map(k => `<div class="vg-bord ${k}" aria-hidden="true"></div>`).join('') + '<div class="vg-cote" aria-hidden="true"></div><div class="vg-zone" aria-hidden="true"></div>' + poignees())}</div>
+      <div class="vg-photo">${photo(lines + ['l', 'r', 't', 'b'].map(k => `<div class="vg-bord ${k}" aria-hidden="true"></div>`).join('') + '<div class="vg-cote" aria-hidden="true"></div><div class="vg-zone" aria-hidden="true"></div>')}</div>
       ${res ? barre() : ''}
       <div class="vg-go"><button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${ok}${ok ? `<button class="btn soft vg-cop" data-vc="copier">${F('Copier')}</button>` : ''}</div>${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
     </div>${tabs('')}`;
@@ -513,6 +489,7 @@
     /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le
        centrage ») : l'image est copiée et les traits sont validés, comme avec « C'est bon ». */
     if (a === 'copier') { const verif = app.querySelector('.vg'); if (verif && CTR.img) CTR.okd.add(CTR.img); ctrCopieCentrage(agFace('recto'), agFace('verso')); const ok = verif && verif.querySelector('[data-act="ctrok"]'); if (ok) ok.click(); return; }
+    if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; ctrLoupe(); return; }
     if (a === 'zoom') { const z = CTR.zoom || 1, n = +b.dataset.v > 0 ? z * 1.5 : z / 1.5; zoomVers(n < 1.1 ? 1 : Math.min(ZMAX, n)); return; }
     if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = ENDROITS[(ENDROITS.indexOf(ouT(sd)) + 1) % ENDROITS.length]; const lp = document.getElementById('vcloupe');
       glisse(lp);

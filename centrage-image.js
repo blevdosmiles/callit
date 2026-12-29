@@ -32,14 +32,14 @@
     const nom = c ? cardName(c, nl) : sc && sc.name || T('Centrage mesuré');
     const info = c ? [c.set.name[nl] || setName(c.set), numLabel(c), premiere && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
     g.textAlign = 'right'; g.fillStyle = encre; g.font = `700 38px ${serif}`; g.fillText(tient(nom, reste), W - P, info ? 62 : 78);
-    if (info) { g.fillStyle = gris; g.font = `500 24px ${sans}`; g.fillText(tient(info, reste), W - P, 98); }
+    if (info) { g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(tient(info, reste), W - P, 98); }
 
     // La scène : recto et verso, leurs traits, leurs bordures en mm et leurs deux ratios
-    const Y = 128, S = 980, x = f[0], attends = ms => new Promise(ok => setTimeout(() => ok(null), ms));
+    const Y = 128, S = 884, x = f[0], attends = ms => new Promise(ok => setTimeout(() => ok(null), ms));
     const neb = window.CallItAttente && CallItAttente.nebImage ? await Promise.race([CallItAttente.nebImage(W, S, x.img, x.L).catch(() => null), attends(1500)]) : null;
     g.fillStyle = '#15131f'; g.fillRect(0, Y, W, S); if (neb) g.drawImage(neb, 0, Y);
     g.fillStyle = 'rgba(12,10,20,.38)'; g.fillRect(0, Y, W, S);
-    const deux = f.length > 1, cw = deux ? 452 : 490, ch = cw * 88 / 63, y0 = Y + (S - ch - 230) / 2 + 30;
+    const deux = f.length > 1, cw = deux ? 452 : 466, ch = cw * 88 / 63, y0 = Y + (S - ch - 230) / 2 + 30;
     const n1 = v => (Math.round(Math.max(0, v) * 10) / 10).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mm';
     f.forEach(({ k, r, L }, n) => {
       const i = pics[n], nw = i.naturalWidth, nh = i.naturalHeight, cx = deux ? (n ? W - 44 - cw / 2 : 44 + cw / 2) : W / 2;
@@ -62,7 +62,7 @@
         const trace = () => { g.beginPath(); if (j < 4) { g.moveTo(p, Yc - dep); g.lineTo(p, Yc + h + dep); } else { g.moveTo(X - dep, p); g.lineTo(X + w + dep, p); } g.stroke(); };
         g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 4; trace(); g.strokeStyle = bord ? '#fff' : '#3fe08a'; g.lineWidth = 2; trace(); });
       // La largeur de chaque bordure, à côté d'elle
-      const M = mm(L); g.fillStyle = '#fff'; g.font = `600 25px ${sans}`;
+      const M = mm(L); g.fillStyle = '#fff'; g.font = `600 28px ${sans}`;
       g.fillText(n1(M.t), cx, Yc - 22); g.fillText(n1(M.b), cx, Yc + h + 40);
       [[X - 20, M.l, -1], [X + w + 20, M.r, 1]].forEach(([u, v, s]) => { g.save(); g.translate(u, Yc + h / 2); g.rotate(s * Math.PI / 2); g.fillText(n1(v), 0, 0); g.restore(); });
       // Les deux ratios, sous la carte ; mêmes seuils que l'image de l'Analyse
@@ -75,14 +75,17 @@
     });
 
     // Les notes que ce centrage permet
-    const yn = Y + S + 16, hn = 140, nb = v => v.toLocaleString(lang);
+    // Compagnies et notes en grand (essai du 29/12/2026 : « c'est écrit en trop petit le nom, c'est mal rempli »)
+    const yn = Y + S + 16, hn = 244, nb = v => v.toLocaleString(lang);
     g.fillStyle = '#fff'; rond(P, yn, W - 2 * P, hn, 18); g.fill();
     if (rr && G.bgs != null) {
-      g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 22px ${sans}`; g.fillText(T('Centrage compatible'), W / 2, yn + 36);
-      const cases = [['PSA', G.psa, G.psa >= 9 ? vert : G.psa <= 7 ? brique : encre], ['CGC', G.cgc || '< 9', G.cgc === 10 ? vert : encre], ['BGS', G.bgs ? nb(G.bgs) : '< 8', G.bgs >= 9.5 ? vert : encre], ['TAG', G.tag ? nb(G.tag) : '< ' + nb(8.5), G.tag === 10 ? vert : encre], ['PCA', G.pca || '< 10', G.pca ? vert : encre], ['Black Label', G.bl === 'oui' ? '✓' : G.bl === 'limite' ? T('limite') : '✗', G.bl === 'oui' ? vert : G.bl === 'limite' ? ambre : gris]];
-      const pas = (W - 2 * P - 40) / 6; cases.forEach(([t, v, col], q) => { const u = P + 20 + pas * (q + .5);
-        if (q) { g.fillStyle = '#e6e6e2'; g.fillRect(u - pas / 2, yn + 58, 1, 62); }
-        g.fillStyle = gris; g.font = `500 22px ${sans}`; g.fillText(t, u, yn + 76); g.fillStyle = col; g.font = `700 38px ${sans}`; g.fillText(tient(v, pas - 12), u, yn + 118); });
+      const bl = G.bl === 'oui' ? T('Black Label possible chez Beckett (BGS)') : '';
+      g.textAlign = 'center'; g.fillStyle = bl ? vert : gris; g.font = `600 27px ${sans}`; g.fillText(tient(T('Centrage compatible') + (bl ? ' · ' + bl : ''), W - 2 * P - 40), W / 2, yn + 46);
+      const cases = [['PSA', G.psa, G.psa >= 9 ? vert : G.psa <= 7 ? brique : encre], ['CGC', G.cgc || '< 9', G.cgc === 10 ? vert : encre], ['BGS', G.bgs ? nb(G.bgs) : '< 8', G.bgs >= 9.5 ? vert : encre], ['TAG', G.tag ? nb(G.tag) : '< ' + nb(8.5), G.tag === 10 ? vert : encre], ['PCA', G.pca || '< 10', G.pca ? vert : encre]];
+      const pas = (W - 2 * P) / 5; cases.forEach(([t, v, col], q) => { const u = P + pas * (q + .5);
+        if (q) { g.fillStyle = '#e6e6e2'; g.fillRect(u - pas / 2, yn + 76, 2, 140); }
+        g.fillStyle = encre; g.font = `700 44px ${sans}`; g.fillText(t, u, yn + 118);
+        let c = 92; do { g.font = `700 ${c}px ${sans}`; c -= 4; } while (c > 40 && g.measureText(String(v)).width > pas - 28); g.fillStyle = col; g.fillText(String(v), u, yn + 212); });
     } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(T('Recto pas mesuré.'), W / 2, yn + hn / 2 + 9); }
 
     // En bas : l'adresse, et ce qu'il faut savoir de la mesure
