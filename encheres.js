@@ -317,7 +317,7 @@
       <div class="av-ctr-info">${faces}
         ${rapports(f)}
         <span class="small av-auto">${f.main ? '' : F('Traits posés tout seuls, à vérifier')}</span>
-        ${ref.gr ? '' : `<div class="av-note"><span class="small">${F(vu ? 'Note au mieux' : 'Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
+        ${ref.gr ? '' : `<div class="av-note"><span class="small">${vu ? F('Note {0}', logo(12)) : F('Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
         <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Ajuster les traits')}</button>
       </div></div>`;
   }
@@ -652,9 +652,10 @@
   function ligneSuivie(it, now) {
     matchCard(it, it.title); const c = cardOf(it.card), ms = it.end - now, fini = ms <= 0, k = it.ctr;
     const centre = k ? `${F('Centrage')} <span class="av-pill ${k.main ? ratioCls(k.w) : 'pv'}">${k.w}/${100 - k.w}</span>${k.main ? '' : ' ' + F('à vérifier')}` : k === 0 ? F('Centrage à mesurer') : F('Mesure du centrage…');
-    // L'état : la note de l'analyse si elle est faite ; sinon ce que le vendeur a écrit, jamais un état supposé
-    const n = it.ana && it.ana.n, etat = n ? `${F('Note au mieux')} <b class="en-n">${n}/10</b>` : it.gr ? F('Carte gradée') : it.cd ? `${condDot(it.cd)}${it.cd} · ${psaDe(it.cd)}` : F('État non précisé');
-    const rangs = rang(centre) + rang(etat, n || fini || it.gr ? '' : `<button type="button" class="linkbtn" data-en="analyser" data-v="${esc(it.id)}">${F('Analyser')}</button>`)
+    // Analysée : la note CallIt! et ses 4 notes, à la place du centrage et de l'état. Sinon l'état écrit par le vendeur, jamais un état supposé
+    const A4 = it.ana && it.ana.s, no = v => v == null ? '–' : v.toLocaleString(LOCALE), etat = it.gr ? F('Carte gradée') : it.cd ? `${condDot(it.cd)}${it.cd} · ${psaDe(it.cd)}` : F('État non précisé');
+    const rangs = (A4 ? `<span class="en-ana"><span class="en-r small"><span>${F('Analyse {0}', logo(12))}</span><b>${no(it.ana.n)}<small>/10</small></b></span><span class="en-4">${[['centrage', 'Centrage'], ['coins', 'Coins'], ['bords', 'Bords'], ['surface', 'Surface']].map(([q, t]) => `<span><small>${F(t)}</small><b>${no(A4[q])}</b></span>`).join('')}</span></span>`
+      : rang(centre) + rang(etat, fini || it.gr ? '' : `<button type="button" class="linkbtn" data-en="analyser" data-v="${esc(it.id)}">${F('Analyser')}</button>`))
       + rang(`<span class="en-l-r${!fini && ms < 36e5 ? ' vite' : ''}"${fini ? '' : ` data-en-left="${esc(it.id)}"`}>${fini ? F('Terminée, s’efface dans {0} h', Math.max(1, Math.ceil((it.end + GARDE - now) / 36e5))) : left(ms)}</span>`,
         fini ? '' : `<button type="button" class="linkbtn" data-en="edit" data-v="${esc(it.id)}" aria-expanded="${st.edit === it.id}">${it.max != null ? F('Ton max {0}', prixEn(it.max, it.cur)) : F('Fixer mon max')}</button>`);
     return ligne(versAnnonce(it.url, it.title), vig(it.img, c, it.cl), c, it.title, it.p != null ? prixDe(it.p, fini ? null : it.nb) : '', rangs, fini ? ' fini' : '') + (st.edit === it.id ? reglageMax(it, c) : '');
@@ -813,7 +814,7 @@
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
       const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; CallItPage.poser(app, checkView() + tabs(''), true); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
-      const sv = chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && items.find(x => itemId(x.url) === chk.a.id); if (sv) { garderCentrage(sv, chk.ctr); const AE = window.CallItAnnonceEtat, n = c && AE && AE.fait(chk.a, c) ? AE.note(chk.a, c, chk.ctr, 10, '') : null; if (n) { sv.ana = { n: n.n }; saveItems(); } }
+      const sv = chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && items.find(x => itemId(x.url) === chk.a.id); if (sv) { garderCentrage(sv, chk.ctr); const AE = window.CallItAnnonceEtat, n = c && AE && AE.fait(chk.a, c) ? AE.note(chk.a, c, chk.ctr, 10, '') : null; if (n) { sv.ana = { n: n.v, s: AE.quatre(chk.a, c, chk.ctr) }; saveItems(); } }
       if (c && !chk.editing) retenir(c, chk.ref);
       return;
     }
