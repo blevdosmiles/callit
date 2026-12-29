@@ -3584,7 +3584,7 @@ async function ctrLink(rr, rv, lang) {
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   d.pub = S.avisPub !== false;
   // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
-  if (d.pub && !ctrIaFaces().length) { d.seul = true;
+  if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
     ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
       const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1000) / 10, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1000) / 10; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
   // Sans photo du verso, la carte 3D du lien montre le dos qui va avec la carte et sa langue (attente-analyse.js, dosDe)
@@ -3604,8 +3604,8 @@ async function ctrLink(rr, rv, lang) {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
-    CTR.link = { k, ...j, sent: '', pub: d.pub }; L.set(k, CTR.link);
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), ...(d.seul ? { mes: { recto: d.recto, verso: d.verso } } : {}) });
+    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge }; L.set(k, CTR.link);
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
@@ -3618,7 +3618,8 @@ function ctrLinkFaces(link) {
     const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (!f.img || !f.L || !CTR.okd.has(f.img)) return;
     const i = new Image(); i.onload = () => {
       const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
-      const cv = document.createElement('canvas'); cv.width = 630; cv.height = 880; cv.getContext('2d').drawImage(i, x, y, w, h, 0, 0, 630, 880);
+      const cv = document.createElement('canvas'); cv.width = 630; cv.height = 880; const g = cv.getContext('2d'), m = link.marge ? 4 : 0, e = 100 / (100 + 2 * m); // centrage seul : un peu de marge, pour voir le bord de la carte
+      g.fillStyle = '#8a8a84'; g.fillRect(0, 0, 630, 880); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, 630, 880);
       cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', .85);
     }; i.src = f.img;
   });
@@ -3696,14 +3697,15 @@ async function avisRattacher() {
 /* « Reprendre ces traits » : la photo partagée se rouvre sur l'écran du centrage avec les traits proposés par les autres.
    Rien n'est changé tant que la personne ne valide pas elle-même. */
 async function avisReprendre(l, face, traits) {
-  if (!l || !/^[a-z2-9]{5}$/.test(l.code) || !Array.isArray(traits) || traits.length !== 8 || !traits.every(v => v >= 0 && v <= 100)) return;
+  if (!l || !/^[a-z2-9]{5}$/.test(l.code) || !Array.isArray(traits) || traits.length !== 8 || !traits.every(v => v >= -4 && v <= 104)) return;
+  const M = l.marge ? 4 : 0, sur = t => t.map(v => (v + M) / (100 + 2 * M) * 100); // la photo du lien montre un peu plus que la carte
   const lire = async k => { const b = await fetch(`${SHARE_API}/a/${l.code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
     return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
   const img = await lire(face); if (!img) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
   const autre = face === 'recto' ? 'verso' : 'recto', app2 = l.mes && l.mes[autre] && l.mes[autre].l, img2 = app2 ? await lire(autre) : null;
   if (l.carte && BYKEY.get(l.carte)) CTR.key = l.carte;
-  ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = traits.slice(); CTR.asp = 63 / 88;
-  if (img2) { CTR.faces[autre] = { img: img2, L: app2.slice() }; CTR.okd.add(img2); }
+  ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88;
+  if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
   location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
 }
 function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…

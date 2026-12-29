@@ -14,6 +14,8 @@
   const TYPES = Object.keys(PART);
   let app = ''; try { app = localStorage.getItem('callit.appareil') || ''; if (!/^[a-z0-9]{16,40}$/.test(app)) { app = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); localStorage.setItem('callit.appareil', app); } } catch (e) { app = ''; }
   const faces = ['recto', 'verso'].filter(k => C.faces[k] || (C.seul && (C.appli || {})[k]));
+  // Centrage seul : la photo montre C.marge % autour de la carte. px : place dans la carte (0 à 100) → place dans la photo
+  const M = C.marge || 0, px = v => Math.round((v + M) / (100 + 2 * M) * 10000) / 100;
   if (C.seul) faces.forEach(k => { C.faces[k] = C.faces[k] || `/a/${C.code}-${k}.jpg`; });
   let R = C.init || { personnes: 0, defauts: [], centrage: {} }, moi = { d: [], v: {}, n: null, c: {}, dt: false, j: 0 }, monId = '', face = faces[0] || 'recto', mode = '', feuille = null, ctrEd = null;
   /* Compte CallIt! connecté sur ce navigateur (même site que l'appli) : ses avis lui rapportent des points.
@@ -58,21 +60,26 @@
   const mien = (() => { try { return (JSON.parse(localStorage.getItem('callit.v1.liensAvis') || '[]') || []).some(x => x.code === C.code && x.cle); } catch (e) { return false; } })();
   jeton().then(j => { compte = !!j; voteDessine(); });
   const rat = (a, b) => `${nb(a)}/${nb(Math.round((100 - a) * 10) / 10)} · ${nb(b)}/${nb(Math.round((100 - b) * 10) / 10)}`;
-  const cadre = (l, cls) => `<svg class="${cls}" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[l[1], l[2]].map(x => `<path d="M${x} 0V100"/>`).join('')}${[l[5], l[6]].map(y => `<path d="M0 ${y}H100"/>`).join('')}</svg>`;
-  const marge = l => `clip-path:polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l[1]}% ${l[5]}%,${l[2]}% ${l[5]}%,${l[2]}% ${l[6]}%,${l[1]}% ${l[6]}%,${l[1]}% ${l[5]}%)`;
+  // Bord de la carte en blanc, fin de la bordure en vert, arrêtée au bord de la carte (30/12/2026, Jérémie : « pourquoi on a que
+  // les traits verts ? ils sortent un peu de la carte »). Une correction choisie se pose en bleu ; son bord aussi, s'il a bougé.
+  const trait = d => `<path d="${d}"/>`, bout = l => [l[0], l[3], l[4], l[7]].map(px);
+  const cadre = (l, cls) => { const [x0, x1, y0, y1] = bout(l); return `<g class="${cls}">${[l[1], l[2]].map(x => trait(`M${px(x)} ${y0}V${y1}`)).join('')}${[l[5], l[6]].map(y => trait(`M${x0} ${px(y)}H${x1}`)).join('')}</g>`; };
+  const bord = (l, cls) => { const [x0, x1, y0, y1] = bout(l); return `<g class="${cls}">${trait(`M${x0} ${y0}H${x1}V${y1}H${x0}Z`)}</g>`; };
+  const bouge = (g, L) => !L || [0, 3, 4, 7].some(i => Math.abs(g[i] - L[i]) >= .3);
+  const marge = l => { const [x0, x1, y0, y1] = bout(l), [a, b, c, d] = [l[1], l[2], l[5], l[6]].map(px); return `clip-path:polygon(evenodd,${x0}% ${y0}%,${x1}% ${y0}%,${x1}% ${y1}%,${x0}% ${y1}%,${x0}% ${y0}%,${a}% ${c}%,${b}% ${c}%,${b}% ${d}%,${a}% ${d}%,${a}% ${c}%)`; };
   function voteDessine() {
     if (!vote) return;
     const a = (C.appli || {})[face], L = a && a.l, J = R.juste || { oui: 0, non: 0 }, N = J.oui + J.non, dit = mien || moi.j || Object.keys(moi.c || {}).length;
     const G = R.cache ? [] : ((R.centrage || {})[face] || {}).g || [], reste = ((R.centrage || {})[face] || {}).reste || 0, g = dit ? G[choix] : null;
     const deux = ['recto', 'verso'].filter(k => (C.appli || {})[k]);
     const oui = N ? fmt(J.oui === 1 ? T.vOui1 : T.vOui, J.oui, N) : '';
-    const corr = G.length ? `<div class="vt-g">${a ? `<button type="button" data-av="gr" data-v="-1" aria-pressed="${choix < 0}"><b>${rat(a.lr, a.tb)}</b><span>${esc(mien ? T.vTaM : T.vMes)}</span></button>` : ''}${G.map((x, i) => `<button type="button" data-av="gr" data-v="${i}" aria-pressed="${choix === i}"><b>${rat(x.lr, x.tb)}</b><span>${esc(x.n > 1 ? fmt(T.vP, x.n) : T.vP1)}</span></button>`).join('')}${reste ? `<div class="small">${esc(reste > 1 ? fmt(T.vAu, reste) : T.vAu1)}</div>` : ''}</div>` : '';
+    const corr = G.length ? `<div class="vt-g">${a ? `<button type="button" data-av="gr" data-v="-1" aria-pressed="${choix < 0}"><i class="v"></i><b>${rat(a.lr, a.tb)}</b><span>${esc(mien ? T.vTaM : T.vMes)}</span></button>` : ''}${G.map((x, i) => `<button type="button" data-av="gr" data-v="${i}" aria-pressed="${choix === i}">${choix === i ? '<i class="b"></i>' : '<i></i>'}<b>${rat(x.lr, x.tb)}</b><span>${esc(x.n > 1 ? fmt(T.vP, x.n) : T.vP1)}</span></button>`).join('')}${reste ? `<div class="small">${esc(reste > 1 ? fmt(T.vAu, reste) : T.vAu1)}</div>` : ''}</div>` : '';
     const tete = !dit ? `<div class="vt-t"><h2>${esc(T.v1)}</h2><p><b>${a ? rat(a.lr, a.tb) : ''}</b> · ${esc(N ? oui : T.v0)}</p></div><div class="btns"><button type="button" class="btn p" data-av="juste">${esc(T.vO)}</button><button type="button" class="btn" data-av="ctr">${esc(T.vN)}</button></div>`
       : `<div class="vt-t"><h2>${esc(mien ? (J.oui ? oui : J.non ? (J.non > 1 ? fmt(T.vCo, J.non) : T.vCo1) : T.vAtt) : T.vM)}</h2>${mien ? (J.non && J.oui ? `<p>${esc(J.non > 1 ? fmt(T.vCo, J.non) : T.vCo1)}</p>` : '') : `<p>${a && !G.length ? `<b>${rat(a.lr, a.tb)}</b>${N > 1 ? ' · ' : ''}` : ''}${esc(N > 1 ? oui : '')}</p>`}</div>${N > 1 ? `<div class="vt-j"><i style="width:${Math.round(J.oui / N * 100)}%"></i></div>` : ''}${corr}`;
     // Une seule action verte : reprendre des traits (propriétaire), sinon créer son compte
     const actions = !dit ? '' : mien ? (g ? `<div class="btns">${g.l ? `<a class="btn p" href="/#/analyses?reprendre=${C.code}&face=${face}&l=${g.l.join('_')}">${esc(T.vRep)}</a>` : ''}<button type="button" class="btn" data-av="quig">${esc(T.qui)}</button></div>` : '')
       : `${gagne ? `<p class="vt-pl">${esc(fmt(T.vPl, gagne))}</p>` : ''}<div class="btns">${g ? `<button type="button" class="btn s" data-av="quig">${esc(T.qui)}</button>` : ''}<button type="button" class="lnk" data-av="changer">${esc(T.vCh)}</button></div>${compte === false ? `<div class="vt-c"><p><b>${esc(T.vCpt)}</b> ${esc(fmt(T.vCptS, C.premiere, C.offertes))}</p><div class="btns"><a class="btn p" href="/?ref=avis-centrage#/reglages?compte=creer">${esc(T.vCr)}</a></div></div>` : ''}`;
-    vote.innerHTML = `<div class="vt-v"><div class="vt-p"><img src="${esc(C.faces[face] || `/a/${C.code}-${face}.jpg`)}" alt="" draggable="false">${L ? `<i class="vt-h" style="${marge(L)}"></i>${cadre(L, 'v')}` : ''}${g && g.l ? cadre(g.l, 'b') : ''}</div>${deux.length > 1 ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
+    vote.innerHTML = `<div class="vt-v"><div class="vt-p"><img src="${esc(C.faces[face] || `/a/${C.code}-${face}.jpg`)}" alt="" draggable="false">${L ? `<i class="vt-h" style="${marge(L)}"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${M ? bord(L, 'o') + bord(L, 'w') : ''}${cadre(L, 'v')}${g && g.l ? (bouge(g.l, L) ? bord(g.l, 'b') : '') + cadre(g.l, 'b') : ''}</svg>` : ''}</div>${deux.length > 1 ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
       <div class="box vt-b">${tete}${actions}</div>${autres ? '' : `<button type="button" class="lnk vt-d" data-av="defaut">${esc(T.vDef)}</button>`}`;
     // Les photos partent juste après la copie du lien : une page ouverte trop vite les redemande quelques fois
     const im = vote.querySelector('img'), k = face; im.onerror = () => { im.style.visibility = 'hidden'; if ((essais[k] = (essais[k] || 0) + 1) < 8) setTimeout(() => { C.faces[k] = `/a/${C.code}-${k}.jpg?e=${essais[k]}`; if (im.isConnected) { im.src = C.faces[k]; } }, 3000); };
@@ -93,7 +100,7 @@
       ${mien ? `<button type="button" class="av-vt" data-av="retirer" data-id="${d.id}">${esc(T.retirer)}</button>` : `<button type="button" class="av-vt${mv > 0 ? ' on' : ''}" data-av="oui" data-id="${d.id}" aria-label="${esc(T.voit)}">✓ ${d.oui}</button><button type="button" class="av-vt${mv < 0 ? ' no' : ''}" data-av="non" data-id="${d.id}" aria-label="${esc(T.voitPas)}">✕ ${d.non}</button>`}</div>`;
     };
     root.innerHTML = `<div class="av-top">
-      <div class="av-col"><div class="av-card${mode === 'ajout' ? ' ajout' : ''}" data-av="carte"><img src="${esc(C.faces[face] || '')}" alt="" draggable="false">${ici.map(mk).join('')}</div>${seg}</div>
+      <div class="av-col"><div class="av-card${mode === 'ajout' ? ' ajout' : ''}" data-av="carte">${M ? '<span class="av-cr">' : ''}<img src="${esc(C.faces[face] || '')}" alt="" draggable="false">${M ? '</span>' : ''}${ici.map(mk).join('')}</div>${seg}</div>
       <div class="box av-sum">${R.personnes ? `<div class="small">${esc(R.personnes > 1 ? fmt(T.avisDe, R.personnes) : T.avisDe1)}</div>
         ${R.note != null ? `<div class="av-big"><b>${nb(R.note)}</b> <span class="small">${esc(T.auMieux)}</span></div>` : ''}
         <div class="small">${esc(ret === 1 ? T.retenu1 : fmt(T.retenus, ret))}</div>${cf ? `<div class="small">${esc(fmt(T.ctr, `${cf.lr}/${100 - cf.lr} · ${cf.tb}/${100 - cf.tb}`, cf.n))}</div>` : ''}`
@@ -156,11 +163,11 @@
     if (!document.getElementById('av-dim')) document.body.insertAdjacentHTML('beforeend', '<div id="av-dim" class="av-dim" data-av="fermer"></div>');
     if (!el) { el = document.createElement('div'); el.id = 'av-ctr'; el.className = 'av-sheet av-ctr'; document.body.appendChild(el); }
     const E = ctrEd, L = E.l[E.f], m = mesure(L, E.f), a = (C.appli || {})[E.f];
-    const ln = (k, cls, pos, v) => `<i class="av-ln ${cls} ${v ? 'v' : 'h'}" data-ln="${k}" style="${v ? 'left' : 'top'}:${pos}%"></i>`;
+    const ln = (k, cls, pos, v) => `<i class="av-ln ${cls}${C.seul ? ' w' : ''} ${v ? 'v' : 'h'}" data-ln="${k}" style="${v ? 'left' : 'top'}:${px(pos)}%"></i>`;
     el.innerHTML = `<div class="av-grab"></div><div class="row sp"><b class="h2">${esc(T.ctrT)}</b>${faces.length > 1 ? `<div class="av-seg">${faces.map(k => `<button type="button" data-av="cface" data-v="${k}" class="${k === E.f ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
       <div class="av-cc" id="av-cc"><img src="${esc(C.faces[E.f])}" alt="" draggable="false">
         ${ln('bl', 'b', L.bl, 1)}${ln('br', 'b', L.br, 1)}${ln('bt', 'b', L.bt, 0)}${ln('bb', 'b', L.bb, 0)}${ln('gl', 'g', L.gl, 1)}${ln('gr', 'g', L.gr, 1)}${ln('gt', 'g', L.gt, 0)}${ln('gb', 'g', L.gb, 0)}</div>
-      <div class="small" style="text-align:center">${esc(T.ctrAide)}</div>
+      <div class="small" style="text-align:center">${esc(C.seul ? T.ctrAideB : T.ctrAide)}</div>
       <div class="box"><div class="row sp"><span class="small">${esc(T.ctrT)}</span><b class="num">${m ? rat(m.lr, m.tb) : '–'}</b></div>${a ? `<div class="row sp"><span class="small">${esc(T.ctrApp)}</span><span class="small num">${nb(a.lr)}/${nb(Math.round((100 - a.lr) * 10) / 10)} · ${nb(a.tb)}/${nb(Math.round((100 - a.tb) * 10) / 10)}</span></div>` : ''}</div>
       <div class="row sp"><button type="button" class="btn s" data-av="fermer">${esc(T.annuler)}</button><div class="row"><span class="small">${esc(T.unAvis)}</span><button type="button" class="btn p" data-av="cenvoyer"${m ? '' : ' disabled'}>${esc(T.envoyer)}</button></div></div>`;
   }
@@ -191,8 +198,8 @@
   });
   document.addEventListener('pointermove', e => {
     if (!drag) return; const b = drag.box, p = drag.v ? (e.clientX - b.left) / b.width * 100 : (e.clientY - b.top) / b.height * 100;
-    ctrEd.l[ctrEd.f][drag.k] = Math.round(Math.max(0, Math.min(100, p)) * 10) / 10;
-    const el = document.querySelector(`.av-ln[data-ln="${drag.k}"]`); if (el) el.style[drag.v ? 'left' : 'top'] = ctrEd.l[ctrEd.f][drag.k] + '%';
+    ctrEd.l[ctrEd.f][drag.k] = Math.round((Math.max(0, Math.min(100, p)) * (100 + 2 * M) / 100 - M) * 10) / 10;
+    const el = document.querySelector(`.av-ln[data-ln="${drag.k}"]`); if (el) el.style[drag.v ? 'left' : 'top'] = px(ctrEd.l[ctrEd.f][drag.k]) + '%';
     const m = mesure(ctrEd.l[ctrEd.f], ctrEd.f), nEl = document.querySelector('#av-ctr .num'); if (nEl) nEl.textContent = m ? rat(m.lr, m.tb) : '–';
   });
   document.addEventListener('pointerup', () => { if (drag) { drag = null; ctrDessine(); } });

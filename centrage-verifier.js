@@ -306,7 +306,8 @@
      connue, car une e-Card ou une carte sans bordure ne se mesure pas pareil. 12 s au plus : jamais bloqué par une lecture trop longue. */
   let lecture = { img: '', t: 0, r: 0 };
   function attendCarte() {
-    const sc = window.CallItScanner, img = imgOf('recto'); if (CTR.key || !img || !sc || !sc.enLecture || !sc.enLecture()) return false;
+    const sc = window.CallItScanner, img = imgOf('recto'); if (sc && sc.SC && sc.SC.contour) return true; // bords comparés à l'image de la carte (scanner-carte.js, 6 s au plus)
+    if (CTR.key || !img || !sc || !sc.enLecture || !sc.enLecture()) return false;
     if (lecture.img !== img) { clearTimeout(lecture.r); lecture = { img, t: Date.now(), r: setTimeout(() => { if (app.querySelector('.vc')) (sc.rendDoux || render)(); }, 12100) }; }
     return Date.now() - lecture.t < 12000;
   }

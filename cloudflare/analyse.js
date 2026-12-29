@@ -134,6 +134,7 @@ async function creer(request, env) {
     p: typeof d.p === 'string' && /^[A-Za-z0-9]{5,12}$/.test(d.p) ? d.p.toUpperCase() : '',
     // Centrage seul, sans analyse de l'état (29/12/2026) : la page montre les traits et demande « Ce centrage te paraît juste ? »
     seul: d.seul === true && d.pub === true && !!(recto || verso).l,
+    marge: d.marge === true, // photo envoyée avec 4 % autour de la carte : le bord de la carte se voit (30/12/2026)
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
   };
@@ -215,7 +216,7 @@ async function changerMesures(request, env, code) {
   let d; try { d = JSON.parse(brut) || {}; } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const recto = face(d.recto), verso = face(d.verso);
   if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
-  Object.assign(a, { recto, verso }, resultat(d)); a.seul = d.seul === true && a.pub && !!(recto || verso).l;
+  Object.assign(a, { recto, verso }, resultat(d)); a.seul = d.seul === true && a.pub && !!(recto || verso).l; a.marge = d.marge === true;
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   return json({ ok: true });
 }
@@ -275,7 +276,7 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
 ${apercu(a, code, choisie)}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script>try{const p=new URLSearchParams(location.search).get('p')||${JSON.stringify(/^[A-Z0-9]{5,12}$/.test(a.p || '') ? a.p : '')};if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=4">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=5">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(/polices/geist-latin.woff2) format("woff2")}
@@ -334,7 +335,7 @@ let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
 document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
 bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
 if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=6" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.seul && a.marge ? 4 : 0, premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=7" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

@@ -735,6 +735,7 @@
 "Bordeaux": "Burgundy",
 "Bords": "Edges",
 "Bords de la carte": "Card edges",
+"Bords de la carte corrigés, vérifie les traits.": "Card edges corrected, check the lines.",
 "Bords de la carte pas trouvés : la photo est gardée entière. Sur un fond uni, elle se recadre toute seule.": "Card edges not found: the whole photo is kept. On a plain background, it is cropped automatically.",
 "Bords et surface (IA)": "Edges and surface (AI)",
 "Bords pas trouvés : approche le cadre de la carte puis réessaie": "Edges not found: move the frame closer to the card and try again",
