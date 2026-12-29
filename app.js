@@ -2253,6 +2253,7 @@ function ctrDetect(img, hint, type = CTR.type) {
      de chaque ligne est la médiane de ses points (le petit texte du copyright et les paillettes n'y pèsent pas). Une tranche
      compte si sa couleur au bord est celle de la bande (médiane de toutes les tranches des 4 côtés) : là où l'illustration
      recouvre la bande, elle est écartée. La largeur du côté est celle du plus grand groupe de tranches d'accord entre elles. */
+  let BF = null; // tranches de la dernière lecture de bandeFine, pour l'arbitre des bordures classiques (plus bas)
   const bandeFine = () => {
     const N = 12, med3 = (xs, ys) => { const n = xs.length, R = new Uint8Array(n), G = new Uint8Array(n), B = new Uint8Array(n); for (let k = 0; k < n; k++) { const o = (ys[k] * W + xs[k]) * 4; R[k] = d[o]; G[k] = d[o + 1]; B[k] = d[o + 2]; } R.sort(); G.sort(); B.sort(); const m = n >> 1; return [R[m], G[m], B[m]]; };
     const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), lumc = c => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
@@ -2266,11 +2267,12 @@ function ctrDetect(img, hint, type = CTR.type) {
         let k0 = K0, g0 = -1; for (let i = 1; i < 2 * K0; i++) if (P[i - 1] && P[i + 1]) { const g = Math.abs(lumc(P[i + 1]) - lumc(P[i - 1])); if (g > g0) { g0 = g; k0 = i; } }
         const s0 = k0 + Math.max(2, Math.round(span * 0.008)), s1 = k0 + Math.max(4, Math.round(span * 0.018)); let c = [0, 0, 0], n = 0;
         for (let i = s0; i <= s1; i++) if (P[i]) { c[0] += P[i][0]; c[1] += P[i][1]; c[2] += P[i][2]; n++; }
-        if (!n) continue; c = c.map(x => x / n); T.push({ ci, P, k0, s1, c, span });
+        if (!n) continue; c = c.map(x => x / n); T.push({ ci, P, k0, s1, c, span, K0 });
       }
     });
     if (T.length < 16) return null;
     const mc = i => { const v = T.map(t => t.c[i]).sort((a, b) => a - b); return v[v.length >> 1]; }, ref = [mc(0), mc(1), mc(2)], out = [];
+    BF = { T, ref };
     for (let ci = 0; ci < 4; ci++) {
       const ws = [];
       for (const t of T) { if (t.ci !== ci || dist(t.c, ref) > 45) continue; const P = t.P, th = 34;
@@ -2323,7 +2325,43 @@ function ctrDetect(img, hint, type = CTR.type) {
     return [o1, i1, i2 + 1, o2].map(v => v / n * 100);
   };
   const ec = type === 'ecard' && !dos ? EC : null;
-  return [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x), ec && profEC(W, H, oy, 0.24, 0.40, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x), null, ec && profEC(H, W, ox, 0.56, 0.82, (y, x) => y * W + x))];
+  const Lc = [...pair(col, colC, W, ox, dos && bandes(W, H, (x, y) => y * W + x), ec && ec.x, ec && profEC(W, H, oy, 0.58, 0.84, (x, y) => y * W + x), ec && profEC(W, H, oy, 0.24, 0.40, (x, y) => y * W + x)), ...pair(row, rowC, H, oy, dos && bandes(H, W, (y, x) => y * W + x), ec && ec.y, ec && profEC(H, W, ox, 0.9, 0.955, (y, x) => y * W + x), null, ec && profEC(H, W, ox, 0.56, 0.82, (y, x) => y * W + x))];
+  /* 29/12/2026 (revue, 60 photos de vendeurs) : sur une bordure classique, le profil moyen se trompe de trois façons. Trop court :
+     une bordure usée ou pliée le long du bord arrête le trait dans la bordure (Tortank Set de Base : bas à 1,7 mm au lieu de 3,2 ;
+     Florizarre : droite à 1,1 au lieu de 3,5). Trop long : une illustration qui passe sur le cadre, ou une ligne de texte, lui
+     fait manquer le saut (Dracaufeu-ex téracristal : droite à 4 mm au lieu de 2,8). Absurde : la barre du nom a la couleur de la
+     bordure et le trait va jusqu'à l'illustration (Rayquaza ex de 2006 : haut à 9,2 mm). Les 12 tranches de bandeFine voient mieux
+     ces cas, mais se trompent ailleurs (holos pâles). Elles ne servent donc que de témoin : un côté ne change que si les deux
+     lectures sont franchement en désaccord ET que les tranches montrent que le trait posé est faux : la bordure continue juste
+     après lui (trop court), ou n'est déjà plus là juste avant lui (trop long). Sinon rien ne bouge. */
+  if (type === 'cls' && !dos) {
+    let b = null; BF = null; try { b = bandeFine(); } catch (e) { b = null; }
+    if (b && BF) {
+      const cur = [Lc[1] / 100 * W - ox[0], ox[1] - Lc[2] / 100 * W, Lc[5] / 100 * H - oy[0], oy[1] - Lc[6] / 100 * H];
+      const pmm = [(ox[1] - ox[0]) / 63, (ox[1] - ox[0]) / 63, (oy[1] - oy[0]) / 88, (oy[1] - oy[0]) / 88], d3 = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]);
+      const mm = cur.map((v, i) => v / pmm[i]), pose = (ci, w) => { if (ci === 0) Lc[1] = (ox[0] + w) / W * 100; else if (ci === 1) Lc[2] = (ox[1] - w) / W * 100; else if (ci === 2) Lc[5] = (oy[0] + w) / H * 100; else Lc[6] = (oy[1] - w) / H * 100; };
+      b.forEach((w, ci) => {
+        const c0 = cur[ci], wm = w / pmm[ci]; if (!(c0 > 0) || !(w > 0)) return;
+        // aucune bordure classique ne fait plus de 6 mm : le trait est passé sous la barre du nom
+        if (mm[ci] > 6 && wm <= 5) { pose(ci, w); return; }
+        if (Math.abs(w - c0) <= Math.max(0.8 * pmm[ci], 0.25 * w)) return;
+        // les deux côtés d'en face étaient d'accord (à 0,5 mm) et le témoin les mettrait à plus de 1,5 mm l'un de l'autre : on ne le suit pas
+        const face = mm[ci ^ 1]; if (Math.abs(mm[ci] - face) <= 0.5 && Math.abs(wm - face) >= 1.5) return;
+        const court = c0 < w, prof = Math.max(3, Math.round(0.5 * pmm[ci])); let oui = 0, vues = 0;
+        for (const t of BF.T) {
+          if (t.ci !== ci || d3(t.c, BF.ref) > 45) continue;
+          // trop court : les rangs juste après le trait ; trop long : les rangs juste avant lui
+          const i0 = t.K0 + Math.round(c0), a = court ? i0 + 2 : i0 - 1 - prof, z = court ? i0 + 1 + prof : i0 - 2; let n = 0, m = 0;
+          for (let i = a; i <= z; i++) if (t.P[i]) { n++; if (d3(t.P[i], t.c) <= 34) m++; }
+          if (n < 2) continue; vues++; if (m >= n * 0.7) oui++;
+        }
+        if (vues < 4) return;
+        const part = oui / vues; // part des tranches où c'est encore la bordure
+        if (court ? part >= 0.6 : part <= 0.5) pose(ci, w);
+      });
+    }
+  }
+  return Lc;
 }
 // Parts gauche et haut (en %) d'une mesure
 const ctrShares = L => { const l = L[1] - L[0], r = L[3] - L[2], t = L[5] - L[4], b = L[7] - L[6]; return l > 0 && r > 0 && t > 0 && b > 0 ? [l / (l + r) * 100, t / (t + b) * 100] : null; };
