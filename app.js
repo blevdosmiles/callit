@@ -3340,6 +3340,9 @@ const BGS_CTR = [[10, 50, 55], [9.5, 55, 60], [9, 55, 70], [8.5, 57.5, 75], [8, 
   [4.5, 77.5, 100], [4, 80, 100], [3.5, 82.5, 100], [3, 85, 100], [2.5, 87.5, 100], [2, 90, 100], [1, 100, 100]];
 // Sous-note centrage Beckett : f = pire sens du recto, v = pire sens du verso (null : pas mesuré)
 const bgsCentrage = (f, v) => (BGS_CTR.find(([, a, b]) => (f == null || f <= a + (a === 50 ? 1 : 0)) && (v == null || v <= b)) || [1])[0];
+/* PCA (29/12/2026) : seul le 10 a un centrage chiffré, 60/40 au recto et 75/25 au verso. En dessous, PCA ne donne pas de chiffre :
+   on écrit « < 10 », jamais une note inventée. */
+const PCA_CTR = [60, 75];
 const CTR_TOL = 1;
 function ctrGrades(rr, rv) {
   /* Carte courbée (05/12, Jérémie : « une carte courbée ne peut pas être PSA 10, mais elle peut en avoir les mesures du centrage ») :
@@ -3348,19 +3351,20 @@ function ctrGrades(rr, rv) {
   // Carte courbée, centrage « ignoré » par la personne : cette face ne limite plus la note (elle reste affichée comme non comptée)
   if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
   const G = ctrGrades0(rr, rv);
-  if (courbe) { G.courbe = true; G.psa = Math.min(G.psa, 9); if (G.cgc) G.cgc = Math.min(G.cgc, 9); if (G.tag) G.tag = Math.min(G.tag, 9); if (G.bgs) G.bgs = Math.min(G.bgs, 9.5); if (G.bl) G.bl = 'courbe'; G.pr = null; }
+  if (courbe) { G.courbe = true; G.psa = Math.min(G.psa, 9); if (G.cgc) G.cgc = Math.min(G.cgc, 9); if (G.tag) G.tag = Math.min(G.tag, 9); if (G.pca) G.pca = 0; if (G.bgs) G.bgs = Math.min(G.bgs, 9.5); if (G.bl) G.bl = 'courbe'; G.pr = null; }
   return G;
 }
 function ctrGrades0(rr, rv) {
   const dims = r => { const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb); return [Math.min(a, b), Math.max(a, b)]; };
   const f = rr && dims(rr), bw = rv ? dims(rv)[1] : null;
-  const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, tag: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
+  const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, tag: null, pca: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
   if (!f) return G;
   const bg = bgsCentrage(f[1], bw); G.bgs = bg >= 8 ? bg : 0;
   G.bl = f[1] > 50 + CTR_TOL + 1 ? 'front' : bw != null && bw > 55 + 2 ? 'back' : f[1] <= 50 + CTR_TOL && (bw == null || bw <= 55) ? 'oui' : 'limite';
   G.cgc = f[1] <= 55 && (bw == null || bw <= 75) ? 10 : f[1] <= 60 && (bw == null || bw <= 90) ? 9 : 0;
   const sport = typeof CTR.key === 'string' && CTR.key.startsWith('sport:'), tg = TAG_CTR.find(([, a, t, sp]) => f[1] <= a && (bw == null || bw <= (sport ? sp : t)));
   G.tag = tg ? tg[0] : 0;
+  G.pca = f[1] <= PCA_CTR[0] && (bw == null || bw <= PCA_CTR[1]) ? 10 : 0;
   G.pr = G.cgc === 10 ? (f[1] <= 50 + CTR_TOL ? 'oui' : f[1] <= 50 + CTR_TOL + 1 ? 'limite' : null) : null;
   return G;
 }
@@ -3901,6 +3905,8 @@ const CTR_SCORE_WORD = ['', 'Décentré', 'Moyen', 'Bon', 'Très bon', 'Parfait'
 const CTR_CRIT_WORD = ['', 'Très abîmés', 'Abîmés', 'Usés', 'Bons', 'Parfaits'];
 const ctrMot = (k, n) => (k === 'ctr' ? CTR_SCORE_WORD : k === 'surface' ? ['', 'Très marquée', 'Marquée', 'Rayée', 'Belle', 'Parfaite'] : CTR_CRIT_WORD)[ctrCran(k, n)];
 async function ctrShareImage(lang, rr, rv, link) {
+  // Centrage seul, sans analyse : son image à lui (centrage-image.js, 29/12/2026)
+  if (window.ctrImageCentrage && !ctrIaFaces().length) return ctrImageCentrage(lang, rr, rv, link);
   const D = await shareDict(lang), T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
   const faces = [['recto', rr], ['verso', rv]].filter(f => f[1]);
   const src = k => k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {};
@@ -4412,7 +4418,7 @@ document.addEventListener('pointermove', e => {
   if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
   if (ctrDrag.tap) {
     const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
-    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
+    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || window.CTR_LIBRE || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
     if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
     ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
     wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); wrap.classList.add('ctr-bouge'); ctrLoupe();
