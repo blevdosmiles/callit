@@ -418,3 +418,24 @@ header .g3 b { color: #0a7a44; font-weight: 700; }
 .taux table, .taux ul.cards { max-width: none; }
 .nw { white-space: nowrap; }
 main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 14px 0 6px; }
+/* Outil de centrage (29/12/2026) */
+.outil .hero2 { padding: 8px 0 0; gap: 24px; }
+.outil .chapo { font-size: 17px; margin: 0; }
+.outil .hero2 .acts { margin: 16px 0 0; gap: 8px 12px; }
+.outil label { cursor: pointer; }
+.outil .hero2 .small { font-size: 13px; }
+.outil input:focus-visible { outline: none; }
+.outil .htx:has(input:focus-visible) .cta { outline: 3px solid var(--gain); outline-offset: 2px; }
+.outil h2 { font-size: 20px; margin: 24px 0 8px; }
+.outil h3 { font-size: 16px; margin: 16px 0 4px; }
+.outil p, .outil li { line-height: 1.6; max-width: 720px; }
+.outil h3 + p { margin: 0; }
+.outil ol { margin: 0; padding-left: 20px; }
+.outil li { margin: 4px 0; }
+.outil .seuils { margin: 0 0 8px; font-variant-numeric: tabular-nums; }
+.outil .seuils th, .outil .seuils td { width: auto; text-align: center; padding: 8px 4px; }
+.outil .seuils tbody th { text-align: left; padding-left: 16px; color: var(--ink); font-weight: 600; }
+.outil .seuils thead tr:first-child th { border-bottom: 0; padding-bottom: 0; color: var(--ink); font-weight: 600; }
+.outil .seuils + .small { margin: 0; }
+.ct-ouvre .outil .cta, .ct-ouvre .outil .neb { opacity: .6; pointer-events: none; }
+@media (max-width: 620px) { .outil .hero2 { gap: 16px; } .outil .hero2 .htx { display: block; } .outil .neb { height: 184px; } .outil .neb .cw { width: 96px; } }

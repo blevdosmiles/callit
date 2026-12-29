@@ -10323,10 +10323,11 @@ function render(keepFocus) {
   else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
   else if (r === 'centrage') {
-    if (q.get('partage') && 'caches' in window) { // photo reçue par « Partager → CallIt! »
+    if (q.get('partage') && 'caches' in window) { // photo reçue par « Partager → CallIt! », ou choisie sur la page « Outil de centrage » (partage=page, centrage-depot.js)
+      const page = q.get('partage') === 'page';
       history.replaceState(null, '', '#/centrage');
       // Réponse express pour les groupes (reponse-express.js) : mesure toute seule puis « Copier la réponse »
-      caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); const f = new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' }); setTimeout(() => window.CallItExpress ? CallItExpress(f) : ctrLoad(f), 0); }))).catch(() => {});
+      caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); const f = new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' }); setTimeout(() => { if (page) { ctrRepart(); ctrPhoto(f); } else if (window.CallItExpress) CallItExpress(f); else ctrLoad(f); }, 0); }))).catch(() => {});
     }
     html = viewCentrage(q); title = 'Centrage · CallIt!';
   }
