@@ -375,9 +375,11 @@
     return `<div class="pad ce-add col-tools">${scan}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
   }
   const GROUPES = () => [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Sans rangement']];
-  function groupRow() {
+  /* 29/12/2026 (Jérémie, sur ordinateur : « dans ranger par jusqu'à 9 cartes, c'est pas très beau ») : sur ordinateur, « Ranger par » et le
+     nombre de cartes rejoignent la rangée du jeu, de la recherche et des filtres (dansLigne) au lieu d'une ligne étirée d'un bord à l'autre. */
+  function groupRow(dansLigne) {
     const l = GROUPES(), cur = l.find(x => x[0] === V.group) || l[0];
-    return `<div class="pad ce-rang"><span class="sub">${esc(F('Ranger par'))}</span><button type="button" class="btn small ce-menu ce-nu" data-ce="groupmenu" aria-haspopup="dialog" aria-label="${esc(F('Ranger par') + ' : ' + F(cur[1]))}"><span>${esc(F(cur[1]))}</span>${chevBas}</button><span class="ce-total sub" id="ce-count">${esc(countTxt(filtered()))}</span></div>`;
+    return `<div class="${dansLigne ? 'ce-rang ce-rang-l' : 'pad ce-rang'}"><span class="sub">${esc(F('Ranger par'))}</span><button type="button" class="btn small ce-menu ce-nu" data-ce="groupmenu" aria-haspopup="dialog" aria-label="${esc(F('Ranger par') + ' : ' + F(cur[1]))}"><span>${esc(F(cur[1]))}</span>${chevBas}</button><span class="ce-total sub" id="ce-count">${esc(countTxt(filtered()))}</span></div>`;
   }
 
   /* ---------- L'écran ---------- */
@@ -394,7 +396,7 @@
         actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
     const al = colExtra('alert'), pr = large.matches ? '' : prefs();
-    return head + haut() + `${seg()}${jeux(outils())}${pr ? `<div class="pad">${pr}</div>` : ''}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
+    return head + haut() + `${seg()}${jeux(outils() + (large.matches ? groupRow(true) : ''))}${pr ? `<div class="pad">${pr}</div>` : ''}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${large.matches ? '' : groupRow()}
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
       ${!G() ? colExtra('curve') : ''}
@@ -460,7 +462,7 @@
     const el = e.target.closest && e.target.closest('[data-ce]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
     const a = el.dataset.ce;
     if (a === 'game') goGame(el.dataset.v);
-    else if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(); redrawList(); });
+    else if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(r.classList.contains('ce-rang-l')); redrawList(); });
     else if (a === 'filters') openFilters();
     else if (a === 'menu') openMenu();
     else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }

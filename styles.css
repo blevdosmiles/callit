@@ -1484,14 +1484,17 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .mj .chip { gap: 6px; background: var(--surface); border-color: var(--line); color: var(--ink); }
 .mj .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 /* Mes jeux : les jeux pas encore choisis s'ouvrent sous « Ajouter un jeu » (29/12/2026) */
-.mj .mj-plus { border-style: dashed; color: var(--muted); }
-.mj .mj-plus svg { transition: transform .26s cubic-bezier(.3, .9, .3, 1); }
-.mj .mj-plus[aria-expanded="true"] svg { transform: rotate(180deg); }
+.rg-ht { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px 2px; }
+.rg-ht > .rg-h { margin: 0; min-width: 0; }
+.mj-plus { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px -4px -8px 0; padding: 0 4px 0 8px; border: 0; background: none; font: 600 var(--t-s)/1.2 var(--sans); color: var(--text2); white-space: nowrap; cursor: pointer; }
+.mj-plus svg { transition: transform .26s cubic-bezier(.3, .9, .3, 1); }
+.mj-plus[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mj-plus:focus-visible { outline: 2px solid var(--gain); outline-offset: -6px; border-radius: var(--r-pill); }
 .mj-autres { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.3, .9, .3, 1); }
 .mj-autres.ouvert { grid-template-rows: 1fr; }
 .mj-autres > div { min-height: 0; overflow: hidden; }
 .mj-autres .mj { padding-top: 8px; }
-@media (prefers-reduced-motion: reduce) { .mj-autres, .mj .mj-plus svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .mj-autres, .mj-plus svg { transition: none; } }
 /* Bienvenue « Ton ou tes jeux » : + puis vert une fois choisi */
 .wg { margin-top: 14px; }
 .wg .chip.on { background: var(--gain); border-color: var(--gain); color: var(--on-ink); }
@@ -1850,7 +1853,6 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .rg-compte .btn { flex: none; pointer-events: none; }
 .rg-jeux .mj .chip { border: 1.5px solid var(--line); background: transparent; }
 .rg-jeux .mj .chip.on { border-color: var(--ink); background: var(--ink); }
-.rg-jeux .mj .chip.mj-plus { border-style: dashed; }
 .rg-row select { max-width: 52%; min-width: 0; }
 /* « Carte courbée ? » replié (11/12/2026) */
 details.ctr-courbe > summary { list-style: none; cursor: pointer; align-items: center; }

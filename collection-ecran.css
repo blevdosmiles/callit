@@ -123,6 +123,15 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
   .ce-spark svg { display: block; width: 100%; flex: 1; min-height: 80px; transform-origin: bottom; }
   .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .ce-s0 path { fill: none; stroke: var(--line); stroke-width: 2; }
+  /* 29/12/2026 (Jérémie : « un espace très vide inutile à droite de la courbe ») : sans « Mes Pokémon préférés » à côté, le bloc prend
+     toute la largeur, les chiffres à gauche et la courbe à droite */
+  .ce-top:not(.duo) .ce-val { max-width: none; min-height: 0; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .ce-top:not(.duo) .ce-val > .ce-vh { grid-column: 1; grid-row: 1; }
+  .ce-top:not(.duo) .ce-val:not(.open) > .ce-vh { grid-row: 1 / span 2; align-self: center; }
+  .ce-top:not(.duo) .ce-val > #ce-det { grid-column: 1; grid-row: 2; }
+  .ce-top:not(.duo) .ce-val > .ce-spark { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; margin-top: 0; min-height: 112px; }
+  /* « Ranger par » dans la rangée des outils, le nombre de cartes au bout */
+  .ce-ligne > .ce-rang-l { flex: 1 1 auto; min-width: 0; padding-top: 0; margin-left: 8px; }
 }
 @media (max-width: 339px) { .ce-fbtn { padding: 0 10px; } }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }

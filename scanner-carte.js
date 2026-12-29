@@ -224,7 +224,7 @@
     const res = st && st.results ? st.results.filter(x => x && x.key && (!c || x.key !== c.key)).slice(0, 6) : [];
     if (c) {
       return `<div class="panel scn-carte"><div class="mc-row"><span class="mc-art">${cimg(c)}${COCHE}</span><div class="stack" style="gap:2px;min-width:0">
-        <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>${cote(c)}
+        <b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))}</span><span class="small scn-num">${esc(numImprime(c))}${cote(c) ? '\u00a0· ' + cote(c) : ''}</span>
         ${SC.cle ? `<button type="button" class="linkbtn mc-lien" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}</div></div>
         ${!SC.autre && typeof ctrEx === 'function' ? `<div class="scn-ex">${ctrEx(c)}</div>` : ''}
         ${!SC.autre ? actions(c) : ''}
@@ -257,8 +257,11 @@
     if (!imgOf('recto') || SC.busy === 'recto') return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     // 26/12/2026 (Jérémie : « un gros creux au-dessus de la carte ») : « Ce n'est pas elle ? » au-dessus, la 1re édition sous le nom
-    if (c) { const ed = !SC.autre && typeof ctrEd1 === 'function' ? ctrEd1(c) : '';
-      return `<div class="scn-mid">${SC.cle ? `<button type="button" class="linkbtn mc-lien scn-mid-non" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}<span class="scn-mid-art">${cimg(c)}${COCHE}</span><div class="scn-mid-nom"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>${cote(c)}${ed ? `<div class="scn-mid-ed">${ed}</div>` : ''}</div></div>`; }
+    /* 29/12/2026 (Jérémie : « dommage que le nom de la collection soit sur deux lignes », « ça fait bcp de texte en petit caractère ») :
+       sous la carte, son nom seul ; le set, le numéro et la cote tiennent sur UNE ligne, sous les trois colonnes (toute la largeur),
+       sans les codes (« OBF », « sv3 ») : le nom du set coupé par « … » s'il est très long. */
+    if (c) { const ed = !SC.autre && typeof ctrEd1 === 'function' ? ctrEd1(c) : '', q = cote(c);
+      return `<div class="scn-mid">${SC.cle ? `<button type="button" class="linkbtn mc-lien scn-mid-non" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}<span class="scn-mid-art">${cimg(c)}${COCHE}</span><div class="scn-mid-nom"><b>${esc(cardName(c))}</b></div></div><div class="scn-leg"><span class="scn-leg-l"><span class="scn-leg-set">${esc(setName(c.set))}</span><span>\u00a0· ${esc(numImprime(c))}</span>${q ? `<span>\u00a0·\u00a0</span>${q}` : ''}</span>${ed ? `<div class="scn-mid-ed">${ed}</div>` : ''}</div>`; }
     if (enLecture()) return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide"></span></div>`;
     return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide scn-mid-q" aria-hidden="true">?</span></div>`;
   }
@@ -1075,7 +1078,7 @@
     function stop() {
       if (!A) return; const c = A.calque; A = null; if (c) c.remove();
       const f = q('.scn-faces'); if (f) { f.removeAttribute('style'); f.querySelectorAll('[style*="--scn"], .scn-anim-cache, [data-scn-b]').forEach(e => { e.classList.remove('scn-anim-cache'); e.removeAttribute('data-scn-b'); e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.contain = ''; e.style.overflow = ''; }); }
-      app.querySelectorAll('.scn-carte, .scn-mid, .scn-mid-nom > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
+      app.querySelectorAll('.scn-carte, .scn-mid, .scn-mid-nom > *, .scn-leg > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
     }
     const montre = (el, k, origine) => { if (!el) return; const s = ressort(k), b = el.offsetHeight > 90 ? 0.88 : 0.3; el.style.transition = 'none'; el.style.transformOrigin = origine || '0% 50%'; el.style.visibility = k > 0 ? '' : 'hidden'; el.style.transform = k >= 1 ? '' : `translateY(${((1 - Math.min(1, s)) * 10).toFixed(1)}px) scale(${(b + (1 - b) * s).toFixed(3)})`; };
     function image(now) {
@@ -1161,7 +1164,7 @@
       const t0b = trouve ? (o ? tRange + 0.6 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
       const items = [];
       if (o) items.push(...m.querySelectorAll('.mc-row > .stack > *')); // pas la ligne entière : la place de la vignette se mesure (th), la carte s'y range d'un seul mouvement
-      else if (mid) items.push(...mid.querySelectorAll('.scn-mid-nom > *'));
+      else if (mid) items.push(...mid.querySelectorAll('.scn-mid-nom > *'), ...app.querySelectorAll('.scn-faces > .scn-leg > *'));
       items.push(...m.querySelectorAll('.scn-ex > .stack > *'), ...m.querySelectorAll('.scn-ajout > *'));
       if (!trouve) items.push(...[...m.children].filter(e => !e.classList.contains('mc-row')));
       items.forEach((el, i) => montre(el, cl(t, t0b + d0 + i * 0.11, t0b + d0 + 0.55 + i * 0.11), o && el.matches('.scn-ajout > *') ? '50% 50%' : !o && el.closest('.scn-mid') ? '50% 50%' : '0% 50%'));

@@ -1236,7 +1236,11 @@ function finitionIA(c, side) {
   if (f.ecard) t.push("Carte de l'époque e-Card : la bordure gauche et la bordure du bas sont plus larges par design (ce n'est ni un défaut ni un décentrage).");
   return t.join(' ');
 }
-const rarFr = c => { const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
+/* Les dix séries « Black Star Promos » d'Occident portent toutes l'étoile noire PROMO, quelle que soit la rareté que donne la base
+   (« Commune » pour les promos Wizards, Nintendo, DP et BW) : elles se disent donc « Promo » (29/12/2026, Jérémie : « promo aussi c'est dedans ? »). */
+const PROMO_ETOILE = new Set(['basep', 'np', 'dpp', 'hgssp', 'bwp', 'xyp', 'smp', 'swshp', 'svp', 'mep']);
+const estPromoEtoile = c => !!(PKM && c && c.set && c.set.reg !== 'ja' && PROMO_ETOILE.has(c.set.id));
+const rarFr = c => { if (estPromoEtoile(c)) return 'Promo'; const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
 /* Le symbole de rareté imprimé sur la carte, à la place du mot (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de rareté » ;
    29/12/2026 : « sur commune, je mettrais le rond, peu commune le losange… ça serait plus stylé », donc partout et plus seulement sous les
    cartes d'un set). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les
@@ -1246,10 +1250,21 @@ const rsEtoiles = (...l) => `<svg viewBox="0 0 ${l.length * 14 + 2} 16" width="$
 const rsForme = d => `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true">${d}</svg>`;
 const RS_BASES = { Common: rsForme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"/>'), Uncommon: rsForme('<path class="rs-n" d="M8 2.6l5.6 5.9L8 14.4 2.4 8.5z"/>'), Rare: rsEtoiles('n') };
 const RS_SYMB = { 'Double rare': rsEtoiles('n', 'n'), 'Ultra Rare': rsEtoiles('a', 'a'), 'Illustration rare': rsEtoiles('o'), 'Special illustration rare': rsEtoiles('o', 'o'), 'Hyper rare': rsEtoiles('o', 'o', 'o'), 'Mega Hyper Rare': rsEtoiles('m'), 'Mega Attack Rare': rsEtoiles('r', 'v'), 'ACE SPEC Rare': rsEtoiles('r') };
+/* 29/12/2026 (Jérémie : « t'as mis la rareté futuristique aussi comme les Mew des 30 ans ? promo aussi ? ») : symboles relevés sur les cartes.
+   Étoile dorée en contour : chromatiques de Destinées de Paldea (une, deux pour les ultra rares). Étoile pleine + étoile en contour :
+   Foudre Noire et Flamme Blanche. Anneau rouge, vert, bleu : les trois Mew du 30e anniversaire. Étoile noire barrée : les Black Star Promos
+   (le mot PROMO traverse l'étoile, illisible à cette taille). Rare futuriste : une étoile de la couleur de la carte (verte sur Mew-ex 158,
+   violette sur Mewtwo-ex 157), donc carte par carte. « Pikachu Rare » (tête de Pikachu et n/30) et « Collection Classique » restent écrites. */
+Object.assign(RS_SYMB, { 'Shiny rare': rsEtoiles('oc'), 'Shiny Ultra Rare': rsEtoiles('oc', 'oc'), 'Black White Rare': rsEtoiles('n', 'nc'),
+  'RGB Rare': rsForme('<g fill="none" stroke-width="3"><path class="rs-rgb-r" d="M3.7 8.5A4.3 4.3 0 0 1 10.15 4.78"/><path class="rs-rgb-b" d="M10.15 4.78A4.3 4.3 0 0 1 10.15 12.22"/><path class="rs-rgb-v" d="M10.15 12.22A4.3 4.3 0 0 1 3.7 8.5"/></g>') });
+const RS_PROMO = rsForme('<path class="rs-n" d="M8 1.2l2.1 4.5 4.9.6-.85.8H1.85L1 6.3l4.9-.6zM3.97 9.1h8.06l-.63.6.9 4.9L8 12.2l-4.3 2.4.9-4.9z"/>');
+const RS_FUTUR = { '30th:157': rsEtoiles('fp'), '30th:158': rsEtoiles('fv') };
 const RS_LETTRES = { 'Double rare': 'RR', 'Triple Rare': 'RRR', 'Ultra Rare': 'SR', 'Illustration rare': 'AR', 'Special illustration rare': 'SAR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
 function rarSymbole(c) { // le dessin seul, ou rien
-  const r = c && rar(c), s = c && c.set; if (!PKM || !r || !s) return '';
+  const r = c && rar(c), s = c && c.set; if (!PKM || !s || (!r && !estPromoEtoile(c))) return '';
   if (s.reg === 'ja') return RS_LETTRES[r] && (c.langs || []).includes('ja') ? `<b class="rs-l">${RS_LETTRES[r]}</b>` : '';
+  if (estPromoEtoile(c)) return RS_PROMO;
+  if (r === 'Futuristic Rare') return RS_FUTUR[s.id + ':' + c.num] || '';
   return RS_BASES[r] || ((s.date || '') >= '2023-03' && RS_SYMB[r]) || '';
 }
 // Le symbole, avec son nom pour qui ne le voit pas ou le survole ; sinon le nom écrit. avecNom : les deux, là où la rareté est détaillée (Infos)
@@ -1883,9 +1898,36 @@ function vrCartes(graine) {
   const pool = vrCartes.memo.pool;
   return pool.length >= 3 ? [0, 1, 2].map(k => pool[(j * 7 + k * 19) % pool.length]) : [];
 }
+// « Vérifier une annonce » (29/12/2026, Jérémie : « les contours semblent hasardeux ») : les traits verts étaient dessinés à 6,5 % et 5 % du
+// bord, environ deux fois plus loin que la bordure d'une vraie carte, sur une carte qui changeait chaque jour (souvent sans bordure du tout).
+// La scène montre maintenant, pour chaque jeu, une carte connue à bordure nette, toujours la même, et ses traits sont posés là où finit sa
+// bordure, mesurée sur son image officielle (dans les 6 langues pour Pokémon). Par carte : sa clé, largeur / hauteur de l'image, puis en %
+// de l'image les bords gauche, droit, haut, bas de la carte et la fin de la bordure dans le même ordre.
+// Un jeu sans carte mesurée garde la carte du jour et le seul contour blanc : aucun trait vert n'est posé au jugé.
+const VX_CADRES = {
+  pkm: ['en:xy12:11', 245 / 337, 0, 100, 0, 100, 4, 95.9, 2.8, 97.2], // Dracaufeu, Évolutions
+  mtg: ['mtg:lea:232', 488 / 680, 0, 100, 0, 100, 5.5, 94.9, 4.2, 95.3], // Black Lotus, Alpha
+  op: ['op:OP-01:OP01-001', 220 / 307, 0, 100, 0, 100, 3.7, 96.1, 3.1, 97.1], // Roronoa Zoro, Romance Dawn
+  ygo: ['ygo:LOB-374:LOB-E001', 220 / 321, 3.2, 96.6, 2.2, 97.7, 5.1, 95, 3.6, 95.1], // Dragon Blanc aux Yeux Bleus : son image a une marge autour de la carte
+  lor: ['lor:1:42', 220 / 307, 0, 100, 0, 100, 3.9, 96.1, 3.1, 93.3], // Elsa, Esprit de l'hiver
+  fab: ['fab:WTR-U:WTR150', 220 / 307, 0, 100, 0, 100, 4.5, 95.5, 3.2, 96.5] // Fyendal's Spring Tunic
+};
+// La scène montre l'image en « cover » dans une place de 63 × 88 : ce qui dépasse est coupé, les positions sont donc ramenées à cette place.
+function vxCadre(c) {
+  const f = VX_CADRES[GAME], cf = f && BYKEY.get(f[0]);
+  if (!cf || !imgOrder(cf, PKM ? prefLang(cf) : 'x').length) return { c, t: [0, 100, 0, 100] };
+  const R = 63 / 88, kx = Math.max(1, f[1] / R), ky = Math.max(1, R / f[1]);
+  return { c: cf, t: f.slice(2).map((v, i) => Math.min(100, Math.max(0, +(50 + (v - 50) * (i % 4 < 2 ? kx : ky)).toFixed(2)))) };
+}
+// Les traits : blancs au bord de la carte (gauche, droit, haut, bas), verts à la fin de sa bordure quand elle est connue
+function vxTraits(t) {
+  const un = (cls, v, k) => `<i class="${k % 4 < 2 ? 'v' : 'h'} ${cls}" style="${k % 4 < 2 ? 'left' : 'top'}:${v}%"></i>`;
+  return `<span class="vx-traits-c">${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
+}
 // Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
 function vrDemo(kind, c) {
+  const cadre = kind === 'annonce' ? vxCadre(c) : null; if (cadre) c = cadre.c;
   const k = c ? `<span class="vx-k">${cimg(c)}<i class="vx-reflet"></i></span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg><i class="vx-reflet"></i></span>`;
   const p = c && price(c) > 0 ? eur(price(c)) : '';
   const nom = c ? esc(cardName(c)) : '';
@@ -1902,7 +1944,7 @@ function vrDemo(kind, c) {
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
-    annonce: () => `${k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}<span class="vx-traits-c"><i class="v o" style="left:0"></i><i class="v o" style="left:100%"></i><i class="h o" style="top:0"></i><i class="h o" style="top:100%"></i><i class="v c" style="left:6.5%"></i><i class="v c" style="left:94%"></i><i class="h c" style="top:5%"></i><i class="h c" style="top:95.5%"></i></span>${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
+    annonce: () => `${k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}${vxTraits(cadre.t)}${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
     encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
@@ -4609,11 +4651,15 @@ function coeurPop(k) {
 }
 // Mes jeux (Réglages) : seuls les jeux choisis se voient ; « Ajouter un jeu » ouvre les autres sur place (Jérémie, 29/12/2026 : neuf boutons
 // sur quatre rangées pour qui ne joue qu'à un jeu). Un jeu retiré rejoint les autres, que l'on voit alors s'ouvrir.
+// Même jour, plus tard (« dommage que ça prenne autant de lignes avant d'avoir cliqué sur ajouter un jeu ») : « Ajouter un jeu » monte à
+// droite du titre et les jeux choisis perdent leur coche (le fond sombre dit déjà qu'ils sont choisis) : trois jeux tiennent sur une ligne.
 let mjOuvert = false;
+const mesAutresJeux = () => { const g = myGames(); return shownGames().filter(([k]) => !g.includes(k)); };
+const myGamesPlus = () => (mesAutresJeux().length ? `<button type="button" class="mj-plus" data-act="mjplus" aria-expanded="${mjOuvert}" aria-controls="mj-autres"><span>${F('Ajouter un jeu')}</span>${chevBas}</button>` : '');
 function myGamesPanel() {
-  const g = myGames(), tous = shownGames(), miens = tous.filter(([k]) => g.includes(k)), autres = tous.filter(([k]) => !g.includes(k));
-  const puce = ([k, x], on) => `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : ''}${esc(x.name)}</button>`;
-  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${miens.map(x => puce(x, true)).join('')}${autres.length ? `<button type="button" class="chip mj-plus" data-act="mjplus" aria-expanded="${mjOuvert}" aria-controls="mj-autres"><span>${F('Ajouter un jeu')}</span>${chevBas}</button>` : ''}</div>${autres.length ? `<div class="mj-autres${mjOuvert ? ' ouvert' : ''}" id="mj-autres"${mjOuvert ? '' : ' inert'}><div><div class="mj" role="group" aria-label="${esc(F('Ajouter un jeu'))}">${autres.map(x => puce(x, false)).join('')}</div></div></div>` : ''}</div>`;
+  const g = myGames(), tous = shownGames(), miens = tous.filter(([k]) => g.includes(k)), autres = mesAutresJeux();
+  const puce = ([k, x], on) => `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${esc(x.name)}</button>`;
+  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${miens.map(x => puce(x, true)).join('')}</div>${autres.length ? `<div class="mj-autres${mjOuvert ? ' ouvert' : ''}" id="mj-autres"${mjOuvert ? '' : ' inert'}><div><div class="mj" role="group" aria-label="${esc(F('Ajouter un jeu'))}">${autres.map(x => puce(x, false)).join('')}</div></div></div>` : ''}</div>`;
 }
 /* Accueil Galerie : l'artiste de la semaine, avec ses vraies cartes */
 function weekNo() { const d = new Date(); const j = new Date(d.getFullYear(), 0, 1); return Math.floor((d - j) / 6048e5) + d.getFullYear() * 53; }
@@ -9448,7 +9494,7 @@ function viewSettings() {
   ${accountPanel()}
   ${window.CallItCredits ? CallItCredits.bloc() : ''}
   ${pushRow()}
-  <div class="rg-cols"><div>${rgSec('Affichage', affichage)}${rgSec('Mes jeux', jeux)}</div>
+  <div class="rg-cols"><div>${rgSec('Affichage', affichage)}<section class="rg-sec"><div class="rg-ht"><h2 class="rg-h">Mes jeux</h2>${myGamesPlus()}</div><div class="panel rg-panel">${jeux}</div></section></div>
   <div>${rgSec('Langue et pays', pays)}${rgSec('Cartes', cartes)}${rgSec('Mes données', donnees)}</div></div>
   <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : ' ' + esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fdate(RATES.date)))}</div>
   </div>${tabs('reglages')}`;

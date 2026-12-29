@@ -454,11 +454,14 @@
   // Un seul écran « Vendre » (17/12/2026, test avec 6 profils) : les cartes à revendre et les cartes vendues, deux volets du même écran
   // 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le jeu est à droite du titre (jeuTitre, app.js) au lieu d'une rangée
   // de boutons, et le total tient dans un bloc d'une ligne, comme la valeur de Ma collection ; les frais et le prix payé se déplient dessous.
-  const topVendre = v => `<div class="top srch-top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1>${jeuTitre((v === 'vendues' ? soldCol : collection.filter(it => it.sell)).map(x => [gameOf(x.key), x.qty || 1]))}</div><div class="pad vd-seg"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div></div>`;
+  /* 29/12/2026 (Jérémie : « le +43,71 et -20 % net, ça fait deux [chiffres] rouges… on met l'un des deux en haut à côté des deux boutons
+     à revendre et vendues ? ») : le pourcentage monte à côté des deux boutons, le montant reste près du total. */
+  const vdPc = (gain, base) => (base > 0 ? `<b class="vd-pc num ${gain > -0.005 ? 'gain' : 'loss'}" data-noi18n>${gain > -0.005 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</b>` : '');
+  const topVendre = (v, pc) => `<div class="top srch-top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1>${jeuTitre((v === 'vendues' ? soldCol : collection.filter(it => it.sell)).map(x => [gameOf(x.key), x.qty || 1]))}</div><div class="pad vd-seg"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div>${pc || ''}</div>`;
   const vdLigne = (l, v) => `<div class="vd-l"><span>${l}</span><b class="num">${v}</b></div>`;
   const vdBloc = (lab, total, gainH, det) => `<div class="pad vd-tot"><div class="vd-val${SELL.det ? ' open' : ''}"><div class="vd-vh"><div class="vd-vm"><span class="vd-lab">${lab}</span><span class="vd-vl"><b class="vd-big num">${total}</b>${gainH}</span></div>${det ? `<button type="button" class="cp-pl" data-col="vddet" aria-expanded="${!!SELL.det}" aria-controls="vd-det" aria-label="${esc(SELL.det ? F('Masquer le détail') : F('Voir le détail'))}">${chevBas}</button>` : ''}</div>${det ? `<div class="vd-det${SELL.det ? ' ouvert' : ''}" id="vd-det"${SELL.det ? '' : ' inert'}><div><div class="vd-dd">${det}</div></div></div>` : ''}</div></div>`;
   function viewSell() {
-    const rows = sellRows(), top = topVendre('revente');
+    const rows = sellRows();
 
     keepSeen(rows, true); // la page est ouverte : les prix visés atteints sont vus
     let value = 0, paid = 0, gain = 0, base = 0, noPaid = 0, cards = 0;
@@ -466,7 +469,7 @@
     const frais = `<label class="vd-l vd-fee"><span>Frais de vente (%)</span><input data-col="fee" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(fee().toLocaleString(LOCALE))}"></label>
       <div class="small">Souvent sans frais sur eBay pour un particulier, environ 5 % sur Cardmarket. Hors frais d’envoi.</div>`;
     const sum = rows.length ? vdBloc(`<span>${nCards(cards)}</span> · <span>estimation du jour</span>`, ownMoney(value),
-      base > 0 ? `<span class="vd-g"><b class="num ${gain > -0.005 ? 'gain' : 'loss'}">${signed(gain)} · ${gain > -0.005 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</b> <span>net</span></span>` : '',
+      base > 0 ? `<span class="vd-g"><b class="num ${gain > -0.005 ? 'gain' : 'loss'}">${signed(gain)}</b> <span>net</span></span>` : '',
       `${fee() > 0 ? vdLigne('Après frais de vente', ownMoney(net(value))) : ''}${vdLigne('Payé', ownMoney(paid))}${frais}${noPaid ? `<div class="small">${noPaid > 1 ? noPaid + ' cartes sans prix payé : elles ne comptent pas dans le bénéfice.' : '1 carte sans prix payé : elle ne compte pas dans le bénéfice.'}</div>` : ''}`)
       + `<div class="list vd-liste">${rows.map(sellLine).join('')}</div>`
       : `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Aucune carte à revendre pour l’instant</b><div class="sub">Choisis une carte ci-dessous, coche « À revendre » et indique à partir de quel prix t’alerter.</div></div></div>`;
@@ -478,7 +481,7 @@
     ${others.length > shown.length ? `<div class="pad" style="margin-top:14px"><button class="btn" data-col="sellall">Voir toutes mes cartes (${others.length})</button></div>` : ''}`
       : !rows.length ? `<div class="pad" style="margin-top:14px"><a class="btn primary" href="#/recherche">Chercher une carte</a></div>` : '';
     const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue.', esc(SRC()))}</div></div>`;
-    return top + sum + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
+    return topVendre('revente', rows.length ? vdPc(gain, base) : '') + sum + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
   }
   // Fiche d'un exemplaire (app.js) : la case « À revendre », le prix visé et ce qu'il en resterait
   function sellFields(it) {
@@ -735,12 +738,11 @@
     return `<button type="button" class="line rs-line" data-col="soldrow" data-id="${esc(s.id)}"><span class="thumb">${c ? cimg(c, { lang: s.lang }) : ''}</span><span class="mid"><b>${esc(c ? cardName(c) : GI.name)}</b><span>${meta}</span><span class="rs-m">${s.paid != null ? `<span>${esc(F('payé'))}</span> <span class="num">${ownMoney(toUser(s.paid) * q)}</span>` : `<span>${esc(F('prix payé inconnu'))}</span>`}</span></span><span class="px"><b class="num">${ownMoney(toUser(soldNet(s)) * q)}</b>${g != null ? `<span class="${g > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(toUser(g))}</span></span>` : ''}</span></button>`;
   }
   function viewSold() {
-    const top = topVendre('vendues');
     const ventes = sesVentes();
-    if (!ventes.length) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
+    if (!ventes.length) return topVendre('vendues') + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
     const m = soldSum(), list = ventes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return top + vdBloc(`${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))} · ${esc(F('frais déduits'))}`, ownMoney(m.net),
-      m.base > 0 ? `<span class="vd-g"><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)} · ${m.gain > -0.005 ? '+' : ''}${Math.round(m.gain / m.base * 100) || 0}\u00a0%</b></span>` : '',
+    return topVendre('vendues', vdPc(m.gain, m.base)) + vdBloc(`${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))} · ${esc(F('frais déduits'))}`, ownMoney(m.net),
+      m.base > 0 ? `<span class="vd-g"><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)}</b></span>` : '',
       `${m.base > 0 ? vdLigne(esc(F('Payé')), ownMoney(m.base)) : ''}${m.noPaid ? `<div class="small">${esc(m.noPaid > 1 ? F('{0} cartes sans prix payé : elles ne comptent pas dans le gain.', m.noPaid) : F('1 carte sans prix payé : elle ne compte pas dans le gain.'))}</div>` : ''}`) + `
     <div class="list vd-liste">${list.map(soldLine).join('')}</div>
     <div class="pad" style="margin-top:16px"><div class="note">${esc(F('Touche une vente pour l’annuler : la carte revient dans ta collection.'))}</div></div>${tabs('collection')}`;

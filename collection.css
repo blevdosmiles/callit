@@ -61,6 +61,12 @@ body:has(.ms-bar) .toast { bottom: 156px; }
 .rs-fee { max-width: 180px; }
 /* Vendre, 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le total sur une ligne dans un bloc, comme la valeur de
    Ma collection ; les frais de vente et le prix payé se déplient dessous au lieu d'occuper un bloc à eux au milieu de la page. */
+/* Le pourcentage à côté de « À revendre / Vendues » (29/12/2026) : au bout de la rangée sur téléphone, juste après les boutons sur ordinateur */
+.pad.vd-seg { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vd-pc { flex: none; font-size: 15px; font-weight: 700; line-height: 20px; padding: 4px 12px; border-radius: var(--r-pill); white-space: nowrap; }
+.vd-pc.gain { color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); }
+.vd-pc.loss { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }
+@media (min-width: 700px) { .pad.vd-seg { justify-content: flex-start; } }
 .vd-tot { padding-top: 12px; }
 .vd-val { background: var(--surface); border-radius: 18px; padding: 12px 12px 12px 16px; }
 body[data-face="marche"] .vd-val { border: 1px solid var(--line); }

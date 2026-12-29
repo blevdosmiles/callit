@@ -278,8 +278,8 @@
 /* Mêmes traits que l'écran du centrage : pointillés blancs au bord de la carte, verts à la fin de la bordure, qui dépassent un peu */
 .vx-traits-c { position: absolute; left: 50%; top: 14px; width: 68px; height: 95px; margin-left: -66px; z-index: 3; opacity: 0; animation: var(--d) infinite both vx-reg3; }
 .vx-traits-c i { position: absolute; filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
-.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: 1.5px dashed; transform: translateX(-.75px); }
-.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: 1.5px dashed; transform: translateY(-.75px); }
+.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: 1px dashed; transform: translateX(-.5px); }
+.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: 1px dashed; transform: translateY(-.5px); }
 .vx-traits-c .o { border-color: #fff; } .vx-traits-c .c { border-color: #22c55e; }
 @media (min-width: 900px) { .vx-traits-c { translate: 0 22px; } }
 
