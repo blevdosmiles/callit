@@ -1,17 +1,6 @@
 /* CallIt! · Mes enchères */
-.en-item { border: 1px solid var(--line); }
-.en-item.soon { border-color: var(--loss, #b4232a); }
-.en-item.over { opacity: .6; }
-.en-left { font-size: var(--t-m); white-space: nowrap; }
-.en-item.soon .en-left { color: var(--loss, #b4232a); }
-.en-max { font-size: var(--t-m); }
 .lv-ebaylive { margin-top: 14px; }
 .lv-ebaylive .chips { flex-wrap: wrap; }
-/* La carte de l'annonce (cote, maximum conseillé, Cardmarket) */
-.en-card { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: var(--r-s); background: var(--soft2, #f7f7f5); }
-.en-card > .small { flex: 1; }
-.en-thumb { flex: 0 0 64px; width: 64px; }
-.en-thumb .cimg { border-radius: 6px; }
 .en-sels { gap: 6px; flex-wrap: wrap; }
 .en-sels select, .en-pick select { font: inherit; font-size: var(--t-s); padding: 6px 8px; border-radius: var(--r-s); border: 1px solid var(--field-line, #dcdcd6); background: var(--field, #fff); color: var(--ink); max-width: 100%; }
 .en-pick { display: flex; flex-direction: column; gap: 4px; }
@@ -294,7 +283,7 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .en-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; } .en-h a { color: var(--gain); font-weight: 600; text-decoration: none; }
 .panel.en-list { padding: 0 16px; }
 .en-l { position: relative; display: flex; gap: 12px; padding: 12px 0; } .en-l + .en-l, .en-max2 + .en-l { border-top: 1px solid var(--line-soft); } .en-l.fini > :not(a) { opacity: .6; }
-.en-l-a { position: absolute; inset: 0; }
+.en-l-a { position: absolute; inset: 0; } .en-l.fini .en-l-a { z-index: 1; }
 .en-vig { flex: none; width: 60px; height: 84px; border-radius: 6px; overflow: hidden; background: var(--soft); } .en-vig img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .en-l-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; line-height: 1.4; } .en-l-t > .en-r > b { font-weight: 600; }
 .en-1l { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

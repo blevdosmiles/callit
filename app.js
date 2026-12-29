@@ -3716,7 +3716,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
     const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => `${F(k === 'recto' ? 'Recto' : 'Verso')} ${R.centrage[k].lr}/${100 - R.centrage[k].lr} · ${R.centrage[k].tb}/${100 - R.centrage[k].tb} (${F('{0} avis', R.centrage[k].n)})`).join(' · ') : '';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
-      <div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
+      <div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b></div>
       <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>
       ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte" data-cm="connecter">${F('Me connecter')}</button></div>` : `
       ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
@@ -3919,7 +3919,7 @@ const CTR_COND_FR = { MT: 'Neuve', NM: 'Proche du neuf', EX: 'Excellente', GD: '
 function ctrCentre10(rr, rv) {
   return [['recto', rr], ['verso', rv]].filter(([, r]) => r && !r.courbe).map(([face, r]) => {
     const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb), w = Math.max(a, b), dir = a >= b ? 'lr' : 'tb';
-    return { face, dir, txt: `${r[dir]}/${100 - r[dir]}`, n: face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w) };
+    return { face, dir, txt: `${r[dir]}/${100 - r[dir]}`, n: CallItAnnonceEtat.entier(face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w)) };
   }).sort((x, y) => x.n - y.n)[0];
 }
 // Coins, bords, surface : la moins bonne des faces lues. Ancienne analyse au texte abîmé mais au niveau « parfait » : 9 au plus

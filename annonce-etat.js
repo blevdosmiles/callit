@@ -5,8 +5,8 @@
    - Les défauts, l'état vu et la note au mieux s'affichent ; la cote et « ton max » ne changent pas.
    - Les photos de l'annonce sont d'abord triées (CallItIA.photos) : recto, dos, angles, bords, surface, lumière de côté.
    - Réservé à CallIt! Pro.
-   - Rien n'est gardé ni diffusé (licence eBay) : ni photo ni réponse sur l'appareil (o.passage dans live.js), pas de partage, pas de
-     « Vérifier les défauts » (ses gros plans servent d'exemples). Le résultat vit le temps de la visite, dans ETATS.
+   - Aucune photo n'est gardée ni diffusée (licence eBay) ; pour une enchère suivie, nos relevés restent jusqu'à 48 h après la fin (garde) ; pas de partage, pas de
+     « Vérifier les défauts » (ses gros plans servent d'exemples). Le résultat vit le temps de la visite, dans ETATS (et avec l'enchère suivie : garde, remet).
    - Ce qu'une photo d'annonce ne peut pas montrer est écrit « Non vérifiable », jamais « propre ».
    Fichier séparé de app.js : il réutilise ses fonctions (F, esc, toast, ctrEtat, ctrLimite, ctrZoomBg…). */
 (function () {
@@ -122,50 +122,46 @@
     if (At && At.apres) At.apres(redessine); else redessine();
   }
 
-  /* Quatre sous-notes sur 10, comme Beckett (24/12/2026, Jérémie : « c'est pour reprendre leur système de gradation », PSA n'explique
-     pas les siennes). Grille officielle : beckett.com/grading, « Grading Scale », lue le 24/12/2026. Les défauts repérés portent déjà un
-     niveau (PSA_PLAF, live.js) ; chaque niveau prend ici la note Beckett dont la description correspond. */
+  /* Quatre notes sur 10 : centrage (grille Beckett, bgsCentrage), coins, bords, surface. Depuis le 30/12/2026, coins et surface prennent
+     directement leur niveau PSA (PSA_PLAF, live.js), comme les bords : la note la plus basse et « PSA … au mieux » disent la même chose.
+     Avant, une table Beckett à côté (coins « effilochés » 5,5 pour un PSA 6, surface rayée 6 pour un PSA 5) faisait deux échelles. */
   const SOUS = ['centrage', 'coins', 'bords', 'surface'];
-  const N_COINS = { 10: 10, 9: 9, 8: 8, 7: 7, 6: 5.5, 5: 4, 4: 3, 3: 2, 2: 1 }; // 6 émoussés sans effilochage, 3 légèrement arrondis, 2 nettement arrondis
-  const N_SURFACE = { 10: 10, 8: 8, 7: 7, 6: 7, 5: 6, 4: 4.5 }, N_PLI = { leger: 4, net: 2, plusieurs: 1.5 }; // 4 pli très fin, 2 plis visibles
+  const N_PLI = { leger: 4, net: 2, plusieurs: 1 }; // 4 pli très fin, 2 pli visible
   const niveau = (j, k) => { // plafond du critère, sur l'échelle des niveaux ; sans niveau, d'après sa note sur 5
     const v = j.plaf_vote, kk = k + '_niveau', n = j[kk];
     if (v && v.caps && v.lab && v.caps[kk] != null && v.lab[kk] === n) return +v.caps[kk];
     if (n) return CallItPSA.PLAF[kk][n] || 10;
     return { 5: 10, 4: 8, 3: 7, 2: 5, 1: 3 }[Math.round(+(j.notes || {})[k])] || 10;
   };
+  /* Notes entières (30/12/2026, Jérémie : « pourquoi 4,5 et pas 4 ou 5 ? », puis « 9,5 genre si y a un point blanc, ou micro rayure aussi ») :
+     arrondies vers le bas ; 9,5 reste pour le centrage presque parfait et pour un seul défaut minuscule sur la face. */
+  const entier = n => n === 9.5 ? 9.5 : Math.floor(n);
+  const seulPoint = (j, k, code) => { const l = Object.values((j.zones_lues || {})[k] || {}).filter(x => x !== 'net' && x !== 'cache'); return !(j.corr || {})[k] && l.length === 1 && l[0] === code; };
   function sousFace(j, face) {
-    const vers = (t, v) => t[Object.keys(t).map(Number).filter(x => x <= Math.round(v)).sort((a, b) => b - a)[0]] || 1;
-    let coins = vers(N_COINS, niveau(j, 'coins')); const cs = Object.values((j.zones_lues || {}).coins || {}).filter(x => x !== 'net' && x !== 'cache').length;
-    if (cs === 1 && coins < 9 && coins >= 5) coins += 0.5; // un seul coin touché : un demi-point de plus
+    const coins = seulPoint(j, 'coins', 'pointe') ? 9.5 : niveau(j, 'coins'), bords = seulPoint(j, 'bords', 'un_point') ? 9.5 : niveau(j, 'bords');
     const lue = (j.corr || {}).surface ? null : j.surface_lue /* surface corrigée par le propriétaire : son niveau compte */, ta = String(j.taches || ''), dg = String(j.degats || '');
-    let surface = Math.min(vers(N_SURFACE, lue ? lue.avant : niveau(j, 'surface')), lue ? lue.note : 10, N_PLI[j.plis] || 10);
+    let surface = Math.min(lue ? lue.avant : niveau(j, 'surface'), lue ? lue.note : 10, N_PLI[j.plis] || 10);
     if (ta === 'nette' || ta === 'legere' && !(CallItPSA.tacheDouteuse && CallItPSA.tacheDouteuse(j))) surface = Math.min(surface, face === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5);
     surface = Math.min(surface, CallItPSA.PLAF.degats[dg] || 10, j.mk === true ? 4 : 10);
-    return { coins, bords: niveau(j, 'bords'), surface };
+    if (surface === 10 && (j.raye_doute || (Array.isArray(j.zones) ? j.zones : []).some(z => z && z.critere === 'surface'))) surface = 9.5; // une micro-rayure ou un petit point, à vérifier
+    return { coins: entier(coins), bords: entier(bords), surface: entier(surface) };
   }
   // Sous-notes de l'annonce : la moins bonne des faces lues. null : la photo ne permet pas de juger ce critère
   function sousNotes(e, R) {
     const l = e.faces.map(x => sousFace(x.j, x.face)), pire = r => r && r.ok ? Math.max(r.lr, 100 - r.lr, r.tb, 100 - r.tb) : null, f = pire(R && R.recto), v = pire(R && R.verso);
-    const s = { centrage: f == null && v == null ? null : bgsCentrage(f, v) }; ['coins', 'bords', 'surface'].forEach(k => { s[k] = constat(e, k).nonVu ? null : Math.min(...l.map(x => x[k])); });
+    const s = { centrage: f == null && v == null ? null : entier(bgsCentrage(f, v)) }; ['coins', 'bords', 'surface'].forEach(k => { s[k] = constat(e, k).nonVu ? null : Math.min(...l.map(x => x[k])); });
     return s;
   }
-  /* La note tirée des sous-notes, comme Beckett. Leur calcul n'est pas publié : règle déduite de 103 cartes BGS vendues chez Goldin
-     (24/12/2026, outils/essai_bgs_cartes.csv), elle redonne leur note 103 fois sur 103. Les deux plus basses à égalité : c'est la note.
-     Sinon la plus basse + 0,5, ou + 1 quand elle est loin de la moyenne des autres (1,5 point pour la surface, 2,5 pour le centrage,
-     les coins et les bords), jamais au-dessus de la deuxième plus basse. Choix de Jérémie, à la place de coefficients. */
-  function finale(s) {
-    const l = SOUS.filter(k => s[k] != null).map(k => ({ k, n: s[k] })).sort((x, y) => x.n - y.n); if (!l.length) return null;
-    const [bas, ...r] = l; if (!r.length || r[0].n === bas.n) return bas.n;
-    const ecart = r.reduce((t, x) => t + x.n, 0) / r.length - bas.n;
-    return Math.min(r[0].n, bas.n + (ecart >= (bas.k === 'surface' ? 1.5 : 2.5) - 1e-6 ? 1 : 0.5));
-  }
+  /* La note CallIt! : la plus basse des 4 notes (30/12/2026, Jérémie), comme PSA où le pire défaut décide. Avant, une règle tirée de Beckett
+     l'arrondissait vers le haut (5 à côté de « PSA 3 à 4 »). Un centrage à 9,5 (55/45) ne la baisse pas : PSA l'accepte pour un 10. */
+  const pese = (k, n) => k === 'centrage' && n === 9.5 ? 10 : n;
+  function finale(s) { const l = SOUS.filter(k => s[k] != null).map(k => pese(k, s[k])); return l.length ? Math.min(...l) : null; }
   const chiffre = n => n.toLocaleString(LOCALE);
   /* La note au mieux : la plus basse entre celle des sous-notes, l'état choisi et, si une seule face a été lue, 8 (CTR_UNE_FACE).
      Renvoie null tant que l'analyse n'est pas faite. */
   function note(a, c, R, maxEtat, etat) {
     const e = resultat(a, c); if (!e) return null;
-    const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => s[x] - s[y])[0], seule = e.faces.length < 2;
+    const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => pese(x, s[x]) - pese(y, s[y]))[0], seule = e.faces.length < 2;
     const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
     const n = Math.min(...l.map(x => x[0])), p = l.find(x => x[0] === n);
     const ps = psa(e, R); return { v: n, n: chiffre(n), why: n >= 10 ? '' : p[1], psa: ps ? psaTxt(ps) : '', psaHi: ps ? ps.hi : 10 };
@@ -210,7 +206,7 @@
   function mot(k, n, zs, partout) {
     const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
     if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : partout ? F('Rayures partout') : F(n >= 9 ? 'À vérifier' : n >= 7 ? 'Légère usure' : n >= 5 ? 'Rayée' : 'Marquée');
-    return F(n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
+    return F(n === 9.5 ? 'Un point blanc' : n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
   /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app.js, analyse complète) et une annonce (29/12/2026,
@@ -301,7 +297,7 @@
     if (!ps.length) return null;
     const hi = Math.min(e.faces.length < 2 ? CTR_UNE_FACE : 10, ...ctr, ...ps.map(p => Math.max(...p))); return { hi, lo: Math.min(hi, ...ps.map(p => Math.min(...p))) };
   }
-  const psaTxt = p => p.lo < p.hi ? F('PSA {0} à {1}', p.lo, p.hi) : `PSA ${p.hi}`;
+  const psaTxt = p => F('PSA {0} au mieux', p.hi); // une seule note (30/12/2026) : le bas de la fourchette n'était qu'une marge, sans défaut derrière
 
   let attendu = null; // compte dont les droits ont déjà été demandés depuis l'écran (une seule fois, le toucher redemande)
   // Le bloc sous le centrage : le bouton, puis le résultat. annonce : l'état écrit par le vendeur dans le titre ('' s'il ne dit rien)
@@ -323,6 +319,14 @@
   // Les 4 notes et la note CallIt!, gardées avec une enchère suivie (encheres.js) ; null : pas jugeable sur ces photos
   const quatre = (a, c, R) => { const e = resultat(a, c); return e ? sousNotes(e, R) : null; };
 
+  /* L'analyse gardée avec une enchère suivie, 48 h après sa fin au plus (encheres.js) : nos relevés seulement (places, mots, notes),
+     jamais la photo du vendeur. La page la redemande à eBay en rouvrant l'annonce. */
+  const garde = (a, c) => { const e = resultat(a, c); return e ? JSON.parse(JSON.stringify(e.faces.map(x => ({ face: x.face, coins: [...x.coins], cote: x.cote, j: x.j })), (k, v) => typeof v === 'string' && /^(data|blob):/.test(v) ? undefined : v)) : null; };
+  function remet(a, c, R, l) {
+    if (resultat(a, c) || !Array.isArray(l) || !l.length || !l.every(x => R[x.face] && R[x.face].ok)) return;
+    ETATS.set(cle(a, c), { faces: l.map(x => ({ face: x.face, f: R[x.face], coins: new Set(x.coins), cote: x.cote, j: x.j })) });
+  }
+
   // L'analyse est proposée et pas encore faite
   const propose = (a, c, ref) => !!(window.CallItIA && a && a.id && !ref.gr && (a.photos || []).length && !resultat(a, c));
 
@@ -332,5 +336,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, cases, mot, teinte, centre, zones, numeros, marges, faceDe, suit, psaTxt, reperes, oeil, caches: () => caches };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, cases, mot, teinte, centre, entier, garde, remet, zones, numeros, marges, faceDe, suit, psaTxt, reperes, oeil, caches: () => caches };
 })();

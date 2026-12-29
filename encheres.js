@@ -33,7 +33,7 @@
   const REMINDS = [[60, '1 h avant'], [10, '10 min avant'], [2, '2 min avant']];
   let items = load('encheres', []); // [{id, url, title, end, max, cur, okAt, remind:[min], done:{min:true}}]
   const saveItems = () => save('encheres', items);
-  const st = { form: false, err: '', edit: null }; // 13/12/2026 : liste vide = présentation + bouton, plus le formulaire brut à l'arrivée
+  const st = { edit: null }; // 13/12/2026 : liste vide = présentation + bouton, plus le formulaire brut à l'arrivée
   const route = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
   const isHere = () => DB && S.face && route() === 'encheres';
   const itemId = u => { const m = /\/itm\/(?:[^/?#]*\/)?(\d{9,15})/.exec(u || ''); return m ? m[1] : null; };
@@ -52,32 +52,9 @@
     if (!title || /^ebay$/i.test(title)) title = clean(text);
     return { url, title: title.slice(0, 120) };
   }
-  // « 2 j 4 h 15 min », « 2d 4h », « 45 min », « 1g 3o » : durée restante affichée par eBay → date de fin
-  function parseLeft(s) {
-    s = String(s || '').toLowerCase().replace(',', '.');
-    let ms = 0, ok = false; const re = /(\d+(?:\.\d+)?)\s*(j|d|g|t|h|o|std|st|m|min|mn|s|sec)?(?![a-z])/g; let m;
-    while ((m = re.exec(s))) {
-      const v = parseFloat(m[1]), u = m[2] || (ok ? 'm' : 'h');
-      ms += v * ({ j: 864e5, d: 864e5, g: 864e5, t: 864e5, h: 36e5, o: 36e5, std: 36e5, st: 36e5, s: 1e3, sec: 1e3 }[u] || 6e4); ok = true;
-    }
-    return ok && ms > 0 ? Date.now() + ms : null;
-  }
-  function takeShare() {
-    const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
-    const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;
-    history.replaceState(null, '', location.pathname + location.search + '#/encheres');
-    const got = fromShare([q.get('lien'), q.get('texte')].filter(Boolean).join(' '), q.get('titre'));
-    st.err = ''; st.edit = null;
-    if (!got.url) { st.form = true; st.draft = null; st.err = F('Le lien partagé n’est pas une annonce eBay.'); return; }
-    const id = itemId(got.url), old = id && items.find(x => itemId(x.url) === id);
-    if (old) { st.form = false; st.draft = null; st.edit = old.id; toast(F('Cette enchère est déjà dans ta liste')); return; }
-    st.form = true; st.shared = true; st.cardRef = null;
-    st.draft = { url: got.url, title: got.title, end: null, max: null, remind: [10, 2] };
-  }
   window.CallItEnchereLien = (lien, titre) => { location.hash = '#/encheres?lien=' + encodeURIComponent(lien || '') + (titre ? '&titre=' + encodeURIComponent(titre) : ''); };
   const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
   const pad2 = n => String(n).padStart(2, '0');
-  const localInput = t => { const d = new Date(t); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
   function left(ms) {
     if (ms <= 0) return F('Terminée');
     const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
@@ -85,7 +62,6 @@
     if (h) return F('{0} h {1} min', h, pad2(m));
     return F('{0} min {1} s', m, pad2(sec));
   }
-  const fmtEnd = t => { try { return new Date(t).toLocaleString(LOCALE, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(t).toLocaleString(); } };
 
   /* ---------- Rappels ---------- */
   const canNotify = () => 'Notification' in window;
@@ -113,6 +89,7 @@
       }
     }
     if (changed) saveItems();
+    relire();
     if (isHere()) { const box = document.querySelectorAll('[data-en-left]'); box.forEach(el => { const it = items.find(x => x.id === el.dataset.enLeft); if (it) el.textContent = left(it.end - now); }); }
   }
   setInterval(tick, 1000);
@@ -173,39 +150,7 @@
     ref.cd = (COND_RE.find(([, re]) => re.test(t)) || [])[0] || ''; ref.cc = ref.cd || 'NM'; // cd : écrit par le vendeur, cc : choisi à l'écran
     ref.gr = GRADED_RE.test(t);
   }
-  function cardBlock(ref, id, inForm) {
-    const c = cardOf(ref.card);
-    const alts = (ref.alts || []).map(cardOf).filter(Boolean);
-    const pickSel = alts.length > 1 || (!c && alts.length) ? `<label class="small en-pick">${F('Autre carte ?')} <select data-en-sel="card" data-v="${esc(id)}"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}</option>`).join('')}</select></label>` : '';
-    if (!c) return `<div class="en-card" data-en-card="${esc(id)}"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pickSel}</div>`;
-    const API_ = API(), est = API_ && API_.estimer ? API_.estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }) : null;
-    const cote = est && est.mid ? est.mid : null;
-    const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
-    const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
-    const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') : null;
-    const suggV = cote && !ref.gr ? prixAff(cote * pctMax() / 100) : null; // comme « Mon max » du Live
-    return `<div class="en-card" data-en-card="${esc(id)}">
-      <a class="en-thumb" href="#/carte/${encodeURIComponent(c.key)}" aria-label="${esc(cardName(c))}">${cimg(c, { lang: ref.cl || undefined })}</a>
-      <div class="stack" style="gap:6px;min-width:0">
-        <div><b>${esc(cardName(c))}</b> <span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>
-        ${ref.odd && ref.card === (ref.alts || [])[0] ? `<div class="small" style="color:var(--loss)">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
-        <div class="row en-sels"><select data-en-sel="cl" data-v="${esc(id)}" aria-label="${F('Langue')}">${langOpts.map(l => `<option value="${l}" ${l === (ref.cl || '') ? 'selected' : ''}>${l ? esc(tr((LANG[l] || { name: l }).name)) : F('Toutes langues')}</option>`).join('')}</select>
-          <select data-en-sel="cc" data-v="${esc(id)}" aria-label="${F('État')}">${CONDS.map(([k, n]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k} · ${esc(n)}</option>`).join('')}</select></div>
-        <div>${F('Cote CallIt!')} <b class="num">${cote ? eurC(cote) : '—'}</b>${est && est.kind === 'estim' ? ` <span class="small">${F('estimation')}</span>` : ''}</div>
-        ${ref.gr ? `<div class="small">${F('Carte gradée : la cote est celle de la carte non gradée, une carte gradée se vend souvent plus cher.')}</div>` : ''}
-        ${inForm && suggV ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><span>${F('Maximum conseillé ({0} % de la cote)', pctMax())} <b class="num">${prixEn(suggV)}</b></span>${id === 'form' ? `<button class="btn small" type="button" data-en="usemax" data-v="${suggV}">${F('Utiliser')}</button>` : ''}</div>` : ''}
-        ${cm ? `<div class="stack" style="gap:4px;align-items:flex-start"><a class="btn small" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a><span class="small">${[lg ? langueH(lg) : esc(tr('Toutes langues')), condDot(ref.cc || 'NM') + esc(F('{0} ou mieux', ref.cc || 'NM'))].join(lg ? ' ' : ' · ')} · ${F('lien externe, sans commission')}</span></div>` : ''}
-        ${pickSel}
-      </div></div>`;
-  }
-  // Référence de la carte : l'enchère enregistrée, ou celle du formulaire ouvert
-  const refOf = id => id === 'form' ? st.cardRef : id === 'check' ? chk.ref : items.find(x => x.id === id);
-  function redrawCard(id) {
-    if (id === 'check') { draw2(); return; }
-    const ref = refOf(id), el = ref && app.querySelector(`[data-en-card="${CSS.escape(id)}"]`);
-    if (el) el.outerHTML = cardBlock(ref, id, id === 'form' || id === 'check');
-
-  }
+  const refOf = id => id === 'check' ? chk.ref : items.find(x => x.id === id);
 
   /* ---------- Vérifier une annonce eBay (#/annonce) ----------
      L'utilisateur partage une annonce depuis l'appli eBay (ou colle son lien et son titre) : CallIt! retrouve la carte,
@@ -238,7 +183,10 @@
       A.lire(id, A.domaineDe(chk.url)).then(async a => {
         if (a && a.photos && a.photos[0]) await prete(A.moyenne(a.photos[0])); // la photo est là avant que la carte se retourne
         if (A.numeroDe(chk.url) !== id || chk.a !== 'wait') return;
-        chk.a = a && !a.erreur ? a : null;
+        const sv = suivie(id);
+        // Enchère suivie qu'eBay ne donne plus (terminée) : ses photos se redemandent par leur adresse, jusqu'à 48 h après la fin
+        chk.a = a && !a.erreur ? a : sv && sv.ph ? { id, titre: sv.title, prix: null, enchere: true, fin: new Date(sv.end).toISOString(), photos: sv.ph, url: sv.url } : null;
+        if (sv && a && !a.erreur) majEnchere(sv, a);
         if (chk.a) {
           if (!chk.title && a.titre) { chk.title = a.titre; chk.ref = null; chk.err = ''; }
           const p = prixUser(a.prix, a.devise);
@@ -260,7 +208,7 @@
     if (!c) return;
     if (chk.a && chk.a.photos && chk.a.photos.length && chk.ctrK !== c.key) {
       chk.ctrK = c.key; chk.ctr = 'wait'; chk.adj = null; suivre();
-      A.centreAuto(chk.a, c.key).then(async r => { await Promise.all(['recto', 'verso'].map(k => r && r[k] && r[k].url && prete(r[k].url))); if (chk.ctrK !== c.key) return; chk.ctr = r || null; chk.face = r && !(r.recto && r.recto.ok) && r.verso && r.verso.ok ? 'verso' : 'recto'; draw2(); });
+      A.centreAuto(chk.a, c.key).then(r => rouvrir(chk.a, c, r)).then(async r => { await Promise.all(['recto', 'verso'].map(k => r && r[k] && r[k].url && prete(r[k].url))); if (chk.ctrK !== c.key) return; chk.ctr = r || null; chk.face = r && !(r.recto && r.recto.ok) && r.verso && r.verso.ok ? 'verso' : 'recto'; draw2(); });
     }
     const ref = chk.ref, mk = c.key + '|' + (ref.cl || '');
     if (chk.mK !== mk && typeof ebayApiQuery === 'function') {
@@ -584,40 +532,6 @@
 
   /* ---------- Vue ---------- */
   const GAVEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-5 5 6 6 5-5M10.5 13.5L4 20"/><path d="M13 21h8"/></svg>';
-  function formHtml(it) {
-    const x = st.draft || it || { url: '', title: '', end: null, max: null, remind: [10, 2] };
-    return `<form class="panel stack" style="gap:12px" data-en-form="1" autocomplete="off">
-      <b style="font-size:var(--t-m)">${it ? F('Modifier l’enchère') : F('Ajouter une enchère')}</b>
-      <label class="field">${F('Lien de l’annonce eBay')}<input name="url" type="url" inputmode="url" required placeholder="https://www.ebay.fr/itm/…" value="${esc(x.url)}"></label>
-      <label class="field">${F('Nom (pour toi)')}<input name="title" placeholder="${esc(F('ex. {0} PSA 9', carteExemple()))}" value="${esc(x.title)}"></label>
-      ${(() => { if (!st.cardRef) { const src = it || x; st.cardRef = { card: src.card, alts: src.alts, cl: src.cl, cc: src.cc, gr: src.gr }; } matchCard(st.cardRef, x.title); return cardBlock(st.cardRef, 'form', true); })()}
-      ${st.shared && !it ? `<div class="note">${F('Lien reçu depuis eBay. eBay ne partage pas l’heure de fin : recopie le temps restant affiché sur l’annonce.')}</div>` : ''}
-      <label class="field">${F('Se termine dans (comme sur eBay)')}<input name="left" inputmode="text" placeholder="${F('ex. 2 j 4 h 15 min')}" value=""></label>
-      <label class="field">${F('ou fin de l’enchère (heure de ton appareil)')}<input name="end" type="datetime-local" value="${x.end ? localInput(x.end) : ''}"></label>
-      <label class="field">${F('Call it jusqu’à ({0}, frais de port compris)', userCur())}<input name="max" inputmode="decimal" placeholder="${F('ton prix maximum')}" value="${x.max != null ? esc(String(x === it ? saisi(it.max, it.cur) : x.max).replace('.', ',')) : ''}"></label>
-      <label class="row small" style="gap:8px;align-items:flex-start"><input type="checkbox" name="ok" style="margin-top:2px"><span>${F('Je valide ce montant maximum pour cette annonce. CallIt! ne dépassera jamais ce montant et ne fera rien sans mon accord.')}</span></label>
-      <div class="stack" style="gap:6px"><span class="small" style="font-weight:600">${F('Me prévenir')}</span><div class="chips">${REMINDS.map(([m, l]) => `<label class="chip"><input type="checkbox" name="r${m}" ${x.remind.includes(m) ? 'checked' : ''} style="margin-right:6px">${F(l)}</label>`).join('')}</div></div>
-      ${st.err ? `<div class="note" role="alert">${esc(st.err)}</div>` : ''}
-      <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary" type="submit">${it ? F('Enregistrer') : F('Ajouter')}</button>${items.length ? `<button class="btn" type="button" data-en="cancel">${F('Annuler')}</button>` : ''}</div>
-    </form>`;
-  }
-  function itemHtml(it, now) {
-    const ms = it.end - now, over = ms <= 0, soon = !over && ms < 15 * 6e4;
-    const link = partnerLink(it.url);
-    return `<div class="panel stack en-item${soon ? ' soon' : ''}${over ? ' over' : ''}" style="gap:8px">
-      <div class="between" style="gap:10px;align-items:flex-start"><b style="font-size:var(--t-m);min-width:0;overflow-wrap:anywhere">${esc(it.title)}</b><b class="num en-left" data-en-left="${esc(it.id)}">${left(ms)}</b></div>
-      <div class="small">${F('Fin : {0}', esc(fmtEnd(it.end)))}${ebayDomOf(it.url) ? ' · eBay.' + esc(ebayDomOf(it.url)) : ''}</div>
-      ${(matchCard(it, it.title), it.card ? cardBlock(it, it.id, false) : '')}
-      <div class="en-max">${it.max != null ? `${F('Call it jusqu’à')} <b class="num">${money(it.max, it.cur)}</b> <span class="small">${F('validé le {0}', esc(new Date(it.okAt).toLocaleDateString(LOCALE)))}</span>` : `<span class="small">${F('Pas encore de montant validé.')}</span>`}</div>
-      <div class="small">${(it.remind || []).length ? F('Rappels : {0}', (it.remind || []).map(m => REMINDS.find(r => r[0] === m)).filter(Boolean).map(r => F(r[1])).join(', ')) : F('Aucun rappel')}</div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
-        <a class="btn small primary" href="${esc(link.url)}" target="_blank" rel="noopener" data-en="open" data-v="${esc(it.id)}">${F('Ouvrir l’annonce')}</a>
-        ${!over ? `<button class="btn small" type="button" data-en="ics" data-v="${esc(it.id)}">${F('Ajouter à mon agenda')}</button>` : ''}
-        <button class="linkbtn small" type="button" data-en="edit" data-v="${esc(it.id)}">${F('Modifier')}</button>
-        <button class="linkbtn small" type="button" data-en="del" data-v="${esc(it.id)}">${F('Retirer')}</button></div>
-      <div class="small">${link.partner ? F('Lien partenaire : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.') + ' ' + F('Ça nous aide à garder un maximum de fonctionnalités gratuites.') : F('Lien eBay direct, sans commission.')}${it.max != null ? ' ' + F('Le montant est copié pour que tu le colles dans « Enchérir ».') : ''}</div>
-    </div>`;
-  }
   /* ---------- Mes enchères, refait le 29/12/2026 (demande de Jérémie) ----------
      Des enchères de ses préférés proposées d'office, le centrage gardé avec l'enchère, tout effacé 48 h après la fin. */
   const GARDE = 48 * 36e5;
@@ -690,57 +604,67 @@
     if (items.some(x => itemId(x.url) === id)) { toast(F('Cette enchère est déjà dans ta liste')); return; }
     const a = await A.lire(id, A.domaineDe(url));
     if (!a || a.erreur || !a.enchere || !a.fin) { toast(F('Ce lien n’est pas une enchère en cours.')); return; }
-    const it = { id: Date.now().toString(36), url: a.url || url, title: a.titre || titre || '', end: Date.parse(a.fin), max: null, cur: userCur(), okAt: null, remind: [10], done: {}, img: (a.photos || [])[0], p: prixUser(a.prix, a.devise), nb };
+    const it = { id: Date.now().toString(36), url: a.url || url, title: a.titre || titre || '', end: Date.parse(a.fin), max: null, cur: userCur(), okAt: null, remind: [10], done: {}, img: (a.photos || [])[0], p: prixUser(a.prix, a.devise), nb: a.encheres != null ? a.encheres : nb, ph: a.photos };
+    LU.set(it.id, Date.now());
     items = [it, ...items]; saveItems(); draw();
     matchCard(it, it.title); garderCentrage(it, it.card ? await A.centreAuto(a, it.card).catch(() => null) : null); draw();
   }
+  const suivie = id => items.find(x => itemId(x.url) === id);
   function garderCentrage(it, r) {
     const ok = r ? ['recto', 'verso'].map(f => r[f]).filter(x => x && x.ok) : [];
     it.ctr = ok.length ? { w: Math.max(...ok.map(x => x.worst)), psa: Math.min(...ok.map(x => x.psa)), main: ok.every(x => x.main) } : it.ctr || 0; saveItems();
+  }
+  /* La fiche d'une enchère suivie (30/12/2026) : traits réglés à la main et analyse restent avec elle, et s'effacent avec elle 48 h après la fin.
+     Des chiffres et l'adresse des photos seulement, jamais les photos (licence eBay). it.fi : { k: carte, tr: { recto, verso }, et: analyse } */
+  function garderFiche(it, a, c, R) {
+    const AE = window.CallItAnnonceEtat, av = JSON.stringify([it.ctr, it.ana, it.fi, it.ph]);
+    const n = AE && AE.fait(a, c) ? AE.note(a, c, R, 10, '') : null, l = ['recto', 'verso'].filter(f => R[f] && R[f].ok && R[f].q);
+    if (n) it.ana = { n: n.v, s: AE.quatre(a, c, R) }; else if (it.fi && it.fi.k !== c.key) delete it.ana;
+    if (n || l.some(f => R[f].main)) it.fi = { k: c.key, tr: Object.fromEntries(l.map(f => [f, { i: R[f].i, q: R[f].q, L: R[f].L, main: !!R[f].main }])), et: n ? AE.garde(a, c) : null };
+    else if (it.fi && it.fi.k !== c.key) delete it.fi;
+    it.ph = a.photos; garderCentrage(it, R);
+    if (JSON.stringify([it.ctr, it.ana, it.fi, it.ph]) !== av) saveItems();
+  }
+  // L'annonce d'une enchère suivie rouverte : mêmes photos, mêmes traits, même analyse, sans rien relancer
+  async function rouvrir(a, c, R) {
+    const it = suivie(a.id), fi = it && it.fi; if (!fi || fi.k !== c.key) return R;
+    const N = Object.assign({}, R);
+    await Promise.all(Object.entries(fi.tr).map(async ([face, t]) => {
+      const deja = R && R[face], m = deja && deja.ok && deja.i === t.i && JSON.stringify(deja.q) === JSON.stringify(t.q) ? deja : a.photos[t.i] ? await ANN().mesureFace(a.photos[t.i], face, c.key, t.q) : null;
+      const x = m && m.ok && ANN().chiffres(t.L, face, m.ec, m.w / m.h); if (x) N[face] = Object.assign({}, m, { i: t.i, L: t.L, main: t.main }, x);
+    }));
+    if (fi.et && window.CallItAnnonceEtat) CallItAnnonceEtat.remet(a, c, N, fi.et);
+    return N;
+  }
+  // Prix, nombre d'offres et fin : relus sur eBay toutes les 10 minutes, toutes les 2 minutes dans la dernière heure, l'écran ouvert
+  const LU = new Map();
+  function majEnchere(it, a) {
+    const p = prixUser(a.prix, a.devise), fin = Date.parse(a.fin), v = [it.p, it.nb, it.end].join();
+    LU.set(it.id, Date.now()); if (p != null) it.p = p; if (a.encheres != null) it.nb = a.encheres; if (fin) it.end = fin;
+    const ch = [it.p, it.nb, it.end].join() !== v; if (ch) saveItems(); return ch;
+  }
+  let relit = false;
+  async function relire() {
+    if (relit || !isHere() || document.hidden || !ANN()) return;
+    const now = Date.now(), l = items.filter(it => it.end > now && now - (LU.get(it.id) || 0) > (it.end - now < 36e5 ? 12e4 : 6e5)); if (!l.length) return;
+    relit = true; let ch = false;
+    try { for (const it of l) { LU.set(it.id, Date.now()); const a = await ANN().lire(itemId(it.url), ANN().domaineDe(it.url), true); if (a && !a.erreur && items.includes(it) && majEnchere(it, a)) ch = true; } } finally { relit = false; }
+    if (ch && !st.edit) draw(); // un maximum en train d'être écrit n'est pas effacé
   }
   const draw = () => { if (isHere()) render(); };
   const draw2 = () => { if (isCheck()) render(); };
 
   /* ---------- Actions ---------- */
-  function submit(form) {
-    const fd = new FormData(form), url = String(fd.get('url') || '').trim(), endS = String(fd.get('end') || ''), maxS = String(fd.get('max') || '').trim();
-    const leftS = String(fd.get('left') || '').trim(), byLeft = leftS ? parseLeft(leftS) : null;
-    const end = byLeft || (endS ? new Date(endS).getTime() : NaN), max = maxS ? parseNum(maxS) : null;
-    st.err = '';
-    if (!ebayDomOf(url)) st.err = F('Colle le lien d’une annonce eBay (il commence par https://www.ebay.).');
-    else if (leftS && !byLeft) st.err = F('Écris le temps restant comme sur eBay, par exemple 2 j 4 h 15 min.');
-    else if (isNaN(end)) st.err = F('Indique le temps restant ou l’heure de fin de l’enchère.');
-    else if (maxS && (max == null || max <= 0)) st.err = F('Le montant maximum doit être un nombre, par exemple 42,50.');
-    else if (max != null && !fd.get('ok')) st.err = F('Coche la case pour valider ton montant maximum.');
-    if (st.err) { st.draft = { url, title: String(fd.get('title') || ''), end: isNaN(end) ? null : end, max: max != null ? max : (maxS || null), remind: REMINDS.map(r => r[0]).filter(m => fd.get('r' + m)) }; draw(); return; }
-    st.draft = null;
-    const old = st.edit && items.find(x => x.id === st.edit);
-    const remind = REMINDS.map(r => r[0]).filter(m => fd.get('r' + m));
-    const title = String(fd.get('title') || '').trim() || (itemId(url) ? F('Annonce eBay {0}', itemId(url)) : F('Annonce eBay'));
-    const cr = st.cardRef || {};
-    const it = { id: old ? old.id : Date.now().toString(36), url, title, end, max, cur: userCur(), okAt: max != null ? Date.now() : null, remind, done: {},
-      card: cr.card, alts: cr.alts, cl: cr.cl, cc: cr.cc, gr: cr.gr };
-    if (old && old.end === end) Object.keys(old.done || {}).forEach(m => { if (remind.includes(+m)) it.done[m] = true; });
-    items = old ? items.map(x => (x.id === old.id ? it : x)) : [it, ...items];
-    saveItems(); st.form = false; st.edit = null; st.shared = false; st.cardRef = null;
-    toast(old ? F('Enchère enregistrée') : F('Enchère ajoutée'));
-    draw();
-  }
   document.addEventListener('click', ev => {
     const k = ev.target.closest && ev.target.closest('[data-en-chk]');
     if (k && isCheck()) { if (k.dataset.enChk === 'suivre') { suivreEnchere(chk.url, chk.title).then(draw2); return; } if (k.dataset.enChk === 'prix') { chk.pAuto = false; draw2(); const i = app.querySelector('input[name="chkprice"]'); if (i) i.focus(); return; } chk.editing = true; draw2(); return; }
     const b = ev.target.closest && ev.target.closest('[data-en]'); if (!b || !isHere()) return;
     const a = b.dataset.en, it = items.find(x => x.id === b.dataset.v);
-    if (a === 'new') { st.cardRef = null; st.shared = false; st.draft = null; st.form = true; st.edit = null; st.err = ''; draw(); }
-    else if (a === 'cancel') { st.cardRef = null; st.shared = false; st.draft = null; st.form = false; st.edit = null; st.err = ''; draw(); }
-    else if (a === 'usemax') { const f = app.querySelector('[data-en-form] input[name="max"]'); if (f) { f.value = String(b.dataset.v).replace('.', ','); f.focus(); } }
-    else if (a === 'edit' && it) { st.cardRef = null; st.draft = null; st.edit = st.edit === it.id ? null : it.id; draw(); }
+    if (a === 'edit' && it) { st.edit = st.edit === it.id ? null : it.id; draw(); }
     else if (a === 'del' && it) { items = items.filter(x => x !== it); saveItems(); toast(F('Enchère retirée')); draw(); }
     else if (a === 'suivre') { const x = (PROP.l || []).find(y => itemId(y.e.url) === b.dataset.v); if (x) { b.disabled = true; suivreEnchere(x.e.url, x.e.titre, x.e.encheres); } }
     else if (a === 'analyser' && it) location.hash = versAnnonce(it.url, it.title);
     else if (a === 'ics' && it) downloadIcs(it);
-    else if (a === 'open' && it && it.max != null && navigator.clipboard) navigator.clipboard.writeText(String(it.max).replace('.', ',')).catch(() => {});
-    else if (a === 'perm' && canNotify()) Notification.requestPermission().then(draw);
   });
   // Langue, état ou autre carte choisis ; titre modifié dans le formulaire : on recherche la carte à nouveau
   document.addEventListener('change', ev => {
@@ -750,10 +674,7 @@
       ref[el.dataset.enSel] = el.value;
       if (el.dataset.enSel === 'card') { ref.main = true; // choisie à la main : la photo ne la change plus
         const c = cardOf(el.value); if (c && !ref.cl && c.set.reg === 'ja') ref.cl = 'ja'; }
-      if (id !== 'form' && id !== 'check') saveItems();
-      redrawCard(id);
-    } else if (el.name === 'title' && el.form && el.form.dataset.enForm && st.cardRef) {
-      st.cardRef = { card: undefined }; matchCard(st.cardRef, el.value); redrawCard('form');
+      if (id === 'check') draw2(); else saveItems();
     }
   });
   document.addEventListener('input', ev => {
@@ -805,9 +726,9 @@
     ev.preventDefault(); const fd = new FormData(ev.target), t = String(fd.get('max') || '').trim(), v = t ? parseNum(t) : null;
     if (t && !(v > 0)) { toast(F('Le montant maximum doit être un nombre, par exemple 42,50.')); return; }
     Object.assign(it, { max: v, cur: userCur(), okAt: v ? Date.now() : null, remind: REMINDS.map(r => r[0]).filter(m => fd.get('r' + m)) }); st.edit = null; saveItems(); draw();
+    if (it.remind.length && canNotify() && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}); // « Me prévenir » coché : le navigateur doit être d'accord
   });
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enLien && isHere()) { ev.preventDefault(); const g = fromShare(String(new FormData(ev.target).get('q') || ''), ''); suivreEnchere(g.url, g.title); } });
-  document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enForm && isHere()) { ev.preventDefault(); submit(ev.target); } });
 
   /* ---------- Branchement dans l'appli ---------- */
   const baseRender = render;
@@ -822,15 +743,13 @@
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
       const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; CallItPage.poser(app, checkView() + tabs(''), true); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
-      const sv = chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && items.find(x => itemId(x.url) === chk.a.id); if (sv) { garderCentrage(sv, chk.ctr); const AE = window.CallItAnnonceEtat, n = c && AE && AE.fait(chk.a, c) ? AE.note(chk.a, c, chk.ctr, 10, '') : null; if (n) { sv.ana = { n: n.v, s: AE.quatre(chk.a, c, chk.ctr) }; saveItems(); } }
+      const sv = c && chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && suivie(chk.a.id); if (sv) garderFiche(sv, chk.a, c, chk.ctr);
       if (c && !chk.editing) retenir(c, chk.ref);
       return;
     }
     if (isHere()) {
-      const shared = /[?&](lien|texte)=/.test(location.hash); if (shared) takeShare();
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
-      if (shared) { window.scrollTo(0, 0); const f = app.querySelector('[data-en-form] input[name="left"]'); if (f && st.draft) f.focus(); }
       return;
     }
     baseRender(keepFocus);
