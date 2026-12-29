@@ -2969,8 +2969,12 @@ function ctrPsaInfo(N, fx) {
   lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
     su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
+  // Seul le centrage limite la note : la note au-dessus et le centrage qu'elle demande (28/12/2026, idée du rapport TAG)
+  let mieux = null;
+  if (lim && lim.k === 'ctr' && N.by === 'ctr' && !cs[0].approx && !cs[0].courbe) { const i = cs[1] === 'verso' ? 2 : 1, w = cs[0].worst, sup = PSA_CTR.filter(x => x[0] > cs[0].psa && x[i] < w).pop(), seuil = sup && sup[i];
+    if (seuil) mieux = { n: Math.max(...PSA_CTR.filter(x => x[i] === seuil).map(x => x[0])), r: `${seuil}/${100 - seuil}`, face: cs[1] }; }
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
-  return { lignes, lim, poil: poil ? ou(+poil.x, +poil.y) : null };
+  return { lignes, lim, mieux, poil: poil ? ou(+poil.x, +poil.y) : null };
 }
 /* Avis CallIt! : court (14/12/2026, « trop de texte ») : pourquoi cette note, ce qui reste à confirmer, puis prix et verdict.
    Le détail par critère est dans la liste juste en dessous. */
@@ -2978,6 +2982,7 @@ function ctrGrader(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', PI = ctrPsaInfo(N, fx), ph = []; // le titre n'est plus à côté du chiffre (14/12/2026 : « trop gros sur deux lignes »)
   if (PI.lim) ph.push(F('Note maximale espérée PSA {0} : comme chez PSA, la note suit le pire défaut, ici {1} ({2}).', N.hi, F(PI.lim.n), PI.lim.q));
   else ph.push(F('Note maximale espérée : PSA {0}.', N.hi));
+  if (PI.mieux) ph.push(F(PI.mieux.face === 'verso' ? 'Pour un {0}, il faudrait {1} au verso.' : 'Pour un {0}, il faudrait {1} au recto.', PI.mieux.n, PI.mieux.r));
   if (fx.some(({ j }) => j && j.mk === true)) ph.push(F('Écriture ou encre : 2 notes de moins, PSA ajoute la mention MK.'));
   if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
   let doute = false;
@@ -3020,22 +3025,32 @@ function ctrPrixGrader(N) {
   const gr = g => { const v = P[g] ? eg(P[g].moy) : null; return v != null ? { p: v, n: P[g].n } : null; };
   // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
   // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
-  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => { const f = psaCo ? gradeTier(psaCo, v) : null; return f == null ? null : f + GRADE_SHIP; };
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => psaCo ? gradeTier(psaCo, v) : null; // sans l'envoi : groupé, il se partage entre les cartes (29/12/2026, Jérémie)
   const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi));
   const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
   // Une note plus basse plus chère que la note du dessus (Dracolosse : PSA 7 à 2 853 € contre PSA 8 à 801 €) : ce ne sont pas les mêmes cartes
   if (notes.length === 2 && notes[0].o && notes[1].o && notes[0].o.p > notes[1].o.p) notes[0].o = null;
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
-  // Les chiffres sur une ligne (règle CallIt!) : brut, prix gradé(s), frais
-  const cases = [[F('En brut'), eur(brut)], ...vus.map(x => ['PSA ' + x.g, eur(x.o.p)]), ...(fr != null ? [[F('Frais PSA + envoi'), eur(fr)]] : [])]; // le coût de la gradation, pas un prix (17/12/2026, Jérémie : « ils sortent d'où les 62 € de gradation ? »)
+  const frB = vus.length > 1 ? fraisDe(vus[0].o.p) : null; // PSA facture selon la valeur : les deux tarifs s'ils diffèrent
+  // Une ligne par chiffre, en toutes lettres (29/12/2026, Jérémie : « En brut », « Frais PSA » puis « Cote sans note » « ça ne se comprend pas très bien »)
+  const cases = [[F('Ta carte vaut aujourd’hui'), eur(brut)], ...(fr != null ? [[F('La faire noter chez PSA coûte'), (frB != null && frB < fr ? eur(frB) + ' – ' : '') + eur(fr)]] : []), ...vus.map(x => [F('Notée PSA {0}, elle se vend', x.g), eur(x.o.p)])];
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
-  let verdict;
-  if (gHi == null) verdict = F('Pas assez d’annonces gradées PSA {0} pour trancher.', hi);
-  else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
-  else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
-  else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div><p class="ctr-grader-prix"><b>${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}</b></p><p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  /* Pas d'annonce gradée à cette note (28/12/2026, Jérémie : « Verdict, pas de verdict ») : le prix à partir duquel la gradation
+     est remboursée. « Plutôt non » dans les mêmes cas que « À grader ? » (carte moins chère que les frais, récente à PSA 8 au mieux, ou PSA 7
+     au mieux sauf si elle vaut 4 fois les frais) ;
+     sinon la phrase seule, sans le mot Verdict. */
+  const frS = fr != null ? fraisDe(brut + fr) : null, seuil = frS != null ? eur(brut + frS) : null;
+  let verdict, sansV = false, non = false;
+  if (gHi == null && ((frS != null && brut < frS) || (agRecente(c) && hi <= 8) || (hi <= 7 && !(frS != null && brut >= 4 * frS)))) { non = true; verdict = seuil ? F('plutôt non pour la revente, il faudrait la vendre plus de {0} en PSA {1}.', seuil, hi) : F('plutôt non, PSA {0} au mieux.', hi); }
+  else if (gHi == null) { sansV = true; verdict = seuil ? F('À faire grader si tu peux la vendre plus de {0} en PSA {1}.', seuil, hi) : ''; }
+  else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus que sans note.', lo, eur(gLo));
+  else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus que sans note.', eur(gHi));
+  else { non = true; verdict = F('garde-la ou vends-la sans note, la gradation coûterait plus qu’elle ne rapporte.'); }
+  /* Pas rentable chez PSA, mais on peut vouloir la grader pour soi (29/12/2026, Jérémie : « si c'est pour la protéger et l'embellir, les sociétés qui font payer moins cher ») :
+     la société la moins chère du pays, hors envoi. Rien si c'est PSA ou s'il faut passer la douane. */
+  const gf = non ? gradeFee(brut) : null, pourSoi = gf && gf.g.name !== 'PSA' && !gradeCustoms(gf.g) ? F('Pour la protéger et l’embellir, c’est dès {0} chez {1}, hors envoi.', gradeTxt(gf.fee), gf.g.name) : '';
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -4110,11 +4125,10 @@ const GRADE_CO = {
 // Sociétés du pays d'abord, puis les références PSA, CGC et Beckett (dans tous les pays). Sans société locale : la liste GRADE_EU.
 const GRADE_EU = ['psa', 'cgc', 'beckett', 'ap'];
 const GRADE_FR = ['aura', 'pca', 'ccc', 'psa', 'cgc', 'beckett'], GRADE_DE = ['ap', 'aog', 'psa', 'cgc', 'beckett'], GRADE_US = ['psaus', 'cgcus', 'beckettus'];
-const GRADE_BY_COUNTRY = { FR: GRADE_FR, MC: GRADE_FR, BE: GRADE_FR, LU: GRADE_FR, IT: ['graad', 'psa', 'cgc', 'beckett', 'ap'], DE: GRADE_DE, AT: GRADE_DE,
+const GRADE_BY_COUNTRY = { FR: GRADE_FR, MC: GRADE_FR, BE: GRADE_FR, LU: GRADE_FR, IT: ['graad', 'aura', 'psa', 'cgc', 'beckett', 'ap'], DE: GRADE_DE, AT: GRADE_DE,
   GB: ['ace', 'cgcuk', 'beckettus'], US: GRADE_US, CA: GRADE_US, JP: GRADE_US, AU: GRADE_US };
 // Pays sans société sur place : celles de l'Union européenne (ou des États-Unis) restent proposées, avec un rappel sur la douane
 const GRADE_ABROAD = new Set(['CH', 'NO', 'IS', 'CA', 'JP', 'AU']);
-const GRADE_SHIP = 12; // € : envoi aller et retour d'une carte en suivi, au moins
 // Union européenne (et Monaco, dans son territoire douanier) : pas de douane entre ces pays
 const GRADE_EU_CC = new Set(['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MC', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK']);
 const gradeCustoms = g => g.cc !== S.country && !(GRADE_EU_CC.has(g.cc) && GRADE_EU_CC.has(S.country));
@@ -4213,12 +4227,12 @@ function agPrixNotes(d, ed1, c) {
   for (let g = agRecente(c) ? 9 : 1; g <= 10; g++) { const v = P[g] ? enEur(+P[g].moy, d.devise) : null; if (v != null) o[g] = v; }
   return o;
 }
-// La plus petite note à partir de laquelle la carte notée dépasse son prix brut, frais et envoi compris (3 annonces au moins en tout).
+// La plus petite note à partir de laquelle la carte notée dépasse son prix brut et les frais, hors envoi (3 annonces au moins en tout).
 // Au-dessus du dernier palier relevé, on compte 10 % de la valeur : plus que ce que PSA demande pour ces cartes (4 à 10 %).
 function agSeuil(d, ed1, p, c) {
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], P = d ? (ed1 ? d.psa1 : d.psa) || {} : {}, aff = agPrixNotes(d, ed1, c);
   let s = null, n = 0; if (p == null || !psaCo) return null;
-  for (let g = 10; g >= 1; g--) { if (aff[g] == null) continue; const f = gradeTier(psaCo, aff[g]) ?? aff[g] * 0.1; if (aff[g] - f - GRADE_SHIP <= p) break; s = g; n += P[g].n; }
+  for (let g = 10; g >= 1; g--) { if (aff[g] == null) continue; const f = gradeTier(psaCo, aff[g]) ?? aff[g] * 0.1; if (aff[g] - f <= p) break; s = g; n += P[g].n; }
   return n >= 3 ? s : null;
 }
 // Tuile « À grader ? » sous le centrage : le prix moyen de chaque note PSA, l'une après l'autre (Jérémie, 28/12/2026). Pas de fondu ni de
@@ -4250,21 +4264,21 @@ function agCalc() {
   const lu = ctrIaFaces().length > 0, N = lu ? ctrNote() : null, psa = N ? Math.min(psaCtr, N.hi) : psaCtr;
   const fee = gradeFee(p), ed1 = !!(c && CTR.first && (c.f & 2)), d = agEbay(c);
   const aff = agPrixNotes(d, ed1, c), seuil = agSeuil(d, ed1, p, c);
-  // Gain une fois notée : prix PSA visé − frais PSA (selon la valeur déclarée) et envoi − prix brut
+  // Gain une fois notée : prix PSA visé − frais PSA (selon la valeur déclarée) − prix brut, hors envoi (groupé, il se partage entre les cartes)
   const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv = agPsaPrix(d, Math.min(10, psa), ed1);
-  const frais = gv != null && psaCo ? gradeTier(psaCo, gv) : null, gain = gv != null && frais != null && p != null ? gv - frais - GRADE_SHIP - arrondi(p) : null; // la cote telle qu'elle est affichée
+  const frais = gv != null && psaCo ? gradeTier(psaCo, gv) : null, gain = gv != null && frais != null && p != null ? gv - frais - arrondi(p) : null; // la cote telle qu'elle est affichée
   let verdict, why, cls;
   if (!rr && !rv && !N) return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, vide: true };
   if (!rrOk && !rvOk && !N && (rr || rv || {}).courbe) { verdict = 'À confirmer'; why = F('Carte courbée : le centrage n’est pas compté. Refais la photo avec la carte dans un toploader ou sous une vitre.'); cls = 'mid'; }
   else if (!rrOk && !rvOk && !N) { verdict = 'À confirmer'; why = F('Les bordures du recto de cette carte ne sont pas égales : mesure le verso pour une note fiable.'); cls = 'mid'; }
-  else if (gain != null && gain <= 0) { verdict = 'Plutôt non'; why = F('En PSA {0}, elle se vend environ {1} sur eBay : moins que sa cote ({2}) plus la gradation et l’envoi ({3}).', psa, eur(gv), eurC(p), eurR(frais + GRADE_SHIP)); cls = 'no'; }
-  else if (gain != null && !N) { verdict = 'À confirmer'; why = F('En PSA {0}, elle rapporterait environ {1} de plus qu’en brut, frais compris. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa, eur(gain)); cls = 'mid'; }
-  else if (gain != null) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}. Elle rapporterait environ {1} de plus qu’en brut, frais compris.', psa, eur(gain)); cls = 'yes'; }
+  else if (gain != null && gain <= 0) { verdict = 'Plutôt non'; why = F('En PSA {0}, elle se vend environ {1} sur eBay : moins que sa cote ({2}) plus la gradation ({3}).', psa, eur(gv), eurC(p), eurR(frais)); cls = 'no'; }
+  else if (gain != null && !N) { verdict = 'À confirmer'; why = F('En PSA {0}, elle rapporterait environ {1} de plus que sans note, frais compris. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa, eur(gain)); cls = 'mid'; }
+  else if (gain != null) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}. Elle rapporterait environ {1} de plus que sans note, frais compris.', psa, eur(gain)); cls = 'yes'; }
   else if (seuil != null && psa >= seuil) { verdict = N ? 'Oui, ça peut valoir le coup' : 'À confirmer'; why = F('D’après les prix demandés, la faire noter rapporte dès PSA {0}, frais compris.', seuil) + (N ? '' : ' ' + F('Il reste à voir les coins, les bords et la surface avant de payer une gradation.')); cls = N ? 'yes' : 'mid'; }
-  else if ((c || sc) && p != null && fee && p < fee.fee + GRADE_SHIP) { verdict = 'Plutôt non'; why = F('La carte vaut environ {0} : moins qu’une note et son envoi (environ {1}).', eurC(p), eurR(fee.fee + GRADE_SHIP)); cls = 'no'; }
+  else if ((c || sc) && p != null && fee && p < fee.fee) { verdict = 'Plutôt non'; why = F('La carte vaut environ {0} : moins que la gradation (environ {1}).', eurC(p), eurR(fee.fee)); cls = 'no'; }
   else if (agRecente(c) && psa <= 8) { verdict = 'Plutôt non'; why = (N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa)) + ' ' + F('Pour une carte récente, sans PSA 9 ou 10, ça vaut rarement le coup.'); cls = 'no'; }
   else if (psa <= 7) { // une vieille carte chère peut valoir le coup même avec une petite note : sans prix pour le dire, pas de « non » (28/12/2026)
-    const chere = p != null && fee && p >= 4 * (fee.fee + GRADE_SHIP);
+    const chere = p != null && fee && p >= 4 * fee.fee;
     verdict = chere ? 'À voir' : 'Plutôt non'; cls = chere ? 'mid' : 'no';
     why = (N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa)) + (chere ? ' ' + F('Pas assez d’annonces PSA {0} pour chiffrer le gain.', psa) : ''); }
   else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid';
@@ -4305,7 +4319,7 @@ function viewAGrader() {
   <div class="stack" style="gap:8px">${c || sc ? ctrPli('agprix', F('Prix selon la note'), prix.length ? eur(Math.min(...prix)) + (prix.length > 1 ? ' – ' + eur(Math.max(...prix)) : '') : '', `<div>
     ${sc ? row(F(sc.how === 'moi' ? 'Sans note (ma valeur)' : 'Sans note (prix payé)'), p != null ? eur(p) : '—', false) : row(F('Sans note (cote Cardmarket)'), eurC(p), false)}
     ${[...new Set([...Object.keys(A.aff).map(Number), ...(agRecente(c) ? [] : [8]), 9, 10, Math.min(10, psa)])].sort((a, b) => a - b).map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.aff[g] != null ? eur(A.aff[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}
-    ${A.gain != null ? `<div class="ag-calc"><div class="ag-row"><span>${F('Gain avec PSA {0}', psa)}</span><b class="num ${A.gain > 0 ? 'gain' : 'loss'}">${A.gain > 0 ? '+' : '−'}${eur(Math.abs(A.gain))}</b></div><div class="small">${F('{0} en PSA {1} − {2} de frais PSA − {3} d’envoi − {4} en brut', eur(A.gv), psa, eur(A.frais), eur(GRADE_SHIP), eurC(p))}</div>${A.cap != null ? `<div class="small">${F('Frais PSA : {0} pour une valeur jusqu’à {1}, soit {2} % du prix en PSA {3}.', eur(A.frais), eurR(A.cap), Math.max(1, Math.round(A.frais / A.gv * 100)), psa)}</div>` : ''}</div>` : ''}
+    ${A.gain != null ? `<div class="ag-calc"><div class="ag-row"><span>${F('Gain avec PSA {0}', psa)}</span><b class="num ${A.gain > 0 ? 'gain' : 'loss'}">${A.gain > 0 ? '+' : '−'}${eur(Math.abs(A.gain))}</b></div><div class="small">${F('{0} en PSA {1} − {2} de frais PSA − {3} sans note, hors envoi', eur(A.gv), psa, eur(A.frais), eurC(p))}</div>${A.cap != null ? `<div class="small">${F('Frais PSA : {0} pour une valeur jusqu’à {1}, soit {2} % du prix en PSA {3}.', eur(A.frais), eurR(A.cap), Math.max(1, Math.round(A.frais / A.gv * 100)), psa)}</div>` : ''}</div>` : ''}
     <div class="small" style="margin-top:8px">${Object.keys(A.aff).length ? F(A.d.site === 'com' ? 'Prix PSA moyens demandés sur eBay.com, pas des ventes.' : 'Prix PSA moyens demandés sur eBay, pas des ventes.') + ' ' : ''}${ebayLink(ebayHome() + '/').partner ? F('Liens partenaires eBay.') : ''}</div></div>`) : ''}
   ${agWhere(p)}</div>
   ${sc ? `<div class="panel stack" style="gap:6px"><h2 class="h2">${F('Population PSA')}</h2><div class="small">${F('Combien d’exemplaires ont été notés, et combien en 10 : plus une note est rare, plus l’écart de prix est grand.')}</div><a class="extlink" href="https://www.psacard.com/pop" target="_blank" rel="noopener"><b>${F('Rapport de population PSA')}</b><span class="small">${F('lien externe')}</span></a></div>` : ''}
