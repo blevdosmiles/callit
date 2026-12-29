@@ -231,7 +231,6 @@
     box.innerHTML = listHtml();
     const cnt = document.getElementById('ce-count'); if (cnt && PLAN) cnt.textContent = countTxt(PLAN.rows);
     const fb = document.querySelector('[data-ce="filters"]'); if (fb) fb.outerHTML = filterBtn();
-    const sb = document.getElementById('ce-sort'); if (sb) sb.value = V.sort;
     const x = document.querySelector('[data-ce="clear"]'); if (x) x.hidden = !V.q;
     watchMore();
   }
@@ -363,11 +362,11 @@
     const b = document.getElementById('ce-day'); if (b && b.innerHTML !== DAY.html) b.innerHTML = DAY.html;
   }
   const seg = () => colTabs('col'); // Mes cartes, Mes envies, Mes decks (11/12/2026, app.js)
-  const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" aria-haspopup="dialog">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
-  function toolsRow() {
-    return `<div class="pad ce-tools"><label class="ce-q"><span class="sr">${esc(F('Chercher dans ma collection'))}</span>${I.search}<input id="ce-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(F('Chercher…'))}" value="${esc(V.q)}"><button class="ce-clear" data-ce="clear" aria-label="${esc(F('Effacer'))}"${V.q ? '' : ' hidden'}>${I.x}</button></label>
-      <label class="btn small ce-sort">${I.sort}<span class="sr">${esc(F('Trier'))}</span><select id="ce-sort" data-ce="sort" aria-label="${esc(F('Trier'))}">${SORTS.map(([k, l]) => `<option value="${k}"${V.sort === k ? ' selected' : ''}>${esc(F(l))}</option>`).join('')}</select></label>${filterBtn()}</div>`;
-  }
+  const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" data-og="filtres" aria-haspopup="dialog" aria-label="${esc(F('Trier et filtrer'))}">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
+  /* Une seule rangée de boutons sous les onglets (Jérémie, 29/12/2026 : « encore beaucoup de boutons ») : le jeu, la recherche et « Filtres »,
+     qui range aussi le tri et l'affichage. Dessous, une ligne de texte : comment c'est rangé, et combien de cartes. Avant : trois rangées
+     et dix boutons (le jeu, le nombre, la recherche, le tri, les filtres, cinq rangements, grille ou liste). */
+  const outils = () => `<label class="ce-q" data-og="q"><span class="sr">${esc(F('Chercher dans ma collection'))}</span>${I.search}<input id="ce-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(F('Chercher…'))}" value="${esc(V.q)}"><button class="ce-clear" data-ce="clear" aria-label="${esc(F('Effacer'))}"${V.q ? '' : ' hidden'}>${I.x}</button></label>${filterBtn()}`;
   function addRow() {
     const sellN = collection.filter(it => it.sell && BYKEY.has(it.key)).length;
     // Un seul chemin (Jérémie, 06/12/2026) : « Scanner » ouvre le même choix que l'accueil et le menu (une carte, un album,
@@ -375,10 +374,10 @@
     const scan = window.CallItScanSheet ? `<button class="btn small primary" data-ce="scan">${I.cam}<span>${esc(F('Scanner'))}</span></button>` : `<a class="btn small primary" href="#/scanner">${I.cam}<span>${esc(F('Scanner'))}</span></a>`;
     return `<div class="pad ce-add col-tools">${scan}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
   }
+  const GROUPES = () => [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Sans rangement']];
   function groupRow() {
-    const opts = [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Tout']];
-    return `<div class="pad ce-grp"><div class="chips scroll" role="tablist" aria-label="${esc(F('Ranger par'))}">${opts.map(([k, l]) => `<button class="chip${V.group === k ? ' on' : ''}" role="tab" aria-selected="${V.group === k}" data-ce="group" data-v="${k}">${esc(F(l))}</button>`).join('')}</div>
-      <button class="iconbtn ce-view" data-ce="view" aria-label="${esc(viewMode() === 'grille' ? F('Afficher en liste') : F('Afficher en grille'))}">${viewMode() === 'grille' ? I.list : I.grid}</button></div>`;
+    const l = GROUPES(), cur = l.find(x => x[0] === V.group) || l[0];
+    return `<div class="pad ce-rang"><span class="sub">${esc(F('Ranger par'))}</span><button type="button" class="btn small ce-menu ce-nu" data-ce="groupmenu" aria-haspopup="dialog" aria-label="${esc(F('Ranger par') + ' : ' + F(cur[1]))}"><span>${esc(F(cur[1]))}</span>${chevBas}</button><span class="ce-total sub" id="ce-count">${esc(countTxt(filtered()))}</span></div>`;
   }
 
   /* ---------- L'écran ---------- */
@@ -395,7 +394,7 @@
         actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
     const al = colExtra('alert'), pr = large.matches ? '' : prefs();
-    return head + haut() + `${seg()}${jeux(`<span class="ce-total sub" id="ce-count">${esc(countTxt(filtered()))}</span>`)}${pr ? `<div class="pad">${pr}</div>` : ''}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
+    return head + haut() + `${seg()}${jeux(outils())}${pr ? `<div class="pad">${pr}</div>` : ''}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${groupRow()}
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
       ${!G() ? colExtra('curve') : ''}
@@ -417,17 +416,26 @@
     const hasG = rows.some(r => r.it.grader), hasRev = rows.some(r => r.it.rev), hasSell = rows.some(r => r.it.sell);
     const sel = (name, label, opts, cur) => `<label class="field">${esc(F(label))}<select name="${name}"><option value="">${esc(F('Toutes'))}</option>${opts.map(([k, l]) => `<option value="${esc(k)}"${cur === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const ck = (name, label, on) => `<label class="rs-chk"><input type="checkbox" name="${name}"${on ? ' checked' : ''}>${esc(F(label))}</label>`;
-    sheet(`<b style="font-size:17px">${esc(F('Filtres'))}</b>
+    // Le groupe prend le nom écrit à côté (aria-labelledby) : un aria-label serait retraduit par la page, et en anglais « Affichage » →
+    // « Display » → « Booster box » (« Display » est aussi le mot français d'une boîte de boosters). Même raison pour data-noi18n.
+    const rad = (name, opts, cur) => `<div class="ce-rads" role="radiogroup" aria-labelledby="ce-k-${name}">${opts.map(([k, l]) => `<label class="ce-rad"><input type="radio" class="sr" name="${name}" value="${k}"${cur === k ? ' checked' : ''}><span class="chip">${esc(F(l))}</span></label>`).join('')}</div>`;
+    sheet(`<b style="font-size:17px">${esc(F('Trier et filtrer'))}</b>
+      <div class="ce-bloc"><span class="ce-k" id="ce-k-sort" data-noi18n>${esc(F('Trier par'))}</span>${rad('sort', SORTS, V.sort)}</div>
+      <div class="ce-bloc"><span class="ce-k" id="ce-k-view" data-noi18n>${esc(F('Affichage'))}</span>${rad('view', [['grille', 'Grille'], ['liste', 'Liste']], viewMode())}</div>
       ${langs.length > 1 ? sel('lang', 'Langue', langs.map(l => [l, langName(l)]), V.f.lang) : ''}
       ${conds.length > 1 ? sel('cond', 'État', conds.map(([k, n]) => [k, n]), V.f.cond) : ''}
       ${hasG ? sel('grade', 'Gradées', [['gradee', F('Seulement les gradées')], ['brute', F('Sans les gradées')]], V.f.grade) : ''}
       ${hasRev ? ck('rev', 'Seulement les reverses', V.f.rev) : ''}
       ${hasSell ? ck('sell', 'Seulement les cartes à revendre', V.f.sell) : ''}
-      ${langs.length < 2 && conds.length < 2 && !hasG && !hasRev && !hasSell ? `<div class="sub">${esc(F('Toutes tes cartes ont la même langue et le même état : rien à filtrer pour l’instant.'))}</div>` : ''}
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn small primary" value="ok">${esc(F('Appliquer'))}</button><button class="btn small" value="reset">${esc(F('Tout effacer'))}</button></div>`,
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn small primary" value="ok">${esc(F('Appliquer'))}</button>${filtCount() ? `<button class="btn small" value="reset">${esc(F('Tout effacer'))}</button>` : ''}</div>`,
     (v, f) => {
       if (v === 'reset') V.f = { lang: '', cond: '', grade: '', rev: false, sell: false };
-      else if (v === 'ok') V.f = { lang: f.lang ? f.lang.value : '', cond: f.cond ? f.cond.value : '', grade: f.grade ? f.grade.value : '', rev: !!(f.rev && f.rev.checked), sell: !!(f.sell && f.sell.checked) };
+      else if (v === 'ok') {
+        V.f = { lang: f.lang ? f.lang.value : '', cond: f.cond ? f.cond.value : '', grade: f.grade ? f.grade.value : '', rev: !!(f.rev && f.rev.checked), sell: !!(f.sell && f.sell.checked) };
+        if (f.sort && SORTS.some(x => x[0] === f.sort.value)) V.sort = f.sort.value;
+        if (f.view && f.view.value && f.view.value !== viewMode()) V.view = f.view.value;
+        keep();
+      }
       else return;
       redrawList();
     });
@@ -452,8 +460,7 @@
     const el = e.target.closest && e.target.closest('[data-ce]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
     const a = el.dataset.ce;
     if (a === 'game') goGame(el.dataset.v);
-    else if (a === 'group') { V.group = el.dataset.v; keep(); render(); }
-    else if (a === 'view') { V.view = viewMode() === 'grille' ? 'liste' : 'grille'; keep(); render(); }
+    else if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(); redrawList(); });
     else if (a === 'filters') openFilters();
     else if (a === 'menu') openMenu();
     else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }
@@ -468,7 +475,7 @@
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }
     else if (a === 'reset') { V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; const q = document.getElementById('ce-q'); if (q) q.value = ''; redrawList(); }
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ce === 'joue') { S.joue = e.target.checked; saveS(); const sg = document.querySelector('#app .ce-seg'); if (sg) sg.parentElement.outerHTML = seg(); return; } if (e.target.id === 'ce-sort') { V.sort = e.target.value; keep(); redrawList(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ce === 'joue') { S.joue = e.target.checked; saveS(); const sg = document.querySelector('#app .ce-seg'); if (sg) sg.parentElement.outerHTML = seg(); return; } });
   let typing = 0;
   document.addEventListener('input', e => {
     if (e.target.id !== 'ce-q') return;

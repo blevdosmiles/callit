@@ -236,6 +236,14 @@ function colLigne(l, suite = '') {
   if (window.CallItOnglets) CallItOnglets.ligne();
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
+// Vendre (29/12/2026, Jérémie : « on les met pas en haut, à côté de Vendre, avec un petit bouton qui défile ? ») : le jeu ouvert est à droite du
+// titre, dans le même bouton que sur Recherche. Les jeux proposés sont ceux de l'ancienne rangée : ceux où il y a de quoi vendre, et ceux de ses cartes.
+function jeuTitre(l) {
+  const n = new Map(), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key)));
+  for (const [g, q] of l) n.set(g, (n.get(g) || 0) + q);
+  colChoix = Object.keys(GAMES).filter(g => n.get(g) > 0 || g === cur || (miens.has(g) && g !== 'sport')).map(g => [g, n.get(g) || 0]);
+  return colChoix.length > 1 ? boutonMenu('colgame', GAMES[cur].name, false, tr('Jeu de cartes')) : '';
+}
 // Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (Jérémie, 25/12/2026 : « des éléments
 // qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre, drapeaux] ; nb : le nombre est dans le bouton
 function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
@@ -1229,6 +1237,27 @@ function finitionIA(c, side) {
   return t.join(' ');
 }
 const rarFr = c => { const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
+/* Le symbole de rareté imprimé sur la carte, à la place du mot (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de rareté » ;
+   29/12/2026 : « sur commune, je mettrais le rond, peu commune le losange… ça serait plus stylé », donc partout et plus seulement sous les
+   cartes d'un set). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les
+   cartes japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite. Couleurs : cartes-set.css (.rs-…). */
+const RS_ETOILE = 'M8 1.2l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12.2l-4.3 2.4.9-4.9L1 6.3l4.9-.6z';
+const rsEtoiles = (...l) => `<svg viewBox="0 0 ${l.length * 14 + 2} 16" width="${(l.length * 14 + 2) * .8}" height="12.8" aria-hidden="true">${l.map((k, i) => `<path class="rs-${k}" transform="translate(${i * 14} 0)" d="${RS_ETOILE}"/>`).join('')}</svg>`;
+const rsForme = d => `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true">${d}</svg>`;
+const RS_BASES = { Common: rsForme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"/>'), Uncommon: rsForme('<path class="rs-n" d="M8 2.6l5.6 5.9L8 14.4 2.4 8.5z"/>'), Rare: rsEtoiles('n') };
+const RS_SYMB = { 'Double rare': rsEtoiles('n', 'n'), 'Ultra Rare': rsEtoiles('a', 'a'), 'Illustration rare': rsEtoiles('o'), 'Special illustration rare': rsEtoiles('o', 'o'), 'Hyper rare': rsEtoiles('o', 'o', 'o'), 'Mega Hyper Rare': rsEtoiles('m'), 'Mega Attack Rare': rsEtoiles('r', 'v'), 'ACE SPEC Rare': rsEtoiles('r') };
+const RS_LETTRES = { 'Double rare': 'RR', 'Triple Rare': 'RRR', 'Ultra Rare': 'SR', 'Illustration rare': 'AR', 'Special illustration rare': 'SAR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
+function rarSymbole(c) { // le dessin seul, ou rien
+  const r = c && rar(c), s = c && c.set; if (!PKM || !r || !s) return '';
+  if (s.reg === 'ja') return RS_LETTRES[r] && (c.langs || []).includes('ja') ? `<b class="rs-l">${RS_LETTRES[r]}</b>` : '';
+  return RS_BASES[r] || ((s.date || '') >= '2023-03' && RS_SYMB[r]) || '';
+}
+// Le symbole, avec son nom pour qui ne le voit pas ou le survole ; sinon le nom écrit. avecNom : les deux, là où la rareté est détaillée (Infos)
+function rarH(c, avecNom) {
+  const f = rarFr(c), n = f ? tr(f) : '', s = rarSymbole(c);
+  if (!s) return esc(n);
+  return avecNom ? `<span class="rs rs-nom"><span class="rs-s" aria-hidden="true">${s}</span>${esc(n)}</span>` : `<span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>`;
+}
 const excluded = () => new Set(S.excluded);
 function visibleLangs(c) { const ex = excluded(); return c.langs.filter(l => !ex.has(l)); }
 function isHidden(c) { if (!S.exclSearch || anyLang.has(c.key) || !S.excluded.length) return false; return c.langs.length > 0 && visibleLangs(c).length === 0; }
@@ -1917,7 +1946,7 @@ function ficheLangChips(c, sel) {
 }
 function lineRow(c, muted, sous) {
   const p = price(c);
-  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
+  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? sous.html || esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
 /* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
@@ -4578,9 +4607,13 @@ function coeurPop(k) {
     if (x.dataset.key !== k) return; x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop');
     setTimeout(() => x.classList.remove('pop'), 450); }); }, 0);
 }
+// Mes jeux (Réglages) : seuls les jeux choisis se voient ; « Ajouter un jeu » ouvre les autres sur place (Jérémie, 29/12/2026 : neuf boutons
+// sur quatre rangées pour qui ne joue qu'à un jeu). Un jeu retiré rejoint les autres, que l'on voit alors s'ouvrir.
+let mjOuvert = false;
 function myGamesPanel() {
-  const g = myGames();
-  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${bi(on, esc(x.name), VT_CHECK + esc(x.name))}</button>`; }).join('')}</div></div>`;
+  const g = myGames(), tous = shownGames(), miens = tous.filter(([k]) => g.includes(k)), autres = tous.filter(([k]) => !g.includes(k));
+  const puce = ([k, x], on) => `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${on ? VT_CHECK : ''}${esc(x.name)}</button>`;
+  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${miens.map(x => puce(x, true)).join('')}${autres.length ? `<button type="button" class="chip mj-plus" data-act="mjplus" aria-expanded="${mjOuvert}" aria-controls="mj-autres"><span>${F('Ajouter un jeu')}</span>${chevBas}</button>` : ''}</div>${autres.length ? `<div class="mj-autres${mjOuvert ? ' ouvert' : ''}" id="mj-autres"${mjOuvert ? '' : ' inert'}><div><div class="mj" role="group" aria-label="${esc(F('Ajouter un jeu'))}">${autres.map(x => puce(x, false)).join('')}</div></div></div>` : ''}</div>`;
 }
 /* Accueil Galerie : l'artiste de la semaine, avec ses vraies cartes */
 function weekNo() { const d = new Date(); const j = new Date(d.getFullYear(), 0, 1); return Math.floor((d - j) / 6048e5) + d.getFullYear() * 53; }
@@ -5028,15 +5061,16 @@ function openVitrine() {
 function toggleMyGame(k) {
   if (!GAMES[k]) return;
   if (k === GAME) { toast(F('C’est le jeu affiché : il reste dans tes jeux.')); return; }
-  const j = new Set(myGames()); if (j.has(k)) j.delete(k); else j.add(k);
+  const j = new Set(myGames()); if (j.has(k)) { j.delete(k); mjOuvert = true; } else j.add(k);
   S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS(); render();
 }
 document.addEventListener('click', e => {
-  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"]'); if (!el) return;
+  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"], [data-act="mjplus"]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'vitrine') openVitrine();
   else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
+  else if (a === 'mjplus') { mjOuvert = !mjOuvert; const r = document.getElementById('mj-autres'); el.setAttribute('aria-expanded', mjOuvert); if (r) { r.classList.toggle('ouvert', mjOuvert); r.inert = !mjOuvert; } }
 });
 /* Bas de l'accueil Galerie (26/12/2026, Jérémie : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
    largeur par rangée, les blocs larges d'un bord à l'autre. Titres dans les blocs, plus de colonne étroite à gauche. */
@@ -5315,7 +5349,7 @@ function viewMyDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.', [['#/mondeck/nouveau', 'Créer un deck']])}${tabs('')}`;
   const k = deckNeeds(d), parts = deckParts();
   const row = ({ x: [n, name, set, num, key], own, need, c, p }) => {
-    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<i class="st-i loss">${F('il en manque {0}', need)}</i>` : `<i class="st-i gain">${F('complet')}</i>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
+    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${c ? '' : esc(`${set || ''} ${num || ''}`.trim()) + ' · '}${need ? `<i class="st-i loss">${F('il en manque {0}', need)}</i>` : `<i class="st-i gain">${F('complet')}</i>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   const editing = deckEditId === d.id;
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
@@ -5368,7 +5402,9 @@ function viewDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.')}${tabs('')}`;
   const k = deckCost(d), parts = deckParts();
   const row = ([n, name, set, num, key]) => { const c = key && BYKEY.get(key); const p = c && price(c); const own = c && collection.filter(it => it.key === key).reduce((a, it) => a + (it.qty || 1), 0);
-    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')}${own ? ' · tu en as ' + own : ''}</span></span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
+    // Sous le nom : ce qu'on en a. Le code de la série et le numéro (« bw9 111 ») ne se lisent que sur une carte non reconnue, la seule qu'on ne peut pas ouvrir (Jérémie, 29/12/2026)
+    const sous = [c ? '' : esc(`${set || ''} ${num || ''}`.trim()), own ? F('tu en as {0}', own) : ''].filter(Boolean).join(' · ');
+    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b>${sous ? `<span>${sous}</span>` : ''}</span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
   <div class="pad"><p class="sub" style="margin:0">${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} fois dans un top 8 sur 30 jours</p>
@@ -9125,9 +9161,9 @@ function ficheAjout(key) {
 }
 // Titre de la fiche toujours à la même hauteur : un nom long s'écrit plus petit (--nb : sa longueur, un caractère asiatique compte double),
 // un nom très long sur deux petites lignes (téléphone), pour que rien ne bouge d'une carte à la suivante (Jérémie, 25/12/2026)
-// Dessous, son nom d'origine et en anglais ; à défaut, sa rareté.
+// Dessous, son nom d'origine et en anglais ; à défaut, sa rareté (son symbole quand il est sûr, rarH).
 const ficheTitre = c => { const nom = cardName(c), n = [...nom].reduce((k, x) => k + (/[\u2e80-\uffef]/.test(x) ? 1.9 : 1), 0), a = autresNoms(c, nom);
-  const autre = a.map(x => `<span data-noi18n${latin(x) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(x) ? 'ja' : 'und') + '"'}>${esc(x)}</span>`).join(' · ') || esc(rarFr(c) || '');
+  const autre = a.map(x => `<span data-noi18n${latin(x) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(x) ? 'ja' : 'und') + '"'}>${esc(x)}</span>`).join(' · ') || rarH(c);
   return `<div class="fc-nom"><h1 class="title fc-titre${n > 26 ? ' fc-t2' : ''}" title="${esc(nom)}"><span style="--nb:${n.toFixed(1)}">${esc(nom)}</span></h1><div class="fc-autre">${autre}</div></div>`; };
 function viewCard(key, params) {
   const c = BYKEY.get(key);
@@ -9169,7 +9205,7 @@ function viewCard(key, params) {
     ${c.ev ? `<div class="setrow"><span>${tr('Distribuée lors de')}</span><b>${esc(c.ev)}</b></div>` : ''}
     ${year(c.set) ? `<div class="setrow"><span>${tr('Année')}</span><b>${year(c.set)}</b></div>` : ''}
     ${c.f & 2 ? `<div class="setrow"><span>${tr('1re édition')}</span><b>${tr('Existe aussi')}</b></div>` : ''}
-    ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${esc(rarFr(c))}</b></div>` : ''}
+    ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${rarH(c, true)}</b></div>` : ''}
     ${ill(c) ? `<div class="setrow"><span>${tr('Illustrateur')}</span><span class="row" style="gap:8px"><a href="${artistHref(ill(c))}"><b>${esc(ill(c))}</b></a>${followBtn(ill(c), true)}</span></div>` : ''}
     ${window.CallItStyle ? CallItStyle.fiche(c) : ''}
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>

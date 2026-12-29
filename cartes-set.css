@@ -11,10 +11,32 @@
 .st-lien .st-chev { margin-left: 0; }
 .st-bande .tile .nm { display: block; line-height: 16px; height: 16px; white-space: nowrap; }
 .tile .mt > .rs { display: flex; align-items: center; gap: 5px; } .rs-s { display: inline-flex; flex: none; }
-.rs-s path, .rs-s circle { stroke-linejoin: round; } .rs-n { fill: var(--ink); } .rs-l { color: var(--ink); font-size: 11.5px; }
+.rs-s path, .rs-s circle { stroke-linejoin: round; } .rs-n { fill: var(--ink); }
+/* Les lettres des cartes japonaises (RR, SAR…) gardent leur taille partout : sans cette règle forte, les « b » de l'endroit où
+   elles tombent les grossissaient (titre du Mode Live en Fraunces 22 px, nom d'une ligne en 15 px). 29/12/2026 */
+.rs-s.rs-s > b.rs-l { display: inline; flex: none; font-family: var(--sans); font-size: 11.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: visible; color: var(--ink); }
 .rs-o { fill: #e9b93c; stroke: #a87a12; stroke-width: .8; } .rs-a { fill: #c3c8d1; stroke: #7d848f; stroke-width: 1; }
 .rs-m { fill: #f0c03c; stroke: #17171c; stroke-width: 2.4; paint-order: stroke; } .rs-r { fill: #e8559d; } .rs-v { fill: #7cc98f; }
 @media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
+/* 29/12/2026 : le symbole remplace le mot aussi dans les boutons de rareté, les titres de groupes (page d'un set, scan d'album), sous le nom
+   de la fiche et dans les listes ; avec son nom à côté dans le détail d'une carte (.rs-nom) */
+.rs-s { vertical-align: -1px; }
+.rs { display: inline-flex; align-items: center; gap: 5px; }
+.rs.rs-nom { gap: 6px; }
+.st-rar .chip .rs-s svg { height: 14px; width: auto; }
+.st-rar .chip.on .rs-n { fill: currentColor; }
+.ms-rs, .sc-rs { display: flex; align-items: center; min-height: 20px; line-height: 0; }
+.ms-gn:has(> .ms-rs) { flex-direction: row; align-items: center; gap: 8px; } /* le symbole puis le nombre de cartes, sur une ligne */
+.ms-gn > .ms-rs { flex: none; min-width: 20px; }
+.ms-rs .rs-s svg, .sc-rs .rs-s svg { height: 16px; width: auto; }
+.ms-rs .rs-s.rs-s > b.rs-l, .sc-rs .rs-s.rs-s > b.rs-l { font-size: 14px; line-height: 20px; }
+.st-rar .chip.on .rs-s.rs-s > b.rs-l { color: inherit; }
+/* Fiche de la salle 3D : fond toujours sombre, le symbole prend la couleur du texte */
+.f3d-l .rs-n { fill: currentColor; } .f3d-l .rs-s.rs-s > b.rs-l { color: inherit; }
+.fc-autre > .rs-s svg { height: 14px; width: auto; }
+/* « .line .mid span » met chaque span en bloc : sans ces deux règles, le symbole et le numéro se retrouvaient l'un sous l'autre. */
+.line .mid .rs { display: flex; align-items: center; gap: 5px; font-size: var(--t-s); color: var(--muted); }
+.line .mid .rs > .rs-s { display: inline-flex; overflow: visible; }
 /* Vers l'autre liste (cartes ou scellés) : même hauteur vide, le temps de charger */
 .st-autre { min-height: 50px; padding-top: 6px; box-sizing: border-box; }
 .st-autre .st-lien { margin-top: 0; }

@@ -30,7 +30,7 @@
     const lignes = [
       pr > 0 ? ligne(esc(tr('Cote')), `${evo ? `<small>${evo}</small>` : ''}<span class="num">${eurC(pr)}</span>`, 'cote', 'prix')
         : ligne(esc(tr('Cote')), esc(tr('Pas encore de cote')), 'sans', 'prix'), // une phrase, pas un prix : taille normale (24/12/2026, elle dépassait du cadre)
-      rarFr(c) ? ligne(esc(tr('Rareté')), esc(rarFr(c))) : '',
+      rarFr(c) ? ligne(esc(tr('Rareté')), rarH(c, true)) : '',
       ill(c) ? ligne(esc(tr('Illustrateur')), esc(ill(c)), '', 'ill') : ''
     ].join('');
     const col = !owned.length ? `<div class="f3d-l vide go" data-go="ajout"><span>${tr('Pas encore dans ta collection')}</span><i class="chev" aria-hidden="true"></i></div>` : owned.slice(0, 2).map(it => {

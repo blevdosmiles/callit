@@ -314,3 +314,17 @@ button.scn-reprise { border: 0; padding: 0; }
 /* « Analyse poussée » à côté de « Ma collection » (26/12/2026, Jérémie) */
 .scn-ajout .scn-pousse { padding: 0 12px; gap: 6px; }
 @container (max-width: 325px) { .scn-ajout .scn-pousse { font-size: 13px; padding: 0 10px; gap: 4px; } }
+
+/* 29/12/2026 (Jérémie : « je mettrai pas trop de boutons ») : la photo se touche pour être reprise, changée, recadrée ou tournée ; plus de
+   pictos ni de coche posés dessus, et « Centrage » seul dessous. « À cadrer » se touche aussi : il mène droit au cadrage. */
+.scn-photo { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
+.scn-photo:disabled { cursor: default; }
+.scn-photo:focus-visible { outline: 2px solid var(--gain); outline-offset: -2px; }
+button.scn-acaler { border: 0; cursor: pointer; font-family: inherit; line-height: 1.4; }
+button.scn-acaler::after { content: ''; position: absolute; inset: -12px -8px -8px -12px; }
+.scn-menu .sheet-in { gap: 12px; }
+.scn-menu-t { font-size: 17px; }
+.scn-menu .stack { gap: 8px; }
+.scn-menu .extlink { justify-content: flex-start; gap: 12px; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.scn-menu .extlink svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+@media (max-width: 899px) { .scn-faces:has(> .scn-carte) > .scn-face { align-self: start; } } /* sans « Recadrer » dessous, le bloc s'arrête sous « Centrage » au lieu de laisser un vide */

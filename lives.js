@@ -183,7 +183,7 @@
       : listeErr ? `<div class="pad"><div class="note">${T('Pas de connexion : réessaie dans un instant.')}</div></div>`
       : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('On te prévient quand un vendeur annonce un live avec une carte de tes envies.'), actions: [['#/envies', T('Voir mes envies'), false]] });
     return `${top}${corps}${blocMiens}${annoncer}
-      <div class="pad"><p class="note">${T('CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
+      <div class="pad"><p class="note">${T('CallIt! ne vend rien : l’achat se fait sur le live.')}</p></div>${tabs('')}`;
   }
 
   /* ---------- Sur le profil (social.js) : « Ses lives à venir » / « Mes lives » ---------- */

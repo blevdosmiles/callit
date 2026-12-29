@@ -81,6 +81,12 @@
     SE: ['blocket'], DK: ['dba'], NO: ['finn'], FI: ['tori'], HU: ['jofogas'], RO: ['olxro'], BG: ['olxbg'], HR: ['njuskalo'], SI: ['bolha'],
     CA: ['kijiji'], AU: ['gumau'] };
   const paList = () => PA_PAYS[S.country] || [];
+  // 29/12/2026 (Jérémie : « est-ce qu'on met les logos des entreprises, pour que ça parle mieux et que ça tienne sur moins long ? ») : eBay,
+  // Facebook et Vinted se reconnaissent à leur logo ; le site d'annonces du pays (Leboncoin, Subito, Kleinanzeigen…) et « Autre site » sont
+  // dans un menu, pour que la ligne « Sur » tienne sur une seule rangée. Tracés de Facebook et Vinted : Simple Icons (CC0), couleurs des marques.
+  const LOGO_FB = '<svg class="vd-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path fill="#0866FF" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>';
+  const LOGO_VINTED = '<svg class="vd-lg" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#007782"/><path fill="#fff" transform="translate(4.2 4.2) scale(.65)" d="M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.99 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.63 0 19.317 0z"/></svg>';
+  const LOGOS = { ebay: () => (typeof ebayMarque === 'function' ? ebayMarque() : 'eBay'), fb: () => LOGO_FB, vinted: () => LOGO_VINTED };
   // Nom du site choisi (eBay, Facebook, Vinted, un site d'annonces du pays, ou « un autre site »)
   const siteName = w => ({ ebay: 'eBay', fb: 'Facebook', vinted: 'Vinted', autre: F('un autre site') })[w] || (PA_SITES[w] || [w])[0];
   function measures(c) {
@@ -263,7 +269,7 @@
     if (V.where !== 'ebay') V.fmt = 'fixe';
     const m = measures(c), r = refOf(c), t = titleOf(c), d = descOf(c, m), dom = ebayDom(), cur = userCur();
     const pics = m ? ['recto', 'verso'].map(s => photoOf(s) ? `<a class="vd-shot" href="${photoOf(s)}" download="${esc(c.key)}-${s}.jpg"><img src="${photoOf(s)}" alt="${F(s === 'recto' ? 'Recto' : 'Verso')}"><span class="small">${F('Enregistrer')}</span></a>` : '').join('') : '';
-    const site = siteName(V.where);
+    const site = siteName(V.where), ailleurs = !['ebay', 'fb', 'vinted'].includes(V.where);
     const lab = txt => `<span class="small" style="font-weight:600;align-self:center">${txt}</span>`;
     const auction = V.where === 'ebay' && V.fmt === 'enchere', k = auction ? 'start' : 'fixe', mine = askNum(c, k);
 
@@ -271,7 +277,7 @@
     const s1 = `<div class="chips vd-etat">${lab(F('État'))}<select class="vd-sel" data-vd-in="cond" aria-label="${F('État')}">${CONDS.map(([k2, n]) => `<option value="${k2}"${V.cond === k2 ? ' selected' : ''}>${esc(tr(n))}</option>`).join('')}</select></div>
         <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')}</div>`).join('')}</div>
         ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
-        <div class="chips wrap">${lab(F('Sur'))}${B(V.where === 'ebay', 'where', 'ebay', 'eBay')}${B(V.where === 'fb', 'where', 'fb', 'Facebook')}${B(V.where === 'vinted', 'where', 'vinted', 'Vinted')}${paList().map(k2 => B(V.where === k2, 'where', k2, esc(PA_SITES[k2][0]))).join('')}${B(V.where === 'autre', 'where', 'autre', F('Autre site'))}</div>
+        <div class="chips vd-sur${ailleurs ? ' vd-sur-a' : ''}"><span class="small vd-sur-l">${F('Sur')}</span><span class="vd-sur-b">${['ebay', 'fb', 'vinted'].map(k2 => `<button type="button" class="chip vd-site${V.where === k2 ? ' on' : ''}" data-vd="where" data-v="${k2}" aria-pressed="${V.where === k2}" aria-label="${esc(siteName(k2))}">${LOGOS[k2]()}</button>`).join('')}${paList().length ? boutonMenu('vdsite', PA_SITES[V.where] ? PA_SITES[V.where][0] : F('Autre'), ailleurs, F('Autre site')) : `<button type="button" class="chip${V.where === 'autre' ? ' on' : ''}" data-vd="where" data-v="autre" aria-pressed="${V.where === 'autre'}" aria-label="${esc(F('Autre site'))}">${F('Autre')}</button>`}</span></div>
         <div class="chips"${V.where === 'ebay' ? '' : ' style="visibility:hidden" aria-hidden="true"'}>${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>`; // hors eBay, la ligne garde sa place : « Continuer » ne bouge pas
     const sum1 = [(V.lang ? langueH(V.lang) + ' ' : '') + etatH(V.cond), esc(site)].filter(Boolean).join(' · ');
 
@@ -337,6 +343,12 @@
     else if (k === 'share') share(BYKEY.get(keyOf()));
     else if (k === 'copy') { const el = document.getElementById(v); if (el && navigator.clipboard) navigator.clipboard.writeText(el.textContent).then(() => toast(F('Copié')), () => toast(F('Copie impossible : sélectionne le texte'))); }
     else if (k === 'ctr') { const c = BYKEY.get(keyOf()); if (c && typeof CTR !== 'undefined') CTR.key = c.key; }
+  });
+
+  // « Autre » : le site d'annonces du pays et « Autre site », dans la liste qui sort du bouton
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-act="vdsite"]'); if (!b || !isHere()) return;
+    menuBouton(b, F('Autre site'), [...paList().map(k => [k, PA_SITES[k][0], null]), ['autre', F('Autre site'), null]], V.where, v => { V.where = v; saveV(); render(); });
   });
 
   /* ---------- Branchement dans l'appli ---------- */

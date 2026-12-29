@@ -34,7 +34,7 @@
   }
   window.CallItManque = { plan };
 
-  const line = (x, inB) => `<a class="line mq-l${inB ? ' in' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}"><span class="thumb">${cimg(x.c)}</span><span class="mid"><b>${esc(cardName(x.c))}</b><span>${esc([x.c.num, RAR_FR[rar(x.c)] != null ? RAR_FR[rar(x.c)] : rar(x.c)].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${x.p > 0 ? eurC(x.p) : '—'}</b>${cmGo(x.c)}</span></a>`;
+  const line = (x, inB) => `<a class="line mq-l${inB ? ' in' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}"><span class="thumb">${cimg(x.c)}</span><span class="mid"><b>${esc(cardName(x.c))}</b>${rarSymbole(x.c) ? `<span class="rs">${rarH(x.c)}${esc(x.c.num || '')}</span>` : `<span>${esc([x.c.num, RAR_FR[rar(x.c)] != null ? RAR_FR[rar(x.c)] : rar(x.c)].filter(Boolean).join(' · '))}</span>`}</span><span class="px"><b class="num">${x.p > 0 ? eurC(x.p) : '—'}</b>${cmGo(x.c)}</span></a>`;
 
   function view(si) {
     const st = DB.sets[si];

@@ -19,7 +19,7 @@
   function raretes(si) {
     if (memo && memo.si === si && memo.cards === CARDS && memo.nb === CARDS.length) return memo.l;
     const by = new Map();
-    cartes(si).sort(cmpNum).forEach((c, i) => { const k = cle(c), g = by.get(k) || { k, nom: nomRar(c), n: 0, pos: 0, base: BASE[rar(c)], prix: [] }; g.n++; g.pos += i; g.prix.push(Math.max(0, cote(c))); by.set(k, g); });
+    cartes(si).sort(cmpNum).forEach((c, i) => { const k = cle(c), g = by.get(k) || { k, nom: nomRar(c), sym: k === '-' ? '' : symbole(c), n: 0, pos: 0, base: BASE[rar(c)], prix: [] }; g.n++; g.pos += i; g.prix.push(Math.max(0, cote(c))); by.set(k, g); });
     const rang = g => (g.k === '-' ? -1 : !PKM ? g.prix.sort((a, b) => a - b)[g.n >> 1] : g.base != null ? g.base : 10 + g.pos / g.n);
     memo = { si, cards: CARDS, nb: CARDS.length, l: [...by.values()].sort((a, b) => rang(b) - rang(a)) };
     return memo.l;
@@ -41,25 +41,15 @@
     const k = codesSet(DB.sets[si]) ? `<span data-noi18n>${esc(codesSet(DB.sets[si]))}</span>` : '';
     const v = ix.full.n >= 3 ? `<span class="st-val">${k}<span>${F('Set complet ≈ {0}', `<b class="num">${eur(ix.full.v)}</b>`)}</span></span>` : `<span>${k}</span>`;
     return `<div class="pad between st-haut">${v}${cocher ? `<a class="linkbtn small" href="#/set/${si}">${tr('Cocher les cartes que j’ai')}</a>` : ''}</div>
-    ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}">${esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
+    ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}"${g.sym ? ` aria-label="${esc(g.nom + ' : ' + g.n)}" title="${esc(g.nom)}"` : ''}>${g.sym ? `<span class="rs-s" aria-hidden="true">${g.sym}</span>` : esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
   }
   const choix = () => `<select data-st-tri style="border:0;background:transparent;font-weight:600">${TRIS.filter(([k]) => k !== 'hausse' || EVOL || k === tri).map(([k, t]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${tr(t)}</option>`).join('')}</select>`;
   // Dans un set, son nom ne se répète pas sous chaque carte : le numéro et la rareté à la place, et la cote qui sert au tri
-  const sous = c => numImprime(c) + (cle(c) === '-' ? '' : ' · ' + tr(rarFr(c)));
+  const sous = c => ({ html: ligneNum(c) }); // en liste aussi, le symbole à gauche du numéro (29/12/2026)
   /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
-  const ETOILE = 'M8 1.2l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12.2l-4.3 2.4.9-4.9L1 6.3l4.9-.6z';
-  const etoiles = (...l) => `<svg viewBox="0 0 ${l.length * 14 + 2} 16" width="${(l.length * 14 + 2) * .8}" height="12.8" aria-hidden="true">${l.map((k, i) => `<path class="rs-${k}" transform="translate(${i * 14} 0)" d="${ETOILE}"/>`).join('')}</svg>`;
-  const forme = d => `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true">${d}</svg>`;
-  const BASES = { Common: forme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"/>'), Uncommon: forme('<path class="rs-n" d="M8 2.6l5.6 5.9L8 14.4 2.4 8.5z"/>'), Rare: etoiles('n') };
-  const SYMB = { 'Double rare': etoiles('n', 'n'), 'Ultra Rare': etoiles('a', 'a'), 'Illustration rare': etoiles('o'), 'Special illustration rare': etoiles('o', 'o'), 'Hyper rare': etoiles('o', 'o', 'o'), 'Mega Hyper Rare': etoiles('m'), 'Mega Attack Rare': etoiles('r', 'v'), 'ACE SPEC Rare': etoiles('r') };
-  const LETTRES = { 'Double rare': 'RR', 'Triple Rare': 'RRR', 'Ultra Rare': 'SR', 'Illustration rare': 'AR', 'Special illustration rare': 'SAR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
-  function symbole(c) {
-    const r = rar(c), s = c.set, d = s.date || ''; if (!PKM || !r) return '';
-    if (s.reg === 'ja') return LETTRES[r] && c.langs.includes('ja') ? `<b class="rs-l">${LETTRES[r]}</b>` : '';
-    return BASES[r] || (d >= '2023-03' && SYMB[r]) || '';
-  }
+  const symbole = c => rarSymbole(c); // app.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
   function ligneNum(c) {
     const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
     return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;

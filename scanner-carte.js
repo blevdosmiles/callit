@@ -778,9 +778,31 @@
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const offc = SC.busy && SC.busy !== 'recto' && SC.busy !== 'verso' ? ' disabled' : ''; // une photo se met en place : l'autre face peut déjà être choisie (elle attend son tour)
     const choix = `<span class="scn-acts">${guidee() ? `<button type="button" class="scn-b" data-sc="photo" data-v="${f}"${offc}>${CAM} ${T('Photo')}</button>` : tel() ? `<label class="scn-b">${CAM} ${T('Photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${offc}></label>` : ''}<label class="scn-b">${IMG} ${T(tel() ? 'Choisir' : 'Choisir une photo')}<input type="file" accept="image/*" class="sr" data-scface="${f}"${offc}></label></span>`;
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `${vignette(f, img)}${guidee() ? `<button type="button" class="scn-reprise" data-sc="photo" data-v="${f}" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}"${off}>${CAM}</button>` : tel() ? `<label class="scn-reprise" aria-label="${esc(T('Reprendre la photo'))}" title="${esc(T('Reprendre la photo'))}">${CAM}<input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"${off}></label>` : ''}<button type="button" class="scn-tourne" data-sc="tourne" data-v="${f}" aria-label="${esc(T('Tourner'))}" title="${esc(T('Tourner'))}"${off}>${PIVOT}</button>${(SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler' ? `<span class="scn-acaler">${T('À cadrer')}</span>` : etatContour(f) === 'sur' ? '<span class="scn-ok" aria-hidden="true">✓</span>' : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
-    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}<span class="scn-acts row2"><button type="button" class="scn-b soft" data-sc="recaler" data-v="${f}"${off}>${T('Recadrer')}</button>${centrer(off, f)}<label class="scn-b soft scn-changer" title="${esc(T('Changer la photo'))}">${IMG}<input type="file" accept="image/*" class="sr" data-scface="${f}"${off} aria-label="${esc(T('Changer la photo'))}"></label></span>` : '';
+    // 29/12/2026 (Jérémie : « je mettrai pas trop de boutons… si on appuie sur une photo, ça emmène sur choisir de reprendre avec l'appareil ou
+    // recharger », et « on peut l'enlever ce truc vert coché, vu qu'il y a déjà coché au centre avec la carte reconnue ») : la photo ouvre
+    // elle-même ses gestes (menuPhoto) ; plus de pictos posés dessus, plus de coche, et il ne reste que « Centrage » dessous.
+    const aCadrer = (SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler';
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<button type="button" class="scn-photo" data-sc="photomenu" data-v="${f}" aria-haspopup="dialog" aria-label="${esc(T(f === 'recto' ? 'Photo du recto' : 'Photo du verso') + ' : ' + T('Changer la photo'))}"${off}>${vignette(f, img)}</button>${aCadrer ? `<button type="button" class="scn-acaler" data-sc="recaler" data-v="${f}"${off}>${T('À cadrer')}</button>` : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const ctr = img && !busy ? centrer(off, f) : '';
+    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}${ctr ? `<span class="scn-acts row2">${ctr}</span>` : ''}` : '';
     return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
+  }
+  const CADRE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/></svg>';
+  // Les gestes d'une photo, ouverts en la touchant : la reprendre, en choisir une autre, la recadrer, la tourner
+  function menuPhoto(f) {
+    if (SC.busy || !imgOf(f)) return;
+    const d = document.createElement('dialog'), titre = T(f === 'recto' ? 'Photo du recto' : 'Photo du verso'); d.className = 'sheet scn-menu'; d.setAttribute('aria-label', titre);
+    const cam = guidee() ? `<button type="button" class="extlink" data-sc="photo" data-v="${f}">${CAM}<b>${T('Reprendre la photo')}</b></button>`
+      : tel() ? `<label class="extlink">${CAM}<b>${T('Reprendre la photo')}</b><input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"></label>` : '';
+    d.innerHTML = `<div class="sheet-in"><b class="scn-menu-t">${titre}</b><div class="stack">${cam}
+      <label class="extlink">${IMG}<b>${T('Choisir une autre photo')}</b><input type="file" accept="image/*" class="sr" data-scface="${f}"></label>
+      <button type="button" class="extlink" data-sc="recaler" data-v="${f}">${CADRE}<b>${T('Recadrer')}</b></button>
+      <button type="button" class="extlink" data-sc="tourne" data-v="${f}">${PIVOT}<b>${T('Tourner')}</b></button></div></div>`;
+    document.body.appendChild(d);
+    d.addEventListener('close', () => d.remove());
+    d.addEventListener('click', e => { if (e.target === d || e.target.closest('button[data-sc]')) d.close(); });
+    d.addEventListener('change', () => d.close()); // la photo est choisie : charger() prend la suite
+    d.showModal();
   }
   const sansDetail = () => !SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f));
   // 26/12/2026 (Jérémie : la ligne prenait toute la largeur) : une option, donc un petit bouton à côté de « Ma collection » ; le toucher ouvre le choix des photos, puis la section des détails s'affiche
@@ -920,6 +942,7 @@
     const t = e.target.closest && e.target.closest('[data-sc]'); if (!t || route() !== 'scanner') return;
     const a = t.dataset.sc;
     if (a === 'photo') photo(t.dataset.v);
+    else if (a === 'photomenu') menuPhoto(t.dataset.v);
     else if (a === 'recaler') recaler(t.dataset.v);
     else if (a === 'tourne') tourner(t.dataset.v);
     else if (a === 'cestrecto') cestRecto();

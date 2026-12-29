@@ -61,7 +61,6 @@ body[data-face="galerie"] .ce-game { border-color: transparent; }
 .ce-seg a.on { background: var(--ink); color: var(--on-ink); }
 
 /* Chercher, trier, filtrer */
-.ce-tools { display: flex; gap: 8px; align-items: center; padding-top: 12px; }
 .ce-q { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; height: 44px; border-radius: 12px; border: 1px solid var(--field-line); background: var(--field); color: var(--muted); padding: 0 4px 0 12px; gap: 8px; }
 body[data-face="galerie"] .ce-q { border-color: transparent; }
 .ce-q svg { flex: none; }
@@ -70,23 +69,16 @@ body[data-face="galerie"] .ce-q { border-color: transparent; }
 .ce-q:focus-within { outline: 2px solid var(--gain); outline-offset: 1px; }
 .ce-clear { flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .ce-clear[hidden] { display: none; }
-.ce-sort { position: relative; flex: none; padding: 0 12px; gap: 4px; }
-.ce-sort select { border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 13px; color: inherit; padding: 0; cursor: pointer; appearance: none; -webkit-appearance: none; max-width: 104px; }
 .ce-fbtn { flex: none; padding: 0 12px; }
 .ce-fbtn.on { background: var(--ink); color: var(--on-ink); }
-.ce-tools .btn.small, .ce-add .btn.small, .ce-more .btn.small { position: relative; }
-.ce-tools .btn.small::after, .ce-add .btn.small::after, .ce-more .btn.small::after { content: ''; position: absolute; inset: -4px 0; } /* zone à toucher de 44 px */
+.ce-add .btn.small, .ce-more .btn.small { position: relative; }
+.ce-add .btn.small::after, .ce-more .btn.small::after { content: ''; position: absolute; inset: -4px 0; } /* zone à toucher de 44 px */
 
 /* Ajouter */
 .ce-add { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
 .ce-add .btn svg { flex: none; }
 
 /* Ranger par, et grille / liste */
-.ce-grp { display: flex; align-items: center; gap: 8px; padding-top: 16px; }
-.ce-grp .chips { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.ce-grp .chips::-webkit-scrollbar { display: none; }
-.ce-grp .chip { position: relative; }
-.ce-grp .chip::after { content: ''; position: absolute; inset: -4px 0; }
 .ce-count { padding-top: 12px; font-size: 13px; }
 
 /* Un groupe : son nom, sa valeur, l'avancement du set */
@@ -132,12 +124,7 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
   .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .ce-s0 path { fill: none; stroke: var(--line); stroke-width: 2; }
 }
-/* La liste a la largeur de son choix le plus long : le bouton garde sa taille quel que soit le tri */
-.ce-sort select { max-width: 96px; text-align: center; text-align-last: center; }
-@media (max-width: 379px) { .ce-sort svg { display: none; } } /* sinon « Chercher… » est coupé */
-@media (max-width: 339px) { .ce-fbtn svg { display: none; } .ce-sort, .ce-fbtn { padding: 0 10px; } }
-.ce-sort { max-width: 132px; }
-.ce-grp .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
+@media (max-width: 339px) { .ce-fbtn { padding: 0 10px; } }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
 .ce-links { display: flex; gap: 18px; flex-wrap: wrap; }
 .ce-bl a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -201,3 +188,22 @@ dialog.ce-pop::backdrop { background: none; animation: none !important; }
 .og-vc { position: absolute; will-change: transform; } .og-vc > div { position: absolute; inset: 0; }
 .og-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .og-face > * { position: absolute; }
 .og-face > img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; box-sizing: border-box; }
+
+/* 29/12/2026 (Jérémie : « encore beaucoup de boutons ») : une seule rangée de boutons sous les onglets, le jeu, la recherche et « Filtres » ;
+   dessous, une ligne de texte dit comment c'est rangé et combien de cartes il y a. Le tri et l'affichage sont dans la feuille des filtres. */
+.ce-ligne > .ce-q { flex: 1 1 96px; }
+@media (min-width: 900px) { .ce-ligne > .ce-q { flex: 0 1 420px; } } /* ordinateur : la recherche garde une largeur de champ, « Filtres » reste à côté */
+.ce-ligne > .ce-menu[data-act="colgame"] { flex: 0 1 auto; max-width: 42%; }
+.ce-ligne > .ce-fbtn { position: relative; }
+.ce-ligne > .ce-fbtn::after { content: ''; position: absolute; inset: -4px 0; }
+@media (max-width: 379px) { .ce-ligne > .ce-q ~ .ce-fbtn > span:not(.num) { display: none; } } /* petit téléphone : le picto seul, « Chercher… » reste entier */
+.ce-rang { display: flex; align-items: center; gap: 4px; padding-top: 12px; }
+.ce-rang > .sub { flex: none; }
+.ce-menu.ce-nu { min-height: 28px; padding: 0 2px 0 4px; gap: 2px; border-color: transparent; background: none; font-size: inherit; }
+.ce-menu.ce-nu::after { top: -8px; bottom: -8px; }
+.ce-bloc { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-s); font-weight: 600; }
+.ce-rads { display: flex; flex-wrap: wrap; gap: 8px; }
+.ce-rad { cursor: pointer; }
+.ce-rad .chip { font-weight: 600; }
+.ce-rad input:checked + .chip { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+.ce-rad input:focus-visible + .chip { outline: 2px solid var(--gain); outline-offset: 2px; }
