@@ -92,7 +92,7 @@
     if (inconnu()) { ETATS.set(k, { wait: true }); redessine(); await droits(); }
     if (!membre()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
     if (!CallItIA.ready()) { ETATS.delete(k); redessine(); toast(F('Analyse impossible pour le moment : réessaie dans un moment.')); return; }
-    ETATS.set(k, { wait: true }); redessine();
+    choix = null; ETATS.set(k, { wait: true }); redessine();
     const D = demande(a), q = window.CallItCredits ? await CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos: D.photos, faces: D.faces }).catch(() => ({ ok: false, raison: 'reseau' })) : { ok: true };
     if (q && q.ok === false) { ETATS.delete(k); redessine(); toast(q.raison === 'connexion' ? F('Connecte-toi pour l’analyse complète : le compte est gratuit.') : CallItCredits.refus(q)); return; }
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'annonce/analyse-etat', title: 'Analyser l’état d’une annonce', event: true }); } catch (e) { /* stats facultatives */ }
@@ -195,14 +195,23 @@
     return F(n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
-  /* Une ligne du compte rendu : LA MÊME pour une carte scannée (app.js, analyse complète) et une annonce (29/12/2026, Jérémie : « ça doit être
-     le même scan tout le temps, sinon on risque d'avoir des problèmes lors des mises à jour »). Ne pas en refaire une autre ailleurs.
-     x : { k, lab, mot, cls, n, zs, det } ; det : le détail ouvert au toucher (défauts entourés, phrase). */
-  function ligne(x) {
-    const zs = x.zs || [], z0 = zs[0], th = z0 ? `<span class="ctr-th${zs.length > 1 ? ' n' : ''}"${zs.length > 1 ? ` data-n="${zs.length}" aria-label="${esc(F('{0} défauts', zs.length))}"` : ''} style="${ctrZoomBg(z0, 34)}">${zs.length > 1 ? '' : ctrRond(z0)}</span>` : '';
-    const tete = `${x.pic || CTR_PICTO[x.k]}<b>${x.lab}</b><span class="ae-p">${th}<span class="av-pill ${x.cls}">${x.mot}</span></span><span class="ae-n">${x.n == null ? '' : chiffre(x.n)}</span>`;
-    return x.det ? `<details class="ae-l"><summary>${tete}<span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ae-d">${x.det}</div></details>` : `<div class="ae-l"><div class="ae-s">${tete}</div></div>`;
+  /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app.js, analyse complète) et une annonce (29/12/2026,
+     Jérémie : « ça doit être le même scan tout le temps, sinon on risque d'avoir des problèmes lors des mises à jour »). Ne pas en refaire
+     d'autres ailleurs. l : [{ k, lab, mot, cls, n, det }] ; det : ce que montre la case touchée (défauts entourés, chiffres du centrage).
+     Au départ, la case de la note la plus basse est ouverte : c'est elle qui explique la note. */
+  let choix = null; // case touchée par la personne ; '' : toutes fermées
+  function cases(l) {
+    const bas = l.filter(x => x.n != null && x.det).sort((x, y) => x.n - y.n)[0], on = choix != null && (choix === '' || l.some(x => x.k === choix && x.det)) ? choix : bas ? bas.k : '';
+    const dedans = x => `${CTR_PICTO[x.k]}<span class="ae-t">${x.lab}</span><b>${x.n == null ? '–' : chiffre(x.n)}</b><span class="ae-m">${x.mot}</span>`;
+    return `<div class="ae-4">${l.map(x => x.det ? `<button type="button" class="ae-k ${x.cls}" data-ae-case="${x.k}" aria-expanded="${x.k === on}">${dedans(x)}</button>` : `<div class="ae-k ${x.cls}">${dedans(x)}</div>`).join('')}</div>`
+      + l.filter(x => x.det).map(x => `<div class="ae-d" data-ae-det="${x.k}"${x.k === on ? '' : ' hidden'}>${x.det}</div>`).join('');
   }
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-ae-case]'); if (!b) return;
+    const box = b.closest('.ae'), k = b.getAttribute('aria-expanded') === 'true' ? '' : b.dataset.aeCase; choix = k;
+    box.querySelectorAll('[data-ae-case]').forEach(x => x.setAttribute('aria-expanded', String(x.dataset.aeCase === k)));
+    box.querySelectorAll('[data-ae-det]').forEach(x => { x.hidden = x.dataset.aeDet !== k; });
+  });
   // Ce qu'un critère montre : ses défauts, sa note sur 5, rien de visible, ou une photo qui ne permet pas de le juger
   function constat(e, k) {
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), coinsVus = e.faces.every(x => +x.f.px >= COINS_PX || x.coins.size === 4);
@@ -225,19 +234,19 @@
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), sn = sousNotes(e, R), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
     if (sn.centrage != null) { // le chiffre montré est celui de la face qui donne la sous-note
       const c = centre(FACES.filter(k => R[k] && R[k].ok).map(k => ({ face: k, lr: R[k].lr, tb: R[k].tb })));
-      out.push(ligne({ k: 'ctr', lab: F(LAB.centrage), mot: c.mot, cls: teinte(sn.centrage), n: sn.centrage, det: c.det }));
+      out.push({ k: 'ctr', lab: F(LAB.centrage), mot: c.mot, cls: teinte(sn.centrage), n: sn.centrage, det: c.det });
     }
     ['coins', 'bords', 'surface'].forEach(k => {
       const { zs, s, rien, nonVu } = constat(e, k), n = sn[k];
+      if (nonVu) { out.push({ k, lab: F(LAB[k]), mot: F('Pas visible'), cls: 'pv', n: null }); return; }
       if (!rien) {
         if (s < 5) vu = true; if (k === 'surface' && zs.some(z => z.type === 'pli')) non = [];
-        out.push(ligne({ k, lab: F(LAB[k]), mot: mot(k, n, zs, e.faces.some(x => x.j.raye_partout)), cls: s === 5 && n >= 9 ? 'pv' : teinte(n), n, zs, det: ctrZooms(zs, (z, i) => `data-ae-zoom="${k}" data-i="${i}"`) }));
-      } else if (nonVu) non.push(LAB[k]);
-      else out.push(ligne({ k, lab: F(LAB[k]), mot: F('Rien de visible'), cls: 'pv', n }));
+        out.push({ k, lab: F(LAB[k]), mot: mot(k, n, zs, e.faces.some(x => x.j.raye_partout)), cls: teinte(n), n, det: ctrZooms(zs, (z, i) => `data-ae-zoom="${k}" data-i="${i}"`) });
+      } else out.push({ k, lab: F(LAB[k]), mot: F('Rien de visible'), cls: teinte(n), n });
     });
     FACES.forEach(k => { if (!e.faces.some(x => x.face === k)) non.push(k === 'recto' ? 'Recto' : 'Dos'); });
-    if (non.length) out.push(ligne({ pic: OEIL, lab: F('Non vérifiable'), mot: non.map(t => F(t)).join(' · '), cls: 'pv' }));
-    return { html: out.join(''), vu, petite: px < PETITE };
+    const nv = non.length ? `<div class="ae-non small">${OEIL}<span>${F('Non vérifiable : {0}', non.map(t => F(t)).join(', '))}</span></div>` : '';
+    return { html: cases(out) + nv, vu, petite: px < PETITE };
   }
   /* Les défauts sur la photo, avec les mêmes cercles numérotés et le même œil que la carte du Scanner (defauts.js) ; un cercle ouvre
      le gros plan. L'œil les cache pour revoir les traits du centrage. */
@@ -286,5 +295,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, ligne, mot, teinte, centre, zones, psaTxt, reperes, oeil, caches: () => caches };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, cases, mot, teinte, centre, zones, psaTxt, reperes, oeil, caches: () => caches };
 })();
