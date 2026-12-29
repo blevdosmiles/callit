@@ -107,7 +107,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-back { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 18px; cursor: pointer; }
 .dv2-prog { display: flex; gap: 6px; padding: 0 16px; }
 .dv2-prog i { flex: 1; height: 4px; border-radius: 3px; background: rgba(255,255,255,.2); }
-.dv2-prog i.on { background: #fff; } .dv2-prog i.ok { background: #4fc28a; } .dv2-prog i.ko { background: #e2685e; }
+.dv2-prog i.on { background: #fff; } .dv2-prog i.ok { background: #8a8a83; } .dv2-prog i.ko { background: #e2685e; }
 .dv2-scene { flex: 1 1 auto; min-height: 150px; display: grid; place-items: center; padding: 18px 26px; }
 .dv2-card.ctr-dv-card { width: auto; height: 100%; max-height: 100%; max-width: 100%; border-radius: 10px; background: none; box-shadow: none; }
 .dv2-card::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 26px 40px -14px rgba(0,0,0,.9), 0 0 40px rgba(255,255,255,.08); }
@@ -133,7 +133,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-mk { background: rgba(20,20,24,.78); }
 .dv2-mk.cur { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: transparent; border: 3px solid #fff; color: transparent; box-shadow: 0 0 0 3px rgba(210,69,58,.95), 0 0 18px rgba(255,255,255,.55); }
 .dv2-mk.cur.add { color: #fff; background: rgba(37,99,235,.35); }
-.dv2-mk.no { background: #4fc28a; border-color: #4fc28a; opacity: 1; }
+.dv2-mk.no { background: #6b6b66; border-color: #b9b3a8; color: #d9d3c8; opacity: 1; text-decoration: line-through; } /* retiré : gris, jamais vert (29/12/2026) */
 .dv2-note { text-align: center; font-size: 13px; color: #d9d3c8; padding: 0 16px 8px; }
 .dv2-note b { font-family: var(--serif); font-size: 19px; color: #fff; }
 .dv2-sheet { flex: none; max-height: 58dvh; overflow: auto; background: #f4f4f1; color: #16161a; border-radius: 22px 22px 0 0; padding: 14px 16px max(18px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; gap: 10px; }
@@ -153,7 +153,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-sheet .btn:not(.primary) { background: #fff; color: #16161a; border-color: #16161a; }
 .dv2-sheet .btn.dv2-oui { border-color: #d2453a; color: #d2453a; }
 .dv2-skip { align-self: center; color: #5c5c56; font-size: 13px; text-decoration: underline; }
-.dv2-ok { align-self: flex-start; background: #e3f3e9; color: #1f8a4c; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 9px; }
+.dv2-ok { align-self: flex-start; background: #e6e6e0; color: #5c5c56; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 9px; }
 .dv2-ok.ko { background: #fbe6e3; color: #b8372d; }
 .dv2-sheet .ctr-dv-chips .chip, body[data-face] .dv2-sheet .ctr-dv-chips .chip { background: #fff; color: #16161a; border-color: #dcdcd6; }
 .dv2-sheet .ctr-dv-chips .chip.on, body[data-face] .dv2-sheet .ctr-dv-chips .chip.on { background: #16161a; color: #fff; border-color: #16161a; }
@@ -166,7 +166,36 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-face { align-self: center; }
 @media (min-width: 900px) { .dv2-sheet { border-radius: 22px; margin-bottom: 16px; } }
 .dv2-mk.cur.no, .dv2-mk.cur.ok { background: transparent; border-color: #fff; color: transparent; }
-.dv2-mk.cur.no { box-shadow: 0 0 0 3px rgba(79,194,138,.95), 0 0 18px rgba(255,255,255,.55); }
+.dv2-mk.cur.no { box-shadow: 0 0 0 3px rgba(138,138,131,.95), 0 0 18px rgba(255,255,255,.55); }
+
+/* Planche des gros plans (29/12/2026) : tous les défauts d'un coup d'œil, on touche ceux qui n'en sont pas */
+.dv2-grille { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; align-content: start; padding: 12px 16px 24px; background: rgba(7,6,12,.5); -webkit-mask-image: linear-gradient(#000 calc(100% - 24px), transparent); mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.dv2-t { min-width: 0; display: flex; flex-direction: column; }
+.dv2-tw { position: relative; }
+.dv2-tb { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #111; cursor: pointer; box-shadow: 0 0 0 1px rgba(255,255,255,.4); }
+.dv2-tb canvas { display: block; width: 100%; height: 100%; transition: opacity .2s ease-out, filter .2s ease-out; }
+.dv2-tb i { position: absolute; left: 4px; top: 4px; min-width: 24px; height: 24px; padding: 0 4px; box-sizing: border-box; border-radius: 12px; background: rgba(20,20,24,.82); border: 2px solid #fff; color: #fff; font: 700 12px/20px var(--sans); text-align: center; }
+/* « − » retire le défaut, qui reste grisé à sa place ; « + » le remet (29/12/2026 au soir). Pas de vert : retirer n'est pas valider */
+.dv2-tm { position: absolute; right: 4px; top: 4px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: #16161a; font: 700 20px/26px var(--sans); text-align: center; cursor: pointer; box-shadow: 0 1px 5px rgba(0,0,0,.5); }
+.dv2-tm::after { content: ''; position: absolute; inset: -8px; }
+.dv2-t b { margin-top: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; color: #fff; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.dv2-t small { margin-top: 4px; font-size: 12px; color: #b9b3a8; }
+/* Une étape par partie : onglets Coins, Bords, Surface avec leur nombre de défauts */
+.dv2-ong { flex: none; display: flex; gap: 8px; padding: 8px 16px 0; }
+.dv2-ong button { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 0; border-radius: 18px; background: rgba(255,255,255,.14); color: #f1eee8; font: 600 14px var(--sans); cursor: pointer; }
+.dv2-ong button span { font-weight: 500; opacity: .7; }
+.dv2-ong button[aria-selected="true"] { background: #fff; color: #16161a; }
+.dv2-t.no canvas { opacity: .45; filter: grayscale(1); }
+.dv2-t.no .dv2-tb { box-shadow: 0 0 0 1px rgba(255,255,255,.2); }
+.dv2-t.no .dv2-tb i { background: #6b6b66; border-color: #6b6b66; }
+.dv2-t.no b { text-decoration: line-through; color: #b9b3a8; font-weight: 500; }
+.dv2-t.add .dv2-tb { box-shadow: 0 0 0 2px #7aa2ff; cursor: default; }
+.dv2-liens { display: flex; justify-content: center; gap: 24px; }
+.dv2-fin .btn { min-height: 44px; }
+.dv2-sheet:has(.dv2-fin) { gap: 12px; padding-top: 16px; }
+.dv2-sheet:has(.dv2-fin) .dv2-q { margin-top: 0; }
+.dv2-grille.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 600px) { .dv2-grille, .dv2-grille.g2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* Badges des rangs (rangs-badges.js, 29/11/2026) */
 .mesa-bdg{flex:none;display:inline-grid;place-items:center;line-height:0}
