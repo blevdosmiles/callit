@@ -116,6 +116,7 @@ jobs:
             app.js
             outils
             data/cards.json
+            data/prix.json
             data/jeux
           sparse-checkout-cone-mode: false
       - name: L'appli refait exactement les cartes d'origine (data/appli/)

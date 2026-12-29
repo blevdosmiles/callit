@@ -411,7 +411,7 @@ function readPrices(j) {
   if (!j || !Array.isArray(j.ids) || !j.v || !j.guide) return null;
   const pos = new Map(); j.ids.forEach((id, k) => pos.set(id, k));
   const val = (f, k) => { const col = j.v[f], x = col ? col[k] : null; return x == null ? null : x / 100; }; // centimes → euros
-  return { jour: j.jour, guide: j.guide, has: id => pos.has(id), get: (id, f) => (pos.has(id) ? val(f, pos.get(id)) : null), row: (id, fields) => (pos.has(id) ? fields.map(f => val(f, pos.get(id))) : null) };
+  return { jour: j.jour, guide: j.guide, has: id => pos.has(id), get: (id, f) => (pos.has(id) ? val(f, pos.get(id)) : null), row: (id, fields) => { const k = pos.get(id); return k === undefined ? null : fields.map(f => val(f, k)); } };
 }
 const loadPricesPlus = () => prixPlusLoading || (prixPlusLoading = fetch('data/prix_plus.json').then(r => r.ok ? r.json() : null).then(readPrices).then(pp => (PRIX_PLUS = pp)).catch(() => null));
 /* <evol> Évolution sur 30 jours : une seule mesure pour toute l'appli (25/12/2026). La cote du jour contre notre premier relevé des
@@ -524,6 +524,12 @@ function chargerBase(g) {
   const orig = () => getJson(f).then(d => ({ d, fichier: f }));
   return a ? getJson(a).then(d => ({ d, fichier: a }), orig) : orig();
 }
+/* Clé → carte. Une carte « hors base » (clé cm:numéro Cardmarket) a pu entrer dans la base depuis : collections et envies la retrouvent sous
+   son ancienne clé, lue ici dans parCm (numéro → carte) au lieu d'écrire 40 000 clés de plus à chaque ouverture (29/12/2026). */
+class Cles extends Map {
+  get(k) { const c = super.get(k); return c === undefined && this.parCm && typeof k === 'string' && k.startsWith('cm:') ? this.parCm.get(+k.slice(3)) : c; }
+  has(k) { return this.get(k) !== undefined; }
+}
 let ratesTried = false, ratesLive = false, prixLu = null; // prixLu : dernier relevé des prix lu (data/prix.json), repris si Pokémon revient
 async function fetchGame(g) {
   if (GAME_MEM.has(g)) { const b = GAME_MEM.get(g); GAME_MEM.delete(g); GAME_MEM.set(g, b); return b; }
@@ -543,15 +549,19 @@ async function fetchGame(g) {
   const evol = evolP && await Promise.race([evolP, new Promise(ok => setTimeout(ok, 600, 'attend'))]);
   if (rates && RATES.approx) RATES = rates;
   ratesTried = true;
-  const db = lireBase(lu.d);
+  let db = lireBase(lu.d);
   if (!db || !Array.isArray(db.cards) || !Array.isArray(db.sets)) throw new Error('cartes illisibles');
+  // Base au format de l'appli sans les prix que data/prix.json donne de toute façon (outils/donnees_appli.py, 29/12/2026) : si le relevé du
+  // jour n'est pas lisible, les cartes viennent du fichier d'origine, qui a ses prix de secours
+  const pj = pkm ? readPrices(prix) : null;
+  const prixBons = pj && pj.guide.slice(0, 19) >= String(db.generated || '').slice(0, 19); // jamais un relevé plus vieux que la base
+  if (db.prixAPart && !prixBons) db = await getJson(GAMES[g].file).then(lireBase).catch(() => db);
   // Applis des stores : les images des autres jeux (img/) sont sur le site, pas dans l'appli
   if (NATIF && typeof db.imageBase === 'string' && !/^https?:/.test(db.imageBase)) db.imageBase = 'https://callitcards.com/' + db.imageBase;
-  const b = { g, db, fichier: lu.fichier, cards: null, bykey: new Map(), prix: null, dup: new Set(), extraN: 0, extra: false, hayAt: 0, cache: null, imagesP: null, evol: evol === 'attend' ? null : lireEvol(evol), evolPlus: null };
+  const b = { g, db, fichier: lu.fichier, cards: null, bykey: new Cles(), prix: null, dup: new Set(), extraN: 0, extra: false, hayAt: 0, cache: null, imagesP: null, evol: evol === 'attend' ? null : lireEvol(evol), evolPlus: null };
   if (evol === 'attend') evolP.then(j => evolArrive(b, lireEvol(j)));
-  const pj = pkm ? readPrices(prix) : null;
   if (pkm && prix) prixLu = prix;
-  if (pj && pj.guide.slice(0, 19) >= String(db.generated || '').slice(0, 19)) { // jamais un relevé plus vieux que la base
+  if (prixBons) {
     b.prix = pj;
     for (const c of db.cards) { const p = c.cm ? pj.row(c.cm, db.priceFields) : null; if (p) c.p = p; }
   }
@@ -565,6 +575,8 @@ async function fetchGame(g) {
   // Les cartes de la base sont complétées sur place (sans copie : 40 000 objets de moins à fabriquer au démarrage).
   // Le texte de recherche (hay) n'est pas fait ici : ensureHay() le prépare après le premier affichage.
   const cards = db.cards;
+  const debuts = db.sets.map(x => (pkm ? x.reg : g) + ':' + x.id + ':'); // début de clé, par set
+  const langsDe = new Map(); // mêmes langues = même liste, partagée (jamais modifiée)
   for (let i = 0; i < cards.length; i++) {
     const c = cards[i], set = db.sets[c.s];
     c.idx = i; c.set = set;
@@ -572,18 +584,22 @@ async function fetchGame(g) {
       if (c.lg === 'ph' || c.lg === 'qya') delete c.n[c.lg];
       c.lg = LANG_MTG[c.lg] || c.lg;
     }
-    c.langs = pkm ? regLangs[set.reg].filter(l => c.n[l]) : (c.lg ? [c.lg] : Object.keys(c.n).filter(l => LANG[l]));
+    if (pkm) {
+      const rl = regLangs[set.reg]; let m = set.reg === 'ja' ? 64 : 0;
+      for (let x = 0; x < rl.length; x++) if (c.n[rl[x]]) m |= 1 << x;
+      c.langs = langsDe.get(m); if (!c.langs) langsDe.set(m, c.langs = rl.filter(l => c.n[l]));
+    } else c.langs = (c.lg ? [c.lg] : Object.keys(c.n).filter(l => LANG[l]));
     c.hay = null;
-    c.key = (pkm ? set.reg : g) + ':' + set.id + ':' + c.num;
+    c.key = debuts[c.s] + c.num;
     if (pkm && set.reg === 'en' && NUM_LETTRES[set.id]) numLettres(c, NUM_LETTRES[set.id]);
-    c.numN = String(c.imp || c.num).replace(/\/.*/, '').replace(/^0+(?=\d)/, '').toLowerCase();
+    const num = c.imp || c.num;
+    c.numN = /^[1-9]\d*$/.test(num) ? num : String(num).replace(/\/.*/, '').replace(/^0+(?=\d)/, '').toLowerCase();
     b.bykey.set(c.key, c);
   }
   b.cards = cards.slice(); // les cartes hors base (loadCmExtra) s'ajoutent à cette liste, pas à la base
   if (pkm) {
-    const vus = new Set(); for (const c of cards) if (c.cm) { if (vus.has(c.cm)) b.dup.add(c.cm); else vus.add(c.cm); }
-    // Une carte « hors base » (clé cm:numéro) a pu entrer dans la base depuis : collections et envies la retrouvent sous son ancienne clé
-    for (const c of cards) if (c.cm && !b.bykey.has('cm:' + c.cm)) b.bykey.set('cm:' + c.cm, c);
+    const vus = b.bykey.parCm = new Map();
+    for (const c of cards) if (c.cm) { if (vus.has(c.cm)) b.dup.add(c.cm); else vus.set(c.cm, c); }
   }
   GAME_MEM.set(g, b);
   while (GAME_MEM.size > GAME_MEM_MAX) { const old = [...GAME_MEM.keys()].find(k => k !== g && k !== GAME); if (!old) break; GAME_MEM.delete(old); }
@@ -998,7 +1014,11 @@ const NL_POSS = { "Brock": 'de Pierre', "Lt. Surge": 'de Major Bob', "Sabrina": 
   "May": 'de Flora', "PokéPark": 'du PokéPark', "Rota": 'de Rota', "Samiya": 'de Samiya', "LaRousse": 'de LaRousse', "Bruno": "d'Aldo", "Falkner": "d'Albert", "Whitney": 'de Blanche',
   "Bugsy": "d'Hector", "Morty": 'de Mortimer', "Chuck": 'de Chuck', "Jasmine": 'de Jasmine', "Pryce": 'de Frédo', "Clair": 'de Sandra', "Janine": 'de Jeannine', "Will": 'de Clément', "Karen": 'de Marion' };
 const NL_NIV = /\s+(?:Niv\.|LV\.)\s*(\d+)$/i;
-const nlNet = t => t.replace(/’/g, "'").replace(NL_NIV, '').trim();
+const nlNet = t => { // passé sur 40 000 noms : les deux remplacements seulement quand ils peuvent servir
+  if (t.includes('’')) t = t.replace(/’/g, "'");
+  const f = t.charCodeAt(t.length - 1); if (f > 47 && f < 58) t = t.replace(NL_NIV, '');
+  return t.trim();
+};
 const nlPlus = (m, k, v) => { const a = m.get(k) || m.set(k, new Map()).get(k); a.set(v, (a.get(v) || 0) + 1); };
 const nlMeilleurs = m => { const r = new Map(); for (const [k, a] of m) { let b = '', n = 0; for (const [v, x] of a) if (x > n) { b = v; n = x; } r.set(k, b); } return r; };
 const NLT = new Map(); // une table par langue
@@ -4841,7 +4861,7 @@ function vitrine() {
 // surSite : dans l'appli téléphone, vitrine/ n'est pas sur le téléphone, on le lit sur le site (23/12/2026, vignettes et rendu absents)
 const V3D_BASE = surSite('vitrine/3d/'), V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
 let v3dCharge = null, v3dEnCours = null, v3dT = 0;
-const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=6'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
+const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=7'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
 const v3dHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 const virgule = () => (1.5).toLocaleString(LOCALE).includes(',');
 // étiquette du slab CallIt! : nom et set dans la langue de l'exemplaire, année, numéro ; en couleur seulement pour un 10
@@ -7748,6 +7768,14 @@ function artistIndex() {
   artistsIdx = { list: [...m.values()].filter(a => a.n), byKey: m };
   return artistsIdx;
 }
+// Nombre de cartes d'un illustrateur, sans calculer la cote de toutes les cartes de tous les autres (fiche d'une carte)
+function nbSignees(i) {
+  if (artistsIdx) return (artistsIdx.list.find(a => a.idx.has(i)) || {}).n;
+  const nom = DB.ills[i]; if (!nom || /^(n\/a|none|unknown)$/i.test(nom.trim())) return 0;
+  const k = illKey(nom), memes = new Set(); DB.ills.forEach((x, j) => { if (x && (j === i || illKey(x) === k)) memes.add(j); });
+  let n = 0; for (const c of CARDS) if (memes.has(c.i)) n++;
+  return n;
+}
 function viewArtists() {
   const { list } = artistIndex();
   const q = illKey(artistQ);
@@ -8539,7 +8567,7 @@ function aSavoir(c) {
   if (isVintage(c)) items.push('Carte de l’époque Wizards of the Coast (1999 à 2003), les premières années du jeu en Occident. L’état compte énormément : les bords blanchis font vite baisser le prix.');
   if (c.f & 2) items.push('Existe aussi en 1re édition, avec le tampon « Edition 1 » à gauche sous l’illustration. Ces exemplaires sont nettement plus recherchés.');
   if (c.set.reg === 'ja') items.push('Version asiatique : souvent sortie avant la version anglaise, avec une impression et des couleurs légèrement différentes.');
-  if (c.i != null) { const n = (artistIndex().list.find(a => a.idx.has(c.i)) || {}).n; if (n > 1) items.push(F('{0} a signé {1} cartes dans CallIt!.', esc(ill(c)), n) + ` <a href="${artistHref(ill(c))}">${F('Voir son style')}</a>.`); }
+  if (c.i != null) { const n = nbSignees(c.i); if (n > 1) items.push(F('{0} a signé {1} cartes dans CallIt!.', esc(ill(c)), n) + ` <a href="${artistHref(ill(c))}">${F('Voir son style')}</a>.`); }
   if (c.set.date) items.push(c.set.count ? F('Sortie le {0} dans {1}, un set de {2} cartes officielles.', fdate(c.set.date), esc(setName(c.set)), c.set.count) : F('Sortie le {0} dans {1}.', fdate(c.set.date), esc(setName(c.set))));
   if (c.langs.length > 1) items.push(F('Imprimée en {0} langues : {1}.', c.langs.length, esc(I18N ? andList(langList(c.langs).map(x => tr(x[0].toUpperCase() + x.slice(1)))) : joinFr(langList(c.langs)))));
   if (!items.length) return '';
