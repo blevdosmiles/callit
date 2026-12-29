@@ -313,3 +313,4 @@
 /* Défauts sur la photo de l'annonce : mêmes cercles et même œil que la carte du Scanner (defauts.css) ; les traits du centrage s'effacent */
 .av-ctr-img .dcar-t { right: 8px; bottom: 8px; } .av-ctr-img.dcar-on .ctr-line { display: none; }
 .av-ctr-img.dcar-on .av-count { display: none; } .av-ctr-img .dcar-p { z-index: 4; }
+.ae-c { flex-basis: 100%; color: var(--text2); } .ae-c b { color: var(--ink); }

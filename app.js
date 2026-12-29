@@ -2887,10 +2887,11 @@ function ctrIa() {
   /* Les lignes, leurs mots et leurs couleurs sont celles de « Vérifier une annonce » (AE.ligne, annonce-etat.js) : un seul compte rendu
      partout (29/12/2026, Jérémie). La phrase courte et les défauts entourés sont dans le détail de la ligne. */
   const AE = CallItAnnonceEtat, dn = ctrCentre10(agFace('recto'), agFace('verso')), partout = fx.some(x => x.j.raye_partout);
+  const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb })));
   const rows = N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = k === 'ctr' ? [] : AE.zones(ctrFacesZ(fx), k), rien = k !== 'ctr' && sc >= 9 && !zk.length && !(k === 'surface' && partout);
-    const mot = sc == null ? F(word) : k === 'ctr' ? `${dn.face === 'verso' ? F('Dos') + ' ' : ''}${dn.txt.split('/').sort((a, b) => b - a).join('/')}` : rien ? F('Rien de visible') : AE.mot(k, sc, zk, partout);
+    const mot = sc == null ? F(word) : k === 'ctr' ? ctr.mot : rien ? F('Rien de visible') : AE.mot(k, sc, zk, partout);
     const dit = PI.lignes[k] ? esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1)) : '', parDef = zk.some(z => z.q); // chaque défaut a sa phrase : la phrase de la ligne ne se répète pas
-    return AE.ligne({ k, lab: F(lab), mot, cls: sc == null || rien ? 'pv' : AE.teinte(sc), n: sc, zs: zk, det: `${tag(t)}<span>${parDef || !txt || k === 'ctr' ? dit : esc(txt)}</span>${plus || ''}${ctrZooms(zk, (z, i) => `data-act="ctrzv" data-k="${k}" data-i="${i}"`)}` }); }).join('');
+    return AE.ligne({ k, lab: F(lab), mot, cls: sc == null || rien ? 'pv' : AE.teinte(sc), n: sc, zs: zk, det: k === 'ctr' && sc != null ? ctr.det : `${tag(t)}<span>${parDef || !txt || k === 'ctr' ? dit : esc(txt)}</span>${plus || ''}${ctrZooms(zk, (z, i) => `data-act="ctrzv" data-k="${k}" data-i="${i}"`)}` }); }).join('');
   // La note CallIt!, tirée des 4 notes par la même règle que pour une annonce ; la note PSA possible reste à côté
   const n4 = Object.fromEntries(N.rows.map(x => [x[0] === 'ctr' ? 'centrage' : x[0], x[2]])), nC0 = fx.length ? AE.finale(n4) : null, nC = nC0 == null ? null : Math.min(nC0, N.une ? CTR_UNE_FACE : 10);
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';

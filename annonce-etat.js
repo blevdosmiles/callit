@@ -212,11 +212,20 @@
     const rien = !zs.length && !(k === 'surface' && e.faces.some(x => x.j.raye_doute)) && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
     return { zs, s, rien, nonVu: rien && (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) };
   }
+  /* Le centrage en mots (29/12/2026, Jérémie : « plutôt que 52/48, dire légèrement décentré à gauche »), les chiffres dans le détail.
+     lr et tb : part de la bordure gauche et de celle du haut. Bordure gauche plus large = image décalée vers la droite. */
+  function centre(l) {
+    const note = f => { const w = Math.max(f.lr, 100 - f.lr, f.tb, 100 - f.tb); return f.face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w); };
+    const m = l.slice().sort((a, b) => note(a) - note(b))[0], n = note(m), large = Math.abs(m.lr - 50) >= Math.abs(m.tb - 50), cote = large ? (m.lr > 50 ? 0 : 1) : (m.tb > 50 ? 2 : 3);
+    const mot = n >= 9 ? F('Bien centré') : F((n >= 7 ? ['Un peu à droite', 'Un peu à gauche', 'Un peu bas', 'Un peu haut'] : ['Décalé à droite', 'Décalé à gauche', 'Décalé vers le bas', 'Décalé vers le haut'])[cote]);
+    const p = v => `${v}/${100 - v}`;
+    return { mot, det: l.map(f => `<span class="ae-c"><b>${F(f.face === 'recto' ? 'Recto' : 'Dos')}</b> ${F('gauche/droite {0} · haut/bas {1}', p(f.lr), p(f.tb))}</span>`).join('') };
+  }
   function lignes(e, R) {
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), sn = sousNotes(e, R), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
     if (sn.centrage != null) { // le chiffre montré est celui de la face qui donne la sous-note
-      const m = ['recto', 'verso'].filter(k => R[k] && R[k].ok).map(k => { const w = Math.max(R[k].lr, 100 - R[k].lr, R[k].tb, 100 - R[k].tb); return { k, w, n: k === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w) }; }).sort((x, y) => x.n - y.n)[0];
-      out.push(ligne({ k: 'ctr', lab: F(LAB.centrage), mot: `${m.k === 'verso' ? F('Dos') + ' ' : ''}${m.w}/${100 - m.w}`, cls: teinte(sn.centrage), n: sn.centrage }));
+      const c = centre(FACES.filter(k => R[k] && R[k].ok).map(k => ({ face: k, lr: R[k].lr, tb: R[k].tb })));
+      out.push(ligne({ k: 'ctr', lab: F(LAB.centrage), mot: c.mot, cls: teinte(sn.centrage), n: sn.centrage, det: c.det }));
     }
     ['coins', 'bords', 'surface'].forEach(k => {
       const { zs, s, rien, nonVu } = constat(e, k), n = sn[k];
@@ -277,5 +286,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, ligne, mot, teinte, zones, psaTxt, reperes, oeil, caches: () => caches };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, ligne, mot, teinte, centre, zones, psaTxt, reperes, oeil, caches: () => caches };
 })();
