@@ -25,8 +25,8 @@
   const pretes = R => R && R !== 'wait' ? FACES.filter(k => R[k] && R[k].ok) : [];
   const resultat = (a, c) => { const e = a && c && ETATS.get(cle(a, c)); return e && e.faces ? e : null; };
 
-  /* Réservé à CallIt! Pro (Jérémie, 23/12/2026 : « ce sera réservé à ceux qui ont le mode Pro »). L'offre vient du serveur
-     (credits_statut) ; les testeurs y ont droit, et l'appareil qui a sa propre clé aussi. */
+  /* Ouvert à tout compte depuis le 29/12/2026 (Jérémie : « si on donne accès à des scans, on donne accès à des scans »), avant réservé
+     au Pro : l'analyse prend les mêmes crédits qu'au Scanner, 10 et 10 de plus par photo au-delà de 2. L'appareil qui a sa propre clé y a droit aussi. */
   const relais = () => !!(CallItIA.relais && CallItIA.relais()), offre = () => (window.CallItCredits && CallItCredits.etat() || {}).offre;
   /* Le droit aux lectures et l'offre d'un membre sans clé sur l'appareil. Ils peuvent ne pas être encore connus en arrivant sur
      l'annonce : sans cette demande, un Pro passait pour un compte gratuit (24/12/2026). */
@@ -35,7 +35,7 @@
     if (!relais() && CallItIA.rafraichir) await CallItIA.rafraichir();
     if (!offre()) await CallItCredits.statut().catch(() => null);
   }
-  const pro = () => CallItIA.ready() && !relais() || !!me && offre() === 'pro';
+  const membre = () => cleIci() || !!me;
   const PLUS = 8; // photos en plus du recto et du dos, au plus
   const demande = a => { const n = a.photos.length; return { faces: n > 1 ? 2 : 1, photos: Math.max(0, Math.min(PLUS, n - 2)) }; };
 
@@ -90,7 +90,7 @@
   async function lancer(a, c, R, retour, redessine) {
     const k = cle(a, c), deja = ETATS.get(k); if (!R || R === 'wait' || !window.CallItIA || deja && (deja.wait || deja.faces)) return;
     if (inconnu()) { ETATS.set(k, { wait: true }); redessine(); await droits(); }
-    if (!pro()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
+    if (!membre()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
     if (!CallItIA.ready()) { ETATS.delete(k); redessine(); toast(F('Analyse impossible pour le moment : réessaie dans un moment.')); return; }
     ETATS.set(k, { wait: true }); redessine();
     const D = demande(a), q = window.CallItCredits ? await CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos: D.photos, faces: D.faces }).catch(() => ({ ok: false, raison: 'reseau' })) : { ok: true };
@@ -233,9 +233,9 @@
     const e = ETATS.get(cle(a, c)) || {};
     if (!e.faces) {
       if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (location.hash.startsWith('#/annonce')) render(); }); }
-      const ok = pro(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
-      if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Inclus dans {0} Pro, qui ouvre bientôt. Les testeurs y ont déjà accès.', logo(13))}</span>${me ? `<a class="btn small" href="#/testeur">${F('Devenir testeur')}</a>` : `<button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button>`}</div>`;
-      return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span>${ok || e.wait ? '' : '<span class="ae-pro">Pro</span>'}</div>`;
+      const ok = membre(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
+      if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Connecte-toi pour l’analyse complète : le compte est gratuit.')}</span><button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button></div>`;
+      return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span></div>`;
     }
     const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
     return `<div class="ae"><div class="ae-h"><b>${F('État sur les photos')}</b>${vue ? `<span class="small">${dite ? F('Annoncée {0} vue {1}', dite, vue) : F('Vue {0}', vue)}</span>` : ''}</div>${l.html}</div>`;

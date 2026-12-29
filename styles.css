@@ -2321,3 +2321,5 @@ html.premiere #app > .loading .sub { display: none; }
 @media (min-width: 1000px) { .fig-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (hover: hover) { .fig-t:hover .seal-photo { transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .fig-im .seal-photo { transition: none; } }
+
+.cnd-psa { font-size: var(--t-s); font-weight: 400; color: var(--text2); margin-top: 4px; } .cnd-psa:empty { display: none; }

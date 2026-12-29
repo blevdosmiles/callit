@@ -269,7 +269,7 @@
 
     // État : un seul menu, avec sa pastille de couleur (choix.js), au lieu de 7 boutons qui sortaient de l'écran (29/12/2026)
     const s1 = `<div class="chips vd-etat">${lab(F('État'))}<select class="vd-sel" data-vd-in="cond" aria-label="${F('État')}">${CONDS.map(([k2, n]) => `<option value="${k2}"${V.cond === k2 ? ' selected' : ''}>${esc(tr(n))}</option>`).join('')}</select></div>
-        <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')}</div>`).join('')}</div>
+        <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')} <b>${F('À peu près {0}.', psaDe(k2))}</b></div>`).join('')}</div>
         ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
         <div class="chips wrap">${lab(F('Sur'))}${B(V.where === 'ebay', 'where', 'ebay', 'eBay')}${B(V.where === 'fb', 'where', 'fb', 'Facebook')}${B(V.where === 'vinted', 'where', 'vinted', 'Vinted')}${paList().map(k2 => B(V.where === k2, 'where', k2, esc(PA_SITES[k2][0]))).join('')}${B(V.where === 'autre', 'where', 'autre', F('Autre site'))}</div>
         <div class="chips"${V.where === 'ebay' ? '' : ' style="visibility:hidden" aria-hidden="true"'}>${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>`; // hors eBay, la ligne garde sa place : « Continuer » ne bouge pas

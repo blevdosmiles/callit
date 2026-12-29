@@ -283,7 +283,7 @@
   }
 
   // Note PSA au mieux selon l'état choisi (proposée le 12/12/2026) : la note possible est la plus basse entre celle-ci et celle du centrage
-  const ETAT_PSA = { MT: 10, NM: 9, EX: 7, GD: 6, LP: 5, PL: 3, PO: 1 };
+  const ETAT_PSA = Object.fromEntries(Object.entries(COND_PSA).map(([k, r]) => [k, r[1]]));
   const ratioCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
   const ratio = v => `${v}/${100 - v}`;
   const pastille = (k, kc) => `<span class="av-etat" style="--c:${COND_COL[kc || k] || '#888'}">${esc(k)}</span>`;
@@ -528,7 +528,7 @@
       <div class="panel av-hero${vu ? ' vu' : ''}">
         <div class="av-head"><div style="min-width:0"><a class="en-chk-name av-name" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</div></div>
           <div class="en-pills"><select data-en-sel="cl" data-v="check" aria-label="${F('Langue')}">${langOpts.map(l => `<option value="${l}" ${l === (ref.cl || '') ? 'selected' : ''}>${l ? esc(LANG[l].short) : F('Toutes')}</option>`).join('')}</select>
-            <select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
+            <select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select>${ref.gr || vu ? '' : `<span class="small en-psa">${psaDe(ref.cc || 'NM')}</span>`}</div></div>
         ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}
         ${blocCentrage(c, ref)}${chk.adj ? '' : (window.CallItAnnonceEtat ? CallItAnnonceEtat.bloc(lit ? null : a, c, ref, chk.ctr, pastille, lit) : '')}
         <div class="av-bas">${chk.adj ? '' : aGrader(c, ref, a)}
@@ -646,15 +646,18 @@
   const vig = (u, c, cl) => `<span class="en-vig">${u ? `<img src="${esc(petite(u))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : c ? cimg(c, { lang: cl || undefined }) : ''}</span>`;
   const versAnnonce = (u, t) => '#/annonce?' + new URLSearchParams({ lien: u, titre: t || '' });
   const prixDe = (v, n) => `<span class="en-l-px">${n == null ? '' : `<span class="small">${n ? F(n > 1 ? '{0} offres' : '{0} offre', n) : F('Départ')}</span>`}<b class="num">${prixEn(v)}</b></span>`;
-  const ligne = (href, v, c, titre, plus, prix, act, cls) => `<div class="en-l${cls || ''}"><a class="en-l-a" href="${esc(href)}" aria-label="${esc(c ? cardName(c) : titre)}"></a>${v}
-      <span class="en-l-t"><b class="en-1l">${esc(c ? cardName(c) : titre)}</b><span class="small en-1l">${c ? esc(setName(c.set)) + ' · ' + esc(numCode(c)) : ''}</span>${plus}</span>
-      <span class="en-l-p">${prix}${act}</span></div>`;
+  const ligne = (href, v, c, titre, prix, rangs, cls) => `<div class="en-l${cls || ''}"><a class="en-l-a" href="${esc(href)}" aria-label="${esc(c ? cardName(c) : titre)}"></a>${v}
+      <span class="en-l-t"><span class="en-r"><b class="en-1l">${esc(c ? cardName(c) : titre)}</b>${prix}</span><span class="small en-1l">${c ? esc(setName(c.set)) + ' · ' + esc(numCode(c)) : ''}</span>${rangs}</span></div>`;
+  const rang = (g, d) => `<span class="small en-r"><span class="en-1l">${g}</span>${d || ''}</span>`;
   function ligneSuivie(it, now) {
     matchCard(it, it.title); const c = cardOf(it.card), ms = it.end - now, fini = ms <= 0, k = it.ctr;
-    const plus = `<span class="small en-l-c">${k ? `${F('Centrage')} <span class="av-pill ${k.main ? ratioCls(k.w) : 'pv'}"${k.main ? '' : ` title="${F('Traits posés tout seuls, à vérifier')}"`}>${k.main ? '' : '≈ '}${k.w}/${100 - k.w}</span>` : k === 0 ? F('Centrage à mesurer') : F('Mesure du centrage…')}</span>
-      <span class="small en-l-r${!fini && ms < 36e5 ? ' vite' : ''}"${fini ? '' : ` data-en-left="${esc(it.id)}"`}>${fini ? F('Terminée, s’efface dans {0} h', Math.max(1, Math.ceil((it.end + GARDE - now) / 36e5))) : left(ms)}</span>`;
-    const act = fini ? '' : `<button type="button" class="linkbtn small" data-en="edit" data-v="${esc(it.id)}" aria-expanded="${st.edit === it.id}">${it.max != null ? F('Ton max {0}', prixEn(it.max, it.cur)) : F('Fixer mon max')}</button>`;
-    return ligne(versAnnonce(it.url, it.title), vig(it.img, c, it.cl), c, it.title, plus, it.p != null ? prixDe(it.p, fini ? null : it.nb) : '', act, fini ? ' fini' : '') + (st.edit === it.id ? reglageMax(it, c) : '');
+    const centre = k ? `${F('Centrage')} <span class="av-pill ${k.main ? ratioCls(k.w) : 'pv'}">${k.w}/${100 - k.w}</span>${k.main ? '' : ' ' + F('à vérifier')}` : k === 0 ? F('Centrage à mesurer') : F('Mesure du centrage…');
+    // L'état : la note de l'analyse si elle est faite ; sinon ce que le vendeur a écrit, jamais un état supposé
+    const n = it.ana && it.ana.n, etat = n ? `${F('Note au mieux')} <b class="en-n">${n}/10</b>` : it.gr ? F('Carte gradée') : it.cd ? `${condDot(it.cd)}${it.cd} · ${psaDe(it.cd)}` : F('État non précisé');
+    const rangs = rang(centre) + rang(etat, n || fini || it.gr ? '' : `<button type="button" class="linkbtn" data-en="analyser" data-v="${esc(it.id)}">${F('Analyser')}</button>`)
+      + rang(`<span class="en-l-r${!fini && ms < 36e5 ? ' vite' : ''}"${fini ? '' : ` data-en-left="${esc(it.id)}"`}>${fini ? F('Terminée, s’efface dans {0} h', Math.max(1, Math.ceil((it.end + GARDE - now) / 36e5))) : left(ms)}</span>`,
+        fini ? '' : `<button type="button" class="linkbtn" data-en="edit" data-v="${esc(it.id)}" aria-expanded="${st.edit === it.id}">${it.max != null ? F('Ton max {0}', prixEn(it.max, it.cur)) : F('Fixer mon max')}</button>`);
+    return ligne(versAnnonce(it.url, it.title), vig(it.img, c, it.cl), c, it.title, it.p != null ? prixDe(it.p, fini ? null : it.nb) : '', rangs, fini ? ' fini' : '') + (st.edit === it.id ? reglageMax(it, c) : '');
   }
   function reglageMax(it, c) {
     const est = c && API() && API().estimer(c, { cond: it.cc || 'NM', lang: it.cl || null }), sg = est && est.mid && !it.gr ? prixAff(est.mid * pctMax() / 100) : null;
@@ -662,8 +665,8 @@
       <div class="en-rap small" role="group" aria-label="${F('Me prévenir')}"><span>${F('Me prévenir')}</span>${REMINDS.map(([m]) => `<label><input type="checkbox" name="r${m}" ${it.remind.includes(m) ? 'checked' : ''}>${m === 60 ? '1 h' : m + ' min'}</label>`).join('')}</div>
       <div class="en-max2-b"><button class="btn small primary" type="submit">${F('Valider')}</button><button class="btn small" type="button" data-en="ics" data-v="${esc(it.id)}">${F('Agenda')}</button><button class="linkbtn small" type="button" data-en="del" data-v="${esc(it.id)}">${F('Ne plus suivre')}</button></div></form>`;
   }
-  const ligneProposee = x => { const ms = Date.parse(x.e.fin) - Date.now(); return ligne(versAnnonce(x.e.url, x.e.titre), vig(x.e.image), x.c, '',
-    `<span class="small">${F('Cote {0}', prixEn(x.cote))}</span><span class="small en-l-r${ms < 36e5 ? ' vite' : ''}">${left(ms)}</span>`, prixDe(x.p, x.e.encheres), `<button type="button" class="btn small" data-en="suivre" data-v="${esc(itemId(x.e.url))}">${F('Suivre')}</button>`); };
+  const ligneProposee = x => { const ms = Date.parse(x.e.fin) - Date.now(); return ligne(versAnnonce(x.e.url, x.e.titre), vig(x.e.image), x.c, '', prixDe(x.p, x.e.encheres),
+    `<span class="en-r"><span class="small">${F('Cote {0}', prixEn(x.cote))}<br><span class="en-l-r${ms < 36e5 ? ' vite' : ''}">${left(ms)}</span></span><button type="button" class="btn small" data-en="suivre" data-v="${esc(itemId(x.e.url))}">${F('Suivre')}</button></span>`); };
   function view() {
     const now = Date.now();
     if (items.some(x => x.end + GARDE < now)) { items = items.filter(x => x.end + GARDE >= now); saveItems(); }
@@ -732,6 +735,7 @@
     else if (a === 'edit' && it) { st.cardRef = null; st.draft = null; st.edit = st.edit === it.id ? null : it.id; draw(); }
     else if (a === 'del' && it) { items = items.filter(x => x !== it); saveItems(); toast(F('Enchère retirée')); draw(); }
     else if (a === 'suivre') { const x = (PROP.l || []).find(y => itemId(y.e.url) === b.dataset.v); if (x) { b.disabled = true; suivreEnchere(x.e.url, x.e.titre, x.e.encheres); } }
+    else if (a === 'analyser' && it) location.hash = versAnnonce(it.url, it.title);
     else if (a === 'ics' && it) downloadIcs(it);
     else if (a === 'open' && it && it.max != null && navigator.clipboard) navigator.clipboard.writeText(String(it.max).replace('.', ',')).catch(() => {});
     else if (a === 'perm' && canNotify()) Notification.requestPermission().then(draw);
@@ -809,7 +813,7 @@
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
       const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; CallItPage.poser(app, checkView() + tabs(''), true); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
-      const sv = chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && items.find(x => itemId(x.url) === chk.a.id); if (sv) garderCentrage(sv, chk.ctr);
+      const sv = chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && items.find(x => itemId(x.url) === chk.a.id); if (sv) { garderCentrage(sv, chk.ctr); const AE = window.CallItAnnonceEtat, n = c && AE && AE.fait(chk.a, c) ? AE.note(chk.a, c, chk.ctr, 10, '') : null; if (n) { sv.ana = { n: n.n }; saveItems(); } }
       if (c && !chk.editing) retenir(c, chk.ref);
       return;
     }
