@@ -55,3 +55,20 @@
 #av-qui .list{margin-top:6px}
 /* Marque : le « It! » de CallIt! toujours en vert (29/11/2026) */
 .it{font-style:normal;color:var(--gain)}
+
+/* Page d'un centrage seul (29/12/2026) : la photo avec ses traits, puis « Ce centrage te paraît juste ? » */
+.vt-v{display:flex;flex-direction:column;align-items:center;gap:12px}
+.vt-p{position:relative;width:min(58vw,250px);aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--chip);box-shadow:0 12px 28px -12px rgba(0,0,0,.5)}
+.vt-p img{width:100%;height:100%;display:block;object-fit:fill}
+.vt-h,.vt-p svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.vt-h{background:repeating-linear-gradient(135deg,rgba(20,20,20,.5) 0 1px,transparent 1px 6px)}
+.vt-p path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}.vt-p .v path{stroke:#16c25e;stroke-dasharray:6 4}.vt-p .b path{stroke:#3b82f6;stroke-width:2}
+.vt-b{padding:16px;display:flex;flex-direction:column;gap:12px}
+.vt-t{display:flex;flex-direction:column;gap:4px}.vt-t h2{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0}
+.vt-b p{margin:0;font-size:14px;color:var(--muted)}.vt-b p b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}.vt-b .vt-pl{color:var(--gain);font-weight:600}
+.vt-b .btn{color:var(--ink)}.vt-b .btn.p{color:#fff}:root[data-theme=dark] .vt-b .btn.p{color:#0d1f15}.vt-b .lnk,.vt-d{min-height:44px}
+.vt-j{height:8px;border-radius:4px;background:var(--chip);overflow:hidden}.vt-j i{display:block;height:100%;background:var(--gain)}
+.vt-g{display:flex;flex-direction:column}.vt-g button{appearance:none;border:0;background:none;color:var(--ink);font:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:0 12px;margin:0 -12px;border-radius:12px;text-align:left;cursor:pointer}
+.vt-g button[aria-pressed=true]{background:var(--blue-bg)}.vt-g b{font-weight:600;font-variant-numeric:tabular-nums}.vt-g span{color:var(--muted);font-size:14px}
+.vt-c{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:12px}
+.vt-d{align-self:center}

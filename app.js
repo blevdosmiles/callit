@@ -3568,6 +3568,10 @@ async function ctrLink(rr, rv, lang) {
   if (N.corr && N.corr.reel) d.appli = Math.min(G.psa, N.corr.hi);
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   d.pub = S.avisPub !== false;
+  // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
+  if (d.pub && !ctrIaFaces().length) { d.seul = true;
+    ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
+      const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1000) / 10, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1000) / 10; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
   // Sans photo du verso, la carte 3D du lien montre le dos qui va avec la carte et sa langue (attente-analyse.js, dosDe)
   const dos = window.CallItAttente && CallItAttente.dos ? CallItAttente.dos(d.carte, CTR.lang) : ''; d.dos = dos;
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
@@ -3586,7 +3590,7 @@ async function ctrLink(rr, rv, lang) {
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
     CTR.link = { k, ...j, sent: '', pub: d.pub }; L.set(k, CTR.link);
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces() });
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), ...(d.seul ? { mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
@@ -3657,6 +3661,41 @@ function ctrLienFaces() {
   const o = {}; ['recto', 'verso'].forEach(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img && f.L) o[k] = { k: ctrCleImg(f.img), L: f.L.slice() }; }); return o;
 }
 const lienVivant = x => x && (x.garde || x.exp > Date.now()); // gardé dans le compte : pas de date de fin
+/* Compte créé après coup (29/12/2026) : les liens partagés sans compte depuis cet appareil le rejoignent (gardés, et prévenu des
+   avis), et les avis laissés sans compte sur les pages des autres aussi (10 points la première fois, cloudflare/points.js). */
+let rattacheEnCours = false;
+async function avisRattacher() {
+  if (rattacheEnCours || !me) return; rattacheEnCours = true;
+  try {
+    const liens = load('liensAvis', []).filter(x => lienVivant(x) && !x.garde && x.cle), faits = load('avisSansCompte', []), app = localStorage.getItem('callit.appareil') || '';
+    if (!liens.length && !faits.length) return;
+    const jeton = await jetonCompte(); if (!jeton) return;
+    const env = (code, q, corps) => fetch(`${SHARE_API}/api/analyse/${code}/compte${q}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify(corps) });
+    let gain = 0, joint = false;
+    for (const code of faits) { const r = await env(code, '', { app }); if (r.status === 429 || r.status >= 500) break; if (r.ok) gain += (await r.json()).gain || 0; save('avisSansCompte', load('avisSansCompte', []).filter(x => x !== code)); }
+    for (const l of liens) { const r = await env(l.code, '?cle=' + encodeURIComponent(l.cle), {}); if (r.status === 429 || r.status >= 500) break; if (!r.ok) continue; const L = load('liensAvis', []), o = L.find(x => x.code === l.code); if (o) { o.garde = true; save('liensAvis', L); joint = true; } }
+    if (joint) { MESA = null; if (location.hash.startsWith('#/analyses')) render(); }
+    if (gain) toast(F('Première participation : +{0} points de grader', gain));
+  } catch (e) { /* sans réseau : au prochain démarrage */ } finally { rattacheEnCours = false; }
+}
+/* « Reprendre ces traits » : la photo partagée se rouvre sur l'écran du centrage avec les traits proposés par les autres.
+   Rien n'est changé tant que la personne ne valide pas elle-même. */
+async function avisReprendre(l, face, traits) {
+  if (!l || !/^[a-z2-9]{5}$/.test(l.code) || !Array.isArray(traits) || traits.length !== 8 || !traits.every(v => v >= 0 && v <= 100)) return;
+  const lire = async k => { const b = await fetch(`${SHARE_API}/a/${l.code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
+    return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
+  const img = await lire(face); if (!img) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
+  const autre = face === 'recto' ? 'verso' : 'recto', app2 = l.mes && l.mes[autre] && l.mes[autre].l, img2 = app2 ? await lire(autre) : null;
+  if (l.carte && BYKEY.get(l.carte)) CTR.key = l.carte;
+  ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = traits.slice(); CTR.asp = 63 / 88;
+  if (img2) { CTR.faces[autre] = { img: img2, L: app2.slice() }; CTR.okd.add(img2); }
+  location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+}
+function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
+  const q = new URLSearchParams(location.hash.split('?')[1] || ''), c = q.get('reprendre'), f = q.get('face') === 'verso' ? 'verso' : 'recto', t = (q.get('l') || '').split('_').map(Number);
+  history.replaceState(null, '', location.pathname + location.search + '#/analyses');
+  const l = load('liensAvis', []).find(x => x.code === c); if (l) setTimeout(() => avisReprendre(l, f, t), 0);
+}
 function lienGarder(o) { const l = load('liensAvis', []).filter(x => x.code !== o.code && lienVivant(x)); l.unshift(o); save('liensAvis', l.slice(0, 50)); }
 // Le lien avec avis des visiteurs de l'analyse affichée (une des deux faces correspond)
 function lienPour() {
@@ -3695,14 +3734,15 @@ function ctrAvisVisiteurs(l = lienPour()) {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
     const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Verso' : 'Recto'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
       ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
-    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => `${F(k === 'recto' ? 'Recto' : 'Verso')} ${R.centrage[k].lr}/${100 - R.centrage[k].lr} · ${R.centrage[k].tb}/${100 - R.centrage[k].tb} (${F('{0} avis', R.centrage[k].n)})`).join(' · ') : '';
+    // Corrections du centrage réunies par ressemblance (cloudflare/avis.js) : la plus fréquente d'abord
+    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Recto' : 'Verso'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
-      <div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
-      <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>
+      ${l.mes ? '' : `<div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
+      <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>`}
       ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte" data-cm="connecter">${F('Me connecter')}</button></div>` : `
       ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
-      ${cf ? `<div class="small">${F('Centrage des visiteurs')} : ${cf}</div>` : ''}
+      ${jn ? `<b>${F('Centrage : {0} sur {1} disent oui', J.oui, jn)}</b>` : ''}${cf ? `<div class="ctr-avl">${cf}</div>` : ''}
       ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible seulement par toi.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
       ${R.signalements >= 3 ? `<div class="banner"><div style="flex:1"><b>${F('Avis masqués au public')}</b><div class="small">${F('Plusieurs visiteurs ont signalé un abus. Masque les avis méchants puis remets l’onglet en ligne.')}</div></div><button type="button" class="btn small" data-av="remettre">${F('Remettre en ligne')}</button></div>` : ''}`}`}
       <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${l.garde ? F('gardé dans ton compte') : F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
@@ -3712,6 +3752,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
       const x = (R.defauts || []).find(y => y.id === b.dataset.id), f = x && (l.faces || {})[x.f]; if (!x || !f) return;
@@ -7452,7 +7493,7 @@ async function supa() {
   sb = window.supabase.createClient(SUPA.url, SUPA.key, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { syncNow(true); setTimeout(avisRattacher, 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     render();
@@ -10321,7 +10362,7 @@ function render(keepFocus) {
   else if (r === 'classeurs' && window.CallItClasseurs) { html = CallItClasseurs.view(parts[1], parts[2]); title = 'Mes classeurs · CallIt!'; } // classeurs.js (12/12/2026)
   else if (r === 'stats') { html = viewStats() + barreOrdi(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
-  else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
   else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
