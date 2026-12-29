@@ -260,6 +260,13 @@
     return `<div class="rv-en" data-k="${esc(k)}"><div class="rv-en-h"><b>${esc(tr('Enchères qui finissent bientôt'))}</b><span class="small">${esc(tr(partner ? 'Liens partenaires eBay' : 'Liens externes'))}</span></div><div class="rv-en-c">${enchCorps(fs, ENCH.get(k).d)}</div></div>`;
   }
 
+  // Les mêmes enchères pour « Mes enchères » (encheres.js)
+  function encheresFavs() {
+    const fs = myFavs().slice(0, 6); if (!fs.length) return null;
+    const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, qs = fs.map(enchQuery), p = new URLSearchParams({ m, sport: GAME === 'sport' ? '1' : '0' }); qs.forEach(q => p.append('q', q));
+    return { k: [GAME, ...qs].join('|'), lire: () => fetch(SHARE_API + '/api/ebay/encheres?' + p).then(r => r.ok ? r.json() : null).catch(() => null).then(d => d && d.listes) };
+  }
+
   // Vitrine en haut de « Tes préférés » : la carte la plus cotée du dernier nom touché (hauteur fixe, rien ne bouge en dessous)
   const VIT = { cur: null, anim: false };
   const topCards = new WeakMap();
@@ -466,7 +473,7 @@
 
   // Profil : la liste de ses préférés du jeu affiché, modifiable à tout moment
   const prefsRow = () => { const fs = myFavs(); return `<a class="setrow" href="#/preferes" style="text-decoration:none"><span><b style="font-size:var(--t-m)">${esc(tr('Mes préférés'))}</b><div class="small">${esc(fs.length ? fs.map(favLabel).slice(0, 4).join(', ') + (fs.length > 4 ? '…' : '') : tr('Univers, sets, personnages ou joueurs que tu suis'))}</div></span>${icon('heart')}</a>`; };
-  window.CallItRevenus = { intro: introHtml, introReset: () => { INTRO.q = ''; }, home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
+  window.CallItRevenus = { encheresFavs, intro: introHtml, introReset: () => { INTRO.q = ''; }, home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
 
   /* ---------- Première ouverture : « Tes préférés » de chaque jeu choisi (12/12/2026, Jérémie) ----------
      Un écran par jeu coché sur « Tes jeux ». Les cartes des autres jeux ne sont pas encore chargées : on propose la

@@ -81,7 +81,7 @@
     let corps;
     if (faces.length) {
       const N = ctrNote(), ce = N.etat;
-      corps = `<div class="mc-l"><span>${F('Note maximale espérée')}</span><b class="num mc-gros">${N.hi}</b>${N.lo < N.hi ? `<span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
+      corps = `<div class="mc-l"><span>${F('Note maximale espérée')}</span><b class="num mc-gros">${N.hi}</b></div>
         ${N.cond && ce ? `<span class="small">${F('État')} <b>${esc(N.cond)}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}
         <button type="button" class="btn small" data-mc="analyse" style="align-self:flex-start">${F('Voir l’analyse complète')}</button>`;
     } else if (wait) corps = `<span class="small">${F('Analyse en cours…')}</span>`;

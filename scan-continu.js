@@ -1052,16 +1052,16 @@
       grade: 'Candidate à un 10 si le centrage est bon aussi. À faire grader seulement si la carte vaut cher ou est très rare.' },
     NM: { sum: 'Presque parfaite : au plus un ou deux défauts minuscules, comme un petit point blanc sur un bord.',
       pts: [['Coins', 'Pointus. Au plus un coin à peine touché.'], ['Bords', 'Un ou deux points blancs minuscules au maximum, souvent au dos.'], ['Surface', 'Rien à l’œil nu. Au plus une rayure très fine en inclinant.'], ['Plis', 'Aucun, rien de froissé.']],
-      grade: 'Plutôt un 8 ou un 9 : dès qu’il y a un point blanc, le 10 devient rare. À faire grader seulement si la carte vaut cher ou est très rare.' },
+      grade: 'Le 10 est possible si elle est parfaite : dès qu’il y a un point blanc, il devient rare. À faire grader seulement si la carte vaut cher ou est très rare.' },
     EX: { sum: 'Petits défauts visibles : bords ou coins un peu blanchis, légères rayures. Aucun pli.',
       pts: [['Coins', 'Un ou plusieurs coins un peu blanchis ou émoussés.'], ['Bords', 'Plusieurs points blancs, visibles sans chercher.'], ['Surface', 'Quelques rayures légères qui se voient en inclinant.'], ['Plis', 'Aucun.']],
-      grade: 'Plutôt un 6 ou un 7. Grader coûte au moins 35 à 40 € : seulement pour une carte très chère ou très rare.' },
+      grade: 'Grader coûte au moins 35 à 40 € : seulement pour une carte très chère ou très rare.' },
     GD: { sum: 'Usure nette : coins et bords blanchis, rayures sur la surface. Aucun pli.',
       pts: [['Coins', 'Blanchis et un peu arrondis.'], ['Bords', 'Des points blancs sur presque tout le tour.'], ['Surface', 'Rayures visibles à l’œil nu, la carte brille moins.'], ['Plis', 'Aucun.']],
-      grade: 'Autour de 4 ou 5. Pas rentable, sauf pour une carte très chère ou très rare.' },
+      grade: 'Pas rentable, sauf pour une carte très chère ou très rare.' },
     LP: { sum: 'Bien jouée : forte usure, petit pli ou marque possibles.',
       pts: [['Coins', 'Usés, parfois un peu abîmés.'], ['Bords', 'Usure tout le tour, petites éraflures.'], ['Surface', 'Rayures et petites marques.'], ['Plis', 'Un petit pli ou une petite marque possible.']],
-      grade: 'Autour de 2 à 4. À ne pas faire grader, sauf pour une carte très chère ou très rare, comme une ancienne carte recherchée.' },
+      grade: 'À ne pas faire grader, sauf pour une carte très chère ou très rare, comme une ancienne carte recherchée.' },
     PL: { sum: 'Très jouée : plis, marques, salissures. La carte reste entière.',
       pts: [['Coins', 'Très usés.'], ['Bords', 'Très usés, parfois abîmés.'], ['Surface', 'Salissures, traces de doigts, rayures marquées.'], ['Plis', 'Un ou plusieurs plis bien visibles.']],
       grade: 'À ne pas faire grader.' },
@@ -1093,7 +1093,7 @@
       <div class="sc-ghead"><div class="sc-gname"><i style="--c:${COND_COL[GSEL]};--t:${COND_TXT[GSEL] || '#fff'}">${GSEL}</i><b>${esc(condName(GSEL))}</b></div><span>${esc(tr(g.sum))}</span></div>
       <div class="sc-gval"><div class="between small"><span>${esc(tr('Valeur'))}</span><b>${esc(pct >= 100 ? tr('La cote de référence') : F('≈ {0} % de la cote Near Mint', pct))}</b></div><div class="sc-meter"><span style="width:${pct}%;background:${COND_COL[GSEL]}"></span></div></div>
       <div class="sc-gpts">${g.pts.map(([t, d]) => `<div class="sc-gpt"><div class="sc-gpt-h">${ptIcon(t)}<b>${esc(tr(t))}</b></div><span>${esc(tr(d))}</span></div>`).join('')}</div>
-      <div class="sc-gverdict ${vc}"><div class="sc-gverdict-h"><span class="small">${esc(tr('Gradation'))}</span><b>${esc(tr(vt))}</b></div><span>${esc(tr(g.grade))}</span></div>
+      <div class="sc-gverdict ${vc}"><div class="sc-gverdict-h"><span class="small">${esc(tr('Gradation'))}</span><b>${esc(psaDe(GSEL))}</b></div><span>${esc(tr(g.grade))}</span></div>
     </div>
     <div class="sc-ghow"><b>${esc(tr('Pour vérifier'))}</b><span>${esc(tr('Pose la carte sous une lampe, recto puis verso, et incline-la doucement : les rayures et les plis apparaissent dans le reflet.'))}</span><span>${esc(tr('En cas de doute entre deux états, choisis le moins bon.'))}</span><span>${esc(tr('Le centrage ne compte pas dans l’état sur Cardmarket, mais il compte beaucoup pour une gradation.'))} <a href="#/centrage">${esc(tr('Mesurer le centrage'))}</a></span></div>`;
   }
