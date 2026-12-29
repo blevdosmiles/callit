@@ -3020,13 +3020,16 @@ function ctrPrixGrader(N) {
      au mieux sauf si elle vaut 4 fois les frais) ;
      sinon la phrase seule, sans le mot Verdict. */
   const frS = fr != null ? fraisDe(brut + fr) : null, seuil = frS != null ? eur(brut + frS) : null;
-  let verdict, sansV = false;
-  if (gHi == null && ((frS != null && brut < frS) || (agRecente(c) && hi <= 8) || (hi <= 7 && !(frS != null && brut >= 4 * frS)))) verdict = seuil ? F('plutôt non, il faudrait la vendre plus de {0} en PSA {1}.', seuil, hi) : F('plutôt non, PSA {0} au mieux.', hi);
+  let verdict, sansV = false, non = false;
+  if (gHi == null && ((frS != null && brut < frS) || (agRecente(c) && hi <= 8) || (hi <= 7 && !(frS != null && brut >= 4 * frS)))) { non = true; verdict = seuil ? F('plutôt non pour la revente, il faudrait la vendre plus de {0} en PSA {1}.', seuil, hi) : F('plutôt non, PSA {0} au mieux.', hi); }
   else if (gHi == null) { sansV = true; verdict = seuil ? F('À faire grader si tu peux la vendre plus de {0} en PSA {1}.', seuil, hi) : ''; }
   else if (gLo != null && gLo > 0) verdict = F('ça vaut le coup, même en PSA {0} elle vaudrait environ {1} de plus qu’en brut.', lo, eur(gLo));
   else if (gHi > 0) verdict = lo < hi ? F('à tenter seulement pour un PSA {0} (environ {1} de plus), en PSA {2} tu y perds.', hi, eur(gHi), lo) : F('ça vaut le coup, environ {0} de plus qu’en brut.', eur(gHi));
-  else verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.');
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  else { non = true; verdict = F('garde-la ou vends-la en brut, la gradation coûterait plus qu’elle ne rapporte.'); }
+  /* Pas rentable chez PSA, mais on peut vouloir la grader pour soi (29/12/2026, Jérémie : « si c'est pour la protéger et l'embellir, les sociétés qui font payer moins cher ») :
+     la société la moins chère du pays, envoi compris. Rien si c'est PSA ou s'il faut passer la douane. */
+  const gf = non ? gradeFee(brut) : null, pourSoi = gf && gf.g.name !== 'PSA' && !gradeCustoms(gf.g) ? F('Pour la protéger et l’embellir, c’est dès {0} chez {1}, envoi compris.', eurR(gf.fee + GRADE_SHIP), gf.g.name) : '';
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<span><small>${esc(l)}</small><b class="num">${esc(v)}</b></span>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('En brut : cote CallIt!. Gradé : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
