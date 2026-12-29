@@ -177,6 +177,9 @@
     });
     /* Numéro affiché (nn), 22/12/2026, Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? » : le défaut du
        verso qui est le même endroit qu'un défaut du recto porte son numéro ; les autres se suivent. n reste le repère interne. */
+    // Rangés par partie, coins puis bords puis surface, recto d'abord (29/12/2026, Jérémie : « mieux trié et ordonné ») : les numéros
+    // affichés suivent cet ordre partout (planche, un par un, carte de l'analyse). n ne bouge pas.
+    const ORD = { coins: 0, bords: 1, surface: 2 }; out.sort((a, b) => ORD[a.k] - ORD[b.k] || a.n - b.n);
     try { const d = jumeaux(out), par = {}; let m = 0; out.forEach(it => { if (!d.has(it.n)) par[it.n] = it.nn = ++m; }); out.forEach(it => { if (d.has(it.n)) it.nn = par[d.get(it.n)] || ++m; }); } catch (er) { out.forEach(it => { it.nn = it.n; }); }
     return out;
   }
@@ -318,11 +321,12 @@
        l'enlève », puis « le griser une fois qu'on appuie sur moins, ça évite d'avoir à bouger les trucs » : chaque gros plan a son
        « − » ; le défaut retiré reste à sa place, en gris, avec un « + » pour le remettre. Toucher le gros plan l'ouvre sur la carte. */
     const estNon = it => !!(it.e && it.e.v === 'no');
-    const tSous = it => it.e && it.e.mv && it.e.v !== 'no' ? Fx('déplacé par toi') : estNon(it) ? Fx('Retiré') : it.ai != null ? Fx('Ajouté par toi') : fx.length > 1 ? Fx(it.f === 'verso' ? 'Verso' : 'Recto') : Fx(CRIT[it.k]);
+    const tSous = it => it.e && it.e.mv && it.e.v !== 'no' ? Fx('déplacé par toi') : estNon(it) ? Fx('Retiré') : it.ai != null ? Fx('Ajouté par toi') : fx.length > 1 ? Fx(it.f === 'verso' ? 'Verso' : 'Recto') : '';
     const validerTxt = () => { const n = new Set(items().filter(it => !estNon(it)).map(it => it.nn)).size; return n > 1 ? Fx('Valider {0} défauts', n) : n ? Fx('Valider 1 défaut') : Fx('Valider'); };
     const tmHtml = it => { const non = estNon(it); return `<button type="button" class="dv2-tm" data-dv="${it.ai != null ? 'annule' : 'bascule'}" data-n="${it.n}" aria-label="${esc(Fx(non ? 'Remettre ce défaut' : 'Retirer ce défaut'))}">${non ? '+' : '−'}</button>`; };
     const tuile = it => `<div class="dv2-t${it.e ? ' ' + it.e.v : ''}" data-n="${it.n}"><div class="dv2-tw"><button type="button" class="dv2-tb" data-dv="${it.ai != null ? 'rien' : 'voir'}" data-n="${it.n}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}"><canvas width="10" height="10"></canvas><i>${it.nn}</i></button>${tmHtml(it)}</div><b>${esc(titre(it))}</b><small>${esc(tSous(it))}</small></div>`;
-    const grilleHtml = () => `<div class="dv2-grille">${items().map(tuile).join('')}</div>`;
+    // Un titre par partie (Coins, Bords, Surface), sauf si une seule partie est montrée
+    const grilleHtml = () => { const L = items(); return `<div class="dv2-grille">${K ? L.map(tuile).join('') : ['coins', 'bords', 'surface'].map(k => { const l = L.filter(it => it.k === k); return l.length ? `<p class="dv2-gh">${Fx(CRIT[k])}</p>` + l.map(tuile).join('') : ''; }).join('')}</div>`; };
     const ims = {}; // une image chargée par photo, pour tous ses gros plans
     const grilleDraw = () => items().forEach(it => { const cv = d.querySelector(`.dv2-t[data-n="${it.n}"] canvas`); if (!cv) return;
       const im = ims[it.img] || (ims[it.img] = Object.assign(new Image(), { src: it.img }));
