@@ -177,7 +177,7 @@
       const go = canPip() ? 'Démarrer' : 'Connecter le live';
       steps = step(1, 'Ouvre le live eBay dans un autre onglet', '')
         + step(2, 'Connecte l’onglet du live', `<p>${esc(F('Clique sur « {0} », puis choisis l’onglet du live dans la fenêtre de Chrome.', tr(go)))}</p>
-          <div class="lv-hwhy"><b>Pourquoi choisir l’onglet ?</b> <span>Aucun site ne peut voir tes onglets sans ton accord. Chrome te demande donc lequel montrer : CallIt! ne voit que celui-là, et seulement quand tu cliques.</span></div>`)
+          <div class="lv-hwhy"><span>CallIt! ne voit que cet onglet, et seulement quand tu cliques.</span></div>`)
         + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace.</p>');
     } else {
       const android = /Android/i.test(navigator.userAgent), bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
