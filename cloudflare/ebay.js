@@ -780,16 +780,17 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
   const photos = [it.image, ...(it.additionalImages || [])].filter(x => x && x.imageUrl).map(x => grande(x.imageUrl)).slice(0, 12);
   const enchere = (it.buyingOptions || []).includes('AUCTION');
   const p = enchere && it.currentBidPrice ? it.currentBidPrice : it.price;
-  // Gardée 1 h au plus (eBay : une annonce affichée ne doit pas avoir plus de 6 h de retard)
+  // Gardée 1 h au plus (eBay : une annonce affichée ne doit pas avoir plus de 6 h de retard) ; une enchère 10 min, 2 min dans sa dernière heure (30/12/2026)
+  const garde = !enchere ? 3600 : Date.parse(it.itemEndDate) - Date.now() < 36e5 ? 120 : 600;
   const rep = json({
     id, marche, domaine: DOMAINES[marche] || 'fr',
     titre: String(it.title || '').slice(0, 120),
     prix: p && p.value ? +p.value : null, devise: p && p.currency || null, enchere,
-    fin: it.itemEndDate || null,
+    fin: it.itemEndDate || null, encheres: enchere ? it.bidCount || 0 : null,
     photos, url: it.itemWebUrl || null, lu: new Date().toISOString(),
     // Avis du vendeur, pour « Points à vérifier » (17/12/2026) : ici 0 avis est gardé (vendeur tout neuf), contrairement aux listes
     vendeurAvis: it.seller && it.seller.feedbackScore != null ? { n: +it.seller.feedbackScore || 0, pc: +it.seller.feedbackPercentage || 0 } : null,
-  }, 200, 'public, max-age=3600');
+  }, 200, `public, max-age=${garde}`);
   ctx.waitUntil(cache.put(cle, rep.clone()));
   return rep;
 }
