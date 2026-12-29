@@ -2323,3 +2323,6 @@ html.premiere #app > .loading .sub { display: none; }
 @media (prefers-reduced-motion: reduce) { .fig-im .seal-photo { transition: none; } }
 
 .cnd-psa { font-size: var(--t-s); font-weight: 400; color: var(--text2); margin-top: 4px; } .cnd-psa:empty { display: none; }
+
+/* « Note CallIt! » sur la nébuleuse (29/12/2026) : le nom se lit en blanc, « It! » en vert clair */
+@media (max-width: 899px) { .ctr-hero .logo .call { color: #fff; } .ctr-hero .logo .it { color: #6fe0a4; } }

@@ -168,7 +168,7 @@
     const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => s[x] - s[y])[0], seule = e.faces.length < 2;
     const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
     const n = Math.min(...l.map(x => x[0])), p = l.find(x => x[0] === n);
-    return { v: n, n: chiffre(n), why: n >= 10 ? '' : p[1] };
+    const ps = psa(e, R); return { v: n, n: chiffre(n), why: n >= 10 ? '' : p[1], psa: ps ? psaTxt(ps) : '', psaHi: ps ? ps.hi : 10 };
   }
 
   // Avec des gros plans, la réponse n'a pas de code de défaut : il se lit dans son texte (« pli vertical », « rayures fines »)
@@ -186,16 +186,23 @@
     }));
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
-  function mot(k, s, zs, partout) {
+  // Une seule échelle de couleur pour les 4 notes : une note plus basse n'est jamais plus douce qu'une plus haute
+  const teinte = n => n >= 9 ? 'ok' : n >= 7 ? 'mid' : 'loss';
+  // Le mot, la couleur et le chiffre d'un critère viennent tous de sa note sur 10
+  function mot(k, n, zs, partout) {
     const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
-    if (k === 'surface' && partout && !types.length) return F('Rayures partout'); // endroit non donné : le constat sans vignette
-    if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : s >= 5 ? F('À vérifier') : F(s === 4 ? 'Légère usure' : s === 3 ? 'Rayée' : 'Marquée');
-    return F(s >= 4 ? 'Points blancs' : CTR_CRIT_WORD[s]);
+    if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : partout ? F('Rayures partout') : F(n >= 9 ? 'À vérifier' : n >= 7 ? 'Légère usure' : n >= 5 ? 'Rayée' : 'Marquée');
+    return F(n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
-  const vignette = (z, i) => `<button type="button" class="ctr-zoom ae-v" data-ae-zoom="${z.k}" data-i="${i}" aria-label="${esc(F('Agrandir') + (z.q ? ' : ' + z.q : ''))}" style="${ctrZoomBg(z, 44)}">${ctrRond(z)}</button>`;
-  const ligne = (pic, lab, pill, cls, vs, n) => `<div class="ae-l">${pic}<b>${lab}</b><span class="ae-p">${vs.length === 1 ? vs[0] : ''}<span class="av-pill ${cls}">${pill}</span>${n == null ? '' : `<span class="ae-n">${chiffre(n)}</span>`}</span>${vs.length > 1 ? `<span class="ae-vs">${vs.join('')}</span>` : ''}</div>`;
-
+  /* Une ligne du compte rendu : LA MÊME pour une carte scannée (app.js, analyse complète) et une annonce (29/12/2026, Jérémie : « ça doit être
+     le même scan tout le temps, sinon on risque d'avoir des problèmes lors des mises à jour »). Ne pas en refaire une autre ailleurs.
+     x : { k, lab, mot, cls, n, zs, det } ; det : le détail ouvert au toucher (défauts entourés, phrase). */
+  function ligne(x) {
+    const zs = x.zs || [], z0 = zs[0], th = z0 ? `<span class="ctr-th${zs.length > 1 ? ' n' : ''}"${zs.length > 1 ? ` data-n="${zs.length}" aria-label="${esc(F('{0} défauts', zs.length))}"` : ''} style="${ctrZoomBg(z0, 34)}">${zs.length > 1 ? '' : ctrRond(z0)}</span>` : '';
+    const tete = `${x.pic || CTR_PICTO[x.k]}<b>${x.lab}</b><span class="ae-p">${th}<span class="av-pill ${x.cls}">${x.mot}</span></span><span class="ae-n">${x.n == null ? '' : chiffre(x.n)}</span>`;
+    return x.det ? `<details class="ae-l"><summary>${tete}<span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ae-d">${x.det}</div></details>` : `<div class="ae-l"><div class="ae-s">${tete}</div></div>`;
+  }
   // Ce qu'un critère montre : ses défauts, sa note sur 5, rien de visible, ou une photo qui ne permet pas de le juger
   function constat(e, k) {
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), coinsVus = e.faces.every(x => +x.f.px >= COINS_PX || x.coins.size === 4);
@@ -207,22 +214,39 @@
   }
   function lignes(e, R) {
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), sn = sousNotes(e, R), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
-    ['surface', 'bords', 'coins'].forEach(k => {
-      const { zs, s, rien, nonVu } = constat(e, k);
-      if (!rien) {
-        if (s < 5) vu = true; if (k === 'surface' && zs.some(z => z.type === 'pli')) non = [];
-        out.push(ligne(CTR_PICTO[k], F(LAB[k]), mot(k, s, zs, e.faces.some(x => x.j.raye_partout)), s <= 2 ? 'loss' : s === 5 ? 'pv' : 'mid', zs.map(vignette), sn[k]));
-      } else if (nonVu) non.push(LAB[k]);
-      else out.push(ligne(CTR_PICTO[k], F(LAB[k]), F('Rien de visible'), 'pv', [], sn[k]));
-    });
     if (sn.centrage != null) { // le chiffre montré est celui de la face qui donne la sous-note
       const m = ['recto', 'verso'].filter(k => R[k] && R[k].ok).map(k => { const w = Math.max(R[k].lr, 100 - R[k].lr, R[k].tb, 100 - R[k].tb); return { k, w, n: k === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w) }; }).sort((x, y) => x.n - y.n)[0];
-      out.push(ligne(CTR_PICTO.ctr, F(LAB.centrage), `${m.k === 'verso' ? F('Dos') + ' ' : ''}${m.w}/${100 - m.w}`, sn.centrage >= 9 ? 'ok' : sn.centrage >= 7 ? 'mid' : 'loss', [], sn.centrage));
+      out.push(ligne({ k: 'ctr', lab: F(LAB.centrage), mot: `${m.k === 'verso' ? F('Dos') + ' ' : ''}${m.w}/${100 - m.w}`, cls: teinte(sn.centrage), n: sn.centrage }));
     }
+    ['coins', 'bords', 'surface'].forEach(k => {
+      const { zs, s, rien, nonVu } = constat(e, k), n = sn[k];
+      if (!rien) {
+        if (s < 5) vu = true; if (k === 'surface' && zs.some(z => z.type === 'pli')) non = [];
+        out.push(ligne({ k, lab: F(LAB[k]), mot: mot(k, n, zs, e.faces.some(x => x.j.raye_partout)), cls: s === 5 && n >= 9 ? 'pv' : teinte(n), n, zs, det: ctrZooms(zs, (z, i) => `data-ae-zoom="${k}" data-i="${i}"`) }));
+      } else if (nonVu) non.push(LAB[k]);
+      else out.push(ligne({ k, lab: F(LAB[k]), mot: F('Rien de visible'), cls: 'pv', n }));
+    });
     FACES.forEach(k => { if (!e.faces.some(x => x.face === k)) non.push(k === 'recto' ? 'Recto' : 'Dos'); });
-    if (non.length) out.push(ligne(OEIL, F('Non vérifiable'), non.map(t => F(t)).join(' · '), 'pv', []));
+    if (non.length) out.push(ligne({ pic: OEIL, lab: F('Non vérifiable'), mot: non.map(t => F(t)).join(' · '), cls: 'pv' }));
     return { html: out.join(''), vu, petite: px < PETITE };
   }
+  /* Les défauts sur la photo, avec les mêmes cercles numérotés et le même œil que la carte du Scanner (defauts.js) ; un cercle ouvre
+     le gros plan. L'œil les cache pour revoir les traits du centrage. */
+  let caches = false;
+  function reperes(a, c, face) {
+    const e = resultat(a, c); if (!e) return '';
+    const l = ['coins', 'bords', 'surface'].flatMap(k => zones(e, k).map((z, i) => ({ z, k, i }))).sort((x, y) => FACES.indexOf(x.z.face) - FACES.indexOf(y.z.face)); if (!l.length) return '';
+    return l.map((x, n) => x.z.face !== face ? '' : `<button type="button" class="dcar-p" data-ae-zoom="${x.k}" data-i="${x.i}" style="left:${x.z.x.toFixed(2)}%;top:${x.z.y.toFixed(2)}%" aria-label="${esc(F('Défaut n° {0}', n + 1))}">${n + 1}</button>`).join('')
+      + `<button type="button" class="dcar-t" data-ae-oeil="1" aria-pressed="${!caches}" aria-label="${esc(F('Défauts'))}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.500 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>`;
+  }
+  const oeil = () => { caches = !caches; };
+  // La note PSA possible, à côté de la note CallIt! : la même fourchette que l'analyse d'une carte scannée (ctrNote)
+  function psa(e, R) {
+    const ctr = FACES.filter(k => R && R[k] && R[k].ok).map(k => R[k].psa).filter(v => v >= 1), ps = e.faces.map(x => x.j.psa).filter(p => Array.isArray(p) && p.length === 2 && p.every(v => v >= 1 && v <= 10));
+    if (!ps.length) return null;
+    const hi = Math.min(e.faces.length < 2 ? CTR_UNE_FACE : 10, ...ctr, ...ps.map(p => Math.max(...p))); return { hi, lo: Math.min(hi, ...ps.map(p => Math.min(...p))) };
+  }
+  const psaTxt = p => p.lo < p.hi ? F('PSA {0} à {1}', p.lo, p.hi) : `PSA ${p.hi}`;
 
   let attendu = null; // compte dont les droits ont déjà été demandés depuis l'écran (une seule fois, le toucher redemande)
   // Le bloc sous le centrage : le bouton, puis le résultat. annonce : l'état écrit par le vendeur dans le titre ('' s'il ne dit rien)
@@ -253,5 +277,5 @@
   // « Me connecter » : la personne revient sur la même annonce
   function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, ligne, mot, teinte, zones, psaTxt, reperes, oeil, caches: () => caches };
 })();

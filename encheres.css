@@ -113,15 +113,15 @@
 .ae-pro { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .ae { display: flex; flex-direction: column; padding-top: 12px; border-top: 1px solid var(--line-soft); }
 .ae-h { display: flex; justify-content: space-between; align-items: center; gap: 4px 10px; flex-wrap: wrap; padding-bottom: 8px; }
-.ae-l { padding: 6px 0; display: grid; grid-template-columns: 22px auto minmax(0, 1fr); gap: 0 10px; align-items: center; min-height: 44px; border-top: 1px solid var(--line-soft); }
-.ae-l b { font-weight: 600; }
+.ae-l { border-top: 1px solid var(--line-soft); }
+.ae-l > summary, .ae-s { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) 30px 12px; gap: 0 8px; align-items: center; min-height: 48px; padding: 4px 0; list-style: none; } .ae-l > summary { cursor: pointer; } .ae-l > summary::-webkit-details-marker { display: none; }
+.ae-l b { font-weight: 600; } .ae-l[open] .ctr-chev { transform: rotate(90deg); }
+.ae-d { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 0 0 12px 30px; font-size: 13px; }
 .ae-p { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
 .ae-p .av-pill { white-space: normal; text-align: right; }
 .ae-n { min-width: 30px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 .av-note b small { font-family: var(--sans, inherit); font-size: 14px; font-weight: 600; color: var(--text2); margin-left: 2px; }
 .av-pill.pv { color: var(--text2); background: var(--chip); }
-.ae-vs { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 0 4px; }
-button.ctr-zoom.ae-v { width: 44px; height: 44px; border-radius: 8px; }
 .av-prixrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .av-live { display: inline-flex; gap: 6px; align-items: center; font-size: var(--t-s); font-weight: 600; color: var(--text2); }
 .av-live svg { flex: none; color: var(--muted); }
@@ -310,3 +310,6 @@ button.ctr-zoom.ae-v { width: 44px; height: 44px; border-radius: 8px; }
 .en-ana { display: grid; gap: 4px; padding: 8px 12px; margin: 4px 0; border-radius: var(--r-s); background: var(--soft2, #f7f7f5); } .en-ana > .en-r > b { font-size: var(--t-m); color: var(--ink); } .en-ana > .en-r small { font-weight: 500; color: var(--text2); }
 .en-4 { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .en-4 > span { display: grid; } .en-4 small { font-size: 12px; color: var(--text2); } .en-4 b { font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
 :root[data-theme="dark"] .en-ana { background: var(--card-bg); }
+/* Défauts sur la photo de l'annonce : mêmes cercles et même œil que la carte du Scanner (defauts.css) ; les traits du centrage s'effacent */
+.av-ctr-img .dcar-t { right: 8px; bottom: 8px; } .av-ctr-img.dcar-on .ctr-line { display: none; }
+.av-ctr-img.dcar-on .av-count { display: none; } .av-ctr-img .dcar-p { z-index: 4; }

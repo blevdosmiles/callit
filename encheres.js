@@ -309,15 +309,16 @@
     const ok = ['recto', 'verso'].map(k => R[k]).filter(x => x && x.ok), psaC = Math.min(...ok.map(x => x.psa)), psaE = ETAT_PSA[ref.cc || 'NM'] || 10, note = Math.min(psaC, psaE);
     const etat = pastille(ref.cc || 'NM'); // état en couleur (18/12/2026)
     const AE = window.CallItAnnonceEtat, vu = AE && !ref.gr ? AE.note(a, c, R, psaE, etat) : null; // défauts lus sur les photos (annonce-etat.js)
+    const rep = vu ? AE.reperes(a, c, face) : ''; // les défauts entourés sur la photo, comme sur la carte du Scanner
     const why = psaE < psaC ? F('limitée par l’état {0}', etat) : psaC < psaE ? F('limitée par le centrage') : F('centrage et état {0}', etat);
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, g = m && m.notes && m.notes.PSA && m.notes.PSA[note];
     const gp = g && g.med ? prixUser(g.med, m.devise) : null;
     const grade = gp != null ? `<span class="small av-gp">${F('En PSA {0} : {1} demandés sur eBay', note, prixEn(gp))}</span>` : '';
-    return `<div class="av-ctr"><div class="av-ctr-img" data-v="${face}${f.i}" data-de="p${f.i}" data-q="${f.q ? f.q.flat().map(v => v.toFixed(4)).join() : ''}" style="aspect-ratio:${f.w} / ${f.h}"><img src="${f.url}" alt="${esc(F('Photo du vendeur'))}">${traitsDe(f.L)}${tag}</div>
+    return `<div class="av-ctr"><div class="av-ctr-img${rep && !AE.caches() ? ' dcar-on' : ''}" data-v="${face}${f.i}" data-de="p${f.i}" data-q="${f.q ? f.q.flat().map(v => v.toFixed(4)).join() : ''}" style="aspect-ratio:${f.w} / ${f.h}"><img src="${f.url}" alt="${esc(F('Photo du vendeur'))}">${traitsDe(f.L)}${tag}${rep}</div>
       <div class="av-ctr-info">${faces}
         ${rapports(f)}
         <span class="small av-auto">${f.main ? '' : F('Traits posés tout seuls, à vérifier')}</span>
-        ${ref.gr ? '' : `<div class="av-note"><span class="small">${vu ? F('Note {0}', logo(12)) : F('Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? vu.why : why}</span>${vu ? '' : grade}</div>`}
+        ${ref.gr ? '' : `<div class="av-note"><span class="small">${vu ? F('Note {0}', logo(12)) : F('Note possible')}</span><b>${vu ? `${vu.n}<small>/10</small>` : 'PSA ' + note}</b><span class="small">${vu ? [vu.psa, vu.why].filter(Boolean).join(' · ') : why}</span>${vu ? '' : grade}</div>`}
         <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Ajuster les traits')}</button>
       </div></div>`;
   }
@@ -365,7 +366,7 @@
      gradation PSA et l'envoi (mêmes tarifs que l'écran « À grader ? »). Rien n'est estimé : des prix affichés, côte à côte. */
   function aGrader(c, ref, a) {
     const AE = window.CallItAnnonceEtat, R = chk.ctr, vu = AE && a && !ref.gr && R && R !== 'wait' ? AE.note(a, c, R, ETAT_PSA[ref.cc || 'NM'] || 10, '') : null; if (!vu) return '';
-    const g = vu.v >= 9.5 ? 10 : Math.floor(vu.v), m = chk.m && chk.m !== 'wait' ? chk.m : null, n = m && m.notes && m.notes.PSA && m.notes.PSA[g];
+    const g = Math.min(vu.psaHi, vu.v >= 9.5 ? 10 : Math.floor(vu.v)), m = chk.m && chk.m !== 'wait' ? chk.m : null, n = m && m.notes && m.notes.PSA && m.notes.PSA[g];
     const ligne = (v, cls, t) => `<div class="av-gr"><b>${F('À grader ?')}</b><span class="av-pill ${cls}">${F(v)}</span><span class="small">${t}</span></div>`;
     if (g <= 7) return ligne('Plutôt non', 'loss', F('PSA {0} au mieux.', g));
     const p = parseNum(chk.price), r = rate(userCur()) || 1, gv = n && n.med != null && n.n >= 3 ? enEur(+n.med, m.devise) : null, fr = gv != null ? gradeTier(GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv) : null;
@@ -772,8 +773,9 @@
     ev.preventDefault(); verifier(String(new FormData(ev.target).get('q') || '').trim());
   });
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent], [data-av-ok], [data-av-non], [data-av-caler], [data-av-pas], [data-av-photo], [data-av-prix]'); if (!t || !isCheck()) return;
+    const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-ae-oeil], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent], [data-av-ok], [data-av-non], [data-av-caler], [data-av-pas], [data-av-photo], [data-av-prix]'); if (!t || !isCheck()) return;
     ev.preventDefault();
+    if (t.dataset.aeOeil) { CallItAnnonceEtat.oeil(); draw2(); return; }
     if (t.dataset.aeGo || t.dataset.aeZoom) {
       const c = chk.ref && cardOf(chk.ref.card), AE = window.CallItAnnonceEtat; if (!c || !chk.a || chk.a === 'wait' || !AE) return;
       if (t.dataset.aeGo === 'compte') AE.compte(chk.a, c); else if (t.dataset.aeZoom) AE.zoom(chk.a, c, t.dataset.aeZoom, +t.dataset.i); else AE.lancer(chk.a, c, chk.ctr, '#/annonce?' + new URLSearchParams({ lien: chk.url, titre: chk.title }), draw2);
