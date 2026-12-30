@@ -333,3 +333,16 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 @media (min-width: 900px) { .vc-deux > .vc-face-g { grid-column: 1; grid-row: 1 / span 9; } }
 .vc-face-g { display: flex; flex-direction: column; gap: 8px; text-align: center; }
 @media (max-width: 899px) { .vc-deux > .vc-face-g { grid-column: 1 / -1; min-width: 0; } }
+/* Résultat (30/12/2026, Jérémie : « l'image est en dessous du résultat ») : l'image tout de suite, le reste à côté dès qu'il y a la
+   place, dessous sinon ; toujours entière dans l'écran */
+.ctr-fini .vc-image, .vc-deux .vc-image { max-width: min(420px, calc((100vh - 190px) * .8)); }
+@media (min-width: 700px) {
+  #app:has(.vc-image) { max-width: 960px; margin-left: max(0px, calc(50vw - 480px)); }
+  .pad.ctr-fini, .vc-deux:has(.vc-image) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 12px 24px; align-items: start; }
+  .vc-deux:has(.vc-image) > .vc-face-g { grid-column: 1; grid-row: 1 / span 9; }
+  .vc-deux:has(.vc-image) > .stack > * { grid-column: 2; }
+}
+.vc-image .vc-attente { object-fit: contain; padding: 18% 12% 30%; } /* le temps de dessiner l'image : la photo, à la même place */
+.ctr-fini .ctr-notes-l, .ctr-fini .ctr-notes > .small:first-child { display: none; } /* déjà écrits en grand sur l'image */
+.ctr-fini .ctr-notes { border: 0; padding-top: 0; margin-top: 0; }
+@media (min-width: 700px) { .pad.ctr-fini { column-gap: 24px !important; } }
