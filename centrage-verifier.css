@@ -312,8 +312,8 @@
 body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))); bottom: auto; } /* en bas, il couvrait les boutons */
 .vg-site { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.1; } .vg-site small { font-size: 11px; font-weight: 600; color: var(--muted); }
 .vg-top .title { flex: 1; min-width: 0; white-space: nowrap; } .vg-top { gap: 8px; }
-/* Le même écran sur ordinateur, quand la photo vient d'un lien partagé (30/12/2026, Jérémie : « c'est pas le nouveau centrage ça ») */
-@media (min-width: 900px) {
+/* Le même écran sur ordinateur, quand la photo vient d'un lien partagé (30/12/2026, Jérémie : « c'est pas le nouveau centrage ça »), puis dans le Scanner */
+@media (min-width: 700px) {
   #app:has(.vg), #app:has(.vc-image) { max-width: 760px; margin-left: max(0px, calc(50vw - 380px)); }
   .pad.vc.vg, .pad.vc.vg.vg-t { --vg-reste: 392px; --vg-loupe: max(200px, min(520px, calc(100vh - var(--vg-reste)))); }
   /* La carte a la hauteur de la loupe ; dessous, les côtés et les flèches sur une ligne */
@@ -346,3 +346,4 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 .ctr-fini .ctr-notes-l, .ctr-fini .ctr-notes > .small:first-child { display: none; } /* déjà écrits en grand sur l'image */
 .ctr-fini .ctr-notes { border: 0; padding-top: 0; margin-top: 0; }
 @media (min-width: 700px) { .pad.ctr-fini { column-gap: 24px !important; } }
+@media (min-width: 700px) { .pad.vc.vg:has(.scn-etapes) { --vg-reste: 404px; } .pad.vc.vg.vg-t:has(.scn-etapes) { --vg-reste: 440px; } } /* les étapes du Scanner et la ligne de type, sans défiler */
