@@ -4244,18 +4244,25 @@ async function ctrShareImage(lang, rr, rv, link) {
 
   const bas = N.corr && N.corr.reel ? 1262 : 1283, h1 = 90, sy = top + slotH + 110, yk = sy + h1 + 12, h2 = bas - yk;
   const bloc = (x, y, w, h) => { g.fillStyle = '#ffffff'; rr2(x, y, w, h, 18); g.fill(); };
-  // La note CallIt! à gauche, l'état et le nombre de défauts à droite
+  /* La note CallIt! à gauche, l'état et le nombre de défauts au milieu, la cote dans cet état à droite (30/12/2026, Jérémie : « un peu vide »).
+     Cote : la même que partout, ajustée à l'état comme dans Ma collection ; datée, car l'image reste. Prix gradé pas mis : ce sont des prix demandés. */
+  const carteC = CTR.key && BYKEY.get(CTR.key), q0 = N.etat && ctrCote(carteC), enEtat = k => arrondi(q0.u * (OWN_COND_K[k] || 1));
+  const cote = q0 ? '≈ ' + [...new Set([N.etat.k2, N.etat.k].map(k => ownMoney(enEtat(k))))].join(' – ') : '';
+  const X2 = cote ? P + 344 : W / 2 + 12, X3 = cote ? P + 688 : W - P;
   bloc(P, sy, W - 2 * P, h1); g.textAlign = 'left';
   { let x = P + 28; const G = N.hi, cm = sy + h1 / 2;
     g.fillStyle = ink; g.font = `700 72px ${serif}`; const tn = virg(nC == null ? G : nC); g.fillText(tn, x, cm + 25); x += g.measureText(tn).width + 20;
     const [av, ap] = T('Note {0}', '\u0001').split('\u0001'); let xx = x; g.font = `700 26px ${sans}`;
     if (nC == null) g.fillText('PSA', xx, cm - 6); else { g.fillText(av, xx, cm - 6); xx += g.measureText(av).width; g.font = `700 27px ${serif}`; g.fillText('Call', xx, cm - 6); xx += g.measureText('Call').width; g.fillStyle = green; g.fillText('It!', xx, cm - 6); if (ap) { xx += g.measureText('It!').width; g.fillStyle = ink; g.font = `700 26px ${sans}`; g.fillText(ap, xx, cm - 6); } }
-    g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G), W / 2 - x + 16), x, cm + 26);
-    const sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '), xd = W / 2 + 40, wd = W - P - 24 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(W / 2 + 12, sy + 22, 1, h1 - 44);
+    g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G), X2 - 12 - x), x, cm + 26);
+    const sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '), xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
     if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; let y = sous ? cm - 6 : cm + 8, q = xd;
       g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('État'), q, y); q += g.measureText(T('État')).width + 10;
-      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; g.font = `600 22px ${sans}`; g.fillText(fit(ctrEtatNom(e, lang, T), xd + wd - q), q, y); }
+      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; const ne = ctrEtatNom(e, lang, T); let fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(ne).width > xd + wd - q && fs-- > 17); g.fillText(fit(ne, xd + wd - q), q, y); }
     if (sous) { g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(sous, wd), xd, cm + 26); }
+    if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Cote'), q, y); q += g.measureText(T('Cote')).width + 10;
+      g.fillStyle = ink; let fs = 26; do g.font = `700 ${fs}px ${serif}`; while (g.measureText(cote).width > xc + wc - q && fs-- > 16); g.fillText(cote, q, y);
+      const quand = T('en état {0}, le {1}', N.etat.code, new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })); fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(quand).width > wc && fs-- > 16); g.fillStyle = muted; g.fillText(quand, xc, cm + 26); }
   }
   const css = getComputedStyle(document.documentElement), coul = z => css.getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff';
   // Un petit picto par type de défaut (30/12/2026, Jérémie : « un petit picto qui indique mieux les pb »)

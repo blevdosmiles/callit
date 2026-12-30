@@ -6345,6 +6345,7 @@
 "en {0} j": "in {0} d",
 "en {0} jours": "in {0} days",
 "en {0}, sur {1}": "in {0}, on {1}",
+"en état {0}, le {1}": "in {0} condition, {1}",
 "enchère actuelle ou prix": "current bid or price",
 "enchère à {0}": "bid at {0}",
 "environ {0} à {1} jours": "about {0} to {1} days",
