@@ -59,9 +59,6 @@
     if (e.target.closest('[data-act="attente-reessayer"]')) return location.reload();
     // « Signaler le problème » : la fenêtre des bugs, déjà remplie avec l'écran et ce qui n'a pas chargé
     const s = e.target.closest('[data-act="attente-signaler"]'); if (!s || typeof openFeedback !== 'function') return;
-    openFeedback();
-    const ta = document.querySelector('dialog.sheet textarea[name="t"]'); if (!ta) return;
-    ta.value = `${T('Chargement trop long')} (${location.hash || '#/'}) : ${s.dataset.but} ${navigator.onLine === false ? T('(hors connexion)') : ''}`.trim() + '\n';
-    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    openFeedback(`${T('Chargement trop long')} (${location.hash || '#/'}) : ${s.dataset.but} ${navigator.onLine === false ? T('(hors connexion)') : ''}`.trim());
   });
 })();
