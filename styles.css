@@ -1726,7 +1726,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .fb-fab.g { border-right: 1px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; }
   .fb-fab.glisse { border: 1px solid var(--line); border-radius: 12px; }
   .fb-fab svg { flex: none; width: 12px; height: 12px; }
+  .fb-fab.entiere, .fb-fab.entiere.g { width: 48px; height: 48px; margin: 0 12px; border: 1px solid var(--line); border-radius: 50%; color: var(--gain); }
+  .fb-fab.entiere svg { width: 24px; height: 24px; }
 }
+/* Une réponse attend (nous-ecrire.js) */
+.fb-fab.neuf::before { content: ''; position: absolute; top: -2px; left: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--loss); border: 2px solid var(--surface); }
 /* Centrage gardé sur un exemplaire : photos avec leurs traits */
 .ctr-garde-vue:empty { display: none; }
 .ctr-garde-vue { margin-top: 8px; }

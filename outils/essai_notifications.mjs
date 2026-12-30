@@ -95,5 +95,20 @@ console.log('— Analyses en panne —');
   await passe(1, ok); t += 15 * MIN; r = await passe(6, () => J({ erreur: 'demande' }, 400)); v('ancien relais, sans la sonde : aucune fausse alerte', !r.titres.length, r);
 }
 
+// « Nous écrire » (30/12/2026) : message reçu → l'équipe ; réponse → la personne, seulement si elle a un compte
+{
+  const { verifierAlertes } = await import('../cloudflare/alertes.js');
+  let r2 = null; const e3 = { ...env, R2: { get: async () => r2 && { json: async () => JSON.parse(r2) }, put: async (k, x) => { r2 = x; } } };
+  const m = (id, de_nous, texte, user_id, langue = 'it') => ({ id, de_nous, texte, aide_fils: { user_id, langue } });
+  const passe = async () => { appels = []; await verifierAlertes(e3); return appels.filter(a => /notifier/.test(a.url)).map(a => a.corps); };
+  tables = { testeurs: [], stats_admins: [{ user_id: uid(1) }], aide_messages: [m(1, false, 'ancien', null)] };
+  v('nous écrire : premier passage, rien pour les anciens messages', !(await passe()).length);
+  tables.aide_messages.unshift(m(2, false, 'Écris à moi@exemple.it  merci', null));
+  let r = await passe(); v('nous écrire : message reçu, équipe prévenue, sans adresse e-mail', r.length === 1 && r[0].comptes[0] === uid(1) && r[0].texte === 'Écris à … merci' && r[0].lien === '#/messages', r);
+  v('nous écrire : pas deux fois', !(await passe()).length);
+  tables.aide_messages.unshift(m(4, true, 'Corrigé !', uid(7)), m(3, true, 'Réponse', null));
+  r = await passe(); v('nous écrire : réponse, seul le compte est prévenu, dans sa langue', r.length === 1 && r[0].comptes[0] === uid(7) && r[0].titre === 'CallIt! ti ha risposto', r);
+}
+
 console.log(`\n${bilan.filter(Boolean).length} points bons sur ${bilan.length}` + (bilan.every(Boolean) ? '' : ' — DES ÉCHECS'));
 process.exit(bilan.every(Boolean) ? 0 : 1);
