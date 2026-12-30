@@ -9,3 +9,4 @@
 .maj .iconbtn { width: 36px; height: var(--h-s); font-size: var(--t-m); }
 @media (min-width: 700px) { .maj { bottom: 24px; } }
 body:not(:has(.tabs)) .maj { bottom: calc(16px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+@media (max-width: 699px) { body:has(> .maj) .fb-fab { visibility: hidden; } } /* la bulle « Nous écrire » dépassait derrière le bandeau */
