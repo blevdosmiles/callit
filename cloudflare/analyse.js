@@ -170,7 +170,7 @@ async function creer(request, env) {
   for (let n = 0; n < 6 && !code; n++) { const c = nouveauCode(); if (!(await env.R2.head(DOSSIER + c + '.json'))) code = c; }
   if (!code) return json({ erreur: 'réessaie' }, 503);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
-  if (uid) await garder(env, uid, code, a);
+  if (uid) await garder(env, uid, code, a, typeof d.sid === 'string' ? d.sid : ''); // sid : déjà sauvegardée, même ligne dans « Mes analyses »
   // Copie de test d'une PR (….workers.dev) : le lien s'ouvre sur elle, sinon il montrerait la page du vrai site
   const h = new URL(request.url); return json({ code, url: (/\.workers\.dev$/.test(h.hostname) ? h.origin : 'https://callitcards.com') + '/' + code, cle, exp: a.exp, garde: !!uid });
 }
