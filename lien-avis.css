@@ -99,3 +99,4 @@
 .vz-c{position:absolute;left:0;top:0;transform-origin:0 0}.vz-c img{width:100%;height:100%;display:block;object-fit:fill}
 @media(max-width:359px){.vz-f{padding-left:8px;padding-right:8px}.vz .av-seg button{padding:0 8px}}
 @media(max-width:479px){.vz-h:has(.av-seg) .num{font-size:15px}.vz-h .av-seg button{padding:0 8px}}
+.vt-sc{padding:24px 16px}.vt-sc[data-fond=sans]{padding:0;overflow:visible}.vt-sc[data-fond=neb] .av-hint{color:#fff}.vt-sc .vt-p{box-shadow:0 16px 32px -8px rgba(0,0,0,.65)}
