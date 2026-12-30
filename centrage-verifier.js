@@ -17,11 +17,11 @@
   const okF = f => { const i = imgOf(f); return !!(i && CTR.okd.has(i)); };
   const presentes = () => FACES.filter(f => imgOf(f) && LOf(f));
   const fini = () => { const p = presentes(); return p.length > 0 && p.every(okF); };
-  const actif = () => !!(CTR.scan && CTR.mode !== 'analyser');
+  const actif = () => CTR.mode !== 'analyser'; // Scanner, et « Mesurer le centrage » depuis le 30/12/2026 (le même écran pour régler les traits)
   // Photo bloquée (cadenas) : retenue d'une fois sur l'autre ; débloquée par défaut pour que la page défile au doigt (30/11)
   const VC = { fin: false, type: false, lock: (() => { try { return localStorage.getItem('callit-ctr-fige') === '1'; } catch (e) { return false; } })() };
   const SIDES = [['l', 'Gauche'], ['t', 'Haut'], ['r', 'Droite'], ['b', 'Bas']];
-  const etapes = n => window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
+  const etapes = n => CTR.scan && window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
 
   /* ---------- La mesure et les notes, en direct ---------- */
   function mesures() {
@@ -305,19 +305,19 @@
   }
   function viewVerifier(c, res, lines) {
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
-    const autre = FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
+    const autre = CTR.scan && FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
     const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Recto' : 'Verso')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
     const lit = attendCarte(), li = CTR.lien;
     const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
-    const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
-    const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type">${F('Bordure peu visible : vérifie les traits.')}</div>` : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    const inconnue = CTR.scan && !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
+    const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type">${F('Bordure peu visible : vérifie les traits.')}</div>` : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard' || (!CTR.scan && !CTR.recCle)) ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
     const ph = `<div class="vg-photo">${photo(lines + '<div class="vg-zone" aria-hidden="true"></div>')}</div>`;
     return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
-    <div class="pad vc vg${type ? ' vg-t' : ''}">${etapes(1)}${live()}
+    <div class="pad vc vg${type || !CTR.scan ? ' vg-t' : ''}">${etapes(1)}${live()}
       ${res ? barre(ph) : ph}
-      <div class="vg-go">${!ok || lit || li || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
+      <div class="vg-go">${!ok || lit || li || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${CTR.scan ? type : `<div class="vg-bas">${type}<div class="small vc-type"><label class="linkbtn">${F('Choisir une autre photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div></div>`}
     </div>${tabs('')}`;
   }
 
@@ -463,11 +463,13 @@
     const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
     if (ctrCourt(res, okd)) return baseView(params);
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
+    const lignes = () => CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
+    // « Mesurer le centrage » : « C'est bien elle ? » et le résultat restent ceux d'app.js
+    if (!CTR.scan) return okd || (!c && !(window.CallItSport && CallItSport.agInfo(CTR.key)) && CTR.rec && !CTR.rec.sans && CTR.side === 'recto') ? baseView(params) : viewVerifier(c, res, lignes());
     if (fini()) return viewResultat();
-    const lines = CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
     // La face affichée est déjà validée mais l'autre pas : on passe à l'autre, en la calant d'abord si besoin (08/12/2026)
     if (okd) { const f = FACES.find(x => imgOf(x) && !okF(x)); if (f) setTimeout(async () => { ctrFace(f); if (window.CallItScanner && CallItScanner.calerAvant && await CallItScanner.calerAvant(f)) render(); }, 0); }
-    return viewVerifier(c, res, lines);
+    return viewVerifier(c, res, lignes());
   };
   // Après chaque rendu de ces écrans : la loupe, et l'état du bouton ↶ (redresse.js le tient à jour au « change »)
   const baseRender = render;

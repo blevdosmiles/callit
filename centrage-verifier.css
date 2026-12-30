@@ -347,3 +347,5 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 .ctr-fini .ctr-notes { border: 0; padding-top: 0; margin-top: 0; }
 @media (min-width: 700px) { .pad.ctr-fini { column-gap: 24px !important; } }
 @media (min-width: 700px) { .pad.vc.vg:has(.scn-etapes) { --vg-reste: 404px; } .pad.vc.vg.vg-t:has(.scn-etapes) { --vg-reste: 440px; } } /* les étapes du Scanner et la ligne de type, sans défiler */
+.vg-bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; } /* « Mesurer le centrage » : type de carte et autre photo sur une ligne */
+@media (min-width: 700px) { .pad.vc.vg.vg-t:not(:has(.scn-etapes)) { --vg-reste: 416px; } }
