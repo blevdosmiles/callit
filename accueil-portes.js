@@ -305,7 +305,7 @@
   }
   function jour() {
     const sig = jourSig();
-    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = h; suivre(); majVote(); } else e.remove(); } }), 0); }
+    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = vagTenir(h); suivre(); majVote(); } else e.remove(); } }), 0); }
     setTimeout(majVote, 0);
     return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
@@ -318,9 +318,10 @@
   }
 
   /* ---------- L'ensemble ---------- */
+  const ATT_BAS = () => `${PKM ? `<section class="sk acr"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b></div></section>` : ''}<div class="acq-g">${GRIS('acq', 2)}</div>`;
   // Avant les cartes : ce qui n'en a pas besoin est déjà là, à sa place (30/12/2026, Jérémie : « on commence déjà par le haut ? »)
   function haut() {
-    if (!CARDS.length) return `<div class="acp">${scan(true)}${GRIS('acp-e')}<div class="acp-h">${top5Forme()}</div>${PKM ? `<section class="sk acr"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b></div></section>` : ''}<div class="acq-g">${GRIS('acq', 2)}</div></div>`;
+    if (!CARDS.length) return `<div class="acp">${scan(true)}${GRIS('acp-e')}<div class="acp-h">${top5Forme()}</div>${ATT_BAS()}</div>`;
     return `<div class="acp">${scan()}${enchere()}<div class="acp-h">${top5Place()}</div>${ar()}<div class="acq-g">${quiz()}${jour()}</div></div>`;
   }
 
@@ -350,7 +351,7 @@
     if (e.isIntersecting && e.target.getAnimations) for (const an of e.target.getAnimations({ subtree: true })) if (/^ac[qj]/.test(an.animationName || '')) an.startTime = 0;
     if (e.intersectionRatio < .5 || !DB) return;
     const t = e.target.dataset.acp || 'hausse', k = jourN() + t; if (comptesVus.has(k)) return; comptesVus.add(k); etape('accueil/vu-' + t);
-    if (t === 'ar') setTimeout(arPrepare, 600); // le prochain tirage est prêt quand on touche le bouton
+    if (t === 'ar') { const pret = () => (VAG ? setTimeout(pret, 400) : arPrepare()); setTimeout(pret, 600); } // le prochain tirage est prêt quand on touche le bouton
   }), { threshold: [0, .5] }) : null;
   function suivre() {
     const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début

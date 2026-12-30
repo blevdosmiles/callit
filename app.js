@@ -10558,7 +10558,9 @@ function render(keepFocus) {
     }
   }
   const hadRev = new Set([...app.querySelectorAll('[data-reveal]')].map(x => x.dataset.reveal));
-  if (!kept) app.innerHTML = html;
+  if (VAG && (r !== '' || VAG.vu)) VAG = null; // seulement le premier dessin de l'accueil
+  if (!kept) app.innerHTML = vagTenir(html);
+  if (VAG) { VAG.vu = true; vagAvance(); }
   // Petites animations : un résultat qui apparaît (centrage, verdict « À grader ? ») se dévoile une seule fois
   app.querySelectorAll('[data-reveal]').forEach(x => { if (!hadRev.has(x.dataset.reveal)) x.classList.add('reveal'); });
   document.title = tr(title);
@@ -10584,6 +10586,25 @@ function render(keepFocus) {
   const ihs = app.querySelector('.ih-st:not([data-neb])');
   if (ihs && window.CallItAttente && CallItAttente.nebuleuse) { ihs.dataset.neb = '1'; const im = ihs.querySelector('img'); try { CallItAttente.nebuleuse(ihs, ihs.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => ihs.isConnected, true); } catch (e) {} }
 }
+/* Accueil chargé par vagues, du haut vers le bas (30/12/2026, demande de Jérémie : « d'abord les premiers blocs qui s'affichent, puis les
+   deuxièmes et troisièmes »). À l'ouverture sans copie gardée, les 47 images de la page partaient d'un coup et se partageaient le réseau.
+   Maintenant : ce qui est à l'écran, puis l'écran suivant, puis le bas. Descendre dans la page passe devant. VAG : null une fois fini. */
+let VAG = null;
+const vagTenir = html => (VAG ? html.replace(/<img (?!class="ar-bk")([^>]*?\b)src="(?!data:)([^"]+)"/g, `<img $1src="${IMG_VIDE}" data-plus="$2"`) : html);
+const vagLache = im => { im.src = im.dataset.plus; im.removeAttribute('data-plus'); };
+const vagPrets = bas => [...app.querySelectorAll('img[data-plus]')].filter(im => { const b = im.getBoundingClientRect(); return b.height > 0 && b.top < bas; });
+function vagAvance() {
+  const moi = VAG; if (!moi) return;
+  const lot = vagPrets([1, 2.2, 1e4][moi.n] * innerHeight), fini = im => new Promise(ok => { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', ok, { once: true }); });
+  const charge = lot.map(fini); lot.forEach(vagLache);
+  Promise.race([Promise.all(charge), new Promise(ok => setTimeout(ok, 1500))]).then(() => {
+    if (VAG !== moi) return;
+    if (moi.n < 2) { moi.n++; vagAvance(); } else if (vagPrets(1e4 * innerHeight).length) vagAvance(); else VAG = null; // un bloc arrivé pendant la dernière vague (bloc du jour)
+  });
+}
+// Ce qui arrive à l'écran n'attend pas son tour ; un bloc caché sur téléphone n'est chargé que si la fenêtre s'agrandit
+addEventListener('scroll', () => { if (VAG) vagPrets(innerHeight * 1.5).forEach(vagLache); }, { passive: true });
+addEventListener('resize', () => { if (!VAG && app.dataset.r === '') vagPrets(1e6).forEach(vagLache); });
 /* Accueil gardé sur l'appareil : demarrage.js le remet tout de suite à la prochaine ouverture, le temps que les cartes
    soient prêtes. Gardé un peu après l'affichage (modules et traduction ont fini leur travail), seulement s'il a changé. */
 let keepHomeT = 0, keptHome = '';
@@ -10594,6 +10615,7 @@ function keepHome() {
     if (app.dataset.r !== '' || app.dataset.apercu || !DB) return; // l'utilisateur a changé d'écran entre-temps
     // Copie sans ce qui bouge : ni nébuleuse ni carte redessinée (un canvas se garde vide), ni animation du scan
     const cp = app.cloneNode(true); cp.querySelectorAll('canvas, .acx, .acx-t').forEach(x => x.remove());
+    cp.querySelectorAll('img[data-plus]').forEach(vagLache);
     cp.querySelectorAll('.scd-cw').forEach(x => { delete x.dataset.anim; delete x.dataset.attend; }); cp.querySelectorAll('.scd-st').forEach(x => delete x.dataset.neb);
     cp.querySelectorAll('.scd-cw .cimg img').forEach(x => { x.style.opacity = ''; delete x.dataset.nette; });
     cp.querySelectorAll('.rv-en-l').forEach(x => x.remove()); // les enchères ont changé d'ici la prochaine visite
@@ -10989,6 +11011,7 @@ const fichiersLus = () => !/^#\/carte\//.test(location.hash) && document.readySt
   lastRoute = location.hash.split('?')[0];
   // Accueil : les images de « En hausse » sont demandées avant de dessiner la page (30/12/2026)
   if (S.face && /^(#\/?)?$/.test(location.hash) && window.CallItTop5) try { CallItTop5.avance(); } catch (e) {}
+  if (!app.dataset.apercu && S.face && /^(#\/?)?$/.test(location.hash)) VAG = { n: 0 }; // sans copie gardée : du haut vers le bas
   recordHistory(); render(); pre.pret = performance.now();
   if (sealedCol.length) loadSealed();
   if (acctReady() && (hadSession() || /[?&]code=/.test(location.search))) supa();
