@@ -51,7 +51,7 @@
       for (let y = Math.round(2.6 * k); y + n < hr - k; y += pas) {
         for (let x = Math.round(2.6 * k); x + n < wr - 2.6 * k; x += pas) {
           const cx = (x + n / 2) / k, cy = (y + n / 2) / k, d = g ? ev(g.f, cx, cy) : [0, 0], ex = Math.round((m + d[0]) * k), ey = Math.round((m + d[1]) * k);
-          const r = cherche(A, wr, B, wp, hp, x, y, n, x + ex, y + ey, R); if (r && r.c >= 0.5) V.push({ c: r.c, x: cx, y: cy, dx: (ex + r.dx) / k - m, dy: (ey + r.dy) / k - m }); }
+          const r = cherche(A, wr, B, wp, hp, x, y, n, x + ex, y + ey, R); if (r && r.c >= 0.5) V.push({ x: cx, y: cy, dx: (ex + r.dx) / k - m, dy: (ey + r.dy) / k - m }); }
         if (performance.now() - t > 40) { await pause(); t = performance.now(); } // l'écran reste fluide
       }
       return V; };
@@ -83,11 +83,9 @@
     const px = (v, ax) => ax ? (Y0 + v / HM * (Y1 - Y0)) / ih * 100 : (X0 + v / LM * (X1 - X0)) / iw * 100;
     if (Math.min(...bords) <= 0.3) return null;
     const R = [px(cad[0] - bords[0], 0), px(cad[0], 0), px(cad[1], 0), px(cad[1] + bords[1], 0), px(cad[2] - bords[2], 1), px(cad[2], 1), px(cad[3], 1), px(cad[3] + bords[3], 1)];
-    // Repères montrés par le « i » : les morceaux du dessin les mieux retrouvés de chaque côté, un par quart de hauteur et bien séparés,
-    // en % de la carte officielle (x, y) et de la photo à plat (px, py)
-    const Z = []; for (const v of h.I.slice().sort((a, z) => z.c - a.c)) { const z = 2 * Math.min(3, Math.floor(v.y / HM * 4)) + (v.x > LM / 2 ? 1 : 0); if (!Z[z] && Math.abs(v.x - LM / 2) > 11 && Z.every(o => Math.abs(o.x - v.x) > 14 || Math.abs(o.y - v.y) > 10)) Z[z] = v; }
-    const pts = Z.filter(Boolean).map(v => ({ x: v.x / LM * 100, y: v.y / HM * 100, px: px(v.x + v.dx, 0), py: px(v.y + v.dy, 1) }));
-    return { L: R, sur, n: h.I.length, pts, ref: ref.src };
+    // place : où tombe un point de la carte officielle (mm) sur la photo à plat (%), pour l'explication du « i »
+    const place = (x, y) => { const d = at(x, y); return [px(x + d[0], 0), px(y + d[1], 1)]; };
+    return { L: R, sur, n: h.I.length, place, ref: ref.src };
   }
 
   /* ---------- Dans l'appli ---------- */
@@ -135,7 +133,15 @@
     if (window.CallItEtape) CallItEtape((famille(c) === 'or' ? 'parcours/doree-' : 'parcours/' + (famille(c) === 'EX' ? 'ex-xy' : famille(c).toLowerCase()) + '-') + (!r ? 'pas-trouvee' : r.sur ? 'sure' : 'a-verifier'));
     ctrRendDoux();
   }
+  /* Le symbole d'énergie, à côté des PV, toujours imprimé au même endroit : c'est lui qui montre au mieux d'où vient la bordure du haut
+     (Jérémie, 30/12/2026). Haut du symbole, en mm depuis le bord de la carte officielle, relevé sur 1 200 images, à 0,1 mm près. */
+  const SYMB = { VMAX: 2.7, V: 2.7, VSTAR: 2.7, or: 2.6, ex: 2.95, EX: 3.2 }, SYMB_X = 57.5;
+  function repere() {
+    const c = CTR.key && BYKEY.get(CTR.key), f = famille(c), r = CTR.img && FAIT.get(CTR.img + '|' + CTR.key), y = SYMB[f];
+    if (!y || !r || !r.place || !CTR.L || (f === 'or' && !/[ -]ex$/i.test(cardName(c, 'en')))) return null; // Dresseurs et Énergies dorés : pas de symbole en haut
+    return { ref: r.ref, off: y, toi: (r.place(SYMB_X, y)[1] - CTR.L[4]) / (CTR.L[7] - CTR.L[4]) * HM };
+  }
   window.CallItOr = { mesurer, est, famille: () => famille(CTR.key && BYKEY.get(CTR.key)),
     // ce que les écrans et l'image partagée disent de la mesure ('' : rien à dire)
-    deduit: () => { const f = famille(CTR.key && BYKEY.get(CTR.key)); return !f || f === 'or' ? '' : f === 'VMAX' ? 'Haut déduit du dessin.' : 'Bordure déduite du dessin.'; }, pour, suite, doute, reperes: () => { const r = CTR.img && FAIT.get(CTR.img + '|' + CTR.key); return r && r.pts ? r : null; }, attend: () => !!enCours };
+    deduit: () => { const f = famille(CTR.key && BYKEY.get(CTR.key)); return !f || f === 'or' ? '' : f === 'VMAX' ? 'Haut déduit du dessin.' : 'Bordure déduite du dessin.'; }, pour, suite, doute, repere, attend: () => !!enCours };
 })();
