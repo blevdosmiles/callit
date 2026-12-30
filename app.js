@@ -3549,7 +3549,7 @@ function ctrVerdict(court) { // court : « Mesurer le centrage », les quatre no
   const noFront = F('Mesure le recto pour la note.');
   if (court) {
     const t = (nom, x, ok, bas) => `<span><span class="small">${nom}</span><b class="${ok ? 'gain' : bas ? 'loss' : ''}">${x}</b></span>`, moins = x => '&lt;&nbsp;' + n(x);
-    const notes = [bl, pr, rr ? '' : noFront, CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
+    const notes = [bl, pr, rr ? '' : noFront, rr && window.CallItOr && CallItOr.deduit() ? F('Haut déduit du dessin.') : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
     return `${crb ? crbTxt : ''}<div class="ctr-notes"><div class="small">${F('Note au mieux')} · ${head}</div><div class="ctr-notes-l">${t('PSA', G.psa, G.psa >= 9, G.psa <= 7)}${G.bgs == null ? '' : t('BGS', G.bgs ? n(G.bgs) : moins(8), G.bgs >= 9.5)}${G.cgc == null ? '' : t('CGC', G.cgc || moins(9), G.cgc >= 9)}${G.tag == null ? '' : t('TAG', G.tag ? n(G.tag) : moins(8.5), G.tag >= 9)}</div>${notes.map(x => `<div class="small">${x}</div>`).join('')}</div>`;
   }
   return `${crb ? crbTxt : ''}<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
@@ -4278,7 +4278,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 19px ${sans}`;
   // Corrigée par le propriétaire (defauts.js) : toujours dit, avec la note de l'appli (règle : jamais une correction présentée comme le résultat de l'appli)
   const NC0 = ctrNote().corr, NC = NC0 && NC0.reel ? NC0 : null;
-  const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', !rv ? T('Verso pas mesuré.') : !rr ? T('Recto pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
+  const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T('Haut déduit du dessin.') : '', !rv ? T('Verso pas mesuré.') : !rr ? T('Recto pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
   const yf = Math.min(H - 30, by2 + bh + (NC ? 72 : 44));
   if (NC) { g.font = `600 20px ${sans}`; g.fillStyle = amber; g.fillText(fit('✎ ' + T('Corrigée par le propriétaire, note de l’appli : {0}', NC.lo < NC.hi ? `${NC.hi} (${T('plutôt {0} à {1}', NC.lo, NC.hi)})` : NC.hi), W - 2 * P), W / 2, yf - 30); g.font = `500 19px ${sans}`; g.fillStyle = muted; }
   g.fillText(fit(fine, W - 2 * P), W / 2, yf);
