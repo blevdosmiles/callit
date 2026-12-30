@@ -311,7 +311,7 @@
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
     const lit = attendCarte(), li = CTR.lien;
-    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F('Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
+    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
@@ -435,6 +435,24 @@
     try { sessionStorage.setItem('callit.centrageLien', JSON.stringify({ code, face: CTR.side, l })); } catch (e) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
     location.href = page;
   }
+  /* Le propriétaire (30/12/2026, Jérémie : « pq y a encore écrit partager mon centrage ? ») : son lien est déjà partagé, un seul bouton
+     y met ses nouveaux traits. La photo du lien ne change pas, les avis des visiteurs gardent donc leur place. */
+  async function lienMaj(b) {
+    const { M, page, mien: l } = CTR.lien, d = { recto: null, verso: null, seul: true, marge: true }, r = {};
+    const rate = () => { b.disabled = false; b.textContent = F('Mettre à jour mon lien'); toast(F('Pas envoyé : vérifie ta connexion et réessaie.')); };
+    FACES.forEach(f => { const L = LOf(f), x = L && ctrResult(L, f); if (x && !x.bad) { r[f] = x; d[f] = { lr: x.lr, tb: x.tb, l: L.map(v => Math.round((v * (100 + 2 * M) / 100 - M) * 100) / 100) }; } else if (l.mes[f]) d[f] = l.mes[f]; });
+    const G = ctrGrades(r.recto || null, r.verso || null); Object.assign(d, { psa: G.psa, bgs: G.bgs, cgc: G.cgc, tag: G.tag });
+    b.textContent = F('Mise à jour…');
+    const images = Promise.all([UI, ...SHARE_LANGS.filter(x => x !== UI)].map(async x => [x, await ctrShareImage(x, r.recto || null, r.verso || null, l).catch(() => null)]));
+    const ok = await avisFetch(l, 'mesures', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d) }).then(x => x.ok).catch(() => false);
+    if (!ok) { rate(); return; }
+    const G2 = load('liensAvis', []), o = G2.find(x => x.code === l.code); if (o) { o.mes = { recto: d.recto, verso: d.verso }; save('liensAvis', G2); }
+    save('centrageValide', [l.code, ...load('centrageValide', []).filter(x => x !== l.code)].slice(0, 50)); // ses propres traits : plus de question sur la page
+    // L'aperçu du lien (Facebook) montre les nouveaux chiffres. L'une après l'autre : chaque envoi réécrit la fiche du lien.
+    // Carte inconnue de l'appli ouverte : son image perdrait son nom, l'ancienne reste.
+    if (!l.carte || CTR.key === l.carte) for (const [x, im] of await images) if (im) await fetch(`${SHARE_API}/api/analyse/${l.code}/image?cle=${encodeURIComponent(l.cle)}&lang=${x}${x === UI ? '' : '&main=0'}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body: im }).catch(() => null);
+    location.href = page;
+  }
   document.addEventListener('callit-ctr-repart', () => { CTR.lien = null; CTR.repris = false; });
   document.addEventListener('click', e => { // la flèche ramène au lien, sans rien envoyer
     if (CTR.lien && parseHash().parts[0] === 'centrage' && e.target.closest && e.target.closest('[data-act="back"]')) { e.preventDefault(); e.stopPropagation(); location.href = CTR.lien.page; }
@@ -542,7 +560,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
     const a = b.dataset.vc;
-    if (a === 'envoyer') { b.disabled = true; lienEnvoie(); return; }
+    if (a === 'envoyer') { b.disabled = true; if (CTR.lien.mien) lienMaj(b); else lienEnvoie(); return; }
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
     /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le
        centrage ») : l'image ou le lien se copie avec les traits du moment, sans quitter l'écran. */

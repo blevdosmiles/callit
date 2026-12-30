@@ -3843,6 +3843,8 @@ async function avisReprendre(l, face, traits) {
   if (l.carte && BYKEY.get(l.carte)) CTR.key = l.carte;
   ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88; CTR.repris = true; // repris : venu d'un lien, pas du Scanner
   if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
+  // Lien d'un centrage seul dont on a la clé : l'écran ne sert qu'à le mettre à jour (centrage-verifier.js, lienMaj)
+  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: `/${l.code}?l=${UI}`, mien: l }; location.hash = '#/centrage?lien=' + l.code; return; }
   location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
 }
 function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
