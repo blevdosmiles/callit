@@ -190,10 +190,10 @@
 
   // ---------- Écran « Défauts repérés » ----------
   const Fx = (k, ...a) => typeof F === 'function' ? F(k, ...a) : k;
-  const ou = (x, y, b) => { // position lisible dans la carte : « en haut à gauche »…
+  const ou = (x, y, b, F = Fx) => { // position lisible dans la carte : « en haut à gauche »…
     const px = b ? (x - b[0]) / b[2] : x / 100, py = b ? (y - b[1]) / b[3] : y / 100;
     const v = py < 0.33 ? 'haut' : py > 0.67 ? 'bas' : 'milieu', h = px < 0.33 ? 'gauche' : px > 0.67 ? 'droite' : 'centre';
-    return Fx({ 'haut-gauche': 'en haut à gauche', 'haut-centre': 'en haut', 'haut-droite': 'en haut à droite', 'milieu-gauche': 'à gauche', 'milieu-centre': 'au centre', 'milieu-droite': 'à droite', 'bas-gauche': 'en bas à gauche', 'bas-centre': 'en bas', 'bas-droite': 'en bas à droite' }[v + '-' + h]);
+    return F({ 'haut-gauche': 'en haut à gauche', 'haut-centre': 'en haut', 'haut-droite': 'en haut à droite', 'milieu-gauche': 'à gauche', 'milieu-centre': 'au centre', 'milieu-droite': 'à droite', 'bas-gauche': 'en bas à gauche', 'bas-centre': 'en bas', 'bas-droite': 'en bas à droite' }[v + '-' + h]);
   };
   const facesL = () => { const o = {}; for (const k of ['recto', 'verso']) { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img) o[f.img] = f.L; } return o; };
   // Cadre de la carte dans la photo (contours validés, avec une petite marge), en % : [x, y, largeur, hauteur]
