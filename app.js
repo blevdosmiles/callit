@@ -6184,7 +6184,21 @@ function nomVa(c, noms) {
   return ns.some(n => noms.some(x => (' ' + n + ' ').includes(' ' + x.n + ' ')));
 }
 // Les cartes trouvées par le texte, avec le nom lu dans le titre (noms)
-function matchScan(text, ja) { return { ...matchTexte(text, ja), noms: nomsLus(text) }; }
+function matchScan(text, ja) { const t = sansEvolution(text); return { ...matchTexte(t, ja), noms: nomsLus(t) }; }
+/* « Évolution de : Reptincel » cite un AUTRE Pokémon (30/12/2026, Méga-Dracaufeu X-ex doré donné Reptincel : or sur or, son nom
+   était mal lu et la ligne d'en dessous, bien lue, passait pour le titre). Le Pokémon cité est retiré du texte avant de chercher
+   un nom, même quand les mots sont collés (« Evolutionde:Reptincel ») ou qu'une lettre du nom est fausse. Le mot n'est retiré
+   que si c'est un Pokémon : « Encens Évolution », « Évolutions » gardent leur texte. */
+const EVOLUTION_DE = /([^\s:]*(?:[eé]vol[uv]|volut|ntwick)[^\s:]*)((?:[\s:;.,|]+(?:sich|aus|von|from|de|da|di|du|desde|a|partir))*[\s:;.,|]+)([^\s:;.,|]{4,})/gi;
+function sansEvolution(text) {
+  if (GAME !== 'pkm' || !text) return text;
+  const esp = nomsIndex().esp;
+  return String(text).replace(EVOLUTION_DE, (tout, mot, entre, nom) => {
+    if (!/(de|da|di|du|aus|von|from|desde)$/i.test((mot + entre).replace(/[^a-zé]+$/i, ''))) return tout; // « Évolution Raichu 90 » : Raichu est le titre
+    const n = nomPlat(nom).replace(/^d'/, ''); if (n.length < 4) return tout;
+    return esp.some(([e]) => e === n || (n.length >= 6 && (e.startsWith(n) || ecartMot(n, e, e.length >= 9 ? 2 : 1) <= (e.length >= 9 ? 2 : 1)))) ? mot + entre : tout;
+  });
+}
 function matchTexte(text, ja) {
   const t = norm(text).replace(/[|]/g, '/');
   const nums = [...t.matchAll(/\b([a-z]{0,3}\d{1,3}[a-z]?|\d{4})\s*\/\s*([a-z]{0,3}\d{1,3})\b/g)].map(m => [m[1].replace(/^0+(?=\d)/, ''), m[2].replace(/^0+(?=\d)/, '')]);
@@ -6733,6 +6747,69 @@ async function scanCadre(file, card, w) {
 }
 // La langue du cadre, si le cadre est bien celui du set de cette carte
 const langueCadre = (c, file) => { const x = c && CADRES.get(file); return x && x.l && c.set.reg === 'en' && codeImprime(c.set) === x.code ? x.l : ''; };
+/* Le numéro lu sans rien supposer de la carte (30/12/2026). scanCode ne compare le numéro qu'aux cartes déjà proposées par le
+   dessin ; sur une dorée brillante, la bonne n'y est pas, et « 130/094 », bien lisible, ne servait à rien. Le coin bas gauche
+   est agrandi et lu jusqu'à cinq fois (canal clair, canal foncé, gris ; deux tailles), puis cherché dans toute la base. La barre
+   se lit souvent « 7 » ou « 1 » (« 1307094 ») : admis seulement entre deux groupes de trois chiffres. Renvoie null, ou
+   { num, cartes, fois, code } : les cartes qui portent ce numéro, le nombre de lectures d'accord, et si le code de leur set
+   (« PFL ») est lu à côté. Deux numéros à égalité : rien. */
+let NUMEROS = null;
+function numerosIndex() {
+  if (NUMEROS && NUMEROS.cartes === CARDS) return NUMEROS.m;
+  const m = new Map();
+  for (const c of CARDS) { const a = String(c.numN || ''), b = totN(c); if (c.x || c.imp || !/^\d{1,3}$/.test(a) || !/^\d{2,3}$/.test(b) || SANS_TOTAL.has(c.set.id)) continue; const k = +a + '/' + +b; if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
+  NUMEROS = { cartes: CARDS, m }; return m;
+}
+function numerosLus(raw) {
+  const t = String(raw || '').toUpperCase().replace(/\s*\/\s*/g, '/'), out = new Set();
+  for (const x of t.matchAll(/(?<!\d)(\d{1,3})\/(\d{2,3})(?!\d)/g)) out.add(+x[1] + '/' + +x[2]);
+  for (const x of t.matchAll(/(?<!\d)(\d{3})[17|](\d{3})(?!\d)/g)) out.add(+x[1] + '/' + +x[2]);
+  return out;
+}
+// Le nom de cette carte est-il dans le texte lu, même collé à ses voisins (« DracaufeuX ») ? Hors Pokémon cité (sansEvolution)
+function nomDans(c, text) {
+  const t = norm(sansEvolution(text) || '').replace(/[^a-z0-9]+/g, '');
+  return Object.values(c.n || {}).some(n => { const mots = nomPlat(n).split(/[\s-]+/).filter(x => x.length >= 5 && /^[a-z]+$/.test(x)); return mots.length > 0 && mots.every(x => t.includes(x)); });
+}
+async function scanNumLibre(file) {
+  if (!PKM) return null;
+  const card = await carteDroite(file); if (!card) return null;
+  const w = await getOcr(), cadre = await scanCadre(file, card, w), index = numerosIndex(), voix = new Map();
+  const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.03 * W, y0 = 0.9 * H, sw = 0.39 * W, sh = 0.07 * H;
+  const clair = (a, b, c) => Math.max(a, b, c), fonce = (a, b, c) => Math.min(a, b, c), gris = (a, b, c) => (a + b + c) / 3;
+  // Lettres prises l'une pour l'autre dans le petit cadre (comme scanBoite) ; le code doit être un mot à part
+  const pareil = x => x.toUpperCase().replace(/0/g, 'O').replace(/[1T]/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B');
+  const codeLu = (c, mots) => { const k = c.set.reg === 'en' && codeImprime(c.set); return !!k && ((cadre && cadre.code === k) || mots.some(m => m === pareil(k) || (m.length <= k.length + 2 && m.startsWith(pareil(k))))); };
+  const tri = () => {
+    const xs = [...voix].map(([num, v]) => {
+      const tous = index.get(num).filter(c => !cadre || c.set.reg !== 'en' || !codeImprime(c.set) || codeImprime(c.set) === cadre.code), du = tous.filter(c => codeLu(c, v.mots));
+      return { num, fois: v.fois, code: du.length > 0, cartes: du.length ? du : tous };
+    }).filter(x => x.cartes.length).sort((a, b) => b.code - a.code || b.fois - a.fois);
+    return xs.length && !(xs[1] && xs[1].code === xs[0].code && xs[1].fois === xs[0].fois) ? xs[0] : null;
+  };
+  try {
+    await w.setParameters({ tessedit_pageseg_mode: '11' });
+    for (const [lw, f] of [[1400, clair], [1400, fonce], [1400, gris], [900, gris], [900, clair]]) {
+      const c = document.createElement('canvas'); c.width = lw; c.height = Math.round(sh * lw / sw);
+      const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(card, x0, y0, sw, sh, 0, 0, c.width, c.height);
+      const D = g.getImageData(0, 0, c.width, c.height), px = D.data;
+      for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = f(px[i], px[i + 1], px[i + 2]);
+      g.putImageData(D, 0, 0);
+      const raw = (await w.recognize(c)).data.text || '', mots = pareil(raw).split(/[^A-Z0-9]+/).filter(m => m.length >= 3);
+      for (const n of numerosLus(raw)) if (index.has(n)) { const v = voix.get(n) || { fois: 0, mots: [] }; v.fois++; v.mots.push(...mots); voix.set(n, v); }
+      const x = tri(); if (x && x.fois >= 2 && x.code) return x;
+    }
+  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) { /* rien */ } }
+  return tri();
+}
+// L'image officielle de cette carte se retrouve-t-elle dans la photo ? (contour-ref.js) null : image pas chargée
+async function scanImageVue(file, c) {
+  if (!window.CallItContourRef) return null;
+  const charge = (src, co) => new Promise((ok, ko) => { const i = new Image(); if (co) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const u = URL.createObjectURL(file);
+  try { const l = imgOrder(c, prefLang(c))[0]; if (!l) return null; const [ph, ref] = await Promise.all([charge(u), charge(imgUrl(c, l, 'high'), true)]); const r = CallItContourRef.trouver(ph, ref); return r ? r.s : 0; }
+  catch (e) { return null; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+}
 async function scanCode(file, cands, opt) {
   const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
@@ -7021,6 +7098,21 @@ async function runScanLecture(file, run) {
       if (autreRegion.length) im.group = [...im.group, ...autreRegion];
       try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)], { total: true }); if (c) { m = avecCode(c); ctx.garde = [c]; run.lu = c; } } catch (e) { /* lecture du texte ensuite */ }
     }
+    /* Dessin qui hésite : le numéro d'abord, dans toute la base (scanNumLibre). Sûre si le code du set est lu aussi, ou si
+       l'image officielle se retrouve dans la photo ; sinon la lecture du texte continue, et cette carte reste devant. */
+    let libre = null;
+    if (!m && !codeVu && scanState === run && PKM && im && im.list) {
+      try {
+        libre = await scanNumLibre(file);
+        if (libre) {
+          const c = libre.cartes[0]; if (libre.fois >= 2) ctx.garde = libre.cartes.slice(), run.partiel = [...libre.cartes, ...(run.partiel || []).filter(x => !libre.cartes.includes(x))];
+          if (libre.cartes.length === 1) {
+            run.libre = libre.num + ' ' + libre.fois + (libre.code ? ' code' : ''); // pour les essais
+            if (libre.code || (await scanImageVue(file, c)) >= 0.6) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
+          }
+        }
+      } catch (e) { libre = null; }
+    }
     photo = await phP;
     if (!m && scanState === run) {
       const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]);
@@ -7049,8 +7141,12 @@ async function runScanLecture(file, run) {
     let parNum = null;
     if (!m.sure && !codeVu && scanState === run && GAME === 'pkm' && im && im.list.length > 1) {
       codeVu = true;
-      try { parNum = await scanCode(file, im.list.map(x => x.c), { max: 2500, strict: true }); } catch (e) { parNum = null; }
+      const nomDit = !!libre && libre.cartes.length === 1 && nomDans(libre.cartes[0], text);
+      if (libre && libre.cartes.length === 1 && (libre.fois >= 2 || nomDit)) parNum = libre.cartes[0];
+      else try { parNum = await scanCode(file, im.list.map(x => x.c), { max: 2500, strict: true }); } catch (e) { parNum = null; }
       if (parNum && !nomVa(parNum, m.noms)) parNum = null; // numéro d'une carte d'un autre nom : mal lu
+      // Numéro lu dans toute la base ET nom lu : les deux désignent cette carte
+      if (parNum && nomDit) { m = { ...m, results: [parNum, ...m.results.filter(x => x !== parNum)].slice(0, 30), sure: true, via: 'code' }; run.lu = parNum; }
       if (parNum) { ctx.garde = [parNum]; run.partiel = [parNum, ...(run.partiel || []).filter(c => c !== parNum)]; }
     }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)

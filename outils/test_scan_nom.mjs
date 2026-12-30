@@ -27,6 +27,12 @@ const r = await page.evaluate(() => {
     estragon: F(estragon, dessin(leurres)), demande: demande(estragon, dessin(leurres)),
     sansNom: F('oY\n| i', dessin(leurres)).keys[0],
     net: F('Chikorita 70 @', dessin([['en:sv01:157', 10]], { sure: true, gap: 34 })),
+    // « Évolution de : Reptincel » cite un autre Pokémon (30/12/2026, Méga-Dracaufeu X-ex doré donné Reptincel)
+    cite: ['NIVEAU2\nga: DracaufeuX (2\nÉvolution de : Reptincel', 'x\nEvolutionde:Reptincel | La forme', 'x\nEvolves from Charmeleon', 'x\nEntwickelt sich aus Glutexo', 'x\nSi evolve da Charmeleon'].map(x => { const m = matchScan(x); return m.noms.length + m.results.filter(c => c.dex === 5).length; }),
+    encens: sansEvolution('Encens Évolution\nObjet') + '|' + sansEvolution('Évolution Raichu 90').replace(/\s+/g, ' '),
+    vraiReptincel: matchScan('Reptincel 90\nÉvolution de : Salamèche').noms.map(x => x.n),
+    numeros: ['130/094 ©', '1307094 >', '30/004', '188/13255', '2025 1307'].map(x => [...numerosLus(x)].join(' ')), index: (numerosIndex().get('130/94') || []).map(c => c.key),
+    nomDans: [nomDans(C('en:me02:130'), 'ga: DracaufeuX (2'), nomDans(C('en:me02:130'), 'x\nÉvolution de : Reptincel')],
     // Numéro lu en partie : élimination parmi les cartes du même nom (idée de Jérémie)
     bouts: (() => { const m = scanMorceaux(['08/088', '0 08/088', '7088'], [C('en:me03:085'), C('en:me03:116')]); return m.sure && m.sure.key; })(),
     unBout: (() => { const m = scanMorceaux(['2 104 4', '104'], [C('en:mep:069'), C('ja:M-P:104')]); return { sure: m.sure && m.sure.key, rang: [...m.rang.keys()].map(c => c.key) }; })(),
@@ -49,6 +55,12 @@ t('dessin sûr mais moins net, autre nom lu : pas ajoutée, que des Chikorita', 
 t('« 08/088 » lu deux fois : Tarragon 085/088', r.bouts === 'en:me03:085');
 t('un numéro de promo sans total ne compte pas', !r.unBout.sure && !r.unBout.rang.length);
 t('« 005/088 » lu : ' + r.egaux, r.egaux === null || r.egaux === 'en:me03:005');
+t('« Évolution de : Reptincel » : aucun Reptincel proposé ' + r.cite, r.cite.every(n => n === 0));
+t('« Encens Évolution » garde son texte ' + r.encens, r.encens === 'Encens Évolution\nObjet|Évolution Raichu 90');
+t('un vrai Reptincel reste un Reptincel', r.vraiReptincel.join() === 'reptincel');
+t('numéros lus ' + JSON.stringify(r.numeros), r.numeros.join('|') === '130/94|130/94|30/4||');
+t('130/094 dans toute la base : ' + r.index, r.index.includes('en:me02:130'));
+t('« DracaufeuX » collé : nom retrouvé, pas le Pokémon cité', r.nomDans[0] && !r.nomDans[1]);
 if (ok.includes(false)) console.log(JSON.stringify(r));
 if (errs.length) console.log('Erreurs de la page :', errs.slice(0, 3));
 await b.close();
