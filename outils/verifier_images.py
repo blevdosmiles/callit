@@ -503,7 +503,8 @@ def troisieme_source(d, a_image, ancien):
         orig = REEDITIONS.get(d['sets'][c['s']]['id'], {}).get(c['num']) if d['sets'][c['s']]['reg'] == 'en' else None
         ok = {(img, l) for n, img, l in par_cm[c['cm']] if n == num_cc(c['num']) or (orig and n == num_cc(orig[1]))}
         if d['sets'][c['s']]['reg'] == 'en':
-            ok = anglaise_si_plusieurs(ok, lambda x: x[1])
+            # L'image déjà affichée reste si elle est toujours l'une des versions de la carte (McDonald's 2024 en français)
+            ok = {x for x in ok if x[0] == vieux.get(str(i))} or anglaise_si_plusieurs(ok, lambda x: x[1])
         ok = {img for img, _ in ok}
         if len(ok) == 1:
             out[str(i)] = ok.pop()
