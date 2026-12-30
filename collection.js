@@ -113,7 +113,9 @@
   function groupHead(m, g, gi, own) {
     const n = g.cards.length, nOwn = g.cards.filter(c => own.has(c.key)).length, free = n - nOwn, nSel = g.cards.filter(c => SET.sel.has(c.key) && !own.has(c.key)).length, open = isOpen(m, g);
     const bits = [`<span>${nCards(n)}</span>`, nOwn === n ? '<span>tu les as toutes</span>' : nOwn ? `<span>tu en as ${nOwn}</span>` : '', nSel ? `<span>${nSel > 1 ? nSel + ' cochées' : nSel + ' cochée'}</span>` : ''].filter(Boolean).join(' · ');
-    const name = `<span class="ms-gn"><b>${esc(rarName(g.k))}</b><span class="sub">${bits}</span></span>`;
+    // 29/12/2026 (Jérémie : « sur commune, je mettrais le rond, peu commune le losange ») : le symbole de la carte à la place du mot, quand il est sûr
+    const sym = g.k && g.k !== '#hors' && g.cards[0] ? rarSymbole(g.cards[0]) : '', nom = rarName(g.k);
+    const name = `<span class="ms-gn"><b${sym ? ' class="ms-rs"' : ''}>${sym ? `<span class="rs-s" role="img" title="${esc(tr(nom))}" aria-label="${esc(tr(nom))}">${sym}</span>` : esc(nom)}</b><span class="sub">${bits}</span></span>`;
     return `<div class="ms-g" data-g="${gi}">${m.groups.length === 1 ? `<span class="ms-gh">${name}</span>` : `<button class="ms-gh" data-col="open" data-g="${gi}" aria-expanded="${open}">${CHEV(open)}${name}</button>`}${free ? `<button class="linkbtn small ms-tc" data-col="tickall" data-g="${gi}">${bi(nSel >= free, 'Tout cocher', 'Tout décocher')}</button>` : ''}</div>`;
   }
   // Pastille « reverse » : sur chaque carte qui existe en reverse, à toucher pour ajouter ou enlever la reverse seule
@@ -436,7 +438,7 @@
     setTimeout(() => { if (window.CallItAlerte) CallItAlerte.ouverture(vente); }, 1500);
   }
 
-  const SELL = { all: false, pre: null };
+  const SELL = { all: false, pre: null, det: false };
   function sellLine(r) {
     const { it, c, n, est, goal, paid, gain, hit } = r;
     const sums = [paid != null ? `<span>payé</span> <span class="num">${ownMoney(paid)}</span>` : '<span>prix payé à indiquer</span>', goal != null ? `<span>alerte à</span> <span class="num">${ownMoney(goal)}</span>` : '', n > 1 && (paid != null || goal != null) ? '<span>par carte</span>' : ''].filter(Boolean).join(' · ');
@@ -450,17 +452,26 @@
     return `<button type="button" class="line rs-line" data-col="sellpick" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${metaOf(it, c)}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u) : '—'}</b>${paid != null ? `<span><span>payé</span> <span class="num">${ownMoney(paid)}</span></span>` : ''}</span></button>`;
   }
   // Un seul écran « Vendre » (17/12/2026, test avec 6 profils) : les cartes à revendre et les cartes vendues, deux volets du même écran
-  const topVendre = v => `<div class="top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1></div>${gamesRow((v === 'vendues' ? soldCol : collection.filter(it => it.sell)).map(x => [gameOf(x.key), x.qty || 1]))}<div class="pad" style="padding-top:10px"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div></div>`;
+  // 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le jeu est à droite du titre (jeuTitre, app.js) au lieu d'une rangée
+  // de boutons, et le total tient dans un bloc d'une ligne, comme la valeur de Ma collection ; les frais et le prix payé se déplient dessous.
+  /* 29/12/2026 (Jérémie : « le +43,71 et -20 % net, ça fait deux [chiffres] rouges… on met l'un des deux en haut à côté des deux boutons
+     à revendre et vendues ? ») : le pourcentage monte à côté des deux boutons, le montant reste près du total. */
+  const vdPc = (gain, base) => (base > 0 ? `<b class="vd-pc num ${gain > -0.005 ? 'gain' : 'loss'}" data-noi18n>${gain > -0.005 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</b>` : '');
+  const topVendre = (v, pc) => `<div class="top srch-top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1>${jeuTitre((v === 'vendues' ? soldCol : collection.filter(it => it.sell)).map(x => [gameOf(x.key), x.qty || 1]))}</div><div class="pad vd-seg"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div>${pc || ''}</div>`;
+  const vdLigne = (l, v) => `<div class="vd-l"><span>${l}</span><b class="num">${v}</b></div>`;
+  const vdBloc = (lab, total, gainH, det) => `<div class="pad vd-tot"><div class="vd-val${SELL.det ? ' open' : ''}"><div class="vd-vh"><div class="vd-vm"><span class="vd-lab">${lab}</span><span class="vd-vl"><b class="vd-big num">${total}</b>${gainH}</span></div>${det ? `<button type="button" class="cp-pl" data-col="vddet" aria-expanded="${!!SELL.det}" aria-controls="vd-det" aria-label="${esc(SELL.det ? F('Masquer le détail') : F('Voir le détail'))}">${chevBas}</button>` : ''}</div>${det ? `<div class="vd-det${SELL.det ? ' ouvert' : ''}" id="vd-det"${SELL.det ? '' : ' inert'}><div><div class="vd-dd">${det}</div></div></div>` : ''}</div></div>`;
   function viewSell() {
-    const rows = sellRows(), top = topVendre('revente');
+    const rows = sellRows();
 
     keepSeen(rows, true); // la page est ouverte : les prix visés atteints sont vus
     let value = 0, paid = 0, gain = 0, base = 0, noPaid = 0, cards = 0;
     for (const r of rows) { cards += r.n; if (r.est != null) value += r.est * r.n; if (r.paid == null) noPaid += r.n; else { paid += r.paid * r.n; if (r.est != null) { gain += r.gain * r.n; base += r.paid * r.n; } } }
-    const sum = rows.length ? `<div class="pad" style="padding-top:14px"><div class="sub"><span>${nCards(cards)}</span> · <span>estimation du jour</span></div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${ownMoney(value)}</div>
-    <div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap;align-items:flex-start">${fee() > 0 ? `<div><div class="small">Après frais de vente</div><b class="num">${ownMoney(net(value))}</b></div>` : ''}<div><div class="small">Payé</div><b class="num">${ownMoney(paid)}</b></div>${base > 0 ? `<div><div class="small">Bénéfice net estimé</div><b class="num ${gain > -0.005 ? 'gain' : 'loss'}">${signed(gain)} · ${gain > -0.005 ? '+' : ''}${Math.round(gain / base * 100) || 0} %</b></div>` : ''}</div>
-    ${noPaid ? `<div class="small" style="margin-top:6px">${noPaid > 1 ? noPaid + ' cartes sans prix payé : elles ne comptent pas dans le bénéfice.' : '1 carte sans prix payé : elle ne compte pas dans le bénéfice.'}</div>` : ''}</div>
-    <div class="list" style="margin-top:14px">${rows.map(sellLine).join('')}</div>`
+    const frais = `<label class="vd-l vd-fee"><span>Frais de vente (%)</span><input data-col="fee" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(fee().toLocaleString(LOCALE))}"></label>
+      <div class="small">Souvent sans frais sur eBay pour un particulier, environ 5 % sur Cardmarket. Hors frais d’envoi.</div>`;
+    const sum = rows.length ? vdBloc(`<span>${nCards(cards)}</span> · <span>estimation du jour</span>`, ownMoney(value),
+      base > 0 ? `<span class="vd-g"><b class="num ${gain > -0.005 ? 'gain' : 'loss'}">${signed(gain)}</b> <span>net</span></span>` : '',
+      `${fee() > 0 ? vdLigne('Après frais de vente', ownMoney(net(value))) : ''}${vdLigne('Payé', ownMoney(paid))}${frais}${noPaid ? `<div class="small">${noPaid > 1 ? noPaid + ' cartes sans prix payé : elles ne comptent pas dans le bénéfice.' : '1 carte sans prix payé : elle ne compte pas dans le bénéfice.'}</div>` : ''}`)
+      + `<div class="list vd-liste">${rows.map(sellLine).join('')}</div>`
       : `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Aucune carte à revendre pour l’instant</b><div class="sub">Choisis une carte ci-dessous, coche « À revendre » et indique à partir de quel prix t’alerter.</div></div></div>`;
     const feeBox = `<div class="pad" style="margin-top:16px"><div class="panel stack" style="gap:8px"><label class="field rs-fee">Frais de vente (%)<input data-col="fee" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(fee().toLocaleString(LOCALE))}"></label>
     <div class="small" style="line-height:1.45">Souvent sans frais sur eBay pour un particulier, environ 5 % sur Cardmarket. Hors frais d’envoi.</div></div></div>`;
@@ -470,7 +481,7 @@
     ${others.length > shown.length ? `<div class="pad" style="margin-top:14px"><button class="btn" data-col="sellall">Voir toutes mes cartes (${others.length})</button></div>` : ''}`
       : !rows.length ? `<div class="pad" style="margin-top:14px"><a class="btn primary" href="#/recherche">Chercher une carte</a></div>` : '';
     const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue.', esc(SRC()))}</div></div>`;
-    return top + sum + (rows.length ? feeBox : '') + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
+    return topVendre('revente', rows.length ? vdPc(gain, base) : '') + sum + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
   }
   // Fiche d'un exemplaire (app.js) : la case « À revendre », le prix visé et ce qu'il en resterait
   function sellFields(it) {
@@ -727,14 +738,13 @@
     return `<button type="button" class="line rs-line" data-col="soldrow" data-id="${esc(s.id)}"><span class="thumb">${c ? cimg(c, { lang: s.lang }) : ''}</span><span class="mid"><b>${esc(c ? cardName(c) : GI.name)}</b><span>${meta}</span><span class="rs-m">${s.paid != null ? `<span>${esc(F('payé'))}</span> <span class="num">${ownMoney(toUser(s.paid) * q)}</span>` : `<span>${esc(F('prix payé inconnu'))}</span>`}</span></span><span class="px"><b class="num">${ownMoney(toUser(soldNet(s)) * q)}</b>${g != null ? `<span class="${g > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(toUser(g))}</span></span>` : ''}</span></button>`;
   }
   function viewSold() {
-    const top = topVendre('vendues');
     const ventes = sesVentes();
-    if (!ventes.length) return top + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
+    if (!ventes.length) return topVendre('vendues') + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>${esc(F('Aucune vente pour l’instant'))}</b><div class="sub">${esc(F('Ouvre une carte de ta collection et touche « Vendu » : CallIt! garde le prix de vente et calcule ton gain réel.'))}</div></div></div>${tabs('collection')}`;
     const m = soldSum(), list = ventes.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    return top + `<div class="pad" style="padding-top:14px"><div class="sub">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))} · ${esc(F('frais déduits'))}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${ownMoney(m.net)}</div>
-    <div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap;align-items:flex-start">${m.base > 0 ? `<div><div class="small">${esc(F('Payé'))}</div><b class="num">${ownMoney(m.base)}</b></div><div><div class="small">${esc(F('Gain réel'))}</div><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)} · ${m.gain > -0.005 ? '+' : ''}${Math.round(m.gain / m.base * 100) || 0} %</b></div>` : ''}</div>
-    ${m.noPaid ? `<div class="small" style="margin-top:6px">${esc(m.noPaid > 1 ? F('{0} cartes sans prix payé : elles ne comptent pas dans le gain.', m.noPaid) : F('1 carte sans prix payé : elle ne compte pas dans le gain.'))}</div>` : ''}</div>
-    <div class="list" style="margin-top:14px">${list.map(soldLine).join('')}</div>
+    return topVendre('vendues', vdPc(m.gain, m.base)) + vdBloc(`${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))} · ${esc(F('frais déduits'))}`, ownMoney(m.net),
+      m.base > 0 ? `<span class="vd-g"><b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${signed(m.gain)}</b></span>` : '',
+      `${m.base > 0 ? vdLigne(esc(F('Payé')), ownMoney(m.base)) : ''}${m.noPaid ? `<div class="small">${esc(m.noPaid > 1 ? F('{0} cartes sans prix payé : elles ne comptent pas dans le gain.', m.noPaid) : F('1 carte sans prix payé : elle ne compte pas dans le gain.'))}</div>` : ''}`) + `
+    <div class="list vd-liste">${list.map(soldLine).join('')}</div>
     <div class="pad" style="margin-top:16px"><div class="note">${esc(F('Touche une vente pour l’annuler : la carte revient dans ta collection.'))}</div></div>${tabs('collection')}`;
   }
   function undoSold(id) {
@@ -819,6 +829,11 @@
     else if (a === 'sellpick') { const it = collection.find(x => x.id === el.dataset.id); if (it) { SELL.pre = it.id; openItemSheet(it.key, it.id); } } // la fiche s'ouvre avec « À revendre » coché
     else if (a === 'soldrow') undoSold(el.dataset.id);
     else if (a === 'sellall') { SELL.all = true; redraw('[data-col="sellall"]'); }
+    else if (a === 'vddet') { // le détail du total se déplie sur place, sans redessiner l'écran
+      SELL.det = !SELL.det; const v = el.closest('.vd-val'), d = document.getElementById('vd-det');
+      if (v) v.classList.toggle('open', SELL.det); if (d) { d.classList.toggle('ouvert', SELL.det); d.inert = !SELL.det; }
+      el.setAttribute('aria-expanded', SELL.det); el.setAttribute('aria-label', SELL.det ? F('Masquer le détail') : F('Voir le détail'));
+    }
     else if (a === 'phdel') phRemove();
     else if (a === 'phwhole') phWhole();
     else if (a === 'phzoom') phZoom();

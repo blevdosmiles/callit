@@ -101,14 +101,17 @@ def comptees_jeu(base):
 
 def sans_pics(pts):
     """Relevés [(jour, prix)] sans les valeurs isolées : plus de 50 % d'écart avec la médiane des 7 relevés voisins. Le dernier
-    reste toujours, c'est le prix affiché. La même règle que cleanSeries dans app.js."""
+    reste toujours, c'est le prix affiché. La même règle que cleanSeries dans app.js, et le même calcul : en euros (centimes / 100),
+    comme la fiche. En centimes, un relevé à 50 % pile de la médiane restait (45 et 30 : 15 ≤ 15) alors que l'appli l'écarte
+    (0,45 − 0,30 = 0,15000000000000002) : le 30/12/2026, une seule carte Yu-Gi-Oh! (921317) faisait échouer le contrôle, et la mise
+    en ligne retirait alors toutes les courbes et tous les « % sur 30 jours »."""
     if len(pts) < 5:
         return pts
     out = []
     for i, (j, v) in enumerate(pts):
         w = sorted(x for _, x in pts[max(0, i - 3):i + 4])
         m = w[len(w) >> 1]
-        if i == len(pts) - 1 or abs(v - m) <= 0.5 * m:
+        if i == len(pts) - 1 or abs(v / 100 - m / 100) <= 0.5 * (m / 100):
             out.append((j, v))
     return out
 

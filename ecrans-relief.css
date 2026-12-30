@@ -277,10 +277,13 @@
 .vx-annonce .vx-bulle { max-width: 150px; }
 /* Mêmes traits que l'écran du centrage : pointillés blancs au bord de la carte, verts à la fin de la bordure, qui dépassent un peu */
 .vx-traits-c { position: absolute; left: 50%; top: 14px; width: 68px; height: 95px; margin-left: -66px; z-index: 3; opacity: 0; animation: var(--d) infinite both vx-reg3; }
-.vx-traits-c i { position: absolute; filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
-.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: 1.5px dashed; transform: translateX(-.75px); }
-.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: 1.5px dashed; transform: translateY(-.75px); }
-.vx-traits-c .o { border-color: #fff; } .vx-traits-c .c { border-color: #22c55e; }
+/* Carte d'un autre format (Yu-Gi-Oh! : 59 × 86 mm) : la carte et ses traits prennent la largeur de son image, au milieu de la place habituelle */
+.vx-annonce .vx-k[style*="--vxw"], .vx-traits-c[style*="--vxw"] { width: var(--vxw); height: 95px; aspect-ratio: auto; margin-left: calc(-66px + (68px - var(--vxw)) / 2); }
+/* Aussi fins que ceux de l'écran (--tw, styles.css) : sur cette carte de 65 px, la bordure d'une Yu-Gi-Oh! ne fait que 2 px (29/12/2026) */
+.vx-traits-c i { position: absolute; filter: drop-shadow(0 0 var(--th) rgba(0, 0, 0, .95)); }
+.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: var(--tw) solid; border-image: repeating-linear-gradient(to bottom, var(--tl) 0 3px, transparent 3px 5px) 0 0 0 1; transform: translateX(calc(var(--tw) / -2)); }
+.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: var(--tw) solid; border-image: repeating-linear-gradient(to right, var(--tl) 0 3px, transparent 3px 5px) 1 0 0 0; transform: translateY(calc(var(--tw) / -2)); }
+.vx-traits-c .o { border-color: #fff; --tl: #fff; } .vx-traits-c .c { border-color: #22c55e; --tl: #22c55e; }
 @media (min-width: 900px) { .vx-traits-c { translate: 0 22px; } }
 
 /* ---------- Audit des animations (13/12/2026) ----------
@@ -351,8 +354,8 @@
    vert = cadre) mais devient plein et fin ; pendant qu'on le déplace, les sept autres s'effacent presque. Pas de clignotement
    (il cacherait le bord une fois sur deux) ni de jaune (invisible sur la bordure jaune des cartes Pokémon). */
 #ctrwrap .ctr-line { transition: opacity .15s; }
-#ctrwrap .ctr-line.v.sel { border-left: 2px solid; transform: translateX(-1px); }
-#ctrwrap .ctr-line.h.sel { border-top: 2px solid; transform: translateY(-1px); }
+#ctrwrap .ctr-line.v.sel { border-left: 1px solid; transform: translateX(-.5px); }
+#ctrwrap .ctr-line.h.sel { border-top: 1px solid; transform: translateY(-.5px); }
 #ctrwrap .ctr-line.out.sel { border-color: var(--tb); }
 #ctrwrap .ctr-line.in.sel { border-color: var(--tc); }
 #ctrwrap.ctr-bouge .ctr-line:not(.sel) { opacity: .28; }
@@ -372,7 +375,7 @@
 
 /* Carte des petites scènes : jamais le cadre blanc ni la pastille de langue des images « d'une autre langue »
    (16/12/2026, Jérémie : « l'image est mal découpée ») : la carte remplit toute sa place. */
-.vx-k .cimg { padding: 0; background: none; }
+.vx-k .cimg, body[data-face="galerie"] .vx-k .cimg { padding: 0; background: none; } /* la marge de 4 px des images de la face Collection (styles.css) passait devant : carte plus petite que sa place, traits du centrage posés 4 px en dehors (29/12/2026, Jérémie) */
 .vx-k .cimg .fallback { display: none; }
 
 /* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026, Jérémie :

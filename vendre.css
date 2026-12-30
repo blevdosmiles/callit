@@ -33,6 +33,18 @@
 .vd-step .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } /* « Sur » : tous les sites visibles (30/11/2026) */
 .vd-step .chips::-webkit-scrollbar { display: none; }
 .vd-step .chips .chip { flex: none; }
+/* « Sur » en logos (29/12/2026) : une seule rangée, le site d'annonces du pays est dans le menu « Autre » */
+.vd-step .chips.vd-sur { flex-wrap: nowrap; overflow: visible; margin: 0; padding: 0; align-items: flex-start; }
+/* Le nom à gauche, les sites à droite : si un nom long ne tient pas (« Kleinanzeigen » sur un petit téléphone), il passe à la ligne sous les logos, jamais tronqué. */
+.vd-sur-l { flex: none; font-weight: 600; line-height: 36px; }
+/* Hors eBay, la ligne « Je vends en » du dessous est vide mais garde sa place : le nom passé à la ligne s'y pose, et « Continuer » ne bouge pas. */
+.vd-step .chips.vd-sur-a { height: 36px; }
+.vd-sur-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; }
+.vd-site { padding: 0 8px; line-height: 0; }
+@media (min-width: 900px) { .vd-site { padding: 0 12px; } }
+.vd-lg { display: block; width: 24px; height: 24px; flex: none; }
+.vd-sur .ce-menu { flex: none; gap: 4px; padding: 0 8px 0 12px; }
+.vd-sur .ce-menu:not(.mis) { padding: 0 4px 0 8px; background: none; border-color: transparent; }
 .vd-step .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .vd-step .chips.vd-etat { overflow: visible; margin: 0; padding: 0; }
 .vd-sel { flex: none; height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background-color: var(--field); padding: 0 12px; font-size: 16px; }

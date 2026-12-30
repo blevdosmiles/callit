@@ -164,10 +164,13 @@
       zone._glH = dep.slice();
     }
   }
+  const PORTE_VOIX = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4l11 4V6L3 10z"/><path d="M6.5 15.3V18A1.5 1.5 0 0 0 8 19.5h1a1.5 1.5 0 0 0 1.5-1.5v-1.2"/><path d="M18 9.5a4 4 0 0 1 0 5"/></svg>';
   function vueListe() {
     chargerListe(); chargerMiens();
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
-    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow small">${T('Tu vends en live ? Préviens tes acheteurs.')}</span><a class="btn small" href="#/lives/annoncer">${T('Annoncer mon live')}</a></div></div>`;
+    /* 29/12/2026 (Jérémie : « préviens tes acheteurs, on peut le mettre à la ligne ? », « Annoncer mon live, on met un petit picto à côté ? ») :
+       la question sur une ligne, la réponse dessous, et un porte-voix dans le bouton. */
+    const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow lv-an-t"><b>${T('Tu vends en live ?')}</b><span class="small">${T('Préviens tes acheteurs.')}</span></span><a class="btn small" href="#/lives/annoncer">${PORTE_VOIX}<span class="lv-an-long">${T('Annoncer mon live')}</span><span class="lv-an-court">${T('Annoncer')}</span></a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
     const blocMiens = miens.length ? `<div class="sect between"><h2 class="h2">${T('Tes lives')}</h2><span class="sub" data-noi18n>${miens.length}</span></div><div class="pad"><div class="lv-liste">${miens.map(ligneLive).join('')}</div></div>` : '';
     // Pas encore de liste (1re visite) : la page a déjà sa forme finale (live à la une sur sa nébuleuse, deux lignes),
@@ -183,7 +186,7 @@
       : listeErr ? `<div class="pad"><div class="note">${T('Pas de connexion : réessaie dans un instant.')}</div></div>`
       : videRiche({ titre: T('Aucun live annoncé pour l’instant'), texte: T('On te prévient quand un vendeur annonce un live avec une carte de tes envies.'), actions: [['#/envies', T('Voir mes envies'), false]] });
     return `${top}${corps}${blocMiens}${annoncer}
-      <div class="pad"><p class="note">${T('CallIt! ne vend rien : l’achat se fait sur la plateforme du live.')}</p></div>${tabs('')}`;
+      <div class="pad"><p class="note">${T('CallIt! ne vend rien : l’achat se fait sur le live.')}</p></div>${tabs('')}`;
   }
 
   /* ---------- Sur le profil (social.js) : « Ses lives à venir » / « Mes lives » ---------- */
@@ -431,6 +434,18 @@
     e.preventDefault(); if (!envoi) publier(f);
   });
 
+  // « Annoncer mon live » reste à droite des deux lignes de texte. S'il n'y tient pas (allemand, espagnol, petit téléphone),
+  // le bouton prend son nom court au lieu de passer dessous (29/12/2026, Jérémie : « rester sur deux lignes seulement »).
+  function annonceTient() {
+    const b = document.querySelector('.lv-annonce'), t = b && b.querySelector('.lv-an-t'), a = b && b.querySelector('.btn'); if (!t || !a) return;
+    const dessous = () => a.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1;
+    b.classList.remove('court'); if (!dessous()) return;
+    b.classList.add('court'); if (dessous()) b.classList.remove('court'); // même court il passe dessous : autant garder le nom entier
+  }
+  let annonceT = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(annonceT); annonceT = requestAnimationFrame(annonceTient); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(annonceTient);
+
   /* ---------- Routeur ---------- */
   const baseRender = render;
   render = function (keepFocus) {
@@ -441,6 +456,7 @@
       app.innerHTML = sous === 'annoncer' ? vueAnnoncer() : sous ? vueFiche(sous) : vueListe();
       app.dataset.r = 'lives';
       nebuleuse();
+      if (!sous) requestAnimationFrame(annonceTient); // après la traduction de la page, qui change la largeur des textes
       document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
       return;
     }

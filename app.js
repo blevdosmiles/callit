@@ -239,6 +239,14 @@ function colLigne(l, suite = '') {
   if (window.CallItOnglets) CallItOnglets.ligne();
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
+// Vendre (29/12/2026, Jérémie : « on les met pas en haut, à côté de Vendre, avec un petit bouton qui défile ? ») : le jeu ouvert est à droite du
+// titre, dans le même bouton que sur Recherche. Les jeux proposés sont ceux de l'ancienne rangée : ceux où il y a de quoi vendre, et ceux de ses cartes.
+function jeuTitre(l) {
+  const n = new Map(), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key)));
+  for (const [g, q] of l) n.set(g, (n.get(g) || 0) + q);
+  colChoix = Object.keys(GAMES).filter(g => n.get(g) > 0 || g === cur || (miens.has(g) && g !== 'sport')).map(g => [g, n.get(g) || 0]);
+  return colChoix.length > 1 ? boutonMenu('colgame', GAMES[cur].name, false, tr('Jeu de cartes')) : '';
+}
 // Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (Jérémie, 25/12/2026 : « des éléments
 // qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre, drapeaux] ; nb : le nombre est dans le bouton
 function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
@@ -1251,7 +1259,47 @@ function finitionIA(c, side) {
   if (f.ecard) t.push("Carte de l'époque e-Card : la bordure gauche et la bordure du bas sont plus larges par design (ce n'est ni un défaut ni un décentrage).");
   return t.join(' ');
 }
-const rarFr = c => { const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
+/* Les dix séries « Black Star Promos » d'Occident portent toutes l'étoile noire PROMO, quelle que soit la rareté que donne la base
+   (« Commune » pour les promos Wizards, Nintendo, DP et BW) : elles se disent donc « Promo » (29/12/2026, Jérémie : « promo aussi c'est dedans ? »). */
+const PROMO_ETOILE = new Set(['basep', 'np', 'dpp', 'hgssp', 'bwp', 'xyp', 'smp', 'swshp', 'svp', 'mep']);
+const estPromoEtoile = c => !!(PKM && c && c.set && c.set.reg !== 'ja' && PROMO_ETOILE.has(c.set.id));
+const rarFr = c => { if (estPromoEtoile(c)) return 'Promo'; const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
+/* Le symbole de rareté imprimé sur la carte, à la place du mot (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de rareté » ;
+   29/12/2026 : « sur commune, je mettrais le rond, peu commune le losange… ça serait plus stylé », donc partout et plus seulement sous les
+   cartes d'un set). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les
+   cartes japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite. Couleurs : cartes-set.css (.rs-…). */
+const RS_ETOILE = 'M8 1.2l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 12.2l-4.3 2.4.9-4.9L1 6.3l4.9-.6z';
+const rsEtoiles = (...l) => `<svg viewBox="0 0 ${l.length * 14 + 2} 16" width="${(l.length * 14 + 2) * .8}" height="12.8" aria-hidden="true">${l.map((k, i) => `<path class="rs-${k}" transform="translate(${i * 14} 0)" d="${RS_ETOILE}"/>`).join('')}</svg>`;
+const rsForme = d => `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true">${d}</svg>`;
+const RS_BASES = { Common: rsForme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"/>'), Uncommon: rsForme('<path class="rs-n" d="M8 2.6l5.6 5.9L8 14.4 2.4 8.5z"/>'), Rare: rsEtoiles('n') };
+const RS_SYMB = { 'Double rare': rsEtoiles('n', 'n'), 'Ultra Rare': rsEtoiles('a', 'a'), 'Illustration rare': rsEtoiles('o'), 'Special illustration rare': rsEtoiles('o', 'o'), 'Hyper rare': rsEtoiles('o', 'o', 'o'), 'Mega Hyper Rare': rsEtoiles('m'), 'Mega Attack Rare': rsEtoiles('r', 'v'), 'ACE SPEC Rare': rsEtoiles('r') };
+/* 29/12/2026 (Jérémie : « t'as mis la rareté futuristique aussi comme les Mew des 30 ans ? promo aussi ? ») : symboles relevés sur les cartes.
+   Étoile dorée en contour : chromatiques de Destinées de Paldea (une, deux pour les ultra rares). Étoile pleine + étoile en contour :
+   Foudre Noire et Flamme Blanche. Anneau rouge, vert, bleu : les trois Mew du 30e anniversaire. Étoile noire traversée par le mot PROMO : les Black Star Promos
+   (RS_PROMO, plus bas). Rare futuriste : une étoile de la couleur de la carte (verte sur Mew-ex 158,
+   violette sur Mewtwo-ex 157), donc carte par carte. « Pikachu Rare » (tête de Pikachu et n/30) et « Collection Classique » restent écrites. */
+Object.assign(RS_SYMB, { 'Shiny rare': rsEtoiles('oc'), 'Shiny Ultra Rare': rsEtoiles('oc', 'oc'), 'Black White Rare': rsEtoiles('n', 'nc'),
+  'RGB Rare': rsForme('<g fill="none" stroke-width="3"><path class="rs-rgb-r" d="M3.7 8.5A4.3 4.3 0 0 1 10.15 4.78"/><path class="rs-rgb-b" d="M10.15 4.78A4.3 4.3 0 0 1 10.15 12.22"/><path class="rs-rgb-v" d="M10.15 12.22A4.3 4.3 0 0 1 3.7 8.5"/></g>') });
+/* L'étoile noire avec « PROMO » écrit dessus, comme sur les cartes (29/12/2026, Jérémie : « on peut pas mettre l'étoile avec écrit promo dessus ? »).
+   Le mot traverse l'étoile, plus large qu'elle : on voit sa pointe au-dessus et ses deux branches du bas en dessous. Lettres dessinées (pas de police),
+   une seule forme pleine, donc lisible sur tous les fonds, en clair comme en sombre. 28 × 16 : plus large que haut, comme les symboles à deux étoiles ;
+   dessinée à 14 px de haut (12,8 pour les autres) : ses lettres font 5 px, le minimum pour les lire sur un écran d'ordinateur. */
+const RS_PROMO = '<svg viewBox="0 0 28 16" width="24.5" height="14" aria-hidden="true"><path class="rs-n" d="M14 0.13L16.02 4.45L11.98 4.45zM18.3 11.95L18.99 15.67L14 12.89L9.01 15.67L9.7 11.95zM1.00 5.20h2.50q1.50 0 1.50 1.85q0 1.85 -1.50 1.85h-1.25v2.30h-1.25zM2.25 6.25v1.60h1.20q0.45 0 0.45 -0.80q0 -0.80 -0.45 -0.80zM5.85 5.20h2.50q1.50 0 1.50 1.85q0 1.85 -1.50 1.85h-1.25v2.30h-1.25zM7.10 6.25v1.60h1.20q0.45 0 0.45 -0.80q0 -0.80 -0.45 -0.80zM7.75 8.50h1.35l1.05 2.70h-1.40zM12.80 5.20h0.60a1.90 1.90 0 0 1 1.90 1.90v2.20a1.90 1.90 0 0 1 -1.90 1.90h-0.60a1.90 1.90 0 0 1 -1.90 -1.90v-2.20a1.90 1.90 0 0 1 1.90 -1.90zM12.15 7.10v2.20a0.65 0.65 0 0 0 0.65 0.65h0.60a0.65 0.65 0 0 0 0.65 -0.65v-2.20a0.65 0.65 0 0 0 -0.65 -0.65h-0.60a0.65 0.65 0 0 0 -0.65 0.65zM16.15 11.20v-6.00h1.50l1.30 3.30l1.30 -3.30h1.50v6.00h-1.25v-3.60l-1.10 3.00h-0.90l-1.10 -3.00v3.60zM24.50 5.20h0.60a1.90 1.90 0 0 1 1.90 1.90v2.20a1.90 1.90 0 0 1 -1.90 1.90h-0.60a1.90 1.90 0 0 1 -1.90 -1.90v-2.20a1.90 1.90 0 0 1 1.90 -1.90zM23.85 7.10v2.20a0.65 0.65 0 0 0 0.65 0.65h0.60a0.65 0.65 0 0 0 0.65 -0.65v-2.20a0.65 0.65 0 0 0 -0.65 -0.65h-0.60a0.65 0.65 0 0 0 -0.65 0.65z"/></svg>';
+const RS_FUTUR = { '30th:157': rsEtoiles('fp'), '30th:158': rsEtoiles('fv') };
+const RS_LETTRES = { 'Double rare': 'RR', 'Triple Rare': 'RRR', 'Ultra Rare': 'SR', 'Illustration rare': 'AR', 'Special illustration rare': 'SAR', 'Character Rare': 'CHR', 'Character Super Rare': 'CSR' };
+function rarSymbole(c) { // le dessin seul, ou rien
+  const r = c && rar(c), s = c && c.set; if (!PKM || !s || (!r && !estPromoEtoile(c))) return '';
+  if (s.reg === 'ja') return RS_LETTRES[r] && (c.langs || []).includes('ja') ? `<b class="rs-l">${RS_LETTRES[r]}</b>` : '';
+  if (estPromoEtoile(c)) return RS_PROMO;
+  if (r === 'Futuristic Rare') return RS_FUTUR[s.id + ':' + c.num] || '';
+  return RS_BASES[r] || ((s.date || '') >= '2023-03' && RS_SYMB[r]) || '';
+}
+// Le symbole, avec son nom pour qui ne le voit pas ou le survole ; sinon le nom écrit. avecNom : les deux, là où la rareté est détaillée (Infos)
+function rarH(c, avecNom) {
+  const f = rarFr(c), n = f ? tr(f) : '', s = rarSymbole(c);
+  if (!s) return esc(n);
+  return avecNom ? `<span class="rs rs-nom"><span class="rs-s" aria-hidden="true">${s}</span>${esc(n)}</span>` : `<span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>`;
+}
 const excluded = () => new Set(S.excluded);
 function visibleLangs(c) { const ex = excluded(); return c.langs.filter(l => !ex.has(l)); }
 function isHidden(c) { if (!S.exclSearch || anyLang.has(c.key) || !S.excluded.length) return false; return c.langs.length > 0 && visibleLangs(c).length === 0; }
@@ -1880,9 +1928,37 @@ function vrCartes(graine) {
   const pool = vrCartes.memo.pool;
   return pool.length >= 3 ? [0, 1, 2].map(k => pool[(j * 7 + k * 19) % pool.length]) : [];
 }
+// « Vérifier une annonce » (29/12/2026, Jérémie : « les contours semblent hasardeux ») : les traits verts étaient dessinés à 6,5 % et 5 % du
+// bord, environ deux fois plus loin que la bordure d'une vraie carte, sur une carte qui changeait chaque jour (souvent sans bordure du tout).
+// La scène montre maintenant, pour chaque jeu, une carte connue à bordure nette, toujours la même, et ses traits sont posés là où finit sa
+// bordure, mesurée sur son image officielle (dans les 6 langues pour Pokémon). Par carte : sa clé, largeur / hauteur de l'image, puis en %
+// de l'image les bords gauche, droit, haut, bas de la carte et la fin de la bordure dans le même ordre.
+// Un jeu sans carte mesurée garde la carte du jour et le seul contour blanc : aucun trait vert n'est posé au jugé.
+const VX_CADRES = {
+  pkm: ['en:xy12:11', 245 / 337, 0, 100, 0, 100, 4, 95.9, 2.8, 97.2], // Dracaufeu, Évolutions
+  mtg: ['mtg:lea:232', 488 / 680, 0, 100, 0, 100, 5.5, 94.9, 4.2, 95.3], // Black Lotus, Alpha
+  op: ['op:OP-01:OP01-001', 220 / 307, 0, 100, 0, 100, 3.7, 96.1, 3.1, 97.1], // Roronoa Zoro, Romance Dawn
+  ygo: ['ygo:LOB-374:LOB-E001', 220 / 321, 0, 100, 0, 100, 3.2, 96.6, 2.2, 97.6], // Dragon Blanc aux Yeux Bleus : le liseré gris-bleu du tour EST sa bordure (pas une marge de l'image), 1,9 mm
+  lor: ['lor:1:42', 220 / 307, 0, 100, 0, 100, 3.9, 96.1, 3.1, 93.3], // Elsa, Esprit de l'hiver
+  fab: ['fab:WTR-U:WTR150', 220 / 307, 0, 100, 0, 100, 4.5, 95.5, 3.2, 96.5] // Fyendal's Spring Tunic
+};
+// La scène montre l'image en « cover » dans une place de 63 × 88 : ce qui dépasse est coupé, les positions sont donc ramenées à cette place.
+function vxCadre(c) {
+  const f = VX_CADRES[GAME], cf = f && BYKEY.get(f[0]);
+  if (!cf || !imgOrder(cf, PKM ? prefLang(cf) : 'x').length) return { c, t: [0, 100, 0, 100] };
+  // Carte d'un autre format (Yu-Gi-Oh! : 59 × 86 mm) : sa place prend la largeur de son image (w), sinon « cover » rognait sa bordure du haut et du bas
+  const R = 63 / 88, autre = Math.abs(f[1] / R - 1) > 0.02, kx = autre ? 1 : Math.max(1, f[1] / R), ky = autre ? 1 : Math.max(1, R / f[1]);
+  return { c: cf, w: autre ? +(95 * f[1]).toFixed(1) : 0, t: f.slice(2).map((v, i) => Math.min(100, Math.max(0, +(50 + (v - 50) * (i % 4 < 2 ? kx : ky)).toFixed(2)))) };
+}
+// Les traits : blancs au bord de la carte (gauche, droit, haut, bas), verts à la fin de sa bordure quand elle est connue
+function vxTraits(t, w) {
+  const un = (cls, v, k) => `<i class="${k % 4 < 2 ? 'v' : 'h'} ${cls}" style="${k % 4 < 2 ? 'left' : 'top'}:${v}%"></i>`;
+  return `<span class="vx-traits-c"${w ? ` style="--vxw:${w}px"` : ''}>${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
+}
 // Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
 function vrDemo(kind, c) {
+  const cadre = kind === 'annonce' ? vxCadre(c) : null; if (cadre) c = cadre.c;
   const k = c ? `<span class="vx-k">${cimg(c)}<i class="vx-reflet"></i></span>` : `<span class="vx-k vx-k-svg"><svg viewBox="0 0 63 88"><rect x="1.5" y="1.5" width="60" height="85" rx="4" fill="#f3d36b" stroke="#fff" stroke-width="2"/><rect x="8" y="10" width="47" height="34" rx="1.5" fill="#7fb6d9"/><rect x="8" y="50" width="47" height="4" rx="2" fill="#c9a640"/><rect x="8" y="58" width="36" height="3.5" rx="1.7" fill="#c9a640"/><rect x="8" y="65" width="42" height="3.5" rx="1.7" fill="#c9a640"/></svg><i class="vx-reflet"></i></span>`;
   const p = c && price(c) > 0 ? eur(price(c)) : '';
   const nom = c ? esc(cardName(c)) : '';
@@ -1899,7 +1975,7 @@ function vrDemo(kind, c) {
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
-    annonce: () => `${k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}<span class="vx-traits-c"><i class="v o" style="left:0"></i><i class="v o" style="left:100%"></i><i class="h o" style="top:0"></i><i class="h o" style="top:100%"></i><i class="v c" style="left:6.5%"></i><i class="v c" style="left:94%"></i><i class="h c" style="top:5%"></i><i class="h c" style="top:95.5%"></i></span>${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
+    annonce: () => `${cadre.w ? k.replace('class="vx-k"', `class="vx-k" style="--vxw:${cadre.w}px"`) : k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}${vxTraits(cadre.t, cadre.w)}${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
     encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
@@ -1943,7 +2019,7 @@ function ficheLangChips(c, sel) {
 }
 function lineRow(c, muted, sous) {
   const p = price(c);
-  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
+  return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? sous.html || esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
 /* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
@@ -2264,13 +2340,20 @@ function ctrDetect(img, hint, type = CTR.type) {
   // ou le liseré doré d'une full art (Mew RGB du 29/11/2026 : bleu sur le fond noir, centrage 1/5).
   const proche = (p, c, w) => { const a = Math.max(1, Math.round(c - w)), b = Math.min(p.length - 2, Math.round(c + w)); let mx = 0; for (let i = a; i <= b; i++) mx = Math.max(mx, p[i]);
     let best = peak(p, c - w, c + w), sm = -1; for (let i = a; i <= b; i++) if (p[i] >= mx * 0.4 && p[i] >= p[i - 1] && p[i] >= p[i + 1]) { const sc = p[i] * Math.exp(-Math.abs(i - c) / (w * 0.5)); if (sc > sm) { sm = sc; best = i; } } return best; };
-  const outer = (p, n, h) => { const w = n * 0.025; return h ? [proche(p, h / 100 * n, w), proche(p, (1 - h / 100) * n, w)] : [peak(p, 1, n * 0.2), peak(p, n * 0.8, n - 1)]; };
+  /* Yu-Gi-Oh!, recto (29/12/2026) : le calage pose maintenant le contour sur le bord du liseré de la carte (lisereYgo, redresse.js).
+     À ±2,5 %, le saut le plus net était parfois ailleurs : le bord de la photo, noir dans la marge de l'image redressée, à 1 ou
+     1,6 mm du contour (2 photos de vendeurs sur 23 au contour juste), ou le saut liseré → cadre, 2,3 mm dans la carte, quand le
+     fond est aussi sombre que le liseré. On cherche donc à ±0,8 mm seulement, et sans saut net on garde le contour du calage. */
+  const YGO = typeof GAME !== 'undefined' && GAME === 'ygo' && type === 'cls' && !(typeof CTR !== 'undefined' && CTR.side === 'verso');
+  const procheY = (p, c, w) => { let g = 0, mx = 0; for (let i = 1; i < p.length - 1; i++) if (p[i] > g) g = p[i]; for (let i = Math.max(1, Math.round(c - w)); i <= Math.min(p.length - 2, Math.round(c + w)); i++) mx = Math.max(mx, p[i]); return mx >= g * 0.12 ? proche(p, c, w) : Math.round(c); };
+  const outer = (p, n, h, mmJeu) => { const w = n * 0.025; if (h && YGO) { const wy = 0.8 * n * (1 - 2 * h / 100) / mmJeu; return [procheY(p, h / 100 * n, wy), procheY(p, (1 - h / 100) * n, wy)]; }
+    return h ? [proche(p, h / 100 * n, w), proche(p, (1 - h / 100) * n, w)] : [peak(p, 1, n * 0.2), peak(p, n * 0.8, n - 1)]; };
   // Dos Pokémon classique (bordure bleu foncé) : le tourbillon qui touche le cadre est bleu lui aussi,
   // la recherche « couleur différente de la bordure » s'arrêtait dans le dessin (dos du Noctali et du Gengar, 29/11/2026).
   // Le bord du cadre y est une droite nette : on prend le saut de couleur moyenné sur toute la bande, comme pour une bordure holo.
   // bords : les 4 bords déjà posés sur cette photo, à garder tels quels (type changé après coup) ; en les cherchant à nouveau, on pouvait
   // en trouver un autre, et le cadre se posait par rapport à lui (Empiflor Aquapolis, 28/12/2026 : bordure droite de 0,4 mm)
-  const BO = hint && hint.bords, ox = BO ? [BO[0] / 100 * W, BO[3] / 100 * W].map(Math.round) : outer(col, W, hint && hint.x), oy = BO ? [BO[4] / 100 * H, BO[7] / 100 * H].map(Math.round) : outer(row, H, hint && hint.y);
+  const BO = hint && hint.bords, ox = BO ? [BO[0] / 100 * W, BO[3] / 100 * W].map(Math.round) : outer(col, W, hint && hint.x, 59), oy = BO ? [BO[4] / 100 * H, BO[7] / 100 * H].map(Math.round) : outer(row, H, hint && hint.y, 86);
   const bord = (P, o, dir, span) => { let r = 0, g2 = 0, bb = 0, k = 0; for (let i = o + dir * Math.max(2, Math.round(span * 0.008)); Math.abs(i - o) <= span * 0.02; i += dir) { r += P[i * 3]; g2 += P[i * 3 + 1]; bb += P[i * 3 + 2]; k++; } return k ? [r / k, g2 / k, bb / k] : [0, 0, 0]; };
   const marine = c => c[2] > c[0] + 25 && c[2] > c[1] + 10 && c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110;
   const dos = [[colC, ox, 1, 0], [colC, ox, -1, 1], [rowC, oy, 1, 0], [rowC, oy, -1, 1]].filter(([P, o, dir, j]) => marine(bord(P, o[j] - (dir < 0 ? 1 : 0), dir, o[1] - o[0]))).length >= 3; // 3 côtés sur 4 : un bord mal trouvé ne fait pas rater le dos
@@ -2386,6 +2469,34 @@ function ctrDetect(img, hint, type = CTR.type) {
         if (court ? part >= 0.6 : part <= 0.5) pose(ci, w);
       });
     }
+  }
+  /* Yu-Gi-Oh!, recto (29/12/2026, Jérémie sur une photo cadrée serré : le trait « sur l'intérieur ») : la bordure d'une carte
+     Yu-Gi-Oh! est son liseré gris-bleu, 2,2 mm (de 1 à 3,3 mm selon le centrage), sombre contre le cadre de couleur. Les lectures
+     du dessus s'y trompaient sur une photo de vendeur sur deux, même avec un contour juste : la ligne du © est aussi sombre que le
+     liseré et le trait du bas filait jusqu'au cadre du texte (5,1 mm), le haut jusqu'à la barre du nom (3,3 à 4,5 mm), ou le trait
+     s'arrêtait dans le dégradé du liseré (1,1 mm). On lit donc chaque côté dans 12 tranches (couleur médiane de chaque rang : le
+     texte du © n'y pèse pas) : le saut le plus net entre 0,9 et 3,4 mm du bord. Le côté est gardé si au moins 7 tranches tombent
+     d'accord à 0,3 mm ; sinon le trait reste où les lectures du dessus l'ont mis (cadre noir ou blanc, carte abîmée).
+     Banc : /mnt/project-files/outils-banc/allegement-29-12/soir/ (centrage-banc.js, cadre-ygo-proto.py). */
+  // (pas de « !dos » ici : le liseré gris-bleu foncé d'une carte Yu-Gi-Oh! passe souvent pour le dos bleu d'une carte Pokémon)
+  if (YGO) {
+    // couleur médiane d'un rang de la tranche : rang q, points along (un sur deux)
+    const med3 = (vert, q, along) => { const n = along.length, R = new Uint8Array(n), G = new Uint8Array(n), B = new Uint8Array(n); for (let k = 0; k < n; k++) { const o = (vert ? along[k] * W + q : q * W + along[k]) * 4; R[k] = d[o]; G[k] = d[o + 1]; B[k] = d[o + 2]; } R.sort(); G.sort(); B.sort(); const m = n >> 1; return [R[m], G[m], B[m]]; };
+    const d3 = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]), N = 12;
+    [[true, ox[0], 1, oy, (ox[1] - ox[0]) / 59], [true, ox[1] - 1, -1, oy, (ox[1] - ox[0]) / 59], [false, oy[0], 1, ox, (oy[1] - oy[0]) / 86], [false, oy[1] - 1, -1, ox, (oy[1] - oy[0]) / 86]].forEach(([vert, o, dir, lg, pm], ci) => {
+      if (!(pm > 3)) return; // carte trop petite sur la photo pour y lire un liseré
+      const a0 = lg[0] + (lg[1] - lg[0]) * 0.1, pas = (lg[1] - lg[0]) * 0.8 / N, lim = vert ? W : H, h = Math.max(2, Math.round(0.25 * pm)), k0 = Math.round(0.9 * pm), k1 = Math.round(3.4 * pm), deb = k0 - h - 1, v = [];
+      for (let j = 0; j < N; j++) {
+        const along = []; for (let u = Math.round(a0 + j * pas); u < a0 + (j + 1) * pas; u += 2) along.push(u);
+        const P = []; for (let k = deb; k <= k1 + h + 1; k++) { const q = o + dir * k; P.push(q < 0 || q >= lim ? null : med3(vert, q, along)); }
+        const g = P.map((c, i) => i >= h && i + h < P.length && P[i - h] && P[i + h] ? d3(P[i - h], P[i + h]) : 0); let best = -1;
+        for (let i = h + 1; i < P.length - h - 1; i++) { if (g[i] < 35 || (best >= 0 && g[i] <= g[best])) continue; let m = g[i] > g[i + 1]; for (let e = -h; e <= h && m; e++) if (g[i + e] > g[i]) m = false; if (m) best = i; }
+        if (best >= 0) v.push(deb + best);
+      }
+      if (v.length < 7) return; v.sort((a, c) => a - c); const w = v[v.length >> 1];
+      if (v.filter(x => Math.abs(x - w) <= 0.3 * pm).length < 7) return;
+      if (ci === 0) Lc[1] = (ox[0] + w) / W * 100; else if (ci === 1) Lc[2] = (ox[1] - w) / W * 100; else if (ci === 2) Lc[5] = (oy[0] + w) / H * 100; else Lc[6] = (oy[1] - w) / H * 100;
+    });
   }
   return Lc;
 }
@@ -4693,9 +4804,17 @@ function coeurPop(k) {
     if (x.dataset.key !== k) return; x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop');
     setTimeout(() => x.classList.remove('pop'), 450); }); }, 0);
 }
+// Mes jeux (Réglages) : seuls les jeux choisis se voient ; « Ajouter un jeu » ouvre les autres sur place (Jérémie, 29/12/2026 : neuf boutons
+// sur quatre rangées pour qui ne joue qu'à un jeu). Un jeu retiré rejoint les autres, que l'on voit alors s'ouvrir.
+// Même jour, plus tard (« dommage que ça prenne autant de lignes avant d'avoir cliqué sur ajouter un jeu ») : « Ajouter un jeu » monte à
+// droite du titre et les jeux choisis perdent leur coche (le fond sombre dit déjà qu'ils sont choisis) : trois jeux tiennent sur une ligne.
+let mjOuvert = false;
+const mesAutresJeux = () => { const g = myGames(); return shownGames().filter(([k]) => !g.includes(k)); };
+const myGamesPlus = () => (mesAutresJeux().length ? `<button type="button" class="mj-plus" data-act="mjplus" aria-expanded="${mjOuvert}" aria-controls="mj-autres"><span>${F('Ajouter un jeu')}</span>${chevBas}</button>` : '');
 function myGamesPanel() {
-  const g = myGames();
-  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${shownGames().map(([k, x]) => { const on = g.includes(k); return `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${bi(on, esc(x.name), VT_CHECK + esc(x.name))}</button>`; }).join('')}</div></div>`;
+  const g = myGames(), tous = shownGames(), miens = tous.filter(([k]) => g.includes(k)), autres = mesAutresJeux();
+  const puce = ([k, x], on) => `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${esc(x.name)}</button>`;
+  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${miens.map(x => puce(x, true)).join('')}</div>${autres.length ? `<div class="mj-autres${mjOuvert ? ' ouvert' : ''}" id="mj-autres"${mjOuvert ? '' : ' inert'}><div><div class="mj" role="group" aria-label="${esc(F('Ajouter un jeu'))}">${autres.map(x => puce(x, false)).join('')}</div></div></div>` : ''}</div>`;
 }
 /* Accueil Galerie : l'artiste de la semaine, avec ses vraies cartes */
 function weekNo() { const d = new Date(); const j = new Date(d.getFullYear(), 0, 1); return Math.floor((d - j) / 6048e5) + d.getFullYear() * 53; }
@@ -5143,15 +5262,16 @@ function openVitrine() {
 function toggleMyGame(k) {
   if (!GAMES[k]) return;
   if (k === GAME) { toast(F('C’est le jeu affiché : il reste dans tes jeux.')); return; }
-  const j = new Set(myGames()); if (j.has(k)) j.delete(k); else j.add(k);
+  const j = new Set(myGames()); if (j.has(k)) { j.delete(k); mjOuvert = true; } else j.add(k);
   S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS(); render();
 }
 document.addEventListener('click', e => {
-  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"]'); if (!el) return;
+  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"], [data-act="mjplus"]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'vitrine') openVitrine();
   else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
+  else if (a === 'mjplus') { mjOuvert = !mjOuvert; const r = document.getElementById('mj-autres'); el.setAttribute('aria-expanded', mjOuvert); if (r) { r.classList.toggle('ouvert', mjOuvert); r.inert = !mjOuvert; } }
 });
 /* Bas de l'accueil Galerie (26/12/2026, Jérémie : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
    largeur par rangée, les blocs larges d'un bord à l'autre. Titres dans les blocs, plus de colonne étroite à gauche. */
@@ -5430,7 +5550,7 @@ function viewMyDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.', [['#/mondeck/nouveau', 'Créer un deck']])}${tabs('')}`;
   const k = deckNeeds(d), parts = deckParts();
   const row = ({ x: [n, name, set, num, key], own, need, c, p }) => {
-    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')} · ${need ? `<i class="st-i loss">${F('il en manque {0}', need)}</i>` : `<i class="st-i gain">${F('complet')}</i>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
+    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${c ? '' : esc(`${set || ''} ${num || ''}`.trim()) + ' · '}${need ? `<i class="st-i loss">${F('il en manque {0}', need)}</i>` : `<i class="st-i gain">${F('complet')}</i>`}${own ? ' · ' + F('tu en as {0}', own) : ''}${!c ? ' · ' + F('carte non reconnue') : ''}</span></span><span class="px"><b class="num">${need && p ? prixEn(need * prixAff(p)) : need ? '—' : ''}</b><span>${p ? F('{0} pièce', eur(p)) : F('pas de cote')}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   const editing = deckEditId === d.id;
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
@@ -5483,7 +5603,9 @@ function viewDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.')}${tabs('')}`;
   const k = deckCost(d), parts = deckParts();
   const row = ([n, name, set, num, key]) => { const c = key && BYKEY.get(key); const p = c && price(c); const own = c && collection.filter(it => it.key === key).reduce((a, it) => a + (it.qty || 1), 0);
-    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b><span>${esc(set || '')} ${esc(num || '')}${own ? ' · tu en as ' + own : ''}</span></span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
+    // Sous le nom : ce qu'on en a. Le code de la série et le numéro (« bw9 111 ») ne se lisent que sur une carte non reconnue, la seule qu'on ne peut pas ouvrir (Jérémie, 29/12/2026)
+    const sous = [c ? '' : esc(`${set || ''} ${num || ''}`.trim()), own ? F('tu en as {0}', own) : ''].filter(Boolean).join(' · ');
+    const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b>${sous ? `<span>${sous}</span>` : ''}</span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };
   return `<div class="top">${backBtn()}<h1 class="title">${esc(d.name)}</h1></div>
   <div class="pad"><p class="sub" style="margin:0">${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} fois dans un top 8 sur 30 jours</p>
@@ -7891,7 +8013,7 @@ function viewWish() {
   const folders = wish.folders.map(f => [f, ici.filter(x => x.folder === f.id)]).filter(([f, xs]) => xs.length || !ailleurs.has(f.id));
   const cur = folders.find(([f]) => f.id === wishFolder) || null;
   const list = cur ? cur[1] : ici;
-  const LC = window.CallItListe, head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1>${LC ? LC.bouton() : ''}</div>${LC ? LC.panneau() : ''}${colHaut()}${colTabs('envies')}`, jeux = wish.items.map(x => [gameOf(x.key), 1]);
+  const LC = window.CallItListeEnvies, head = `<div class="top"><h1 class="title">${F('Ma collection')}</h1>${LC ? LC.bouton() : ''}</div>${LC ? LC.panneau() : ''}${colHaut()}${colTabs('envies')}`, jeux = wish.items.map(x => [gameOf(x.key), 1]);
   if (!ici.length) return head + colLigne(jeux) + videRiche({ demo: 'envies', titre: wish.items.length ? esc(F('Aucune carte de {0} dans tes envies', GI.name)) : F('Les cartes que tu veux'), texte: `${tr('Touche le cœur')} ${icon('heart', 14)} ${tr('sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.')}`,
     points: [F('Les annonces sous ta limite de prix'), F('Les enchères qui finissent bientôt')], actions: [['#/recherche', tr('Chercher une carte'), true]] }) + tabs('collection');
   if ([...new Set(list.filter(x => x.key.startsWith('sealed:')))].length && !SEALED) loadSealed();
@@ -9328,9 +9450,9 @@ function ficheAjout(key) {
 }
 // Titre de la fiche toujours à la même hauteur : un nom long s'écrit plus petit (--nb : sa longueur, un caractère asiatique compte double),
 // un nom très long sur deux petites lignes (téléphone), pour que rien ne bouge d'une carte à la suivante (Jérémie, 25/12/2026)
-// Dessous, son nom d'origine et en anglais ; à défaut, sa rareté.
+// Dessous, son nom d'origine et en anglais ; à défaut, sa rareté (son symbole quand il est sûr, rarH).
 const ficheTitre = c => { const nom = cardName(c), n = [...nom].reduce((k, x) => k + (/[\u2e80-\uffef]/.test(x) ? 1.9 : 1), 0), a = autresNoms(c, nom);
-  const autre = a.map(x => `<span data-noi18n${latin(x) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(x) ? 'ja' : 'und') + '"'}>${esc(x)}</span>`).join(' · ') || esc(rarFr(c) || '');
+  const autre = a.map(x => `<span data-noi18n${latin(x) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(x) ? 'ja' : 'und') + '"'}>${esc(x)}</span>`).join(' · ') || rarH(c);
   return `<div class="fc-nom"><h1 class="title fc-titre${n > 26 ? ' fc-t2' : ''}" title="${esc(nom)}"><span style="--nb:${n.toFixed(1)}">${esc(nom)}</span></h1><div class="fc-autre">${autre}</div></div>`; };
 function viewCard(key, params) {
   const c = BYKEY.get(key);
@@ -9372,7 +9494,7 @@ function viewCard(key, params) {
     ${c.ev ? `<div class="setrow"><span>${tr('Distribuée lors de')}</span><b>${esc(c.ev)}</b></div>` : ''}
     ${year(c.set) ? `<div class="setrow"><span>${tr('Année')}</span><b>${year(c.set)}</b></div>` : ''}
     ${c.f & 2 ? `<div class="setrow"><span>${tr('1re édition')}</span><b>${tr('Existe aussi')}</b></div>` : ''}
-    ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${esc(rarFr(c))}</b></div>` : ''}
+    ${rarFr(c) ? `<div class="setrow"><span>${tr('Rareté')}</span><b>${rarH(c, true)}</b></div>` : ''}
     ${ill(c) ? `<div class="setrow"><span>${tr('Illustrateur')}</span><span class="row" style="gap:8px"><a href="${artistHref(ill(c))}"><b>${esc(ill(c))}</b></a>${followBtn(ill(c), true)}</span></div>` : ''}
     ${window.CallItStyle ? CallItStyle.fiche(c) : ''}
     <div class="setrow" style="border-bottom:0"><span>${tr('Langues')}</span>${PKM ? ficheLangChips(c, nomLang) : langChips(c)}</div>
@@ -9616,7 +9738,7 @@ function viewSettings() {
   ${accountPanel()}
   ${window.CallItCredits ? CallItCredits.bloc() : ''}
   ${pushRow()}
-  <div class="rg-cols"><div>${rgSec('Affichage', affichage)}${rgSec('Mes jeux', jeux)}</div>
+  <div class="rg-cols"><div>${rgSec('Affichage', affichage)}<section class="rg-sec"><div class="rg-ht"><h2 class="rg-h">Mes jeux</h2>${myGamesPlus()}</div><div class="panel rg-panel">${jeux}</div></section></div>
   <div>${rgSec('Langue et pays', pays)}${rgSec('Cartes', cartes)}${rgSec('Mes données', donnees)}</div></div>
   <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : ' ' + esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fdate(RATES.date)))}</div>
   </div>${tabs('reglages')}`;

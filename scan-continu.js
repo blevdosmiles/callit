@@ -1224,11 +1224,11 @@
      cartes à 5 € ou plus restent en haut, les autres sont rangées par rareté, la plus rare d'abord, dans des groupes à ouvrir. */
   const rangRar = c => { const r = rar(c); return !r || r === 'None' ? -1 : r === 'Common' ? 0 : r === 'Uncommon' ? 1 : r === 'Rare' ? 2 : r === 'Promo' ? 3 : /holo/i.test(r) ? 4 : r === 'Double rare' ? 5 : /special|hyper|rgb|black white|mega attack|futuristic/i.test(r) ? 9 : /illustration|character/i.test(r) ? 8 : /secret/i.test(r) ? 7 : 6; };
   function parRarete(xs, row) {
-    const G = new Map(); for (const it of xs) { const c = BYKEY.get(it.key), n = rangRar(c) < 0 ? tr('Sans rareté') : tr(rarFr(c)); if (!G.has(n)) G.set(n, { n, k: rangRar(c), xs: [] }); G.get(n).xs.push(it); }
+    const G = new Map(); for (const it of xs) { const c = BYKEY.get(it.key), n = rangRar(c) < 0 ? tr('Sans rareté') : tr(rarFr(c)); if (!G.has(n)) G.set(n, { n, k: rangRar(c), s: rangRar(c) < 0 ? '' : rarSymbole(c), xs: [] }); G.get(n).xs.push(it); }
     return [...G.values()].sort((a, b) => b.k - a.k).map(g => {
       const sum = g.xs.reduce((s, it) => s + (valOf(it) || 0), 0), off = g.xs.filter(it => it.off).length;
       g.xs.sort((a, b) => (valOf(b) || 0) - (valOf(a) || 0));
-      return `<details class="sc-rar" data-rar="${esc(g.n)}"${V.rarOuv && V.rarOuv.has(g.n) ? ' open' : ''}><summary><b>${esc(g.n)}</b><span class="small">${esc(nCards(g.xs.length - off))} · ${ownMoney(sum)}</span><i aria-hidden="true">›</i></summary><div class="list">${g.xs.map(row).join('')}</div></details>`;
+      return `<details class="sc-rar" data-rar="${esc(g.n)}"${V.rarOuv && V.rarOuv.has(g.n) ? ' open' : ''}><summary><b${g.s ? ' class="sc-rs"' : ''}>${g.s ? `<span class="rs-s" role="img" title="${esc(g.n)}" aria-label="${esc(g.n)}">${g.s}</span>` : esc(g.n)}</b><span class="small">${esc(nCards(g.xs.length - off))} · ${ownMoney(sum)}</span><i aria-hidden="true">›</i></summary><div class="list">${g.xs.map(row).join('')}</div></details>`;
     }).join('');
   }
   document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sc-rar')) return; V.rarOuv = V.rarOuv || new Set(); if (d.open) V.rarOuv.add(d.dataset.rar); else V.rarOuv.delete(d.dataset.rar); }, true);

@@ -156,7 +156,8 @@ button.scn-reprise { border: 0; padding: 0; }
 
 /* 21/12/2026 (idée de Jérémie, maquette v4 validée) : recto et verso collés tant que le recto manque ; la photo posée, ils s'écartent
    et la carte reconnue s'installe entre les deux (animation : ECART dans scanner-carte.js) */
-.scn-mid { display: none; }
+.scn-mid, .scn-leg { display: none; }
+.scn-num { white-space: nowrap; } /* ordinateur : le nom du set sur sa ligne, puis « 125/197 · Cote 3,13 € » sans coupure (29/12/2026) */
 .scn-cote { font-size: 13px; color: var(--muted); } .scn-cote b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink, inherit); }
 .scn-coche { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; z-index: 1; }
 .scn-coche svg { width: 100%; height: 100%; display: block; }
@@ -235,6 +236,15 @@ button.scn-reprise { border: 0; padding: 0; }
 /* 26/12/2026 : « Mesurer le centrage » toujours au même endroit ; au téléphone, juste sous les photos */
 .scn-faces > .scn-go { grid-column: 1 / -1; padding: 0; }
 @media (max-width: 899px) { .scn-faces:has(> .scn-carte) { grid-template-areas: "r c v" "g g g" "i i i"; } .scn-faces:has(> .scn-carte) > .scn-go { grid-area: g; } }
+/* 29/12/2026 : le set, le numéro et la cote sur une ligne, sous les trois colonnes ; la carte reconnue remplit sa colonne */
+@media (max-width: 899px) {
+  .scn-faces:has(> .scn-carte):has(> .scn-leg) { grid-template-areas: "r c v" "n n n" "g g g" "i i i"; }
+  .scn-faces:has(> .scn-carte) > .scn-leg { grid-area: n; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .scn-leg-l { display: flex; align-items: baseline; justify-content: center; max-width: 100%; min-width: 0; font-size: 13px; line-height: 20px; color: var(--muted); white-space: nowrap; }
+  .scn-leg-l > * { flex: none; } .scn-leg-l > .scn-leg-set { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .scn-leg .scn-mid-ed { margin-top: 0; }
+  .scn-mid-art { width: 100%; }
+}
 /* L'étiquette de langue était coupée (« E… ») sur la petite vignette ; la langue se choisit juste à côté */
 .scn-carte .mc-row > .mc-art .fallback { display: none !important; }
 .scn-liens { display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -314,3 +324,17 @@ button.scn-reprise { border: 0; padding: 0; }
 /* « Analyse poussée » à côté de « Ma collection » (26/12/2026, Jérémie) */
 .scn-ajout .scn-pousse { padding: 0 12px; gap: 6px; }
 @container (max-width: 325px) { .scn-ajout .scn-pousse { font-size: 13px; padding: 0 10px; gap: 4px; } }
+
+/* 29/12/2026 (Jérémie : « je mettrai pas trop de boutons ») : la photo se touche pour être reprise, changée, recadrée ou tournée ; plus de
+   pictos ni de coche posés dessus, et « Centrage » seul dessous. « À cadrer » se touche aussi : il mène droit au cadrage. */
+.scn-photo { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
+.scn-photo:disabled { cursor: default; }
+.scn-photo:focus-visible { outline: 2px solid var(--gain); outline-offset: -2px; }
+button.scn-acaler { border: 0; cursor: pointer; font-family: inherit; line-height: 1.4; }
+button.scn-acaler::after { content: ''; position: absolute; inset: -12px -8px -8px -12px; }
+.scn-menu .sheet-in { gap: 12px; }
+.scn-menu-t { font-size: 17px; }
+.scn-menu .stack { gap: 8px; }
+.scn-menu .extlink { justify-content: flex-start; gap: 12px; width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.scn-menu .extlink svg { flex: none; width: 20px; height: 20px; color: var(--muted); }
+@media (max-width: 899px) { .scn-faces:has(> .scn-carte) > .scn-face { align-self: start; } } /* sans « Recadrer » dessous, le bloc s'arrête sous « Centrage » au lieu de laisser un vide */
