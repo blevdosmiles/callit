@@ -57,7 +57,7 @@
   /* Téléphone (29/12/2026, Jérémie sur Centering50 : « faire au moins aussi bien qu'eux ») : la carte en grand, une poignée par
      trait, la loupe dessous. L'ordinateur garde son écran. */
   const TEL = window.matchMedia ? matchMedia('(max-width: 899px)') : { matches: false };
-  const grand = () => TEL.matches;
+  const grand = () => TEL.matches || !!(CTR.lien || CTR.repris); // photo d'un lien partagé : la grande loupe sur ordinateur aussi (30/12/2026)
   function notesTel(G) {
     const n = x => x.toLocaleString(LOCALE), c = (nom, v, cl) => `<span class="${cl}"><small>${nom}</small><b class="num">${v}</b></span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
@@ -362,6 +362,17 @@
       ${q ? `<div class="small vd-pied">${F(q.estim ? 'estimation, non gradée' : 'non gradée')} · ${ownMoney(q.lo)} – ${ownMoney(q.hi)}</div>` : ''}
       ${notes.map(t => `<div class="small vd-pied">${t}</div>`).join('')}</div>`;
   }
+  // Centrage repris depuis un lien (30/12/2026, Jérémie : « c'est l'ancien ») : le résultat est l'image que l'on partage
+  let IM = { k: '', url: '' };
+  function imageResultat() {
+    const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
+    const k = [UI, CTR.key, CTR.type, ...FACES.map(f => (LOf(f) || []).join())].join('|');
+    if (IM.k !== k) {
+      if (IM.url) URL.revokeObjectURL(IM.url); const moi = IM = { k, url: '' };
+      ctrShareImage(UI, rr, rv, null).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { const c = app.querySelector('.vc-image'); if (c) c.outerHTML = dalle(); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
+    }
+    return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : ''}</div><div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Recto' : 'Verso') : ''}</button>`).join(' ')}</div></div>`;
+  }
   function viewResultat() {
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
@@ -391,7 +402,7 @@
     const verso = sc && imgOf('recto') && !imgOf('verso') ? `<div class="vc-l"><label class="btn">${F('Ajouter le verso')}<input type="file" accept="image/*" class="sr" data-scverso="1"></label><span class="small">${F('Pour mesurer aussi son centrage.')}</span></div>` : '';
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
-      <div class="vc-deux">${dalle()}
+      <div class="vc-deux">${CTR.repris ? imageResultat() : dalle()}
       <div class="stack" style="gap:12px">${grader}
         <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><button class="btn" data-vc="copier">${F('Copier')}</button></div>
         ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
