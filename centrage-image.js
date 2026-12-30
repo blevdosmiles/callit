@@ -90,7 +90,7 @@
 
     // En bas : l'adresse, et ce qu'il faut savoir de la mesure
     const courbe = [rr, rv].some(r => r && (r.approx || r.courbe));
-    const note = [courbe ? T('Carte courbée : centrage approximatif') + '.' : '', sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T('Haut déduit du dessin.') : '', rr && !rv ? T('Verso pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.')].filter(Boolean).join(' ');
+    const note = [courbe ? T('Carte courbée : centrage approximatif') + '.' : '', sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', rr && !rv ? T('Verso pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.')].filter(Boolean).join(' ');
     const yb = H - 32; g.textAlign = 'right'; g.fillStyle = vert; g.font = `700 28px ${sans}`; const url = link ? link.url.replace('https://', '') : 'callitcards.com'; g.fillText(url, W - P, yb);
     const lu = g.measureText(url).width; g.textAlign = 'left'; g.fillStyle = gris; g.font = `500 20px ${sans}`; g.fillText(tient(note, W - 2 * P - lu - 24), P, yb);
     return await new Promise(ok => cv.toBlob(ok, type || 'image/jpeg', .92));
