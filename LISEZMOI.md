@@ -58,8 +58,11 @@ gardées dans le dépôt). En local, le lancer une fois pour les voir.
   C'est la seule source de ce chiffre dans toute l'appli (`evolDe`, `evolSur` dans `app.js`) : la cote du jour contre
   notre premier relevé des 30 derniers jours, sans les pics, comme la courbe « 1 mois » de la fiche.
   `node outils/test_evolutions.js` vérifie que les deux disent la même chose pour toutes les cartes. Sans ce fichier,
-  l'appli n'écrit aucun pourcentage. Ne jamais comparer à la moyenne 30 jours de Cardmarket : ce n'est pas le prix d'il
-  y a un mois, elle annonçait « +212 % » pour une carte qui n'avait pas bougé.
+  l'appli n'écrit aucun pourcentage. À la mise en ligne, le même contrôle passe avec `--ecarter` : ce qui ne suit pas sa
+  courbe est retiré seul (la carte, sinon le set, sinon le jeu), noté dans `ecartees` et dit en avertissement dans le
+  journal ; les autres cartes et les autres jeux gardent leurs chiffres.
+  Ne jamais comparer à la moyenne 30 jours de Cardmarket : ce n'est pas le prix d'il y a un mois, elle annonçait
+  « +212 % » pour une carte qui n'avait pas bougé.
 
 ## Changer de jeu sans recharger
 Toucher un autre jeu garde l'écran affiché (petit cercle sur le jeu choisi) pendant que ses cartes arrivent, puis seule
