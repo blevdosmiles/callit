@@ -93,7 +93,7 @@
   /* VMAX d'Épée et Bouclier (30/12/2026, Ectoplasma VMAX 157/264) : le cadre n'est imprimé que sur la moitié basse, il s'efface
      vers le haut. TAG compte pourtant un haut / bas, comme si le cadre de 2,5 mm faisait tout le tour (déduit de ses rapports
      publics sur 4 VMAX : Ectoplasma, Dracaufeu, Noctali, Rayquaza ; ce n'est pas une règle qu'il publie). Même lecture que les
-     cartes dorées, donc, et le haut est dit « déduit ». Seulement les cartes normales des sets occidentaux : ni Rainbow et autres
+     cartes dorées, donc, et le haut est dit « deviné ». Seulement les cartes normales des sets occidentaux : ni Rainbow et autres
      numéros au-delà du set, ni galeries (TG, GG, SV), ni promos, ni Célébrations, ni japonaises (pas contrôlées). */
   /* V, VSTAR, EX (Noir et Blanc, XY) et ex « Double rare » (Écarlate et Violet, Méga-Évolution), le même jour : même cadre de 2,5 mm,
      en partie sous le logo ou les effets (contrôlé sur 1 055 images officielles). Contre 8 rapports TAG : 0 à 3 points d'écart, un VSTAR à 5.
@@ -143,5 +143,5 @@
   }
   window.CallItOr = { mesurer, est, famille: () => famille(CTR.key && BYKEY.get(CTR.key)),
     // ce que les écrans et l'image partagée disent de la mesure ('' : rien à dire)
-    deduit: () => { const f = famille(CTR.key && BYKEY.get(CTR.key)); return !f || f === 'or' ? '' : f === 'VMAX' ? 'Haut déduit du dessin.' : 'Bordure déduite du dessin.'; }, pour, suite, doute, repere, attend: () => !!enCours };
+    deduit: () => { const f = famille(CTR.key && BYKEY.get(CTR.key)); return !f || f === 'or' ? '' : f === 'VMAX' ? 'Haut deviné grâce au dessin.' : 'Bordure devinée grâce au dessin.'; }, pour, suite, doute, repere, attend: () => !!enCours };
 })();
