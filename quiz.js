@@ -260,7 +260,34 @@
     return out;
   }
   const titreSujet = s => (s.type === 'dex' ? speciesName(+s.id) : s.type === 'ill' ? DB.ills[+s.id] : setName(DB.sets.find(x => x.id === s.id))) || F('Quiz');
-  function demarrer(mode, niv, puis) {
+  /* La partie a sa propre adresse, #/quiz/partie (30/12/2026, Jérémie : « on peut pas revenir en arrière quand on lance le quiz ») : la flèche
+     et le retour du téléphone ramènent à la page d'où l'on vient. Le défi du jour n'est plus perdu quand on le quitte :
+     ses réponses sont gardées sur l'appareil et on le reprend à la question où on s'était arrêté. */
+  let depuisQuiz = false; // la page d'avant la partie est la page Quiz (sinon l'accueil)
+  function adresse(h) { history.replaceState(history.state, '', h); navPile[navPile.length - 1] = lastRoute = h; }
+  function entrerPartie(dehors) {
+    if (enJeu()) return;
+    if (dehors) { depuisQuiz = false; adresse('#/quiz/partie'); return; }
+    const avant = location.hash; depuisQuiz = parseHash().parts.length === 1;
+    navHaut.set(avant, window.scrollY); history.pushState(null, '', '#/quiz/partie'); navSuivre('#/quiz/partie', avant); lastRoute = '#/quiz/partie';
+  }
+  function sortir() { P = null; if (navDepth > 0) { goingBack = true; history.back(); } else versPageQuiz(); }
+  function versPageQuiz() { P = null; if (enJeu() && depuisQuiz) { goingBack = true; history.back(); } else { adresse('#/quiz'); draw(); window.scrollTo(0, 0); } }
+  const signature = qs => h32(qs.map(q => q.t + q.cartes.map(c => c.key) + (q.a == null ? '' : q.a) + q.opts.map(o => o.l)).join('|'));
+  function pause() { const d = load('quizPause', {})[GAME]; return d && d.jour === jourUTC() && !defiDuJour() ? d : null; }
+  function garderDefi() {
+    if (!P || P.mode !== 'defi') return;
+    const D = load('quizPause', {}); if (P.fini) delete D[P.jeu]; else D[P.jeu] = { jour: P.jour, sig: signature(P.qs), rep: P.rep, tk: P.tk || null };
+    save('quizPause', D);
+  }
+  // Ticket des points : valable une heure sur le serveur, redemandé si la pause a été plus longue
+  function ticketDefi(tk) {
+    if (!me) return null;
+    if (tk && tk.qui === me.id && Date.now() - tk.le < 3000e3) { P.tk = tk; return Promise.resolve(tk.t); }
+    const partie = P, qui = me.id;
+    return apiQuiz('debut', { jeu: GAME, niv: 0 }).then(t => { if (t && t.ticket) { partie.tk = { t, qui, le: Date.now() }; if (P === partie && partie.rep.length && !partie.fini) garderDefi(); } return t; }).catch(() => null);
+  }
+  function demarrer(mode, niv, puis, dehors) {
     if (mode === 'defi' && defiDuJour()) { draw(); return; }
     const go = () => {
       let cartes = null;
@@ -269,7 +296,7 @@
         if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
         P = { mode, sujet: niv, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
         precharger(0); if (window.CallItEtape) CallItEtape('quiz/sujet-' + niv.type + '/' + GAME);
-        entree(); return;
+        entree(dehors); return;
       }
       if (mode === 'niv') {
         const seed = 'n|' + niv + '|' + Date.now() + '|' + Math.random();
@@ -279,7 +306,7 @@
         P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv }).catch(() => null) : null;
         precharger(0);
         if (window.CallItEtape) CallItEtape('quiz/niveau' + niv + '/' + GAME);
-        entree(); return;
+        entree(dehors); return;
       }
       if (mode !== 'defi' && reglages.cartes === 'collection') {
         const ks = new Set(collection.map(it => it.key)); cartes = CARDS.filter(c => ks.has(c.key) && !c.x);
@@ -291,16 +318,22 @@
       const qs = tirer(seed, mode === 'defi' ? 'tout' : reglages.theme, cartes, si >= 0);
       if (qs.length < 3) { toast(F('Pas assez de cartes pour ce thème.')); return; }
       P = { mode, jeu: GAME, qs, i: 0, rep: [], t0: 0, fini: false, choisi: -1, sel: -1 };
-      if (mode === 'defi') P.ticket = me ? apiQuiz('debut', { jeu: GAME, niv: 0 }).catch(() => null) : null;
-      precharger(0);
+      let d = null;
+      if (mode === 'defi') {
+        d = pause(); if (d && d.sig !== signature(qs)) d = null;
+        P.jour = jourUTC(); if (d) { P.rep = d.rep; P.i = Math.min(d.rep.length, qs.length - 1); }
+        P.ticket = ticketDefi(d && d.tk);
+      }
+      precharger(P.i);
       if (window.CallItEtape) CallItEtape('quiz/' + mode + '/' + GAME);
-      entree(); if (puis) puis();
+      if (d && d.rep.length >= qs.length) { entrerPartie(dehors); finir(); return; }
+      entree(dehors); if (puis) puis();
     };
     if (PKM && !CAMEOS) loadCameos().then(go); else go();
   }
   // Début de partie : haut de page, fond sombre posé tout de suite, seuls la question, la carte et les réponses glissent
-  function entree() {
-    window.scrollTo(0, 0); draw(); if (calme()) return;
+  function entree(dehors) {
+    entrerPartie(dehors); window.scrollTo(0, 0); draw(); if (calme()) return;
     app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in'); setTimeout(() => app.classList.remove('qz-in'), 450);
   }
   // Images de la question et de la suivante chargées d'avance : le chrono ne part qu'une fois la carte affichée
@@ -323,7 +356,7 @@
     if (!P || P.fini || P.choisi !== -1 || !P.t0 || k < 0) return;
     const q = P.qs[P.i], ms = Math.min(MAX_MS, Math.max(P.vue && !P.i ? 3000 : 0, Math.round(performance.now() - P.t0))), ok = q.opts[k].ok;
     const pts = ok ? 100 * q.x : 0;
-    P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts });
+    P.choisi = k; P.repondu = performance.now(); P.rep.push({ ok, ms, pts }); garderDefi();
     if (P.mode === 'defi' && P.i === 0 && q.t === 'cote' && window.CallItPortes) { CallItPortes.compter(ok ? 'a' : 'b'); save('quizVu', GAME + jourUTC()); } // « … % de bonnes réponses » sur l'accueil
     P.mot = petitMot(ok);
     const avant = P.rep.slice(0, -1).reduce((a, r) => a + r.pts, 0);
@@ -505,7 +538,7 @@
     // 13/12/2026 (Jérémie : « pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
     // le fond (nébuleuse) reste en place et change de couleur en fondu
     // 13/12/2026 (Jérémie : « tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
-    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (ici()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); } } };
+    const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (enJeu()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); } } };
     if (P.passe) return; P.passe = true;
     const fin = () => {
       const cd = app.querySelector('.qz-q .qz-cadre');
@@ -527,7 +560,7 @@
     const score = P.rep.reduce((s, r) => s + r.pts, 0), bonnes = P.rep.filter(r => r.ok).length, ms = Math.round(P.rep.reduce((s, r) => s + r.ms, 0) / Math.max(1, P.rep.length));
     P.res = { jour: jourUTC(), score, bonnes, n: P.qs.length, ms, rep: P.rep.map(r => (r.ok ? 1 : 0)),
       recap: P.qs.map((q, i) => ({ k: (q.t === 'cote' ? q.opts.slice().sort((x, y) => y.ok - x.ok).map(o => o.c) : q.cartes).map(c => c.key), b: q.opts.find(o => o.ok).l, t: q.t, dex: q.dex, a: q.a, ok: P.rep[i] ? P.rep[i].ok : false, ms: P.rep[i] ? P.rep[i].ms : 0 })) };
-    if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); envoyer(P.res); }
+    if (P.mode === 'defi') { const D = defis(); D[P.jeu] = P.res; save('quizDefi', D); garderDefi(); envoyer(P.res); }
     if (P.mode === 'defi' || P.mode === 'niv') finNiveau();
     if (ici()) { draw(); window.scrollTo(0, 0); }
   }
@@ -552,7 +585,7 @@
       CL = error ? { erreur: true, jeu: GAME } : { jeu: GAME, jour: jourUTC(), lignes: data || [] };
       if (me && pseudoQ === undefined) { const r = await c.from('sl_profils').select('pseudo').eq('user_id', me.id).maybeSingle(); pseudoQ = (r.data && r.data.pseudo) || null; }
     } catch (e) { CL = { erreur: true, jeu: GAME }; }
-    if (ici() && (!P || P.fini)) draw();
+    if (ici() && (!enJeu() || !P || P.fini)) draw();
   }
   function blocClassement(court) {
     if (!CL || CL.jeu !== GAME) return `<div class="panel qz-bloc"><h2 class="h2">${esc(F('Classement du jour'))}</h2><p class="small" style="margin:8px 0 0">${esc(F('Chargement…'))}</p></div>`;
@@ -598,6 +631,7 @@
 
   // ---------- Écrans ----------
   const ici = () => parseHash().parts[0] === 'quiz';
+  const enJeu = () => ici() && parseHash().parts[1] === 'partie';
   const redraw = () => { if (ici()) draw(); };
   const calme = () => (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (typeof calmMotion === 'function' && calmMotion());
   const avant = () => { const ms = Date.parse(jourUTC() + 'T00:00:00Z') + 86400000 - Date.now(); const mn = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(mn / 60), m = mn % 60; return F('{0} h {1}', h, String(m).padStart(2, '0')); }; // arrondi à la minute du dessus : jamais « 0 h 00 »
@@ -634,7 +668,7 @@
   function chargerNiveaux(force) {
     if (!me) return; const k = GAME + '|' + me.id;
     if (!force && nqCharge === k) return; nqCharge = k;
-    apiQuiz('moi?jeu=' + GAME).then(o => { if (o && o.etoiles) { NQ = { jeu: GAME, ...o }; if (ici() && !P) draw(); } }).catch(() => {});
+    apiQuiz('moi?jeu=' + GAME).then(o => { if (o && o.etoiles) { NQ = { jeu: GAME, ...o }; if (ici() && !enJeu()) draw(); } }).catch(() => {});
   }
   // Cartes du niveau 4 : celles d'avant 2010 s'il y en a assez, sinon le tiers le plus ancien du jeu
   function cartesAnciennes() {
@@ -704,7 +738,7 @@
     const titre = ok ? (nouveau && !P.avant ? F('Niveau {0} validé', n) : F('Niveau {0}', n) + ' · ' + res.bonnes + '/10') : F('Pas encore');
     const sousTitre = P.apres >= 3 ? F('Toutes les étoiles du niveau.') : P.apres === 2 ? F('10 sur 10 pour la 3e étoile.') : P.apres === 1 ? F('9 sur 10 pour la 2e étoile.') : F('7 bonnes réponses pour passer au niveau suivant.');
     const suivant = ok && n < 5;
-    return `${entete(F(nivTxt(n - 1)[0]), `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
+    return `${entete(F(nivTxt(n - 1)[0]), `<button class="iconbtn" data-qz="sortir" data-back aria-label="Retour">${icon('back')}</button>`)}
       <div class="pad qz-corps">
         <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(F('Niveau {0}', n))}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="${surSite('reactions-quiz/')}${fdp.img}.png" alt="" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
           <div class="qz-res-info"><div class="qz-tot"><b>${esc(titre)}</b></div>
@@ -716,7 +750,7 @@
   }
 
   function vueAccueil() {
-    const d = defiDuJour();
+    const d = defiDuJour(), pa = pause();
     // Image du défi (13/12/2026, Jérémie : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
     const vr = typeof vrCartes === 'function' ? vrCartes(GAME.length * 31 + 7) : [];
     // Aperçu d'une question (son choix du 13/12) : une vraie carte au bas caché et les réponses comme dans le quiz, la bonne en vert
@@ -736,8 +770,8 @@
     const defi = d
       ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
          <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div></div>`
-      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('10 cartes, les mêmes pour tout le monde.'))}</p>
-         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F('Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div></div>`;
+      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(pa ? F('Question {0} sur {1}', Math.min(pa.rep.length + 1, N_Q), N_Q) : F('10 cartes, les mêmes pour tout le monde.'))}</p>
+         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F(pa ? 'Reprendre le défi' : 'Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
       <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
@@ -758,7 +792,8 @@
     const q = P.qs[P.i], rep = P.choisi !== -1, total = P.rep.reduce((s, r) => s + r.pts, 0);
     const etapes = P.qs.map((x, i) => `<i class="${i < P.rep.length ? (P.rep[i].ok ? 'ok' : 'ko') : i === P.i ? 'ici' : ''}"></i>`).join('');
     const titre = P.mode === 'defi' ? F('Défi du jour') : P.mode === 'niv' ? F('Niveau {0}', P.niv) : P.mode === 'sujet' ? titreSujet(P.sujet) : F('Entraînement');
-    const fermer = `<button class="iconbtn" data-qz="quitter" data-back aria-label="${esc(F('Quitter la partie'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`;
+    // La flèche ← de toutes les pages, et non une croix : on revient d'où l'on vient (30/12/2026)
+    const fermer = `<button class="iconbtn" data-qz="quitter" data-back aria-label="${esc(F('Quitter la partie'))}">${icon('back')}</button>`;
     const derniere = rep ? P.rep[P.rep.length - 1] : null;
     let scene, reponses;
     if (q.t === 'cote') {
@@ -811,7 +846,7 @@
     const defi = !P || P.mode === 'defi', fdp = finDePartie(res);
     const sujet = P && P.mode === 'sujet' ? P.sujet : null, nom = defi ? F('Défi du jour') : sujet ? titreSujet(sujet) : F('Entraînement');
     chargerClassement();
-    return `${entete(nom, `<button class="iconbtn" data-qz="accueil" data-back aria-label="Retour">${icon('back')}</button>`)}
+    return `${entete(nom, `<button class="iconbtn" data-qz="sortir" data-back aria-label="Retour">${icon('back')}</button>`)}
       <div class="pad qz-corps">
         <div class="panel qz-bloc qz-res"><div class="qz-rc-st"><div class="aa-bg"></div><figure class="qz-rc ${fdp.ton}" aria-label="${esc(F('{0} sur {1}', res.bonnes, res.n))}"><div class="qz-rc-haut"><b>${esc(nom)}</b><span>${esc(res.bonnes + '/' + res.n)}</span></div><div class="qz-rc-art"><img src="${surSite('reactions-quiz/')}${fdp.img}.png" alt="" width="128" height="128"></div><figcaption>${esc(fdp.mot)}</figcaption><div class="qz-rc-bas"><span>${esc(GI.name)}</span><span>${esc(res.jour.split('-').reverse().slice(0, 2).join('/'))}</span></div></figure></div>
           <div class="qz-res-info"><div class="qz-tot"><b>${esc(nb(res.score))}</b><span class="small">${esc(F('points'))}</span><span class="small qz-tps">${esc((res.ms / 1000).toFixed(1).replace('.', ',') + ' s')} ${esc(F('par réponse'))}</span></div>
@@ -837,17 +872,17 @@
   function draw() {
     let html;
     if (GAME === 'sport') html = `${entete(F('Quiz'))}${impasse(F('Le quiz se joue avec les cartes des jeux de l’appli.'), [['#/', 'Accueil']])}${tabs('quiz')}`;
-    else if (P && P.jeu !== GAME) { P = null; html = vueAccueil(); }
-    else if (P && !P.fini) html = vueQuestion();
-    else if (P && P.fini) html = vueResultat(P.res, true);
-    else if (parseHash().parts[1] === 'resultat' && defiDuJour()) html = vueResultat(defiDuJour());
-    else html = vueAccueil();
+    else if (enJeu() && (!P || P.jeu !== GAME)) { P = null; adresse('#/quiz'); html = vueAccueil(); } // page rechargée, ou jeu changé
+    else if (!enJeu()) { if (parseHash().parts[1] === 'resultat' && defiDuJour()) { P = null; html = vueResultat(defiDuJour()); } else html = vueAccueil(); }
+    else if (!P.fini) html = vueQuestion();
+    else html = vueResultat(P.res, true);
+    const joue = enJeu() && P && !P.fini;
     app.innerHTML = html;
     document.title = tr('Quiz') + ' · CallIt!';
     // 15/12/2026 (Jérémie : « l'animation du capybara est arrivée plusieurs fois ») : la carte de fin n'entre qu'une fois
     const rc = app.querySelector('.qz-rc');
     if (rc) { const k = rc.textContent + (rc.querySelector('img') || {}).src; if (RC_VUES.has(k)) rc.classList.add('deja'); else RC_VUES.add(k); }
-    if (P && !P.fini && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
+    if (joue && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
     const zc = app.querySelector('.qz-carte');
     // image déjà vue (redessin après un toucher) : montrée tout de suite ; sinon fondu à l'arrivée, pas d'éclair blanc
     app.querySelectorAll('.qz-scene .qz-carte img').forEach(im => {
@@ -855,11 +890,11 @@
       if (IMG_VUES.has(im.src) || (im.complete && im.naturalWidth)) im.classList.add('qz-vu'), IMG_VUES.add(im.src);
       else { im.addEventListener('load', vu, { once: true }); im.addEventListener('error', vu, { once: true }); }
     });
-    if (zc && P && !P.fini && P.qs[P.i].t !== 'anec') loupe(zc, !!P.qs[P.i].cache);
+    if (zc && joue && P.qs[P.i].t !== 'anec') loupe(zc, !!P.qs[P.i].cache);
     // Nébuleuse de la question aux couleurs de la carte (13/12/2026, Jérémie) : teintes lues une fois par carte (image passée par
     // /api/image, même origine, sinon la lecture des pixels est refusée), fond CSS teinté, pas de WebGL
     const sc = app.querySelector('.qz-q .qz-scene');
-    if (sc && P && !P.fini) {
+    if (sc && joue) {
       const q = P.qs[P.i], c = q.cartes && q.cartes[0];
       // on part des couleurs de la question d'avant, puis fondu vers celles de la carte (propriétés --qh déclarées dans quiz.css)
       poseTeintes(sc, QH, false);
@@ -942,8 +977,10 @@
     else if (a === 'rep') choisir(+b.dataset.k);
     else if (a === 'valider') repondre(P ? P.sel : -1);
     else if (a === 'suivante') suivante();
-    else if (a === 'quitter') ask(F('Quitter la partie ?') + (P && P.mode === 'defi' ? ' ' + F('Le défi du jour compte comme joué.') : ''), F('Quitter'), () => { if (P && P.mode === 'defi') { while (P.rep.length < P.qs.length) P.rep.push({ ok: false, ms: 0, pts: 0 }); finir(); } else { P = null; draw(); } });
-    else if (a === 'accueil') { P = null; if (parseHash().parts[1]) location.hash = '#/quiz'; else draw(); window.scrollTo(0, 0); }
+    // Rien à perdre (aucune réponse, ou défi gardé) : on sort tout de suite, sans question
+    else if (a === 'quitter') { if (!P || P.mode === 'defi' || !P.rep.length) sortir(); else ask(F('Quitter la partie ?'), F('Quitter'), sortir); }
+    else if (a === 'sortir') sortir();
+    else if (a === 'accueil') versPageQuiz();
     else if (a === 'resultat') location.hash = '#/quiz/resultat';
     else if (a === 'partager') partager();
     else if (a === 'compte') { save('retourConnexion', '#/quiz'); location.hash = '#/reglages'; }
@@ -951,13 +988,12 @@
   });
   // Clavier sur ordinateur : 1-4 ou A-D pour répondre, Entrée pour la suite
   document.addEventListener('keydown', e => {
-    if (!ici() || !P || P.fini || e.target.closest('input,textarea')) return;
+    if (!enJeu() || !P || P.fini || e.target.closest('input,textarea')) return;
     const k = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
     if (P.choisi === -1 && k >= 0 && k < P.qs[P.i].opts.length) { e.preventDefault(); P.vu = 0; choisir(k); }
     else if (e.key === 'Enter') { e.preventDefault(); if (P.choisi !== -1) suivante(); else if (P.sel >= 0) repondre(P.sel); }
   });
-  // Quitter l'écran pendant une question : la partie d'entraînement s'arrête, le défi garde sa place
-  // Partir voir une carte, un illustrateur ou un set ne perd pas la partie : on la retrouve en revenant sur #/quiz
+  // Partir voir une carte, un illustrateur ou un set ne perd pas la partie : « Retour » la retrouve
   window.addEventListener('callit:jeu', () => { POOL = null; CL = null; clCharge = ''; });
 
   const baseRender = render;
@@ -966,7 +1002,7 @@
     baseRender(keepFocus);
   };
   /* Pour l'accueil (accueil-portes.js) : la première question du défi, y répondre, lancer un quiz sur un sujet */
-  const versQuiz = f => { if (ici()) { f(); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0), { once: true }); location.hash = '#/quiz'; };
+  const versQuiz = f => { if (ici()) { f(false); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0, true), { once: true }); location.hash = '#/quiz'; };
   let Q1 = null; // { id, cartes }
   function question() {
     const id = [GAME, jourUTC(), CARDS.length, typeof userCur === 'function' ? userCur() : ''].join('|');
@@ -975,7 +1011,7 @@
   }
   // Toucher une carte de l'accueil ouvre le défi sans répondre (28/12/2026 : un toucher pour regarder validait une réponse).
   // La question a pu être lue sur l'accueil : sa réponse compte 3 s au moins, sinon elle avantagerait au classement en cas d'égalité
-  const ouvrirDefi = () => versQuiz(() => demarrer('defi', null, () => { P.vue = true; }));
-  window.CallItQuiz = { tirer, jourUTC, question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(() => demarrer('sujet', { type, id: String(id) })) };
+  const ouvrirDefi = () => versQuiz(dehors => demarrer('defi', null, () => { P.vue = true; }, dehors));
+  window.CallItQuiz = { tirer, jourUTC, question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(dehors => demarrer('sujet', { type, id: String(id) }, null, dehors)) };
   if (DB && S.face && ici()) render();
 })();
