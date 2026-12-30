@@ -4882,9 +4882,10 @@ function scanDayCard() {
 }
 // La place du Top 5 est gardée dès le premier dessin (17/12/2026 : il arrivait 2 s après et poussait tout de 444 px).
 // Même règle que accueil-top5.js : au moins 3 cartes en hausse (Pokémon dès 10 €, autres jeux 20 €).
+const top5Forme = () => `<section class="t5 t5-place" aria-hidden="true"><div class="t5-st sk"><b class="acp-t t5-ti"><span>${esc(tr('En hausse ce mois-ci'))}</span><span>${esc(tr('En hausse'))}</span></b></div></section>`;
 function top5Place() {
   try { if (movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= (PKM ? 10 : 20)).length < 3) return ''; } catch (e) { return ''; }
-  return `<section class="t5 t5-place" aria-hidden="true"><div class="t5-st sk"></div></section>`;
+  return top5Forme();
 }
 // Mes jeux en haut de l'accueil, seulement s'il y en a plusieurs (le Mode Live est dans le menu, 26/12/2026)
 function homeRow() {

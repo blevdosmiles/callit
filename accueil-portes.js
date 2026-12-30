@@ -42,8 +42,8 @@
     if (!CADRES) { CADRES = new Map(); for (const [s, l] of Object.entries(window.CALLIT_CADRES)) for (const x of l.split('|')) { const [n, ...v] = x.split(' '); CADRES.set('en:' + s + ':' + n, v.map(y => y / 100)); } }
     return CADRES.get(c.key) || null;
   }
-  function scan() {
-    const c = scanDayCard();
+  function scan(attente) {
+    const c = attente ? null : scanDayCard();
     const coeur = c ? heartBtn(c.key).replace('class="heart', 'class="heart scd-heart') : '';
     return `<div class="scd-box"><a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
       ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}" data-px="${esc(eurC(price(c)))}">${carte(c)}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>` : ''}
@@ -318,8 +318,9 @@
   }
 
   /* ---------- L'ensemble ---------- */
+  // Avant les cartes : ce qui n'en a pas besoin est déjà là, à sa place (30/12/2026, Jérémie : « on commence déjà par le haut ? »)
   function haut() {
-    if (!CARDS.length) return `<div class="acp">${GRIS('scd-box')}${GRIS('acp-e')}<div class="acp-h">${GRIS('t5')}</div>${PKM ? GRIS('acr') : ''}<div class="acq-g">${GRIS('acq', 2)}</div></div>`;
+    if (!CARDS.length) return `<div class="acp">${scan(true)}${GRIS('acp-e')}<div class="acp-h">${top5Forme()}</div>${PKM ? `<section class="sk acr"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b></div></section>` : ''}<div class="acq-g">${GRIS('acq', 2)}</div></div>`;
     return `<div class="acp">${scan()}${enchere()}<div class="acp-h">${top5Place()}</div>${ar()}<div class="acq-g">${quiz()}${jour()}</div></div>`;
   }
 
