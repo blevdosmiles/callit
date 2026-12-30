@@ -343,6 +343,18 @@ verifie('CardCorpus : même produit Cardmarket et même numéro (001 = 1, R = r)
 verifie('CardCorpus : numéro différent refusé', '2' not in cc)
 verifie('CardCorpus : image avec le filigrane d’un autre site refusée', '3' not in cc)
 verifie('CardCorpus : carte qui a déjà son image, ou sans produit Cardmarket, laissée', '4' not in cc and '5' not in cc)
+# La même carte rangée dans plusieurs langues, avec le même produit Cardmarket (Psykokwak McDonald's 2018, 30/12/2026)
+def cc_langues(langues, reg):
+    pages = {'marketplaces.json': {'sets': [l + '/m' for l in langues]}}
+    for l in langues:
+        pages['marketplaces/%s/m.json' % l] = {'cards': {'2': {'cardmarket': [20]}}}
+        pages['sets/%s/m.json' % l] = {'cards': [{'id': '2', 'number': {'short': '2'}, 'picture': {'front': {'image': l}}}]}
+    V.lire_json = lambda url, essais=3, pause=5: pages.get(url.replace(V.CC_API, '').replace('%2F', '/'))
+    return V.troisieme_source({'sets': [{'id': 'm', 'reg': reg, 'date': ''}], 'cards': [{'s': 0, 'n': {}, 'num': '2', 'cm': 20}]}, [False], {}).get('0')
+verifie('CardCorpus : plusieurs langues, l’image anglaise', cc_langues(['german', 'english', 'italian'], 'en') == 'english')
+verifie('CardCorpus : plusieurs langues sans l’anglais, rien', cc_langues(['german', 'italian'], 'en') is None)
+verifie('CardCorpus : une seule langue, son image', cc_langues(['german'], 'en') == 'german')
+verifie('CardCorpus : carte japonaise, jamais l’image anglaise à sa place', cc_langues(['japanese', 'english'], 'ja') is None)
 V.lire_json = lambda url, essais=3, pause=5: None
 verifie('CardCorpus en panne : images du relevé précédent gardées si la carte est toujours sans image',
         V.troisieme_source(CC_D, [False, True, False, False, False, False], {'cc': {'0': 'x' * 32, '1': 'y' * 32}}) == {'0': 'x' * 32})
