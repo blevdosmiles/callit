@@ -312,13 +312,27 @@
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = CTR.scan && !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
-    const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type">${F('Bordure peu visible : vérifie les traits.')}</div>` : CTR.side === 'recto' && window.CallItOr && CallItOr.deduit() ? `<div class="small vc-type">${F('Haut déduit du dessin.')}</div>` : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard' || (!CTR.scan && !CTR.recCle)) ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    const vcI = `<button class="vc-i" data-vc="regle" aria-label="${F('Comment cette carte est mesurée')}">${icon('info', 18)}</button>`;
+    const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type vc-regle">${F('Bordure peu visible : vérifie les traits.')}${vcI}</div>` : CTR.side === 'recto' && window.CallItOr && CallItOr.deduit() ? `<div class="small vc-type vc-regle">${F(CallItOr.deduit())}${vcI}</div>` : regleDe() ? `<div class="small vc-type vc-regle">${F(CTR.type === 'ecard' ? 'e-Card / cristal' : 'Bordure déduite du dessin.')}${vcI}</div>` : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard' || (!CTR.scan && !CTR.recCle)) ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
     const ph = `<div class="vg-photo">${photo(lines + '<div class="vg-zone" aria-hidden="true"></div>')}</div>`;
     return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
     <div class="pad vc vg${type || !CTR.scan ? ' vg-t' : ''}">${etapes(1)}${live()}
       ${res ? barre(ph) : ph}
       <div class="vg-go">${!ok || lit || li || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${CTR.scan ? type : `<div class="vg-bas">${type}<div class="small vc-type"><label class="linkbtn">${F('Choisir une autre photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div></div>`}
     </div>${tabs('')}`;
+  }
+
+  /* Le petit « i » (Jérémie, 30/12/2026) : seulement sur les cartes qui ont une règle de mesure à elles, avec sa propre photo.
+     Le cadre est plein là où il est imprimé, en pointillé là où il est déduit. */
+  const regleDe = () => CTR.side !== 'recto' ? '' : CTR.type === 'ecard' ? 'ecard' : (window.CallItOr && CallItOr.famille()) || '';
+  function regle() {
+    const f = regleDe(), L = CTR.L; if (!f || !L) return;
+    const d = document.createElement('dialog'), w = L[3] - L[0], h = L[7] - L[4], pc = (a, b) => (a - b) * 100;
+    const pourquoi = f === 'ecard' ? F('Sur ces cartes, le cadre est décalé exprès : on compare le haut à la droite et la gauche au bas, comme les sociétés de gradation.')
+      : f === 'or' ? F('Sur les cartes dorées, la bordure est de l’or sur de l’or.') : f === 'VMAX' ? F('Sur les VMAX, la bordure s’efface vers le haut.') : f === 'V' || f === 'VSTAR' ? F('Sur les {0}, le logo et les reflets cachent une partie de la bordure.', f) : F('Sur les {0}, le Pokémon et les effets débordent sur la bordure.', f);
+    d.className = 'sheet vc-regle-s';
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b>${F('Comment cette carte est mesurée')}</b><button class="iconbtn" aria-label="${F('Fermer')}">${VT_X}</button></div><div class="vc-regle-c"><div class="vc-regle-p"><img src="${ctrSrc(CTR.img)}" alt="" style="width:${10000 / w}%;left:${-pc(L[0], 0) / w}%;top:${-pc(L[4], 0) / h}%"><i class="${f === 'ecard' ? '' : f === 'VMAX' ? 'haut' : 'tout'}" style="left:${pc(L[1], L[0]) / w}%;right:${pc(L[3], L[2]) / w}%;top:${pc(L[5], L[4]) / h}%;bottom:${pc(L[7], L[6]) / h}%"></i></div><div><p>${pourquoi}${f === 'ecard' ? '' : ' ' + F('On la retrouve grâce au dessin : elle fait 2,5 mm de chaque côté, même là où elle ne se voit pas.')}</p>${f === 'ecard' ? '' : `<p class="small">${F('Règle déduite des rapports publics de TAG.')}</p>`}</div></div></form>`;
+    document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.showModal();
   }
 
   /* ---------- Écran 2 : ton centrage ---------- */
@@ -343,7 +357,7 @@
     // Photo trop petite (carte de moins de 350 px de large) : la mesure bouge d'un point, on le dit ici aussi (revue du 23/12/2026 :
     // la même carte donnait PSA 10 en grand et PSA 9 en petit, sans réserve ; la ligne n'existait que dans l'analyse)
     const petite = typeof ctrPetite === 'function' && ['recto', 'verso'].some(f => (f === 'recto' ? rr : rv) && ctrPetite(f));
-    const notes = [petite ? F('Photo trop petite : centrage à 1 point près.') : '', bl, pr, !rr ? F('Mesure le recto pour la note.') : '', rr && window.CallItOr && CallItOr.deduit() ? F('Haut déduit du dessin.') : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
+    const notes = [petite ? F('Photo trop petite : centrage à 1 point près.') : '', bl, pr, !rr ? F('Mesure le recto pour la note.') : '', rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
     const coul = G.psa <= 7 ? 'loss' : 'gain';
     return `<div class="vd"><div class="vd-tete"><div class="vd-nom"><span class="small">${F('Centrage')} CallIt!</span><b>${nom}</b>
         <span class="small">${F(rr && rv ? 'Recto et verso' : rr ? 'Recto seulement' : 'Verso seulement')}</span></div>
@@ -554,6 +568,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || (!actif() && b.dataset.vc !== 'modif')) return;
     const a = b.dataset.vc;
+    if (a === 'regle') { regle(); return; }
     if (a === 'envoyer') { b.disabled = true; if (CTR.lien.mien) lienMaj(b); else lienEnvoie(); return; }
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
     /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le

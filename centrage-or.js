@@ -1,4 +1,4 @@
-/* CallIt! · Centrage des cartes dorées et des VMAX (voir estVmax plus bas) (30/12/2026, Méga-Dracaufeu X-ex 130/094 vu dans un groupe : l'appli lisait 30/70 et 71/29).
+/* CallIt! · Centrage des cartes dorées et de celles dont la bordure est en partie cachée (voir famille plus bas) (30/12/2026, Méga-Dracaufeu X-ex 130/094 vu dans un groupe : l'appli lisait 30/70 et 71/29).
    Leur bordure est de l'or sur de l'or : elle se voit (les paillettes changent), mais il n'y a pas de saut de couleur franc, et les
    lectures de ctrDetect s'arrêtaient dans la texture ou sur la barre du nom. TAG mesure pourtant cette bordure comme une autre
    (contrôlé sur 7 rapports publics de ce Méga-Dracaufeu). Ici on ne cherche plus la bordure : l'image officielle est calée sur la
@@ -41,7 +41,7 @@
     if (best.length < 12) return null; let I = best, f; for (let t = 0; t < 4; t++) { f = mc(I, 8); if (!f || Math.abs(f[6]) > 1.5 || Math.abs(f[7]) > 1.5) f = mc(I, 6); if (!f) return null; I = V.filter(v => ec(f, v) < tol); if (I.length < 12) return null; } return { f, I, n: V.length }; };
   /* img : photo à plat ; b : bords actuels de la carte en % [gauche, droite, haut, bas] ; ref : image officielle entière.
      Renvoie { L (les 8 traits), sur } ou null si le dessin n'est pas retrouvé pour de bon. */
-  async function mesurer(img, b, ref, tol = 0.6) { // tol : écart permis entre les deux bordures d'en face et 5 mm (0,4 pour les VMAX, où le noir du bas se perd vite dans un fond sombre)
+  async function mesurer(img, b, ref, tol = 0.6) { // tol : écart permis entre les deux bordures d'en face et 5 mm (0,4 pour les VMAX, V, VSTAR, EX et ex, dont la bordure se perd vite dans un fond sombre)
     const iw = img.naturalWidth, ih = img.naturalHeight, X0 = b[0] / 100 * iw, X1 = b[1] / 100 * iw, Y0 = b[2] / 100 * ih, Y1 = b[3] / 100 * ih, rw = ref.naturalWidth, rh = ref.naturalHeight;
     if (!(X1 > X0 && Y1 > Y0) || rh / rw < 1.35 || rh / rw > 1.43) return null; // image officielle qui n'est pas une carte entière
     const zone = [X0 - m / LM * (X1 - X0), Y0 - m / HM * (Y1 - Y0), (1 + 2 * m / LM) * (X1 - X0), (1 + 2 * m / HM) * (Y1 - Y0)];
@@ -91,17 +91,27 @@
   /* VMAX d'Épée et Bouclier (30/12/2026, Ectoplasma VMAX 157/264) : le cadre n'est imprimé que sur la moitié basse, il s'efface
      vers le haut. TAG compte pourtant un haut / bas, comme si le cadre de 2,5 mm faisait tout le tour (déduit de ses rapports
      publics sur 4 VMAX : Ectoplasma, Dracaufeu, Noctali, Rayquaza ; ce n'est pas une règle qu'il publie). Même lecture que les
-     cartes dorées, donc, et le haut est dit « déduit ». Seulement les VMAX normales des sets occidentaux : ni Rainbow et autres
+     cartes dorées, donc, et le haut est dit « déduit ». Seulement les cartes normales des sets occidentaux : ni Rainbow et autres
      numéros au-delà du set, ni galeries (TG, GG, SV), ni promos, ni Célébrations, ni japonaises (pas contrôlées). */
-  const estVmax = c => !!(c && PKM && c.set && c.set.serie === 'swsh' && c.set.reg !== 'ja' && /^\d+$/.test(c.num) && +c.num <= c.set.count && !/(tg|gg|sv)$/.test(c.set.id) && c.set.id !== 'cel25' && /VMAX$/.test(cardName(c, 'en')));
-  const est = c => estOr(c) || estVmax(c);
+  /* V, VSTAR, EX (Noir et Blanc, XY) et ex « Double rare » (Écarlate et Violet, Méga-Évolution), le même jour : même cadre de 2,5 mm,
+     en partie sous le logo ou les effets (contrôlé sur 1 055 images officielles). Contre 8 rapports TAG : 0 à 3 points d'écart, un VSTAR à 5.
+     Pas prises : Méga-EX (jusqu'à 6 points d'écart), GX et Tag Team (autre cadre), 30th et Double Danger (cadre différent), V-UNION, BREAK. */
+  const famille = c => {
+    if (!c || !PKM || !c.set) return ''; if (estOr(c)) return 'or';
+    if (c.set.reg === 'ja' || !/^\d+$/.test(c.num) || +c.num > c.set.count || /^(cel25|30th|dc1)$/.test(c.set.id)) return '';
+    const s = c.set.serie, n = cardName(c, 'en');
+    if (s === 'swsh') return /(tg|gg|sv)$/.test(c.set.id) ? '' : (/ (VMAX|VSTAR|V)$/.exec(n) || [])[1] || '';
+    if (s === 'bw' || s === 'xy') return /[ -]EX$/.test(n) && !/^(M|Mega|Primal) /.test(n) ? 'EX' : '';
+    return (s === 'sv' || s === 'me') && / ex$/.test(n) && /^double rare$/i.test(rar(c) || '') ? 'ex' : '';
+  };
+  const est = c => !!famille(c);
   const charge = (src, cors) => new Promise((ok, ko) => { const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // Image officielle de la carte (jamais celle d'un autre set, ni un scan rogné), d'abord dans sa langue : plus de texte en commun
   async function pour(img, b, c) {
     if (typeof imagesPretes === 'function') await imagesPretes();
     const l = imgOrder(c, prefLang(c)).filter(x => x[0] !== '@'), L = [...new Set([...(CTR.lang && l.includes(CTR.lang) ? [CTR.lang] : []), ...l])].slice(0, 2);
     for (const x of L) { try { const u = imgUrl(c, x, 'high'), ref = await charge(u, true).catch(() => charge(u + (u.includes('?') ? '&' : '?') + 'cors=1', true)); // déjà affichée sans « crossOrigin » : le cache la refuse (accueil-top5.js)
-      if (window.CallItContourRef && CallItContourRef.rognee(ref)) continue; const r = await mesurer(img, b, ref, estVmax(c) ? 0.4 : 0.6); if (r) return r; } catch (e) { /* image absente : la suivante */ } }
+      if (window.CallItContourRef && CallItContourRef.rognee(ref)) continue; const r = await mesurer(img, b, ref, famille(c) === 'or' ? 0.6 : 0.4); if (r) return r; } catch (e) { /* image absente : la suivante */ } }
     return null;
   }
   const FAIT = new Map(); let enCours = '';
@@ -118,8 +128,10 @@
     FAIT.set(k, r || { sur: false });
     if (!(r && r.sur)) CTR.okd.delete(src); // un chiffre incertain n'est jamais tenu pour validé
     if (r) { const n = r.L.map(v => Math.round(v * 1000) / 1000); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n); }
-    if (window.CallItEtape) CallItEtape((estVmax(c) ? 'parcours/vmax-' : 'parcours/doree-') + (!r ? 'pas-trouvee' : r.sur ? 'sure' : 'a-verifier'));
+    if (window.CallItEtape) CallItEtape((famille(c) === 'or' ? 'parcours/doree-' : 'parcours/' + (famille(c) === 'EX' ? 'ex-xy' : famille(c).toLowerCase()) + '-') + (!r ? 'pas-trouvee' : r.sur ? 'sure' : 'a-verifier'));
     ctrRendDoux();
   }
-  window.CallItOr = { mesurer, est, deduit: () => { const c = CTR.key && BYKEY.get(CTR.key); return !!c && estVmax(c); }, pour, suite, doute, attend: () => !!enCours };
+  window.CallItOr = { mesurer, est, famille: () => famille(CTR.key && BYKEY.get(CTR.key)),
+    // ce que les écrans et l'image partagée disent de la mesure ('' : rien à dire)
+    deduit: () => { const f = famille(CTR.key && BYKEY.get(CTR.key)); return !f || f === 'or' ? '' : f === 'VMAX' ? 'Haut déduit du dessin.' : 'Bordure déduite du dessin.'; }, pour, suite, doute, attend: () => !!enCours };
 })();
