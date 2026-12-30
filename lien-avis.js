@@ -10,14 +10,14 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const fmt = (s, ...v) => s.replace(/\{(\d)\}/g, (m, i) => v[+i]);
   const nb = x => C.lang === 'en' ? String(x) : String(x).replace('.', ',');
-  const PART = { rayure: 'surface', pli: 'surface', tache: 'surface', coin_blanchi: 'coins', coin_arrondi: 'coins', bord_blanchi: 'bords', eclat: 'bords', autre: '' };
+  const PART = { rayure: 'surface', pli: 'surface', tache: 'surface', coin_blanchi: 'coins', coin_arrondi: 'coins', bord_blanchi: 'bords', eclat: 'bords', coin_abime: 'coins', points_blancs: '', autre: '' };
   const TYPES = Object.keys(PART);
   let app = ''; try { app = localStorage.getItem('callit.appareil') || ''; if (!/^[a-z0-9]{16,40}$/.test(app)) { app = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => 'abcdefghijklmnopqrstuvwxyz0123456789'[b % 36]).join(''); localStorage.setItem('callit.appareil', app); } } catch (e) { app = ''; }
   const faces = ['recto', 'verso'].filter(k => C.faces[k] || (C.seul && (C.appli || {})[k]));
   // Centrage seul : la photo montre C.marge % autour de la carte. px : place dans la carte (0 à 100) → place dans la photo
   const M = C.marge || 0, px = v => Math.round((v + M) / (100 + 2 * M) * 10000) / 100;
   if (C.seul) faces.forEach(k => { C.faces[k] = C.faces[k] || `/a/${C.code}-${k}.jpg`; });
-  let R = C.init || { personnes: 0, defauts: [], centrage: {} }, moi = { d: [], v: {}, n: null, c: {}, dt: false, j: 0 }, monId = '', face = faces[0] || 'recto', mode = '', feuille = null, ctrEd = null;
+  let R = C.init || { personnes: 0, defauts: [], centrage: {} }, moi = { d: [], v: {}, n: null, c: {}, dt: false, j: 0, e: {}, et: {} }, monId = '', face = faces[0] || 'recto', mode = '', feuille = null, ctrEd = null;
   /* Compte CallIt! connecté sur ce navigateur (même site que l'appli) : ses avis lui rapportent des points.
      Jeton encore valable : lu tel quel ; expiré : la bibliothèque Supabase de l'appli le renouvelle. Sinon, sans compte. */
   const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
@@ -39,7 +39,7 @@
   const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
 
   async function charger() {
-    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0 }; } } } catch (e) { /* on garde ce que la page a reçu */ }
+    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0, e: r.moi.e || {}, et: r.moi.et || {} }; } } } catch (e) { /* on garde ce que la page a reçu */ }
     dessine();
   }
   // Les défauts gardent leur place (leur numéro sert aux votes des autres) : un défaut retiré laisse un trou
@@ -191,11 +191,41 @@
       if (P.size <= 2) { Z.x += (n[0] - o[0]) / P.size; Z.y += (n[1] - o[1]) / P.size; zoomPose(); } });
     ['pointerup', 'pointercancel'].forEach(t => s.addEventListener(t, e => { P.delete(e.pointerId); pince = 0; }));
   }
+  /* « Ces défauts te paraissent justes ? » (31/12/2026, Jérémie : « les gens peuvent contester ou non les défauts, ou en pointer des
+     nouveaux ») : la même question que pour le centrage. Oui d'un toucher ; sinon l'écran « Défauts » de l'appli, sur ces photos
+     (defauts.js, lienOuvre), qui revient ici avec les réponses. Le propriétaire voit le compte, sans voter sur sa propre carte. */
+  const bd = C.defs && document.getElementById('t-def');
+  const cleAjout = d => [d.f, d.x, d.y, d.t, d.a || ''].join('|');
+  const ecranDef = s => { try { sessionStorage.setItem('callit.defautsMoi', JSON.stringify({ code: C.code, e: moi.e, et: moi.et, d: moi.d.filter(Boolean) })); } catch (e) { /* stockage coupé */ } location.href = `/#/defauts?lien=${C.code}&lang=${C.lang}${mien ? '&voir=1' : ''}${s}`; };
+  function defDessine() {
+    if (!bd) return;
+    const J = R.juges || {}, n = R.cache ? 0 : R.nJ || 0, dit = Object.keys(moi.e || {}).length, D = R.cache ? [] : R.defauts || [];
+    bd.querySelectorAll('[data-df]').forEach(x => { const j = J[x.dataset.df]; let s = x.querySelector('span'); if (!s) { s = document.createElement('span'); x.appendChild(s); }
+      s.hidden = !j || !(dit || mien); if (j) s.textContent = j.non ? `✓ ${j.oui} ✕ ${j.non}` : `✓ ${j.oui}`; x.classList.toggle('moins', !!j && (dit || mien) && j.non >= 2 && j.non > j.oui); });
+    const p = bd.querySelector('.df-t p'), h = bd.querySelector('h2'); if (!bd.dataset.n) bd.dataset.n = h.textContent;
+    h.textContent = mien ? bd.dataset.n : dit ? T.vM : T.dQ; p.hidden = false;
+    p.textContent = [mien ? '' : bd.dataset.n, n ? (n > 1 ? fmt(T.dA, n) : T.dA1) : mien ? T.dA0 : ''].filter(Boolean).join(' · ');
+    const vis = D.length ? `<div class="df-g"><h3>${esc(T.dV)}</h3><div class="df-l">${D.map((d, i) => `<button type="button" data-av="dvoir" data-id="${d.id}" aria-label="${esc(nom(d))}" style="${gros(d)}"><b>${i + 1}</b><span>✓ ${d.oui}${d.non ? ` ✕ ${d.non}` : ''}</span></button>`).join('')}</div></div>` : '';
+    // Ce que les autres voient à la place du type donné par l'analyse : « 2 · Coin abîmé (3) »
+    const dits = dit || mien ? Object.entries(J).flatMap(([i, j]) => { const t = Object.entries(j.t || {}).sort((a, b) => b[1] - a[1])[0], x = bd.querySelector(`[data-df="${i}"] b`); return t && x ? [`${x.textContent} · ${T.types[t[0]] || t[0]} (${t[1]})`] : []; }) : [];
+    bd.querySelector('.df-b').innerHTML = `${dits.length ? `<p class="small" style="margin:0">${dits.map(esc).join('<br>')}</p>` : ''}${vis}${mien || R.cache ? '' : dit ? `<div class="btns"><button type="button" class="btn" data-av="dnon">${esc(T.vCh)}</button><button type="button" class="btn" data-av="dajout">${esc(T.dP)}</button></div>` : `<div class="btns"><button type="button" class="btn p" data-av="doui">${esc(T.dO)}</button><button type="button" class="btn" data-av="dnon">${esc(T.dN)}</button></div><button type="button" class="lnk" data-av="dajout">${esc(T.dP)}</button>`}`;
+  }
+  const gros = d => { const W = (100 + 2 * M) / 16, H = W * 88 / 63, q = (v, k) => ((px(v) / 100 * k - .5) / (k - 1) * 100).toFixed(2); return `background-image:url('${esc(C.faces[d.f] || '')}');background-size:${(W * 100).toFixed(1)}% ${(H * 100).toFixed(1)}%;background-position:${q(d.x, W)}% ${q(d.y, H)}%`; };
+  async function retourDefauts() {
+    let o = null; try { o = JSON.parse(sessionStorage.getItem('callit.defautsLien') || 'null'); sessionStorage.removeItem('callit.defautsLien'); } catch (e) { return; }
+    if (!bd || mien || !o || o.code !== C.code) return;
+    // Un défaut déjà pointé garde sa place (elle porte les votes des autres) ; un défaut retiré la libère
+    const av = { e: moi.e, et: moi.et, d: moi.d }, neufs = new Map((o.d || []).map(d => [cleAjout(d), d])), d = moi.d.map(x => { if (!x) return null; const k = cleAjout(x); if (!neufs.has(k)) return null; neufs.delete(k); return x; });
+    [...neufs.values()].forEach(x => { const i = d.indexOf(null); if (i >= 0) d[i] = x; else if (d.length < 8) d.push(x); });
+    while (d.length && d[d.length - 1] === null) d.pop();
+    Object.assign(moi, { e: o.e || {}, et: o.et || {}, d }); if (!await envoyer(T.merci)) { Object.assign(moi, av); dessine(); }
+    bd.scrollIntoView({ block: 'start' });
+  }
   const nom = d => d.t === 'autre' && d.a ? d.a : T.types[d.t] || d.t;
   const sous = d => [T.partie[PART[d.t]] || '', d.f === 'verso' ? (C.T.verso || '') : ''].filter(Boolean).join(' · ');
 
   function dessine() {
-    if (R.cache) { root.innerHTML = `<div class="box small">${esc(T.cache)}</div>`; return; }
+    if (R.cache) { root.innerHTML = `<div class="box small">${esc(T.cache)}</div>`; defDessine(); return; }
     const D = R.defauts || [], ici = D.map((d, i) => ({ d, n: i + 1 })).filter(o => o.d.f === face);
     const ret = D.filter(d => d.retenu).length, cf = (R.centrage || {})[face];
     const mk = o => `<button type="button" class="av-mk${o.d.retenu ? '' : ' k'}" data-av="voir" data-id="${o.d.id}" style="left:${o.d.x}%;top:${o.d.y}%">${o.n}</button>`;
@@ -220,7 +250,7 @@
       ${pts ? `<div class="box row sp av-oeil"><span class="av-rg r${pts.rang}" aria-hidden="true"></span><div style="flex:1;min-width:0"><div class="small">${esc(T.tonOeil)}</div><b>${esc(T.rangs[pts.rang])}</b><div class="small">${esc(fmt(T.pts, pts.total))}${pts.mois ? ' · ' + esc(fmt(T.ptsMois, pts.mois)) : ''}${pts.place ? ' (' + esc(fmt(T.place, pts.place)) + ')' : ''}</div></div><button type="button" class="btn s" data-av="classement">${esc(T.classer)}</button></div>`
         : `<div class="box row sp av-oeil"><span class="small" style="flex:1">${esc(T.gagner).replace('CallIt!', 'Call<i class="it">It!</i>')}</span><a class="btn s" href="/#/reglages">${esc(T.connecter)}</a></div>
       <div class="row"><button type="button" class="lnk" data-av="classement">${esc(T.classement)}</button></div>`}`;
-    feuilleDessine(); ctrDessine(); quiDessine(); voteDessine();
+    feuilleDessine(); ctrDessine(); quiDessine(); voteDessine(); defDessine();
   }
 
   // Feuille « Qu'est-ce que c'est ? » après avoir touché la carte
@@ -336,6 +366,10 @@
     if (a === 'gr') { choix = +b.dataset.v; voteDessine(); return; }
     if (a === 'quig') { const g = (((R.centrage || {})[face] || {}).g || [])[choix]; if (g) { qui = { g }; quiDessine(); } return; }
     if (a === 'defaut') { autres = true; root.hidden = false; mode = mode === 'ajout' ? '' : 'ajout'; dessine(); if (mode) vote.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'doui') { bd.querySelectorAll('.df-b button').forEach(x => { x.disabled = true; }); moi.e = Object.fromEntries(C.defs.map((f, i) => [i, 1])); moi.et = {}; if (!await envoyer('')) { moi.e = {}; defDessine(); } return; }
+    if (a === 'dnon') { ecranDef(''); return; }
+    if (a === 'dajout' || (a === 'ajout' && bd && !mien)) { ecranDef('&ajout=1'); return; }
+    if (a === 'dvoir') { const o = document.querySelector('[data-tab=pub]'); if (o) o.click(); const r = document.getElementById('av-' + b.dataset.id); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1200); } return; }
     if (a === 'ajout') { mode = mode === 'ajout' ? '' : 'ajout'; dessine(); return; }
     if (a === 'voir') { const r = document.getElementById('av-' + b.dataset.id); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1200); } return; }
     if (a === 'type') { feuille.t = b.dataset.v; feuilleDessine(); return; }
@@ -358,10 +392,13 @@
     if (a === 'cenvoyer') { const m = mesure(ctrEd.l[ctrEd.f], ctrEd.f); if (!m) return; const av = { j: moi.j, c: moi.c }; moi.j = 0; moi.c = Object.assign({}, moi.c, { [ctrEd.f]: m }); ctrEd = null; if (!await envoyer(vote ? '' : T.merci)) { Object.assign(moi, av); dessine(); } return; }
   });
 
+  // Un gros plan touché : l'écran « Défauts » sur ce défaut, avec les réponses déjà données
+  if (bd) bd.addEventListener('click', e => { const x = e.target.closest('[data-df]'); if (!x || e.ctrlKey || e.metaKey || e.button) return; e.preventDefault(); ecranDef('&n=' + x.dataset.df); });
+
   // Onglets : Analyse CallIt! (ouverte d'abord, mise en page v25) et Analyse publique (avis des visiteurs)
   document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('[data-tab]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
     document.getElementById('t-pub').hidden = b.dataset.tab !== 'pub'; document.getElementById('t-app').hidden = b.dataset.tab !== 'app';
   }));
-  dessine(); charger().then(retourAppli); chargerPts();
+  dessine(); charger().then(retourAppli).then(retourDefauts); chargerPts();
 })();

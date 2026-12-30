@@ -54,6 +54,28 @@ const CORR_TAG = {
 };
 const corrTxt = (c, l) => { const p = (CORR_P[c.k] || {})[l] || CORR_P[c.k].en, v = CORR_V[c.v][l] || CORR_V[c.v].en, g = c.tag && CORR_TAG[c.tag] ? CORR_TAG[c.tag][l] || CORR_TAG[c.tag].en : '';
   return `${p} : ${v}${g ? ` (${g})` : ''}`.replace(' : ', l === 'fr' ? ' : ' : ': '); };
+/* Défauts de l'analyse sur la page du lien (31/12/2026, Jérémie : ouvrir chaque défaut, le contester ou en pointer un, « comme le
+   centrage »). Places en % de la carte ; num : le numéro écrit sur l'image. L'écran lui-même est celui de l'appli (#/defauts?lien=…). */
+const DEF_T = { degat: 1, usure: 1, pli: 1, ray: 1, tache: 1, doute: 1 };
+const defauts = l => (Array.isArray(l) ? l : []).slice(0, 48).map(z => { const p = v => Number.isFinite(v) && v >= -4 && v <= 104 ? v : null;
+  return z && CORR_K.includes(z.k) && (z.f === 'recto' || z.f === 'verso') && p(z.x) != null && p(z.y) != null ? { k: z.k, ty: DEF_T[z.ty] ? z.ty : '', f: z.f, x: z.x, y: z.y, t: Math.max(3, Math.min(30, +z.t || 6)), g: z.g === true, c: z.c === true, n: Math.max(0, Math.min(99, Math.round(+z.n) || 0)), q: parLangue(z.q, 90) } : null; }).filter(Boolean);
+const TD = {
+  fr: { n: '{0} défauts repérés', n1: '1 défaut repéré', ouvre: 'Ouvrir le défaut {0}' },
+  en: { n: '{0} flaws found', n1: '1 flaw found', ouvre: 'Open flaw {0}' },
+  it: { n: '{0} difetti rilevati', n1: '1 difetto rilevato', ouvre: 'Apri il difetto {0}' },
+  es: { n: '{0} defectos detectados', n1: '1 defecto detectado', ouvre: 'Abrir el defecto {0}' },
+  de: { n: '{0} Mängel gefunden', n1: '1 Mangel gefunden', ouvre: 'Mangel {0} öffnen' },
+};
+// Gros plan d'un défaut : la photo de la face en fond, agrandie autour de sa place (même cadrage que l'écran de l'appli)
+function grosPlan(z, src, m) {
+  const T100 = 100 + 2 * m, l = 2 * Math.max(5, z.t * 1.3) / T100, W = 1 / l, H = W * 88 / 63, p = (v, k) => (((v + m) / T100 * k - .5) / (k - 1) * 100).toFixed(2);
+  return `background-image:url('${src}');background-size:${(W * 100).toFixed(1)}% ${(H * 100).toFixed(1)}%;background-position:${p(z.x, W)}% ${p(z.y, H)}%`;
+}
+function blocDefauts(a, code, lang, fr, fv) {
+  const src = { recto: fr, verso: fv }, m = a.marge ? 4 : 0, l = (a.defs || []).map((z, i) => ({ ...z, i })).filter(z => src[z.f]); if (!l.length) return '';
+  const td = TD[lang], n = new Set(l.map(z => z.n || 'i' + z.i)).size;
+  return `<section class="df" id="t-def"><div class="df-t"><h2>${esc(n > 1 ? td.n.replace('{0}', n) : td.n1)}</h2><p hidden></p></div>${CORR_K.map(k => { const g = l.filter(z => z.k === k); return g.length ? `<div class="df-g"><h3>${esc(CORR_P[k][lang])}</h3><div class="df-l">${g.map(z => `<a href="/#/defauts?lien=${code}&n=${z.i}&lang=${lang}" data-df="${z.i}" aria-label="${esc(td.ouvre.replace('{0}', z.n || z.i + 1))}${z.q[lang] ? ' : ' + esc(z.q[lang]) : ''}" style="${grosPlan(z, src[z.f], m)}"><b>${z.n || z.i + 1}</b></a>`).join('')}</div></div>` : ''; }).join('')}<div class="df-b"></div></section>`;
+}
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 // Un texte par langue (nom de la carte, set et numéro) : la page le montre dans la langue du visiteur (30/12/2026)
@@ -119,7 +141,7 @@ function dosCarte(a, t) {
 async function creer(request, env) {
   if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
   const brut = await request.text();
-  if (brut.length > 12000) return json({ erreur: 'trop gros' }, 413);
+  if (brut.length > 45000) return json({ erreur: 'trop gros' }, 413); // jusqu'à 48 défauts, leur phrase en 5 langues
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
   // Compte (facultatif, décision du 29/11/2026, 14 h) : le lien se crée sans compte ; avec un compte, il lui est rattaché.
   // Le compte sert au propriétaire pour suivre les avis des visiteurs (écran de l'appli, étape 2 : garder, prévenir).
@@ -138,6 +160,7 @@ async function creer(request, env) {
     // Centrage seul, sans analyse de l'état (29/12/2026) : la page montre les traits et demande « Ce centrage te paraît juste ? »
     seul: d.seul === true && d.pub === true && !!(recto || verso).l,
     marge: d.marge === true, // photo envoyée avec 4 % autour de la carte : le bord de la carte se voit (30/12/2026)
+    defs: defauts(d.defs),
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
   };
@@ -215,11 +238,11 @@ async function changerMesures(request, env, code) {
   const a = await lire(env, code);
   if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
   const brut = await request.text();
-  if (brut.length > 12000) return json({ erreur: 'trop gros' }, 413);
+  if (brut.length > 45000) return json({ erreur: 'trop gros' }, 413);
   let d; try { d = JSON.parse(brut) || {}; } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const recto = face(d.recto), verso = face(d.verso);
   if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
-  Object.assign(a, { recto, verso }, resultat(d)); a.seul = d.seul === true && a.pub && !!(recto || verso).l; a.marge = d.marge === true;
+  Object.assign(a, { recto, verso }, resultat(d)); a.seul = d.seul === true && a.pub && !!(recto || verso).l; a.marge = d.marge === true; a.defs = defauts(d.defs);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   return json({ ok: true });
 }
@@ -265,7 +288,9 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
   const og = a.orig || {}, fo = ['recto', 'verso'].filter(k => og[k]).map(k => `/a/${code}-origine-${k}.jpg?v=${og[k]}`);
   const fonds = ['neb', 'sans', ...(fo.length ? ['orig'] : [])];
   // Carte 3D : les vraies photos recto et verso, à faire tourner du doigt (CSS seul, rien à télécharger en plus)
-  const c3d = fr || fv ? `<div class="scene" id="scene"><div class="nb" id="nb" aria-hidden="true"></div><div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c"><div class="c3f" style="background-image:url('${fr || fv}')"><i class="sh"></i></div>${fv ? `<div class="c3f c3b" style="background-image:url('${fv}')"><i class="sh"></i></div>` : dosCarte(a, t)}</div></div>${fo.length ? `<div class="c3o" id="c3o" hidden><img alt="${esc(t.orig)}" draggable="false"></div>` : ''}</div><div class="fonds" role="group" aria-label="${esc(t.fond)}">${fonds.map(k => `<button type="button" data-fond="${k}" aria-pressed="false">${esc(t[k])}</button>`).join('')}</div><div class="small c3t">${esc(t.tourne)}</div>` : '';
+  // Photo envoyée avec 4 % autour de la carte : la carte 3D n'en montre que la carte
+  const faceC = (u, c) => a.marge ? `<div class="c3f${c}"><img class="c3m" src="${u}" alt="" draggable="false"><i class="sh"></i></div>` : `<div class="c3f${c}" style="background-image:url('${u}')"><i class="sh"></i></div>`;
+  const c3d = fr || fv ? `<div class="scene" id="scene"><div class="nb" id="nb" aria-hidden="true"></div><div class="c3" id="c3" aria-label="${esc(t.tourne)}"><div class="c3c" id="c3c">${faceC(fr || fv, '')}${fv ? faceC(fv, ' c3b') : dosCarte(a, t)}</div></div>${fo.length ? `<div class="c3o" id="c3o" hidden><img alt="${esc(t.orig)}" draggable="false"></div>` : ''}</div><div class="fonds" role="group" aria-label="${esc(t.fond)}">${fonds.map(k => `<button type="button" data-fond="${k}" aria-pressed="false">${esc(t[k])}</button>`).join('')}</div><div class="small c3t">${esc(t.tourne)}</div>` : '';
   // Confirmer les défauts n'est pas corriger (revue du 23/12/2026) : « Corrigée » seulement si un défaut a été retiré, ajouté,
   // déplacé ou nommé, ou si la note a changé ; des défauts seulement confirmés tiennent en une ligne.
   const cs = Array.isArray(a.corr) ? a.corr : [], vraies = cs.filter(c => c.v !== 'ok' || c.tag);
@@ -279,7 +304,7 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
 ${apercu(a, code, choisie)}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script>try{const p=new URLSearchParams(location.search).get('p')||${JSON.stringify(/^[A-Z0-9]{5,12}$/.test(a.p || '') ? a.p : '')};if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=9">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=10">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(/polices/geist-latin.woff2) format("woff2")}
@@ -300,6 +325,12 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 .c3{perspective:1100px;display:flex;justify-content:center;padding:8px 0 4px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .c3c{position:relative;width:min(64vw,300px);aspect-ratio:63/88;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1)}.c3c.drag{transition:none}
 .c3f{position:absolute;inset:0;border-radius:4.6%/3.3%;background:#ccc center/cover;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 26px 40px -18px rgba(0,0,0,.55);overflow:hidden}.c3b{transform:rotateY(180deg)}.c3n{position:absolute;left:0;right:0;top:100%;margin-top:8px;text-align:center;font-size:11px;line-height:1.3;color:var(--muted);transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden}.scene[data-fond=neb] .c3n{color:rgba(255,255,255,.72)}.c3dos{background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--dos,#1d3c8c) 78%,#fff) 0%,var(--dos,#1d3c8c) 62%,color-mix(in srgb,var(--dos,#1d3c8c) 70%,#000) 100%);padding:6%}.c3dos>div{height:100%;border:1.5px solid rgba(255,255,255,.28);border-radius:6px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:13px;opacity:.85;padding:0 8%}.c3dos b{font:600 24px Fraunces,Georgia,serif}
+.c3m{position:absolute;left:-4%;top:-4%;width:108%;height:108%;max-width:none;display:block}
+.df{background:var(--surface);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:16px}.df-t h2{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0}.df-t p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.df-g h3{font:600 15px/1.2 Geist,system-ui,sans-serif;margin:0 0 8px}.df-l{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.df-l a,.df-l button{position:relative;display:block;aspect-ratio:1;border-radius:12px;background:#111 no-repeat;cursor:pointer;border:0;padding:0}.df-l a>b,.df-l button>b{position:absolute;left:4px;top:4px;min-width:24px;height:24px;padding:0 4px;box-sizing:border-box;border-radius:12px;background:rgba(20,20,24,.82);border:2px solid #fff;color:#fff;font:700 12px/20px Geist,system-ui,sans-serif;text-align:center}
+.df-l a>span,.df-l button>span{position:absolute;right:4px;bottom:4px;padding:0 8px;height:24px;border-radius:12px;background:#fff;color:#16161a;font:600 12px/24px Geist,system-ui,sans-serif}.df-l .moins{box-shadow:0 0 0 2px var(--surface),0 0 0 4px #b4472f}.df-l button>b{background:#2563eb}
+.df-b{display:flex;flex-direction:column;gap:12px}.df-b:empty{display:none}.df-b .btn{border:0;font-family:inherit;cursor:pointer;color:var(--ink)}.df-b .btn.p{color:#fff}:root[data-theme=dark] .df-b .btn.p{color:#0d1f15}.df-b .lnk{align-self:center;min-height:44px}
 .sh{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.38) 48%,rgba(255,255,255,0) 58%);transform:translateX(var(--sx,0%));pointer-events:none;mix-blend-mode:screen}
 .c3t{text-align:center;margin-top:-6px}
 .scene{position:relative;border-radius:16px;overflow:hidden;isolation:isolate}.scene .c3{padding:26px 0 30px}
@@ -316,6 +347,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 ${a.seul ? '<section id="t-vote" class="stack14"></section><section id="t-pub" class="stack14" hidden></section>' : a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
 ${a.seul ? '' : c3d}
 ${img && !(a.seul && (fr || fv)) ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
+${a.seul ? '' : blocDefauts(a, code, lang, fr, fv)}
 ${a.seul ? '' : `<div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>`}
 ${a.pub && !a.seul ? '</section>' : ''}
 <div class="cta"><b>${esc(t.colT)}</b><p>${esc(t.colS)}</p><div class="btns"><a class="btn" href="/?ref=lien-analyse#/scan">${esc(t.scan)}</a><a class="small" href="/?ref=lien-analyse#/reglages?compte=creer">${esc(t.compte)}</a></div></div>
@@ -338,7 +370,7 @@ let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
 document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
 bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
 if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.seul && a.marge ? 4 : 0, premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script>' : ''}<script src="/lien-avis.js?v=10" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.marge ? 4 : 0, ...((a.defs || []).length ? { defs: a.defs.map(z => z.f) } : {}), premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script>' : ''}<script src="/lien-avis.js?v=11" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 
@@ -354,6 +386,11 @@ export async function analyse(request, env, url) {
     if (o && m === (o[2] === 'origine' ? 'DELETE' : 'PUT')) return origine(request, env, o[1], o[2]);
     const k = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(carte|mesures)$/);
     if (k && m === 'PUT') return (k[2] === 'carte' ? changerCarte : changerMesures)(request, env, k[1]);
+    // Les défauts, pour l'écran « Défauts » de l'appli ouvert depuis la page du lien (rien d'autre que ce que la page montre)
+    const df = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/defauts$/);
+    if (df && m === 'GET') { const a = await lire(env, df[1]); if (!a || !(a.defs || []).length || (a.signImg || 0) >= 3) return json({ erreur: 'introuvable' }, 404);
+      const h = await Promise.all(['recto', 'verso'].map(k => env.R2.head(DOSSIER + df[1] + '-' + k + '.jpg').catch(() => null)));
+      return json({ defs: a.defs, marge: !!a.marge, pub: !!a.pub, faces: ['recto', 'verso'].filter((k, i) => h[i]) }); }
     const uidDe = r => compteDe(jetonDe(r));
     const av = await routesAvis(request, env, url, empreinte, tropDEnvois, async a => !!a.uid && a.uid === await uidDe(request), uidDe);
     if (av) return av;

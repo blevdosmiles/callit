@@ -111,5 +111,15 @@ point('son avis est effacé, ceux des autres restent', apres.length === avant - 
 point('plus de points ni de place au classement', !env.R2.M.has('points/' + A + '.json') && !(A in await cla()) && !env.R2.M.has('avis-de/' + A + '.json'));
 point('le compte C garde sa liste d’avis', env.R2.M.has('avis-de/' + C + '.json'));
 
+console.log('Défauts de l’analyse contestés (31/12/2026)');
+await va('avis', { app: app('m'), e: { 0: 1, 1: -1, 99: 1, x: 1, 2: 5 }, et: { 0: 'pli', 1: 'pli' } });
+await va('avis', { app: app('n'), e: { 0: 1, 1: 1 }, et: { 0: 'pli', 1: 'nimporte' } });
+const J = await va('avis', null, '', '?app=' + app('m'));
+point('oui et non comptés par défaut', J.juges[0].oui === 2 && J.juges[1].oui === 1 && J.juges[1].non === 1 && J.nJ === 2, JSON.stringify(J.juges));
+point('le type n’est compté qu’avec un oui, et s’il existe', J.juges[0].t.pli === 2 && !Object.keys(J.juges[1].t).length, JSON.stringify(J.juges));
+point('numéros et valeurs inconnus ignorés, ma réponse relue', Object.keys(J.moi.e).join() === '0,1', JSON.stringify(J.moi.e));
+await va('avis', { app: app('m') });
+point('réponse vidée : elle ne compte plus', (await va('avis')).nJ === 1);
+
 console.log(`\n${bons} points bons sur ${total}`);
 process.exit(bons === total ? 0 : 1);
