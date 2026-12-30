@@ -54,6 +54,15 @@
     const d = Math.abs(a - 50), h = d === 0 ? 0 : Math.round(140 * Math.max(0, Math.min(1, 1 - (d - 2) / 13)));
     return `<span class="vc-r${d === 0 ? ' parfait' : ''}" style="--h:${h}" title="${F(lab)}"><span aria-hidden="true">${fl}</span><b class="num">${a}<i class="vc-sl">/</i>${100 - a}</b></span>`;
   }
+  /* Téléphone (29/12/2026, Jérémie sur Centering50 : « faire au moins aussi bien qu'eux ») : la carte en grand, une poignée par
+     trait, la loupe dessous. L'ordinateur garde son écran. */
+  const TEL = window.matchMedia ? matchMedia('(max-width: 899px)') : { matches: false };
+  const grand = () => TEL.matches;
+  function notesTel(G) {
+    const n = x => x.toLocaleString(LOCALE), c = (nom, v, cl) => `<span class="${cl}"><small>${nom}</small><b class="num">${v}</b></span>`;
+    const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
+    return `<div class="vg-notes">${c('PSA', G.psa, G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : '')}${c('CGC', G.cgc || '&lt; 9', G.cgc === 10 ? 'ok' : '')}${c('BGS', G.bgs ? n(G.bgs) : '&lt; 8', G.bgs >= 9.5 ? 'ok' : '')}${c('TAG', G.tag ? n(G.tag) : '&lt; ' + n(8.5), G.tag === 10 ? 'ok' : '')}${c('PCA', G.pca || '&lt; 10', G.pca ? 'ok' : '')}${c('Black Label', bl[1], bl[0])}</div>`;
+  }
   function live() {
     const res = ctrResult();
     if (!res) return '';
@@ -61,7 +70,7 @@
     const { rr, rv } = mesures(), G = ctrGrades(rr, rv);
     const pas = rr ? '' : `<span class="small">${F('Vérifie aussi le recto pour la note.')}</span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
-    const notes = rr ? `<div class="vc-notes"><!-- PSA, CGC, BGS, TAG (17/12/2026) puis Black Label (une note BGS) à côté, 11/12/2026 -->
+    const notes = rr && grand() ? notesTel(G) : rr ? `<div class="vc-notes"><!-- PSA, CGC, BGS, TAG (17/12/2026) puis Black Label (une note BGS) à côté, 11/12/2026 -->
       <span class="${G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : ''}">PSA <b class="num">${G.psa}</b></span>
       <span class="${G.cgc === 10 ? 'ok' : ''}">CGC <b class="num">${G.cgc || '< 9'}</b></span>
       <span class="${G.bgs >= 9.5 ? 'ok' : ''}">BGS <b class="num">${G.bgs ? G.bgs.toLocaleString(LOCALE) : '< 8'}</b></span>
@@ -93,7 +102,7 @@
   // milieu du côté, là où le tampon des cartes 30 ans cache la bordure. Le bouton la fait passer du milieu vers le haut puis
   // le bas du côté (ou gauche puis droite pour Haut et Bas), retenu par photo et par côté.
   const ENDROITS = [0.5, 0.2, 0.8], OU = {};
-  const ouIdx = sd => (OU[CTR.img + '|' + sd] || 0);
+  const ouT = sd => { const t = OU[CTR.img + '|' + sd]; return t == null ? 0.5 : t; };
   // Trait choisi pas encore bougé (26/12/2026, Jérémie : « faudrait le faire clignoter pour que l'œil comprenne lequel est
   // sélectionné ») : il clignote doucement dans la loupe et sur la photo ; dès qu'il a bougé une fois, il reste fixe.
   const BOUGES = new Set(); let suivi = null;
@@ -103,6 +112,10 @@
     suivi = { k, u };
     ['vcloupe', 'ctrwrap'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('vc-attend', !BOUGES.has(k)); });
   }
+  /* Zoom de la loupe au téléphone (30/12/2026, Jérémie : « faudrait pouvoir zoomer encore plus facilement ») : − et + dans la loupe,
+     ou deux doigts dessus. Agrandie, elle suit le trait choisi quand les deux n'y tiennent plus. */
+  let LZ = 1; const LZMAX = 6;
+  function zoomLoupe(n) { LZ = Math.max(1, Math.min(LZMAX, n)); if (LZ < 1.08) LZ = 1; WIN = null; loupe(); const o = document.querySelector('.vg-lz'); if (o) { o.children[0].disabled = LZ <= 1; o.children[1].disabled = LZ >= LZMAX; } }
   function loupe() {
     const lp = document.getElementById('vcloupe'), L = CTR.L; if (!lp || !L || !CTR.img) return;
     clignote(); zoomSuit();
@@ -119,9 +132,10 @@
     // Haut et Bas : la loupe est bien moins haute que large, on serre davantage autour des deux traits (25/12/2026, Jérémie :
     // « ça m'a pas l'air zoomé en bas »)
     // Grande loupe de l'ordinateur (26/12/2026) : assez haute pour garder autour des traits autant de photo que Gauche et Droite
-    const large = ecart * (v || h >= 200 ? 2.6 : 1.6), tient = large <= zMax;
+    const large = ecart * (grand() ? (v ? 3.2 : 2.4) : v || h >= 200 ? 2.6 : 1.6), tenu = large <= zMax;
+    const zb = Math.min(Math.max(large, zNet, 3), zMax), tient = LZ > 1 ? zb / LZ > ecart * 1.25 : tenu;
     const sel = CTR.sel === ib || CTR.sel === ic ? L[CTR.sel] : mil, centre = tient ? mil : sel;
-    let z = Math.min(Math.max(large, zNet, 3), zMax), x0 = borne(z, centre - z / 2); const juste = z;
+    let z = Math.max(zb / LZ, Math.min(zb, 1.2)), x0 = borne(z, centre - z / 2); const juste = z;
     if (LD && LD.armed && LD.sd === sd) { // pendant le glisser, la loupe ne bouge pas sous le doigt, sauf si le trait arrive au bord
       z = LD.z; const u = L[CTR.sel]; x0 = LD.x0 = borne(z, Math.min(u - z * 0.08, Math.max(u - z * 0.92, LD.x0)));
     }
@@ -137,11 +151,12 @@
     // ni entre deux appuis sur les flèches).
     clearTimeout(resserre); if (z > juste * 1.3) resserre = setTimeout(() => { if (LD || !document.getElementById('vcloupe')) return; glisse(document.getElementById('vcloupe')); WIN = null; loupe(); }, 700);
     let W, H, px, py;
-    const t = ENDROITS[ouIdx(sd)], le = (a, b) => a + (b - a) * t;
+    const t = ouT(sd), le = (a, b) => a + (b - a) * t;
     if (v) { W = w * 100 / z; H = W / asp; px = -x0 / 100 * W; py = -(le(L[5], L[6]) / 100 * H - h / 2); }
     else { H = h * 100 / z; W = H * asp; py = -x0 / 100 * H; px = -(le(L[1], L[2]) / 100 * W - w / 2); }
     if (lp._src !== CTR.img) { lp.style.backgroundImage = `url("${ctrSrc(CTR.img)}")`; lp._src = CTR.img; }
     lp.style.backgroundSize = `${W}px ${H}px`; lp.style.backgroundPosition = `${px}px ${py}px`;
+    zone(sd, v, x0, z, v ? h / H * 100 : w / W * 100, le);
     const pos = i => (L[i] - x0) / z * 100 + '%';
     const [eb, ec] = lp.querySelectorAll('i');
     eb.style[v ? 'left' : 'top'] = pos(ib); ec.style[v ? 'left' : 'top'] = pos(ic);
@@ -185,7 +200,7 @@
     WIN = null; loupe();
   }, true);
   const baseLoupe = ctrLoupe;
-  ctrLoupe = function () { baseLoupe(); maj(); }; // eslint-disable-line no-global-assign
+  ctrLoupe = function () { baseLoupe(); poseP(); maj(); }; // eslint-disable-line no-global-assign
 
   /* ---------- Zoom de la photo (26/12/2026, Jérémie : « donner la possibilité de zoomer un peu plus sur la photo ») ----------
      − / + (sous la photo sur ordinateur, à côté au téléphone), molette sur ordinateur, deux doigts au téléphone (déjà là).
@@ -222,9 +237,70 @@
   }, { passive: false });
   document.addEventListener('pointerup', () => { if (document.querySelector('.vc-zoom')) zoomDit(); }); // après deux doigts
 
+  /* ---------- Téléphone : zone de la loupe, côtés et flèches (29/12/2026) ---------- */
+  const CADRE = i => i % 4 === 1 || i % 4 === 2;
+  // La loupe reste sous la carte, ses flèches de chaque côté
+  function fleche(d) { const v = CTR.sel < 4; return `<button class="btn soft vg-f" data-act="ctrnudge" data-v="${d}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}">${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</button>`; }
+  function barre(ph) {
+    const sd = ctrSideOf(CTR.sel) || 'l', v = sd === 'l' || sd === 'r';
+    // Les languettes sont dans la loupe, une par trait, sans légende (essai du 29/12/2026 : « ça surcharge » sur la carte) : dessinées en CSS sur ses deux traits
+    // Grande loupe (30/12/2026, son choix entre trois maquettes) : la carte en petit à gauche, l'endroit réglé en grand à droite
+    return `<div class="vg-fin" data-sd="${sd}">${ph}<div class="vc-loupe ${v ? 'v' : 'h'}" id="vcloupe"><i class="b" aria-hidden="true"></i><i class="c" aria-hidden="true"></i><span class="vg-lz" role="group" aria-label="${F('Zoom')}"><button type="button" data-vc="lz" data-v="-1" aria-label="${F('Dézoomer')}"${LZ <= 1 ? ' disabled' : ''}>−</button><button type="button" data-vc="lz" data-v="1" aria-label="${F('Zoomer')}"${LZ >= LZMAX ? ' disabled' : ''}>+</button></span></div>
+      <div class="face vc-cotes vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
+      <div class="vg-pas">${fleche(-1)}<button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${fleche(1)}</div></div>`;
+  }
+  /* Zone montrée dans la loupe : claire sur la petite carte, le reste un peu assombri (30/12/2026, Jérémie : « gros cadre blanc, pas
+     très beau »). Le doigt sur la petite carte y amène la loupe, tout autour ; les traits se règlent dans la loupe, en grand. */
+  function zone(sd, v, x0, z, long, le) {
+    const o = document.querySelector('.vg-zone'); if (!o) return;
+    const L = CTR.L, m = v ? le(L[5], L[6]) : le(L[1], L[2]);
+    const d0 = Math.max(0, m - long / 2), d1 = Math.min(100, m + long / 2); // la zone ne sort jamais de la photo
+    o.style.left = (v ? x0 : d0) + '%'; o.style.top = (v ? d0 : x0) + '%';
+    o.style.width = (v ? z : d1 - d0) + '%'; o.style.height = (v ? d1 - d0 : z) + '%';
+  }
+  let ZG = null;
+  function vaA(e) {
+    const w = document.getElementById('ctrwrap'), L = CTR.L; if (!w || !L) return;
+    const r = w.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 100, y = (e.clientY - r.top) / r.height * 100, now = ctrSideOf(CTR.sel) || 'l';
+    const d = { l: Math.abs(x - (L[0] + L[1]) / 2) * r.width / 100, r: Math.abs(x - (L[2] + L[3]) / 2) * r.width / 100, t: Math.abs(y - (L[4] + L[5]) / 2) * r.height / 100, b: Math.abs(y - (L[6] + L[7]) / 2) * r.height / 100 };
+    d[now] -= 6; // le côté en cours l'emporte de peu : pas de saut dans les coins
+    const sd = Object.keys(d).sort((a, b) => d[a] - d[b])[0], v = sd === 'l' || sd === 'r';
+    if (sd !== now) { CTR.sel = CTR_SIDE[sd][CADRE(CTR.sel) ? 1 : 0]; WIN = null; w.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); coteLoupe(); }
+    const [a, b] = v ? [L[5], L[6]] : [L[1], L[2]]; OU[CTR.img + '|' + sd] = Math.max(0, Math.min(1, ((v ? y : x) - a) / (b - a))); ctrLoupe();
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!CTR.L || !(e.target.closest && e.target.closest('.vg #ctrwrap'))) return;
+    e.stopPropagation(); if (ZG != null) return; e.preventDefault(); ZG = e.pointerId; vaA(e);
+  }, true);
+  document.addEventListener('pointermove', e => { if (ZG === e.pointerId && CTR.L) { e.stopPropagation(); vaA(e); } }, true);
+  const zgFin = e => { if (ZG === e.pointerId) ZG = null; };
+  document.addEventListener('pointerup', zgFin, true); document.addEventListener('pointercancel', zgFin, true);
+  // Sens de la loupe et des flèches quand on change de côté
+  function coteLoupe() {
+    const f = document.querySelector('.vg-fin'), lp = f && f.querySelector('#vcloupe'); if (!lp) return;
+    document.querySelectorAll('.vg-cotes button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === ctrSideOf(CTR.sel))));
+    f.dataset.sd = ctrSideOf(CTR.sel) || 'l'; const v = CTR.sel < 4; if (lp.classList.contains(v ? 'v' : 'h')) return;
+    lp.classList.toggle('v', v); lp.classList.toggle('h', !v);
+    f.querySelectorAll('.vg-f').forEach(b => { const d = document.createElement('div'); d.innerHTML = fleche(+b.dataset.v); b.textContent = d.textContent; b.setAttribute('aria-label', d.firstElementChild.getAttribute('aria-label')); });
+    lp.querySelectorAll('i').forEach(x => { x.style.left = x.style.top = ''; });
+  }
+  function poseP() {
+    coteLoupe();
+  }
+  if (TEL.addEventListener) TEL.addEventListener('change', () => { if (app.querySelector('.vc')) render(); });
+
   /* ---------- Écran 1 : vérifier une face ---------- */
+  /* Carte encore en lecture (29/12/2026, Jérémie) : les traits se règlent déjà, mais on ne valide et on ne copie qu'une fois la carte
+     connue, car une e-Card ou une carte sans bordure ne se mesure pas pareil. 12 s au plus : jamais bloqué par une lecture trop longue. */
+  let lecture = { img: '', t: 0, r: 0 };
+  function attendCarte() {
+    const sc = window.CallItScanner, img = imgOf('recto'); if (sc && sc.SC && sc.SC.contour) return true; // bords comparés à l'image de la carte (scanner-carte.js, 6 s au plus)
+    if (CTR.key || !img || !sc || !sc.enLecture || !sc.enLecture()) return false;
+    if (lecture.img !== img) { clearTimeout(lecture.r); lecture = { img, t: Date.now(), r: setTimeout(() => { if (app.querySelector('.vc')) (sc.rendDoux || render)(); }, 12100) }; }
+    return Date.now() - lecture.t < 12000;
+  }
   function photo(lines) {
-    return `<div class="ctr-scroll${VC.lock ? ' vc-bloque' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}${cotesPhoto()}</div></div>`;
+    return `<div class="ctr-scroll${VC.lock && !grand() ? ' vc-bloque' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${typeof ctrCourbeVu === 'function' && ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${typeof ctrCourbeTrace === 'function' ? ctrCourbeTrace() : ''}${lines}${cotesPhoto()}</div></div>`;
   }
   function viewVerifier(c, res, lines) {
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
@@ -233,10 +309,18 @@
     const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button><button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button>${zoomBtn('tel')}</span>`;
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
-    const ok = res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
+    const lit = attendCarte();
+    const ok = lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
-    const type = CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
+    const type = lit ? '' : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    const ph = grand() ? `<div class="vg-photo">${photo(lines + '<div class="vg-zone" aria-hidden="true"></div>')}</div>` : '';
+    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
+    <div class="pad vc vg${type ? ' vg-t' : ''}">${etapes(1)}${live()}
+      ${res ? barre(ph) : ph}
+      <div class="vg-go">${!ok || lit || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
+    </div>${tabs('')}`;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(1)}
       <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${live()}<div class="vc-photo">${photo(lines)}${zoomBtn('ordi')}</div></div>
@@ -308,7 +392,7 @@
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
       <div class="vc-deux">${dalle()}
       <div class="stack" style="gap:12px">${grader}
-        <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
+        <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><button class="btn" data-vc="copier">${F('Copier')}</button></div>
         ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
         </div>
         ${ctrCaseGraders()}${fiche ? `<div class="vc-choix">${fiche}</div>` : ''}${ctrComment()}</div></div>
@@ -333,7 +417,8 @@
   const baseRender = render;
   render = function (keepFocus) { // eslint-disable-line no-global-assign
     baseRender(keepFocus);
-    window.CTR_FIGE = !!(VC.lock && app.querySelector('.vc-bloque'));
+    window.CTR_LIBRE = !!app.querySelector('.vg'); // au téléphone, l'écran tient sans défiler : un trait se prend tout de suite
+    window.CTR_FIGE = !!(VC.lock && !grand() && app.querySelector('.vc-bloque'));
     if (!app.querySelector('.vc')) return;
     loupe(); astuce();
     setTimeout(() => document.dispatchEvent(new Event('change')), 0);
@@ -345,16 +430,27 @@
   // 25/12/2026 (Jérémie : « je peux pas bouger au doigt la barre ») : posé sur un trait (à LD_PRISE pixels près) ou sur son
   // étiquette, le doigt le prend tout de suite, dans tous les sens. Ailleurs dans la loupe, la page défile toujours.
   const LD_PRISE = 20;
-  let LD = null;
+  let LD = null, LP = null; const doigts = new Map(); // LP : deux doigts sur la loupe
   document.addEventListener('pointerdown', e => {
-    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || e.target.closest('.vc-ail') || (LD && LD.id !== e.pointerId)) return;
+    if (e.pointerType !== 'touch' || !grand() || !(e.target.closest && e.target.closest('#vcloupe')) || e.target.closest('.vg-lz')) return;
+    doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (doigts.size === 2) { const [a, b] = [...doigts.values()]; if (LD && LD.v0 != null && CTR.L) CTR.L[LD.i] = LD.v0; LD = null; LP = { d: Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])), z: LZ }; const lp = document.getElementById('vcloupe'); if (lp) lp.classList.remove('vc-bouge'); }
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (!doigts.has(e.pointerId)) return; doigts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (LP && doigts.size === 2) { e.stopPropagation(); const [a, b] = [...doigts.values()]; zoomLoupe(LP.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / LP.d); }
+  }, true);
+  const lpFin = e => { doigts.delete(e.pointerId); if (!doigts.size) LP = null; };
+  document.addEventListener('pointerup', lpFin, true); document.addEventListener('pointercancel', lpFin, true);
+  document.addEventListener('pointerdown', e => {
+    const lp = e.target.closest && e.target.closest('#vcloupe'); if (!lp || !CTR.L || !lp._win || LP || e.target.closest('.vc-ail, .vg-lz') || (LD && LD.id !== e.pointerId)) return;
     const sd = lp._win.sd, v = sd === 'l' || sd === 'r', [ib, ic] = CTR_SIDE[sd], R = lp.getBoundingClientRect(), size = v ? R.width : R.height;
     const at = (v ? e.clientX - R.left : e.clientY - R.top) / size * lp._win.z + lp._win.x0;
     // Le trait le plus proche ; entre les deux, celui qui est déjà choisi. Sur une étiquette, le trait qu'elle nomme.
     const tag = e.target.closest('.vc-tag'), px = i => Math.abs(CTR.L[i] - at) / lp._win.z * size * (i === CTR.sel ? 0.6 : 1);
     const i = tag ? (tag.dataset.v === '1' ? ic : ib) : px(ib) <= px(ic) ? ib : ic, touch = e.pointerType === 'touch';
     const pris = !!tag || Math.abs(CTR.L[i] - at) / lp._win.z * size <= LD_PRISE;
-    LD = { id: e.pointerId, sd, v, i, z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, armed: !touch, tap: touch, pris }; lp.classList.toggle('vc-bouge', !touch);
+    LD = { id: e.pointerId, sd, v, i, v0: CTR.L[i], z: lp._win.z, x0: lp._win.x0, size, p: v ? e.clientX : e.clientY, x: e.clientX, y: e.clientY, t0: e.timeStamp, armed: !touch, tap: touch, pris }; lp.classList.toggle('vc-bouge', !touch);
     if (!touch) { e.preventDefault(); try { lp.setPointerCapture(e.pointerId); } catch (er) {} CTR.sel = i; ctrSoft(); }
   });
   // Trait sous le doigt : le premier mouvement ne doit pas lancer le défilement. En Gauche / Droite, monter ou descendre défile.
@@ -400,8 +496,19 @@
     const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
     const a = b.dataset.vc;
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
+    /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le
+       centrage ») : l'image ou le lien se copie avec les traits du moment, sans quitter l'écran. */
+    if (a === 'copier' || a === 'lien') { const avant = new Set(CTR.okd), verif = !!app.querySelector('.vg'); if (verif) CTR.okd.add(CTR.img);
+      const rr = agFace('recto'), rv = agFace('verso'); if (verif && typeof ctrGarde === 'function') ctrGarde();
+      if (a === 'copier') ctrCopieCentrage(rr, rv);
+      else { const lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, img = CTR.img, L = CTR.L.join(), valide = new Set(CTR.okd);
+        ctrCopieLien(rr, rv, b).then(async l => { if (!l) return; const bl = await ctrShareImage(lang, rr, rv, l).catch(() => null); if (CTR.img !== img || CTR.L.join() !== L) return; // traits changés entre-temps : cette image ne va plus avec ce lien
+          if (bl) ctrLinkImage(l, bl, lang, rr, rv); const o = CTR.okd; CTR.okd = valide; ctrLinkFaces(l); CTR.okd = o; }); }
+      if (verif) CTR.okd = avant; return; } // on reste sur l'écran : « Suivant » mène au résultat
+    if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; ctrLoupe(); return; }
+    if (a === 'lz') { zoomLoupe(+b.dataset.v > 0 ? LZ * 1.6 : LZ / 1.6); return; }
     if (a === 'zoom') { const z = CTR.zoom || 1, n = +b.dataset.v > 0 ? z * 1.5 : z / 1.5; zoomVers(n < 1.1 ? 1 : Math.min(ZMAX, n)); return; }
-    if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = (ouIdx(sd) + 1) % ENDROITS.length; const lp = document.getElementById('vcloupe');
+    if (a === 'ail') { const sd = ctrSideOf(CTR.sel) || 'l', k = CTR.img + '|' + sd; OU[k] = ENDROITS[(ENDROITS.indexOf(ouT(sd)) + 1) % ENDROITS.length]; const lp = document.getElementById('vcloupe');
       glisse(lp);
       loupe(); return; }
     if (a === 'fin') { VC.fin = !VC.fin; render(); const r = VC.fin && app.querySelector('.vc-fin'); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }

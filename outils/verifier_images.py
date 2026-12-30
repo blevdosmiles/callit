@@ -489,7 +489,10 @@ def troisieme_source(d, a_image, ancien):
     for i, c in enumerate(cards):
         if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
             continue
-        ok = {img for n, img in par_cm[c['cm']] if n == num_cc(c['num'])}
+        # Réédition (30th-c) : CardCorpus la range au numéro d'origine imprimé dessus (Lugia 149/147), nous à son rang (029).
+        # Sans ça, elle montrait l'image chinoise de sa jumelle (30/12/2026, Jérémie : « pourquoi il me propose en chinois ? »)
+        orig = REEDITIONS.get(d['sets'][c['s']]['id'], {}).get(c['num']) if d['sets'][c['s']]['reg'] == 'en' else None
+        ok = {img for n, img in par_cm[c['cm']] if n == num_cc(c['num']) or (orig and n == num_cc(orig[1]))}
         if len(ok) == 1:
             out[str(i)] = ok.pop()
         else:

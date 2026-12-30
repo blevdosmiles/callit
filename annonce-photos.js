@@ -23,9 +23,9 @@
 
   // Annonces lues (numéro → réponse du serveur), le temps de la visite seulement
   const LUES = new Map();
-  function lire(id, dom) {
+  function lire(id, dom, frais) { // frais : relue pour le prix d'une enchère suivie
     const k = id + '|' + (dom || '');
-    if (!LUES.has(k)) LUES.set(k, fetch(api('/api/ebay/annonce?' + new URLSearchParams({ id, m: dom || (COUNTRY[S.country] || COUNTRY.FR).ebay })))
+    if (frais || !LUES.has(k)) LUES.set(k, fetch(api('/api/ebay/annonce?' + new URLSearchParams({ id, m: dom || (COUNTRY[S.country] || COUNTRY.FR).ebay })))
       .then(r => r.ok ? r.json() : r.json().then(e => ({ erreur: e.erreur || 'eBay' }), () => ({ erreur: 'eBay' })))
       .catch(() => ({ erreur: 'réseau' })));
     return LUES.get(k);

@@ -1444,7 +1444,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Une tache nette compte toujours. */
   const DOUTE_RE = /vérifier|confirmer|possible|peut-être|semble|check|maybe|possibl|verific|prüfen/i, TACHE_RE = /tache|marque|salet|spot|stain|mark|macchi|mancha|fleck/i;
   const tacheDouteuse = j => S2(j && j.taches) === 'legere' && (Array.isArray(j.defauts) ? j.defauts : []).some(d => typeof d === 'string' && TACHE_RE.test(d) && DOUTE_RE.test(d));
-  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
+  /* Un seul point blanc minuscule sur toute la face, coins et bords réunis (30/12/2026, Jérémie : « y a des PSA 10 avec des points blancs ») :
+     le 10 reste possible, avant 9 au plus. Rend le critère touché ('coins' ou 'bords'), sinon ''. */
+  const pointSeul = z => { const l = ['coins', 'bords'].flatMap(k => Object.values(z && z[k] && typeof z[k] === 'object' ? z[k] : {}).map(x => [k, S2(x)])).filter(x => x[1] && x[1] !== 'net' && x[1] !== 'cache');
+    return l.length === 1 && l[0][1] === (l[0][0] === 'coins' ? 'pointe' : 'un_point') ? l[0][0] : ''; };
+  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
@@ -1781,6 +1785,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     };
     // Les plafonds exacts (9 pour un seul point blanc : la grille des niveaux n'a pas de 9), lus par psaCap tant que le niveau n'a pas été corrigé
     j.plaf_vote = { caps: { coins_niveau: cc, bords_niveau: cb, surface_niveau: cs }, lab: { coins_niveau: j.coins_niveau, bords_niveau: j.bords_niveau, surface_niveau: j.surface_niveau } };
+    const seul = pointSeul(z); if (seul) j.plaf_vote.caps[seul + '_niveau'] = 10; // le défaut reste cité, il ne plafonne plus
     // Tache pâle au recto : 5 au plus, pas 3 (le recto du même Mew sortait 7, 7 puis 3 pour une « tache légère » lue une fois sur 3) ; une tache nette reste à 3
     if (ta === 'legere' && side !== 'verso') { j.plaf_vote.caps.taches = 5; j.plaf_vote.lab.taches = 'legere'; }
     const cap = psaCap(j, side).cap; j.psa = [Math.max(1, cap - 1), cap];

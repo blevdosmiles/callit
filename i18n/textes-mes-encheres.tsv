@@ -1,0 +1,36 @@
+fr	en	de	es	it
+Un point blanc	One white dot	Ein weißer Punkt	Un punto blanco	Un punto bianco
+Bien centré	Well centered	Gut zentriert	Bien centrada	Ben centrata
+Un peu à droite	Slightly right	Etwas nach rechts	Algo a la derecha	Un po’ a destra
+Un peu à gauche	Slightly left	Etwas nach links	Algo a la izquierda	Un po’ a sinistra
+Un peu bas	Slightly low	Etwas tief	Algo baja	Un po’ bassa
+Un peu haut	Slightly high	Etwas hoch	Algo alta	Un po’ alta
+Décalé à droite	Off to the right	Nach rechts versetzt	Desviada a la derecha	Spostata a destra
+Décalé à gauche	Off to the left	Nach links versetzt	Desviada a la izquierda	Spostata a sinistra
+Décalé vers le bas	Off to the bottom	Nach unten versetzt	Desviada hacia abajo	Spostata in basso
+Décalé vers le haut	Off to the top	Nach oben versetzt	Desviada hacia arriba	Spostata in alto
+gauche/droite {0} · haut/bas {1}	left/right {0} · top/bottom {1}	links/rechts {0} · oben/unten {1}	izquierda/derecha {0} · arriba/abajo {1}	sinistra/destra {0} · alto/basso {1}
+Pas visible	Not visible	Nicht sichtbar	No visible	Non visibile
+Non vérifiable : {0}	Cannot be checked: {0}	Nicht prüfbar: {0}	No se puede comprobar: {0}	Non verificabile: {0}
+Analyse {0}	{0} analysis	{0} Analyse	Análisis {0}	Analisi {0}
+Note {0}	{0} grade	{0} Note	Nota {0}	Voto {0}
+Précédent	Previous	Zurück	Anterior	Precedente
+Suivie	Following	Beobachtet	En seguimiento	Seguita
+{0} offres	{0} bids	{0} Gebote	{0} pujas	{0} offerte
+{0} offre	{0} bid	{0} Gebot	{0} puja	{0} offerta
+Départ	Starting price	Startpreis	Salida	Partenza
+Centrage à mesurer	Centering to measure	Zentrierung noch messen	Centrado por medir	Centratura da misurare
+État non précisé	Condition not stated	Zustand nicht angegeben	Estado no indicado	Stato non indicato
+Terminée, s’efface dans {0} h	Ended, removed in {0} h	Beendet, wird in {0} Std. gelöscht	Terminada, se borra en {0} h	Terminata, si cancella tra {0} h
+Ton max {0}	Your max {0}	Dein Max. {0}	Tu máx. {0}	Il tuo max {0}
+Fixer mon max	Set my max	Mein Max. festlegen	Fijar mi máx.	Imposta il mio max
+Ton maximum, port compris	Your maximum, shipping included	Dein Maximum, inkl. Versand	Tu máximo, envío incluido	Il tuo massimo, spedizione inclusa
+conseillé {0}	suggested {0}	empfohlen {0}	recomendado {0}	consigliato {0}
+Agenda	Calendar	Kalender	Calendario	Calendario
+Ne plus suivre	Stop following	Nicht mehr beobachten	Dejar de seguir	Non seguire più
+Lien de l’enchère eBay	eBay auction link	Link zur eBay-Auktion	Enlace de la subasta de eBay	Link dell’asta eBay
+Ce lien n’est pas une enchère en cours.	This link is not a live auction.	Dieser Link ist keine laufende Auktion.	Este enlace no es una subasta en curso.	Questo link non è un’asta in corso.
+À peu près {0}.	Roughly {0}.	Ungefähr {0}.	Más o menos {0}.	Circa {0}.
+Le 10 est possible si elle est parfaite : dès qu’il y a un point blanc, il devient rare. À faire grader seulement si la carte vaut cher ou est très rare.	A 10 is possible if it is perfect: with a single white dot it becomes rare. Only grade it if the card is valuable or very rare.	Eine 10 ist möglich, wenn sie perfekt ist: Schon ein weißer Punkt macht sie selten. Nur graden lassen, wenn die Karte wertvoll oder sehr selten ist.	El 10 es posible si está perfecta: con un solo punto blanco ya es raro. Gradúala solo si la carta vale mucho o es muy rara.	Il 10 è possibile se è perfetta: basta un punto bianco e diventa raro. Da gradare solo se la carta vale molto o è molto rara.
+Grader coûte au moins 35 à 40 € : seulement pour une carte très chère ou très rare.	Grading costs at least €35 to €40: only for a very expensive or very rare card.	Grading kostet mindestens 35 bis 40 €: nur für eine sehr teure oder sehr seltene Karte.	Gradar cuesta al menos de 35 a 40 €: solo para una carta muy cara o muy rara.	Gradare costa almeno 35-40 €: solo per una carta molto cara o molto rara.
+Pas rentable, sauf pour une carte très chère ou très rare.	Not worth it, except for a very expensive or very rare card.	Lohnt sich nicht, außer bei einer sehr teuren oder sehr seltenen Karte.	No compensa, salvo para una carta muy cara o muy rara.	Non conviene, tranne per una carta molto cara o molto rara.

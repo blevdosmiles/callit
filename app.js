@@ -49,6 +49,9 @@ const ASIA_NOTE = 'Port et douane en plus';
 const CONDS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 'Good'], ['LP', 'Light Played'], ['PL', 'Played'], ['PO', 'Poor']];
 /* États en couleur, du vert (Mint) au rouge foncé (Poor), mêmes teintes que le guide des états (scan-continu.js) ; le texte reste écrit (04/12/2026, Jérémie) */
 const COND_COL = { MT: '#0a7a44', NM: '#368439', EX: '#8aa833', GD: '#c99a12', LP: '#d9761f', PL: '#cc4b2e', PO: '#a8261d' };
+// Note PSA probable d'un état écrit par le vendeur (validé par Jérémie le 29/12/2026) : pas de table officielle, « à peu près »
+const COND_PSA = { MT: [9, 10], NM: [7, 9], EX: [5, 7], GD: [4, 6], LP: [3, 5], PL: [2, 3], PO: [1, 1] };
+const psaDe = k => { const r = COND_PSA[k]; return !r ? '' : r[0] === r[1] ? 'PSA ' + r[0] : F('PSA {0} à {1}', r[0], r[1]); };
 const condDot = k => `<i class="cnd-d" style="--c:${COND_COL[k] || '#888'}" aria-hidden="true"></i>`;
 /* Petits drapeaux dessinés pour les langues (les drapeaux emoji ne s'affichent pas sous Windows), toujours avec le nom écrit à côté :
    anglais = Royaume-Uni (comme Cardmarket), espagnol = Espagne, portugais = Portugal */
@@ -1542,8 +1545,11 @@ const estRGB = c => rar(c) === 'RGB Rare';
 const NUM_LET = /^[a-z]{1,4}\d{1,3}[a-z]?(\/[a-z]{0,4}\d{1,3})?$/;
 const sansZeroLet = x => x.toLowerCase().replace(/([a-z])0+(?=\d)/g, '$1');
 const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return a === sansZeroLet(c.numN) && (!b || b.replace(/\D/g, '') === totN(c)); };
+// Nom et numéro écrits comme sur Cardmarket ou dans une annonce (30/12/2026, Jérémie) : « Dracaufeu n°4/102 », « #4 », « (4/102) »,
+// « 4 / 102 », « Dracaufeu, 4/102 » → « Dracaufeu 4/102 »
+const numTape = s => s.replace(/(^|\s)(?:n\s?[°º]|n[or]\.|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').replace(/(\d)\s*\/\s*(?=[a-z]{0,4}\d)/gi, '$1/').replace(/\s*[,;(\[]\s*(?=(?:n\s?[°º]|#)?\s*[a-z]{0,4}\d{1,3}(?:\D|$))/gi, ' ').replace(/(\d)[)\]]/g, '$1').replace(/(^|\s)(?:n\s?[°º]|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').trim();
 function searchCards(params) {
-  const raw = (params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC')); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
+  const raw = numTape((params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC'))); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
   const dem = PKM && window.CallItSet ? CallItSet.mots(norm(raw).split(/\s+/).filter(Boolean)) : null; // « gempack », « 151c chase card » (cartes-set.js)
   const tokens = dem ? dem.l : norm(raw).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
   if (PKM && !latin(raw)) {
@@ -1583,7 +1589,7 @@ function searchCards(params) {
       if (rgb[i] && (rgb[i] === 'rgb' || c.numN === rgb[i]) && estRGB(c)) { score += 3; continue; }
       if (t.length === 1 && t >= 'a' && t <= 'z' && c.numN === t) { score += 3; continue; } // numéro d'une seule lettre : « mew r », « zarbi a »
       const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
-      if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += 3; continue; } ok = false; break; }
+      if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += totN(c) ? 3 : 2; continue; } ok = false; break; } // « 4/102 » : le bon total avant les promos sans total
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
       if (c.imp && NUM_LET.test(t) && memeNumLet(c, t)) { score += 3; continue; } // « H1/H32 », « h01 », « swsh148 »
       let at = c.hay.indexOf(t);
@@ -2584,8 +2590,19 @@ function ctrAdapteType(avant) {
   if (CTR.type === avant) return;
   const lit = src => (CTR.img === src ? CTR.L : ((CTR.faces.recto || {}).img === src ? CTR.faces.recto.L : null));
   const redo = src => { const img = new Image(); img.onload = () => {
-    const L = lit(src); if (!L || ctrTouche(src, L)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
-    try { const N = ctrDetect(img, { x: L[0], y: L[4], bords: CTR.type === 'rgb' ? null : L }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n); } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
+    const L = lit(src), touche = !!L && ctrTouche(src, L);
+    // 29/12/2026 (Jérémie, Lugia mesurée avant d'être reconnue : « c'est pas le bon truc… qu'on fasse valider après ») : dans le
+    // parcours du Scanner, les traits verts sont replacés pour ce type même s'ils avaient été réglés, et le recto est à valider de
+    // nouveau ; « Garder mes traits » les rend. Ailleurs (page de l'analyse…), un trait réglé à la main reste.
+    const ici = CTR.scan && ['ecard', 'rgb', 'bande', 'full'].includes(CTR.type) && /^#\/(centrage|scanner)/.test(location.hash);
+    if (!L || (touche && !ici)) { ctrRendDoux(); return; } // photo changée, ou traits réglés entre-temps
+    const miens = L.slice();
+    try { const N = ctrDetect(img, { x: L[0], y: L[4], bords: CTR.type === 'rgb' ? null : L }), n = L.map((v, i) => [1, 2, 5, 6].includes(i) || (CTR.type === 'rgb' && !CTR.okd.has(src)) ? N[i] : v); if (CTR.img === src) CTR.L = n; else CTR.faces.recto.L = n; ctrAuto(src, n);
+      if (ici && /^#\/centrage/.test(location.hash)) {
+        if (touche) { CTR.okd.delete(src); if (CTR.vu) CTR.vu.delete(src); }
+        const c = BYKEY.get(CTR.key), nom = c ? cardName(c) : '', dit = nom ? F('{0} : bordures différentes, vérifie les traits verts.', nom) : F('Bordures différentes sur cette carte, vérifie les traits verts.');
+        if (touche) toastAction(dit, F('Garder mes traits'), () => { if (CTR.img === src) CTR.L = miens; else if ((CTR.faces.recto || {}).img === src) CTR.faces.recto.L = miens; ctrAuto(src, n); render(); }, 9000); else toast(dit);
+      } } catch (e) { /* traits gardés */ } ctrRendDoux(); }; img.src = src; }; // Mew RGB : le bord de la carte est repris aussi
   const src = CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img;
   if (src && lit(src)) redo(src);
 }
@@ -2991,19 +3008,24 @@ function ctrIa() {
   /* Présentation validée par Jérémie le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
      la carte, un critère par ligne (le détail en touchant la ligne), les explications repliées dans « Comment c'est calculé ».
      L'image partagée et la page du lien court gardent la présentation v25. */
-  const zs = N.zooms.map((z, i) => ({ ...z, i }));
   const PI = ctrPsaInfo(N, fx);
-  const rows = N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zt = zs.filter(z => z.k === k), zk = zt.slice(0, 4), z0 = zk[0];
-    const th = z0 ? `<span class="ctr-th${zt.length > 1 ? ' n' : ''}"${zt.length > 1 ? ` data-n="${zt.length}" aria-label="${esc(F('{0} défauts', zt.length))}"` : ''} style="${ctrZoomBg(z0, 34)}">${zt.length > 1 ? '' : ctrRond(z0)}</span>` : '';
-    const parDef = zk.some(z => z.q); // chaque défaut a sa phrase : la phrase de la ligne ne se répète pas
-    return `<details class="ctr-ln"><summary>${CTR_PICTO[k]}<b class="ctr-lab">${F(lab)}${PI.lignes[k] ? `<small class="ctr-psa">${esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1))}${PI.lim && PI.lim.k === k ? `<em>${esc(F('PSA {0} au plus', PI.lim.cap))}</em>` : ''}</small>` : ''}</b><span class="ctr-w">${th}</span><span class="ctr-sc s${ctrCran(k, sc)}">${sc ? sc.toLocaleString(LOCALE) : '–'}<small>/10</small></span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="ctr-ln-in">${tag(t)}${txt && !parDef ? `<span>${esc(txt)}</span>` : ''}${plus || ''}${ctrZooms(zk)}</div></details>`; }).join('');
+  /* Les lignes, leurs mots et leurs couleurs sont celles de « Vérifier une annonce » (AE.cases, annonce-etat.js) : un seul compte rendu
+     partout (29/12/2026, Jérémie). La phrase courte et les défauts entourés sont dans le détail de la ligne. */
+  const AE = CallItAnnonceEtat, dn = ctrCentre10(agFace('recto'), agFace('verso')), partout = fx.some(x => x.j.raye_partout);
+  const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard })));
+  const rows = AE.cases(N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = k === 'ctr' ? [] : AE.zones(ctrFacesZ(fx), k), rien = k !== 'ctr' && sc >= 9 && !zk.length && !(k === 'surface' && partout);
+    const mot = sc == null ? F(word) : k === 'ctr' ? ctr.mot : rien ? F('Rien de visible') : AE.mot(k, sc, zk, partout);
+    const dit = PI.lignes[k] ? esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1)) : '', parDef = zk.some(z => z.q); // chaque défaut a sa phrase : la phrase de la ligne ne se répète pas
+    return { k, lab: F(lab), mot, cls: sc == null ? 'pv' : AE.teinte(sc), n: sc, det: k === 'ctr' && sc != null ? ctr.det : `${tag(t)}<span>${parDef || !txt || k === 'ctr' ? dit : esc(txt)}</span>${plus || ''}${ctrZooms(zk, (z, i) => `data-act="ctrzv" data-k="${k}" data-i="${i}"`)}` }; }));
+  // La note CallIt!, tirée des 4 notes par la même règle que pour une annonce ; la note PSA possible reste à côté
+  const n4 = Object.fromEntries(N.rows.map(x => [x[0] === 'ctr' ? 'centrage' : x[0], x[2]])), nC0 = fx.length ? AE.finale(n4) : null, nC = nC0 == null ? null : Math.min(nC0, N.une ? CTR_UNE_FACE : 10);
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) : F(N.by === 'face' ? 'une seule face vue' : N.by === 'etat' || N.by === 'ctr' ? 'au mieux' : 'centrage seul : coins, bords et surface pas lus')}${ctrIaFaces().some(x => x && x.j && x.j.mk === true) ? ' · MK' : ''}`; // la raison est dans l'avis CallIt! (14/12/2026) ; MK = écriture ou encre (20/12/2026)
-  return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse complète')}</b>
-  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">PSA</div><div class="ctr-big"><b>${N.hi}</b><span class="small">${sub}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
+  return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse {0}', logo(17))}</b>
+  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">${nC == null ? 'PSA' : F('Note {0}', logo(14))}</div><div class="ctr-big"><b>${nC == null ? N.hi : nC.toLocaleString(LOCALE)}</b><span class="small">${nC == null ? sub : AE.psaTxt(N) + (N.by === 'face' ? ' · ' + F('une seule face vue') : '') + (fx.some(x => x.j.mk === true) ? ' · MK' : '')}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
   ${ctr3d()}
-  <div class="ctr-lns">${rows}</div>
+  <div class="ae">${rows}</div>
   ${ctrGrader(N, fx)}
   ${ctrActions(ce && ce.k2)}
   <button class="linkbtn ctr-avis" data-act="ctravis">${F('Donner mon avis')}</button>
@@ -3079,7 +3101,7 @@ function ctrPsaInfo(N, fx) {
   // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
   lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
-    su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(Boolean).sort((a, b) => a.cap - b.cap)[0];
+    su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(x => x && x.cap < 10).sort((a, b) => a.cap - b.cap)[0];
   // Seul le centrage limite la note : la note au-dessus et le centrage qu'elle demande (28/12/2026, idée du rapport TAG)
   let mieux = null;
   if (lim && lim.k === 'ctr' && N.by === 'ctr' && !cs[0].approx && !cs[0].courbe) { const i = cs[1] === 'verso' ? 2 : 1, w = cs[0].worst, sup = PSA_CTR.filter(x => x[0] > cs[0].psa && x[i] < w).pop(), seuil = sup && sup[i];
@@ -3263,14 +3285,15 @@ const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / 
 // Usure qui court le long d'un bord (z.large) : ovale allongé en pointillés, dans le sens du bord le plus proche (20/12/2026)
 const ctrLong = z => Math.min(z.x, 100 - z.x) <= Math.min(z.y, 100 - z.y) ? 'v' : 'h';
 const ctrRond = z => !ctrTypeDef(z) ? '' : z.large ? `<i class="ctr-rond lg ${ctrLong(z)} t-${z.type}${z.face === 'verso' ? ' dos' : ''}"></i>` : `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}${z.face === 'verso' ? ' dos' : ''}"></i>`;
-function ctrZooms(zs) {
+function ctrZooms(zs, att) { // att : l'attribut du bouton pour une annonce (annonce-etat.js)
   if (!zs.length) return '';
-  return `<div class="ctr-defs">${zs.map(z => { const ty = ctrTypeDef(z);
-    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" data-act="ctrzv" data-i="${z.i}" aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span>${ty ? `<b>${F(CTR_TYPES_DEF[ty])}</b>` : ''}${z.q ? `<span>${esc(z.q)}</span>` : ''}</span></div>`; }).join('')}</div>`;
+  return `<div class="ctr-defs">${zs.map((z, i) => { const ty = ctrTypeDef(z);
+    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span><b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b><span${ty ? ' class="ctr-dq"' : ''}>${esc(z.ou ? z.dit || (ty ? F(CTR_TYPES_DEF[ty]) : '') : z.q)}</span></span></div>`; }).join('')}</div>`;
 }
 // zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
-function ctrZoomView(i, zs) {
-  const N = zs ? null : ctrNote(), z = zs ? zs[i] : N.zooms[i]; if (!z) return;
+// Dans le gros plan, ‹ et › (ou un glissement) passent au défaut suivant de la même case (29/12/2026). d : la fenêtre déjà ouverte
+function ctrZoomView(i, zs, d) {
+  const N = zs ? null : ctrNote(), tous = zs || N.zooms, z = tous[i]; if (!z) return;
   const row = zs ? [z.k, { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[z.k], null, 'À vérifier', ''] : N.rows.find(r => r[0] === z.k), im = new Image();
   im.onload = () => {
     const W = im.naturalWidth, H = im.naturalHeight, { hw, hh, cx, cy } = ctrZoomBox(z);
@@ -3286,9 +3309,16 @@ function ctrZoomView(i, zs) {
       trace(); g.setLineDash([lw * 3, lw * 2]); g.lineWidth = lw * 1.5; g.strokeStyle = col; g.stroke(); g.setLineDash([]); }
     else if (ctrTypeDef(z)) { const col = getComputedStyle(document.documentElement).getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff', r = cv.width * (z.cas ? 0.4 : 0.25), lw = Math.max(2, cv.width / 230);
       g.beginPath(); g.arc(cv.width / 2, cv.height / 2, r, 0, 7); g.lineWidth = lw * 1.5; g.strokeStyle = col; g.setLineDash([lw * 3, lw * 2]); g.stroke(); g.setLineDash([]); }
-    const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv';
-    d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap"><b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>${z.q || row[4] ? `<span>${esc(z.q || row[4])}</span>` : ''}</div>` : ''}</form>`;
+    const neuf = !d; if (neuf) { d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; } else if (!d.isConnected) return;
+    const pas = tous.length > 1, fl = (s, t) => pas ? `<button type="button" class="ctr-zv-pas" data-pas="${s}" aria-label="${F(t)}">${s < 0 ? '‹' : '›'}</button>` : '';
+    d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap${pas ? ' pas' : ''}">${fl(-1, 'Précédent')}<div>${z.ou ? `<b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou)}</b>` : `<b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>`}${z.dit || z.q || row[4] ? `<span>${esc(z.dit || z.q || row[4])}</span>` : ''}</div>${fl(1, 'Suivant')}</div>` : ''}</form>`;
+    const va = s => ctrZoomView((i + s + tous.length) % tous.length, zs, d);
+    d.querySelectorAll('[data-pas]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); va(+b.dataset.pas); }));
+    d.onkeydown = e => { if (pas && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); va(e.key === 'ArrowLeft' ? -1 : 1); } };
+    d.ontouchstart = e => { d._x = e.touches.length === 1 ? e.touches[0].clientX : null; };
+    d.ontouchend = e => { const dx = d._x == null ? 0 : e.changedTouches[0].clientX - d._x; if (pas && Math.abs(dx) > 48) { e.preventDefault(); va(dx > 0 ? -1 : 1); } };
     d.querySelector('.ph-view-in').appendChild(cv);
+    if (!neuf) return;
     document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', () => d.close()); d.showModal();
   };
   im.src = z.img;
@@ -3349,6 +3379,8 @@ function ctrIaFaces(raw) {
   const imgOf = side => side === CTR.side ? CTR.img : (CTR.faces[side] || {}).img, cor = !raw && window.CallItDefauts;
   return ['recto', 'verso'].map(face => { const img = imgOf(face), r = img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null)); return r && r.j && r.j.visible !== false ? { j: cor ? CallItDefauts.corrige(r.j, img, face) : r.j, face, img } : null; }).filter(Boolean);
 }
+// Les faces lues, au format des défauts d'une annonce (AE.zones, annonce-etat.js)
+const ctrFacesZ = fx => ({ scan: true, faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
 function ctrNote(raw) {
   const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv), main = [rr, rv].find(r => r && !r.courbe);
   const fx = ctrIaFaces(raw), ias = fx.map(x => x.j);
@@ -3466,6 +3498,9 @@ const BGS_CTR = [[10, 50, 55], [9.5, 55, 60], [9, 55, 70], [8.5, 57.5, 75], [8, 
   [4.5, 77.5, 100], [4, 80, 100], [3.5, 82.5, 100], [3, 85, 100], [2.5, 87.5, 100], [2, 90, 100], [1, 100, 100]];
 // Sous-note centrage Beckett : f = pire sens du recto, v = pire sens du verso (null : pas mesuré)
 const bgsCentrage = (f, v) => (BGS_CTR.find(([, a, b]) => (f == null || f <= a + (a === 50 ? 1 : 0)) && (v == null || v <= b)) || [1])[0];
+/* PCA (29/12/2026) : seul le 10 a un centrage chiffré, 60/40 au recto et 75/25 au verso. En dessous, PCA ne donne pas de chiffre :
+   on écrit « < 10 », jamais une note inventée. */
+const PCA_CTR = [60, 75];
 const CTR_TOL = 1;
 function ctrGrades(rr, rv) {
   /* Carte courbée (05/12, Jérémie : « une carte courbée ne peut pas être PSA 10, mais elle peut en avoir les mesures du centrage ») :
@@ -3474,19 +3509,20 @@ function ctrGrades(rr, rv) {
   // Carte courbée, centrage « ignoré » par la personne : cette face ne limite plus la note (elle reste affichée comme non comptée)
   if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
   const G = ctrGrades0(rr, rv);
-  if (courbe) { G.courbe = true; G.psa = Math.min(G.psa, 9); if (G.cgc) G.cgc = Math.min(G.cgc, 9); if (G.tag) G.tag = Math.min(G.tag, 9); if (G.bgs) G.bgs = Math.min(G.bgs, 9.5); if (G.bl) G.bl = 'courbe'; G.pr = null; }
+  if (courbe) { G.courbe = true; G.psa = Math.min(G.psa, 9); if (G.cgc) G.cgc = Math.min(G.cgc, 9); if (G.tag) G.tag = Math.min(G.tag, 9); if (G.pca) G.pca = 0; if (G.bgs) G.bgs = Math.min(G.bgs, 9.5); if (G.bl) G.bl = 'courbe'; G.pr = null; }
   return G;
 }
 function ctrGrades0(rr, rv) {
   const dims = r => { const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb); return [Math.min(a, b), Math.max(a, b)]; };
   const f = rr && dims(rr), bw = rv ? dims(rv)[1] : null;
-  const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, tag: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
+  const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, tag: null, pca: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
   if (!f) return G;
   const bg = bgsCentrage(f[1], bw); G.bgs = bg >= 8 ? bg : 0;
   G.bl = f[1] > 50 + CTR_TOL + 1 ? 'front' : bw != null && bw > 55 + 2 ? 'back' : f[1] <= 50 + CTR_TOL && (bw == null || bw <= 55) ? 'oui' : 'limite';
   G.cgc = f[1] <= 55 && (bw == null || bw <= 75) ? 10 : f[1] <= 60 && (bw == null || bw <= 90) ? 9 : 0;
   const sport = typeof CTR.key === 'string' && CTR.key.startsWith('sport:'), tg = TAG_CTR.find(([, a, t, sp]) => f[1] <= a && (bw == null || bw <= (sport ? sp : t)));
   G.tag = tg ? tg[0] : 0;
+  G.pca = f[1] <= PCA_CTR[0] && (bw == null || bw <= PCA_CTR[1]) ? 10 : 0;
   G.pr = G.cgc === 10 ? (f[1] <= 50 + CTR_TOL ? 'oui' : f[1] <= 50 + CTR_TOL + 1 ? 'limite' : null) : null;
   return G;
 }
@@ -3679,6 +3715,10 @@ async function ctrLink(rr, rv, lang) {
   if (N.corr && N.corr.reel) d.appli = Math.min(G.psa, N.corr.hi);
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   d.pub = S.avisPub !== false;
+  // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
+  if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
+    ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
+      const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1e4) / 100, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1e4) / 100; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
   // Sans photo du verso, la carte 3D du lien montre le dos qui va avec la carte et sa langue (attente-analyse.js, dosDe)
   const dos = window.CallItAttente && CallItAttente.dos ? CallItAttente.dos(d.carte, CTR.lang) : ''; d.dos = dos;
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
@@ -3696,8 +3736,8 @@ async function ctrLink(rr, rv, lang) {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
-    CTR.link = { k, ...j, sent: '', pub: d.pub }; L.set(k, CTR.link);
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces() });
+    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge }; L.set(k, CTR.link);
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
@@ -3710,8 +3750,9 @@ function ctrLinkFaces(link) {
     const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (!f.img || !f.L || !CTR.okd.has(f.img)) return;
     const i = new Image(); i.onload = () => {
       const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
-      const cv = document.createElement('canvas'); cv.width = 630; cv.height = 880; cv.getContext('2d').drawImage(i, x, y, w, h, 0, 0, 630, 880);
-      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', .85);
+      const cv = document.createElement('canvas'); const k2 = link.marge ? 2 : 1, cw = 630 * k2, ch = 880 * k2; cv.width = cw; cv.height = ch; const g = cv.getContext('2d'), m = link.marge ? 4 : 0, e = 100 / (100 + 2 * m); // centrage seul : un peu de marge, pour voir le bord de la carte
+      g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cw, ch); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, cw, ch); // deux fois plus fine : on corrige au dixième de millimètre
+      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', link.marge ? .8 : .85);
     }; i.src = f.img;
   });
 }
@@ -3768,6 +3809,42 @@ function ctrLienFaces() {
   const o = {}; ['recto', 'verso'].forEach(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img && f.L) o[k] = { k: ctrCleImg(f.img), L: f.L.slice() }; }); return o;
 }
 const lienVivant = x => x && (x.garde || x.exp > Date.now()); // gardé dans le compte : pas de date de fin
+/* Compte créé après coup (29/12/2026) : les liens partagés sans compte depuis cet appareil le rejoignent (gardés, et prévenu des
+   avis), et les avis laissés sans compte sur les pages des autres aussi (10 points la première fois, cloudflare/points.js). */
+let rattacheEnCours = false;
+async function avisRattacher() {
+  if (rattacheEnCours || !me) return; rattacheEnCours = true;
+  try {
+    const liens = load('liensAvis', []).filter(x => lienVivant(x) && !x.garde && x.cle), faits = load('avisSansCompte', []), app = localStorage.getItem('callit.appareil') || '';
+    if (!liens.length && !faits.length) return;
+    const jeton = await jetonCompte(); if (!jeton) return;
+    const env = (code, q, corps) => fetch(`${SHARE_API}/api/analyse/${code}/compte${q}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + jeton }, body: JSON.stringify(corps) });
+    let gain = 0, joint = false;
+    for (const code of faits) { const r = await env(code, '', { app }); if (r.status === 429 || r.status >= 500) break; if (r.ok) gain += (await r.json()).gain || 0; save('avisSansCompte', load('avisSansCompte', []).filter(x => x !== code)); }
+    for (const l of liens) { const r = await env(l.code, '?cle=' + encodeURIComponent(l.cle), {}); if (r.status === 429 || r.status >= 500) break; if (!r.ok) continue; const L = load('liensAvis', []), o = L.find(x => x.code === l.code); if (o) { o.garde = true; save('liensAvis', L); joint = true; } }
+    if (joint) { MESA = null; if (location.hash.startsWith('#/analyses')) render(); }
+    if (gain) toast(F('Première participation : +{0} points de grader', gain));
+  } catch (e) { /* sans réseau : au prochain démarrage */ } finally { rattacheEnCours = false; }
+}
+/* « Reprendre ces traits » : la photo partagée se rouvre sur l'écran du centrage avec les traits proposés par les autres.
+   Rien n'est changé tant que la personne ne valide pas elle-même. */
+async function avisReprendre(l, face, traits) {
+  if (!l || !/^[a-z2-9]{5}$/.test(l.code) || !Array.isArray(traits) || traits.length !== 8 || !traits.every(v => v >= -4 && v <= 104)) return;
+  const M = l.marge ? 4 : 0, sur = t => t.map(v => (v + M) / (100 + 2 * M) * 100); // la photo du lien montre un peu plus que la carte
+  const lire = async k => { const b = await fetch(`${SHARE_API}/a/${l.code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
+    return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
+  const img = await lire(face); if (!img) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
+  const autre = face === 'recto' ? 'verso' : 'recto', app2 = l.mes && l.mes[autre] && l.mes[autre].l, img2 = app2 ? await lire(autre) : null;
+  if (l.carte && BYKEY.get(l.carte)) CTR.key = l.carte;
+  ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88;
+  if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
+  location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
+}
+function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
+  const q = new URLSearchParams(location.hash.split('?')[1] || ''), c = q.get('reprendre'), f = q.get('face') === 'verso' ? 'verso' : 'recto', t = (q.get('l') || '').split('_').map(Number);
+  history.replaceState(null, '', location.pathname + location.search + '#/analyses');
+  const l = load('liensAvis', []).find(x => x.code === c); if (l) setTimeout(() => avisReprendre(l, f, t), 0);
+}
 function lienGarder(o) { const l = load('liensAvis', []).filter(x => x.code !== o.code && lienVivant(x)); l.unshift(o); save('liensAvis', l.slice(0, 50)); }
 // Le lien avec avis des visiteurs de l'analyse affichée (une des deux faces correspond)
 function lienPour() {
@@ -3806,14 +3883,15 @@ function ctrAvisVisiteurs(l = lienPour()) {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
     const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Verso' : 'Recto'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
       ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
-    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => `${F(k === 'recto' ? 'Recto' : 'Verso')} ${R.centrage[k].lr}/${100 - R.centrage[k].lr} · ${R.centrage[k].tb}/${100 - R.centrage[k].tb} (${F('{0} avis', R.centrage[k].n)})`).join(' · ') : '';
+    // Corrections du centrage réunies par ressemblance (cloudflare/avis.js) : la plus fréquente d'abord
+    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Recto' : 'Verso'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
-      <div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b>${N.lo < N.hi ? ` <span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
-      <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>
+      ${l.mes ? '' : `<div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b></div>
+      <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>`}
       ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte" data-cm="connecter">${F('Me connecter')}</button></div>` : `
       ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
-      ${cf ? `<div class="small">${F('Centrage des visiteurs')} : ${cf}</div>` : ''}
+      ${jn ? `<b>${F('Centrage : {0} sur {1} disent oui', J.oui, jn)}</b>` : ''}${cf ? `<div class="ctr-avl">${cf}</div>` : ''}
       ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible seulement par toi.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
       ${R.signalements >= 3 ? `<div class="banner"><div style="flex:1"><b>${F('Avis masqués au public')}</b><div class="small">${F('Plusieurs visiteurs ont signalé un abus. Masque les avis méchants puis remets l’onglet en ligne.')}</div></div><button type="button" class="btn small" data-av="remettre">${F('Remettre en ligne')}</button></div>` : ''}`}`}
       <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${l.garde ? F('gardé dans ton compte') : F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
@@ -3823,6 +3901,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
       const x = (R.defauts || []).find(y => y.id === b.dataset.id), f = x && (l.faces || {})[x.f]; if (!x || !f) return;
@@ -4012,7 +4091,7 @@ const CTR_COND_FR = { MT: 'Neuve', NM: 'Proche du neuf', EX: 'Excellente', GD: '
 function ctrCentre10(rr, rv) {
   return [['recto', rr], ['verso', rv]].filter(([, r]) => r && !r.courbe).map(([face, r]) => {
     const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb), w = Math.max(a, b), dir = a >= b ? 'lr' : 'tb';
-    return { face, dir, txt: `${r[dir]}/${100 - r[dir]}`, n: face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w) };
+    return { face, dir, txt: `${r[dir]}/${100 - r[dir]}`, n: CallItAnnonceEtat.entier(face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w)) };
   }).sort((x, y) => x.n - y.n)[0];
 }
 // Coins, bords, surface : la moins bonne des faces lues. Ancienne analyse au texte abîmé mais au niveau « parfait » : 9 au plus
@@ -4027,6 +4106,8 @@ const CTR_SCORE_WORD = ['', 'Décentré', 'Moyen', 'Bon', 'Très bon', 'Parfait'
 const CTR_CRIT_WORD = ['', 'Très abîmés', 'Abîmés', 'Usés', 'Bons', 'Parfaits'];
 const ctrMot = (k, n) => (k === 'ctr' ? CTR_SCORE_WORD : k === 'surface' ? ['', 'Très marquée', 'Marquée', 'Rayée', 'Belle', 'Parfaite'] : CTR_CRIT_WORD)[ctrCran(k, n)];
 async function ctrShareImage(lang, rr, rv, link) {
+  // Centrage seul, sans analyse : son image à lui (centrage-image.js, 29/12/2026)
+  if (window.ctrImageCentrage && !ctrIaFaces().length) return ctrImageCentrage(lang, rr, rv, link);
   const D = await shareDict(lang), T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
   const faces = [['recto', rr], ['verso', rv]].filter(f => f[1]);
   const src = k => k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {};
@@ -4296,7 +4377,7 @@ function agRef(c) {
 // Choix de la carte sur « À grader ? » : nom (toutes langues) et numéro
 function agSearch(v) {
   const box = document.getElementById('agres'); if (!box) return;
-  const w = v.trim().toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) { box.innerHTML = ''; return; }
+  const w = numTape(v.trim()).toLowerCase().split(/\s+/).filter(Boolean); if (!w.length) { box.innerHTML = ''; return; }
   const hits = CARDS.filter(c => !isHidden(c) && w.every(x => Object.values(c.n).some(n => n && n.toLowerCase().includes(x)) || String(c.num).toLowerCase() === x || c.numN === x || numLabel(c).toLowerCase().startsWith(x) || numImprime(c).toLowerCase() === x || (w.length > 1 && codesTapes(c.set).includes(x))))
     .sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12);
   box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
@@ -4537,7 +4618,7 @@ document.addEventListener('pointermove', e => {
   if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
   if (ctrDrag.tap) {
     const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
-    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
+    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || window.CTR_LIBRE || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
     if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
     ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
     wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); wrap.classList.add('ctr-bouge'); ctrLoupe();
@@ -7571,7 +7652,7 @@ async function supa() {
   sb = window.supabase.createClient(SUPA.url, SUPA.key, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { syncNow(true); setTimeout(avisRattacher, 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     render();
@@ -9703,7 +9784,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <label class="field">Langue de mon exemplaire<select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>
   <div class="row"><label class="field" style="flex:1">Brute ou gradée<select name="grader"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><label class="field" style="flex:1" data-show="graded">Note<input name="grade" inputmode="decimal" placeholder="ex. 9" value="${esc(it ? it.grade || '' : '')}"></label></div>
   <div class="sous-notes" data-show="graded" role="group" aria-label="${esc(F('Les 4 notes (facultatif)'))}"><b>${esc(F('Les 4 notes (facultatif)'))}</b><div>${SOUS_NOTES.map((n, i) => `<label class="field">${esc(tr(n))}<input name="sn${i}" inputmode="decimal" maxlength="4" value="${esc(it && Array.isArray(it.sn) ? it.sn[i] || '' : '')}"></label>`).join('')}</div></div>
-  <div class="row" data-show="raw" style="align-items:flex-start"><label class="field" style="flex:1">État<select name="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="linkbtn small" data-sc="guide" style="align-self:flex-start;margin-top:4px">Comment estimer l’état ?</button></label>${hasRev ? `<label class="field" style="flex:1">Version<select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}</div>
+  <div class="row" data-show="raw" style="align-items:flex-start"><label class="field" style="flex:1">État<select name="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="cnd-psa" data-psa></span><button type="button" class="linkbtn small" data-sc="guide" style="align-self:flex-start;margin-top:4px">Comment estimer l’état ?</button></label>${hasRev ? `<label class="field" style="flex:1">Version<select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}</div>
   <label class="field" data-show="graded">${esc(F('Mon estimation ({0}, facultatif)', userCur()))}<input name="val" inputmode="decimal" placeholder="ex. 250" value="${it ? shown(it.val) : ''}"></label>
   <div class="row"><label class="field" style="flex:1">Prix payé (${esc(userCur())})<input name="paid" inputmode="decimal" placeholder="ex. 3,40" value="${it ? shown(it.paid) : ''}"></label><label class="field" style="width:96px">Quantité<input name="qty" type="number" min="1" max="999" value="${it ? it.qty || 1 : 1}"></label></div>
   <label class="field">Date d'achat<input name="date" type="date" value="${esc(it ? it.date || '' : new Date().toISOString().slice(0, 10))}"></label>
@@ -9726,6 +9807,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
     const x = draft(), g = !!x.grader, e = ownValue(x, c);
     f.querySelectorAll('[data-show="graded"]').forEach(el => { el.style.display = g ? '' : 'none'; });
     f.querySelectorAll('[data-show="raw"]').forEach(el => { el.style.display = g ? 'none' : ''; });
+    { const el = f.querySelector('[data-psa]'); if (el) el.textContent = psaDe(x.cond); }
     let html;
     if (g) {
       const q = ((PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) + ' ' + (x.grader === 'Autre' ? '' : x.grader) + ' ' + x.grade).replace(/\s+/g, ' ').trim();
@@ -10195,7 +10277,7 @@ document.addEventListener('click', e => {
   else if (a === 'testautre') { const m = load('testeurInscrit', {}) || {}; delete m[testerOs]; save('testeurInscrit', m); render(); }
   else if (a === 'ctrshare') ctrShare();
   else if (a === 'ctrsocial') { if (window.CallItSalles) CallItSalles.depuisAnalyse(); }
-  else if (a === 'ctrzv') ctrZoomView(+el.dataset.i);
+  else if (a === 'ctrzv') ctrZoomView(+el.dataset.i, el.dataset.k ? CallItAnnonceEtat.zones(ctrFacesZ(ctrIaFaces()), el.dataset.k) : undefined);
   else if (a === 'ctrdefauts') { if (window.CallItDefauts) CallItDefauts.ouvrir(); }
   else if (a === 'ctrcarte' && window.CallItDefauts && CallItDefauts.ouvrir()) { /* grande image avec les défauts numérotés */ }
   else if (a === 'ctrcarte') { const d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"><img class="ctr-carte-big" src="${esc(ctrSrc(CTR.img))}" alt=""></button></form>`; document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.addEventListener('click', () => d.close()); d.showModal(); }
@@ -10416,7 +10498,7 @@ function render(keepFocus) {
   // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
   // Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
   // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
-  const direct = ['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]);
+  const direct = ['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : Marché et Joueur deviennent Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
@@ -10440,7 +10522,7 @@ function render(keepFocus) {
   else if (r === 'classeurs' && window.CallItClasseurs) { html = CallItClasseurs.view(parts[1], parts[2]); title = 'Mes classeurs · CallIt!'; } // classeurs.js (12/12/2026)
   else if (r === 'stats') { html = viewStats() + barreOrdi(); title = 'Statistiques · CallIt!'; }
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
-  else if (r === 'analyses') { html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
   else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }

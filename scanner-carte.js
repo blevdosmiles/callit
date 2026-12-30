@@ -81,13 +81,13 @@
     const n = SC.nLect = (SC.nLect || 0) + 1;
     await runScan(calee || file, { reste: true });
     if (SC.files.recto !== file || SC.nLect !== n) return; // une autre photo, ou une lecture plus récente, entre-temps
-    SC.luFichier = file;
+    SC.luFichier = file; const mesure = route() === 'centrage' && R().mesure ? R().mesure() : null; // avant que la carte ne change les traits
     const st = typeof scanState !== 'undefined' ? scanState : null;
     if (st && st.sure && st.results && st.results[0] && !CTR.key) { const av = CTR.type; CTR.key = st.results[0].key; CTR.ref = null; SC.cle = true; edition1(st); if (typeof ctrAdapteType === 'function') ctrAdapteType(av); }
     // Pas encore choisie, mais toutes les propositions sont du même type (e-Card…) : les traits s'y adaptent déjà (28/12/2026)
     else if (st && !CTR.key && typeof ctrTypeProbable === 'function') { const av = CTR.type; CTR.prob = ctrTypeProbable(st.results); ctrAdapteType(av); }
     if (calee && route() === 'ma-carte') render(); else rendDoux();
-    calerParRef().catch(() => false).then(() => { if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
+    (mesure ? contourMesure(mesure) : calerParRef()).catch(() => false).then(() => { if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
     langueChoisie();
     if (!calee) sensJa(file).catch(() => {});
   }
@@ -197,18 +197,51 @@
        probable prête déjà son dessin ; si une autre est choisie ensuite, on recommence avec la sienne. */
     const st0 = stLu(), k0 = CTR.key || (st0 && st0.results && st0.results[0] && st0.results[0].key) || '';
     const c = k0 && typeof BYKEY !== 'undefined' && BYKEY.get(k0), file = SC.files.recto;
-    if (!c || !file || ((SC.calOk || {}).recto && SC.refCle === k0) || ((SC.calOk || {}).recto && !SC.refCle && !SC.carre) || CTR.side !== 'recto' || !R().parReference) return false;
+    if (!c || !file || ((SC.calOk || {}).recto && SC.refCle === k0) || CTR.side !== 'recto' || !R().parReference) return false;
+    // Contour déjà sûr : seulement comparé à l'image de la carte, et remplacé s'il est faux (29/12/2026, redresse.js, o.verifie)
+    const verifie = !!((SC.calOk || {}).recto && !SC.refCle && !SC.carre);
     const fait = k0 + '|' + file.name + '|' + file.size + '|' + file.lastModified; if (SC.refFait === fait) return false; SC.refFait = fait;
     // Carte pas encore validée : si la première proposition n'est pas dans la photo, les deux suivantes sont essayées (24/12/2026)
     const ici = () => route() === 'scanner'; // la personne est partie caler ou mesurer : sa photo ne bouge plus toute seule
     if (!ici()) { SC.refFait = ''; return false; }
-    const L = CTR.key ? [c] : [...new Set([c, ...((st0 && st0.results) || []).slice(0, 3)])]; let ok = false, cle = k0;
-    for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: ici }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
+    const L = CTR.key || verifie ? [c] : [...new Set([c, ...((st0 && st0.results) || []).slice(0, 3)])]; let ok = false, cle = k0;
+    for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: ici, verifie }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
+    if (!ok && !ici()) { SC.refFait = ''; return contourMesure(); } // « Centrage » touché pendant la comparaison : elle se finit là-bas
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
     if (ok && SC.files.recto === file && R().trouvee) { (SC.calOk = SC.calOk || {}).recto = ok !== 'approx' && R().trouvee(); SC.approx = ok === 'approx'; } // retrouvée de justesse : « Cadrer la carte » s'ouvrira avant les traits
     if (ok && SC.files.recto === file) SC.refCle = cle;
     if (ok && SC.files.recto === file) { if (window.CallItEtape) CallItEtape(ok === 'garde' ? 'parcours/contour-confirme-par-image' : 'parcours/contour-par-reference'); if (route() === 'scanner') render(); }
     return ok;
+  }
+  /* Carte reconnue alors que l'écran du centrage est déjà ouvert (30/12/2026) : ses bords sont comparés à son image là aussi, pas
+     seulement les traits verts. Contour bon, ou au moindre doute : rien ne bouge. Contour faux : la photo est remise à plat et les
+     traits sont reposés, à vérifier ; si la personne en avait déjà réglé, « Garder mes traits » rend sa photo et ses traits.
+     Jamais sous un doigt posé, ni sur une face validée ou cadrée à la main. m : la mesure d'avant l'arrivée de la carte. */
+  const surMesure = img => route() === 'centrage' && CTR.scan && CTR.side === 'recto' && CTR.img === img && !CTR.okd.has(img) && !(R().ouvert && R().ouvert());
+  const leverDoigt = async () => { while (doigt && Date.now() - doigt < 20000) await new Promise(r => setTimeout(r, 80)); };
+  async function contourMesure(m) {
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), file = SC.files.recto, k = CTR.key; m = m || (R().mesure && R().mesure());
+    if (!c || !file || !m || SC.contour || SC.refCle === k || !surMesure(m.img) || !R().trouvee()) return false;
+    const url = refImage(c), regles = typeof ctrTouche === 'function' && ctrTouche(m.img, m.L), fin = Date.now() + 6000; if (!url) return false;
+    SC.contour = true; rendDoux(); let ok = false, vu = false, av = m; // « Valider » attend ce contrôle (attendCarte, centrage-verifier.js), 6 s au plus
+    try {
+      for (let n = 0; n < 3 && !vu && Date.now() < fin; n++) {
+        await leverDoigt(); if (!surMesure(m.img)) break;
+        const tard = new Promise(r => setTimeout(() => r('tard'), Math.max(0, fin - Date.now())));
+        ok = await Promise.race([R().parReference(url, { verifie: true, si: () => { if (doigt || Date.now() > fin || !surMesure(m.img)) return false; vu = true;
+          if (typeof ctrTouche === 'function' && ctrTouche(m.img, CTR.L)) av = R().mesure(); return true; } }), tard]);
+        if (ok === 'tard') { ok = false; break; }
+      }
+    } catch (e) { ok = false; }
+    SC.contour = false; if (SC.files.recto !== file) return false;
+    if (vu) SC.refCle = k; // comparé : le Scanner ne recommence pas sur une photo déjà mesurée
+    if (ok === true && CTR.img !== m.img) {
+      R().neuf(); (SC.calOk = SC.calOk || {}).recto = true;
+      if (window.CallItEtape) CallItEtape('parcours/contour-par-reference');
+      const dit = T('Bords de la carte corrigés, vérifie les traits.');
+      if (regles || av !== m) toastAction(dit, T('Garder mes traits'), () => { if (CTR.side === 'recto' && route() === 'centrage') R().rendMesure(av); }, 9000); else toast(dit);
+    }
+    rendDoux(); return ok;
   }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
   const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
@@ -613,7 +646,7 @@
   function choisirCarte() { SC.choix = true; SC.sans = false; location.hash = '#/scanner'; }
   function retourCentrage() {
     if (!SC.choix || !CTR.key) return false;
-    SC.choix = false; langueChoisie(); location.hash = '#/centrage?carte=' + encodeURIComponent(CTR.key); return true;
+    SC.choix = false; langueChoisie(); location.hash = '#/centrage?carte=' + encodeURIComponent(CTR.key); setTimeout(() => contourMesure().catch(() => {}), 300); return true;
   }
   // Une face « à caler » : « Cadrer la carte » s'ouvre avant ses traits ; « Valider » mène tout droit aux traits (#/centrage)
   // Le calage gardé de la face revient un instant après le changement de face (redresse.js) : on l'attend
@@ -1189,6 +1222,11 @@
     if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) { CTR.scan = false; SC.suite = ''; }
     if (r === 'scanner') SC.suite = ''; // revenu au Scanner : on redemandera
     if (r === 'scanner' && typeof DB !== 'undefined' && DB) {
+      // Photo choisie sur la page « Scanner une carte » (centrage-depot.js) : elle devient le recto d'une nouvelle carte
+      if (param('partage') === 'page' && 'caches' in window) {
+        history.replaceState(null, '', '#/scanner'); neuf('');
+        caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); charger('recto', new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' })); }))).catch(() => {});
+      }
       const key = param('carte'); if (key && key !== CTR.key) neuf(key); else if (key) SC.fixe = key;
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recadrer »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';

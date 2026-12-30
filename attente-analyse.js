@@ -426,7 +426,7 @@
       if (x < -3 || x > 103 || y < -3 || y > 103) return null;
       const k = String(z.critere || '').toLowerCase();
       const q = z.quoi && typeof z.quoi === 'object' ? (z.quoi[lang] || z.quoi.fr) : (typeof z.quoi === 'string' ? z.quoi : '');
-      return { x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), k: CRIT[k] ? k : '', ty: z.type || '', t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
+      return { o: z, x: Math.max(2, Math.min(98, x)), y: Math.max(2, Math.min(98, y)), k: CRIT[k] ? k : '', ty: z.type || '', t: tx(CRIT[k] || 'Défaut'), c: typeof q === 'string' && q ? q : (typeof court[k] === 'string' ? court[k] : '') };
     }).filter(Boolean).slice(0, tous ? 99 : 4);
   }
 
@@ -471,6 +471,13 @@
      Une bulle par critère (ses repères reliés par un trait fin), rangée à gauche ou à droite de la table : jamais sur une autre
      bulle, jamais sur un repère, entre le haut de la table et le texte du bas. Les textes sont ceux de l'analyse, tels quels. */
   // Fin à deux faces : le recto à gauche, le verso à droite, tous les repères numérotés à la suite, une seule liste dessous
+  // Une annonce : les numéros viennent du compte rendu (annonce-etat.js), et un repère touché ouvre son gros plan
+  function annote(me, pts) {
+    const AE = window.CallItAnnonceEtat; if (!me.hors || !AE || !AE.numeros) return;
+    const M = AE.numeros(['recto', 'verso'].filter(f => me.res[f] && me.res[f].j).map(f => ({ face: f, L: me.faces[f].L, j: me.res[f].j })));
+    pts.forEach(p => { const m = M.get(p.z.o); if (m) { p.n = m.n; p.rg = m.i; } });
+  }
+  const touche = (me, e, p) => { if (!me.hors || p.rg == null) return; e.dataset.k = e.dataset.aeZoom = p.z.k; e.dataset.i = p.rg; e.setAttribute('role', 'button'); };
   async function duo(me, autre, zd, za) {
     const el = me.el, st = el.querySelector('.aa-stage'), cw = el.querySelector('.aa-cw'), sh = el.querySelector('.aa-shadow');
     const foot0 = el.querySelector('.aa-foot'), W = st.clientWidth, H = st.clientHeight, fh = foot0 ? foot0.offsetHeight - 22 : 120, k = Math.max(.7, Math.min(1, (W - 60) / 344, (H - fh - 56 - 84) / 240)), haut = Math.max(50, Math.round(44 + (H - fh - 44 - (240 * k + 84)) / 2)), dx = (172 * k + 20) / 2, sx = me.devant === 'recto' ? -dx : dx, y0 = Math.round(H * .41), dy = haut + 120 * k - y0;
@@ -492,14 +499,16 @@
        vu au recto et au verso (en miroir, à 15 % près) porte le même numéro sur les deux faces ; les autres se suivent. */
     { const pris = new Set(); const lie = p => p.z.k === 'coins' || p.z.k === 'bords' || (p.z.k === 'surface' && p.z.ty === 'pli'); pts.filter(p => p.f === 1 && lie(p)).forEach(v => { const m = pts.filter(r => r.f === 0 && lie(r) && r.z.k === v.z.k && !pris.has(r)).map(r => ({ r, d: Math.max(Math.abs(100 - v.z.x - r.z.x), Math.abs(v.z.y - r.z.y)) })).filter(o => o.d <= 15).sort((a, b) => a.d - b.d)[0]; if (m) { pris.add(m.r); v.jum = m.r; } });
       let m = 0; pts.forEach(p => { if (!p.jum) p.n = ++m; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); }
+    annote(me, pts); // une annonce : les numéros du compte rendu
+    if (me.hors) g.forEach(([c], f) => { const r = R(c), d = me.faces[f ? 'verso' : 'recto'], m = d && window.CallItAnnonceEtat && CallItAnnonceEtat.marges ? CallItAnnonceEtat.marges(d, f ? 'verso' : 'recto', true) : ''; if (m) mk(me, 'ae-mg', { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }).innerHTML = m; });
     pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const ex = p.x - q.x, ey = p.y - q.y, d = Math.hypot(ex, ey); if (d < 20) { if (d) { p.x += ex / d * (20 - d); p.y += ey / d * (20 - d); } else p.y += 20; } } });
-    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(30); e.classList.add('on'); await wait(70); }
+    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; touche(me, e, p); await wait(30); e.classList.add('on'); await wait(70); }
     if (S !== me) return;
     // Trois colonnes côte à côte : la catégorie, son nombre, les numéros de ses défauts (le détail est dans le résultat)
     const ul = mk(me, 'aa-liste aa-cats', { left: '50%', top: Math.round(bas + 18) + 'px' });
-    const cats = ['coins', 'bords', 'surface'].map(k => ({ t: tx(CRIT[k]), l: pts.filter(p => p.z.k === k && !p.jum) })), reste = pts.filter(p => !p.z.k);
+    const cats = ['coins', 'bords', 'surface'].map(k => ({ k, t: tx(CRIT[k]), l: pts.filter(p => p.z.k === k && !p.jum) })), reste = pts.filter(p => !p.z.k);
     if (reste.length) cats.push({ t: tx('Défaut'), l: reste });
-    ul.innerHTML = cats.map(c => `<div class="aa-cat${c.l.length ? '' : ' vide'}"><b>${esc(c.t)} · ${c.l.length}</b><span>${c.l.map(p => `<i class="aa-n">${p.n}</i>`).join('')}</span></div>`).join('');
+    ul.innerHTML = cats.map(c => `<div class="aa-cat${c.l.length ? '' : ' vide'}" data-k="${c.k || ''}"><b>${esc(c.t)} · ${c.l.length}</b><span>${c.l.map(p => `<i class="aa-n">${p.n}</i>`).join('')}</span></div>`).join('');
     // La liste ne passe pas sous la frise : la scène grandit juste de ce qu'il faut
     const foot = el.querySelector('.aa-foot'), besoin = Math.round(bas + 16 + ul.offsetHeight + (foot ? foot.offsetHeight - 22 : 0));
     if (besoin > H) { st.style.transition = 'height .35s'; st.style.height = besoin + 'px'; }
@@ -517,7 +526,7 @@
     { const pris = new Set(); const lie = p => p.z.k === 'coins' || p.z.k === 'bords' || (p.z.k === 'surface' && p.z.ty === 'pli'); pts.filter(p => p.f === 1 && lie(p)).forEach(v => { const m = pts.filter(r => r.f === 0 && lie(r) && r.z.k === v.z.k && !pris.has(r)).map(r => ({ r, d: Math.max(Math.abs(100 - v.z.x - r.z.x), Math.abs(v.z.y - r.z.y)) })).filter(o => o.d <= 15).sort((a, b) => a.d - b.d)[0]; if (m) { pris.add(m.r); v.jum = m.r; } });
       let m = 0; pts.forEach(p => { if (!p.jum) p.n = ++m; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); }
     pts.forEach((p, i) => { for (const q of pts.slice(0, i)) { const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy); if (d < 22) { if (d) { p.x += dx / d * (22 - d); p.y += dy / d * (22 - d); } else p.y += 22; } } });
-    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; await wait(40); e.classList.add('on'); await wait(140); }
+    for (const p of pts) { if (S !== me) return; const e = mk(me, 'aa-pin', { left: p.x + 'px', top: p.y + 'px' }); e.textContent = p.n; touche(me, e, p); await wait(40); e.classList.add('on'); await wait(140); }
     // même critère et même texte : une seule ligne avec les numéros de ses repères
     const grp = []; pts.forEach(p => { const g = grp.find(g => g.t === p.z.t && g.c === p.z.c); if (g) g.n.push(p.n); else grp.push({ t: p.z.t, c: p.z.c, n: [p.n] }); });
     if (S !== me) return;
@@ -712,7 +721,7 @@ void main(){
     const up = () => { const d = me.drag; if (!d) return; me.drag = null; if (window.CallItLoupe && CallItLoupe.vient()) { me.to = Math.round((me.ang + 16) / 180) * 180 - 16; me.tiltTo = 4; return; } /* on vient de zoomer (loupe-carte.js) : pas de retournement */ const next = d.m < 6 ? me.ang + 180 : me.ang, plat = el.querySelector('.aa-cw').classList.contains('dcar-plat'); /* défauts montrés (defauts.js) : la carte retombe à plat, de face */ me.to = plat ? Math.round(next / 180) * 180 : Math.round((next + 16) / 180) * 180 - 16; me.tiltTo = plat ? 0 : 4; };
     st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
     // Loupe ouverte (appui long, 13/12/2026) : la carte se met à plat, de face, le temps du zoom
-    st.addEventListener('callit:loupe', e => { if (!e.detail.on) return; me.to = Math.round(me.ang / 180) * 180; me.tiltTo = 0; });
+    st.addEventListener('callit:loupe', e => { if (!e.detail.on) return; const fv = e.detail.face, b0 = fv === 'verso' ? 180 : 0; me.to = fv ? Math.round((me.ang - b0) / 360) * 360 + b0 : Math.round(me.ang / 180) * 180; me.tiltTo = 0; });
     vitLoops(me); return me;
   }
   function vitRake(me) { const f = Math.round(((me.ang % 360) + 360) % 360 / 180) % 2 ? 'verso' : 'recto', r = me.el.querySelector(`.aa-face[data-f="${f}"] .aa-rake`); if (!r || calm()) return; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); }
