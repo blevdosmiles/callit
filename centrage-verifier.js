@@ -57,7 +57,7 @@
   /* Téléphone (29/12/2026, Jérémie sur Centering50 : « faire au moins aussi bien qu'eux ») : la carte en grand, une poignée par
      trait, la loupe dessous. L'ordinateur garde son écran. */
   const TEL = window.matchMedia ? matchMedia('(max-width: 899px)') : { matches: false };
-  const grand = () => TEL.matches || !!(CTR.lien || CTR.repris); // photo d'un lien partagé : la grande loupe sur ordinateur aussi (30/12/2026)
+  const grand = () => true; // la grande loupe partout, Scanner sur ordinateur compris (30/12/2026, Jérémie : « pq c'est encore l'ancienne version ? »)
   function notesTel(G) {
     const n = x => x.toLocaleString(LOCALE), c = (nom, v, cl) => `<span class="${cl}"><small>${nom}</small><b class="num">${v}</b></span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
@@ -307,26 +307,17 @@
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
     const autre = FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
     const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Recto' : 'Verso')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
-    const outils = `<span class="vc-outils"><button class="btn small soft vc-lock${VC.lock ? ' on' : ''}" data-vc="lock" title="${F('Bloquer la photo pour glisser les traits sans faire défiler')}" aria-pressed="${!!VC.lock}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${VC.lock ? 'M8 11V7a4 4 0 0 1 8 0v4' : 'M8 11V7a4 4 0 0 1 7.6-1.8'}"/></svg> ${F(VC.lock ? 'Bloquée' : 'Bloquer')}</button><button class="btn small soft vc-undo" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${CTR.lien ? '' : `<button class="btn small soft" data-rd="again">⌖ ${F('Recadrer')}</button>`}${zoomBtn('tel')}</span>`;
-    // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
-    const aide = res ? reglage() : '';
     const lit = attendCarte(), li = CTR.lien;
     const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
     const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type">${F('Bordure peu visible : vérifie les traits.')}</div>` : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
-    const ph = grand() ? `<div class="vg-photo">${photo(lines + '<div class="vg-zone" aria-hidden="true"></div>')}</div>` : '';
-    if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
+    const ph = `<div class="vg-photo">${photo(lines + '<div class="vg-zone" aria-hidden="true"></div>')}</div>`;
+    return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
     <div class="pad vc vg${type ? ' vg-t' : ''}">${etapes(1)}${live()}
       ${res ? barre(ph) : ph}
       <div class="vg-go">${!ok || lit || li || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
-    </div>${tabs('')}`;
-    return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
-    <div class="pad stack vc" style="gap:12px">${etapes(1)}
-      <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${live()}<div class="vc-photo">${photo(lines)}${zoomBtn('ordi')}</div></div>
-      <div class="stack" style="gap:14px">${aide}
-        <div class="vc-go">${ok}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}</div></div>
     </div>${tabs('')}`;
   }
 
@@ -364,15 +355,16 @@
   }
   // Centrage repris depuis un lien (30/12/2026, Jérémie : « c'est l'ancien ») : le résultat est l'image que l'on partage
   let IM = { k: '', url: '' };
-  function imageResultat() {
+  function imageResultat(sansModif) {
     const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
     const k = [UI, CTR.key, CTR.type, ...FACES.map(f => (LOf(f) || []).join())].join('|');
     if (IM.k !== k) {
       if (IM.url) URL.revokeObjectURL(IM.url); const moi = IM = { k, url: '' };
       ctrShareImage(UI, rr, rv, null).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { const c = app.querySelector('.vc-image'); if (c) c.outerHTML = dalle(); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
     }
-    return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : ''}</div><div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Recto' : 'Verso') : ''}</button>`).join(' ')}</div></div>`;
+    return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : `<img class="vc-attente" src="${ctrSrc(imgOf(rr ? 'recto' : 'verso'))}" alt="">`}</div>${sansModif ? '' : `<div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Recto' : 'Verso') : ''}</button>`).join(' ')}</div>`}</div>`;
   }
+  window.ctrImageResultat = imageResultat; // « Mesurer le centrage » montre la même image, à côté de ses chiffres (app.js)
   function viewResultat() {
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
@@ -402,7 +394,7 @@
     const verso = sc && imgOf('recto') && !imgOf('verso') ? `<div class="vc-l"><label class="btn">${F('Ajouter le verso')}<input type="file" accept="image/*" class="sr" data-scverso="1"></label><span class="small">${F('Pour mesurer aussi son centrage.')}</span></div>` : '';
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
-      <div class="vc-deux">${CTR.repris ? imageResultat() : dalle()}
+      <div class="vc-deux">${imageResultat() || dalle()}
       <div class="stack" style="gap:12px">${grader}
         <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><button class="btn" data-vc="copier">${F('Copier')}</button></div>
         ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
@@ -558,7 +550,7 @@
   }
   ['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { if (astuceT.length) astuceVue(); }, true));
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || !actif()) return;
+    const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || (!actif() && b.dataset.vc !== 'modif')) return;
     const a = b.dataset.vc;
     if (a === 'envoyer') { b.disabled = true; if (CTR.lien.mien) lienMaj(b); else lienEnvoie(); return; }
     if (a === 'trait') { astuceVue(); choisirTrait(b.dataset.v != null ? b.dataset.v === '1' : null); return; }
