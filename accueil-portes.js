@@ -42,8 +42,8 @@
     if (!CADRES) { CADRES = new Map(); for (const [s, l] of Object.entries(window.CALLIT_CADRES)) for (const x of l.split('|')) { const [n, ...v] = x.split(' '); CADRES.set('en:' + s + ':' + n, v.map(y => y / 100)); } }
     return CADRES.get(c.key) || null;
   }
-  function scan() {
-    const c = scanDayCard();
+  function scan(attente) {
+    const c = attente ? null : scanDayCard();
     const coeur = c ? heartBtn(c.key).replace('class="heart', 'class="heart scd-heart') : '';
     return `<div class="scd-box"><a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
       ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}" data-px="${esc(eurC(price(c)))}">${carte(c)}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>` : ''}
@@ -305,7 +305,7 @@
   }
   function jour() {
     const sig = jourSig();
-    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = h; suivre(); majVote(); } else e.remove(); } }), 0); }
+    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = vagTenir(h); suivre(); majVote(); } else e.remove(); } }), 0); }
     setTimeout(majVote, 0);
     return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
@@ -318,8 +318,10 @@
   }
 
   /* ---------- L'ensemble ---------- */
+  const ATT_BAS = () => `${PKM ? `<section class="sk acr"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b></div></section>` : ''}<div class="acq-g">${GRIS('acq', 2)}</div>`;
+  // Avant les cartes : ce qui n'en a pas besoin est déjà là, à sa place (30/12/2026, Jérémie : « on commence déjà par le haut ? »)
   function haut() {
-    if (!CARDS.length) return `<div class="acp">${GRIS('scd-box')}${GRIS('acp-e')}<div class="acp-h">${GRIS('t5')}</div>${PKM ? GRIS('acr') : ''}<div class="acq-g">${GRIS('acq', 2)}</div></div>`;
+    if (!CARDS.length) return `<div class="acp">${scan(true)}${GRIS('acp-e')}<div class="acp-h">${top5Forme()}</div>${ATT_BAS()}</div>`;
     return `<div class="acp">${scan()}${enchere()}<div class="acp-h">${top5Place()}</div>${ar()}<div class="acq-g">${quiz()}${jour()}</div></div>`;
   }
 
@@ -349,7 +351,7 @@
     if (e.isIntersecting && e.target.getAnimations) for (const an of e.target.getAnimations({ subtree: true })) if (/^ac[qj]/.test(an.animationName || '')) an.startTime = 0;
     if (e.intersectionRatio < .5 || !DB) return;
     const t = e.target.dataset.acp || 'hausse', k = jourN() + t; if (comptesVus.has(k)) return; comptesVus.add(k); etape('accueil/vu-' + t);
-    if (t === 'ar') setTimeout(arPrepare, 600); // le prochain tirage est prêt quand on touche le bouton
+    if (t === 'ar') { const pret = () => (VAG ? setTimeout(pret, 400) : arPrepare()); setTimeout(pret, 600); } // le prochain tirage est prêt quand on touche le bouton
   }), { threshold: [0, .5] }) : null;
   function suivre() {
     const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début
