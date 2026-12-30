@@ -4222,6 +4222,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   /* Le compte rendu de l'écran (30/12/2026, Jérémie : l'image avait gardé la présentation d'avant) : la note CallIt! et l'état, les quatre
      cases, puis les gros plans des défauts. Notes, mots et couleurs viennent de CallItAnnonceEtat, comme à l'écran, dans la langue de l'image. */
   const AE = CallItAnnonceEtat, ias = ctrIaFaces(), N = ctrNote(), partout = ias.some(x => x.j.raye_partout), faceZ = ctrFacesZ(ias);
+  const dnF = ctrCentre10(rr, rv); // la face qui donne la note de centrage
   const TON = { ok: green, mid: amber, loss: brick, pv: muted }, virg = n => n.toLocaleString(lang);
   const n4 = Object.fromEntries(N.rows.map(x => [x[0], x[2]])), zs = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, AE.zones(faceZ, k, lang, (t, ...a) => T(t === 'Dos' ? 'Verso' : t, ...a))]));
   const nC0 = AE.finale({ centrage: n4.ctr, coins: n4.coins, bords: n4.bords, surface: n4.surface }), nC = nC0 == null ? null : Math.min(nC0, N.une ? CTR_UNE_FACE : 10);
@@ -4229,15 +4230,14 @@ async function ctrShareImage(lang, rr, rv, link) {
   const cases = ['ctr', 'coins', 'bords', 'surface'].map(k => { const n = n4[k], l = zs[k] || [], lab = T({ ctr: 'Centrage', coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k]);
     if (n == null) return { k, lab, n: null, ton: 'pv', mot: T(k !== 'ctr' ? 'À vérifier' : ctrM.length ? 'Approximatif' : 'Non compté') };
     return { k, lab, n, ton: AE.teinte(n), mot: k === 'ctr' ? AE.centre(ctrM, T).mot : n >= 9 && !l.length && !(k === 'surface' && partout) ? T('Rien de visible') : AE.mot(k, n, l, partout, T) }; });
-  /* Les gros plans : quatre au plus, d'abord le critère le plus bas (il explique la note), deux par critère, puis ce qui reste ;
-     numérotés dans cet ordre, sur la carte et dans la liste. */
-  const tousZ = ['coins', 'bords', 'surface'].filter(k => n4[k] != null).sort((a, b) => n4[a] - n4[b]).map(k => zs[k]);
-  const montres = [...tousZ.flatMap(l => l.slice(0, 2)), ...tousZ.flatMap(l => l.slice(2))].filter(z => pics.some(p => p.img === z.img)).slice(0, 4), nbZ = tousZ.reduce((a, l) => a + l.length, 0);
+  /* Tous les défauts, avec les numéros de l'écran, sur la carte et en petites photos sous leur note (30/12/2026, Jérémie : « y a écrit
+     13 défauts et 4 visibles », puis « plein de petites photos avec tous les défauts » dans des colonnes plus grandes). */
+  const montres = ['coins', 'bords', 'surface'].filter(k => n4[k] != null).flatMap(k => zs[k]).filter(z => pics.some(p => p.img === z.img)), nbZ = montres.length, suivi = montres.every(z => z.n != null);
   const badge = (x, y, n, rad) => { g.beginPath(); g.arc(x, y, rad, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.arc(x, y, rad - 3, 0, 7); g.fillStyle = brick; g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(rad * 1.05)}px ${sans}`; g.textAlign = 'center'; g.fillText(String(n), x, y + rad * 0.37); };
-  const marks = montres.map((z, i) => { const f = pics.findIndex(p => p.img === z.img), o = geo[f]; return { z, o, n: i + 1, x: z.x / 100 * o.nw, y: z.y / 100 * o.nh, r: Math.max(4, z.t) / 100 * o.nw }; });
-  marks.forEach(({ o, n, ...m }) => badge(Math.min(o.dx + o.dw - 18, Math.max(o.dx + 18, o.dx + (m.x - o.sx0) * o.k2)), Math.min(o.dy + o.dh - 18, Math.max(o.dy + 18, o.dy + (m.y - o.sy0) * o.k2)), n, 17));
+  const marks = montres.map((z, i) => { const f = pics.findIndex(p => p.img === z.img), o = geo[f]; return { z, o, n: suivi ? z.n : i + 1, x: z.x / 100 * o.nw, y: z.y / 100 * o.nh, r: Math.max(4, z.t) / 100 * o.nw }; });
+  marks.slice().reverse().forEach(({ o, n, ...m }) => badge(Math.min(o.dx + o.dw - 16, Math.max(o.dx + 16, o.dx + (m.x - o.sx0) * o.k2)), Math.min(o.dy + o.dh - 16, Math.max(o.dy + 16, o.dy + (m.y - o.sy0) * o.k2)), n, nbZ > 6 ? 14 : 17));
 
-  const bas = N.corr && N.corr.reel ? 1262 : 1283, h1 = 100, h3 = marks.length > 2 ? 188 : marks.length ? 104 : 64, sy = top + slotH + 110, yk = sy + h1 + 12, h2 = bas - h3 - 12 - yk, y3 = yk + h2 + 12;
+  const bas = N.corr && N.corr.reel ? 1262 : 1283, h1 = 100, sy = top + slotH + 110, yk = sy + h1 + 12, h2 = bas - yk;
   const bloc = (x, y, w, h) => { g.fillStyle = '#ffffff'; rr2(x, y, w, h, 18); g.fill(); };
   // La note CallIt! à gauche, l'état et le nombre de défauts à droite
   bloc(P, sy, W - 2 * P, h1); g.textAlign = 'left';
@@ -4252,17 +4252,25 @@ async function ctrShareImage(lang, rr, rv, link) {
       g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; g.font = `600 22px ${sans}`; g.fillText(fit(ctrEtatNom(e, lang, T), xd + wd - q), q, y); }
     if (sous) { g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(sous, wd), xd, cm + 26); }
   }
-  // Les quatre cases
-  { const ec = 12, w = (W - 2 * P - 3 * ec) / 4; cases.forEach((c, i) => { const x = P + i * (w + ec), cx = x + w / 2, m = yk + h2 / 2; bloc(x, yk, w, h2);
-    g.font = `600 22px ${sans}`; const wl = g.measureText(c.lab).width, x0 = cx - (wl + 34) / 2; ctrPictoDraw(g, c.k, x0, m - 62, 26, ink); g.textAlign = 'left'; g.fillStyle = ink; g.fillText(c.lab, x0 + 34, m - 41);
-    g.textAlign = 'center'; g.fillStyle = TON[c.ton]; g.font = `700 54px ${serif}`; g.fillText(c.n == null ? '–' : virg(c.n), cx, m + 20);
-    let fs = 21; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(c.mot).width > w - 24 && fs-- > 16); g.fillText(fit(c.mot, w - 24), cx, m + 55); }); }
-  // Les gros plans, deux par ligne : l'endroit, puis ce qu'on y voit
-  bloc(P, y3, W - 2 * P, h3); g.textAlign = 'left';
-  if (!marks.length) { g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 20px ${sans}`; g.fillText(fit(T('Rien de détecté, à vérifier sous d’autres angles'), W - 2 * P - 48), W / 2, y3 + h3 / 2 + 7); }
-  marks.forEach((m, i) => { const cw2 = (W - 2 * P - 48 - 24) / 2, x = P + 24 + (i % 2) * (cw2 + 24), y = y3 + 16 + (i >> 1) * 84, v = 72, half = Math.max(m.r, m.o.nw * 0.05), tx = x + v + 16, tw = cw2 - v - 16;
-    g.save(); rr2(x, y, v, v, 10); g.clip(); g.drawImage(m.o.i, m.x - half, m.y - half, half * 2, half * 2, x, y, v, v); g.restore(); badge(x + 4, y + 4, m.n, 13); g.textAlign = 'left';
-    g.fillStyle = ink; g.font = `600 20px ${sans}`; g.fillText(fit(m.z.ou || T('Surface'), tw), tx, y + 31); g.fillStyle = muted; g.font = `500 19px ${sans}`; g.fillText(fit(m.z.dit, tw), tx, y + 58); });
+  // Les quatre colonnes : la note, le mot, puis les défauts en petites photos ; celle du centrage, plus étroite, montre ses marges
+  { const ec = 12, w0 = 176, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 158, hv = h2 - 158 - 16; let x = P;
+    cases.forEach(c => { const w = c.k === 'ctr' ? w0 : w3, cx = x + w / 2; bloc(x, yk, w, h2);
+      g.font = `600 22px ${sans}`; const wl = g.measureText(c.lab).width, x0 = cx - (wl + 34) / 2; ctrPictoDraw(g, c.k, x0, yk + 17, 26, ink); g.textAlign = 'left'; g.fillStyle = ink; g.fillText(c.lab, x0 + 34, yk + 38);
+      g.textAlign = 'center'; g.fillStyle = TON[c.ton]; g.font = `700 54px ${serif}`; g.fillText(c.n == null ? '–' : virg(c.n), cx, yk + 98);
+      let fs = 21; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(c.mot).width > w - 24 && fs-- > 16); g.fillText(fit(c.mot, w - 24), cx, yk + 132);
+      const l = marks.filter(m => m.z.k === c.k);
+      if (c.k === 'ctr' && ctrM.length) { // la face la moins bien centrée : bord de la carte et cadre, aux couleurs des traits
+        const m = dnF && ctrM.find(f => f.face === dnF.face) || ctrM[0], f = pics[faces.findIndex(f => f[0] === m.face)], L = f.L, hc = Math.min(hv - 26, 156), wc = hc * 63 / 88, xc = cx - wc / 2, X = v => xc + (v - L[0]) / (L[3] - L[0]) * wc, Y = v => yv + (v - L[4]) / (L[7] - L[4]) * hc;
+        g.fillStyle = '#e3f2ea'; rr2(xc, yv, wc, hc, 6); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(X(L[1]), Y(L[5]), X(L[2]) - X(L[1]), Y(L[6]) - Y(L[5]));
+        g.lineWidth = 2; g.strokeStyle = '#3b82f6'; rr2(xc, yv, wc, hc, 6); g.stroke(); g.strokeStyle = green; g.strokeRect(X(L[1]), Y(L[5]), X(L[2]) - X(L[1]), Y(L[6]) - Y(L[5]));
+        g.fillStyle = muted; g.font = `500 18px ${sans}`; g.fillText(T(m.face === 'recto' ? 'Recto' : 'Verso'), cx, yv + hc + 22);
+      } else if (l.length) { // jusqu'à 4 : deux par ligne ; jusqu'à 9 : trois par ligne ; au-delà, la dernière place dit combien il en reste
+        const col = l.length > 4 ? 3 : Math.min(2, l.length), lig = Math.min(3, Math.ceil(l.length / col)), e = 8, v = Math.floor(Math.min((w - 32 - (col - 1) * e) / col, (hv - (lig - 1) * e) / lig, 120)), place = col * lig, vus = l.length > place ? l.slice(0, place - 1) : l;
+        const pos = i => { const r = Math.floor(i / col), nb = Math.min(col, Math.min(l.length, place) - r * col); return [cx - (nb * v + (nb - 1) * e) / 2 + (i % col) * (v + e), yv + r * (v + e)]; };
+        vus.forEach((m, i) => { const [a, b] = pos(i), half = Math.max(m.r, m.o.nw * 0.05); g.save(); rr2(a, b, v, v, 8); g.clip(); g.drawImage(m.o.i, m.x - half, m.y - half, half * 2, half * 2, a, b, v, v); g.restore(); badge(a + 8, b + 8, m.n, 13); });
+        if (vus.length < l.length) { const [a, b] = pos(place - 1); g.fillStyle = '#f1f1ee'; rr2(a, b, v, v, 8); g.fill(); g.textAlign = 'center'; g.fillStyle = ink; g.font = `600 20px ${sans}`; g.fillText('+' + (l.length - vus.length), a + v / 2, b + v / 2 + 7); }
+      } else if (c.k !== 'ctr') ctrPictoDraw(g, c.k, cx - 45, yv + hv / 2 - 52, 90, '#dededa');
+      x += w + ec; }); }
   const by2 = bas - 74, bh = 74; // le bas des blocs, pour la mention
 
   // Mention du bas
