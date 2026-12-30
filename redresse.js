@@ -1026,7 +1026,7 @@
     const d = feuille('rd-photo-f', `${fichier('btn primary', '', `${icon('camera', 18)} ${T('Reprendre la photo')}`, 'ctrfile', true)}${fichier('btn soft', '', T('Choisir une photo'), 'ctrfile2')}`);
     d.addEventListener('change', () => d.close());
   }
-  function view() { const q = !scanEnCours() && typeof window.ctrDemandeEcran === 'function' ? window.ctrDemandeEcran() : ''; return q || pmSliders(view0()); }
+  function view() { const q = !scanEnCours() && typeof window.ctrDemandeEcran === 'function' ? window.ctrDemandeEcran() : ''; if (!q) setTimeout(parCarte, 60); return q || pmSliders(view0()); }
   // Calage ouvert depuis « Scanner une carte » (scanner-carte.js) : pas d'étape « Mesurer », on revient au scan (29/11/2026)
   const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
@@ -1797,6 +1797,18 @@
     const img = RD.img; if (!img || !window.CallItContourRef) return false;
     if (typeof GAME !== 'undefined' && GAME && GAME !== 'pkm') return false;
     return parReference(typeof surSite === 'function' ? surSite(DOS_REF) : DOS_REF, { bleu: true }); // surSite : img/ n'est pas dans l'appli téléphone (24/12/2026)
+  }
+  /* « Cadrer la carte » hors du Scanner, carte connue (30/12/2026, Ectoplasma VMAX de Florian : le cadre suivait l'ombre à gauche,
+     44/56 au lieu de 46/54) : même contrôle avec l'image de la carte qu'au Scanner, une fois par photo et par carte. Rien ne bouge
+     si le contour est bon, au moindre doute, ou dès que la personne a touché au cadre. */
+  let carteVue = '', carteSrc = null;
+  function parCarte() {
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), src = RD.src;
+    const libre = () => RD.open && RD.src === src && !RD.main && !RD.back && CTR.side === 'recto' && !CTR.scan;
+    if (!c || !src || !libre() || (carteSrc === src && carteVue === c.key)) return;
+    carteSrc = src; carteVue = c.key; let url = null;
+    try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; url = l && imgUrl(c, l, 'high'); } catch (e) { url = null; }
+    if (url) parReference(url, { verifie: !!RD.auto, si: () => libre() && CTR.key === c.key }).catch(() => {});
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
