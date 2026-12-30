@@ -141,11 +141,14 @@
   /* ---------- 3. IR et SIR à saisir : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
   const N_AR = 5, estSar = c => rar(c) === 'Special illustration rare';
   let AR = null, melee = 0; // { sig, ordre: les cartes mélangées, at }
+  // Retour sur l'accueil : les cartes déjà à l'écran (accueil gardé, demarrage.js) sont le tirage de cette visite. Un autre tirage les
+  // remplaçait deux secondes plus tard par des places vides, le temps de charger ses images (30/12/2026, Jérémie : « l'affichage un peu long »).
+  const arGardees = () => [...document.querySelectorAll('#app .acr[data-acp="ar"] .ar-k')].map(k => { try { return BYKEY.get(decodeURIComponent(k.getAttribute('href').replace('#/carte/', ''))); } catch (e) { return null; } }).filter(Boolean);
   function arLot() {
     if (!PKM) return null;
     const sig = GAME + '|' + CARDS.length + '|' + userCur() + '|' + (typeof IMGS !== 'undefined' && IMGS ? 1 : 0);
     if (!AR || AR.sig !== sig) {
-      const l = CARDS.filter(c => !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR && AR.vues; if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
+      const l = CARDS.filter(c => !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR ? AR.vues : arGardees(); if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
       const a = l.map(c => [h32(melee + '|' + c.key), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
       const encore = (garde || []).filter(c => l.includes(c)); // des données viennent d'arriver : les cartes affichées restent les mêmes
       // Deux SIR par tirage de cinq (Jérémie, 26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
@@ -160,10 +163,13 @@
   const arSuite = () => { AR.at = (AR.at + N_AR) % AR.ordre.length; const l = []; for (let i = 0; i < N_AR; i++) l.push(AR.ordre[(AR.at + i) % AR.ordre.length]); return l; };
   const arTexte = c => `<em>${esc(cardName(c))}</em><b>${estSar(c) ? '<i class="ar-sa">SIR</i>' : ''}${eurC(price(c))}</b>`;
   const FLECHES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg>';
+  const arCarte = c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg"><span class="ar-l">${arTexte(c)}</span></span></a>`;
+  // Accueil gardé pour la prochaine visite : le tirage suivant, une fois celui-ci vu et le suivant chargé. Chaque visite garde donc ses nouvelles cartes.
+  function garde(cp) { const e = arPret && cp.querySelector('.acr[data-acp="ar"] .ar-cs'); if (e) e.innerHTML = arPret.map(x => arCarte(x.c)).join(''); }
   function ar() {
     const l = arLot(); if (!l) return '';
     return `<section class="acr" data-acp="ar"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b><span class="acp-s">${esc(F('Toutes à moins de {0}', money(5 * echDevise(), null, 0)))}</span></div>
-      <div class="ar-cs">${l.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span><img class="ar-bk" src="${surSite('img/dos-callit.webp')}" alt=""></span><span class="ar-lg"><span class="ar-l">${arTexte(c)}</span></span></a>`).join('')}</div>
+      <div class="ar-cs">${l.map(arCarte).join('')}</div>
       <div class="acp-a"><button type="button" class="acp-go" data-acpa="autres">${FLECHES}${tr('D’autres cartes')}</button><a class="acp-tv" href="#/recherche?preset=petitprix">${tr('Tout voir')}</a></div></section>`;
   }
   // Les cartes montrent leur dos tout de suite, puis chacune se retourne dès que son image est là : jamais de carte vide
@@ -171,7 +177,7 @@
   const image = src => new Promise(ok => { if (!src) { ok(); return; } const i = new Image(); i.onload = i.onerror = () => (i.decode ? i.decode().then(ok, ok) : ok()); i.src = src; setTimeout(ok, 2500); });
   const srcDe = html => { const m = /src="([^"]+)"/.exec(html); return m ? m[1].replace(/&amp;/g, '&') : ''; };
   let arPret = null; // le tirage suivant, déjà chargé
-  const arPrepare = () => { if (!arPret) { const l = arSuite(); arPret = l.map(c => { const h = carte(c); return { c, h, p: image(srcDe(h)) }; }); } return arPret; };
+  const arPrepare = () => { if (!arPret) { const l = arSuite(); arPret = l.map(c => { const h = carte(c); return { c, h, p: image(srcDe(h)) }; }); Promise.all(arPret.map(x => x.p)).then(() => { if (app.dataset.r === '') keepHome(); }); } return arPret; };
   function autres(bt) {
     const sec = bt.closest('.acr'); if (!sec || arTourne || !AR) return;
     const lot = arPrepare(); arPret = null; AR.vues = lot.map(x => x.c); arTourne = true;
@@ -288,7 +294,9 @@
   }
   // Les quiz et les votes d'abord, un type différent chaque jour ; si un type n'a rien à montrer, le suivant prend sa place
   const TOUR = ['quizpokemon', 'cache', 'vote', 'quizillustrateur', 'quizserie', 'salle'];
-  let J = null; // { sig, html, p }
+  let J = null; // { sig, html, vieux }
+  // Retour sur l'accueil : le bloc gardé reste affiché le temps de préparer celui du jour, au lieu d'un bloc vide (30/12/2026)
+  const jourGarde = () => { const e = document.querySelector('#app .acq-j'); if (!e) return ''; const c = e.cloneNode(true); c.classList.add('acq-att'); c.inert = true; return c.outerHTML; };
   const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur()].join('|');
   async function choisirJour() {
     const force = /[?&]bloc=([a-z]+)/.exec(location.search); if (force && TYPES[force[1]]) return TYPES[force[1]](true); // essai : ?bloc=vote
@@ -297,9 +305,9 @@
   }
   function jour() {
     const sig = jourSig();
-    if (!J || J.sig !== sig) { const moi = J = { sig, html: null }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = h; suivre(); majVote(); } else e.remove(); } }), 0); }
+    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = h; suivre(); majVote(); } else e.remove(); } }), 0); }
     setTimeout(majVote, 0);
-    return J.html == null ? '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
+    return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
   const majVote = () => { const f = load('accVote', {}); if (f.c && f.c === cleVote && document.querySelector('.j-vote')) lireCompte(cleVote, v => montrerVote(v, f.v)); };
   function montrerVote(v, mien) {
@@ -350,5 +358,5 @@
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, artiste, vogue, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
+  window.CallItPortes = { haut, garde, artiste, vogue, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
 })();
