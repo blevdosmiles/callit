@@ -318,12 +318,12 @@
     const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type">${F('Bordure peu visible : vérifie les traits.')}</div>` : CTR.side === 'recto' && inconnue && !VC.type ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (VC.type || !CTR.key || CTR.type === 'ecard') ? (VC.type ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
     const ph = grand() ? `<div class="vg-photo">${photo(lines + '<div class="vg-zone" aria-hidden="true"></div>')}</div>` : '';
     if (grand()) return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${deux ? tog.replace(/ · \d\/2/, '') : ''}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
-    <div class="pad vc vg${type ? ' vg-t' : ''}">${li ? '' : etapes(1)}${live()}
+    <div class="pad vc vg${type ? ' vg-t' : ''}">${etapes(1)}${live()}
       ${res ? barre(ph) : ph}
       <div class="vg-go">${!ok || lit || li || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}
     </div>${tabs('')}`;
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Vérifier le centrage')}</h1></div>
-    <div class="pad stack vc" style="gap:12px">${li ? '' : etapes(1)}
+    <div class="pad stack vc" style="gap:12px">${etapes(1)}
       <div class="vc-deux"><div class="stack" style="gap:10px"><div class="vc-tete">${tog}${outils}</div>${live()}<div class="vc-photo">${photo(lines)}${zoomBtn('ordi')}</div></div>
       <div class="stack" style="gap:14px">${aide}
         <div class="vc-go">${ok}</div>${res && !res.bad && !li && typeof ctrCourbeBloc === 'function' ? ctrCourbeBloc() : ''}${type}</div></div>
@@ -424,7 +424,7 @@
     try { sessionStorage.setItem('callit.centrageLien', JSON.stringify({ code, face: CTR.side, l })); } catch (e) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
     location.href = page;
   }
-  document.addEventListener('callit-ctr-repart', () => { CTR.lien = null; });
+  document.addEventListener('callit-ctr-repart', () => { CTR.lien = null; CTR.repris = false; });
   document.addEventListener('click', e => { // la flèche ramène au lien, sans rien envoyer
     if (CTR.lien && parseHash().parts[0] === 'centrage' && e.target.closest && e.target.closest('[data-act="back"]')) { e.preventDefault(); e.stopPropagation(); location.href = CTR.lien.page; }
   }, true);
