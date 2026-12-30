@@ -127,13 +127,13 @@ const html = s => '<div style="font-family:Arial,sans-serif;font-size:15px;line-
 
 const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
 
-async function envoyer(cle, t, m) {
+export async function envoyer(cle, t, m, tag = 'testeur') {
   const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
     headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
-      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(err => { console.log('invitation: Brevo injoignable', String(err)); return null; });
+      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: [tag] }) }).catch(err => { console.log(tag + ': Brevo injoignable', String(err)); return null; });
   // Journal (Workers > Observability) : statut et message d'erreur de Brevo, jamais la clé ni l'adresse
-  if (e && !e.ok) console.log('invitation: Brevo a refusé', e.status, (await e.text().catch(() => '')).slice(0, 300));
+  if (e && !e.ok) console.log(tag + ': Brevo a refusé', e.status, (await e.text().catch(() => '')).slice(0, 300));
   return !!(e && e.ok);
 }
 
