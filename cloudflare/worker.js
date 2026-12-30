@@ -196,8 +196,8 @@ const coeur = {
 
     const l = url.searchParams.get('l');
     if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
-      // Applis des stores (chargeur.js : « index.html?t=… ») : la page avec la liste complète des scripts, elles cherchent app.js et ont
-      // leur copie de secours fichier par fichier. Le site, lui, reçoit la page aux fichiers regroupés (outils/regrouper.mjs, 29/12/2026).
+      // Applis des stores (chargeur.js : « index.html?t=… ») : leur page, avec les fichiers regroupés et appli-ouvre.js en premier
+      // (outils/regrouper.mjs). Le site, lui, reçoit index.html.
       if (url.pathname === '/index.html' && url.searchParams.has('t')) {
         const complete = await env.ASSETS.fetch(new Request(new URL('/index-appli.html', url), request));
         if (complete.ok) return ouvert(complete);
