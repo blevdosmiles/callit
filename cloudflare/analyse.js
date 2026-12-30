@@ -327,7 +327,7 @@ z.addEventListener('pointermove',e=>{if(x0==null)return;const dx=e.clientX-x0,dy
 const up=()=>{if(x0==null)return;x0=null;c.classList.remove('drag');if(window.CallItLoupe&&CallItLoupe.vient()){ry=Math.round((ry-10)/180)*180+10;rx=4;put();return;}if(moved<6)ry+=180;else ry=Math.round(ry/180)*180+10;rx=4;put();};
 z.addEventListener('pointerup',up);z.addEventListener('pointercancel',up);
 z.addEventListener('callit:loupe',e=>{if(!e.detail.on)return;c.classList.remove('drag');ry=Math.round(ry/180)*180;rx=0;put();});})();
-</script><script src="/loupe-carte.js?v=2" defer></script><script src="/attente-analyse.js?v=1" defer></script><script>
+</script><script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script><script>
 (()=>{const s=document.getElementById('scene'),nb=document.getElementById('nb'),o=document.getElementById('c3o'),bs=[...document.querySelectorAll('.fonds button')],P=${JSON.stringify(fo)},K='callit.lienFond';let n=0,tour=0;
 const neb=()=>{const A=window.CallItAttente,moi=++tour;if(A&&A.nebuleuse)A.nebuleuse(s,nb,${JSON.stringify(fr || fv)},()=>moi===tour&&s.dataset.fond==='neb');};
 const mets=f=>{const avant=s.dataset.fond;s.dataset.fond=f;bs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fond===f)));if(o){o.hidden=f!=='orig';if(f==='orig'&&!o.firstChild.getAttribute('src'))o.firstChild.src=P[n];}if(f==='neb'&&avant!=='neb')neb();};
@@ -335,7 +335,7 @@ let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
 document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
 bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
 if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.seul && a.marge ? 4 : 0, premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=9" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.seul && a.marge ? 4 : 0, premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script>' : ''}<script src="/lien-avis.js?v=9" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

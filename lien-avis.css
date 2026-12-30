@@ -62,7 +62,7 @@
 .vt-p img{width:100%;height:100%;display:block;object-fit:fill}
 .vt-h,.vt-p>svg,.vz-c svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .vt-h{background:repeating-linear-gradient(135deg,rgba(20,20,20,.5) 0 1px,transparent 1px 6px)}
-.vt-p>svg path,.vz-c path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}:is(.vt-p,.vz-c) .v path{stroke:#16c25e;stroke-dasharray:6 4}:is(.vt-p,.vz-c) .b path{stroke:#3b82f6;stroke-width:2}:is(.vt-p,.vz-c) .w path{stroke:#fff}:is(.vt-p,.vz-c) .o path{stroke:rgba(0,0,0,.45);stroke-width:3.5}
+.vt-p>svg path,.vz-c path,.lz-lens path{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}:is(.vt-p,.vz-c,.lz-lens) .v path{stroke:#16c25e;stroke-dasharray:6 4}:is(.vt-p,.vz-c,.lz-lens) .b path{stroke:#3b82f6;stroke-width:2}:is(.vt-p,.vz-c,.lz-lens) .w path{stroke:#fff}:is(.vt-p,.vz-c,.lz-lens) .o path{stroke:rgba(0,0,0,.45);stroke-width:3.5}
 .vt-b{padding:16px;display:flex;flex-direction:column;gap:12px}
 .vt-t{display:flex;flex-direction:column;gap:4px}.vt-t h2{font:700 20px/1.2 Fraunces,Georgia,serif;margin:0}
 .vt-b p{margin:0;font-size:14px;color:var(--muted)}.vt-b p b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}.vt-b .vt-pl{color:var(--gain);font-weight:600}
@@ -80,7 +80,7 @@
 .vt-lp i{position:absolute;pointer-events:none;filter:drop-shadow(0 0 1px rgba(0,0,0,.8));border:0 solid #fff}
 .vt-lp i.v{top:0;bottom:0;border-left-width:2px;margin-left:-1px}.vt-lp i.h{left:0;right:0;border-top-width:2px;margin-top:-1px}
 .vt-lp i.g{border-color:#22c55e;border-style:dashed}.vt-lp i.b{border-color:#3b82f6}
-.vt-lp{position:absolute;width:132px;height:96px;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.45);box-sizing:content-box}
+.vt-lp{pointer-events:none;position:absolute;width:132px;height:96px;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.45);box-sizing:content-box}
 .vt-lp.c0{left:8%;top:calc(50% - 50px)}.vt-lp.c2{right:8%;top:calc(50% - 50px)}.vt-lp.c1{top:7%;left:calc(50% - 68px)}.vt-lp.c3{bottom:7%;left:calc(50% - 68px)}
 
 /* Une seule photo, qui s'ouvre en grand (30/12/2026) */
