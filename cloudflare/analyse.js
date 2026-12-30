@@ -56,6 +56,9 @@ const corrTxt = (c, l) => { const p = (CORR_P[c.k] || {})[l] || CORR_P[c.k].en, 
   return `${p} : ${v}${g ? ` (${g})` : ''}`.replace(' : ', l === 'fr' ? ' : ' : ': '); };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+// Un texte par langue (nom de la carte, set et numéro) : la page le montre dans la langue du visiteur (30/12/2026)
+const parLangue = (o, n) => Object.fromEntries(LANGUES.map(l => [l, texte(o && o[l], n)]).filter(x => x[1]));
+const nomDe = (a, l) => (a.noms || {})[l] || a.nom || '', infoDe = (a, l) => (a.infos || {})[l] || a.info || '';
 const texte = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '';
 const pct = x => Number.isFinite(+x) && +x >= 0 && +x <= 100 ? Math.round(+x * 10) / 10 : null;
 const note = x => Number.isFinite(+x) && +x >= 0 && +x <= 10 ? +x : null;
@@ -127,7 +130,7 @@ async function creer(request, env) {
     v: 1, cree: Date.now(), exp: Date.now() + DUREE,
     lang: LANGUES.includes(d.lang) ? d.lang : 'fr',
     carte: typeof d.carte === 'string' && CARTE.test(d.carte) ? d.carte : '',
-    nom: texte(d.nom, 80), info: texte(d.info, 120), dos: dosOk(d.dos), recto, verso,
+    nom: texte(d.nom, 80), info: texte(d.info, 120), noms: parLangue(d.noms, 80), infos: parLangue(d.infos, 120), dos: dosOk(d.dos), recto, verso,
     ...resultat(d),
     image: false,
     // Code d'invitation de celui qui partage (parrainage, credits.js) : gardé ici pour que le lien reste court, sans ?p=
@@ -199,7 +202,7 @@ async function changerCarte(request, env, code) {
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const carte = d && typeof d.carte === 'string' && CARTE.test(d.carte) ? d.carte : '', nom = texte(d && d.nom, 80);
   if (!carte || !nom) return json({ erreur: 'carte' }, 400);
-  a.carte = carte; a.nom = nom; a.info = texte(d.info, 120); a.dos = dosOk(d.dos);
+  a.carte = carte; a.nom = nom; a.info = texte(d.info, 120); a.noms = parLangue(d.noms, 80); a.infos = parLangue(d.infos, 120); a.dos = dosOk(d.dos);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   if (a.uid) await renommer(env, a.uid, code, a);
   return json({ ok: true });
@@ -244,7 +247,7 @@ function langueDe(request, url, a) {
 // sinon un lien ?l=en s'affiche en français. Sans ?l= : la langue choisie par celui qui partage, comme l'image par défaut.
 function apercu(a, code, choisie) {
   const lang = choisie || (LANGUES.includes(a.lang) ? a.lang : 'fr'), t = T[lang], il = choisie && (a.imgs || {})[choisie];
-  const titre = a.nom ? `${a.nom} · ${t.titre}` : t.titre, base = 'https://callitcards.com/';
+  const nom = nomDe(a, lang), titre = nom ? `${nom} · ${t.titre}` : t.titre, base = 'https://callitcards.com/';
   const img = il ? `${base}a/${code}-${choisie}.jpg?v=${il}` : a.image ? `${base}a/${code}.jpg?v=${a.image}` : '';
   return `<meta property="og:type" content="website"><meta property="og:site_name" content="CallIt!"><meta property="og:title" content="${esc(titre)}"><meta property="og:description" content="${esc(t.desc)}"><meta property="og:url" content="${base}${code}${choisie ? '?l=' + choisie : ''}">
 ${img ? `<meta property="og:image" content="${img}"><meta property="og:image:width" content="1080"><meta property="og:image:height" content="1350"><meta name="twitter:card" content="summary_large_image">` : ''}`;
@@ -255,7 +258,7 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
   const nb = x => lang === 'en' ? String(x) : String(x).replace('.', ',');
   const mes = f => `${nb(f.lr)}/${nb(Math.round((100 - f.lr) * 10) / 10)} · ${nb(f.tb)}/${nb(Math.round((100 - f.tb) * 10) / 10)}`;
   const fin = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(new Date(a.exp));
-  const titre = a.nom ? `${a.nom} · ${t.titre}` : t.titre;
+  const nom = nomDe(a, lang), titre = nom ? `${nom} · ${t.titre}` : t.titre;
   const il = (a.imgs || {})[lang], img = il ? `/a/${code}-${lang}.jpg?v=${il}` : a.image ? `/a/${code}.jpg?v=${a.image}` : '';
   const fc = a.faces || {}, fr = fc.recto ? `/a/${code}-recto.jpg?v=${fc.recto}` : '', fv = fc.verso ? `/a/${code}-verso.jpg?v=${fc.verso}` : '';
   // Fond au choix de celui qui regarde (Jérémie, 23/12/2026) : avec nébuleuse, sans, ou la photo originale si elle est partagée
@@ -309,7 +312,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 .ttl{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.thb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:16px/1 system-ui;width:40px;height:40px;padding:0;border-radius:50%}.small{font-size:13px;color:var(--muted)}.stack14{display:flex;flex-direction:column;gap:14px}.bar{position:sticky;bottom:0;margin:0 -16px -32px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}.bar .btn{flex:none}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
-<div class="ttl"><div><h1>${esc(a.nom || t.titre)}</h1><div class="sub">${esc([a.nom ? (a.seul ? ta.ctg : t.titre) : '', a.info].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
+<div class="ttl"><div><h1>${esc(nom || t.titre)}</h1><div class="sub">${esc([nom ? (a.seul ? ta.ctg : t.titre) : '', infoDe(a, lang)].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
 ${a.seul ? '<section id="t-vote" class="stack14"></section><section id="t-pub" class="stack14" hidden></section>' : a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
 ${a.seul ? '' : c3d}
 ${img && !(a.seul && (fr || fv)) ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}

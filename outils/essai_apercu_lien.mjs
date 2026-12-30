@@ -23,4 +23,8 @@ t('sans ?l= : aperçu dans la langue de celui qui partage', nu.titre, 'Lugia · 
 t('sans ?l= : adresse courte', nu.url, base);
 t('sans ?l= : page dans la langue du visiteur', nu.page, 'en');
 t('?l= inconnu : ignoré', (await lire(base + '?l=xx')).url, base);
+// Nom de la carte dans la langue de la page (30/12/2026) ; ancien lien sans « noms » : le nom enregistré
+Object.assign(a, { nom: 'Ectoplasma obscur', noms: { it: 'Dark Gengar', fr: 'Ectoplasma obscur' } });
+t('nom italien sur la page italienne', (await lire(base + '?l=it')).titre, 'Dark Gengar · Analisi della carta');
+t('langue sans nom : le nom enregistré', (await lire(base + '?l=es')).titre, 'Ectoplasma obscur · Análisis de la carta');
 process.exit(rate ? 1 : 0);
