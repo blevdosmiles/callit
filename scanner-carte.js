@@ -1196,6 +1196,11 @@
     if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) { CTR.scan = false; SC.suite = ''; }
     if (r === 'scanner') SC.suite = ''; // revenu au Scanner : on redemandera
     if (r === 'scanner' && typeof DB !== 'undefined' && DB) {
+      // Photo choisie sur la page « Scanner une carte » (centrage-depot.js) : elle devient le recto d'une nouvelle carte
+      if (param('partage') === 'page' && 'caches' in window) {
+        history.replaceState(null, '', '#/scanner'); neuf('');
+        caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); charger('recto', new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' })); }))).catch(() => {});
+      }
       const key = param('carte'); if (key && key !== CTR.key) neuf(key); else if (key) SC.fixe = key;
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recadrer »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
