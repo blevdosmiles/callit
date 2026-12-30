@@ -768,6 +768,7 @@
   /* Trois étapes nommées au lieu du pourcentage (04/12/2026, centrage simplifié, maquette apercus/centrage-intuitif) :
      Photos, Centrage, Résultat ; la prochaine chose à faire reste écrite dessous sur cet écran et pendant le calage. */
   function etapes(n, aide) {
+    if (CTR.lien || CTR.repris) return ''; // photo d'un lien partagé : pas d'étapes (30/12/2026, Jérémie : « pq c'est écrit aussi foto et risultato ? »)
     const nom = ['Photos', 'Centrage', 'Résultat'];
     return `<div class="scn-prog scn-etapes" role="list" aria-label="${esc(T('Étapes'))}"><div class="scn-et">${nom.map((x, i) => `<span role="listitem" class="${i < n ? 'fait' : i === n ? 'on' : ''}"${i === n ? ' aria-current="step"' : ''}>${i < n ? '✓ ' : ''}${T(x)}</span>`).join('')}</div>${aide ? `<span class="small">${aide}</span>` : ''}</div>`;
   }
@@ -1259,7 +1260,7 @@
     baseRender(keepFocus);
     if (r === 'centrage' && CTR.scan) setTimeout(relireCalee, 300);
     // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
-    const etapeCentrage = r === 'centrage' && CTR.scan && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
+    const etapeCentrage = r === 'centrage' && CTR.scan && !CTR.lien && !CTR.repris && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
     if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
       const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
     }

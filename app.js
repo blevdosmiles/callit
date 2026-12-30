@@ -3827,18 +3827,24 @@ async function avisRattacher() {
     if (gain) toast(F('Première participation : +{0} points de grader', gain));
   } catch (e) { /* sans réseau : au prochain démarrage */ } finally { rattacheEnCours = false; }
 }
+// Photo d'un lien partagé, et ses traits : elle montre M % autour de la carte
+const lienSur = (t, M) => t.map(v => (v + M) / (100 + 2 * M) * 100);
+async function lienPhoto(code, k) {
+  const b = await fetch(`${SHARE_API}/a/${code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
+  return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+}
 /* « Reprendre ces traits » : la photo partagée se rouvre sur l'écran du centrage avec les traits proposés par les autres.
    Rien n'est changé tant que la personne ne valide pas elle-même. */
 async function avisReprendre(l, face, traits) {
   if (!l || !/^[a-z2-9]{5}$/.test(l.code) || !Array.isArray(traits) || traits.length !== 8 || !traits.every(v => v >= -4 && v <= 104)) return;
-  const M = l.marge ? 4 : 0, sur = t => t.map(v => (v + M) / (100 + 2 * M) * 100); // la photo du lien montre un peu plus que la carte
-  const lire = async k => { const b = await fetch(`${SHARE_API}/a/${l.code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
-    return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
+  const sur = t => lienSur(t, l.marge ? 4 : 0), lire = k => lienPhoto(l.code, k);
   const img = await lire(face); if (!img) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
   const autre = face === 'recto' ? 'verso' : 'recto', app2 = l.mes && l.mes[autre] && l.mes[autre].l, img2 = app2 ? await lire(autre) : null;
   if (l.carte && BYKEY.get(l.carte)) CTR.key = l.carte;
-  ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88;
+  ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88; CTR.repris = true; // repris : venu d'un lien, pas du Scanner
   if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
+  // Lien d'un centrage seul dont on a la clé : l'écran ne sert qu'à le mettre à jour (centrage-verifier.js, lienMaj)
+  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: `/${l.code}?l=${UI}`, mien: l }; location.hash = '#/centrage?lien=' + l.code; return; }
   location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
 }
 function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
