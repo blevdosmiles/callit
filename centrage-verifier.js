@@ -311,7 +311,7 @@
     // 06/12/2026 : le réglage (loupe du côté touché, Bord et Cadre) est toujours ouvert, juste sous la photo
     const aide = res ? reglage() : '';
     const lit = attendCarte(), li = CTR.lien;
-    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F('Envoyer')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
+    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F('Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
