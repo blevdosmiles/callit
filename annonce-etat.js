@@ -15,7 +15,7 @@
 
   const ETATS = new Map(); // annonce + carte → { wait } | { err } | { faces: [{ face, f, j }] }
   const cle = (a, c) => a.id + '|' + c.key;
-  const FACES = ['recto', 'verso'];
+  const FACES = ['recto', 'verso'], F0 = F; // F0 : la langue de l'écran ; l'image partagée passe la sienne à zones, mot et centre
   /* Largeur de la carte sur la photo d'origine, en pixels. Sous COINS_PX, un coin abîmé peut sembler net : à 500 à 950 px de large,
      les coins de cartes annoncées abîmées ressortaient sans défaut (5 annonces, 15/12/2026). Sous PETITE, les bords non plus
      (même seuil que ctrPetite d'app.js). */
@@ -189,21 +189,21 @@
     let n = 0; pts.forEach(p => { if (!p.jum) p.n = ++n; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); CR.forEach(k => pts.filter(p => p.k === k).sort((a, b) => a.n - b.n || a.f - b.f).forEach((p, i) => M.set(p.z, { n: p.n, k, i })));
     if (l[0]) NUM.set(l[0].j, { nb: l.length, M }); return M;
   }
-  function zones(e, k) {
+  function zones(e, k, lg = UI, F = F0) {
     const deux = e.faces.length > 1, M = e.scan ? null : numeros(e.faces.map(x => ({ face: x.face, L: x.f.L, j: x.j }))), D = window.CallItDefauts, maj = t => t.replace(/^./, x => x.toUpperCase());
     return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
-      const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '') : '';
+      const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[lg] || z.quoi.fr || '') : '';
       // « Coin haut gauche : légèrement blanchi » : l'endroit en titre, ce qu'on y voit dessous (29/12/2026, Jérémie : « Usure blanche » à chaque ligne)
       const p = q.indexOf(' : ') > 0 ? q.split(' : ') : q.indexOf(': ') > 0 ? q.split(': ') : null, cote = deux ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '';
       const n = M ? (M.get(z) || {}).n : D && D.numero ? D.numero(f.url, k, +z.x, +z.y) : null;
-      return { n, ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
+      return { n, ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y, null, F) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
     })).sort((a, b) => (a.n || 0) - (b.n || 0)); // dans l'ordre des numéros ; à égalité, recto d'abord
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
   // Une seule échelle de couleur pour les 4 notes : une note plus basse n'est jamais plus douce qu'une plus haute
   const teinte = n => n >= 9 ? 'ok' : n >= 7 ? 'mid' : 'loss';
   // Le mot, la couleur et le chiffre d'un critère viennent tous de sa note sur 10
-  function mot(k, n, zs, partout) {
+  function mot(k, n, zs, partout, F = F0) {
     const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
     if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : partout ? F('Rayures partout') : F(n >= 9 ? 'À vérifier' : n >= 7 ? 'Légère usure' : n >= 5 ? 'Rayée' : 'Marquée');
     return F(n === 9.5 ? 'Un point blanc' : n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
@@ -255,7 +255,7 @@
   }
   /* Le centrage en mots (29/12/2026, Jérémie : « plutôt que 52/48, dire légèrement décentré à gauche »), les chiffres dans le détail.
      lr et tb : part de la bordure gauche et de celle du haut. Bordure gauche plus large = image décalée vers la droite. */
-  function centre(l) {
+  function centre(l, F = F0) {
     const note = f => { const w = Math.max(f.lr, 100 - f.lr, f.tb, 100 - f.tb); return f.face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w); };
     const m = l.slice().sort((a, b) => note(a) - note(b))[0], n = note(m), large = Math.abs(m.lr - 50) >= Math.abs(m.tb - 50), cote = large ? (m.lr > 50 ? 0 : 1) : (m.tb > 50 ? 2 : 3);
     const mot = n >= 9 ? F('Bien centré') : F((n >= 7 ? ['Un peu à droite', 'Un peu à gauche', 'Un peu bas', 'Un peu haut'] : ['Décalé à droite', 'Décalé à gauche', 'Décalé vers le bas', 'Décalé vers le haut'])[cote]);
