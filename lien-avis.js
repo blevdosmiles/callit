@@ -58,6 +58,11 @@
   const vote = document.getElementById('t-vote');
   let gagne = 0, choix = -1, compte = null, autres = false; const essais = {};
   const mien = (() => { try { return (JSON.parse(localStorage.getItem('callit.v1.liensAvis') || '[]') || []).some(x => x.code === C.code && x.cle); } catch (e) { return false; } })();
+  // Propriétaire : la même question (30/12/2026, Jérémie : « la priorité c'est valider ou non le centrage »). Son oui reste sur cet
+  // appareil, pour ne pas gonfler l'avis des visiteurs ; son non ouvre le réglage, puis l'appli avec les nouveaux traits.
+  const VAL = 'callit.v1.centrageValide', valides = () => { try { const l = JSON.parse(localStorage.getItem(VAL) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
+  let valide = mien && valides().includes(C.code);
+  const valider = v => { valide = v; try { localStorage.setItem(VAL, JSON.stringify([...(v ? [C.code] : []), ...valides().filter(x => x !== C.code)].slice(0, 50))); } catch (e) { /* stockage coupé */ } };
   jeton().then(j => { compte = !!j; voteDessine(); });
   const rat = (a, b) => `${nb(a)}/${nb(Math.round((100 - a) * 10) / 10)} · ${nb(b)}/${nb(Math.round((100 - b) * 10) / 10)}`;
   // Bord de la carte en blanc, fin de la bordure en vert, arrêtée au bord de la carte (30/12/2026, Jérémie : « pourquoi on a que
@@ -77,21 +82,105 @@
     return `<div class="vt-lp c${i}">${loupe(face, v, (L[b] + g[b]) / 2, 1500, 132, 96, [['w', L[a]], ['g', L[b]], ...(Math.abs(L[a] - g[a]) > .02 ? [['b', g[a]]] : []), ['b', g[b]]])}</div>`; };
   function voteDessine() {
     if (!vote) return;
-    const a = (C.appli || {})[face], L = a && a.l, J = R.juste || { oui: 0, non: 0 }, N = J.oui + J.non, dit = mien || moi.j || Object.keys(moi.c || {}).length;
-    const G = R.cache ? [] : ((R.centrage || {})[face] || {}).g || [], reste = ((R.centrage || {})[face] || {}).reste || 0, g = dit ? G[choix] : null;
+    const a = (C.appli || {})[face], L = a && a.l, J = R.juste || { oui: 0, non: 0 }, N = J.oui + J.non, dit = mien ? valide : moi.j || Object.keys(moi.c || {}).length;
+    const G = R.cache ? [] : ((R.centrage || {})[face] || {}).g || [], reste = ((R.centrage || {})[face] || {}).reste || 0, g = dit || mien ? G[choix] : null;
     const deux = ['recto', 'verso'].filter(k => (C.appli || {})[k]);
     const oui = N ? fmt(J.oui === 1 ? T.vOui1 : T.vOui, J.oui, N) : '';
     const corr = G.length ? `<div class="vt-g">${a ? `<button type="button" data-av="gr" data-v="-1" aria-pressed="${choix < 0}"><i class="v"></i><b>${rat(a.lr, a.tb)}</b><span>${esc(mien ? T.vTaM : T.vMes)}</span></button>` : ''}${G.map((x, i) => `<button type="button" data-av="gr" data-v="${i}" aria-pressed="${choix === i}">${choix === i ? '<i class="b"></i>' : '<i></i>'}<b>${rat(x.lr, x.tb)}</b><span>${esc(x.n > 1 ? fmt(T.vP, x.n) : T.vP1)}</span></button>`).join('')}${reste ? `<div class="small">${esc(reste > 1 ? fmt(T.vAu, reste) : T.vAu1)}</div>` : ''}</div>` : '';
-    const tete = !dit ? `<div class="vt-t"><h2>${esc(T.v1)}</h2><p><b>${a ? rat(a.lr, a.tb) : ''}</b> · ${esc(N ? oui : T.v0)}</p></div><div class="btns"><button type="button" class="btn p" data-av="juste">${esc(T.vO)}</button><button type="button" class="btn" data-av="ctr">${esc(T.vN)}</button></div>`
-      : `<div class="vt-t"><h2>${esc(mien ? (J.oui ? oui : J.non ? (J.non > 1 ? fmt(T.vCo, J.non) : T.vCo1) : T.vAtt) : T.vM)}</h2>${mien ? (J.non && J.oui ? `<p>${esc(J.non > 1 ? fmt(T.vCo, J.non) : T.vCo1)}</p>` : '') : `<p>${a && !G.length ? `<b>${rat(a.lr, a.tb)}</b>${N > 1 ? ' · ' : ''}` : ''}${esc(N > 1 ? oui : '')}</p>`}</div>${N > 1 ? `<div class="vt-j"><i style="width:${Math.round(J.oui / N * 100)}%"></i></div>` : ''}${corr}`;
+    const jauge = N > 1 && J.oui ? `<div class="vt-j"><i style="width:${Math.round(J.oui / N * 100)}%"></i></div>` : '', nCo = J.non ? (J.non > 1 ? fmt(T.vCo, J.non) : T.vCo1) : '';
+    const avis = mien ? (N ? [J.oui ? oui : '', nCo].filter(Boolean).join(' · ') : T.vAtt) : N ? oui : T.v0; // le propriétaire voit toujours ce que disent les visiteurs
+    const tete = !dit ? `<div class="vt-t"><h2>${esc(T.v1)}</h2><p>${a ? `<b>${rat(a.lr, a.tb)}</b> · ` : ''}${esc(avis)}</p></div><div class="btns"><button type="button" class="btn p" data-av="juste">${esc(T.vO)}</button><button type="button" class="btn" data-av="ctr">${esc(T.vN)}</button></div>${mien ? jauge + corr : ''}`
+      : mien ? `<div class="vt-t"><h2>${esc(T.vOk)}</h2><p>${a ? `<b>${rat(a.lr, a.tb)}</b> · ` : ''}${esc(avis)}</p></div>${jauge}${corr}`
+      : `<div class="vt-t"><h2>${esc(T.vM)}</h2><p>${a && !G.length ? `<b>${rat(a.lr, a.tb)}</b>${N > 1 ? ' · ' : ''}` : ''}${esc(N > 1 ? oui : '')}</p></div>${jauge}${corr}`;
     // Une seule action verte : reprendre des traits (propriétaire), sinon créer son compte
-    const actions = !dit ? '' : mien ? (g ? `<div class="btns">${g.l ? `<a class="btn p" href="/#/analyses?reprendre=${C.code}&face=${face}&l=${g.l.join('_')}">${esc(T.vRep)}</a>` : ''}<button type="button" class="btn" data-av="quig">${esc(T.qui)}</button></div>` : '')
-      : `${gagne ? `<p class="vt-pl">${esc(fmt(T.vPl, gagne))}</p>` : ''}<div class="btns">${g ? `<button type="button" class="btn s" data-av="quig">${esc(T.qui)}</button>` : ''}<button type="button" class="lnk" data-av="changer">${esc(T.vCh)}</button></div>${compte === false ? `<div class="vt-c"><p><b>${esc(T.vCpt)}</b> ${esc(fmt(T.vCptS, C.premiere, C.offertes))}</p><div class="btns"><a class="btn p" href="/?ref=avis-centrage#/reglages?compte=creer">${esc(T.vCr)}</a></div></div>` : ''}`;
-    vote.innerHTML = `<div class="vt-v"><div class="vt-p"><img src="${esc(C.faces[face] || `/a/${C.code}-${face}.jpg`)}" alt="" draggable="false">${L ? `<i class="vt-h" style="${marge(L)}"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${M ? bord(L, 'o') + bord(L, 'w') : ''}${cadre(L, 'v')}${g && g.l ? (bouge(g.l, L) ? bord(g.l, 'b') : '') + cadre(g.l, 'b') : ''}</svg>${g && g.l && M ? ecart(L, g.l) : ''}` : ''}</div>${deux.length > 1 ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
-      <div class="box vt-b">${tete}${actions}</div>${autres ? '' : `<button type="button" class="lnk vt-d" data-av="defaut">${esc(T.vDef)}</button>`}`;
+    const changer = `<button type="button" class="lnk" data-av="changer">${esc(T.vCh)}</button>`;
+    const actions = mien ? (g || dit ? `<div class="btns">${g ? `${g.l ? `<a class="btn${dit ? ' p' : ''}" href="/#/analyses?reprendre=${C.code}&face=${face}&l=${g.l.join('_')}">${esc(T.vRep)}</a>` : ''}<button type="button" class="btn" data-av="quig">${esc(T.qui)}</button>` : ''}${dit ? changer : ''}</div>` : '')
+      : !dit ? '' : `${gagne ? `<p class="vt-pl">${esc(fmt(T.vPl, gagne))}</p>` : ''}<div class="btns">${g ? `<button type="button" class="btn s" data-av="quig">${esc(T.qui)}</button>` : ''}${changer}</div>${compte === false ? `<div class="vt-c"><p><b>${esc(T.vCpt)}</b> ${esc(fmt(T.vCptS, C.premiere, C.offertes))}</p><div class="btns"><a class="btn p" href="/?ref=avis-centrage#/reglages?compte=creer">${esc(T.vCr)}</a></div></div>` : ''}`;
+    vote.innerHTML = `<div class="vt-v"><div class="vt-p${mode === 'ajout' ? ' ajout' : ''}" data-av="${mode === 'ajout' ? 'carte' : 'zoom'}"><img src="${esc(C.faces[face] || `/a/${C.code}-${face}.jpg`)}" alt="" draggable="false">${L ? `<i class="vt-h" style="${marge(L)}"></i><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${M ? bord(L, 'o') + bord(L, 'w') : ''}${cadre(L, 'v')}${g && g.l ? (bouge(g.l, L) ? bord(g.l, 'b') : '') + cadre(g.l, 'b') : ''}</svg>${g && g.l && M ? ecart(L, g.l) : ''}` : ''}${autres && !R.cache ? (R.defauts || []).map((d, i) => d.f === face ? repere(d, i + 1) : '').join('') : ''}${mode === 'ajout' ? '' : `<button type="button" class="vt-z" data-av="zoom" aria-label="${esc(T.vZ)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5"/></svg></button>`}</div>${mode === 'ajout' ? `<div class="small av-hint">${esc(T.touche)}</div>` : ''}${deux.length > 1 ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
+      <div class="box vt-b">${tete}${actions}</div>${R.cache ? '' : `<button type="button" class="lnk vt-d" data-av="defaut">${esc(mode === 'ajout' ? T.annuler : T.vDef)}</button>`}`;
     // Les photos partent juste après la copie du lien : une page ouverte trop vite les redemande quelques fois
     const im = vote.querySelector('img'), k = face; im.onerror = () => { im.style.visibility = 'hidden'; if ((essais[k] = (essais[k] || 0) + 1) < 8) setTimeout(() => { C.faces[k] = `/a/${C.code}-${k}.jpg?e=${essais[k]}`; if (im.isConnected) { im.src = C.faces[k]; } }, 3000); };
     im.onload = () => { im.style.visibility = ''; };
+  }
+  const repere = (d, n) => `<button type="button" class="av-mk${d.retenu ? '' : ' k'}" data-av="voir" data-id="${d.id}" style="left:${px(d.x)}%;top:${px(d.y)}%">${n}</button>`;
+  /* Photo en grand (30/12/2026, Jérémie : une seule photo, « cliquer pour vérifier les mesures en zoomant », puis « la carte est toute
+     petite et je ne vois pas la zone zoomée ») : tout l'écran pour regarder comme pour ajuster. Molette, deux doigts, − / + ou un côté
+     choisi d'un toucher ; la petite carte montre l'endroit agrandi. Les traits gardent leur épaisseur, seule la photo grossit. */
+  let Z = null;
+  const ZMAX = 4200, ZBORD = 2600;
+  const liste = l => [l.bl, l.gl, l.gr, l.br, l.bt, l.gt, l.gb, l.bb];
+  function zoomOuvre(ajuste) {
+    const el = document.createElement('div'); el.className = 'vz'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T.vZ);
+    document.body.appendChild(el); document.documentElement.style.overflow = 'hidden';
+    Z = { el, f: face, ed: !!ajuste, l: {}, touche: new Set(), i: -1, t: 0, avant: document.activeElement };
+    Z.touches = e => {
+      if (e.key === 'Escape') { zoomFerme(); return; }
+      if (e.key === 'Tab') { const b = [...el.querySelectorAll('button:not([disabled])')], k = b.indexOf(document.activeElement); e.preventDefault(); b[(k + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); return; }
+      const v = Z.i % 2 ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 };
+      if (Z.ed && Z.i >= 0 && v[e.key]) { e.preventDefault(); zoomPas(v[e.key]); }
+    };
+    Z.taille = () => { if (Z.W < zoomMin()) zoomPlein(); else zoomPose(); };
+    addEventListener('resize', Z.taille); document.addEventListener('keydown', Z.touches);
+    zoomEcran(); if (Z.ed) zoomCote(0); else zoomPlein();
+    el.querySelector('[data-av=zferme]').focus();
+  }
+  function zoomFerme() { if (!Z) return; removeEventListener('resize', Z.taille); document.removeEventListener('keydown', Z.touches); Z.el.remove(); document.documentElement.style.overflow = ''; if (Z.avant && Z.avant.isConnected) Z.avant.focus(); Z = null; }
+  function zoomEcran() {
+    const f = Z.f, a = (C.appli || {})[f], L = a && a.l, src = esc(C.faces[f]), deux = ['recto', 'verso'].filter(k => (C.appli || {})[k]), dit = mien ? valide : moi.j || Object.keys(moi.c || {}).length;
+    if (Z.ed && !Z.l[f]) Z.l[f] = traits(f);
+    // Le propriétaire reprend une face à la fois dans l'appli
+    const seg = deux.length > 1 && !(Z.ed && mien) ? `<div class="av-seg">${deux.map(k => `<button type="button" data-av="zface" data-v="${k}" class="${k === f ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : '';
+    const bas = Z.ed ? `<div class="vz-f"><button type="button" class="vz-b" data-av="ztrait" data-v="-1" aria-label="${esc(T.plus[0])}"></button><button type="button" class="vz-b" data-av="ztrait" data-v="1" aria-label="${esc(T.plus[1])}"></button><button type="button" class="btn p" data-av="cenvoyer">${esc(mien ? T.vRep : T.envoyer)}</button></div>`
+      : L && !dit ? `<div class="vz-f"><button type="button" class="btn p" data-av="juste">${esc(T.vO)}</button><button type="button" class="btn" data-av="ctr">${esc(T.vN)}</button></div>` : '';
+    Z.el.innerHTML = `<div class="vz-h"><div><b class="num"></b>${Z.ed && a ? `<span class="vz-a">${esc(mien ? T.vTaM : T.vMes)} ${rat(a.lr, a.tb)}</span>` : ''}</div>${seg}<button type="button" class="vz-b" data-av="zferme" aria-label="${esc(T.fermer)}">✕</button></div>
+      <div class="vz-s${Z.ed ? ' ed' : ''}"><div class="vz-c"><img src="${src}" alt="" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg></div><i class="vz-p w" hidden></i><i class="vz-p g" hidden></i><div class="vz-m" hidden><img src="${src}" alt="" draggable="false"><i></i></div></div>
+      <div class="vz-f"><button type="button" class="vz-b" data-av="zpas" data-v="-1" aria-label="${esc(T.vMoins)}">−</button>${L ? `<div class="av-seg">${T.cotes.map((n, i) => `<button type="button" data-av="zcote" data-v="${i}">${esc(n)}</button>`).join('')}</div>` : ''}<button type="button" class="vz-b" data-av="zpas" data-v="1" aria-label="${esc(T.vPlus)}">+</button></div>${bas}`;
+    Z.s = Z.el.querySelector('.vz-s'); Z.c = Z.el.querySelector('.vz-c'); zoomTraits(); zoomGestes(Z.s);
+  }
+  const zoomL = () => Z.ed ? liste(Z.l[Z.f]) : ((C.appli || {})[Z.f] || {}).l;
+  const zoomMin = () => Math.min(Z.s.clientWidth - 24, (Z.s.clientHeight - 24) * 63 / 88);
+  function zoomTraits() {
+    const a = (C.appli || {})[Z.f], L = zoomL(), g = Z.ed || Z.f !== face ? null : (((R.centrage || {})[Z.f] || {}).g || [])[choix], m = Z.ed ? mesure(Z.l[Z.f], Z.f) : a;
+    if (L) Z.c.querySelector('svg').innerHTML = bord(L, 'o') + bord(L, 'w') + cadre(L, 'v') + (g && g.l ? (bouge(g.l, a.l) ? bord(g.l, 'b') : '') + cadre(g.l, 'b') : '');
+    Z.el.querySelector('.num').textContent = m ? rat(m.lr, m.tb) : '–'; const e = Z.el.querySelector('[data-av=cenvoyer]'); if (e) e.disabled = !m;
+  }
+  // Un sens plus petit que l'écran reste centré ; sinon la photo ne sort pas de l'écran de plus de la moitié
+  function zoomPose() {
+    const W = Z.W, H = W * 88 / 63, w = Z.s.clientWidth, h = Z.s.clientHeight, borne = (v, t, e) => t <= e ? (e - t) / 2 : Math.min(e / 2, Math.max(e / 2 - t, v));
+    Z.x = borne(Z.x, W, w); Z.y = borne(Z.y, H, h); Z.c.style.cssText = `width:${W}px;height:${H}px;transform:translate(${Z.x}px,${Z.y}px)`;
+    // Petite carte : l'endroit agrandi reste clair, le reste s'assombrit
+    const mi = Z.s.querySelector('.vz-m'), z = mi.lastElementChild, pc = v => Math.max(0, Math.min(100, v * 100)); mi.hidden = W < zoomMin() * 1.3;
+    const x0 = pc(-Z.x / W), x1 = pc((w - Z.x) / W), y0 = pc(-Z.y / H), y1 = pc((h - Z.y) / H); z.style.cssText = `left:${x0}%;top:${y0}%;width:${x1 - x0}%;height:${y1 - y0}%`;
+    // Poignées des deux traits du côté choisi
+    const v = !(Z.i % 2), L = zoomL(); Z.s.querySelectorAll('.vz-p').forEach((p, k) => { p.hidden = !Z.ed || Z.i < 0; if (p.hidden) return; const q = px(L[COTES[Z.i][k]]) / 100;
+      p.className = `vz-p ${k ? 'g' : 'w'} ${v ? 'v' : 'h'}${(Z.t ? 0 : 1) === k ? ' on' : ''}`; p.style.left = (v ? Z.x + q * W : w / 2) + 'px'; p.style.top = (v ? h / 2 : Z.y + q * H) + 'px'; });
+    Z.el.querySelectorAll('[data-av=zcote]').forEach((b, k) => { b.classList.toggle('on', k === Z.i); b.setAttribute('aria-pressed', String(k === Z.i)); });
+    Z.el.querySelectorAll('[data-av=ztrait]').forEach((b, k) => { b.textContent = (v ? ['←', '→'] : ['↑', '↓'])[k]; b.disabled = Z.i < 0; });
+  }
+  function zoomVers(W, x, y) { W = Math.max(zoomMin(), Math.min(ZMAX, W)); const k = W / Z.W; Z.x = x - (x - Z.x) * k; Z.y = y - (y - Z.y) * k; Z.W = W; zoomPose(); } // le point (x, y) de l'écran ne bouge pas
+  function zoomPlein() { Z.W = zoomMin(); Z.x = Z.y = 0; Z.i = -1; zoomPose(); }
+  function zoomCote(i) { const v = !(i % 2), L = zoomL(), m = px((L[COTES[i][0]] + L[COTES[i][1]]) / 2) / 100; Z.i = i; Z.W = ZBORD; Z.x = Z.s.clientWidth / 2 - (v ? m : .5) * Z.W; Z.y = Z.s.clientHeight / 2 - (v ? .5 : m) * Z.W * 88 / 63; zoomPose(); }
+  function zoomBouge(k, val) { Z.l[Z.f][k] = Math.round(Math.max(-M, Math.min(100 + M, val)) * 100) / 100; Z.touche.add(Z.f); zoomTraits(); zoomPose(); }
+  function zoomPas(d) { const k = CLE[Z.i][Z.t ? 0 : 1]; zoomBouge(k, Z.l[Z.f][k] + .05 * d); } // environ un demi-point
+  function zoomGestes(s) {
+    const P = new Map(); let pince = 0, tire = null; const ici = e => { const r = s.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    // Trait sous le doigt : le plus proche, à 24 px au plus (12 à la souris)
+    const sous = ([x, y], tol) => { let b = null; CLE.forEach((c, i) => c.forEach((k, j) => { const v = !(i % 2), p = px(Z.l[Z.f][k]) / 100, d = Math.abs(v ? Z.x + p * Z.W - x : Z.y + p * Z.W * 88 / 63 - y); if (d <= tol && (!b || d < b.d)) b = { k, i, t: j ? 0 : 1, v, d }; })); return b; };
+    s.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = ici(e); zoomVers(Z.W * Math.exp(-Math.max(-120, Math.min(120, e.deltaY * (e.deltaMode ? 30 : 1))) / 300), x, y); }, { passive: false });
+    s.addEventListener('dblclick', e => { if (e.target.closest('.vz-m')) return; const [x, y] = ici(e); if (Z.W > zoomMin() * 1.05) zoomPlein(); else zoomVers(ZBORD, x, y); });
+    s.addEventListener('pointerdown', e => {
+      const mi = e.target.closest('.vz-m');
+      if (mi) { const r = mi.getBoundingClientRect(); Z.x = Z.s.clientWidth / 2 - (e.clientX - r.left) / r.width * Z.W; Z.y = Z.s.clientHeight / 2 - (e.clientY - r.top) / r.height * Z.W * 88 / 63; zoomPose(); return; }
+      const n = ici(e); P.set(e.pointerId, n); s.setPointerCapture(e.pointerId); pince = 0; tire = Z.ed && P.size === 1 ? sous(n, e.pointerType === 'mouse' ? 12 : 24) : null;
+      if (tire) { Z.i = tire.i; Z.t = tire.t; tire.o = Z.l[Z.f][tire.k]; tire.d = tire.v ? n[0] : n[1]; zoomPose(); }
+    });
+    s.addEventListener('pointermove', e => { const o = P.get(e.pointerId), n = ici(e);
+      if (!o) { if (Z.ed && e.pointerType === 'mouse') { const t = sous(n, 12); s.style.cursor = t ? (t.v ? 'ew-resize' : 'ns-resize') : ''; } return; }
+      P.set(e.pointerId, n);
+      if (tire && P.size === 1) { zoomBouge(tire.k, tire.o + ((tire.v ? n[0] : n[1]) - tire.d) / (tire.v ? Z.W : Z.W * 88 / 63) * (100 + 2 * M)); return; }
+      if (P.size === 2) { const [p, q] = [...P.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pince) zoomVers(Z.W * d / pince, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2); pince = d; }
+      if (P.size <= 2) { Z.x += (n[0] - o[0]) / P.size; Z.y += (n[1] - o[1]) / P.size; zoomPose(); } });
+    ['pointerup', 'pointercancel'].forEach(t => s.addEventListener(t, e => { P.delete(e.pointerId); pince = 0; tire = null; }));
   }
   const nom = d => d.t === 'autre' && d.a ? d.a : T.types[d.t] || d.t;
   const sous = d => [T.partie[PART[d.t]] || '', d.f === 'verso' ? (C.T.verso || '') : ''].filter(Boolean).join(' · ');
@@ -107,7 +196,7 @@
       return `<div class="av-it${d.retenu ? '' : ' off'}" id="av-${d.id}"><span class="av-n${d.retenu ? '' : ' k'}">${n}</span><div class="av-tx"><b>${esc(nom(d))}</b><small>${esc(d.retenu ? sous(d) : T.pasRetenu)}${d.qui ? ` · <button type="button" class="lnk av-qui" data-av="qui" data-id="${d.id}">${esc(T.qui)}</button>` : ''}</small></div>
       ${mien ? `<button type="button" class="av-vt" data-av="retirer" data-id="${d.id}">${esc(T.retirer)}</button>` : `<button type="button" class="av-vt${mv > 0 ? ' on' : ''}" data-av="oui" data-id="${d.id}" aria-label="${esc(T.voit)}">✓ ${d.oui}</button><button type="button" class="av-vt${mv < 0 ? ' no' : ''}" data-av="non" data-id="${d.id}" aria-label="${esc(T.voitPas)}">✕ ${d.non}</button>`}</div>`;
     };
-    root.innerHTML = `<div class="av-top">
+    root.innerHTML = `${C.seul ? '' : `<div class="av-top">
       <div class="av-col"><div class="av-card${mode === 'ajout' ? ' ajout' : ''}" data-av="carte">${M ? '<span class="av-cr">' : ''}<img src="${esc(C.faces[face] || '')}" alt="" draggable="false">${M ? '</span>' : ''}${ici.map(mk).join('')}</div>${seg}</div>
       <div class="box av-sum">${R.personnes ? `<div class="small">${esc(R.personnes > 1 ? fmt(T.avisDe, R.personnes) : T.avisDe1)}</div>
         ${R.note != null ? `<div class="av-big"><b>${nb(R.note)}</b> <span class="small">${esc(T.auMieux)}</span></div>` : ''}
@@ -115,7 +204,7 @@
         : `<div class="small">${esc(T.aucun)}</div>`}
         <button type="button" class="btn p s" data-av="ajout">${mode === 'ajout' ? esc(T.annuler) : '＋ ' + esc(T.pointer)}</button>
         <button type="button" class="lnk" data-av="ctr">${esc(T.ajCtr)}</button></div></div>
-      ${mode === 'ajout' ? `<div class="small av-hint">${esc(T.touche)}</div>` : ''}
+      ${mode === 'ajout' ? `<div class="small av-hint">${esc(T.touche)}</div>` : ''}`}
       ${D.length ? `<div class="list av-list">${D.map((d, i) => row(d, i + 1)).join('')}</div><div class="row sp small"><span>${esc(T.legende)}</span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`
         : `<div class="row sp small"><span></span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`}
       <div class="row"><button type="button" class="btn s${moi.dt ? ' on' : ''}" data-av="doute" aria-pressed="${moi.dt}">${esc(moi.dt ? '✓ ' + T.doute : T.doute)}</button><span class="small">${esc(T.douteS)}</span></div>
@@ -169,31 +258,17 @@
     let el = document.getElementById('av-ctr');
     if (!ctrEd) { if (el) el.remove(); const v = document.getElementById('av-dim'); if (v && !feuille) v.remove(); return; }
     if (!document.getElementById('av-dim')) document.body.insertAdjacentHTML('beforeend', '<div id="av-dim" class="av-dim" data-av="fermer"></div>');
-    if (!el) { el = document.createElement('div'); el.id = 'av-ctr'; el.className = 'av-sheet av-ctr' + (M ? ' fin' : ''); document.body.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.id = 'av-ctr'; el.className = 'av-sheet av-ctr'; document.body.appendChild(el); }
     const E = ctrEd, L = E.l[E.f], m = mesure(L, E.f), a = (C.appli || {})[E.f];
-    const ln = (k, cls, pos, v) => `<i class="av-ln ${cls}${C.seul ? ' w' : ''} ${v ? 'v' : 'h'}" data-ln="${k}" style="${v ? 'left' : 'top'}:${px(pos)}%"></i>`;
+    const ln = (k, cls, pos, v) => `<i class="av-ln ${cls} ${v ? 'v' : 'h'}" data-ln="${k}" style="${v ? 'left' : 'top'}:${px(pos)}%"></i>`;
     el.innerHTML = `<div class="av-grab"></div><div class="row sp"><b class="h2">${esc(T.ctrT)}</b>${faces.length > 1 ? `<div class="av-seg">${faces.map(k => `<button type="button" data-av="cface" data-v="${k}" class="${k === E.f ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : ''}</div>
       <div class="av-cc" id="av-cc"><img src="${esc(C.faces[E.f])}" alt="" draggable="false">
         ${ln('bl', 'b', L.bl, 1)}${ln('br', 'b', L.br, 1)}${ln('bt', 'b', L.bt, 0)}${ln('bb', 'b', L.bb, 0)}${ln('gl', 'g', L.gl, 1)}${ln('gr', 'g', L.gr, 1)}${ln('gt', 'g', L.gt, 0)}${ln('gb', 'g', L.gb, 0)}</div>
-      ${M ? fin(L) : `<div class="small" style="text-align:center">${esc(C.seul ? T.ctrAideB : T.ctrAide)}</div>`}
+      <div class="small" style="text-align:center">${esc(T.ctrAide)}</div>
       <div class="box"><div class="row sp"><span class="small">${esc(T.ctrT)}</span><b class="num">${m ? rat(m.lr, m.tb) : '–'}</b></div>${a ? `<div class="row sp"><span class="small">${esc(T.ctrApp)}</span><span class="small num">${nb(a.lr)}/${nb(Math.round((100 - a.lr) * 10) / 10)} · ${nb(a.tb)}/${nb(Math.round((100 - a.tb) * 10) / 10)}</span></div>` : ''}</div>
       <div class="row sp"><button type="button" class="btn s" data-av="fermer">${esc(T.annuler)}</button><div class="row"><span class="small">${esc(T.unAvis)}</span><button type="button" class="btn p" data-av="cenvoyer"${m ? '' : ' disabled'}>${esc(T.envoyer)}</button></div></div>`;
   }
-  // Réglage fin (centrage seul) : un côté à la fois, agrandi ; on glisse un des deux traits, ou on l'avance pas à pas
   const CLE = [['bl', 'gl'], ['bt', 'gt'], ['br', 'gr'], ['bb', 'gb']];
-  const finTaille = () => { const w = Math.min(320, innerWidth - 32 - 2 * 44 - 16); return [w, 128]; };
-  function finEchelle(L) { const E = ctrEd, i = E.c || 0, v = !(i % 2), [w, h] = finTaille(), [a, b] = CLE[i], d = Math.max(1, Math.abs(L[a] - L[b])) / (100 + 2 * M); if (!E.z) E.z = { W: Math.min(1700, (v ? w : h * 63 / 88) / d / 1.8), m: (L[a] + L[b]) / 2 }; return E.z; }
-  function finLoupe(L) { const E = ctrEd, i = E.c || 0, [w, h] = finTaille(), z = finEchelle(L), [a, b] = CLE[i]; return loupe(E.f, !(i % 2), z.m, z.W, w, h, [['w' + (E.t ? ' on' : ''), L[a]], ['g' + (E.t ? '' : ' on'), L[b]]]); }
-  function fin(L) { const E = ctrEd, i = E.c || 0, [w, h] = finTaille(), f = i % 2 ? ['↑', '↓'] : ['←', '→'];
-    return `<div class="av-seg av-cot">${T.cotes.map((n, k) => `<button type="button" data-av="cote" data-v="${k}" class="${k === i ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
-      <div class="av-fin"><button type="button" class="btn" data-av="pas" data-v="-1" aria-label="${esc(T.plus[0])}">${f[0]}</button><div class="av-lp" id="av-lp" style="width:${w}px;height:${h}px">${finLoupe(L)}</div><button type="button" class="btn" data-av="pas" data-v="1" aria-label="${esc(T.plus[1])}">${f[1]}</button></div>`; }
-  // Un trait a bougé : la photo, la loupe et la mesure suivent, sans tout redessiner sous le doigt
-  function pose(k, val) {
-    const L = ctrEd.l[ctrEd.f]; L[k] = Math.round(Math.max(-M, Math.min(100 + M, val)) * 100) / 100;
-    const el = document.querySelector(`.av-ln[data-ln="${k}"]`); if (el) el.style[/[lr]$/.test(k) ? 'left' : 'top'] = px(L[k]) + '%';
-    const lp = document.getElementById('av-lp'); if (lp) lp.innerHTML = finLoupe(L);
-    const m = mesure(L, ctrEd.f), n = document.querySelector('#av-ctr .num'), e = document.querySelector('#av-ctr [data-av="cenvoyer"]'); if (n) n.textContent = m ? rat(m.lr, m.tb) : '–'; if (e) e.disabled = !m;
-  }
   // Bordures inégales par dessin (e-Card…) : l'appli en tient compte dans sa mesure, le même écart s'ajoute à celle du visiteur
   function mesure(L, f) {
     const m = brute(L), a = (C.appli || {})[f], v = a && a.l, o = m && v && brute({ bl: v[0], gl: v[1], gr: v[2], br: v[3], bt: v[4], gt: v[5], gb: v[6], bb: v[7] });
@@ -215,41 +290,49 @@
   // Glisser un trait
   let drag = null;
   document.addEventListener('pointerdown', e => {
-    const lp = ctrEd && e.target.closest('#av-lp');
-    if (lp) { // le trait le plus proche du doigt, déplacé à l'échelle de la loupe
-      const L = ctrEd.l[ctrEd.f], i = ctrEd.c || 0, v = !(i % 2), z = finEchelle(L), r = lp.getBoundingClientRect(), T1 = (v ? z.W : z.W * 88 / 63) / (100 + 2 * M), p = z.m + (v ? e.clientX - r.left - r.width / 2 : e.clientY - r.top - r.height / 2) / T1;
-      ctrEd.t = Math.abs(L[CLE[i][0]] - p) < Math.abs(L[CLE[i][1]] - p) ? 1 : 0; const k = CLE[i][ctrEd.t ? 0 : 1];
-      drag = { k, v, fin: T1, d: v ? e.clientX : e.clientY, o: L[k] }; lp.setPointerCapture && lp.setPointerCapture(e.pointerId); pose(k, L[k]); e.preventDefault(); return;
-    }
     const t = e.target.closest('.av-ln'); if (!t || !ctrEd) return;
     const box = document.getElementById('av-cc').getBoundingClientRect(); drag = { k: t.dataset.ln, v: t.classList.contains('v'), box };
     t.setPointerCapture && t.setPointerCapture(e.pointerId); e.preventDefault();
-    if (M) { const c = CLE.findIndex(x => x.includes(drag.k)); if (c !== (ctrEd.c || 0)) ctrEd.z = null; ctrEd.c = c; ctrEd.t = drag.k[0] === 'b' ? 1 : 0; }
   });
   document.addEventListener('pointermove', e => {
-    if (!drag) return; if (drag.fin) { pose(drag.k, drag.o + ((drag.v ? e.clientX : e.clientY) - drag.d) / drag.fin); return; }
+    if (!drag) return;
     const b = drag.box, p = drag.v ? (e.clientX - b.left) / b.width * 100 : (e.clientY - b.top) / b.height * 100;
-    if (M) { pose(drag.k, p * (100 + 2 * M) / 100 - M); return; }
     ctrEd.l[ctrEd.f][drag.k] = Math.round((Math.max(0, Math.min(100, p)) * (100 + 2 * M) / 100 - M) * 10) / 10;
     const el = document.querySelector(`.av-ln[data-ln="${drag.k}"]`); if (el) el.style[drag.v ? 'left' : 'top'] = px(ctrEd.l[ctrEd.f][drag.k]) + '%';
     const m = mesure(ctrEd.l[ctrEd.f], ctrEd.f), nEl = document.querySelector('#av-ctr .num'); if (nEl) nEl.textContent = m ? rat(m.lr, m.tb) : '–';
   });
-  document.addEventListener('pointerup', () => { if (drag) { drag = null; if (ctrEd) ctrEd.z = null; ctrDessine(); } });
+  document.addEventListener('pointerup', () => { if (drag) { drag = null; ctrDessine(); } });
 
   document.addEventListener('input', e => { const i = e.target.closest('[data-av-in]'); if (i && feuille) { feuille.a = i.value; const b = document.querySelector('#av-sheet [data-av="envoyer"]'); if (b) b.disabled = !i.value.trim(); } });
   document.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'carte') {
       if (mode !== 'ajout') return; const r = b.getBoundingClientRect();
-      const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+      // Centrage seul : la photo déborde de la carte, la place du défaut se compte sur la carte
+      const pl = v => Math.round((C.seul ? Math.max(0, Math.min(100, v * (100 + 2 * M) - M)) : v * 100) * 10) / 10, x = pl((e.clientX - r.left) / r.width), y = pl((e.clientY - r.top) / r.height);
       feuille = { f: face, x, y, t: '', a: '', n: moi.n }; mode = ''; dessine(); return;
     }
     if (a === 'face') { face = b.dataset.v; choix = -1; dessine(); return; }
+    if (a === 'zoom') { if (!Z) zoomOuvre(false); return; }
+    if (a === 'zferme') { zoomFerme(); return; }
+    if (a === 'zcote') { zoomCote(+b.dataset.v); return; }
+    if (a === 'zpas') { zoomVers(Z.W * (b.dataset.v > 0 ? 1.6 : 1 / 1.6), Z.s.clientWidth / 2, Z.s.clientHeight / 2); return; }
+    if (a === 'ztrait') { zoomPas(+b.dataset.v); return; }
+    if (a === 'zface') { Z.f = b.dataset.v; const i = Z.i; zoomEcran(); if (i >= 0) zoomCote(i); else zoomPlein(); return; }
+    if (a === 'juste') zoomFerme();
+    if (a === 'ctr' && C.seul) { if (Z) { face = Z.f; const i = Z.i; Z.ed = true; zoomEcran(); zoomCote(Math.max(0, i)); } else zoomOuvre(true); return; }
+    if (a === 'cenvoyer' && Z) {
+      const m = mesure(Z.l[Z.f], Z.f); if (!m) return;
+      if (mien) { location.href = `/#/analyses?reprendre=${C.code}&face=${Z.f}&l=${m.l.join('_')}`; return; }
+      const av = { j: moi.j, c: moi.c }, c = Object.assign({}, moi.c, { [Z.f]: m }); Z.touche.forEach(k => { const x = mesure(Z.l[k], k); if (x) c[k] = x; });
+      b.disabled = true; moi.j = 0; moi.c = c; choix = -1; if (await envoyer('')) zoomFerme(); else { Object.assign(moi, av); b.disabled = false; } return;
+    }
+    if ((a === 'juste' || a === 'changer') && mien) { valider(a === 'juste'); choix = -1; voteDessine(); return; }
     if (a === 'juste') { vote.querySelectorAll('button').forEach(x => { x.disabled = true; }); const c = moi.c; moi.j = 1; moi.c = {}; if (!await envoyer('')) { moi.j = 0; moi.c = c; voteDessine(); } return; }
     if (a === 'changer') { const v = { j: moi.j, c: moi.c }; moi.j = 0; moi.c = {}; choix = -1; if (!await envoyer('')) { Object.assign(moi, v); voteDessine(); } return; }
     if (a === 'gr') { choix = +b.dataset.v; voteDessine(); return; }
     if (a === 'quig') { const g = (((R.centrage || {})[face] || {}).g || [])[choix]; if (g) { qui = { g }; quiDessine(); } return; }
-    if (a === 'defaut') { autres = true; root.hidden = false; dessine(); root.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (a === 'defaut') { autres = true; root.hidden = false; mode = mode === 'ajout' ? '' : 'ajout'; dessine(); if (mode) vote.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (a === 'ajout') { mode = mode === 'ajout' ? '' : 'ajout'; dessine(); return; }
     if (a === 'voir') { const r = document.getElementById('av-' + b.dataset.id); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1200); } return; }
     if (a === 'type') { feuille.t = b.dataset.v; feuilleDessine(); return; }
@@ -268,9 +351,7 @@
     if (a === 'doute') { moi.dt = !moi.dt; dessine(); await envoyer(moi.dt ? T.douteOn : ''); return; }
     if (a === 'signaler') { try { await api('signaler', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(app ? { app } : {}) }); toast(T.signale); } catch (er) { toast(T.erreur); } return; }
     if (a === 'ctr') { const l = {}; faces.forEach(k => { l[k] = traits(k); }); ctrEd = { f: face, l }; dessine(); return; }
-    if (a === 'cote') { ctrEd.c = +b.dataset.v; ctrEd.z = null; ctrDessine(); return; }
-    if (a === 'pas') { const k = CLE[ctrEd.c || 0][ctrEd.t ? 0 : 1]; pose(k, ctrEd.l[ctrEd.f][k] + .05 * b.dataset.v); return; } // environ un demi-point
-    if (a === 'cface') { ctrEd.z = null; ctrEd.f = b.dataset.v; ctrDessine(); return; }
+    if (a === 'cface') { ctrEd.f = b.dataset.v; ctrDessine(); return; }
     if (a === 'cenvoyer') { const m = mesure(ctrEd.l[ctrEd.f], ctrEd.f); if (!m) return; const av = { j: moi.j, c: moi.c }; moi.j = 0; moi.c = Object.assign({}, moi.c, { [ctrEd.f]: m }); ctrEd = null; if (!await envoyer(vote ? '' : T.merci)) { Object.assign(moi, av); dessine(); } return; }
   });
 
