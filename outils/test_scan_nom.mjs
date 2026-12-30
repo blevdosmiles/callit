@@ -27,6 +27,10 @@ const r = await page.evaluate(() => {
     estragon: F(estragon, dessin(leurres)), demande: demande(estragon, dessin(leurres)),
     sansNom: F('oY\n| i', dessin(leurres)).keys[0],
     net: F('Chikorita 70 @', dessin([['en:sv01:157', 10]], { sure: true, gap: 34 })),
+    // À dessin identique, la langue lue, sinon celle de la personne, sinon celle de l'appli (30/12/2026, Ectoplasma VMAX français)
+    region: (() => { const im = (d1, d2) => dessin([['ja:SCD:091', d1], ['en:swsh8:157', d2]]), l = ['ja:SCD:091', 'en:swsh8:157'].map(C), t = (i, run) => scanRegionDevant(l, i, run || {})[0].key.slice(0, 2);
+      const garde = localStorage.getItem('scanRegion'), pose = v => v ? localStorage.setItem('scanRegion', v) : localStorage.removeItem('scanRegion'); pose('');
+      const r = [t(im(38, 40)), t(im(8, 10)), t(im(38, 50)), t(im(8, 14), { regLu: 'en' })]; pose('ja'); r.push(t(im(38, 40))); pose(garde); return r.join(' '); })(),
     // « Évolution de : Reptincel » cite un autre Pokémon (30/12/2026, Méga-Dracaufeu X-ex doré donné Reptincel)
     cite: ['NIVEAU2\nga: DracaufeuX (2\nÉvolution de : Reptincel', 'x\nEvolutionde:Reptincel | La forme', 'x\nEvolves from Charmeleon', 'x\nEntwickelt sich aus Glutexo', 'x\nSi evolve da Charmeleon'].map(x => { const m = matchScan(x); return m.noms.length + m.results.filter(c => c.dex === 5).length; }),
     encens: sansEvolution('Encens Évolution\nObjet') + '|' + sansEvolution('Évolution Raichu 90').replace(/\s+/g, ' '),
@@ -55,6 +59,7 @@ t('dessin sûr mais moins net, autre nom lu : pas ajoutée, que des Chikorita', 
 t('« 08/088 » lu deux fois : Tarragon 085/088', r.bouts === 'en:me03:085');
 t('un numéro de promo sans total ne compte pas', !r.unBout.sure && !r.unBout.rang.length);
 t('« 005/088 » lu : ' + r.egaux, r.egaux === null || r.egaux === 'en:me03:005');
+t('à dessin identique, ordre des langues : ' + r.region, r.region === 'en ja ja en ja');
 t('« Évolution de : Reptincel » : aucun Reptincel proposé ' + r.cite, r.cite.every(n => n === 0));
 t('« Encens Évolution » garde son texte ' + r.encens, r.encens === 'Encens Évolution\nObjet|Évolution Raichu 90');
 t('un vrai Reptincel reste un Reptincel', r.vraiReptincel.join() === 'reptincel');

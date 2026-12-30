@@ -6542,6 +6542,40 @@ function scanRegion(text, ja) {
   if (ouest >= 2) return 'en';
   return !ouest && kana.length >= SCAN_KANA && mots <= 6 ? 'ja' : '';
 }
+/* Occidentale ou japonaise ? (30/12/2026, Ectoplasma VMAX français de Florian : à dessin identique, la japonaise passait devant,
+   et les 10 s s'écoulaient avant que le texte soit lu.) Une seule lecture, celle du texte des attaques (bas de la carte, 1 000 px),
+   faite seulement quand le même dessin existe dans les deux régions. Mesuré sur 103 photos : 26 japonaises sur 26 sans un mot
+   occidental, 33 VMAX occidentales lues sur 39. Renvoie { reg : 'en' ou '', text } ; '' = pas lu, pas « japonaise ». */
+async function scanRegionVite(file) {
+  const card = await carteDroite(file); if (!card) return { reg: '', text: '' };
+  const w = await getOcr(), W = card.naturalWidth, H = card.naturalHeight, c = document.createElement('canvas'); c.width = 1000; c.height = Math.round(0.5 * H * 1000 / W);
+  const g = c.getContext('2d'); g.filter = 'grayscale(1)'; g.drawImage(card, 0, 0.45 * H, W, 0.5 * H, 0, 0, c.width, c.height);
+  await w.setParameters({ tessedit_pageseg_mode: '6' });
+  const text = (await w.recognize(c)).data.text || '';
+  return { reg: scanRegion(text, '') === 'en' || langueTexte(text) ? 'en' : '', text };
+}
+// Les cartes au même dessin que la première, d'après l'empreinte : [{ c, d }]
+function scanMemesImages(im) {
+  if (!im || !im.list || !im.list.length) return [];
+  const a = im.list[0], E = window.CallItEmpreinte, sur = new Set(im.sure ? im.group : []);
+  // Des cartes japonaises (decks SI…) n'ont pas de n° de Pokédex dans la base : même illustrateur, et pas deux Pokémon différents
+  const memeArt = c => c.i != null && c.i === a.c.i && !!(c.dex || a.c.dex) && (!c.dex || !a.c.dex);
+  return im.list.filter(x => x === a || sur.has(x.c) || (x.d <= a.d + 20 && (memeCarte(x.c, a.c) || memeArt(x.c) || (E && E.memeDessin && E.memeDessin(a.c, x.c) === true))));
+}
+const deuxRegions = xs => xs.some(x => x.c.set && x.c.set.reg === 'en') && xs.some(x => x.c.set && x.c.set.reg === 'ja');
+/* Carte pas sûre : à dessin identique, d'abord la langue lue sur la carte, sinon le dernier choix ou les réglages de la personne,
+   sinon la langue de l'appli. Ce dernier indice est faible : il ne sert que si le dessin ne tranche pas (photo difficile, et écart
+   de 4 au plus). Sur une photo nette, le dessin garde la main, sinon de vraies japonaises reculaient. */
+function scanRegionDevant(list, im, run) {
+  if (GAME !== 'pkm' || !list || list.length < 2 || !im) return list;
+  const xs = scanMemesImages(im), tete = list[0], t = xs.find(x => x.c === tete); if (!t || !tete.set || !deuxRegions(xs)) return list;
+  const pref = run.regLu ? null : scanRegionPref(), appli = String(UI || '').slice(0, 2);
+  const reg = run.regLu || (pref && pref.reg) || (appli && !ASIA.has(appli) ? 'en' : ''), faible = !run.regLu && !pref;
+  if (faible && t.d <= 24) return list;
+  if (!reg || tete.set.reg === reg) return list;
+  const dev = xs.filter(x => x.c.set && x.c.set.reg === reg && list.includes(x.c) && (!faible || x.d - t.d <= 4)).map(x => x.c);
+  return dev.length ? [...dev, ...list.filter(c => !dev.includes(c))] : list;
+}
 // Numéro « 102/193 » lu sur la photo qui correspond à cette carte (numéro et nombre de cartes du set)
 function scanNumLu(c, text) {
   const t = norm(text || '');
@@ -6728,8 +6762,15 @@ async function scanBoite(card, w) {
   } catch (e) { /* rien lu */ } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
   return code ? { code, l } : null;
 }
-// La carte de la photo remise droite, pour lire son petit texte du bas
-async function carteDroite(file, souple) {
+// La carte de la photo remise droite, pour lire son petit texte du bas ; redressée une seule fois par photo (30/12/2026), sauf
+// si la personne vient de la cadrer (callitQ)
+const DROITES = new WeakMap();
+function carteDroite(file, souple) {
+  const vu = DROITES.get(file) || [], x = vu.find(v => v.souple === !!souple && v.q === file.callitQ); if (x) return x.p;
+  const p = redresserCarte(file, souple); DROITES.set(file, [...vu.filter(v => v.q === file.callitQ), { souple: !!souple, q: file.callitQ, p }]);
+  return p;
+}
+async function redresserCarte(file, souple) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
   const url = URL.createObjectURL(file); let card = null;
@@ -7048,7 +7089,8 @@ async function runScan(file, o) {
   // Tampon vu : seulement ces réimpressions. Cherché et pas vu : pas de réimpression à tampon dans la liste
   if (run.tampons) run.partiel = run.tampons;
   if (run.ctx && run.vuFait) run.ctx.sansTampon = !!(run.im && run.im.how === 'carte' && !(run.vuTp && run.vuTp.score >= 0.7));
-  scanState = { status: 'fini', lent: true, text: '', results: scanPlausibles((run.partiel || []).filter(Boolean), run.im, run.ctx || {}).slice(0, 30), nums: [], sure: !!run.lu && (run.vuFait || !scanTampons(run.lu).length), langs: [], photo, ...(run.reste ? { reste: true } : {}) };
+  if (run.ctx && run.regLu) run.ctx.reg = run.regLu; // texte occidental lu : pas les japonaises
+  scanState = { status: 'fini', lent: true, text: '', results: scanPlausibles(run.lu ? run.partiel : scanRegionDevant((run.partiel || []).filter(Boolean), run.im, run), run.im, run.ctx || {}).slice(0, 30), nums: [], sure: !!run.lu && (run.vuFait || !scanTampons(run.lu).length), langs: [], photo, ...(run.reste ? { reste: true } : {}) };
   scanRend();
   scanReleve('lent', scanState.results, 'lent');
   if (scanState.photo && !scanState.results.length && scanIaReady() && CallItIA.auto && CallItIA.auto()) scanIa();
@@ -7087,7 +7129,20 @@ async function runScanLecture(file, run) {
     let gem = null; if (im && im.list && !(tot && tot.sure)) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
     // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
     if (!gem && !(tot && tot.sure) && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
-    if (tot && tot.sure) { codeVu = true; text = tot.text; m = avecCode(tot.cartes[0]); ctx.garde = tot.cartes.slice(); }
+    // Même dessin en occidental et en japonais : le texte de la carte tranche, avant de chercher le numéro
+    let vite = null;
+    if (GAME === 'pkm' && !gem && !tot && im && im.sure && !((scanRegionPref() || {}).reg === 'ja' && scanRegionPref().sur) && deuxRegions(scanMemesImages(im))) {
+      try { vite = await scanRegionVite(file); } catch (e) { vite = null; }
+      if (scanState !== run) return;
+      if (vite && vite.reg) {
+        run.regLu = ctx.reg = vite.reg; run.partiel = scanRegionDevant(run.partiel, im, run);
+        { const g = [...im.group, ...autreRegion, ...scanMemesImages(im).map(x => x.c)].filter((c, i, l) => c.set && c.set.reg === 'en' && l.indexOf(c) === i); if (g.length) { im.group = g; autreRegion.length = 0; } }
+      }
+    }
+    // Dessin sûr, texte occidental, une seule édition occidentale de ce dessin : c'est elle
+    const seule = vite && vite.reg && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART && !scanSoeurs(im.group).some(c => c.set && c.set.reg === 'en' && !CallItEmpreinte.aImage(c.key)) ? im.group[0] : null;
+    if (seule) { codeVu = true; text = vite.text; m = avecCode(seule); ctx.garde = [seule]; run.lu = seule; }
+    else if (tot && tot.sure) { codeVu = true; text = tot.text; m = avecCode(tot.cartes[0]); ctx.garde = tot.cartes.slice(); }
     else if (gem) { codeVu = true; m = avecCode(gem); ctx.garde = [gem]; ctx.memes = [gem]; run.lu = gem; }
     else if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
       /* Dessin net : le numéro est lu quand même (23/12/2026), parmi cette carte et ses autres éditions. Pas lu en 1,5 s : le dessin
@@ -7120,7 +7175,8 @@ async function runScanLecture(file, run) {
     if (!m && scanState === run) {
       const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]);
       const { data } = await w.recognize(cv);
-      text = data.text || ''; mt = matchScan(text); m = fuseScan(mt, im);
+      text = data.text || ''; if (!run.regLu && (scanRegion(text, '') === 'en' || langueTexte(text))) run.regLu = 'en'; // langue sue même si les 10 s s'écoulent ensuite
+      mt = matchScan(text); m = fuseScan(mt, im);
     }
     if (m) run.partiel = m.results;
     if (!m) m = fuseScan(mt, im);
@@ -7322,7 +7378,8 @@ async function runScanLecture(file, run) {
     if (parNum && !m.sure) m = { ...m, results: [parNum, ...m.results.filter(c => c !== parNum)] };
     // Les cartes impossibles sont retirées, la carte sûre et les éditions à départager gardées
     if (artP && !m.sure) await Promise.race([artP, new Promise(ok => setTimeout(ok, 1500))]);
-    ctx.reg = scanRegion(text, ja) || (langueTexte(text) ? 'en' : '');
+    ctx.reg = scanRegion(text, ja) || (langueTexte(text) ? 'en' : '') || run.regLu || '';
+    if (!m.sure && !parNum && !ctx.garde.length) m = { ...m, results: scanRegionDevant(m.results, im, run) };
     ctx.sansTampon = !!(run.vuFait && im && im.how === 'carte' && !(run.vuTp && run.vuTp.score >= 0.7));
     ctx.garde.push(...(m.sure ? [m.results[0]] : []), ...m.results.slice(0, jumelles || tpEd || 0));
     m = { ...m, results: scanPlausibles(m.results, im, ctx) };
