@@ -2577,7 +2577,7 @@ function ctrRepart() {
    du recto sont replacés pour ce type, comme si on l'avait choisi à la main (Jérémie, 4/12/2026 : « ça s'adaptait pas tout le temps »). */
 // Traits posés par l'appli, par photo : la carte reconnue après coup ne remplace que ceux-là, jamais un trait déplacé ou
 // validé par la personne pendant la lecture (26/12/2026)
-const ctrAuto = (src, L) => { (CTR.auto = CTR.auto || new Map()).set(src, L.join()); };
+const ctrAuto = (src, L) => { (CTR.auto = CTR.auto || new Map()).set(src, L.join()); if (window.CallItOr) CallItOr.suite(); };
 const ctrTouche = (src, L) => !!((CTR.vu && CTR.vu.has(src)) || (CTR.auto && CTR.auto.has(src) && CTR.auto.get(src) !== L.join()));
 // Type commun à toutes les cartes proposées (« Laquelle est-ce ? ») : la mesure n'attend pas que la personne choisisse
 function ctrTypeProbable(l) {
@@ -2587,6 +2587,7 @@ function ctrTypeProbable(l) {
   return L.every(c => t(c) === t(L[0])) || (L[1] && L[0].dex && L[0].dex === L[1].dex && t(L[1]) === t(L[0])) ? L[0].key : '';
 }
 function ctrAdapteType(avant) {
+  if (window.CallItOr) CallItOr.suite(); // carte dorée : traits posés d'après son image officielle (centrage-or.js)
   if (CTR.type === avant) return;
   const lit = src => (CTR.img === src ? CTR.L : ((CTR.faces.recto || {}).img === src ? CTR.faces.recto.L : null));
   const redo = src => { const img = new Image(); img.onload = () => {
