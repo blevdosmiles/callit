@@ -357,7 +357,7 @@
   let IM = { k: '', url: '' };
   function imageResultat(sansModif) {
     const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
-    const k = [UI, CTR.key, CTR.type, ...FACES.map(f => (LOf(f) || []).join())].join('|');
+    const k = [UI, CTR.key, CTR.type, ...FACES.map(f => okF(f) ? (LOf(f) || []).join() : '')].join('|');
     if (IM.k !== k) {
       if (IM.url) URL.revokeObjectURL(IM.url); const moi = IM = { k, url: '' };
       ctrShareImage(UI, rr, rv, null).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { const c = app.querySelector('.vc-image'); if (c) c.outerHTML = dalle(); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
