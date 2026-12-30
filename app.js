@@ -992,6 +992,11 @@ function cardName(c, lang) {
   for (const l of order) if (n[l]) return n[l];
   return '?';
 }
+/* Nom et set dans la langue de celui à qui on envoie l'image ou le lien de l'analyse (Jérémie, 30/12/2026 : « Ectoplasma obscur »
+   sur l'image italienne d'une Dark Gengar). Carte sans nom dans cette langue : celui des cartes du même nom anglais, puis l'anglais,
+   jamais le français par défaut. */
+const nomPartage = (c, l) => c.n[l] || nomLocal(c, l) || c.n.en || (PKM && c.set.reg === 'ja' && c.dex && nomEspece(c, l)) || cardName(c, l);
+const setPartage = (s, l) => s.name[l] || s.name.en || setName(s);
 const speciesFr = c => (c.dex && DB.species[c.dex]) || '';
 // Nom de l'espèce dans la langue des noms de cartes (DB.species est en français) : le nom le plus fréquent
 // des cartes de ce n° de Pokédex dans cette langue (« Mudkip » et pas « Gobou » en anglais)
@@ -3718,6 +3723,8 @@ async function ctrLink(rr, rv, lang) {
   // Corrigée par le propriétaire : la page du lien le dit, avec la note de l'appli (defauts.js)
   if (N.corr && N.corr.reel) d.appli = Math.min(G.psa, N.corr.hi);
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
+  // La page du lien s'ouvre dans la langue du visiteur : le nom et le set de la carte dans chacune (sans effet sur la clé du lien, k)
+  if (c) { d.noms = {}; d.infos = {}; SHARE_LANGS.forEach(l => { d.noms[l] = nomPartage(c, l); d.infos[l] = [setPartage(c.set, l), numLabel(c)].filter(Boolean).join(' · '); }); }
   d.pub = S.avisPub !== false;
   // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
   if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
@@ -4140,9 +4147,9 @@ async function ctrShareImage(lang, rr, rv, link) {
   const bw = Math.max(w1, w2) + 32, bx = W - P - bw, by = 42;
   g.lineWidth = 2; g.strokeStyle = green; rr2(bx, by, bw, 70, 14); g.stroke();
   g.textAlign = 'right'; g.fillStyle = green; g.font = `700 20px ${sans}`; g.fillText(l1, bx + bw - 16, by + 30); g.fillStyle = ink; g.font = `600 21px ${sans}`; g.fillText(l2, bx + bw - 16, by + 57);
-  const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, nl = CTR.lang || lang;
-  const nm = c ? cardName(c, nl) : sc ? sc.name || '' : '';
-  const info = c ? [c.set.name[nl] || setName(c.set), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', CTR.lang ? (t => ['fr', 'it', 'es'].includes(lang) ? t.toLowerCase() : t)(T((LANG[CTR.lang] || {}).name || CTR.lang)) : ''].filter(Boolean).join(', ') : sc ? sc.sub || '' : '';
+  const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
+  const nm = c ? nomPartage(c, lang) : sc ? sc.name || '' : '';
+  const info = c ? [setPartage(c.set, lang), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', CTR.lang ? (t => ['fr', 'it', 'es'].includes(lang) ? t.toLowerCase() : t)(T((LANG[CTR.lang] || {}).name || CTR.lang)) : ''].filter(Boolean).join(', ') : sc ? sc.sub || '' : '';
   const cw = 2 * (W / 2 - Math.max(bx > W / 2 ? W - bx : 0, lx + 140) - 16);
   g.textAlign = 'center'; g.fillStyle = ink;
   if (nm) { g.font = `700 38px ${serif}`; g.fillText(fit(nm, cw), W / 2, info ? 82 : 92); }
@@ -4186,8 +4193,8 @@ async function ctrShareImage(lang, rr, rv, link) {
       g.translate(tx, dy + dh / 2); g.rotate(gauche ? -Math.PI / 2 : Math.PI / 2); g.font = `500 17px ${sans}`; g.fillStyle = neb ? 'rgba(255,255,255,.86)' : muted; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(fit(t, dh - 2 * a - 20), 0, 0); g.restore();
     }
-    // « Recto  ↔ 49/51  ↕ 56/44 »
-    let x = left + 2; const y = top + slotH + 40; g.textAlign = 'left';
+    // « Recto  ↔ 49/51  ↕ 56/44 » : 16 px sous le bloc des photos (Jérémie, 30/12/2026 : « un peu proche du bloc »)
+    let x = left + 2; const y = top + slotH + 57; g.textAlign = 'left';
     g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Recto' : 'Verso'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
     [['↔', r.lr], ['↕', r.tb]].forEach(([ar, v]) => {
       g.fillStyle = muted; g.font = `600 26px ${sans}`; g.fillText(ar, x, y); x += g.measureText(ar).width + 6;
@@ -4203,7 +4210,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     const segs = [[T('Seuils recto :'), muted], ['50/50', 'pill'], [' ' + T('parfait'), ink], ['●', green], ['55/45 PSA 10', ink], ['●', amber], ['60/40 PSA 9', ink], ['●', brick], [T('au-delà'), ink], [T('au verso, 75/25 suffit pour un PSA 10'), muted, 'italic ']];
     let fs = 18; const meas = () => segs.reduce((a, [t, col, st]) => { g.font = `${st || ''}${col === 'pill' ? 700 : 500} ${fs}px ${sans}`; return a + g.measureText(t).width + (col === 'pill' ? 14 : 0) + 12; }, -12);
     while (fs > 13 && meas() > W - 2 * P) fs--;
-    let x = (W - meas()) / 2; const y = top + slotH + 80; g.textAlign = 'left';
+    let x = (W - meas()) / 2; const y = top + slotH + 90; g.textAlign = 'left';
     segs.forEach(([t, col, st], n) => {
       g.font = `${st || ''}${col === 'pill' ? 700 : 500} ${fs}px ${sans}`; const tw = g.measureText(t).width;
       if (col === 'pill') { g.fillStyle = green; rr2(x, y - fs + 1, tw + 14, fs + 7, 6); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x + 7, y); x += tw + 14; }
@@ -4232,7 +4239,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     !dn ? ['ctr', T('Centrage'), null, T('Non compté'), T('Carte courbée : centrage approximatif')] : [rr, rv].some(r => r && r.approx) ? ['ctr', T('Centrage'), null, T('Approximatif'), T(rr && rr.approx && rv && rv.approx ? 'Carte courbée : centrage approximatif' : rr && rr.approx ? 'Recto courbé : centrage approximatif' : 'Verso courbé : centrage approximatif')] : ['ctr', T('Centrage'), dn.n, T(ctrMot('ctr', dn.n)), dn.n === 10 ? T('Centré au recto et au verso') : T(dn.dir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', T(dn.face), dn.txt)],
     ...['coins', 'bords', 'surface'].map(k => { const r = crit(k), lab = T({ coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k]); return r ? [k, lab, n10[k], T(ctrMot(k, n10[k])), (r.s === 5 || r.propre) && !r.cor ? T('Rien de détecté, à vérifier sous d’autres angles') : r.txt] : [k, lab, null, T('À vérifier'), T('Pas vu sur cette photo')]; })
   ];
-  const sy = top + slotH + 104, rowH = 88, sh = rows.length * rowH + 12;
+  const sy = top + slotH + 110, rowH = 88, sh = rows.length * rowH + 12;
   g.fillStyle = '#ffffff'; rr2(P, sy, W - 2 * P, sh, 18); g.fill();
   rows.forEach(([k, lab, s, word, txt], n) => {
     const cy = sy + 6 + n * rowH + rowH / 2;
@@ -4279,7 +4286,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   // Corrigée par le propriétaire (defauts.js) : toujours dit, avec la note de l'appli (règle : jamais une correction présentée comme le résultat de l'appli)
   const NC0 = ctrNote().corr, NC = NC0 && NC0.reel ? NC0 : null;
   const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', !rv ? T('Verso pas mesuré.') : !rr ? T('Recto pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
-  const yf = Math.min(H - 30, by2 + bh + (NC ? 72 : 44));
+  const yf = Math.min(H - 26, by2 + bh + (NC ? 72 : 44));
   if (NC) { g.font = `600 20px ${sans}`; g.fillStyle = amber; g.fillText(fit('✎ ' + T('Corrigée par le propriétaire, note de l’appli : {0}', NC.lo < NC.hi ? `${NC.hi} (${T('plutôt {0} à {1}', NC.lo, NC.hi)})` : NC.hi), W - 2 * P), W / 2, yf - 30); g.font = `500 19px ${sans}`; g.fillStyle = muted; }
   g.fillText(fit(fine, W - 2 * P), W / 2, yf);
   return await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .9));

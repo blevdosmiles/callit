@@ -15,7 +15,7 @@
     const src = k => k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {};
     const f = [['recto', rr], ['verso', rv]].filter(x => x[1]).map(([k, r]) => ({ k, r, img: src(k).img, L: (src(k).L || []).slice() }));
     if (!f.length) return null;
-    const G = ctrGrades(rr, rv), cle = CTR.key, premiere = CTR.first, lg = CTR.lang, sansBord = CTR.type === 'full';
+    const G = ctrGrades(rr, rv), cle = CTR.key, premiere = CTR.first, sansBord = CTR.type === 'full';
     const D = await shareDict(lang), T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
     const pics = await Promise.all(f.map(x => charge(x.img))); if (pics.some(x => !x)) return null;
     try { await document.fonts.ready; } catch (e) {}
@@ -28,9 +28,9 @@
     // En haut : le logo, puis la carte
     g.textAlign = 'left'; g.font = `700 56px ${serif}`; g.fillStyle = encre; g.fillText('Call', P, 82); const lc = g.measureText('Call').width; g.fillStyle = vert; g.fillText('It!', P + lc, 82);
     const reste = W - 2 * P - lc - g.measureText('It!').width - 40;
-    const c = cle && BYKEY.get(cle), sc = !c && window.CallItSport ? CallItSport.agInfo(cle) : null, nl = lg || lang;
-    const nom = c ? cardName(c, nl) : sc && sc.name || T('Centrage mesuré');
-    const info = c ? [c.set.name[nl] || setName(c.set), numLabel(c), premiere && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
+    const c = cle && BYKEY.get(cle), sc = !c && window.CallItSport ? CallItSport.agInfo(cle) : null;
+    const nom = c ? nomPartage(c, lang) : sc && sc.name || T('Centrage mesuré');
+    const info = c ? [setPartage(c.set, lang), numLabel(c), premiere && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
     g.textAlign = 'right'; g.fillStyle = encre; g.font = `700 38px ${serif}`; g.fillText(tient(nom, reste), W - P, info ? 62 : 78);
     if (info) { g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(tient(info, reste), W - P, 98); }
 
