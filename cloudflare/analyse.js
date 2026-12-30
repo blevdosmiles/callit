@@ -8,8 +8,8 @@
 // Rangement : R2 (bucket callit-site), dossier analyses/. Rien de personnel : la photo de la carte et ses mesures.
 // Effacement : chaque heure (scheduled, wrangler.jsonc), tout ce qui a passé 7 jours, avis des visiteurs compris,
 // sauf les analyses gardées dans un compte (cloudflare/comptes.js : 50 dernières, effacées avec le compte).
-import { routesAvis, TA } from './avis.js';
-import { routesPoints } from './points.js';
+import { routesAvis, traits, TA } from './avis.js';
+import { routesPoints, PREMIERE } from './points.js';
 import { compteDe, vivante, estGardee, garder, renommer, codesGardes, routesCompte, jetonDe } from './comptes.js';
 
 const DUREE = 7 * 24 * 3600 * 1000;
@@ -28,6 +28,12 @@ const T = {
   es: { fond: 'Fondo de la carta', neb: 'Con nebulosa', sans: 'Sin nebulosa', orig: 'Foto original', dosNon: 'Reverso no fotografiado', verif: 'Defectos verificados por el propietario', corr: 'Corregida por el propietario, nota de la app: {0}', titre: 'Análisis de la carta', recto: 'Frente', verso: 'Reverso', auMieux: 'como máximo', cta: 'Analiza tu carta gratis', scan: 'Escanear mi colección', compte: 'Crear mi cuenta gratuita', expire: 'Enlace válido hasta el {0}', note: 'Opinión sobre foto, con 1 o 2 puntos de margen.', desc: 'Centrado medido con CallIt!: frente, reverso y nota estimada.', colT: 'Toda tu colección', colS: 'Escanea tus cartas una a una o un archivador entero: CallIt! las reconoce y sigue su valor.', barS: 'Basta una foto.', tourne: 'Toca o desliza para darle la vuelta, mantén pulsado para ampliar e inspeccionar', langue: 'Idioma' },
   de: { fond: 'Hintergrund der Karte', neb: 'Mit Nebel', sans: 'Ohne Nebel', orig: 'Originalfoto', dosNon: 'Rückseite nicht fotografiert', verif: 'Mängel vom Besitzer geprüft', corr: 'Vom Besitzer korrigiert, Note der App: {0}', titre: 'Kartenanalyse', recto: 'Vorderseite', verso: 'Rückseite', auMieux: 'höchstens', cta: 'Analysiere deine Karte kostenlos', scan: 'Meine Sammlung scannen', compte: 'Kostenloses Konto erstellen', expire: 'Link gültig bis {0}', note: 'Einschätzung anhand eines Fotos, auf 1 bis 2 Punkte genau.', desc: 'Zentrierung gemessen mit CallIt!: Vorder- und Rückseite und geschätzte Note.', colT: 'Deine ganze Sammlung', colS: 'Scanne deine Karten einzeln oder einen ganzen Ordner: CallIt! erkennt sie und verfolgt ihren Wert.', barS: 'Ein Foto genügt.', tourne: 'Tippe oder ziehe zum Umdrehen, halte gedrückt zum Zoomen und Prüfen', langue: 'Sprache' },
 };
+/* Drapeaux des langues, les mêmes que dans l'appli (LANG_FLAG d'app.js). Avant le 29/12/2026 : FR, EN, IT… (Jérémie : « pq y a pas les drapeaux ? ») */
+const DR = (() => { const F = b => `<svg viewBox="0 0 30 20" aria-hidden="true">${b}</svg>`, R = (x, w, f, y = 0, h = 20) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+  return { fr: F(R(0, 10, '#002654') + R(10, 10, '#fff') + R(20, 10, '#CE1126')), it: F(R(0, 10, '#009246') + R(10, 10, '#fff') + R(20, 10, '#CE2B37')),
+    en: F('<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/>'),
+    es: F(R(0, 30, '#AA151B') + R(0, 30, '#F1BF00', 5, 10)), de: F(R(0, 30, '#000', 0, 7) + R(0, 30, '#DD0000', 6.6, 6.8) + R(0, 30, '#FFCE00', 13.3, 6.7)) }; })();
+const NOMS = { fr: 'Français', en: 'English', it: 'Italiano', es: 'Español', de: 'Deutsch' };
 const LOCALE = { fr: 'fr-FR', en: 'en-GB', it: 'it-IT', es: 'es-ES', de: 'de-DE' };
 
 // Corrections du propriétaire montrées sur la page (29/11/2026) : textes dans les 5 langues
@@ -61,7 +67,7 @@ async function empreinte(s) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('');
 }
-const face = f => f && typeof f === 'object' && pct(f.lr) != null && pct(f.tb) != null ? { lr: pct(f.lr), tb: pct(f.tb) } : null;
+const face = f => f && typeof f === 'object' && pct(f.lr) != null && pct(f.tb) != null ? { lr: pct(f.lr), tb: pct(f.tb), ...(traits(f.l) ? { l: traits(f.l) } : {}) } : null;
 
 async function lire(env, code) {
   const o = await env.R2.get(DOSSIER + code + '.json');
@@ -126,6 +132,9 @@ async function creer(request, env) {
     image: false,
     // Code d'invitation de celui qui partage (parrainage, credits.js) : gardé ici pour que le lien reste court, sans ?p=
     p: typeof d.p === 'string' && /^[A-Za-z0-9]{5,12}$/.test(d.p) ? d.p.toUpperCase() : '',
+    // Centrage seul, sans analyse de l'état (29/12/2026) : la page montre les traits et demande « Ce centrage te paraît juste ? »
+    seul: d.seul === true && d.pub === true && !!(recto || verso).l,
+    marge: d.marge === true, // photo envoyée avec 4 % autour de la carte : le bord de la carte se voit (30/12/2026)
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
   };
@@ -136,7 +145,8 @@ async function creer(request, env) {
   if (!code) return json({ erreur: 'réessaie' }, 503);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   if (uid) await garder(env, uid, code, a);
-  return json({ code, url: 'https://callitcards.com/' + code, cle, exp: a.exp, garde: !!uid });
+  // Copie de test d'une PR (….workers.dev) : le lien s'ouvre sur elle, sinon il montrerait la page du vrai site
+  const h = new URL(request.url); return json({ code, url: (/\.workers\.dev$/.test(h.hostname) ? h.origin : 'https://callitcards.com') + '/' + code, cle, exp: a.exp, garde: !!uid });
 }
 
 async function mettreImage(request, env, code, face = '') { // face : '' (image de partage), 'recto' ou 'verso' (photo recadrée pour la carte 3D)
@@ -148,7 +158,7 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
   const b = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
   if (buf.byteLength > IMAGE_MAX || buf.byteLength < 1000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ erreur: 'image refusée' }, 400);
   const lang = url.searchParams.get('lang');
-  if (face && buf.byteLength > 700 * 1024) return json({ erreur: 'image refusée' }, 400);
+  if (face && buf.byteLength > 1100 * 1024) return json({ erreur: 'image refusée' }, 400);
   // Image de partage : une par langue (« code-en.jpg »…), pour que la page montre celle du visiteur.
   // La langue choisie par celui qui partage (« main=1 ») est aussi l'image par défaut (« code.jpg », aperçu Facebook).
   const ml = !face && LANGUES.includes(lang), main = !face && (!ml || url.searchParams.get('main') !== '0');
@@ -206,7 +216,7 @@ async function changerMesures(request, env, code) {
   let d; try { d = JSON.parse(brut) || {}; } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const recto = face(d.recto), verso = face(d.verso);
   if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
-  Object.assign(a, { recto, verso }, resultat(d));
+  Object.assign(a, { recto, verso }, resultat(d)); a.seul = d.seul === true && a.pub && !!(recto || verso).l; a.marge = d.marge === true;
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   return json({ ok: true });
 }
@@ -260,13 +270,13 @@ function page(a, code, lang, choisie) { // choisie : langue écrite dans le lien
   const notes = [a.psa != null ? `<span><b>PSA ${nb(a.psa)}</b> ${esc(t.auMieux)}</span>` : '', a.bgs ? `<span><b>BGS ${nb(a.bgs)}</b></span>` : '', a.cgc ? `<span><b>CGC ${nb(a.cgc)}</b></span>` : '', a.tag ? `<span><b>TAG ${nb(a.tag)}</b></span>` : '',
     corrige ? `<span class="m">✎ ${esc(fmt(t.corr, nb(a.appli)))}</span>` : cs.length ? `<span class="m">✓ ${esc(t.verif)}</span>` : ''].filter(Boolean).join('');
   const corrs = corrige && vraies.length ? `<ul class="corrs">${vraies.map(c => `<li>${esc(corrTxt(c, lang))}</li>`).join('')}</ul>` : '';
-  const langues = LANGUES.map(l => `<a href="?l=${l}" class="chip${l === lang ? ' on' : ''}" hreflang="${l}" lang="${l}"${l === lang ? ' aria-current="true"' : ''}>${l.toUpperCase()}</a>`).join('');
+  const langues = LANGUES.map(l => `<a href="?l=${l}" class="dr${l === lang ? ' on' : ''}" hreflang="${l}" lang="${l}" title="${NOMS[l]}" aria-label="${NOMS[l]}"${l === lang ? ' aria-current="true"' : ''}>${DR[l]}</a>`).join('');
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>${esc(titre)} · CallIt!</title><meta name="description" content="${esc(t.desc)}"><meta name="robots" content="noindex">
 ${apercu(a, code, choisie)}
 <script>(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script>try{const p=new URLSearchParams(location.search).get('p')||${JSON.stringify(/^[A-Z0-9]{5,12}$/.test(a.p || '') ? a.p : '')};if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=3">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=6">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(/polices/geist-latin.woff2) format("woff2")}
@@ -276,7 +286,7 @@ ${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=3">' : ''}<link rel="ic
 a{color:inherit}main{max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 32px;display:flex;flex-direction:column;gap:14px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
 .logo{display:flex;align-items:center;gap:8px;text-decoration:none;font:700 22px Fraunces,Georgia,serif}.logo span{width:30px;height:30px;border-radius:7px;background:url(/icons/icon-192.png) center/30px 30px no-repeat}.logo i{font-style:normal;color:var(--gain)}
-.chips{display:flex;gap:6px}.chip{min-width:38px;padding:7px 10px;border-radius:999px;background:var(--chip);text-decoration:none;font-weight:600;font-size:13px;text-align:center}.chip.on{background:var(--ink);color:var(--on)}
+.chips{display:flex;margin-right:-8px}.dr{display:grid;place-items:center;width:40px;height:44px}.dr svg{width:24px;height:16px;border-radius:2px;box-shadow:0 0 0 1px var(--line)}.dr.on svg{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gain)}.chip{min-width:38px;padding:7px 10px;border-radius:999px;background:var(--chip);text-decoration:none;font-weight:600;font-size:13px;text-align:center}.chip.on{background:var(--ink);color:var(--on)}
 h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);font-size:14px;margin-top:2px}
 .shot{background:var(--surface);border-radius:16px;overflow:hidden}.shot img{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain}
 .res{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;font-variant-numeric:tabular-nums}.res span{white-space:nowrap}.res .m{color:var(--muted)}.res .corrs{flex-basis:100%;margin:0;padding:0 0 0 18px;color:var(--muted);font-size:14px}.res .corrs li{margin:2px 0}
@@ -299,16 +309,16 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 .ttl{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.thb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;font:16px/1 system-ui;width:40px;height:40px;padding:0;border-radius:50%}.small{font-size:13px;color:var(--muted)}.stack14{display:flex;flex-direction:column;gap:14px}.bar{position:sticky;bottom:0;margin:0 -16px -32px;padding:12px 16px max(12px,env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}.bar .btn{flex:none}.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 </style></head><body><main>
 <div class="top"><a class="logo" href="/"><b>Call<i>It!</i></b></a><nav class="chips" aria-label="${esc(t.langue)}">${langues}</nav></div>
-<div class="ttl"><div><h1>${esc(a.nom || t.titre)}</h1><div class="sub">${esc([a.nom ? t.titre : '', a.info].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
-${a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
-${c3d}
+<div class="ttl"><div><h1>${esc(a.nom || t.titre)}</h1><div class="sub">${esc([a.nom ? (a.seul ? ta.ctg : t.titre) : '', a.info].filter(Boolean).join(' · '))}</div></div><button type="button" class="chip thb" id="thb" aria-label="${esc(ta.sombre)}">☾</button></div>
+${a.seul ? '<section id="t-vote" class="stack14"></section><section id="t-pub" class="stack14" hidden></section>' : a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
+${a.seul ? '' : c3d}
 ${img ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
-<div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>
-${a.pub ? '</section>' : ''}
+${a.seul ? '' : `<div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>`}
+${a.pub && !a.seul ? '</section>' : ''}
 <div class="cta"><b>${esc(t.colT)}</b><p>${esc(t.colS)}</p><div class="btns"><a class="btn" href="/?ref=lien-analyse#/scan">${esc(t.scan)}</a><a class="small" href="/?ref=lien-analyse#/reglages?compte=creer">${esc(t.compte)}</a></div></div>
 <div class="foot small"><span>${esc(t.note)}</span>${a.garde ? '' : `<span>${esc(fmt(t.expire, fin))}</span>`}</div>
-<div class="bar"><a class="btn p" href="/?ref=lien-analyse#/analyse">${esc(t.cta)}</a><span class="small">${esc(t.barS)}</span></div>
-</main><script>window.goatcounter={path:'/lien-analyse'}</script><script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>${c3d ? `<script>
+<div class="bar"><a class="btn${a.seul ? '' : ' p'}" href="/?ref=lien-analyse#/analyse">${esc(t.cta)}</a><span class="small">${esc(t.barS)}</span></div>
+</main><script>window.goatcounter={path:'/lien-analyse'}</script><script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>${c3d && !a.seul ? `<script>
 (()=>{const z=document.getElementById('c3'),c=document.getElementById('c3c');let ry=-18,rx=6,x0=null,y0,r0,q0,moved=0,t;
 const put=()=>{c.style.transform='rotateX('+rx+'deg) rotateY('+ry+'deg)';const k=((ry%360)+360)%360;c.style.setProperty('--sx',(Math.sin(k*Math.PI/180)*60)+'%');};put();
 setTimeout(()=>{ry=14;put();},600);
@@ -325,7 +335,7 @@ let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
 document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
 bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
 if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso } }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=5" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.seul && a.marge ? 4 : 0, premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script><script src="/lien-avis.js?v=8" defer></script>` : ''}
 <script>(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

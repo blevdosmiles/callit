@@ -1234,6 +1234,7 @@
     if (route() !== 'centrage') return;
     if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
     // Après la mesure : annuler, ou revenir au calage sans perdre les traits
+    if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
     if (RD.src && CTR.img) {
       const w = app.querySelector('#ctrscroll');
       if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
@@ -1634,6 +1635,11 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };
-  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos,
+    // Mesure en cours, photo à plat et traits ensemble (30/12/2026) : le contour repris pendant la mesure refait la photo, les traits
+    // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
+    mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,
+    rendMesure: o => { UNDO.m = []; UNDO.c = []; CTR.img = o.img; CTR.L = o.L.slice(); CTR.sel = o.sel; CTR.asp = o.asp; rdPut(o.rd, () => { RD.open = false; render(); saveSoon(); }); },
+    neuf: () => { UNDO.m = []; UNDO.c = []; }, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();

@@ -1,8 +1,9 @@
 // Essai local des avis des visiteurs et des points (cloudflare/avis.js, points.js) : node outils/essai_avis.mjs
 // Faux stockage en mémoire, qui refuse comme le vrai une écriture quand le fichier a changé depuis sa lecture.
 // Rien ne sort de la machine (la recherche des pseudos est coupée).
+import { createHash } from 'node:crypto';
 import { routesAvis } from '../cloudflare/avis.js';
-import { effacerPoints } from '../cloudflare/points.js';
+import { effacerPoints, PREMIERE } from '../cloudflare/points.js';
 
 globalThis.fetch = async () => new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
 let bons = 0, total = 0;
@@ -29,9 +30,11 @@ const code = 'abcde', exp = Date.now() + 864e5;
 await env.R2.put('analyses/' + code + '.json', JSON.stringify({ pub: true, exp, cree: Date.now(), uid: 'proprio' }));
 // Jeton « bon:<compte> » : connecté ; tout autre jeton : connexion expirée
 const uidDe = async r => { const m = (r.headers.get('authorization') || '').match(/^Bearer bon:(.+)$/); return m ? m[1] : null; };
-const va = (quoi, corps, jeton, q = '') => routesAvis(new Request('https://x/api/analyse/' + code + '/' + quoi + q, corps ? { method: 'POST', body: JSON.stringify(corps), headers: jeton ? { authorization: 'Bearer ' + jeton } : {} } : {}), env, new URL('https://x/api/analyse/' + code + '/' + quoi + q), async () => '', null, null, uidDe).then(r => r.json());
+const va = (quoi, corps, jeton, q = '') => routesAvis(new Request('https://x/api/analyse/' + code + '/' + quoi + q, corps ? { method: 'POST', body: JSON.stringify(corps), headers: jeton ? { authorization: 'Bearer ' + jeton } : {} } : {}), env, new URL('https://x/api/analyse/' + code + '/' + quoi + q), async x => createHash('sha256').update(x).digest('hex'), null, null, uidDe).then(r => r.json());
 const app = l => l.repeat(20), def = (x, t = 'rayure') => ({ f: 'recto', x, y: 50, t });
-const pts = async u => { const o = await env.R2.get('points/' + u + '.json'); return o ? (await o.json()).t : 0; };
+// Points hors première participation (10 points, une seule fois), contrôlée à part
+const tot = async u => { const o = await env.R2.get('points/' + u + '.json'); return o ? await o.json() : { t: 0 }; };
+const pts = async u => { const p = await tot(u); return p.t - (p.pr ? PREMIERE : 0); };
 const cla = async () => { const k = [...env.R2.M.keys()].find(k => k.startsWith('classement/')); return k ? JSON.parse(env.R2.M.get(k).v) : {}; };
 
 console.log('Un défaut retenu rapporte un point, une seule fois');
@@ -66,6 +69,38 @@ point('un vote donné après compte bien', pub.defauts[0].oui === 2 && pub.defau
 await va('avis', { app: app('a'), d: [def(80, 'pli')], n: 9 }, 'bon:' + A);
 pub = await va('avis');
 point('modifier sa note ne remet pas les votes à zéro', pub.defauts[0].oui === 2, pub.defauts[0].oui);
+
+console.log('« Ce centrage te paraît juste ? »');
+const T8 = (x, y) => [0, x, 95, 100, 0, y, 95, 100], corr = (lr, tb) => ({ recto: { lr, tb, l: T8(4, 5) } });
+const avant0 = (await va('avis')).juste;
+point('rien compté avant le premier vote', avant0.oui === 0 && avant0.non === 0, JSON.stringify(avant0));
+const ch = i => 'abcdefghijklmnopqrstuvwxyz'[i % 26].repeat(16) + String(i).padStart(4, '0');
+for (let i = 0; i < 72; i++) await va('avis', { app: ch(i), j: 1 });
+for (let i = 72; i < 100; i++) await va('avis', { app: ch(i), j: 1, c: i < 91 ? corr(49 + i % 3, 46) : i < 97 ? corr(42, 46) : corr(46, 60) });
+pub = await va('avis'); const gr = pub.centrage.recto;
+point('100 avis : 72 oui, 28 corrections (une correction n’est jamais aussi un oui)', pub.juste.oui === 72 && pub.juste.non === 28, JSON.stringify(pub.juste));
+point('3 groupes, le plus nombreux d’abord', JSON.stringify(gr.g.map(x => [x.lr, x.tb, x.n])) === '[[50,46,19],[42,46,6],[46,60,3]]' && gr.reste === 0, JSON.stringify(gr.g.map(x => [x.lr, x.tb, x.n])));
+point('chaque groupe a des traits à montrer', gr.g.every(x => x.l && x.l.length === 8 && x.qui.s === x.n));
+await va('avis', { app: ch(80), c: { recto: { lr: 50, tb: 46, l: [0, 9, 5, 100, 0, 5, 95, 100] } } });
+point('traits croisés : la mesure reste, les traits sont ignorés', (await va('avis')).centrage.recto.g[0].n === 19);
+
+console.log('Première participation et compte créé après coup');
+const D = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const g1 = await va('compte', { app: ch(3) }, 'bon:' + D), g2 = await va('compte', { app: ch(3) }, 'bon:' + D);
+point('l’avis sans compte rejoint le compte : 10 points, une seule fois', g1.gain === PREMIERE && g2.gain === 0 && (await tot(D)).t === PREMIERE, JSON.stringify([g1, g2, await tot(D)]));
+point('hors classement du mois', !(D in await cla()));
+const g3 = await va('compte', { app: ch(3) }, 'bon:' + B);
+point('l’avis d’un compte ne se prend pas', g3.erreur === 'pris', JSON.stringify(g3));
+const P0 = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
+await env.R2.put('analyses/' + code + '.json', JSON.stringify({ pub: true, exp, cree: Date.now(), uid: P0 }));
+await va('avis', { app: app('p'), j: 1 }, 'bon:' + P0);
+point('le propriétaire ne gagne rien sur sa carte', (await tot(P0)).t === 0);
+await env.R2.put('analyses/' + code + '.json', JSON.stringify({ pub: true, exp, cree: Date.now(), uid: null, cle: createHash('sha256').update('secret').digest('hex') }));
+point('sans la bonne clé, un lien ne se prend pas', (await va('compte', {}, 'bon:' + D, '?cle=faux')).erreur === 'introuvable');
+await va('compte', {}, 'bon:' + D, '?cle=secret');
+o = JSON.parse(env.R2.M.get('analyses/' + code + '.json').v);
+point('avec la clé, le lien rejoint le compte et y est gardé', o.uid === D && o.garde === true && env.R2.M.has('gardees/' + code), JSON.stringify(o));
+point('… et ne change plus de compte', (await va('compte', {}, 'bon:' + B, '?cle=secret')).erreur === 'pris');
 
 console.log('Suppression du compte');
 await va('avis', { app: app('d'), n: 6 }, 'bon:' + C);
