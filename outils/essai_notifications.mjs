@@ -8,11 +8,12 @@ import { envoyerRappels, annoncerSorties, lireTout, texteRappel } from '../cloud
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 const uid = i => '00000000-0000-4000-8000-' + String(i).padStart(12, '0');
-let tables = {}, appels = [], rangementOk = true, relais = null;
+let tables = {}, appels = [], rangementOk = true, relais = null, brevo = 201;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url); const u = new URL(url), methode = o.method || 'GET';
   appels.push({ url, methode, corps: o.body ? JSON.parse(o.body) : null });
   if (url.length > 8000) return J({ message: 'URI too long' }, 414); // comme la vraie passerelle
+  if (u.hostname === 'api.brevo.com') return J({}, brevo);
   if (u.pathname === '/functions/v1/notifier') return J({ envoyees: 1 });
   if (u.pathname === '/functions/v1/ia-relais') return relais();
   const table = u.pathname.replace('/rest/v1/', '');
@@ -108,6 +109,22 @@ console.log('— Analyses en panne —');
   v('nous écrire : pas deux fois', !(await passe()).length);
   tables.aide_messages.unshift(m(4, true, 'Corrigé !', uid(7)), m(3, true, 'Réponse', null));
   r = await passe(); v('nous écrire : réponse, seul le compte est prévenu, dans sa langue', r.length === 1 && r[0].comptes[0] === uid(7) && r[0].titre === 'CallIt! ti ha risposto', r);
+
+  // Le mail à l'équipe
+  const mails = () => appels.filter(a => /api\.brevo\.com/.test(a.url)).map(a => a.corps);
+  const compte = {}; e3.BREVO_API_KEY = 'cle-d-essai';
+  const r2get = e3.R2.get, r2put = e3.R2.put;
+  e3.R2.get = async k => !k.startsWith('limites/') ? r2get(k) : k in compte ? { etag: 'e', text: async () => compte[k] } : null;
+  e3.R2.put = async (k, x) => { if (!k.startsWith('limites/')) return r2put(k, x); compte[k] = x; return {}; };
+  let id = 5; const recu = async t => { tables.aide_messages.unshift(m(id++, false, t, null)); return passe(); };
+  await recu('Bonjour, écris à moi@exemple.it');
+  let c = mails(); v('mail : un seul, à request@, sans l’adresse du visiteur, avec le lien', c.length === 1 && c[0].to[0].email === 'request@callitcards.com' && c[0].subject === 'Nouveau message sur CallIt!' && c[0].textContent.startsWith('Bonjour, écris à …') && c[0].textContent.includes('https://callitcards.com/#/messages') && !JSON.stringify(c).includes('moi@'), c);
+  await passe(); v('mail : pas deux fois', !mails().length);
+  tables.aide_messages.unshift(m(id++, true, 'Réponse', uid(7))); await passe(); v('mail : aucun pour nos réponses', !mails().length);
+  brevo = 500; r = await recu('Brevo en panne'); v('mail refusé : la notification part quand même', r.length === 1 && mails().length === 1); brevo = 201;
+  let partis = 0, dernier = ''; for (let i = 0; i < 40; i++) { await recu('rafale ' + i); for (const x of mails()) { partis++; dernier = x.textContent; } }
+  v('mail : 30 par jour au plus, le dernier le dit', partis === 28 && dernier.includes('dernier mail de la journée'), partis);
+  v('mail : compteur à part de celui des testeurs', !Object.keys(compte).some(k => k.endsWith('mails/total')), Object.keys(compte));
 }
 
 console.log(`\n${bilan.filter(Boolean).length} points bons sur ${bilan.length}` + (bilan.every(Boolean) ? '' : ' — DES ÉCHECS'));
