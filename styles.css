@@ -1742,6 +1742,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cameo-note a { color: inherit; font-weight: 600; }
 
 /* Devenir testeur (01/12/2026) : lien discret à droite du Mode Live, étapes, texte à côté du bouton */
+.tst-acc { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: -8px 0 0; font-size: var(--t-s); line-height: 1.35; color: var(--text2); text-decoration: none; }
+.tst-acc svg { flex: none; }
+.tst-acc b { font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.tst-acc + .acp { margin-top: 0; }
+.home-row + .tst-acc { margin-top: 4px; }
 .tst-steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: var(--t-m); line-height: 1.4; }
 .tst-steps li::marker { color: var(--gain); font-weight: 700; }
 .tst-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
