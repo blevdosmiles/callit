@@ -5379,15 +5379,21 @@ function moy30(c) {
 let moversCache = null, moversAll = { up: false, down: false, top: false };
 function movers() {
   if (moversCache) return moversCache;
-  const en = CARDS.filter(c => c.set.reg === 'en' && hasImg(c) && price(c) > 0);
+  const bonne = c => c.set.reg === 'en' && hasImg(c) && price(c) > 0;
   // Plus fortes hausses et baisses : la liste est faite avec les évolutions (outils/courbes_sets.py : cote à 5 € et plus, au moins
   // 5 prix différents, mouvement confirmé sur plusieurs relevés) ; ici, les cartes qui ont leur image (al : seulement celle d'une autre langue) et une cote assez sûre
-  const parCm = new Map(); for (const c of en) if (c.cm && !c.x && !c.al && !parCm.has(c.cm)) parCm.set(c.cm, c);
+  // Seules les cartes de ces deux listes sont regardées (30/12/2026) : lire la cote des 40 000 retardait l'accueil d'un cinquième de seconde
+  const voulues = new Set(EVOL ? [...EVOL.haut || [], ...EVOL.bas || []] : []), parCm = new Map();
+  if (voulues.size) for (const c of CARDS) if (c.cm && voulues.has(c.cm) && !c.x && !c.al && !parCm.has(c.cm) && bonne(c)) parCm.set(c.cm, c);
   const liste = l => (l || []).map(cm => parCm.get(cm)).filter(c => c && evolSur(c) != null).slice(0, 20).map(c => [c, evolDe(c)]);
-  // Les 20 plus chères en un seul passage (24/12/2026) : trier les 100 000 cartes Magic figeait un téléphone lent une demi-seconde
-  const top = [];
-  for (const c of en) { const v = price(c); if (top.length === 20 && !(v > top[19][1])) continue; let i = top.length; while (i && top[i - 1][1] < v) i--; top.splice(i, 0, [c, v]); if (top.length > 20) top.pop(); }
-  moversCache = { up: liste(EVOL && EVOL.haut), down: liste(EVOL && EVOL.bas), top: top.map(([c]) => [c, evolSur(c)]) };
+  // Les 20 plus chères, seulement quand un écran les demande, en un seul passage (24/12/2026) : trier les 100 000 cartes Magic figeait un téléphone lent une demi-seconde
+  let chers = null;
+  const plusCheres = () => {
+    const top = [];
+    for (const c of CARDS) { if (!bonne(c)) continue; const v = price(c); if (top.length === 20 && !(v > top[19][1])) continue; let i = top.length; while (i && top[i - 1][1] < v) i--; top.splice(i, 0, [c, v]); if (top.length > 20) top.pop(); }
+    return top.map(([c]) => [c, evolSur(c)]);
+  };
+  moversCache = { up: liste(EVOL && EVOL.haut), down: liste(EVOL && EVOL.bas), get top() { return chers || (chers = plusCheres()); } };
   return moversCache;
 }
 function moverRow([c, d]) {
@@ -7650,12 +7656,15 @@ async function supa() {
   if (sb || !acctReady()) return sb;
   if (!window.supabase) await loadScript('vendor/supabase/supabase.js');
   sb = window.supabase.createClient(SUPA.url, SUPA.key, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, autoRefreshToken: true } });
+  let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
     if (me && !was) { syncNow(true); setTimeout(avisRattacher, 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
-    render();
+    // Personne n'est connecté, ou c'est toujours la même personne : rien n'a changé à l'écran (30/12/2026, l'accueil était redessiné deux fois pour rien)
+    if (/^(#\/?)?$/.test(location.hash) && vu === (me ? me.id : '') && /^(INITIAL_SESSION|TOKEN_REFRESHED|SIGNED_IN|SIGNED_OUT)$/.test(ev)) return;
+    vu = me ? me.id : ''; render();
   });
   const { data } = await sb.auth.getSession(); me = data.session ? data.session.user : null;
   if (me) { checkStatsAdmin(); setTimeout(avisAlerte, 4000); }
@@ -9019,13 +9028,13 @@ const PIDX_K = 'pidx2', pidxCle = () => priceDate() + '|' + (EVOL ? EVOL.du : ''
 function pokeGarde() {
   const pk = x => ({ d: x.dex, k: x.nom, c: x.cards.map(c => c.key), n: x.n, a: x.avg, h: x.ch });
   const dix = o => ({ up: o.up.slice(0, 10).map(pk), down: o.down.slice(0, 10).map(pk), all: o.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(pk) });
-  try { localStorage.setItem(STORE + PIDX_K, JSON.stringify({ p: pidxCle(), n: CARDS.length, ...dix(PIDX), mo: PIDX.mo.map(pk), dr: dix(PIDX.dr) })); } catch (e) { /* appareil plein : on recalculera */ }
+  try { localStorage.setItem(STORE + PIDX_K, JSON.stringify({ p: pidxCle(), n: DB.cards.length, ...dix(PIDX), mo: PIDX.mo.map(pk), dr: dix(PIDX.dr) })); } catch (e) { /* appareil plein : on recalculera */ }
 }
 function pokeDuCache() {
   if (PIDX) return true;
   if (PETAT || !PKM) return false;
   const j = load(PIDX_K, null);
-  if (!j || !j.dr || !j.mo || !priceDate() || j.p !== pidxCle() || j.n !== CARDS.length) return false;
+  if (!j || !j.dr || !j.mo || !priceDate() || j.p !== pidxCle() || j.n !== DB.cards.length) return false; // la base seule : les cartes hors base, ajoutées ensuite, ne comptent pas
   const un = x => { const cards = x.c.map(k => BYKEY.get(k)).filter(Boolean); if (!cards.length) return null;
     return { dex: x.d, nom: x.k, name: x.d ? speciesName(x.d) || cardName(cards[0]) : cardName(cards[0]), cards, n: x.n, avg: x.a, ch: x.h }; };
   const L = a => (a || []).map(un).filter(Boolean);
@@ -9067,6 +9076,7 @@ function pokeEtape(ms) {
     dr: { all: dr, up: ld.filter(x => x.ch > 0.01), down: ld.filter(x => x.ch < -0.01).reverse() } };
   PIDX.mo = PIDX.up.filter(x => x.avg >= 10).slice(0, 5);
   if (EVOL) pokeGarde();
+  if (app.querySelector('.vogue-att')) setTimeout(vogueArrive, 0);
   return true;
 }
 function pokeIdx() {
@@ -9079,15 +9089,17 @@ function pokeIdx() {
 let pokeFondT = 0;
 function pokeFond() {
   if (!PKM || pokeFondT || typeof CARDS === 'undefined' || !CARDS.length || !(PRIX && PRIX.guide) || pokeDuCache()) return; // attendre le guide du jour
-  const pas = () => {
+  const pas = d => {
     pokeFondT = 0;
     if (PIDX || !PKM) return;
     const ici = app.dataset.r === 'indices';
     if ((ici && idxTab === 'sets' && IDX && !IDX.setsPret()) || (window.callitBusy && window.callitBusy())) { pokeFondT = setTimeout(pas, 500); return; } // les sets ou un live d'abord
-    pokeEtape(ici ? 8 : 5);
-    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: ici ? 200 : 3000 }) : setTimeout(pas, ici ? 16 : 60);
+    // Une place attend sur l'accueil : un appareil occupé par les animations avance quand même (30/12/2026 ; sinon 5 ms toutes les 3 s)
+    const vite = ici || !!app.querySelector('.vogue-att');
+    pokeEtape(vite && d && d.didTimeout ? 24 : ici ? 8 : 5);
+    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: vite ? 200 : 3000 }) : setTimeout(pas, vite ? 16 : 60);
   };
-  pokeFondT = setTimeout(pas, app.dataset.r === 'indices' ? 400 : 3000); // après l'affichage de l'écran et de ses animations
+  pokeFondT = setTimeout(pas, app.dataset.r === 'indices' ? 400 : app.querySelector('.vogue-att') ? 1200 : 3000); // après l'affichage de l'écran et de ses animations
 }
 /* Évolution des prix par tranche (29/11/2026) : toutes les cartes cotées (versions anglaises), rangées selon leur cote dans
    la devise affichée. Variation de la tranche : celle de la carte du milieu (varGroupe). */
@@ -9133,9 +9145,21 @@ function pokeMarcheBlock() {
 }
 // Accueil Galerie : seulement le Pokémon en vogue (celui dont le top 10 monte le plus, parmi ceux à 10 € de cote moyenne ou plus :
 // en dessous, quelques centimes suffisaient pour passer premier ; 28/12/2026, Jérémie)
+// Le calcul lit toutes les cartes : tant qu'il n'est pas fait pour les prix du jour, l'accueil s'affiche sans l'attendre (30/12/2026). Le bloc
+// d'hier reste en place, ou une forme grise à la première visite ; vogueArrive met le bon, dès que pokeFond a fini.
 function pokeVogueBlock() {
-  const x = PKM && window.CallItPortes && pokeIdx().mo[0];
+  if (!PKM || !window.CallItPortes) return '';
+  if (!pokeDuCache() && PRIX && PRIX.guide) { // sans relevé du jour, pokeFond ne calcule rien : fait ici
+    const e = app.querySelector('.acr-v'); if (!e) return '<section class="sk acr acr-v vogue-att" aria-hidden="true"></section>';
+    const c = e.cloneNode(true); c.classList.add('vogue-att'); return c.outerHTML;
+  }
+  const x = pokeIdx().mo[0];
   return x ? CallItPortes.vogue(x) : '';
+}
+function vogueArrive() {
+  const e = app.querySelector('.vogue-att'); if (!e || !PIDX) return;
+  const h = pokeVogueBlock(); if (h) e.outerHTML = h; else (e.closest('.hb-l') || e).remove();
+  if (app.dataset.r === '') keepHome();
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
 let idxTab = 'vintage';
@@ -10572,6 +10596,7 @@ function keepHome() {
     cp.querySelectorAll('.scd-cw').forEach(x => { delete x.dataset.anim; delete x.dataset.attend; }); cp.querySelectorAll('.scd-st').forEach(x => delete x.dataset.neb);
     cp.querySelectorAll('.scd-cw .cimg img').forEach(x => { x.style.opacity = ''; delete x.dataset.nette; });
     cp.querySelectorAll('.rv-en-l').forEach(x => x.remove()); // les enchères ont changé d'ici la prochaine visite
+    if (window.CallItPortes && CallItPortes.garde) CallItPortes.garde(cp); // IR et SIR : le tirage de la prochaine visite, déjà chargé
     const html = cp.innerHTML.replace(/(<section class="vt vn [^"]*?)(?: vn-on)?" style="([^"]*?)(?:;--vn-delay:-?\d+ms)?"/, '$1 vn-on" style="$2"') // le néon de la vitrine s'allume à chaque ouverture
       .replace(/<img class="vn-rendu"[^>]*>/, '').replace(/ v3d-ok/, '').replace(/ data-v3d="[^"]*"/, ''); // l'image 3D vit le temps de la visite : reprise de la mémoire à l'ouverture
     if (html === keptHome || html.length > 600000) return;
@@ -10928,12 +10953,14 @@ function sensPage(de, vers, retour) {
 
 // Ma collection, Mes envies, Social… sont dessinés ou complétés par des fichiers lus juste après celui-ci. Affichés avant eux, ces écrans se
 // montraient d'abord sans leur haut de page, puis tout descendait de 90 à 180 px (25/12/2026) : à l'ouverture, ils attendent ces fichiers
-// (moins d'un dixième de seconde, une demi-seconde au plus). L'accueil et la fiche d'une carte, déjà à leur place, n'attendent pas.
-const fichiersLus = () => /^#\/[^?]/.test(location.hash) && !/^#\/carte\//.test(location.hash) && document.readyState !== 'complete'
+// (moins d'un dixième de seconde, une demi-seconde au plus). La fiche d'une carte, déjà à sa place, n'attend pas. L'accueil attend depuis le
+// 30/12/2026 : dessiné avant ces fichiers, il l'était deux ou trois fois de suite (chacun redemande l'affichage quand il arrive après).
+const fichiersLus = () => !/^#\/carte\//.test(location.hash) && document.readyState !== 'complete'
   ? Promise.race([new Promise(ok => document.addEventListener('DOMContentLoaded', ok, { once: true })), new Promise(ok => setTimeout(ok, 500))]) : null;
 (async function start() {
   const pre = window.CALLIT_PRE || {};
   document.body.dataset.face = G() ? 'galerie' : 'marche';
+  if (app.dataset.apercu) pre.t5 = app.querySelector('.acp-h > .t5:not(.t5-place)'); // repris par accueil-top5.js : reste affiché jusqu'au vrai
   // Accueil de la dernière visite déjà remis par demarrage.js : il reste affiché le temps que les cartes soient prêtes
   // Écran d'attente : le logo animé déjà lancé par index.html continue (on n'ajoute que la phrase)
   if (!app.dataset.apercu) {
@@ -10951,10 +10978,16 @@ const fichiersLus = () => /^#\/[^?]/.test(location.hash) && !/^#\/carte\//.test(
   else if (!S.face && /^(#\/?)?$/.test(location.hash)) try { introDraw(); } catch (e) {}
   document.addEventListener('click', e => { if (!DB && e.target.closest && e.target.closest('#app button, #app [data-act], #app select') && !e.target.closest('[data-act="reload"], .intro [data-act="inext"], .intro [data-act="iback"], .intro [data-act="wjeu"]')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   let b0;
-  try { [b0] = await Promise.all([fetchGame(GAME), Promise.resolve(fichiersLus()).then(() => besoins(location.hash, 700))]); setGame(b0); } catch (e) {
+  // Accueil : la liste des images qui existent est attendue un court instant. Arrivée juste après, elle faisait redessiner toute la page,
+  // et des images qui n'existent pas étaient d'abord demandées (30/12/2026)
+  const listeImages = GAME === 'pkm' && S.face && /^(#\/?)?$/.test(location.hash) ? IMGS_PRET : null;
+  const base = fetchGame(GAME), images = listeImages && base.then(() => Promise.race([listeImages, new Promise(ok => setTimeout(ok, 400))]), () => {});
+  try { [b0] = await Promise.all([base, images, Promise.resolve(fichiersLus()).then(() => besoins(location.hash, 700))]); setGame(b0); } catch (e) {
     app.innerHTML = `<div class="loading"><div class="title">${logo(30)}</div><div class="sub">Impossible de charger les cartes. Vérifie ta connexion puis recharge la page.</div><button class="btn" data-act="reload">Recharger</button></div>`; delete app.dataset.apercu; pre.pret = performance.now(); return;
   }
   lastRoute = location.hash.split('?')[0];
+  // Accueil : les images de « En hausse » sont demandées avant de dessiner la page (30/12/2026)
+  if (S.face && /^(#\/?)?$/.test(location.hash) && window.CallItTop5) try { CallItTop5.avance(); } catch (e) {}
   recordHistory(); render(); pre.pret = performance.now();
   if (sealedCol.length) loadSealed();
   if (acctReady() && (hadSession() || /[?&]code=/.test(location.search))) supa();
