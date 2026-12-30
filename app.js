@@ -3714,6 +3714,14 @@ async function shareDict(l) {
    sa carte (cloudflare/analyse.js). Un lien par mesure, gardé tant que les traits ne bougent pas. Sans réseau : pas de lien.
    Depuis le 29/11/2026 : le propriétaire peut demander l'avis des visiteurs (sans compte) ; il les suit avec un compte gratuit (onglet « Analyse publique », lien-avis.js, écran ctrAvisVisiteurs). */
 const SHARE_API = /^https:\/\/(www\.)?callitcards\.com$|^http:\/\/localhost(:\d+)?$|\.workers\.dev$/.test(location.origin) ? '' : 'https://callitcards.com';
+function ctrLinkDefs() {
+  const fx = ctrIaFaces(), AE = window.CallItAnnonceEtat; if (!fx.length || !AE) return [];
+  const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L, FZ = ctrFacesZ(fx), r1 = v => Math.round(Math.max(-4, Math.min(104, v)) * 10) / 10, out = [];
+  ['coins', 'bords', 'surface'].forEach(k => { const par = SHARE_LANGS.map(l => AE.zones(FZ, k, l)); (par[0] || []).forEach((z, i) => { const L = Lde(z.face); if (!Array.isArray(L) || L.length !== 8) return; const w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return;
+    const q = {}; SHARE_LANGS.forEach((l, n) => { const y = par[n].find(o => o.img === z.img && o.x === z.x && o.y === z.y); if (y && y.dit) q[l] = String(y.brut || '').slice(0, 90); });
+    out.push({ k, ty: ctrTypeDef(z), f: z.face, x: r1((z.x - L[0]) / w * 100), y: r1((z.y - L[4]) / h * 100), t: Math.round(z.t / w * 1000) / 10, g: z.large, c: z.cas, n: z.n || 0, q }); }); });
+  return out.slice(0, 48);
+}
 async function ctrLink(rr, rv, lang) {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, G = ctrGrades(rr, rv), nl = CTR.lang || lang;
   const d = { lang, carte: c ? c.key : '', nom: c ? cardName(c, nl) : sc ? sc.name || '' : '', info: c ? [c.set.name[nl] || setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '',
@@ -3730,17 +3738,20 @@ async function ctrLink(rr, rv, lang) {
   if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
     ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
       const x = v => Math.round((v - L[0]) / (L[3] - L[0]) * 1e4) / 100, y = v => Math.round((v - L[4]) / (L[7] - L[4]) * 1e4) / 100; d[f].l = [0, x(L[1]), x(L[2]), 100, 0, y(L[5]), y(L[6]), 100]; }); }
+  /* Défauts de l'analyse (31/12/2026) : la page du lien les montre en gros plan et les visiteurs les contestent. Places en % de la carte,
+     mêmes numéros que sur l'image. Les photos partent alors plus fines, avec un peu de marge pour juger les bords. */
+  const defs = ctrLinkDefs(); if (defs.length) { d.defs = defs; d.marge = true; }
   // Sans photo du verso, la carte 3D du lien montre le dos qui va avec la carte et sa langue (attente-analyse.js, dosDe)
   const dos = window.CallItAttente && CallItAttente.dos ? CallItAttente.dos(d.carte, CTR.lang) : ''; d.dos = dos;
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
   // pour que le lien partagé soit exactement celui écrit sur l'image
   const pc = window.CallItCredits && CallItCredits.code ? CallItCredits.code() : ''; if (pc) d.p = pc;
-  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub, pc, ...(dos === 'jp' ? [dos] : [])]);
+  const k = JSON.stringify([d.nom, d.info, d.recto, d.verso, d.psa, d.appli, d.corr, d.pub, pc, ...(dos === 'jp' ? [dos] : []), ...(defs.length ? [defs.map(z => [z.k, z.f, z.x, z.y])] : [])]);
   // Un lien par mesure, retrouvé quand on y revient (avis coché, décoché, recoché : pas un lien de plus à chaque fois)
   const L = CTR.liens = CTR.liens || new Map(), vif = l => l && (l.garde || l.exp > Date.now() + 3600e3);
   if (vif(L.get(k))) return CTR.link = L.get(k);
   const o = ctrOrigGardes().find(x => x.k === k && vif(x) && x.code && x.cle && x.url);
-  if (o) { CTR.link = { k, code: o.code, cle: o.cle, url: o.url, exp: o.exp, garde: !!o.garde, sent: '', pub: d.pub, orig: true }; L.set(k, CTR.link); return CTR.link; }
+  if (o) { CTR.link = { k, code: o.code, cle: o.cle, url: o.url, exp: o.exp, garde: !!o.garde, sent: '', pub: d.pub, marge: d.marge, orig: true }; L.set(k, CTR.link); return CTR.link; }
   const jeton = await jetonCompte(); if (jeton) d.jeton = jeton;
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
   try {
@@ -10699,7 +10710,7 @@ function render(keepFocus) {
   // de départ (la sienne, anglais, japonais) ; tout se change dans Réglages. Les 3 visiteurs sur 4 qui partaient voient tout de suite l'accueil.
   // Première ouverture (12/12/2026) : Bienvenue, Tes jeux, Tes préférés. Sauf pour une page ouverte exprès (lien partagé,
   // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
-  const direct = ['carte', 'centrage', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
+  const direct = ['carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
   // Un seul visage depuis le 11/12/2026 : Marché et Joueur deviennent Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
@@ -10737,6 +10748,7 @@ function render(keepFocus) {
     }
     html = viewCentrage(q); title = 'Centrage · CallIt!';
   }
+  else if (r === 'defauts' && window.CallItDefauts) { html = CallItDefauts.vueLien(q); title = 'Défauts · CallIt!'; } // les défauts d'un lien partagé (defauts.js)
   else if (r === 'a-grader') { html = viewAGrader(); title = 'À grader ? · CallIt!'; }
   else if (r === 'indices') { html = viewIndices(); title = 'Indices de prix · CallIt!'; }
   else if (r === 'mondeck') { if (!META) loadMeta(); html = parts[1] === 'nouveau' ? viewMyDeckNew() : viewMyDeck(decodeURIComponent(parts[1] || '')); title = 'Mes decks · CallIt!'; }

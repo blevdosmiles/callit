@@ -7,7 +7,7 @@ const UI_LANGS = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español'
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT' };
 function pickUiLang() {
   try { const s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}'); if (s.ui && UI_LANGS[s.ui]) return s.ui; } catch (e) { /* stockage indisponible */ }
-  const lien = /^#\/centrage\?lien=.*&lang=([a-z]{2})/.exec(location.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
+  const lien = /^#\/(?:centrage|defauts)\?lien=.*&lang=([a-z]{2})/.exec(location.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => UI_LANGS[x]);
   return pref || 'en';
 }
