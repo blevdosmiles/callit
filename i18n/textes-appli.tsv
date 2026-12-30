@@ -13,7 +13,7 @@ par prix, sur {0} cartes	by price, out of {0} cards	nach Preis, von {0} Karten	p
 Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}	Rank in the set: {0} of {1} priced cards · median price of the set {2}	Rang im Set: {0} von {1} Karten mit Preis · Medianpreis des Sets {2}	Puesto en el set: {0} de {1} cartas con precio · precio mediano del set {2}	Posizione nel set: {0} su {1} carte quotate · quotazione mediana del set {2}
 Cote calculée sur les ventes des 7 et 30 derniers jours, toutes langues et tous états.	Price based on sales over the last 7 and 30 days, all languages and all conditions.	Preis aus den Verkäufen der letzten 7 und 30 Tage, alle Sprachen und alle Zustände.	Precio calculado con las ventas de los últimos 7 y 30 días, todos los idiomas y todos los estados.	Quotazione calcolata sulle vendite degli ultimi 7 e 30 giorni, tutte le lingue e tutte le condizioni.
 Guide de prix Cardmarket du {0}.	Cardmarket price guide of {0}.	Cardmarket-Preisliste vom {0}.	Guía de precios de Cardmarket del {0}.	Listino prezzi Cardmarket del {0}.
-Pas encore de cote	No price yet	Noch kein Preis	Aún sin precio	Ancora nessuna quotazione
+Pas encore de cote	No price yet	Noch kein Preis	Aún sin precio	Ancora nessun prezzo
 La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.	The cheapest version of this card (all printings) is {0} on Cardmarket.	Die günstigste Version dieser Karte (alle Drucke) kostet {0} auf Cardmarket.	La versión más barata de esta carta (todas las impresiones) está a {0} en Cardmarket.	La versione più economica di questa carta (tutte le stampe) è a {0} su Cardmarket.
 Les cartes asiatiques sont peu vendues en Europe.	Asian cards rarely sell in Europe.	Asiatische Karten werden in Europa selten verkauft.	Las cartas asiáticas se venden poco en Europa.	Le carte asiatiche si vendono poco in Europa.
 sur 30 jours	over 30 days	in 30 Tagen	en 30 días	su 30 giorni
@@ -53,7 +53,7 @@ Selon le pays ({0})	By country ({0})	Nach Land ({0})	Según el país ({0})	In ba
 Touche le cœur	Tap the heart	Tippe auf das Herz	Toca el corazón	Tocca il cuore
 sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.	on a card or a sealed product to add it here. You can then sort it into folders and set a maximum price.	bei einer Karte oder einem versiegelten Produkt, um es hier hinzuzufügen. Danach kannst du es in Ordner einsortieren und einen Höchstpreis festlegen.	en una carta o un producto sellado para añadirlo aquí. Después podrás ordenarlo en carpetas y fijar un precio máximo.	su una carta o un prodotto sigillato per aggiungerlo qui. Poi potrai sistemarlo in cartelle e fissare un prezzo massimo.
 Ajoutée à « {0} »	Added to “{0}”	Zu „{0}“ hinzugefügt	Añadida a «{0}»	Aggiunta a «{0}»
-Supprimer le dossier « {0} » ? Ses envies vont dans « Mes envies ».	Delete the folder “{0}”? Its wishes move to “My wishlist”.	Ordner „{0}“ löschen? Seine Wünsche kommen in „Meine Wunschliste“.	¿Borrar la carpeta «{0}»? Sus deseos pasan a «Mis deseos».	Eliminare la cartella «{0}»? I suoi desideri vanno in «I miei desideri».
+Supprimer le dossier « {0} » ? Ses envies restent dans « Sans dossier ».	Delete the folder “{0}”? Its wishes stay in “No folder”.	Ordner „{0}“ löschen? Seine Wünsche bleiben unter „Ohne Ordner“.	¿Borrar la carpeta «{0}»? Sus deseos se quedan en «Sin carpeta».	Eliminare la cartella «{0}»? I suoi desideri restano in «Senza cartella».
 Connecte-toi d’abord dans les {0}.	Sign in first in the {0}.	Melde dich zuerst in den {0} an.	Inicia sesión primero en los {0}.	Accedi prima nelle {0}.
 réglages	settings	Einstellungen	ajustes	impostazioni
 {0} en 12 semaines, dont {1} cette semaine	{0} in 12 weeks, including {1} this week	{0} in 12 Wochen, davon {1} diese Woche	{0} en 12 semanas, {1} de ellas esta semana	{0} in 12 settimane, di cui {1} questa settimana
@@ -224,3 +224,6 @@ Ajoute une carte en deux gestes.	Add a card in two taps.	Füge eine Karte mit zw
 Pas d’adresse, pas de téléphone, pas de carte bancaire.	No address, no phone number, no bank card.	Keine Adresse, keine Telefonnummer, keine Bankkarte.	Sin dirección, sin teléfono, sin tarjeta bancaria.	Nessun indirizzo, nessun telefono, nessuna carta bancaria.
 Guides du collectionneur	Collector guides	Sammler-Ratgeber	Guías del coleccionista	Guide del collezionista
 Valeur, fausses cartes, gradation, rangement	Value, fake cards, grading, storage	Wert, Fälschungen, Grading, Aufbewahrung	Valor, cartas falsas, gradación, almacenaje	Valore, carte false, gradazione, conservazione
+Sans dossier	No folder	Ohne Ordner	Sin carpeta	Senza cartella
+Dossiers	Folders	Ordner	Carpetas	Cartelle
+Total	Total	Gesamt	Total	Totale

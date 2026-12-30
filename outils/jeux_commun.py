@@ -8,24 +8,45 @@ data/cards.json (Pokémon), pour que l'appli les lise de la même façon :
      cm = numéro du produit Cardmarket, p = prix (voir priceFields),
      im = morceau d'adresse de l'image (voir imageBase)
 """
-import json, datetime
+import json, datetime, os, sys
 
 FIELDS = ['low', 'trend', 'avg30', 'trendFoil', 'avg1', 'avg7']
-CM_KEYS = {'mtg': ['low', 'trend', 'avg30', 'trend-foil', 'avg1', 'avg7'],
-           'other': ['low', 'trend', 'avg30', 'trend-holo', 'avg1', 'avg7']}
+ARTEFACT = 0.02  # « tendance » que Cardmarket écrit quand il n'en calcule pas : jamais prise comme prix
 
 
-def cardmarket_prices(path, game='other'):
+def mesures(r):
+    """Les 6 mesures d'une ligne du guide Cardmarket, dans l'ordre de FIELDS ; None quand il n'y en a pas.
+
+    - « 0,02 », faute de ventes, n'est pas un prix : une carte Summer Magic à 421 € s'affichait « 0,02 € » (25/12/2026). Une carte
+      vraiment à 0,02 € (son offre la moins chère aussi) garde sa tendance.
+    - Une carte qui n'existe qu'en brillant n'a que les mesures de la version brillante (« foil » ou « holo » selon le guide) : sa
+      tendance est celle-là. Avant, son prix était cette tendance et sa courbe l'offre la moins chère : « 5,94 € » et « +254 % ».
+      Ses moyennes restent vides : elle n'entre pas dans le « Set complet » (idxM dans app.js), où les cartes numérotées à
+      100 exemplaires du Seigneur des anneaux ajouteraient 76 000 €.
+    Le relevé du matin (releve_jeux.py) lit les mêmes : le prix affiché et sa courbe suivent une seule règle."""
+    def g(k):
+        for n in (k, k.replace('foil', 'holo')):
+            v = r.get(n)
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
+                return round(v, 2)
+        return None
+    low = g('low')
+    vide = lambda v: v is None or (v <= ARTEFACT and not (low and low <= ARTEFACT))
+    normal = [g(k) for k in ('trend', 'avg30', 'avg1', 'avg7')]
+    brillant = [g(k) for k in ('trend-foil', 'avg30-foil', 'avg1-foil', 'avg7-foil')]
+    foil = brillant[0]
+    if all(map(vide, normal)) and not all(map(vide, brillant)):
+        normal, foil = [foil, None, None, None], None
+    trend, a30, a1, a7 = normal
+    return [low, None if vide(trend) else trend, a30, None if vide(foil) else foil, a1, a7]
+
+
+def cardmarket_prices(path):
     """Guide de prix public Cardmarket → {idProduct: [6 prix]}."""
     g = json.load(open(path, encoding='utf-8'))
     out = {}
     for r in g.get('priceGuides') or []:
-        vals = []
-        for k in CM_KEYS['mtg' if game == 'mtg' else 'other']:
-            v = r.get(k)
-            if v is None and k == 'trend-foil': v = r.get('trend-holo')
-            if v is None and k == 'trend-holo': v = r.get('trend-foil')
-            vals.append(round(v, 2) if isinstance(v, (int, float)) and v > 0 else None)
+        vals = mesures(r)
         if any(v is not None for v in vals):
             out[r['idProduct']] = vals
     return out, (g.get('createdAt') or '')
@@ -41,6 +62,19 @@ class Index:
         return self.pos[v]
 
 
+def recul(path, cards):
+    """Ce que la nouvelle base perd par rapport à celle déjà en place ('' si tout va bien).
+
+    Une source qui change d'adresse ou de branche ne doit rien effacer en silence : le 02/12/2026, Flesh and Blood
+    a perdu l'image de 6 332 cartes sur 10 820 à la mise à jour du mercredi, et personne ne l'a vu avant le 24/12."""
+    try: avant = json.load(open(path, encoding='utf-8'))['cards']
+    except (OSError, ValueError, KeyError): return ''
+    for nom, compte in (('cartes', len), ('images', lambda l: sum(1 for c in l if c.get('im')))):
+        a, b = compte(avant), compte(cards)
+        if b < a * 0.95: return f'{nom} : {a} avant, {b} maintenant'
+    return ''
+
+
 def write(path, game, cards, sets, ills, rars, types, image_base, price_source, generated, extra=None):
     for c in cards:
         for k in [k for k, v in c.items() if v is None or v == {}]:
@@ -49,9 +83,21 @@ def write(path, game, cards, sets, ills, rars, types, image_base, price_source, 
          'priceFields': FIELDS, 'priceSource': price_source, 'imageBase': image_base,
          'sets': sets, 'ills': ills.items, 'rars': rars.items, 'types': types.items, 'cards': cards}
     if extra: d.update(extra)
+    perte = recul(path, cards)
+    if perte and not os.environ.get('CALLIT_FORCER'):  # l'ancienne base reste en place ; CALLIT_FORCER=1 si la baisse est voulue
+        print(f'::error::{game} : base refusée, trop de pertes ({perte})')
+        sys.exit(1)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
     print(path, len(cards), 'cartes,', len(sets), 'sets,', sum(1 for c in cards if c.get('p')), 'avec prix')
+
+
+def adresses_inconnues(urls, motif):
+    """Écrit dans le journal les adresses d'image que l'appli ne sait pas lire, rangées par dossier (une adresse d'exemple chacune)."""
+    vus = {}
+    for u in urls:
+        if u and not motif.match(u): vus.setdefault(u.rsplit('/', 1)[0], []).append(u)
+    for d, l in sorted(vus.items(), key=lambda x: -len(x[1]))[:25]: print('  image non reconnue :', len(l), '×', l[0])
 
 
 def nom_cle(t):

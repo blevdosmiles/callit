@@ -17,12 +17,21 @@
 .aa-bg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .aa-gl{position:absolute;inset:0;width:100%;height:100%;display:block}
 .aa-shadow{position:absolute;left:50%;top:70%;width:170px;height:26px;margin:-13px 0 0 -85px;border-radius:50%;background:radial-gradient(closest-side,rgba(30,45,60,.32),transparent);filter:blur(2px)}
+/* Le départ (23/12/2026) : l'écran se pose sans rien montrer, la carte part de sa place sur la page (attente-analyse.js, depart) */
+.aa-fond{position:fixed;inset:0;background:var(--bg,#fafaf7);opacity:0;pointer-events:none}
+.aa-in{position:relative}
+.aa.vol{background:none;overflow:hidden;animation:none}
+.aa.vol:not(.part) .aa-in{opacity:0}
+.aa.vol .aa-stage{overflow:visible;background:none}
+.aa.vol .aa-bg{border-radius:var(--r-m,18px);background:radial-gradient(60% 50% at 50% 45%,hsl(var(--aa-h1,270) 40% 18%),#09090c 75%)}
+.aa.vol .aa-foot{border-radius:0 0 var(--r-m,18px) var(--r-m,18px)}
+.aa.vol .aa-cw{will-change:transform}
 /* la carte : recto et verso collés, avec une tranche */
 .aa-cw{position:absolute;left:50%;top:41%;width:172px;height:240px;margin:-120px 0 0 -86px;transform-style:preserve-3d}
 .aa-card{position:absolute;inset:0;transform-style:preserve-3d}
 .aa-face{position:absolute;inset:0;border-radius:8px;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;transform:translateZ(.7px)}
 .aa-face.v{transform:rotateY(180deg) translateZ(.7px)}
-.aa-face img{width:100%;height:100%;object-fit:fill;display:block}
+.aa-face img,.aa-face canvas{width:100%;height:100%;object-fit:fill;display:block}
 .aa-face::after{content:"";position:absolute;inset:0;border-radius:8px;box-shadow:inset 0 0 0 .6px rgba(20,32,78,.55)}
 .aa-spec{position:absolute;inset:-30%;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.85) 48%,rgba(255,255,255,.2) 56%,transparent 66%);background-size:300% 100%}
 .aa-edge{position:absolute;background:linear-gradient(90deg,#0f1838,#2a3a78,#0f1838)}
@@ -37,7 +46,7 @@
 .aa-rake::before{content:"";position:absolute;top:-20%;bottom:-20%;width:55%;left:-60%;transform:skewX(-14deg);filter:blur(2px);mix-blend-mode:overlay;
   background:linear-gradient(90deg,transparent,rgba(255,255,255,.18) 30%,rgba(255,255,255,.75) 50%,rgba(255,255,255,.18) 70%,transparent)}
 .aa-rake.go::before{animation:aa-rake 1.9s cubic-bezier(.45,0,.4,1) both}
-@keyframes aa-rake{to{left:110%}}
+@keyframes aa-rake{from{transform:translateX(0) skewX(-14deg)}to{transform:translateX(309.1%) skewX(-14deg)}} /* glisse (transform) au lieu de left : fluide pendant les calculs (13/12/2026) */
 /* mesures et loupe, posées à plat sur la table */
 .aa-mes{position:absolute;inset:0;pointer-events:none;z-index:6}
 .aa-band{position:absolute;background:var(--aa-m2);opacity:0;transition:opacity .35s}
@@ -54,24 +63,29 @@
 .aa-tag{position:absolute;z-index:8;padding:3px 8px;border-radius:6px;background:var(--aa-m);color:var(--aa-mi);font:600 12px/1.2 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.01em;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.22);opacity:0;transition:opacity .3s}
 .aa-tag.on{opacity:1}
 .aa-loupe{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;z-index:7;overflow:hidden;opacity:0;transform:scale(.6);background-color:hsl(var(--aa-h1,270) 35% 14%);background-repeat:no-repeat;
-  transition:left .6s cubic-bezier(.5,0,.2,1),top .6s cubic-bezier(.5,0,.2,1),background-position .6s cubic-bezier(.5,0,.2,1),opacity .3s,transform .4s cubic-bezier(.3,1.4,.5,1);
+  transition:translate .6s cubic-bezier(.5,0,.2,1),opacity .3s,transform .4s cubic-bezier(.3,1.4,.5,1);
   box-shadow:0 0 0 4px var(--aa-st1),0 0 0 5px var(--aa-st2),0 10px 24px rgba(20,30,40,.35)}
 .aa-loupe.on{opacity:1;transform:none}
+.aa-loupe-i{position:absolute;left:0;top:0;background-size:100% 100%;background-repeat:no-repeat;transition:translate .6s cubic-bezier(.5,0,.2,1)}
 .aa-loupe::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.55),transparent 38%),radial-gradient(circle,transparent 62%,rgba(0,0,0,.18))}
 /* défauts trouvés par l'analyse */
-.aa-pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:7;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 14px rgba(255,255,255,.6);background:radial-gradient(circle,#fff 0 2.5px,transparent 3px);transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.aa-pin{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;z-index:7;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 10px rgba(0,0,0,.35);background:rgba(20,20,24,.82);color:#fff;font:700 11px/17px var(--sans,Geist,system-ui);text-align:center;transform:scale(0);transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
 .aa-pin.on{transform:scale(1)}
-.aa-call{position:absolute;z-index:8;max-width:150px;padding:6px 10px;border-radius:8px;background:var(--aa-m);color:var(--aa-mi);font:600 12px/1.25 var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s}
+.aa-call{position:absolute;z-index:8;max-width:min(150px,44%);padding:6px 10px;border-radius:8px;background:var(--aa-m);color:var(--aa-mi);font:600 12px/1.25 var(--sans);box-shadow:0 6px 18px rgba(0,0,0,.25);opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s}
 .aa-call.on{opacity:1;transform:none}
 .aa-call small{display:block;font-weight:500;opacity:.72}
+/* traits fins des repères à leur bulle (17/12/2026) */
+.aa-fils{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.aa-fils line{stroke:#fff;stroke-width:1.5;opacity:0;transition:opacity .35s;filter:drop-shadow(0 0 1px rgba(0,0,0,.7))}
+.aa-fils line.on{opacity:.9}
 /* sous la table */
 .aa-foot{position:absolute;left:0;right:0;bottom:0;z-index:9;padding:36px 14px 16px;color:#fff;background:linear-gradient(rgba(6,6,12,0),rgba(6,6,12,.72) 42%)}
 .aa-what{min-height:22px;margin-bottom:14px;text-align:center;font:600 var(--t-m,15px)/1.3 var(--sans);color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 /* frise des étapes : un trait qui se remplit d'une étape à l'autre */
-.aa-steps{position:relative;display:grid;grid-template-columns:repeat(4,1fr);--aa-p:0%}
+.aa-steps{position:relative;display:grid;grid-template-columns:repeat(4,1fr);--aa-k:0}
 .aa-steps::before,.aa-steps::after{content:"";position:absolute;left:12.5%;top:10px;height:2px;border-radius:2px}
 .aa-steps::before{right:12.5%;background:rgba(255,255,255,.18)}
-.aa-steps::after{width:var(--aa-p);background:hsl(var(--aa-h1,270) 85% 70%);box-shadow:0 0 10px hsl(var(--aa-h1,270) 90% 65%);transition:width .8s cubic-bezier(.4,0,.2,1)}
+.aa-steps::after{width:75%;transform-origin:left center;transform:scaleX(var(--aa-k,0));background:hsl(var(--aa-h1,270) 85% 70%);box-shadow:0 0 10px hsl(var(--aa-h1,270) 90% 65%);transition:transform .8s cubic-bezier(.4,0,.2,1)}
 .aa-st{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;font:500 var(--t-s,13px) var(--sans);color:rgba(255,255,255,.6);transition:color .3s}
 .aa-st .ic{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:#14121c;display:grid;place-items:center;font:700 11px var(--sans);color:#fff;transition:background .3s,border-color .3s,box-shadow .3s}
 .aa-st.now{color:#fff}
@@ -108,6 +122,37 @@
 .aa-teinte input::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--h);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.55)}
 /* Dos dessiné quand le verso n'est pas photographié (29/11/2026) : sobre, le nom du jeu, rien d'analysé */
 .aa-dos{position:absolute;inset:0;container-type:size;background:radial-gradient(120% 90% at 50% 40%,color-mix(in srgb,var(--dos) 78%,#fff) 0%,var(--dos) 62%,color-mix(in srgb,var(--dos) 70%,#000) 100%);padding:6%}
+.aa-dos.vrai{padding:0;background:none}
+.aa-dos.vrai img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+.aa-dos-nt{position:absolute;left:0;right:0;top:100%;margin-top:8px;text-align:center;color:rgba(255,255,255,.72);font-size:11px;line-height:1.3;white-space:nowrap;pointer-events:none;transform:rotateY(180deg);backface-visibility:hidden;-webkit-backface-visibility:hidden;display:none}
+.aa-face.v:has(.aa-dos.vrai)+.aa-dos-nt{display:block}
 .aa-dos-in{height:100%;border:1.5px solid rgba(255,255,255,.28);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#fff;padding:0 8%}
 .aa-dos-in b{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(16px,9cqw,30px);letter-spacing:.01em}
 .aa-dos-in span{font-size:12px;line-height:1.3;opacity:.78}
+
+/* Numéro de la bulle, le même que sur son repère (17/12/2026) */
+.aa-call .aa-n{display:inline-block;width:17px;height:17px;margin-right:6px;border-radius:50%;background:#16161a;color:#fff;font:700 10.5px/17px var(--sans,Geist,system-ui);font-style:normal;text-align:center;vertical-align:1px}
+/* Liste numérotée des défauts sous la carte (17/12/2026, remplace les bulles) */
+.aa-liste{position:absolute;z-index:8;transform:translate(-50%,4px);width:min(340px,88%);display:flex;flex-direction:column;gap:5px;opacity:0;transition:opacity .35s,transform .35s;color:#fff;font:500 12.5px/1.3 var(--sans);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.aa-liste.on{opacity:1;transform:translate(-50%,0)}
+.aa-li{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.aa-li .aa-n{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(20,20,24,.82);border:1.5px solid #fff;color:#fff;font:700 10.5px/15px var(--sans);font-style:normal;text-align:center;text-shadow:none;box-sizing:border-box}
+.aa-li b{font-weight:600;flex:none}
+.aa-li span{opacity:.85;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Fin à deux faces (20/12/2026) : l'autre face, à plat, à côté de la carte */
+.aa-cw2 .aa-face{transform:none;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.aa-liste.aa-cats{flex-direction:row;justify-content:center;align-items:flex-start;gap:0;width:min(400px,94%)}
+.aa-cat{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;padding:0 8px}
+.aa-cat+.aa-cat{border-left:1px solid rgba(255,255,255,.22)}
+.aa-cat b{font-weight:600;font-size:13px;white-space:nowrap}
+.aa-cat.vide b{opacity:.6;font-weight:500}
+.aa-cat span{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.aa-cat .aa-n{flex:none;width:18px;height:18px;border-radius:50%;background:rgba(20,20,24,.82);border:1.5px solid #fff;color:#fff;font:700 10.5px/15px var(--sans);font-style:normal;text-align:center;text-shadow:none;box-sizing:border-box}
+
+/* Dans la page d'une annonce, sur ordinateur (24/12/2026) : seulement le cadre de la photo, le reste de la page ne bouge pas */
+.aa.ici{position:absolute;inset:auto;z-index:5;overflow:visible;background:none}
+.aa.ici .aa-in{max-width:none;height:100%;margin:0;padding:0}
+.aa.ici .aa-stage{height:100%!important;min-height:0;flex:1;border-radius:14px}
+.aa.ici.vol .aa-bg{border-radius:14px}
+.aa.ici .aa-head,.aa.ici .aa-go,.aa.ici .aa-fond{display:none}

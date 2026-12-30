@@ -30,11 +30,14 @@
   // Frais eBay : particuliers sans frais de vente dans plusieurs pays européens (France, Italie, Allemagne, Royaume-Uni…),
   // professionnels environ 13 % + 0,35 €. Ordres de grandeur, à vérifier sur la page des frais d'eBay du pays.
   const FEES = { part: { k: 0, fix: 0, label: 'Particulier' }, pro: { k: 0.13, fix: 0.35, label: 'Professionnel' } };
-  const V = Object.assign({ cond: 'NM', lang: null, seller: 'part', ship: 2, where: 'ebay', fmt: 'fixe', post: true, hand: false, cities: '', mention: false }, load('vendre', {}));
+  const V = Object.assign({ cond: 'NM', lang: null, seller: 'part', ship: null, cur: null, where: 'ebay', fmt: 'fixe', post: true, hand: false, cities: '', mention: false }, load('vendre', {}));
+  if (V.ship === 2 && !V.cur) V.ship = null; // 2 : le montant de départ, enregistré avec les autres choix avant le 24/12/2026
+  // Frais de port dans la monnaie affichée : ceux que la personne a tapés, sinon environ 2 € (« Envoi 2 Ft » en forints, 24/12/2026)
+  const port = () => (V.ship == null ? 2 * echDevise() : saisi(+V.ship || 0, V.cur));
   let step = 1, lastKey = null, anim = false; // anim : l'étape vient de s'ouvrir (l'animation ne rejoue pas à chaque choix) // étape ouverte (1 la carte, 2 livraison, 3 prix, 4 annonce) ; les autres sont repliées
   const ASK = new Map(); // prix choisi par l'utilisateur, par carte : { fixe, start }. CallIt! conseille, il décide.
   const marked = new Map(); // images Facebook avec mesures et petite mention CallIt!, créées sur l'appareil
-  const saveV = () => save('vendre', { cond: V.cond, seller: V.seller, ship: V.ship, where: V.where, fmt: V.fmt, post: V.post, hand: V.hand, cities: V.cities, mention: V.mention });
+  const saveV = () => save('vendre', { cond: V.cond, seller: V.seller, ship: V.ship, cur: V.cur, where: V.where, fmt: V.fmt, post: V.post, hand: V.hand, cities: V.cities, mention: V.mention });
 
   // Vinted : un site par pays (pas de site pour la Suisse ni la Norvège : on propose la France par défaut)
   const VINTED = { FR: 'fr', BE: 'be', LU: 'lu', MC: 'fr', IT: 'it', DE: 'de', AT: 'at', ES: 'es', PT: 'pt', NL: 'nl', IE: 'ie', GB: 'co.uk', PL: 'pl', CZ: 'cz', SK: 'sk',
@@ -78,6 +81,12 @@
     SE: ['blocket'], DK: ['dba'], NO: ['finn'], FI: ['tori'], HU: ['jofogas'], RO: ['olxro'], BG: ['olxbg'], HR: ['njuskalo'], SI: ['bolha'],
     CA: ['kijiji'], AU: ['gumau'] };
   const paList = () => PA_PAYS[S.country] || [];
+  // 29/12/2026 (Jérémie : « est-ce qu'on met les logos des entreprises, pour que ça parle mieux et que ça tienne sur moins long ? ») : eBay,
+  // Facebook et Vinted se reconnaissent à leur logo ; le site d'annonces du pays (Leboncoin, Subito, Kleinanzeigen…) et « Autre site » sont
+  // dans un menu, pour que la ligne « Sur » tienne sur une seule rangée. Tracés de Facebook et Vinted : Simple Icons (CC0), couleurs des marques.
+  const LOGO_FB = '<svg class="vd-lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"/><path fill="#0866FF" d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"/></svg>';
+  const LOGO_VINTED = '<svg class="vd-lg" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill="#007782"/><path fill="#fff" transform="translate(4.2 4.2) scale(.65)" d="M19.316 0c-.258 0-.571.217-1.415.953-.3.108-.627.027-1.008.613-2.15 3.09-3.825 14.648-5.255 17.984-.286-1.444-.885-10.837-1.116-13.41-.028-.477.027-1.076.027-1.43 0-2.368-.516-3.567-2.886-3.567-1.198 0-2.382.436-3.008 1.226-.299.408-.409.708-.409 1.443 0 4.915 1.171 12.973 2.478 18.228C7.132 23.688 8.603 24 9.99 24c.654 0 1.307-.081 2.233-.544 3.212-1.567 4.07-5.84 4.9-9.993.15-.749.899-4.37 1.253-6.275.476-2.6 1.02-5.54 1.347-6.617C19.833.245 19.63 0 19.317 0z"/></svg>';
+  const LOGOS = { ebay: () => (typeof ebayMarque === 'function' ? ebayMarque() : 'eBay'), fb: () => LOGO_FB, vinted: () => LOGO_VINTED };
   // Nom du site choisi (eBay, Facebook, Vinted, un site d'annonces du pays, ou « un autre site »)
   const siteName = w => ({ ebay: 'eBay', fb: 'Facebook', vinted: 'Vinted', autre: F('un autre site') })[w] || (PA_SITES[w] || [w])[0];
   function measures(c) {
@@ -107,7 +116,7 @@
       lines.push(F('Mesure indicative, faite sur photo : la note finale dépend aussi des coins, des bords et de la surface.'));
     }
     lines.push('');
-    if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', +V.ship > 0 ? ' : ' + money(+V.ship, userCur()) : ''));
+    if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', port() > 0 ? ' : ' + money(port(), userCur()) : ''));
     if (V.hand) lines.push(V.cities.trim() ? F('Remise en main propre possible : {0}.', V.cities.trim()) : F('Remise en main propre possible.'));
     lines.push(F('Photos de la carte réelle.'));
     return lines.join('\n');
@@ -118,7 +127,7 @@
   function suggest(c, r) {
     if (!r) return null;
     const lang = V.lang || (c.langs && c.langs[0]), kc = COND_K[V.cond] || 1, kl = ownLangK(c, lang);
-    return { v: +roundP(r.v * kc * kl).toFixed(2), kc, kl };
+    return { v: prixAff(r.v * kc * kl), kc, kl }; // dans la monnaie affichée : « Utiliser » le met tel quel dans la case (24/12/2026, avant : des euros)
   }
   function refOf(c) {
     const v = price(c); if (!v) return null;
@@ -136,7 +145,7 @@
   }
   const ask = c => ASK.get(c.key) || {};
   const askNum = (c, k) => { const v = parseFloat(String(ask(c)[k] || '').replace(',', '.')); return v > 0 ? v : null; };
-  const net = v => { const f = FEES[V.seller]; return v - (v + (+V.ship || 0)) * f.k - f.fix; };
+  const net = v => { const f = FEES[V.seller]; return v - (v + port()) * f.k - toUser(f.fix); };
 
   /* ---------- Photos ----------
      Règlement photos d'eBay : pas de bordure, de texte ni de filigrane ajoutés. On propose donc les photos telles quelles
@@ -254,28 +263,29 @@
   function view(c) {
     const top = `<div class="top">${backBtn()}<h1 class="title">${F('Vendre ma carte')}</h1></div>`;
 
-    if (!c) return `${top}${videRiche({ demo: 'vendre', titre: F('Vends ta carte au bon prix'), texte: F('Choisis la carte dans ta collection : on te prépare le prix conseillé, le texte de l’annonce et les sites où la vendre dans ton pays.'), actions: [['#/collection', F('Choisir dans ma collection'), true]] })}`;
+    if (!c) return `${top}${videRiche({ demo: 'vendre', titre: F('Vends ta carte au bon prix'), texte: F('On prépare le prix conseillé, le texte de l’annonce et les sites où la vendre.'), actions: [['#/collection', F('Choisir dans ma collection'), true]] })}`;
     if (!V.lang || !(c.langs || []).includes(V.lang)) V.lang = (c.langs && c.langs[0]) || null;
     if (!['ebay', 'fb', 'vinted', 'autre'].includes(V.where) && !paList().includes(V.where)) V.where = 'ebay';
     if (V.where !== 'ebay') V.fmt = 'fixe';
     const m = measures(c), r = refOf(c), t = titleOf(c), d = descOf(c, m), dom = ebayDom(), cur = userCur();
     const pics = m ? ['recto', 'verso'].map(s => photoOf(s) ? `<a class="vd-shot" href="${photoOf(s)}" download="${esc(c.key)}-${s}.jpg"><img src="${photoOf(s)}" alt="${F(s === 'recto' ? 'Recto' : 'Verso')}"><span class="small">${F('Enregistrer')}</span></a>` : '').join('') : '';
-    const site = siteName(V.where);
+    const site = siteName(V.where), ailleurs = !['ebay', 'fb', 'vinted'].includes(V.where);
     const lab = txt => `<span class="small" style="font-weight:600;align-self:center">${txt}</span>`;
     const auction = V.where === 'ebay' && V.fmt === 'enchere', k = auction ? 'start' : 'fixe', mine = askNum(c, k);
 
-    const s1 = `<div class="chips">${lab(F('État'))}${CONDS.map(([k2]) => B(V.cond === k2, 'cond', k2, k2)).join('')}</div>
-        <div class="vd-def"><b>${esc((CONDS.find(x => x[0] === V.cond) || ['', V.cond])[1])}</b> · ${F(COND_DEF[V.cond] || '')}</div>
-        ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
-        <div class="chips wrap">${lab(F('Sur'))}${B(V.where === 'ebay', 'where', 'ebay', 'eBay')}${B(V.where === 'fb', 'where', 'fb', 'Facebook')}${B(V.where === 'vinted', 'where', 'vinted', 'Vinted')}${paList().map(k2 => B(V.where === k2, 'where', k2, esc(PA_SITES[k2][0]))).join('')}${B(V.where === 'autre', 'where', 'autre', F('Autre site'))}</div>
-        ${V.where === 'ebay' ? `<div class="chips">${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>` : ''}`;
-    const sum1 = [V.cond, V.lang ? (LANG[V.lang] || { name: V.lang }).name : '', site].filter(Boolean).join(' · ');
+    // État : un seul menu, avec sa pastille de couleur (choix.js), au lieu de 7 boutons qui sortaient de l'écran (29/12/2026)
+    const s1 = `<div class="chips vd-etat">${lab(F('État'))}<select class="vd-sel" data-vd-in="cond" aria-label="${F('État')}">${CONDS.map(([k2, n]) => `<option value="${k2}"${V.cond === k2 ? ' selected' : ''}>${esc(tr(n))}</option>`).join('')}</select></div>
+        <div class="vd-def">${CONDS.map(([k2]) => `<div${k2 === V.cond ? '' : ' class="bi-x" aria-hidden="true"'}>${F(COND_DEF[k2] || '')} <b>${F('À peu près {0}.', psaDe(k2))}</b></div>`).join('')}</div>
+        ${c.langs && c.langs.length > 1 ? `<div class="chips">${lab(F('Langue'))}${c.langs.map(l => B(V.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
+        <div class="chips vd-sur${ailleurs ? ' vd-sur-a' : ''}"><span class="small vd-sur-l">${F('Sur')}</span><span class="vd-sur-b">${['ebay', 'fb', 'vinted'].map(k2 => `<button type="button" class="chip vd-site${V.where === k2 ? ' on' : ''}" data-vd="where" data-v="${k2}" aria-pressed="${V.where === k2}" aria-label="${esc(siteName(k2))}">${LOGOS[k2]()}</button>`).join('')}${paList().length ? boutonMenu('vdsite', PA_SITES[V.where] ? PA_SITES[V.where][0] : F('Autre'), ailleurs, F('Autre site')) : `<button type="button" class="chip${V.where === 'autre' ? ' on' : ''}" data-vd="where" data-v="autre" aria-pressed="${V.where === 'autre'}" aria-label="${esc(F('Autre site'))}">${F('Autre')}</button>`}</span></div>
+        <div class="chips"${V.where === 'ebay' ? '' : ' style="visibility:hidden" aria-hidden="true"'}>${lab(F('Je vends en'))}${Object.entries(FEES).map(([k2, f]) => B(V.seller === k2, 'seller', k2, F(f.label))).join('')}</div>`; // hors eBay, la ligne garde sa place : « Continuer » ne bouge pas
+    const sum1 = [(V.lang ? langueH(V.lang) + ' ' : '') + etatH(V.cond), esc(site)].filter(Boolean).join(' · ');
 
-    const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(V.ship).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
+    const s2 = `<label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="post" ${V.post ? 'checked' : ''}><span>${F('Envoi par la poste')}</span>${V.post ? `<input class="fld" data-vd-in="ship" inputmode="decimal" value="${esc(String(port()).replace('.', ','))}" style="width:90px;margin-left:auto" aria-label="${F('Frais de port')}"><span class="small">${esc(cur)}</span>` : ''}</label>
         <label class="row" style="gap:8px;align-items:center"><input type="checkbox" data-vd-chk="hand" ${V.hand ? 'checked' : ''}><span>${F('Remise en main propre')}</span></label>
         ${V.hand ? `<input class="fld" data-vd-in="cities" placeholder="${F('Villes ou lieux, ex. Rome, Florence, salon de Milan')}" value="${esc(V.cities)}">` : ''}
         <div class="small">${F('Ces informations sont ajoutées à la description.')}</div>`;
-    const sum2 = [V.post ? F('Envoi {0}', +V.ship > 0 ? money(+V.ship, cur) : F('offert')) : '', V.hand ? (V.cities.trim() ? F('Main propre : {0}', V.cities.trim()) : F('Main propre')) : ''].filter(Boolean).join(' · ') || F('À choisir');
+    const sum2 = [V.post ? F('Envoi {0}', port() > 0 ? money(port(), cur) : F('offert')) : '', V.hand ? (V.cities.trim() ? F('Main propre : {0}', V.cities.trim()) : F('Main propre')) : ''].filter(Boolean).join(' · ') || F('À choisir');
 
     const tips = advice(c), sg = suggest(c, r);
     const fees = V.where === 'vinted' ? F('Sur Vinted, le vendeur ne paie pas de frais de vente : c’est l’acheteur qui paie la protection acheteurs et le port.')
@@ -283,9 +293,9 @@
       : V.where === 'fb' ? F('Sur Facebook, pas de commission en remise en main propre ; une vente avec envoi via Marketplace peut avoir des frais : vérifie au moment de publier.')
       : V.seller === 'part' ? F('En particulier, eBay ne prend pas de frais de vente dans plusieurs pays d’Europe (France, Italie, Allemagne, Royaume-Uni…) : vérifie pour ton pays.')
       : mine ? F('En professionnel, compte environ 13 % + 0,35 € de frais eBay : à ce prix, il te resterait environ {0}.', money(net(mine), cur)) : F('En professionnel, compte environ 13 % + 0,35 € de frais eBay.');
-    const s3 = `${r ? `<div class="vd-ref"><span class="small">${F('Cote de référence · toutes langues')}</span><b class="num">${typeof eurC === 'function' ? eurC(r.v) : eur(r.v)}</b>${r.lo && r.hi ? `<span class="small">${F('La plupart des ventes : {0} à {1}', eurC(r.lo), eurC(r.hi))}</span>` : ''}</div>`
+    const s3 = `${r ? `<div class="vd-ref"><span class="small">${F('Cote de référence · toutes langues')}</span><b class="num">${typeof eurC === 'function' ? eurC(r.v) : eur(r.v)}</b>${r.lo && r.hi ? `<span class="small">${F('La plupart des ventes : {0} à {1}', eurR(r.lo), eurR(r.hi))}</span>` : ''}</div>`
           : `<div class="note">${F('Pas encore de cote pour cette carte : regarde les ventes terminées avant de fixer ton prix.')}</div>`}
-        ${sg && (sg.kc !== 1 || sg.kl !== 1) ? `<div class="vd-sug between"><span class="stack" style="gap:2px"><span style="font-weight:600">${F('Prix suggéré')}</span><span class="small">${F('Estimation : cote, puis état et langue')}</span></span><span class="row" style="gap:10px;align-items:center"><b class="num">${eurC(sg.v)}</b><button type="button" class="btn small go" data-vd="usesug" data-v="${sg.v}" data-k="${k}">${F('Utiliser')}</button></span></div>` : ''}
+        ${sg && (sg.kc !== 1 || sg.kl !== 1) ? `<div class="vd-sug between"><span class="stack" style="gap:2px"><span style="font-weight:600">${F('Prix suggéré')}</span><span class="small">${F('Estimation : cote, puis état et langue')}</span></span><span class="row" style="gap:10px;align-items:center"><b class="num">${money(sg.v, cur, sg.v >= 10 ? 0 : 2)}</b><button type="button" class="btn small go" data-vd="usesug" data-v="${sg.v}" data-k="${k}">${F('Utiliser')}</button></span></div>` : ''}
         ${tips.length ? `<ul class="vd-tips">${tips.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
         ${V.where === 'ebay' ? `<div class="chips">${lab(F('Format'))}${B(V.fmt === 'fixe', 'fmt', 'fixe', F('Prix fixe'))}${B(V.fmt === 'enchere', 'fmt', 'enchere', F('Enchères'))}</div>` : ''}
         <label class="stack" style="gap:6px"><span style="font-weight:600">${auction ? F('Ton prix de départ') : F('Ton prix')}</span>
@@ -298,7 +308,7 @@
     const s4 = (V.where === 'fb' ? fbBlock(c, m) : V.where === 'vinted' ? vintedBlock(c, t, d, m, pics) : V.where === 'ebay' ? ebayBlock(c, t, d, m, pics, dom) : paBlock(c, t, d, m, pics))
       + (typeof guideLinks === 'function' ? guideLinks([['vendre', 'Bien vendre ses cartes']]) : '');
     return `${top}<div class="pad stack" style="gap:12px">
-      <div class="panel row vd-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c, { lang: V.lang || undefined })}</span><span class="stack" style="gap:4px"><b style="font-size:var(--t-l)">${esc(cardName(c, V.lang || undefined) || cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>${r ? `<span class="vd-pill">${F('Cote')} ${eurC(r.v)}</span>` : ''}</span></div>
+      <div class="panel row vd-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c, { lang: V.lang || undefined })}</span><span class="stack" style="gap:4px"><b style="font-size:var(--t-l)">${esc(cardName(c, V.lang || undefined) || cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${r ? `<span class="vd-pill">${F('Cote')} ${eurC(r.v)}</span>` : ''}</span></div>
       ${stepBox(1, F('La carte'), sum1, s1, true)}
       ${stepBox(2, F('Livraison'), sum2, s2, true)}
       ${stepBox(3, F('Ton prix'), sum3, s3, true)}
@@ -306,12 +316,19 @@
     </div>`;
   }
 
+  // Autre monnaie choisie dans les réglages : les montants déjà tapés suivent
+  window.addEventListener('callit:monnaie', ev => {
+    const av = ev.detail.avant;
+    if (V.ship != null && !V.cur) { V.cur = av; saveV(); }
+    for (const a of ASK.values()) for (const k in a) { const v = parseFloat(String(a[k]).replace(',', '.')); if (v > 0) a[k] = String(saisi(v, av)).replace('.', ','); }
+  });
   document.addEventListener('change', ev => {
     const t = ev.target; if (!isHere() || !t.dataset) return;
     if (t.dataset.vdChk) { V[t.dataset.vdChk] = t.checked; saveV(); render(); }
-    else if (t.dataset.vdIn === 'ship') { const v = parseFloat(String(t.value).replace(',', '.')); V.ship = isNaN(v) || v < 0 ? 0 : v; saveV(); render(); }
+    else if (t.dataset.vdIn === 'ship') { const v = parseFloat(String(t.value).replace(',', '.')); V.ship = isNaN(v) || v < 0 ? 0 : v; V.cur = userCur(); saveV(); render(); }
     else if (t.dataset.vdIn === 'ask') { const c = BYKEY.get(keyOf()); if (c) { ASK.set(c.key, Object.assign({}, ask(c), { [t.dataset.k]: t.value.replace(/[^0-9.,]/g, '').slice(0, 10) })); render(); } }
     else if (t.dataset.vdIn === 'cities') { V.cities = t.value.slice(0, 120); saveV(); render(); }
+    else if (t.dataset.vdIn === 'cond') { if (CONDS.some(x => x[0] === t.value)) { V.cond = t.value; saveV(); render(); } }
   });
   document.addEventListener('click', ev => {
     const b = ev.target.closest && ev.target.closest('[data-vd]'); if (!b || !isHere()) return;
@@ -328,13 +345,30 @@
     else if (k === 'ctr') { const c = BYKEY.get(keyOf()); if (c && typeof CTR !== 'undefined') CTR.key = c.key; }
   });
 
+  // « Autre » : le site d'annonces du pays et « Autre site », dans la liste qui sort du bouton
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-act="vdsite"]'); if (!b || !isHere()) return;
+    menuBouton(b, F('Autre site'), [...paList().map(k => [k, PA_SITES[k][0], null]), ['autre', F('Autre site'), null]], V.where, v => { V.where = v; saveV(); render(); });
+  });
+
   /* ---------- Branchement dans l'appli ---------- */
+  // Onglet Vendre de la fiche : les sites du pays ; #/vendre/<carte>?sur=<site> ouvre l'annonce sur ce site
+  window.CallItVendre = { sites: () => ['ebay', ...paList(), 'vinted', 'fb'].slice(0, 4).map(k => [k, siteName(k)]) };
+  let surVu = '';
   const baseRender = render;
   render = function (keepFocus) {
     if (isHere()) {
       document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
-      if (c && c.key !== lastKey) { lastKey = c.key; step = 1; }
+      const sur = new URLSearchParams(location.hash.split('?')[1] || '').get('sur');
+      if (sur && surVu !== location.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()
+      surVu = location.hash;
+      if (c && c.key !== lastKey) {
+        lastKey = c.key; step = 1;
+        // l'annonce part de MON exemplaire : sa langue et son état (celui marqué « À revendre » d'abord)
+        const mien = collection.filter(x => x.key === c.key && !x.grader).sort((a, b) => !!b.sell - !!a.sell)[0];
+        if (mien) { if ((c.langs || []).includes(mien.lang)) V.lang = mien.lang; if (COND_DEF[mien.cond]) V.cond = mien.cond; }
+      }
       app.innerHTML = view(c) + tabs('collection'); document.title = tr('Vendre ma carte') + ' · CallIt!';
       return;
     }
@@ -347,8 +381,8 @@
     }
     // « À grader ? » : créer l'annonce avec les mesures
     if (DB && S.face && r === 'a-grader' && typeof CTR !== 'undefined' && CTR.key && BYKEY.get(CTR.key)) {
-      const v = app.querySelector('.ag-verdict');
-      if (v && !app.querySelector('.vd-entry')) v.insertAdjacentHTML('afterend', `<a class="btn vd-entry" href="#/vendre/${encodeURIComponent(CTR.key)}" style="align-self:center">${F('Créer une annonce avec ces mesures')}</a>`);
+      const v = app.querySelector('[data-pli="agwhere"]') || app.querySelector('.ag-verdict');
+      if (v && !app.querySelector('.vd-entry')) v.insertAdjacentHTML('afterend', `<a class="ag-suite vd-entry" href="#/vendre/${encodeURIComponent(CTR.key)}"><b>${F('Créer une annonce avec ces mesures')}</b><i aria-hidden="true">›</i></a>`);
     }
   };
   if (isHere()) render();

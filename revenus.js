@@ -12,15 +12,14 @@
   if (typeof render !== 'function') return;
 
   /* ---------- Liens vers les boutiques ----------
-     Les programmes partenaires (Amazon par pays, Etsy par Awin) ne sont pas encore ouverts : ces liens sont des liens
-     normaux, signalés « lien externe, sans commission ». Le jour où un identifiant partenaire existe, on le met dans
-     SHOP_TAG : le lien devient un lien partenaire et son étiquette change toute seule. */
+     Amazon : identifiants partenaires par pays dans SHOP_TAG (lien partenaire signalé). Sans identifiant pour le pays, le lien
+     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026, Jérémie) : aucun partenariat Etsy. */
   const AMAZON = { FR: 'fr', MC: 'fr', LU: 'fr', BE: 'fr', IT: 'it', DE: 'de', AT: 'de', CH: 'de', ES: 'es', PT: 'es', NL: 'nl',
     GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', PL: 'pl', SE: 'se', US: 'com', CA: 'ca', JP: 'co.jp', AU: 'com.au' };
   // Identifiants Amazon Partenaires, créés le 26/11/2026 (un programme par pays ; la Belgique n'en a pas : amazon.fr)
   const SHOP_TAG = { amazon: { it: 'callitcards-21', fr: 'callitcards0b-21', de: 'callitcards04-21', es: 'callitcards06-21',
     'co.uk': 'callitcards0c-21', nl: 'callitcards0f-21', pl: 'callitcards03-21', se: 'callitcard076-21',
-    com: 'callitcards-20' }, etsy: null };  // com : États-Unis, créé le 29/11/2026
+    com: 'callitcards-20' } };  // com : États-Unis, créé le 29/11/2026
   // Amazon renvoie le visiteur vers l'Amazon du pays où il SE TROUVE (lien amazon.fr ouvert en Italie → amazon.it, fiche et
   // identifiant perdus ; vu le 04/12/2026) : le fuseau horaire passe avant le pays choisi dans les réglages.
   const TZ_AMZ = { 'Europe/Paris': 'FR', 'Europe/Monaco': 'MC', 'Europe/Luxembourg': 'LU', 'Europe/Brussels': 'BE', 'Europe/Rome': 'IT',
@@ -35,7 +34,7 @@
       const d = AMAZON[paysAmazon()] || 'de', tag = SHOP_TAG.amazon[d];
       return { url: `https://www.amazon.${d}/s?k=${encodeURIComponent(q)}${tag ? '&tag=' + encodeURIComponent(tag) : ''}`, partner: !!tag, name: 'Amazon' };
     }
-    return { url: `https://www.etsy.com/search?q=${encodeURIComponent(q)}`, partner: false, name: 'Etsy' };
+    return null;
   }
   const out = (l, label, cls = 'btn small') => `<a class="${cls}" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${label}</a>`;
 
@@ -197,15 +196,75 @@
   function favCards(fs, n) {
     if (GAME === 'sport') return [];
     const tests = fs.map(favTest), mine = new Set(collection.map(it => it.key));
-    return CARDS.filter(c => tests.some(t => t(c)) && !mine.has(c.key) && hasImg(c) && !isHidden(c))
-      .sort((x, y) => (y.set.date || '').localeCompare(x.set.date || '') || (price(y) || 0) - (price(x) || 0)).slice(0, n);
+    // 17/12/2026, Jérémie : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
+    // une seule carte par set et par préféré (la plus cotée), les cartes sorties dans ma langue d'abord, puis les autres
+    // langues d'ici, l'Asie en dernier ; dans chaque groupe les plus récentes d'abord ; les préférés à tour de rôle ; le choix change chaque jour.
+    const moi = S.nameLang || UI, asie = typeof ASIA !== 'undefined' ? ASIA : new Set();
+    const rang = c => { const l = c.langs || []; return l.includes(moi) ? 0 : l.some(x => !asie.has(x)) ? 1 : 2; };
+    const files = tests.map(t => {
+      const parSet = new Map();
+      for (const c of CARDS) if (t(c) && !mine.has(c.key) && hasImg(c) && !isHidden(c)) { const k = c.set.id || c.set, b = parSet.get(k); if (!b || (price(c) || 0) > (price(b) || 0)) parSet.set(k, c); }
+      const l = [...parSet.values()].sort((x, y) => rang(x) - rang(y) || (y.set.date || '').localeCompare(x.set.date || '') || (price(y) || 0) - (price(x) || 0));
+      // « Sinon on verrait toujours les mêmes cartes » : chaque jour, la liste des cartes d'ici avance d'un cran (les cartes d'Asie restent à la fin)
+      const ici = l.filter(c => rang(c) < 2), pas = Math.max(1, Math.ceil(n / tests.length)), d = ici.length > pas ? (Math.floor(Date.now() / 864e5) * pas) % ici.length : 0;
+      return [...ici.slice(d), ...ici.slice(0, d), ...l.filter(c => rang(c) === 2)];
+    });
+    const out = [], vu = new Set();
+    for (let i = 0; out.length < n && files.some(f => i < f.length); i++) for (const f of files) { const c = f[i]; if (c && !vu.has(c.key) && out.length < n) { vu.add(c.key); out.push(c); } }
+    return out;
   }
   // Enchères eBay qui finissent bientôt (tri « fin la plus proche »), pour un préféré
   const favEbay = f => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(favQuery(f))}&LH_Auction=1&_sop=1`);
-  function favEbayRows(fs) {
-    const ls = fs.map(f => [f, favEbay(f)]), anyP = ls.some(x => x[1].partner);
-    return `<div class="panel rv-list"><div class="between rv-head"><b>${esc(tr('Enchères qui finissent bientôt'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires eBay') : tr('Liens externes'))}</span></div>
-    ${ls.map(([f, l]) => `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b><span class="small">${esc(F('Sur eBay.{0}, fin la plus proche d’abord', ebayDomain()))}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>`;
+  const favEbayRows = fs => fs.slice(0, 3).map(f => { const l = favEbay(f);
+    return `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b></span><span class="btn small">${esc(tr('Voir'))}</span></a>`; }).join('');
+
+  /* Les vraies annonces (28/12/2026, Jérémie : « on voit pas les annonces ? ») : photo, prix et temps restant des enchères de ses préférés,
+     lues par le serveur (cloudflare/ebay.js). Si eBay ne répond pas ou n'a rien, un lien par préféré, comme avant. */
+  const ENCH = new Map(), ENCH_MAX = 8, ENCH_AGE = 10 * 60000;
+  // Tous les noms du Pokémon : sur eBay France, une même carte est vendue sous « Psykokwak » ou « Psyduck »
+  function enchQuery(f) {
+    if (f.t !== 'dex' || !PKM) return favQuery(f);
+    const noms = [...new Set([pokeName(f.v), ...['en', 'fr', 'de', 'it', 'es'].map(l => speciesName(f.v, l))])].filter(n => n && /^[\x20-\u024f’]+$/.test(n)).map(n => n.replace(/[(),]/g, ' ').trim());
+    while (noms.length > 1 && noms.join(', ').length > 96) noms.pop();
+    return noms.length > 1 ? `(${noms.join(', ')})` : noms[0] || favQuery(f);
+  }
+  // Chaque préféré à son tour (sinon le plus vendu prend toutes les places), puis la fin la plus proche d'abord
+  function enchChoix(listes) {
+    const files = listes.map(l => l.filter(e => Date.parse(e.fin) > Date.now() + 60000)), vu = new Set(), out = [];
+    for (let i = 0; out.length < ENCH_MAX && files.some(l => i < l.length); i++) for (const l of files) { const e = l[i], id = e && e.url.split('?')[0]; if (e && !vu.has(id) && out.length < ENCH_MAX) { vu.add(id); out.push(e); } }
+    return out.sort((a, b) => Date.parse(a.fin) - Date.parse(b.fin));
+  }
+  // « Nintendo Pokémon JCC Psyduck No.054 » → « Psyduck No.054 » : le nom de la carte d'abord, le titre entier au survol
+  const enchTitre = t => t.replace(/^(?:(?:nintendo|cartes?|cards?|karten?|carta|carte|pok[ée]mon|jcc|tcg|gcc|the|game|lot)(?=[\s:·|-])[\s:·|-]*)+/i, '') || t;
+  const enchTuile = e => { const l = ebayLink(e.url);
+    return `<a class="rv-en-t" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(e.titre + ebayAvisT(e.vendeur))}"><span class="rv-en-ph"><img src="${esc(e.image.replace(/\/s-l\d+\./, '/s-l300.'))}" alt="" loading="lazy" referrerpolicy="no-referrer"></span>
+      <span class="rv-en-n">${esc(enchTitre(e.titre))}</span><b class="num">${esc(prixEn(e.prix, e.devise))}</b><span class="fc-ebay-reste" data-vite="1" data-fin="${esc(e.fin)}">${esc(ebayReste(e.fin))}</span></a>`; };
+  function enchCorps(fs, d) {
+    if (d === undefined) return `<div class="rv-en-l" aria-hidden="true">${'<span class="rv-en-t rv-en-att"><span class="rv-en-ph"></span></span>'.repeat(ENCH_MAX)}</div>`;
+    const l = d ? enchChoix(d) : [];
+    return l.length ? `<div class="rv-en-l">${l.map(enchTuile).join('')}</div>` : favEbayRows(fs);
+  }
+  function encheres(fs) {
+    fs = fs.slice(0, 6);
+    const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, qs = fs.map(enchQuery), k = [GAME, m, ...qs].join('|'), g = ENCH.get(k);
+    if (!g || (!g.cours && Date.now() - g.t > ENCH_AGE)) {
+      const o = { cours: true, t: Date.now(), d: g && g.d }; ENCH.set(k, o);
+      const p = new URLSearchParams({ m, sport: GAME === 'sport' ? '1' : '0' }); qs.forEach(q => p.append('q', q));
+      fetch(SHARE_API + '/api/ebay/encheres?' + p).then(r => r.ok ? r.json() : null).catch(() => null).then(d => {
+        o.cours = false; o.t = Date.now(); o.d = d && Array.isArray(d.listes) ? d.listes : null;
+        const el = [...document.querySelectorAll('.rv-en')].find(x => x.dataset.k === k);
+        if (el) { el.querySelector('.rv-en-c').innerHTML = enchCorps(fs, o.d); ebayCompte(); }
+      });
+    } else if (g.d) queueMicrotask(ebayCompte); // l'écran est posé juste après : le compte à rebours repart
+    const partner = favEbay(fs[0]).partner;
+    return `<div class="rv-en" data-k="${esc(k)}"><div class="rv-en-h"><b>${esc(tr('Enchères qui finissent bientôt'))}</b><span class="small">${esc(tr(partner ? 'Liens partenaires eBay' : 'Liens externes'))}</span></div><div class="rv-en-c">${enchCorps(fs, ENCH.get(k).d)}</div></div>`;
+  }
+
+  // Les mêmes enchères pour « Mes enchères » (encheres.js)
+  function encheresFavs() {
+    const fs = myFavs().slice(0, 6); if (!fs.length) return null;
+    const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, qs = fs.map(enchQuery), p = new URLSearchParams({ m, sport: GAME === 'sport' ? '1' : '0' }); qs.forEach(q => p.append('q', q));
+    return { k: [GAME, ...qs].join('|'), lire: () => fetch(SHARE_API + '/api/ebay/encheres?' + p).then(r => r.ok ? r.json() : null).catch(() => null).then(d => d && d.listes) };
   }
 
   // Vitrine en haut de « Tes préférés » : la carte la plus cotée du dernier nom touché (hauteur fixe, rien ne bouge en dessous)
@@ -224,7 +283,7 @@
     return `<div class="rv-vit">${c ? `<a class="rv-vit-carte" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a>` : `<div class="rv-vit-carte vide"></div>`}
     <div class="rv-vit-info">${f ? `<b class="rv-vit-nom">${esc(favLabel(f))}</b>${c ? `<span class="rv-vit-set">${esc(setName(c.set))}${p ? ' · ' + eurC(p) : ''}</span><span class="rv-vit-quoi">${esc(tr('Sa carte la plus cotée'))}</span>
       <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Voir ses cartes'))}</a>` : ''}`
-      : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom : on te montre sa carte la plus cotée.'))}</span>`}</div></div>`;
+      : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom pour voir sa carte.'))}</span>`}</div></div>`;
   }
 
   function viewFavs(q) {
@@ -254,11 +313,12 @@
       <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chipFx(f, isFav(f), 'fav', ' data-go="1"')).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
-    const cards = favCards(fs, 12);
+    // Pokémon (28/12/2026, Jérémie) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
+    // les enchères, puis le bloc « Dans ton style » (gouts.js)
+    const cards = PKM ? [] : favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
-    ${window.CallItCompteur ? `<div class="cp-home">${window.CallItCompteur.bloc()}</div>` : ''}
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
-    <div class="pad" style="margin-top:6px">${favEbayRows(fs.slice(0, 3))}</div>`;
+    <div class="pad"${cards.length ? ' style="margin-top:8px"' : ''}><div class="panel">${encheres(fs)}</div></div>`;
   }
 
   /* ---------- 2. Prendre soin de tes cartes ---------- */
@@ -305,12 +365,12 @@
       if (!small) add('amazon', 'toploader 35pt', tr('Toploaders × 25'), st.over20 ? F('Pour tes {0} cartes à plus de {1}', st.over20, money(toUser(20), null, 0)) : tr('Pour les cartes qui ont de la valeur'));
       if (u.thick) add('amazon', 'toploader 130pt patch card', tr('Toploaders épais'), tr('Pour tes cartes patch et autographes'));
       add('amazon', small ? 'magnetic card holder 35pt yugioh' : 'magnetic card holder 35pt', tr('Étuis magnétiques'), st.over100 ? F('Pour tes {0} cartes à plus de {1}', st.over100, money(toUser(100), null, 0)) : tr('Pour tes plus belles cartes'));
-      if (st.graded) add('amazon', 'graded card storage box', tr('Boîte pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
+      if (st.graded) add('amazon', 'graded card storage box', tr('Boîte pour cartes gradées'), F(st.graded > 1 ? 'Pour tes {0} cartes gradées' : 'Pour ta carte gradée', st.graded));
       if (st.sealed) add('amazon', w + ' booster box acrylic case', tr('Boîtier acrylique pour display'), F('Pour tes {0} produits scellés', st.sealed));
     } else if (tab === 'classer') {
       const binders = Math.max(1, Math.ceil(st.n / 360));
-      // D'abord des classeurs faits par des artistes, à l'image de ce qu'on collectionne ; les classeurs classiques en dessous
-      add('etsy', `${fav ? fav + ' ' : ''}${w} binder handmade`, tr('Soutenir des artistes avec des classeurs uniques'), fav ? F('Autour de {0}', fav) : F('Pour tes cartes {0}', u.label));
+      // D'abord un classeur à l'image de ses préférés (s'il en a) ; les classeurs classiques en dessous
+      if (fav) add('amazon', `${fav} ${w} binder`, F('Classeur illustré {0}', fav), F('Autour de {0}', fav));
       add('amazon', `${w} binder 9 pocket`, F('Classeur {0}, 9 cases', u.label), st.n > 360 ? F('Pour tes {0} cartes : {1} classeurs', st.n, binders) : tr('Pour ranger ta collection par set'));
       add('amazon', `${GAME === 'sport' ? 'sports' : w} card storage box 1000`, tr('Boîte de rangement 1 000 cartes'), tr('Pour les doubles et les cartes communes'));
       if (u.player) {
@@ -318,21 +378,21 @@
         add('amazon', `playmat ${w}`, tr('Tapis de jeu'), tr('Pour jouer sans abîmer tes cartes'));
       }
     } else if (tab === 'embellir') {
-      add('etsy', `${w} card frame`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
-      if (st.graded) add('etsy', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F('Pour tes {0} cartes gradées', st.graded));
-      add('etsy', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
-      if (st.sealed) add('etsy', `${w} booster box display case`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
-    } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne, faits par des artisans quand c'est possible
+      add('amazon', `${w} card frame UV`, tr('Cadre anti-UV'), F('Pour une carte de {0}', forFav));
+      if (st.graded) add('amazon', `${w} graded card wall display`, tr('Support mural pour cartes gradées'), F(st.graded > 1 ? 'Pour tes {0} cartes gradées' : 'Pour ta carte gradée', st.graded));
+      add('amazon', `${w} card display stand`, tr('Présentoir de bureau'), tr('Pour la carte du moment'));
+      if (st.sealed) add('amazon', `${w} booster box display case LED`, tr('Vitrine éclairée'), F('Pour tes {0} produits scellés', st.sealed));
+    } else { // Coups de cœur : des objets à l'image de ce qu'on collectionne (Amazon, liens partenaires ; plus d'Etsy depuis le 14/12/2026, pas de partenariat)
       const who = fav ? `${fav} ${GAME === 'sport' ? w : u.w}` : w;
       if (GAME === 'sport') {
-        add('etsy', `${who} display frame`, F('Cadre {0}', forFav), tr('Fait par un artisan'));
-        add('etsy', `${w} card display case personalized`, tr('Vitrine personnalisée'), F('À tes couleurs : {0}', forFav));
-        add('etsy', `${w} graded slab stand`, tr('Support pour carte gradée'), F('Pour ta plus belle carte de {0}', u.label));
+        add('amazon', `${who} display frame`, F('Cadre {0}', forFav), tr('Pour tes plus belles cartes'));
+        add('amazon', `${w} card display case`, tr('Vitrine personnalisée'), F('À tes couleurs : {0}', forFav));
+        add('amazon', `${w} graded slab stand`, tr('Support pour carte gradée'), F('Pour ta plus belle carte de {0}', u.label));
       } else {
-        add('etsy', `${who} card frame`, F('Cadre illustré {0}', forFav), tr('Fait par un artisan'));
+        add('amazon', `${who} card frame`, F('Cadre illustré {0}', forFav), tr('Pour ta plus belle carte'));
         add('amazon', `${who} card sleeves`, F('Pochettes illustrées {0}', forFav), tr('Pour tes plus belles cartes'));
-        add('etsy', `${who} playmat`, F('Tapis illustré {0}', forFav), tr(u.player ? 'Pour jouer' : 'Pour poser tes cartes'));
-        if (u.player) add('etsy', `${w} deck box handmade`, tr('Deck box d’artisan'), tr('En bois ou en cuir'));
+        add('amazon', `${who} playmat`, F('Tapis illustré {0}', forFav), tr(u.player ? 'Pour jouer' : 'Pour poser tes cartes'));
+        if (u.player) add('amazon', `${who} deck box`, tr('Deck box'), tr('Pour emporter ton deck'));
         if (PKM && fav) add('amazon', 'funko pop ' + fav, F('Figurine {0}', fav), tr('Pour ton étagère'));
       }
     }
@@ -342,7 +402,7 @@
     const st = myStats(), tab = SOIN.tab, items = soinItems(tab, st);
     const tabs_ = [['proteger', 'Protéger', 'shield'], ['classer', 'Classer', 'coll'], ['embellir', 'Embellir', 'frame'], ['coeur', 'Coups de cœur', 'heart']];
     const anyP = items.some(x => x.l.partner);
-    return `<div class="top">${backBtn()}<h1 class="title">${esc(tr('Prendre soin de tes cartes'))}</h1></div>
+    return `<div class="top">${backBtn()}<h1 class="title">${esc(tr('Prendre soin'))}</h1></div>
     <div class="pad rv-tabs" role="tablist">${tabs_.map(([k, l, ic]) => `<button class="rv-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-rev="soin" data-v="${k}"><span class="rv-ic rv-ic-${k}">${icon(ic, 16)}</span>${esc(tr(l))}</button>`).join('')}</div>
     <div class="pad" style="margin-top:14px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(st.n ? F('Pour tes {0} cartes', st.n) : tr('Pour tes cartes'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires') : tr('Liens externes'))}</span></div>
     ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
@@ -355,7 +415,7 @@
   /* ---------- Objets à l'image de la carte (onglet « Objets » de la fiche, 29/11/2026) ----------
      Demande de Jérémie : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
      pour que l'appli ne ressemble pas à un site de vente. Liste tenue à la main (gammes officielles connues :
-     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon ni Etsy.
+     classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon.
      Lettres : c = classeur, p = pochettes, t = tapis de jeu, f = figurine. Le nom anglais sert aux recherches. */
   const OBJETS = {
     1: ['Bulbasaur', 'f'], 4: ['Charmander', 'f'], 6: ['Charizard', 'cptf'], 7: ['Squirtle', 'f'], 25: ['Pikachu', 'cptf'],
@@ -413,7 +473,7 @@
 
   // Profil : la liste de ses préférés du jeu affiché, modifiable à tout moment
   const prefsRow = () => { const fs = myFavs(); return `<a class="setrow" href="#/preferes" style="text-decoration:none"><span><b style="font-size:var(--t-m)">${esc(tr('Mes préférés'))}</b><div class="small">${esc(fs.length ? fs.map(favLabel).slice(0, 4).join(', ') + (fs.length > 4 ? '…' : '') : tr('Univers, sets, personnages ou joueurs que tu suis'))}</div></span>${icon('heart')}</a>`; };
-  window.CallItRevenus = { intro: introHtml, introReset: () => { INTRO.q = ''; }, home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
+  window.CallItRevenus = { encheresFavs, intro: introHtml, introReset: () => { INTRO.q = ''; }, home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
 
   /* ---------- Première ouverture : « Tes préférés » de chaque jeu choisi (12/12/2026, Jérémie) ----------
      Un écran par jeu coché sur « Tes jeux ». Les cartes des autres jeux ne sont pas encore chargées : on propose la

@@ -1,6 +1,6 @@
 fr	en	de	es	it
 Facultatif	Optional	Optional	Opcional	Facoltativo
-Recaler	Re-align	Neu ausrichten	Reencuadrar	Riallinea
+Recadrer	Crop	Zuschneiden	Recortar	Ritaglia
 {0} sur {1}	{0} of {1}	{0} von {1}	{0} de {1}	{0} su {1}
 Créer mon compte	Create my account	Konto erstellen	Crear mi cuenta	Crea il mio account
 Tu as déjà 6 détails : c’est le maximum.	You already have 6 details: that’s the maximum.	Du hast schon 6 Details: Das ist das Maximum.	Ya tienes 6 detalles: es el máximo.	Hai già 6 dettagli: è il massimo.
@@ -30,7 +30,7 @@ Je ne la trouve pas	I can’t find it	Ich finde sie nicht	No la encuentro	Non la
 Carte non choisie	Card not chosen	Karte nicht gewählt	Carta no elegida	Carta non scelta
 L’analyse se fera sans la cote.	The analysis will run without the price.	Die Analyse läuft ohne den Preis.	El análisis se hará sin el precio.	L’analisi si farà senza il prezzo.
 Choisir la carte	Choose the card	Karte wählen	Elegir la carta	Scegli la carta
-Cale la carte sur ses quatre coins, puis Valider.	Fit the card to its four corners, then Confirm.	Richte die Karte an ihren vier Ecken aus, dann Bestätigen.	Ajusta la carta a sus cuatro esquinas y luego Confirmar.	Allinea la carta ai suoi quattro angoli, poi Conferma.
+Place le cadre sur les quatre coins de la carte, puis Valider.	Place the frame on the card’s four corners, then Confirm.	Lege den Rahmen auf die vier Ecken der Karte, dann Bestätigen.	Coloca el marco en las cuatro esquinas de la carta y luego Confirmar.	Metti la cornice sui quattro angoli della carta, poi Conferma.
 Ajoute la photo du recto.	Add the photo of the front.	Füge das Foto der Vorderseite hinzu.	Añade la foto del anverso.	Aggiungi la foto del fronte.
 Valide la carte ci-dessous.	Confirm the card below.	Bestätige die Karte unten.	Confirma la carta abajo.	Conferma la carta qui sotto.
 Ajuster le centrage	Adjust the centering	Zentrierung anpassen	Ajustar el centrado	Regola la centratura
@@ -69,4 +69,8 @@ Coin bas gauche	Bottom left corner	Ecke unten links	Esquina inferior izquierda	A
 Coin bas droit	Bottom right corner	Ecke unten rechts	Esquina inferior derecha	Angolo in basso a destra
 Un bord	An edge	Eine Kante	Un borde	Un bordo
 La surface	The surface	Die Oberfläche	La superficie	La superficie
-À caler	To fit	Anzulegen	Por ajustar	Da allineare
+À cadrer	To crop	Zuschneiden	Por recortar	Da ritagliare
+C’est la photo du recto : choisis celle du dos.	That’s the front photo: pick the back one.	Das ist das Foto der Vorderseite: wähle das der Rückseite.	Esa es la foto del anverso: elige la del reverso.	Questa è la foto del fronte: scegli quella del retro.
+C’est la photo du verso : choisis celle de face.	That’s the back photo: pick the front one.	Das ist das Foto der Rückseite: wähle das der Vorderseite.	Esa es la foto del reverso: elige la del anverso.	Questa è la foto del retro: scegli quella del fronte.
+Ajouter des gros plans	Add close-ups	Nahaufnahmen hinzufügen	Añadir primeros planos	Aggiungi primi piani
+Tout est prêt : lance l’analyse.	All set: start the analysis.	Alles bereit: starte die Analyse.	Todo listo: inicia el análisis.	Tutto pronto: avvia l’analisi.

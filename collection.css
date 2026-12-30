@@ -16,7 +16,10 @@ button.ms-gh { cursor: pointer; }
 .ms-gh:focus-visible, .ms-c:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .ms-gn { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ms-gn b { font-size: var(--t-m); }
-.ms-g .btn { flex: none; }
+.ms-g .btn, .ms-g .ms-tc { flex: none; }
+/* « Tout cocher » de chaque rareté : un lien discret, plus sept boutons à contour empilés (29/12/2026) */
+.ms-g .ms-tc { min-height: 44px; padding: 0 8px; color: var(--gain); font-size: var(--t-s); text-decoration: none; }
+.ms-tete { gap: 8px; } .ms-tete > b { min-width: 0; } .ms-tete .ms-all .btn.small { padding-left: 12px; padding-right: 12px; } /* titre et les deux boutons sur une ligne à 390 px */
 .ms-grid { margin-top: 10px; }
 
 /* Une carte à cocher : pâle tant qu'elle n'est pas cochée, pastille noire une fois cochée, verte si elle est déjà à moi */
@@ -56,6 +59,38 @@ body:has(.ms-bar) .toast { bottom: 156px; }
 .line .mid .rs-m .rs-hit, .line .mid .rs-m .gain { color: var(--gain); font-weight: 700; }
 .line .mid .rs-m .loss { color: var(--loss); font-weight: 700; }
 .rs-fee { max-width: 180px; }
+/* Vendre, 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le total sur une ligne dans un bloc, comme la valeur de
+   Ma collection ; les frais de vente et le prix payé se déplient dessous au lieu d'occuper un bloc à eux au milieu de la page. */
+/* Le pourcentage à côté de « À revendre / Vendues » (29/12/2026) : au bout de la rangée sur téléphone, juste après les boutons sur ordinateur */
+.pad.vd-seg { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.vd-pc { flex: none; font-size: 15px; font-weight: 700; line-height: 20px; padding: 4px 12px; border-radius: var(--r-pill); white-space: nowrap; }
+.vd-pc.gain { color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); }
+.vd-pc.loss { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }
+@media (min-width: 700px) { .pad.vd-seg { justify-content: flex-start; } }
+.vd-tot { padding-top: 12px; }
+.vd-val { background: var(--surface); border-radius: 18px; padding: 12px 12px 12px 16px; }
+body[data-face="marche"] .vd-val { border: 1px solid var(--line); }
+.vd-vh { display: flex; align-items: center; gap: 12px; }
+.vd-vm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.vd-lab { font-size: 13px; color: var(--muted); }
+.vd-vl { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.vd-big { font-family: var(--serif); font-weight: 700; font-size: 24px; letter-spacing: -.02em; line-height: 1.2; }
+.vd-g { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.vd-g b { font-size: 15px; } .vd-g b.gain { color: var(--gain); } .vd-g b.loss { color: var(--loss); }
+.vd-val .cp-pl svg { transition: transform .26s cubic-bezier(.3,.9,.3,1); }
+.vd-val.open .cp-pl svg { transform: rotate(180deg); }
+.vd-det { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.3,.9,.3,1); }
+.vd-det.ouvert { grid-template-rows: 1fr; }
+.vd-det > div { min-height: 0; overflow: hidden; }
+.vd-dd { display: flex; flex-direction: column; margin: 12px 4px 4px 0; border-top: 1px solid var(--line); }
+.vd-l { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line); font-size: var(--t-m); }
+.vd-l > span { color: var(--text2); }
+.vd-dd > .vd-l:last-child { border-bottom: 0; }
+.vd-fee { cursor: text; }
+.vd-fee input { width: 72px; height: 36px; flex: none; border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 12px; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.vd-dd > .small { padding-top: 8px; line-height: 1.45; }
+.vd-liste { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .vd-det, .vd-val .cp-pl svg { transition: none; } }
 .rs-chk { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--t-m); font-weight: 600; cursor: pointer; }
 .rs-chk input { width: 22px; height: 22px; flex: none; accent-color: var(--gain); }
 
@@ -90,3 +125,6 @@ dialog.ph-view::backdrop { background: rgba(10,10,12,.86); }
 .ms-rv::after { content: ''; position: absolute; inset: -9px -6px; }
 .ms-rv.on { background: var(--gain); color: #fff; box-shadow: 0 0 0 1.5px #fff; }
 .ms-bar-l { flex-wrap: nowrap; white-space: nowrap; }
+
+/* Lignes « payé · alerte à » : sur deux lignes plutôt que coupées (un montant ne se coupe jamais, 17/12/2026) */
+.line .mid .rs-m { white-space: normal; overflow: visible; text-overflow: clip; }

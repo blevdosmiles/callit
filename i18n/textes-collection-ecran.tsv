@@ -51,7 +51,7 @@ Un set	Set	Set	Set	Set
 Album	Binder	Album	Álbum	Album
 Hors set officiel	Not in the official set	Außerhalb des Sets	Fuera del set oficial	Fuori dal set ufficiale
 Les promos de cette époque :	Promos from this era:	Promos dieser Zeit:	Promos de esta época:	Promo di questo periodo:
-Coche tes cartes	Select your cards	Karten auswählen	Marca tus cartas	Seleziona le tue carte
+Coche tes cartes	Select your cards	Karten auswählen	Marca tus cartas	Seleziona le carte
 Master set	Master set	Master-Set	Master set	Master set
 Tout le set	Whole set	Ganzes Set	Todo el set	Tutto il set
 dont {#} reverses	incl. {#} reverses	davon {#} Reverse	incl. {#} reverse	di cui {#} reverse
@@ -75,3 +75,5 @@ Voir le détail	Show details	Details anzeigen	Ver el detalle	Vedi i dettagli
 Masquer le détail	Hide details	Details ausblenden	Ocultar el detalle	Nascondi i dettagli
 Je joue aussi	I play too	Ich spiele auch	También juego	Gioco anche
 Affiche « Mes decks » dans Ma collection	Shows “My decks” in My collection	Zeigt „Meine Decks“ in Meine Sammlung	Muestra «Mis mazos» en Mi colección	Mostra «I miei mazzi» in La mia collezione
+{0} manquantes · {1}	{0} missing · {1}	{0} fehlen · {1}	{0} faltan · {1}	{0} mancanti · {1}
+{0} manquante · {1}	{0} missing · {1}	{0} fehlt · {1}	{0} falta · {1}	{0} mancante · {1}

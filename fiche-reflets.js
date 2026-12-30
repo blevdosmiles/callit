@@ -46,6 +46,21 @@
     if (typeof quoteHolo === 'function' && quoteHolo(c)) return true;
     return c.set.reg === 'en' && (c.set.date || '') >= '2002-05-24' && /^(common|uncommon|rare)$/i.test((rar(c) || '').trim());
   };
+  // Époque de la reverse (15/12/2026, Jérémie : « au plus proche de la réalité ») : comparée sur des photos d'annonces eBay
+  // de chaque époque. lc = feux d'artifice (paillettes) ; ecard = miroir arc-en-ciel doux ; ex = arc-en-ciel vif jusque sur
+  // le bord jaune ; dp = arc-en-ciel franc ; bw (Noir et Blanc, XY) = miroir argenté, peu de couleurs ; sm = miroir qui
+  // avive les couleurs de la carte ; swsh = argenté un peu gris. Par la série, sinon par la date (kits, McDonald's…).
+  const epoqueRev = c => {
+    const se = (c.set && c.set.serie) || '', d = (c.set && c.set.date) || '9';
+    if (c.set && c.set.id === 'lc') return 'lc';
+    if (/^(ecard|e)$/.test(se)) return 'ecard';
+    if (/^(ex|pop|ADV|PCG)$/.test(se)) return 'ex';
+    if (/^(dp|pl|hgss|col|DP|L)$/.test(se)) return 'dp';
+    if (/^(bw|xy|BW|XY)$/.test(se)) return 'bw';
+    if (/^(sm|SM)$/.test(se)) return 'sm';
+    if (/^(swsh|S)$/.test(se)) return 'swsh';
+    return d < '2003-07' ? 'ecard' : d < '2007-05' ? 'ex' : d < '2011-04' ? 'dp' : d < '2017-02' ? 'bw' : d < '2020-02' ? 'sm' : 'swsh';
+  };
   const monReverse = c => collection.some(it => it.key === c.key && it.rev);
 
   // Rare secrète : dorée si la plupart des couleurs de l'image sont jaune-or, sinon arc-en-ciel
@@ -116,6 +131,7 @@
     // Relief du papier : chaque trait gravé a un côté éclairé et un côté dans l'ombre, qui changent avec la lumière
     const om = document.createElement('b'); om.className = 'fx-etch-ombre'; om.setAttribute('aria-hidden', 'true');
     const lu = document.createElement('b'); lu.className = 'fx-etch-lum'; lu.setAttribute('aria-hidden', 'true');
+    face.dataset.rv = epoqueRev(c);
     face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(lu, om.nextSibling); face.insertBefore(et, lu.nextSibling);
     let vrai = '', hd = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse) ; hd : gravure en pleine définition
     const mettre = f => {
@@ -140,7 +156,7 @@
       // « Reverse » d'office si j'ai un exemplaire reverse
       const b = bouton = document.createElement('div'); b.className = 'f3d-rev'; b.setAttribute('role', 'group');
       b.innerHTML = `<button type="button" data-v="0">${esc(tr('Normale'))}</button><button type="button" data-v="1">${esc(tr('Reverse'))}</button>`;
-      const pose = on => { if (on) mettre('reverse'); else normale(); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
+      const pose = on => { if (on) mettre('reverse'); else normale(); if (window.CallItFicheRev) CallItFicheRev(c, on); b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.v === '1') === on))); };
       pose(monReverse(c));
       ['pointerdown', 'pointerup', 'click'].forEach(t => b.addEventListener(t, e => e.stopPropagation()));
       b.addEventListener('click', e => { const x = e.target.closest('button'); if (x) pose(x.dataset.v === '1'); });

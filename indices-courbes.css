@@ -9,6 +9,7 @@
 .ix-sombre .sub, .ix-sombre .small, .ix-sombre .ix-x, .ix-sombre .ix-v, .ix-sombre .ix-topn { color: rgba(244,241,250,.72); }
 .ix-nom { font-family: var(--serif); font-size: 22px; font-weight: 600; margin: 0; color: #fff; line-height: 1.1; }
 .ix-val { font-weight: 700; font-size: var(--t-prix); letter-spacing: -.03em; color: #fff; text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+@media (max-width: 480px) { .ix-val.ix-long { font-size: var(--t-xl); } } /* 15 535 588 Ft : la fin passait sous les cartes (24/12/2026) */
 .ix-sombre .lc-grid { stroke: rgba(255,255,255,.18); }
 .ix-sombre .hp .chip { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); border-color: transparent; }
 .ix-sombre .hp .chip.on { background: #fff; color: #111; }
@@ -32,11 +33,13 @@
 .ix-chart { min-height: 150px; }
 .ix-lc { height: 96px; margin-top: 12px; }
 .ix-pt { position: absolute; width: 5px; height: 5px; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-.ix-v { position: absolute; left: 0; transform: translateY(-125%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; }
-.ix-v.ix-lo { transform: translateY(25%); }
+/* Graduations rondes dans une marge à gauche de la courbe (13/12/2026) */
+.ix-lc { margin-left: 62px; }
+.ix-x-axe { margin-left: 62px; }
+.ix-v { position: absolute; left: -62px; width: 56px; text-align: right; transform: translateY(-50%); font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
 .ix-x { display: flex; justify-content: space-between; font-size: var(--t-s); color: var(--muted); margin-top: 4px; }
 .ix-cle { margin-top: 6px; line-height: 1.45; }
-.ix-attente { height: 130px; border-radius: var(--r-s); background: var(--soft); opacity: .5; }
+.ix-attente { height: 96px; margin-top: 12px; border-radius: var(--r-s); background: var(--soft); opacity: .5; } /* la hauteur de la courbe (.ix-lc) */
 
 /* Petit graphique d'une carte : couleur selon le mouvement de la courbe, ligne de départ en pointillés */
 .ix-spark { flex: none; width: 84px; height: 34px; position: relative; display: block; color: var(--muted); }
@@ -53,7 +56,7 @@
   .ix-top { align-self: center; }
   .ix-fan { height: 200px; }
   .ix-nom { font-size: 26px; }
-  .ix-lc { height: 130px; }
+  .ix-lc, .ix-attente { height: 130px; }
   .ix-spark { width: 240px; height: 44px; margin-right: 32px; }
   .ix-spark em { display: block; position: absolute; right: 0; top: 100%; font-style: normal; font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ix-rk { display: block; width: 26px; flex: none; color: var(--muted); font-size: var(--t-s); text-align: right; font-variant-numeric: tabular-nums; }
@@ -67,6 +70,14 @@
   .ix-head .ix-part { display: block; }
   .ix-head .ix-spark { height: auto; }
   .ix-head .px { width: 110px; flex: none; text-align: right; }
+}
+
+/* Tablette (24/12/2026) : les colonnes fixes ne laissaient plus de place au nom de la carte */
+@media (min-width: 760px) and (max-width: 979px) {
+  .ix-panel { grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1.2fr); gap: 16px; }
+  .ix-part, .ix-head .ix-part { display: none; }
+  .ix-spark { width: 150px; margin-right: 12px; }
+  .ix-list .px, .ix-head .px { width: 92px; }
 }
 
 /* Tracé animé des courbes (12/12/2026) : une fois, de gauche à droite, après un geste */

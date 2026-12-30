@@ -6,6 +6,7 @@ name: Relevé quotidien des prix des autres jeux
 # Trois passages par jour : le suivant rattrape un passage sauté ou un guide en retard ; un passage sans nouveauté ne change rien.
 # Un jeu en échec n'empêche pas les autres d'être enregistrés ; un ticket « Relevé des prix des autres jeux en échec » est
 # alors ouvert, et se ferme tout seul au relevé réussi suivant.
+# Quand la règle de prix change (REGLE dans outils/releve_jeux.py), l'historique est refait tout seul à partir des archives.
 on:
   schedule:
     - cron: '35 6 * * *'
@@ -77,6 +78,28 @@ jobs:
               gh release upload "$etiquette" "$fichier" --clobber && echo "Archive rangée : $etiquette / $nom"
             fi
           done
+      - name: Refaire l'historique à partir des archives
+        # Tout seul quand la règle de prix a changé : le script le signale
+        if: ${{ always() && steps.releve.outputs.refaire == 'oui' && !inputs.essai }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/archives
+          for etiquette in $(gh release list --limit 500 --json tagName --jq '.[].tagName' | grep '^prix-' || true); do
+            gh release download "$etiquette" --dir /tmp/archives --pattern 'jeu-*.json.gz' --clobber
+          done
+          ls /tmp/archives | wc -l
+          python3 outils/releve_jeux.py --refaire /tmp/archives
+          git config user.name "callit-bot"
+          git config user.email "callit-bot@users.noreply.github.com"
+          git add historique
+          if git diff --cached --quiet; then echo "Historique inchangé"; exit 0; fi
+          git commit -q -m "Historique des prix des autres jeux refait à partir des archives"
+          for essai in 1 2 3 4 5; do
+            if git pull --rebase -q && git push -q; then echo "Publié"; exit 0; fi
+            sleep 15
+          done
+          echo "Impossible de publier l'historique"; exit 1
       - name: Fermer le ticket d'échec s'il y en a un
         if: ${{ success() && !inputs.essai }}
         env:

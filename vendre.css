@@ -11,7 +11,7 @@
 .vd-pill { align-self: flex-start; margin-top: 4px; font-size: var(--t-s); font-weight: 700; color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); border-radius: var(--r-pill); padding: 3px 10px; }
 .vd-step { background: var(--surface); border: 1px solid transparent; border-radius: var(--radius); overflow: hidden; transition: border-color .2s, box-shadow .2s; }
 .vd-step.open { border-color: transparent; box-shadow: none; }
-.vd-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vd-head { width: 100%; min-height: 69px; display: flex; align-items: center; gap: 12px; padding: 14px; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .vd-head b { font-size: var(--t-m); }
 .vd-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: var(--t-m); border: 2px solid transparent; background: var(--chip); color: var(--ink); }
 .vd-step.open .vd-n, .vd-step.done .vd-n { background: var(--ink); color: var(--on-ink); }
@@ -33,11 +33,27 @@
 .vd-step .chips.wrap { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; } /* « Sur » : tous les sites visibles (30/11/2026) */
 .vd-step .chips::-webkit-scrollbar { display: none; }
 .vd-step .chips .chip { flex: none; }
+/* « Sur » en logos (29/12/2026) : une seule rangée, le site d'annonces du pays est dans le menu « Autre » */
+.vd-step .chips.vd-sur { flex-wrap: nowrap; overflow: visible; margin: 0; padding: 0; align-items: flex-start; }
+/* Le nom à gauche, les sites à droite : si un nom long ne tient pas (« Kleinanzeigen » sur un petit téléphone), il passe à la ligne sous les logos, jamais tronqué. */
+.vd-sur-l { flex: none; font-weight: 600; line-height: 36px; }
+/* Hors eBay, la ligne « Je vends en » du dessous est vide mais garde sa place : le nom passé à la ligne s'y pose, et « Continuer » ne bouge pas. */
+.vd-step .chips.vd-sur-a { height: 36px; }
+.vd-sur-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; }
+.vd-site { padding: 0 8px; line-height: 0; }
+@media (min-width: 900px) { .vd-site { padding: 0 12px; } }
+.vd-lg { display: block; width: 24px; height: 24px; flex: none; }
+.vd-sur .ce-menu { flex: none; gap: 4px; padding: 0 8px 0 12px; }
+.vd-sur .ce-menu:not(.mis) { padding: 0 4px 0 8px; background: none; border-color: transparent; }
 .vd-step .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.vd-step .chips.vd-etat { overflow: visible; margin: 0; padding: 0; }
+.vd-sel { flex: none; height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background-color: var(--field); padding: 0 12px; font-size: 16px; }
 
 .vd-sug { gap: 10px; padding: 10px 14px; border-radius: var(--r-s); border: 1.5px dashed color-mix(in srgb, var(--gain) 60%, var(--line)); }
 .vd-sug b { font-size: var(--t-l); color: var(--gain); }
 .vd-sug .btn.small { min-height: var(--h-s); padding: 0 14px; }
-.vd-def { font-size: var(--t-s); color: var(--text2); line-height: 1.45; padding: 10px 14px; background: color-mix(in srgb, var(--gain) 7%, var(--soft2)); border-radius: var(--r-s); }
+/* Les définitions de tous les états sont l'une sur l'autre, une seule visible : le bloc garde la place de la plus longue */
+.vd-def > div { grid-area: 1 / 1; }
+.vd-def { display: grid; font-size: var(--t-s); color: var(--text2); line-height: 1.45; padding: 10px 14px; background: color-mix(in srgb, var(--gain) 7%, var(--soft2)); border-radius: var(--r-s); }
 
 .vd-step .chip.on[data-vd="fmt"] { background: var(--chip-on); border-color: var(--chip-on); color: var(--on-ink); }

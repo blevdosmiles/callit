@@ -1,0 +1,114 @@
+// Essai local des notifications du serveur du site (cloudflare/rappels.js, cloudflare/lives.js) et de la règle
+// « téléphone à retirer » de la fonction notifier. Supabase est remplacé par un faux : aucune demande ne sort.
+// Usage : node outils/essai_notifications.mjs
+import { readFileSync } from 'node:fs';
+import { verifierAnalyses, routeAnalysesEtat } from '../cloudflare/panne-analyses.js';
+import { envoyerRappels, annoncerSorties, lireTout, texteRappel } from '../cloudflare/rappels.js';
+
+const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
+const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
+const uid = i => '00000000-0000-4000-8000-' + String(i).padStart(12, '0');
+let tables = {}, appels = [], rangementOk = true, relais = null;
+globalThis.fetch = async (url, o = {}) => {
+  url = String(url); const u = new URL(url), methode = o.method || 'GET';
+  appels.push({ url, methode, corps: o.body ? JSON.parse(o.body) : null });
+  if (url.length > 8000) return J({ message: 'URI too long' }, 414); // comme la vraie passerelle
+  if (u.pathname === '/functions/v1/notifier') return J({ envoyees: 1 });
+  if (u.pathname === '/functions/v1/ia-relais') return relais();
+  const table = u.pathname.replace('/rest/v1/', '');
+  if (methode === 'GET') {
+    let l = tables[table] || [];
+    const dans = u.searchParams.get('user_id'); if (dans && dans.startsWith('in.(')) { const s = new Set(dans.slice(4, -1).split(',')); l = l.filter(x => s.has(x.user_id)); }
+    const debut = +(u.searchParams.get('offset') || 0), limite = Math.min(1000, +(u.searchParams.get('limit') || 1000)); // 1 000 lignes au plus, comme Supabase
+    return J(l.slice(debut, debut + limite));
+  }
+  if (methode === 'POST' && table === 'sorties_annoncees') { if (!rangementOk) return J({ message: 'refus' }, 500); tables.sorties_annoncees.push(...JSON.parse(o.body)); return new Response(null, { status: 201 }); }
+  return new Response(null, { status: 204 });
+};
+const bilan = [];
+const v = (nom, bon, detail) => { bilan.push(!!bon); console.log((bon ? 'OK    ' : 'ÉCHEC ') + nom + (bon || detail === undefined ? '' : '\n        obtenu : ' + JSON.stringify(detail))); };
+const env = { SUPABASE_SERVICE_KEY: 'cle-d-essai', ASSETS: { fetch: async () => J({ sorties: tables.__sorties }) } };
+const notifs = () => appels.filter(a => a.url.endsWith('/functions/v1/notifier'));
+
+console.log('— Lecture page par page —');
+tables = { appareils: Array.from({ length: 2350 }, (_, i) => ({ user_id: uid(i), langue: 'fr' })) };
+v('2 350 lignes lues en entier (3 demandes)', (await lireTout(env, '/rest/v1/appareils?select=user_id')).length === 2350 && appels.length === 3, appels.length);
+
+console.log('— Rappel de la veille d’une sortie —');
+v('texte dans les 5 langues, anglais sinon', texteRappel('X', 'de').titre === 'Morgen: X' && texteRappel('X', 'it').titre === 'Domani: X' && texteRappel('X', 'es').titre === 'Mañana: X' && texteRappel('X', 'ja').titre === 'Tomorrow: X' && texteRappel('X').titre === 'Demain : X');
+const langues = ['fr', 'de', 'it', 'pt'];
+tables = { rappels_sorties: Array.from({ length: 1300 }, (_, i) => ({ user_id: uid(i), sortie: 'me03', nom: 'Poings Fluides' })),
+  appareils: Array.from({ length: 1300 }, (_, i) => ({ user_id: uid(i), langue: langues[i % 4] })) };
+appels = [];
+const n = await envoyerRappels(env, new Date('2026-12-17T17:30:00Z'), true);
+const titres = [...new Set(notifs().map(a => a.corps.titre))].sort();
+v('1 300 demandes de rappel : toutes traitées (au-delà des 1 000 lignes d’une page)', n === 1300, n);
+v('chaque membre reçoit sa langue (fr, de, it ; portugais → anglais)', JSON.stringify(titres) === JSON.stringify(['Demain : Poings Fluides', 'Domani: Poings Fluides', 'Morgen: Poings Fluides', 'Tomorrow: Poings Fluides']), titres);
+v('aucune adresse trop longue, paquets de 100 comptes au plus', appels.every(a => a.url.length < 8000) && notifs().every(a => a.corps.comptes.length <= 100), Math.max(...appels.map(a => a.url.length)));
+v('chaque paquet envoyé est coché', appels.filter(a => a.methode === 'PATCH').length === notifs().length);
+
+console.log('— Annonce d’une nouvelle sortie —');
+const sortie = id => ({ id, d: '2027-02-06', n: { fr: 'Poings Fluides', en: 'Fluid Fists' } });
+tables = { sorties_annoncees: [{ id: 'ancienne' }], appareils: [{ user_id: uid(1), langue: 'fr' }, { user_id: uid(2), langue: 'en' }], __sorties: [sortie('ancienne'), sortie('nouvelle')] };
+appels = []; rangementOk = false;
+await annoncerSorties(env, new Date('2026-12-17T10:00:00Z'));
+v('rangement refusé : aucune notification ne part', notifs().length === 0, notifs().length);
+appels = []; await annoncerSorties(env, new Date('2026-12-17T11:00:00Z'));
+v('une heure après, toujours refusé : toujours rien (plus d’annonce répétée chaque heure)', notifs().length === 0);
+appels = []; rangementOk = true; await annoncerSorties(env, new Date('2026-12-17T12:00:00Z'));
+v('rangement accepté : une annonce par langue', notifs().length === 2 && notifs().map(a => a.corps.titre).sort().join('|') === 'New release announced: Fluid Fists|Nouvelle sortie annoncée : Poings Fluides', notifs().map(a => a.corps.titre));
+appels = []; await annoncerSorties(env, new Date('2026-12-17T13:00:00Z'));
+v('passage suivant : plus rien', notifs().length === 0);
+
+console.log('— Téléphone à retirer de la liste (fonction notifier) —');
+const src = readFileSync(new URL('../supabase/functions/notifier/index.ts', import.meta.url), 'utf8');
+const m = src.match(/export function jetonMort\(statut: number, corps: string\): boolean \{([\s\S]*?)\n\}/);
+const jetonMort = new Function('statut', 'corps', m[1]);
+v('appli désinstallée (404) : retiré', jetonMort(404, '{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}') === true);
+v('jeton qui n’en est pas un (400) : retiré', jetonMort(400, '{"error":{"code":400,"message":"The registration token is not a valid FCM registration token","status":"INVALID_ARGUMENT"}}') === true);
+v('message refusé pour sa taille (400) : le téléphone reste', jetonMort(400, '{"error":{"code":400,"message":"Android message is too big","status":"INVALID_ARGUMENT"}}') === false);
+v('champ mal écrit (400) : le téléphone reste', jetonMort(400, '{"error":{"code":400,"message":"Invalid value at \'message.data[0].value\' (TYPE_STRING), 12","status":"INVALID_ARGUMENT"}}') === false);
+v('Firebase en panne (500, 503) ou trop de demandes (429) : le téléphone reste', !jetonMort(500, '') && !jetonMort(503, '') && !jetonMort(429, ''));
+
+console.log('— Analyses en panne —');
+{
+  const range = new Map(), R2 = { get: async k => range.has(k) ? { json: async () => JSON.parse(range.get(k)) } : null, put: async (k, x) => { range.set(k, x); } };
+  tables = { stats_admins: [{ user_id: uid(1) }] };
+  const e2 = { ...env, R2 }, MIN = 60e3; let t = Date.parse('2026-12-28T10:00:00Z');
+  const passe = async (n, rep) => { relais = rep; appels = []; let essais = 0; for (let i = 0; i < n; i++) { const a = appels.length; await verifierAnalyses(e2, t); if (appels.length > a) essais++; t += 5 * MIN; } return { titres: notifs().map(a => a.corps.titre), textes: notifs().map(a => a.corps.texte), essais }; };
+  const ok = () => J({ sonde: true }), ko = s => () => J({ erreur: 'anthropic', statut: s }, 502);
+  // Ce que l'appli demande avant de faire payer une analyse (/api/analyses/etat, 29/12/2026)
+  const ETAT_URL = 'https://callitcards.com/api/analyses/etat', etat = async (e = e2, m = 'GET') => { const x = await routeAnalysesEtat(new Request(ETAT_URL, { method: m }), e, new URL(ETAT_URL)); return [x.status, (await x.json()).panne]; };
+  let r = await passe(12, ok); v('tout va bien : un essai par quart d’heure, aucune notification', r.essais === 4 && !r.titres.length, r);
+  v('état public : pas de panne', (await etat())[1] === false, await etat());
+  r = await passe(2, ko(529)); v('état public : deux essais ratés ne font pas une panne', (await etat())[1] === false, await etat());
+  const r2 = await passe(3, ok); v('surcharge de 5 à 10 minutes : aucune notification', !r.titres.length && !r2.titres.length, [r, r2]);
+  t += 15 * MIN; r = await passe(12, ko(401)); v('clé expirée : une seule notification en une heure, qui parle de la clé', r.titres.length === 1 && /en panne/.test(r.titres[0]) && /clé/.test(r.textes[0]), r);
+  v('état public : en panne, et rien d’autre n’est dit', JSON.stringify(await etat()) === '[200,true]' && Object.keys(await (await routeAnalysesEtat(new Request(ETAT_URL), e2, new URL(ETAT_URL))).json()).join() === 'panne', await etat());
+  r = await passe(288, ko(401)); v('toujours en panne : un rappel par jour', r.titres.length === 1, r.titres);
+  r = await passe(6, ok); v('réparé : une notification, puis plus rien', r.titres.length === 1 && /remarchent/.test(r.titres[0]), r);
+  v('état public : réparé', (await etat())[1] === false, await etat());
+  v('état public : sans mémoire ou mémoire illisible, pas de panne', (await etat({ ...env }))[1] === false && (await etat({ ...env, R2: { get: async () => { throw new Error('coupé'); } } }))[1] === false);
+  v('état public : lecture seule, et aucune autre adresse', (await etat(e2, 'POST'))[0] === 405 && await routeAnalysesEtat(new Request('https://callitcards.com/api/pays'), e2, new URL('https://callitcards.com/api/pays')) === null);
+  t += 15 * MIN; r = await passe(3, ko(400)); v('crédit épuisé : notification qui parle du crédit', r.titres.length === 1 && /crédit/.test(r.textes[0]), r);
+  await passe(1, ok); t += 15 * MIN; r = await passe(4, () => { throw new Error('coupé'); }); v('relais muet : notification', r.titres.length === 1 && /ne répond plus/.test(r.textes[0]), r);
+  await passe(1, ok); t += 15 * MIN; r = await passe(6, () => J({ erreur: 'demande' }, 400)); v('ancien relais, sans la sonde : aucune fausse alerte', !r.titres.length, r);
+}
+
+// « Nous écrire » (30/12/2026) : message reçu → l'équipe ; réponse → la personne, seulement si elle a un compte
+{
+  const { verifierAlertes } = await import('../cloudflare/alertes.js');
+  let r2 = null; const e3 = { ...env, R2: { get: async () => r2 && { json: async () => JSON.parse(r2) }, put: async (k, x) => { r2 = x; } } };
+  const m = (id, de_nous, texte, user_id, langue = 'it') => ({ id, de_nous, texte, aide_fils: { user_id, langue } });
+  const passe = async () => { appels = []; await verifierAlertes(e3); return appels.filter(a => /notifier/.test(a.url)).map(a => a.corps); };
+  tables = { testeurs: [], stats_admins: [{ user_id: uid(1) }], aide_messages: [m(1, false, 'ancien', null)] };
+  v('nous écrire : premier passage, rien pour les anciens messages', !(await passe()).length);
+  tables.aide_messages.unshift(m(2, false, 'Écris à moi@exemple.it  merci', null));
+  let r = await passe(); v('nous écrire : message reçu, équipe prévenue, sans adresse e-mail', r.length === 1 && r[0].comptes[0] === uid(1) && r[0].texte === 'Écris à … merci' && r[0].lien === '#/messages', r);
+  v('nous écrire : pas deux fois', !(await passe()).length);
+  tables.aide_messages.unshift(m(4, true, 'Corrigé !', uid(7)), m(3, true, 'Réponse', null));
+  r = await passe(); v('nous écrire : réponse, seul le compte est prévenu, dans sa langue', r.length === 1 && r[0].comptes[0] === uid(7) && r[0].titre === 'CallIt! ti ha risposto', r);
+}
+
+console.log(`\n${bilan.filter(Boolean).length} points bons sur ${bilan.length}` + (bilan.every(Boolean) ? '' : ' — DES ÉCHECS'));
+process.exit(bilan.every(Boolean) ? 0 : 1);

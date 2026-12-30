@@ -16,7 +16,7 @@
   const GROUPES = [
     ['Commune', ['Common']],
     ['Peu commune', ['Uncommon']],
-    ['Rare', ['Rare', 'Holo Rare', 'Rare Holo', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'Classic Collection', 'Radiant Rare', 'Amazing Rare', 'ACE SPEC Rare']],
+    ['Rare', ['Rare', 'Holo Rare', 'Rare Holo', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'Classic Collection', 'Radiant Rare', 'Amazing Rare', 'ACE SPEC Rare', 'Prism Rare']],
     ['Ultra rare', ['Ultra Rare', 'Double rare', 'Triple Rare', 'Holo Rare V', 'Holo Rare VSTAR', 'Holo Rare VMAX', 'Shiny rare V', 'Shiny rare VMAX', 'Full Art Trainer', 'Mega Attack Rare']],
     ['Illustration rare', ['Illustration rare', 'Character Rare']],
     ['SIR', ['Special illustration rare', 'Character Super Rare']],
@@ -62,7 +62,7 @@
   }
   const ensureCameos = () => { if (!CAMEOS && typeof loadCameos === 'function') loadCameos().then(() => render(true)); };
 
-  /* ---------- Bloc « Mes Pokémon préférés » (Ma collection, accueil) ---------- */
+  /* ---------- Bloc « Mes Pokémon préférés » (Ma collection, profil) ---------- */
   function bloc() {
     if (!PKM) return '';
     const ds = favDex(); if (!ds.length) return '';
@@ -140,6 +140,7 @@
     // Toutes les cartes, avec un filtre ; les manquantes grisées
     const fl = trier(ST.filtre === 'manque' ? liste.filter(x => !have.has(x.c.key)) : ST.filtre === 'ai' ? liste.filter(x => have.has(x.c.key)) : liste);
     const shown = ST.plus ? fl : fl.slice(0, SHOW);
+    window.CallItListe = { page: location.hash, cles: () => fl.map(x => x.c.key) }; // d'une carte à la suivante (carte-suivante.js)
     const grid = shown.map(x => { const on = have.has(x.c.key); let h = tile(x.c, { meta: setName(x.c.set) + (year(x.c.set) ? ' · ' + year(x.c.set) : '') }); h = h.replace('<a class="tile"', `<a class="tile cp-tile${on ? ' cp-ai' : ' cp-manque'}"`); if (x.cam) h = h.replace('<span class="nm">', `<span class="cp-cam">${esc(F('Caméo'))}</span><span class="nm">`); return h; }).join('');
     const chip = (v, l) => `<button class="chip${ST.filtre === v ? ' on' : ''}" data-cp="filtre" data-v="${v}">${esc(F(l))}</button>`;
     const manq = liste.filter(x => !have.has(x.c.key) && !wished(x.c.key)).length;
@@ -195,8 +196,11 @@
     if (calme() || !Element.prototype.animate) return;
     const ease = 'cubic-bezier(.2,.8,.2,1)';
     let i = 0;
-    document.querySelectorAll('.cp-mur .cp-s').forEach(el => {
-      const r0 = avant.get(el.getAttribute('href')), r1 = el.getBoundingClientRect();
+    // Toutes les places sont lues d'abord, puis on anime (24/12/2026) : lire et animer case par case faisait recalculer la page à
+    // chaque case, un gel d'environ 1 s pour les 627 cartes de Pikachu. Les cases hors de l'écran (avant et après) ne bougent pas.
+    const bas = window.innerHeight + 80, vue = r => r.bottom > -80 && r.top < bas; // hauteur lue une fois : la relire recalcule aussi la page
+    [...document.querySelectorAll('.cp-mur .cp-s')].map(el => [el, avant.get(el.getAttribute('href')), el.getBoundingClientRect()]).forEach(([el, r0, r1]) => {
+      if (!vue(r1) && !(r0 && vue(r0))) return;
       if (r0) {
         const dx = r0.left - r1.left, dy = r0.top - r1.top, sx = r0.width / r1.width || 1;
         if (dx || dy || sx !== 1) el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 380, easing: ease });

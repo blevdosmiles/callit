@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://callitcards.com/">
 <meta property="og:title" content="CallIt! (Call It Cards) · cote du jour et collection de cartes">
 <meta property="og:description" content="Recherche dans toutes les langues, cote du jour dans ta devise, collection et liste d'envies. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam et Digimon.">
-<meta property="og:image" content="https://callitcards.com/icons/icon-512.png">
+<meta property="og:image" content="https://callitcards.com/icons/icon-512.png?v=2"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","name":"CallIt!","alternateName":["CallIt! Cards","CallIt Cards","Call It Cards","callitcards","callitcards.com"],"url":"https://callitcards.com/"},{"@context":"https://schema.org","@type":"Organization","name":"CallIt!","alternateName":["CallIt! Cards","callitcards"],"url":"https://callitcards.com/","logo":"https://callitcards.com/icons/icon-512.png","email":"request@callitcards.com"},{"@context":"https://schema.org","@type":"WebApplication","name":"CallIt!","alternateName":"callitcards","url":"https://callitcards.com/","applicationCategory":"LifestyleApplication","operatingSystem":"Web","description":"Collection et cote du jour des cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l'Europe.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}]</script>
 <meta name="theme-color" content="#ebebe8">
@@ -28,15 +28,21 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="CallIt!">
+<!-- Images des cartes : la connexion est ouverte tout de suite, elle est prête quand l'accueil les demande -->
+<link rel="preconnect" href="https://assets.tcgdex.net">
 <!-- Polices servies par CallIt! (polices/, outils/polices.py) : rien à demander à un autre serveur avant l'affichage -->
 <link rel="preload" href="polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="collection.css">
 <link rel="stylesheet" href="collection-ecran.css">
+<link rel="stylesheet" href="arrivee.css">
 <link rel="stylesheet" href="classeurs.css">
+<link rel="stylesheet" href="ensembles.css">
 <link rel="stylesheet" href="import-collection.css">
 <link rel="stylesheet" href="indices-courbes.css">
+<link rel="stylesheet" href="courbes-sets.css">
+<link rel="stylesheet" href="cartes-set.css">
 <link rel="stylesheet" href="cherche.css">
 <link rel="stylesheet" href="scan-continu.css">
 <link rel="stylesheet" href="scelles-scan.css">
@@ -46,14 +52,22 @@
 <link rel="stylesheet" href="redresse-anim.css">
 <link rel="stylesheet" href="reponse-express.css">
 <link rel="stylesheet" href="voyage.css">
+<link rel="stylesheet" href="tendances.css">
+<link rel="stylesheet" href="scelles-tendance.css">
+<link rel="stylesheet" href="scelle-suivant.css">
+<link rel="stylesheet" href="alerte-prix.css">
 <link rel="stylesheet" href="encheres.css">
 <link rel="stylesheet" href="annonce-photos.css">
 <link rel="stylesheet" href="sport.css">
 <link rel="stylesheet" href="vendre.css">
+<link rel="stylesheet" href="nous-ecrire.css">
 <link rel="stylesheet" href="completer.css">
 <link rel="stylesheet" href="lots-vendeurs.css">
 <link rel="stylesheet" href="compteur.css">
+<link rel="stylesheet" href="liste.css">
+<link rel="stylesheet" href="gouts.css">
 <link rel="stylesheet" href="sorties.css">
+<link rel="stylesheet" href="lives.css">
 <link rel="stylesheet" href="quiz.css">
 <link rel="stylesheet" href="bulle.css">
 <link rel="stylesheet" href="maj.css">
@@ -62,16 +76,20 @@
 <link rel="stylesheet" href="fiche-reflets.css">
 <link rel="stylesheet" href="accueil-top5.css">
 <link rel="stylesheet" href="accueil-scan.css">
+<link rel="stylesheet" href="accueil-portes.css">
 <link rel="stylesheet" href="lumiere.css">
 <link rel="stylesheet" href="defauts.css">
 <link rel="stylesheet" href="scanner-carte.css">
+<link rel="stylesheet" href="photo-guidee.css">
 <link rel="stylesheet" href="centrage-verifier.css">
 <link rel="stylesheet" href="ma-carte.css">
 <link rel="stylesheet" href="salle-3d.css">
+<link rel="stylesheet" href="boutique-3d.css">
 <link rel="stylesheet" href="social.css">
 <link rel="stylesheet" href="decouvrir.css">
 <link rel="stylesheet" href="choix.css">
 <link rel="stylesheet" href="ecrans-relief.css">
+<link rel="stylesheet" href="barre-haut.css">
 </head>
 <body data-face="galerie">
 <main id="app"><div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px" data-depart="1000"><span class="call">Call</span><span class="it">It!</span></span></div></div></main>
@@ -86,6 +104,9 @@
 <li><a href="/en/" hreflang="en" lang="en">Pokémon cards in English</a> · <a href="/en/guides/" hreflang="en" lang="en">guides</a></li>
 <li><a href="/de/" hreflang="de" lang="de">Pokémon-Karten auf Deutsch</a> · <a href="/es/" hreflang="es" lang="es">Cartas Pokémon en español</a></li>
 </ul>
+<h2>Outil de centrage gratuit</h2>
+<p><a href="/fr/scanner-carte-pokemon.html">Scanner une carte</a> · <a href="/en/pokemon-card-scanner.html" hreflang="en" lang="en">Card scanner</a> · <a href="/de/pokemon-karten-scanner.html" hreflang="de" lang="de">Karte scannen</a> · <a href="/es/escaner-cartas-pokemon.html" hreflang="es" lang="es">Escanear una carta</a> · <a href="/it/scanner-carte-pokemon.html" hreflang="it" lang="it">Scansiona una carta</a></p>
+<p><a href="/fr/outil-centrage-carte.html">Outil de centrage</a> · <a href="/en/card-centering-tool.html" hreflang="en" lang="en">Centering tool</a> · <a href="/de/karten-zentrierung.html" hreflang="de" lang="de">Zentrierung messen</a> · <a href="/es/centrado-cartas.html" hreflang="es" lang="es">Medir el centrado</a> · <a href="/it/centratura-carte.html" hreflang="it" lang="it">Misura la centratura</a></p>
 <h2>Guides</h2>
 <ul>
 <li><a href="/fr/guides/cote-cours-cartes-pokemon.html">Cote et cours des cartes Pokémon : où trouver le vrai prix</a></li>
@@ -98,11 +119,19 @@
 <!-- defer : les scripts s'exécutent dans cet ordre une fois la page lue, sans empêcher l'écran de s'afficher avant -->
 <script src="logo-anime.js" defer></script>
 <script src="i18n.js" defer></script>
+<script src="courbes-sets.js" defer></script>
+<script src="tendances.js" defer></script>
+<script src="scelles-tendance.js" defer></script>
+<script src="alerte-prix.js" defer></script>
+<script src="scan-cadres.js" defer></script>
+<script src="accueil-portes.js" defer></script>
 <script src="app.js" defer></script>
 <script src="collection.js" defer></script>
 <script src="collection-ecran.js" defer></script>
+<script src="classeurs-photos.js" defer></script>
 <script src="classeurs-dessin.js" defer></script>
 <script src="classeurs.js" defer></script>
+<script src="ensembles.js" defer></script>
 <script src="import-collection.js" defer></script>
 <script src="indices-courbes.js" defer></script>
 <script src="cherche.js" defer></script>
@@ -110,21 +139,32 @@
 <script src="lots-vendeurs.js" defer></script>
 <script src="compteur.js" defer></script>
 <script src="sorties.js" defer></script>
+<script src="lives.js" defer></script>
 <script src="quiz.js" defer></script>
+<script src="sigle-pv.js" defer></script>
+<script src="page-grille.js" defer></script>
 <script src="scan-continu.js" defer></script>
+<script src="page-classeur.js" defer></script>
 <script src="scelles-scan.js" defer></script>
 <script src="revenus.js" defer></script>
+<script src="gouts.js" defer></script>
+<script src="traits.js" defer></script>
 <script src="live.js" defer></script>
 <script src="redresse-anim.js" defer></script>
+<script src="dos.js" defer></script>
 <script src="redresse.js" defer></script>
+<script src="contour-ref.js" defer></script>
+<script src="centrage-or.js" defer></script>
 <script src="reponse-express.js" defer></script>
-<script src="courbure.js" defer></script>
 <script src="empreinte.js" defer></script>
 <script src="tampon.js" defer></script>
 <script src="voyage.js" defer></script>
+<script src="annonce-page.js" defer></script>
 <script src="encheres.js" defer></script>
 <script src="annonce-photos.js" defer></script>
+<script src="annonce-etat.js" defer></script>
 <script src="vendre.js" defer></script>
+<script src="nous-ecrire.js" defer></script>
 <script src="sport.js" defer></script>
 <script src="bulle.js" defer></script>
 <script src="maj.js" defer></script>
@@ -132,23 +172,33 @@
 <script src="fiche-reflets.js" defer></script>
 <script src="loupe-carte.js" defer></script>
 <script src="fiche-3d.js" defer></script>
+<script src="carte-suivante.js" defer></script>
+<script src="scelle-suivant.js" defer></script>
 <script src="accueil-top5.js" defer></script>
 <script src="accueil-scan.js" defer></script>
 <script src="lumiere.js" defer></script>
 <script src="defauts.js" defer></script>
 <script src="rangs-badges.js" defer></script>
+<script src="photo-guidee.js" defer></script>
 <script src="scanner-carte.js" defer></script>
+<script src="centrage-image.js" defer></script>
 <script src="centrage-verifier.js" defer></script>
 <script src="ma-carte.js" defer></script>
 <script src="salle-3d.js" defer></script>
+<script src="ou-acheter.js" defer></script>
+<script src="boutique-3d.js" defer></script>
 <script src="controle-images.js" defer></script>
 <script src="decouvrir.js" defer></script>
 <script src="social.js" defer></script>
 <script src="credits.js" defer></script>
 <script src="choix.js" defer></script>
 <script src="depart.js" defer></script>
+<script src="arrivee.js" defer></script>
+<script src="cartes-set.js" defer></script>
 <script src="onglets.js" defer></script>
+<script src="barre-haut.js" defer></script>
 <script src="vendor/goatcounter/count.js" data-goatcounter="https://callit.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' defer></script>
+<script src="liste.js" defer></script>
 <script src="stats.js" defer></script>
 </body>
 </html>

@@ -1,0 +1,79 @@
+/* Les cartes d'un set et le passage scellé ↔ cartes (cartes-set.js) */
+.st-haut { padding-top: 12px; font-size: var(--t-s); color: var(--muted); gap: 12px; }
+.st-haut b { color: var(--ink); }
+.st-haut .linkbtn { color: var(--ink); flex: none; }
+.st-rar { padding-top: 10px; gap: 6px; }
+.st-rar .chip { flex: none; padding: 0 12px; }
+.st-n { margin-left: 6px; opacity: .6; font-weight: 500; }
+.st-chev { flex: none; margin-left: auto; color: var(--muted); }
+.st-trouves { padding-top: 8px; }
+.st-lien { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 6px; color: var(--ink); font-size: var(--t-s); font-weight: 600; text-decoration: none; }
+.st-lien .st-chev { margin-left: 0; }
+.st-bande .tile .nm { display: block; line-height: 16px; height: 16px; white-space: nowrap; }
+.tile .mt > .rs { display: flex; align-items: center; gap: 5px; } .rs-s { display: inline-flex; flex: none; }
+.rs-s path, .rs-s circle { stroke-linejoin: round; } .rs-n { fill: var(--ink); }
+/* Les lettres des cartes japonaises (RR, SAR…) gardent leur taille partout : sans cette règle forte, les « b » de l'endroit où
+   elles tombent les grossissaient (titre du Mode Live en Fraunces 22 px, nom d'une ligne en 15 px). 29/12/2026 */
+.rs-s.rs-s > b.rs-l { display: inline; flex: none; font-family: var(--sans); font-size: 11.5px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: visible; color: var(--ink); }
+.rs-o { fill: #e9b93c; stroke: #a87a12; stroke-width: .8; } .rs-a { fill: #c3c8d1; stroke: #7d848f; stroke-width: 1; }
+.rs-m { fill: #f0c03c; stroke: #17171c; stroke-width: 2.4; paint-order: stroke; } .rs-r { fill: #e8559d; } .rs-v { fill: #7cc98f; }
+/* 29/12/2026 : étoiles en contour (chromatiques, 2e étoile de Foudre Noire / Flamme Blanche), anneau des Mew RGB, étoiles des rares futuristes */
+.rs-oc { fill: #fff3c4; stroke: #d9a514; stroke-width: 1.5; } .rs-nc { fill: none; stroke: var(--ink); stroke-width: 1.3; }
+.rs-rgb-r { stroke: #e5332a; } .rs-rgb-v { stroke: #2fae4e; } .rs-rgb-b { stroke: #2f6fd6; }
+.rs-fv { fill: #1fae8e; } .rs-fp { fill: #7a3fb8; }
+@media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
+/* 29/12/2026 : le symbole remplace le mot aussi dans les boutons de rareté, les titres de groupes (page d'un set, scan d'album), sous le nom
+   de la fiche et dans les listes ; avec son nom à côté dans le détail d'une carte (.rs-nom) */
+.rs-s { vertical-align: -1px; }
+.rs { display: inline-flex; align-items: center; gap: 5px; }
+.rs.rs-nom { gap: 6px; }
+.st-rar .chip .rs-s svg { height: 14px; width: auto; }
+.st-rar .chip.on .rs-n { fill: currentColor; } .st-rar .chip.on .rs-nc { stroke: currentColor; }
+.ms-rs, .sc-rs { display: flex; align-items: center; min-height: 20px; line-height: 0; }
+.ms-gn:has(> .ms-rs) { flex-direction: row; align-items: center; gap: 8px; } /* le symbole puis le nombre de cartes, sur une ligne */
+.ms-gn > .ms-rs { flex: none; min-width: 20px; }
+.ms-rs .rs-s svg, .sc-rs .rs-s svg { height: 16px; width: auto; }
+.ms-rs .rs-s.rs-s > b.rs-l, .sc-rs .rs-s.rs-s > b.rs-l { font-size: 14px; line-height: 20px; }
+.st-rar .chip.on .rs-s.rs-s > b.rs-l { color: inherit; }
+/* Fiche de la salle 3D : fond toujours sombre, le symbole prend la couleur du texte */
+.f3d-l .rs-n { fill: currentColor; } .f3d-l .rs-nc { stroke: currentColor; } .f3d-l .rs-s.rs-s > b.rs-l { color: inherit; }
+.fc-autre > .rs-s svg { height: 14px; width: auto; }
+/* « .line .mid span » met chaque span en bloc : sans ces deux règles, le symbole et le numéro se retrouvaient l'un sous l'autre. */
+.line .mid .rs { display: flex; align-items: center; gap: 5px; font-size: var(--t-s); color: var(--muted); }
+.line .mid .rs > .rs-s { display: inline-flex; overflow: visible; }
+/* Vers l'autre liste (cartes ou scellés) : même hauteur vide, le temps de charger */
+.st-autre { min-height: 50px; padding-top: 6px; box-sizing: border-box; }
+.st-autre .st-lien { margin-top: 0; }
+/* Plusieurs sets trouvés (« gem pack ») : côte à côte */
+.st-rangee { padding-top: 12px; gap: 12px; }
+.st-vig { flex: none; width: 104px; color: var(--ink); text-decoration: none; font-size: var(--t-s); }
+.st-vig .thumb { display: block; width: 100%; height: auto; aspect-ratio: 63 / 88; margin-bottom: 6px; }
+.st-vig b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.25; }
+.st-vig > span:last-child { color: var(--muted); }
+/* Code du set (« CRI · me4 ») et valeur du set : côte à côte, l'un sous l'autre au téléphone, jamais coupés */
+.st-val{display:flex;flex-wrap:wrap;column-gap:14px}
+.st-val>span{white-space:nowrap}
+.fc-set{text-align:right}
+.fc-set .sub{margin-left:6px;white-space:nowrap}
+/* Scan : le code des listes (« me4 ») après celui de la carte (« CRI 040/086 »), plus discret */
+.code-c{margin-left:3px;font-size:.92em;opacity:.78}
+@media (max-width:640px){.sc-cand .code-c{display:none}} /* pas la place : la case tient sur 3 lignes */
+.thumb .st-sachet { width: 100%; height: 100%; object-fit: contain; }
+.st-vig .st-sachet { object-position: left center; }
+/* Nombre de résultats, tri et affichage : toujours une seule ligne (Jérémie, 25/12/2026) */
+.res-tete { align-items: center; }
+.res-tete:has(+ .seal-year) { padding-bottom: 0; } /* « 3 744 produits » plus près de la liste que du lien d'avant */
+.res-tete > b { font-size: 17px; white-space: nowrap; flex: none; }
+.res-tete label { min-width: 0; }
+@media (max-width: 599px) {
+  .res-tete .tri-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .res-tete > .row { min-width: 0; }
+  .res-tete label select { max-width: 100%; min-width: 0; text-overflow: ellipsis; }
+}
+/* Fiche d'un scellé : la nébuleuse derrière le produit. Le fond est sombre dès le début, rien ne clignote. */
+.seal-hero.neb { position: relative; isolation: isolate; overflow: hidden; background: #0b0f1e; color: rgba(255,255,255,.86); }
+.seal-neb, .seal-neb .aa-bg, .seal-neb .aa-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.seal-neb { z-index: -1; }
+@media (min-width: 700px) { .seal-neb { top: -200px; height: calc(100% + 400px); } } /* bandeau large : sans cela, les bords restent noirs */
+.seal-hero.neb .seal-cat { display: none; } /* déjà écrit juste dessous */
+.seal-hero.neb .seal-photo { filter: drop-shadow(0 12px 18px rgba(0,0,0,.55)); }

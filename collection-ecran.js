@@ -26,7 +26,7 @@
   };
 
   /* ---------- Réglages de l'écran (gardés sur l'appareil) ---------- */
-  const SORTS = [['valeur', 'Valeur'], ['recent', 'Ajout récent'], ['nom', 'Nom'], ['numero', 'Numéro']];
+  const SORTS = [['valeur', 'Valeur'], ['recent', 'Récentes'], ['nom', 'Nom'], ['numero', 'Numéro']];
   const kept = load('colScreen', {}) || {};
   const V = {
     q: '',
@@ -41,28 +41,11 @@
   const viewMode = () => V.view || (G() ? 'grille' : 'liste');
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
-  const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
-  function gameCounts() {
-    const m = new Map(Object.keys(GAMES).map(g => [g, 0]));
-    for (const it of collection) { const g = gameOf(it.key); m.set(g, (m.get(g) || 0) + (it.qty || 1)); }
-    return m;
-  }
-  function gamesRow() {
-    const m = gameCounts(), cur = GAME;
-    const used = [...m].filter(([g, n]) => n > 0 || g === cur);
-    if (used.length < 2) return '';
-    return `<div class="pad ce-games" role="group" aria-label="${esc(F('Jeu de cartes'))}">${used.map(([g, n]) => `<button class="ce-game${g === cur ? ' on' : ''}" data-ce="game" data-v="${g}" aria-pressed="${g === cur}"><b>${esc(GAMES[g].name)}</b><span class="num">${n.toLocaleString(LOCALE)}</span></button>`).join('')}</div>`;
-  }
-  // Changer de jeu en restant sur Ma collection. Avec le changement sans rechargement (switchGame), on revient ici après.
-  async function goGame(g) {
-    if (!GAMES[g] || g === GAME) return;
-    if (typeof switchGame === 'function') { await switchGame(g); if (S.game === g && !/^#\/collection/.test(location.hash)) location.hash = '#/collection'; return; }
-    S.game = g; saveS(); location.hash = '#/collection'; location.reload();
-  }
+  const jeux = suite => colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), suite); // la rangée des jeux (app.js)
+  // Un jeu touché dans cette rangée, sur Ma collection ou Vendre : on reste sur le même écran
+  const goGame = g => switchGame(g, location.hash.split('?')[0]);
 
   /* ---------- Les cartes, prêtes à trier et filtrer ---------- */
-  const stateOf = it => [it.grader ? (it.grader + ' ' + (it.grade || '')).trim() : it.cond, it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
-  const langShort = l => (LANG[l] ? LANG[l].short : l);
   const langName = l => (LANG[l] ? LANG[l].name : l);
   function allRows() {
     const sig = collection.length + '|' + (collection.length ? collection[0].id + collection[collection.length - 1].id : '') + '|' + CARDS.length + '|' + userCur() + '|' + priceDate();
@@ -72,7 +55,7 @@
       const c = BYKEY.get(it.key); if (!c) return;
       const e = ownValue(it, c), n = it.qty || 1;
       const names = Object.values(c.n || {}).join(' ');
-      rows.push({ it, c, i, n, e, tot: e ? e.u * n : 0, hay: norm([names, cardName(c), setName(c.set), c.set.id, c.num, numLabel(c), ill(c), speciesFr(c)].join(' | ')) });
+      rows.push({ it, c, i, n, e, tot: e ? e.u * n : 0, hay: norm([names, cardName(c), setName(c.set), c.set.id, codeImprime(c.set), codeCourt(c.set), c.num, numLabel(c), ill(c), speciesFr(c)].join(' | ')) });
     });
     V.rows = rows; V.sig = sig; V.rowsOf = collection; return rows;
   }
@@ -128,14 +111,14 @@
     if (!setIdx || setIdx.n !== CARDS.length) { setIdx = { n: CARDS.length, m: new Map() }; for (const c of CARDS) { if (c.x) continue; if (!setIdx.m.has(c.s)) setIdx.m.set(c.s, []); setIdx.m.get(c.s).push(c); } }
     return setIdx.m.get(si) || [];
   }
-  function setProgress(si) {
+  function setProgress(si) { // cost : dans la monnaie affichée
     // Les cartes hors de la liste officielle (Mew R, G et B du 30ᵉ) ne comptent ni dans le total ni dans ce qui manque
     const hors = (window.CallItCollection && window.CallItCollection.horsSet) || (() => false);
     const all = setCards(si).filter(c => !hors(c)), have = new Set(), haveM = new Set();
     for (const it of collection) { const c = BYKEY.get(it.key); if (!c || c.s !== si || c.x || hors(c)) continue; have.add(c.num); haveM.add(c.num + (it.rev && quoteHolo(c) ? '|r' : '|n')); }
     const total = Math.max(all.length, (DB.sets[si] && DB.sets[si].count) || 0);
     const missing = all.filter(c => !have.has(c.num));
-    const cost = missing.reduce((s, c) => s + (price(c) || 0), 0), unpriced = missing.filter(c => price(c) == null).length;
+    const cost = missing.reduce((s, c) => s + (prixAff(price(c)) || 0), 0), unpriced = missing.filter(c => price(c) == null).length;
     let master = null;
     if (PKM) { const rev = all.filter(c => quoteHolo(c)); if (rev.length) master = { have: haveM.size, total: all.length + rev.length }; }
     return { have: have.size, total, missing: missing.length, cost, unpriced, master };
@@ -167,7 +150,7 @@
     const right = `<span class="ce-gv"><b class="num">${moneyR(g.tot)}</b><span>${esc(F(nb > 1 ? '{0} cartes' : '{0} carte', nb.toLocaleString(LOCALE)))}</span></span>`;
     if (V.group !== 'set') return `<div class="ce-g"><div class="ce-gh"><h2 class="h2">${esc(g.k)}</h2>${right}</div></div>`;
     const si = +g.k.slice(1), st = DB.sets[si], p = setProgress(si);
-    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F('il manque {0}', moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
+    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F(p.missing > 1 ? '{0} manquantes · {1}' : '{0} manquante · {1}', p.missing.toLocaleString(LOCALE), moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
     return `<div class="ce-g"><div class="ce-gh"><h2 class="h2"><a href="#/recherche?set=${si}">${esc(setName(st))}</a></h2>${right}</div>
       <div class="ce-bar" role="img" aria-label="${esc(F('Set : {0} sur {1}', p.have, p.total))}"><i style="width:${pct(p.have, p.total)}%"></i></div>
       <div class="ce-bl"><span>${esc(F('Set : {0} sur {1}', p.have, p.total))}</span>${rest}</div>
@@ -182,12 +165,12 @@
     const { it, c, e, n } = r, href = `#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}`;
     const val = e ? ownMoney(e.u * n) : '—';
     if (viewMode() === 'grille') {
-      const meta = [numLabel(c), stateOf(it)].filter(Boolean).join(' · ');
-      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: langShort(it.lang) })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${esc(meta)}</span><span class="ce-v num">${val}</span></a>`;
+      const meta = [esc(numLabel(c)), exEtatH(it)].filter(Boolean).join(' · ');
+      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${meta}</span><span class="ce-v num">${val}</span></a>`;
     }
     const pd = ownPaid(it), g = e && pd != null && e.how !== 'paye' ? (e.u - toUser(pd)) * n : null;
     const under = e && e.how === 'paye' ? F('au prix payé') : g != null ? (g >= 0 ? '+' : '') + ownMoney(g) : !e ? (it.grader ? F('à estimer') : F('pas de cote')) : F('payé ?');
-    return `<a class="line" href="${href}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc([langShort(it.lang), stateOf(it), setName(c.set) + ' ' + numLabel(c), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${val}</b>${under ? `<span class="${g == null ? '' : g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${esc(under)}</span>` : ''}</span></a>`;
+    return `<a class="line" href="${href}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${[exH(it), esc(setName(c.set) + ' ' + numCode(c)), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · ')}</span></span><span class="px"><b class="num">${val}</b>${under ? `<span class="${g == null ? '' : g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${esc(under)}</span>` : ''}</span></a>`;
   }
 
   /* ---------- Affichage par paquets ---------- */
@@ -217,7 +200,8 @@
     return `<div class="ce-more" id="ce-more" data-next="${next}"><button class="btn small" data-ce="more">${esc(F(left > 1 ? 'Voir les {0} cartes suivantes' : 'Voir la carte suivante', left.toLocaleString(LOCALE)))}</button></div>`;
   }
   function listHtml() {
-    PLAN = plan();
+    PLAN = plan(); const P = PLAN;
+    window.CallItListe = { page: location.hash, cles: () => P.out.filter(x => x.r).map(x => x.r.c.key) }; // d'une carte à la suivante (carte-suivante.js)
     if (!PLAN.rows.length) {
       const any = V.q || filtCount();
       return `<div class="pad" style="margin-top:16px"><div class="panel stack ce-empty"><b>${esc(any ? F('Aucune carte ne correspond') : F('Aucune carte de ce jeu'))}</b>${V.q ? `<div class="sub">${esc(F('Rien pour « {0} » dans ta collection.', V.q))}</div>` : ''}<div class="row" style="gap:8px;flex-wrap:wrap">${V.q ? `<a class="btn small" href="#/recherche?q=${encodeURIComponent(V.q)}">${esc(F('Chercher « {0} » dans toutes les cartes', V.q))}</a>` : ''}${any ? `<button class="btn small" data-ce="reset">${esc(F('Tout afficher'))}</button>` : ''}</div></div></div>`;
@@ -247,22 +231,31 @@
     box.innerHTML = listHtml();
     const cnt = document.getElementById('ce-count'); if (cnt && PLAN) cnt.textContent = countTxt(PLAN.rows);
     const fb = document.querySelector('[data-ce="filters"]'); if (fb) fb.outerHTML = filterBtn();
-    const sb = document.getElementById('ce-sort'); if (sb) sb.value = V.sort;
     const x = document.querySelector('[data-ce="clear"]'); if (x) x.hidden = !V.q;
     watchMore();
   }
 
   /* ---------- En-tête : valeur, mouvement, plus-value ---------- */
-  function chgTxt(c) {
+  function chgTxt(c, court) {
     const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
+    if (court) return r === 0 ? F('stable') : `${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
     if (abs !== 0 && r !== 0 && Math.abs(abs) < 0.5) return `${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
-    return abs === 0 || (r === 0 && Math.abs(abs) < 1) ? `${moneyR(abs)} (${F('stable')})` : `${abs >= 0 ? '+' : ''}${moneyR(abs)} (${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %)`;
+    return abs === 0 || (r === 0 && Math.abs(abs) < 1) ? `${moneyR(0)} (${F('stable')})` : `${abs >= 0 ? '+' : ''}${moneyR(abs)} (${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %)`;
+  }
+  // Les deux morceaux du mouvement, pour les écrire à deux endroits : le montant (absent si rien n'a bougé ou s'il fait moins de 0,50 €) et le pourcentage
+  function chgParts(c) {
+    const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
+    const pc = `${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)}\u00a0%`;
+    if (abs !== 0 && r !== 0 && Math.abs(abs) < 0.5) return { p: pc };
+    if (abs === 0 || (r === 0 && Math.abs(abs) < 1)) return { p: F('stable') };
+    return { m: `${abs >= 0 ? '+' : ''}${moneyR(abs)}`, p: pc };
   }
   /* Courbe de la valeur (ordinateur seulement, 12/12/2026). Échelle d'au moins ±3 % autour de la valeur : un petit mouvement
      reste presque plat au lieu d'avoir l'air d'une chute. Verte si la valeur a monté sur la période, rouge sinon. */
   function sparkSvg() {
-    const d = window.CallItCollection && window.CallItCollection.data ? window.CallItCollection.data() : null; if (!d) return '';
-    const v = d.v.slice(-90), n = v.length, last = v[n - 1], w = 600, h = 120;
+    const w = 600, h = 120, K = window.CallItCollection, d = K && K.data ? K.data() : null;
+    if (!d) return `<svg class="ce-s0" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="M0 ${h}H${w}" vector-effect="non-scaling-stroke"/></svg><div class="ce-sx" aria-hidden="true"><span>&nbsp;</span></div>`; // pas encore de courbe : sa place est gardée
+    const v = d.v.slice(-90), n = v.length, last = v[n - 1];
     let mn = Math.min(...v), mx = Math.max(...v); const pad = Math.max(last * 0.03, 0.5), mid = (mn + mx) / 2;
     if (mx - mn < 2 * pad) { mn = mid - pad; mx = mid + pad; }
     const y = x => (h - 8 - (x - mn) / (mx - mn) * (h - 16)).toFixed(1), X = i => (i / (n - 1) * w).toFixed(1);
@@ -273,28 +266,73 @@
       <path d="M${line} L${w} ${h} L0 ${h}Z" fill="url(#ce-sg)"/><path d="M${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
       <div class="ce-sx"><span>${esc(fd(t0))}</span><span>${esc(fd(t0 + (n - 1) * 864e5))}</span></div>`;
   }
-  // Mouvement en une ligne, à côté de la valeur (en-tête replié) : « +2 € (+5 %) depuis le 11 déc. »
+  /* Mouvement à côté de la valeur : « +2 € depuis le 11 déc. ». Son pourcentage est en pastille à droite du titre (29/12/2026 au soir, Jérémie :
+     « le pourcentage, tu peux le mettre directement à côté de valeur de ta collection ») : plus deux nombres à la suite. Sans montant à écrire,
+     ou sans place, la pastille descend à la place du montant, devant la période (classe « court », posée par tient()). */
+  const mouvement = () => (window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null);
+  const pcMvt = (d, plus = '') => `<i class="ce-pc num ${d.c.abs > -0.005 ? 'gain' : 'loss'}${plus}" data-noi18n>${esc(chgParts(d.c).p)}</i>`;
   function moveInline() {
-    const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
+    const d = mouvement();
     if (!d) return `<span class="ce-mv ce-wait">${esc(F('suivi en cours'))}</span>`;
-    return `<span class="ce-mv"><b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'}">${chgTxt(d.c)}</b> <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
+    const m = chgParts(d.c).m;
+    return `<span class="ce-mv"${m ? '' : ' data-sans'}>${m ? `<b class="num ${d.c.abs > -0.005 ? 'gain' : 'loss'} ce-lg">${esc(m)}</b>` : ''}${pcMvt(d, ' ce-ct')} <span>${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>`;
   }
+  const pcValeur = () => { const d = mouvement(); return d ? pcMvt(d) : ''; };
+  // Le même mouvement sous la vitrine de l'accueil, en % seul : elle avait son propre calcul, « -9 % » quand Ma collection écrivait « -11 % » (25/12/2026)
+  function moveVitrine() {
+    const d = window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null;
+    return d && Math.abs(d.c.abs) >= 0.005 ? `<span class="vt-ch ${d.c.abs > 0 ? 'gain' : 'loss'}">${chgTxt(d.c, true)}<span> ${esc(d.label.charAt(0).toLowerCase() + d.label.slice(1))}</span></span>` : '';
+  }
+  // Grande collection sur un petit téléphone : le mouvement s'écrit en % seul au lieu de passer à la ligne, et le bloc garde sa hauteur d'un jeu à l'autre
+  function tient() {
+    const vm = document.querySelector('#app .ce-vm'), l = vm && vm.querySelector('.ce-vl'), m = l && l.querySelector('#ce-chg'); if (!m) return;
+    vm.classList.remove('court');
+    const a = l.firstElementChild, t = vm.querySelector('.ce-lt'), mv = m.querySelector('.ce-mv');
+    vm.classList.toggle('court', !!(mv && mv.hasAttribute('data-sans')) || m.offsetTop > a.offsetTop + a.offsetHeight - 6 || !!(t && t.scrollWidth > t.clientWidth + 1));
+    pastilles();
+  }
+  // Les pastilles des deux cases (plus-value, gain réel) : à droite du titre si elles y tiennent dans les deux cases, sinon à droite du montant
+  function pastilles() {
+    const g = document.querySelector('#app #ce-det:not([hidden]) .ce-gains'); if (!g) return;
+    g.classList.remove('ce-gbas');
+    g.classList.toggle('ce-gbas', [...g.querySelectorAll('.ce-bx')].some(b => { const p = b.querySelector('.ce-pc'), t = b.firstElementChild; return p && p.offsetTop > t.offsetTop + t.offsetHeight / 2; }));
+  }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tient);
+  window.addEventListener('resize', tient, { passive: true });
   /* En-tête allégé (Jérémie, 12/12/2026) : la valeur et son évolution sur une ligne, le reste (plus-value, gain réel,
      hausses et baisses du jour) derrière le bouton ⌄, comme « Mes Pokémon préférés ». Choix gardé sur l'appareil. */
+  /* Le même haut d'écran sur les quatre onglets et dans tous les jeux (25/12/2026) : sans la valeur, « Mes envies », « Mes classeurs » et
+     « Mes decks » faisaient remonter les jeux et les onglets de 93 px au téléphone, de 222 px sur ordinateur. « Mes Pokémon préférés »
+     n'existe que pour Pokémon : à côté de la valeur sur ordinateur, sous les onglets de « Mes cartes » au téléphone. */
+  const large = matchMedia('(min-width: 860px)');
+  large.addEventListener('change', () => { if (document.querySelector('#app .ce-top')) render(true); });
+  const prefs = () => (window.CallItCompteur ? CallItCompteur.bloc() : '');
+  const cartesIci = () => allRows().length > 0 || mesScelles().length > 0;
+  function haut() {
+    if (!DB || (!collection.length && !mesScelles().length)) return '';
+    // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
+    const p = large.matches ? prefs() : '';
+    setTimeout(() => { fillDay().catch(() => {}); }, 0); queueMicrotask(tient); // posé juste après l'écran, avant qu'il ne soit peint
+    return `<div class="pad ce-top${p ? ' duo' : ''}">${valueBlock()}${p}</div>`;
+  }
+  // Le pourcentage du gain dans une pastille (la même que sur Vendre), à droite du titre de la case, et le gain en euros dessous : plus deux chiffres
+  // à la suite, « ça se comprend mal », ni de pastille à la ligne sous le montant, « ça rajoute des trucs » (29/12/2026, Jérémie).
+  const gainPc = (gain, base, plus) => `<i class="ce-pc num ${plus ? 'gain' : 'loss'}" data-noi18n>${gain >= 0 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</i><b class="num ${plus ? 'gain' : 'loss'}">${esc(`${gain >= 0 ? '+' : ''}${moneyR(gain)}`)}</b>`;
   function valueBlock() {
     const p = portfolio();
-    const gain = p.base ? `<b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${esc(`${p.gain >= 0 ? '+' : ''}${moneyR(p.gain)} · ${p.gain >= 0 ? '+' : ''}${Math.round(p.gain / p.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
-    return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
+    if (!cartesIci()) return `<div class="ce-val"><div class="ce-vh"><div class="ce-vm"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span class="ce-vl"><b class="ce-big num">${moneyR(0)}</b></span></div></div><div class="ce-spark">${sparkSvg()}</div></div>`; // des cartes dans un autre jeu, aucune dans celui-ci
+    const gain = p.base ? gainPc(p.gain, p.base, p.gain >= 0) : `<b class="ce-wait">${esc(F('indique tes prix payés'))}</b>`;
+    return `<div class="ce-val${V.open ? ' open' : ''}"><div class="ce-vh"><div class="ce-vm"><span class="ce-lt"><span class="ce-lab">${esc(F('Valeur de ta collection'))}</span><span id="ce-pv">${pcValeur()}</span></span><span class="ce-vl"><b class="ce-big num">${moneyR(p.value)}</b><span id="ce-chg">${moveInline()}</span></span></div>
       <button class="cp-pl" data-ce="open" aria-expanded="${V.open}" aria-controls="ce-det" aria-label="${esc(V.open ? F('Masquer le détail') : F('Voir le détail'))}">${I.down}</button></div>
       <div class="ce-spark" id="ce-spark">${sparkSvg()}</div>
-      <div id="ce-det"${V.open ? '' : ' hidden'}><div class="ce-two"><div><span>${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span>${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div>${soldBox()}</div><div id="ce-day">${DAY.html}</div></div></div>`;
+      <div id="ce-det"${V.open ? '' : ' hidden'}><div class="ce-two ce-gains"><div class="ce-bx"><span class="ce-gt">${esc(F('Plus-value'))}</span>${gain}${p.paid ? `<span class="ce-gs">${esc(F('pour {0} payés', moneyR(p.paid)))}</span>` : ''}</div>${soldBox()}</div><div id="ce-day">${DAY.html}</div></div></div>`;
   }
 
   // Gain réel : ce que les cartes vendues ont rapporté, frais déduits, par rapport à leur prix payé (seulement s'il y a des ventes)
   function soldBox() {
     const m = window.CallItCollection && window.CallItCollection.soldSum ? window.CallItCollection.soldSum() : null; if (!m) return '';
-    const g = m.base > 0 ? `<b class="num ${m.gain > -0.005 ? 'gain' : 'loss'}">${esc(`${m.gain >= 0 ? '+' : ''}${moneyR(m.gain)} · ${m.gain >= 0 ? '+' : ''}${Math.round(m.gain / m.base * 100)} %`)}</b>` : `<b class="ce-wait">${esc(F('prix payés inconnus'))}</b>`;
-    return `<a class="ce-sold" href="#/vendues"><div><span>${esc(F('Gain réel'))}</span>${g}</div><span class="ce-sn">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))}</span>${I.chev}</a>`;
+    const g = m.base > 0 ? gainPc(m.gain, m.base, m.gain > -0.005) : `<b class="ce-wait">${esc(F('prix payés inconnus'))}</b>`;
+    return `<a class="ce-sold" href="#/vendues"><div class="ce-bx"><span class="ce-gt">${esc(F('Gain réel'))}</span>${g}<span class="ce-gs">${esc(m.n > 1 ? F('{0} cartes vendues', m.n) : F('1 carte vendue'))}</span></div>${I.chev}</a>`;
   }
 
   /* ---------- Hausses et baisses du jour sur MES cartes (30/11/2026) ----------
@@ -349,11 +387,11 @@
     const b = document.getElementById('ce-day'); if (b && b.innerHTML !== DAY.html) b.innerHTML = DAY.html;
   }
   const seg = () => colTabs('col'); // Mes cartes, Mes envies, Mes decks (11/12/2026, app.js)
-  const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" aria-haspopup="dialog">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
-  function toolsRow() {
-    return `<div class="pad ce-tools"><label class="ce-q"><span class="sr">${esc(F('Chercher dans ma collection'))}</span>${I.search}<input id="ce-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(F('Chercher…'))}" value="${esc(V.q)}"><button class="ce-clear" data-ce="clear" aria-label="${esc(F('Effacer'))}"${V.q ? '' : ' hidden'}>${I.x}</button></label>
-      <label class="btn small ce-sort">${I.sort}<span class="sr">${esc(F('Trier'))}</span><select id="ce-sort" data-ce="sort" aria-label="${esc(F('Trier'))}">${SORTS.map(([k, l]) => `<option value="${k}"${V.sort === k ? ' selected' : ''}>${esc(F(l))}</option>`).join('')}</select></label>${filterBtn()}</div>`;
-  }
+  const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" data-og="filtres" aria-haspopup="dialog" aria-label="${esc(F('Trier et filtrer'))}">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
+  /* Une seule rangée de boutons sous les onglets (Jérémie, 29/12/2026 : « encore beaucoup de boutons ») : le jeu, la recherche et « Filtres »,
+     qui range aussi le tri et l'affichage. Dessous, une ligne de texte : comment c'est rangé, et combien de cartes. Avant : trois rangées
+     et dix boutons (le jeu, le nombre, la recherche, le tri, les filtres, cinq rangements, grille ou liste). */
+  const outils = () => `<label class="ce-q" data-og="q"><span class="sr">${esc(F('Chercher dans ma collection'))}</span>${I.search}<input id="ce-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(F('Chercher…'))}" value="${esc(V.q)}"><button class="ce-clear" data-ce="clear" aria-label="${esc(F('Effacer'))}"${V.q ? '' : ' hidden'}>${I.x}</button></label>${filterBtn()}`;
   function addRow() {
     const sellN = collection.filter(it => it.sell && BYKEY.has(it.key)).length;
     // Un seul chemin (Jérémie, 06/12/2026) : « Scanner » ouvre le même choix que l'accueil et le menu (une carte, un album,
@@ -361,10 +399,12 @@
     const scan = window.CallItScanSheet ? `<button class="btn small primary" data-ce="scan">${I.cam}<span>${esc(F('Scanner'))}</span></button>` : `<a class="btn small primary" href="#/scanner">${I.cam}<span>${esc(F('Scanner'))}</span></a>`;
     return `<div class="pad ce-add col-tools">${scan}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
   }
-  function groupRow() {
-    const opts = [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Tout']];
-    return `<div class="pad ce-grp"><div class="chips scroll" role="tablist" aria-label="${esc(F('Ranger par'))}">${opts.map(([k, l]) => `<button class="chip${V.group === k ? ' on' : ''}" role="tab" aria-selected="${V.group === k}" data-ce="group" data-v="${k}">${esc(F(l))}</button>`).join('')}</div>
-      <button class="iconbtn ce-view" data-ce="view" aria-label="${esc(viewMode() === 'grille' ? F('Afficher en liste') : F('Afficher en grille'))}">${viewMode() === 'grille' ? I.list : I.grid}</button></div>`;
+  const GROUPES = () => [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Sans rangement']];
+  /* 29/12/2026 (Jérémie, sur ordinateur : « dans ranger par jusqu'à 9 cartes, c'est pas très beau ») : sur ordinateur, « Ranger par » et le
+     nombre de cartes rejoignent la rangée du jeu, de la recherche et des filtres (dansLigne) au lieu d'une ligne étirée d'un bord à l'autre. */
+  function groupRow(dansLigne) {
+    const l = GROUPES(), cur = l.find(x => x[0] === V.group) || l[0];
+    return `<div class="${dansLigne ? 'ce-rang ce-rang-l' : 'pad ce-rang'}"><span class="sub">${esc(F('Ranger par'))}</span><button type="button" class="btn small ce-menu ce-nu" data-ce="groupmenu" aria-haspopup="dialog" aria-label="${esc(F('Ranger par') + ' : ' + F(cur[1]))}"><span>${esc(F(cur[1]))}</span>${chevBas}</button><span class="ce-total sub" id="ce-count">${esc(countTxt(filtered()))}</span></div>`;
   }
 
   /* ---------- L'écran ---------- */
@@ -374,19 +414,18 @@
     // Modèle d'écran commun : menu ☰ à gauche (posé par voyage.js), titre collé à droite, une seule action à droite (« ⋯ »)
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     const rows = allRows();
-    if (!rows.length && !sealedCol.length) {
-      return head + gamesRow() + seg() + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
+    if (!cartesIci()) {
+      const arr = window.CallItArrivee;
+      return head + haut() + seg() + jeux() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
         points: [esc(F('Valeur totale et courbe sur 30 jours')), esc(F('Hausses et baisses du jour')), esc(F('Tes classeurs et ta salle 3D'))],
-        actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ['#/scan', esc(F('Scanner tout mon album'))]] }) + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
+        actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
-    const al = colExtra('alert');
-    // Ordinateur (12/12/2026, « très vide, pas très vivant ») : valeur et « Mes Pokémon préférés » côte à côte, courbe de valeur dans le bloc
-    const prefs = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
-    return head + `<div class="pad ce-top${prefs ? ' duo' : ''}">${valueBlock()}${prefs}</div>${gamesRow()}${seg()}${toolsRow()}${al ? `<div class="pad">${al}</div>` : ''}${groupRow()}
-      <div class="pad ce-count sub" id="ce-count">${esc(countTxt(filtered()))}</div>
+    const al = colExtra('alert'), pr = large.matches ? '' : prefs();
+    return head + haut() + `${seg()}${jeux(outils() + (large.matches ? groupRow(true) : ''))}${pr ? `<div class="pad">${pr}</div>` : ''}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${large.matches ? '' : groupRow()}
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
       ${!G() ? colExtra('curve') : ''}
+      ${window.CallItArrivee && CallItArrivee.ligneFacon ? CallItArrivee.ligneFacon() : ''}
       <div class="pad ce-src">${esc(F('Estimation : cote {0} du jour, selon l’état et la langue de chaque carte.', SRC()))}</div>${tabs('collection')}`;
   }
 
@@ -404,17 +443,26 @@
     const hasG = rows.some(r => r.it.grader), hasRev = rows.some(r => r.it.rev), hasSell = rows.some(r => r.it.sell);
     const sel = (name, label, opts, cur) => `<label class="field">${esc(F(label))}<select name="${name}"><option value="">${esc(F('Toutes'))}</option>${opts.map(([k, l]) => `<option value="${esc(k)}"${cur === k ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label>`;
     const ck = (name, label, on) => `<label class="rs-chk"><input type="checkbox" name="${name}"${on ? ' checked' : ''}>${esc(F(label))}</label>`;
-    sheet(`<b style="font-size:17px">${esc(F('Filtres'))}</b>
+    // Le groupe prend le nom écrit à côté (aria-labelledby) : un aria-label serait retraduit par la page, et en anglais « Affichage » →
+    // « Display » → « Booster box » (« Display » est aussi le mot français d'une boîte de boosters). Même raison pour data-noi18n.
+    const rad = (name, opts, cur) => `<div class="ce-rads" role="radiogroup" aria-labelledby="ce-k-${name}">${opts.map(([k, l]) => `<label class="ce-rad"><input type="radio" class="sr" name="${name}" value="${k}"${cur === k ? ' checked' : ''}><span class="chip">${esc(F(l))}</span></label>`).join('')}</div>`;
+    sheet(`<b style="font-size:17px">${esc(F('Trier et filtrer'))}</b>
+      <div class="ce-bloc"><span class="ce-k" id="ce-k-sort" data-noi18n>${esc(F('Trier par'))}</span>${rad('sort', SORTS, V.sort)}</div>
+      <div class="ce-bloc"><span class="ce-k" id="ce-k-view" data-noi18n>${esc(F('Affichage'))}</span>${rad('view', [['grille', 'Grille'], ['liste', 'Liste']], viewMode())}</div>
       ${langs.length > 1 ? sel('lang', 'Langue', langs.map(l => [l, langName(l)]), V.f.lang) : ''}
       ${conds.length > 1 ? sel('cond', 'État', conds.map(([k, n]) => [k, n]), V.f.cond) : ''}
       ${hasG ? sel('grade', 'Gradées', [['gradee', F('Seulement les gradées')], ['brute', F('Sans les gradées')]], V.f.grade) : ''}
       ${hasRev ? ck('rev', 'Seulement les reverses', V.f.rev) : ''}
       ${hasSell ? ck('sell', 'Seulement les cartes à revendre', V.f.sell) : ''}
-      ${langs.length < 2 && conds.length < 2 && !hasG && !hasRev && !hasSell ? `<div class="sub">${esc(F('Toutes tes cartes ont la même langue et le même état : rien à filtrer pour l’instant.'))}</div>` : ''}
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn small primary" value="ok">${esc(F('Appliquer'))}</button><button class="btn small" value="reset">${esc(F('Tout effacer'))}</button></div>`,
+      <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn small primary" value="ok">${esc(F('Appliquer'))}</button>${filtCount() ? `<button class="btn small" value="reset">${esc(F('Tout effacer'))}</button>` : ''}</div>`,
     (v, f) => {
       if (v === 'reset') V.f = { lang: '', cond: '', grade: '', rev: false, sell: false };
-      else if (v === 'ok') V.f = { lang: f.lang ? f.lang.value : '', cond: f.cond ? f.cond.value : '', grade: f.grade ? f.grade.value : '', rev: !!(f.rev && f.rev.checked), sell: !!(f.sell && f.sell.checked) };
+      else if (v === 'ok') {
+        V.f = { lang: f.lang ? f.lang.value : '', cond: f.cond ? f.cond.value : '', grade: f.grade ? f.grade.value : '', rev: !!(f.rev && f.rev.checked), sell: !!(f.sell && f.sell.checked) };
+        if (f.sort && SORTS.some(x => x[0] === f.sort.value)) V.sort = f.sort.value;
+        if (f.view && f.view.value && f.view.value !== viewMode()) V.view = f.view.value;
+        keep();
+      }
       else return;
       redrawList();
     });
@@ -439,8 +487,7 @@
     const el = e.target.closest && e.target.closest('[data-ce]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
     const a = el.dataset.ce;
     if (a === 'game') goGame(el.dataset.v);
-    else if (a === 'group') { V.group = el.dataset.v; keep(); render(); }
-    else if (a === 'view') { V.view = viewMode() === 'grille' ? 'liste' : 'grille'; keep(); render(); }
+    else if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(r.classList.contains('ce-rang-l')); redrawList(); });
     else if (a === 'filters') openFilters();
     else if (a === 'menu') openMenu();
     else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }
@@ -449,13 +496,13 @@
     else if (a === 'open') {
       V.open = !V.open; keep();
       const v = el.closest('.ce-val'), d = document.getElementById('ce-det');
-      if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open;
+      if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open; pastilles();
       el.setAttribute('aria-expanded', V.open); el.setAttribute('aria-label', V.open ? F('Masquer le détail') : F('Voir le détail'));
     }
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }
     else if (a === 'reset') { V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; const q = document.getElementById('ce-q'); if (q) q.value = ''; redrawList(); }
   });
-  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ce === 'joue') { S.joue = e.target.checked; saveS(); const sg = document.querySelector('#app .ce-seg'); if (sg) sg.parentElement.outerHTML = seg(); return; } if (e.target.id === 'ce-sort') { V.sort = e.target.value; keep(); redrawList(); } });
+  document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.ce === 'joue') { S.joue = e.target.checked; saveS(); const sg = document.querySelector('#app .ce-seg'); if (sg) sg.parentElement.outerHTML = seg(); return; } });
   let typing = 0;
   document.addEventListener('input', e => {
     if (e.target.id !== 'ce-q') return;
@@ -463,10 +510,24 @@
   });
   document.addEventListener('keydown', e => { if (e.target.id === 'ce-q' && e.key === 'Enter') e.target.blur(); });
   // Le mouvement sur 30 jours arrive après coup (courbe calculée à partir des relevés) : on le pose quand il est prêt
-  document.addEventListener('callit:curve', () => { const b = document.getElementById('ce-chg'); if (b) b.innerHTML = moveInline(); const sp = document.getElementById('ce-spark'); if (sp) sp.innerHTML = sparkSvg(); });
+  document.addEventListener('callit:curve', () => {
+    const b = document.getElementById('ce-chg'), O = window.CallItOnglets, h = moveInline(), h0 = b && (O ? O.net(b).innerHTML : ''), t = document.createElement('i'); t.innerHTML = h;
+    if (b && h0 !== t.innerHTML) { b.innerHTML = h; if (O) O.roule(b, h0); }
+    const pv = document.getElementById('ce-pv'), p1 = pcValeur(), p0 = pv && (O ? O.net(pv).innerHTML : pv.innerHTML); t.innerHTML = p1;
+    if (pv && p0 !== t.innerHTML) { pv.innerHTML = p1; if (O) O.roule(pv, p0); }
+    tient();
+    poseVitrine();
+    const sp = document.getElementById('ce-spark'); if (!sp) return;
+    const vide = sp.querySelector('.ce-s0'); sp.innerHTML = sparkSvg(); const c = sp.querySelector('svg:not(.ce-s0)');
+    if (vide && c && !calmMotion()) c.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); // elle monte dans la place gardée
+  });
+
+  const poseVitrine = () => { const e = document.querySelector('#app .vt:not(.sans-infos) .vt-mv'); if (e) e.innerHTML = moveVitrine(); };
+  poseVitrine(); // l'accueil a pu s'afficher avant ce fichier
 
   window.CallItColScreen = {
-    view: () => { const h = screen(); setTimeout(watchMore, 0); setTimeout(() => { fillDay().catch(() => {}); }, 0); return h; },
+    view: () => { const h = screen(); setTimeout(watchMore, 0); return h; },
+    haut, moveVitrine,
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

@@ -41,18 +41,18 @@
     const A = API(), e = A.estimer(c, { cond: B.cond, lang: st.lang });
     const al = A.alertOf(c);
     const others = B.show.autres ? st.results.filter(x => x.key !== c.key).slice(0, 4) : [];
-    return `<div class="bl-card">${B.show.img ? `<span class="bl-img">${cimg(c)}</span>` : ''}<div class="bl-info"><b class="bl-name">${esc(cardName(c))}</b><div class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</div>
-        <div class="bl-price num">${e ? eur(e.mid) : '—'}</div><div class="small">${e ? (e.kind === 'cote' ? tr('Cote, moyenne 30 jours') : esc(F('Estimation {0}', B.cond + (st.lang ? ' · ' + (LANG[st.lang] || { short: st.lang }).short : '')))) : tr('Pas de cote')}</div></div></div>
+    return `<div class="bl-card">${B.show.img ? `<span class="bl-img">${cimg(c)}</span>` : ''}<div class="bl-info"><b class="bl-name">${esc(cardName(c))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
+        <div class="bl-price num">${e ? eur(e.mid) : '—'}</div><div class="small">${e ? (e.kind === 'cote' ? tr('Cote, moyenne 30 jours') : F('Estimation {0}', (st.lang ? langueH(st.lang) + ' ' : '') + etatH(B.cond))) : tr('Pas de cote')}</div></div></div>
       ${B.show.max && e ? `<div class="bl-max">${F('Mon max ({0} %) :', B.maxPct)} <b class="num">${eur(e.mid * B.maxPct / 100)}</b></div>` : ''}
-      ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, k)).join('')}</div>` : ''}
-      ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, esc((LANG[l] || { short: l }).short))).join('')}</div>` : ''}
-      ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(pf(c, 'avg30')))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
+      ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, condDot(k) + k)).join('')}</div>` : ''}
+      ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
+      ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(moy30(c)))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
       ${al ? `<div class="bl-alert">${esc(al)}</div>` : ''}
       ${others.length ? `<div class="small bl-lab">Pas celle-ci ?</div><div class="bl-list">${others.map(row).join('')}</div>` : ''}
       <button type="button" class="linkbtn bl-fiche" data-b="fiche">Ouvrir la fiche</button>`;
   }
   const estPromo = c => !!(c && c.set && (/promo|black star/i.test((c.set.name && (c.set.name.en || c.set.name.fr)) || '') || /-p$|^p-|promo/i.test(c.set.id || '') || c.pr));
-  const row = c => { const b = API().basePrice(c); return `<button type="button" class="bl-row" data-b="pick" data-v="${esc(c.key)}"><span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></span><b class="num">${b ? eur(b.v) : '—'}</b></button>`; };
+  const row = c => { const b = API().basePrice(c); return `<button type="button" class="bl-row" data-b="pick" data-v="${esc(c.key)}"><span><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span></span><b class="num">${b ? eur(b.v) : '—'}</b></button>`; };
   function bodyHtml() {
     if (!DB || !API()) return `<div class="small bl-hint">Chargement des cartes…</div>`;
     if (st.cfg) return cfgHtml();
@@ -74,21 +74,22 @@
       <div class="bl-lab">Transparence</div>${seg('alpha', B.alpha, [['1', 'Aucune'], ['0.9', 'Légère'], ['0.75', 'Forte']])}
       <div class="bl-lab">Pastille</div>${seg('petite', B.petite, [['false', 'Normale'], ['true', 'Petite']])}` : ''}
       <div class="bl-lab">Afficher</div>${SHOW.map(([k, l]) => `<label class="bl-check"><input type="checkbox" data-bshow="${k}"${B.show[k] ? ' checked' : ''}> ${l}</label>`).join('')}
-      ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : lecture IA si la carte n’est pas reconnue (utilise tes lectures IA)')}</label>` : ''}
+      ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : utiliser une de mes lectures si la carte n’est pas reconnue')}</label>` : ''}
       <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
   /* ---------- « Lire le live » (version du 11/12/2026, maquette validée par Jérémie) ----------
      L'utilisateur dit quand le vendeur montre une nouvelle carte (« Nouvelle carte ») : la bulle cherche (cercle et barre
      qui avancent), affiche la carte trouvée et ne bouge plus jusqu'à la carte suivante. Pas trouvée en 12 s : « Réessayer »
-     ou « Lecture IA » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des
+     ou « Lire la carte » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des
      annonces eBay « Achat immédiat » par état (≥ 3 annonces, sinon notre estimation, en gris) dans la langue choisie,
      gradées par société et note, liens eBay puis Cardmarket, et « Je l'ai eu ! » qui ajoute la carte à la collection. */
   const CHERCHE_MS = 12000;
-  const FLAG = { fr: '🇫🇷', en: '🇬🇧', ja: '🇯🇵', de: '🇩🇪', it: '🇮🇹', es: '🇪🇸', pt: '🇵🇹', ko: '🇰🇷', 'zh-tw': '🇹🇼', 'zh-cn': '🇨🇳', th: '🇹🇭', id: '🇮🇩' };
+  // Les mêmes drapeaux que partout dans l'appli (29/12/2026) : les drapeaux en émoji s'écrivent « FR », « GB » sur Windows
+  const FLAG = Object.fromEntries(Object.keys(LANG_FLAG).map(k => [k, `<i class="lg-pic" aria-hidden="true">${LANG_FLAG[k]}</i>`]));
   const COND_TXT = { EX: '#16161a', GD: '#16161a', LP: '#16161a' };
   const SOCS = ['PSA', 'CGC', 'BGS', 'PCA'], NOTES = [10, 9, 8, 7];
-  const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lecture IA si la carte n’est pas reconnue')}</label>`;
+  const caseIA = () => `<label class="bl-check small bl-lv-ia"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Carte pas reconnue : utiliser une lecture')}</label>`;
   const nomL = l => tr((LANG[l] || { name: l }).name);
   const langDe = c => (lv.lang && c.langs.includes(lv.lang) ? lv.lang : (B.lang && c.langs.includes(B.lang) ? B.lang : prefLang(c)));
   const ebayL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
@@ -103,29 +104,78 @@
       .then(d => { EB.set(k, d || null); EBW.forEach(f => { try { f(c, l); } catch (e) {} }); if (lv.key === c.key && lv.mode === 'carte') draw(); });
     return 'attente';
   }
-  // Courbe de la cote sur 30 jours : la même que la fiche (moyennes Cardmarket puis nos relevés du matin)
+  // Courbe de la cote sur 30 jours : la même que la fiche (nos relevés du matin)
   const HB = new Map();
   function courbe(c) {
     if (!c.cm || typeof histPer !== 'function') return null;
     if (!HB.has(c.key)) {
       HB.set(c.key, null);
-      const n = histCle(c.cm);
+      const n = histCle(c.cm, c);
       (HIST.has(n) ? Promise.resolve() : fetch('historique/' + n + '.json', { cache: 'no-cache' }).then(r => (r.ok ? r.json() : null)).then(h => { if (h) HIST.set(n, h); }).catch(() => {}))
         .then(() => {
           const h = HIST.get(n); if (!h) return;
-          const t0 = new Date(h.start + 'T12:00:00').getTime();
-          HB.set(c.key, (h.p[c.cm] || []).map((v, i) => (v == null ? null : [new Date(t0 + i * 864e5), v / 100])).filter(Boolean));
+          HB.set(c.key, histPts(h, c.cm));
           if (lv.key === c.key && lv.mode === 'carte') draw();
         });
     }
     return histPer(c, HB.get(c.key) || [], B.per || 30);
   }
-  function spark(s) {
+  /* Mini-courbe de la cote (14/12/2026, « c'est quoi cette courbe ? ») :
+     - échelle d'au moins 12 % de haut : un écart de 2 % reste presque plat (avant, le min et le max prenaient toute la hauteur
+       et une cote stable avait l'air de grimper) ;
+     - ligne pointillée = le prix de départ du pourcentage (notre premier relevé, comme sur la fiche), à côté de la date
+       du premier et du dernier point ; couleur neutre quand la variation est de 0 % ;
+     - changement de période : l'ancienne courbe se transforme en la nouvelle (règle « flow », jamais de fondu). */
+  const SPK_N = 41, SPK = new Map();
+  function sparkYs(s) {
+    const v = s.pts.map(p => p[1]), t = s.pts.map(p => p[0].getTime()), a = t[0], z = t[t.length - 1] - a || 1;
+    const base = s.base || v[0], lo = Math.min(base, ...v), hi = Math.max(base, ...v), mid = (lo + hi) / 2, span = Math.max(hi - lo, mid * 0.12) || 1;
+    const y = x => Math.round((12 - (x - mid) / span * 18) * 10) / 10, ys = [];
+    for (let i = 0, k = 0; i < SPK_N; i++) {
+      const ti = a + z * i / (SPK_N - 1);
+      while (k < t.length - 2 && t[k + 1] < ti) k++;
+      const f = t[k + 1] > t[k] ? Math.min(1, Math.max(0, (ti - t[k]) / (t[k + 1] - t[k]))) : 1;
+      ys.push(y(v[k] + (v[k + 1] - v[k]) * f));
+    }
+    return { ys, ref: y(base) };
+  }
+  const sens = pc => (pc > 0 ? 'gain' : pc < 0 ? 'loss' : 'zero');
+  const spkPts = ys => ys.map((y, i) => `${Math.round(i * 800 / (SPK_N - 1)) / 10},${y}`).join(' ');
+  function spark(s, k) {
     if (!s || s.pts.length < 2) return '';
-    const v = s.pts.map(p => p[1]), t = s.pts.map(p => p[0].getTime()), lo = Math.min(...v), hi = Math.max(...v), a = t[0], z = t[t.length - 1] - a || 1;
-    const xy = s.pts.map((p, i) => [Math.round((t[i] - a) / z * 800) / 10, Math.round((21 - (hi > lo ? (v[i] - lo) / (hi - lo) : 0.5) * 18) * 10) / 10]);
-    const l = xy.map(p => p.join(',')).join(' ');
-    return `<svg class="bl-spk${s.pc < 0 ? ' bas' : ''}" viewBox="0 0 80 24" aria-hidden="true"><polygon points="0,24 ${l} 80,24" fill="currentColor" opacity=".13"/><polyline points="${l}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+    const { ys, ref } = sparkYs(s), l = spkPts(ys);
+    return `<svg class="bl-spk ${sens(s.pc)}" viewBox="0 0 80 24" preserveAspectRatio="none" aria-hidden="true"${k ? ` data-k="${k}" data-ys="${ys.join(' ')}" data-ref="${ref}"` : ''}><line class="bl-spk-ref" x1="0" x2="80" y1="${ref}" y2="${ref}" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2.5" vector-effect="non-scaling-stroke"/><polygon points="0,24 ${l} 80,24" fill="currentColor" opacity=".13"/><polyline points="${l}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  // Bloc complet : courbe, dates du premier et du dernier point, variation (même chiffre que la ligne pointillée)
+  function sparkBloc(s, k) {
+    if (!s || s.pts.length < 2 || s.pc == null) return '';
+    const L = typeof LOCALE !== 'undefined' ? LOCALE : undefined, d = x => x.toLocaleDateString(L, { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+    const t0 = s.pts[0][0], t1 = s.pts[s.pts.length - 1][0], ref = tr('Pointillés : cote du premier jour.');
+    if (k) queueMicrotask(sparkMorph);
+    return `<span class="bl-k10-cb" title="${esc(F('Cote du {0} au {1}.', d(t0), d(t1)) + ' ' + ref)}">${spark(s, k)}<span class="bl-spk-d"><span>${esc(d(t0))}</span><span>${esc(d(t1))}</span></span><b class="bl-k10-pc ${sens(s.pc)}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>`;
+  }
+  // Transformation continue de l'ancienne courbe vers la nouvelle (450 ms) ; reprend où elle en était si l'écran se redessine
+  function sparkMorph() {
+    const docs = [document]; try { const w = window.documentPictureInPicture && window.documentPictureInPicture.window; if (w) docs.push(w.document); } catch (e) {}
+    docs.forEach(doc => doc.querySelectorAll('svg.bl-spk[data-k]:not([data-vu])').forEach(svg => {
+      svg.setAttribute('data-vu', '1');
+      const k = svg.dataset.k, ys = svg.dataset.ys.split(' ').map(Number), ref = +svg.dataset.ref, win = doc.defaultView || window;
+      const col = win.getComputedStyle(svg).color, prev = SPK.get(k), now = win.performance.now();
+      const fin = { ys, ref, col };
+      if (!prev || win.matchMedia('(prefers-reduced-motion: reduce)').matches || (prev.fin.ys.join() === ys.join() && prev.fin.ref === ref && prev.fin.col === col && !prev.anim)) { SPK.set(k, { fin, cur: fin }); return; }
+      const de = prev.cur, t0 = now, D = 450, poly = svg.querySelector('polyline'), pg = svg.querySelector('polygon'), ln = svg.querySelector('line');
+      const pas = tt => {
+        const t = Math.min(1, tt), e = t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        const cy = ys.map((y, i) => Math.round((de.ys[i] + (y - de.ys[i]) * e) * 10) / 10), cr = de.ref + (ref - de.ref) * e, l = spkPts(cy);
+        poly.setAttribute('points', l); pg.setAttribute('points', `0,24 ${l} 80,24`); ln.setAttribute('y1', cr); ln.setAttribute('y2', cr);
+        svg.style.color = t < 1 ? `color-mix(in srgb, ${col} ${Math.round(e * 100)}%, ${de.col})` : '';
+        const cur = { ys: cy, ref: cr, col: svg.style.color || col };
+        SPK.set(k, { fin, cur, anim: t < 1 });
+      };
+      pas(0);
+      const tic = () => { if (!svg.isConnected) return; const t = (win.performance.now() - t0) / D; pas(t); if (t < 1) win.requestAnimationFrame(tic); };
+      win.requestAnimationFrame(tic);
+    }));
   }
   // Prix par état (non gradée) : annonces eBay quand il y en a 3 au moins, sinon notre estimation
   function prixEtats(c, l, d) {
@@ -152,7 +202,7 @@
   const radar = (on) => `<span class="bl-radar${on ? '' : ' rate'}" aria-hidden="true"></span>`;
   const stopBtn = `<button type="button" class="iconbtn sm bl-stop" data-b="lvstop" aria-label="${tr('Arrêter la lecture du live')}">⏸</button>`;
   function statutCherche() {
-    if (lv.statut === 'ia') return tr('Lecture IA de la carte…');
+    if (lv.statut === 'ia') return tr('Lecture de la carte…');
     if (lv.statut === 'hesite' && lv.cand) { const c = BYKEY.get(lv.cand); if (c) return F('Je crois voir {0}… je vérifie.', esc(cardName(c))); }
     return tr('Montre-la en entier et bien droite.');
   }
@@ -161,57 +211,57 @@
     if (lv.mode === 'cherche') return `<div class="bl-lv bl-lv-cherche"><div class="bl-lv-etat">${radar(true)}<div class="bl-lv-t"><b>${tr('Je cherche la carte…')}</b><span class="small" id="blst">${statutCherche()}</span></div><button type="button" class="btn small soft" data-b="annule">${tr('Annuler')}</button></div><div class="bl-barre"><span style="animation-duration:${Math.max(0.5, (CHERCHE_MS - (Date.now() - lv.t0)) / 1000)}s"></span></div>${caseIA()}</div>`;
     if (lv.mode === 'rate' || !lv.key) {
       const ia = window.CallItIA && API().iaPret && API().iaPret() && lv.cv;
-      return `<div class="bl-lv"><div class="bl-lv-etat">${radar(false)}<div class="bl-lv-t"><b>${lv.mode === 'rate' ? tr('Carte pas trouvée') : tr('Prêt')}</b><span class="small">${lv.mode === 'rate' ? (lv.iaRate ? tr('La lecture IA ne l’a pas reconnue non plus.') : tr('Elle était trop coupée ou en mouvement.')) : tr('Touche « Nouvelle carte » quand le vendeur montre une carte.')}</span></div>${stopBtn}</div>
-        <div class="bl-b2">${lv.mode === 'rate' ? `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Réessayer')}</button>${ia && !lv.iaRate ? `<button type="button" class="btn small soft" data-b="ia">${tr('Lecture IA')}</button>` : ''}` : `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button>`}</div></div>`;
+      return `<div class="bl-lv"><div class="bl-lv-etat">${radar(false)}<div class="bl-lv-t"><b>${lv.mode === 'rate' ? tr('Carte pas trouvée') : tr('Prêt')}</b><span class="small">${lv.mode === 'rate' ? (lv.iaRate ? tr('La lecture ne l’a pas reconnue non plus.') : tr('Elle était trop coupée ou en mouvement.')) : tr('Touche « Nouvelle carte » quand le vendeur montre une carte.')}</span></div>${stopBtn}</div>
+        <div class="bl-b2">${lv.mode === 'rate' ? `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Réessayer')}</button>${ia && !lv.iaRate ? `<button type="button" class="btn small soft" data-b="ia">${tr('Lire la carte')}</button>` : ''}` : `<button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button>`}</div></div>`;
     }
     const c = BYKEY.get(lv.key), l = langDe(c), d0 = annoncesEbay(c, l), d = d0 === 'attente' ? null : d0;
     const cote = API().estimer(c, { cond: 'NM', lang: l }), s = courbe(c), mx = maxDe(c, l, d);
-    const tete = `<div class="bl-t10"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="${tr('Ouvrir la fiche')}">${cimg(c)}</button><div class="bl-t10-n"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span></div>${lv.mode === 'eu' ? `<button type="button" class="iconbtn sm bl-stop" data-b="eufin" aria-label="${tr('Fermer')}">✕</button>` : stopBtn}</div>`;
+    const tete = `<div class="bl-t10"><button type="button" class="bl-lv-img" data-b="fiche" aria-label="${tr('Ouvrir la fiche')}">${cimg(c)}</button><div class="bl-t10-n"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>${lv.mode === 'eu' ? `<button type="button" class="iconbtn sm bl-stop" data-b="eufin" aria-label="${tr('Fermer')}">✕</button>` : stopBtn}</div>`;
     if (lv.mode === 'eu') return euHtml(c, l, d, mx, tete);
     const perL = n => { const x = (typeof HIST_PER !== 'undefined' ? HIST_PER : []).find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
-    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? `<span class="bl-k10-cb">${spark(s)}<b class="bl-k10-pc ${s.pc < 0 ? 'loss' : 'gain'}">${s.pc > 0 ? '+' : ''}${s.pc} %</b></span>` : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
-      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? '€' : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
+    const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? sparkBloc(s, 'b' + c.key) : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
+      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? (userCur() === 'EUR' ? '€' : userCur()) : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
     const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
-    const langBtn = (court) => `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(court ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
+    const langBtn = `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
     const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
     const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
-    const seg = `<span class="bl-seg"><button type="button" class="${lv.grad ? '' : 'on'}" data-b="grad" data-v="0">${tr('Non gradée')}</button><button type="button" class="${lv.grad ? 'on' : ''}" data-b="grad" data-v="1">${tr('Gradée')}</button></span>`;
+    const segB = (on, v, t) => `<button type="button" class="${on ? 'on' : ''}" data-b="grad" data-v="${v}" data-t="${tr(t)}">${tr(t)}</button>`;
+    const seg = `<span class="bl-seg">${segB(!lv.grad, 0, 'Non gradée')}${segB(lv.grad, 1, 'Gradée')}</span>`;
     const cells = lv.grad
       ? prixNotes(d).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${p.n0 === lv.note ? ' vu' : ''}" data-b="note" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F(p.n > 1 ? '{0} ann.' : '{0} ann.', p.n) : tr('aucune')}</span></button>`).join('')
       : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${FLAG[l] || ''} ${(LANG[l] || { short: l }).short} · ${F('{0} ou mieux', 'NM')}`, true);
+    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${langueH(l)} ${condDot('NM')}${esc(F('{0} ou mieux', 'NM'))}`, true);
     const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
     return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
-      ${lv.grad ? `<div class="bl-src">${seg}<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${langBtn(true)}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}</div>`
-        : `<div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${langBtn(false)}</div>${lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>`}
+      <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${lv.grad ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>` : ''}${langBtn}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eu">${tr('Je l’ai eu !')}</button><button type="button" class="btn small primary" data-b="nouvelle">${tr('Nouvelle carte')}</button></div>${liens}</div>`;
   }
   // « Je l'ai eu ! » : prix payé (le max proposé), état (ou note si gradée), langue, puis ajout à la collection
   function euHtml(c, l, d, mx, tete) {
     const cur = userCur() === 'EUR' ? '€' : userCur();
-    const paye = lv.paye != null ? lv.paye : mx ? Math.round(toUser(mx.v)) : '';
-    const ecart = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null;
+    const paye = lv.paye != null ? lv.paye : mx ? Math.round(prixAff(mx.v)) : '';
+    const ecart = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null;
     const choix = lv.grad
       ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>${NOTES.map(n => `<button type="button" class="bl-opt${lv.note === n ? ' on' : ''}" data-b="eunote" data-v="${n}">${n}</button>`).join('')}`
       : LV_CONDS.map(k => `<button type="button" class="bl-cndb${(lv.euCond || 'NM') === k ? ' on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" data-b="eucond" data-v="${k}">${k}</button>`).join('');
     return `<div class="bl-lv bl-v10">${tete}<span class="small bl-eu-t">${tr('Je l’ai eu ! Ajoute-la à ta collection.')}</span>
       <div class="bl-rg"><span class="small bl-lab">${tr('Payé')}</span><label class="bl-eur big"><input id="blpaye" type="number" inputmode="decimal" min="0" step="1" value="${paye}"><span>${esc(cur)}</span></label><span class="small bl-ecart" id="blecart">${ecart == null ? '' : ecart > 0 ? F('{0} sous ton max', eur(fromUserToEur(ecart))) : ecart < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-ecart))) : tr('pile ton max')}</span></div>
       ${lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
-      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang">${FLAG[l] || ''} ${esc((LANG[l] || { short: l }).short)} ▾</button></div>
+      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang" aria-label="${esc(nomL(l))}">${FLAG[l] || esc((LANG[l] || { short: l }).short)} ▾</button></div>
       ${lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>` : ''}
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eufin">${tr('Annuler')}</button><button type="button" class="btn small bl-add" data-b="euok"><span>${tr('Ajouter à')} ${marque}</span></button></div></div>`;
   }
   // Deux vrais boutons côte à côte : eBay d'abord (lien partenaire signalé), puis les offres Cardmarket déjà filtrées
   function boutonsAchat(eb, cm, filtre, court) {
-    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b>${court ? 'eBay' : tr('Voir sur eBay')} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${esc(filtre || tr('Toutes langues'))}</span></a></div>`;
+    return `<div class="bl-go"><a class="bl-gb" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}"><b class="bl-ebay">${window.EBAY_LOGO ? `<span class="ebay-marque">${EBAY_LOGO}</span>` : 'eBay'} ↗</b><span>${eb.partner ? tr('lien partenaire') : tr('Achat immédiat')}</span></a><a class="bl-gb" href="${esc(cm)}" target="_blank" rel="noopener"><b>${court ? 'Cardmarket' : tr('Offres Cardmarket')} ↗</b><span>${filtre || esc(tr('Toutes langues'))}</span></a></div>`; // filtre : déjà prêt à afficher (drapeau et pastille)
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
-    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
+    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
     quandPret(f) { EBW.add(f); },
   };
   function ajouterCollection() {
@@ -278,7 +328,7 @@
     clearTimeout(lv.tm); lv.tm = setTimeout(() => { if (lv.etat === 'marche' && lv.mode === 'cherche') { lv.mode = 'rate'; draw(); } }, CHERCHE_MS + 500);
   }
   function trouvee() { lv.mode = 'carte'; lv.vieux = false; lv.panneau = null; hautVue = 0; }
-  // « Lecture IA » après un échec : sur la dernière image, avec une lecture du mois (geste de l'utilisateur)
+  // « Lire la carte » après un échec : sur la dernière image, avec une lecture du mois (geste de l'utilisateur)
   async function lectureIA() {
     if (!lv.cv || !window.CallItIA) return;
     lv.mode = 'cherche'; lv.t0 = Date.now(); lv.statut = 'ia'; draw(); clearTimeout(lv.tm);
@@ -330,7 +380,7 @@
       if (m < 12) { toast(F('Cette appli cache son écran : impossible de lire la carte.')); liveOn(false); return; }
       if (zone) { g.fillStyle = '#808080'; g.fillRect(zone[0] * cv.width - 4, zone[1] * cv.height - 4, (zone[2] - zone[0]) * cv.width + 8, (zone[3] - zone[1]) * cv.height + 8); }
       for (const [k, v] of lv.votes) { const n = v / 2; if (n < 0.4) lv.votes.delete(k); else lv.votes.set(k, n); }
-      lv.cv = cv; // gardée pour « Lecture IA » si la carte n'est pas trouvée
+      lv.cv = cv; // gardée pour « Lire la carte » si la carte n'est pas trouvée
       const r = await API().lireCarte(cv);
       if (lv.mode !== 'cherche') return; // l'utilisateur a annulé pendant la lecture
       lv.n++;
@@ -373,7 +423,7 @@
     if (!isBulle()) return;
     const t = ev.target;
     if (t.id === 'bq') { st.q = t.value.trim(); clearTimeout(tmr); tmr = setTimeout(() => { st.results = search(st.q); st.key = st.results.length === 1 ? st.results[0].key : null; st.lang = null; st.cfg = false; draw(); }, 120); }
-    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(toUser(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
+    else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
     else if (t.id === 'blpct') { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { B.maxPct = n; saveB(); } }
   });
   app.addEventListener('change', ev => {

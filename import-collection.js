@@ -185,7 +185,7 @@
       for (const nn of noms) if (nn) { let x = parNom.get(nn); if (!x) { x = []; parNom.set(nn, x); } x.push(c); }
     }
     for (const s of parSet.keys()) {
-      const noms = new Set([...Object.values(s.name || {}), s.id, typeof setCode === 'function' ? setCode(s) : ''].filter(Boolean).map(plat));
+      const noms = new Set([...Object.values(s.name || {}), s.id, typeof setCode === 'function' ? setCode(s) : '', codeImprime(s), codeCourt(s)].filter(Boolean).map(plat));
       for (const nn of noms) if (nn) { let x = sets.get(nn); if (!x) { x = []; sets.set(nn, x); } if (!x.includes(s)) x.push(s); }
     }
     return (index = { cards: CARDS, sets, parSet, parNom, tousSets: [...parSet.keys()] });
@@ -236,7 +236,12 @@
     // set reconnu, numéro absent ou différent : par le nom exact, dans le set puis ses sets frères (Classic Collection…), puis le nom approché
     if (l.nom && paliers.length) {
       const sets = paliers[0], dans = sets.flatMap(s => ix.parSet.get(s) || []), fr = freres(sets, ix).flatMap(s => ix.parSet.get(s) || []);
-      for (const groupe of [dans.filter(exact), fr.filter(exact), dans.filter(c => nomOk(c, l.nom))]) if (groupe.length) return Object.assign(choix(groupe, num ? c => numPlat(c.num) === num : null), groupe.length > 1 ? {} : {});
+      // Numéro donné qui n'est pas celui de la carte du set : c'est la réimpression de la Collection Classique, rangée par
+      // PriceCharting dans le set principal avec son ANCIEN numéro (Lugia « 30th Celebration #149 » = Lugia d'Aquapolis 149,
+      // réimprimé en 30th-c 029 ; il était pris pour le Lugia 121 du set, Jérémie le 14/12/2026). Les frères passent alors devant.
+      const exD = dans.filter(exact), exF = fr.filter(exact), numOk = c => numPlat(c.num) === num;
+      const groupes = num && exF.length && !exD.some(numOk) ? [exF, exD] : [exD, exF];
+      for (const groupe of [...groupes, dans.filter(c => nomOk(c, l.nom))]) if (groupe.length) return choix(groupe, num ? numOk : null);
     }
     // pas de set reconnu : nom + numéro dans toute la base, sinon le nom seul (à vérifier)
     if (l.nom) {
@@ -287,11 +292,24 @@
   const retenues = () => E.res.ok.concat(E.res.doute).filter(x => x.choix);
   const nbCartes = xs => xs.reduce((s, x) => s + (x.l.qte || 1), 0);
   const nbProduits = () => nbCartes((E.res && E.res.produits) || []);
-  function valeur(xs) {
-    let v = 0;
-    for (const x of xs) { const o = ownValue({ key: x.choix.key, lang: langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix)), cond: etatDe(x.l.etat, x.l.note).cond }, x.choix); if (o && o.u) v += o.u * (x.l.qte || 1); }
-    return v;
+  const langueX = x => langueDe(x.l.langue) || (ANGLAIS.has(E.source) && x.choix.set.reg === 'en' ? 'en' : prefLang(x.choix));
+  // Prix payé (24/12/2026) : « 1 234,56 € », « 1.234,56 », « $1,234.56 ». Le dernier signe sépare les centimes, sauf devant trois chiffres
+  // quand c'est le signe des milliers de celui qui a écrit le fichier (virgule en anglais, point en italien, allemand et espagnol).
+  function montant(txt) {
+    const t = String(txt || '').replace(/[^\d.,-]/g, ''), d = Math.max(t.lastIndexOf(','), t.lastIndexOf('.')); if (d < 0) return parseFloat(t);
+    const avant = t.slice(0, d), fin = t.slice(d + 1);
+    const signe = /\.xlsx$/i.test(E.fichier || '') ? '' : ANGLAIS.has(E.source) || UI === 'en' ? ',' : UI === 'fr' ? '' : '.';
+    const milliers = avant.includes(t[d]) || (t[d] === signe && /^-?[1-9]\d{0,2}$/.test(avant) && fin.length === 3);
+    return parseFloat(avant.replace(/[.,]/g, '') + (milliers ? '' : '.') + fin);
   }
+  // Ce qui sera rangé dans la collection pour cette ligne. Sert aussi à sa valeur : le même prix à l'import et dans Ma collection
+  function exemplaire(x) {
+    const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = montant(x.l.paye);
+    const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
+    return { key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur() };
+  }
+  function valeurUn(x) { const o = ownValue(exemplaire(x), x.choix); return o && o.u ? o.u : 0; }
+  function valeur(xs) { return xs.reduce((v, x) => v + valeurUn(x) * (x.l.qte || 1), 0); }
 
   async function chargerFichier(f) {
     if (!f) return;
@@ -347,6 +365,7 @@
       E.lignes = j.lignes.map(l => ({ nom: l.nom, num: l.num, set: l.set, qte: l.qte || 1, etat: l.etat || '', note: '', langue: '', rev: '', paye: '', cm: '' }));
       E.nom = E.nom || T('Ma collection {0}', 'PriceCharting').slice(0, 28);
       E.etape = 'nom'; rendre();
+      if (j.tronque) toast(T('Lecture arrêtée avant la fin : {0} cartes lues. Vérifie qu’il n’en manque pas.', j.lignes.length));
     } catch (er) { E.attente = false; toast(T('Pas de connexion. Réessaie.')); rendre(); }
   }
 
@@ -358,18 +377,16 @@
     const id = 'i' + Date.now().toString(36), avant = new Set(collection.map(x => String(x.id)));
     const nouveaux = [];
     xs.forEach((x, k) => {
-      const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-      const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
-      const it = { id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), note: '', imp: id };
+      const it = Object.assign({ id: (Date.now() + k).toString(36) + Math.random().toString(36).slice(2, 6) }, exemplaire(x), { date: aujourdhui(), note: '', imp: id });
       while (avant.has(it.id)) it.id += 'x';
-      avant.add(it.id); collection.push(it); nouveaux.push({ it, c });
+      avant.add(it.id); collection.push(it); nouveaux.push({ it, c: x.choix });
     });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     // produits scellés : dans Mes scellés (pas dans un classeur)
     if (prods.length && typeof sealedCol !== 'undefined') {
       prods.forEach((x, k) => {
-        const paye = parseFloat(String(x.l.paye || '').replace(/[^\d.,-]/g, '').replace(',', '.'));
-        const lg = langueDe(x.l.langue) || (ANGLAIS.has(E.source) ? 'en' : (typeof S !== 'undefined' && S.nameLang && sealedLangs(x.p).includes(S.nameLang) ? S.nameLang : 'en'));
+        const paye = montant(x.l.paye);
+        const dans = sealedLangs(x.p), lg = langueDe(x.l.langue) || [ANGLAIS.has(E.source) ? 'en' : S.nameLang, 'en', dans[0]].find(l => dans.includes(l)); // un produit japonais n'existe pas en anglais
         sealedCol.push({ id: (Date.now() + 5000 + k).toString(36) + Math.random().toString(36).slice(2, 6), pid: x.p.id, lang: lg, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur(), date: aujourdhui(), imp: id });
       });
       saveSealed();
@@ -474,17 +491,39 @@
     });
     d.showModal();
   }
+  /* 14/12/2026, Jérémie : « très moche, ça ne traîne pas par la main ». Le premier écran demande d'abord d'où vient
+     la collection (une ligne par appli), puis montre seulement les étapes de cette appli et la seule action utile. */
+  const GUIDE = {
+    PriceCharting: { sous: 'Avec le lien de ta collection', etapes: ['Ouvre ta collection sur PriceCharting.', 'Mets-la en public.', 'Copie l’adresse de la page et colle-la ici.'], action: 'lien' },
+    Collectr: { sous: 'Avec un fichier CSV', etapes: ['Dans Collectr, ouvre ton Profil.', 'Touche Exporter la collection (il faut Collectr Pro).', 'Choisis ici le fichier CSV reçu.'], action: 'fichier' },
+    Dex: { sous: 'Avec un fichier CSV', etapes: ['Dans Dex, ouvre Réglages, puis Données.', 'Touche Exporter la collection (il faut Dex+).', 'Choisis ici le fichier CSV reçu.'], action: 'fichier' },
+    Cardmarket: { sous: 'Avec un fichier CSV', etapes: ['Sur Cardmarket, ouvre ton Stock.', 'Touche Exporter : tu reçois un fichier CSV.', 'Choisis ce fichier ici.'], action: 'fichier' },
+    TCGplayer: { sous: 'Avec un fichier CSV', etapes: ['Exporte ta collection en fichier CSV depuis TCGplayer.', 'Choisis ce fichier ici.'], action: 'fichier' },
+    ManaBox: { sous: 'Avec un fichier CSV', etapes: ['Exporte ta collection en fichier CSV depuis ManaBox.', 'Choisis ce fichier ici.'], action: 'fichier' },
+    'Ton tableur': { sous: 'Excel, Google Sheets, CSV', etapes: ['Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.', 'Choisis le fichier, ou copie les lignes et colle-les ici.'], action: 'tableur' }
+  };
+  const ORDRE = ['PriceCharting', 'Collectr', 'Dex', 'Cardmarket', 'TCGplayer', 'ManaBox', 'Ton tableur'];
+  const CHEV = '<svg class="ic-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const marque = a => `<span class="ic-marque" aria-hidden="true">${a === 'Ton tableur' ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>' : e(a[0])}</span>`;
+  const btnFichier = (cl) => `<label class="btn ${cl || 'primary'} ic-fich">${e(T('Choisir le fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label>`;
   function vueSource() {
+    const g = E.appli && GUIDE[E.appli];
+    if (!g) return `<div class="pad ic">
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
+      <h2 class="ic-h ic-h1">${e(T('D’où vient ta collection ?'))}</h2>
+      <div class="ic-bloc">${ORDRE.map(a => `<button type="button" class="ic-l ic-app" data-ic="appli" data-appli="${e(a)}">${marque(a)}<span class="ic-t"><b>${e(T(a))}</b><span class="sub">${e(T(GUIDE[a].sous))}</span></span>${CHEV}</button>`).join('')}</div>
+      <p class="sub ic-note">${e(T('Rien n’est ajouté avant que tu aies vu tes cartes.'))}</p>
+    </div>`;
+    const action = g.action === 'lien' ? `<div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn primary" data-ic="lien"${E.attente ? ' disabled' : ''}>${bi(E.attente, e(T('Lire')), e(T('Lecture…')))}</button></div>`
+      : g.action === 'fichier' ? `<div>${btnFichier()}</div>`
+      : `<div>${btnFichier()}</div><textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Ou colle tes lignes ici'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire les lignes'))}</button></div>`;
     return `<div class="pad ic">
-      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : E.appli && AIDE.some(x => x[0] === E.appli) ? `<div class="ic-bloc ic-appli"><div class="ic-l ic-col"><div class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(AIDE.find(x => x[0] === E.appli)[1]))}</span></div></div></div>` : `<p class="sub ic-intro">${e(T('Récupère ta collection d’une autre appli ou de ton tableur, en une fois.'))}</p>`}
-      <div class="ic-bloc">
-        <div class="ic-l"><div class="ic-t"><b>${e(T('Un fichier Excel ou CSV'))}</b><span class="sub">${e(APPS.filter(a => a !== 'PriceCharting').join(', '))}${e(T(', ton tableur…'))}</span></div><label class="btn primary ic-fich">${e(T('Choisir un fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label></div>
-        <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Le lien de ta collection PriceCharting'))}</b><span class="sub">${e(T('Elle doit être publique. On lit tes cartes, pas leurs prix.'))}</span></div>
-          <div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn" data-ic="lien"${E.attente ? ' disabled' : ''}>${e(T(E.attente ? 'Lecture…' : 'Lire'))}</button></div></div>
-        <div class="ic-l ic-col"><div class="ic-t"><b>${e(T('Un tableau copié'))}</b><span class="sub">${e(T('Copie les lignes dans Excel ou Google Sheets, puis colle-les ici.'))}</span></div>
-          <textarea id="ic-colle" class="fld ic-colle" rows="3" placeholder="${e(T('Nom ⇥ Set ⇥ Numéro ⇥ Quantité'))}">${e(E.colle || '')}</textarea><div><button type="button" class="btn" data-ic="colle">${e(T('Lire le tableau'))}</button></div></div>
+      ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
+      <div class="ic-bloc ic-guide">
+        <div class="ic-guide-tete">${marque(E.appli)}<span class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(g.sous))}</span></span><button type="button" class="lien" data-ic="autre-appli">${e(T('Changer'))}</button></div>
+        <ol class="ic-etapes">${g.etapes.map(t => `<li>${e(T(t))}</li>`).join('')}</ol>
+        <div class="ic-action">${action}</div>
       </div>
-      <details class="ic-aide"><summary>${e(T('Comment récupérer ma collection ?'))}</summary>${AIDE.map(([a, t]) => `<p><b>${e(a)}</b> · ${e(T(t))}</p>`).join('')}</details>
     </div>`;
   }
   function vueNom() {
@@ -509,19 +548,28 @@
   function vueVerif() {
     const r = E.res, xs = retenues(), n = nbCartes(xs), total = E.lignes.length, v = valeur(xs);
     const pct = total ? Math.round(100 * (r.ok.length + r.doute.length + r.produits.length) / total) : 0;
+    /* 14/12/2026, Jérémie : « c'est pas très beau, faudrait une animation et montrer les cartes et scellés ».
+       Les cartes reconnues en images, les plus chères d'abord, posées une à une (sans dos de carte : « vraiment pas
+       beau », 14/12) ; les scellés avec leur photo, triés par valeur, glissent ensuite. Animation jouée une seule fois, à l'arrivée sur l'écran. */
+    const triees = xs.map(x => [x, valeurUn(x)]).sort((a, b) => b[1] - a[1]);
+    const maxC = E.toutes ? triees.length : 24;
+    const cartes = triees.length ? `<h2 class="ic-h">${e(T('Tes cartes'))} <span class="sub">${e(T('les plus chères d’abord'))}</span></h2>
+      <div class="ic-cartes">${triees.slice(0, maxC).map(([x, u], k) => `<div class="ic-c" style="--i:${Math.min(k, 23)}" title="${e(cardName(x.choix) + ' · ' + setName(x.choix.set) + ' · ' + numLabel(x.choix))}"><span class="ic-k"><span class="ic-f">${cimg(x.choix, { lang: langueX(x), eager: k < 24 })}${(x.l.qte || 1) > 1 ? `<b class="ic-q">${e((x.l.qte || 1) + '×')}</b>` : ''}</span></span>${u >= 0.5 ? `<span class="ic-px num">${e(moneyR(u, userCur()))}</span>` : ''}</div>`).join('')}</div>
+      ${triees.length > maxC ? `<div class="ic-plus"><button type="button" class="lien" data-ic="toutes">${e(T('Tout voir'))}</button></div>` : ''}` : '';
+    const nAnim = Math.min(triees.length, maxC, 24);
     const prods = r.produits.length ? `<h2 class="ic-h">${e(T('Produits scellés'))} <span class="sub">${e(T('ils vont dans Mes scellés'))}</span></h2>
-      <div class="ic-bloc">${r.produits.map(x => `<div class="ic-l"><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.l.nom, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="sub">${e((x.l.qte || 1) + ' ×')}</span></div>`).join('')}</div>` : '';
+      <div class="ic-bloc">${r.produits.map(x => [x, typeof sPrice === 'function' ? sPrice(x.p) || 0 : 0]).sort((a, b) => b[1] * (b[0].l.qte || 1) - a[1] * (a[0].l.qte || 1)).map(([x, pu], k) => `<div class="ic-l ic-s" style="--i:${nAnim + k}"><span class="thumb seal ic-st">${typeof sealPic === 'function' ? sealPic(x.p, 26) : ''}</span><span class="ic-t"><b>${e(x.p.name)}</b><span class="sub">${e([x.p.catFr, x.l.set].filter(Boolean).join(' · '))}</span></span><span class="ic-sd"><span class="sub">${e((x.l.qte || 1) + ' ×')}</span>${pu ? `<span class="sub num">${e(eur(pu))}</span>` : ''}</span></div>`).join('')}</div>` : '';
     const doute = r.doute.length ? `<h2 class="ic-h">${e(T('À vérifier'))} <span class="sub">${e(T('la plus probable est choisie, touche une autre pour changer'))}</span></h2>
-      <div class="ic-bloc">${r.doute.slice(0, E.tout ? 400 : 12).map((x, i) => { const cs = [x.c].concat(x.autres); return `<div class="ic-l ic-col"><div class="ic-t"><b>${e(x.l.nom)}${x.l.num ? ' · ' + e(x.l.num) : ''}${x.l.set ? ' · ' + e(x.l.set) : ''}</b><span class="sub">${e(T('Laquelle as-tu ?'))} ${e(setName(x.choix.set))} · ${e(numLabel(x.choix))}</span></div><div class="ic-props">${cs.map((c, j) => vignette(c, c === x.choix, r.doute.indexOf(x), j)).join('')}<button type="button" class="ic-prop ic-aucune${x.choix ? '' : ' on'}" data-ic="aucune" data-i="${r.doute.indexOf(x)}" aria-pressed="${!x.choix}">${e(T('Aucune'))}</button></div></div>`; }).join('')}
+      <div class="ic-bloc">${r.doute.slice(0, E.tout ? 400 : 12).map((x, i) => { const cs = [x.c].concat(x.autres); return `<div class="ic-l ic-col"><div class="ic-t"><b>${e(x.l.nom)}${x.l.num ? ' · ' + e(x.l.num) : ''}${x.l.set ? ' · ' + e(x.l.set) : ''}</b><span class="sub">${e(T('Laquelle as-tu ?'))} ${e(setName(x.choix.set))} · ${e(numCode(x.choix))}</span></div><div class="ic-props">${cs.map((c, j) => vignette(c, c === x.choix, r.doute.indexOf(x), j)).join('')}<button type="button" class="ic-prop ic-aucune${x.choix ? '' : ' on'}" data-ic="aucune" data-i="${r.doute.indexOf(x)}" aria-pressed="${!x.choix}">${e(T('Aucune'))}</button></div></div>`; }).join('')}
       ${r.doute.length > 12 && !E.tout ? `<div class="ic-l"><button type="button" class="lien" data-ic="tout">${e(T('Voir les {0} cartes à vérifier', r.doute.length))}</button></div>` : ''}</div>` : '';
     const absents = r.absent.length || r.scelles.length ? `<h2 class="ic-h">${e(T('Pas ajoutées'))}</h2><div class="ic-bloc">
       ${r.absent.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.absent.length === 1 ? '1 carte pas trouvée dans notre base' : '{0} cartes pas trouvées dans notre base', r.absent.length))}</b><span class="sub">${e(r.absent.slice(0, 6).map(l => [l.nom, l.num, l.set].filter(Boolean).join(' ')).join(' · '))}${r.absent.length > 6 ? ' …' : ''}</span></div></div>` : ''}
       ${r.scelles.length ? `<div class="ic-l ic-col"><div class="ic-t"><b>${e(T(r.scelles.length === 1 ? '1 produit scellé' : '{0} produits scellés', r.scelles.length))}</b><span class="sub">${e(r.scelles.slice(0, 4).map(l => [l.nom, l.set].filter(Boolean).join(' · ')).join(' / '))} · ${e(T('pas trouvés dans notre catalogue'))}</span></div></div>` : ''}</div>` : '';
-    return `<div class="pad ic">
-      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n === 1 ? '1 carte reconnue' : '{0} cartes reconnues', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length + r.produits.length, total))}${r.produits.length ? ' · ' + e(T(nbProduits() === 1 ? '+ 1 produit scellé' : '+ {0} produits scellés', nbProduits())) : ''}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
+    return `<div class="pad ic${E.anim ? ' ic-anim' : ''}">
+      <div class="ic-bloc ic-resume"><div><b class="ic-gros">${e(T(n > 1 ? '{0} cartes reconnues' : n ? '1 carte reconnue' : 'Aucune carte reconnue', n))}</b> <span class="sub">${e(T('{0} lignes sur {1}', r.ok.length + r.doute.length + r.produits.length, total))}${r.produits.length ? ' · ' + e(T(nbProduits() === 1 ? '+ 1 produit scellé' : '+ {0} produits scellés', nbProduits())) : ''}${v ? ' · ' + e(T('valeur {0}', moneyR(v, userCur()))) : ''}</span></div>
         <div class="ic-barre" aria-hidden="true"><i style="width:${pct}%"></i></div>
         ${r.doute.length ? `<span class="sub"><b class="ic-att">${e(T('{0} à vérifier', r.doute.length))}</b> : ${e(T('plusieurs cartes possibles.'))}</span>` : `<span class="sub">${e(T('Tout est clair.'))}</span>`}</div>
-      ${doute}${prods}${absents}
+      ${cartes}${doute}${prods}${absents}
       <p class="sub ic-note">${e(T('Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.'))}</p>
       ${lienSouci(r.absent.length || r.scelles.length || r.doute.length ? 'Des cartes manquent ou sont mal reconnues ?' : 'Un souci avec cet import ?')}
     </div>
@@ -550,9 +598,17 @@
   function view() {
     if (!E) reset();
     const titre = E.etape === 'verif' ? E.nom || T('Mon import') : E.etape === 'ranger' ? T('Ranger tes {0} cartes', nbCartes(retenues())) : T(TITRES[E.etape]);
-    const retour = E.etape === 'source' ? '#/collection' : '';
+    const retour = E.etape === 'source' && !E.appli ? '#/collection' : '';
     const corps = E.etape === 'nom' ? vueNom() : E.etape === 'verif' ? vueVerif() : E.etape === 'ranger' ? vueRanger() : vueSource();
     return `<div class="top">${retour ? backBtn(retour) : `<button class="iconbtn" data-ic="precedent" data-back aria-label="${e(T('Retour'))}">${icon('back')}</button>`}<h1 class="title">${e(titre)}</h1></div>${corps}`;
+  }
+  /* Les cartes attendent, pas encore posées, que leurs images soient prêtes (700 ms au plus), puis se retournent une à une :
+     sans ça, les premières se retournaient sur un cadre vide pendant le chargement. */
+  function distribuer() {
+    const z = document.querySelector('.ic-anim'); if (!z) return;
+    const imgs = [...z.querySelectorAll('.ic-c img')].slice(0, 12);
+    const pret = Promise.all(imgs.map(im => im.decode ? im.decode().catch(() => null) : null));
+    Promise.race([pret, new Promise(r => setTimeout(r, 700))]).then(() => z.classList.add('ic-go'));
   }
   const ici = () => app && app.dataset.r === 'importer';
   function rendre() { if (ici()) { render(); window.scrollTo(0, 0); } }
@@ -562,23 +618,29 @@
     if (!ici() || !E) return;
     const t = ev.target.closest('[data-ic]'); if (!t) return;
     const a = t.dataset.ic;
+    if (a === 'precedent' && E.etape === 'source') { E.appli = ''; E.souci = ''; rendre(); return; }
     if (a === 'precedent') { lireNom(); E.etape = E.etape === 'ranger' ? 'verif' : E.etape === 'verif' ? 'nom' : 'source'; rendre(); return; }
     if (a === 'lien') { const i = document.getElementById('ic-lien'); E.lien = i ? i.value : ''; chargerLien(E.lien); return; }
     if (a === 'colle') { const i = document.getElementById('ic-colle'); E.colle = i ? i.value : ''; if (!E.colle.trim()) { toast(T('Colle d’abord tes lignes.')); return; } prendreTableau(lireCSV(E.colle), T('Tableau collé'), ''); return; }
     if (a === 'changer') { E.etape = 'source'; E.lignes = null; E.rangs = null; E.nom = ''; E.source = ''; E.corriger = false; rendre(); return; }
     if (a === 'souci') { envoyerSouci(); return; }
+    if (a === 'appli') { E.appli = t.dataset.appli; rendre(); return; }
+    if (a === 'autre-appli') { E.appli = ''; rendre(); return; }
     if (a === 'corriger') { E.corriger = true; rendre(); return; }
     if (a === 'charger') {
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
       if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
       if (!E.lignes || !E.lignes.length) { souci('aucune carte lue'); toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
-      const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; rendre(); };
+      const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; E.toutes = false; E.anim = true; rendre(); E.anim = false; distribuer(); };
       const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
-      if (veutCatalogue) { t.disabled = true; Promise.resolve(loadSealed()).catch(() => null).then(go); } else go();
+      // Les vraies photos des boîtes (salle3d/boites) : sans elles, sealPic() montrait le logo du set (14/12/2026)
+      const veutPhotos = typeof loadBoites === 'function' && typeof BOITES !== 'undefined' && !BOITES && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
+      if (veutCatalogue || veutPhotos) { t.disabled = true; Promise.all([veutCatalogue ? Promise.resolve(loadSealed()).catch(() => null) : null, veutPhotos ? Promise.resolve(loadBoites()).catch(() => null) : null]).then(go); } else go();
       return;
     }
     if (a === 'choisir') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = [x.c].concat(x.autres)[+t.dataset.j] || x.c; const y = scrollY; render(); scrollTo(0, y); } return; }
     if (a === 'aucune') { const x = E.res.doute[+t.dataset.i]; if (x) { x.choix = null; const y = scrollY; render(); scrollTo(0, y); } return; }
+    if (a === 'toutes') { E.toutes = true; const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'tout') { E.tout = true; const y = scrollY; render(); scrollTo(0, y); return; }
     if (a === 'retour-nom') { E.etape = 'nom'; rendre(); return; }
     if (a === 'ranger') { E.etape = 'ranger'; rendre(); return; }
@@ -608,5 +670,5 @@
   }
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); const nv = ev.target.closest('[data-act="import-nouveau"]'); if (nv) { reset(); if (nv.dataset.appli) E.appli = nv.dataset.appli; } });
 
-  window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
+  window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { montant, lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
 })();

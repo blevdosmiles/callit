@@ -28,6 +28,14 @@ else:
         if not os.path.isfile(chemin) or os.path.getsize(chemin) < 1000:
             erreurs.append(f"fichier manquant ou vide : {base.group(1)}{f}")
 
+# Le tri en arrière-plan charge les mêmes fichiers (22/12/2026)
+travail = open(os.path.join(RACINE, "controle-travail.js"), encoding="utf-8").read()
+a_cote = re.findall(r"BASE \+ '([^']+)'", travail)
+if base and sorted(a_cote) != sorted(fichiers):
+    erreurs.append("controle-travail.js ne charge pas les mêmes fichiers que controle-images.js")
+if "new Worker('controle-travail.js')" not in code:
+    erreurs.append("controle-images.js n'utilise plus controle-travail.js : la page se figerait pendant le tri")
+
 if re.search(r"nsfwjs\.load\(\s*BASE", code):
     erreurs.append("nsfwjs.load reçoit une adresse : il chercherait un model.json absent du dépôt")
 if not re.search(r"nsfwjs\.load\('MobileNetV2'", code):

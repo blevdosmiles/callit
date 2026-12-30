@@ -128,7 +128,6 @@
 .lv-alt { color: var(--muted); margin-top: 6px; }
 .lv-alt .linkbtn { font-size: inherit; }
 .lv-ia { align-items: center; }
-.lv-ialab { font-weight: 700; color: var(--muted); margin-right: 2px; }
 .lv-btns .linkbtn { align-self: center; }
 .lv-pipcall { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .lv-pipart { flex: none; width: 84px; height: 56px; }
@@ -187,14 +186,24 @@
 .lv-cmbtn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
 .lv-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
 .lv-langs .lv-flag { width: 18px; height: 12px; }
-.lv-filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 4px 0 10px; }
-.lv-fsel { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.lv-fsel select { height: var(--h-m); max-width: 260px; padding: 0 30px 0 12px; border-radius: var(--r-s); border: 1px solid var(--line); background-color: var(--soft); color: var(--ink); font: inherit; font-size: var(--t-s); }
+.lv-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; min-width: 0; }
+.lv-fsel { display: flex; min-width: 0; }
+.lv-fy { flex: none; } .lv-fy select { width: auto; min-width: 104px; } .lv-fs { flex: 1 1 170px; max-width: 340px; }
+@media (max-width: 699px) { .lv-fs { max-width: none; } }
+.lv-fsel select, .lv-fp { height: 36px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); background-color: transparent; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; }
+.lv-fsel { position: relative; }
+.lv-fsel select { appearance: none; -webkit-appearance: none; background-image: none; width: 100%; min-width: 0; padding: 0 34px 0 14px; text-overflow: ellipsis; overflow: hidden; cursor: pointer; }
+.lv-fsel select::-ms-expand { display: none; }
+.lv-fsel::after { content: ''; position: absolute; right: 15px; top: 50%; width: 6px; height: 6px; border-right: 1.6px solid var(--muted); border-bottom: 1.6px solid var(--muted); transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+.lv-fsel select:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
+.lv-fp { flex: none; padding: 0 14px; cursor: pointer; font-weight: 500; }
+.lv-fp.on { background: var(--gain); border-color: var(--gain); color: #0b1a12; font-weight: 600; }
+.lv-fp:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .lv-ed1 { width: 22px; height: 22px; flex: none; display: block; }
 .lv-ed1chip { padding: 0 8px; display: inline-flex; align-items: center; }
 .lv-ed1chip .lv-ed1 { width: 30px; height: 30px; }
 .lv-cmbtn .lv-ed1 { width: 24px; height: 24px; }
-.lv-ed1chip:not(.on) .lv-ed1:not(.lv-ed0) { border-radius: 50%; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 35%, transparent); }
+.lv-ed1chip .lv-tampon { width: 40px; height: 30px; }
 .lv-opts { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .lv-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
 .lv-langs .lv-flagchip { padding: 0 9px; }
@@ -227,7 +236,7 @@
 .lv-hsteps li p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .lv-hcas { display: grid; gap: 6px; margin-top: 6px; }
 .lv-hcas div, .lv-hwhy { background: var(--soft); border-radius: 12px; padding: 8px 10px; font-size: 14px; line-height: 1.4; }
-.lv-hwhy { margin-top: 8px; }
+.lv-hwhy { margin-top: 8px; text-wrap: balance; } /* jamais un mot seul sur la dernière ligne */
 .lv-hcas b, .lv-hwhy b { display: inline !important; font-size: 14px !important; margin: 0 !important; }
 .lv-hcas span, .lv-hwhy span { color: var(--text2, var(--muted)); }
 .lv-hfoot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; }
@@ -283,6 +292,7 @@
 .lv10 .bl-k10-v b.g { font-size: 34px; }
 .lv10 .bl-spk { width: 84px; height: 28px; }
 .lv10 .bl-k10-pc { font-size: 13px; }
+.lv10 .bl-spk-d { font-size: 11px; margin-top: 1px; }
 .lv10 .bl-k10-s { font-size: 12.5px; }
 .lv10 .bl-pc, .lv10 .bl-pill { font-size: 13px; padding: 3px 10px; }
 .lv10 .bl-opt { font-size: 13px; }
@@ -317,13 +327,13 @@
   .lv10-h b { font-size: 22px; }
   .lv10 .bl-k10-v b.g { font-size: 28px; }
   .lv10 .bl-lv-p b { font-size: 15px; }
-  .lv10 .bl-spk { width: 56px; height: 20px; }
+  .lv10 .bl-spk { width: 72px; height: 22px; }
+  .lv10 .bl-spk-d { font-size: 10px; }
   .lv10-opts { flex-wrap: nowrap; }
   .lv10-opts .bl-seg { min-width: 0; }
   .lv10-ench { gap: 8px; }
-  .lv10-ench label { display: none; }
   .lv10-in { height: 38px; }
-  .lv10-in input { width: 52px; }
+  .lv10-in input { width: 64px; }
   .lv10-ok { font-size: 12.5px; padding: 4px 10px; }
   .lv10 .bl-gb b { font-size: 13px; }
   .lv10 .bl-seg button { font-size: 13px; padding: 6px 6px; }
@@ -331,4 +341,24 @@
 }
 .lv10 .bl-b10 .btn.soft { background: none; border: 1.5px solid color-mix(in srgb, var(--ink) 28%, transparent); color: var(--ink); }
 .lv10 .bl-seg { flex-wrap: nowrap; }
+/* Gradée ou non, rien ne bouge : la ligne des annonces garde la place de deux lignes de texte (prise sur les marges), et quand la courbe
+   passe sous le prix, sa durée se met à côté d'elle (courbeDessous, live.js) */
+.lv10 .bl-src { min-height: 33px; margin: -3.4px 0; }
+.lv10 .bl-cnd.gr { padding: 1px 9px; }
+.lv10-large .bl-k10-cote { position: relative; }
+.lv10-large .bl-k10-cote > span:last-child { position: absolute; right: 12px; bottom: 12px; }
+.lv10-courbe { min-height: 143px; }
+.bl-lc { display: none; }
+@media (max-width: 699px) { .lv10-courbe { min-height: 138px; } }
+@media (max-width: 379px) { .lv10-courbe { min-height: 166px; } }
+@media (max-width: 359px) { .lv10-opts { flex-wrap: wrap; } .lv10-opts .bl-seg { flex: 1 0 auto; } .bl-lg { display: none; } .bl-lc { display: inline; } }
 .lv10 .bl-seg button { white-space: nowrap; }
+
+/* « Vues récemment » sur une seule ligne qui défile de côté (15/12/2026 : 8 cartes prenaient la moitié de la fenêtre flottante) */
+.lv-recent { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+.lv-recent::-webkit-scrollbar { display: none; }
+.lv-recent .chip { flex: none; }
+.lv-coeur { display: inline-flex; align-items: center; gap: 5px; }
+.lv-coeur svg { fill: none; flex: none; }
+.lv-coeur.on svg { color: #b4232a; fill: #b4232a; }
+.lv-recent .lv-coeur { margin-right: 2px; vertical-align: -2px; }

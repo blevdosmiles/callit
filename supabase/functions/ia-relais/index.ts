@@ -19,6 +19,7 @@
 //   vers l'appli : en cas d'erreur d'Anthropic, l'appli reçoit seulement un code.
 //
 // Demandes acceptées (POST, JSON) :
+//   { "sonde": true } (clé de service seulement) → { sonde: true } si une lecture passe, sinon le code de l'erreur
 //   { "statut": true }                        → { acces, testeur, offre, reste, quota, reste_jour, renouvelle? }
 //   { model, max_tokens, messages, system?, output_config? (effort, format json_schema), ticket? } → la réponse d'Anthropic, telle quelle
 
@@ -39,6 +40,7 @@ const HOTES_IMAGES = ["assets.tcgdex.net", "images.pokemontcg.io", "cards.scryfa
 const HOTES_SITE = ["callitcards.com", "www.callitcards.com"];
 const IMAGE_SITE = /^\/img\/[A-Za-z0-9][A-Za-z0-9._\/-]{0,200}\.(webp|jpg|jpeg|png)$/;
 const MAX_TEXTE = 12_000;      // tout le texte d'une demande (les consignes de CallIt! font moins de 4 000 signes)
+const MAX_CONSIGNE = 6_000;    // la consigne « system » (au plus 2 500 signes dans l'appli avec le contexte d'une analyse des deux faces)
 const MAX_IMAGES = 18;         // la capture + jusqu'à 16 versions à comparer, ou une face et ses détails (Analyse complète)
 const MAX_VERSIONS = 16;       // images de référence (adresses) au plus
 const PHOTOS_PAR_UNITE = 5;    // taille d'une lecture simple : la capture et jusqu'à 4 gros plans ; au-delà, une unité de plus par tranche
@@ -77,6 +79,26 @@ async function appel(nom: string, jeton: string, args: Record<string, unknown> =
 async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<any> {
   const r = await appel(nom, jeton, args);
   return r.ok ? r.corps : null;
+}
+
+// Rend une lecture comptée quand Anthropic a refusé la demande (17/12/2026). Le relais le fait avec la clé de service
+// (fournie d'office aux fonctions Supabase), jamais l'appli : ia_rendre n'est ouverte qu'à cette clé, vérifie qu'une
+// lecture de ce prix vient d'être comptée à ce compte et s'arrête à 5 par jour (outils/supabase/credits_rendre.sql).
+// Sans la clé ou sans la fonction dans la base : rien n'est rendu, comme avant.
+async function rendre(jeton: string, cout: number): Promise<boolean> {
+  try {
+    const url = Deno.env.get("SUPABASE_URL")!, service = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+    if (!service) return false;
+    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE, Authorization: `Bearer ${jeton}` } });
+    const compte = u.ok ? (await u.json())?.id : null;
+    if (typeof compte !== "string" || !/^[0-9a-f-]{36}$/i.test(compte)) return false;
+    const r = await fetch(`${url}/rest/v1/rpc/ia_rendre`, {
+      method: "POST",
+      headers: { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ compte, nb: cout }),
+    });
+    return r.ok && (await r.json()) === true;
+  } catch { return false; }
 }
 
 // Compte une lecture simple avant de l'envoyer. La base reçoit le modèle demandé et la taille de la demande (en unités)
@@ -128,12 +150,20 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
     if (c.some((x: any) => !x)) return null;
     messages.push({ role: "user", content: c });
   }
-  // La première demande doit commencer par la capture de la carte (en JPEG)
+  // La première demande doit commencer par la capture de la carte (en JPEG) ; une courte annonce peut la précéder
+  // (« La carte entière : », lecture par zones : l'image nommée avant d'être montrée est mieux lue, mesuré le 15/12/2026)
   const premier = messages[0].content;
-  if (!Array.isArray(premier) || premier[0].type !== "image" || premier[0].source.type !== "base64") return null;
+  if (!Array.isArray(premier)) return null;
+  const capture = premier[0].type === "text" && premier[0].text.length <= 60 ? premier[1] : premier[0];
+  if (!capture || capture.type !== "image" || capture.source.type !== "base64") return null;
   if (texte > MAX_TEXTE || versions > MAX_VERSIONS || photos + versions > MAX_IMAGES) return null;
   const out: any = { model: d.model, max_tokens: Math.min(Math.max(1, Math.floor(Number(d.max_tokens)) || 0), MAX_REPONSE), messages };
-  if (typeof d.system === "string" && d.system.length <= 2000) out.system = d.system;
+  // Consigne de l'appli (questions sur une carte déjà analysée : la consigne porte ses notes et ses défauts). Trop longue,
+  // elle est refusée : la retirer sans rien dire donnait une réponse sans contexte, et la lecture était comptée (17/12/2026).
+  if (typeof d.system === "string" && d.system.length) {
+    if (d.system.length > MAX_CONSIGNE || texte + d.system.length > MAX_TEXTE) return null;
+    out.system = d.system;
+  }
   const eff = d.output_config && d.output_config.effort;
   if (["low", "medium", "high"].includes(eff)) out.output_config = { effort: eff };
   // Format de réponse imposé (JSON garanti) : seulement un schéma JSON court, il ne fait que contraindre la réponse
@@ -142,6 +172,24 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
     out.output_config = { ...(out.output_config || {}), format: { type: "json_schema", schema: fmt.schema } };
   return { corps: out, photos, versions };
 }
+
+// La clé reçue est-elle celle du serveur ? Supabase a deux écritures de cette clé (l'ancienne « service_role » et la nouvelle
+// « secret ») : la fonction n'en connaît qu'une, le Worker peut avoir l'autre (refusé pour cette raison le 28/12/2026). On
+// demande donc à Supabase une page réservée au serveur : elle ne s'ouvre qu'avec une vraie clé du serveur, jamais avec le
+// jeton d'un membre ni la clé publique. Même fonction dans notifier/index.ts.
+async function cleServeur(cle: string): Promise<boolean> {
+  if (!cle) return false;
+  if (cle === (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim()) return true;
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: cle, Authorization: `Bearer ${cle}` } });
+    await r.body?.cancel();
+    return r.ok;
+  } catch { return false; }
+}
+
+// La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
+// été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
+const cleAnthropic = () => (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
 
 Deno.serve(async (req) => {
   const h = entetes(req.headers.get("Origin"));
@@ -159,6 +207,22 @@ Deno.serve(async (req) => {
   let d: any;
   try { d = JSON.parse(brut); } catch { return reponse(h, 400, { erreur: "json" }); }
 
+  // Contrôle du serveur du site (cloudflare/panne-analyses.js) : une vraie lecture d'un seul jeton, pour savoir si la clé et le
+  // crédit marchent. Réservé à la clé de service, comme la fonction « notifier » ; rien n'est compté à personne.
+  if (d && d.sonde === true) {
+    if (!(await cleServeur(jeton))) return reponse(h, 401, { erreur: "connexion" });
+    const cle = cleAnthropic(); if (!cle) return reponse(h, 503, { erreur: "pas_de_cle" });
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": cle, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODELES[0], max_tokens: 1, messages: [{ role: "user", content: "ok" }] }),
+      });
+      await r.body?.cancel();
+      return r.ok ? reponse(h, 200, { sonde: true }) : reponse(h, 502, { erreur: "anthropic", statut: r.status });
+    } catch { return reponse(h, 502, { erreur: "anthropic", statut: 0 }); }
+  }
+
   if (d && d.statut === true) {
     const s = await rpc("ia_statut", jeton);
     return reponse(h, s ? 200 : 401, s || { testeur: false });
@@ -168,9 +232,7 @@ Deno.serve(async (req) => {
   if (!demande) return reponse(h, 400, { erreur: "demande" });
   const corps = demande.corps;
 
-  // La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
-  // été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
-  const cleIA = (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
+  const cleIA = cleAnthropic();
   if (!cleIA) return reponse(h, 503, { erreur: "pas_de_cle" });
 
   // Analyse complète déjà payée : son ticket donne le modèle payé (Rapide = Haiku, Précise = Sonnet)
@@ -192,14 +254,25 @@ Deno.serve(async (req) => {
     if (c.offre === "gratuit") corps.model = "claude-haiku-5-5";
   }
 
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "x-api-key": cleIA, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify(corps),
-  });
-  // Erreur chez Anthropic : seulement un code vers l'appli (jamais le détail, qui pourrait parler du compte)
-  if (!r.ok) { await r.body?.cancel(); return reponse(h, 502, { erreur: "anthropic", statut: r.status }); }
-  const j = await r.json();
+  let r: Response, j: any;
+  try {
+    r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": cleIA, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify(corps),
+    });
+    // Erreur chez Anthropic : seulement un code vers l'appli (jamais le détail, qui pourrait parler du compte).
+    // Anthropic ne facture pas une demande qu'il refuse : la lecture comptée juste avant est rendue (rendre()).
+    if (!r.ok) {
+      await r.body?.cancel();
+      const rendu = !ticket && c && typeof c.cout === "number" ? await rendre(jeton, c.cout) : false;
+      return reponse(h, 502, { erreur: "anthropic", statut: r.status, rendu });
+    }
+    j = await r.json();
+  } catch {
+    // Connexion coupée en route : on ne sait pas si Anthropic a lu (et facturé) la demande, donc rien n'est rendu.
+    return reponse(h, 502, { erreur: "anthropic", statut: 0, rendu: false });
+  }
   // On ne renvoie que la réponse de l'IA, avec le nombre de lectures restantes
   const hh = ticket ? h : { ...h, "X-CallIt-Reste": String(c.reste), "Access-Control-Expose-Headers": "X-CallIt-Reste" };
   return new Response(JSON.stringify({ stop_reason: j.stop_reason, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });

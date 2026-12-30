@@ -26,11 +26,29 @@
     }
     return pret;
   }
+  /* Le tri se fait dans controle-travail.js, à côté de la page : elle répond pendant ce temps (22/12/2026, la fenêtre de partage
+     se figeait plusieurs secondes). Navigateur sans cette possibilité, ou échec : le tri dans la page, comme avant. */
+  let aide = null, aideKo = false, num = 0; const attend = new Map();
+  function aideFin() { aideKo = true; if (aide) aide.terminate(); aide = null; attend.forEach(f => f(null)); attend.clear(); }
+  function classerACote(i) {
+    if (aideKo || !window.Worker || !window.OffscreenCanvas) return Promise.resolve(null);
+    try {
+      if (!aide) {
+        aide = new Worker('controle-travail.js'); aide.onerror = aideFin;
+        aide.onmessage = e => { const f = attend.get(e.data.id); attend.delete(e.data.id); if (e.data.err) { if (f) f(null); aideFin(); } else if (f) f(e.data.p); };
+      }
+      const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight;
+      const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const px = x.getImageData(0, 0, c.width, c.height), id = ++num;
+      return new Promise(ok => { attend.set(id, ok); aide.postMessage({ id, px }, [px.data.buffer]); });
+    } catch (e) { aideFin(); return Promise.resolve(null); }
+  }
   function image(b) {
     return new Promise((ok, ko) => { const u = URL.createObjectURL(b), i = new Image(); i.onload = () => { ok(i); setTimeout(() => URL.revokeObjectURL(u), 1000); }; i.onerror = () => { URL.revokeObjectURL(u); ko(new Error('image')); }; i.src = u; });
   }
-  async function douteuse(m, b) {
-    const i = await image(b), p = await m.classify(i), v = {}; p.forEach(x => { v[x.className] = x.probability; });
+  // null : tri impossible (modèle pas chargé)
+  async function douteuse(b) {
+    const i = await image(b), v = {}; let p = await classerACote(i);
+    if (!p) { const m = await modele(); if (!m) return null; p = await m.classify(i); } p.forEach(x => { v[x.className] = x.probability; });
     return (v.Porn || 0) + (v.Hentai || 0) + 0.5 * (v.Sexy || 0) >= SEUIL;
   }
   async function ressembleCarte(b, cle) {
@@ -41,8 +59,7 @@
   }
   async function verifier(photos, opt) {
     opt = opt || {};
-    const m = await modele(); if (!m) return { ok: false, raison: 'modele' };
-    for (const p of photos) { if (await douteuse(m, p.b)) return { ok: false, raison: 'image' }; }
+    for (const p of photos) { const d = await douteuse(p.b); if (d === null) return { ok: false, raison: 'modele' }; if (d) return { ok: false, raison: 'image' }; }
     if (!opt.libre) {
       for (const p of photos.filter(x => x.r === 'recto' || x.r === 'verso')) {
         const c = await ressembleCarte(p.b, opt.cle);

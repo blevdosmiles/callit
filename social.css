@@ -1,5 +1,8 @@
 /* CallIt! · « Salles », le côté social (social.js). Maquettes : apercus/salles-social/ */
 .so { max-width: 640px; margin: 0 auto; padding-bottom: 96px; }
+/* « + Veröffentlichen » poussait « Social » sur deux lignes, coupé au milieu du mot (24/12/2026) : bouton plus serré là où la place manque */
+@media (max-width: 400px) { html[lang="de"] .top > .btn[data-so="publier"] { padding-left: 10px; padding-right: 10px; font-size: 14px; } html[lang="de"] .top > .so-beta { padding: 2px 6px; font-size: 11px; } }
+@media (max-width: 340px) { .top > .btn[data-so="publier"] { padding-left: 10px; padding-right: 10px; font-size: 14px; } .top > .so-beta { padding: 2px 6px; font-size: 11px; } }
 .so-beta { font-size: 12px; font-weight: 600; background: var(--chip); border-radius: 999px; padding: 2px 8px; flex: none; }
 .so .top > .title { flex: 0 1 auto; }
 .so .top > .btn.primary { margin-left: auto; flex: none; }
@@ -134,6 +137,7 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 
 /* Parcours Social (29/11) : icônes au trait, aide au vote, carte d'accueil */
 .so-act { display: inline-flex; align-items: center; gap: 5px; }
+.so-nb { min-width: calc(var(--n, 1) * 1ch); text-align: left; } /* la place du nombre d'après, aimé ou non */
 .so-vote .btn, .so-dock-b .btn { gap: 6px; }
 .so-vote .btn svg, .so-dock-b .btn svg { flex: none; }
 .so-hint { padding: 4px 12px 0; color: var(--muted); }
@@ -204,7 +208,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-av.xl { width: 84px; height: 84px; font-size: 32px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55), 0 8px 22px rgba(0,0,0,.45); }
 .so-hero .so-av-crayon { background: #f4f2ee; color: #17141f; box-shadow: 0 0 0 2px #17141f; }
 .so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
 .so-hero-suivre { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14); color: #f4f2ee; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .so-hero-suivre:not(.on) { background: #f4f2ee; color: #17141f; border-color: #f4f2ee; }
@@ -316,6 +320,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-mc-ic { width: 36px; height: 36px; flex: none; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
 .so-mc-v { display: flex; gap: 4px; flex: none; }
 .so-mc-v .cimg { width: 30px; border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.so-mc-v .cimg .fallback { display: none; } /* « EN » couvrait la moitié de ces petites cartes (24/12/2026) */
 .so-mc-chev { color: var(--muted2); display: inline-flex; }
 .so-invite { display: flex; flex-direction: column; gap: 14px; }
 .so-invite-h { display: flex; gap: 14px; align-items: center; }
@@ -465,7 +470,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-m-carte small { display: block; font-size: 12px; opacity: .85; }
 .so-m-h { font-size: 11px; align-self: flex-start; margin: -2px 4px 4px; opacity: .7; } .so-m-h.moi { align-self: flex-end; }
 .so-m-refus { align-self: flex-end; font-size: 12px; font-weight: 600; color: var(--loss); margin: 0 4px; }
-.so-m-saisie { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; max-width: 560px; margin: 0 auto; display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.so-m-saisie { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9; max-width: 560px; margin: 0 auto 0 max(0px, calc(50vw - 280px)); display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
 .so-m-saisie textarea { flex: 1; min-height: 44px; max-height: 120px; resize: none; border-radius: 22px; padding: 11px 16px; line-height: 1.35; font: inherit; }
 .so-m-saisie .btn { min-height: 44px; }
 .so-m-ferme { justify-content: center; padding: 16px; }
@@ -485,7 +490,6 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-vitp-c { display: flex; flex-direction: column; align-items: center; gap: 4px; color: inherit; text-decoration: none; min-width: 0; }
 .so-vitp-cadre { width: 100%; padding: 5px; border-radius: 8px; background: linear-gradient(145deg, #6b4a2b, #3c2817); box-shadow: 0 12px 22px -10px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.12); transition: transform .2s; }
 .so-vitp-c:nth-child(2) .so-vitp-cadre { transform: translateY(-8px); }
-.so-vitp-c:active .so-vitp-cadre { transform: scale(.97); }
 .so-vitp-cadre .cimg { border-radius: 4px; overflow: hidden; aspect-ratio: 63 / 88; }
 .so-vitp-cadre .cimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .so-vitp-n { font-size: var(--t-s); font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 4px; }
@@ -513,7 +517,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-gr-vide { display: flex; flex-direction: column; gap: 6px; }
 .so-gr-res { max-height: 52vh; overflow-y: auto; }
 .so-gr-desc { margin: 10px 2px 0; font-size: var(--t-s); line-height: 1.4; color: rgba(244,242,238,.88); overflow-wrap: anywhere; }
-.so-gr-hero .so-hero-nom { overflow-wrap: anywhere; }
+.so-gr-hero .so-hero-nom { overflow-wrap: anywhere; white-space: normal; }
 .so-gr-regle { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; padding: 10px 14px; font-size: 12.5px; color: var(--muted); }
 .so-gr-regle svg { flex: none; }
 .so-grp-tag { display: flex; align-items: center; gap: 6px; margin: -4px 12px 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; width: fit-content; max-width: calc(100% - 24px); }
@@ -534,3 +538,42 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-grf-aide { color: var(--muted); margin-top: -2px; }
 .so-gr-sel { max-width: 55%; }
 .so-grf .grow, .so-grf-carte .grow { flex: 1; min-width: 0; }
+/* Place du premier post pendant le chargement (audit des animations, 13/12/2026) : même forme qu'un post, rien qui clignote */
+.so-squelette { pointer-events: none; }
+.so-squelette .sq-tete { display: flex; align-items: center; gap: 10px; padding: 12px; }
+.so-squelette .sq-tete i { width: 34px; height: 34px; border-radius: 50%; background: var(--soft); }
+.so-squelette .sq-tete b { width: 40%; height: 12px; border-radius: 6px; background: var(--soft); }
+.so-squelette .sq-photo { aspect-ratio: 4 / 3; background: var(--soft); }
+.so-squelette .sq-pied { height: 44px; }
+/* Vendeur / boutique (15/12/2026) : question avec le pseudo, pastille sur le profil */
+.so-vend { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.so-vend legend { padding: 0; margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+.so-vend-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.so-vend-c { position: relative; }
+.so-vend-c input { position: absolute; opacity: 0; pointer-events: none; }
+.so-vend-c span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.so-vend-c input:checked + span { border-color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, var(--surface)); color: var(--gain); font-weight: 600; }
+.so-vend-c input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }
+.so-hero-vend { align-self: flex-start; display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-weight: 600; margin-top: 3px; }
+/* Réseaux des vendeurs : pastilles sous l'en-tête du profil */
+.so-res-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.so-res { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; padding: 0 13px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.so-res svg { color: var(--muted); }
+.so-res-aj { font-weight: 500; color: var(--muted); border-style: dashed; background: transparent; }
+.so-res-f { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; }
+.so-res-f legend { padding: 0; margin-bottom: 6px; color: var(--ink); font-weight: 600; }
+.so-res-c { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 14px; }
+.so-res-c .fld { min-height: 40px; font-size: 14px; }
+/* Pseudo long : « Suivre » sous le pseudo, qui garde toute la largeur sur une ligne */
+.so-hero.nom-long .so-hero-in { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 8px; }
+.so-hero.nom-long .so-hero-av { grid-row: span 2; }
+.so-hero.nom-long .so-hero-in > .so-hero-suivre { grid-column: 2; justify-self: start; }
+/* Boutique sur le profil (16/12/2026) : nom, ville, site ; « ✓ Boutique » blanc sur le héros une fois vérifiée */
+.so-hero-vend.ok { gap: 4px; background: #fff; color: #0d7a4f; white-space: nowrap; }
+.so-bq { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.so-bq-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; }
+.so-bq-t b { font-family: var(--serif, Fraunces, serif); font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-bq-t .small { color: var(--muted); }
+.so-bq-att { font-style: italic; }
+.so-bq .so-res { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.so-bq-n { margin: 2px 0 0; color: var(--muted); }

@@ -3,7 +3,7 @@
 // au moment de l'inscription (fr, en, it, es, de ; sinon anglais). Clé : secret BREVO_API_KEY du Worker (jamais dans le dépôt).
 //
 // Quand :
-//  - iPhone : tout de suite (« l'appli iPhone arrive, on t'écrit à l'ouverture du test ») ;
+//  - iPhone : tout de suite, avec le lien public TestFlight (30/12/2026 : le test est ouvert à tous depuis le 10/12) ;
 //  - Android, MODE 'liste' (aujourd'hui) : dès que la demande est cochée « ajoute » dans Supabase, c'est-à-dire une fois
 //    l'adresse ajoutée à la liste Google Play. Avant, le lien Play affiche une erreur (vu avec le père de Jérémie le 29/11) ;
 //  - Android, MODE 'groupe' (après la fin des 14 jours du test fermé, si Jérémie bascule sur un groupe Google) : tout de suite,
@@ -20,6 +20,8 @@ export const MODE = 'liste';
 export const MAILS_PAR_JOUR = 50;
 // Lien d'inscription au TEST FERMÉ (« Alpha ») : seul ce test compte pour la règle Google des 12 testeurs × 14 jours.
 const LIEN_TEST = 'https://play.google.com/apps/testing/com.callitcards.app';
+// Le même que TESTFLIGHT_LIEN dans app.js
+const LIEN_IPHONE = 'https://testflight.apple.com/join/TZBhsryK';
 const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
 
 const T = {
@@ -36,8 +38,8 @@ const T = {
     compte: 'Utilise le même compte Google que celui de ton Play Store ({0}). Si Google Play dit que l’appli n’est pas disponible, attends une heure et réessaie.',
     bonus: 'Bonus testeur : connecte-toi à CallIt! avec cette même adresse pour profiter de la lecture des cartes par IA, offerte pendant les tests.',
     avis: 'Dis-moi ce qui va et ce qui ne va pas, il suffit de répondre à ce mail.',
-    ios: 'Tu es sur la liste d’attente de l’appli CallIt! pour iPhone. Elle n’est pas encore prête : je t’écris dès que le test est ouvert.',
-    iosSite: 'En attendant, tu peux déjà utiliser CallIt! sur ton iPhone depuis le site : https://callitcards.com',
+    ios: 'Le test de l’appli CallIt! pour iPhone est ouvert. Pour l’installer :',
+    etapesIos: ['Installe TestFlight, l’appli gratuite d’Apple, depuis l’App Store.', 'Ouvre ce lien sur ton iPhone : {0}', 'Installe CallIt! depuis TestFlight.'],
   },
   en: {
     recu: 'Got it! We’ll add you to the CallIt! app test within 24 hours. You’ll then get a second email with the link to install it on your Android phone.',
@@ -52,8 +54,8 @@ const T = {
     compte: 'Use the same Google account as your Play Store ({0}). If Google Play says the app isn’t available, wait an hour and try again.',
     bonus: 'Tester bonus: sign in to CallIt! with this same address to get AI card reading, free during testing.',
     avis: 'Tell me what works and what doesn’t, just reply to this email.',
-    ios: 'You’re on the waiting list for the CallIt! iPhone app. It isn’t ready yet: I’ll email you as soon as testing opens.',
-    iosSite: 'In the meantime, you can already use CallIt! on your iPhone from the website: https://callitcards.com',
+    ios: 'The CallIt! iPhone app test is open. To install it:',
+    etapesIos: ['Install TestFlight, Apple’s free app, from the App Store.', 'Open this link on your iPhone: {0}', 'Install CallIt! from TestFlight.'],
   },
   it: {
     recu: 'Ricevuto! Ti aggiungiamo al test dell’app CallIt! entro 24 ore. Riceverai poi una seconda email con il link per installarla sul tuo telefono Android.',
@@ -68,8 +70,8 @@ const T = {
     compte: 'Usa lo stesso account Google del tuo Play Store ({0}). Se Google Play dice che l’app non è disponibile, aspetta un’ora e riprova.',
     bonus: 'Bonus tester: accedi a CallIt! con questo stesso indirizzo per avere la lettura delle carte con l’IA, offerta durante i test.',
     avis: 'Dimmi cosa va e cosa non va, basta rispondere a questa email.',
-    ios: 'Sei nella lista d’attesa dell’app CallIt! per iPhone. Non è ancora pronta: ti scrivo appena si apre il test.',
-    iosSite: 'Nel frattempo puoi già usare CallIt! sul tuo iPhone dal sito: https://callitcards.com',
+    ios: 'Il test dell’app CallIt! per iPhone è aperto. Per installarla:',
+    etapesIos: ['Installa TestFlight, l’app gratuita di Apple, dall’App Store.', 'Apri questo link sul tuo iPhone: {0}', 'Installa CallIt! da TestFlight.'],
   },
   es: {
     recu: '¡Recibido! Te añadimos a la prueba de la app CallIt! en 24 horas. Después recibirás un segundo correo con el enlace para instalarla en tu móvil Android.',
@@ -84,8 +86,8 @@ const T = {
     compte: 'Usa la misma cuenta de Google que la de tu Play Store ({0}). Si Google Play dice que la app no está disponible, espera una hora y vuelve a intentarlo.',
     bonus: 'Bonus tester: inicia sesión en CallIt! con esta misma dirección para tener la lectura de cartas con IA, gratis durante las pruebas.',
     avis: 'Dime qué funciona y qué no, basta con responder a este correo.',
-    ios: 'Estás en la lista de espera de la app CallIt! para iPhone. Todavía no está lista: te escribo en cuanto se abra la prueba.',
-    iosSite: 'Mientras tanto, ya puedes usar CallIt! en tu iPhone desde la web: https://callitcards.com',
+    ios: 'La prueba de la app CallIt! para iPhone está abierta. Para instalarla:',
+    etapesIos: ['Instala TestFlight, la app gratuita de Apple, desde el App Store.', 'Abre este enlace en tu iPhone: {0}', 'Instala CallIt! desde TestFlight.'],
   },
   de: {
     recu: 'Erhalten! Wir fügen dich innerhalb von 24 Stunden zum Test der CallIt!-App hinzu. Danach bekommst du eine zweite E-Mail mit dem Link zur Installation auf deinem Android-Handy.',
@@ -100,8 +102,8 @@ const T = {
     compte: 'Nutze dasselbe Google-Konto wie im Play Store ({0}). Wenn Google Play sagt, die App sei nicht verfügbar, warte eine Stunde und versuche es erneut.',
     bonus: 'Tester-Bonus: Melde dich mit derselben Adresse bei CallIt! an und nutze die KI-Kartenerkennung, kostenlos während der Tests.',
     avis: 'Sag mir, was gut läuft und was nicht, antworte einfach auf diese E-Mail.',
-    ios: 'Du stehst auf der Warteliste für die CallIt!-App fürs iPhone. Sie ist noch nicht fertig: Ich schreibe dir, sobald der Test startet.',
-    iosSite: 'Bis dahin kannst du CallIt! schon auf deinem iPhone über die Website nutzen: https://callitcards.com',
+    ios: 'Der Test der CallIt!-App fürs iPhone ist offen. So installierst du sie:',
+    etapesIos: ['Installiere TestFlight, die kostenlose App von Apple, aus dem App Store.', 'Öffne diesen Link auf deinem iPhone: {0}', 'Installiere CallIt! über TestFlight.'],
   },
 };
 
@@ -112,7 +114,7 @@ export function mailTesteur(t, mode = MODE, recu = false) {
   const L = T[t.langue] || T.en, sig = 'Jérémie, CallIt!';
   // « Bien reçu » : Android pas encore ajouté à la liste Play (ex. la nuit), pour qu'il n'attende pas sans nouvelles
   if (recu) return { sujet: L.sujetIos, texte: [L.bonjour, L.recu, sig].join('\n\n') };
-  if (t.plateforme === 'ios') return { sujet: L.sujetIos, texte: [L.bonjour, L.merci + ' ' + L.ios, L.iosSite, sig].join('\n\n') };
+  if (t.plateforme === 'ios') return { sujet: L.sujet, texte: [L.bonjour, L.merci + ' ' + L.ios + '\n' + L.etapesIos.map((e, i) => (i + 1) + '. ' + f(e, LIEN_IPHONE)).join('\n'), L.avis, sig].join('\n\n') };
   const etapes = mode === 'groupe' && LIEN_GROUPE
     ? [f(L.etapeGroupe, LIEN_GROUPE), f(L.etapeLien, LIEN_TEST), L.etapeInstaller]
     : [f(L.etapeLien, LIEN_TEST), L.etapeInstaller];

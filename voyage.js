@@ -50,7 +50,8 @@
   let cache = load('voyageCache', {});       // { clé: { at, list } }
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
-  const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0 };
+  const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0,
+    but: null, autre: false, tard: false }; // but : la destination demandée, avant d'en connaître la place ; tard : l'attente ne se montre qu'après 0,4 s
   let CURATED = null;
   function loadCurated() {
     if (CURATED) return Promise.resolve(CURATED);
@@ -103,7 +104,7 @@
     return (rows || []).map(p => ({
       name: p.name || String(p.display_name || '').split(',')[0],
       label: String(p.display_name || '').split(',').slice(0, 3).map(x => x.trim()).filter(Boolean).join(', '),
-      lat: +p.lat, lon: +p.lon, cc: ((p.address && p.address.country_code) || '').toUpperCase()
+      lat: +p.lat, lon: +p.lon, cc: ((p.address && p.address.country_code) || '').toUpperCase(), adr: p.address || {}, imp: +p.importance || 0
     })).filter(p => isFinite(p.lat) && isFinite(p.lon));
   }
   async function reverse(lat, lon) {
@@ -185,42 +186,67 @@
     save('voyageCache', cache);
     return list;
   }
-  async function loadTrip() {
+  // Trois boutiques autour d'un code postal, pour la liste de cadeaux (liste.js). Rien n'est gardé de ce qui est tapé.
+  window.CallItBoutiques = async (cp, cc, pays) => {
+    const lire = async q => { if (Date.now() - st.last < 1100) await new Promise(r => setTimeout(r, 1100)); st.last = Date.now(); return geocode(q); }; // règle Nominatim : une requête par seconde
+    // Un code postal existe dans plusieurs pays : d'abord celui du visiteur. Une ville se cherche partout, la sienne passant devant à taille proche.
+    const code = /\d/.test(cp) && !cp.includes(','), r = (code && pays && await lire(cp + ', ' + pays)) || [], l0 = r.length ? r : await lire(cp);
+    const p = l0.find(x => x.cc === cc && x.imp >= l0[0].imp * .75) || l0[0]; if (!p) return { lieu: '', l: [] };
+    const a = p.adr, lieu = [a.city || a.town || a.village || a.municipality || p.name, a.country].filter(Boolean).join(', ');
+    const [osm, ov] = await Promise.all([osmShops(p.lat, p.lon, 15), overtureShops(p.lat, p.lon, 15), loadCurated()]);
+    const l = mergeShops(osm, ov).map(s => { const c = curatedFor(s, p), t = (c && c.tags) || []; return { s, t, n: t.some(x => (TAG[x] || {}).warn) ? -1 : t.includes('scelle') ? 3 : t.length ? 2 : s.sure ? 1 : -1 }; }).filter(x => x.n > 0).sort((a, b) => b.n - a.n || a.s.d - b.s.d);
+    return { lieu, l: l.slice(0, 3).map(({ s, t }) => ({ id: s.id, name: s.name, addr: s.addr || '', lat: s.lat, lon: s.lon, quoi: t.filter(x => ['scelle', 'unite', 'japonais'].includes(x)).map(x => tr(TAG[x].label)).slice(0, 2).join(', ') })) };
+  };
+  // garde : un autre rayon. La liste reste à l'écran jusqu'à la nouvelle, sauf si elle se fait attendre
+  async function loadTrip(garde) {
     if (!V.trip) return;
     const lat = V.trip.lat, lon = V.trip.lon, radius = V.radius, run = st.run = {};
-    const quick = fromCache(lat, lon, radius);
-    if (!quick) { startLoading(); st.err = ''; draw(); }
+    const quick = fromCache(lat, lon, radius), attente = () => { startLoading(); st.err = ''; draw(); };
+    const patience = garde && !quick ? setTimeout(() => { if (st.run === run) attente(); }, 400) : 0;
+    if (garde) draw(); else if (!quick) attente();
     try {
+      const membres = loadMembres(lat, lon, radius, run); // au-dessus de la liste : attendus un peu, pour ne pas la faire descendre
       const list = quick || await findShops(lat, lon, radius);
       if (st.run !== run) return; // une autre recherche a été lancée entre-temps : c'est elle qui affichera sa liste
-      st.shops = list; await loadCurated(); loadVotes(st.shops);
+      await Promise.all([loadCurated(), Promise.race([membres, new Promise(r => setTimeout(r, 400))])]);
+      if (st.run !== run) return;
+      st.shops = list; loadVotes(st.shops);
     } catch (e) {
       if (st.run !== run) return;
       await loadCurated();
       const old = fromCache(lat, lon, radius, true); if (old) st.shops = old; // la dernière liste connue de cet endroit, même ancienne
       st.err = navigator.onLine === false ? 'Pas de connexion. Les boutiques déjà cherchées restent visibles hors connexion.' : 'La liste des boutiques ne s’est pas chargée. Réessaie dans une minute.';
     }
+    clearTimeout(patience);
     if (st.run !== run) return;
-    st.loading = false; draw();
+    st.loading = st.tard = false; draw();
   }
-  async function searchCity(q) {
+  async function searchCity(q, nom = q) {
     q = (q || '').trim(); if (!q) return;
     if (Date.now() - st.last < 1500) return; // règle Nominatim : pas plus d'une requête par seconde
-    st.last = Date.now(); startLoading(); st.err = ''; st.places = null; draw();
+    st.last = Date.now(); vers({ name: nom, label: nom });
     try {
       const places = await geocode(q);
-      if (!places.length) { st.loading = false; st.err = 'Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».'; draw(); return; }
+      if (!places.length) { fini(); st.err = 'Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».'; draw(); return; }
       st.places = places.length > 1 ? places : null;
       pickPlace(places[0]);
-    } catch (e) { st.loading = false; st.err = 'La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.'; draw(); }
+    } catch (e) { fini(); st.err = 'La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.'; draw(); }
+  }
+  // La destination s'affiche dès l'appui, et l'attente est à la place de la liste : rien ne descend quand les boutiques arrivent
+  function vers(but) { st.but = but; st.run = null; st.tard = st.autre = false; startLoading(); st.err = ''; st.places = null; draw(); }
+  function fini() { st.loading = false; st.but = null; }
+  /* Boutiques des membres CallIt!, vérifiées par l'équipe (16/12/2026, outils/supabase/boutiques-profil.sql) : placées au centre de leur
+     ville, elles ouvrent le profil de la boutique (ses lives, ses réseaux). Table absente ou hors connexion : rien ne s'affiche. */
+  function loadMembres(lat, lon, radius, run) {
+    return rpc('sl_boutiques_pres', { p_lat: lat, p_lon: lon, p_km: radius }).then(rows => { if (st.run !== run) return; const avant = st.membres || []; st.membres = Array.isArray(rows) ? rows : null; if (!st.loading && st.membres && String(avant.map(b => b.user_id)) !== String(st.membres.map(b => b.user_id))) draw(); });
   }
   function pickPlace(p) {
     V.trip = { name: p.name, label: p.label || p.name, lat: p.lat, lon: p.lon, cc: p.cc, mine: !!p.mine, at: today() };
-    saveV(); st.shops = null; loadTrip();
+    saveV(); st.but = null; st.shops = st.membres = null; loadTrip();
   }
   function aroundMe() {
     if (!navigator.geolocation) { st.err = 'Ton appareil ne donne pas sa position.'; draw(); return; }
-    startLoading(); st.err = ''; st.places = null; draw();
+    vers({ name: '', label: tr('Autour de moi'), mine: true });
     navigator.geolocation.getCurrentPosition(pos => {
       const lat = R2(pos.coords.latitude), lon = R2(pos.coords.longitude);
       // Les boutiques sont cherchées tout de suite ; le nom de la ville arrive en même temps et s'ajoute ensuite
@@ -230,22 +256,22 @@
         V.trip.name = r.name; V.trip.label = F('Autour de moi ({0})', r.name); V.trip.cc = r.cc; saveV();
         if (!st.loading) draw(); else { const w = document.getElementById('vywhere'); if (w) w.textContent = V.trip.label; }
       });
-    }, () => { st.loading = false; st.err = 'Position refusée ou indisponible. Tape plutôt le nom de la ville.'; draw(); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    }, () => { fini(); st.err = 'Position refusée ou indisponible. Tape plutôt le nom de la ville.'; draw(); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   }
 
   /* ---------- Profil : fiches CallIt! + étiquettes de l'utilisateur ---------- */
   // Villes au même nom des deux côtés de l'Atlantique (Boston, Paris au Texas…) : une fiche des États-Unis ne sort que pour un voyage aux États-Unis, et inversement.
-  const sameSide = c => !V.trip || !V.trip.cc || (c.cc === 'us') === (V.trip.cc === 'US');
+  const sameSide = (c, l = V.trip) => !l || !l.cc || (c.cc === 'us') === (l.cc === 'US');
   function curatedHere() {
     if (!CURATED || !V.trip) return [];
     const n = norm(V.trip.name + ' ' + V.trip.label);
     return (CURATED.shops || []).filter(c => sameSide(c) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
   }
   // Fiche CallIt! d'une boutique OpenStreetMap : même nom, dans la même ville (la ville cherchée ou celle de la boutique)
-  function curatedFor(s) {
+  function curatedFor(s, l = V.trip) { // l : la ville cherchée
     if (!s || !CURATED) return null;
-    const where = norm([V.trip && V.trip.name, V.trip && V.trip.label, s.city, s.addr].filter(Boolean).join(' '));
-    return (CURATED.shops || []).find(c => sameSide(c) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
+    const where = norm([l && l.name, l && l.label, s.city, s.addr].filter(Boolean).join(' '));
+    return (CURATED.shops || []).find(c => sameSide(c, l) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
   }
   function tagsOf(s, cur) {
     const set = new Set([...(cur ? cur.tags : []), ...((marks[s.id] && marks[s.id].tags) || []), ...Object.keys(tagCounts(s)).filter(k => tagCounts(s)[k] > 0)]);
@@ -368,11 +394,11 @@
   function loader(t) {
     const who = V.wk ? 'voyageuse' : 'voyageur';
     const city = t && !t.mine ? t.name : '';
-    return `<div class="pad"><div class="vy-load" role="status" aria-live="polite">
+    return `<div class="pad"><div class="vy-load${st.tard ? ' tard' : ''}" role="status" aria-live="polite">
       <div class="vy-scene" aria-hidden="true">
-        <div class="vy-planet"><img src="img/voyage/planete.png" alt="" width="96" height="96"><span class="vy-pflag"></span><span class="vy-pflag b"></span></div>
+        <div class="vy-planet"><img src="${surSite('img/voyage/')}planete.png" alt="" width="96" height="96"><span class="vy-pflag"></span><span class="vy-pflag b"></span></div>
         <div class="vy-walker ${who}"></div>
-        <img class="vy-fly" src="img/voyage/carte.png" alt=""><img class="vy-fly b" src="img/voyage/carte.png" alt="">
+        <img class="vy-fly" src="${surSite('img/voyage/')}carte.png" alt=""><img class="vy-fly b" src="${surSite('img/voyage/')}carte.png" alt="">
       </div>
       <p class="vy-load-txt" id="vyloadtxt">${esc(city ? F('En route pour {0}…', city) : tr('Je cherche les boutiques autour de toi…'))}</p></div></div>`;
   }
@@ -393,6 +419,9 @@
     const sub = tr(kindLabel(s)) + (s.d != null ? ' · ' + km(s.d) + ' ' + tr(V.trip && V.trip.mine ? 'de toi' : 'du centre') : '');
     return `<a class="line vy-shop vy-${lv}" href="#/boutique/${encodeURIComponent(s.id)}"><span class="vy-pin" title="${esc(tr(LEVEL[lv]))}"><span class="sr">${esc(tr(LEVEL[lv]))}</span>${PIN}</span><span class="mid"><b data-noi18n>${esc(s.name)}</b><span data-noi18n>${esc(sub)}${s.addr ? ' · ' + esc(s.addr) : ''}</span>${tg.length || cur ? `<span class="vy-tags">${cur ? '<span class="vy-tag callit">Repérée par CallIt!</span>' : ''}${tg.slice(0, 4).map(badge).join('')}</span>` : ''}</span>${m && m.visited ? `<span class="vy-stamped" title="Tamponnée">${STAMP}</span>` : ''}</a>`;
   }
+  function membreRow(b) {
+    return `<a class="line vy-shop vy-oui" href="#/salles/u/${encodeURIComponent(b.user_id)}"><span class="vy-pin">${PIN}</span><span class="mid"><b data-noi18n>${esc(b.nom)}</b><span data-noi18n>${esc(b.ville)}${b.pseudo ? ' · ' + esc(b.pseudo) : ''}</span><span class="vy-tags"><span class="vy-tag callit">✓ ${esc(tr('Boutique'))} CallIt!</span></span></span></a>`;
+  }
   function curatedRow(c) {
     return `<a class="line vy-shop" href="#/boutique/${encodeURIComponent(c.id)}"><span class="vy-pin">${PIN}</span><span class="mid"><b data-noi18n>${esc(c.name)}</b><span data-noi18n>${esc(c.city)}</span><span class="vy-tags"><span class="vy-tag callit">Repérée par CallIt!</span>${c.tags.map(id => TAG[id]).filter(Boolean).slice(0, 3).map(badge).join('')}</span></span></a>`;
   }
@@ -409,35 +438,36 @@
   }
   function passport() {
     const stamps = Object.entries(marks).filter(([, m]) => m.visited && m.snap).sort((a, b) => b[1].visited.localeCompare(a[1].visited));
-    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Touche « Tamponner mon passeport » sur la fiche d’une boutique quand tu y passes. Ton passeport reste sur ton appareil.</p>`;
+    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Tamponne ton passeport sur la fiche d’une boutique quand tu y passes.</p>`;
     const cities = new Set(stamps.map(([, m]) => norm(m.snap.city || '')).filter(Boolean));
     return `<div class="sect between"><h2 class="h2">Mon passeport</h2><span class="sub">${esc(F(stamps.length > 1 ? '{0} boutiques' : '{0} boutique', stamps.length))}${cities.size ? ' · ' + esc(F(cities.size > 1 ? '{0} villes' : '{0} ville', cities.size)) : ''}</span></div>
       <div class="vy-pass">${stamps.slice(0, 24).map(([id, m]) => `<a class="vy-stamp" href="#/boutique/${encodeURIComponent(id)}"><b data-noi18n>${esc(m.snap.name)}</b><span>${esc(m.snap.city || '')}</span><span>${esc(fdateShort(m.visited))}</span></a>`).join('')}</div>`;
   }
   function viewVoyage() {
-    const t = V.trip, list = st.shops || [];
+    const t = V.trip, vu = (st.loading && st.but) || t, list = st.shops || [], attend = st.loading || (t && !st.shops && !st.err);
     // Toutes les boutiques utiles, les plus sûres d'abord, puis les plus proches ; « pas de cartes » à la fin
     const lv = new Map(list.map(s => [s.id, certainty(s)]));
     const shown = list.slice().sort((a, b) => RANK[lv.get(a.id)] - RANK[lv.get(b.id)] || a.d - b.d);
     const cur = curatedHere(), unmatched = cur.filter(c => !list.some(s => (c.match || []).some(m => norm(s.name).includes(m))));
     let body = '';
-    if (st.loading) body = loader(t);
+    if (st.loading) body = loader(vu);
     else if (t && st.shops) {
       body = `<div class="sect between"><h2 class="h2">${esc(t.mine ? tr('Boutiques autour de moi') : F('Boutiques à {0}', t.name))}</h2><span class="sub">${esc(F(shown.length > 1 ? '{0} trouvées' : '{0} trouvée', shown.length))}</span></div>
       <div class="pad vy-bar"><div class="chips">${[2, 5, 15].map(r => `<button class="chip ${V.radius === r ? 'on' : ''}" data-act="vyradius" data-v="${r}">${r} km</button>`).join('')}</div><div class="vy-legend"><span class="vy-oui"><i></i>Sûr</span><span class="vy-peut"><i></i>À vérifier</span></div></div>
+      ${(st.membres || []).length ? `<div class="list vy-membres">${st.membres.map(membreRow).join('')}</div>` : ''}
       <div class="list">${shown.map(shopRow).join('') || `<div class="note">${esc(tr('Aucune boutique trouvée dans ce rayon. Essaie un rayon plus large.'))}</div>`}</div>
       ${unmatched.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><p class="pad small" style="margin:0 0 8px">Pas encore placées sur la carte : la fiche ouvre leur recherche dans Google Maps.</p><div class="list">${unmatched.map(curatedRow).join('')}</div>` : ''}
       <p class="pad small" style="margin-top:12px">Une boutique manque ? Tout le monde peut l’ajouter sur <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>, elle apparaîtra ici.</p>`;
-    } else if (t && !st.err) { if (!st.pending) { st.pending = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); } body = loader(t); }
+    } else if (t && !st.err) { if (!st.pending) { st.pending = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); } st.tard = true; body = loader(t); }
     return `<div class="top top-start">${backBtn()}<h1 class="title">En voyage</h1></div>
-    <form class="pad vy-form" id="vyform" role="search" style="padding-top:4px"><label for="vyq" class="sr">Ville</label><div class="searchrow"><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Où pars-tu ? Rome, Tokyo, Lyon…'))}" value="${t && !t.mine ? esc(t.name) : ''}"><button class="btn small primary" type="submit">Chercher</button></div>
+    <form class="pad vy-form" id="vyform" role="search" style="padding-top:4px"><label for="vyq" class="sr">Ville</label><div class="searchrow"><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Où pars-tu ? Rome, Tokyo, Lyon…'))}" value="${vu && !vu.mine ? esc(vu.name) : ''}"><button class="btn small primary" type="submit">Chercher</button></div>
     <button type="button" class="btn small vy-me" data-act="vyme">${PIN} Autour de moi</button></form>
-    ${st.places && !st.loading ? `<div class="pad small" style="margin-top:8px">Pas cette ville ? <span class="chips wrap" style="margin-top:6px">${st.places.slice(1).map((p, i) => `<button class="chip" data-act="vyplace" data-v="${i + 1}" data-noi18n>${esc(p.label)}</button>`).join('')}</span></div>` : ''}
-    ${st.err ? `<div class="pad" style="margin-top:10px"><div class="note" role="alert">${esc(tr(st.err))}${t ? ' <button class="btn small" data-act="vyretry" style="margin-top:8px">Réessayer</button>' : ''}</div></div>` : ''}
     ${st.err && t && !st.shops && cur.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><div class="list">${cur.map(curatedRow).join('')}</div>` : ''}
-    ${t ? `<p class="pad small" style="margin:10px 0 0" data-noi18n>${PIN} <span id="vywhere">${esc(t.label)}</span></p>` : `<div class="pad vy-idees"><p class="vy-idees-t">${tr('Les boutiques de cartes autour d’une ville, avec leur profil CallIt! et l’avis des visiteurs.')}</p><div class="chips wrap">${['Paris', 'Rome', 'Londres', 'Tokyo', 'Milan', 'Lyon', 'Barcelone', 'New York'].map(v => `<button type="button" class="chip" data-act="vyville" data-v="${v}">${PIN} ${tr(v)}</button>`).join('')}</div></div>`}
-    ${body}${currencyBox()}${passport()}
-    <p class="pad small" style="margin-top:18px">Données des boutiques : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL) et <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.</p>
+    ${vu ? '' : `<div class="pad vy-idees"><p class="vy-idees-t">${tr('Les boutiques de cartes autour d’une ville, avec leur profil CallIt! et l’avis des visiteurs.')}</p><div class="chips wrap">${['Paris', 'Rome', 'Londres', 'Tokyo', 'Milan', 'Lyon', 'Barcelone', 'New York'].map(v => `<button type="button" class="chip" data-act="vyville" data-v="${v}">${PIN} ${tr(v)}</button>`).join('')}</div></div>`}
+    ${st.err ? `<div class="pad" style="margin-top:10px"><div class="note" role="alert">${esc(tr(st.err))}${t ? ' <button class="btn small" data-act="vyretry" style="margin-top:8px">Réessayer</button>' : ''}</div></div>` : ''}
+    ${vu ? `<div class="pad small vy-ou"><span class="vy-ou-n" data-noi18n>${PIN} <span id="vywhere">${esc(vu.label)}</span></span>${st.places ? `<button class="linkbtn small" data-act="vyautre" aria-expanded="${st.autre}">Pas cette ville ?</button>` : ''}</div>${st.places && st.autre ? `<div class="pad chips wrap vy-autres">${st.places.slice(1).map((p, i) => `<button class="chip" data-act="vyplace" data-v="${i + 1}" data-noi18n>${esc(p.label)}</button>`).join('')}</div>` : ''}` : ''}
+    ${body}${attend ? '' : currencyBox()}${passport()}
+    <p class="pad small" style="margin-top:18px">Données des boutiques : © les contributeurs d’${UI === 'fr' ? '' : ' '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL) et <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.</p>
     <p class="pad small">Tu tiens une boutique de cartes ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter ta fiche.</p>${tabs('')}`;
   }
 
@@ -466,7 +496,7 @@
     const s = findShop(id);
     if (!s) {
       if (!CURATED) loadCurated().then(draw);
-      return `<div class="top">${backBtn()}</div><div class="pad"><div class="note">${esc(tr(CURATED ? 'Cette boutique n’est plus dans les recherches gardées sur l’appareil. Cherche à nouveau la ville.' : 'Chargement…'))}</div><a class="btn small" style="margin-top:12px" href="#/voyage">En voyage</a></div>${tabs('')}`;
+      return `<div class="top">${backBtn()}<h1 class="title">Boutique</h1></div><div class="pad"><div class="note">${esc(tr(CURATED ? 'Cette boutique n’est plus dans les recherches gardées sur l’appareil. Cherche à nouveau la ville.' : 'Chargement…'))}</div><a class="btn small" style="margin-top:12px" href="#/voyage">En voyage</a></div>${tabs('')}`;
     }
     const cur = cur0 || curatedFor(s), tg = tagsOf(s, cur), m = marks[s.id] || { tags: [] }, h = parseHours(s.hours);
     // Alerte fiabilité : seulement si au moins 2 visiteurs la donnent (ou moi, ou la fiche CallIt!)
@@ -490,7 +520,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ${s.curatedOnly ? '<p class="small">Tes étiquettes restent sur ton appareil.</p>' : `<p class="small">Tes étiquettes sont partagées avec les autres collectionneurs, sans ton nom.</p>${writeBox(s)}`}
     <button class="btn ${m.visited ? '' : 'primary'}" data-act="vystamp" data-id="${esc(s.id)}" style="margin-top:6px">${STAMP}&nbsp; ${m.visited ? esc(F('Tamponnée le {0} (retirer)', fdateShort(m.visited))) : esc(tr('Tamponner mon passeport'))}</button></div>
     <p class="pad small" style="margin-top:18px">Tu tiens cette boutique ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter sa fiche.</p>
-    ${!s.curatedOnly ? (s.src === 'ov' ? '<p class="pad small">Données : <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (licence CDLA Permissive 2.0).</p>' : '<p class="pad small">Données : © les contributeurs d’<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL).</p>') : ''}${tabs('')}`;
+    ${!s.curatedOnly ? (s.src === 'ov' ? '<p class="pad small">Données : <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (licence CDLA Permissive 2.0).</p>' : '<p class="pad small">Données : © les contributeurs d’' + (UI === 'fr' ? '' : ' ') + '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL).</p>') : ''}${tabs('')}`;
   }
 
   /* ---------- Itinéraire : l'utilisateur choisit son appli (Google Maps, Waze, Plans…) ---------- */
@@ -513,16 +543,25 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
   // Boîte qui s'ouvre (« Un scellé », 06/12/2026 : Jérémie préfère une boîte à un booster, en ambre)
   const BOITE_SCELLE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
+  const CLASSEUR = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5h12.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5z"/><path d="M8.5 4.5v15M3.5 8h3M3.5 12h3M3.5 16h3"/><path d="M11.5 8.2h4.5v6.3h-4.5z"/></svg>';
   function openScanChoice() {
     closeMenu();
     if (document.querySelector('dialog[open] .dw-scan')) return; // déjà ouverte (deux clics, ou deux écouteurs)
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Scanner…</b><div class="dw-scan${PKM ? ' trois' : ''}"><a class="dw-tile" href="#/scanner" data-carte><span class="hl-sw" style="background:#0a7a44">${icon('camera', 22)}</span><b>Une carte</b><span>${PKM ? 'Sa cote, son centrage et son état.' : 'Recto, verso, détails : sa cote, son centrage et son état.'}</span></a><a class="dw-tile" href="#/scan"><span class="hl-sw sw-noir" style="background:#16161a">${icon('deck', 22)}</span><b>Un album</b><span>${PKM ? 'Page par page, dans ta collection.' : 'Page par page, tout va dans ta collection.'}</span></a>${PKM ? `<a class="dw-tile" href="#/scanner-scelle"><span class="hl-sw sw-ambre">${BOITE_SCELLE}</span><b>Un scellé</b><span>Boîte, booster, blister : sa cote.</span></a>` : ''}</div>${GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo : coche les cartes d’une extension.</span></a>` : ''}<button class="btn small" value="" style="align-self:center">Annuler</button></form>`;
+    // Deux parties (24/12/2026, Jérémie : « on séparerait les ajouts des analyses ») : analyser une carte, recto puis verso, ou ajouter
+    // sans verso ni analyse. L'analyse est la première (28/12/2026 : venu de l'accueil pour l'analyser, il a touché « Des cartes »). L'album et les scellés n'existent que pour Pokémon : les autres jeux gardent la carte et le set.
+    const tuile = (attr, sw, img, titre, txt) => `<a class="dw-tile" ${attr}><span class="hl-sw ${sw}">${img}</span><b>${titre}</b><span>${txt}</span></a>`;
+    const ajouter = PKM ? `<h2>Ajouter à ma collection</h2><div class="dw-scan trois">${tuile('href="#/scan" data-cartes', 'sw-noir', icon('deck', 22), 'Des cartes', 'À la suite, sans analyse.')}${tuile('href="#/classeurs" data-classeur', 'sw-classeur', CLASSEUR, 'Un classeur', 'Chaque carte à sa place.')}${tuile('href="#/scanner-scelle"', 'sw-ambre', BOITE_SCELLE, 'Un scellé', 'Boîte, booster, blister.')}</div>` : '';
+    const set = GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo, en cochant ses cartes.</span></a>` : '';
+    const analyser = `<a class="dw-tile dw-ana" href="#/scanner" data-carte><span class="hl-sw sw-vert">${icon('camera', 22)}</span><span class="dw-t"><b>Analyser une carte</b><span>Sa cote, son centrage et son état.</span></span></a>`;
+    d.innerHTML = `<form class="sheet-in dw-choix" method="dialog" tabindex="-1" autofocus>${analyser}${ajouter}${set}<button class="btn small" value="">Annuler</button></form>`;
     document.body.appendChild(d);
     if (typeof i18nApply === 'function') i18nApply(d);
     d.addEventListener('click', e => {
       const a = e.target.closest('a[href]'); if (!a) return;
-      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) { e.preventDefault(); render(); } }
+      if (a.hasAttribute('data-carte')) { if (window.CallItScanner) CallItScanner.neuf(''); if (/^#\/scanner(\?|$)/.test(location.hash)) { e.preventDefault(); render(); } if (window.CallItScanner && CallItScanner.photoDirecte) setTimeout(() => CallItScanner.photoDirecte(), 30); }
+      else if (a.hasAttribute('data-cartes') && window.CallItScanAlbum) { e.preventDefault(); setTimeout(() => CallItScanAlbum.cartes(), 0); }
+      else if (a.hasAttribute('data-classeur') && window.CallItClasseurs && CallItClasseurs.choisirScan) { e.preventDefault(); setTimeout(() => CallItClasseurs.choisirScan(), 0); }
       setTimeout(() => d.close(), 0);
     });
     d.addEventListener('close', () => d.remove());
@@ -574,34 +613,37 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Quiz sur les cartes (quiz.js, 06/12/2026) : un chronomètre
   const QUIZ_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5"/></svg>';
   window.CallItMenuMaj = () => { if (drawer) { const d = drawer.querySelector('.dw'); if (d) d.innerHTML = menuItems(); } };
+  const livesAnnonces = () => { try { const c = JSON.parse(localStorage.getItem('callit.v1.livesCache') || 'null'); return !!(c && Array.isArray(c.l) && c.l.length); } catch (e) { return false; } };
   function menuItems() {
     // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
     // (Ma collection, Profil) ; le menu garde « Mon profil » en haut (demande de Jérémie), puis les outils et l'aide.
+    // Rangement du 17/12/2026 (Jérémie : « ce qui est rangé dans les outils ne me semble pas être des outils ») :
+    // « Outils » = ce qui sert à faire quelque chose avec une carte ; « Découvrir » = ce qui se lit ou se joue.
     const tools = [
-      // Parcours carte unique (29/11/2026) : « Scanner » donne la carte, sa cote, le centrage et l'état sur un seul résultat
-      // (ma-carte.js). « Mesurer le centrage » et « Analyser la carte » n'ont plus d'entrée : ils sont dans ce résultat.
       ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
-      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
+      ['#/live', 'Mode Live', LIVE_DOT, null],
+      ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
       ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
-      // Ma salle 3D : dans Mon profil et en tuile sur l'accueil (05/12/2026)
     ];
     const buy = [
-      ['#/live', 'Mode Live', LIVE_DOT, null],
-      // « Mes enchères » cachée en attendant l'accès eBay (27/11/2026) : la page reste à #/encheres
-      ['#/annonce', 'Vérifier une annonce eBay', GAVEL, '#b4232a'],
+      // Boutique 3D (23/12/2026) : les scellés en rayon, et où les acheter (boutique-3d.js)
+      ...(window.CallItBoutique3D && CallItBoutique3D.dispo() ? [['#/boutique-3d', 'Boutique 3D', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 12v8h14.4v-8M10 20v-4.5h4V20"/><path d="M4.6 4h14.8L21.5 9a3.1 3.1 0 0 1-6.3.4 3.2 3.2 0 0 1-6.4 0A3.1 3.1 0 0 1 2.5 9z"/></svg>', 'calme:#3a6ea5']] : []),
+      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
+      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
+      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
       ['#/voyage', 'En voyage', globe(18), 'calme:#0a7a44'],
-      // Calendrier des sorties (sorties.js, 30/11/2026)
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : [])
+      ...(livesAnnonces() ? [['#/lives', 'Lives à venir', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5"/><circle cx="12" cy="12.5" r="2.2" fill="currentColor" stroke="none"/></svg>', 'calme:#b4232a']] : []),
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
       ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
       // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
       ['#/gratuit', 'Pourquoi c’est gratuit ?', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 20V7M12 7H8a2 2 0 1 1 0-4c3 0 4 4 4 4zM12 7h4a2 2 0 1 0 0-4c-3 0-4 4-4 4z"/></svg>', 'green'],
-      ['#/signaler', 'Signaler un bug', '<svg class="nofix" width="20" height="20" viewBox="0 0 24 24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V4" fill="none" stroke="currentColor"/><path d="M4 5h11l-1.5 3.5L15 12H4z" fill="#b4232a" stroke="#b4232a"/></svg>', 'soft'],
+      ['#/signaler', 'Nous écrire', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.9-3.2A7.5 7.5 0 1 1 20.5 11.5z"/><path d="M9.5 11.5h7M9.5 14.5h4"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
     ];
+    // One Piece, Yu-Gi-Oh!, Digimon… : aucun illustrateur dans la base, la page s'ouvrait vide (24/12/2026)
+    const utile = x => x[0] !== '#/illustrateurs' || !(DB && DB.ills && !DB.ills.length);
     const sw = (ic, c) => !c ? `<span class="dw-live">${ic}</span>` : /^calme:/.test(c) ? `<span class="hl-sw sw-calme" style="--c:${c.slice(6)}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw" style="background:${c}">${ic}</span>`;
     const row = ([h, n, ic, c, tag]) => h === 'scan'
       ? `<button class="dw-item dw-toggle" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c)}<b>${esc(n)}</b></button>`
@@ -609,42 +651,12 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return `<div class="dw-head">${logo(26)}<button class="iconbtn" data-act="vymenuclose" aria-label="Fermer le menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
       ${carteMoi()}
       ${tools.length ? `<div class="dw-sec">Outils</div>${tools.map(row).join('')}` : ''}
-      <div class="dw-sec">Acheter</div>${buy.map(row).join('')}
+      <div class="dw-sec">Découvrir</div>${buy.filter(utile).map(row).join('')}
       <div class="dw-sec">Aide</div>${mine.map(row).join('')}
       <div class="dw-item dw-siderow"><b>Menu</b><div class="dw-side" role="group" aria-label="Côté du menu"><button data-act="vymenuside" data-side="g" class="${menuRight() ? '' : 'on'}" aria-pressed="${!menuRight()}">Gauche</button><button data-act="vymenuside" data-side="d" class="${menuRight() ? 'on' : ''}" aria-pressed="${menuRight()}">Droite</button></div></div>`;
   }
-  /* Tuiles « Tout CallIt! » de l'accueil (29/11/2026) : 8 fonctions (7 sans la salle 3D) avec les mêmes logos que ce menu. « Masquer » les retire
-     (elles restent ici, et reviennent dans Réglages > Affichage). */
   // Picto de la salle 3D (29/11/2026) : un petit tableau, un grand à droite avec une carte, un banc, une plante en pot (sans symétrie : sinon on y voit un visage)
   const CUBE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g></svg>';
-  function tuiles() {
-    // Tuiles sans doublons (05/12/2026) : ni ce qui est dans la barre du bas (Ma collection, Social, Recherche, Profil avec
-    // Mes envies), ni le Scanner et le Live qui ont leur bouton en haut de l'accueil
-    const t = [
-      ['#/annonce', 'Vérifier une annonce', GAVEL, '#b4232a'],
-      ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE, '#7a3a44']] : []),
-      ...(PKM ? [['#/indices', 'Indices de prix', icon('chart', 18), 'green']] : []),
-      ['#/illustrateurs', 'Illustrateurs', PAINTING, 'paint'],
-      ...(GAME !== 'sport' ? [['#/quiz', 'Quiz', QUIZ_IC, 'calme:#6b4fa3']] : []),
-      ...(GAME !== 'sport' ? [['#/sorties', 'Sorties', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>', 'calme:#a87412']] : []),
-      ['#/voyage', 'En voyage', globe(18), '#0a7a44'],
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : [])
-    ];
-    // Pas de trou dans la grille de 4 (Jérémie, 05/12/2026 : « on a perdu un petit bloc sur les 8 ? ») : on complète avec
-    // les raccourcis de Mon profil, dans cet ordre
-    const extra = [['#/envies', 'Mes envies', HEART_RED, 'soft'],
-      ['#/analyses', 'Mes analyses', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', '#3a6ea5'],
-      ['#/preferes', 'Mes préférés', '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg>', '#c58a12']];
-    while (t.length % 4 && extra.length) t.push(extra.shift());
-    // Couleurs calmes (29/11/2026, Jérémie : « bcp mieux ») : seul « Scanner » est un carré vert plein ; les autres ont un fond
-    // clair et leur logo en couleur (règle 60-30-10)
-    const sw = (ic, c0, h, c = String(c0).replace(/^calme:/, '')) => h === 'scan' ? `<span class="hl-sw" style="background:${c}">${ic}</span>` : c === 'soft' || c === 'paint' || c === 'green' ? `<span class="hl-sw sw-${c}">${ic}</span>` : `<span class="hl-sw sw-calme" style="--c:${c}">${ic}</span>`;
-    const tile = ([h, n, ic, c]) => h === 'scan'
-      ? `<button type="button" class="tc-t" data-act="vyscan" aria-haspopup="dialog">${sw(ic, c, h)}<span>${esc(tr(n))}</span></button>`
-      : `<a class="tc-t" href="${h}">${sw(ic, c, h)}<span>${esc(tr(n))}</span></a>`;
-    return `<section class="tc" aria-label="${esc(tr('Tout CallIt!'))}"><div class="tc-h"><h2 class="h2">${esc(tr('Tout CallIt!'))}</h2><button type="button" class="tc-x" data-act="vytuilesx">${esc(tr('Masquer'))}</button></div><div class="tc-g">${t.map(tile).join('')}</div></section>`;
-  }
-  window.CallItTuiles = tuiles;
   let drawer = null;
   // Côté du menu (gauche par défaut), gardé sur l'appareil
   const menuRight = () => { try { return localStorage.getItem('callit-menu-cote') === 'd'; } catch (e) { return false; } };
@@ -714,16 +726,16 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     // « Scanner » mène tout droit à l'écran Recto / Verso / Détails (Jérémie, 30/11/2026 : il arrivait sur la fiche de la carte
     // au lieu de pouvoir mesurer et analyser). L'album reste en lien sur cet écran.
     else if (a === 'vyscan') openScanChoice();
-    else if (a === 'vytuilesx') { S.tuiles = false; saveS(); render(); toast(tr('Tuiles masquées. Elles reviennent dans Réglages > Affichage.')); }
     else if (a === 'vyme') aroundMe();
-    else if (a === 'vyville') { const i = document.getElementById('vyq'); if (i) i.value = el.dataset.v; searchCity(el.dataset.v); }
+    else if (a === 'vyville') { const v = tr(el.dataset.v), i = document.getElementById('vyq'); if (i) i.value = v; searchCity(el.dataset.v, v); }
+    else if (a === 'vyautre') { st.autre = !st.autre; draw(); }
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
     else if (a === 'vyretry') { st.err = ''; loadTrip(); }
-    else if (a === 'vyradius') { V.radius = +el.dataset.v; saveV(); st.shops = null; loadTrip(); }
+    else if (a === 'vyradius') { V.radius = +el.dataset.v; saveV(); loadTrip(true); }
     else if (a === 'vyreport') reportComment(el.dataset.v, el.dataset.id);
     else if (a === 'vyunsay') { const f = el.closest('form'), s = f && findShop(f.dataset.id); if (s) sendComment(s, ''); }
     else if (a === 'vycartes') { const s = findShop(el.dataset.id); if (s) sendVote(s, el.dataset.v === '1'); }
-    else if (a === 'vyplace') { const p = st.places && st.places[+el.dataset.v]; if (p) { st.places = null; pickPlace(p); } }
+    else if (a === 'vyplace') { const p = st.places && st.places[+el.dataset.v]; if (p) { st.places = null; st.autre = false; pickPlace(p); } }
     else if (a === 'vytag') {
       const s = findShop(el.dataset.id); if (!s) return;
       const m = mark(s), v = el.dataset.v; m.tags = (m.tags || []).includes(v) ? m.tags.filter(x => x !== v) : [...(m.tags || []), v];
@@ -746,6 +758,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
 
     top.insertAdjacentHTML(menuRight() ? 'beforeend' : 'afterbegin', MENU_BTN);
   }
+  window.CallItMenuBtn = addMenuBtn; // pour les écrans dessinés sans passer par ici (sport.js)
   const baseRender = render;
   render = function (keepFocus) {
     if (isVoyage()) {

@@ -7,17 +7,18 @@
      si les prix ou les taux ont changé, l'appli les met à jour sans recharger. Autres données : réseau d'abord.
    - Images des cartes : gardées une fois pour toutes. */
 
-const SITE = '7ddfcc47e'; // numéro de version du site, écrit automatiquement à chaque mise en ligne
+const SITE = 'f372759dc'; // numéro de version du site, écrit automatiquement à chaque mise en ligne
 
 const CODE = 'callit-code-' + SITE, DONNEES = 'callit-donnees', IMG = 'callit-img', PARTAGE = 'callit-partage', EXT = 'callit-ext';
 const RACINE = new URL('./', self.location).href;
 const FIXES = ['./', 'index.html', 'version.json', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png'];
 // Données du premier écran : copie gardée d'abord, relue ensuite. PREVENIR : l'appli les applique sans recharger.
+// data/evol/ : évolutions des prix sur 30 jours (outils/courbes_sets.py), refaites chaque matin.
 // data/appli/ : les bases au format de l'appli (outils/donnees_appli.py) ; IMMUABLE : les images de Magic (deux fichiers,
 // les cartes les plus chères puis les autres), dont le nom change avec le contenu (jamais relues ; les copies d'une version
 // précédente sont effacées quand la nouvelle arrive).
-const VITE = /^data\/(cards|prix|rates)\.json$|^data\/jeux\/[a-z]+\.json$|^data\/appli\/[\w-]+\.json$/;
-const PREVENIR = /^data\/(prix|rates)\.json$/;
+const VITE = /^data\/(cards|prix|rates)\.json$|^data\/(jeux|evol)\/[a-z_]+\.json$|^data\/appli\/[\w-]+\.json$/;
+const PREVENIR = /^data\/(prix|rates|evol\/[a-z_]+)\.json$/;
 const IMMUABLE = /^data\/appli\/([a-z]+)-images-([0-9a-f]+)(?:-[a-z]+)?\.json$/;
 const CODE_EXT = /\.(js|css|woff2|json|svg|png|webmanifest|wasm|traineddata|gz)$/;
 const IMG_HOTES = new Set(['assets.tcgdex.net', 'images.pokemontcg.io', 'cards.scryfall.io', 'en.onepiece-cardgame.com']);
@@ -74,7 +75,7 @@ async function relire(cache, url, copie, prevenir) {
   // Base au format de l'appli qui n'est plus sur le site : copie effacée, l'appli reprendra le fichier d'origine
   if (copie && r.status === 404 && /^data\/appli\//.test(chemin(new URL(url)) || '')) { await cache.delete(url); return null; }
   if (r.status === 304 || (copie && !r.ok)) return null;
-  if (r.ok) { await cache.put(url, r.clone()); await ranger(cache, url); }
+  if (r.ok && await garder(cache, url, r.clone())) await ranger(cache, url);
   if (copie && r.ok && prevenir) {
     const fichier = chemin(new URL(url));
     for (const cl of await self.clients.matchAll({ type: 'window' })) cl.postMessage({ type: 'callit-donnees', fichier });
@@ -98,16 +99,20 @@ async function copieDabord(e, nom, prevenir) {
   return (await suite) || fetch(e.request);
 }
 
+// Garder une copie sans jamais faire échouer la demande : quand la place manque sur l'appareil, le fichier venu du
+// réseau est quand même rendu à l'appli (avant, l'erreur d'écriture était prise pour une panne de réseau).
+async function garder(cache, cle, r) { try { await cache.put(cle, r); return true; } catch (err) { return false; } }
+
 async function reseauDabord(req, nom) {
   const cache = await caches.open(nom);
-  try { const r = await fetch(req); if (r.ok) await cache.put(req.url, r.clone()); return r; }
+  try { const r = await fetch(req); if (r.ok) await garder(cache, req.url, r.clone()); return r; }
   catch (err) { const hit = await cache.match(req.url); if (hit) return hit; throw err; }
 }
 
 async function code(req) {
   const cache = await caches.open(CODE), hit = await cache.match(req.url);
   if (hit) return hit;
-  try { const r = await fetch(req); if (r.ok) await cache.put(req.url, r.clone()); return r; }
+  try { const r = await fetch(req); if (r.ok) await garder(cache, req.url, r.clone()); return r; }
   catch (err) { const old = await caches.match(req.url); if (old) return old; throw err; }
 }
 
@@ -121,7 +126,7 @@ async function pageAppli(req) {
 async function image(req) {
   const cache = await caches.open(IMG), hit = await cache.match(req);
   if (hit) return hit;
-  const r = await fetch(req); if (r.ok) cache.put(req, r.clone()); return r;
+  const r = await fetch(req); if (r.ok) garder(cache, req, r.clone()); return r;
 }
 
 // L'appli demande de garder ce qui sert à l'ouvrir (cartes du jeu choisi, prix, taux, dictionnaire), déjà téléchargé :

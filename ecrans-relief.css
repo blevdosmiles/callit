@@ -31,7 +31,7 @@
 .dp-c { font-size: var(--t-s); color: var(--muted2); }
 .dp-x { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 13px; cursor: pointer; }
 .dp-bar { height: 4px; border-radius: 4px; background: var(--soft); margin: 10px 0 4px; overflow: hidden; }
-.dp-bar i { display: block; height: 100%; background: var(--gain); border-radius: 4px; transition: width .4s ease-out; }
+.dp-bar i { display: block; height: 100%; width: 100%; background: var(--gain); border-radius: 4px; transform: scaleX(0); transform-origin: left center; transition: transform .4s ease-out; }
 .dp-l { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--line-soft); }
 .dp-l:first-of-type { border-top: 0; }
 .dp-l .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -41,7 +41,6 @@
 .dp-l.ok .dp-n { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
 .dp-l.ok b { color: var(--muted2); font-weight: 500; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted2) 50%, transparent); }
 .dp-go { color: var(--muted2); font-size: 22px; line-height: 1; }
-.dp-l:not(.ok):active { transform: scale(.99); }
 @media (min-width: 900px) { .dp { max-width: 640px; } }
 .dp-so { margin-top: 0; }
 .dp-l .grow { flex: 1; }
@@ -71,15 +70,17 @@
 
 /* Onglets qui glissent (onglets.js, 13/12/2026) */
 .og-row > * { position: relative; z-index: 1; }
-.og-row > .og-ghost { position: absolute; z-index: 0; pointer-events: none; }
-.og-cache { background: transparent !important; }
+.og-row > .og-ghost { position: absolute; z-index: 2; overflow: hidden; pointer-events: none; transform-origin: 0 0; }
+.og-calque { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.og-calque > * { position: absolute !important; box-sizing: border-box; margin: 0 !important; background: none !important; border-color: transparent !important; box-shadow: none !important; transition: none !important; }
+.og-attend { background: var(--og-fond) !important; color: var(--og-texte) !important; border-color: var(--og-bord) !important; }
 
 /* Blocs dépliables (13/12/2026) : ils s'ouvrent et se ferment en douceur au lieu de faire sauter la page
    (navigateurs récents ; ailleurs, ouverture immédiate comme avant) */
 @media (prefers-reduced-motion: no-preference) {
   :root { interpolate-size: allow-keywords; }
-  details::details-content { height: 0; overflow: clip; transition: height .25s ease-out, content-visibility .25s allow-discrete; }
-  details[open]::details-content { height: auto; }
+  details:not(.ctr-pli)::details-content { height: 0; overflow: clip; transition: height .25s ease-out, content-visibility .25s allow-discrete; }
+  details:not(.ctr-pli)[open]::details-content { height: auto; }
 }
 
 /* Chargement trop long (attente-max.js, 13/12/2026) */
@@ -276,8 +277,117 @@
 .vx-annonce .vx-bulle { max-width: 150px; }
 /* Mêmes traits que l'écran du centrage : pointillés blancs au bord de la carte, verts à la fin de la bordure, qui dépassent un peu */
 .vx-traits-c { position: absolute; left: 50%; top: 14px; width: 68px; height: 95px; margin-left: -66px; z-index: 3; opacity: 0; animation: var(--d) infinite both vx-reg3; }
-.vx-traits-c i { position: absolute; filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
-.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: 1.5px dashed; transform: translateX(-.75px); }
-.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: 1.5px dashed; transform: translateY(-.75px); }
-.vx-traits-c .o { border-color: #fff; } .vx-traits-c .c { border-color: #22c55e; }
+/* Carte d'un autre format (Yu-Gi-Oh! : 59 × 86 mm) : la carte et ses traits prennent la largeur de son image, au milieu de la place habituelle */
+.vx-annonce .vx-k[style*="--vxw"], .vx-traits-c[style*="--vxw"] { width: var(--vxw); height: 95px; aspect-ratio: auto; margin-left: calc(-66px + (68px - var(--vxw)) / 2); }
+/* Aussi fins que ceux de l'écran (--tw, styles.css) : sur cette carte de 65 px, la bordure d'une Yu-Gi-Oh! ne fait que 2 px (29/12/2026) */
+.vx-traits-c i { position: absolute; filter: drop-shadow(0 0 var(--th) rgba(0, 0, 0, .95)); }
+.vx-traits-c .v { top: -9px; bottom: -9px; width: 0; border-left: var(--tw) solid; border-image: repeating-linear-gradient(to bottom, var(--tl) 0 3px, transparent 3px 5px) 0 0 0 1; transform: translateX(calc(var(--tw) / -2)); }
+.vx-traits-c .h { left: -9px; right: -9px; height: 0; border-top: var(--tw) solid; border-image: repeating-linear-gradient(to right, var(--tl) 0 3px, transparent 3px 5px) 1 0 0 0; transform: translateY(calc(var(--tw) / -2)); }
+.vx-traits-c .o { border-color: #fff; --tl: #fff; } .vx-traits-c .c { border-color: #22c55e; --tl: #22c55e; }
 @media (min-width: 900px) { .vx-traits-c { translate: 0 22px; } }
+
+/* ---------- Audit des animations (13/12/2026) ----------
+   Règle de Jérémie : une carte n'apparaît jamais en fondu ni en transparence, elle se retourne ; et seulement des
+   déplacements et des fondus (transform, opacity), qui restent fluides pendant que l'appli calcule. */
+.vr-c { transform: perspective(600px) translateX(var(--x)) translateY(0) rotate(var(--r)) scale(1) rotateY(0deg); }
+@keyframes vr-entre { from { transform: perspective(600px) translateX(0) translateY(18px) rotate(0deg) scale(.9) rotateY(90deg); } }
+@keyframes vx-k { 0% { transform: perspective(600px) translateY(10px) scale(.95) rotateY(90deg); } 6%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
+@keyframes vx-col-k { 0% { transform: perspective(600px) translateX(-52px) translateY(10px) scale(1) rotate(0deg) rotateY(90deg); } 5%, 63% { transform: perspective(600px) translateX(-52px) translateY(0) scale(1) rotate(0deg) rotateY(0deg); } 75% { transform: perspective(600px) translateX(78px) translateY(18px) scale(.28) rotate(6deg) rotateY(0deg); } 79%, 100% { transform: perspective(600px) translateX(78px) translateY(18px) scale(0) rotate(6deg) rotateY(0deg); } }
+@keyframes vx-ph-k { 0% { transform: perspective(600px) translateY(14px) rotateX(0deg) rotate(-7deg) rotateY(90deg); } 5%, 9% { transform: perspective(600px) translateY(14px) rotateX(0deg) rotate(-7deg) rotateY(0deg); } 25% { transform: perspective(600px) translateY(-14px) rotateX(0deg) rotate(-2deg) rotateY(0deg); } 37% { transform: perspective(600px) translateY(2px) rotateX(46deg) rotate(3deg) rotateY(0deg); } 47%, 94% { transform: perspective(600px) translateY(0) rotateX(0deg) rotate(0deg) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) rotateX(0deg) rotate(0deg) rotateY(-90deg); } }
+@keyframes vx-ph-k3 { 0% { transform: perspective(600px) translateY(10px) scale(1) rotateY(90deg); } 5%, 12% { transform: perspective(600px) translateY(10px) scale(1) rotateY(0deg); } 27% { transform: perspective(600px) translateY(-12px) scale(1.12) rotateY(0deg); } 36% { transform: perspective(600px) translateY(-6px) scale(1.12) rotateY(0deg); } 46%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
+@keyframes vx-cl-k { 0% { transform: perspective(600px) translateX(-90px) translateY(0) rotate(0deg) scale(1) rotateY(90deg); } 6%, 32% { transform: perspective(600px) translateX(-72px) translateY(0) rotate(-4deg) scale(1) rotateY(0deg); } 56%, 94% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(0deg); } 100% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(-90deg); } }
+/* Reflet qui passe sur la carte : la bande glisse (transform) au lieu de déplacer son fond */
+.vx-reflet { inset: 0 auto 0 0; width: 260%; background-size: 100% 100%; background-position: 0 0; transform: translateX(-80%); }
+@keyframes vx-reflet { 0%, 34% { transform: translateX(-80%); } 48%, 100% { transform: translateX(24.6%); } }
+@keyframes vx-reflet-cl { 0%, 56% { transform: translateX(-80%); } 70%, 100% { transform: translateX(24.6%); } }
+@keyframes vx-reflet-gr { 0%, 68% { transform: translateX(-80%); } 82%, 100% { transform: translateX(24.6%); } }
+/* Case du classeur qui s'allume, cœur qui devient rouge, partage qui devient vert, point du chrono : un calque qui apparaît */
+.vx-page > i:nth-of-type(5) { position: relative; animation-name: none; }
+.vx-page > i:nth-of-type(5)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px var(--vert), 0 0 10px rgba(76, 201, 138, .5); opacity: 0; animation: inherit; animation-name: vx-case; }
+@keyframes vx-case { 0%, 50% { opacity: 0; } 56%, 64% { opacity: 1; } 72%, 100% { opacity: 0; } }
+.vx-coeur::before, .vx-share::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; background: #e5484d; opacity: 0; z-index: -1; animation: inherit; animation-name: vx-fond-rouge; }
+.vx-share::before { background: var(--vert); animation-name: vx-fond-vert; }
+.vx-coeur, .vx-share { isolation: isolate; }
+@keyframes vx-coeur { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vx-fond-rouge { 0%, 21% { opacity: 0; } 25%, 100% { opacity: 1; } }
+@keyframes vx-share { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes vx-fond-vert { 0%, 21% { opacity: 0; } 25% { opacity: 1; } 29%, 100% { opacity: 0; } }
+.vx-chrono > i { animation-name: none; }
+.vx-chrono > i::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, .3); opacity: 0; animation: inherit; animation-name: vx-point; }
+@keyframes vx-point { 0%, 66% { opacity: 0; } 70%, 100% { opacity: 1; } }
+/* Ombre sous la carte : flou fixe, seules la taille et l'opacité bougent */
+.vx-photo .vx-ombre { filter: blur(5px); }
+@keyframes vx-ombre3 { 0%, 30% { opacity: 0; transform: translateY(14px) scale(1.25); } 36% { opacity: .5; } 46%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* Logo de l'attente « plus long que prévu » : la nébuleuse glisse derrière (calque déplacé) au lieu de faire défiler son fond */
+.att-logo { background: #0d0b1e; animation: none; isolation: isolate; }
+.att-logo::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 260%; background: url(pages-nebuleuse.webp) center / cover; z-index: -1; animation: att-neb 9s linear infinite; }
+@keyframes att-neb { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(-61.5%) translateY(-2%); } }
+
+/* « La bonne photo » : fond sombre uni derrière la scène, sans nébuleuse (16/12/2026, Jérémie) */
+.ctr-ex-art { background: linear-gradient(170deg, #1d1f29, #111219); overflow: hidden; }
+/* « Mesurer le centrage » avant la photo, sur ordinateur : deux colonnes (les choix à gauche, « La bonne photo » en grand à droite)
+   au lieu d'une bande étroite et d'une page vide (16/12/2026, Jérémie : « très vide sur pc »). */
+@media (min-width: 900px) {
+  .pad.stack:has(> .ctr-ex) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
+  .pad.stack:has(> .ctr-ex) > * { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex { grid-column: 2; grid-row: 1 / span 6; justify-self: stretch; gap: 32px; padding: 24px; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-art { zoom: 1.7; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx { gap: 10px; }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx b { font-size: var(--t-xl); }
+  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx ul { font-size: var(--t-m); gap: 8px; }
+}
+/* Types de carte : un réglage, pas une action. Plus petits et sans fond, pour que seuls « Prendre une photo » et
+   « Choisir dans la galerie » aient l'air de boutons (16/12/2026, Jérémie). */
+.chips.ctr-types .chip { height: 30px; padding: 0 11px; font-weight: 500; background: transparent; border-color: var(--line); color: var(--text2); }
+.chips.ctr-types .chip.on { background: transparent; border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); color: var(--ink); font-weight: 600; }
+/* Les deux actions de la page : de vrais boutons (angles un peu arrondis, plus hauts), pas des pastilles comme les choix
+   Recto / Verso et les types de carte (16/12/2026, Jérémie). */
+.ctr-actions .btn { height: 44px; padding: 0 14px; border-radius: 11px; gap: 8px; }
+/* « C'est bien elle ? » : la question est seule à l'écran, la photo prise à côté de la carte proposée */
+.ctr-demande > :not(.ctr-qui) { display: none !important; }
+.ctr-qui .mc-row { align-items: center; }
+.ctr-qui-ph { width: 76px; aspect-ratio: 63 / 88; object-fit: cover; border-radius: 6px; }
+.ctr-qui-q > span { font-weight: 600; }
+@media (min-width: 900px) { .ctr-qui { max-width: 560px; } }
+
+/* Trait en cours de réglage (16/12/2026, Jérémie : « le faire apparaître différemment ») : il garde sa couleur (blanc = bord,
+   vert = cadre) mais devient plein et fin ; pendant qu'on le déplace, les sept autres s'effacent presque. Pas de clignotement
+   (il cacherait le bord une fois sur deux) ni de jaune (invisible sur la bordure jaune des cartes Pokémon). */
+#ctrwrap .ctr-line { transition: opacity .15s; }
+#ctrwrap .ctr-line.v.sel { border-left: 1px solid; transform: translateX(-.5px); }
+#ctrwrap .ctr-line.h.sel { border-top: 1px solid; transform: translateY(-.5px); }
+#ctrwrap .ctr-line.out.sel { border-color: var(--tb); }
+#ctrwrap .ctr-line.in.sel { border-color: var(--tc); }
+#ctrwrap.ctr-bouge .ctr-line:not(.sel) { opacity: .28; }
+
+/* « La bonne photo » : la carte au milieu du tapis (16/12/2026, Jérémie : « la carte n'est pas centrée sur le tableau »).
+   Le tapis va de 10 à 128 px, la carte de 16 à 91 : tout le groupe descend de 15 px, sur téléphone comme sur ordinateur. */
+.vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre) { translate: 0 15px; }
+@media (min-width: 900px) { .vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre) { translate: 0 15px; } }
+
+/* Question posée juste après la photo : la photo et la carte proposée côte à côte, en grand, la question dessous */
+.ctr-qui-grand { max-width: 520px; width: 100%; margin: 0 auto; padding: 16px; }
+.ctr-qui-grand .mc-row { flex-wrap: wrap; justify-content: center; gap: 12px; }
+.ctr-qui-grand .mc-row > .mc-art { width: calc(50% - 6px); max-width: 220px; flex: none; aspect-ratio: 63 / 88; height: auto; border-radius: 10px; overflow: hidden; }
+.ctr-qui-grand .mc-row > .mc-art .cimg, .ctr-qui-grand .mc-row > .mc-art img { width: 100%; height: 100%; object-fit: cover; }
+.ctr-qui-grand .mc-row > .stack { flex: 1 0 100%; align-items: center; text-align: center; }
+.ctr-qui-grand .ctr-qui-q { justify-content: center; }
+
+/* Carte des petites scènes : jamais le cadre blanc ni la pastille de langue des images « d'une autre langue »
+   (16/12/2026, Jérémie : « l'image est mal découpée ») : la carte remplit toute sa place. */
+.vx-k .cimg, body[data-face="galerie"] .vx-k .cimg { padding: 0; background: none; } /* la marge de 4 px des images de la face Collection (styles.css) passait devant : carte plus petite que sa place, traits du centrage posés 4 px en dehors (29/12/2026, Jérémie) */
+.vx-k .cimg .fallback { display: none; }
+
+/* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026, Jérémie :
+   « pourquoi tu coupes les angles de la carte ? ») */
+.vx-k, .vx-k .cimg, .vx-k .cimg img { border-radius: 4.8% / 3.4%; }
+
+/* « Lecture de la carte… » : un pourcentage et une jauge qui se remplit (16/12/2026 : la barre qui allait et venait est
+   retirée). Les chiffres défilent en transform (app.js ctrLectAnime) : ils avancent même quand l'appli calcule. */
+.ctr-lect-l { display: flex; align-items: center; gap: 10px; }
+.ctr-pc { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+.ctr-pc i { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: -0.1em; font-style: normal; }
+.ctr-pc s { display: block; text-decoration: none; will-change: transform; }
+.ctr-pc s b { display: block; height: 1em; line-height: 1; font-weight: inherit; text-align: right; }
+.ctr-jauge { flex: 1 1 auto; height: 4px; min-width: 60px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, currentColor 14%, transparent); }
+.ctr-jauge span { display: block; height: 100%; border-radius: 2px; background: var(--vert, #0b7a45); transform: scaleX(0); transform-origin: left center; will-change: transform; }

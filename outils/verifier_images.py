@@ -444,7 +444,7 @@ def seconde_source(d, mask, ancien):
 # Une carte n'est reliée que par son produit Cardmarket (le même numéro chez nous et chez eux) ET le même numéro de
 # carte ; les images portant le filigrane d'un autre site sont écartées.
 CC_API = 'https://pokemon.cardcorpus.com/v1/'
-HORS_BASE = collections.defaultdict(set)  # produit Cardmarket → {(image, nom anglais, image d'une autre carte ?)}, rempli par troisieme_source
+HORS_BASE = collections.defaultdict(set)  # produit Cardmarket → {(image, nom anglais, image d'une autre carte ?, catalogue)}, rempli par troisieme_source
 FICHIER_HORS_BASE = 'data/cm_extra_images.json'
 
 
@@ -452,6 +452,15 @@ def num_cc(n):
     """« 001 » → « 1 », « R » → « r », « 001/ADV-P » → « 1 »."""
     n = str(n or '').split('/')[0].strip().lower()
     return re.sub(r'^0+(?=\d)', '', n)
+
+
+def anglaise_si_plusieurs(v, langue):
+    """CardCorpus range la même carte dans chaque langue, avec le même produit Cardmarket : une image par langue. S'il y en
+    a plusieurs, on ne garde que celles de son catalogue anglais (30/12/2026 : Psykokwak McDonald's 2018, écarté car
+    l'image anglaise, l'allemande, l'italienne et l'espagnole étaient prises pour quatre cartes différentes)."""
+    if len({x[0] for x in v}) < 2:
+        return v
+    return {x for x in v if langue(x) == 'english'} or v
 
 
 def troisieme_source(d, a_image, ancien):
@@ -483,13 +492,20 @@ def troisieme_source(d, a_image, ancien):
             for cid, v in (mk.get('cards') or {}).items():
                 if cid in images:
                     for prod in v.get('cardmarket') or []:
-                        par_cm[prod].add(images[cid])
-                        HORS_BASE[prod].add((images[cid][1],) + autre[cid])
+                        par_cm[prod].add(images[cid] + (sid.split('/')[0],))
+                        HORS_BASE[prod].add((images[cid][1],) + autre[cid] + (sid.split('/')[0],))
     out, refus = {}, 0
     for i, c in enumerate(cards):
         if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
             continue
-        ok = {img for n, img in par_cm[c['cm']] if n == num_cc(c['num'])}
+        # Réédition (30th-c) : CardCorpus la range au numéro d'origine imprimé dessus (Lugia 149/147), nous à son rang (029).
+        # Sans ça, elle montrait l'image chinoise de sa jumelle (30/12/2026, Jérémie : « pourquoi il me propose en chinois ? »)
+        orig = REEDITIONS.get(d['sets'][c['s']]['id'], {}).get(c['num']) if d['sets'][c['s']]['reg'] == 'en' else None
+        ok = {(img, l) for n, img, l in par_cm[c['cm']] if n == num_cc(c['num']) or (orig and n == num_cc(orig[1]))}
+        if d['sets'][c['s']]['reg'] == 'en':
+            # L'image déjà affichée reste si elle est toujours l'une des versions de la carte (McDonald's 2024 en français)
+            ok = {x for x in ok if x[0] == vieux.get(str(i))} or anglaise_si_plusieurs(ok, lambda x: x[1])
+        ok = {img for img, _ in ok}
         if len(ok) == 1:
             out[str(i)] = ok.pop()
         else:
@@ -528,10 +544,11 @@ def images_hors_base(chemin='data/cm_extra.json'):
         v = HORS_BASE.get(cm)
         if not v:
             continue
+        v = anglaise_si_plusieurs(v, lambda x: x[3])
         if len({x[0] for x in v}) != 1:
             refus['plusieurs images'] += 1
             continue
-        img, en, autre = next(iter(v))
+        img, en, autre, _ = next(iter(v))
         a, b = nom_simple(nom), nom_simple(en)
         if autre:
             refus['image d’une autre carte'] += 1
@@ -761,7 +778,7 @@ ORDINAIRES = {'Common', 'Uncommon', 'Rare', 'Holo Rare', 'Rare Holo', 'Double ra
               'Holo Rare VSTAR', 'Rare Holo LV.X', 'Rare PRIME', 'LEGEND', 'ACE SPEC Rare', 'Radiant Rare', 'Classic Collection'}
 SPECIALES = {'Illustration rare', 'Special illustration rare', 'Character Rare', 'Character Super Rare', 'Full Art Trainer', 'Ultra Rare',
              'Secret Rare', 'Hyper rare', 'Shiny rare', 'Shiny Ultra Rare', 'Shiny rare V', 'Shiny rare VMAX', 'Mega Hyper Rare',
-             'Mega Attack Rare', 'Black White Rare', 'RGB Rare', 'Futuristic Rare', 'Pikachu Rare', 'Amazing Rare'}
+             'Mega Attack Rare', 'Black White Rare', 'Prism Rare', 'RGB Rare', 'Futuristic Rare', 'Pikachu Rare', 'Amazing Rare'}
 # Générations de cartes : les séries japonaises et occidentales d'une même époque
 BLOCS = {'SV': 'sv', 'S': 'swsh', 'SM': 'sm', 'M': 'me', 'XY': 'xy', 'BW': 'bw', 'PCG': 'ex', 'ADV': 'ex', 'e': 'ecard', 'PMCG': 'base', 'gym': 'base',
          'DP': 'dp', 'L': 'hgss'}   # DP et LEGEND : promos japonaises CardCorpus (04/12/2026)
@@ -878,6 +895,8 @@ REEDITIONS = {
 # autorisée n'a, on peut prendre l'image ailleurs). Une image par carte, vérifiée : même nom, même numéro.
 # L'appli les lit par callitcards.com/api/image (le site refuse l'affichage direct depuis un autre site).
 IMAGES_MANUELLES = {
+    # Zarbi « ? » : l'image existe chez pokemontcg.io, mais sous un nom que le rapprochement par numéro ne trouve pas (24/12/2026)
+    ('en', 'exu', '%3F'): 'https://images.pokemontcg.io/ex10/question.png',
     ('xya', '54a'): 'https://archives.bulbagarden.net/media/upload/0/04/ZygardeEXFatesCollide54a.jpg',
     ('xya', '28a'): 'https://archives.bulbagarden.net/media/upload/2/2b/JolteonEXGenerations28a.jpg',
     ('xya', '24a'): 'https://archives.bulbagarden.net/media/upload/4/4f/MManectricEXPhantomForces24a.jpg',

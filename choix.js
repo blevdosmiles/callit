@@ -6,7 +6,9 @@
      les événements « input » et « change » habituels : aucun écran n'a besoin d'être modifié.
    - <input type="color"> : feuille « Ma couleur » : un spectre à parcourir au doigt (teinte de gauche à droite, du clair
      au foncé de haut en bas), une bande de gris, et « Mes couleurs » (les 10 dernières choisies, gardées sur l'appareil).
-   Un <select> ou un champ couleur avec data-natif garde le menu du système. */
+   Un <select> ou un champ couleur avec data-natif garde le menu du système.
+   États et langues (29/12/2026) : un <select> dont tous les choix sont des états (MT, NM…) ou des langues (fr, en…) est reconnu
+   tout seul. Le menu fermé montre la pastille de couleur ou le drapeau du choix, la feuille aussi : aucun écran à modifier. */
 (() => {
   const T = s => (typeof tr === 'function' ? tr(s) : s);
   const e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -35,11 +37,34 @@
   }
   const envoyer = el => { el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
 
+  /* ---------- États et langues : pastille de couleur ou drapeau ---------- */
+  const etats = () => (typeof COND_COL !== 'undefined' ? COND_COL : {}), drapeaux = () => (typeof LANG_FLAG !== 'undefined' ? LANG_FLAG : {});
+  const sorte = sel => {
+    const v = [...sel.options].map(o => o.value).filter(Boolean);
+    return v.length < 2 ? '' : v.every(x => etats()[x]) ? 'etat' : v.every(x => drapeaux()[x]) ? 'langue' : '';
+  };
+  const image = (s, v) => (s === 'etat' && etats()[v] ? `<i class="cnd-d" style="--c:${etats()[v]}" aria-hidden="true"></i>` : s === 'langue' && drapeaux()[v] ? drapeaux()[v] : '');
+  const fond = svg => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`, FONDS = {};
+  const fondDe = (s, v) => FONDS[s + v] || (FONDS[s + v] = s === 'etat'
+    ? fond(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="5" fill="${etats()[v]}"/></svg>`)
+    : fond(drapeaux()[v].replace(/^<svg[^>]*>/, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 20"><clipPath id="a"><rect width="30" height="20" rx="3"/></clipPath><g clip-path="url(#a)">').replace(/<\/svg>$/, '</g><rect x=".5" y=".5" width="29" height="19" rx="2.5" fill="none" stroke="#000" stroke-opacity=".22"/></svg>')));
+  function habille(sel) {
+    if (sel.multiple || sel.size > 1) { sel.dataset.pic = ''; return; }
+    const s = sel.dataset.pic = sorte(sel), v = sel.value, ok = !!image(s, v);
+    if (ok) sel.style.setProperty('--ch-pic', fondDe(s, v)); else sel.style.removeProperty('--ch-pic');
+    sel.classList.toggle('ch-pic', ok);
+  }
+  const habilleSous = n => { if (n.nodeType !== 1) return; if (n.tagName === 'SELECT') habille(n); else if (n.tagName === 'OPTION' || n.tagName === 'OPTGROUP') { const s = n.closest('select'); if (s) habille(s); } else if (n.firstElementChild) n.querySelectorAll('select').forEach(habille); };
+  new MutationObserver(l => { for (const r of l) r.addedNodes.forEach(habilleSous); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('change', ev => { const t = ev.target; if (t && t.tagName === 'SELECT' && t.dataset.pic) habille(t); }, true);
+  document.querySelectorAll('select').forEach(habille);
+
   /* ---------- Menus de choix ---------- */
   let ouvert = 0;
   function ouvrirMenu(sel, clavier) {
     if (Date.now() - ouvert < 400 || document.querySelector('dialog.ch-menu')) return; ouvert = Date.now();
-    const ligne = o => `<button type="button" class="ch-opt" role="option" data-i="${o.index}" aria-selected="${o.selected}"${o.disabled ? ' disabled' : ''}><span>${e(o.textContent.trim())}</span>${o.selected ? check : ''}</button>`;
+    const pic = sel.dataset.pic || '';
+    const ligne = o => `<button type="button" class="ch-opt" role="option" data-i="${o.index}" aria-selected="${o.selected}"${o.disabled ? ' disabled' : ''}><span>${image(pic, o.value)}${e(o.textContent.trim())}</span>${o.selected ? check : ''}</button>`;
     const liste = [...sel.children].map(n => n.tagName === 'OPTGROUP'
       ? `<div class="ch-groupe">${e(n.label)}</div>${[...n.children].map(ligne).join('')}`
       : n.tagName === 'OPTION' && !n.hidden ? ligne(n) : '').join('');
@@ -82,7 +107,7 @@
     let [h, s, l] = hex2hsl(val), gris = s < 15;
     const mes = gardees();
     const d = feuille('ch-couleur', `<div class="ch-tete"><b>${e(T('Ma couleur'))}</b><button type="button" class="ch-fermer" aria-label="${e(T('Fermer'))}">✕</button></div>
-      <div class="ch-zone"><div class="ch-spectre" role="slider" tabindex="0" aria-label="${e(T('Couleur'))}"><span class="ch-curseur"></span></div><div class="ch-gris" role="slider" tabindex="0" aria-label="${e(T('Gris'))}"><span class="ch-curseur"></span></div></div>
+      <div class="ch-zone"><div class="ch-spectre" role="slider" tabindex="0" aria-label="${e(T('Couleur'))}"><span class="ch-curseur"></span></div><div class="ch-gris" role="slider" tabindex="0" aria-label="${e(typeof F === 'function' ? F('Gris') : 'Gris')}"><span class="ch-curseur"></span></div></div>
       ${mes.length ? `<div class="ch-mes"><span>${e(T('Mes couleurs'))}</span><div>${mes.map(c => `<button type="button" class="ch-pastille" data-c="${c}" style="--c:${c}" aria-label="${c}"></button>`).join('')}</div></div>` : ''}
       <div class="ch-pied"><span class="ch-apercu"></span><span class="ch-code"></span><button type="button" class="btn small primary" data-a="ok">${e(T('Choisir'))}</button></div>`);
     const sp = d.querySelector('.ch-spectre'), gr = d.querySelector('.ch-gris');

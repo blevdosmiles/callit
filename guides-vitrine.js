@@ -17,7 +17,7 @@
         l.href = a.url; l.rel = 'sponsored nofollow noopener'; l.target = '_blank';
         im.src = a.image; im.alt = ''; im.loading = 'lazy'; im.referrerPolicy = 'no-referrer';
         t.className = 't'; t.textContent = a.titre;
-        pr.textContent = (a.prix >= 10 ? f : f2).format(a.prix);
+        pr.textContent = a.prix >= 10 ? f.format(Math.ceil(a.prix - 1e-9)) : f2.format(a.prix); // même arrondi que l'appli (arrondi dans app.js)
         l.appendChild(im); l.appendChild(t); l.appendChild(pr); li.appendChild(l); ul.appendChild(li);
       });
       s.hidden = false;

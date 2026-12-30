@@ -16,12 +16,13 @@
     '.aa-cw',                  // Analyse complète : vitrine sur ordinateur et écran d'attente / de fin
     '.ctr-hero-img',           // Analyse complète sur téléphone : la carte à côté de la note
     '.ctr-zv .ph-view-in',     // la même carte agrandie
-    '.dv2-card',               // « Vérifier les défauts » (la carte avec ses repères)
+    '.dv2-card:not(.zo)',      // « Vérifier les défauts » (la carte avec ses repères) ; déjà zoomée, le doigt la déplace
     '.scz-img',                // carte du jour de l'accueil, agrandie
     '.mc-ph',                  // Ma carte
     '.ph-view-in',             // photos montrées en grand (détails du Scanner, photos de ma carte…)
     '.scn-gq',                 // gros plan d'un détail du Scanner
-    '.c3c'                     // page du lien court de l'analyse
+    '.c3c',                    // page du lien court de l'analyse
+    '.c3o'                     // … et sa photo originale
   ].join(',');
   let lp = null, vientT = 0;
   // Même loupe que Découvrir (.dc-lens) ; le style est ici pour servir aussi au lien court

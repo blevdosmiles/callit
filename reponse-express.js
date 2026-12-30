@@ -53,6 +53,7 @@
     CTR.okd.add(CTR.img);
     const rr = agFace('recto');
     if (!rr) { CTR.okd.delete(CTR.img); render(); toast(F('Mesure impossible sur cette photo : ajuste les traits.')); return; }
+    if (window.CallItDepart) CallItDepart.marque('mesure');
     render();
     const psa = ctrGrades(rr, null).psa;
     let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : (SHARE_LANGS.includes(UI) ? UI : 'fr'), link = null, D = {}, tok = 0, prete = false;

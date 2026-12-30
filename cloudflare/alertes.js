@@ -50,7 +50,7 @@ export function texteComptes(n) {
 // Limites du jour de la base (outils/supabase/garde-fous.sql) : Jérémie est prévenu, une fois par jour et par limite, quand
 // l'une d'elles est remplie à 80 %. Une vraie affluence ne se retrouve pas refusée sans qu'il le sache.
 const SEUIL_LIMITE = 0.8;
-const NOM_LIMITE = { testeurs: 'Inscriptions des testeurs', retours: 'Retours envoyés', exemples_defauts: 'Exemples de défauts', boutiques_avis: 'Avis des boutiques',
+const NOM_LIMITE = { testeurs: 'Inscriptions des testeurs', retours: 'Retours envoyés', aide_messages: 'Messages « Nous écrire »', exemples_defauts: 'Exemples de défauts', boutiques_avis: 'Avis des boutiques',
   boutiques_commentaires: 'Commentaires des boutiques', boutiques_signalements: 'Signalements des boutiques', photos: 'Photos du Social' };
 const MO = 1048576;
 // e = réponse de la fonction gf_etat. Renvoie les limites proches : [{ nom, texte }] (exporté pour les essais)
@@ -71,12 +71,19 @@ export function texteLimites(proches) {
     texte: proches.map(x => x.texte).join(' ') + ' Au-delà, les envois sont refusés.' };
 }
 
-async function prevenirAdmins(env, titre, texte, lien) {
+const notifier = (env, comptes, titre, texte, lien) => fetch(SUPA + '/functions/v1/notifier', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' },
+  body: JSON.stringify({ comptes, titre, texte, lien }) });
+export async function prevenirAdmins(env, titre, texte, lien) {
   const admins = await (await lire(env, '/rest/v1/stats_admins?select=user_id')).json();
   const comptes = (admins || []).map(a => a.user_id).filter(Boolean);
-  if (!comptes.length) return;
-  await fetch(SUPA + '/functions/v1/notifier', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' },
-    body: JSON.stringify({ comptes, titre, texte, lien }) });
+  if (comptes.length) await notifier(env, comptes, titre, texte, lien);
+}
+
+// « Nous écrire » : le début du message, sans adresse e-mail (elle resterait sur l'écran verrouillé)
+const REPONSE = { fr: 'CallIt! t’a répondu', en: 'CallIt! replied to you', it: 'CallIt! ti ha risposto', es: 'CallIt! te ha respondido', de: 'CallIt! hat dir geantwortet' };
+const court = t => { const s = String(t || '').replace(/[^\s@]+@[^\s@]+/g, '…').replace(/\s+/g, ' ').trim(); return s.length > 120 ? s.slice(0, 119) + '…' : s; };
+export function texteMessages(l) {
+  return { titre: l.length === 1 ? 'Nouveau message' : l.length + ' nouveaux messages', texte: court(l[l.length - 1].texte) || 'Capture d’écran' };
 }
 
 export async function verifierAlertes(env) {
@@ -113,6 +120,20 @@ export async function verifierAlertes(env) {
     } catch (e) { /* idem */ }
   }
 
+  // « Nous écrire » (30/12/2026) : un message reçu prévient Jérémie, notre réponse prévient la personne si elle a un compte
+  try {
+    const l = await (await lire(env, '/rest/v1/aide_messages?select=id,de_nous,texte,aide_fils(user_id,langue)&order=id.desc&limit=50')).json();
+    const max = l.length ? l[0].id : 0;
+    if (typeof etat.aide !== 'number') etat.aide = max;
+    else if (max > etat.aide) {
+      const neufs = l.filter(x => x.id > etat.aide).reverse(), recus = neufs.filter(x => !x.de_nous); etat.aide = max;
+      if (recus.length) { const t = texteMessages(recus); envois.push([t.titre, t.texte, '#/messages']); }
+      for (const f of new Map(neufs.filter(x => x.de_nous && x.aide_fils && x.aide_fils.user_id).map(x => [x.aide_fils.user_id, x])).values()) {
+        envois.push([REPONSE[f.aide_fils.langue] || REPONSE.en, court(f.texte), '#/signaler', [f.aide_fils.user_id]]);
+      }
+    }
+  } catch (e) { /* tables pas encore créées, ou réseau : on réessaie au prochain passage */ }
+
   // Limites du jour de la base. Fonction absente (fichier SQL pas encore lancé) ou illisible : rien, on réessaie au prochain passage
   try {
     const r = await fetch(SUPA + '/rest/v1/rpc/gf_etat', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' }, body: '{}' });
@@ -125,8 +146,8 @@ export async function verifierAlertes(env) {
 
   // On note d'abord, on envoie ensuite : deux passages en même temps n'envoient pas deux fois la même alerte
   if (JSON.stringify(etat) !== avant) await env.R2.put(ETAT, JSON.stringify(etat), { httpMetadata: { contentType: 'application/json' } });
-  for (const [titre, texte, lien] of envois) {
-    try { await prevenirAdmins(env, titre, texte, lien); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
+  for (const [titre, texte, lien, comptes] of envois) {
+    try { await (comptes ? notifier(env, comptes, titre, texte, lien) : prevenirAdmins(env, titre, texte, lien)); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
   }
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
   try {

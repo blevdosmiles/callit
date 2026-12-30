@@ -29,6 +29,31 @@
 .f3d-f[data-fx="reverse"] .fx-pail { display: block; opacity: 1; }
 .f3d-f[data-fx="reverse"] .fx-tex { display: block; opacity: calc(var(--li) * .6); }
 
+/* Reverse dessinée (15/12/2026, retour de Jérémie sur la reverse Psykokwak Aquapolis) : une vraie reverse est une feuille
+   miroir lisse, aux reflets arc-en-ciel doux (cyan, bleu, rose, or) et à l'éclat blanc qui glisse, sans grain ni
+   paillettes (vérifié sur des photos d'annonces). Bandes larges ; l'encre noire reste noire.
+   Réglé ensuite par époque (data-rv). Les cartes Écarlate et Violet
+   et Méga-Évolution gardent leur vrai masque du jeu ([data-vrai], plus bas). */
+.f3d-f[data-fx="reverse"]:not([data-vrai]) .fx-arc { mix-blend-mode: soft-light; opacity: calc(var(--li) * .6); background-size: 100% 100%;
+  background-image: linear-gradient(118deg, transparent 40%, rgba(255,255,255,.6) 47%, rgba(255,255,255,.85) 50%, rgba(255,255,255,.6) 53%, transparent 60%); }
+.f3d-f[data-fx="reverse"]:not([data-vrai]) .fx-tex { mix-blend-mode: color; opacity: calc(.3 + var(--li) * .3); /* color : la teinte change, le texte noir reste noir */
+  background-image: repeating-linear-gradient(118deg, hsl(188 95% 60%) 0%, hsl(218 95% 66%) 6%, hsl(295 85% 72%) 12%, hsl(32 95% 64%) 18%, hsl(150 80% 60%) 24%, hsl(188 95% 60%) 30%); }
+.f3d-f[data-fx="reverse"]:not([data-vrai]):not([data-rv="lc"]) .fx-pail { display: none; }
+/* Selon l'époque (data-rv, fiche-reflets.js), d'après des photos d'annonces de chaque époque */
+.f3d-f[data-fx="reverse"][data-rv="ex"]:not([data-vrai]) .fx-tex { opacity: calc(.55 + var(--li) * .35); }
+.f3d-f[data-fx="reverse"][data-rv="ex"]:not([data-vrai]) .fx-arc { opacity: calc(.2 + var(--li) * .7); }
+.f3d-f[data-fx="reverse"][data-rv="dp"]:not([data-vrai]) .fx-tex { opacity: calc(.42 + var(--li) * .33); }
+.f3d-f[data-fx="reverse"][data-rv="bw"]:not([data-vrai]) .fx-tex { opacity: calc(.1 + var(--li) * .15); }
+.f3d-f[data-fx="reverse"][data-rv="bw"]:not([data-vrai]) .fx-arc { opacity: calc(.25 + var(--li) * .7); }
+.f3d-f[data-fx="reverse"][data-rv="sm"]:not([data-vrai]) .fx-tex { opacity: calc(.08 + var(--li) * .12); }
+.f3d-f[data-fx="reverse"][data-rv="sm"]:not([data-vrai]) .fx-arc { mix-blend-mode: overlay; opacity: calc(.25 + var(--li) * .6); } /* overlay : avive la couleur imprimée */
+.f3d-f[data-fx="reverse"][data-rv="swsh"]:not([data-vrai]) .fx-tex { mix-blend-mode: saturation; opacity: calc(.12 + var(--li) * .12);
+  background-image: linear-gradient(#888, #888); } /* argenté un peu gris : retire un peu de couleur au lieu d'en ajouter */
+.f3d-f[data-fx="reverse"][data-rv="swsh"]:not([data-vrai]) .fx-arc { opacity: calc(.3 + var(--li) * .65);
+  background-image: linear-gradient(118deg, transparent 36%, rgba(236,240,248,.6) 46%, #fff 50%, rgba(236,240,248,.6) 54%, transparent 64%); }
+/* Legendary Collection : paillettes en feux d'artifice, sans teinte ajoutée */
+.f3d-f[data-fx="reverse"][data-rv="lc"]:not([data-vrai]) .fx-tex { display: none; }
+
 /* Holo sur toute la carte (V, VMAX, ex, double rare…) : larges bandes */
 .f3d-f[data-fx="pleine"] .fx-arc { display: block; opacity: calc(var(--li) * .6); background-size: 120% 120%; }
 

@@ -41,7 +41,7 @@ Pleine illustration	Full art	Full Art	Ilustración completa	Full art
 Holo anciennes	Vintage holos	Alte Holos	Holos antiguas	Holo vintage
 Japonaises	Japanese	Japanische	Japonesas	Giapponesi
 Éditions {#}	1st editions	1. Editionen	Primeras ediciones	Prime edizioni
-AR et SIR à moins de {#}	AR and SIR under {#}	AR und SIR unter {#}	AR y SIR por menos de {#}	AR e SIR sotto {#}
+IR et SIR à moins de {#}	IR and SIR under {#}	IR und SIR unter {#}	IR y SIR por menos de {#}	IR e SIR sotto {#}
 L'artiste de la semaine	Artist of the week	Künstler der Woche	Artista de la semana	Artista della settimana
 {#} cartes ·	{#} cards ·	{#} Karten ·	{#} cartas ·	{#} carte ·
 Petits prix, belles illustrations	Low prices, beautiful artwork	Kleine Preise, schöne Illustrationen	Precios bajos, bonitas ilustraciones	Prezzi bassi, belle illustrazioni
@@ -91,13 +91,13 @@ plus récents	newest	neueste	más recientes	più recenti
 plus anciens	oldest	älteste	más antiguos	più vecchi
 pas de cote	no price	kein Preis	sin precio	nessuna quotazione
 Cotes Cardmarket du {#} novembre {#}, toutes langues européennes confondues.	Cardmarket prices of {#} November {#}, all European languages combined.	Cardmarket-Preise vom {#}. November {#}, alle europäischen Sprachen zusammen.	Precios de Cardmarket del {#} de noviembre de {#}, todos los idiomas europeos juntos.	Quotazioni Cardmarket del {#} novembre {#}, tutte le lingue europee insieme.
-Display, ETB, booster, nom du set…	Display, ETB, booster, set name…	Display, ETB, Booster, Set-Name…	Display, ETB, sobre, nombre del set…	Display, ETB, busta, nome del set…
+Display, ETB, coffret, nom du set…	Booster box, ETB, collection box, set name…	Display, ETB, Kollektion, Setname…	Display, ETB, colección, nombre del set…	Display, ETB, collezione, nome del set…
 illus.	illus.	Illus.	ilus.	illus.
 Vaut environ	Worth about	Wert etwa	Vale unos	Vale circa
 Ajouter à ma collection	Add to my collection	Zur Sammlung	Añadir a mi colección	Aggiungi alla collezione
 Envie	Wishlist	Merken	Deseos	Desideri
-Précédente · n° {#}	Previous · no. {#}	Vorherige · Nr. {#}	Anterior · n.º {#}	Precedente · n. {#}
-Suivante · n° {#}	Next · no. {#}	Nächste · Nr. {#}	Siguiente · n.º {#}	Successiva · n. {#}
+Précédente · n° {0}	Previous · no. {0}	Vorherige · Nr. {0}	Anterior · n.º {0}	Precedente · n. {0}
+Suivante · n° {0}	Next · no. {0}	Nächste · Nr. {0}	Siguiente · n.º {0}	Successiva · n. {0}
 Précédente	Previous	Vorherige	Anterior	Precedente
 Suivante	Next	Nächste	Siguiente	Successiva
 À savoir	Good to know	Gut zu wissen	Para saber	Da sapere

@@ -12,6 +12,11 @@
     "it": "Megaevoluzione - Colpi Danzanti",
     "en": "Mega Evolution—Flowing Fists"
    },
+   "cartes": [
+    "accueil/m7-108.webp",
+    "accueil/m7-111.webp",
+    "accueil/m7-110.webp"
+   ],
    "info": "Plus de 110 cartes, dont 15 cartes Pokémon et Dresseur à illustration spéciale.",
    "p": [
     [
@@ -94,6 +99,9 @@
    "set": "30th",
    "n": {
     "fr": "30ᵉ Anniversaire : trois nouveaux coffrets",
+    "it": "30° Anniversario: tre nuove collezioni",
+    "es": "Celebración 30.º Aniversario: tres nuevas colecciones",
+    "de": "30 Jahre: drei neue Kollektionen",
     "en": "30th Celebration: three new collections"
    },
    "p": [
@@ -125,6 +133,8 @@
    "n": {
     "fr": "Méga-Évolution – Règne Delta",
     "it": "Megaevoluzione - Dominio Delta",
+    "es": "Megaevolución – Dominio Delta",
+    "de": "Mega-Entwicklung – Delta-Herrschaft",
     "en": "Mega Evolution—Delta Reign"
    },
    "p": [
@@ -159,6 +169,9 @@
    "set": "30th",
    "n": {
     "fr": "30ᵉ Anniversaire",
+    "it": "30° Anniversario",
+    "es": "Celebración 30.º Aniversario",
+    "de": "30 Jahre",
     "en": "30th Celebration"
    },
    "info": "Première sortie le même jour dans le monde entier, Japon compris.",

@@ -12,3 +12,9 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=15552000
+# Boutique 3D : ces fichiers portent leur version dans l'adresse (?v=…, écrite par outils/boutique-3d/construire.sh).
+# Le navigateur les garde donc un an, et la boutique s'ouvre sans rien retélécharger.
+/boutique3d/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+/boutique3d/boutique.js
+  Cache-Control: public, max-age=31536000, immutable

@@ -30,10 +30,10 @@
     const c = BYKEY.get(key); if (!c) return;
     const wi = typeof wished === 'function' ? wished(key) : null, langs = cardLangs(c);
     const pre = { e: S.minCond && CONDS.some(x => x[0] === S.minCond) ? S.minCond : 'NM', l: wi && wi.lang && langs.includes(wi.lang) ? [wi.lang] : [] };
-    const max0 = wi && wi.max ? String(Math.round(toUser(wi.max) * 100) / 100).replace('.', ',') : '';
+    const max0 = wi && wi.max ? String(wishMax(wi)).replace('.', ',') : '';
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in cw-sheet" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(F('Je cherche cette carte'))}</b><span class="sub">${esc(cardName(c))} · ${esc(numLabel(c))}</span></div>
-      <div class="field"><span>${esc(F('État minimum'))}</span><div class="chips cw-chips">${CONDS.map(([k, n]) => `<button type="button" class="chip${k === pre.e ? ' on' : ''}" data-cw="e" data-v="${k}" aria-pressed="${k === pre.e}">${k} <span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div></div>
+      <div class="field"><span>${esc(F('État minimum'))}</span><div class="chips cw-chips">${CONDS.map(([k, n]) => `<button type="button" class="chip${k === pre.e ? ' on' : ''}" data-cw="e" data-v="${k}" aria-pressed="${k === pre.e}">${condDot(k)}${k} <span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div></div>
       <div class="field"><span>${esc(F('Langues acceptées'))}</span><div class="chips cw-chips"><button type="button" class="chip${pre.l.length ? '' : ' on'}" data-cw="all" aria-pressed="${!pre.l.length}">${esc(F('Toutes'))}</button>${langs.map(l => `<button type="button" class="chip${pre.l.includes(l) ? ' on' : ''}" data-cw="l" data-v="${l}" aria-pressed="${pre.l.includes(l)}">${esc(langName(l))}</button>`).join('')}</div></div>
       <label class="field">${esc(F('Prix maximum ({0}, facultatif)', userCur()))}<input name="max" inputmode="decimal" placeholder="${price(c) ? esc(F('cote {0}', eurC(price(c)))) : 'ex. 40'}" value="${esc(max0)}"></label>
       <div class="cw-prev"><canvas width="540" height="600" aria-label="${esc(F('Aperçu de l’image'))}"></canvas></div>
@@ -125,7 +125,7 @@
   function offers(c, w) {
     const cm = c.cm ? ` <a class="btn" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
     const ql = w.l.length === 1 ? w.l[0] : undefined;
-    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? nomVente(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
     // eBay toujours avant Cardmarket (règle de Jérémie du 30/11/2026)
     return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm ;
   }
@@ -137,7 +137,7 @@
     const w = readWant(q), p = price(c), wi = typeof wished === 'function' && wished(c.key);
     const line = (lab, val) => `<div class="cw-row"><span>${esc(lab)}</span><b>${val}</b></div>`;
     return top + `<div class="pad cw-page"><div class="cw-card">${cimg(c, { eager: true })}</div>
-      <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numLabel(c))}</div>
+      <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
       <div class="cw-rows">${line(F('État'), esc(condTxt(w)))}${line(F('Langues'), esc(langsTxt(c, w)))}${w.m ? line(F('Prix maximum'), `<span class="num">${esc(maxTxt(w))}</span>`) : ''}${p ? line(F('Cote {0} du jour', SRC()), `<span class="num">${esc(eurC(p))}</span>`) : ''}</div>
 </div></div>
       <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche'))} <span class="cw-tag">(eBay : ${esc(linkTag(ebayLink('https://www.ebay.fr/')))})</span></div>
@@ -151,7 +151,7 @@
   render = function (keepFocus) {
     const h = parseHash();
     if (DB && h.parts[0] === 'cherche') // sans visage choisi aussi : la personne qui ouvre le lien ne connaît pas encore CallIt!
-      { document.body.dataset.face = G() ? 'galerie' : 'marche'; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
+      { document.body.dataset.face = G() ? 'galerie' : 'marche'; if (ouvreJeu(jeuDeCle(h.parts[1]))) return; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
     baseRender(keepFocus);
   };
   if (DB && /^#\/cherche\//.test(location.hash)) render();

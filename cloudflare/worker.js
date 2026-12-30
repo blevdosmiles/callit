@@ -5,11 +5,17 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
+import { verifierAnalyses, routeAnalysesEtat } from './panne-analyses.js';
 import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
+import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
+import { routeSport } from './sport.js';
+import { routeListe, pageListe, LISTE } from './listes.js';
+import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
+import { routeJour } from './compte-jour.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
@@ -42,22 +48,28 @@ async function servirFichier(request, env, url) {
 }
 
 // Aperçu du lien de l'accueil (Facebook, WhatsApp…) dans la langue du lecteur : callitcards.com/?l=en (le # qui suit
-// éventuellement, comme #/analyse, n'est pas lu par Facebook). Sans ?l, l'aperçu reste en français (index.html).
+// éventuellement, comme #/analyse, n'est pas lu par Facebook). Le robot de Facebook ne dit pas la langue de celui qui lit :
+// depuis le 14/12/2026, sans ?l, l'aperçu est en ANGLAIS (groupes anglais et italiens) ; ?l=fr garde l'aperçu français.
+// Sans ?l, seules les balises og/twitter changent : le titre et la description lus par Google restent ceux d'index.html.
+// L'appli, elle, s'ouvre toujours dans la langue du navigateur du lecteur (i18n.js), quel que soit ?l.
 const APERCU = {
   en: { titre: 'CallIt! (Call It Cards) · daily prices and card collection', desc: 'Search in every language, daily prices in your currency, collection and wishlist. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam and Digimon. Free, nothing to install.', locale: 'en_GB' },
   it: { titre: 'CallIt! (Call It Cards) · quotazione del giorno e collezione di carte', desc: 'Ricerca in tutte le lingue, quotazione del giorno nella tua valuta, collezione e lista dei desideri. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam e Digimon. Gratis, senza installazione.', locale: 'it_IT' },
   es: { titre: 'CallIt! (Call It Cards) · cotización del día y colección de cartas', desc: 'Búsqueda en todos los idiomas, cotización del día en tu moneda, colección y lista de deseos. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam y Digimon. Gratis, sin instalación.', locale: 'es_ES' },
   de: { titre: 'CallIt! (Call It Cards) · Tagespreise und Kartensammlung', desc: 'Suche in allen Sprachen, Tagespreise in deiner Währung, Sammlung und Wunschliste. Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam und Digimon. Kostenlos, ohne Installation.', locale: 'de_DE' },
 };
-function apercuLangue(reponse, l) {
+function apercuLangue(reponse, l, apercuSeul) {
   const t = APERCU[l], contenu = v => ({ element(e) { e.setAttribute('content', v); } });
-  return new HTMLRewriter()
+  const h = new HTMLRewriter();
+  if (l === 'fr') return h.on('meta[property="og:url"]', contenu('https://callitcards.com/?l=fr')).transform(reponse); // index.html est déjà en français
+  if (!apercuSeul) h
     .on('html', { element(e) { e.setAttribute('lang', l); } })
     .on('title', { element(e) { e.setInnerContent(t.titre); } })
-    .on('meta[name="description"]', contenu(t.desc))
+    .on('meta[name="description"]', contenu(t.desc));
+  return h
     .on('meta[property="og:title"]', contenu(t.titre))
     .on('meta[property="og:description"]', contenu(t.desc))
-    .on('meta[property="og:url"]', contenu('https://callitcards.com/?l=' + l))
+    .on('meta[property="og:url"]', contenu(apercuSeul ? 'https://callitcards.com/' : 'https://callitcards.com/?l=' + l))
     .on('meta[property="og:type"]', { element(e) { e.after(`<meta property="og:locale" content="${t.locale}">`, { html: true }); } })
     .transform(reponse);
 }
@@ -101,6 +113,12 @@ function proteger(r) {
   return o;
 }
 
+// Pages de l'outil de centrage (mêmes adresses que CTO dans outils/pages_seo.py)
+const OUTIL_CENTRAGE = {
+  centering: '/en/card-centering-tool.html', centring: '/en/card-centering-tool.html', centrage: '/fr/outil-centrage-carte.html',
+  centratura: '/it/centratura-carte.html', centrado: '/es/centrado-cartas.html', zentrierung: '/de/karten-zentrierung.html',
+};
+
 const coeur = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -128,9 +146,17 @@ const coeur = {
       return Response.redirect(url.origin + '/#/testeur', 302);
     }
 
+    // Adresse courte de l'outil de centrage, facile à dire et à écrire : callitcards.com/centering, /centrage
+    const oc = url.pathname.toLowerCase().match(/^\/(centering|centring|centrage|centratura|centrado|zentrierung)\/?$/);
+    if (oc) return Response.redirect(url.origin + OUTIL_CENTRAGE[oc[1]], 301);
+
     // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
+
+    // Les analyses sont-elles en panne ? L'appli le demande avant de prendre des crédits (cloudflare/panne-analyses.js)
+    const pa = await routeAnalysesEtat(request, env, url);
+    if (pa) return pa;
 
     // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
     const mo = routeModeration(request, env, url, tropDEnvois);
@@ -148,13 +174,37 @@ const coeur = {
     const eb = routeEbay(request, env, url, ctx, tropDEnvois);
     if (eb) return eb;
 
+    // Change d'une annonce eBay dans une autre devise : Wise et taux des banques (cloudflare/wise.js)
+    const wi = routeWise(request, env, url, ctx);
+    if (wi) return wi;
+
+    // Question du jour et vote de l'accueil : combien ont répondu quoi (cloudflare/compte-jour.js)
+    const jo = routeJour(request, env, url, tropDEnvois);
+    if (jo) return jo;
+
+    // Cartes de sport : recherche dans la base CardSight AI et petite image de la carte (cloudflare/sport.js)
+    const spo = routeSport(request, env, url, ctx, tropDEnvois);
+    if (spo) return spo;
+
+    // Liste de cadeaux partagée : données (/api/liste) et lien callitcards.com/liste-ab3cd4 (cloudflare/listes.js)
+    const li = await routeListe(request, env, url);
+    if (li) return li;
+    if (LISTE.test(url.pathname) && request.method === 'GET') return pageListe(env, url, await env.ASSETS.fetch(new Request(new URL('/index.html', url))));
+
     const a = await analyse(request, env, url);
     if (a) return a;
 
     const l = url.searchParams.get('l');
-    if ((url.pathname === '/' || url.pathname === '/index.html') && APERCU[l] && request.method === 'GET') {
+    if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
+      // Applis des stores (chargeur.js : « index.html?t=… ») : la page avec la liste complète des scripts, elles cherchent app.js et ont
+      // leur copie de secours fichier par fichier. Le site, lui, reçoit la page aux fichiers regroupés (outils/regrouper.mjs, 29/12/2026).
+      if (url.pathname === '/index.html' && url.searchParams.has('t')) {
+        const complete = await env.ASSETS.fetch(new Request(new URL('/index-appli.html', url), request));
+        if (complete.ok) return ouvert(complete);
+      }
       const r = await servirFichier(request, env, url);
-      return ouvert(r.ok ? apercuLangue(r, l) : r);
+      const choisie = (APERCU[l] || l === 'fr') ? l : null;
+      return ouvert(r.ok ? apercuLangue(r, choisie || 'en', !choisie) : r);
     }
     if (!R2_DOSSIERS.test(url.pathname)) return ouvert(await servirFichier(request, env, url));
     if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -211,6 +261,8 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
+    if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : Jérémie est prévenu (cloudflare/panne-analyses.js)
+    ctx.waitUntil(verifierLives(env).catch(() => {})); // lives des vendeurs : « Ta carte passe en live » et rappel du début (cloudflare/lives.js)
     ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },
 };

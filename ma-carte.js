@@ -22,7 +22,7 @@
   const etatLu = () => { if (!ctrIaFaces().length) return null; const e = ctrNote().etat; return e && COND_RANK[e.k2] != null ? e.k2 : null; };
   function pourEtat(c, p) {
     const k2 = etatLu(); if (!k2 || p == null || !(p >= 1) || OWN_COND_K[k2] == null || OWN_COND_K[k2] === 1) return '';
-    return `<span class="small">${F('Pour son état ({0}) : environ {1}', k2, eurR(p * OWN_COND_K[k2]))}</span>`;
+    return `<span class="small">${F('Pour son état ({0}) : environ {1}', k2, eurC(p * OWN_COND_K[k2]))}</span>`;
   }
   function offres(c) {
     const k2 = etatLu(), lien = k2 && typeof ctrCmLien === 'function' ? ctrCmLien(k2) : '';
@@ -32,10 +32,10 @@
   /* ---------- La carte et sa cote ---------- */
   function tuile(c, ed) {
     const p = price(c);
-    return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed === true ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${esc(numLabel(c))}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
+    return `<button type="button" class="mc-tile" data-mc="pick" data-key="${esc(c.key)}"><span class="mc-art">${cimg(c)}</span><b>${esc(cardName(c))}</b><span class="small">${ed === true ? `<b>${esc(numLabel(c))}</b> · ${esc(setName(c.set))}` : `${esc(setName(c.set))} · ${numScan(c)}`}</span><span class="small num">${p != null ? eurC(p) : '—'}</span></button>`;
   }
   function chercher() {
-    return `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. Lugia 149'))}" autocomplete="off"><div class="list" id="agres"></div>`;
+    return `<input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div>`;
   }
   function blocCarte() {
     const c = CTR.key && BYKEY.get(CTR.key), st = typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null;
@@ -44,7 +44,7 @@
       const p = price(c), dedans = dansCol(c.key);
       const autres = st && st.results ? st.results.filter(x => x.key !== c.key).slice(0, 8) : [];
       return `<div class="panel mc-carte"><div class="mc-row">${photo || `<span class="mc-art">${cimg(c)}</span>`}<div class="stack" style="gap:2px;min-width:0">
-        <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${esc(numLabel(c))}</span>
+        <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>
         <b class="mc-prix num">${p != null ? eurC(p) : '—'}</b>${pourEtat(c, p)}
         ${dedans ? `<span class="small mc-ok">✓ ${F('Dans ta collection')}</span>` : `<button type="button" class="btn small" data-act="ctradd" style="align-self:flex-start">${F('Ajouter à ma collection')}</button>`}
         <button type="button" class="linkbtn mc-lien" data-mc="autre">${F('Ce n’est pas elle ?')}</button></div></div>
@@ -52,7 +52,7 @@
         ${MC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${autres.length ? `<div class="mc-tiles">${autres.map(c => tuile(c)).join('')}</div>` : ''}${chercher()}${envoi(st)}</div>` : ''}</div>`;
     }
     if (st && (st.status === 'lecture' || st.status === 'ia')) {
-      return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="scan-bar"><span style="width:${Math.round((st.progress || 0) * 100)}%"></span></div></div></div></div>`;
+      return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:8px;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="lect-scan">${window.lectJauge ? lectJauge() : ''}</div></div></div></div>`;
     }
     // Dessin reconnu mais présent dans plusieurs éditions (30/11/2026) : seulement ces éditions, numéro imprimé en premier,
     // pas les cartes devinées sur quelques lettres lues (ex. « Iscan » proposé à côté d'une Noctali-ex)
@@ -81,12 +81,12 @@
     let corps;
     if (faces.length) {
       const N = ctrNote(), ce = N.etat;
-      corps = `<div class="mc-l"><span>${F('Note maximale espérée')}</span><b class="num mc-gros">${N.hi}</b>${N.lo < N.hi ? `<span class="small">${F('plutôt {0} à {1}', N.lo, N.hi)}</span>` : ''}</div>
+      corps = `<div class="mc-l"><span>${F('Note maximale espérée')}</span><b class="num mc-gros">${N.hi}</b></div>
         ${N.cond && ce ? `<span class="small">${F('État')} <b>${esc(N.cond)}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}
         <button type="button" class="btn small" data-mc="analyse" style="align-self:flex-start">${F('Voir l’analyse complète')}</button>`;
     } else if (wait) corps = `<span class="small">${F('Analyse en cours…')}</span>`;
-    else if (!ok) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" data-cm="creer" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;
-    else corps = `${err ? `<span class="small">${esc(err.err)}</span>` : `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span>`}<button type="button" class="btn small primary" data-mc="analyser" style="align-self:flex-start">✦ ${F('Analyser l’état')}</button>`;
+    else if (!ok && !membre()) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" data-cm="creer" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;
+    else corps = `${err ? `<span class="small">${esc(err.err)}</span>` : `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span>`}<button type="button" class="btn small primary" data-mc="${ok ? 'analyser' : 'compte'}" style="align-self:flex-start">✦ ${F('Analyser l’état')}</button>`;
     return `<div class="panel mc-bloc"><span class="mc-n${faces.length ? '' : ' off'}">2</span><div class="stack" style="gap:6px;min-width:0;flex:1"><b>${F('Coins, bords et surface')}</b>${corps}</div></div>`;
   }
 
@@ -99,7 +99,7 @@
 
   function view() {
     if (!imgOf('recto')) return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ma carte')}</h1></div>
-      <div class="pad stack" style="gap:12px"><a class="btn primary" href="#/scanner" style="align-self:flex-start">${F('Scanner une carte')}</a></div>${tabs('')}`;
+      ${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // même écran vide que « À grader ? » (29/12/2026) : un bouton seul laissait la page vide
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ma carte')}</h1></div>
     <div class="pad stack mc" style="gap:12px">
       ${blocCarte()}${blocCentrage()}${blocEtat()}${blocGrader()}
@@ -120,7 +120,11 @@
     else if (a === 'traits') { MC.vu[t.dataset.v] = imgOf(t.dataset.v); if (SCN().traits) SCN().traits(t.dataset.v); }
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }
     else if (a === 'analyse') { if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); }
-    else if (a === 'compte') { save('retourConnexion', '#/ma-carte'); location.hash = '#/reglages?compte=creer'; }
+    else if (a === 'compte') {
+      const connexion = () => { save('retourConnexion', '#/ma-carte'); location.hash = '#/reglages?compte=creer'; };
+      if (membre() && window.CallItCredits) { t.disabled = true; CallItCredits.debloque(() => { if (SCN().analyser) SCN().analyser(); }).then(ok => { t.disabled = false; if (!ok) connexion(); }); }
+      else connexion();
+    }
     else if (a === 'neuf') { if (SCN().neuf) SCN().neuf(''); MC.autre = false; location.hash = '#/scanner'; }
   });
 

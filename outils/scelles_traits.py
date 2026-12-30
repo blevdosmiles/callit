@@ -5,7 +5,7 @@
 #   data/scelles-traits.json : { v, genere, img: [nom de l'image], cm: [[produits Cardmarket de data/sealed.json]], codes: { UPC: [produits] } }
 # Codes-barres : UPC donnés par TCGplayer (tcgcsv.com), éditions américaines seulement ; un même UPC sert parfois à plusieurs variantes.
 # Lancer : python3 outils/scelles_traits.py [--cache dossier]   (Pillow, numpy et node nécessaires)
-import json, os, sys, subprocess, tempfile, time, datetime
+import json, os, re, sys, subprocess, tempfile, time, datetime
 import numpy as np
 from PIL import Image
 
@@ -34,21 +34,30 @@ def telecharger(url, dest):
 
 def codes_tcgplayer():
     os.makedirs(CACHE + '/tcg', exist_ok=True)
-    if not telecharger('https://tcgcsv.com/tcgplayer/3/groups', CACHE + '/groups.json'): return {}
-    upc = {}
+    if not telecharger('https://tcgcsv.com/tcgplayer/3/groups', CACHE + '/groups.json'): return {}, {}
+    upc, soeur = {}, {}   # soeur : la même tin dans sa forme américaine (25/12/2026)
     for x in json.load(open(CACHE + '/groups.json'))['results']:
         p = f"{CACHE}/tcg/{x['groupId']}.json"
         if not telecharger(f"https://tcgcsv.com/tcgplayer/3/{x['groupId']}/products", p): continue
+        noms = {}
         for q in json.load(open(p))['results']:
             ex = {e['name']: e['value'] for e in q.get('extendedData', [])}
             u = ''.join(c for c in str(ex.get('UPC') or '') if c.isdigit())
-            if 'Number' not in ex and len(u) >= 11: upc[str(q['productId'])] = u
-    return upc
+            if 'Number' in ex: continue
+            nom = re.sub(r'\s*\(?international(?: version)?\)?', '', q['name'], flags=re.I); noms[nom, nom != q['name']] = str(q['productId'])
+            if len(u) >= 11: upc[str(q['productId'])] = u
+        soeur.update({i: noms[nom, False] for (nom, europe), i in noms.items() if europe and (nom, False) in noms})
+    return upc, soeur
 
 def main():
     idx = json.load(open(os.path.join(ICI, 'salle3d', 'boites', 'index.json')))['p']
+    # Les produits d'Asie (repère de data/sealed.json) n'entrent pas tout seuls : leur scan n'a pas encore été essayé (25/12/2026)
+    items = json.load(open(os.path.join(ICI, 'data', 'sealed.json')))['items']; asie = {str(x[0]) for x in items if len(x) > 8 and x[8]}
+    connues = set(json.load(open(os.path.join(ICI, 'data', 'scelles-traits.json')))['img'])
     par_img, ra = {}, {}
-    for cm, v in idx.items(): par_img.setdefault(v[0], []).append(int(cm)); ra[v[0]] = v[1] if v[3] == 'b' else None
+    for cm, v in idx.items():
+        if cm in asie and v[0] not in connues: continue
+        par_img.setdefault(v[0], []).append(int(cm)); ra[v[0]] = v[1] if v[3] == 'b' else None
     imgs = sorted(par_img)
     tmp = tempfile.mkdtemp(prefix='scelles-')
     with open(os.path.join(tmp, 'liste.txt'), 'w') as f:
@@ -57,11 +66,13 @@ def main():
             open(os.path.join(tmp, n + '.g'), 'wb').write(np.array([g.width, g.height], np.uint32).tobytes() + g.tobytes())
             f.write(n + '\n')
     subprocess.run(['node', os.path.join(ICI, 'outils', 'scelles_traits_node.js'), tmp, str(POINTS), os.path.join(ICI, 'data', 'scelles-traits.bin')], check=True)
-    upc = codes_tcgplayer() if '--sans-codes' not in sys.argv else {}
-    codes = {}
+    upc, soeur = codes_tcgplayer() if '--sans-codes' not in sys.argv else ({}, {})
+    noms = {x[0]: x[1].replace(' (EU Version)', '') for x in items}; tous = set(noms.values()); codes = {}
     for n in imgs:
-        u = upc.get(n.rstrip('d'))
-        if u: codes.setdefault(u.zfill(13)[-12:], []).extend(par_img[n])  # UPC-A sur 12 chiffres
+        t = n.rstrip('dt')   # « d » : photo détourée, « t » : couvercle d'une mini tin
+        # Cardmarket n'a parfois qu'un produit pour la tin d'Europe et l'américaine : le code américain y mène aussi
+        for i, l in ((t, par_img[n]), (soeur.get(t), [c for c in par_img[n] if noms.get(c, '') + ' (US Version)' not in tous])):
+            if l and i in upc: codes.setdefault(upc[i].zfill(13)[-12:], []).extend(l)  # UPC-A sur 12 chiffres
     json.dump({'v': 1, 'genere': datetime.date.today().isoformat(), 'points': POINTS, 'img': imgs, 'cm': [sorted(par_img[n]) for n in imgs],
                'codes': {k: sorted(set(v)) for k, v in codes.items()}},
               open(os.path.join(ICI, 'data', 'scelles-traits.json'), 'w'), separators=(',', ':'))

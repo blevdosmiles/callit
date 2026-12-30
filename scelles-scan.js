@@ -1,7 +1,7 @@
 /* CallIt! · Scanner un scellé (#/scanner-scelle, 08/12/2026, fil « Scanner les produits scellés »).
    On vise la face avant d'une boîte (ETB, coffret, display, blister, booster) ou son code-barres, et l'appli retrouve le produit
    de data/sealed.json : cote Cardmarket, langue de la boîte, Ajouter à ma collection, fiche. Gratuit, sans IA, rien n'est envoyé :
-   - face avant : points remarquables comparés au catalogue data/scelles-traits.bin (scelles-traits.js, 1 787 faces, 1 938 produits) ;
+   - face avant : points remarquables comparés au catalogue data/scelles-traits.bin (scelles-traits.js, 1 811 faces, 1 895 produits) ;
    - code-barres : lu par le navigateur quand il sait le faire (BarcodeDetector : Chrome Android, pas l'iPhone), comparé aux UPC
      américains donnés par TCGplayer (data/scelles-traits.json). Les éditions européennes ont d'autres codes : la face avant compte d'abord.
    Une boîte du même dessin existe en plusieurs langues : la personne choisit la langue de la sienne.
@@ -236,7 +236,7 @@
   /* ---------- Écrans ---------- */
   const BOITE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   // Boîte vue de 3/4 : on ne montre que la face avant (le côté est collé à droite dans l'image)
-  const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && v[3] === 'b' ? v[1] : 0; };
+  const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && boiteFace(v) ? v[1] : 0; };
   const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? surSite('salle3d/boites/' + v[0] + '.webp') : ''; };
   const langsVues = x => { const l = sealedLangs(x), pref = [S.nameLang, 'fr', 'en', 'it', 'de'].filter((v, i, a) => v && a.indexOf(v) === i && l.includes(v)); return x.asia ? l.slice(0, 4) : pref.slice(0, 4); };
 
@@ -268,8 +268,8 @@
     const tire = window.CallItSorties && CallItSorties.boosters && CallItSorties.boosters(x);
     return `<div class="top">${backBtn()}<h1 class="title">${titre}</h1></div>
     <div class="pad"><div class="panel ss-res">
-      <div class="ss-pics">${V.photo ? `<img class="ss-mine" src="${V.photo}" alt="${esc(tr('Ta photo'))}">` : ''}${face ? `<img class="ss-face" src="${face}" alt=""${faceRa(x) ? ` style="aspect-ratio:${faceRa(x)};flex:none;object-fit:cover;object-position:left"` : ''}>` : `<span class="ss-face ss-noface">${sealPic(x, 56)}</span>`}</div>
-      <h2 class="ss-nom">${esc(x.name)}</h2>
+      <div class="ss-pics">${V.photo ? `<img class="ss-mine" src="${V.photo}" alt="${esc(tr('Ta photo'))}">` : ''}${face ? `<img class="ss-face" src="${face}" alt=""${faceRa(x) ? ` style="aspect-ratio:${faceRa(x)};width:${Math.round(160 * faceRa(x))}px;height:auto;flex:0 1 auto;object-fit:cover;object-position:left"` : ''}>` : `<span class="ss-face ss-noface">${sealPic(x, 56)}</span>`}</div>
+      <h2 class="ss-nom">${esc(typeof sealNom === 'function' ? sealNom(x) : x.name)}</h2>
       <div class="sub">${esc(x.catFr)}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''} · ${esc(via)}</div>
       <div class="ss-prix"><b class="num">${p ? eur(p) : '—'}</b><span class="sub">${x.low ? esc(F('dès {0}', eur(x.low))) + ' · ' : ''}Cardmarket</span></div>
       <div class="ss-langs"><span class="sub">${tr('Ta boîte :')}</span>${vues.map(l => `<button class="chip${l === lang ? ' on' : ''}" data-ss="lang" data-v="${l}">${esc(tr(LANG[l].name))}</button>`).join('')}${vues.length < langs.length ? `<button class="chip" data-ss="langs" aria-label="${esc(tr('Autres langues'))}">…</button>` : ''}</div>

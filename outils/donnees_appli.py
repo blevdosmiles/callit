@@ -5,7 +5,8 @@ Même contenu que data/cards.json (Pokémon) et data/jeux/<jeu>.json, rangé en 
   - « cols » : une colonne par champ des cartes (n, num, s, i, r, t, cm, p, im…), dans l'ordre des champs d'origine.
     Une colonne est « pleine » (une valeur par carte, null = champ absent) ou « clairsemée » quand moins de la moitié
     des cartes ont ce champ : {"d": écarts entre les numéros de cartes, "v": valeurs} ;
-  - prix (p) en centimes ;
+  - prix (p) en centimes ; Pokémon : seulement ceux que data/prix.json (relevé du jour, lu en même temps) n'a pas, soit
+    0,3 Mo de moins à télécharger. « prixAPart » le dit à l'appli, qui prend le fichier d'origine si le relevé manque ;
   - images de Magic (im) : à part, lues par l'appli après le premier affichage, en deux fichiers : « tete » (les
     TETE cartes les plus chères et les hausses et baisses du Marché : toutes celles de l'accueil, petit fichier) puis
     « reste ». Dans la base, im
@@ -30,25 +31,16 @@ TETE = 8192  # cartes dont l'image arrive en premier : les plus chères (l'accue
 SORTIE = 'data/appli'
 
 
-def mouvements(d, cards):
-    """Cartes des hausses et baisses de l'accueil Marché : même règle que movers() dans app.js pour les autres jeux
-    (si elle change là-bas, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
-    i7 = (d.get('priceFields') or []).index('avg7') if 'avg7' in (d.get('priceFields') or []) else None
-    liste = []
-    for k, c in enumerate(cards):
-        p = c.get('p') or []
-        v = lambda i: p[i] if i is not None and len(p) > i and p[i] is not None else None
-        bas, tendance, moy30, moy7 = v(0), v(1), v(2), v(i7)
-        prix = tendance if tendance is not None else bas
-        if 'im' not in c or not prix or prix <= 0:
-            continue
-        if tendance is None or moy30 is None or bas is None or moy7 is None:
-            continue
-        if tendance >= 5 and moy30 >= 5 and bas >= 1 and moy7 > 0 and abs(tendance / moy7 - 1) < 0.35:
-            liste.append((k, (tendance - moy30) / moy30))
-    hausses = sorted([x for x in liste if x[1] > 0.05], key=lambda x: -x[1])[:20]
-    baisses = sorted([x for x in liste if -0.6 < x[1] < -0.05], key=lambda x: x[1])[:20]
-    return {k for k, _ in hausses + baisses}
+def mouvements(jeu, cards):
+    """Cartes des hausses et baisses de l'appli (movers() dans app.js) : celles de data/evol/<jeu>.json, fait juste avant par
+    outils/courbes_sets.py (sans ce fichier, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
+    try:
+        with open(f'data/evol/{jeu}.json', encoding='utf-8') as f:
+            m = json.load(f)
+    except (OSError, ValueError):
+        return set()
+    ids = set(m.get('haut', []) + m.get('bas', []))
+    return {k for k, c in enumerate(cards) if c.get('cm') in ids and 'im' in c}
 
 
 def ordre_des_langues(cards):
@@ -119,9 +111,26 @@ def centimes(p):
     return out
 
 
+def releve_du_jour(d):
+    """(date, numéros Cardmarket) du relevé que l'appli posera sur les cartes, ou None s'il manque ou date d'avant la base."""
+    try:
+        with open('data/prix.json', encoding='utf-8') as f:
+            j = json.load(f)
+        if j['guide'][:19] >= (d.get('generated') or '')[:19]:
+            return j['guide'], set(j['ids'])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
 def convertir(jeu, chemin):
     d = json.load(open(chemin, encoding='utf-8'))
     cards = d.get('cards') or []
+    releve = releve_du_jour(d) if jeu == 'pkm' else None
+    if releve:
+        for c in cards:
+            if c.get('cm') in releve[1]:
+                c.pop('p', None)
     for c in cards:
         for k, v in c.items():
             if v is None:
@@ -151,6 +160,8 @@ def convertir(jeu, chemin):
     out = {k: v for k, v in d.items() if k != 'cards'}
     out.update({'format': 2, 'formatSource': d.get('format'), 'source': chemin, 'nCartes': len(cards),
                 'champs': champs, 'prixCentimes': True, 'noms': noms, 'cols': cols})
+    if releve:
+        out['prixAPart'] = releve[0]
     fichiers = {}
     if images is not None:
         # Magic : « 8/0/80ade554-… » → « 80ade554-… » (les deux premiers dossiers se déduisent de l'identifiant)
@@ -161,7 +172,7 @@ def convertir(jeu, chemin):
             v = p[1] if len(p) > 1 and p[1] is not None else (p[0] if p else None)
             return v or 0
         avec = [k for k, x in enumerate(images) if x is not None]
-        tete = set(sorted(avec, key=lambda k: (-prix(cards[k]), k))[:TETE]) | mouvements(d, cards)
+        tete = set(sorted(avec, key=lambda k: (-prix(cards[k]), k))[:TETE]) | mouvements(jeu, cards)
         parties = []
         for nom_partie, ks in (('tete', sorted(tete)), ('reste', [k for k in avec if k not in tete])):
             d_k, prec = [], -1

@@ -61,6 +61,16 @@ jobs:
           export R2_SECRET_ACCESS_KEY=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
           test -n "$R2_ACCESS_KEY_ID" && test "$R2_ACCESS_KEY_ID" != null
           python3 outils/r2_sync.py ${{ inputs.tout && '--tout' || '' }}
+      # Petites courbes de la recherche « Par collection » (data/courbes/) et évolution des prix sur 30 jours (data/evol/), à partir
+      # de nos relevés. Sans elles, les listes s'affichent sans courbe et l'appli n'écrit aucun pourcentage. Avant les bases de
+      # cartes, qui mettent en premier les images des hausses et des baisses.
+      # Ce qui ne suit pas sa courbe est retiré seul (--ecarter) : la carte, sinon le set, sinon le jeu. Le 30/12/2026, une seule
+      # carte Yu-Gi-Oh! retirait les courbes et les pourcentages de tous les jeux. Tout n'est retiré que s'il ne reste rien de juste.
+      - name: Courbes des sets et évolution des prix
+        continue-on-error: true
+        run: |
+          python3 outils/courbes_sets.py || echo "::warning title=Pourcentages sur 30 jours::outils/courbes_sets.py s'est arrêté avant la fin, seuls les jeux déjà faits gardent leurs courbes"
+          node outils/test_evolutions.js --ecarter || { rm -rf data/courbes data/evol; exit 1; }
       # Bases de cartes au format de l'appli (data/appli/, plus légères à télécharger) : faites ici, pas gardées
       # dans le dépôt. Sans elles, l'appli lit les fichiers d'origine : une erreur ici n'empêche pas la mise en ligne.
       - name: Bases au format de l'appli
@@ -68,6 +78,10 @@ jobs:
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
       - name: Code de l'appli rendu difficile à relire (seulement sur la copie envoyée)
         run: bash outils/rendre_illisible.sh
+      # 56 feuilles de style et 80 scripts → quelques fichiers, pour ouvrir plus vite la première fois. En cas d'erreur, rien n'est
+      # écrit et le site part avec ses fichiers séparés, comme avant.
+      - name: Feuilles de style et scripts regroupés
+        run: node outils/regrouper.mjs || echo "::warning::Fichiers non regroupés, le site part avec ses fichiers séparés"
       - name: Worker et fichiers de l'appli
         # Version figée par son empreinte : cette action reçoit le jeton Cloudflare, elle ne doit pas changer sans relecture.
         # Empreinte de l'étiquette v3 relevée le 06/12/2026 dans le journal de mise en ligne. Pour la mettre à jour : remplacer l'empreinte.

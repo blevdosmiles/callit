@@ -6,7 +6,7 @@
 // interdisent de reprendre leurs prix dans une autre appli sans accord écrit ; la lecture des pages n'est pas interdite
 // (robots.txt : seuls /stripe-connect, /publish-offer et /buy le sont). Nos cotes viennent de Cardmarket, comme partout.
 //
-// GET /api/import/pricecharting?u=<adresse de la collection> → { lignes: [{ nom, num, set, etat, qte }], pages }
+// GET /api/import/pricecharting?u=<adresse de la collection> → { lignes: [{ nom, num, set, etat, qte }], pages, tronque? }
 // Pages suivantes : PriceCharting les donne par un formulaire « cursor » (POST sur la même adresse), 30 lignes environ par page.
 
 const MAX_PAGES = 40; // ≈ 1 200 lignes : bien au-delà d'une grosse collection, sans laisser le Worker tourner sans fin
@@ -51,20 +51,22 @@ async function pricecharting(request, env, url, tropDEnvois) {
   const adresse = adressePC(url.searchParams.get('u'));
   if (!adresse) return json({ erreur: 'adresse' }, 400);
   const tete = { 'user-agent': 'CallIt/1.0 (+https://callitcards.com) import de collection', accept: 'text/html' };
-  const lignes = []; let suite = null, pages = 0;
+  const lignes = []; let suite = null, pages = 0, tronque = false;
   try {
     do {
       const r = await fetch(adresse, suite
         ? { method: 'POST', headers: Object.assign({ 'content-type': 'application/x-www-form-urlencoded' }, tete), body: 'cursor=' + encodeURIComponent(suite) }
         : { headers: tete });
-      if (!r.ok) { if (!pages) return json({ erreur: r.status === 404 ? 'introuvable' : 'site' }, 502); break; }
+      if (!r.ok) { if (!pages) return json({ erreur: r.status === 404 ? 'introuvable' : 'site' }, 502); tronque = true; break; }
       const p = lirePage(await r.text()); pages++;
       if (!p.lignes.length) break;
       lignes.push(...p.lignes);
       suite = p.suite && p.suite !== suite ? p.suite : null;
     } while (suite && pages < MAX_PAGES);
-  } catch (e) { if (!lignes.length) return json({ erreur: 'site' }, 502); }
-  return json({ lignes, pages });
+    if (suite) tronque = true; // il restait des pages après la dernière lue
+  } catch (e) { if (!lignes.length) return json({ erreur: 'site' }, 502); tronque = true; }
+  // tronque : la lecture s'est arrêtée avant la fin (page refusée, coupure, plafond de pages) ; l'appli le dit
+  return json(tronque ? { lignes, pages, tronque: true } : { lignes, pages });
 }
 
 export function routeImport(request, env, url, ctx, tropDEnvois) {

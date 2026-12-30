@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-yEDpPX5wNoVFlNfLFoq4g1BRkS4SaSV+N5kxKbiqIFQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SA6pnNxxt9npPXAUSQ8Vx7aO3Wgye3JgPz1662BN5FM=' 'sha256-46FBgesIaZhoDZ/YMu4Bs5h00QkP64WkB9coaPD41UM=' 'sha256-bCtr8PeN1KQTJC1psdwQVFvsTVZRP9RAmG54zPTkWdU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://callitcards.com https://www.callitcards.com https://assets.tcgdex.net https://images.pokemontcg.io https://cards.scryfall.io https://en.onepiece-cardgame.com; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0e100f">
@@ -88,6 +88,7 @@ button.discret { background: transparent; }
 .teinte i { width: 25px; height: 25px; border-radius: 8px; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 .matiere i { width: 25px; height: 25px; border-radius: 8px; background: var(--img) center / cover; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 /* un cadre : sa baguette autour du passe-partout */
+.teinte.photo i, .matiere.photo i { background: var(--img) center / cover; }
 .matiere.baguette i { box-sizing: border-box; border: 5px solid transparent; border-radius: 5px; background: linear-gradient(#ece6da, #ece6da) padding-box, var(--img) border-box; box-shadow: none; }
 .pastille[aria-pressed="true"], .teinte[aria-pressed="true"], .matiere[aria-pressed="true"] { background: transparent; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9); }
 .segments { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .06); align-self: flex-start; }
@@ -219,7 +220,7 @@ body.amenage .mode { display: none; }
 #zone-nom { min-width: 112px; padding: 0 2px; text-align: center; font-size: 14.5px; font-weight: 500; white-space: nowrap; }
 /* joystick (écrans tactiles) : en bas à gauche, au-dessus de la barre ; vers le haut pour avancer, sur les côtés pour tourner */
 #manette { position: fixed; z-index: 2; left: max(16px, calc(env(safe-area-inset-left, 0px) + 10px)); bottom: calc(var(--feuille, 64px) + 14px); width: 108px; height: 108px; box-sizing: border-box; border-radius: 50%; display: none; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; color: rgba(236, 236, 234, .5); background: rgba(16, 17, 19, .3); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-body.tactile #manette { display: grid; }
+body.tactile #manette { display: none; } /* (16/12/2026) plus de marche : des points de vue fixes */
 body.tactile.lecture #manette, body.tactile.amenage #manette { display: none; }
 .manette-fleches { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #manette-bouton { width: 46px; height: 46px; border-radius: 50%; background: rgba(236, 236, 234, .9); box-shadow: 0 2px 10px rgba(0, 0, 0, .45); pointer-events: none; transition: transform .2s cubic-bezier(.2, .8, .3, 1.15); }
@@ -276,6 +277,9 @@ body.tactile #manette:not(.actif) { opacity: .6; transform: scale(.82); transfor
 .liste-classeurs .modifier, .liste-classeurs .modifier:hover { width: 36px; height: 36px; flex: none; background: transparent; color: var(--doux); }
 .liste-classeurs .modifier:hover { background: rgba(255, 255, 255, .06); color: var(--texte); }
 .liste-classeurs .modifier svg { width: 16px; height: 16px; }
+.liste-classeurs .modifier[aria-pressed="true"], .liste-classeurs .modifier[aria-pressed="true"]:hover { background: transparent; color: var(--doux); }
+.liste-classeurs .cache-cl i, .liste-classeurs .cache-cl .t { opacity: .5; }
+.liste-classeurs .cl-caches { padding-top: 14px; }
 .cl-note { margin: 0; padding: 8px; color: var(--doux); font-size: 13px; line-height: 1.45; }
 #cl-vue-liste { display: flex; flex-direction: column; gap: 12px; }
 #cl-editeur { display: flex; flex-direction: column; gap: 12px; }
@@ -356,6 +360,19 @@ body.tactile #manette:not(.actif) { opacity: .6; transform: scale(.82); transfor
   #panneau .onglets { order: 2; margin: 0 -8px; padding-top: 6px; border-top: 1px solid var(--trait); }
 }
 @media (max-width: 370px) { #zone-nom { min-width: 96px; font-size: 14px; } #bascule { padding: 0 14px; } .tour .rond { width: 36px; } .onglets [role="tab"], .onglets [role="tab"]:hover { padding: 9px 6px; font-size: 14px; } }
+/* Onglets de « Personnaliser » (24/12/2026) : en italien et en espagnol, les mots plus longs poussaient la croix hors du cadre (barre grise sur ordinateur).
+   Lettres un peu plus serrées dans ces deux langues ; si ça ne tient toujours pas (très petit téléphone), les onglets glissent et la croix reste. */
+.onglets { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.onglets::-webkit-scrollbar { display: none; }
+.onglets .fermer, .onglets .fermer:hover { position: sticky; right: 0; z-index: 1; }
+:lang(es) .onglets [role="tab"], :lang(es) .onglets [role="tab"]:hover { padding: 9px 6px; font-size: 14px; }
+:lang(it) .onglets [role="tab"], :lang(it) .onglets [role="tab"]:hover { padding: 9px 4.5px; font-size: 13.5px; }
+@media (max-width: 340px) {
+  #dock { gap: 6px; } #zone-nom { min-width: 88px; font-size: 13.5px; } .tour .rond, .tour .rond:hover { width: 32px; } #bascule { padding: 0 11px; gap: 6px; font-size: 14px; }
+  .onglets { gap: 0; } .onglets [role="tab"], .onglets [role="tab"]:hover, :lang(es) .onglets [role="tab"], :lang(it) .onglets [role="tab"] { padding: 9px 4px; font-size: 13px; }
+  :lang(it) .onglets [role="tab"], :lang(it) .onglets [role="tab"]:hover { padding: 9px 3px; font-size: 12px; }
+  .ligne .segments button { padding: 5px 6px; font-size: 13px; }
+}
 @media (prefers-reduced-motion: reduce) { #dock { transition: none; } #manette-bouton { transition: none; } }
 /* téléphone : la fiche d'un objet et la feuille des réglages sont en bas, à la place du joystick */
 @media (max-width: 859px) { body.tactile.reglage #manette, body.tactile.fiche-ouverte #manette { display: none; } }
@@ -367,16 +384,36 @@ body.appli #toast { top: calc(12px + env(safe-area-inset-top, 0px)); }
 #apercu { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; pointer-events: none; transition: opacity .8s ease; }
 #apercu.flou { filter: blur(16px) brightness(.75); transform: scale(1.06); }
 #apercu.parti { opacity: 0; }
-#chargement { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); padding: 9px 15px; border-radius: 999px; background: var(--verre); border: 1px solid var(--trait); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); white-space: nowrap; }
+/* 14/12/2026 (Jérémie : « très long et vide ») : pendant que la salle se construit, ce qui se prépare vraiment (étapes lues
+   dans window.TEMPS) avec une barre qui avance, et un « Le savais-tu ? » selon le jeu, qui change toutes les 7 s */
+#chargement { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 32px)); box-sizing: border-box; padding: 14px 16px 15px; border-radius: 14px; background: var(--verre); border: 1px solid var(--trait); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: opacity .4s ease, translate .4s ease; }
+#chargement.fini { opacity: 0; translate: 0 10px; }
 @media (min-width: 860px) { #chargement { left: 24px; transform: none; bottom: 24px; } }
-#chargement p { margin: 0; color: var(--doux); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+#chargement p { margin: 0; color: var(--texte); font-size: 14px; display: flex; align-items: center; gap: 10px; }
+#chargement .ch-barre { height: 3px; margin: 11px 0 0; border-radius: 2px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+#chargement .ch-barre i { display: block; height: 100%; background: var(--gain); transform-origin: left; transform: scaleX(.04); transition: transform .6s cubic-bezier(.3, .7, .2, 1); }
+#chargement .ch-astuce { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--trait); overflow: hidden; }
+#chargement .ch-astuce b { display: block; font: 600 13px/1.2 var(--serif); color: var(--gain); margin-bottom: 4px; }
+#chargement .ch-pile { position: relative; height: 4.2em; font-size: 13px; }
+#chargement .ch-pile span { position: absolute; inset: 0; color: var(--doux); font-size: 13px; line-height: 1.4; white-space: normal; }
+/* 14/12/2026 (Jérémie : « ptet on met notre animation CallIt! aussi ») : le logo animé de l'appli (../logo-anime.js) en tête du cadre,
+   à la place du point lumineux ; il tourne avec element.animate, donc aussi pendant que la 3D occupe l'appareil */
+#chargement .ch-logo { display: flex; justify-content: center; height: 30px; font-size: 26px; margin: 0 0 10px; }
+.cl-mix { position: relative; display: inline-flex; align-items: center; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--texte); white-space: nowrap; }
+.cl-mix .it, .cl-mix .vert { color: var(--gain); }
+.cl-mix .ligne { position: relative; display: inline-block; }
+.cl-mix .mot { visibility: hidden; }
+.cl-mix .lt { position: absolute; top: 0; will-change: transform, opacity; transform-origin: 50% 82%; }
+.cl-mix .av { position: absolute; left: 50%; top: 0; transform: translateX(-50%); color: var(--texte); white-space: pre; }
+.cl-mix .avl { display: inline-block; transform: scale(0); transform-origin: 50% 85%; }
+#chargement:has(.ch-logo[data-ok]) p::before { display: none; }
 #chargement p::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #ff2a8a; box-shadow: 0 0 12px 3px #ff2a8a; animation: lueur 1.4s ease-in-out infinite; }
 @keyframes lueur { 50% { opacity: .35; } }
-@media (prefers-reduced-motion: reduce) { #chargement p::before { animation: none; } button, #apercu { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #chargement p::before { animation: none !important; } #chargement, #chargement .ch-barre i { transition: none; } button, #apercu { transition: none; } }
 /* dans l'appli : l'en-tête (←, Ma salle, Bêta, Donner mon avis) est celui de l'appli ; pas de vue visiteur pour l'instant */
 body.appli .titre, body.appli .mode { display: none; }
 </style>
-<script src="traduction.js?v=1"></script>
+<script src="traduction.js?v=3"></script>
 </head>
 <body class="appli">
 
@@ -453,7 +490,7 @@ window.CALLIT_APERCU = function (jeu) {
         <button data-cible="gauche">Gauche</button>
         <button data-cible="droite">Droite</button>
       </div>
-      <div class="rangee suite" role="group" aria-label="Couleur du mur" id="teintes"></div>
+      <div class="rangee suite" role="group" aria-label="Mur" id="teintes"></div>
     </div>
     <div class="ligne">
       <span class="nom-ligne">Sol</span>
@@ -467,22 +504,27 @@ window.CALLIT_APERCU = function (jeu) {
     </div>
     <div class="ligne">
       <span class="nom-ligne">Cadres</span>
-      <div class="rangee" role="group" aria-label="Cadres">
-        <button class="matiere baguette" data-cadre="noir" aria-pressed="true" aria-label="Noir" title="Noir" style="--img:linear-gradient(140deg, #4a4a4a, #111 55%, #2a2a2a)"><i></i></button>
-        <button class="matiere baguette" data-cadre="bois" aria-label="Noyer" title="Noyer" style="--img:linear-gradient(140deg, #8a5a36, #4b2d1a 55%, #6e4428)"><i></i></button>
-        <button class="matiere baguette" data-cadre="dore" aria-label="Doré" title="Doré" style="--img:linear-gradient(140deg, #f6e19c, #b98a32 50%, #e9c76f)"><i></i></button>
-      </div>
+      <div class="rangee suite" role="group" aria-label="Cadres" id="cadres-choix"></div>
     </div>
   </div>
   <div class="page" id="page-meubles" data-page="meubles" role="tabpanel">
     <button id="amenager-ouvrir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l-3 3 3 3"/><path d="M9 5l3-3 3 3"/><path d="M15 19l-3 3-3-3"/><path d="M19 9l3 3-3 3"/><path d="M2 12h20"/><path d="M12 2v20"/></svg>Déplacer les objets</button>
+    <div class="ligne">
+      <span class="nom-ligne">Coin</span>
+      <div class="segments" style="justify-self: start; flex: none" role="group" aria-label="Coin"><button data-coin="fauteuil">Fauteuil</button><button data-coin="bureau">Bureau gaming</button></div>
+    </div>
     <div class="liste-meubles" role="group" aria-label="Meubles">
-      <button data-objet="fauteuil">Fauteuil</button>
+      <button data-objet="fauteuil" data-du-coin="fauteuil">Fauteuil</button>
+      <button data-objet="bureau" data-du-coin="bureau" hidden>Bureau gaming</button>
+      <button data-objet="chaise" data-du-coin="bureau" hidden>Chaise gaming</button>
       <button data-objet="buffet">Buffet</button>
       <button data-objet="etagere">Étagère</button>
       <button data-objet="vitrine">Vitrine</button>
       <button data-objet="table">Table basse</button>
       <button data-objet="tapis">Tapis</button>
+      <button data-objet="plante">Plante</button>
+      <button data-objet="vase">Vase</button>
+      <button data-objet="grandeplante">Grande plante</button>
       <button data-objet="rideaux">Rideaux</button>
       <button data-objet="porte">Porte</button>
     </div>
@@ -546,6 +588,7 @@ window.CALLIT_APERCU = function (jeu) {
     <h2 class="ordi">Aller voir</h2>
     <div class="vues" role="group" aria-label="Vues">
       <button data-vue="large" aria-pressed="true">Toute la salle</button>
+      <button data-vue="bureau" data-du-coin="bureau" hidden>Le bureau</button>
       <button data-vue="cadres">Les cadres</button>
       <button data-vue="neon">Le néon</button>
       <button data-vue="gradees">Les gradées</button>
@@ -640,7 +683,8 @@ window.CALLIT_APERCU = function (jeu) {
 </div>
 
 <div id="toast" role="status" hidden></div>
-<div id="chargement"><p>La 3D se prépare…</p></div>
+<div id="chargement"><span class="cl-mix ch-logo"></span><p><span class="ch-txt">La 3D se prépare…</span></p><div class="ch-barre" aria-hidden="true"><i></i></div><div class="ch-astuce"><b>Le savais-tu ?</b><div class="ch-pile"><span></span></div></div></div>
+<script src="chargement.js?v=3"></script><script src="../logo-anime.js" defer></script>
 
 <script>
 (function () {
@@ -648,7 +692,7 @@ window.CALLIT_APERCU = function (jeu) {
   function lancer(d, origine) {
     if (window.CALLIT_SALLE) return;
     window.CALLIT_SALLE = d; window.CALLIT_ORIGINE = origine;
-    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=2a5e9c3ea3'; document.body.appendChild(s);
+    var s = document.createElement('script'); s.type = 'module'; s.src = 'salle.js?v=0b0f74367b'; document.body.appendChild(s);
   }
   addEventListener('message', function (e) {
     if (e.source !== parent || !e.data || (e.data.type !== 'callit-salle-donnees' && e.data.type !== 'callit-salle-visite')) return;
