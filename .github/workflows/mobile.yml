@@ -5,6 +5,12 @@ name: Appli Android
 on:
   # Lancé à la main pour une nouvelle version (plus à chaque envoi, pour économiser les minutes GitHub)
   workflow_dispatch:
+    inputs:
+      lecture_ecran:
+        description: "Lecture d'écran de la bulle (oui = déclaration Google Play avec vidéo obligatoire)"
+        type: choice
+        options: ['non', 'oui']
+        default: 'non'
 permissions:
   contents: write
 jobs:
@@ -20,7 +26,13 @@ jobs:
       - run: npm ci
       - run: npm run sync -- android
       - run: cd android && ./gradlew --no-daemon assembleDebug bundleRelease
-        env: { VERSION_CODE: '${{ github.run_number }}' }
+        env: { VERSION_CODE: '${{ github.run_number }}', LECTURE_ECRAN: '${{ inputs.lecture_ecran }}' }
+      # Contrôle : la version Google Play sans lecture d'écran ne doit demander aucune permission de premier plan
+      - if: inputs.lecture_ecran != 'oui'
+        run: |
+          M=$(find android/app/build/intermediates/merged_manifests/release -name AndroidManifest.xml | head -1)
+          grep -o 'uses-permission[^>]*' "$M"
+          ! grep -q 'FOREGROUND_SERVICE\|foregroundServiceType\|CaptureActivity' "$M"
       - uses: actions/upload-artifact@v4
         with:
           name: CallIt-android-test
