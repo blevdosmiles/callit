@@ -1259,7 +1259,7 @@
     baseRender(keepFocus);
     if (r === 'centrage' && CTR.scan) setTimeout(relireCalee, 300);
     // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
-    const etapeCentrage = r === 'centrage' && CTR.scan && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
+    const etapeCentrage = r === 'centrage' && CTR.scan && !CTR.lien && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
     if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
       const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
     }
