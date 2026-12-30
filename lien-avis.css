@@ -58,7 +58,7 @@
 
 /* Page d'un centrage seul (29/12/2026) : la photo avec ses traits, puis « Ce centrage te paraît juste ? » */
 .vt-v{display:flex;flex-direction:column;align-items:center;gap:12px}
-.vt-p{position:relative;width:min(58vw,250px);aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--chip);box-shadow:0 12px 28px -12px rgba(0,0,0,.5)}
+.vt-p{position:relative;width:min(58vw,250px,max(150px,calc((100vh - 425px)*.716)));width:min(58vw,250px,max(150px,calc((100svh - 425px)*.716)));aspect-ratio:63/88;border-radius:8px;overflow:hidden;background:var(--chip);box-shadow:0 12px 28px -12px rgba(0,0,0,.5)}
 .vt-p img{width:100%;height:100%;display:block;object-fit:fill}
 .vt-h,.vt-p>svg,.vz-c svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .vt-h{background:repeating-linear-gradient(135deg,rgba(20,20,20,.5) 0 1px,transparent 1px 6px)}
@@ -99,3 +99,5 @@
 @media(max-width:359px){.vz-f{padding-left:8px;padding-right:8px}.vz .av-seg button{padding:0 8px}}
 @media(max-width:479px){.vz-h:has(.av-seg) .num{font-size:15px}.vz-h .av-seg button{padding:0 8px}}
 .vt-sc{padding:24px 16px}.vt-sc[data-fond=sans]{padding:0;overflow:visible}.vt-sc[data-fond=neb] .av-hint{color:#fff}.vt-sc .vt-p{box-shadow:0 16px 32px -8px rgba(0,0,0,.65)}
+/* Écran bas : la question et ses deux boutons se voient sans défiler */
+@media(max-height:760px){.vt-sc[data-fond=neb]{padding:16px}}
