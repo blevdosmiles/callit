@@ -317,7 +317,7 @@
 
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('.tst-acc')) etape('accueil/clic-testeur'); // la ligne « L'appli est en test » (app.js)
+    if (e.target.closest && e.target.closest('.tst-acc')) etape('accueil/clic-testeur'); // le bandeau des testeurs (app.js)
     const s = e.target.closest && e.target.closest('.acp [data-acp], .acp .t5'); if (!s) return;
     const b = e.target.closest('a, button'); if (b) etape('accueil/clic-' + (s.dataset.acp || 'hausse'));
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();

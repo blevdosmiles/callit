@@ -10126,10 +10126,10 @@ const TESTEUR_LIEN = 'https://callitcards.com/testeur';
 let testerOs = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android', testerBusy = false;
 // Fonctions (et non const) : l'accueil peut s'afficher avant que cette partie du fichier soit lue
 function testerDoneFor(os) { return (load('testeurInscrit', {}) || {})[os] || ''; }
-// Une ligne discrète en haut de l'accueil (30/12/2026, Jérémie) : pas dans l'appli téléphone (déjà installée), ni une fois inscrit sur cet appareil
+// Le bandeau vert en haut de l'accueil (30/12/2026, Jérémie : une simple ligne « donne pas trop envie » ; sa phrase, sur deux lignes au téléphone) : pas dans l'appli téléphone (déjà installée), ni une fois inscrit sur cet appareil
 function testerLigne() {
   if (window.CallItNatif || Object.values(load('testeurInscrit', {}) || {}).some(Boolean)) return '';
-  return `<a class="tst-acc" href="#/testeur">${phoneIc()}<span>${tr('L’appli est en test :')} <b>${tr('rejoins-nous')}</b></span></a>`;
+  return `<a class="tst-acc" href="#/testeur"><img class="nb" src="${surSite('accueil/neb-testeur.webp')}" alt="" decoding="async"><b>${tr('Fais partie des premiers testeurs et rejoins-nous !')}</b><i>${tr('Tester l’appli')}</i><img src="${surSite('accueil/testeur-' + (UI === 'fr' ? 'fr' : 'en') + '.webp')}" class="ph" width="260" height="320" alt="" decoding="async"></a>`;
 }
 function phoneIc() { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'; }
 function viewTester() {
