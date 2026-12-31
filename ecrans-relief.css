@@ -320,14 +320,13 @@
 @media (min-width: 900px) { .ctr-qui { max-width: 560px; } }
 
 /* Trait en cours de réglage (16/12/2026, Jérémie : « le faire apparaître différemment ») : il garde sa couleur (blanc = bord,
-   vert = cadre) mais devient plein et fin ; pendant qu'on le déplace, les sept autres s'effacent presque. Pas de clignotement
+   vert = cadre) mais devient plein et fin. Pas de clignotement
    (il cacherait le bord une fois sur deux) ni de jaune (invisible sur la bordure jaune des cartes Pokémon). */
 #ctrwrap .ctr-line { transition: opacity .15s; }
 #ctrwrap .ctr-line.v.sel { border-left: 1px solid; transform: translateX(-.5px); }
 #ctrwrap .ctr-line.h.sel { border-top: 1px solid; transform: translateY(-.5px); }
 #ctrwrap .ctr-line.out.sel { border-color: var(--tb); }
 #ctrwrap .ctr-line.in.sel { border-color: var(--tc); }
-#ctrwrap.ctr-bouge .ctr-line:not(.sel) { opacity: .28; }
 
 /* « La bonne photo » : la carte au milieu du tapis (16/12/2026, Jérémie : « la carte n'est pas centrée sur le tableau »).
    Le tapis va de 10 à 128 px, la carte de 16 à 91 : tout le groupe descend de 15 px, sur téléphone comme sur ordinateur. */
