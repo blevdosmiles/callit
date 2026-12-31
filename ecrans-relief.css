@@ -48,14 +48,6 @@
 .vy-idees-t { margin: 0 0 10px; font-size: var(--t-m); color: var(--text2); line-height: 1.45; }
 .vy-idees .chip svg { width: 14px; height: 14px; vertical-align: -2px; }
 
-/* Mesurer le centrage, avant la photo (13/12/2026) : un exemple dessiné de la bonne photo au lieu d'un paragraphe gris */
-.ctr-ex { display: flex; gap: 16px; align-items: center; background: var(--surface); border-radius: var(--r-m); padding: 14px; box-shadow: 0 1px 0 var(--line); }
-.ctr-ex-art { flex: none; border-radius: 14px; }
-.ctr-ex-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.ctr-ex-tx b { font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
-.ctr-ex-tx ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--t-s); color: var(--text2); line-height: 1.4; }
-.ctr-ex-tx .small { color: var(--muted2); }
-
 /* Social, carte de bienvenue (13/12/2026) : trois pas et un bouton */
 .so-accueil { background: linear-gradient(rgba(10,9,14,.5), rgba(10,9,14,.62)), #0d0b1e url(pages-nebuleuse.webp) center / cover; color: #f4f2ee; border: 0 !important; }
 .so-accueil .small { color: rgba(244,242,238,.85); }
@@ -157,27 +149,6 @@
 @keyframes vx-tuile { 0%, 63% { opacity: 0; transform: translateY(6px); } 68%, 75% { opacity: 1; transform: none; } 79% { transform: scale(1.06); } 83%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes vx-plus { 0%, 76% { opacity: 0; transform: translateY(4px) scale(.8); } 80%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
-/* La bonne photo : pochette → à plat sur un fond uni (ombre portée) → photo de face */
-.vx-photo { --d: 7.2s; }
-.vx-photo .vx-k { width: 54px; margin-left: -27px; transform-origin: 50% 100%; }
-.vx-poche { width: 62px; height: 86px; left: 50%; top: 32px; margin-left: -31px; border-radius: 3px; background: linear-gradient(170deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .08) 40%, rgba(255, 255, 255, .16)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55); z-index: 3; transform: rotate(-7deg); overflow: hidden; animation-name: vx-poche; }
-.vx-poche i { position: absolute; top: -10%; bottom: -10%; left: 18%; width: 9px; background: rgba(255, 255, 255, .35); transform: skewX(-12deg); filter: blur(1px); }
-@keyframes vx-poche { 0% { opacity: 0; } 5%, 15% { opacity: 1; transform: rotate(-7deg); } 30%, 100% { opacity: 0; transform: translateY(36px) rotate(-12deg); } }
-.vx-tapis { left: 14px; right: 14px; top: 10px; bottom: 44px; border-radius: 8px; background: radial-gradient(120% 90% at 50% 30%, #3a3f4d, #262a35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 10px 20px -12px rgba(0, 0, 0, .8); z-index: 1; animation-name: vx-tapis; }
-@keyframes vx-tapis { 0%, 27% { opacity: 0; transform: scale(.94); } 37%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-ombre { left: 50%; top: 30px; width: 54px; height: 76px; margin-left: -25px; border-radius: 4px; background: rgba(0, 0, 0, .55); filter: blur(5px); z-index: 1; animation-name: vx-ombre; }
-@keyframes vx-ombre { 0%, 40% { opacity: 0; } 48%, 94% { opacity: 1; } 100% { opacity: 0; } }
-.vx-photo .vx-tel { width: 70px; height: 92px; margin-left: -35px; animation-name: vx-ph-tel; }
-@keyframes vx-ph-tel { 0%, 50% { opacity: 0; transform: scale(1.4); } 60%, 75% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; transform: scale(.97); } }
-.vx-photo .vx-scan { display: none; }
-.vx-photo .vx-flash { animation-name: vx-ph-flash; }
-@keyframes vx-ph-flash { 0%, 70% { opacity: 0; } 71% { opacity: .85; } 76%, 100% { opacity: 0; } }
-.vx-ok { left: 50%; top: 12px; margin-left: 20px; width: 22px; height: 22px; border-radius: 50%; background: var(--vert); color: #0d1f16; display: grid; place-items: center; z-index: 4; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); animation-name: vx-ok; }
-@keyframes vx-ok { 0%, 76% { opacity: 0; transform: scale(.4); } 81%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.vx-photo .vx-cap { left: 10px; right: 10px; }
-.vx-photo .vx-cap > span:not(.vx-traits) { font-size: 12px; gap: 5px; }
-.vx-photo .vx-cap b { width: 15px; height: 15px; line-height: 15px; font-size: 9px; }
-
 /* Classeurs : une vraie page de classeur (anneaux, pochettes qui brillent), la carte se glisse au centre */
 .vx-page { left: 50%; top: 8px; margin-left: -2px; width: 100px; height: 112px; padding: 7px 7px 7px 15px; border-radius: 3px 8px 8px 3px; background: linear-gradient(135deg, #2a2f45, #1b1f30); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1), 0 16px 26px -14px rgba(0, 0, 0, .85); display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; animation-name: vx-page; }
 .vx-page > i { border-radius: 2px; background: linear-gradient(160deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, .05) 50%, rgba(255, 255, 255, .1)); box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .25); }
@@ -209,21 +180,10 @@
 /* Vendre */
 .vx-vendre .vx-b1 { top: 10px; } .vx-vendre .vx-b2 { top: 66px; }
 
-.ctr-ex-art { position: relative; width: 140px; height: 180px; padding: 0; }
-@media (min-width: 900px) { .vx-k, .vx-tel, .vx-bulle, .vx-tuile, .vx-page, .vx-coeur, .vx-reg, .vx-ok, .vx-poche, .vx-ombre, .vx-tapis { translate: 0 22px; } .vx-tapis { translate: none; } }
+@media (min-width: 900px) { .vx-k, .vx-tel, .vx-bulle, .vx-tuile, .vx-page, .vx-coeur, .vx-reg { translate: 0 22px; } }
 @media (prefers-reduced-motion: reduce) { .vx > *, .vx > * > *, .vx-cap > span, .vx-traits i::after, .vx-k .vx-reflet { animation-play-state: paused !important; animation-delay: calc(var(--d) * -.88) !important; } }
 .att-marque .call { color: #fff; }
 .att-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
-.vx-photo .vx-cap > span:not(.vx-traits) { white-space: normal; align-items: flex-end; line-height: 1.15; bottom: 8px; }
-.vx-photo .vx-tapis { bottom: 52px; }
-.vx-photo .vx-k { top: 16px; } .vx-photo .vx-poche { top: 26px; } .vx-photo .vx-ombre { top: 24px; } .vx-photo .vx-tel { top: 8px; } .vx-photo .vx-ok { top: 6px; }
-/* La bonne photo v3 (« de travers puis à plat, ça se comprend pas ») : tout reste droit.
-   1 la carte sort de la pochette vers le haut ; 2 elle se pose sur le fond uni (elle descend, son ombre se resserre) ; 3 photo. */
-.vx-photo { perspective: none; }
-.vx-photo .vx-poche { transform: none; animation-name: vx-poche3; }
-@keyframes vx-poche3 { 0% { opacity: 0; transform: none; } 5%, 13% { opacity: 1; transform: none; } 27%, 100% { opacity: 0; transform: translateY(54px); } }
-.vx-photo .vx-k { animation-name: vx-ph-k3; }
-.vx-photo .vx-ombre { animation-name: vx-ombre3; }
 /* À grader ? v2 (« le centrage, c'est recto ET verso ») : recto mesuré, la carte se retourne, verso mesuré */
 .vx-grader { --d: 7.4s; }
 .vx-flip { left: 50%; top: 14px; width: 68px; height: 95px; margin-left: -66px; perspective: 500px; z-index: 2; animation-name: vx-k; }
@@ -267,7 +227,6 @@
 @keyframes vr-entre { from { transform: perspective(600px) translateX(0) translateY(18px) rotate(0deg) scale(.9) rotateY(90deg); } }
 @keyframes vx-k { 0% { transform: perspective(600px) translateY(10px) scale(.95) rotateY(90deg); } 6%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
 @keyframes vx-col-k { 0% { transform: perspective(600px) translateX(-52px) translateY(10px) scale(1) rotate(0deg) rotateY(90deg); } 5%, 63% { transform: perspective(600px) translateX(-52px) translateY(0) scale(1) rotate(0deg) rotateY(0deg); } 75% { transform: perspective(600px) translateX(78px) translateY(18px) scale(.28) rotate(6deg) rotateY(0deg); } 79%, 100% { transform: perspective(600px) translateX(78px) translateY(18px) scale(0) rotate(6deg) rotateY(0deg); } }
-@keyframes vx-ph-k3 { 0% { transform: perspective(600px) translateY(10px) scale(1) rotateY(90deg); } 5%, 12% { transform: perspective(600px) translateY(10px) scale(1) rotateY(0deg); } 27% { transform: perspective(600px) translateY(-12px) scale(1.12) rotateY(0deg); } 36% { transform: perspective(600px) translateY(-6px) scale(1.12) rotateY(0deg); } 46%, 94% { transform: perspective(600px) translateY(0) scale(1) rotateY(0deg); } 100% { transform: perspective(600px) translateY(0) scale(1) rotateY(-90deg); } }
 @keyframes vx-cl-k { 0% { transform: perspective(600px) translateX(-90px) translateY(0) rotate(0deg) scale(1) rotateY(90deg); } 6%, 32% { transform: perspective(600px) translateX(-72px) translateY(0) rotate(-4deg) scale(1) rotateY(0deg); } 56%, 94% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(0deg); } 100% { transform: perspective(600px) translateX(50px) translateY(1px) rotate(0deg) scale(.355) rotateY(-90deg); } }
 /* Reflet qui passe sur la carte : la bande glisse (transform) au lieu de déplacer son fond */
 .vx-reflet { inset: 0 auto 0 0; width: 260%; background-size: 100% 100%; background-position: 0 0; transform: translateX(-80%); }
@@ -285,27 +244,11 @@
 @keyframes vx-fond-rouge { 0%, 21% { opacity: 0; } 25%, 100% { opacity: 1; } }
 @keyframes vx-share { 0% { opacity: 0; } 6%, 21% { opacity: 1; transform: none; } 25% { transform: scale(1.25); } 29%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes vx-fond-vert { 0%, 21% { opacity: 0; } 25% { opacity: 1; } 29%, 100% { opacity: 0; } }
-/* Ombre sous la carte : flou fixe, seules la taille et l'opacité bougent */
-.vx-photo .vx-ombre { filter: blur(5px); }
-@keyframes vx-ombre3 { 0%, 30% { opacity: 0; transform: translateY(14px) scale(1.25); } 36% { opacity: .5; } 46%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 /* Logo de l'attente « plus long que prévu » : la nébuleuse glisse derrière (calque déplacé) au lieu de faire défiler son fond */
 .att-logo { background: #0d0b1e; animation: none; isolation: isolate; }
 .att-logo::before { content: ""; position: absolute; top: -10%; bottom: -10%; left: 0; width: 260%; background: url(pages-nebuleuse.webp) center / cover; z-index: -1; animation: att-neb 9s linear infinite; }
 @keyframes att-neb { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(-61.5%) translateY(-2%); } }
 
-/* « La bonne photo » : fond sombre uni derrière la scène, sans nébuleuse (16/12/2026) */
-.ctr-ex-art { background: linear-gradient(170deg, #1d1f29, #111219); overflow: hidden; }
-/* « Mesurer le centrage » avant la photo, sur ordinateur : deux colonnes (les choix à gauche, « La bonne photo » en grand à droite)
-   au lieu d'une bande étroite et d'une page vide (16/12/2026 : « très vide sur pc »). */
-@media (min-width: 900px) {
-  .pad.stack:has(> .ctr-ex) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
-  .pad.stack:has(> .ctr-ex) > * { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
-  .pad.stack:has(> .ctr-ex) > .ctr-ex { grid-column: 2; grid-row: 1 / span 6; justify-self: stretch; gap: 32px; padding: 24px; }
-  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-art { zoom: 1.7; }
-  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx { gap: 10px; }
-  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx b { font-size: var(--t-xl); }
-  .pad.stack:has(> .ctr-ex) > .ctr-ex .ctr-ex-tx ul { font-size: var(--t-m); gap: 8px; }
-}
 /* Types de carte : un réglage, pas une action. Plus petits et sans fond, pour que seuls « Prendre une photo » et
    « Choisir dans la galerie » aient l'air de boutons (16/12/2026). */
 .chips.ctr-types .chip { height: 30px; padding: 0 11px; font-weight: 500; background: transparent; border-color: var(--line); color: var(--text2); }
@@ -327,11 +270,6 @@
 #ctrwrap .ctr-line.h.sel { border-top: 1px solid; transform: translateY(-.5px); }
 #ctrwrap .ctr-line.out.sel { border-color: var(--tb); }
 #ctrwrap .ctr-line.in.sel { border-color: var(--tc); }
-
-/* « La bonne photo » : la carte au milieu du tapis (16/12/2026 : « la carte n'est pas centrée sur le tableau »).
-   Le tapis va de 10 à 128 px, la carte de 16 à 91 : tout le groupe descend de 15 px, sur téléphone comme sur ordinateur. */
-.vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre) { translate: 0 15px; }
-@media (min-width: 900px) { .vx-photo :is(.vx-k, .vx-tel, .vx-ok, .vx-poche, .vx-ombre) { translate: 0 15px; } }
 
 /* Question posée juste après la photo : la photo et la carte proposée côte à côte, en grand, la question dessous */
 .ctr-qui-grand { max-width: 520px; width: 100%; margin: 0 auto; padding: 16px; }
