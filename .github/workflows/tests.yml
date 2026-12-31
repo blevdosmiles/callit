@@ -47,6 +47,7 @@ on:
       - cloudflare/panne-analyses.js
       - cloudflare/lives.js
       - supabase/functions/notifier/index.ts
+      - supabase/functions/ia-relais/index.ts
       - outils/essai_avis.mjs
       - outils/essai_sauvegardes.mjs
       - cloudflare/analyse.js
@@ -164,6 +165,7 @@ jobs:
         with:
           sparse-checkout: |
             cloudflare
+            supabase/functions/ia-relais
             supabase/functions/notifier
             outils/essai_moderation.mjs
             outils/essai_avis.mjs

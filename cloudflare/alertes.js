@@ -99,18 +99,29 @@ async function mailMessages(env, t) {
   await envoyer(cle, { email: 'request@callitcards.com' }, { sujet: t.titre + ' sur CallIt!', texte: t.texte + '\n\nLire et répondre : https://callitcards.com/#/messages' + fin }, 'message');
 }
 
+// Supabase refuse la clé du serveur (401 ; ses anciennes clés « service_role » s'arrêtent début 2027) : la base n'est plus lue, le
+// Social n'est plus contrôlé, et aucune notification ne part puisqu'elles passent par cette clé. Reste le mail : au 3e passage
+// refusé de suite, puis un par jour tant que ça dure (31/12/2026).
+const REFUS = 3;
+const MAIL_CLE = { sujet: 'CallIt! : Supabase refuse la clé du site', texte: `Le site ne lit plus sa base : les publications du Social attendent leur contrôle, et plus aucune notification ne part.
+
+1. Copier la clé secrète « default » (Supabase, API Keys, Secret keys) : https://supabase.com/dashboard/project/gumeodpxjyjtkihynnsu/settings/api-keys
+
+2. La coller dans SUPABASE_SERVICE_KEY (Cloudflare, Worker callit, Settings, Variables and Secrets) : https://dash.cloudflare.com/49e9d03173cee583d4128f2f3021fcd9/workers/services/view/callit/production/settings` };
+
 export async function verifierAlertes(env) {
   if (!env.SUPABASE_SERVICE_KEY || !env.R2) return;
   const o = await env.R2.get(ETAT).catch(() => null);
   const etat = (o && await o.json().catch(() => null)) || {};
   const avant = JSON.stringify(etat);
   const envois = [];
-  let mail = null;
+  let mail = null, mailCle = false;
 
   // Demandes testeur
   try {
     const r = await lire(env, '/rest/v1/testeurs?select=id,plateforme,langue,pays&order=id.desc&limit=50', { prefer: 'count=exact' });
     const lignes = await r.json();
+    delete etat.refus;
     const total = Number((r.headers.get('content-range') || '').split('/')[1]) || lignes.length;
     const max = lignes.length ? lignes[0].id : 0;
     if (typeof etat.testeur !== 'number') etat.testeur = max; // premier passage : rien d'envoyé
@@ -118,7 +129,12 @@ export async function verifierAlertes(env) {
       const nouvelles = lignes.filter(x => x.id > etat.testeur).reverse();
       if (nouvelles.length) { etat.testeur = max; const t = texteTesteurs(nouvelles, total); envois.push([t.titre, t.texte, '#/stats']); }
     }
-  } catch (e) { /* on réessaie au prochain passage */ }
+  } catch (e) { // on réessaie au prochain passage
+    if (e.message === 'Supabase 401') {
+      etat.refus = Math.min(REFUS, (etat.refus || 0) + 1);
+      if (etat.refus === REFUS && etat.mailCle !== jour()) { etat.mailCle = jour(); mailCle = true; }
+    }
+  }
 
   // Nouveaux comptes (option)
   if (ALERTE_COMPTES) {
@@ -163,6 +179,8 @@ export async function verifierAlertes(env) {
   for (const [titre, texte, lien, comptes] of envois) {
     try { await (comptes ? notifier(env, comptes, titre, texte, lien) : prevenirAdmins(env, titre, texte, lien)); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
   }
+  const brevo = env.BREVO_API_KEY || env.brevo_api_key;
+  if (mailCle && brevo) await envoyer(brevo, { email: 'request@callitcards.com' }, MAIL_CLE, 'cle').catch(() => {});
   if (mail) await mailMessages(env, mail).catch(e => console.log('message: pas de mail cette fois', String(e)));
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
   try {

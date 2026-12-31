@@ -1,6 +1,6 @@
 name: Crédits de participation du mois
 # Le 1er de chaque mois : crédits pour les défauts confirmés et le top 3 du mois écoulé (outils/credits_participation.py).
-# Ne fait rien tant que le secret SUPABASE_SERVICE_KEY (clé « service_role » de Supabase) n'est pas enregistré.
+# Ne fait rien tant que le secret SUPABASE_SERVICE_KEY (clé secrète « sb_secret_… » de Supabase) n'est pas enregistré.
 on:
   schedule:
     - cron: '17 6 1 * *'

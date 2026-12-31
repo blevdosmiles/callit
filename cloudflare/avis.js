@@ -124,7 +124,7 @@ async function prevenir(env, code, a) {
   await env.R2.put(k, JSON.stringify({ t: Date.now() }), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   const lg = NOTIF[a.lang] ? a.lang : 'fr', [titre, texte] = NOTIF[lg];
   try {
-    await fetch('https://gumeodpxjyjtkihynnsu.supabase.co/functions/v1/notifier', { method: 'POST', headers: { authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
+    await fetch('https://gumeodpxjyjtkihynnsu.supabase.co/functions/v1/notifier', { method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
       body: JSON.stringify({ comptes: [a.uid], type: 'avis', titre, texte: texte.replace('{0}', a.nom || CARTE[lg]), lien: '#/analyses' }) });
   } catch (e) { /* pas de notification : l'alerte reste dans l'appli */ }
 }
