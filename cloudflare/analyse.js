@@ -22,11 +22,11 @@ const IMAGE_MAX = 1500 * 1024;
 const LANGUES = ['fr', 'en', 'it', 'es', 'de'];
 
 const T = {
-  fr: { fond: 'Fond de la carte', neb: 'Avec nébuleuse', sans: 'Sans nébuleuse', orig: 'Photo originale', dosNon: 'Verso non photographié', verif: 'Défauts vérifiés par le propriétaire', corr: 'Corrigée par le propriétaire, note de l’appli : {0}', titre: 'Analyse de la carte', recto: 'Recto', verso: 'Verso', auMieux: 'au mieux', cta: 'Analyse ta carte gratuitement', scan: 'Scanner ma collection', compte: 'Créer mon compte gratuit', expire: 'Lien valable jusqu’au {0}', note: 'Avis sur photo, à 1 ou 2 points près.', desc: 'Centrage mesuré avec CallIt! : recto, verso et note estimée.', colT: 'Toute ta collection', colS: 'Scanne tes cartes une par une ou tout un classeur : CallIt! les reconnaît et suit leur cote.', barS: 'Une photo suffit.', tourne: 'Touche ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter', langue: 'Langue' },
-  en: { fond: 'Card background', neb: 'With nebula', sans: 'No nebula', orig: 'Original photo', dosNon: 'Back not photographed', verif: 'Flaws checked by the owner', corr: 'Corrected by the owner, app grade: {0}', titre: 'Card analysis', recto: 'Front', verso: 'Back', auMieux: 'at best', cta: 'Analyze your card for free', scan: 'Scan my collection', compte: 'Create my free account', expire: 'Link valid until {0}', note: 'Opinion based on a photo, within 1 or 2 points.', desc: 'Centering measured with CallIt!: front, back and estimated grade.', colT: 'Your whole collection', colS: 'Scan your cards one by one or a whole binder: CallIt! recognizes them and tracks their value.', barS: 'One photo is enough.', tourne: 'Tap or drag to turn it over, press and hold to zoom in and inspect', langue: 'Language' },
-  it: { fond: 'Sfondo della carta', neb: 'Con nebulosa', sans: 'Senza nebulosa', orig: 'Foto originale', dosNon: 'Retro non fotografato', verif: 'Difetti verificati dal proprietario', corr: 'Corretta dal proprietario, voto dell’app: {0}', titre: 'Analisi della carta', recto: 'Fronte', verso: 'Retro', auMieux: 'al massimo', cta: 'Analizza la tua carta gratis', scan: 'Scansiona la mia collezione', compte: 'Crea il mio account gratuito', expire: 'Link valido fino al {0}', note: 'Parere su foto, con 1 o 2 punti di margine.', desc: 'Centratura misurata con CallIt!: fronte, retro e voto stimato.', colT: 'Tutta la tua collezione', colS: 'Scansiona le tue carte una per una o un intero raccoglitore: CallIt! le riconosce e ne segue il valore.', barS: 'Basta una foto.', tourne: 'Tocca o trascina per girarla, tieni premuto per ingrandire e ispezionare', langue: 'Lingua' },
-  es: { fond: 'Fondo de la carta', neb: 'Con nebulosa', sans: 'Sin nebulosa', orig: 'Foto original', dosNon: 'Reverso no fotografiado', verif: 'Defectos verificados por el propietario', corr: 'Corregida por el propietario, nota de la app: {0}', titre: 'Análisis de la carta', recto: 'Frente', verso: 'Reverso', auMieux: 'como máximo', cta: 'Analiza tu carta gratis', scan: 'Escanear mi colección', compte: 'Crear mi cuenta gratuita', expire: 'Enlace válido hasta el {0}', note: 'Opinión sobre foto, con 1 o 2 puntos de margen.', desc: 'Centrado medido con CallIt!: frente, reverso y nota estimada.', colT: 'Toda tu colección', colS: 'Escanea tus cartas una a una o un archivador entero: CallIt! las reconoce y sigue su valor.', barS: 'Basta una foto.', tourne: 'Toca o desliza para darle la vuelta, mantén pulsado para ampliar e inspeccionar', langue: 'Idioma' },
-  de: { fond: 'Hintergrund der Karte', neb: 'Mit Nebel', sans: 'Ohne Nebel', orig: 'Originalfoto', dosNon: 'Rückseite nicht fotografiert', verif: 'Mängel vom Besitzer geprüft', corr: 'Vom Besitzer korrigiert, Note der App: {0}', titre: 'Kartenanalyse', recto: 'Vorderseite', verso: 'Rückseite', auMieux: 'höchstens', cta: 'Analysiere deine Karte kostenlos', scan: 'Meine Sammlung scannen', compte: 'Kostenloses Konto erstellen', expire: 'Link gültig bis {0}', note: 'Einschätzung anhand eines Fotos, auf 1 bis 2 Punkte genau.', desc: 'Zentrierung gemessen mit CallIt!: Vorder- und Rückseite und geschätzte Note.', colT: 'Deine ganze Sammlung', colS: 'Scanne deine Karten einzeln oder einen ganzen Ordner: CallIt! erkennt sie und verfolgt ihren Wert.', barS: 'Ein Foto genügt.', tourne: 'Tippe oder ziehe zum Umdrehen, halte gedrückt zum Zoomen und Prüfen', langue: 'Sprache' },
+  fr: { sauve: 'Sauvegarder cette analyse', sauveS: 'Dans ton compte gratuit.', fond: 'Fond de la carte', neb: 'Avec nébuleuse', sans: 'Sans nébuleuse', orig: 'Photo originale', dosNon: 'Verso non photographié', verif: 'Défauts vérifiés par le propriétaire', corr: 'Corrigée par le propriétaire, note de l’appli : {0}', titre: 'Analyse de la carte', recto: 'Recto', verso: 'Verso', auMieux: 'au mieux', cta: 'Analyse ta carte gratuitement', scan: 'Scanner ma collection', compte: 'Créer mon compte gratuit', expire: 'Lien valable jusqu’au {0}', note: 'Avis sur photo, à 1 ou 2 points près.', desc: 'Centrage mesuré avec CallIt! : recto, verso et note estimée.', colT: 'Toute ta collection', colS: 'Scanne tes cartes une par une ou tout un classeur : CallIt! les reconnaît et suit leur cote.', barS: 'Une photo suffit.', tourne: 'Touche ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter', langue: 'Langue' },
+  en: { sauve: 'Save this analysis', sauveS: 'In your free account.', fond: 'Card background', neb: 'With nebula', sans: 'No nebula', orig: 'Original photo', dosNon: 'Back not photographed', verif: 'Flaws checked by the owner', corr: 'Corrected by the owner, app grade: {0}', titre: 'Card analysis', recto: 'Front', verso: 'Back', auMieux: 'at best', cta: 'Analyze your card for free', scan: 'Scan my collection', compte: 'Create my free account', expire: 'Link valid until {0}', note: 'Opinion based on a photo, within 1 or 2 points.', desc: 'Centering measured with CallIt!: front, back and estimated grade.', colT: 'Your whole collection', colS: 'Scan your cards one by one or a whole binder: CallIt! recognizes them and tracks their value.', barS: 'One photo is enough.', tourne: 'Tap or drag to turn it over, press and hold to zoom in and inspect', langue: 'Language' },
+  it: { sauve: 'Salva questa analisi', sauveS: 'Nel tuo account gratuito.', fond: 'Sfondo della carta', neb: 'Con nebulosa', sans: 'Senza nebulosa', orig: 'Foto originale', dosNon: 'Retro non fotografato', verif: 'Difetti verificati dal proprietario', corr: 'Corretta dal proprietario, voto dell’app: {0}', titre: 'Analisi della carta', recto: 'Fronte', verso: 'Retro', auMieux: 'al massimo', cta: 'Analizza la tua carta gratis', scan: 'Scansiona la mia collezione', compte: 'Crea il mio account gratuito', expire: 'Link valido fino al {0}', note: 'Parere su foto, con 1 o 2 punti di margine.', desc: 'Centratura misurata con CallIt!: fronte, retro e voto stimato.', colT: 'Tutta la tua collezione', colS: 'Scansiona le tue carte una per una o un intero raccoglitore: CallIt! le riconosce e ne segue il valore.', barS: 'Basta una foto.', tourne: 'Tocca o trascina per girarla, tieni premuto per ingrandire e ispezionare', langue: 'Lingua' },
+  es: { sauve: 'Guardar este análisis', sauveS: 'En tu cuenta gratuita.', fond: 'Fondo de la carta', neb: 'Con nebulosa', sans: 'Sin nebulosa', orig: 'Foto original', dosNon: 'Reverso no fotografiado', verif: 'Defectos verificados por el propietario', corr: 'Corregida por el propietario, nota de la app: {0}', titre: 'Análisis de la carta', recto: 'Frente', verso: 'Reverso', auMieux: 'como máximo', cta: 'Analiza tu carta gratis', scan: 'Escanear mi colección', compte: 'Crear mi cuenta gratuita', expire: 'Enlace válido hasta el {0}', note: 'Opinión sobre foto, con 1 o 2 puntos de margen.', desc: 'Centrado medido con CallIt!: frente, reverso y nota estimada.', colT: 'Toda tu colección', colS: 'Escanea tus cartas una a una o un archivador entero: CallIt! las reconoce y sigue su valor.', barS: 'Basta una foto.', tourne: 'Toca o desliza para darle la vuelta, mantén pulsado para ampliar e inspeccionar', langue: 'Idioma' },
+  de: { sauve: 'Diese Analyse speichern', sauveS: 'In deinem kostenlosen Konto.', fond: 'Hintergrund der Karte', neb: 'Mit Nebel', sans: 'Ohne Nebel', orig: 'Originalfoto', dosNon: 'Rückseite nicht fotografiert', verif: 'Mängel vom Besitzer geprüft', corr: 'Vom Besitzer korrigiert, Note der App: {0}', titre: 'Kartenanalyse', recto: 'Vorderseite', verso: 'Rückseite', auMieux: 'höchstens', cta: 'Analysiere deine Karte kostenlos', scan: 'Meine Sammlung scannen', compte: 'Kostenloses Konto erstellen', expire: 'Link gültig bis {0}', note: 'Einschätzung anhand eines Fotos, auf 1 bis 2 Punkte genau.', desc: 'Zentrierung gemessen mit CallIt!: Vorder- und Rückseite und geschätzte Note.', colT: 'Deine ganze Sammlung', colS: 'Scanne deine Karten einzeln oder einen ganzen Ordner: CallIt! erkennt sie und verfolgt ihren Wert.', barS: 'Ein Foto genügt.', tourne: 'Tippe oder ziehe zum Umdrehen, halte gedrückt zum Zoomen und Prüfen', langue: 'Sprache' },
 };
 /* Drapeaux des langues, les mêmes que dans l'appli (LANG_FLAG d'app.js). Avant le 29/12/2026 : FR, EN, IT… (Jérémie : « pq y a pas les drapeaux ? ») */
 const DR = (() => { const F = b => `<svg viewBox="0 0 30 20" aria-hidden="true">${b}</svg>`, R = (x, w, f, y = 0, h = 20) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
@@ -138,10 +138,38 @@ function dosCarte(a, t) {
   return `<div class="c3f c3b c3dos"${teinte ? ` style="--dos:${teinte}"` : ''}><div>${nom ? `<b>${esc(nom)}</b>` : ''}<span>${esc(t.dosNon)}</span></div></div>`;
 }
 
+/* « Sauvegarder » une analyse reçue par lien (31/12/2026, Jérémie : « les analyses que je produis pour les gens, ils peuvent la récupérer
+   sur leur compte »). La lecture (traits, défauts, corrections), en % de la carte photographiée avec 4 % de marge, est rangée à côté du
+   lien : analyses/<code>-lecture.json, effacée avec lui. Chacun en garde sa copie dans son compte (app.js, lienPrendre).
+   Elle sera affichée chez quelqu'un d'autre : rien que des nombres et des textes sans balise ni guillemet, sur une profondeur bornée. */
+const neutre = (o, n = 0) => typeof o === 'number' ? (Number.isFinite(o) ? o : null) : typeof o === 'boolean' ? o
+  : typeof o === 'string' ? o.replace(/[<>"`\\\u0000-\u001f\u007f]/g, ' ').replace(/'/g, '’').slice(0, 600)
+  : !o || typeof o !== 'object' || n > 8 ? null : Array.isArray(o) ? o.slice(0, 80).map(x => neutre(x, n + 1))
+  : Object.fromEntries(Object.entries(o).filter(([k]) => /^[a-zA-Z0-9]\w{0,40}$/.test(k)).slice(0, 80).map(([k, v]) => [k, neutre(v, n + 1)]));
+const huit = l => Array.isArray(l) && l.length === 8 && l.every(v => Number.isFinite(v) && v >= -20 && v <= 120) ? l : null;
+function lecture(d) {
+  if (!d || typeof d !== 'object') return null;
+  const o = { lang: /^[a-z-]{2,8}$/.test(d.lang) ? d.lang : '', first: d.first === true, type: /^[a-z]{2,12}$/.test(d.type) ? d.type : '' };
+  for (const k of ['recto', 'verso']) { const f = d[k], L = f && huit(f.L); if (L) o[k] = { L, ia: f.ia && typeof f.ia === 'object' ? neutre(f.ia) : null, corr: f.corr && typeof f.corr === 'object' ? neutre(f.corr) : null }; }
+  return o.recto || o.verso ? o : null;
+}
+const cleLecture = code => DOSSIER + code + '-lecture.json';
+const rangerLecture = (env, code, l, exp) => l ? env.R2.put(cleLecture(code), JSON.stringify(l), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(exp) } }) : env.R2.delete(cleLecture(code));
+// Peut être sauvegardée par qui a le lien : lecture rangée avec lui, ou centrage seul (ses traits suffisent, liens d'avant compris)
+const aPrendre = a => !((a.signImg || 0) >= 3) && !!(a.lect || (a.marge && ((a.recto || {}).l || (a.verso || {}).l)));
+async function donnerLecture(env, code) {
+  const a = await lire(env, code); if (!a || !aPrendre(a)) return json({ erreur: 'introuvable' }, 404);
+  const o = a.lect ? await env.R2.get(cleLecture(code)).catch(() => null) : null, M = 4, l = o ? await o.json().catch(() => null) : { lang: '', first: false, type: '' };
+  if (!l) return json({ erreur: 'introuvable' }, 404);
+  if (!o) for (const k of ['recto', 'verso']) if ((a[k] || {}).l) l[k] = { L: a[k].l.map(v => (v + M) / (100 + 2 * M) * 100), ia: null, corr: null };
+  const h = await Promise.all(['recto', 'verso'].map(k => env.R2.head(DOSSIER + code + '-' + k + '.jpg').catch(() => null)));
+  return json({ carte: a.carte, nom: a.nom, info: a.info, noms: a.noms || {}, infos: a.infos || {}, psa: a.psa, lecture: l, faces: ['recto', 'verso'].filter((k, i) => h[i] && l[k]) });
+}
+
 async function creer(request, env) {
   if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
   const brut = await request.text();
-  if (brut.length > 45000) return json({ erreur: 'trop gros' }, 413); // jusqu'à 48 défauts, leur phrase en 5 langues
+  if (brut.length > 140000) return json({ erreur: 'trop gros' }, 413); // jusqu'à 48 défauts, leur phrase en 5 langues, et la lecture
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
   // Compte (facultatif, décision du 29/11/2026, 14 h) : le lien se crée sans compte ; avec un compte, il lui est rattaché.
   // Le compte sert au propriétaire pour suivre les avis des visiteurs (écran de l'appli, étape 2 : garder, prévenir).
@@ -162,14 +190,17 @@ async function creer(request, env) {
     marge: d.marge === true, // photo envoyée avec 4 % autour de la carte : le bord de la carte se voit (30/12/2026)
     defs: defauts(d.defs),
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
+    lect: false,
     garde: !!uid, // avec un compte : gardée dans le compte (50 dernières), sinon effacée après 7 jours
   };
   const cle = hasard(24, TOUT);
   a.cle = await empreinte(cle);
+  const lect = a.marge ? lecture(d.lecture) : null; a.lect = !!lect;
   let code = '';
   for (let n = 0; n < 6 && !code; n++) { const c = nouveauCode(); if (!(await env.R2.head(DOSSIER + c + '.json'))) code = c; }
   if (!code) return json({ erreur: 'réessaie' }, 503);
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+  if (lect) await rangerLecture(env, code, lect, a.exp);
   if (uid) await garder(env, uid, code, a, typeof d.sid === 'string' ? d.sid : ''); // sid : déjà sauvegardée, même ligne dans « Mes analyses »
   // Copie de test d'une PR (….workers.dev) : le lien s'ouvre sur elle, sinon il montrerait la page du vrai site
   const h = new URL(request.url); return json({ code, url: (/\.workers\.dev$/.test(h.hostname) ? h.origin : 'https://callitcards.com') + '/' + code, cle, exp: a.exp, garde: !!uid });
@@ -238,11 +269,12 @@ async function changerMesures(request, env, code) {
   const a = await lire(env, code);
   if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
   const brut = await request.text();
-  if (brut.length > 45000) return json({ erreur: 'trop gros' }, 413);
+  if (brut.length > 140000) return json({ erreur: 'trop gros' }, 413);
   let d; try { d = JSON.parse(brut) || {}; } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const recto = face(d.recto), verso = face(d.verso);
   if (!recto && !verso) return json({ erreur: 'aucune mesure' }, 400);
   Object.assign(a, { recto, verso }, resultat(d)); a.seul = d.seul === true && a.pub && !!(recto || verso).l; a.marge = d.marge === true; a.defs = defauts(d.defs);
+  const lect = a.marge ? lecture(d.lecture) : null; a.lect = !!lect; await rangerLecture(env, code, lect, a.exp); // l'ancienne lecture ne va plus avec ces mesures
   await env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
   return json({ ok: true });
 }
@@ -318,6 +350,7 @@ a{color:inherit}main{max-width:560px;margin:0 auto;padding:max(14px,env(safe-are
 h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);font-size:14px;margin-top:2px}
 .shot{background:var(--surface);border-radius:16px;overflow:hidden}.shot img{display:block;width:100%;height:auto;max-height:78vh;object-fit:contain}
 .res{background:var(--surface);border-radius:16px;padding:12px 14px;display:flex;flex-wrap:wrap;gap:6px 16px;font-variant-numeric:tabular-nums}.res span{white-space:nowrap}.res .m{color:var(--muted)}.res .corrs{flex-basis:100%;margin:0;padding:0 0 0 18px;color:var(--muted);font-size:14px}.res .corrs li{margin:2px 0}
+.sv{display:flex;align-items:center;gap:12px}.sv[hidden]{display:none}.sv .btn{flex:none}
 .cta{background:var(--surface);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .cta b{font-size:17px}.cta p{margin:0;color:var(--muted);font-size:14px}.btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .btn{display:inline-flex;align-items:center;gap:6px;padding:11px 16px;border-radius:12px;background:var(--chip);text-decoration:none;font-weight:600;font-size:15px}.btn.p{background:var(--gain);color:#fff}
@@ -347,6 +380,7 @@ h1{font:700 24px/1.15 Fraunces,Georgia,serif;margin:0}.sub{color:var(--muted);fo
 ${a.seul ? '<section id="t-vote" class="stack14"></section><section id="t-pub" class="stack14" hidden></section>' : a.pub ? `<div class="tabs" role="tablist"><button type="button" role="tab" class="on" aria-selected="true" data-tab="app">${esc(ta.app).replace('CallIt!', 'Call<i class="it">It!</i>')}</button><button type="button" role="tab" aria-selected="false" data-tab="pub">${esc(ta.pub)}</button></div><section id="t-pub" class="stack14" hidden></section><section id="t-app" class="stack14">` : ''}
 ${a.seul ? '' : c3d}
 ${img && !(a.seul && (fr || fv)) ? `<div class="shot"><img src="${img}" width="1080" height="1350" alt="${esc(titre)}"></div>` : ''}
+${aPrendre(a) && (fr || fv) ? `<div class="sv" id="sv"><a class="btn" href="/?ref=lien-analyse#/analyses?garder=${code}">${esc(t.sauve)}</a><span class="small">${esc(t.sauveS)}</span></div><script>try{if((JSON.parse(localStorage.getItem('callit.v1.liensAvis')||'[]')||[]).some(x=>x.code==='${code}'&&x.cle))document.getElementById('sv').hidden=true}catch(e){}</script>` : ''}
 ${a.seul ? '' : blocDefauts(a, code, lang, fr, fv)}
 ${a.seul ? '' : `<div class="res">${a.recto ? `<span><span class="m">${esc(t.recto)}</span> <b>${mes(a.recto)}</b></span>` : ''}${a.verso ? `<span><span class="m">${esc(t.verso)}</span> <b>${mes(a.verso)}</b></span>` : ''}${notes}${corrs}</div>`}
 ${a.pub && !a.seul ? '</section>' : ''}
@@ -391,6 +425,8 @@ export async function analyse(request, env, url) {
     if (df && m === 'GET') { const a = await lire(env, df[1]); if (!a || !(a.defs || []).length || (a.signImg || 0) >= 3) return json({ erreur: 'introuvable' }, 404);
       const h = await Promise.all(['recto', 'verso'].map(k => env.R2.head(DOSSIER + df[1] + '-' + k + '.jpg').catch(() => null)));
       return json({ defs: a.defs, marge: !!a.marge, pub: !!a.pub, faces: ['recto', 'verso'].filter((k, i) => h[i]) }); }
+    const lc = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/lecture$/);
+    if (lc && m === 'GET') return donnerLecture(env, lc[1]);
     const uidDe = r => compteDe(jetonDe(r));
     const av = await routesAvis(request, env, url, empreinte, tropDEnvois, async a => !!a.uid && a.uid === await uidDe(request), uidDe);
     if (av) return av;
