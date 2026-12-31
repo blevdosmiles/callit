@@ -128,7 +128,7 @@
      directement leur niveau PSA (PSA_PLAF, live.js), comme les bords : la note la plus basse et « PSA … au mieux » disent la même chose.
      Avant, une table Beckett à côté (coins « effilochés » 5,5 pour un PSA 6, surface rayée 6 pour un PSA 5) faisait deux échelles. */
   const SOUS = ['centrage', 'coins', 'bords', 'surface'];
-  const N_PLI = { leger: 4, net: 2, plusieurs: 1 }; // 4 pli très fin, 2 pli visible
+  // Plis : niveau PSA aussi (31/12/2026 : « 1 » en grand à côté de « PSA 2 au mieux » ; restait la table Beckett, 4, 2 et 1)
   const niveau = (j, k) => { // plafond du critère, sur l'échelle des niveaux ; sans niveau, d'après sa note sur 5
     const v = j.plaf_vote, kk = k + '_niveau', n = j[kk];
     if (v && v.caps && v.lab && v.caps[kk] != null && v.lab[kk] === n) return +v.caps[kk];
@@ -142,7 +142,7 @@
   function sousFace(j, face) {
     const coins = seulPoint(j, 'coins') ? 9.5 : niveau(j, 'coins'), bords = seulPoint(j, 'bords') ? 9.5 : niveau(j, 'bords');
     const lue = (j.corr || {}).surface ? null : j.surface_lue /* surface corrigée par le propriétaire : son niveau compte */, ta = String(j.taches || ''), dg = String(j.degats || '');
-    let surface = Math.min(lue ? lue.avant : niveau(j, 'surface'), lue ? lue.note : 10, N_PLI[j.plis] || 10);
+    let surface = Math.min(lue ? lue.avant : niveau(j, 'surface'), lue ? lue.note : 10, CallItPSA.PLAF.plis[j.plis] || 10);
     if (ta === 'nette' || ta === 'legere' && !(CallItPSA.tacheDouteuse && CallItPSA.tacheDouteuse(j))) surface = Math.min(surface, face === 'verso' ? (ta === 'nette' ? 4 : 7) : ta === 'nette' ? 3 : 5);
     surface = Math.min(surface, CallItPSA.PLAF.degats[dg] || 10, j.mk === true ? 4 : 10);
     if (surface === 10 && (j.raye_doute || (Array.isArray(j.zones) ? j.zones : []).some(z => z && z.critere === 'surface'))) surface = 9.5; // une micro-rayure ou un petit point, à vérifier
