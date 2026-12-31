@@ -491,10 +491,10 @@
   }
 
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
-  function devineType(c, f) {
+  async function devineType(c, f) {
     // Carte entière = contour trouvé, loin des bords de la photo et au format d'une carte (17/12/2026 : les gros plans des coins
     // du Dracaufeu de Jérémie, carte coupée par le bord, passaient pour des photos « sous la lampe »)
-    let entiere = false; try { const d = R().detectCorners && R().detectCorners(c); if (d && d.ok && d.q) { const xs = d.q.map(p => p[0]), ys = d.q.map(p => p[1]), W = c.naturalWidth || c.width, H = c.naturalHeight || c.height;
+    let entiere = false; try { const d = await R().carteDe(c); if (d.ok && !d.coupee && !d.approx) { const xs = d.q.map(p => p[0]), ys = d.q.map(p => p[1]), W = c.naturalWidth || c.width, H = c.naturalHeight || c.height;
       const loin = Math.min(...xs) > 0.015 && Math.max(...xs) < 0.985 && Math.min(...ys) > 0.015 && Math.max(...ys) < 0.985, l = Math.hypot((d.q[1][0] - d.q[0][0]) * W, (d.q[1][1] - d.q[0][1]) * H), h = Math.hypot((d.q[3][0] - d.q[0][0]) * W, (d.q[3][1] - d.q[0][1]) * H), r = Math.min(l, h) / Math.max(l, h || 1);
       entiere = loin && r > 0.62 && r < 0.82; } } catch (e) { entiere = false; }
     return entiere && SC.det.filter(x => x.type === 'lampe' && x.face === f).length < 2 ? 'lampe' : 'gros';
@@ -515,7 +515,7 @@
         // les deux faces et l'analyse écarte celle qui ne va pas, sans rien demander.
         const v = !!(imgOf('verso') && imgOf('recto')), dos = v && window.CallItDos && CallItDos.estDos(c);
         const url = c.toDataURL('image/jpeg', 0.9), e = dos ? 1 : v ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
-        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: !dos && e !== -1 && Math.abs(e) < 0.08, type: devineType(im2, f) });
+        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: !dos && e !== -1 && Math.abs(e) < 0.08, type: await devineType(im2, f) });
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();

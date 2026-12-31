@@ -636,7 +636,7 @@
   function brut(ok, det, q, W, H) {
     let sur = ok && !!det.ok;
     // Carte trouvée trop courte (barre brillante prise pour le bas, empreinte.js allonge) : prolongée au format d'une carte
-    if (!ok && det.ok && window.CallItEmpreinte && CallItEmpreinte.allonge) { const l = CallItEmpreinte.allonge(det.q, W, H); if (l !== det.q) { q = l; ok = true; sur = false; } }
+    if (!ok && det.ok && window.CallItEmpreinte && CallItEmpreinte.allonge) { const l = CallItEmpreinte.allonge(det.q, W, H); if (l !== det.q && l.every(([x, y]) => x > -0.015 && y > -0.015 && x < 1.015 && y < 1.015)) { q = l; ok = true; sur = false; } }
     return { q, ok, sur, coupee: ok && q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015) };
   }
   const BRUTS = new WeakMap(), CARTES = new WeakMap(); // un contour par photo : le dessin, le numéro, le tampon… lisent la même carte
