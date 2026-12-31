@@ -266,6 +266,14 @@ async function scanNumLibre(file) {
   if (net) return net;
   return tri();
 }
+/* Un 6 lu pour un 8, un 3 pour un 8 : le numéro devient celui d'une autre carte du même set (31/12/2026, dorée 188/132 affirmée 168/132).
+   Vrai si une telle carte existe et que le dessin ne met pas celle-ci nettement devant : le numéro seul ne suffit plus. */
+function numeroDouteux(c, im) {
+  const n = String(c.numN), P = { 3: '8', 6: '8', 8: '36', 0: '8' }, v = [...n].flatMap((x, i) => [...(P[x] || '')].map(y => n.slice(0, i) + y + n.slice(i + 1)));
+  const xs = CARDS.filter(x => x.set === c.set && !x.x && v.includes(String(x.numN))); if (!xs.length) return false;
+  const d = im && CallItEmpreinte.proche(im, [c, ...xs]), a = d && d.get(c);
+  return a == null || xs.some(x => !((d.get(x) ?? 99) >= a + 8));
+}
 // L'image officielle de cette carte se retrouve-t-elle dans la photo ? (contour-ref.js) null : image pas chargée
 async function scanImageVue(file, c) {
   if (!window.CallItContourRef) return null;
