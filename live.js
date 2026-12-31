@@ -12,7 +12,7 @@
     ['carte', 'La carte'], ['prix', 'Le prix'], ['live', 'Prix du live (comparer une enchère)'],
     ['courbe', 'La petite courbe'], ['collection', 'Dans ma collection']
   ];
-  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, maxPct: 70, compact: false,
+  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, compact: false,
     blocks: BLOCKS.map(([id]) => [id, true]) }, load('live', {}));
   for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
   L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
@@ -58,6 +58,7 @@
   }
   const FIRST_K = 2.5;
   function estimate(c) {
+    if (window.CallItVentes && CallItVentes.sansCote(c, st.first)) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
     let b = basePrice(c); if (!b) return null;
     const lk = langK(c, st.lang);
     // Langue absente de la base (ex. japonais d'une carte Neo) : même règle des langues, affichée comme estimation
@@ -366,7 +367,7 @@
       const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
       const big = e.kind === "ordre" ? `<span class="lv-range">${eurR(e.lo)} – ${eurR(e.hi)}</span>` : eurC(e.mid);
       const al = alertOf(c);
-      const ebayL = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent((PKM ? nomVente(c, st.lang) + (st.lang === 'ja' && !c.n.ja ? ' japanese' : '') + ' ' + numLabel(c) : ebayNomJeu(c)) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_Sold=1&LH_Complete=1`);
+      const ebayL = CallItVentes.lien(c, ventesOpt(c));
       const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
       return `<div class="lv-block">
         <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
@@ -430,8 +431,11 @@
     const top = Math.max(...sc.map(x => x[1]));
     return sc.filter(x => x[1] === top).map(x => x[0]).sort((a, b) => a.name.length - b.name.length).slice(0, 20);
   }
-  // Prix max d'achat : un pourcentage de la cote choisi par l'utilisateur (70 % par défaut), gardé d'une carte à l'autre
-  const maxPct = () => Math.min(200, Math.max(5, +L.maxPct || 70));
+  // Ce que l'on regarde (langue, état ou note, édition), pour ses ventes réussies sur eBay
+  const ventesOpt = c => ({ lang: st.lang, cond: L.cond, note: L.graded ? L.grader + ' ' + L.grade : '', ed1: st.first && !!(c.f & 2) });
+  // Mon max (mon-max.js) : le pourcentage choisi, ou le montant écrit pour cette carte (st.maxE, en euros) ; null tant que rien n'est choisi
+  const maxPct = () => CallItMax.pct();
+  const maxE = ref => st.maxE && st.maxE.k === st.key ? st.maxE.v : ref && maxPct() ? ref * maxPct() / 100 : null;
   /* ---------- Carte trouvée : même présentation que la bulle du téléphone (validée le 11/12/2026) ----------
      Carte à gauche (PC) ; à droite cote + courbe, Mon max en gros, prix annoncé, prix eBay par état (ou note), boutons. */
   const P = () => window.CallItPrix || null;
@@ -461,17 +465,19 @@
     const perL = n => { const x = HIST_PER.find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
     const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eurR(e.lo)} – ${eurR(e.hi)}` : eur(e.mid);
     const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
-    const mx = ref ? ref.v * maxPct() / 100 : null;
-    const sous = ref ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
-    const kc = `<div class="bl-k10${s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
-      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${maxPct()} % ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
+    const mx = maxE(ref && ref.v), libre = !!(st.maxE && st.maxE.k === st.key), sigle = userCur() === 'EUR' ? '€' : userCur();
+    if (st.v10p === undefined && ref && CallItMax.demande()) st.v10p = 'max'; // la question, une seule fois
+    const vend = !e && !ref && CallItVentes.sansCote(c, st.first);
+    const sous = libre ? tr('montant choisi') : ref && maxPct() ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
+    const kc = `<div class="bl-k10${!vend && s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${vend ? esc(tr('1re édition')) : lab}</span>${vend ? `<span class="lv10-ventes">${CallItVentes.texte(c, ventesOpt(c))}</span>` : `<button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>`}${s && s.av && !vend ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
+      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${libre ? esc(sigle) : maxPct() ? maxPct() + ' %' : esc(tr('Choisir'))} ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
     const pan = st.v10p === 'per' && s && s.av ? `<div class="bl-rg">${HIST_PER.map(([n, t]) => `<button type="button" class="bl-opt${s.days === n ? ' on' : ''}" data-lv="hp" data-v="${n}"${s.av.includes(n) ? '' : ' disabled'}>${esc(tr(t))}</button>`).join('')}</div>`
-      : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
+      : st.v10p === 'max' ? `<div class="bl-rg">${vend ? '' : [60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${!libre && maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}${vend ? '' : `<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${libre ? '' : maxPct() || ''}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label>`}<label class="bl-eur${vend ? ' big' : ''}"><input id="lvmax" type="number" inputmode="decimal" min="0" value="${libre ? Math.round(toUser(st.maxE.v)) : ''}" aria-label="${esc(tr('Montant maximum'))}"><span>${esc(sigle)}</span></label></div>`
       : st.v10p === 'lang' ? `<div class="bl-rg bl-wrap">${lvLangs(c).map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-lv="lang" data-v="${x}">${(Px && Px.FLAG[x]) || ''} ${esc(tr((LANG[x] || { name: x }).name))}</button>`).join('')}</div>`
       : st.v10p === 'soc' ? `<div class="bl-rg">${(Px ? Px.SOCS : ['PSA']).map(x => `<button type="button" class="bl-opt${x === L.grader ? ' on' : ''}" data-lv="grader" data-v="${x}">${x}</button>`).join('')}</div>` : '';
     const ench = `<div class="lv10-ench"><label for="lvlp">${esc(tr('Prix annoncé'))}</label><span class="lv10-in"><input id="lvlp" inputmode="decimal" placeholder="0" value="${esc(st.livePrice)}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></span><span id="lv-verdict">${v10Verdict()}</span></div>${bidCtl()}`;
     const cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
-    const cells = !Px ? '' : L.graded
+    const cells = !Px || vend && !L.graded ? '' : L.graded
       ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')
       : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
     const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
@@ -491,7 +497,7 @@
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
-        <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
+        ${cells ? `<div class="bl-lv-prix">${cells}</div>` : ''}<div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
         <div class="lv10-opts">${seg}${plus}</div>
         ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
         <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
@@ -499,8 +505,9 @@
   }
   // Verdict du prix annoncé, en une pastille à côté du champ
   function v10Verdict() {
-    const [ref] = st.ref || [], v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const mx = prixAff(ref * maxPct() / 100), dd = v - mx; // le max que l'on lit juste au-dessus
+    const [ref] = st.ref || [], v = parseNum(st.livePrice), m = maxE(ref); if (v == null || !ref && !m) return '';
+    if (!m) return `<span class="lv10-ok nu">${esc(F('{0} % de la cote', Math.round(v / toUser(ref) * 100)))}</span>`; // pas de max : le prix se lit par rapport à la cote
+    const mx = prixAff(m), dd = v - mx; // le max que l'on lit juste au-dessus
     if (dd <= 0) return `<span class="lv10-ok">${esc(F('Bonne affaire, {0} sous ton max', money(-dd, userCur())))}</span>`;
     return `<span class="lv10-ok ko">${esc(F('{0} au-dessus de ton max', money(dd, userCur())))}</span>`;
   }
@@ -525,14 +532,14 @@
   }
   function verdictHtml(ref, range) {
     const v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const R = toUser(ref), d = v / R - 1, mx = prixAff(ref * maxPct() / 100);
-    const [txt, cls] = v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
+    const R = toUser(ref), d = v / R - 1, m = maxE(ref), mx = m ? prixAff(m) : 0;
+    const [txt, cls] = !m && d <= 0.02 ? [d < -0.05 ? 'Sous la cote' : 'Proche de la cote', ''] : m && v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
     return `<div class="lv-verdict ${cls}"><b>${txt}</b> · ${esc(F(range ? '{0} % de la fourchette (milieu)' : '{0} % de la cote', Math.round(v / R * 100)))}${v <= mx ? ' · ' + esc(F('marge encore {0}', money(mx - v, userCur()))) : ''}</div>`;
   }
   function liveBlock(ref, range) {
     st.ref = [ref, range];
-    const mx = ref ? eur(ref * maxPct() / 100) : '—';
-    return `<div class="lv-block"><div class="lv-max"><span>Mon prix max</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct()}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
+    const mx = maxE(ref) ? eur(maxE(ref)) : '—';
+    return `<div class="lv-block"><div class="lv-max"><span>Mon prix max</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct() || ''}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
       <label class="field">${esc(F('Enchère ou prix du live ({0})', userCur()))}<input id="lvlp" inputmode="decimal" placeholder="tape le prix annoncé" value="${esc(st.livePrice)}"></label>${bidCtl()}<div id="lv-verdict">${verdictHtml(ref, range)}</div></div>`;
   }
   const sRow = x => `<button type="button" class="line lv-res" data-lv="spick" data-v="${x.id}"><span class="thumb seal">${SEAL_ICON(x.catFr)}</span><span class="mid"><b>${esc(x.name)}</b><span>${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('Asie') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</span></span><span class="px"><b class="num">${sPrice(x) ? eur(sPrice(x)) : '—'}</b></span></button>`;
@@ -2614,8 +2621,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'lotclose') { st.lot = null; st.lotCmp = null; st.livePrice = ''; st.scan = null; draw(); }
       else if (a === 'lotfind') { const it = st.lot.items[+v]; st.lot.fix = +v; st.q = (it && it.label) || ''; const qi = el.querySelector('#lvq'); if (qi) { qi.value = st.q; qi.focus(); } draw(); }
       else if (a === 'allver') { const qi = el.querySelector('#lvq'); if (qi) { qi.value = v; qi.dispatchEvent(new Event('input', { bubbles: true })); qi.focus(); } }
-      else if (a === 'v10p') { st.v10p = st.v10p === v ? null : v; draw(); return; }
-      else if (a === 'v10pct') { L.maxPct = +v; saveL(); st.v10p = null; draw(); return; }
+      else if (a === 'v10p') { if (st.v10p === 'max') CallItMax.vu(); st.v10p = st.v10p === v ? null : v; draw(); return; }
+      else if (a === 'v10pct') { CallItMax.garder(v); st.maxE = null; st.v10p = null; draw(); return; }
       else if (a === 'more') { st.more = !st.more; draw(); return; }
       else if (a === 'eu') { st.eu = st.key; st.paye = null; draw(); return; }
       else if (a === 'eufin') { st.eu = null; draw(); return; }
@@ -2663,10 +2670,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         st.q = ''; toast(on ? 'Lecture de test affichée sur cet appareil' : 'Lecture de test cachée et clé effacée'); draw(); return;
       }
       if (t.id === 'lvq') { st.q = t.value; st.fset = null; st.fyear = null; st.fpromo = false; st.flim = 0; st.key = null; st.sid = null; st.sres = null; st.results = []; st.scan = null; st.alts = []; clearTimeout(tq); tq = setTimeout(draw, 120); }
-      else if (t.id === 'lvlp' || t.id === 'lvpct') {
-        if (t.id === 'lvlp') st.livePrice = t.value; else { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { L.maxPct = n; saveL(); } }
+      else if (t.id === 'lvlp' || t.id === 'lvpct' || t.id === 'lvmax') {
+        if (t.id === 'lvlp') st.livePrice = t.value; else if (t.id === 'lvmax') { const n = parseNum(t.value); st.maxE = n > 0 ? { k: st.key, v: fromUserToEur(n) } : null; if (n > 0) CallItMax.vu(); } else if (CallItMax.garder(t.value)) st.maxE = null;
         const [ref, range] = st.ref || [], box = el.querySelector('#lv-verdict'), mv = el.querySelector('#lv-maxv');
-        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv && ref) mv.textContent = eur(ref * maxPct() / 100);
+        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv) mv.textContent = maxE(ref) ? eur(maxE(ref)) : '—';
       }
     });
     el.addEventListener('change', ev => {
@@ -2756,9 +2763,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     },
     // Cote avec un état, une langue et la version reverse donnés (carte non gradée)
     estimer(c, o) {
-      const sv = [L.cond, L.graded, L.reverse, st.lang];
-      L.cond = o.cond || 'NM'; L.graded = false; L.reverse = !!o.reverse; st.lang = o.lang || null;
-      try { return estimate(c); } finally { [L.cond, L.graded, L.reverse, st.lang] = sv; }
+      const sv = [L.cond, L.graded, L.reverse, st.lang, st.first];
+      L.cond = o.cond || 'NM'; L.graded = false; L.reverse = !!o.reverse; st.lang = o.lang || null; st.first = false; // l'édition cochée dans le Live ne compte que là
+      try { return estimate(c); } finally { [L.cond, L.graded, L.reverse, st.lang, st.first] = sv; }
     },
   };
 

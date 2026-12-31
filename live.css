@@ -349,3 +349,5 @@
 .lv-coeur svg { fill: none; flex: none; }
 .lv-coeur.on svg { color: #b4232a; fill: #b4232a; }
 .lv-recent .lv-coeur { margin-right: 2px; vertical-align: -2px; }
+.lv10-ok.nu { color: var(--ink); background: var(--chip); }
+.lv10-ventes { display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.3; } .lv10-ventes a { color: var(--gain); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
