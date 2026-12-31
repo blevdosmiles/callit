@@ -8734,7 +8734,7 @@ const ebayEnchere = en => { const l = ebayLink(en.url); return `<a class="fc-enc
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
       <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 || (!en.encheres && UI !== 'fr') ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(ebayAvis(en.vendeur)) : ''}</span></span>
       <span class="fc-ench-p"><b>${esc(prixEn(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', prixEn(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
-const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
+const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr(l.length > 1 ? 'finissent bientôt' : 'finit bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang + '|' + box.dataset.v;
