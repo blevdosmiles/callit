@@ -30,6 +30,7 @@ create table if not exists public.sl_prix (
 alter table public.sl_prix enable row level security;
 grant select on public.sl_prix to anon, authenticated;
 grant insert, update, delete on public.sl_prix to authenticated;
+-- (version en service, réservée aux membres : garde-fous-3.sql)
 drop policy if exists "prix visibles" on public.sl_prix;
 create policy "prix visibles" on public.sl_prix for select to anon, authenticated using (true);
 drop policy if exists "donner un prix" on public.sl_prix;

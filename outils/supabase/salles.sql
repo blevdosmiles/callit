@@ -81,6 +81,7 @@ create table if not exists public.sl_abonnements (
 alter table public.sl_abonnements enable row level security;
 grant select on public.sl_abonnements to anon, authenticated;
 grant insert, delete on public.sl_abonnements to authenticated;
+-- (version en service, réservée aux membres : garde-fous-3.sql)
 drop policy if exists "abonnements visibles" on public.sl_abonnements;
 create policy "abonnements visibles" on public.sl_abonnements for select to anon, authenticated using (true);
 drop policy if exists "suivre" on public.sl_abonnements;
@@ -165,6 +166,7 @@ create table if not exists public.sl_aime (
 alter table public.sl_aime enable row level security;
 grant select on public.sl_aime to anon, authenticated;
 grant insert, delete on public.sl_aime to authenticated;
+-- (version en service, réservée aux membres : garde-fous-3.sql)
 drop policy if exists "aime visibles" on public.sl_aime;
 create policy "aime visibles" on public.sl_aime for select to anon, authenticated using (true);
 drop policy if exists "aimer" on public.sl_aime;
@@ -224,8 +226,9 @@ create table if not exists public.sl_votes (
   primary key (post_id, user_id)
 );
 alter table public.sl_votes enable row level security;
-grant select on public.sl_votes to anon, authenticated;            -- l'historique des votes est public (« Bon œil »)
+grant select on public.sl_votes to anon, authenticated;            -- l'historique des votes est visible des membres (« Bon œil »)
 grant insert, update, delete on public.sl_votes to authenticated; -- update complet pour l'upsert ; la règle « mon vote modif » garde son propre vote
+-- (version en service, réservée aux membres : garde-fous-3.sql)
 drop policy if exists "votes visibles" on public.sl_votes;
 create policy "votes visibles" on public.sl_votes for select to anon, authenticated using (true);
 drop policy if exists "voter" on public.sl_votes;

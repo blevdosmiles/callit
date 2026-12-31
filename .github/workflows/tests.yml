@@ -10,6 +10,7 @@ name: Vérifications
 # Le contrôle automatique du Social (cloudflare/moderation.js) doit noter ce qu'il contrôle : outils/essai_moderation.mjs (sans réseau).
 # Les avis, les points et les notifications (cloudflare/avis.js, points.js, rappels.js, lives.js) : outils/essai_avis.mjs et
 # outils/essai_notifications.mjs (sans réseau).
+# Ce qui attend l'équipe et les liens d'analyse signalés (cloudflare/equipe.js) : outils/essai_equipe.mjs (sans réseau).
 # L'état écrit par le vendeur et les rééditions lus dans les titres eBay (cloudflare/ebay.js) : outils/essai_etats_ebay.mjs (sans réseau).
 # « Où l'acheter » (Boutique 3D, fiche d'un scellé) : le bon produit dans les titres eBay (ou-acheter.js) et la recherche du serveur, outils/essai_ou_acheter.mjs
 # (sans réseau) ; la boutique publiée correspond à ses sources (outils/boutique-3d/construire.sh --verifier).
@@ -44,12 +45,14 @@ on:
       - cloudflare/limites.js
       - cloudflare/rappels.js
       - cloudflare/alertes.js
+      - cloudflare/equipe.js
       - cloudflare/panne-analyses.js
       - cloudflare/lives.js
       - supabase/functions/notifier/index.ts
       - supabase/functions/ia-relais/index.ts
       - outils/essai_avis.mjs
       - outils/essai_sauvegardes.mjs
+      - outils/essai_equipe.mjs
       - cloudflare/analyse.js
       - outils/essai_apercu_lien.mjs
       - outils/essai_notifications.mjs
@@ -171,6 +174,7 @@ jobs:
             outils/essai_moderation.mjs
             outils/essai_avis.mjs
             outils/essai_sauvegardes.mjs
+            outils/essai_equipe.mjs
             outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
@@ -189,6 +193,8 @@ jobs:
         run: node outils/essai_avis.mjs
       - name: Analyses sauvegardées dans le compte
         run: node outils/essai_sauvegardes.mjs
+      - name: Ce qui attend l'équipe et les liens d'analyse signalés
+        run: node outils/essai_equipe.mjs
       - name: L'aperçu du lien de l'analyse reste dans la langue partagée
         run: node outils/essai_apercu_lien.mjs
       - name: Notifications (rappels, annonces, téléphones à retirer)

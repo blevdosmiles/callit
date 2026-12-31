@@ -12,6 +12,7 @@
 
 import { inviterTesteurs, envoyer, MAILS_PAR_JOUR } from './invitations.js';
 import { jour, ajouter } from './limites.js';
+import { attente } from './equipe.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const ETAT = 'alertes/etat.json';
@@ -163,6 +164,9 @@ export async function verifierAlertes(env) {
       }
     }
   } catch (e) { /* tables pas encore créées, ou réseau : on réessaie au prochain passage */ }
+
+  // Signalements et validations qui attendent l'équipe (31/12/2026, cloudflare/equipe.js)
+  try { const t = await attente(env, etat); if (t) envois.push([t.titre, t.texte, '#/salles/moderation']); } catch (e) { /* idem */ }
 
   // Limites du jour de la base. Fonction absente (fichier SQL pas encore lancé) ou illisible : rien, on réessaie au prochain passage
   try {

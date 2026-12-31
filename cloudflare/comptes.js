@@ -11,6 +11,7 @@
 import { effacerPoints } from './points.js';
 const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
 const DOSSIER = 'analyses/', GARDE = 'gardees/', INDEX = 'comptes/', SAUVE = 'sauvegardes/';
+export const SIGNALES = 'signales/'; // signales/<code> : lien signalé, l'équipe ne l'a pas encore regardé (cloudflare/equipe.js)
 export const MAX_GRATUIT = 50;
 // Analyses de Jérémie citées en exemple dans nos messages (31/12/2026) : elles restent dans sa liste, en plus des 50,
 // pour que leur lien reste ouvert. « Effacer » et la suppression du compte les effacent comme les autres.
@@ -94,7 +95,13 @@ async function effacerAnalyse(env, code) {
     if (k.length) await env.R2.delete(k);
     cursor = l.truncated ? l.cursor : undefined;
   } while (cursor);
-  await env.R2.delete(GARDE + code).catch(() => {});
+  await env.R2.delete([GARDE + code, SIGNALES + code]).catch(() => {});
+}
+// Retire un lien : tout est effacé. Sauvegardée aussi, l'analyse reste dans la liste de son propriétaire, sans le lien.
+// Sert à « Effacer » (son propriétaire) et à « Retirer » (l'équipe, cloudflare/equipe.js).
+export async function retirerLien(env, code, uid) {
+  await effacerAnalyse(env, code);
+  if (uid) await changerIndex(env, uid, l => l.map(x => { if (x.code !== code) return x; if (!x.sid) return null; const { code: c, pub, ...reste } = x; return reste; }).filter(Boolean));
 }
 
 // Codes gardés (pour le ménage horaire)
@@ -160,9 +167,7 @@ export async function routesCompte(request, env, url) {
   if (d && m === 'DELETE') {
     const a = await lireAnalyse(env, d[1]);
     if (!a || a.uid !== uid) return json({ erreur: 'introuvable' }, 404);
-    await effacerAnalyse(env, d[1]);
-    // Sauvegardée aussi : la ligne reste, sans le lien
-    await changerIndex(env, uid, l => l.map(x => { if (x.code !== d[1]) return x; if (!x.sid) return null; const { code, pub, ...reste } = x; return reste; }).filter(Boolean));
+    await retirerLien(env, d[1], uid);
     return json({ ok: true });
   }
   const sv = p.match(/^\/api\/compte\/sauvegardes\/([a-z0-9-]{6,80})$/);
