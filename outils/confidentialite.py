@@ -3,7 +3,7 @@
 
 Le texte est dans outils/confidentialite/<langue>.md. Ce script en fait confidentialite.html (français) et
 confidentialite-<langue>.html ; l'appli (#/confidentialite, app/pages-texte.js) affiche le contenu de la page de sa langue. Ne jamais
-corriger les .html à la main. Un changement de fond se valide avec Jérémie d'abord : c'est un texte légal.
+corriger les .html à la main. C'est un texte légal : un changement de fond se fait valider avant d'être mis en ligne.
 
 Une ligne = un bloc, et la ligne n dit la même chose dans les cinq langues :
   # titre          > première : date de mise à jour, dernière : mention du bas          ## repère | titre de partie
@@ -64,7 +64,7 @@ def ecarts(l, fr, lu):
     e = [] if len(fr) == len(lu) else [f'{l} : {len(lu)} lignes au lieu de {len(fr)}']
     for n, (a, b) in enumerate(zip(fr, lu), 1):
         cle = lambda x: (genre(x), x.split(' | ')[0] if genre(x) == '##' else '', x.count('|'), x.startswith('**'), x.count('**'), re.findall(r'\]\((#[\w-]+)\)', x),
-                         sorted(re.findall(r'[\w.]+@[\w.]+|\b[\w-]+\.(?:com|it|io)\b', x)))
+                         sorted(re.findall(r'[\w.]+@[\w.]+\w|\b[\w-]+\.(?:com|it|io)\b', x)))
         nombres = lambda x: sorted(re.findall(r'\d+', x))
         if cle(a) != cle(b): e.append(f'{l}.md, ligne {n} : pas la même forme qu’en français\n    {a[:110]}\n    {b[:110]}')
         elif nombres(a) != nombres(b): e.append(f'{l}.md, ligne {n} : nombres {nombres(b)} au lieu de {nombres(a)}')
@@ -74,6 +74,7 @@ def ecarts(l, fr, lu):
 def texte(x, l):
     x = html.escape(x, quote=False)
     if l == 'fr': x = re.sub(r' (?=[:;!?»])', '\u00a0', x).replace('« ', '«\u00a0')
+    x = re.sub(r'(\d) (?=[^\W\d])', '\\1\u00a0', x)  # « 30 jours », « 1 km » : jamais coupés en fin de ligne
     x = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', x)
     x = re.sub(r'\[(.+?)\]\((#[\w-]+)\)', r'<a href="\2">\1</a>', x)
     x = re.sub(r'[\w.]+@[\w.]+\w', lambda m: f'<a href="mailto:{m.group(0)}">{m.group(0)}</a>', x)

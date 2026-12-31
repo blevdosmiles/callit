@@ -1,7 +1,8 @@
 name: Pages HTML
 # Vérifie toutes les pages HTML du site (outils/verifier_html.py, sans réseau) : balises mal fermées,
 # id en double, titre/description/canonical/hreflang, liens et images qui pointent vers un fichier absent,
-# adresses du sitemap sans page. Lancé à chaque PR qui touche une page, et à la main.
+# adresses du sitemap sans page. Contrôle aussi que le texte de confidentialité dit la même chose dans les 5 langues et que ses pages
+# sont à jour (outils/confidentialite.py). Lancé à chaque PR qui touche une page, et à la main.
 on:
   pull_request:
     paths:
@@ -10,6 +11,8 @@ on:
       - 'sitemaps/**'
       - outils/verifier_html.py
       - outils/pages_seo.py
+      - 'outils/confidentialite/**'
+      - outils/confidentialite.py
       - .github/workflows/pages_html.yml
   workflow_dispatch:
 permissions:
@@ -22,3 +25,5 @@ jobs:
       - uses: actions/checkout@v5
       - name: Les pages HTML n'ont pas d'erreur
         run: python3 outils/verifier_html.py --max 200
+      - name: Le texte de confidentialité est pareil dans les 5 langues
+        run: python3 outils/confidentialite.py --verifier
