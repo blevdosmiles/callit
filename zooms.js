@@ -45,6 +45,20 @@
     for (let k = 0; k < 4; k++) { I = M.filter(m => bon(h, m)); const h2 = I.length >= 8 && homographie(I.map(P), I.map(Q)); if (h2) h = h2; }
     return plausible(coins.map(([x, y]) => appl(h, x, y)), W, H) ? { h, n: I.length, I } : null;
   }
+  /* Peu de points d'accord (zoom sombre ou flou) : deux points suffisent si la photo est prise presque d'en face (tourner, agrandir,
+     déplacer). Les 4 meilleures places différentes, à juger sur la ressemblance puis à affiner. */
+  function accordSimple(M, W, H, wR, hR) {
+    const seuil = Math.max(W, H) * 0.02, L = [], N = Math.min(M.length, 90), T = M.slice().sort((a, b) => a[2] - b[2]).slice(0, N);
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      const [a, b] = T[i], [c, d] = T[j], dx = c.x - a.x, dy = c.y - a.y, q = dx * dx + dy * dy; if (q < 400) continue; const ex = d.x - b.x, ey = d.y - b.y, m = (dx * ex + dy * ey) / q, n = (dx * ey - dy * ex) / q, k = Math.hypot(m, n);
+      if (k * wR < W * 0.35 || k * wR > W * 9) continue; const h = [m, -n, b.x - m * a.x + n * a.y, n, m, b.y - n * a.x - m * a.y, 0, 0, 1]; let v = 0;
+      for (const [p, r] of T) if (Math.hypot(h[0] * p.x + h[1] * p.y + h[2] - r.x, h[3] * p.x + h[4] * p.y + h[5] - r.y) < seuil) v++;
+      if (v >= 4) L.push({ h, n: v });
+    }
+    L.sort((a, b) => b.n - a.n); const G = [], { appl } = O(), pt = h => [appl(h, wR / 2, hR / 2), appl(h, 0, 0)];
+    for (const l of L) { const p = pt(l.h); if (G.every(g => { const q = pt(g.h); return lg(p[0], q[0]) + lg(p[1], q[1]) > Math.max(W, H) * 0.2; })) G.push(l); if (G.length >= 4) break; }
+    return G;
+  }
   // Ressemblance du dessin, là où le zoom couvre la carte (moyenne locale retirée : ni l'ombre ni un reflet large ne comptent)
   function verifie(carte, zoom, h) {
     const { gris, flou, local, appl } = O(), C = gris(carte, 420), Z0 = gris(zoom, 1200), [wc, hc] = taille(carte), A = local(flou(C, 1), 10);
@@ -77,21 +91,23 @@
      d'accord), s (ressemblance), part (part de la carte couverte), box ([x, y, l, h] en % de la carte) } ou null. */
   function placer(zoom, carte) {
     const o = O(); if (!o) return null; const { gris, flou, points, decrire, associer } = o, desc = (im, c, n) => { const G = gris(im, c), F = flou(G, 2); return { G, D: decrire(F, flou(G, 1), points(F, n)) }; };
-    const [wz, hz] = taille(zoom), [wc, hc] = taille(carte), C = [420, 640, 960].filter((c, i) => !i || c <= Math.max(wc, hc) * 1.3).map(c => desc(carte, c, 1200)); let best = null;
+    const [wz, hz] = taille(zoom), [wc, hc] = taille(carte), simples = [], C = [420, 640, 960].filter((c, i) => !i || c <= Math.max(wc, hc) * 1.3).map(c => desc(carte, c, 1200)); let best = null;
     // Chaque accord possible est jugé sur la ressemblance du dessin, pas sur le nombre de points : le dos d'une carte se ressemble
     // à l'endroit et à l'envers (« Pokémon » écrit deux fois), un zoom du bas y trouvait des points d'accord en haut.
     essais: for (const b of [360, 560, 840]) {
       const Z = desc(zoom, b, 1400); if (Z.D.length < 12) continue;
       for (const K of C) {
-        let M = associer(K.D, Z.D);
+        let M = associer(K.D, Z.D); const M0 = M, a = K.G.k, z = Z.G.k, pix = h => [h[0] * a / z, h[1] * a / z, h[2] / z, h[3] * a / z, h[4] * a / z, h[5] / z, h[6] * a, h[7] * a, 1]; // des pixels de travail aux pixels des images
         for (let tour = 0; tour < 2; tour++) {
           const r = accord(M, Z.G.w, Z.G.h, K.G.w, K.G.h); if (!r || r.n < 8) break; M = M.filter(m => !r.I.includes(m));
-          const a = K.G.k, z = Z.G.k, h = r.h, H = [h[0] * a / z, h[1] * a / z, h[2] / z, h[3] * a / z, h[4] * a / z, h[5] / z, h[6] * a, h[7] * a, 1], v = verifie(carte, zoom, H); // des pixels de travail aux pixels des images
+          const H = pix(r.h), v = verifie(carte, zoom, H);
           if (!best || v.s > best.s) best = { h: H, n: r.n, ...v };
           if (best.s >= 0.9 && best.n >= 40) break essais;
         }
+        if (!best || best.s < 0.6) for (const r of accordSimple(M0, Z.G.w, Z.G.h, K.G.w, K.G.h)) { const h = pix(r.h), v = verifie(carte, zoom, h); if (v.s > 0.1) simples.push({ h, s: v.s }); }
       }
     }
+    if (!best || best.s < 0.6) for (const c of simples.sort((x, y) => y.s - x.s).slice(0, 5)) { const r = ajuster(carte, zoom, c.h), v = r && verifie(carte, zoom, r.h); if (v && (!best || v.s > best.s)) best = { h: r.h, n: r.n, ...v }; if (best && best.s >= 0.85) break; }
     if (!best || best.s < 0.3) return null;
     // Le même accord, carte retournée d'un demi-tour : l'autre moitié du dos, si elle ressemble davantage
     { const h = best.h, T = [-h[0], -h[1], h[0] * wc + h[1] * hc + h[2], -h[3], -h[4], h[3] * wc + h[4] * hc + h[5], -h[6], -h[7], h[6] * wc + h[7] * hc + 1].map((v, i, t) => v / t[8]), r = best.s < 0.9 && ajuster(carte, zoom, T), v = r && verifie(carte, zoom, r.h); if (v && v.s > best.s) best = { h: r.h, n: r.n, ...v }; }
@@ -128,9 +144,19 @@
         const f = u - a, t = v - b, i = (b * ww + a) * 4, j = y * w + x, r = Math.floor(y / pas) * gw + Math.floor(x / pas); F[j] = Math.min(1, Math.min(u, v, ww - 1 - u, hh - 1 - v) / ech / bord); sn[r]++;
         for (let n = 0; n < 3; n++) { const c1 = (S[i + n] * (1 - f) + S[i + 4 + n] * f) * (1 - t) + (S[i + ww * 4 + n] * (1 - f) + S[i + ww * 4 + 4 + n] * f) * t; V[j * 3 + n] = c1; sa[r * 3 + n] += base[j * 4 + n]; sb[r * 3 + n] += c1; }
       }
-      // écart de lumière lissé (milieu de 5 × 5 cases : un reflet de l'holo ne déteint pas sur la bordure), puis ajouté point par point : les détails fins du zoom restent intacts
-      const E = new Float32Array(gw * gh * 3);
-      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) for (let n = 0; n < 3; n++) { const l = []; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue; const r = Y * gw + X; if (sn[r]) l.push((sa[r * 3 + n] - sb[r * 3 + n]) / sn[r]); } E[(y * gw + x) * 3 + n] = l.length ? l.sort((a, b) => a - b)[l.length >> 1] : 0; }
+      /* Écart de lumière, ajouté point par point : les détails fins du zoom restent intacts. La clarté est lissée (milieu de 7 × 7
+         cases). La teinte générale (case par case) reste celle de la photo de départ : sinon un reflet coloré de l'holo déteint sur
+         la bordure et ressemble à une tache. */
+      const E = new Float32Array(gw * gh * 3), ec = (r, n) => sn[r] ? (sa[r * 3 + n] - sb[r * 3 + n]) / sn[r] : 0, cl = r => (ec(r, 0) + ec(r, 1) + ec(r, 2)) / 3;
+      const libre = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && sn[y * gw + x];
+      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+        const l = [], t = [0, 0, 0]; let q = 0, r = y * gw + x;
+        for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (libre(x + i, y + j)) l.push(cl(r + j * gw + i));
+        const m = l.length ? l.sort((a, b) => a - b)[l.length >> 1] : 0;
+        // case hors du zoom : la teinte de ses voisines, pour ne pas laisser de liseré
+        for (const [i, j] of sn[r] ? [[0, 0]] : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) if (libre(x + i, y + j)) { const v = r + j * gw + i, c = cl(v); q++; for (let n = 0; n < 3; n++) t[n] += ec(v, n) - c; }
+        for (let n = 0; n < 3; n++) E[r * 3 + n] = m + (q ? t[n] / q : 0);
+      }
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const j = y * w + x, f = F[j]; if (!f) continue;
         const X = Math.max(0, Math.min(gw - 1.001, x / pas - 0.5)), Y = Math.max(0, Math.min(gh - 1.001, y / pas - 0.5)), a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, r = (b * gw + a) * 3, r2 = Math.min(gh - 1, b + 1) * gw * 3 + a * 3, dx = a + 1 < gw ? 3 : 0;
