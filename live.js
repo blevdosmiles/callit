@@ -1980,8 +1980,10 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
   }
   /* Un pli se voit des deux côtés de la carte, une rayure d'un seul (31/12/2026). L'appli compare les deux faces, sans question de
-     plus : un trait de l'avant et un trait de l'arrière au même endroit, une fois la carte retournée, sont le même pli, même si la
-     lecture a dit « rayure ». Seulement les traits dont la lecture a donné les deux bouts. Le pli est entouré au même endroit sur
+     plus : un pli et un trait de l'autre face au même endroit, une fois la carte retournée, sont le même pli, même si la lecture a
+     dit « rayure » de l'autre côté. Mesuré sur 28 cartes lues des deux côtés : deux « rayures » au même endroit ne font pas un pli
+     (sur une carte très rayée, deux usures sans rapport se superposent), et un pli vu d'un seul côté reste un pli (4 cartes, l'autre
+     photo ne le montre pas). Seulement les traits dont la lecture a donné les deux bouts. Le pli est entouré au même endroit sur
      les deux faces : il garde un seul numéro. l : [{ face, j, L }] ; renvoie la même liste, avec un nouveau j pour une face qui
      change (la réponse d'origine reste telle quelle : une nouvelle photo de l'autre face refait la comparaison). */
   const DEUX_MM = 2.5, DEUX = new WeakMap(); // écart permis entre les deux traits (25 traits lus deux fois sur la même photo : 21 à moins de 1 mm)
@@ -2003,6 +2005,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   function deuxCompare(R, V) {
     const B = deuxTraits(V), G = []; // G : un groupe de traits par pli
     deuxTraits(R).forEach(s => B.forEach(t => {
+      if (!s.pli && !t.pli) return;
       // Au même endroit : le milieu du plus court est sur l'autre trait, et ses deux bouts sur la même ligne
       const [court, l] = s.long <= t.long ? [s, t] : [t, s], [a, z] = l.t, ligne = p => Math.abs((z[0] - a[0]) * (p[1] - a[1]) - (z[1] - a[1]) * (p[0] - a[0])) / (l.long || 1);
       if (Math.max(versTrait(court.m, l.t).d, ...court.t.map(ligne)) > DEUX_MM) return;
