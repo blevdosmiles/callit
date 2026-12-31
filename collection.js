@@ -23,7 +23,6 @@
   const newId = () => Date.now().toString(36) + (seq++ % 46656).toString(36).padStart(3, '0') + Math.random().toString(36).slice(2, 4);
   const blank = (key, lang, cond, date) => ({ id: newId(), key, lang, cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: date || '', note: '' });
   const langName = l => (LANG[l] ? LANG[l].name : l);
-  const condName = k => (CONDS.find(x => x[0] === k) || ['', k])[1];
   const nCards = n => (n > 1 ? n + ' cartes' : n + ' carte');
   const ownKeys = () => new Set(collection.map(it => it.key));
   // Cartes vendues avec le set mais hors de sa liste officielle (Mew R, G et B du 30ᵉ anniversaire) : à part, et hors des totaux
@@ -259,7 +258,7 @@
     // La langue : celle du nom lu sur la carte quand elle se reconnaît, sinon la langue habituelle
     const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'], read = (st.langs || []).filter(l => langs.includes(l)), u = usual(langs);
     const pref = u.lang || prefLang(c), lang = !read.length || read.includes(pref) ? pref : read[0];
-    return `<div class="pad col-quick"><button class="btn primary" data-col="quick" data-key="${esc(c.key)}" data-lang="${esc(lang)}" data-cond="${esc(u.cond)}">${PLUS}<span>Ajouter à ma collection</span></button><div class="small"><span>${esc(langName(lang))}</span> · ${esc(condName(u.cond))} · <span>modifiable ensuite</span></div></div>`;
+    return `<div class="pad col-quick"><button class="btn primary" data-col="quick" data-key="${esc(c.key)}" data-lang="${esc(lang)}" data-cond="${esc(u.cond)}">${PLUS}<span>Ajouter à ma collection</span></button><div class="small">${langueH(lang)} ${etatH(u.cond, true)} · <span>modifiable ensuite</span></div></div>`;
   }
   function quickAdd(key, lang, cond) {
     const c = BYKEY.get(key); if (!c) return;

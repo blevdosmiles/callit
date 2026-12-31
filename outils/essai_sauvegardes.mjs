@@ -89,11 +89,24 @@ await va('PUT', S + 'plein-x', D, corps()); await va('PUT', S + 'plein-y', D, co
 t('plus de centrage : la plus ancienne analyse laisse sa place', l.length === 50 && !la('centr-4') && !la('analy-1') && la('centr-1'), l.map(x => x.sid));
 // Gardés avant que la ligne le dise (matin du 31/12/2026) : lu une fois dans la sauvegarde, puis noté
 const E = 'eeeeeeee-5555'; await va('PUT', S + 'vieux-1', E, cen()); await va('PUT', S + 'vieux-2', E, corps()); await va('PUT', S + 'vieux-3', E, cen({ rec: { type: 'ecard', verso: { img: IMG, L }, ia: {} } }));
-const ke = [...M.keys()].find(k => k.includes(E) && !k.startsWith('sauvegardes/')), sansDire = () => M.set(ke, { v: JSON.stringify(JSON.parse(M.get(ke).v).map(({ seul, cen, ...x }) => x)), etag: 'v' + ++n });
+const ke = [...M.keys()].find(k => k.includes(E) && !k.startsWith('sauvegardes/')), sansDire = () => M.set(ke, { v: JSON.stringify(JSON.parse(M.get(ke).v).map(({ seul, cen, def, ...x }) => x)), etag: 'v' + ++n });
 sansDire(); l = await liste(E);
 t('centrage gardé avant : reconnu, avec ses chiffres', l.map(x => x.sid + x.seul + x.cen).join() === 'vieux-3truenull,vieux-2falsenull,vieux-1true50,50' && JSON.parse(M.get(ke).v).every(x => typeof x.seul === 'boolean'), l);
 const lus = []; const get0 = env.R2.get; env.R2.get = k => { lus.push(k); return get0(k); }; await liste(E); env.R2.get = get0;
 t('… et lu une seule fois', !lus.some(k => k.startsWith('sauvegardes/')), lus);
+// Nombre de défauts, le même que sur l'écran de l'analyse (31/12/2026)
+const Z = (critere, x, y, type = '') => ({ critere, x, y, type }), H = 'hhhhhhhh-6666', deuxFaces = (r, v, corr = {}) => corps({ rec: { recto: { img: IMG, L }, verso: { img: IMG, L }, ia: { recto: { j: { zones: r } }, verso: { j: { zones: v } } }, corr } });
+const nd = async (sid, c) => { await va('PUT', S + sid, H, c); return (await liste(H)).find(x => x.sid === sid).def; };
+t('défauts : le nombre de l’appli', await nd('defau-1', corps({ def: 13 })) === 13);
+t('défauts : nombre impossible, compté dans la lecture', await nd('defau-2', { ...deuxFaces([Z('coins', 5, 5), Z('bords', 50, 2)], []), def: '<b>' }) === 2);
+t('défauts : un coin vu des deux côtés compte une fois', await nd('defau-3', deuxFaces([Z('coins', 5, 5), Z('surface', 40, 40, 'rayure')], [Z('coins', 95, 6), Z('surface', 60, 40, 'tache')])) === 3);
+t('défauts : un pli vu des deux côtés compte une fois', await nd('defau-4', deuxFaces([Z('surface', 40, 40, 'pli')], [Z('surface', 58, 42, 'pli')])) === 1);
+t('défauts : retirés et ajoutés par la personne', await nd('defau-5', deuxFaces([Z('coins', 5, 5), Z('bords', 50, 2)], [], { recto: { z: { 0: { v: 'no' } }, add: [{ k: 'surface', x: 30, y: 30 }, { k: 'coins', x: 95, y: 95 }] } })) === 3);
+t('défauts : analyse sans défaut, puis centrage', await nd('defau-6', deuxFaces([], [])) === 0 && await nd('defau-7', cen({ def: 4 })) === null);
+const kh = [...M.keys()].find(k => k.includes(H) && !k.startsWith('sauvegardes/')); M.set(kh, { v: JSON.stringify(JSON.parse(M.get(kh).v).map(({ def, ...x }) => x)), etag: 'v' + ++n }); l = await liste(H);
+t('gardée avant que la ligne le dise : comptée une fois, le reste ne bouge pas', l.map(x => x.sid.slice(-1) + ':' + x.def).join() === '7:null,6:0,5:3,4:1,3:3,2:2,1:0' && l[0].cen.join() === '52,48' && JSON.parse(M.get(kh).v).every(x => x.def !== undefined), l.map(x => x.sid + ' ' + x.def));
+const dl = (n, x = 10) => ({ k: 'coins', f: 'recto', x, y: 10, t: 6, n }), ld = (await lien({ marge: true, defs: [dl(1), dl(2, 90), { ...dl(1, 90), f: 'verso' }], jeton: jeton(H) })).j.code; l = await liste(H);
+t('défauts d’un lien : chaque numéro une fois', l[0].code === ld && l[0].def === 2 && !l[0].seul, l[0]);
 const lv = (await lien({ seul: true, pub: true, marge: true, recto: { lr: 55, tb: 51, l: [0, 5, 95, 100, 0, 5, 95, 100] }, jeton: jeton(E) })).j.code; l = await liste(E);
 t('centrage mis au vote avant : dit comme tel', l[0].code === lv && l[0].seul === true && l[0].cen.join() === '55,51', l[0]);
 const lc = (await lien({ cseul: true, pub: false, jeton: jeton(D) })).j.code; l = await liste(D);

@@ -313,7 +313,7 @@
       const ok = membre(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
       return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span></div>`;
     }
-    const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
+    const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.k, et.k2) : '', dite = ref.cd ? pastille(ref.cd) : '';
     return `<div class="ae"><div class="ae-h"><b>${F('Analyse {0}', logo(17))}</b>${vue ? `<span class="small">${dite ? F('Annoncée {0} vue {1}', dite, vue) : F('Vue {0}', vue)}</span>` : ''}</div>${l.html}</div>`;
   }
 

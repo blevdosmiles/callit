@@ -32,6 +32,8 @@ export const jetonDe = request => (request.headers.get('authorization') || '').r
 
 // Vivante : pas encore passée, ou gardée dans un compte
 export const vivante = a => !!a && (a.garde === true || (a.exp && a.exp > Date.now()));
+// Défauts d'un lien, chaque numéro une fois, comme sur sa page (blocDefauts, analyse.js) ; null : partagé avant qu'ils partent avec lui
+export const nbDefs = a => (a.defs || []).length ? new Set(a.defs.map((z, i) => z.n || 'i' + i)).size : a.lect ? 0 : null;
 export const estGardee = (env, code) => env.R2.head(GARDE + code).then(h => !!h).catch(() => false);
 
 const SID = /^[a-z0-9-]{6,80}$/, SAUVE_MAX = 9e6; // deux photos redressées (environ 1 Mo chacune) et la lecture
@@ -119,15 +121,29 @@ const court = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]
 const deux = v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x) && x >= 0 && x <= 100) ? v : null; // 52, 48 : gauche et haut
 // Centrage seul (31/12/2026) : la liste montre ses chiffres, pas une note que les coins ou un pli feraient baisser
 const sansAnalyse = rec => !(rec.ia && (rec.ia.recto || rec.ia.verso));
-// Gardés le matin du 31/12/2026, avant que la ligne le dise : lu une fois dans la sauvegarde, puis noté dans la liste
+// Nombre de défauts d'une analyse, montré dans la liste (31/12/2026). L'appli l'envoie ; ici, pour une sauvegarde qui ne le dit pas, la
+// même règle que son écran (defauts.js, jumeaux) : un coin, un bord ou un pli vu des deux côtés, en miroir à 15 % près, compte une fois.
+const nb = v => Number.isInteger(v) && v >= 0 && v <= 99 ? v : null;
+function compteDefauts(rec) {
+  const o = { recto: [], verso: [] };
+  for (const f of ['recto', 'verso']) {
+    const j = ((rec.ia || {})[f] || {}).j || {}, c = (rec.corr || {})[f] || {}, L = (rec[f] || {}).L || [0, 0, 100, 100, 0, 0, 100, 100], e = i => (c.z || {})[i] || {};
+    const place = (k, ty, x, y) => o[f].push({ k: k === 'surface' ? (ty === 'pli' ? k : '') : k, x: (x - L[0]) / (L[3] - L[0] || 1), y: (y - L[4]) / (L[7] - L[4] || 1) });
+    (Array.isArray(j.zones) ? j.zones : []).forEach((z, i) => { if (z && ['coins', 'bords', 'surface'].includes(z.critere) && isFinite(+z.x) && isFinite(+z.y) && e(i).v !== 'no') place(z.critere, z.type, +(e(i).mv || z).x, +(e(i).mv || z).y); });
+    (Array.isArray(c.add) ? c.add : []).forEach(a => { if (a) place(a.k, '', +a.x, +a.y); });
+  }
+  const pris = new Set(), jumeau = v => v.k && o.recto.map(r => ({ r, d: Math.max(Math.abs(1 - v.x - r.x), Math.abs(v.y - r.y)) })).filter(({ r, d }) => r.k === v.k && !pris.has(r) && d <= .15).sort((a, b) => a.d - b.d)[0];
+  return Math.min(99, o.recto.length + o.verso.filter(v => { const m = jumeau(v); if (m) pris.add(m.r); return !m; }).length);
+}
+// Gardés avant que la ligne le dise (31/12/2026) : lu une fois dans la sauvegarde, puis noté dans la liste
 async function direSeuls(env, uid, l) {
   const dit = new Map(); // les traits seuls suffisent aux chiffres, sauf bordures inégales par dessin (« ecard », « bande »)
-  for (const x of l.filter(x => x.sid && typeof x.seul !== 'boolean').slice(0, 12)) {
+  for (const x of l.filter(x => x.sid && x.def === undefined).slice(0, 12)) {
     const o = await env.R2.get(cleSauve(uid, x.sid)).catch(() => null), rec = o && ((await o.json().catch(() => null)) || {}).rec; if (!rec) continue;
     const L = (rec.recto || rec.verso || {}).L, part = (a, b) => Math.round(a / (a + b) * 100), seul = sansAnalyse(rec);
-    dit.set(x.sid, { seul, cen: seul && Array.isArray(L) && rec.type !== 'ecard' && rec.type !== 'bande' ? deux([part(L[1] - L[0], L[3] - L[2]), part(L[5] - L[4], L[7] - L[6])]) : null });
+    dit.set(x.sid, { seul, cen: seul && Array.isArray(L) && rec.type !== 'ecard' && rec.type !== 'bande' ? deux([part(L[1] - L[0], L[3] - L[2]), part(L[5] - L[4], L[7] - L[6])]) : null, def: seul ? null : compteDefauts(rec) });
   }
-  return dit.size ? changerIndex(env, uid, l => l.map(x => (dit.has(x.sid) && typeof x.seul !== 'boolean' ? { ...x, ...dit.get(x.sid) } : x))).catch(() => l) : l;
+  return dit.size ? changerIndex(env, uid, l => l.map(x => (dit.has(x.sid) && x.def === undefined ? { ...dit.get(x.sid), ...x } : x))).catch(() => l) : l;
 }
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 async function sauver(request, env, uid, sid) {
@@ -142,7 +158,7 @@ async function sauver(request, env, uid, sid) {
   if (recu && (await lireIndex(env, uid)).some(x => x.sid === sid || x.code === recu)) return json({ ok: true, sid, deja: true });
   const n = +d.psa, mini = typeof d.mini === 'string' && d.mini.length < 12000 && PHOTO.test(d.mini) ? d.mini : '';
   const seul = sansAnalyse(rec);
-  const ligne = { sid, cree: Date.now(), nom: court(d.nom, 80), info: court(d.info, 120), carte: court(d.carte, 60), psa: n >= 1 && n <= 10 ? n : null, mini, seul, cen: seul ? deux(d.cen) : null };
+  const ligne = { sid, cree: Date.now(), nom: court(d.nom, 80), info: court(d.info, 120), carte: court(d.carte, 60), psa: n >= 1 && n <= 10 ? n : null, mini, seul, cen: seul ? deux(d.cen) : null, def: seul ? null : nb(d.def) ?? compteDefauts(rec) };
   await env.R2.put(cleSauve(uid, sid), JSON.stringify({ v: 1, cree: ligne.cree, rec }), { httpMetadata: { contentType: 'application/json' } });
   const code = typeof d.code === 'string' && /^[a-z2-9]{5}$/.test(d.code) ? d.code : ''; // déjà partagée : même ligne que son lien
   await ajouterLigne(env, uid, l => {
@@ -173,10 +189,10 @@ export async function routesCompte(request, env, url) {
     const out = await Promise.all(l.map(async x => {
       let a = x.code ? await lireAnalyse(env, x.code) : null;
       if (a && (a.uid !== uid || !vivante(a))) a = null;
-      const s = x.sid ? { sid: x.sid, cree: x.cree, nom: x.nom || '', info: x.info || '', carte: x.carte || '', psa: x.psa, mini: x.mini || '', seul: !!x.seul, cen: x.cen || null } : null;
+      const s = x.sid ? { sid: x.sid, cree: x.cree, nom: x.nom || '', info: x.info || '', carte: x.carte || '', psa: x.psa, mini: x.mini || '', seul: !!x.seul, cen: x.cen || null, def: nb(x.def) } : null;
       if (!a) return s;
       const cs = a.cseul === true || a.seul === true; // « seul » : les centrages mis au vote avant le 31/12/2026
-      const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, avis: a.pub ? await nbAvis(env, x.code) : 0, seul: cs, cen: cs ? [(a.recto || a.verso).lr, (a.recto || a.verso).tb] : null };
+      const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, avis: a.pub ? await nbAvis(env, x.code) : 0, seul: cs, cen: cs ? [(a.recto || a.verso).lr, (a.recto || a.verso).tb] : null, def: cs ? null : nbDefs(a) };
       return s ? { ...lien, ...s } : lien;
     }));
     return json({ analyses: out.filter(Boolean), max: Math.max(MAX_GRATUIT, l.length) });

@@ -84,6 +84,9 @@ const langueH = l => (LANG_FLAG[l] ? `<i class="lg-pic" role="img" title="${esc(
 // Exemplaire d'une collection : « PSA 9 » pour une carte gradée, sinon son état ; « reverse » à la suite
 const exEtatH = it => [it.grader ? esc((it.grader + ' ' + (it.grade || '')).trim()) : etatH(it.cond), it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
 const exH = it => (langueH(it.lang) + ' ' + exEtatH(it)).trim(); // un exemplaire : son drapeau puis son état, sans point entre les deux
+const etatsH = e => (e.k === e.k2 ? etatH(e.k) : etatH(e.k) + '/' + etatH(e.k2)); // état trouvé par l'analyse (ctrEtat) : « NM/EX » entre deux états, chacun sa pastille
+// Ce que filtre un lien vers les offres : « 🇫🇷 ● NM ou mieux » ; toutes : ce qui s'écrit sans langue choisie
+const filtreH = (l, k, toutes) => [l ? langueH(l) : esc(toutes), k === 'MT' ? etatH(k, true) : `<i class="cnd-t">${condDot(k)}${F('{0} ou mieux', esc(k))}</i>`].join(l ? ' ' : ' · ');
 const COND_RANK = Object.fromEntries(CONDS.map(([c], i) => [c, i]));
 const GRADERS = ['PSA', 'CGC', 'BGS', 'PCA', 'AP Grading', 'Autre'];
 const SOUS_NOTES = ['Centrage', 'Coins', 'Bords', 'Surface']; // les 4 notes d'une carte gradée, facultatives (it.sn), écrites sur l'étiquette du slab
@@ -2820,7 +2823,7 @@ function ctrIa() {
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) : F(N.by === 'face' ? 'une seule face vue' : N.by === 'etat' || N.by === 'ctr' ? 'au mieux' : 'centrage seul : coins, bords et surface pas lus')}${ctrIaFaces().some(x => x && x.j && x.j.mk === true) ? ' · MK' : ''}`; // la raison est dans l'avis CallIt! (14/12/2026) ; MK = écriture ou encre (20/12/2026)
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse {0}', logo(17))}</b>
-  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">${nC == null ? 'PSA' : F('Note {0}', logo(14))}</div><div class="ctr-big"><b>${nC == null ? N.hi : nC.toLocaleString(LOCALE)}</b><span class="small">${nC == null ? sub : AE.psaTxt(N) + (N.by === 'face' ? ' · ' + F('une seule face vue') : '') + (fx.some(x => x.j.mk === true) ? ' · MK' : '')}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
+  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">${nC == null ? 'PSA' : F('Note {0}', logo(14))}</div><div class="ctr-big"><b>${nC == null ? N.hi : nC.toLocaleString(LOCALE)}</b><span class="small">${nC == null ? sub : AE.psaTxt(N) + (N.by === 'face' ? ' · ' + F('une seule face vue') : '') + (fx.some(x => x.j.mk === true) ? ' · MK' : '')}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${etatsH(ce)}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
   ${ctr3d()}
   <div class="ae">${rows}</div>
   ${ctrGrader(N, fx)}
@@ -2829,7 +2832,7 @@ function ctrIa() {
   <details class="ctr-calc"><summary><span>${F('Comment c’est calculé')}</span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="stack" style="gap:8px">
   <div class="small">${F('Centrage mesuré sur tes contours. Coins, bords et surface estimés sur photo, fiabilité : {0}. La surface se voit mal en photo. Les quatre notes sur 10 suivent la grille de Beckett. Les sociétés ne sont pas toutes aussi sévères : la note réelle peut varier d’un point.', esc(F(S2(j.fiabilite) || 'faible')))}</div>
   ${(() => { const f = Object.values(CTR.iaAll || {}).some(r => r && r.carte) && finitionCarte(BYKEY.get(CTR.key)); /* seulement si l'analyse a vraiment reçu la finition */ return f ? `<div class="small">${F(f.cristal ? 'Carte reconnue : {0}, carte « Cristal ». L’analyse sait que son holo cristal (cadre compris) n’est pas un défaut.' : f.texture ? 'Carte reconnue : {0}. L’analyse sait que sa surface texturée n’est pas un défaut.' : f.holo ? 'Carte reconnue : {0}. L’analyse sait que son holo n’est pas un défaut.' : 'Carte reconnue : {0}. L’analyse sait que ses bordures gauche et bas sont plus larges par design.', esc(f.nom + ' · ' + f.set))}</div>` : ''; })()}
-  ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états (NM/EX) : la carte est entre les deux. L’EX de Cardmarket correspond à peu près au « LP » des groupes américains.')}</div>` : ''}
+  ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états ({0}) : la carte est entre les deux. L’{1} de Cardmarket correspond à peu près au « LP » des groupes américains.', etatsH({ k: 'NM', k2: 'EX' }), etatH('EX'))}</div>` : ''}
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
 }
@@ -2982,7 +2985,7 @@ function ctrPrixGrader(N) {
   else if (gHi > 0) { non = true; verdict = F('ça ne vaut pas le coup, tu gagnerais seulement environ {0} en PSA {1}.', eur(gHi), hi); }
   else { non = true; verdict = F('garde-la ou vends-la sans note, la gradation coûterait plus qu’elle ne rapporte.'); }
   const pourSoi = non ? gradePourSoi(brut) : '';
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', N.etat.code) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', etatsH(N.etat)) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -3035,7 +3038,7 @@ function ctrActions(cond) {
   L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
   // Une seule face analysée : proposer l'autre tout de suite (Jérémie, 20/12/2026 : « il m'a pas proposé de mettre le verso »)
   { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter l’arrière' : 'Ajouter l’avant'), F('Pour une note complète'))); }
-  const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
+  const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${cm.info} · ${F('lien externe, sans commission')}`, '↗'));
   if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
   { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), t = authCourt(c).map(x => F(x[0]));
     L.push(ligne(['button', 'type="button" data-act="ctrauth"'], F('Vérifier l’authenticité') + (sig ? ` <span class="au-pill">${F('À vérifier')}</span>` : ''), sig ? F(sig.t) : F('{0}, {1} et {2}', t[0], t[1].charAt(0).toLowerCase() + t[1].slice(1), t[2].charAt(0).toLowerCase() + t[2].slice(1)))); }
@@ -3046,14 +3049,13 @@ function ctrCmInfo(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
   const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
-  return { url: cmProductUrl(c, l ? [l] : [], cond), info: [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ') };
+  return { url: cmProductUrl(c, l ? [l] : [], cond), info: filtreH(l, cond, F('Toutes les langues')) };
 }
 function ctrCmLien(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return '';
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
   const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
-  const info = [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ');
-  return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${esc(info)}</b><br>${F('lien externe, sans commission')}</span></div>`;
+  return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${filtreH(l, cond, F('Toutes les langues'))}</b><br>${F('lien externe, sans commission')}</span></div>`;
 }
 /* Photo de la carte en adresse courte (blob:) pour l'affichage. La carte redressée garde jusqu'à 1 600 px de large, soit 1 à
    2 Mo de texte en data: : la recopier dans la page à chaque rendu (photo, vignettes, loupe) rendait l'écran 3 fois plus lent.
@@ -3405,6 +3407,8 @@ const sauveSid = rec => { const p = sauvePhotos(rec), s = CTR.sauve; return s &&
 const sauveFaite = () => { const rec = CTR.sauve && sauveRec(); return !!rec && CTR.sauve.sig === sauveSig(rec); };
 // Centrage sans analyse de l'état (31/12/2026, Jérémie : « il faut aussi que les gens puissent garder leur centrage ») : dit et rangé comme tel
 const recSeul = rec => !!rec && !(rec.ia && (rec.ia.recto || rec.ia.verso));
+// Défauts de l'analyse, chaque endroit abîmé une fois : le nombre dit à la fin de l'analyse. null : état pas lu
+const nbDefauts = () => { const fx = ctrIaFaces(true); try { return fx.length ? CallItDefauts.comptes(fx).n : null; } catch (er) { return null; } };
 const sauveDit = seul => F(seul ? 'Centrage sauvegardé dans « Mes analyses »' : 'Analyse sauvegardée dans « Mes analyses »');
 function sauveBtn(cl = '') { // cl : ' small' à côté de petits boutons
   if (sauveBusy) return `<button type="button" class="btn${cl}" disabled>${F('Sauvegarde…')}</button>`;
@@ -3419,8 +3423,8 @@ const sauvePut = (sid, corps, jeton) => fetch(`${SHARE_API}/api/compte/sauvegard
 async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
-  const seul = recSeul(rec), face = seul && (agFace('recto') || agFace('verso')), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, l = lienPour();
-  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, cen: face ? [face.lr, face.tb] : null, code: l ? l.code : '', mini, rec }));
+  const seul = recSeul(rec), face = seul && (agFace('recto') || agFace('verso')), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), l = lienPour();
+  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: face ? [face.lr, face.tb] : null, code: l ? l.code : '', mini, rec }));
   const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); }, seul);
   if (!me && !hadSession()) { sansCompte(); return; }
   sauveBusy = true; render();
@@ -3454,7 +3458,7 @@ async function lienPrendre(code) {
     const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, type: l.type || 'cls', ia: {}, corr: {} };
     for (const k of o.faces || []) { const img = await lienPhoto(code, k); if (!img) { rate(); return; } rec[k] = { img, L: l[k].L }; rec.ia[k] = l[k].ia; rec.corr[k] = l[k].corr; }
     if (!rec.recto && !rec.verso) { rate(); return; }
-    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
+    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, def: o.def, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
     const sid = 'lien-' + code, jeton = await jetonCompte();
     if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps, null, recSeul(rec)); } return; }
     if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
@@ -3641,7 +3645,7 @@ async function ctrLink(rr, rv, lang) {
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
     CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge }; L.set(k, CTR.link);
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
@@ -4143,15 +4147,19 @@ async function ctrShareImage(lang, rr, rv, link) {
   const cote = q0 ? '≈ ' + [...new Set([N.etat.k2, N.etat.k].map(k => ownMoney(enEtat(k))))].join(' – ') : '';
   const X2 = cote ? P + 344 : W / 2 + 12, X3 = cote ? P + 688 : W - P;
   bloc(P, sy, W - 2 * P, h1); g.textAlign = 'left';
+  // Un état s'écrit avec sa pastille, comme à l'écran (etatsH) : « ● PL », « ● NM/● EX ». Sans x : la largeur seulement
+  const etatL = e => [...new Set([e.k, e.k2])].flatMap((k, i) => [...(i ? ['/'] : []), { k }, k]);
+  const suite = (l, fs, x, y) => l.reduce((q, s) => { if (!s.k) { if (x != null) g.fillText(s, q, y); return q + g.measureText(s).width; }
+    if (x != null) { const c = g.fillStyle; g.fillStyle = COND_COL[s.k]; g.beginPath(); g.arc(q + fs * .3, y - fs * .35, fs * .3, 0, 7); g.fill(); g.fillStyle = c; } return q + fs * .88; }, x || 0) - (x || 0);
   { let x = P + 28; const G = N.hi, cm = sy + h1 / 2;
     g.fillStyle = ink; g.font = `700 72px ${serif}`; const tn = virg(nC == null ? G : nC); g.fillText(tn, x, cm + 25); x += g.measureText(tn).width + 20;
     const [av, ap] = T('Note {0}', '\u0001').split('\u0001'); let xx = x; g.font = `700 26px ${sans}`;
     if (nC == null) g.fillText('PSA', xx, cm - 6); else { g.fillText(av, xx, cm - 6); xx += g.measureText(av).width; g.font = `700 27px ${serif}`; g.fillText('Call', xx, cm - 6); xx += g.measureText('Call').width; g.fillStyle = green; g.fillText('It!', xx, cm - 6); if (ap) { xx += g.measureText('It!').width; g.fillStyle = ink; g.font = `700 26px ${sans}`; g.fillText(ap, xx, cm - 6); } }
     g.fillStyle = muted; { const tm = N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G); let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(tm).width > X2 - 12 - x && fs-- > 17); g.fillText(fit(tm, X2 - 12 - x), x, cm + 26); }
-    let sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '); const xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
+    const nbD = suivi ? new Set(montres.map(z => z.n)).size : nbZ; let sous = [nbD > 1 ? T('{0} défauts', nbD) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '); const xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
     if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; const deux = e.k !== e.k2; let y = sous || deux ? cm - 6 : cm + 8, q = xd;
       g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('État'), q, y); q += g.measureText(T('État')).width + 10;
-      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; let ne = ctrEtatNom(e, lang, T), fs = 22; const tient = (t, l) => { fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(t).width > l && fs-- > 17); return fs >= 17; }, l1 = xd + wd - q;
+      g.fillStyle = col; g.font = `700 26px ${serif}`; q += suite(etatL(e), 26, q, y) + 10; g.fillStyle = ink; let ne = ctrEtatNom(e, lang, T), fs = 22; const tient = (t, l) => { fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(t).width > l && fs-- > 17); return fs >= 17; }, l1 = xd + wd - q;
       // Trop long (« Quasi nuova (Near Mint) ») : le code dit déjà l'état en anglais. Entre deux états, les noms passent dessous, s'ils tiennent avec les défauts
       if (!deux && !tient(ne, l1)) ne = ne.replace(/ \([^)]*\)$/, '');
       if (!deux) { tient(ne, l1); g.fillText(fit(ne, l1), q, y); }
@@ -4159,7 +4167,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     if (sous) { let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(sous).width > wd && fs-- > 16); g.fillStyle = muted; g.fillText(fit(sous, wd), xd, cm + 26); }
     if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Estimée'), q, y); q += g.measureText(T('Estimée')).width + 10;
       g.fillStyle = ink; let fs = 26; do g.font = `700 ${fs}px ${serif}`; while (g.measureText(cote).width > xc + wc - q && fs-- > 16); g.fillText(cote, q, y);
-      const quand = T('en état {0}, le {1}', N.etat.code, new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })); fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(quand).width > wc && fs-- > 16); g.fillStyle = muted; g.fillText(quand, xc, cm + 26); }
+      const [av, ap] = T('en état {0}, le {1}', '\u0001', new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })).split('\u0001'), quand = [av, ...etatL(N.etat), ap]; fs = 22; do g.font = `500 ${fs}px ${sans}`; while (suite(quand, fs) > wc && fs-- > 16); g.fillStyle = muted; suite(quand, fs, xc, cm + 26); }
   }
   const css = getComputedStyle(document.documentElement), coul = z => css.getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff';
   // Un petit picto par type de défaut (30/12/2026, Jérémie : « un petit picto qui indique mieux les pb »)
@@ -9343,7 +9351,7 @@ function laTienne(c) {
   const l = collection.filter(it => it.key === c.key), v = l.map(it => ownValue(it, c)); if (!l.length || !v.every(Boolean)) return '';
   const n = l.reduce((t, it) => t + (it.qty || 1), 0), tot = `<b class="num">${ownMoney(v.reduce((t, x, i) => t + x.u * (l[i].qty || 1), 0))}</b>`, it = l[0];
   if (n > 1) return `<button type="button" class="fc-tienne" data-act="fcmiens">${F('Tes {0} cartes : {1}', n, tot)}</button>`;
-  return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${F('La tienne {0} : {1}', langueH(it.lang) + ' ' + esc(it.grader ? it.grader + ' ' + (it.grade || '') : it.cond).trim() + (it.rev ? ' reverse' : ''), tot)}</button>`;
+  return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${F('La tienne {0} : {1}', exH(it), tot)}</button>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
@@ -9535,8 +9543,8 @@ function openCmSheet(key, lang0, opts) {
     ${S.excluded.length ? '' : `<a class="small" href="#/langues">${tr('Choisir mes langues dans les réglages')}</a>`}</div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
     <div class="cm-go-row"><a class="btn ebay-btn" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}" aria-label="${esc(tr('Voir sur eBay'))}">${EBAY_LOGO}<span aria-hidden="true">↗</span></a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
-    ${PKM ? (l => `<div class="cm-go-row"><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${tr('Vendues')} ↗</a><span class="small">${esc(['eBay', lang ? tr(LANG[lang].name) : '', cond, tr('non gradée')].filter(Boolean).join(' · '))}<br>${esc(linkTag(l))}</span></div>`)(CallItVentes.lien(c, { lang, cond })) : ''}
-    <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
+    ${PKM ? (l => `<div class="cm-go-row"><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${tr('Vendues')} ↗</a><span class="small">${['eBay', (lang ? langueH(lang) + ' ' : '') + etatH(cond), esc(tr('non gradée'))].join(' · ')}<br>${esc(linkTag(l))}</span></div>`)(CallItVentes.lien(c, { lang, cond })) : ''}
+    <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? filtreH(lang, cond, tr('Toutes mes langues')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
     <div class="btns"><button class="btn" value="close">${tr('Fermer')}</button></div></form>`;
   };
   d.addEventListener('click', e => {
@@ -9907,7 +9915,13 @@ function mesaCharger() {
 /* Rangement (31/12/2026, Jérémie : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
    sur la même ligne. Le profil dit combien il y a de chaque ; la liste les sépare dès qu'il y a des deux. */
 let mesaVue = '';
-const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, seul: !!x.mes, cen: x.mes ? [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb] : null }));
+/* Une étiquette par ligne, analyse ou centrage (demande du 31/12/2026 : « une couleur de fond très légère ou un petit symbole qui distingue les 2 ») :
+   le symbole et sa teinte, repris dans les filtres. La note « au mieux » sur les deux ; des défauts repérés : un petit signe rouge et leur nombre. */
+const MESA_PIC = Object.fromEntries(Object.entries({
+  a: '<path d="M19 9V4.5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h3.5"/><circle cx="15.5" cy="15" r="3.8"/><path d="M18.3 17.8l3.2 3.2"/>',
+  c: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="9" y="7" width="6" height="10" rx=".6"/>',
+  d: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4M12 17v.1"/>' }).map(([k, d]) => [k, `<svg class="mesa-p ${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
+const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, psa: x.psa, def: x.def, seul: x.seul != null ? !!x.seul : !!x.mes, cen: x.cen || (x.mes ? [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb] : null) }));
 function mesaNombre() {
   const L = mesaListe(); if (L) save('mesaNb', [L.filter(x => !x.seul).length, L.filter(x => x.seul).length]); // relu sans attendre à la prochaine ouverture du profil
   const [a, c] = load('mesaNb', null) || [0, 0], n = avisNouveaux();
@@ -9979,18 +9993,19 @@ function viewMesAnalyses() {
     const im = x.sid && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(x.mini || '') ? `url('${x.mini}')` : x.code ? `url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')` : 'none';
     const ouvre = x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
     return `<div class="mesa-it"><${ouvre[0]} class="mesa-img" ${ouvre[1]} aria-label="${F('Ouvrir')}" style="background-image:${im}"></${ouvre[0]}>
-    <div class="mesa-tx"><b>${esc(x.nom || F(x.seul ? 'Centrage' : 'Analyse'))}</b>${x.seul || x.psa != null ? `<div class="small">${x.seul ? [x.nom ? F('Centrage') : '', (x.cen || []).length === 2 ? `<span class="mesa-cen">${x.cen.map(v => `${v}/${100 - v}`).join(' · ')}</span>` : ''].filter(Boolean).join(' ') : F('PSA {0} au mieux', x.psa)}</div>` : ''}
-    <div class="small">${[date(x.cree), !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="mesa-tx"><b>${esc(x.nom || F('Carte non choisie'))}</b>
+    <div class="small mesa-q"><span class="mesa-ty ${x.seul ? 'c' : 'a'}">${MESA_PIC[x.seul ? 'c' : 'a']}${F(x.seul ? 'Centrage' : 'Analyse')}</span>${x.psa > 0 ? `<span>${F('PSA {0} au mieux', x.psa)}</span>` : ''}</div>
+    <div class="small">${[x.seul && (x.cen || []).length === 2 ? `<span class="mesa-cen">${x.cen.map(v => `${v}/${100 - v}`).join(' · ')}</span>` : '', !x.seul && x.def > 0 ? `<span class="mesa-df">${MESA_PIC.d}${x.def > 1 ? F('{0} défauts', x.def) : F('1 défaut')}</span>` : '', date(x.cree), !me && x.exp ? `<span class="mesa-cen">${F('jusqu’au {0}', date(x.exp))}</span>` : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
-    <div class="mesa-bt"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
+    <div class="mesa-ac"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
   // La limite se dit quand elle approche, pas dès la première ligne
   const info = me ? `${mesOeil()}${MESA && MESA.analyses.length >= MESA.max - 10 ? `<div class="small">${F(nC ? '{0} sur {1} gardés dans ton compte. Les plus anciens centrages laissent leur place en premier.' : '{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max)}</div>` : ''}`
     : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-cm="creer" data-pour="Pour garder tes analyses.">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
   const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses et tes centrages sauvegardés ou partagés apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
-  const puces = deux ? `<div class="chips" role="group">${[['', 'Tout', tous.length], ['a', 'Analyses', tous.length - nC], ['c', 'Centrages', nC]].map(([v, t, n]) => `<button type="button" class="chip${vue === v ? ' on' : ''}" data-act="mesvue" data-v="${v}" aria-pressed="${vue === v}">${F(t)} <span class="mesa-n">${n}</span></button>`).join('')}</div>` : '';
+  const puces = deux ? `<div class="chips mesa-f" role="group">${[['', 'Tout', tous.length], ['a', 'Analyses', tous.length - nC], ['c', 'Centrages', nC]].map(([v, t, n]) => `<button type="button" class="chip${vue === v ? ' on' : ''}" data-act="mesvue" data-v="${v}" aria-pressed="${vue === v}">${MESA_PIC[v] || ''}${F(t)} <span class="mesa-n">${n}</span></button>`).join('')}</div>` : '';
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici
   const att = lienPris ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : !me || !load('sauveAttente', 0) ? '' : sauveEnvoi ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : `<div class="row" style="gap:12px;align-items:center"><span class="small">${F('Une analyse attend d’être sauvegardée.')}</span><button type="button" class="btn small" data-act="mesattente">${F('Sauvegarder')}</button></div>`;

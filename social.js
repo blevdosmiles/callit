@@ -21,7 +21,7 @@
   const aCoord = t => COORD.test(t) || /\+?\d{8,}/.test(String(t).replace(/[\s.\-()/]/g, ''));
   const NOTES = [6, 7, 8, 9, 10];
   // Une question par publication (05/12/2026) ; les anciennes n'en ont pas : déduite de « À grader ? »
-  const QUESTIONS = [['grader', 'À grader ?', 'Les membres votent oui ou non'], ['prix', 'Le prix', 'Estimation ou bonne affaire'], ['etat', 'Quel état ?', 'Mint, Near Mint, Excellent…'], ['histoire', 'Mon histoire', 'Raconte ta carte'], ['montrer', 'Juste montrer', 'Sans question']];
+  const QUESTIONS = [['grader', 'À grader ?', 'Les membres votent oui ou non'], ['prix', 'Le prix', 'Estimation ou bonne affaire'], ['etat', 'Quel état ?', ''], ['histoire', 'Mon histoire', 'Raconte ta carte'], ['montrer', 'Juste montrer', 'Sans question']];
   // « Quel état ? » en mots, comme sur Cardmarket (choix de Jérémie, 05/12/2026) ; rangé dans sl_votes.note : MT = 7 … PO = 1
   const condVal = k => CONDS.length - CONDS.findIndex(c => c[0] === k), condDe = v => (CONDS[CONDS.length - Math.round(+v)] || [])[0];
   const qDe = p => p.question || (p.a_grader ? 'grader' : 'montrer');
@@ -1509,7 +1509,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
     <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span>` : ''}</div>
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}
-    <div class="so-types" role="radiogroup" aria-label="${tr('Ta question')}">${qPossibles.map(([k, l, s]) => `<button type="button" class="so-type${k === 'montrer' ? ' full' : ''}" role="radio" data-q="${k}" aria-checked="${k === question}"><b>${tr(l)}</b><span>${tr(s)}</span></button>`).join('')}</div>
+    <div class="so-types" role="radiogroup" aria-label="${tr('Ta question')}">${qPossibles.map(([k, l, s]) => `<button type="button" class="so-type${k === 'montrer' ? ' full' : ''}" role="radio" data-q="${k}" aria-checked="${k === question}"><b>${tr(l)}</b><span>${k === 'etat' ? ['MT', 'NM', 'EX'].map(x => etatH(x, true)).join(', ') + '…' : tr(s)}</span></button>`).join('')}</div>
     <label class="so-propose" hidden><span class="small grow">${tr('Prix qu’on te propose (facultatif)')}</span><input class="fld" name="pro" inputmode="decimal" autocomplete="off" placeholder="${esc(curSym())}"></label>
     <div class="so-places"></div>
     ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off" value="${esc(info.nom || '')}">` : ''}

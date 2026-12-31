@@ -393,7 +393,7 @@
   const ETAT_PSA = Object.fromEntries(Object.entries(COND_PSA).map(([k, r]) => [k, r[1]]));
   const ratioCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
   const ratio = v => `${v}/${100 - v}`;
-  const pastille = (k, kc) => `<span class="av-etat" style="--c:${COND_COL[kc || k] || '#888'}">${esc(k)}</span>`;
+  const pastille = (k, k2 = k) => `<span class="av-etat" style="--c:${COND_COL[k2] || '#888'}">${etatsH({ k, k2 })}</span>`;
   // Les deux rapports d'une face ; e-Card (Expedition…) : haut/droite et gauche/bas, les seuls côtés comparables
   const rapports = f => { const [x, y] = f.ec ? F('haut/droite · gauche/bas').split(' · ') : ['↔', '↕'];
     return `<div class="av-rat"><span class="av-pill ${ratioCls(Math.max(f.lr, 100 - f.lr))}"${f.ec ? '' : ` title="${F('Gauche / Droite')}"`}>${x} ${ratio(f.lr)}</span><span class="av-pill ${ratioCls(Math.max(f.tb, 100 - f.tb))}"${f.ec ? '' : ` title="${F('Haut / Bas')}"`}>${y} ${ratio(f.tb)}</span></div>`; };
