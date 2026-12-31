@@ -52,7 +52,7 @@ export function texteComptes(n) {
 // l'une d'elles est remplie à 80 %. Une vraie affluence ne se retrouve pas refusée sans qu'il le sache.
 const SEUIL_LIMITE = 0.8;
 const NOM_LIMITE = { testeurs: 'Inscriptions des testeurs', retours: 'Retours envoyés', aide_messages: 'Messages « Nous écrire »', exemples_defauts: 'Exemples de défauts', boutiques_avis: 'Avis des boutiques',
-  boutiques_commentaires: 'Commentaires des boutiques', boutiques_signalements: 'Signalements des boutiques', photos: 'Photos du Social' };
+  boutiques_commentaires: 'Commentaires des boutiques', boutiques_signalements: 'Signalements des boutiques', photos: 'Photos du Social', analyses: 'Crédits d’analyse' };
 const MO = 1048576;
 // e = réponse de la fonction gf_etat. Renvoie les limites proches : [{ nom, texte }] (exporté pour les essais)
 export function limitesProches(e) {

@@ -124,6 +124,7 @@ end $$;
 -- Où en sont les compteurs du jour : select public.gf_etat(); dans le SQL Editor. Aussi pour les comptes de stats_admins
 -- et pour le serveur du site, qui prévient avant qu'une limite soit atteinte.
 -- Seulement des nombres : aucune marque, aucune adresse. Fait aussi le ménage des compteurs de plus de 2 jours.
+-- Version en service : garde-fous-2.sql (avec les crédits d'analyse du jour).
 create or replace function public.gf_etat() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare j date := (now() at time zone 'utc')::date; ph jsonb;

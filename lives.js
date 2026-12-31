@@ -113,7 +113,8 @@
     if (s < 86400) return { t: F('dans {0} h', Math.round(s / 3600)) };
     return { t: F('dans {0} j', Math.round(s / 86400)) };
   }
-  const lienLive = live => { const pl = live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(live.lien) : { url: live.lien, partner: false }; return pl; };
+  // La base n'accepte que les plateformes connues (lives_lien_ok) ; l'écran ne montre lui aussi qu'une adresse https
+  const lienLive = live => { const l = /^https:\/\//i.test(live.lien) ? live.lien : ''; return live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(l) : { url: l, partner: false }; };
   const ouvrirTxt = p => p === 'autre' ? T('Ouvrir le live') : F('Ouvrir sur {0}', NOM_P[p]);
   const vignette = (c, extra = '') => `<a class="lv-v" href="#/carte/${encodeURIComponent(c.key)}" aria-label="${esc(cardName(c))}"${extra}>${cimg(c)}</a>`;
 
@@ -348,6 +349,7 @@
     lireFormulaire(f);
     const err = m => { const e = f.querySelector('.lv-err'); if (e) e.textContent = m; };
     if (B.titre.length < 3) return err(T('Donne un titre à ton live.'));
+    if (window.CallItSalles && CallItSalles.aCoord && CallItSalles.aCoord(B.titre)) return err(T('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
     const d = new Date(B.quand);
     if (!B.quand || isNaN(d)) return err(T('Choisis le jour et l’heure du live.'));
     if (d < Date.now() - 15 * 60e3 || d > Date.now() + 30 * 864e5) return err(T('Le live doit avoir lieu dans les 30 prochains jours.'));

@@ -14,6 +14,7 @@ name: Vérifications
 # « Où l'acheter » (Boutique 3D, fiche d'un scellé) : le bon produit dans les titres eBay (ou-acheter.js) et la recherche du serveur, outils/essai_ou_acheter.mjs
 # (sans réseau) ; la boutique publiée correspond à ses sources (outils/boutique-3d/construire.sh --verifier).
 # Les frais de carte par banque dans une autre devise (cloudflare/wise.js, frais-cartes.js) : outils/essai_frais_cartes.mjs (sans réseau).
+# Les versions figées de boto3 (outils/boto3.txt), dont la mise en ligne a besoin, s'installent.
 on:
   pull_request:
     paths:
@@ -40,6 +41,7 @@ on:
       - cloudflare/points.js
       - outils/essai_moderation.mjs
       - cloudflare/avis.js
+      - cloudflare/limites.js
       - cloudflare/rappels.js
       - cloudflare/alertes.js
       - cloudflare/panne-analyses.js
@@ -58,6 +60,7 @@ on:
       - cloudflare/wise.js
       - cloudflare/frais-cartes.js
       - outils/essai_frais_cartes.mjs
+      - outils/boto3.txt
       - ou-acheter.js
       - outils/essai_ou_acheter.mjs
       - outils/boutique-3d/**
@@ -171,6 +174,7 @@ jobs:
             outils/essai_notes_psa.mjs
             outils/essai_liste.mjs
             outils/essai_frais_cartes.mjs
+            outils/boto3.txt
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
@@ -193,6 +197,10 @@ jobs:
         run: node outils/essai_liste.mjs
       - name: Frais de carte par banque dans une autre devise
         run: node outils/essai_frais_cartes.mjs
+      - name: Envoi vers R2, versions figées installables
+        run: |
+          pip install -q --require-hashes -r outils/boto3.txt
+          python3 -c "import boto3; from botocore.config import Config; boto3.client('s3', endpoint_url='https://exemple.invalid', aws_access_key_id='essai', aws_secret_access_key='essai', region_name='auto', config=Config(retries={'max_attempts': 8, 'mode': 'adaptive'})); print(boto3.__version__)"
   boutique-3d:
     runs-on: ubuntu-latest
     timeout-minutes: 5

@@ -33,10 +33,10 @@
     } catch (e) { return ''; }
   })());
   const avecJeton = async (o = {}) => { const j = await jeton(); return j ? { ...o, headers: { ...(o.headers || {}), authorization: 'Bearer ' + j } } : o; };
-  const api = async (p, o) => fetch('/api/analyse/' + C.code + '/' + p, await avecJeton(o)).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  const api = async (p, o) => fetch('/api/analyse/' + C.code + '/' + p, await avecJeton(o)).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(x => Promise.reject(x.erreur)));
   let pts = null, qui = null, cla = null;
   const chargerPts = async () => { if (!(await jeton())) return; try { const r = await fetch('/api/points/moi', await avecJeton()); if (r.ok) { pts = await r.json(); dessine(); } } catch (e) { /* sans points */ } };
-  const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); };
+  const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), Math.max(2600, t.length * 55)); };
 
   async function charger() {
     try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0, e: r.moi.e || {}, et: r.moi.et || {} }; } } } catch (e) { /* on garde ce que la page a reçu */ }
@@ -47,7 +47,7 @@
   async function envoyer(msg) {
     if (!app) { toast(T.erreur); return false; }
     try { const r = await api('avis', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app, ...moi }) }); monId = r.id || monId; if (r.gain) gagne = r.gain; retenir(!(await jeton())); if (msg) toast(msg); await charger(); chargerPts(); return true; }
-    catch (e) { toast(T.erreur); return false; }
+    catch (e) { toast(e === 'connexion' ? T.plein : T.erreur); return false; }
   }
   // Avis laissé sans compte : gardé en mémoire ici, l'appli le rattache au compte créé ensuite (app.js, avisRattacher)
   function retenir(sans) { try { const k = 'callit.v1.avisSansCompte', l = JSON.parse(localStorage.getItem(k) || '[]').filter(x => x !== C.code); if (sans) l.unshift(C.code); localStorage.setItem(k, JSON.stringify(l.slice(0, 20))); } catch (e) { /* stockage coupé */ } }

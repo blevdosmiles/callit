@@ -66,6 +66,7 @@ grant delete on public.lives to authenticated;
 drop policy if exists "lives visibles" on public.lives;
 create policy "lives visibles" on public.lives for select to anon, authenticated
   using ((not annule and not masque and debut > now() - interval '6 hours') or (select auth.uid()) = user_id);
+-- (version en service : garde-fous-2.sql)
 drop policy if exists "annoncer mon live" on public.lives;
 create policy "annoncer mon live" on public.lives for insert to authenticated
   with check ((select auth.uid()) = user_id and public.lives_peut((select auth.uid())));
@@ -112,7 +113,7 @@ drop policy if exists "mes rappels de lives" on public.lives_rappels;
 create policy "mes rappels de lives" on public.lives_rappels for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
--- ── « Signaler ce live » : caché tout seul au 3e signalement ────────────────────────────────────────────────────
+-- ── « Signaler ce live » : caché tout seul au 3e signalement (version en service de lives_signale : garde-fous-2.sql) ──
 create table if not exists public.lives_signalements (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   live_id bigint not null references public.lives on delete cascade,
