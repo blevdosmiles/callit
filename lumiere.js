@@ -34,8 +34,9 @@
   async function lampe(src, f) {
     const img = imgOf(f), L = LOf(f); if (!img || !okL(L)) return null;
     const im = await reduire(await charger(src)), pl = await plat(img);
-    const carte = await carteDroite(im, Math.round((L[3] - L[0]) / 100 * pl.naturalWidth)); if (!carte) return null;
-    const a = aligner(carte, pl, L); a.id = ++NUM; a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
+    const c = await carteDroite(im, Math.round((L[3] - L[0]) / 100 * pl.naturalWidth)); if (!c) return null;
+    const a = aligner(c.carte, pl, L), R = window.CallItRedresse; a.id = ++NUM;
+    if (R.noteFin) R.noteFin(a.al, { src, q: a.envers ? [2, 3, 0, 1].map(i => c.q[i]) : c.q, r: [L[0], L[4], L[3], L[7]].map(v => v / 100) }); a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
     return a;
   }
   window.CallItLumiere = { etat, analyser: () => analyser(), lampe, zoom };
@@ -71,13 +72,13 @@
     const k = Math.sqrt(MAX / (W * H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return charger(c.toDataURL('image/jpeg', 0.92));
   }
-  // La carte seule, debout (à l'endroit ou à l'envers : aligner() choisit), largeur au plus celle de la carte à plat
+  // { carte, q } : la carte seule, debout (à l'endroit ou à l'envers : aligner() choisit), largeur au plus celle de la carte à plat, et son contour
   async function carteDroite(im, larg) {
     const R = window.CallItRedresse; if (!R) return null;
     // Outil commun (redresse.js). Sous la lampe le dessin n'est pas toujours reconnu : un contour couché est gardé (R.reperer), aligner() dira le sens
-    const c = await R.carteDe(im), z = c.ok ? c : R.reperer(im); if (z.ok) return charger(R.warp(im, z.q, 0, larg));
+    const plate = async q => ({ q, carte: await charger(R.warp(im, q, 0, larg)) }), c = await R.carteDe(im), z = c.ok ? c : R.reperer(im); if (z.ok) return plate(z.q);
     // Dernier recours : la lecture des coins de l'Analyse complète (une lecture de plus)
-    if (window.CallItIA && CallItIA.ready()) { const c = await CallItIA.coins(im.src).catch(() => null); if (c && c.q) return charger(R.warp(im, c.q, 0, larg)); }
+    if (window.CallItIA && CallItIA.ready()) { const c = await CallItIA.coins(im.src).catch(() => null); if (c && c.q) return plate(c.q); }
     return null;
   }
   /* Empreinte du dessin de la carte (36 × 50) : log de la luminosité moins sa moyenne locale. L'éclairage (dégradé de la
@@ -120,7 +121,7 @@
     g.fillStyle = '#141416'; g.fillRect(0, 0, W, H);
     if (envers) { g.save(); g.translate(x + w, y + h); g.rotate(Math.PI); g.drawImage(carte, 0, 0, w, h); g.restore(); } else g.drawImage(carte, x, y, w, h);
     const A = tiers(cv, x, y, w, h), B = tiers(plat, x, y, w, h), glr = A.lr - B.lr, gtb = A.tb - B.tb;
-    return { al: cv.toDataURL('image/jpeg', 0.9), corr: Math.max(c0, c180), axe: Math.abs(glr) >= Math.abs(gtb) ? 'lr' : 'tb', force: Math.max(Math.abs(glr), Math.abs(gtb)) };
+    return { envers, al: cv.toDataURL('image/jpeg', 0.9), corr: Math.max(c0, c180), axe: Math.abs(glr) >= Math.abs(gtb) ? 'lr' : 'tb', force: Math.max(Math.abs(glr), Math.abs(gtb)) };
   }
   const PLAT = { src: '', im: null };
   async function plat(src) { if (PLAT.src !== src) { PLAT.im = await charger(src); PLAT.src = src; } return PLAT.im; }

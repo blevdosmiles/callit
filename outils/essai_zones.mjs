@@ -162,7 +162,7 @@ const res = await page.evaluate(async ({ VRAIES, N, B, COMPTES, VUS_31, VIDE, BL
     const charge = b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = 'data:image/jpeg;base64,' + b.source.data; }), ecarts = [];
     for (const [w, n] of [[1000, 2], [1500, 4], [2400, 6]]) for (const [mx, my] of [[21, 92], [70, 30], [50, 50]]) {
       const c = document.createElement('canvas'), g = c.getContext('2d'), L = [5, 10, 90, 95, 4, 8, 92, 96]; c.width = w; c.height = Math.round(w * 1.4); g.fillStyle = '#123'; g.fillRect(0, 0, w, c.height); g.fillStyle = '#e8c93a'; g.fillRect(w * 0.05, c.height * 0.04, w * 0.9, c.height * 0.92); g.fillStyle = '#f00'; g.fillRect(mx / 100 * w - w * 0.004, my / 100 * c.height - w * 0.004, w * 0.008, w * 0.008);
-      const p = Zn.planches(c, L), im = p.extra.map((b, i, a) => /^Bloc \d, /.test(b.text || '') && a[i + 1]).filter(Boolean); if (im.length !== n || p.blocs.length !== n) { ecarts.push(99); continue; }
+      const p = await Zn.planches(c, L), im = p.extra.map((b, i, a) => /^Bloc \d, /.test(b.text || '') && a[i + 1]).filter(Boolean); if (im.length !== n || p.blocs.length !== n) { ecarts.push(99); continue; }
       for (let k = 0; k < n; k++) { const i = await charge(im[k]), d = document.createElement('canvas'); d.width = i.naturalWidth; d.height = i.naturalHeight; const h = d.getContext('2d'); h.drawImage(i, 0, 0); const q = h.getImageData(0, 0, d.width, d.height).data; let sx = 0, sy = 0, m = 0; if (d.width !== p.taille[0] || d.height !== p.taille[1]) ecarts.push(98);
         for (let t = 0; t < q.length; t += 4) if (q[t] > 180 && q[t + 1] < 90 && q[t + 2] < 60) { sx += t / 4 % d.width; sy += Math.floor(t / 4 / d.width); m++; } if (!m) continue;
         const z = surf(Zn.versJ(Zn.comptes(Zn.placer(Object.assign({}, VIDE, { rayures: [{ bloc: k + 1, x1: sx / m - 9, y1: sy / m - 9, x2: sx / m + 9, y2: sy / m + 9 }] }), p)), 'recto', p.box))[0]; ecarts.push(Math.hypot(z.x - mx, z.y - my)); } }
@@ -250,7 +250,7 @@ reponse = C({});
 const tailles = await page.evaluate(async () => {
   localStorage.setItem('callit.iaModel', 'sonnet'); const out = [];
   for (const w of [1000, 1500, 2400]) { const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * 1.4); const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#2a8a5a'; g.fillRect(w * 0.06, w * 0.06, w * 0.88, w * 1.28);
-    const p = CallItIA.zones.planches(c, [0, 6, 94, 100, 0, 5, 95, 100]); out.push(p.nb + ' blocs, ' + Math.round((p.url.length + p.extra.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0)) / 1000) + ' k signes');
+    const p = await CallItIA.zones.planches(c, [0, 6, 94, 100, 0, 5, 95, 100]); out.push(p.nb + ' blocs, ' + Math.round((p.url.length + p.extra.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0)) / 1000) + ' k signes');
     await CallItIA.bords(c.toDataURL('image/jpeg', 0.9), 'recto', [0, 6, 94, 100, 0, 5, 95, 100], {}); }
   localStorage.removeItem('callit.iaModel'); return out;
 });

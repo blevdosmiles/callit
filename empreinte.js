@@ -356,14 +356,15 @@
       if (!n) return false;
       let Q = p.q.map(z => z.slice()); for (let k = 0; k < t; k++) Q = Q.map(([x, y]) => [1 - y, x]);
       if (p.envers) Q = [2, 3, 0, 1].map(k => Q[k]);
-      const c = toile(im, n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
-      return b ? { file: new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), q: Q, bords: p.bords } : null;
+      const f = await tourner(im, file, n); return f ? { file: f, q: Q, bords: p.bords } : null;
     } catch (e) { return null; } finally { URL.revokeObjectURL(u); }
   }
-  // La photo tournée de n quarts de tour (tous les jeux)
-  async function quart(file, n) {
-    const c = toile(await aImg(file), n == null ? 1 : n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
-    return b ? new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }) : null;
+  // La photo tournée de n quarts de tour (tous les jeux). L'Analyse retrouve celle d'avant, en pleine taille (redresse.js finesse)
+  async function quart(file, n) { return tourner(await aImg(file), file, n == null ? 1 : n); }
+  async function tourner(im, file, n) {
+    const c = toile(im, n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95)); if (!b) return null;
+    const f = new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), R = window.CallItRedresse;
+    if (R && R.vientDe) R.vientDe(f, file, n); return f;
   }
   /* Le sens de la carte sur l'image im : { q, approx }, coins remis dans l'ordre de la carte (haut gauche de la carte d'abord) ; null si
      aucune carte connue n'est vue. q : le contour déjà trouvé. o.cherche : pas reconnu, on cherche la carte (pose), 'debout' seulement ou
