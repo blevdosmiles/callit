@@ -91,17 +91,26 @@ footer { max-width: 960px; margin: 0 auto; padding: 16px 16px 32px; border-top: 
 .guide .equip ul.pictos small { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 @media (max-width: 620px) { .guide .vitrine ul { grid-template-columns: repeat(2, 1fr); } .guide .equip ul.pictos { grid-template-columns: 1fr; } }
 .guide .equip p.voirsel { margin: 0 0 6px; font-size: 14px; }
-.guide ul.selection { list-style: none; padding: 0; margin: 8px 0 4px; background: var(--surface); border-radius: 12px; }
-.guide ul.selection li { margin: 0; border-bottom: 1px solid var(--line); }
-.guide ul.selection li:last-child { border-bottom: 0; }
-.guide ul.selection a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-decoration: none; color: inherit; }
-.guide ul.selection svg { flex: none; width: 30px; height: 30px; color: var(--gain); }
-.guide ul.selection b { display: block; font-weight: 600; font-size: 15px; }
-.guide ul.selection small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
-.guide ul.selection em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.guide ul.selection a:hover b { text-decoration: underline; }
-.guide .tete:has(+ ul.selection) { display: flex; align-items: baseline; gap: 10px; }
-.guide .tete:has(+ ul.selection) h2 { margin-bottom: 8px; }
+/* Page « Le matériel » (31/12/2026) : objets par usage, liens eBay et Amazon du pays choisi */
+.mat .haut { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.mat .haut h1 { margin: 0; white-space: nowrap; }
+.mat select { margin-left: auto; min-width: 0; max-width: 200px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.mat section { padding: 24px 0 0; break-inside: avoid; }
+.mat h2 { margin: 0 0 8px; font-size: 18px; }
+.mat ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 12px; }
+.mat li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.mat li:last-child { border-bottom: 0; }
+.mat svg { flex: none; width: 28px; height: 28px; color: var(--gain); }
+.mat li span { flex: 1; min-width: 0; }
+.mat li b { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.mat li small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.mat li a { color: inherit; text-decoration: none; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.mat li a i { font-style: normal; }
+.mat li a:hover { border-color: var(--gain); }
+.mat p.small { margin: 24px 0 0; }
+@media (max-width: 480px) { .mat select { max-width: 104px; } .mat li a i { display: none; } }
+@media (max-width: 385px) { .mat .haut { flex-wrap: wrap; } .mat .haut .part { order: 3; } .mat .haut select { max-width: 45%; } }
+@media (min-width: 800px) { .guide.mat { max-width: none; } .mat .gr { columns: 2; column-gap: 24px; } }
 /* Cote, tri, images des listes, mention « gratuit » (09/12/2026) */
 .gratuit { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
 header .logo + .gratuit + .cta { margin-left: 12px; }
