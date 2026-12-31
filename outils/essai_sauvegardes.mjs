@@ -46,4 +46,25 @@ for (let i = 0; i < 50; i++) await va('PUT', S + 'suite-' + i, A, corps()); l = 
 t('au-delà de 50 : la plus ancienne laisse sa place, fichier compris', l.length === 50 && !M.has('sauvegardes/' + A + '/photo-1.json') && [...M.keys()].filter(k => k.startsWith('sauvegardes/' + A)).length === 50, l.length);
 await va('PUT', S + 'photo-b', B, corps()); await va('POST', '/api/compte/effacer', A);
 t('compte supprimé : tout est effacé, rien chez les autres', ![...M.keys()].some(k => k.includes(A)) && (await liste(B)).length === 1, [...M.keys()]);
+// Analyse reçue par lien : la lecture du lien, puis une copie dans le compte de la personne
+const face = { L: [4, 8, 92, 96, 4, 8, 92, 96], ia: { j: { zones: [{ critere: 'coins', x: 12, y: 34, quoi: { fr: 'l\'usure "blanche" <img src=x onerror=alert(1)>' } }], __proto__x: 1 } }, corr: { z: { 0: { v: 'ok' } }, add: [] } };
+const c4 = (await lien({ carte: 'en:base1:2', psa: 5, marge: true, lecture: { lang: 'fr', type: 'cls', recto: face }, jeton: undefined })).j.code;
+M.set('analyses/' + c4 + '-recto.jpg', { v: 'x', etag: 'e' });
+const q = await va('GET', '/api/analyse/' + c4 + '/lecture');
+t('lien : traits, défauts et corrections, sans compte', q.s === 200 && q.j.faces.join() === 'recto' && q.j.lecture.recto.ia.j.zones[0].x === 12 && q.j.lecture.recto.corr.z[0].v === 'ok' && q.j.carte === 'en:base1:2' && q.j.psa === 5, q);
+t('lien : aucun texte ne peut devenir du code', !/[<>]|\\"|'/.test(JSON.stringify(q.j.lecture)), q.j.lecture);
+t('lien : rien de l’auteur (compte, clé)', !/uid|cle|jeton/.test(JSON.stringify(q.j)), q.j);
+const pg = async c => (await analyse(new Request('https://x/' + c), env, new URL('https://x/' + c))).text();
+t('page du lien : le bouton est là', (await pg(c4)).includes('garder=' + c4));
+await va('PUT', S + 'lien-' + c4, B, corps({ recu: c4 })); await va('PUT', S + 'lien-' + c4, B, corps({ recu: c4, psa: 9 })); l = await liste(B);
+t('reçue deux fois : une seule copie, jamais remplacée', l.filter(x => x.sid === 'lien-' + c4).length === 1 && l.find(x => x.sid === 'lien-' + c4).psa === 5 && !l.find(x => x.sid === 'lien-' + c4).code, l);
+const c5 = (await lien({ marge: true, lecture: { recto: face } })).j.code; await va('PUT', S + 'lien-' + c5, A, corps({ recu: c5 }));
+t('son propre lien : pas de deuxième ligne', (await liste(A)).length === 1, await liste(A));
+await va('DELETE', '/api/compte/analyses/' + c5, A);
+t('lien effacé : sa lecture aussi', !M.has('analyses/' + c5 + '-lecture.json') && (await va('GET', '/api/analyse/' + c5 + '/lecture')).s === 404);
+const c6 = (await lien({ seul: true, marge: true, recto: { lr: 50, tb: 50, l: [0, 5, 95, 100, 0, 5, 95, 100] } })).j.code; M.set('analyses/' + c6 + '-recto.jpg', { v: 'x', etag: 'e' });
+const q6 = await va('GET', '/api/analyse/' + c6 + '/lecture');
+t('lien d’un centrage d’avant : ses traits suffisent', q6.s === 200 && Math.abs(q6.j.lecture.recto.L[0] - 3.7037) < .001 && Math.abs(q6.j.lecture.recto.L[3] - 96.2963) < .001, q6.j);
+const c7 = (await lien({ marge: true })).j.code; M.set('analyses/' + c7 + '-recto.jpg', { v: 'x', etag: 'e' });
+t('lien d’une analyse d’avant : pas de bouton', !(await pg(c7)).includes('garder=') && (await va('GET', '/api/analyse/' + c7 + '/lecture')).s === 404);
 process.exit(rates ? 1 : 0);

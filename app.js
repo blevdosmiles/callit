@@ -3672,13 +3672,46 @@ async function ctrSauver() {
     const jeton = await jetonCompte();
     if (!jeton && me) { toast(F('Envoi impossible, réessaie.')); return; }
     if (!jeton) {
-      await ctrDbPut('_sauve:' + sid, { t: Date.now(), corps }); save('sauveAttente', 1);
-      save('retourConnexion', '#/analyses'); acctMode = 'creer'; acctVoir = true; acctInconnu = '';
-      toast(F('Crée ton compte gratuit : ton analyse y sera sauvegardée.')); location.hash = '#/reglages?compte=creer'; return;
+      await sauveSansCompte(sid, corps); return;
     }
     if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
     CTR.sauve = { sid, sig, p }; mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »'));
   } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
+}
+// Sans compte : l'analyse attend sur l'appareil, et l'écran « Créer mon compte » s'ouvre
+async function sauveSansCompte(sid, corps) {
+  await ctrDbPut('_sauve:' + sid, { t: Date.now(), corps }); save('sauveAttente', 1);
+  save('retourConnexion', '#/analyses'); acctMode = 'creer'; acctVoir = true; acctInconnu = '';
+  toast(F('Crée ton compte gratuit : ton analyse y sera sauvegardée.')); location.hash = '#/reglages?compte=creer';
+}
+/* Analyse reçue par lien (31/12/2026) : « Sauvegarder cette analyse » sur sa page ouvre #/analyses?garder=<code>. La personne en garde sa
+   propre copie, faite avec les photos et la lecture du lien ; celle de l'auteur ne change pas. */
+let lienPris = '';
+async function lienPrendre(code) {
+  if (lienPris || !/^[a-z2-9]{5}$/.test(code)) return; lienPris = code; render();
+  const rate = () => toast(F('Lecture impossible. Vérifie ta connexion.'));
+  try {
+    if (!me && hadSession()) await supa().catch(() => null);
+    const r = await fetch(`${SHARE_API}/api/analyse/${code}/lecture`).catch(() => null);
+    if (r && r.status === 404) { toast(F('Ce lien a expiré.')); return true; }
+    const o = r && r.ok ? await r.json().catch(() => null) : null; if (!o || !o.lecture) { rate(); return; }
+    const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, type: l.type || 'cls', ia: {}, corr: {} };
+    for (const k of o.faces || []) { const img = await lienPhoto(code, k); if (!img) { rate(); return; } rec[k] = { img, L: l[k].L }; rec.ia[k] = l[k].ia; rec.corr[k] = l[k].corr; }
+    if (!rec.recto && !rec.verso) { rate(); return; }
+    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
+    const sid = 'lien-' + code, jeton = await jetonCompte();
+    if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps); } return; }
+    if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
+    mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »')); return true;
+  } catch (e) { rate(); } finally { lienPris = ''; if (location.hash.startsWith('#/analyses')) render(); }
+}
+/* Page Facebook ouverte dans Facebook, e-mail ouvert dans un autre navigateur : l'analyse en attente n'y est pas. Le code du lien
+   suit donc la création du compte (sendMagicLink), et l'analyse est reprise une fois connecté. */
+async function lienSuit() {
+  const g = String(((me || {}).user_metadata || {}).garder || ''), ici = load('lienAttente', '');
+  if (ici && !load('sauveAttente', 0)) save('lienAttente', '');
+  if (!g || (g !== ici && !await lienPrendre(g))) return; // pas reprise (réseau) : à la prochaine connexion
+  try { await sb.auth.updateUser({ data: { garder: '' } }); } catch (e) { /* à la prochaine connexion */ }
 }
 // Analyses gardées en attendant le compte : envoyées une fois connecté, retirées de l'attente seulement quand c'est fait
 async function sauveAttente() {
@@ -3798,6 +3831,18 @@ function ctrLinkDefs() {
     out.push({ k, ty: ctrTypeDef(z), f: z.face, x: r1((z.x - L[0]) / w * 100), y: r1((z.y - L[4]) / h * 100), t: Math.round(z.t / w * 1000) / 10, g: z.large, c: z.cas, n: z.n || 0, q }); }); });
   return out.slice(0, 48);
 }
+/* La lecture entière part avec le lien (31/12/2026) : la personne qui le reçoit peut sauvegarder l'analyse dans son compte et la rouvrir
+   comme ici (lienPrendre). Tout est ramené à la photo du lien, qui montre 4 % autour de la carte. */
+function lectureLien() {
+  const rec = sauveRec(); if (!rec) return null; const M = 4, r = v => Math.round(v * 1000) / 1000, o = { lang: rec.lang, first: rec.first, type: rec.type };
+  for (const k of ['recto', 'verso']) { const f = rec[k]; if (!f) continue; const L = f.L, w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return null;
+    const X = v => r(((v - L[0]) / w * 100 + M) / (100 + 2 * M) * 100), Y = v => r(((v - L[4]) / h * 100 + M) / (100 + 2 * M) * 100), LL = l => l.map((v, i) => i < 4 ? X(v) : Y(v));
+    const pos = z => z && isFinite(+z.x) && isFinite(+z.y) ? { ...z, x: X(+z.x), y: Y(+z.y), ...(isFinite(+z.taille) && +z.taille ? { taille: r(+z.taille / w * 1e4 / (100 + 2 * M)) } : {}) } : z;
+    const ia = rec.ia[k], c = rec.corr[k];
+    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}) } } : null,
+      corr: c ? { z: Object.fromEntries(Object.entries(c.z).map(([i, e]) => [i, e && e.mv ? { ...e, mv: pos(e.mv) } : e])), add: c.add.map(pos) } : null }; }
+  return JSON.stringify(o).length < 90000 ? o : null;
+}
 async function ctrLink(rr, rv, lang) {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, G = ctrGrades(rr, rv), nl = CTR.lang || lang;
   const d = { lang, carte: c ? c.key : '', nom: c ? cardName(c, nl) : sc ? sc.name || '' : '', info: c ? [c.set.name[nl] || setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '',
@@ -3817,6 +3862,8 @@ async function ctrLink(rr, rv, lang) {
   /* Défauts de l'analyse (31/12/2026) : la page du lien les montre en gros plan et les visiteurs les contestent. Places en % de la carte,
      mêmes numéros que sur l'image. Les photos partent alors plus fines, avec un peu de marge pour juger les bords. */
   const defs = ctrLinkDefs(); if (defs.length) { d.defs = defs; d.marge = true; }
+  // Photo d'un vendeur eBay : elle n'est à personne ici, le lien ne propose pas de la sauvegarder
+  const lect = window.CallItAnnonce && CallItAnnonce.actif() ? null : lectureLien(); if (lect) { d.lecture = lect; d.marge = true; }
   // Sans photo du verso, la carte 3D du lien montre le dos qui va avec la carte et sa langue (attente-analyse.js, dosDe)
   const dos = window.CallItAttente && CallItAttente.dos ? CallItAttente.dos(d.carte, CTR.lang) : ''; d.dos = dos;
   // Parrainage (30/11/2026) : le code du membre est gardé avec l'analyse sur le serveur, plus dans le lien (?p=…),
@@ -7978,7 +8025,7 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente), 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     // Personne n'est connecté, ou c'est toujours la même personne : rien n'a changé à l'écran (30/12/2026, l'accueil était redessiné deux fois pour rien)
@@ -8062,7 +8109,7 @@ const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deleted
 // « Me connecter » (30/11/2026) : le lien ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
 async function sendMagicLink(email, connecter) {
   const c = await supa(); if (!c) return;
-  const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI } } });
+  const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
   if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { acctSent = ''; acctInconnu = email; render(); return; }
   toast(error ? 'Envoi impossible : vérifie l’adresse' : 'Lien envoyé ! Ouvre ton e-mail sur cet appareil');
   if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
@@ -8229,7 +8276,7 @@ function viewPrivacy() {
   <p>Hébergement : Supabase, sur des serveurs situés dans l’Union européenne. Chaque compte ne peut lire que ses propres données (règles de sécurité de la base).</p>
   <p>Durée : tant que ton compte existe. Le bouton « Supprimer mon compte » efface immédiatement ton compte et toute ta collection en ligne.</p>
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
-  <h2 class="h2">Sauvegarder une analyse</h2><p>Si tu touches « Sauvegarder », les photos de la carte, les mesures, l’analyse et tes corrections sont gardées dans ton compte (tes 50 dernières analyses, avec celles que tu partages). Toi seul peux les ouvrir : il n’y a pas de lien public. Sans compte, elles attendent sur ton appareil et partent quand tu te connectes. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p>
+  <h2 class="h2">Sauvegarder une analyse</h2><p>Si tu touches « Sauvegarder », les photos de la carte, les mesures, l’analyse et tes corrections sont gardées dans ton compte (tes 50 dernières analyses, avec celles que tu partages). Toi seul peux les ouvrir : il n’y a pas de lien public. Sans compte, elles attendent sur ton appareil et partent quand tu te connectes. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Analyse partagée par un lien : toute personne qui a le lien peut en sauvegarder une copie dans son compte (photos recadrées sur la carte, mesures, défauts et corrections). Cette copie reste dans son compte, même si tu effaces ton lien.</p>
   <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
   <h2 class="h2">Partager ma liste de cadeaux</h2><p>Si tu partages tes envies, on garde le prénom que tu écris, le nom du dossier, les cartes que tu veux, tes Pokémon préférés, les illustrateurs que tu suis et les cartes que tu possèdes déjà parmi celles-là. Toute personne qui a le lien peut les voir. Le lien suit ta liste, s’efface avec « Arrêter », et au plus tard un an après sa dernière mise à jour. Tes proches n’ont pas de compte à créer : un numéro au hasard, gardé sur leur appareil, retient seulement ce qu’ils offrent. S’ils écrivent leur prénom, les autres proches le voient, pas toi. Le code postal d’un proche est envoyé à OpenStreetMap pour trouver les boutiques, et jamais conservé.</p>
   <h2 class="h2">En voyage (boutiques de cartes)</h2><p>Pour trouver les boutiques autour d’une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Tes étiquettes et ton passeport restent sur ton appareil. CallIt! n’enregistre que des commerces, jamais l’adresse d’un particulier.</p>
@@ -10430,7 +10477,7 @@ function viewMesAnalyses() {
   const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses sauvegardées ou partagées apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici
-  const att = !me || !load('sauveAttente', 0) ? '' : sauveEnvoi ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : `<div class="row" style="gap:12px;align-items:center"><span class="small">${F('Une analyse attend d’être sauvegardée.')}</span><button type="button" class="btn small" data-act="mesattente">${F('Sauvegarder')}</button></div>`;
+  const att = lienPris ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : !me || !load('sauveAttente', 0) ? '' : sauveEnvoi ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : `<div class="row" style="gap:12px;align-items:center"><span class="small">${F('Une analyse attend d’être sauvegardée.')}</span><button type="button" class="btn small" data-act="mesattente">${F('Sauvegarder')}</button></div>`;
   return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${att}${corps}</div>${tabs('')}`;
 }
 /* Devenir testeur de l'appli téléphone : une adresse e-mail, enregistrée dans la table « testeurs » (écriture seule).
@@ -10852,7 +10899,7 @@ function render(keepFocus) {
   else if (r === 'stats') { html = viewStats() + barreOrdi(); title = 'Statistiques · CallIt!'; }
   else if (r === 'messages' && window.CallItEcrire) { html = CallItEcrire.boite(parts[1]); title = 'Messages · CallIt!'; } // nous-ecrire.js (30/12/2026)
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
-  else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
+  else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); if (q.get('garder')) { const c = q.get('garder'); history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => lienPrendre(c), 0); } html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
   else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }

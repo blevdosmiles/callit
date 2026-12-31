@@ -111,6 +111,9 @@ async function sauver(request, env, uid, sid) {
   let d; try { d = JSON.parse(brut); } catch (e) { return json({ erreur: 'illisible' }, 400); }
   const rec = d && d.rec, faces = rec && typeof rec === 'object' ? ['recto', 'verso'].filter(k => rec[k]) : [];
   if (!faces.length || !faces.every(k => PHOTO.test(rec[k].img) && Array.isArray(rec[k].L) && rec[k].L.length === 8 && rec[k].L.every(Number.isFinite))) return json({ erreur: 'photos' }, 400);
+  // Reçue par lien (31/12/2026) : on ne l'enregistre qu'une fois. Déjà dans le compte (reprise, ou lien à soi) : rien n'est remplacé, ses corrections restent
+  const recu = typeof d.recu === 'string' && /^[a-z2-9]{5}$/.test(d.recu) ? d.recu : '';
+  if (recu && (await lireIndex(env, uid)).some(x => x.sid === sid || x.code === recu)) return json({ ok: true, sid, deja: true });
   const n = +d.psa, mini = typeof d.mini === 'string' && d.mini.length < 12000 && PHOTO.test(d.mini) ? d.mini : '';
   const ligne = { sid, cree: Date.now(), nom: court(d.nom, 80), info: court(d.info, 120), carte: court(d.carte, 60), psa: n >= 1 && n <= 10 ? n : null, mini };
   await env.R2.put(cleSauve(uid, sid), JSON.stringify({ v: 1, cree: ligne.cree, rec }), { httpMetadata: { contentType: 'application/json' } });
