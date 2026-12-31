@@ -51,6 +51,9 @@ const COMPTES = [
   ['Mew blanchi verso, 18,5 mm de blanc continu', 'verso', C({ coins_blanc_mm: { hg: 0.5, hd: 0.5, bg: 0.5, bd: 0.5 }, bords_points: bp([5, 3, 2, 3, 15, 10]), bords_continu_mm: bp([3, 2, 1, 1.5, 6, 5]) }), 4],
   ['Mew blanchi verso, 15,5 mm', 'verso', C({ coins_blanc_mm: { hg: 0.5, hd: 0.5, bg: 0.3, bd: 0.3 }, bords_points: bp([5, 3, 4, 3, 15, 8]), bords_continu_mm: bp([2, 1, 1.5, 1, 6, 4]), frottements_pct: 3 }), 4],
   ['Mew blanchi verso, 20 mm', 'verso', C({ coins_blanc_mm: { hg: 0.5, hd: 0.5, bg: 0.5, bd: 0.5 }, bords_points: bp([5, 3, 3, 3, 15, 10]), bords_continu_mm: bp([3, 2, 2, 2, 6, 5]) }), 4],
+  // 31/12/2026 : la tranche blanche de la carte, éclairée, suit tout un bord. Relevée à part, elle n'enlève rien : les points d'un bord usé restent comptés
+  ['Tarountula arrière : ligne blanche en haut, aucun point (5 lectures sur 5)', 'verso', C({ bords_ligne: ['haut'] }), 10],
+  ['Kadabra arrière, usé : ligne blanche sur 4 morceaux, 24 points comptés', 'verso', C({ coins_blanc_mm: { hg: 0.3, hd: 0.5, bg: 0.5, bd: 0.5 }, bords_points: bp([3, 3, 4, 3, 5, 6]), bords_continu_mm: bp([1, 1, 1, 1, 1.5, 3]), bords_ligne: ['droit_haut', 'droit_bas', 'haut', 'bas'] }), 5],
 ];
 // VRAIES réponses du 31/12/2026 (demande avec « un trait fin qui part du bord de la carte […] est un pli, jamais une rayure ») :
 // [photo, face, blocs, réponse, note maximale attendue, place du défaut en % de la carte découpée]. Le reste d'une réponse est à zéro.
@@ -71,7 +74,7 @@ await page.route('https://api.anthropic.com/**', async r => {
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
   const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('tu COMPTES et tu MESURES') && txt.includes('chacun avec sa place');
-  appels.push({ pli: txt.includes('part du bord de la carte et y entre sur 2 mm ou plus est un pli, jamais une rayure') && /"bloc", le numéro du bloc.*\((\d+) de large, (\d+) de haut\)/.test(txt), debut: c[0].type === 'text' && c[0].text === 'La carte entière :' && c[1].type === 'image', sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
+  appels.push({ ligne: txt.includes('La liste des morceaux où une fine ligne blanche régulière suit tout le bord, même coupée.') && txt.includes('"bords_ligne":[]'), pli: txt.includes('part du bord de la carte et y entre sur 2 mm ou plus est un pli, jamais une rayure') && /"bloc", le numéro du bloc.*\((\d+) de large, (\d+) de haut\)/.test(txt), debut: c[0].type === 'text' && c[0].text === 'La carte entière :' && c[1].type === 'image', sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
   const j = zones ? reponse : { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
   return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: 'msg_essai', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: JSON.stringify(j) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
 });
@@ -235,6 +238,7 @@ const bout = await page.evaluate(async () => {
 });
 const a1 = appels.splice(0);
 res.cas.push(['Précis : 1 seule demande, par zones, 6 images dont la carte entière annoncée avant, finition de la carte jointe, « pli » défini pour un trait qui part du bord, pas de tri des traits (' + JSON.stringify(a1) + ')', a1.length === 1 && a1[0].sorte === 'zones' && a1[0].modele === 'claude-sonnet-5-5' && a1[0].images === 6 && a1[0].finition && a1[0].debut && a1[0].pli]);
+res.cas.push(['Précis : la fine ligne blanche qui suit tout un bord est relevée à part des points', a1[0].ligne]);
 res.cas.push(['Précis : coin haut droit blanchi → 7-8, limité par les coins, repère en haut à droite (' + JSON.stringify(bout) + ')', !!bout.psa && bout.psa.join('-') === '7-8' && bout.cap === 8 && bout.k === 'coins_niveau' && bout.zones === 1 && bout.x > 90]);
 reponse = { n_importe: 'quoi' };
 const bout2 = await page.evaluate(async () => {
