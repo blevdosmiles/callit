@@ -169,7 +169,9 @@ async function runScanLecture(file, run) {
     scanDessinSur(im);
     // Dessin pas sûr : le numéro et le texte se lisent tout de suite, pendant la recherche du tampon
     // (sauf si une carte à tampon est parmi les plus proches : la recherche du tampon passe alors seule, elle suffit à répondre)
-    const tampon = PKM && im && im.list && im.list.slice(0, 10).some(x => x.c.set && (TAMPON_SETS.has(x.c.set.id) || scanTampons(x.c).length));
+    let tampon = PKM && im && im.list && im.list.slice(0, 10).some(x => x.c.set && (TAMPON_SETS.has(x.c.set.id) || scanTampons(x.c).length));
+    // Dessin pas sûr : un regard rapide au tampon (0,4 s au téléphone) avant de lancer les longues lectures
+    if (PKM && im && im.list && !im.sure && !tampon && window.CallItTampon) { try { const v = await CallItTampon.vu(file, { vite: true }); tampon = !!(v && v.score >= 1); } catch (e) { /* cherché plus loin */ } if (scanState !== run) return; }
     if (run.vuDessin) { if (tampon) run.vuDessin(SCAN_TAMPON_MS, SCAN_TAMPON_MS); else run.vuDessin(); }
     const libreP = PKM && im && im.list && !im.sure && !tampon ? scanNumLibre(file).catch(() => null) : null;
     if ((!im || !im.sure) && !tampon) { lireTout().catch(() => {}); await partie; }
@@ -185,6 +187,7 @@ async function runScanLecture(file, run) {
     // Tampon anniversaire (Pikachu « 25 » ou « 30 ») : cherché avant toute lecture de texte
     let tot = null; try { tot = await scanTamponTot(file, run, im); } catch (e) { tot = null; }
     if (scanState !== run) return;
+    if (tampon && !tot && run.vuDessin) run.vuDessin(); // tampon pas retrouvé : la limite courte des autres cartes
     if (tot) { run.partiel = tot.cartes; if (tot.sure) run.lu = tot.cartes[0]; }
     if (tot && tot.fini) {
       photo = await phP; if (scanState !== run) return;
@@ -370,7 +373,9 @@ async function runScanLecture(file, run) {
     /* Tampon anniversaire (30/11/2026) : les « Collection Classique » (Célébrations 25 ans, 30ᵉ Anniversaire) gardent le dessin
        et le numéro de l'originale (Lugia Aquapolis 149/147) ; seul le tampon Pikachu (joues « 25 » / « 30 ») les sépare */
     let tpEd = 0;
-    const tp = m.results.length ? [...new Set([m.results[0], ...((im && im.sure && im.group) || [])].flatMap(scanTampons))] : [];
+    const tp = m.results.length && !tamponJa(m.results[0]) ? [...new Set([m.results[0], ...((im && im.sure && im.group) || [])].flatMap(scanTampons))] : [];
+    // Tampon vu, mais ni mot occidental ni japonais lu, et aucun numéro : la même image sert aux deux versions, on demande laquelle
+    if (m.sure && !run.lu && run.tampons && run.tampons.length > 1 && tamponJa(m.results[0])) m = { ...m, results: [...new Set([...run.tampons, ...m.results])].slice(0, 30), sure: false };
     // Pas sûre, réimpression anniversaire en tête (même texte que l'originale) : sans tampon vu, l'originale passe devant (4/12/2026)
     const estTp = c => c && c.set && TAMPON_SETS.has(c.set.id), topTp = GAME === 'pkm' && !m.sure && estTp(m.results[0]) && m.results.some(x => !estTp(x));
     if ((tp.length || topTp) && scanState === run && window.CallItTampon) {
@@ -468,7 +473,7 @@ async function runScanLecture(file, run) {
        Avant le 12/12/2026, toutes les cartes 1re édition de la liste passaient devant, même d'un autre Pokémon : un faux tampon
        vu sur une Crapustule moderne (illustration chargée) mettait Noctali ★VS en tête, « Carte reconnue ». */
     const ed1C = PKM ? scanEd1Cartes(res.results || []) : [];
-    if (ed1C.length && !res.tampon && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
+    if (ed1C.length && !res.tampon && !(tot && tot.sure) && window.CallItTampon && CallItTampon.ed1 && scanState === run) {
       let e1 = null; try { e1 = await CallItTampon.ed1(file); } catch (e) { e1 = null; }
       if (e1 && e1.score >= CallItTampon.ED1_MIN) {
         if (!res.sure && !res.jumelles && ed1C.length === 1) { res.sure = true; res.via = res.via || 'dessin'; delete res.editions; }
