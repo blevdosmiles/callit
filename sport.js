@@ -560,7 +560,7 @@
       if (!PH.urls.has(id + ':' + side)) continue;
       try { const b = await phGet('f', id + ':' + side), url = await blobUrl(b), im = await loadImg(url); let L; try { L = ctrDetect(im); } catch (e) { L = [3, 8, 92, 97, 3, 8, 92, 97]; } faces[side] = { img: url, L, sel: 0, asp: im.naturalWidth / im.naturalHeight }; } catch (e) {}
     }
-    CTR.key = PFX + id; CTR.ref = null; CTR.pick = false; CTR.faces = {}; CTR.side = 'recto'; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; CTR.type = 'cls';
+    CTR.key = PFX + id; CTR.ref = null; CTR.pick = false; CTR.faces = {}; CTR.side = 'recto'; CTR.ia = null; CTR.type = 'cls';
     // Le recto d'abord ; sans recto, le verso
     if (faces.r) { CTR.img = faces.r.img; CTR.L = faces.r.L; CTR.asp = faces.r.asp; CTR.sel = 0; if (faces.v) CTR.faces.verso = { img: faces.v.img, L: faces.v.L, sel: 0 }; }
     else if (faces.v) { CTR.side = 'verso'; CTR.img = faces.v.img; CTR.L = faces.v.L; CTR.asp = faces.v.asp; CTR.sel = 0; }
