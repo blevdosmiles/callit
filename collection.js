@@ -809,13 +809,11 @@
 
   /* ---------- Branchement dans l'appli ---------- */
   const mine = () => { const r = parseHash().parts[0]; return r === 'set' || r === 'revente' || r === 'vendues'; };
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && S.face) warn();
     phSweep();
-    if (DB && S.face && mine()) { draw(); return; }
-    baseRender(keepFocus);
-  };
+    if (DB && S.face && mine()) { draw(); return true; }
+  });
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage
   if (DB && S.face) render();
   phStart();

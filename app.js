@@ -2528,7 +2528,8 @@ const ctrPage = (h, fini) => `<div class="top top-start">${backBtn()}<h1 class="
   <div class="pad stack${fini ? ' ctr-fini' : ''}" style="gap:12px">${h}</div>${tabs('')}`;
 /* #/centrage, sauf le réglage des traits et le résultat du Scanner (centrage-verifier.js) : la question « C'est bien elle ? », la mesure
    validée de « Mesurer le centrage », la photo à prendre, et « Analyser la carte » en mode analyser. */
-function viewCentrage() {
+function viewCentrage(params) {
+  const v = window.CallItVerifier && CallItVerifier.vue(params); if (v) return v;
   if (CTR.rec && CTR.rec.debut && !CTR.rec.sans && CTR.mode !== 'analyser') { const q = window.ctrDemandeEcran(); if (q) return q; } // photo choisie : la suite tout de suite
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
@@ -3080,6 +3081,10 @@ function ctrZooms(zs, att) { // att : l'attribut du bouton pour une annonce (ann
 // zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
 // Dans le gros plan, ‹ et › (ou un glissement) passent au défaut suivant de la même case (29/12/2026). d : la fenêtre déjà ouverte
 function ctrZoomView(i, zs, d) {
+  if (!zs && !d && window.CallItLumiere && CallItLumiere.zoom(i)) return; // vu sous la lampe : les deux photos côte à côte
+  ctrZoomPlat(i, zs, d);
+}
+function ctrZoomPlat(i, zs, d) {
   const N = zs ? null : ctrNote(), tous = zs || N.zooms, z = tous[i]; if (!z) return;
   const row = zs ? [z.k, { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[z.k], null, 'À vérifier', ''] : N.rows.find(r => r[0] === z.k), im = new Image();
   im.onload = () => {
@@ -3099,7 +3104,7 @@ function ctrZoomView(i, zs, d) {
     const neuf = !d; if (neuf) { d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; } else if (!d.isConnected) return;
     const pas = tous.length > 1, fl = (s, t) => pas ? `<button type="button" class="ctr-zv-pas" data-pas="${s}" aria-label="${F(t)}">${s < 0 ? '‹' : '›'}</button>` : '';
     d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap${pas ? ' pas' : ''}">${fl(-1, 'Précédent')}<div>${z.ou ? `<b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou)}</b>` : `<b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>`}${z.dit || z.q || row[4] ? `<span>${esc(z.dit || z.q || row[4])}</span>` : ''}</div>${fl(1, 'Suivant')}</div>` : ''}</form>`;
-    const va = s => ctrZoomView((i + s + tous.length) % tous.length, zs, d);
+    const va = s => ctrZoomPlat((i + s + tous.length) % tous.length, zs, d);
     d.querySelectorAll('[data-pas]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); va(+b.dataset.pas); }));
     d.onkeydown = e => { if (pas && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); va(e.key === 'ArrowLeft' ? -1 : 1); } };
     d.ontouchstart = e => { d._x = e.touches.length === 1 ? e.touches[0].clientX : null; };
@@ -4505,7 +4510,9 @@ function ctrSoft() {
   for (const k of ['.ctr-tools', '.panel.stack']) { const n = tmp.querySelector(k), o = app.querySelector(k); if (n && o) { const v = o.querySelector('#ctrq'); const val = v && v.value; o.replaceWith(n); if (val) n.querySelector('#ctrq').value = val; } }
   ctrLoupe();
 }
-function ctrLoupe() {
+// Le trait choisi a changé : la loupe d'« Ajuster le centrage » (ctrGros) et celle de l'écran des traits (centrage-verifier.js) suivent
+function ctrLoupe() { ctrGros(); if (window.CallItVerifier) CallItVerifier.suivre(); }
+function ctrGros() {
   const wrap = document.getElementById('ctrwrap'), lp = document.getElementById('ctrloupe'); if (!wrap || !lp || !CTR.L) return;
   const i = CTR.sel, v = i < 4, Z = 6, ww = wrap.clientWidth, wh = wrap.clientHeight, lw = lp.clientWidth, lh = lp.clientHeight;
   const x = v ? CTR.L[i] : (CTR.L[1] + CTR.L[2]) / 2, y = v ? (CTR.L[5] + CTR.L[6]) / 2 : CTR.L[i];
@@ -7375,8 +7382,7 @@ const BESOINS = [
   h => !ARTLINKS && /^#\/illustrateur\//.test(h) && loadArtLinks(),
 ];
 const besoins = (h, ms) => { const l = BESOINS.map(f => f(h)).filter(Boolean); return l.length ? Promise.race([Promise.all(l), new Promise(f => setTimeout(f, ms))]) : null; }; // null : rien ne manque
-let enAttente = null; // un écran attend ses fichiers : d'ici là, l'arrivée de l'un d'eux ne le dessine pas à moitié (render est complété par les autres fichiers, d'où l'attente de la fin)
-document.addEventListener('DOMContentLoaded', () => { const tout = render; render = k => { if (!enAttente) tout(k); }; });
+let enAttente = null; // un écran attend ses fichiers : d'ici là, l'arrivée de l'un d'eux ne le dessine pas à moitié (voir render)
 function loadSealed() {
   if (window.CallItScellesHaut) CallItScellesHaut.charge(); // le bloc du haut arrive avec les produits, pas après
   if (SEALED || sealedLoading) return sealedLoading;
@@ -7624,7 +7630,7 @@ function viewSealed(id) {
   <div class="pad btns" style="margin-top:14px"><button class="btn primary" data-act="sadd" data-id="${x.id}" data-lang="${lang}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}" aria-pressed="${!!wished('sealed:' + x.id)}">${icon('heart', 18)} ${tr('Envie')}</button></div>
   ${sealPlus(x) ? `<div class="pad"><p class="summary">${esc(sealPlus(x))}</p></div>` : ''}
   ${window.CallItSet ? CallItSet.bande(x) : ''}
-  <div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">toutes langues</span></div>
+  ${window.CallItSorties ? CallItSorties.fiche(x) : ''}<div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">toutes langues</span></div>
   <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${x.id}" data-key=""><div class="small">Chargement de l’historique…</div></div></div>
   ${OA ? `<div class="sect"><h2 class="h2 oa-titre">Où l’acheter</h2></div>
   <div class="pad">${OA.bloc(x, lang, langs)}</div>` : ''}
@@ -7726,7 +7732,11 @@ function pushRow() {
   return `<div class="pad" style="margin-top:10px"><div class="panel">${head}${rows}</div></div>`;
 }
 const hadSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token/.test(k)); } catch (e) { return false; } };
-function syncSoon() { if (!me) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); }
+function syncSoon() { // après chaque changement de la collection, des envies ou des decks
+  const L = window.CallItListeEnvies; if (L) L.arrivees();
+  if (me) { clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); }
+  if (L) L.suivre();
+}
 async function syncNow(full) {
   if (!me || syncing) return; syncing = true;
   try {
@@ -10389,7 +10399,18 @@ function importCol(file) {
 
 /* ---------- Rendu ---------- */
 const app = document.getElementById('app');
+/* Un seul aiguillage. Chaque fichier qui a un écran l'inscrit avec ecran(f) ; render() leur demande à chacun, le dernier inscrit d'abord :
+   « c'est à toi ? ». f rend true (il a dessiné, ou il n'y a rien à dessiner : on s'arrête là), une fonction (à faire une fois l'écran
+   dessiné), ou rien (pas pour lui). Personne ne répond true : dessineEcran() montre les écrans d'app.js. */
+const ECRANS = [], ecran = f => { ECRANS.unshift(f); };
 function render(keepFocus) {
+  if (enAttente) return;
+  const apres = []; let fait = false;
+  for (const f of ECRANS) { const x = f(keepFocus); if (x === true) { fait = true; break; } if (x) apres.unshift(x); }
+  if (!fait) dessineEcran(keepFocus);
+  apres.forEach(f => f());
+}
+function dessineEcran(keepFocus) {
   if (!DB || (switching && surRecherche() && (jeuPrepare === switching || app.dataset.r === 'recherche'))) return; // le jeu suivant se prépare
   // #/analyse (nom affiché depuis le 27/11, lien court partagé, guides) = écran du centrage. On réécrit l'adresse en #/centrage :
   // les modules qui lisent l'adresse eux-mêmes (redresse.js : photo à caler) ne voyaient pas l'écran, et la photo ne faisait rien.
