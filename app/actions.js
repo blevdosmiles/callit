@@ -150,6 +150,8 @@ document.addEventListener('click', e => {
     }
     const { error } = await sb.rpc('supprimer_mon_compte'); if (error) { toast('Suppression impossible, réessaie'); return; } await sb.auth.signOut(); me = null; lastSync = null; save('lastSync', null); toast('Compte supprimé'); render(); }); }
   else if (a === 'slang') { sealedLang = { id: +parseHash().parts[1], l: el.dataset.v }; if (!window.CallItOuAcheter || !CallItOuAcheter.langue(el.dataset.v)) render(); }
+  else if (a === 'confid') { e.preventDefault(); confidVers(el.getAttribute('href').split('/').pop(), true); }
+  else if (a === 'confidlire') { confidLire(); render(); }
   else if (a === 'versachat') document.querySelector('.oa-titre').scrollIntoView({ behavior: calmMotion() ? 'auto' : 'smooth', block: 'start' });
   else if (a === 'sadd') openSealedSheet(el.dataset.id, el.dataset.lang);
   else if (a === 'sdel') ask('Retirer ce produit de ta collection ?', 'Retirer', () => { sealedCol = sealedCol.filter(x => x.id !== el.dataset.id); markDeleted(el.dataset.id, 'sealed'); saveSealed(); render(); });

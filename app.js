@@ -75,7 +75,7 @@ function dessineEcran(keepFocus) {
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); if (q.get('garder')) { const c = q.get('garder'); history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => lienPrendre(c), 0); } html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
-  else if (r === 'confidentialite') { html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
+  else if (r === 'confidentialite') { if (!dejaLa) CONFID.vu = false; html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
   else if (r === 'centrage') {
     if (q.get('partage') && 'caches' in window) { // photo reçue par « Partager → CallIt! », ou choisie sur la page « Outil de centrage » (partage=page, centrage-depot.js)
@@ -129,6 +129,7 @@ function dessineEcran(keepFocus) {
   if (r === 'scelle' && window.CallItSet) CallItSet.scene();
   if (r === 'recherche' && window.CallItSet) CallItSet.noms();
   if (r === 'envies') loadEbayEnvies();
+  if (r === 'confidentialite' && CONFID.html && !CONFID.vu) { CONFID.vu = true; confidVers(parts[1]); }
   if (r === 'centrage') { // les proportions de la photo : l'écran des traits, et la mesure d'une e-Card
     const im = document.querySelector('#ctrwrap img, .ctr-hero-img img'), pret = () => { const a0 = CTR.asp, sc = document.getElementById('ctrscroll'); CTR.asp = im.naturalWidth / im.naturalHeight; if (sc) sc.style.aspectRatio = CTR.asp; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); ctrLoupe(); };
     if (im) { if (im.complete && im.naturalWidth) pret(); else im.addEventListener('load', pret); }
