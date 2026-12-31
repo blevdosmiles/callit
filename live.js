@@ -2054,6 +2054,35 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const rang = (Array.isArray(j.zones) ? j.zones : []).map(z => { const [x, y] = place(z), i = reste.findIndex(o => o.critere === z.critere && Math.hypot(o.x - x, o.y - y) < 0.01); return i < 0 ? null : reste.splice(i, 1)[0]; }).filter(Boolean);
     n.zones = [...rang, ...reste]; return n;
   }
+  /* La face relue sans les défauts retirés par le propriétaire (31/12/2026, Pikachu Star : le coin « très abîmé » retiré, la note
+     restait celle de ce coin, parce qu'il restait un point blanc sur un autre). Les défauts retirés (« ote », pris dans j.zones) sont
+     enlevés des comptes, puis la même suite que la lecture, des comptes à la note. null : lecture sans comptes, ou dont les comptes
+     ne redonnent pas les niveaux (règles changées depuis) ; defauts.js garde alors son calcul par partie entière. */
+  function sansDefauts(j, face, ote) {
+    const q = j && j.zones_lues, b = q && q.box, c0 = q && q.comptes; if (!c0 || !Array.isArray(b) || q.morceaux || !Array.isArray(j.zones)) return null;
+    const refaire = c => { const z = zonesComptes(c), n = z && zonesVersJ(z, face, b); return n && n.visible !== false ? psaPlafond(n, face) : null; };
+    const NIV = ['coins_niveau', 'bords_niveau', 'surface_niveau', 'plis', 'taches', 'degats'], avant = refaire(c0);
+    if (!avant || NIV.some(k => S2(avant[k]) !== S2(j[k]))) return null;
+    const c = JSON.parse(JSON.stringify(c0)), sauf = (k, v) => { if (Array.isArray(c[k])) c[k] = c[k].filter(x => S2(x) !== v); };
+    const coin = k => { c.coins_blanc_mm[k] = 0; sauf('coins_arrondis', k); sauf('coins_abimes', k); };
+    const bord = k => { c.bords_points[k] = 0; if (c.bords_continu_mm) c.bords_continu_mm[k] = 0; if (c.bords_case) c.bords_case[k] = []; sauf('bords_eclats', k); };
+    const SURF = { degat: ['degats'], pli: ['plis'], ray: ['rayures'], tache: ['taches'], doute: ['taches', 'poils'] }, vu = v => +v > 0;
+    for (const z of ote) {
+      const x = (z.x - b[0]) / b[2] * 100, y = (z.y - b[1]) / b[3] * 100; // place sur la carte découpée, comme dans les comptes
+      if (z.critere === 'coins') coin((y < 50 ? 'h' : 'b') + (x < 50 ? 'g' : 'd'));
+      else if (z.critere === 'bords') { const h = Math.min(y, 100 - y), v = Math.min(x, 100 - x); bord(h < v ? (y < 50 ? 'haut' : 'bas') : (x < 50 ? 'gauche' : 'droit') + (y < 50 ? '_haut' : '_bas')); }
+      else { // le plus proche de la même sorte, à 0,5 % près
+        const l = (SURF[z.type] || []).flatMap(k => (Array.isArray(c[k]) ? c[k] : []).map(d => ({ k, d, e: Math.hypot(d.x - x, d.y - y) }))).filter(o => o.e < 0.5).sort((m, n) => m.e - n.e)[0];
+        if (!l) return null; c[l.k] = c[l.k].filter(d => d !== l.d);
+      }
+    }
+    // Tous les défauts montrés d'une partie sont retirés : la partie entière est nette (8 repères au plus sont montrés)
+    const vide = k => { const l = j.zones.filter(z => z && z.critere === k); return l.length > 0 && l.every(z => ote.includes(z)); };
+    if (vide('coins')) Object.keys(c.coins_blanc_mm).forEach(k => { if (vu(c.coins_blanc_mm[k]) || (c.coins_arrondis || []).includes(k) || (c.coins_abimes || []).includes(k)) coin(k); });
+    if (vide('bords')) Object.keys(c.bords_points).forEach(k => { if (+c.bords_points[k] >= 0) bord(k); });
+    if (vide('surface')) { ['degats', 'plis', 'rayures', 'taches', 'poils'].forEach(k => { c[k] = []; }); c.frottements_pct = 0; }
+    return refaire(c);
+  }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
   // toute seule (dos bleu sur fond sombre, par exemple) : sans eux, pas de gros plans, et les points blancs passent inaperçus.
@@ -2455,6 +2484,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
     zones: { versJ: zonesVersJ, planches: zonesPlanches, placer: zonesPlacer, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
+    sansDefauts, // la face relue sans les défauts retirés (defauts.js)
     deuxFaces, // l'avant et l'arrière comparés : un trait au même endroit des deux côtés est un pli (app.js, annonce-etat.js, attente-analyse.js)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?

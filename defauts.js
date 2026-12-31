@@ -62,7 +62,7 @@
   const capDe = (k, v, side) => k === 'taches' ? (v === 'legere' || v === 'nette' ? (side === 'verso' ? (v === 'nette' ? 4 : 7) : 3) : 10) : (PLAF[k] || {})[v] || 10;
   function capOf(j, side) {
     let cap = 10, k = '';
-    ['plis', 'coins_niveau', 'bords_niveau', 'surface_niveau', 'taches'].forEach(kk => { const c = capDe(kk, S2(j[kk]), side); if (c < cap) { cap = c; k = kk; } });
+    ['degats', 'plis', 'coins_niveau', 'bords_niveau', 'surface_niveau', 'taches'].forEach(kk => { const c = capDe(kk, S2(j[kk]), side); if (c < cap) { cap = c; k = kk; } });
     // Coins ET bords abîmés sur la même face : un cran de moins (même règle que psaCap de live.js, 06/12/2026)
     const cc = capDe('coins_niveau', S2(j.coins_niveau), side), cb = capDe('bords_niveau', S2(j.bords_niveau), side);
     if (cc <= 5 && cb <= 5) { const c = Math.max(1, Math.min(cc, cb) - 1); if (c < cap) { cap = c; k = cc <= cb ? 'coins_niveau' : 'bords_niveau'; } }
@@ -108,20 +108,31 @@
   }
 
   /* La réponse de l'analyse d'une face, avec les corrections du propriétaire (copie : la réponse d'origine ne change jamais).
+     - Un défaut retiré : la face est relue sans lui, avec les comptes de l'analyse.
      - Tous les défauts d'une partie (coins, bords ou surface) retirés : cette partie redevient parfaite (5/5).
      - Un défaut confirmé ou ajouté avec son nom : son niveau compte s'il est pire que celui de l'analyse.
      - Note PSA : plafond de la grille. Si elle remonte, jamais au-delà de 9 (on ne promet pas un 10 corrigé à la main).
      o.corr : { coins: { t: 'retire' | 'ajoute', tag, autre }, … } pour écrire « corrigé par toi » sur la ligne. */
   function corrige(j, img, face) {
     if (!j || typeof j !== 'object') return j;
-    const c = lire(img);
+    const c = lire(img), lu = j;
     const imgsCarte = (() => { try { const l = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).filter(Boolean); return l.includes(img) ? l : [img]; } catch (er) { return [img]; } })();
     // Un même coin ou morceau de bord précisé au recto et au verso ne compte qu'une fois (22/12/2026, jumeaux)
     const nDef = (() => { const compte = it => it.e && ((it.e.v === 'ok' && tagsDe(it.e).length) || it.e.v === 'add');
       try { const fx = typeof ctrIaFaces === 'function' ? ctrIaFaces(true).filter(x => imgsCarte.includes(x.img)) : []; if (fx.length) { const its = tous(fx), d = jumeaux(its.filter(compte)); return its.filter(it => compte(it) && !d.has(it.n)).length; } } catch (er) { }
       return imgsCarte.reduce((a, im) => { const cc = lire(im); return a + Object.values(cc.z).filter(e => e && e.v === 'ok' && tagsDe(e).length).length + cc.add.length; }, 0); })(); // un simple « Oui » (ou « Tout confirmer ») ne compte pas : l'analyse en tenait déjà compte
     if (vide(c) && nDef < 4) return j;
-    const o = JSON.parse(JSON.stringify(j)), Z = Array.isArray(j.zones) ? j.zones : [], marks = {};
+    /* Un défaut retiré parmi d'autres (31/12/2026) : la face est relue sans lui (CallItIA.sansDefauts), donc notes, phrases et état
+       suivent ; sinon ne comptent que les parties entièrement retirées, plus bas. La note qui remonte s'arrête à 9. */
+    const Z = Array.isArray(j.zones) ? j.zones : [], ote = Z.filter((z, i) => z && (c.z[i] || {}).v === 'no');
+    const refait = ote.length && window.CallItIA && CallItIA.sansDefauts ? CallItIA.sansDefauts(j, face, ote) : null;
+    if (refait) {
+      const hi = Math.max(...refait.psa), max = Math.max(9, ...(Array.isArray(lu.psa) ? lu.psa.map(Number) : [])); if (hi > max) refait.psa = [max - 1, max];
+      // Les défauts gardent leur rang (les corrections y sont attachées) ; ceux qui restent prennent leur phrase à jour (« plusieurs plis » → « pli léger »)
+      const zones = Z.map((z, i) => { const n = z && (c.z[i] || {}).v !== 'no' && refait.zones.find(q => q.critere === z.critere && q.type === z.type && Math.hypot(q.x - z.x, q.y - z.y) < 0.1); return n ? Object.assign({}, z, { quoi: n.quoi }, n.un ? { un: true } : {}) : z; });
+      j = Object.assign({}, lu, refait, { zones }); if (!refait.mk) delete j.mk;
+    }
+    const o = JSON.parse(JSON.stringify(j)), marks = {};
     o.notes = Object.assign({}, o.notes);
     ['coins', 'bords', 'surface'].forEach(k => {
       const idx = Z.map((z, i) => z && z.critere === k ? i : -1).filter(i => i >= 0);
@@ -140,7 +151,7 @@
     Z.forEach((z, i) => { const e = c.z[i]; if (z && e && e.v === 'ok') tagsDe(e).forEach(t => applique(t, CRIT[e.k] ? e.k : z.critere, e.autre, e.int)); });
     c.add.forEach(a => applique(a.tag, a.k, a.autre, a.int));
     // Repère déplacé par le propriétaire (30/11/2026) : le défaut garde sa phrase, à sa nouvelle place (« deplace » : signalé)
-    o.zones = Z.map((z, i) => { const mv = (c.z[i] || {}).mv; const kk = (c.z[i] || {}).k; return z ? Object.assign({}, z, mv ? { x: mv.x, y: mv.y, deplace: true } : {}, CRIT[kk] && kk !== z.critere ? { critere: kk, autrePartie: true } : {}) : z; }).filter((z, i) => (c.z[i] || {}).v !== 'no').concat(c.add.map(a => ({ critere: a.k, x: a.x, y: a.y, taille: 6 })));
+    o.zones = (j.zones || []).map((z, i) => { const mv = (c.z[i] || {}).mv; const kk = (c.z[i] || {}).k; return z ? Object.assign({}, z, mv ? { x: mv.x, y: mv.y, deplace: true } : {}, CRIT[kk] && kk !== z.critere ? { critere: kk, autrePartie: true } : {}) : z; }).filter((z, i) => (c.z[i] || {}).v !== 'no').concat(c.add.map(a => ({ critere: a.k, x: a.x, y: a.y, taille: 6 })));
     const c0 = capOf(j, face), c1 = capOf(o, face);
     if (c1.cap !== c0.cap && Array.isArray(j.psa) && j.psa.length === 2) {
       const b = Math.max(+j.psa[0], +j.psa[1]), hi = c1.cap < c0.cap ? Math.min(b, c1.cap) : Math.max(b, Math.min(c1.cap, 9));
@@ -155,8 +166,8 @@
     if (moins && Array.isArray(o.psa) && o.psa.length === 2) { const hi = Math.max(1, Math.max(+o.psa[0], +o.psa[1]) - moins); o.psa = [Math.max(1, hi - 1), hi]; o.nombre = { n: nDef, moins }; if (hi < c1.cap) o.plafond = { k: 'nombre', cap: hi }; }
     // Un pli ajouté : au mieux PL, comme l'analyse.
     if (S2(o.plis) && !['aucun', 'doute'].includes(S2(o.plis)) && S2(j.plis) !== S2(o.plis) && ['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(o.etat))) o.etat = 'PL';
-    // Un défaut retiré : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app/analyse.js)
-    if (Object.values(marks).some(m => m.t === 'retire')) delete o.etat;
+    // Une partie retirée sans relecture : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app/analyse.js)
+    if (!refait && Object.values(marks).some(m => m.t === 'retire')) delete o.etat;
     // Textes des lignes corrigées (écran et image partagée)
     o.courts = Object.assign({}, o.courts);
     Object.entries(marks).forEach(([k, m]) => {
