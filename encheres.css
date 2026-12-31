@@ -45,7 +45,7 @@
 .av-hero { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
 .av-bas { display: flex; flex-direction: column; gap: 14px; }
 .av-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.av-name { color: inherit; text-decoration: none; display: block; }
+.av-name { color: inherit; text-decoration: none; display: block; overflow-wrap: anywhere; }
 .av-head .en-pills { flex-wrap: nowrap; }
 .av-ctr { display: flex; gap: 14px; align-items: stretch; }
 .av-ctr-img { position: relative; flex: 0 0 150px; width: 150px; aspect-ratio: 63 / 88; border-radius: var(--r-s); overflow: hidden; background: var(--soft); align-self: flex-start; }
