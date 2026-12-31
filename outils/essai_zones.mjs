@@ -63,6 +63,7 @@ const VUS_31 = [
   ['Noctali, rayure du ciel, lecture 2', 'recto', BLOCS2, { rayures: [{ bloc: 1, x1: 1130, y1: 420, x2: 1360, y2: 340 }], taches: [{ mm: 0.5, bloc: 1, x: 1488, y: 835 }], frottements_pct: 2 }, 6, [79, 17]],
   ...[[5, 150], [4, 140]].map(([h, x], i) => [`Gengar verso, lecture ${i + 1}`, 'verso', BLOCS2, { coins_blanc_mm: { ...Z0, hg: 0.3, hd: 0.3 }, ...points(1, 2, 15, 15, h, 0), bords_continu_mm: bp([0, 0, 0, 0, 1, 0]), taches: [{ mm: 1, bloc: 2, x, y: 530 }], frottements_pct: 3 }, 6, [9, 69]]),
   ['Poussifeu', 'recto', BLOCS2, {}, 10, null], ['Mew en toploader', 'recto', BLOCS2, {}, 10, null],
+  ['carte pliée éclairée de côté, le même trait écrit deux fois : la ligne, puis un morceau', 'recto', BLOCS4, { ...points(0, 0, 0, 0, 0, 0), plis: [...pli(22, 30, 1060, 440, 1480).plis, ...pli(9, 130, 1150, 300, 1330).plis], frottements_pct: 3 }, 3, [11.5, 89.5]],
 ];
 const appels = []; let reponse = C({ coins_blanc_mm: { ...Z0, hd: 1 } });
 await page.route('https://api.anthropic.com/**', async r => {
