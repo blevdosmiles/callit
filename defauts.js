@@ -197,8 +197,9 @@
     const o0 = it => { const z = it.ai == null ? it.j.zones[it.i] : it; return [+z.x, +z.y]; }; // place d'origine : déplacer un repère ne change pas l'ordre ; n ne bouge jamais
     out.sort((a, b) => CR.indexOf(a.k) - CR.indexOf(b.k) || (a.f === b.f ? 0 : a.f === 'recto' ? -1 : 1) || o0(a)[1] - o0(b)[1] || o0(a)[0] - o0(b)[0]);
     /* Numéro affiché (nn), 22/12/2026 : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? » : le défaut du
-       verso qui est le même endroit qu'un défaut du recto porte son numéro ; les autres se suivent. n reste le repère interne. */
-    try { const d = jumeaux(out), par = {}; let m = 0; out.forEach(it => { if (!d.has(it.n)) par[it.n] = it.nn = ++m; }); out.forEach(it => { if (d.has(it.n)) it.nn = par[d.get(it.n)] || ++m; }); if (VIS) { let h = 0; out.forEach(it => { if (it.ai == null) h = Math.max(h, it.nn = +it.j.zones[it.i].num || it.nn); }); out.forEach(it => { if (it.ai != null) it.nn = ++h; }); } } catch (er) { out.forEach(it => { it.nn = it.n; }); }
+       verso qui est le même endroit qu'un défaut du recto porte son numéro ; les autres se suivent. n reste le repère interne.
+       31/12/2026 (« les numéros, il en manque plein ») : les défauts retirés passent après, ceux qui restent se suivent sans trou. */
+    try { const d = jumeaux(out), par = {}; let m = 0; const non = it => !VIS && it.e && it.e.v === 'no', G = [...out.filter(it => !non(it)), ...out.filter(non)]; G.forEach(it => { if (!d.has(it.n)) par[it.n] = it.nn = ++m; }); out.forEach(it => { if (d.has(it.n)) it.nn = par[d.get(it.n)] || ++m; }); if (VIS) { let h = 0; out.forEach(it => { if (it.ai == null) h = Math.max(h, it.nn = +it.j.zones[it.i].num || it.nn); }); out.forEach(it => { if (it.ai != null) it.nn = ++h; }); } } catch (er) { out.forEach(it => { it.nn = it.n; }); }
     return out;
   }
 
@@ -247,7 +248,9 @@
     const Ls = facesL(), tailles = {};
     let mode = 'q', cur = null, face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx[0].face, s = null, point = null, avant = null;
     const d = document.createElement('dialog'); d.className = 'ctr-dv dv2';
-    const K = opt && CRIT[opt.k] ? opt.k : '', items = () => { const l = tous(fx); return K ? l.filter(it => it.k === K) : l; }; // opt.k : seulement les coins, les bords ou la surface
+    // Tant que l'écran est ouvert, chaque défaut garde son numéro : en retirer un ne renumérote pas les autres sous le doigt
+    const FIG = new Map(), fige = l => { if (VIS) return; const neuf = !FIG.size; let h = Math.max(0, ...FIG.values()); l.forEach(it => { const c = it.img + '|' + (it.ai != null ? '+' + it.ai : it.i); if (!FIG.has(c)) FIG.set(c, neuf ? it.nn : ++h); it.nn = FIG.get(c); }); };
+    const K = opt && CRIT[opt.k] ? opt.k : '', items = () => { const l = tous(fx); fige(l); return K ? l.filter(it => it.k === K) : l; }; // opt.k : seulement les coins, les bords ou la surface
     /* L'image officielle à côté du gros plan (23/12/2026 : « avoir l'image officielle aussi quand on compare les défauts
        à côté ») : on voit tout de suite si le blanc signalé est imprimé sur toutes les cartes. Recto seulement, et rien quand la
        carte n'est pas reconnue ou n'a pas d'image. Sa langue est écrite quand ce n'est pas celle de la carte. */
