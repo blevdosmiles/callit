@@ -982,7 +982,7 @@
     else if (a === 'accueil') versPageQuiz();
     else if (a === 'resultat') location.hash = '#/quiz/resultat';
     else if (a === 'partager') partager();
-    else if (a === 'compte') { save('retourConnexion', '#/quiz'); location.hash = '#/reglages'; }
+    else if (a === 'compte') demandeCompte({ cm: 'connecter', pour: F('Pour entrer au classement.'), retour: '#/quiz' });
     else if (a === 'r') { reglages[b.dataset.k] = b.dataset.v; save('quizEntrainement', reglages); draw(); }
   });
   // Clavier sur ordinateur : 1-4 ou A-D pour répondre, Entrée pour la suite

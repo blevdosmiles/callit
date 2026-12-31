@@ -128,11 +128,11 @@
     const R = window.CallItRedresse; let card = null;
     if (R) {
       try {
-        const im = await loadImg(work.toDataURL('image/jpeg', 0.92)), det = R.detectCorners(im);
-        if (det && det.ok) {
-          const P = det.q.map(([x, y]) => [x * work.width, y * work.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const c = await R.aPlat(work, { sur: true, large: 900 }); // outil commun (redresse.js) ; pas d'index de dessins pour le sport : le sens n'est pas cherché
+        if (c && !c.coupee) {
+          const P = c.q.map(([x, y]) => [x * work.width, y * work.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
           const k = ((len(P[0], P[3]) + len(P[1], P[2])) / (len(P[0], P[1]) + len(P[3], P[2]))) / CARD_R;
-          if (k > 0.88 && k < 1.12) card = await loadImg(R.warp(im, det.q, 0));
+          if (k > 0.88 && k < 1.12) card = await loadImg(c.url);
         }
       } catch (e) { card = null; }
     }
@@ -560,7 +560,7 @@
       if (!PH.urls.has(id + ':' + side)) continue;
       try { const b = await phGet('f', id + ':' + side), url = await blobUrl(b), im = await loadImg(url); let L; try { L = ctrDetect(im); } catch (e) { L = [3, 8, 92, 97, 3, 8, 92, 97]; } faces[side] = { img: url, L, sel: 0, asp: im.naturalWidth / im.naturalHeight }; } catch (e) {}
     }
-    CTR.key = PFX + id; CTR.ref = null; CTR.pick = false; CTR.faces = {}; CTR.side = 'recto'; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; CTR.type = 'cls';
+    CTR.key = PFX + id; CTR.ref = null; CTR.pick = false; CTR.faces = {}; CTR.side = 'recto'; CTR.ia = null; CTR.type = 'cls';
     // Le recto d'abord ; sans recto, le verso
     if (faces.r) { CTR.img = faces.r.img; CTR.L = faces.r.L; CTR.asp = faces.r.asp; CTR.sel = 0; if (faces.v) CTR.faces.verso = { img: faces.v.img, L: faces.v.L, sel: 0 }; }
     else if (faces.v) { CTR.side = 'verso'; CTR.img = faces.v.img; CTR.L = faces.v.L; CTR.asp = faces.v.asp; CTR.sel = 0; }

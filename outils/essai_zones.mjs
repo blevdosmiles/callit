@@ -78,7 +78,13 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
   const AQ = k => Object.assign({ visible: true, coins_blanc_mm: { hg: 0, hd: 0, bg: 0, bd: 0 }, coins_arrondis: [], bords_points: { gauche_haut: 0, gauche_bas: 0, droit_haut: 0, droit_bas: 0, haut: 0, bas: 0 }, bords_continu_mm: { gauche_haut: 0, gauche_bas: 0, droit_haut: 0, droit_bas: 0, haut: 0, bas: 0 }, plis: [], poils: [], rayures: [], taches: [], frottements_pct: 0 }, k);
   const aqFace = AQ({ plis: [{ mm: 6, x: 26, y: 95, ou: 'bas' }], taches: [{ mm: 1, x: 90, y: 66 }] }), aqCote = AQ({ bords_points: { gauche_haut: 0, gauche_bas: 1, droit_haut: 0, droit_bas: 1, haut: 0, bas: 1 }, plis: [{ mm: 28, x: 9, y: 86, ou: 'bas gauche' }], rayures: [{ x: 10, y: 82 }], frottements_pct: 15 });
   const capDe = c => CallItIA.plafond(CallItIA.zones.versJ(CallItIA.zones.comptes(c), 'recto', BOX), 'recto').cap, U = CallItIA.zones.unir;
-  cas.push(['plusieurs photos : Aquali de face seul 4, de côté seul 3, les deux réunies 2 (deux plis distincts)', capDe(aqFace) === 4 && capDe(aqCote) === 3 && capDe(U([aqFace, aqCote])) === 2 && U([aqFace, aqCote]).plis.length === 2]);
+  cas.push(['plusieurs photos : Aquali de face seul 4, de côté seul 3, les deux réunies 3 (un seul pli et ses branches, 31/12/2026)', capDe(aqFace) === 4 && capDe(aqCote) === 3 && capDe(U([aqFace, aqCote])) === 3 && U([aqFace, aqCote]).plis.length === 1]);
+  // Lugia plié (31/12/2026) : 2 plis, pointés à des endroits différents sur 3 photos ; un pli loin des autres reste un pli de plus
+  const PL = (...l) => AQ({ plis: l.map(([mm, x, y]) => ({ mm, x, y, ou: '' })) }), lu3 = U([PL([30, 62, 24], [8, 89, 39]), PL([45, 63, 15], [8, 92, 41]), PL([40, 58, 47], [10, 93, 39])]);
+  // Vraies réponses du Lugia, 2 lectures de 3 photos (31/12/2026) : 6 et 5 plis avant, 3 au plus (une photo écrit le pli vertical en deux bouts)
+  const LU = [[PL([45, 63, 22], [12, 93, 38]), PL([60, 93, 40], [14, 50, 5], [30, 55, 32]), PL([30, 63, 8], [14, 90, 69])], [PL([45, 63, 22], [12, 93, 38]), PL([60, 50, 30], [15, 88, 40]), PL([25, 63, 10], [18, 62, 30], [8, 94, 39])]].map(l => U(l).plis.length);
+  cas.push(['plusieurs photos : vraies lectures du Lugia, 3 plis au lieu de 6 et 5 (' + LU.join(', ') + ')', LU.every(n => n === 3)]);
+  cas.push(['plusieurs photos : 2 plis vus sur 3 photos = 2 plis ; 2 plis sur une photo restent 2 ; un petit pli ailleurs en plus', lu3.plis.length === 2 && U([PL(), PL([20, 30, 30], [20, 35, 35])]).plis.length === 2 && U([PL([6, 20, 20]), PL([6, 80, 80])]).plis.length === 2]);
   cas.push(['plusieurs photos : le même pli vu deux fois ne compte qu\'une fois, le plus long gardé', (u => u.plis.length === 1 && u.plis[0].mm === 28 && capDe(u) === 3)(U([aqCote, AQ({ plis: [{ mm: 22, x: 8, y: 86, ou: '' }] })]))]);
   cas.push(['plusieurs photos : coin caché sur l\'une, 1 mm de blanc sur l\'autre → 1 mm ; poil au même endroit qu\'un pli retiré ; une seule photo lisible : inchangée', (u => u.coins_blanc_mm.hg === 1 && u.coins_blanc_mm.hd === -1 && u.poils.length === 0)(U([AQ({ coins_blanc_mm: { hg: -1, hd: -1, bg: 0, bd: 0 }, poils: [{ x: 10, y: 85 }] }), AQ({ coins_blanc_mm: { hg: 1, hd: -1, bg: 0, bd: 0 }, plis: [{ mm: 28, x: 9, y: 86, ou: '' }] })])) && U([aqFace, null]) === aqFace]);
   // Cercles de couleur (15/12/2026) : chaque défaut a son type, et un point de bord est centré là où il a été vu
@@ -184,6 +190,31 @@ const lumN = await page.evaluate(async () => {
 });
 const a4 = appels.splice(s.length).map(a => a.sorte);
 res.cas.push(['plusieurs photos : 2 photos en plus = 3 demandes par zones, réunies (' + a4.join(', ') + ' ; ' + JSON.stringify(lumN) + ')', a4.join() === 'zones,zones,zones' && !!lumN.psa && lumN.photos === 3]);
+// Des zooms dont la place est connue (zooms.js, 31/12/2026) : retrouvés par leur dessin, posés sur une copie de la carte, lue par
+// zones comme la photo de départ. Un seul zoom sans place : la lecture d'avant, avec les zooms à part.
+const zoo = await page.evaluate(async () => {
+  let a = 7; const al = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 1400; const g = c.getContext('2d'); g.fillStyle = '#9a8f80'; g.fillRect(0, 0, 1000, 1400);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgb(${al() * 255 | 0},${al() * 255 | 0},${al() * 255 | 0})`; g.fillRect(60 + al() * 850, 80 + al() * 1200, 6 + al() * 40, 6 + al() * 40); }
+  const coupe = (x, y, w, h, k) => { const z = document.createElement('canvas'); z.width = w * k; z.height = h * k; z.getContext('2d').drawImage(c, x, y, w, h, 0, 0, z.width, z.height); return z; };
+  const L = [5, 9, 91, 95, 5, 9, 91, 95], url = c.toDataURL('image/jpeg', 0.92), zooms = [coupe(500, 700, 450, 630, 2), coupe(50, 70, 450, 630, 1.6)], cartes = CallItZooms.decoupe(c, L);
+  const poses = zooms.map(z => CallItZooms.placer(z, cartes)), autre = document.createElement('canvas'); autre.width = autre.height = 600; const ga = autre.getContext('2d'); for (let i = 0; i < 400; i++) { ga.fillStyle = `rgb(${al() * 255 | 0},${al() * 255 | 0},${al() * 255 | 0})`; ga.fillRect(al() * 580, al() * 580, 30, 30); }
+  const gros = zooms.map((z, i) => ({ url: z.toDataURL('image/jpeg', 0.9), pose: poses[i] && { face: 'recto', img: url, L, h: poses[i].h, box: poses[i].box } }));
+  const r = await CallItIA.bords(url, 'recto', L, { gros }), ok = r.j && { psa: r.j.psa, places: (r.j.gros_plans || []).map(p => [p.x, p.y].map(Math.round)) };
+  return { boites: poses.map(p => p && p.box), refus: CallItZooms.placer(autre, cartes), ok, err: r.err, url, gros, L };
+});
+const a5 = appels.splice(s.length).map(a => a.sorte);
+await page.evaluate(({ url, gros, L }) => CallItIA.bords(url + '', 'verso', L, { gros: [gros[0], { url: gros[1].url }] }).then(() => 1), zoo); const a6 = appels.splice(s.length).map(a => a.sorte);
+res.cas.push(['zooms : retrouvés à leur place, un dessin étranger refusé (' + JSON.stringify([zoo.boites, zoo.refus]) + ')', zoo.refus === null && zoo.boites.every(Boolean) && Math.abs(zoo.boites[0][0] - 52) < 4 && Math.abs(zoo.boites[0][1] - 52) < 4 && zoo.boites[1][0] < 3 && zoo.boites[1][1] < 3]);
+res.cas.push(['zooms posés sur la carte : 2 demandes par zones, places exactes dans le résultat (' + a5.join(', ') + ' ; ' + JSON.stringify(zoo.ok || zoo.err) + ')', a5.join() === 'zones,zones' && !!zoo.ok && zoo.ok.places.length === 2 && Math.abs(zoo.ok.places[0][0] - 72) < 4]);
+// Vrais comptes réunis du Munch verso (4 lectures du 31/12/2026 avec les zooms posés) : le coin blanchi ne compte plus aussi sur les bords
+const MUNCH = [[bp([0, 0, 1, 1, 1, 0]), bp([0, 0, 1, 1, 0, 0]), { droit_haut: [1], droit_bas: [5], haut: [5] }], [bp([0, 1, 1, 1, 0, 0]), bp([0, 0, 1, 1, 0, 0]), { gauche_bas: [5], droit_haut: [1], droit_bas: [5] }], [bp([1, 1, 2, 1, 1, 0]), bp([0, 0, 1, 1, 0, 0]), { gauche_haut: [2], gauche_bas: [5], droit_haut: [1], droit_bas: [5], haut: [5] }], [bp([0, 1, 1, 1, 1, 0]), bp([0, 0, 0, 0, 0, 0]), { gauche_bas: [5], droit_haut: [1], droit_bas: [5], haut: [5] }]]
+  .map(([p, m, k]) => C({ coins_blanc_mm: { ...Z0, hd: 0.3, bd: 0.5 }, bords_points: p, bords_continu_mm: m, bords_case: k, plis: [], poils: [], rayures: [], taches: [], degats: [] }));
+const mu = await page.evaluate(({ M, vide }) => { const Z = CallItIA.zones, lis = c => Z.versJ(Z.comptes(Z.unir([vide, c])), 'verso', [0, 0, 100, 100]);
+  const long = JSON.parse(JSON.stringify(M[0])); long.bords_continu_mm.droit_bas = 4; long.bords_case.droit_bas = [4, 5];
+  return { psa: M.map(c => lis(c).psa.join('-')), defs: M.map(c => lis(c).defauts.filter(d => /bord|edge/i.test(d)).length), long: lis(long).psa.join('-') }; }, { M: MUNCH, vide: C({ plis: [], poils: [], rayures: [], taches: [], degats: [] }) });
+res.cas.push(['coin blanchi : pas compté une 2e fois sur les bords voisins ; une longue marque du bord reste (' + JSON.stringify(mu) + ')', mu.psa.every(x => x === '7-8') && mu.long === '5-6']);
+res.cas.push(['un zoom sans place : la lecture d\'avant (' + a6.join(', ') + ')', a6.length > 0 && !a6.includes('zones')]);
 res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 6 blocs à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.join() === 'zones 6,zones 8,zones 10']);
 res.cas.push(['Un seul mode : sans réglage, l\'analyse part aussi par zones sur le même modèle, puis la lecture habituelle si la réponse est inutilisable (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'zones sonnet,face sonnet' && !!bout2.rapide.psa && !bout2.rapide.lectures]);
 console.log(res.lignes.join('\n'));

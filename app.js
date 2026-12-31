@@ -1313,14 +1313,15 @@ function prefLang(c) {
   for (const l of [S.nameLang, COUNTRY_LANG[S.country], 'en']) if (l && vis.includes(l)) return l;
   return vis[0] || c.langs[0] || (c.set.reg === 'en' ? 'en' : 'ja');
 }
+// L'étiquette d'une image (photo d'un exemplaire comprise, collection.js) : une langue par son drapeau, sinon son code
+const badgeH = b => { const l = b && LANG[b]; return !b ? '' : l && langFlag(b) ? `<span class="badge fl" role="img" title="${esc(tr(l.name))}" aria-label="${esc(tr(l.name))}">${langFlag(b)}</span>` : `<span class="badge">${esc(l ? l.short : b)}</span>`; };
 function cimg(c, opts = {}) {
   const own = opts.it ? colExtra('photo', opts.it, c, opts) : ''; if (own) return own; // la photo de mon exemplaire, si j'en ai pris une (collection.js)
   const want = PKM ? opts.lang || prefLang(c) : 'x';
   const q = opts.big ? 'high' : 'low';
   const order = imgOrder(c, want, opts.force);
   const first = order[0];
-  const bl = opts.badge && LANG[opts.badge]; // une langue : son drapeau, sinon son code
-  const badge = !opts.badge ? '' : bl && langFlag(opts.badge) ? `<span class="badge fl" role="img" title="${esc(tr(bl.name))}" aria-label="${esc(tr(bl.name))}">${langFlag(opts.badge)}</span>` : `<span class="badge">${esc(bl ? bl.short : opts.badge)}</span>`;
+  const badge = badgeH(opts.badge);
   const label = esc(cardName(c));
   if (!first) return `<div class="cimg noimg">${badge}<div class="ph">${label}<br>image indisponible</div></div>`;
   return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span></div>`;
@@ -1461,11 +1462,13 @@ function cardHay(c) {
     const ts = TIGHT_CH.test(s) ? nameTight(s) : s;
     if (!tk.includes(ts)) { tk.push(ts); t += ' | ' + (ts === s ? q : normN(ts)); }
   }
-  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
+  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || [], !PKM && /-/.test(st.id) ? nameTight(st.id) : []).join(' | ')); haySet.set(st, sq); } // « OP-05 » se tape aussi « op05 »
   let iq = ''; if (c.i != null) { iq = hayIll[c.i]; if (iq === undefined) iq = hayIll[c.i] = normQ(DB.ills[c.i] || ''); }
   let pq = ''; if (c.dex) { pq = haySp[c.dex]; if (pq === undefined) pq = haySp[c.dex] = normQ(DB.species[c.dex] || ''); }
   // ev : événement ou offre qui a distribué la carte (« Munch: A Retrospective ») : on la retrouve en le tapant
-  return a + normQ(NAME_ALIAS[n.en] || '') + ' | ' + sq + ' | ' + iq + ' | ' + pq + (c.ev ? ' | ' + normQ(c.ev) : '') + t;
+  if (c.ev) iq += ' | ' + normQ(c.ev);
+  a += normQ(NAME_ALIAS[n.en] || '') + ' | '; c.hn = a.length; c.hi = c.hn + sq.length + iq.length + 3; // entre hn et hi : le set, l'illustrateur, l'événement ; tout le reste nomme la carte
+  return a + sq + ' | ' + iq + ' | ' + pq + t;
 }
 function ensureHay(ms) {
   const t0 = ms ? performance.now() : 0;
@@ -1502,10 +1505,43 @@ const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return 
 // Nom et numéro écrits comme sur Cardmarket ou dans une annonce (30/12/2026, Jérémie) : « Dracaufeu n°4/102 », « #4 », « (4/102) »,
 // « 4 / 102 », « Dracaufeu, 4/102 » → « Dracaufeu 4/102 »
 const numTape = s => s.replace(/(^|\s)(?:n\s?[°º]|n[or]\.|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').replace(/(\d)\s*\/\s*(?=[a-z]{0,4}\d)/gi, '$1/').replace(/\s*[,;(\[]\s*(?=(?:n\s?[°º]|#)?\s*[a-z]{0,4}\d{1,3}(?:\D|$))/gi, ' ').replace(/(\d)[)\]]/g, '$1').replace(/(^|\s)(?:n\s?[°º]|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').trim();
+/* Le code imprimé des autres jeux (31/12/2026, revue des parcours : « OP01-001 » ou « ALIN-EN042 » ne trouvaient rien) : avec ou sans tiret ni
+   zéros, en deux mots (« op05 119 »), dans une autre langue que celle de la base (« ALIN-FR042 »), ou le numéro seul après un nom (« luffy 001 »). */
+function motifNum(a, b) {
+  const t = (b == null ? a : a + '-' + b).replace(/\/\d+$/, ''), m = /^([a-z0-9]{1,6})-([a-z]{1,3})?0*(\d{1,4})([a-z]?)$/.exec(t) || /^([a-z]{1,4}\d{0,2})([a-z]{1,2})?0*(\d{3})([a-z]?)$/.exec(t);
+  if (/^\d+$/.test(a)) return b == null ? { re: new RegExp('(?:^|[^0-9])0*' + a.replace(/^0+(?=\d)/, '') + '(?=$| )') } : null;
+  if (!/\d/.test(t) || !/^[a-z0-9-]{3,}$/.test(t) || !/[a-z]/.test(t)) return null;
+  return { t, pre: m && m[1], n: m && m[3] + m[4], re: new RegExp('^(?:' + (m ? m[1] + '-?(?:[a-z]{1,2})?' + (m[2] || '').slice(2) + '0*' + m[3] + m[4] + '|' : '') + t.replace(/-/g, '').split('').join('-?') + ')(?![0-9a-z])', 'i') };
+}
+const memeCode = (c, x) => (x.pre && c.numN === x.n && c.set.id.toLowerCase() === x.pre ? 8 : !x.re.test(c.num) ? 0 : !x.pre ? 2 : c.num.toLowerCase() === x.t ? 7 : c.num.toLowerCase().split(' ')[0] === x.t ? 6.5 : 6); // les points : le code exact d'abord, puis ses versions (« p1 »), 0 = pas elle
+/* Les cartes dont le code imprimé est écrit dans un texte, comme le titre d'une annonce : « Roronoa Zoro OP01-001 », « LOB-FR001 », « LEA 161 » (un
+   code en deux mots ne compte qu'avec le nom). La version ordinaire d'abord ; une version spéciale si le texte en parle : « Luffy OP05-119 » donnait
+   la sienne à 3 600 €, et une carte ordinaire passait pour une affaire (31/12/2026). */
+const VERSION_SPE = /\b(parallel[a-z]*|alt|alternat[a-z]*|manga|sp|special[a-z]*|wanted|(full|extended) art)\b/;
+function cartesDuCode(text) {
+  if (PKM || SPORT_ON || !DB) return [];
+  const t = norm(text), mots = t.split(/[^a-z0-9/-]+/).filter(Boolean).slice(0, 60), plat = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', tp = plat(t);
+  const num = m => /^\d{1,4}[a-z]?(\/\d+)?$/.test(m || ''), codes = mots.flatMap(m => { const l = m.split('-'); return (l.length > 2 ? [m, l.slice(-2).join('-'), l.slice(0, 2).join('-')] : [m]).map(x => motifNum(x)); }).filter(x => x && x.pre); // « RAR-BROL-FR094 »
+  const duos = mots.flatMap((m, i) => (/^[a-z0-9]{2,6}$/.test(m) && !num(m) ? [mots[i + 1], mots[i - 1]].filter(num).map(n => motifNum(m, n)) : [])).filter(Boolean);
+  // Magic, Lorcana, Riftbound : un numéro sans lettres (« Elsa 42/204 »), le sigle ou le surnom du set (« CMM », « Beta ») ne comptent qu'avec le nom.
+  // « PSA 9 », « lot de 40 » et « 4x » ne sont pas des numéros
+  const seuls = mots.filter((m, i) => num(m) && !/^(psa|bgs|cgc|sgc|pca|ccc|de|x)$/.test(mots[i - 1] || '') && !/^(x|cartes?|cards?)$/.test(mots[i + 1] || '')).map(m => m.replace(/\/.*/, '').replace(/^0+(?=\d)/, ''));
+  const sets = GAME === 'mtg' ? mots.map(m => ({ alpha: 'lea', beta: 'leb', unlimited: '2ed', revised: '3ed' }[m] || m)).filter(m => m.length > 2) : [];
+  if (!codes.length && !duos.length && !seuls.length && !sets.length) return [];
+  const pts = (c, x) => { const p = Math.round(memeCode(c, x)); // 6,5 → 7 : la version se choisit plus bas
+    return p === 8 || (p && x.re.exec(c.num)[0].length === c.num.split(/[ _]/)[0].length) ? p : 0; }; // « ST-01 » seul : un set, pas une carte
+  const nomme = c => Object.values(c.n).some(n => n && tp.includes(plat(n))), out = [];
+  for (const c of CARDS) { let p = 0; for (const x of codes) p = Math.max(p, pts(c, x)); if (!p && (p = duos.some(x => pts(c, x)) ? 6 : (seuls.includes(c.numN) ? 5 : 0) || (sets.includes(c.set.id) ? 4 : 0)) && !nomme(c)) p = 0; if (p) out.push([c, p]); }
+  const spe = VERSION_SPE.test(t), autre = c => /[ _]/.test(c.num) === spe, prix = c => (price(c) == null ? 1e9 : price(c));
+  const rar = c => { const r = (DB.rars || [])[c.r], v = /[ (]([a-z0-9]+)\)?$/.exec(c.num.toLowerCase()); return r && tp.includes(plat(r)) ? r.length : v && mots.includes(v[1]) ? 1 : 0; }; // « Secret Rare », « p1 »
+  return out.sort(([a, p], [b, q]) => q - p || rar(b) - rar(a) || autre(b) - autre(a) || (price(b) != null) - (price(a) != null) || (!spe ? prix(a) - prix(b) : /\bmanga\b/.test(t) ? prix(b) - prix(a) : 0)).map(x => x[0]);
+}
+// Un mot commence là : avant lui, ni lettre ni chiffre (« Monkey.D.Luffy », « Dracaufeu-ex »)
+const debutMot = (h, i) => { if (!i) return true; const x = h.charCodeAt(i - 1); return !((x >= 97 && x <= 122) || (x >= 48 && x <= 57) || x > 127); };
 function searchCards(params) {
   const raw = numTape((params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC'))); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
   const dem = PKM && window.CallItSet ? CallItSet.mots(norm(raw).split(/\s+/).filter(Boolean)) : null; // « gempack », « 151c chase card » (cartes-set.js)
-  const tokens = dem ? dem.l : norm(raw).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
+  const tokens = dem ? dem.l : (PKM ? norm(raw) : norm(raw).replace(/(\d)_([pr]\d)\b/g, '$1 $2')).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
   if (PKM && !latin(raw)) {
     const mots = tokens.filter(t => !latin(t)), tout = mots.join('');
     if (mots.length > 1 && nlTape(tout)) tokens.splice(0, tokens.length, tout, ...tokens.filter(latin)); // « ガラル ジグザグマ » : un seul nom
@@ -1520,9 +1556,10 @@ function searchCards(params) {
   if (camSet) tokens.length = 0;
   if (!tokens.length && illSet == null && !dex && set == null && !preset && !camSet) return null;
   ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
-  const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
+  const serre = v => nameTight(v).replace(/\./g, ''), colle = serre(tokens.join('')), colleL = serre(tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join(''));
+  const codes = PKM ? [] : tokens.map(t => motifNum(t)), duos = PKM ? [] : tokens.map((t, i) => (/^\d{1,4}[a-z]?(\/\d+)?$/.test(tokens[i + 1] || '') && /^[a-z0-9]{1,6}$/.test(t) && !/^\d+$/.test(t) ? motifNum(t, tokens[i + 1]) : null));
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
-  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
+  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && !codes[i] && !duos[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
   /* Code du set puis numéro, comme en bas à gauche de la carte (« CRI 040/086 », « me4 40 », « cri fr 40 ») : la carte elle-même
      d'abord. Le code seul (« cri ») : son set d'abord, les plus chères en tête. « mew » reste le Pokémon : « mew 25 » trouve aussi
      la carte 25 de 151 (code MEW), après les Mew. */
@@ -1540,19 +1577,23 @@ function searchCards(params) {
     let ok = true, score = 0;
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
+      const duo = duos[i] ? memeCode(c, duos[i]) : 0, code = duo || (codes[i] ? memeCode(c, codes[i]) : 0);
+      if (code) { score += code; if (duo) i++; continue; }
       if (rgb[i] && (rgb[i] === 'rgb' || c.numN === rgb[i]) && estRGB(c)) { score += 3; continue; }
       if (t.length === 1 && t >= 'a' && t <= 'z' && c.numN === t) { score += 3; continue; } // numéro d'une seule lettre : « mew r », « zarbi a »
       const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
-      if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += totN(c) ? 3 : 2; continue; } ok = false; break; } // « 4/102 » : le bon total avant les promos sans total
+      if (m) { const tt = c.numN === m[1] ? totN(c) : null; // « 4/102 » : le bon total avant les promos sans total ; dans les autres jeux, la base compte aussi les cartes secrètes (9/204 dans un set de 216)
+        if (tt != null && (!tt || tt === m[2] || !PKM)) { score += tt === m[2] ? 3 : tt && +tt >= +m[2] ? 3 - (tt - m[2]) / tt : 2; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
       if (c.imp && NUM_LET.test(t) && memeNumLet(c, t)) { score += 3; continue; } // « H1/H32 », « h01 », « swsh148 »
       let at = c.hay.indexOf(t);
       if (at < 0 && asie.has(t)) for (const v of asie.get(t)) { at = c.hay.indexOf(v); if (at >= 0) break; }
+      if (at < 0 && i && !PKM && c.num.toLowerCase().split(/[ _()]+/).indexOf(t) > 0) { score += 2; continue; } // « OP01-001 p1 », « LOB-005 ur » : la version, écrite après le code
       if (at < 0) { ok = false; break; }
-      if (at === 0 || c.hay[at - 1] === ' ' || c.hay[at - 1] === '|') score += 1;
+      if (debutMot(c.hay, at)) score += at < c.hn || at >= c.hi ? 3 : 1; // dans son nom, avant les cartes d'un set ou d'un illustrateur qui porte ce mot
     }
     if (!ok) continue;
-    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = nameTight(norm(n)); return v === colle || v === colleL; })) score += 5;
+    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = serre(norm(n)); return v === colle || v === colleL; })) score += 5;
     if (c.x) score -= 1; // fiche Cardmarket seule (sans image) : après la carte de la base
     out.push([c, score]);
   }
@@ -2393,7 +2434,7 @@ function ctrNavIntegre() {
    redresse.js écoute l'évènement pour oublier aussi ses calages et la sauvegarde sur l'appareil. */
 function ctrRepart() {
   CTR._t = 'cls'; CTR.tm = ''; CTR.prob = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (Jérémie, 4/12/2026)
-  CTR.gardeVu = false; CTR.itemId = null; CTR.sauve = null; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear(); CTR.zoom = 1; CTR.sx = CTR.sy = 0;
+  CTR.gardeVu = false; CTR.itemId = null; CTR.sauve = null; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear();
   document.dispatchEvent(new Event('callit-ctr-repart'));
 }
 /* La carte est reconnue (ou choisie) après la photo : si son type change (e-Card : gauche et bas plus larges), les traits verts
@@ -2523,33 +2564,31 @@ function ctrCarteAdresse(params) {
   const key = params.get('carte') || ''; if (!key || key === CTR.key) return;
   if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; CTR.key = key;
 }
-const ctrLignes = () => (CTR.L || []).map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
 const ctrPage = (h, fini) => `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
   <div class="pad stack${fini ? ' ctr-fini' : ''}" style="gap:12px">${h}</div>${tabs('')}`;
 /* #/centrage, sauf le réglage des traits et le résultat du Scanner (centrage-verifier.js) : la question « C'est bien elle ? », la mesure
-   validée de « Mesurer le centrage », la photo à prendre, et « Analyser la carte » en mode analyser. */
+   validée de « Mesurer le centrage », la photo à prendre, et la page de l'Analyse d'une carte déjà lue. */
 function viewCentrage(params) {
   const v = window.CallItVerifier && CallItVerifier.vue(params); if (v) return v;
   if (CTR.rec && CTR.rec.debut && !CTR.rec.sans && CTR.mode !== 'analyser') { const q = window.ctrDemandeEcran(); if (q) return q; } // photo choisie : la suite tout de suite
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
-  if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res, okd, ctrLignes());
-  if (CTR.mode === 'analyser') return viewAnalyser(c, sc, res, okd, ctrLignes());
+  if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res);
   const question = ctrQui(); if (question) return ctrPage(question); // seule à l'écran
   const aucune = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // pas encore de photo : la photo, rien d'autre
   const nom = c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : '';
   const faces = aucune || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`;
   // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026, Jérémie : « l'image est en dessous du résultat »)
-  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}
+  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}${window.ctrBlocUsure ? ctrBlocUsure(`<a class="btn primary" href="#/analyse${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}">${F('Analyse complète')}</a>`) : ''}
     <div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrRef()}${ctrReserves()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div></div>`, true);
   if (aucune) requestAnimationFrame(vxCale);
   return ctrPage(`${nom}${faces}${aucune || (CTR.rec && !CTR.rec.sans) ? '' : ctrType()}${ctrNavIntegre()}
     <div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
     <div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`);
 }
-/* Deux parcours (validés par Jérémie le 28/11/2026, maquette apercus/mesurer-ou-analyser) :
-   « Mesurer le centrage » (#/centrage, gratuit, sans compte) et « Analyser la carte » (#/analyse : recto, verso, puis la
-   fiche d'analyse). CTR.mode est posé à l'arrivée sur l'écran ; un bouton permet de passer de l'un à l'autre. */
+/* Deux parcours (validés le 28/11/2026, maquette apercus/mesurer-ou-analyser) : « Mesurer le centrage » (#/centrage, gratuit, sans
+   compte) et « Analyser la carte » (#/analyse : les photos se prennent au Scanner, la page de l'Analyse s'affiche une fois la carte
+   lue). CTR.mode est posé à l'arrivée sur l'écran. */
 /* Après la mesure (29/11/2026, Jérémie : « À grader ? » et « Plutôt analyser » côte à côte n'étaient pas clairs) :
    1. le verso s'il manque (le centrage se note sur les deux faces) ; 2. « Et maintenant ? » avec deux choix expliqués ;
    3. les petites actions (partager, collection, contours) en liens discrets. */
@@ -2589,7 +2628,6 @@ function ctrSuite2() {
   return `${etape}<div class="ctr-suite ctr-suite-l"><div class="ctr-suite-t">${F('Et maintenant ?')}</div><div class="ctr-choix-g${manque ? ' apres' : ''}">${choix}</div>${ctrCaseGraders()}</div>
   <div class="row ctr-res-liens"><button class="btn small" data-act="ctrshare">${icon('share', 16)} ${F('Partager')}</button>${sauveBtn(' small')}${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn small" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}<button class="linkbtn" data-act="ctredit">${F('Modifier les contours')}</button></div>`;
 }
-const ctrFaceOk = k => { const img = k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img; return !!(img && CTR.okd.has(img)); };
 // Changer de face comme si on touchait Recto / Verso (redresse.js écoute ce même bouton pour la photo à caler)
 // Sans bouton Recto / Verso à l'écran, on en pose un, caché, le temps du clic : avant, le changement de face était
 // sauté et l'analyse repartait sur la mauvaise face (verso retouché, 29/11/2026).
@@ -2599,40 +2637,6 @@ function ctrFace(v) {
   // clic ne changeait pas de face (verso ajouté après l'analyse du recto : ses traits n'étaient jamais montrés)
   const b = document.createElement('button'); b.dataset.act = 'ctrside'; b.dataset.v = v; b.hidden = true; app.appendChild(b);
   b.click(); b.remove();
-}
-// Après « Valider les contours » dans « Analyser la carte » : le verso s'il manque, sinon l'analyse (recto devant)
-function ctrSuite() {
-  if (CTR.side === 'recto' && !ctrFaceOk('verso')) { ctrFace('verso'); return; }
-  if (CTR.side === 'verso' && ctrFaceOk('recto')) ctrFace('recto');
-  ctrIaRun();
-}
-function viewAnalyser(c, sc, res, okd, lines) {
-  const iaOk = window.CallItIA && CallItIA.ready(), compte = !me && !sessionGardee();
-  const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null, ro = ctrFaceOk('recto'), vo = ctrFaceOk('verso');
-  const step = (n, lab, on, done) => `<span class="rd-dot${on || done ? ' on' : ''}">${done ? '✓' : n}</span>${on ? `<b>${F(lab)}</b>` : `<span>${F(lab)}</span>`}`;
-  const etapes = `<div class="rd-step">${step(1, 'Avant', CTR.side === 'recto' && !(ro && vo), ro)}<span class="rd-sep"></span>${step(2, 'Arrière', CTR.side === 'verso', vo)}<span class="rd-sep"></span>${step(3, 'Résultat', !!(r && (r.wait || r.err)), false)}</div>`;
-  const v = CTR.side === 'verso';
-  const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo de l’arrière' : 'Photo de l’avant')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
-  let corps;
-  if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><div class="row" style="gap:10px 18px;flex-wrap:wrap"><button class="btn primary" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button></div><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
-    : `<div class="note">${esc((window.CallItCredits && CallItCredits.raison()) || tr('L’analyse complète n’est pas disponible pour le moment.'))}</div>`;
-  else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'L’avant est cadré. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après l’avant, on te demande l’arrière.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans l’arrière')}</button>` : ''}`;
-  else if (res && !res.bad && !okd) corps = `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
-      <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
-      <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>`;
-  else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo de l’avant' : 'Ajouter l’arrière')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
-  else corps = ctrIa() || (res && res.bad ? `<div class="note">${F('Reprends la photo : la carte n’est pas assez visible.')}</div>${photoBtns}` : '');
-  const photo = CTR.img ? `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.asp ? ` style="aspect-ratio:${CTR.asp}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
-    ${okd ? '' : `${ctrTools()}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
-  return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
-  <div class="pad stack" style="gap:12px">
-    ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    ${etapes}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
-    ${corps}
-    ${photo}
-    ${r ? '' : `<div class="stack" style="gap:6px;align-items:flex-start"><a class="btn small" href="#/centrage${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}" style="flex:none">${icon('ruler', 16)} ${F('Plutôt juste mesurer le centrage ?')}</a><span class="small">${F('Gratuit, sans compte.')}</span></div>`}
-  </div>${tabs('')}`;
 }
 // Bords et surface par l'IA (test : visible seulement quand l'IA est activée sur l'appareil)
 // Questions à l'IA sur la carte mesurée (abonnement plus tard ; aujourd'hui clé de test)
@@ -2667,67 +2671,80 @@ function ctrAskContexte() {
   } else L.push('L’Analyse complète (coins, bords, surface) n’a pas encore été faite.');
   return L.join('\n');
 }
-// Analyse complète : la face affichée, et l'autre face en même temps si elle a sa photo (recto + verso = une seule
-// analyse, un seul quota). Pendant l'attente, l'écran de la table lumineuse (attente-analyse.js).
-/* o (facultatif, « Scanner une carte ») : o.gros = { recto: [photos], verso: [photos] }, les détails pris de près, lus avec
+/* Analyse complète : les faces photographiées qui en ont besoin (recto + verso = une seule analyse, un seul quota). Une face est lue
+   si elle n'a pas encore de réponse, si des photos en plus l'accompagnent, ou si ses bords (traits blancs) ont bougé depuis : la
+   lecture se fait sur la carte recadrée par eux. Pendant l'attente, l'écran de la table lumineuse (attente-analyse.js).
+   Une réponse déjà bonne reste à l'écran pendant qu'on la refait, et y reste si la nouvelle échoue (31/12/2026).
+   o (facultatif, « Scanner une carte ») : o.gros = { recto: [photos], verso: [photos] }, les détails pris de près, lus avec
    leur face ; o.lum, pareil, les photos sous la lampe (2 au plus par face, recalées par lumiere.js) ; o.fin(job, réponse)
    après la lecture de chaque face. */
 async function ctrIaRun(o) {
   const gros = f => (o && o.gros && o.gros[f]) || [], lum = f => (o && o.lum && o.lum[f]) || [];
   const plus = f => { const x = {}; if (gros(f).length) x.gros = gros(f); if (lum(f).length) x.lum = lum(f); return Object.keys(x).length ? x : undefined; };
   if (!window.CallItIA || !CTR.img) return;
-  const side = CTR.side, other = side === 'recto' ? 'verso' : 'recto', of = CTR.faces[other], oimg = of && of.img;
-  const jobs = [{ f: side, img: CTR.img, L: CTR.L }];
-  // L'autre face est relue si elle n'a pas encore de réponse, ou si ses contours ont changé depuis (« Modifier les contours »
-  // du verso, puis Valider : avant, seul le recto repartait et le verso gardait l'analyse faite avec ses anciens traits, 29/11/2026)
-  const prev = (CTR.iaAll || {})[oimg] || {}, memeL = (a, b) => !!(a && b) && a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) < 0.05);
-  if (oimg && oimg !== CTR.img && !(prev.j && (!prev.L || memeL(prev.L, of.L)))) jobs.push({ f: other, img: oimg, L: of.L });
+  const side = CTR.side, other = side === 'recto' ? 'verso' : 'recto', of = CTR.faces[other] || {}, A = window.CallItAttente;
+  const faces = [{ f: side, img: CTR.img, L: CTR.L }]; if (of.img && of.img !== CTR.img) faces.push({ f: other, img: of.img, L: of.L });
+  faces.forEach(j => { j.avant = ctrLue(j.f) ? ctrLecture(j.img) : null; });
+  const jobs = faces.filter(j => plus(j.f) || !j.avant || (j.avant.L && !CallItIA.memesBords(j.avant.L, j.L)));
   const put = (img, v) => { if (CTR.img === img) CTR.ia = v; else for (const k of ['recto', 'verso']) if (CTR.faces[k] && CTR.faces[k].img === img) CTR.faces[k].ia = v; };
-  const garde = (j, r) => { (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice(), ...(lum(j.f).length ? { lampe: 1 } : {}) }; put(j.img, { img: j.img, ...r }); };
+  let souci = ''; // la lecture d'une face a échoué : pourquoi
+  const garde = (j, r) => {
+    if (!(r && r.j && !r.err && r.j.visible !== false)) {
+      r = { err: souci = (r && r.err) || F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.') };
+      if (j.avant) return r;
+    }
+    (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice(), ...(lum(j.f).length ? { lampe: 1 } : {}) }; put(j.img, { img: j.img, ...r });
+    return r;
+  };
+  // « Ma carte » écrit l'erreur elle-même, tant qu'elle n'a rien d'autre à montrer
+  const dire = () => { if (souci && (ctrIaFaces().length || parseHash().parts[0] !== 'ma-carte')) toast(souci); };
   // Relance après un échec : l'ancienne erreur s'efface, sinon « Ma carte » croyait l'analyse déjà finie et n'ouvrait plus
-  // la page de l'Analyse complète à la fin (28/12/2026, Mew de Jérémie)
-  jobs.forEach(j => { const r = (CTR.iaAll || {})[j.img]; if (r && r.err) { delete CTR.iaAll[j.img]; put(j.img, null); } });
-  put(CTR.img, { img: CTR.img, wait: true }); render();
-  // Même photo, mêmes contours, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
+  // la page de l'Analyse complète à la fin (28/12/2026)
+  jobs.forEach(j => { if (!j.avant && (CTR.iaAll || {})[j.img]) { delete CTR.iaAll[j.img]; put(j.img, null); } });
+  const attend = jobs.find(j => j.f === side && !j.avant); if (attend) { put(attend.img, { img: attend.img, wait: true }); render(); }
+  // Même photo, mêmes bords, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
   // relancer l'IA ni compter une analyse (CallItIA.dejaLu, live.js). Avant, la même photo du Poussifeu donnait 8 au mieux,
   // puis 9 au mieux (28/11/2026). Pour aller plus loin, on ajoute des photos (analyse poussée) ou on change de photo.
   const deja = await Promise.all(jobs.map(j => CallItIA.dejaLu && !plus(j.f) ? CallItIA.dejaLu(j.img, j.f, j.L, finitionIA(CTR.key && BYKEY.get(CTR.key), j.f)) : null));
   jobs.forEach((j, i) => { if (deja[i]) garde(j, deja[i]); });
   const todo = jobs.filter((j, i) => !deja[i]);
   if (!todo.length) { render(); toast(F('Photo déjà analysée : même résultat qu’avant')); ctrSoumettreApres(); return; }
-  if (window.CallItAttente) CallItAttente.ouvrir({ devant: side, faces: Object.fromEntries([[side, { img: CTR.img, L: CTR.L }], ...(oimg && oimg !== CTR.img ? [[other, { img: oimg, L: of.L }]] : [])]) });
-  // L'autre face déjà analysée (ou retrouvée telle quelle) : sa réponse compte tout de suite pour l'écran d'attente
-  if (window.CallItAttente) jobs.concat(oimg && oimg !== CTR.img && jobs.length === 1 ? [{ img: oimg }] : []).filter(j => !todo.includes(j)).forEach(j => CallItAttente.fin(j.img, (CTR.iaAll || {})[j.img]));
+  if (A) A.ouvrir({ devant: side, faces: Object.fromEntries(faces.map(j => [j.f, { img: j.img, L: j.L }])) });
+  // Une face déjà analysée (ou retrouvée telle quelle) : sa réponse compte tout de suite pour l'écran d'attente
+  if (A) faces.filter(j => !todo.includes(j)).forEach(j => A.fin(j.img, ctrLecture(j.img)));
   // Crédits (credits.js, 29/11/2026) : l'analyse est payée d'avance (Rapide 10, Précise 80, +10 par photo en plus), une seule
   // fois pour recto + verso ; le ticket reçu accompagne ses appels au relais. Avec la clé de l'appareil, rien n'est compté.
   const photos = new Set(todo.flatMap(j => [...gros(j.f), ...lum(j.f)].map(x => x && typeof x === 'object' ? x.url : x))).size; // un détail envoyé avec les deux faces ne compte qu'une fois
-  // Analyse offerte pour une publication dès que le jury est coché, même coché d'avance (Jérémie, 07/12/2026 : « on peut offrir
-  // au début, ça permet de faire du contenu »). Le serveur garde la limite de 3 par jour et par membre.
+  // Analyse offerte pour une publication dès que le jury est coché, même coché d'avance (07/12/2026 : « on peut offrir au début, ça
+  // permet de faire du contenu »). Le serveur garde la limite de 3 par jour et par membre.
   if (CallItIA.verifie) await CallItIA.verifie(); // clé de l'appareil refusée : l'analyse passe par le compte
   const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || juryCoche() }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(async q => {
-    if (window.CallItAttente && CallItAttente.parti) await CallItAttente.parti(); // les photos se préparent une fois la carte posée (23/12/2026)
+    if (A && A.parti) await A.parti(); // les photos se préparent une fois la carte posée (23/12/2026)
     // Panne connue du service : rien n'a été payé, et le message reste sous « Coins, bords et surface » comme pour une lecture ratée
-    if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (window.CallItAttente) CallItAttente.fermer(); render(); return; }
+    if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (A) A.fermer(); render(); dire(); return; }
     if (q && q.ok === false) {
-      CTR.socialOffert = false; if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
-      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); acctVoir = true; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
+      CTR.socialOffert = false; if (todo.includes(attend)) put(attend.img, null); if (A) A.fermer(); render();
+      if (q.raison === 'connexion') demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/centrage', apres: () => ctrIaRun(o) }); else toast(CallItCredits.refus(q));
       return;
     }
     // Analyse échouée (compte, panne, réseau) : on ne propose pas de la publier, et la proposition reste entière pour le prochain
     // essai. Avant, « Montrer cette analyse aux Graders ? » sortait sous le message d'erreur, puis plus jamais (29/12/2026)
     let restent = todo.length, reussie = false;
-    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, Object.assign({ carte: finitionIA(CTR.key && BYKEY.get(CTR.key), j.f), ref: refIA(CTR.key && BYKEY.get(CTR.key), j.f) }, plus(j.f))).then(r => { garde(j, r); if (r && r.j && !r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (window.CallItAttente) CallItAttente.fin(j.img, r); if (window.CallItAttente && CallItAttente.apres) CallItAttente.apres(render); else render(); })
-      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); if (reussie) { ctrGarde(); if (window.CallItDepart) CallItDepart.marque('mesure'); ctrSoumettreApres(); } if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
+    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, Object.assign({ carte: finitionIA(CTR.key && BYKEY.get(CTR.key), j.f), ref: refIA(CTR.key && BYKEY.get(CTR.key), j.f) }, plus(j.f))).then(r0 => { const r = garde(j, r0); if (!r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (A) A.fin(j.img, r); if (A && A.apres) A.apres(render); else render(); })
+      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); if (reussie) { ctrGarde(); if (window.CallItDepart) CallItDepart.marque('mesure'); ctrSoumettreApres(); } dire(); if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
   });
 }
 // Sans compte, le bouton de l'analyse complète n'existe pas : on dit pourquoi et on propose le compte gratuit
 const sessionGardee = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)); } catch (e) { return false; } };
 const membre = () => !!(me || sessionGardee()); // déjà connecté, ou session gardée qui se rouvre
-/* Page Centrage une fois l'Analyse complète affichée (validée par Jérémie le 28/11/2026, maquette apercus/resultat-court) :
-   Recto/Verso, le bloc Analyse complète tel quel, puis tout le reste replié sur 4 lignes. */
-// Garde ouvertes les lignes repliées que la personne a ouvertes (la page est redessinée à chaque changement)
-document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.ctr-pli')) return; CTR.plis = CTR.plis || new Set(); if (d.open) CTR.plis.add(d.dataset.pli); else CTR.plis.delete(d.dataset.pli); }, true);
+/* La page de l'Analyse (validée le 28/11/2026, maquette apercus/resultat-court) : Recto/Verso, le bloc Analyse complète tel quel,
+   puis tout le reste replié sur 3 lignes. */
+// Garde ouvertes les lignes repliées que la personne a ouvertes (la page est redessinée à chaque changement). Notées dès le toucher :
+// « toggle » arrive un instant après, et une page redessinée entre les deux refermait la ligne (31/12/2026)
+const ctrPliNote = (d, ouvert) => { CTR.plis = CTR.plis || new Set(); CTR.plis[ouvert ? 'add' : 'delete'](d.dataset.pli); };
+document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.ctr-pli')) ctrPliNote(d, d.open); }, true);
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('details.ctr-pli > summary'); if (s) ctrPliNote(s.parentNode, !s.parentNode.open); }, true);
 /* Ouverture douce des lignes repliées (Jérémie, 16/12/2026 : « l'ouverture est brusque » sur « Où faire grader ») :
    la hauteur s'ouvre ou se referme en continu, le contenu glisse un peu en apparaissant. Tout en Web Animations, pour que
    ça marche aussi là où ::details-content n'existe pas (exclu dans ecrans-relief.css pour .ctr-pli). */
@@ -2745,51 +2762,42 @@ document.addEventListener('click', e => {
   d._anim = inn.animate(k, { duration: ouvre ? 380 : 280, easing: EZ });
   d._anim.onfinish = d._anim.oncancel = () => { d._anim = null; inn.style.overflow = ''; if (!ouvre) { d.open = false; d.classList.remove('pli-ferme'); } };
 });
-function ctrCourt(res, okd) {
-  const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null;
-  return !!(okd && res && !res.bad && r && r.j && r.j.visible !== false && !r.wait && !r.err && (CTR.sauve || (window.CallItIA && CallItIA.ready()))); // sauvegardée : elle se rouvre même si l'analyse est en pause ou sans crédits
-}
+// La face affichée est lue : sa page s'ouvre, même sans compte ou sans crédits. Depuis « Mesurer le centrage », ses traits sont d'abord à valider
+const ctrCourt = (res, okd) => ctrLue(CTR.side) && (CTR.mode === 'analyser' || !!(okd && res && !res.bad));
 function ctrPli(k, titre, hint, corps) {
   const open = CTR.plis && CTR.plis.has(k);
   return `<details class="ctr-pli" data-pli="${k}"${open ? ' open' : ''}><summary><span>${titre}</span><span class="ctr-pli-hint">${hint || ''}<b aria-hidden="true">›</b></span></summary><div class="ctr-pli-in stack">${corps}</div></details>`;
 }
-function viewCentrageCourt(c, sc, res, okd, lines) {
-  window.CTR_COURT = true; const ia = ctrIa(); window.CTR_COURT = false;
-  // Recto / Verso aussi dans le bloc Centrage (01/12/2026, Jérémie : après l'analyse, il ne trouvait pas comment retoucher
-  // le centrage du verso ; le choix de la face n'était qu'en haut de la page)
-  const faces = CTR.faces && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'] && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'].img
-    ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
-  const mes = faces + `<div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
-      ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${sauveBtn()}${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
-  const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.asp ? ` style="aspect-ratio:${CTR.asp}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
-    <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
-    <div class="ctr-tools small" style="text-align:center">${F('Contours validés : les traits sont bloqués. Touche « Modifier les contours » pour les bouger.')}</div><button class="linkbtn" data-act="ctredit" style="align-self:center">${F('Ajuster le centrage')}</button>`;
-  const autre = `${ctrType()}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
+// Seuils officiels pour un 10, en tableau : repliés sur téléphone, ouverts à côté de l'image sur ordinateur
+function ctrSeuils() {
+  const r = v => `${v}/${100 - v}`, sport = typeof CTR.key === 'string' && CTR.key.startsWith('sport:');
+  const T = [['PSA', ...PSA_CTR[0].slice(1)], ['CGC', 55, 75], ['BGS', ...BGS_CTR[0].slice(1)], ['TAG', TAG_CTR[0][1], TAG_CTR[0][sport ? 3 : 2]], ['PCA', ...PCA_CTR]];
+  return `<details class="ctr-seuils-l"${matchMedia('(min-width: 700px)').matches ? ' open' : ''}><summary class="ctr-act"><span class="ctr-act-t"><b>${F('Seuils officiels pour un 10')}</b></span><span class="ctr-act-f" aria-hidden="true">›</span></summary><table><thead><tr><td></td><th>${F('Avant')}</th><th>${F('Arrière')}</th></tr></thead><tbody>${T.map(([n, a, b]) => `<tr><th data-noi18n>${n}</th><td>${r(a)}</td><td>${r(b)}</td></tr>`).join('')}</tbody></table></details>`;
+}
+function viewCentrageCourt(c, sc, res) {
+  // Une face pas lue (sans photo, ou lecture ratée) se complète au Scanner (ctrajoute)
+  const face = (k, l) => `<button data-act="${ctrLue(k) ? 'ctrside' : 'ctrajoute'}" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${(k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L) ? ' ✓' : ''}</button>`;
+  // Le centrage (validé sur maquette le 31/12/2026) : la même image de résultat que « Ton centrage » (Scanner) et « Mesurer le
+  // centrage », puis de quoi l'ajuster sur l'écran des traits (centrage-verifier.js)
+  const ligne = (attrs, t) => `<button type="button" class="ctr-act" ${attrs}><span class="ctr-act-t"><b>${t}</b></span><span class="ctr-act-f" aria-hidden="true">›</span></button>`;
+  const mes = `<div class="vc-deux">${ctrImageResultat(true)}<div class="stack">${ctrRef()}<div class="ctr-act-l">${ligne('data-vc="ajuster"', F('Ajuster le centrage'))}${CTR.key && BYKEY.get(CTR.key) ? ligne('data-act="ctradd"', F('Ajouter à ma collection')) : ''}${ctrSeuils()}</div></div></div>`;
+  const question = ctrAsk();
+  const autre = `${ctrType(true)}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scautre></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" data-scautre></label></div>`;
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
     ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
-    ${ia}
+    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${face('recto', 'Avant')}${face('verso', 'Arrière')}</div>
+    ${ctrIa()}
     <div class="stack" style="gap:8px">
-      ${/* Un seul « Centrage » : les chiffres, puis la photo avec ses traits à ajuster (Jérémie, 30/11/2026 : « Contours » et
-         « Détail du centrage » étaient deux noms pour la même chose, et il voulait rouvrir le centrage après l'analyse) */ ''}
-      ${ctrPli('centrage', F('Centrage'), `${res.lr}/${100 - res.lr} · ${res.tb}/${100 - res.tb}`, mes + photo)}
-      ${ctrPli('question', F('Poser une question sur ta carte'), '', ctrAsk())}
+      ${ctrPli('centrage', F('Centrage'), res && !res.bad ? `${res.lr}/${100 - res.lr} · ${res.tb}/${100 - res.tb}` : '', mes)}
+      ${question ? ctrPli('question', F('Poser une question sur ta carte'), '', question) : ''}
       ${ctrPli('autre', F('Autre photo'), '', autre)}
     </div>
   </div>${tabs('')}`;
 }
+// Le bloc « Analyse CallIt! » d'une carte lue
 function ctrIa() {
-  if (CTR.img && !me && !sessionGardee() && !(window.CallItIA && CallItIA.ready())) return `<div class="row" style="justify-content:center;gap:10px 18px;flex-wrap:wrap"><button class="btn" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button><span class="small" style="flex-basis:100%;text-align:center">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`;
-  if (!CTR.img || !window.CallItIA || !(CallItIA.ready() || (CTR.sauve && CTR.ia && CTR.ia.img === CTR.img && CTR.ia.j))) return '';
-  const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null;
-  // Avec des crédits (relais de CallIt!) : le prix de l'analyse est écrit à côté du bouton
-  const cr = window.CallItCredits && CallItCredits.etat() && CallItIA.relais && CallItIA.relais() ? CallItCredits.cout(CallItIA.mode ? CallItIA.mode() : 'rapide', 0) : 0;
-  if (!r) return `<div class="row" style="justify-content:center;gap:10px"><button class="btn" data-act="ctria" style="flex:none">✦ ${F('Analyse complète')}</button><span class="small" style="max-width:190px">${cr ? F('{0} crédits : coins, bords, surface, état et note estimée', cr) : F('Coins, bords, surface, état et note estimée')}</span></div>${ctrCaseGraders()}`;
-  if (r.wait) return `<div class="small" style="text-align:center">${F('Examen de la carte…')}</div>`;
-  if (r.err) return `<div class="small">${esc(r.err)}</div>`;
-  const j = r.j || {}, S2 = x => typeof x === 'string' ? x.trim() : '';
-  if (j.visible === false) return `<div class="small">${F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.')}</div>`;
+  const { j } = ctrLecture(CTR.img), S2 = x => typeof x === 'string' ? x.trim() : '';
   // Défauts des deux faces lues (avant le 28/11/2026 : seulement la face affichée, et le pli du recto manquait vu du verso)
   const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean) : [];
     return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Avant : {0}' : 'Arrière : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
@@ -2936,10 +2944,13 @@ function ctrPrixGrader(N) {
   /* Prix bruts (15/12/2026, vraies analyses du 14/12 : Gengar 1 874 € sur 2 annonces, Mackogneur 1re édition à 14 €) :
      l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
      cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
-  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
-  const cote0 = price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
+  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+  const cote0 = CallItVentes.sansCote(c, CTR.first) ? null : price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
   const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
-  const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
+  // Une seule valeur dans toute l'Analyse (31/12/2026) : l'estimation dans l'état trouvé, la même que sur l'image partagée. La moyenne des annonces mélange
+  // tous les états, elle ne reste que sans état lu.
+  const q0 = N.etat && ctrCote(c), enEtat = q0 ? [...new Set([N.etat.k2, N.etat.k].map(k => prixAff(fromUserToEur(q0.u * (OWN_COND_K[k] || 1)))))] : null;
+  const parAnn = !enEtat && liste.length >= 3, brut = enEtat ? fromUserToEur(enEtat.reduce((a, b) => a + b, 0) / enEtat.length) : parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
   if (brut == null) return '';
   // Prix gradés : ceux de la 1re édition pour une 1re édition (psa1) ; la médiane par société seulement sur 2 annonces ou plus
   const dg = agEbay(c), P = dg && dg.devise ? (ed1 ? dg.psa1 : dg.psa) || {} : {}, eg = x => enEur(+x, dg.devise);
@@ -2955,7 +2966,7 @@ function ctrPrixGrader(N) {
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
   const frB = vus.length > 1 ? fraisDe(vus[0].o.p) : null; // PSA facture selon la valeur : les deux tarifs s'ils diffèrent
   // Une ligne par chiffre, en toutes lettres (29/12/2026, Jérémie : « En brut », « Frais PSA » puis « Cote sans note » « ça ne se comprend pas très bien »)
-  const cases = [[F('Ta carte vaut aujourd’hui'), eur(brut)], ...(fr != null ? [[F('La faire noter chez PSA coûte'), (frB != null && frB < fr ? eur(frB) + ' – ' : '') + eur(fr)]] : []), ...vus.map(x => [F('Notée PSA {0}, elle se vend', x.g), eur(x.o.p)])];
+  const cases = [[F('Ta carte vaut aujourd’hui'), enEtat ? '≈ ' + enEtat.map(ownMoney).join(' – ') : eur(brut)], ...(fr != null ? [[F('La faire noter chez PSA coûte'), (frB != null && frB < fr ? eur(frB) + ' – ' : '') + eur(fr)]] : []), ...vus.map(x => [F('Notée PSA {0}, elle se vend', x.g), eur(x.o.p)])];
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
   /* Pas d'annonce gradée à cette note (28/12/2026, Jérémie : « Verdict, pas de verdict ») : le prix à partir duquel la gradation
      vaut le coup. « Plutôt non » dans les mêmes cas que « À grader ? » (carte moins chère que les frais, récente à PSA 8 au mieux, ou PSA 7
@@ -2971,7 +2982,7 @@ function ctrPrixGrader(N) {
   else if (gHi > 0) { non = true; verdict = F('ça ne vaut pas le coup, tu gagnerais seulement environ {0} en PSA {1}.', eur(gHi), hi); }
   else { non = true; verdict = F('garde-la ou vends-la sans note, la gradation coûterait plus qu’elle ne rapporte.'); }
   const pourSoi = non ? gradePourSoi(brut) : '';
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', N.etat.code) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -3021,7 +3032,7 @@ new MutationObserver(() => {
    chaque ligne avec sa précision à côté, au lieu de quatre boutons de tailles et de places différentes. */
 function ctrActions(cond) {
   const L = [], ligne = (attrs, t, d, fin) => `<${attrs[0]} class="ctr-act" ${attrs[1]}><span class="ctr-act-t"><b>${t}</b>${d ? `<span class="small">${d}</span>` : ''}</span><span class="ctr-act-f" aria-hidden="true">${fin || '›'}</span></${attrs[0]}>`;
-  if (window.CTR_COURT) L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
+  L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
   // Une seule face analysée : proposer l'autre tout de suite (Jérémie, 20/12/2026 : « il m'a pas proposé de mettre le verso »)
   { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter l’arrière' : 'Ajouter l’avant'), F('Pour une note complète'))); }
   const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
@@ -3029,7 +3040,7 @@ function ctrActions(cond) {
   { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), t = authCourt(c).map(x => F(x[0]));
     L.push(ligne(['button', 'type="button" data-act="ctrauth"'], F('Vérifier l’authenticité') + (sig ? ` <span class="au-pill">${F('À vérifier')}</span>` : ''), sig ? F(sig.t) : F('{0}, {1} et {2}', t[0], t[1].charAt(0).toLowerCase() + t[1].slice(1), t[2].charAt(0).toLowerCase() + t[2].slice(1)))); }
   const av = ctrAvisBtn(); if (av) L.push(av.replace('class="btn"', 'class="ctr-act"').replace(/>(.*)<\/button>$/, (m, t) => `><span class="ctr-act-t"><b>${t}</b></span><span class="ctr-act-f" aria-hidden="true">›</span></button>`));
-  return `<div class="ctr-actions"><div class="ctr-act-b"><button class="btn${window.CTR_COURT ? ' primary' : ''}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button>${sauveBtn()}</div>${L.length ? `<div class="ctr-act-l">${L.join('')}</div>` : ''}</div>`;
+  return `<div class="ctr-actions"><div class="ctr-act-b"><button class="btn primary" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon analyse')}</button>${sauveBtn()}</div>${L.length ? `<div class="ctr-act-l">${L.join('')}</div>` : ''}</div>`;
 }
 function ctrCmInfo(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
@@ -3162,14 +3173,18 @@ function ctrLimite(js) {
   let w = null; js.forEach(j => ['coins', 'bords', 'surface'].forEach(k => { const s = Math.round(+((j && j.notes) || {})[k]); if (s >= 1 && s <= 5 && (!w || s < w.s)) w = { s, k }; }));
   return w ? CTR_LIM[w.k + '_niveau'] : 'limitée par l’état';
 }
+// La photo d'une face, la dernière réponse reçue pour une photo, et : cette face a-t-elle une réponse qu'on peut montrer ?
+const ctrImg = face => face === CTR.side ? CTR.img : (CTR.faces[face] || {}).img;
+const ctrLecture = img => (img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null))) || null;
+const ctrLue = face => { const r = ctrLecture(ctrImg(face)); return !!(r && r.j && !r.err && r.j.visible !== false); };
 /* Réponses de l'analyse complète, recto puis verso : { j, face, img }. Une face lue compte même si ses contours ne sont pas
    validés (l'analyse lit aussi l'autre face quand elle a sa photo). L'écran, l'image partagée et le lien court partent de
    cette même liste : sinon l'image disait « une seule face vue, PSA 8 » et le lien « PSA 9 au mieux » (Gengar, 28/11/2026). */
 /* raw : la réponse de l'analyse telle quelle. Sinon, avec les corrections du propriétaire (defauts.js, 29/11/2026) :
    l'écran, l'image partagée et le lien court montrent alors la note corrigée ET la note de l'appli (ctrNote().corr). */
 function ctrIaFaces(raw) {
-  const imgOf = side => side === CTR.side ? CTR.img : (CTR.faces[side] || {}).img, cor = !raw && window.CallItDefauts;
-  return ['recto', 'verso'].map(face => { const img = imgOf(face), r = img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null)); return r && r.j && r.j.visible !== false ? { j: cor ? CallItDefauts.corrige(r.j, img, face) : r.j, face, img } : null; }).filter(Boolean);
+  const cor = !raw && window.CallItDefauts;
+  return ['recto', 'verso'].filter(ctrLue).map(face => { const img = ctrImg(face), { j } = ctrLecture(img); return { j: cor ? CallItDefauts.corrige(j, img, face) : j, face, img }; });
 }
 // Les faces lues, au format des défauts d'une annonce (AE.zones, annonce-etat.js)
 const ctrFacesZ = fx => ({ scan: true, faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
@@ -3214,36 +3229,23 @@ const CTR_GRIDS = [
   ['CCC', 'De 1 à 10 avec 9,5. Après le 10 Gem Mint : 10 Pristine (étiquette or), puis 10 Black Label.', 'https://cccgrading.com/en/grading-scale'],
   ['Collect Aura', 'De 1 à 10 avec 9,5. Après le 10 Gem Mint : Perfect 10 (10 dans les 4 sous-notes).', 'https://collectaura.com/en/pages/grading-scale'],
   ['GRAAD', 'De 1 à 10 avec demi-points. Le 10 Gem Mint est le maximum.', 'https://graad.eu/en/information/scale-votes-standard/']];
-// Petit schéma de carte : montre où placer le trait choisi (bleu = bord de la carte, vert = cadre de l'illustration)
-// Choix du trait : interrupteur Bord / Cadre, puis le côté avec la croix de 4 boutons autour d'une mini-carte
+// Les deux traits de chaque côté de la carte (écran des traits : centrage-verifier.js)
 const CTR_SIDE = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] }; // [bord, cadre]
 const ctrSideOf = i => Object.keys(CTR_SIDE).find(k => CTR_SIDE[k].includes(i));
-function ctrCross(sel) {
-  const cadre = sel % 4 === 1 || sel % 4 === 2, sd = ctrSideOf(sel);
-  const b = (k, ar, lab) => `<button class="btn ctr-x-${k}${sd === k ? ' on' : ''}" data-act="ctrside2" data-v="${k}" aria-label="${F(lab)}">${ar}</button>`;
-  return `<div class="face ctr-kind" role="group">${[['0', 'Bord'], ['1', 'Cadre']].map(([v, l]) => `<button data-act="ctrkind" data-v="${v}" aria-pressed="${(v === '1') === cadre}">${F(l)}</button>`).join('')}</div>
-  <div class="ctr-cross">${b('t', '↑', 'Haut')}${b('l', '←', 'Gauche')}<div class="ctr-mini${cadre ? ' cadre' : ''}"><i></i></div>${b('r', '→', 'Droite')}${b('b', '↓', 'Bas')}</div>`;
-}
 // Type de carte (recto) : la mesure se fait toujours entre le bord et le cadre imprimé ; seul le repère change
 const CTR_TYPES = [['cls', 'Bordure'], ['holo', 'Holo'], ['full', 'Sans bordure'], ['ecard', 'e-Card / cristal']];
 const CTR_TYPE_TIP = { ecard: 'Cartes de l’époque e-Card (Expedition, Aquapolis, Skyridge, cristal et leurs rééditions) : la gauche et le bas sont plus larges. On compare donc le haut à la droite, et la gauche au bas.', holo: 'Bordure holo ou dorée : place les traits verts sur le cadre de l’illustration et du texte, pas sur les reflets.', full: 'Sans bordure : les gradeurs jugent à l’œil. Place les traits verts sur la barre du nom et le bas du texte, le résultat reste une indication.' };
-function ctrType() {
+// Type choisi : photo déjà mesurée, on replace seulement les traits verts selon lui, à vérifier
+function ctrTypeChoisi(v) {
+  CTR.type = v; CTR.okd.delete(CTR.img); const y = window.scrollY, montre = () => { render(); window.scrollTo(0, y); };
+  if (!CTR.img || !CTR.L) { montre(); return; }
+  const img = new Image(); img.onload = () => { try { const o = CTR.L, L = ctrDetect(img, { x: o[0], y: o[4], bords: CTR.type === 'rgb' ? null : o }); CTR.L = o.map((x, i) => [1, 2, 5, 6].includes(i) ? L[i] : x); } catch (e) { /* traits gardés */ } montre(); }; img.src = CTR.img;
+}
+function ctrType(ailleurs) { // ailleurs : le choix ouvre l'écran des traits
   if (CTR.side !== 'recto') return '';
-  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Type de carte')}</div><div class="chips ctr-types" role="group" aria-label="${F('Type de carte')}">${CTR_TYPES.map(([k, l]) => `<button class="chip${CTR.type === k ? ' on' : ''}" data-act="ctrtype" data-v="${k}" aria-pressed="${CTR.type === k}">${F(l)}</button>`).join('')}</div>${CTR_TYPE_TIP[CTR.type] ? `<div class="small">${F(CTR_TYPE_TIP[CTR.type])}</div>` : ''}</div>`;
+  return `<div class="stack" style="gap:6px"><div class="small" style="font-weight:600">${F('Type de carte')}</div><div class="chips ctr-types"${ailleurs ? ' data-og-non' : ''} role="group" aria-label="${F('Type de carte')}">${CTR_TYPES.map(([k, l]) => `<button class="chip${CTR.type === k ? ' on' : ''}" data-act="ctrtype" data-v="${k}" aria-pressed="${CTR.type === k}">${F(l)}</button>`).join('')}</div>${CTR_TYPE_TIP[CTR.type] ? `<div class="small">${F(CTR_TYPE_TIP[CTR.type])}</div>` : ''}</div>`;
 }
-// Recto + verso : la note de centrage est la plus basse des deux faces
-/* Réglage fin d'un trait : la loupe (on glisse le doigt dedans) entre deux grandes flèches (appui long = ça avance tout seul),
-   puis « Trait suivant ». Une fois les contours validés, les traits sont bloqués : « Modifier les contours » les débloque. */
-const CTR_ORDER = [0, 3, 4, 7, 1, 2, 5, 6]; // les 4 bords, puis les 4 traits du cadre
-const ctrNext = i => CTR_ORDER[(CTR_ORDER.indexOf(i) + 1) % CTR_ORDER.length];
-function ctrTools() {
-  const v = CTR.sel < 4;
-  const arrow = d => `<button class="btn ctr-arrow" data-act="ctrnudge" data-v="${d}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}"><b>${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</b><small>${F(v ? (d < 0 ? 'gauche' : 'droite') : (d < 0 ? 'haut' : 'bas'))}</small></button>`;
-  return `<div class="ctr-tools stack" style="gap:10px"><div class="ctr-pick"><div class="ctr-pick-mid">${ctrCross(CTR.sel)}<b style="font-size:var(--t-m)">${F(CTR_NAMES[CTR.sel])}</b></div></div>
-  <div class="ctr-fine">${arrow(-1)}<div class="ctr-loupe" id="ctrloupe" aria-hidden="true"><i></i><span class="ctr-hint">${F('Glisse ici pour ajuster')}</span></div>${arrow(1)}</div>
-  <div class="small" style="text-align:center">${F('Garde le doigt sur une flèche pour aller plus vite. Tu peux aussi faire glisser le trait sur la photo.')}</div>
-  <button class="btn small" data-act="ctrnext" style="align-self:center">${F('Trait suivant : {0}', F(CTR_NAMES[ctrNext(CTR.sel)]))} →</button></div>`;
-}
+// Réglage fin du trait choisi, avec les deux flèches (appui long : ça avance tout seul)
 const ctrNudge = d => {
   if (!CTR.L) return; const i = CTR.sel;
   CTR.L[i] = Math.max(0, Math.min(100, CTR.L[i] + d * 0.05));
@@ -3269,7 +3271,6 @@ const ctrHoldEnd = e => {
   if (ctrHold) { clearTimeout(ctrHold); ctrHold = null; ctrSoft(); }
 };
 document.addEventListener('pointerup', ctrHoldEnd); document.addEventListener('pointercancel', ctrHoldEnd);
-document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.ctr-arrow')) e.preventDefault(); });
 
 /* Verdict PSA, Beckett (BGS) et CGC. Seuils officiels relevés le 27/11/2026 :
    - PSA : PSA_CTR plus haut.
@@ -3314,20 +3315,6 @@ function ctrReserves() {
   const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv);
   const notes = [ctrBlackLabel(G), ctrPristine(G), rr ? '' : F('Mesure l’avant pour la note.'), rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? ctrSansBord() : ''].filter(Boolean);
   return `<div class="ctr-notes">${notes.map(x => `<div class="small">${x}</div>`).join('')}</div>`;
-}
-function ctrVerdict() {
-  const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
-  const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`;
-  const head = rr && rv ? F('Avant et arrière') : rr ? F('L’avant seulement') : F('L’arrière seulement');
-  const sub = t => t ? `<span></span><span class="small">${t}</span>` : '';
-  const noFront = F('Mesure l’avant pour la note.');
-  return `<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
-  <b>PSA</b><span>${F('{0} au mieux', `<b class="${G.psa >= 9 ? 'gain' : G.psa <= 7 ? 'loss' : ''}">${G.psa}</b>`)}</span>
-  <b>BGS</b><span>${G.bgs == null ? noFront : G.bgs ? F('sous-note centrage {0}', b(n(G.bgs), G.bgs >= 9.5)) : F('sous-note centrage : moins de 8')}</span>${sub(ctrBlackLabel(G))}
-  <b>CGC</b><span>${G.cgc == null ? noFront : G.cgc === 10 ? F('{0} Gem Mint au mieux', b('10', true)) : G.cgc === 9 ? F('{0} au mieux', b('9', true)) : F('moins de 9')}</span>${sub(ctrPristine(G))}
-  <b>TAG</b><span>${G.tag == null ? noFront : G.tag === 10 ? F('{0} Gem Mint au mieux', b('10', true)) : G.tag ? F('{0} au mieux', b(n(G.tag), G.tag >= 9)) : F('moins de {0}', n(8.5))}</span>
-  ${(() => { const c = CTR.key && BYKEY.get(CTR.key), q = ctrCote(c); return q ? `<b>${F('Cote')}</b><span><b>${ownMoney(q.u)}</b> ${F(q.estim ? 'estimation, non gradée' : 'non gradée')} <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ''; })()}
-  ${CTR.type === 'full' && rr ? `<div class="small" style="grid-column:1/-1">${ctrSansBord()}</div>` : ''}</div>`;
 }
 
 /* Centrage gardé avec la carte de ma collection : à chaque « Valider les contours », la mesure va sur l'exemplaire
@@ -3413,9 +3400,12 @@ const sauveSig = rec => ctrCleImg(JSON.stringify([rec.key, rec.lang, rec.first, 
 // La même analyse complétée (verso, correction) remplace sa sauvegarde ; d'autres photos en font une nouvelle
 const sauveSid = rec => { const p = sauvePhotos(rec), s = CTR.sauve; return s && s.p.some((x, i) => x && x === p[i]) ? s.sid : p.filter(Boolean).join('-').slice(0, 80); };
 const sauveFaite = () => { const rec = CTR.sauve && sauveRec(); return !!rec && CTR.sauve.sig === sauveSig(rec); };
+// Centrage sans analyse de l'état (31/12/2026, Jérémie : « il faut aussi que les gens puissent garder leur centrage ») : dit et rangé comme tel
+const recSeul = rec => !!rec && !(rec.ia && (rec.ia.recto || rec.ia.verso));
+const sauveDit = seul => F(seul ? 'Centrage sauvegardé dans « Mes analyses »' : 'Analyse sauvegardée dans « Mes analyses »');
 function sauveBtn(cl = '') { // cl : ' small' à côté de petits boutons
   if (sauveBusy) return `<button type="button" class="btn${cl}" disabled>${F('Sauvegarde…')}</button>`;
-  if (me && sauveFaite()) return `<a class="btn${cl}" href="#/analyses">✓ ${F('Sauvegardée')}</a>`;
+  if (me && sauveFaite()) return `<a class="btn${cl}" href="#/analyses">✓ ${F(recSeul(sauveRec()) ? 'Sauvegardé' : 'Sauvegardée')}</a>`;
   return `<button type="button" class="btn${cl}" data-act="ctrsauve">${F('Sauvegarder')}</button>`;
 }
 // Petite image de la carte pour la liste
@@ -3426,25 +3416,26 @@ const sauvePut = (sid, corps, jeton) => fetch(`${SHARE_API}/api/compte/sauvegard
 async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
-  const psa = rec.ia.recto || rec.ia.verso ? ctrNote().hi : ctrGrades(agFace('recto'), agFace('verso')).psa, l = lienPour();
+  const seul = recSeul(rec), face = seul && (agFace('recto') || agFace('verso')), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, l = lienPour();
+  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, cen: face ? [face.lr, face.tb] : null, code: l ? l.code : '', mini, rec }));
+  const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); }, seul);
+  if (!me && !hadSession()) { sansCompte(); return; }
   sauveBusy = true; render();
   try {
-    const corps = { nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, code: l ? l.code : '', mini: await sauveMini(rec.recto || rec.verso), rec };
-    if (!me && hadSession()) await supa().catch(() => null);
+    if (!me) await supa().catch(() => null);
     const jeton = await jetonCompte();
     if (!jeton && me) { toast(F('Envoi impossible, réessaie.')); return; }
-    if (!jeton) {
-      await sauveSansCompte(sid, corps); return;
-    }
-    if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
-    CTR.sauve = { sid, sig, p }; mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »'));
+    if (!jeton) { await sansCompte(); return; }
+    if (!await sauvePut(sid, await corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
+    CTR.sauve = { sid, sig, p }; mesaPerime(); toast(sauveDit(seul));
   } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
 }
-// Sans compte : l'analyse attend sur l'appareil, et l'écran « Créer mon compte » s'ouvre
-async function sauveSansCompte(sid, corps) {
-  await ctrDbPut('_sauve:' + sid, { t: Date.now(), corps }); save('sauveAttente', 1);
-  save('retourConnexion', '#/analyses'); acctMode = 'creer'; acctVoir = true; acctInconnu = '';
-  toast(F('Crée ton compte gratuit : ton analyse y sera sauvegardée.')); location.hash = '#/reglages?compte=creer';
+// Sans compte : la feuille du compte s'ouvre tout de suite, l'analyse attend sur l'appareil et part dès que le compte est ouvert.
+// faite : la suite une fois sauvegardée, sur la même page
+function sauveSansCompte(sid, corps, faite, seul) {
+  const garde = Promise.resolve(corps).then(c => ctrDbPut('_sauve:' + sid, { t: Date.now(), corps: c })).then(() => { save('sauveAttente', 1); return true; }).catch(() => { toast(F('Envoi impossible, réessaie.')); });
+  demandeCompte({ pour: F(seul ? 'Pour garder ce centrage.' : 'Pour garder cette analyse.'), retour: '#/analyses', apres: async () => { if (!await garde) return; await sauveAttente(); if (faite && !load('sauveAttente', 0)) faite(); } });
+  return garde;
 }
 /* Analyse reçue par lien (31/12/2026) : « Sauvegarder cette analyse » sur sa page ouvre #/analyses?garder=<code>. La personne en garde sa
    propre copie, faite avec les photos et la lecture du lien ; celle de l'auteur ne change pas. */
@@ -3460,11 +3451,11 @@ async function lienPrendre(code) {
     const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, type: l.type || 'cls', ia: {}, corr: {} };
     for (const k of o.faces || []) { const img = await lienPhoto(code, k); if (!img) { rate(); return; } rec[k] = { img, L: l[k].L }; rec.ia[k] = l[k].ia; rec.corr[k] = l[k].corr; }
     if (!rec.recto && !rec.verso) { rate(); return; }
-    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
+    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
     const sid = 'lien-' + code, jeton = await jetonCompte();
-    if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps); } return; }
+    if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps, null, recSeul(rec)); } return; }
     if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
-    mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »')); return true;
+    mesaPerime(); toast(sauveDit(recSeul(rec))); return true;
   } catch (e) { rate(); } finally { lienPris = ''; if (location.hash.startsWith('#/analyses')) render(); }
 }
 /* Page Facebook ouverte dans Facebook, e-mail ouvert dans un autre navigateur : l'analyse en attente n'y est pas. Le code du lien
@@ -3479,16 +3470,16 @@ async function lienSuit() {
 async function sauveAttente() {
   if (sauveEnvoi || !me || !load('sauveAttente', 0)) return; sauveEnvoi = true;
   const page = () => { if (location.hash.startsWith('#/analyses')) render(); };
-  page(); let reste = 0, faites = 0;
+  page(); let reste = 0, faites = 0, seuls = 0;
   try {
     const jeton = await jetonCompte(), cles = ((await ctrDbDo('readonly', st => st.getAllKeys())) || []).filter(k => /^_sauve:/.test(k));
     for (const k of cles) {
       const a = await ctrDbGet(k); if (!a || Date.now() - a.t > 30 * 864e5) { await ctrDbDel(k); continue; }
-      if (jeton && await sauvePut(k.slice(7), a.corps, jeton)) { await ctrDbDel(k); faites++; } else reste++;
+      if (jeton && await sauvePut(k.slice(7), a.corps, jeton)) { await ctrDbDel(k); faites++; if (recSeul(a.corps && a.corps.rec)) seuls++; } else reste++;
     }
     save('sauveAttente', reste ? 1 : 0);
   } catch (e) { /* sans réseau : au prochain démarrage, ou avec le bouton de « Mes analyses » */ } finally { sauveEnvoi = false; }
-  if (faites) { mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »')); }
+  if (faites) { mesaPerime(); toast(sauveDit(seuls === faites)); }
   page();
 }
 // Rouvrir une analyse sauvegardée, telle qu'elle était
@@ -3546,13 +3537,15 @@ function ctrEd1(c) {
 }
 /* Haut de « Mesurer le centrage » et « Analyser la carte » (28/12/2026, Jérémie : « on devrait pas afficher l'image aussi ? ») : la carte
    dans la langue de l'exemplaire, son nom à droite, puis l'édition et les langues */
+// 1re édition du Set de Base : à la place de la cote, ses ventes réussies
+const ctrVentes = c => CallItVentes.sansCote(c, CTR.first) ? `<span class="ctr-tete-c">${CallItVentes.texte(c, { lang: CTR.lang, ed1: true })}</span>` : '';
 function ctrTete(c) {
   // Pas d'image officielle dans cette langue : sa photo, coupée au bord de la carte, plutôt qu'une carte d'une autre langue
   const l = CTR.lang, of = !l || !PKM || imgOrder(c, l)[0] === l, f = CTR.side === 'recto' ? CTR : CTR.faces.recto, L = f && f.img && f.L, w = L ? L[3] - L[0] : 0, h = L ? L[7] - L[4] : 0;
   const im = of || !(w > 20 && h > 20) ? cimg(c, { eager: true, lang: l && c.langs.includes(l) ? l : '' })
     : `<span class="ctr-tete-ph"><img src="${ctrSrc(f.img)}" alt="${esc(cardName(c))}" style="width:${1e4 / w}%;height:${1e4 / h}%;left:${-100 * L[0] / w}%;top:${-100 * L[4] / h}%"></span>`;
   const q = ctrCote(c);
-  return `<div class="ctr-tete"><span class="mc-art">${im}</span><div class="ctr-tete-n"><b>${esc(cardName(c))}</b><span class="small"><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${CTR.recCle ? `<button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>` : ''}</span>${q ? `<span class="ctr-tete-c">${F(q.estim ? 'Cote estimée' : 'Cote')} <b>${ownMoney(q.u)}</b> <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ''}</div>${ctrEx(c)}</div>`;
+  return `<div class="ctr-tete"><span class="mc-art">${im}</span><div class="ctr-tete-n"><b>${esc(cardName(c))}</b><span class="small"><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${CTR.recCle ? `<button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>` : ''}</span>${q ? `<span class="ctr-tete-c">${F(q.estim ? 'Cote estimée' : 'Cote')} <b>${ownMoney(q.u)}</b> <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ctrVentes(c)}</div>${ctrEx(c)}</div>`;
 }
 // Le même partout (Scanner, Mesurer, Analyser) : logo du tampon Non / Oui, puis les drapeaux (28/12/2026, Jérémie ; avant, seulement au Scanner)
 function ctrEx(c) {
@@ -3567,7 +3560,7 @@ function ctrEx(c) {
 }
 // Cote CallIt! de l'exemplaire non gradé (devise de l'utilisateur, arrondie comme une cote) : { u, estim } ou null
 function ctrCote(c) {
-  const q = c && PKM ? quote(c) : null; if (!q) return null;
+  const q = c && PKM && !CallItVentes.sansCote(c, CTR.first) ? quote(c) : null; if (!q) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
   const lk = ownLangK(c, CTR.lang), fk = CTR.first && (c.f & 2) ? CTR_FIRST_K : 1;
   const k = lk * fk; // fourchette : la vente suivante y tombe 3 fois sur 4 (coteDe)
   return { u: prixAff(q.v * k), lo: roundP(toUser(q.lo * k)), hi: roundP(toUser(q.hi * k)), estim: lk !== 1 || fk !== 1 || q.conf === 0 };
@@ -3616,7 +3609,7 @@ async function ctrLink(rr, rv, lang) {
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   // La page du lien s'ouvre dans la langue du visiteur : le nom et le set de la carte dans chacune (sans effet sur la clé du lien, k)
   if (c) { d.noms = {}; d.infos = {}; SHARE_LANGS.forEach(l => { d.noms[l] = nomPartage(c, l); d.infos[l] = [setPartage(c.set, l), numLabel(c)].filter(Boolean).join(' · '); }); }
-  d.pub = S.avisPub !== false;
+  d.pub = S.avisPub !== false; d.cseul = !ctrIaFaces().length;
   // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
   if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
     ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
@@ -3813,7 +3806,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
-    if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (a === 'compte') { demandeCompte({ cm: b.dataset.cm, pour: F('Pour suivre les avis sur tes analyses.'), apres: draw }); return; }
     if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
@@ -3854,7 +3847,7 @@ async function ctrEnvoi(url, corps, vif) {
 }
 const ctrPhotoSure = async b => { try { const r = window.CallItControle && await CallItControle.verifier([{ b, r: 'libre' }], { libre: true }); return !(r && r.raison === 'image'); } catch (e) { return true; } };
 function ctrLinkImage(link, blob, lang, rr, rv) {
-  if (!link) return;
+  if (!link) return; if (window.ctrImageLien) ctrImageLien(link); // l'image à l'écran prend le lien à son tour
   // Lien laissé (avis décoché : un autre lien le remplace) : ses images des autres langues ne partent plus
   const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, b, () => main || !link.laisse);
   if (link.sent !== lang) { link.sent = lang; put(blob, lang, true).then(ok => { if (!ok) link.sent = ''; else (link.langs = link.langs || new Set()).add(lang); }); }
@@ -3943,7 +3936,7 @@ function ctrShare() {
     const lg = e.target.closest('[data-shl]'); if (lg) { if (lg.dataset.shl !== lang) { lang = lg.dataset.shl; S.shareLang = lang; saveS(); make(); } return; }
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
-    if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (b.dataset.sl === 'compte') { demandeCompte({ pour: F('Pour suivre les avis sur tes analyses.'), apres: () => maj(!link && !blob) }); return; }
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); if (link) link.laisse = true; link = null; make(); return; }
     if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer(link && link.code).then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
     if (b.dataset.sl === 'origx') { b.disabled = true; const moi = link && link.code, autres = [...ctrOrigListe().values()].filter(l => l.code !== moi).map(l => l.code); let ok = true;
@@ -4140,8 +4133,8 @@ async function ctrShareImage(lang, rr, rv, link) {
 
   const bas = N.corr && N.corr.reel ? 1262 : 1283, h1 = 90, sy = top + slotH + 110, yk = sy + h1 + 12, h2 = bas - yk;
   const bloc = (x, y, w, h) => { g.fillStyle = '#ffffff'; rr2(x, y, w, h, 18); g.fill(); };
-  /* La note CallIt! à gauche, l'état et le nombre de défauts au milieu, la cote dans cet état à droite (30/12/2026, Jérémie : « un peu vide »).
-     Cote : la même que partout, ajustée à l'état comme dans Ma collection ; datée, car l'image reste. Prix gradé pas mis : ce sont des prix demandés. */
+  /* La note CallIt! à gauche, l'état et le nombre de défauts au milieu, la valeur dans cet état à droite (30/12/2026, Jérémie : « un peu vide »).
+     La cote de partout, ajustée à l'état comme dans Ma collection, donc « estimée » (31/12/2026 : Cardmarket ne donne pas de prix par état) ; datée, car l'image reste. Prix gradé pas mis : ce sont des prix demandés. */
   const carteC = CTR.key && BYKEY.get(CTR.key), q0 = N.etat && ctrCote(carteC), enEtat = k => arrondi(q0.u * (OWN_COND_K[k] || 1));
   const cote = q0 ? '≈ ' + [...new Set([N.etat.k2, N.etat.k].map(k => ownMoney(enEtat(k))))].join(' – ') : '';
   const X2 = cote ? P + 344 : W / 2 + 12, X3 = cote ? P + 688 : W - P;
@@ -4160,7 +4153,7 @@ async function ctrShareImage(lang, rr, rv, link) {
       if (!deux) { tient(ne, l1); g.fillText(fit(ne, l1), q, y); }
       else { const bas2 = [ne, sous].filter(Boolean).join(' · '); if (tient(bas2, wd)) sous = bas2; else if (!sous) sous = ne; } }
     if (sous) { let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(sous).width > wd && fs-- > 16); g.fillStyle = muted; g.fillText(fit(sous, wd), xd, cm + 26); }
-    if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Cote'), q, y); q += g.measureText(T('Cote')).width + 10;
+    if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Estimée'), q, y); q += g.measureText(T('Estimée')).width + 10;
       g.fillStyle = ink; let fs = 26; do g.font = `700 ${fs}px ${serif}`; while (g.measureText(cote).width > xc + wc - q && fs-- > 16); g.fillText(cote, q, y);
       const quand = T('en état {0}, le {1}', N.etat.code, new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })); fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(quand).width > wc && fs-- > 16); g.fillStyle = muted; g.fillText(quand, xc, cm + 26); }
   }
@@ -4234,11 +4227,6 @@ function ctrPictoDraw(g, k, x, y, s, col) {
   else if (k === 'bords') { g.globalAlpha = .35; rr(5, 2.5, 14, 19, 2); g.globalAlpha = 1; g.lineWidth = 3; g.stroke(new Path2D('M5 6v12')); }
   else g.stroke(new Path2D('M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z'));
   g.restore();
-}
-function ctrBoth() {
-  const other = CTR.side === 'recto' ? 'verso' : 'recto', o = CTR.faces[other], ro = o && o.L && CTR.okd.has(o.img) && ctrResult(o.L, other);
-  if (!ro || ro.bad) return `<button class="btn" data-act="ctrside" data-v="${other}" style="align-self:center">${F(other === 'verso' ? 'Mesurer l’arrière' : 'Mesurer l’avant')}</button>`;
-  return '';
 }
 /* « À grader ? » : après les contours validés. Le centrage donne la note la plus haute possible ; on la met en face
    de la cote de la carte et du coût d'une note. Les prix des cartes notées et la population viendront plus tard :
@@ -4362,6 +4350,7 @@ function agSearch(v) {
 // Cote de TON exemplaire (langue et 1re édition choisies au Scanner), comme ctrCote : sans ça, « À grader ? » comparait
 // la cote anglaise (ex. Salamèche Team Rocket 50/82 : 2,30 € au lieu de 1,30 € en italien, 16/12/2026)
 function agPrix(c) {
+  if (CallItVentes.sansCote(c, CTR.first)) return null;
   const v = price(c); if (v == null || !PKM) return v;
   return v * ownLangK(c, CTR.lang) * (CTR.first && (c.f & 2) ? CTR_FIRST_K : 1);
 }
@@ -4369,6 +4358,7 @@ function agPrix(c) {
    ça vaut la peine »). Prix DEMANDÉS, pas des ventes, c'est écrit. undefined : pas de carte ; null : en cours ; false : indisponible. */
 function agEbay(c) {
   if (!c) return undefined;
+  if (!PKM && versionsDe(c) > 1) return false; // One Piece, Yu-Gi-Oh!… : les annonces PSA mélangent les versions d'un même code
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1 = CTR.first && (c.f & 2) ? '1' : '0', k = 'notes|' + c.key + '|' + m + '|' + v + ed1;
   if (!CTR_PRIX.has(k)) {
     CTR_PRIX.set(k, null);
@@ -4470,8 +4460,8 @@ function viewAGrader() {
   if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
   const A = agCalc(), { uneven, rrOk, psa, p, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
-  const q = c ? (PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) : sc ? sc.q : '';
-  const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
+  const q = c ? (PKM ? (cardName(c, 'en') || cardName(c)) + ' ' + numLabel(c) : ebayNomJeu(c)) : sc ? sc.q : '';
+  const soldL = g => c ? CallItVentes.lien(c, { lang: CTR.lang, note: 'PSA ' + g, ed1: CTR.first && !!(c.f & 2) }) : ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
   const prix = Object.values(A.aff); // « Prix selon la note » : replié sur une ligne, du plus bas au plus haut (29/12/2026, Jérémie)
@@ -4501,140 +4491,17 @@ function viewAGrader() {
   ${guideLinks([['gradation', 'Faire grader ses cartes'], ['estimer-note-psa', 'Estimer la note PSA']])}
   </div>${tabs('')}`;
 }
-// Loupe : agrandit la photo d'origine (pleine résolution) autour du trait choisi, pour le placer au pixel près
-// Mise à jour sur place (sans recharger la page) : traits, résultat, croix et loupe
+// Traits changés : mis à jour sur place quand ils sont à l'écran, avec la loupe et les notes (centrage-verifier.js)
 function ctrSoft() {
   if (!CTR.L || !document.getElementById('ctrwrap')) { render(); return; }
   document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => { const i = +el.dataset.i; el.classList.toggle('sel', i === CTR.sel); el.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; });
-  const tmp = document.createElement('div'); tmp.innerHTML = viewCentrage(parseHash().q);
-  for (const k of ['.ctr-tools', '.panel.stack']) { const n = tmp.querySelector(k), o = app.querySelector(k); if (n && o) { const v = o.querySelector('#ctrq'); const val = v && v.value; o.replaceWith(n); if (val) n.querySelector('#ctrq').value = val; } }
   ctrLoupe();
 }
-// Le trait choisi a changé : la loupe d'« Ajuster le centrage » (ctrGros) et celle de l'écran des traits (centrage-verifier.js) suivent
-function ctrLoupe() { ctrGros(); if (window.CallItVerifier) CallItVerifier.suivre(); }
-function ctrGros() {
-  const wrap = document.getElementById('ctrwrap'), lp = document.getElementById('ctrloupe'); if (!wrap || !lp || !CTR.L) return;
-  const i = CTR.sel, v = i < 4, Z = 6, ww = wrap.clientWidth, wh = wrap.clientHeight, lw = lp.clientWidth, lh = lp.clientHeight;
-  const x = v ? CTR.L[i] : (CTR.L[1] + CTR.L[2]) / 2, y = v ? (CTR.L[5] + CTR.L[6]) / 2 : CTR.L[i];
-  // La photo n'est reposée que si elle a changé : relire une image de plusieurs Mo à chaque mouvement du doigt ralentirait le glisser
-  if (lp._src !== CTR.img) { lp.style.backgroundImage = `url("${ctrSrc(CTR.img)}")`; lp._src = CTR.img; }
-  lp.style.backgroundSize = `${ww * Z}px ${wh * Z}px`;
-  lp.style.backgroundPosition = `${lw / 2 - x / 100 * ww * Z}px ${lh / 2 - y / 100 * wh * Z}px`;
-  lp.className = 'ctr-loupe ' + (v ? 'v' : 'h') + (i % 4 === 0 || i % 4 === 3 ? ' out' : ' in');
-}
-// Glisser un trait : on prend le trait le plus proche du doigt, dans le bon sens
-// Photo du centrage : un doigt déplace le trait le plus proche, deux doigts zooment et déplacent la photo
-const CTRP = new Map(); let ctrDrag = null, ctrPinch = null, ctrPan = null;
-const ctrZoomTo = (z, mx, my) => {
-  const sc = document.getElementById('ctrscroll'), wrap = document.getElementById('ctrwrap'); if (!sc || !wrap) return;
-  const oz = CTR.zoom || 1, nz = Math.max(1, Math.min(6, z)), r = sc.getBoundingClientRect();
-  const ox = mx == null ? r.width / 2 : mx - r.left, oy = my == null ? r.height / 2 : my - r.top;
-  const cx = (sc.scrollLeft + ox) / oz, cy = (sc.scrollTop + oy) / oz;
-  CTR.zoom = nz; wrap.style.width = nz * 100 + '%';
-  sc.scrollLeft = cx * nz - ox; sc.scrollTop = cy * nz - oy; CTR.sx = sc.scrollLeft; CTR.sy = sc.scrollTop;
-  const z2 = document.querySelector('[data-act="ctrzoom"] + span'); if (z2) z2.textContent = F('Zoom') + ' ×' + Math.round(nz * 10) / 10;
-};
+function ctrLoupe() { if (window.CallItVerifier) CallItVerifier.suivre(); }
 /* Défiler la page sans bouger les traits (30/11/2026, retour d'un testeur sur téléphone : « dès que je défilais, les traits
-   rouges et bleus bougeaient »). Au doigt, la photo laisse défiler la page, et un trait ne se prend que :
-   - s'il est sous le doigt (à CTR_GRAB pixels près) ;
-   - trait vertical (gauche, droite) : si le doigt part sur le côté ; vers le haut ou le bas, c'est la page qui défile ;
-   - trait horizontal (haut, bas) : si le doigt reste posé un instant (CTR_HOLD ms) avant de glisser ; sinon la page défile.
-     Le trait horizontal déjà choisi se prend tout de suite s'il est bien sous le doigt (CTR_PRISE, 25/12/2026).
-   Un simple appui choisit le trait le plus proche (pour la loupe et les flèches). À la souris, rien ne change. */
-const CTR_GRAB = 26, CTR_HOLD = 220, CTR_PRISE = 16;
-const ctrNear = (wrap, x, y) => {
-  const rc = wrap.getBoundingClientRect(), px = (x - rc.left) / rc.width * 100, py = (y - rc.top) / rc.height * 100;
-  let best = CTR.sel, dist = 1e9;
-  CTR.L.forEach((v, i) => { const dd = i < 4 ? Math.abs(v - px) * rc.width / 100 : Math.abs(v - py) * rc.height / 100; if (dd < dist) { dist = dd; best = i; } });
-  return { best, dist };
-};
-// Deux doigts : zoom de la photo, pas de la page. Trait pris : la page ne défile pas pendant qu'on le glisse.
-document.addEventListener('touchstart', e => {
-  const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L || CTR.okd.has(CTR.img)) return;
-  if (e.touches.length >= 2 && e.cancelable) e.preventDefault();
-}, { passive: false });
-document.addEventListener('touchmove', e => {
-  if (!e.cancelable || !CTR.L) return;
-  if ((ctrDrag && (ctrDrag.armed || ctrDrag.pris)) || (ctrPinch && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
-}, { passive: false });
-document.addEventListener('pointerdown', e => {
-  const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L) return;
-  const locked = CTR.okd.has(CTR.img); // contours validés : les traits ne bougent plus (« Modifier les contours » les débloque)
-  const touch = e.pointerType === 'touch';
-  if (!locked && !touch) e.preventDefault(); CTRP.set(e.pointerId, [e.clientX, e.clientY]);
-  if (CTRP.size === 2) {
-    if (ctrDrag) { CTR.L[ctrDrag.i] = ctrDrag.v0; const el = wrap.querySelector(`[data-i="${ctrDrag.i}"]`); if (el) el.style[ctrDrag.i < 4 ? 'left' : 'top'] = ctrDrag.v0 + '%'; ctrDrag = null; wrap.classList.remove('ctr-bouge'); }
-    const [a, b] = [...CTRP.values()], sc = document.getElementById('ctrscroll');
-    ctrPinch = { d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: CTR.zoom || 1, m0: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s0: [sc.scrollLeft, sc.scrollTop] };
-    return;
-  }
-  if (CTRP.size > 2 || ctrPinch || locked) return;
-  const { best, dist } = ctrNear(wrap, e.clientX, e.clientY);
-  // Au doigt : rien ne bouge encore ; le premier mouvement dit si on prend le trait ou si on fait défiler la page
-  if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, pris: best > 3 && best === CTR.sel && dist <= CTR_PRISE, t0: e.timeStamp }; return; }
-  // Photo agrandie, souris loin de tout trait : on la déplace (26/12/2026)
-  if ((CTR.zoom || 1) > 1.01 && dist > CTR_GRAB) { const sc = document.getElementById('ctrscroll'); ctrPan = { id: e.pointerId, x: e.clientX, y: e.clientY, s: [sc.scrollLeft, sc.scrollTop] }; wrap.classList.add('ctr-pan'); return; }
-  CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, armed: true };
-  wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); wrap.classList.add('ctr-bouge'); ctrLoupe();
-});
-document.addEventListener('pointermove', e => {
-  if (!CTRP.has(e.pointerId)) return;
-  CTRP.set(e.pointerId, [e.clientX, e.clientY]);
-  const wrap = document.getElementById('ctrwrap'); if (!wrap) return;
-  if (ctrPinch && CTRP.size >= 2) {
-    const [a, b] = [...CTRP.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sc = document.getElementById('ctrscroll');
-    sc.scrollLeft = ctrPinch.s0[0] - (m[0] - ctrPinch.m0[0]); sc.scrollTop = ctrPinch.s0[1] - (m[1] - ctrPinch.m0[1]);
-    ctrZoomTo(ctrPinch.z0 * d / ctrPinch.d0, m[0], m[1]);
-    const nz = CTR.zoom; ctrPinch.z0 = nz; ctrPinch.d0 = d; ctrPinch.m0 = m; ctrPinch.s0 = [sc.scrollLeft, sc.scrollTop];
-    return;
-  }
-  if (ctrPan && ctrPan.id === e.pointerId) { const sc = document.getElementById('ctrscroll'); sc.scrollLeft = ctrPan.s[0] - (e.clientX - ctrPan.x); sc.scrollTop = ctrPan.s[1] - (e.clientY - ctrPan.y); return; }
-  if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
-  if (ctrDrag.tap) {
-    const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
-    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
-    if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
-    ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
-    wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); wrap.classList.add('ctr-bouge'); ctrLoupe();
-  }
-  if (!ctrDrag.moved && Math.hypot(e.clientX - ctrDrag.x0, e.clientY - ctrDrag.y0) < 3) return;
-  ctrDrag.moved = true;
-  const rc = wrap.getBoundingClientRect(), i = ctrDrag.i, x = (e.clientX - rc.left) / rc.width * 100, y = (e.clientY - rc.top) / rc.height * 100;
-  CTR.L[i] = Math.max(0, Math.min(100, i < 4 ? x : y));
-  const el = wrap.querySelector(`[data-i="${i}"]`); if (el) el.style[i < 4 ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
-});
-// La petite vue zoomée se règle aussi au doigt : le trait choisi bouge finement (6 fois moins vite)
-let ctrLp = null;
-document.addEventListener('pointerdown', e => {
-  const lp = e.target.closest && e.target.closest('#ctrloupe'); if (!lp || !CTR.L) return;
-  e.preventDefault(); const wrap = document.getElementById('ctrwrap'); if (!wrap) return;
-  ctrLp = { id: e.pointerId, x0: e.clientX, y0: e.clientY, v0: CTR.L[CTR.sel], w: wrap.clientWidth * 6, h: wrap.clientHeight * 6 };
-});
-document.addEventListener('pointermove', e => {
-  if (!ctrLp || ctrLp.id !== e.pointerId) return; const i = CTR.sel, v = i < 4;
-  CTR.L[i] = Math.max(0, Math.min(100, ctrLp.v0 + (v ? (e.clientX - ctrLp.x0) / ctrLp.w : (e.clientY - ctrLp.y0) / ctrLp.h) * 100));
-  const el = document.querySelector(`#ctrwrap [data-i="${i}"]`); if (el) el.style[v ? 'left' : 'top'] = CTR.L[i] + '%'; ctrLoupe();
-});
-const ctrLpUp = e => {
-  if (!ctrLp || ctrLp.id !== e.pointerId) return;
-  // La page a défilé (loupe d'un trait vertical : le doigt peut monter ou descendre pour défiler) : le trait revient où il était
-  if (e.type === 'pointercancel') { CTR.L[CTR.sel] = ctrLp.v0; ctrLp = null; ctrSoft(); return; }
-  ctrLp = null; render();
-};
-document.addEventListener('pointerup', ctrLpUp); document.addEventListener('pointercancel', ctrLpUp);
-const ctrUp = e => {
-  if (!CTRP.has(e.pointerId)) return; CTRP.delete(e.pointerId);
-  if (ctrPan && ctrPan.id === e.pointerId) { ctrPan = null; const w = document.getElementById('ctrwrap'); if (w) w.classList.remove('ctr-pan'); return; }
-  if (ctrPinch) { if (CTRP.size === 0) ctrPinch = null; return; }
-  if (ctrDrag && ctrDrag.id === e.pointerId) {
-    const d = ctrDrag, wr = document.getElementById('ctrwrap'); ctrDrag = null; if (wr) wr.classList.remove('ctr-bouge');
-    if (d.tap) { if (e.type === 'pointerup' && !d.moved && CTR.sel !== d.i) { CTR.sel = d.i; ctrSoft(); } return; } // simple appui : choisir le trait
-    if (e.type === 'pointercancel' && !d.moved) { CTR.L[d.i] = d.v0; ctrSoft(); return; } // geste repris par le navigateur : le trait reste où il était
-    render();
-  }
-};
-document.addEventListener('pointerup', ctrUp); document.addEventListener('pointercancel', ctrUp);
-document.addEventListener('scroll', e => { if (e.target && e.target.id === 'ctrscroll') { CTR.sx = e.target.scrollLeft; CTR.sy = e.target.scrollTop; } }, true);
+   rouges et bleus bougeaient ») : au doigt, un trait du haut ou du bas ne se prend qu'après ce temps posé, en ms ; sinon la page
+   défile (centrage-verifier.js, et le cadre de redresse.js). */
+const CTR_HOLD = 220;
 function authGuide(c) {
   const tips = [...AUTH_TIPS.common, ...(AUTH_TIPS[GAME] || []), ...(isVintage(c) ? AUTH_TIPS.pkmVintage : []), AUTH_TIPS.graded];
   const size = GI.size || '63 × 88 mm';
@@ -5649,7 +5516,7 @@ function viewSearch(params) {
     const vis = [], hid = [];
     const qn = norm((fx ? fx.q : params.get('q') || '').trim()), named = c => qn && c.langs.length === 1 && (norm(cardName(c)) === qn || norm(c.n.en || '') === qn || norm(NAME_ALIAS[c.n.en] || '') === qn);
     for (const c of res) (isHidden(c) && !named(c) ? hid : vis).push(c);
-    if (!ES && S.sort === 'pert' && IMGS) { const a = vis.filter(hasImg), b = vis.filter(c => !hasImg(c)); vis.length = 0; vis.push(...a, ...b); } // cartes avec image d'abord
+    if (!ES && S.sort === 'pert' && IMGS) { const rg = new Map(vis.map(c => [c, (isHidden(c) ? 2 : 0) + (hasImg(c) ? 0 : 1)])); vis.sort((a, b) => rg.get(a) - rg.get(b)); } // cartes avec image d'abord, celles d'une langue masquée à la fin
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
     window.CallItListe = { page: location.hash, cles: () => all.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
@@ -5712,8 +5579,8 @@ function fixNote(q, fx) {
 }
 // Rien du tout, même en corrigeant : jamais un cul-de-sac, on propose d'autres façons de trouver la carte
 function noResult(q) {
-  const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : []; // les noms dans la langue de l'appli (24/12/2026)
-  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
+  const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : [], ex = PKM ? null : BYKEY.get(CARTE_EX[GAME]); // les noms dans la langue de l'appli (24/12/2026) ; le numéro d'exemple, celui du jeu ouvert
+  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${ex ? F('Essaie le nom, le nom anglais ou le numéro de la carte ({0}).', esc(numLabel(ex))) : F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
   <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>${autresJeuxRow(q)}
   ${ideas.length ? `<div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div>` : ''}</div></div>`;
 }
@@ -6205,9 +6072,7 @@ async function scanCloser(file, st, base) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const west = WEST_WORDS.test(norm(base));
   const jaP = west ? null : getOcrJa(); if (jaP) jaP.catch(() => {}); // le lecteur japonais se charge pendant les autres lectures
-  const url = URL.createObjectURL(file); let card = null;
-  try { const img = await ld(url), R = window.CallItRedresse, det = R && R.detectCorners(img); if (det && det.ok) card = await ld(R.warp(img, det.q, 0, 1600)); }
-  catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
+  let card = null; try { card = await carteDroite(file); } catch (e) { card = null; }
   // Bande de la carte redressée, de y0 à y1 (en part de sa hauteur), agrandie à la largeur voulue
   const cut = (y0, y1, width, filter) => { const W = card.naturalWidth, H = card.naturalHeight, k = width / W, c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.max(8, Math.round((y1 - y0) * H * k)); const g = c.getContext('2d'); g.filter = filter; g.drawImage(card, 0, y0 * H, W, (y1 - y0) * H, 0, 0, c.width, c.height); return c; };
   const F14 = 'grayscale(1) contrast(1.4)', steps = [];
@@ -6700,15 +6565,12 @@ function carteDroite(file, souple) {
 async function redresserCarte(file, souple) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
-  const url = URL.createObjectURL(file); let card = null;
+  // Outil commun (redresse.js carteDe) : coins validés au calage (file.callitQ), sinon contour et sens trouvés une seule fois par photo
   try {
-    const img = await ld(url), d = file.callitQ ? null : R.detectCorners(img); let q = file.callitQ || (d && d.ok ? d.q : null); // callitQ : coins validés au calage
-    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
-    // carte trouvée trop courte (barre brillante prise pour le bas) : le numéro, en bas, serait coupé (empreinte.js)
-    if (q && !file.callitQ && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
-    if (q) card = await ld(R.warp(img, q, 0, 1400));
-  } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
-  return card;
+    const c = await R.carteDe(file); let q = c.ok ? c.q : null;
+    if (!q && souple) { const f = R.reperer(c.im); if (f.ok) q = debout(c.im, f.q); }
+    return q ? await ld(R.warp(c.im, q, 0, 1400)) : null;
+  } catch (e) { return null; }
 }
 // Le petit cadre « CRI FR » de cette photo, lu une seule fois par photo
 const CADRES = new WeakMap(), CADRES_LUS = new WeakMap();
@@ -7801,7 +7663,8 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+      const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     // Personne n'est connecté, ou c'est toujours la même personne : rien n'a changé à l'écran (30/12/2026, l'accueil était redessiné deux fois pour rien)
@@ -7886,20 +7749,66 @@ async function syncNow(full) {
   syncing = false; render();
 }
 const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deletedIds', deletedIds); };
-// « Me connecter » (30/11/2026) : le lien ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+// « Me connecter » (30/11/2026) : ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+// Rend '' quand l'e-mail est parti, sinon la raison (compteErreur) : « attends » = un code vient de partir à cette adresse, « plein » = trop d'e-mails
+// ou panne chez nous, « hors » = pas de réseau, « rate » = adresse refusée
 async function sendMagicLink(email, connecter) {
-  const c = await supa(); if (!c) return;
+  const c = await supa().catch(() => null); if (!c) return 'hors';
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
-  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { acctSent = ''; acctInconnu = email; render(); return; }
-  toast(error ? 'Envoi impossible : vérifie l’adresse' : 'Lien envoyé ! Ouvre ton e-mail sur cet appareil');
-  if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
+  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
+  if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
+  save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); return '';
+}
+/* Code reçu par e-mail (31/12/2026, Jérémie : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
+   l'a demandé, dans Réglages ou dans la feuille posée sur la page (feuilleCompte, social.js). Le bouton de l'e-mail marche toujours.
+   L'adresse est gardée une heure, comme le code : la page peut être rechargée pendant qu'on lit ses e-mails. */
+const codePour = () => { const a = me ? null : load('codeAttente', null); return a && Date.now() - a.t < 36e5 ? a.e : ''; };
+const codeOublie = () => { codeTape = ''; if (load('codeAttente', null)) save('codeAttente', null); };
+let codeTape = ''; // chiffres déjà tapés : gardés si l'écran est redessiné
+const CODE_LONG = 8; // chiffres du code (Supabase, « Email OTP length ») : tapé ou collé en entier, il part sans toucher le bouton
+document.addEventListener('input', e => {
+  const f = e.target.name === 'code' && e.target.closest('.cpt-code'); if (!f) return;
+  codeTape = e.target.value; if (codeTape.replace(/\D/g, '').length === CODE_LONG && !f.querySelector('.btn.primary').disabled) compteValider(f);
+});
+const codeVise = () => { const x = document.querySelector('dialog[open] .cpt-code input') || document.querySelector('.cpt-code input'); if (x) x.focus(); };
+const codeDit = t => { const x = document.querySelector('dialog[open] .cpt-err') || document.querySelector('.cpt-err'); if (x) x.textContent = t; };
+const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
+function compteCode(em) {
+  return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><div><b class="atouts-t">${F('Regarde tes e-mails')}</b><div class="small">${F('Code envoyé à {0}.', `<b data-noi18n>${esc(em)}</b>`)} ${F('Pense à regarder dans les indésirables.')}</div></div>
+    <div class="row" style="gap:8px"><input class="fld num" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="14" value="${esc(codeTape)}" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
+    <div class="cpt-err small" role="status"></div>
+    <div class="row" style="gap:8px 24px;flex-wrap:wrap"><button type="button" class="linkbtn" data-act="cptrenvoi">${F('Renvoyer un code')}</button><button type="button" class="linkbtn" data-act="cptadresse">${F('Changer d’adresse')}</button></div></form>`;
+}
+async function compteValider(f) {
+  const code = f.code.value.replace(/\D/g, ''), b = f.querySelector('.btn.primary');
+  if (code.length < 6) { codeDit(F('Tape les chiffres reçus par e-mail.')); f.code.focus(); return; }
+  // Dans une feuille : la page dessous reste, on n'ira nulle part une fois connecté
+  const ret = load('retourConnexion', ''), ici = !!f.closest('dialog'); if (ici) save('retourConnexion', '');
+  b.disabled = true; codeDit('');
+  const c = await supa().catch(() => null), r = c ? await c.auth.verifyOtp({ email: f.dataset.em, token: code, type: 'email' }).catch(e => ({ error: e })) : { error: {} };
+  if (!r.error) return; // la suite part de onAuthStateChange : la feuille se ferme, ou Réglages montre le compte
+  if (ici) save('retourConnexion', ret);
+  const n = r.error.status || 0; b.disabled = false; if (f.isConnected) f.code.select();
+  codeDit(F(n === 429 ? 'Trop d’essais. Attends quelques minutes.' : n >= 400 && n < 500 ? 'Ce code ne marche pas. Vérifie-le, ou demande un nouveau code.' : 'Pas de connexion. Réessaie.'));
+}
+/* Demander un compte sans quitter la page (31/12/2026, Jérémie : « c'est génial je valide ») : une feuille par-dessus, puis la suite repart d'elle-même.
+   o : pour = la raison en une ligne, apres = la suite, retour = la page rouverte par le bouton de l'e-mail, cm = « connecter » si c'est ce bouton.
+   La feuille est dans social.js ; pas encore chargée : Réglages, comme avant */
+function demandeCompte(o) {
+  if (window.CallItSocial && CallItSocial.compte) return CallItSocial.compte({ pour: '', ...o });
+  save('retourConnexion', o.retour || location.hash); acctMode = o.cm || 'creer'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages';
 }
 let acctTesteur = ''; // « ios » ou « android » si la case du test était cochée à l'envoi (pour le dire dans la confirmation)
 let acctOuvert = false; // Réglages : bloc du compte déplié (06/12/2026)
-let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
-// Boutons « Créer mon compte » / « Me connecter » partout dans l'appli (data-cm) : Réglages s'ouvre sur le bloc du compte, avec ce choix en vert
-// (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
-document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"]'); if (el) { acctMode = el.dataset.cm; acctVoir = true; acctInconnu = ''; } }, true);
+let acctAdresse = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
+// Liens « Créer mon compte » / « Me connecter » partout dans l'appli : la même feuille (demandeCompte), avec ce choix en vert ; data-pour = la raison.
+// Sur Réglages, le bloc du compte s'ouvre sur place. (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"],a[href^="#/reglages?compte="]'); if (!el) return;
+  const cm = el.dataset.cm || el.getAttribute('href').split('=')[1];
+  if (!me && el.matches('a[href^="#/reglages"]') && !location.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
+  acctMode = cm; acctVoir = true; acctInconnu = '';
+}, true);
 // Case « M'inscrire aussi au test de l'appli » sous l'adresse du compte (01/12/2026, Jérémie) : pas dans l'appli téléphone
 // (déjà installée), ni si cette adresse est déjà inscrite pour ce téléphone
 function testerCase() {
@@ -7920,13 +7829,14 @@ function accountPanel() {
   const cx = acctMode === 'connecter';
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
   // Réglages (06/12/2026) : replié en une ligne tant qu'on ne l'a pas demandé, pour voir tout de suite les réglages
-  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !acctSent && !acctInconnu;
+  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
   if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
+  const em = codePour();
+  if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}${acctTesteur ? `<div class="note">${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? 'On t’envoie aussi le lien du test iPhone par e-mail.' : 'Tu es aussi sur la liste d’attente de l’appli iPhone.') : 'Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.'}</div>` : ''}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
-    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un lien par e‑mail suffit.</div>
-    ${acctSent ? `<div class="note">Lien envoyé à <b>${esc(acctSent)}</b>. Ouvre l’e-mail et touche le lien : tu reviens ici avec ton compte ouvert. Pense à regarder dans les indésirables.${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? ' <span>On t’envoie aussi le lien du test iPhone par e-mail.</span>' : ' <span>Tu es aussi sur la liste d’attente de l’appli iPhone.</span>') : acctTesteur ? ' <span>Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.</span>' : ''}</div>` : ''}
+    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un code par e‑mail suffit.</div>
     ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}
-    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctSent || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
+    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctAdresse || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
 
 }
@@ -7961,7 +7871,7 @@ function viewStats() {
   const msg = t => head + `<div class="pad" style="margin-top:8px"><div class="note">${t}</div></div>`;
   if (!acctReady()) return msg('Les comptes ne sont pas encore ouverts.');
   if (!sb) { supa().then(render); return msg('Chargement…'); }
-  if (!me) return head + `<div class="pad" style="margin-top:8px"><div class="note">Connecte-toi avec ton adresse e-mail pour voir les chiffres. Tu reçois un lien : ouvre-le sur cet appareil, tu reviens ici.</div></div>` + accountPanel();
+  if (!me) return head + `<div class="pad" style="margin-top:8px"><div class="note">Connecte-toi avec ton adresse e-mail pour voir les chiffres.</div></div>` + accountPanel();
   if (statsErr === 'refus') return msg('Cette page est réservée.');
   if (statsErr) return msg('Chiffres indisponibles pour le moment. <a href="#" data-act="statsreload">Réessayer</a>');
   if (!STATS) { loadStats(); return msg('Chargement des chiffres…'); }
@@ -8034,7 +7944,7 @@ function viewGratuit() {
   const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows = [
     ['green', ic('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'), 'Les liens partenaires', 'Quand tu achètes sur eBay ou Amazon par un lien marqué « lien partenaire », le site nous reverse une petite commission. Tu paies exactement le même prix.'],
-    ['calme:#0a5a7a', ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 7 0"/>'), 'Tout le monde est montré', 'On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non, et jamais dans l’ordre de la commission.'],
+    ['calme:#0a5a7a', ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 7 0"/>'), 'Tout le monde est montré', 'On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non.'],
     ['calme:#6b4fa3', ic('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'), 'Tes données restent à toi', 'On ne vend jamais tes données, ta collection ni tes envies. Pas de publicité ciblée. <a href="#/confidentialite">Données personnelles</a>'],
     ['calme:#b07a0c', ic('<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>'), 'Les analyses de carte', 'Chaque analyse nous coûte un peu. Des crédits sont offerts chaque mois à tous les comptes ; une formule Pro, facultative, viendra plus tard pour ceux qui en font beaucoup.'],
   ];
@@ -8055,9 +7965,10 @@ function viewPrivacy() {
   <h2 class="h2">Avec un compte gratuit</h2><p>Données gardées : ton adresse e-mail (pour te connecter par lien), et ta collection (cartes, scellés, langue, état, prix payé, date, note). Elles servent seulement à synchroniser ta collection entre tes appareils.</p>
   <p>Hébergement : Supabase, sur des serveurs situés dans l’Union européenne. Chaque compte ne peut lire que ses propres données (règles de sécurité de la base).</p>
   <p>Durée : tant que ton compte existe. Le bouton « Supprimer mon compte » efface immédiatement ton compte et toute ta collection en ligne.</p>
+  <h2 class="h2">Photos de tes cartes</h2><p>Le scan et la mesure du centrage lisent ta photo directement sur ton appareil : sans compte, elle n’est envoyée nulle part pour cette lecture.</p><p>Avec un compte, certaines fonctions envoient une image à Anthropic, une société américaine dont l’IA lit la carte : l’Analyse complète, les questions sur ta carte, « Lire la carte » après un scan, « Recadrer » quand l’appli ne trouve pas la carte, et le Mode Live, qui envoie tout l’onglet que tu montres. CallIt! n’en garde pas de copie, sauf si tu choisis de la sauvegarder ou de la partager.</p>
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
   <h2 class="h2">Sauvegarder une analyse</h2><p>Si tu touches « Sauvegarder », les photos de la carte, les mesures, l’analyse et tes corrections sont gardées dans ton compte (tes 50 dernières analyses, avec celles que tu partages). Toi seul peux les ouvrir : il n’y a pas de lien public. Sans compte, elles attendent sur ton appareil et partent quand tu te connectes. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Analyse partagée par un lien : toute personne qui a le lien peut en sauvegarder une copie dans son compte (photos recadrées sur la carte, mesures, défauts et corrections). Cette copie reste dans son compte, même si tu effaces ton lien.</p>
-  <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
+  <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », ou si tu copies l’image ou le lien de ton centrage, l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
   <h2 class="h2">Partager ma liste de cadeaux</h2><p>Si tu partages tes envies, on garde le prénom que tu écris, le nom du dossier, les cartes que tu veux, tes Pokémon préférés, les illustrateurs que tu suis et les cartes que tu possèdes déjà parmi celles-là. Toute personne qui a le lien peut les voir. Le lien suit ta liste, s’efface avec « Arrêter », et au plus tard un an après sa dernière mise à jour. Tes proches n’ont pas de compte à créer : un numéro au hasard, gardé sur leur appareil, retient seulement ce qu’ils offrent. S’ils écrivent leur prénom, les autres proches le voient, pas toi. Le code postal d’un proche est envoyé à OpenStreetMap pour trouver les boutiques, et jamais conservé.</p>
   <h2 class="h2">En voyage (boutiques de cartes)</h2><p>Pour trouver les boutiques autour d’une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Tes étiquettes et ton passeport restent sur ton appareil. CallIt! n’enregistre que des commerces, jamais l’adresse d’un particulier.</p>
   <h2 class="h2">Devenir testeur de l’appli</h2><p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone), ton pays et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
@@ -8066,7 +7977,7 @@ function viewPrivacy() {
   <p>Règles : pas d’insulte, de harcèlement, de contenu choquant, d’arnaque, ni d’adresse, de téléphone, d’e-mail ou de lien (refusés automatiquement). Chacun peut signaler une publication, un commentaire, une salle ou un profil. Après 3 signalements, le contenu est masqué en attendant notre décision ; nous pouvons le retirer et suspendre un compte. Si ton contenu est retiré, écris-nous pour en connaître la raison ou contester : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
   <p>Durée : tant que la publication ou ton compte existe. Supprimer une publication efface ses photos, ses votes et ses commentaires ; supprimer ton compte efface tout.</p>
   <h2 class="h2">Services tiers</h2><p>Images des cartes : TCGdex, pokemontcg.io et CardCorpus (cardcorpus.com, licence CC BY 4.0) (ton navigateur les charge directement). Prix : fichiers publics de Cardmarket. Taux de change : Banque centrale européenne. Les liens vers Cardmarket ou eBay ouvrent leur site, avec leurs propres règles. Tout lien partenaire est signalé.</p>
-  <h2 class="h2">Responsable</h2><p>L’éditeur de CallIt!. Contact : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+  <h2 class="h2">Responsable</h2><p>CallIt! est édité par Jérémie Blevin. Contact : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
   <p class="small">Mise à jour : ${new Date('2026-12-31').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>${tabs('')}`;
 }
 
@@ -8374,7 +8285,26 @@ function priceSection(c) {
    qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas.
    Promo d'événement sans fiche Cardmarket (Pikachu Illustrator…) : pas de résumé des prix, les moins chères sont des
    reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
-const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
+const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : ebayNomJeu(c);
+/* Autres jeux (31/12/2026, revue des parcours) : personne n'écrit sur eBay le repère de version de la base. « Luffy OP05-119 p2 » ne donnait aucune
+   annonce, et « Luffy OP05-119 », la carte à 4 €, montrait ses versions à 80 et 3 600 €. La version ordinaire se cherche sans les mots des versions
+   spéciales (« -manga »), une spéciale avec l'un d'eux (entre parenthèses), une rareté de Yu-Gi-Oh! par son nom. 100 caractères au plus pour eBay. */
+const codeNu = c => String(c.num).split(/[ _]/)[0];
+let CODES_N = null;
+const versionsDe = c => { if (!CODES_N || CODES_N.c !== CARDS) { const n = new Map(); for (const x of CARDS) { const k = codeNu(x); if (/[a-z]/i.test(k)) n.set(k, (n.get(k) || 0) + 1); } CODES_N = { c: CARDS, n }; } return CODES_N.n.get(codeNu(c)) || 1; };
+const MOTS_VERSION = ['alt', 'parallel', 'manga', 'alternate', 'SP', 'parallele', 'anniversary'], ART_FAB = { EA: 'Extended Art', FA: 'Full Art', AA: 'Alternate Art' };
+const speciale = c => (GAME === 'op' || GAME === 'gun') && /[ _]p\d/.test(c.num);
+// Les vendeurs n'écrivent pas toujours la version : une annonce non gradée à plus de 6 fois la cote (ou 25 € de plus), ou à moins du sixième, en montre une autre
+const autreVersion = (c, cote, v) => !PKM && !!c && cote > 0 && v != null && versionsDe(c) > 1 && (v > Math.max(6 * cote, cote + 25) || v < cote / 6); // en euros
+function ebayNomJeu(c) {
+  const nom = c.n.en || cardName(c), v = String(c.num).slice(codeNu(c).length + 1), rar = (DB.rars || [])[c.r] || '', q = nom + ' ' + codeNu(c);
+  if (GAME === 'mtg') return nom + ' ' + c.num + ' ' + c.set.name.en;
+  if (GAME === 'ygo') return v && /rare|common|print|foil/i.test(rar) ? q + ' ' + rar : q;
+  if (GAME === 'fab') return q.replace(/ \((Red|Yellow|Blue)\) /, ' ') + (ART_FAB[v.split(' ')[0]] ? ' ' + ART_FAB[v.split(' ')[0]] : ''); // la couleur est déjà dans le numéro
+  if (GAME !== 'op' && GAME !== 'gun' && GAME !== 'dg') return nom + ' ' + c.num;
+  if (speciale(c)) { const m = MOTS_VERSION.slice(); while (m.length > 1 && (q + ' (' + m.join(', ') + ')').length > 100) m.pop(); return q + ' (' + m.join(', ') + ')'; }
+  return versionsDe(c) > 1 || GAME === 'dg' ? MOTS_VERSION.reduce((t, w) => (t.length + w.length > 97 ? t : t + ' -' + w), q) : q;
+}
 function ebayNomPkm(c, l) {
   const nom = nomVente(c, l), num = c.nn ? '' : numLabel(c);
   if (latin(nom)) return nom + (num ? ' ' + num : '');
@@ -8415,7 +8345,7 @@ function nomsTraduits(c) {
   return o && Object.keys(o).length ? o : null;
 }
 const ebayApiQuery = c => {
-  if (!PKM) return ebayQuery(c);
+  if (!PKM) return speciale(c) ? (c.n.en || cardName(c)) + ' ' + c.num : ebayQuery(c); // version spéciale : aucun prix affiché, on ne sait pas de laquelle parle l'annonce
   let latins = EB_LANGS.map(l => c.n && c.n[l]).filter(Boolean);
   if (!latins.length) {
     const o = nomsTraduits(c); if (o) latins = EB_LANGS.map(l => o[l]).filter(Boolean);
@@ -8446,7 +8376,7 @@ const ebayEnchere = en => { const l = ebayLink(en.url); return `<a class="fc-enc
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
       <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 || (!en.encheres && UI !== 'fr') ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(ebayAvis(en.vendeur)) : ''}</span></span>
       <span class="fc-ench-p"><b>${esc(prixEn(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', prixEn(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
-const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
+const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr(l.length > 1 ? 'finissent bientôt' : 'finit bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang + '|' + box.dataset.v;
@@ -8460,9 +8390,11 @@ async function loadEbay() {
   // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
   const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
-  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : 'ZH') + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
+  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : `<i class="lg-pic" aria-hidden="true">${LANG_FLAG['zh-cn'].replace('简', '中')}</i>`) + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
-  const ex = d.exemple && ebayLink(d.exemple.url);
+  const c0 = BYKEY.get(box.dataset.key), pasElle = (v, dev) => autreVersion(c0, c0 && price(c0), enEur(v, dev));
+  if (c0 && !PKM) d = { ...d, exemple: d.exemple && !pasElle(d.exemple.prix, cur) ? d.exemple : null, liste: (d.liste || []).filter(x => !pasElle(x.prix, cur)), ailleurs: (d.ailleurs || []).filter(x => !pasElle(x.prix, x.devise)) };
+  const ex = (d.exemple || d.exempleGradee) && ebayLink((d.exemple || d.exempleGradee).url);
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
   const ici = d.exemple ? enEur(d.exemple.prix, cur) : null;
   const loin = (d.ailleurs || []).map(a => ({ ...a, e: enEur(a.prix, a.devise) })).filter(a => a.e != null && (ici == null || a.e < ici * 0.97)).sort((a, b) => a.e - b.e)[0];
@@ -8475,7 +8407,7 @@ async function loadEbay() {
       <span class="small fc-ebay-lib">${pic || ''}<span>${esc(lib)}</span></span>
       <span class="fc-ebay-ph">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}${o.vendeur ? `<span class="fc-ebay-avis">${esc(ebayAvis(o.vendeur))}</span>` : ''}</span>
       <b>${esc(prixEn(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
-  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', prixEn(b.med, cur)) : ''),
+  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 && !pasElle(b.med, cur) ? F('en général {0}', prixEn(b.med, cur)) : ''),
     tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', prixEn(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
   const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
@@ -8524,7 +8456,7 @@ function gradeesBloc(d) {
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
   // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
   const riche = notes.some(n => p[n].moy != null);
-  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), cote = cc ? price(cc) : null; // cote en euros
+  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), melange = !!cc && !PKM && versionsDe(cc) > 1, cote = cc && !melange ? price(cc) : null; // cote en euros ; One Piece… : des notes de toutes les versions, rien à comparer à la cote de celle-ci (« ×187 »)
   const coteD = cote ? (d.devise === 'EUR' ? cote : rate(d.devise) ? cote * rate(d.devise) : null) : null; // dans la devise de l'eBay
   const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
   const pts = riche ? [...(coteD ? [[tr('Cote'), coteD, 0]] : []), ...[8, 9, 10, 'bl'].filter(n => p[n]).map(n => [n === 'bl' ? 'BL' : String(n), moyN(n), 1])] : [];
@@ -8546,10 +8478,10 @@ function gradeesBloc(d) {
     return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', mR(o.min)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
   const lk = notes.length ? ebayLink(p[notes[0]].url) : { partner: false };
   // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande de Jérémie, 12/12/2026) ; on ne les lit pas, on y renvoie
-  const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduL = notes.length && qv && qv.q ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(qv.q + ' PSA')}&LH_Sold=1&LH_Complete=1`) : null;
+  const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduC = qv && BYKEY.get(qv.key), venduL = notes.length && venduC ? CallItVentes.lien(venduC, { note: 'PSA' }) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
-  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
-    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(!riche ? 'Sur eBay' : melange ? 'Toutes versions, prix demandé' : 'Prix moyen demandé'))}</span>`}</div>
+    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA 8, 9 ou 10 pour l’instant.'))}</div>`}
     <div class="fc-grad-pied"><span class="small">${esc(tr(riche ? 'Prix moyens demandés, pas des ventes.' : 'Prix actuels, pas des ventes.'))}${riche && cote ? ' ' + esc(tr('×10 = dix fois la cote.')) : ''}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><span class="fc-grad-liens">${venduL ? `<a class="fc-grad-psa" href="${esc(venduL.url)}" ${rel(venduL)}>${esc(tr('Ventes PSA sur eBay'))} ↗</a>` : ''}<a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></span></div>`;
   box.hidden = false;
 }
@@ -8568,7 +8500,7 @@ function enviesEbay(garde, max = 12) {
   return l;
 }
 function ligneEbay({ x, k }) {
-  const d = EBAY_ANN.get(k), o = d && d.exemple, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
+  const d = EBAY_ANN.get(k), c = BYKEY.get(x.key), o0 = d && d.exemple, o = o0 && !autreVersion(c, c && price(c), enEur(o0.prix, d.devise)) ? o0 : null, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
   return `<span class="wish-ebay${ok ? ' ok' : ''}" data-id="${esc(x.id)}">${o ? esc(F('eBay dès {0}', prixEn(o.prix, d.devise))) : '&nbsp;'}</span>`;
 }
 let enviesRun = null; // la dernière lecture lancée : un nouvel affichage la reprend, sans demander deux fois la même chose
@@ -9530,9 +9462,18 @@ function fichePrice(c) {
   const fc = ficheCote(c), pr = fc.pr;
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="fc-vide" aria-hidden="true">–</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div></div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c); // sans évolution, la pastille reste à sa place et le dit : même hauteur d'une carte à l'autre
-  const pill = !dl ? `<span class="fc-pill">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${F('sur {0} jours', moversJours())}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
-  const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div>${pill}</div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
+  // « sur 30 jours » se raccourcit (« en 30 j », data-c) quand « La tienne » ne lui laisse pas la place, sur les petits téléphones
+  const pill = !dl ? `<span class="fc-pill vide">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak ? 'doux' : !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}" data-c=" ${F('en {0} j', moversJours())}">${dl.d > 0 ? '+' : ''}${dl.d} %<span class="fc-j"> ${F('sur {0} jours', moversJours())}</span>${dl.weak ? `<span class="fc-ac"> · ${tr('à confirmer')}</span>` : ''}</span>`;
+  const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : c.f & 2 ? 'Cote Cardmarket, toutes éditions et langues' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
+  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div><div class="fc-evo">${laTienne(c)}<div class="fc-ev">${pill}</div></div></div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
+}
+/* « La tienne 🇫🇷 NM : 133 € » : la cote mélange toutes les langues ; la mienne tient compte de sa langue et de son état, comme dans Ma collection.
+   Les deux sont écrits, sinon on ne comprend pas pourquoi les valeurs diffèrent (Jérémie, 31/12/2026). Rien si c'est la même valeur. */
+function laTienne(c) {
+  const l = collection.filter(it => it.key === c.key), v = l.map(it => ownValue(it, c)); if (!l.length || !v.every(Boolean)) return '';
+  const n = l.reduce((t, it) => t + (it.qty || 1), 0), tot = `<b class="num">${ownMoney(v.reduce((t, x, i) => t + x.u * (l[i].qty || 1), 0))}</b>`, it = l[0];
+  if (n > 1) return `<button type="button" class="fc-tienne" data-act="fcmiens">${F('Tes {0} cartes : {1}', n, tot)}</button>`;
+  return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${F('La tienne {0} : {1}', langueH(it.lang) + ' ' + esc(it.grader ? it.grader + ' ' + (it.grade || '') : it.cond).trim() + (it.rev ? ' reverse' : ''), tot)}</button>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
@@ -9558,6 +9499,7 @@ function ficheAjoutMaj(c) {
   const on = collection.some(it => it.key === c.key);
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = ajoutTitre(on); b.setAttribute('aria-label', ajoutTitre(on));
   if (m) m.innerHTML = mesExemplaires(c);
+  const evo = app.querySelector('.fc-top .fc-evo'), mien = evo && evo.querySelector('.fc-tienne'); if (mien) mien.remove(); if (evo) evo.insertAdjacentHTML('afterbegin', laTienne(c));
   if (window.CallItFiche3DCote) window.CallItFiche3DCote(c);
 }
 function ficheAjout(key) {
@@ -9592,7 +9534,8 @@ function viewCard(key, params) {
   const imgForce = params.get('img') || (pick && isVintage(c) ? pick : undefined);
   const ex = excluded();
   const names = c.langs.filter(l => c.n[l] && !(c.inf || []).includes(l)).map(l => `<div class="setrow" style="min-height:40px"><span class="${ex.has(l) ? 'sub' : ''}" style="font-weight:600;font-size:var(--t-m)">${esc(LANG[l].name)}</span><span style="font-size:var(--t-m)" data-noi18n>${esc(c.n[l])}</span></div>`).join(''); // le nom dans chaque langue, jamais traduit (« Bulbizarre » y devenait « Bulbasaur »)
-  const sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x)).slice(-12).reverse() : [];
+  // Les plus récentes, celles de la même région d'abord (31/12/2026 : sur une carte française, les 12 étaient japonaises)
+  const reg = x => +(x.set.reg === c.set.reg), sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x) && hasImg(x)).sort((a, b) => reg(b) - reg(a) || (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12) : [];
   const VS = { 'prix-': (a, b) => (price(b) || 0) - (price(a) || 0), 'prix+': (a, b) => (price(a) || 1e9) - (price(b) || 1e9), recent: (a, b) => (b.set.date || '').localeCompare(a.set.date || ''), ancien: (a, b) => (a.set.date || '9').localeCompare(b.set.date || '9') };
   const samePoke = c.dex ? CARDS.filter(x => x.dex === c.dex && x !== c && !isHidden(x) && hasImg(x)).sort(VS[verSort]).slice(0, 16) : [];
   const langsSel = visibleLangs(c).length ? visibleLangs(c) : c.langs;
@@ -9715,13 +9658,14 @@ function openCmSheet(key, lang0, opts) {
     const ls = lang ? [lang] : mine;
     const cmUrl = !c.cm ? `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}` : cmProductUrl(c, ls.filter(l => CM_LANG[l]).length === c.langs.filter(l => CM_LANG[l]).length ? [] : ls.filter(l => CM_LANG[l]), cond);
     const ql = lang || ls[0];
-    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : ''))}`);
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : ebayNomJeu(c))}`);
     const chip = (on, act, v, l) => `<button type="button" class="chip${on ? ' on' : ''}" data-${act}="${v}" aria-pressed="${on}">${l}</button>`;
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(numLabel(c))}</span></div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, langFlag(l) + esc(tr(LANG[l].name)))).join('')}</div>
     ${S.excluded.length ? '' : `<a class="small" href="#/langues">${tr('Choisir mes langues dans les réglages')}</a>`}</div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
     <div class="cm-go-row"><a class="btn ebay-btn" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}" aria-label="${esc(tr('Voir sur eBay'))}">${EBAY_LOGO}<span aria-hidden="true">↗</span></a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
+    ${PKM ? (l => `<div class="cm-go-row"><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${tr('Vendues')} ↗</a><span class="small">${esc(['eBay', lang ? tr(LANG[lang].name) : '', cond, tr('non gradée')].filter(Boolean).join(' · '))}<br>${esc(linkTag(l))}</span></div>`)(CallItVentes.lien(c, { lang, cond })) : ''}
     <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
     <div class="btns"><button class="btn" value="close">${tr('Fermer')}</button></div></form>`;
   };
@@ -9816,7 +9760,7 @@ function viewSettings() {
   ${pushRow()}
   <div class="rg-cols"><div>${rgSec('Affichage', affichage)}<section class="rg-sec"><div class="rg-ht"><h2 class="rg-h">Mes jeux</h2>${myGamesPlus()}</div><div class="panel rg-panel">${jeux}</div></section></div>
   <div>${rgSec('Langue et pays', pays)}${rgSec('Cartes', cartes)}${rgSec('Mes données', donnees)}</div></div>
-  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : ' ' + esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fdate(RATES.date)))}</div>
+  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : `<span> ${esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fmtDate(RATES.date)))}</span>`}</div>
   </div>${tabs('reglages')}`;
 }
 function viewLangs() {
@@ -9985,6 +9929,12 @@ function openCondSheet() {
   window.addEventListener('scroll', () => { const e = b.classList.contains('entiere'); entiere(); if (e !== b.classList.contains('entiere')) placer(); }, { passive: true });
 })();
 /* Capture d'écran réduite avant l'envoi (nous-ecrire.js, scan pas reconnu, avis) */
+// Une photo de l'écran (« data: ») redevient un fichier. La règle de sécurité de la page interdit à fetch de la lire : « Lancer
+// l'analyse » sur une photo reprise d'un lien et « Mesurer le centrage précisément » du Mode Live ne faisaient rien (31/12/2026)
+function photoEnFile(src) {
+  const [, type, donnees] = /^data:([^;,]+);base64,(.+)$/.exec(src);
+  return new File([Uint8Array.from(atob(donnees), x => x.charCodeAt(0))], 'carte.jpg', { type });
+}
 function shrinkShot(file) {
   return new Promise((ok, ko) => {
     const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou une image data:
@@ -10082,8 +10032,19 @@ function mesaCharger() {
   return jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
     .then(r => r && r.ok ? r.json() : Promise.reject(r ? r.status : 0))
     .then(o => { if (v !== mesaV) return; MESA = o; mesaT = Date.now(); mesaErr = false; }).catch(() => { mesaErr = true; })
-    .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); });
+    .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); else { const e = document.querySelector('.so-mc-l[href="#/analyses"] .small'); if (e) e.textContent = mesaNombre(); } });
 }
+/* Rangement (31/12/2026, Jérémie : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
+   sur la même ligne. Le profil dit combien il y a de chaque ; la liste les sépare dès qu'il y a des deux. */
+let mesaVue = '';
+const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, seul: !!x.mes, cen: x.mes ? [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb] : null }));
+function mesaNombre() {
+  const L = mesaListe(); if (L) save('mesaNb', [L.filter(x => !x.seul).length, L.filter(x => x.seul).length]); // relu sans attendre à la prochaine ouverture du profil
+  const [a, c] = load('mesaNb', null) || [0, 0], n = avisNouveaux();
+  return [[a ? F(a > 1 ? '{0} analyses' : '{0} analyse', a) : '', c ? F(c > 1 ? '{0} centrages' : '{0} centrage', c) : ''].filter(Boolean).join(', ') || F('Tes analyses et tes centrages gardés'),
+    n ? F(n > 1 ? '{0} nouveaux avis' : '{0} nouvel avis', n) : ''].filter(Boolean).join(' · ');
+}
+window.CallItMesaNombre = () => { if (me && !MESA) mesaCharger(); return mesaNombre(); }; // profil : le dernier compte connu tout de suite, le vrai dès que la liste est lue
 const avisVus = () => load('avisVus', {}) || {};
 /* « Mon œil de grader » (étape 2c) : rang et points de participation (cloudflare/points.js), classement du mois. */
 const RANGS_NOMS = ['Débutant', 'Apprenti', 'Œil de lynx', 'Œil d’or', 'Loupe d’argent', 'Loupe d’or', 'Fin connaisseur', 'Maître Grader', 'Empereur du Grade', 'Dark Grader'];
@@ -10140,28 +10101,30 @@ function avisAlerte() {
   });
 }
 function viewMesAnalyses() {
-  const loc = load('liensAvis', []).filter(lienVivant);
   if (me) mesaCharger();
-  const L = me ? (MESA ? MESA.analyses : null) : loc.map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null }));
+  const tous = mesaListe(), nC = (tous || []).filter(x => x.seul).length, deux = nC && nC < tous.length, vue = deux ? mesaVue : '', L = tous && vue ? tous.filter(x => !!x.seul === (vue === 'c')) : tous;
   const vus = avisVus(), origs = new Set([...ctrOrigListe().values()].filter(l => l.orig !== false).map(l => l.code));
   const date = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
   const row = x => { const nv = x.avis != null ? Math.max(0, x.avis - (vus[x.code] || 0)) : 0;
     const im = x.sid && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(x.mini || '') ? `url('${x.mini}')` : x.code ? `url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')` : 'none';
     const ouvre = x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
     return `<div class="mesa-it"><${ouvre[0]} class="mesa-img" ${ouvre[1]} aria-label="${F('Ouvrir')}" style="background-image:${im}"></${ouvre[0]}>
-    <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('{0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="mesa-tx"><b>${esc(x.nom || F(x.seul ? 'Centrage' : 'Analyse'))}</b>${x.seul || x.psa != null ? `<div class="small">${x.seul ? [x.nom ? F('Centrage') : '', (x.cen || []).length === 2 ? `<span class="mesa-cen">${x.cen.map(v => `${v}/${100 - v}`).join(' · ')}</span>` : ''].filter(Boolean).join(' ') : F('PSA {0} au mieux', x.psa)}</div>` : ''}
+    <div class="small">${[date(x.cree), !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
     <div class="mesa-bt"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
-  const info = me ? `${mesOeil()}<div class="small">${MESA ? F('{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max) : ''}</div>`
-    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="creer">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
-  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses sauvegardées ou partagées apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
+  // La limite se dit quand elle approche, pas dès la première ligne
+  const info = me ? `${mesOeil()}${MESA && MESA.analyses.length >= MESA.max - 10 ? `<div class="small">${F(nC ? '{0} sur {1} gardés dans ton compte. Les plus anciens centrages laissent leur place en premier.' : '{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max)}</div>` : ''}`
+    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-cm="creer" data-pour="Pour garder tes analyses.">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
+  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses et tes centrages sauvegardés ou partagés apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
+  const puces = deux ? `<div class="chips" role="group">${[['', 'Tout', tous.length], ['a', 'Analyses', tous.length - nC], ['c', 'Centrages', nC]].map(([v, t, n]) => `<button type="button" class="chip${vue === v ? ' on' : ''}" data-act="mesvue" data-v="${v}" aria-pressed="${vue === v}">${F(t)} <span class="mesa-n">${n}</span></button>`).join('')}</div>` : '';
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici
   const att = lienPris ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : !me || !load('sauveAttente', 0) ? '' : sauveEnvoi ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : `<div class="row" style="gap:12px;align-items:center"><span class="small">${F('Une analyse attend d’être sauvegardée.')}</span><button type="button" class="btn small" data-act="mesattente">${F('Sauvegarder')}</button></div>`;
-  return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${att}${corps}</div>${tabs('')}`;
+  return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${att}${puces}${corps}</div>${tabs('')}`;
 }
 /* Devenir testeur de l'appli téléphone : une adresse e-mail, enregistrée dans la table « testeurs » (écriture seule).
    On ajoute ensuite l'adresse à la liste de test Google Play (ou TestFlight pour l'iPhone, plus tard).
@@ -10308,6 +10271,8 @@ document.addEventListener('click', e => {
   else if (a === 'pushon') pushActiver();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
   else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
+  else if (a === 'cptrenvoi') { const em = el.closest('.cpt-code').dataset.em; el.disabled = true; codeDit(''); sendMagicLink(em, acctMode === 'connecter').then(r => { el.disabled = false; codeDit(r ? compteErreur(r, em) : F('Nouveau code envoyé.')); }); }
+  else if (a === 'cptadresse') { acctAdresse = el.closest('.cpt-code').dataset.em; codeOublie(); acctOuvert = true; render(); const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); } // Réglages ; dans une feuille : feuilleCompte (social.js)
   else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else { versArriere = true; location.hash = el.dataset.to || '#/'; } }
   else if (a === 'more') { shown += 60; render(); }
@@ -10320,6 +10285,7 @@ document.addEventListener('click', e => {
     openItemSheet(CTR.key, null, { lang: CTR.lang, cond });
   }
   else if (a === 'edit') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
+  else if (a === 'fcmiens') { const o = document.getElementById('ft-infos'); if (o) { o.click(); setTimeout(() => { const m = app.querySelector('.fc-miens'); if (m) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); } } // plusieurs exemplaires : leur liste, dans « Infos »
   else if (a === 'follow') toggleFollow(el.dataset.v);
   else if (a === 'feedback') openFeedback();
   else if (a === 'testos') { testerOs = el.dataset.v; render(); }
@@ -10334,7 +10300,6 @@ document.addEventListener('click', e => {
   else if (a === 'ctravis') ctrAvis();
   else if (a === 'ctrauth') ctrAuth();
   else if (a === 'ctravisv') ctrAvisVisiteurs();
-  else if (a === 'mesacompte') save('retourConnexion', '#/analyses');
   else if (a === 'mesclass') mesClassement();
   else if (a === 'mesrangs') mesRangs(MESP ? MESP.rang : -1);
   else if (a === 'mesav') {
@@ -10344,16 +10309,18 @@ document.addEventListener('click', e => {
   else if (a === 'mesorig') { el.disabled = true; ctrOrigRetirer(el.dataset.c).then(ok => { toast(F(ok ? 'Photo originale retirée' : 'Envoi impossible, réessaie.')); render(); }); }
   else if (a === 'ctrsauve') ctrSauver();
   else if (a === 'mesattente') sauveAttente();
+  else if (a === 'mesvue') { mesaVue = el.dataset.v; render(); }
   else if (a === 'mesouvrir') { el.disabled = true; sauveOuvrir(el.dataset.s).finally(() => { el.disabled = false; }); }
   else if (a === 'mesdel') {
     const c = el.dataset.c, s = el.dataset.s;
-    ask(c ? F('Effacer cette analyse ? Le lien, les photos et les avis des visiteurs disparaissent pour tout le monde.') : F('Effacer cette analyse ? Ses photos sont effacées aussi.'), F('Effacer'), async () => {
+    const seul = !!(((MESA && MESA.analyses) || []).find(y => s ? y.sid === s : y.code === c) || {}).seul;
+    ask(c ? F(seul ? 'Effacer ce centrage ? Le lien, les photos et les avis des visiteurs disparaissent pour tout le monde.' : 'Effacer cette analyse ? Le lien, les photos et les avis des visiteurs disparaissent pour tout le monde.') : F(seul ? 'Effacer ce centrage ? Ses photos sont effacées aussi.' : 'Effacer cette analyse ? Ses photos sont effacées aussi.'), F('Effacer'), async () => {
       const j = await jetonCompte(); const r = j ? await fetch(SHARE_API + (s ? '/api/compte/sauvegardes/' + s : '/api/compte/analyses/' + c), { method: 'DELETE', headers: { authorization: 'Bearer ' + j } }).catch(() => null) : null;
       if (!r || !r.ok) { toast(F('Envoi impossible, réessaie.')); return; }
       if (s && CTR.sauve && CTR.sauve.sid === s) CTR.sauve = null;
       save('liensAvis', load('liensAvis', []).filter(y => y.code !== c)); if (MESA) MESA.analyses = MESA.analyses.filter(y => s ? y.sid !== s : y.code !== c);
       if (CTR.link && CTR.link.code === c) CTR.link = null; (CTR.liens || new Map()).forEach((l, k) => { if (l.code === c) CTR.liens.delete(k); });
-      if (ctrOrigListe().delete(c)) ctrOrigNoter(); toast(F('Analyse effacée')); render();
+      if (ctrOrigListe().delete(c)) ctrOrigNoter(); toast(F(seul ? 'Centrage effacé' : 'Analyse effacée')); render();
     });
   }
   else if (a === 'artsort') { artSort = el.dataset.v; render(); }
@@ -10369,12 +10336,13 @@ document.addEventListener('click', e => {
   else if (a === 'offres') { e.preventDefault(); allerAuxOffres(); }
   else if (a === 'cmgo') { e.preventDefault(); e.stopPropagation(); openCmSheet(el.dataset.key, el.dataset.lang); }
   else if (a === 'deckwish') { e.preventDefault(); deckWish(el.dataset.id); }
-  else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; CTR.zoom = 1; CTR.sx = CTR.sy = 0; if (typeof RD !== 'undefined') RD.open = false; } render(); if (!el.closest('.ctr-pli')) window.scrollTo(0, 0); }
-  else if (a === 'ctria') ctrIaRun();
+  else if (a === 'ctrside') { if (el.dataset.v !== CTR.side) { CTR.faces[CTR.side] = { img: CTR.img, L: CTR.L, sel: CTR.sel, ia: CTR.ia }; CTR.side = el.dataset.v; const f = CTR.faces[CTR.side] || {}; CTR.img = f.img || null; CTR.L = f.L || null; CTR.sel = f.sel || 0; CTR.ia = f.ia || null; } render(); window.scrollTo(0, 0); }
+  else if (a === 'ctrajoute') { const r = ctrLecture(ctrImg(el.dataset.v)); if (r && r.err) toast(r.err); location.hash = '#/scanner'; }
   else if (a === 'ctrscanana') { if (window.CallItScanner && CallItScanner.lancer) CallItScanner.lancer(); }
   else if (a === 'ctrcompte') {
-    const connexion = () => { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); if (!el.dataset.cm) acctMode = 'creer'; acctVoir = true; acctInconnu = ''; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; };
-    if (membre() && window.CallItCredits) { el.disabled = true; CallItCredits.debloque(() => { if (window.CallItScanner) CallItScanner.lancer(); }).then(ok => { el.disabled = false; if (!ok) connexion(); }); }
+    const lance = () => CallItCredits.debloque(() => { if (window.CallItScanner) CallItScanner.lancer(); }); // elle part une fois le compte ouvert
+    const connexion = () => demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/centrage', apres: lance });
+    if (membre() && window.CallItCredits) { el.disabled = true; lance().then(ok => { el.disabled = false; if (!ok) connexion(); }); }
     else connexion();
   }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
@@ -10384,12 +10352,9 @@ document.addEventListener('click', e => {
   else if (a === 'ctrquisans') { if (CTR.rec) CTR.rec.sans = true; render(); }
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
   else if (a === 'agcard') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.pick = false; ctrAdapteType(av); render(); window.scrollTo(0, 0); }
-  else if (a === 'ctrok') { if (CTR.img) { if (window.CallItDepart) CallItDepart.marque('mesure'); CTR.okd.add(CTR.img); (CTR.vu = CTR.vu || new Set()).add(CTR.img); } /* vu : traits vérifiés par la personne, pas à refaire (01/12/2026) */ ctrGarde(); if (CTR.mode !== 'analyser' && window.CallItScanner && CallItScanner.suiteVient && CallItScanner.suiteVient()) { CallItScanner.suiteAnalyse(); return; } /* 23/12/2026 : l'analyse part d'ici, la carte s'envole de cet écran sans que « Ton centrage » passe entre les deux */ render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); else if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); else if (CTR.scan && window.CallItScanner && CallItScanner.suiteAnalyse) { /* verso ajouté après l'analyse du recto et validé en premier (20/12/2026) : on finit sur « Ton centrage », comme dans l'autre ordre, pas sur l'ancien résultat du recto seul */ const vi = CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img; if (vi && CTR.okd.has(vi) && (CTR.iaAll || {})[CTR.img] && !(CTR.iaAll || {})[vi]) ctrFace('verso'); CallItScanner.suiteAnalyse(); } }
-  else if (a === 'ctrgo') { ctrFace('recto'); ctrIaRun(); }
+  else if (a === 'ctrok') { if (CTR.img) { if (window.CallItDepart) CallItDepart.marque('mesure'); CTR.okd.add(CTR.img); (CTR.vu = CTR.vu || new Set()).add(CTR.img); } /* vu : traits vérifiés par la personne, pas à refaire (01/12/2026) */ ctrGarde(); if (window.CallItScanner && CallItScanner.suiteVient && CallItScanner.suiteVient()) { CallItScanner.suiteAnalyse(); return; } /* 23/12/2026 : l'analyse part d'ici, la carte s'envole de cet écran sans que « Ton centrage » passe entre les deux */ render(); window.scrollTo(0, 0); if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); else if (CTR.scan && window.CallItScanner && CallItScanner.suiteAnalyse) { /* verso ajouté après l'analyse du recto et validé en premier (20/12/2026) : on finit sur « Ton centrage », comme dans l'autre ordre, pas sur l'ancien résultat du recto seul */ const vi = CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img; if (vi && CTR.okd.has(vi) && (CTR.iaAll || {})[CTR.img] && !(CTR.iaAll || {})[vi]) ctrFace('verso'); CallItScanner.suiteAnalyse(); } }
   else if (a === 'ctredit') { CTR.okd.delete(CTR.img); render(); }
-  else if (a === 'ctrzoom') { ctrZoomTo((CTR.zoom || 1) * (+el.dataset.v > 0 ? 1.5 : 1 / 1.5)); }
   else if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } else toast(F('Sur iPhone : touche « Partager » puis « Sur l’écran d’accueil »')); }
-  else if (a === 'ctrside2') { const cadre = CTR.sel % 4 === 1 || CTR.sel % 4 === 2; CTR.sel = CTR_SIDE[el.dataset.v][cadre ? 1 : 0]; ctrSoft(); }
   else if (a === 'ctrref') {
     const c = BYKEY.get(CTR.key); if (!c) return;
     if (el.dataset.v === '0') { if (CTR.ref) CTR.ref.on = false; ctrSoft(); }
@@ -10397,14 +10362,9 @@ document.addEventListener('click', e => {
     else { const key = CTR.key; CTR.ref = { key, wait: true }; ctrSoft(); ctrRefMeasure(c).then(sh => { if (CTR.key !== key) return; CTR.ref = sh ? { key, sh, on: true } : { key, err: true }; ctrSoft(); }); }
   }
   else if (a === 'agsort') { S.agSort = el.dataset.v; saveS(); const y = window.scrollY; render(); window.scrollTo(0, y); }
-  else if (a === 'ctrtype') { CTR.type = el.dataset.v; const y = window.scrollY; CTR.okd.delete(CTR.img);
-    // photo déjà mesurée : on replace seulement les traits verts selon le nouveau type
-    if (CTR.img && CTR.L) { const img = new Image(); img.onload = () => { try { const o = CTR.L, L = ctrDetect(img, { x: o[0], y: o[4], bords: CTR.type === 'rgb' ? null : o }); CTR.L = o.map((v, i) => [1, 2, 5, 6].includes(i) ? L[i] : v); } catch (e) {} render(); window.scrollTo(0, y); }; img.src = CTR.img; }
-    else { render(); window.scrollTo(0, y); } }
-  else if (a === 'ctrkind') { CTR.sel = CTR_SIDE[ctrSideOf(CTR.sel)][+el.dataset.v]; ctrSoft(); }
+  else if (a === 'ctrtype') { if (el.closest('.ctr-pli')) CallItVerifier.ajuster(el.dataset.v); else ctrTypeChoisi(el.dataset.v); } // sous une analyse : le type déplace les traits verts, l'écran des traits s'ouvre
   else if (a === 'ctrnudge') { if (ctrHoldClick) ctrHoldClick = false; else if (CTR.L) { ctrNudge(+el.dataset.v); ctrSoft(); } }
   else if (a === 'ctrex') { if (el.dataset.k === 'first') CTR.first = el.dataset.v === '1'; else CTR.lang = CTR.lang === el.dataset.v ? '' : el.dataset.v; render(); }
-  else if (a === 'ctrnext') { if (CTR.L) { CTR.sel = ctrNext(CTR.sel); ctrSoft(); } }
   else if (a === 'deckcopy') { e.preventDefault(); copyMetaDeck(el.dataset.id); }
   else if (a === 'mydeckedit') { e.preventDefault(); deckEditId = el.dataset.id; render(); }
   else if (a === 'mydeckcopy') { e.preventDefault(); const d = myDecks.find(x => x.id === el.dataset.id); if (d) navigator.clipboard.writeText(deckText(d)).then(() => toast(F('Liste copiée')), () => toast(F('Copie impossible'))); }
@@ -10503,8 +10463,9 @@ document.addEventListener('submit', e => {
     else { const d = myDecks.find(x => x.id === f.dataset.id); if (d) { d.name = name; d.list = list; d.updated = new Date().toISOString().slice(0, 10); saveDecks(); } deckEditId = ''; render(); }
     const bad = list.filter(x => !x[4]).length; toast(bad ? F(bad > 1 ? '{0} lignes non reconnues : vérifie le nom' : '{0} ligne non reconnue : vérifie le nom', bad) : F('Deck enregistré')); return;
   }
+  if (fm === 'cptcode') { e.preventDefault(); compteValider(e.target); return; }
   if (e.target.dataset.act === 'testeur') { e.preventDefault(); sendTester(e.target); return; }
-  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x); } return; }
+  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu') { toast(compteErreur(r, v)); return; } render(); if (!r) codeVise(); }); } return; }
   if (e.target.dataset.act !== 'search') return; e.preventDefault(); const i = e.target.querySelector('input'); i.blur();
 });
 
@@ -10635,8 +10596,10 @@ function dessineEcran(keepFocus) {
   if (r === 'scelle' && window.CallItSet) CallItSet.scene();
   if (r === 'recherche' && window.CallItSet) CallItSet.noms();
   if (r === 'envies') loadEbayEnvies();
-  if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.asp; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
-  if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }
+  if (r === 'centrage') { // les proportions de la photo : l'écran des traits, et la mesure d'une e-Card
+    const im = document.querySelector('#ctrwrap img, .ctr-hero-img img'), pret = () => { const a0 = CTR.asp, sc = document.getElementById('ctrscroll'); CTR.asp = im.naturalWidth / im.naturalHeight; if (sc) sc.style.aspectRatio = CTR.asp; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); ctrLoupe(); };
+    if (im) { if (im.complete && im.naturalWidth) pret(); else im.addEventListener('load', pret); }
+  }
   if (focusSearch) { focusSearch = false; const i = document.getElementById('q') || document.getElementById('spq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
   if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }, 40); }

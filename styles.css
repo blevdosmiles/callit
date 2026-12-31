@@ -432,12 +432,7 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-scroll { max-width: 54vh; width: 100%; margin-inline: auto; /* la carte entière tient à l'écran (24/12/2026, « la page est zoomée un max ») */ overflow: hidden; border-radius: var(--r-s); background: #000; touch-action: pan-y; }
 .ctr-wrap { position: relative; touch-action: pan-y; user-select: none; overflow: hidden; background: #000; }
 .ctr-wrap img { display: block; width: 100%; height: auto; pointer-events: none; }
-.ctr-wrap.ctr-pan { cursor: grabbing; }
 .ctr-line { position: absolute; pointer-events: none; }
-.ctr-loupe { position: relative; touch-action: none; cursor: ew-resize; height: 150px; border-radius: 10px; background: #111 no-repeat; border: 1px solid var(--line, #8884); box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); overflow: hidden; }
-.ctr-loupe i { position: absolute; pointer-events: none; }
-.ctr-loupe.v i { top: 0; bottom: 0; left: 50%; border-left: 2px solid #facc15; transform: translateX(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
-.ctr-loupe.h i { left: 0; right: 0; top: 50%; border-top: 2px solid #facc15; transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
 /* Traits fins en pointillé, bord en blanc (07/12/2026, Jérémie : le bleu se perdait sur le dos des cartes Pokémon ; le blanc
    « fait plus couleur de CallIt! »). Pointillé partout (« en pointillé partout ? ») : le trait choisi est seulement un peu plus épais. Un liseré sombre les détache. */
 :root { --tb: #ffffff; --tc: #22c55e; --tw: 1px; }
@@ -507,17 +502,6 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .statrank { width: 20px; text-align: center; font-size: var(--t-s); color: var(--muted); flex: none; }
 .ctr-q { align-self: flex-end; max-width: 85%; background: var(--ink); color: var(--on-ink); padding: 8px 12px; border-radius: var(--r-m) var(--r-m) 4px var(--r-m); }
 .ctr-a { align-self: flex-start; max-width: 92%; background: var(--soft); padding: 8px 12px; border-radius: var(--r-m) var(--r-m) var(--r-m) 4px; line-height: 1.4; white-space: pre-line; }
-.ctr-pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ctr-pick-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
-.ctr-kind { align-self: center; }
-.ctr-kind button { min-width: 84px; }
-.ctr-cross { display: grid; grid-template-columns: 44px 64px 44px; grid-template-rows: 40px 86px 40px; gap: 6px; justify-content: center; }
-.ctr-cross .btn { min-height: 0; padding: 0; font-size: var(--t-l); border-radius: var(--r-s); }
-.ctr-cross .btn.on { background: #facc15; border-color: #facc15; color: #16161a; }
-.ctr-x-t { grid-column: 2; grid-row: 1; } .ctr-x-l { grid-column: 1; grid-row: 2; } .ctr-x-r { grid-column: 3; grid-row: 2; } .ctr-x-b { grid-column: 2; grid-row: 3; }
-.ctr-mini { grid-column: 2; grid-row: 2; border: 3px solid var(--tb); box-shadow: 0 0 0 1px rgba(0,0,0,.35); border-radius: 7px; position: relative; }
-.ctr-mini i { position: absolute; inset: 9px 8px; border: 3px solid #22c55e; border-radius: 2px; }
-.ctr-mini.cadre { border-color: #3b82f655; } .ctr-mini:not(.cadre) i { border-color: #22c55e55; }
 .linkbtn { font: inherit; }
 /* À grader ? */
 .ag-thumb { width: 72px; flex: none; }
@@ -781,18 +765,6 @@ a.seal-coll { text-decoration: none; }
 .line .thumb .ph { inset: 0; padding: 0; font-size: 0; overflow: hidden; border-radius: 6px; }
 .line .thumb .ph::after { content: '?'; font-size: var(--t-m); font-weight: 700; }
 
-/* Réglage fin : loupe entre deux grandes flèches ; traits bloqués après validation ; verdict PSA/BGS/CGC ; aperçu du partage */
-.ctr-fine { display: flex; align-items: stretch; gap: 8px; }
-.ctr-fine .ctr-loupe { flex: 1; }
-.ctr-arrow { width: 56px; min-height: 150px; padding: 0; border-radius: var(--r-s); flex-direction: column; gap: 2px; -webkit-touch-callout: none; user-select: none; touch-action: pan-y; }
-/* Loupe d'un trait vertical : on règle de gauche à droite, donc monter ou descendre le doigt fait défiler la page */
-.ctr-loupe.v { touch-action: pan-y; }
-.ctr-arrow b { font-size: var(--t-xl); line-height: 1; }
-.ctr-arrow small { font-size: var(--t-s); font-weight: 600; color: var(--muted); }
-.ctr-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); background: rgba(22,22,26,.75); color: #fff; font-size: var(--t-s); padding: 4px 10px; border-radius: var(--r-pill); white-space: nowrap; pointer-events: none; }
-.ctr-scroll.locked, .ctr-scroll.locked .ctr-wrap { touch-action: pan-x pan-y; }
-.ctr-verdict { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; border-top: 1px solid var(--line); padding-top: 10px; font-size: var(--t-m); }
-.ctr-verdict > .small { margin-bottom: 2px; }
 /* Analyse complète : même présentation que l'image partagée (v25) */
 .ctr-full { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .ctr-grader { border-left: 3px solid var(--gain); padding: 2px 0 2px 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -942,6 +914,22 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 .fc-lab { font-size: var(--t-s); color: var(--muted); font-weight: 600; }
 .fc-v { font-family: var(--serif); font-weight: 700; font-size: var(--t-prix); letter-spacing: -.02em; line-height: 1.1; }
 .fc-pill { position: relative; display: inline-block; max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; font-size: var(--t-s); font-weight: 700; padding: 4px 10px; border-radius: var(--r-pill); background: var(--soft); color: var(--text2); }
+/* La pastille à gauche, « La tienne » à droite sur la même ligne : le bloc garde sa hauteur, rien ne bouge quand on ajoute la carte.
+   .fc-ev est la place que « La tienne » laisse à la pastille : trop juste, « sur 30 jours » devient « en 30 j » (data-c) */
+.fc-evo { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; margin-top: 8px; }
+.fc-ev { flex: 1 1 0; min-width: 0; }
+.fc-evo .fc-pill { margin-top: 0; vertical-align: top; }
+.fc-tienne { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: var(--t-s); line-height: 26px; white-space: nowrap; cursor: pointer; }
+.fc-tienne b { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.fc-tienne::after { content: ''; position: absolute; inset: -10px -8px; }
+@media (max-width: 899px) {
+  .fc-tienne + .fc-ev { container-type: inline-size; }
+  @container (max-width: 235px) { .fc-pill.doux .fc-j { display: none; } }
+  @container (max-width: 184px) { :lang(de) .fc-pill.doux .fc-ac { display: none; } :lang(de) .fc-pill.doux::after { content: attr(data-c); } }
+  @container (max-width: 160px) { .fc-pill.vide { display: none; } .fc-pill.doux .fc-ac { display: none; } .fc-pill.doux::after { content: attr(data-c); } }
+  @container (max-width: 142px) { .fc-pill .fc-j { display: none; } .fc-pill[data-c]::after { content: attr(data-c); } }
+  @container (max-width: 98px) { .fc-pill[data-c]::after { content: none; } }
+}
 .fc-pill.up { background: color-mix(in srgb, var(--gain) 12%, transparent); color: var(--gain); }
 .fc-pill.down { background: color-mix(in srgb, var(--loss) 10%, transparent); color: var(--loss); }
 /* Bloc « Sur eBay maintenant » (fiche, onglet Prix) : l'annonce la moins chère en vedette, repères sur une rangée */
@@ -1075,6 +1063,7 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
   .fc-price { position: relative; }
   .fc-sous { height: 36px; }
   .fc-price .fc-pill { position: absolute; top: 16px; right: 16px; margin: 0; }
+  .fc-evo .fc-tienne { position: absolute; top: 46px; right: 16px; }
 }
 
 /* ---------- Modèle d'écran (27/11/2026) : accueil ---------- */
@@ -1619,6 +1608,11 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .fc-anylang input[type=checkbox] { width: auto; }
 
 
+/* Code reçu par e-mail (31/12/2026) */
+.cpt-code input { flex: 1; min-width: 0; letter-spacing: .12em; }
+.cpt-code input::placeholder { letter-spacing: 0; }
+.cpt-err { color: var(--ink); }
+.cpt-err:empty { display: none; }
 /* Ce que le compte gratuit débloque (05/12/2026) */
 .atouts-t { font-family: var(--serif); font-weight: 500; font-size: 22px; display: block; }
 .atouts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
@@ -1992,6 +1986,17 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .ctr-act-t .small { color: var(--muted); }
 .ctr-act-f { color: var(--muted); flex: none; }
 .ctr-act .ctr-avn { margin-left: 6px; }
+/* La ligne « Centrage » sous l'analyse (31/12/2026) : l'image du résultat, puis « Ajuster le centrage » et les seuils en tableau */
+.ctr-pli .vc-deux { gap: 12px 24px; }
+.ctr-pli .vc-deux > .vc-face-g { grid-row: auto; }
+.ctr-pli .vc-deux > .stack { display: flex; gap: 12px; }
+.ctr-seuils-l > .ctr-act { border-top: 1px solid var(--line); min-height: 48px; list-style: none; }
+.ctr-seuils-l > .ctr-act::-webkit-details-marker { display: none; }
+.ctr-seuils-l .ctr-act-f { transition: transform .25s; } .ctr-seuils-l[open] .ctr-act-f { transform: rotate(90deg); }
+.ctr-seuils-l table { width: 100%; border-collapse: collapse; font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+.ctr-seuils-l th, .ctr-seuils-l td { padding: 12px 14px; border-top: 1px solid var(--line); font-weight: 500; text-align: center; }
+.ctr-seuils-l tbody th { text-align: left; font-weight: 600; }
+.ctr-seuils-l thead th { color: var(--muted); }
 /* Vérifier l'authenticité dans l'Analyse (17/12/2026) : pastille seulement sur un fait sûr, fenêtre de 3 contrôles */
 .au-pill { display: inline-block; margin-left: 6px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; color: #b45309; background: color-mix(in srgb, #d97706 14%, transparent); white-space: nowrap; vertical-align: 1px; }
 :root[data-theme="dark"] .au-pill { color: #f5a524; }

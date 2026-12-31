@@ -1,6 +1,7 @@
 // Analyses sauvegardées dans le compte (cloudflare/comptes.js) : node outils/essai_sauvegardes.mjs
 // Faux stockage en mémoire, faux comptes (jeton « bon… : <compte> ») : rien ne sort de la machine.
 import { analyse } from '../cloudflare/analyse.js';
+import { EXEMPLES } from '../cloudflare/comptes.js';
 globalThis.fetch = async (u, o) => { const m = /\/auth\/v1\/user$/.test(u) && /^Bearer jeton-de-connexion-(.+)$/.exec(o.headers.authorization); return new Response(JSON.stringify(m ? { id: m[1] } : {}), { status: m ? 200 : 401 }); };
 let rates = 0; const t = (nom, ok, vu = '') => { if (!ok) rates++; console.log((ok ? '  ok  ' : 'RATÉ  ') + nom + (ok ? '' : '  → ' + JSON.stringify(vu))); };
 const M = new Map(); let n = 0; const lent = () => new Promise(r => setTimeout(r, Math.random() * 3));
@@ -44,6 +45,9 @@ await Promise.all(['p-aaaa', 'p-bbbb', 'p-cccc'].map(s => va('PUT', S + s, A, co
 t('trois sauvegardes en même temps : aucune perdue', ['p-aaaa', 'p-bbbb', 'p-cccc'].every(s => l.some(x => x.sid === s)), l.map(x => x.sid));
 for (let i = 0; i < 50; i++) await va('PUT', S + 'suite-' + i, A, corps()); l = await liste(A);
 t('au-delà de 50 : la plus ancienne laisse sa place, fichier compris', l.length === 50 && !M.has('sauvegardes/' + A + '/photo-1.json') && [...M.keys()].filter(k => k.startsWith('sauvegardes/' + A)).length === 50, l.length);
+const ce = (await lien()).j.code, cn = (await lien()).j.code; EXEMPLES.push(ce);
+for (let i = 0; i < 55; i++) await va('PUT', S + 'encore-' + i, A, corps()); l = await liste(A);
+t('lien d’exemple : toujours là après 55 autres, l’ordinaire est lâché', l.length === 51 && l[50].code === ce && M.has('gardees/' + ce) && JSON.parse(M.get('analyses/' + ce + '.json').v).garde === true && !M.has('gardees/' + cn) && JSON.parse(M.get('analyses/' + cn + '.json').v).garde === false, l.length);
 await va('PUT', S + 'photo-b', B, corps()); await va('POST', '/api/compte/effacer', A);
 t('compte supprimé : tout est effacé, rien chez les autres', ![...M.keys()].some(k => k.includes(A)) && (await liste(B)).length === 1, [...M.keys()]);
 // Analyse reçue par lien : la lecture du lien, puis une copie dans le compte de la personne
@@ -67,4 +71,31 @@ const q6 = await va('GET', '/api/analyse/' + c6 + '/lecture');
 t('lien d’un centrage d’avant : ses traits suffisent', q6.s === 200 && Math.abs(q6.j.lecture.recto.L[0] - 3.7037) < .001 && Math.abs(q6.j.lecture.recto.L[3] - 96.2963) < .001, q6.j);
 const c7 = (await lien({ marge: true })).j.code; M.set('analyses/' + c7 + '-recto.jpg', { v: 'x', etag: 'e' });
 t('lien d’une analyse d’avant : pas de bouton', !(await pg(c7)).includes('garder=') && (await va('GET', '/api/analyse/' + c7 + '/lecture')).s === 404);
+// Centrages gardés (31/12/2026) : dits comme tels, et les premiers à laisser leur place au-delà de 50
+const D = 'dddddddd-4444', cen = (x = {}) => corps({ psa: 10, cen: [52, 48], rec: { recto: { img: IMG, L }, ia: { recto: null, verso: null } }, ...x });
+await va('PUT', S + 'centr-1', D, cen()); await va('PUT', S + 'analy-1', D, corps({ cen: [52, 52] })); l = await liste(D);
+t('centrage seul : dit comme tel, avec ses chiffres', l[1].sid === 'centr-1' && l[1].seul === true && l[1].cen.join() === '52,48' && l[0].sid === 'analy-1' && !l[0].seul, l);
+await va('PUT', S + 'centr-1', D, corps()); l = await liste(D);
+t('centrage analysé ensuite : la même ligne devient une analyse', l.length === 2 && l[0].sid === 'centr-1' && !l[0].seul && l[0].psa === 5, l);
+await va('PUT', S + 'centr-x', D, cen({ cen: ['<b>', 48.4] })); l = await liste(D);
+t('chiffres de centrage impossibles : jamais rendus', l[0].seul === true && !l[0].cen, l[0]);
+await va('DELETE', S + 'centr-x', D);
+await va('PUT', S + 'centr-2', D, cen()); await va('PUT', S + 'centr-3', D, cen()); for (let i = 0; i < 47; i++) await va('PUT', S + 'plein-' + i, D, corps());
+l = await liste(D); const la = s => l.some(x => x.sid === s);
+t('51e : le plus ancien centrage part, pas la plus ancienne analyse', l.length === 50 && !la('centr-2') && la('centr-3') && la('analy-1') && !M.has('sauvegardes/' + D + '/centr-2.json'), l.length);
+await va('PUT', S + 'centr-4', D, cen()); l = await liste(D);
+t('un centrage ajouté reste, même quand la liste est pleine', l.length === 50 && l[0].sid === 'centr-4' && !la('centr-3') && la('analy-1'), l.length);
+await va('PUT', S + 'plein-x', D, corps()); await va('PUT', S + 'plein-y', D, corps()); l = await liste(D);
+t('plus de centrage : la plus ancienne analyse laisse sa place', l.length === 50 && !la('centr-4') && !la('analy-1') && la('centr-1'), l.map(x => x.sid));
+// Gardés avant que la ligne le dise (matin du 31/12/2026) : lu une fois dans la sauvegarde, puis noté
+const E = 'eeeeeeee-5555'; await va('PUT', S + 'vieux-1', E, cen()); await va('PUT', S + 'vieux-2', E, corps()); await va('PUT', S + 'vieux-3', E, cen({ rec: { type: 'ecard', verso: { img: IMG, L }, ia: {} } }));
+const ke = [...M.keys()].find(k => k.includes(E) && !k.startsWith('sauvegardes/')), sansDire = () => M.set(ke, { v: JSON.stringify(JSON.parse(M.get(ke).v).map(({ seul, cen, ...x }) => x)), etag: 'v' + ++n });
+sansDire(); l = await liste(E);
+t('centrage gardé avant : reconnu, avec ses chiffres', l.map(x => x.sid + x.seul + x.cen).join() === 'vieux-3truenull,vieux-2falsenull,vieux-1true50,50' && JSON.parse(M.get(ke).v).every(x => typeof x.seul === 'boolean'), l);
+const lus = []; const get0 = env.R2.get; env.R2.get = k => { lus.push(k); return get0(k); }; await liste(E); env.R2.get = get0;
+t('… et lu une seule fois', !lus.some(k => k.startsWith('sauvegardes/')), lus);
+const lv = (await lien({ seul: true, pub: true, marge: true, recto: { lr: 55, tb: 51, l: [0, 5, 95, 100, 0, 5, 95, 100] }, jeton: jeton(E) })).j.code; l = await liste(E);
+t('centrage mis au vote avant : dit comme tel', l[0].code === lv && l[0].seul === true && l[0].cen.join() === '55,51', l[0]);
+const lc = (await lien({ cseul: true, pub: false, jeton: jeton(D) })).j.code; l = await liste(D);
+t('lien d’un centrage : dit comme tel aussi', l[0].code === lc && l[0].seul === true && l[0].cen.join() === '50,50', l[0]);
 process.exit(rates ? 1 : 0);

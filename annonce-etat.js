@@ -90,11 +90,12 @@
   async function lancer(a, c, R, retour, redessine) {
     const k = cle(a, c), deja = ETATS.get(k); if (!R || R === 'wait' || !window.CallItIA || deja && (deja.wait || deja.faces)) return;
     if (inconnu()) { ETATS.set(k, { wait: true }); redessine(); await droits(); }
-    if (!membre()) { ETATS.set(k, { pro: true, retour }); redessine(); return; }
+    const compte = () => demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour, apres: () => lancer(a, c, R, retour, redessine) }); // la feuille par-dessus l'annonce, puis l'analyse part (31/12/2026)
+    if (!membre()) { compte(); return; }
     if (!CallItIA.ready()) { ETATS.delete(k); redessine(); toast(F('Analyse impossible pour le moment : réessaie dans un moment.')); return; }
     choix = null; delete document.body.dataset.aeK; ETATS.set(k, { wait: true }); redessine();
     const D = demande(a), q = window.CallItCredits ? await CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos: D.photos, faces: D.faces }).catch(() => ({ ok: false, raison: 'reseau' })) : { ok: true };
-    if (q && q.ok === false) { ETATS.delete(k); redessine(); toast(q.raison === 'connexion' ? F('Connecte-toi pour l’analyse complète : le compte est gratuit.') : CallItCredits.refus(q)); return; }
+    if (q && q.ok === false) { ETATS.delete(k); redessine(); if (q.raison === 'connexion') compte(); else toast(CallItCredits.refus(q)); return; }
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'annonce/analyse-etat', title: 'Analyser l’état d’une annonce', event: true }); } catch (e) { /* stats facultatives */ }
     const At = window.CallItAttente; let P = null, lus = [];
     // La carte part en analyse dès le toucher (24/12/2026, Jérémie : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
@@ -309,7 +310,6 @@
     if (!e.faces) {
       if (inconnu() && attendu !== me.id) { attendu = me.id; droits().then(() => { if (location.hash.startsWith('#/annonce')) render(); }); }
       const ok = membre(), cr = ok && relais() ? CallItCredits.cout('rapide', demande(a).photos) : 0;
-      if (e.pro && !ok) return `<div class="ae-go"><span class="small">${F('Connecte-toi pour l’analyse complète : le compte est gratuit.')}</span><button type="button" class="btn small" data-ae-go="compte">${F('Me connecter')}</button></div>`;
       return `<div class="ae-go"><button type="button" class="btn small primary" data-ae-go="1"${e.wait || !pose ? ' disabled' : ''}>${F('Analyser l’état')}</button><span class="small"${e.err ? ' role="alert"' : ''}>${e.wait ? F('Lecture des photos…') : e.err ? esc(e.err) : cr ? F('Coins, bords, surface · {0} crédits', cr) : F(a.photos.length > 1 ? 'Sur les {0} photos : coins, bords, surface' : 'Coins, bords, surface', Math.min(a.photos.length, PLUS + 2))}</span></div>`;
     }
     const l = lignes(e, R), et = ctrEtat(e.faces.map(x => x.j)), vue = et && !(l.petite && !l.vu) ? pastille(et.code, et.k2) : '', dite = ref.cd ? pastille(ref.cd, ref.cd) : '';
@@ -333,8 +333,6 @@
   // Une vignette touchée s'ouvre en grand
   function zoom(a, c, k, i) { const e = resultat(a, c); if (e) ctrZoomView(i, zones(e, k)); }
 
-  // « Me connecter » : la personne revient sur la même annonce
-  function compte(a, c) { const e = ETATS.get(cle(a, c)); save('retourConnexion', e && e.retour || '#/annonce'); ETATS.delete(cle(a, c)); acctVoir = true; location.hash = '#/reglages'; }
 
-  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, compte, finale, sousFace, cases, mot, teinte, centre, entier, garde, remet, zones, numeros, marges, faceDe, suit, psaTxt, reperes, oeil, caches: () => caches };
+  window.CallItAnnonceEtat = { fait: (a, c) => !!resultat(a, c), bloc, propose, note, quatre, lancer, zoom, finale, sousFace, cases, mot, teinte, centre, entier, garde, remet, zones, numeros, marges, faceDe, suit, psaTxt, reperes, oeil, caches: () => caches };
 })();

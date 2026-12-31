@@ -558,7 +558,7 @@
   async function phMake(work, whole) {
     const R = window.CallItRedresse; let card = null;
     if (!whole && R) {
-      try { const im = await loadImg(work.toDataURL('image/jpeg', 0.92)), det = R.detectCorners(im); if (det && det.ok && cardLike(det.q, work.width, work.height)) card = await loadImg(R.warp(im, det.q, 0)); } catch (e) { card = null; }
+      try { const c = await R.aPlat(work, { sur: true, large: 900 }); if (c && !c.coupee && !c.approx && cardLike(c.q, work.width, work.height)) card = await loadImg(c.url); } catch (e) { card = null; }
     }
     let full, thumb;
     if (card) {
@@ -642,7 +642,7 @@
     document.body.appendChild(d); d.addEventListener('close', () => { URL.revokeObjectURL(u); d.remove(); }); d.showModal();
   }
   // Une image de carte (cimg, app.js) : la photo de cet exemplaire, s'il en a une
-  const photo = (it, c, o) => { const u = it && PH.urls.get(it.id); return u ? `<div class="cimg own"><img loading="${o && o.eager ? 'eager' : 'lazy'}" decoding="async" alt="${esc(cardName(c))}" src="${esc(u)}">${o && o.badge ? `<span class="badge">${esc(o.badge)}</span>` : ''}</div>` : ''; };
+  const photo = (it, c, o) => { const u = it && PH.urls.get(it.id); return u ? `<div class="cimg own"><img loading="${o && o.eager ? 'eager' : 'lazy'}" decoding="async" alt="${esc(cardName(c))}" src="${esc(u)}">${badgeH(o && o.badge)}</div>` : ''; };
 
   /* ---------- 5. Cartes vendues : le gain réel (30/11/2026) ----------
      « Vendu » sur la fiche d'un exemplaire : prix de vente d'une carte, quantité, date, frais de vente. L'exemplaire sort de la collection
