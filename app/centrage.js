@@ -198,11 +198,29 @@ function ctrDetect(img, hint, type = CTR.type) {
      panneau du texte (7,9 mm), et le bas toujours sur la ligne du dessus (8,5 mm) : une carte bien centrée pouvait sortir à 45/55. */
   const EC = { x: [[0.071, 0.151], [0.015, 0.09]], y: [[0.015, 0.07], [0.055, 0.135]], sous: [0.0136, 0.0307] };
   const profEC = (n, m, [m1, m2], a, b, idx) => { const P = new Float32Array(n * 3), j0 = Math.round(m1 + (m2 - m1) * a), j1 = Math.round(m1 + (m2 - m1) * b); for (let i = 0; i < n; i++) { let r = 0, gg = 0, bb = 0, k = 0; for (let j = j0; j < j1; j++) { const o = idx(i, j) * 4; r += d[o]; gg += d[o + 1]; bb += d[o + 2]; k++; } P[i * 3] = r / k; P[i * 3 + 1] = gg / k; P[i * 3 + 2] = bb / k; } return P; };
+  /* 31/12/2026 (Lugia 30 ans de Mael : trait du bas 4 mm trop bas) : les paillettes de la bordure faisaient un faux saut dans le coin droit,
+     et la ligne sous l'illustrateur, cherchée par rapport à lui, partait avec. Témoin indépendant : la teinte de chaque rang (médiane, sans la
+     clarté : ni les paillettes, ni le texte noir, ni les petites barres n'y pèsent) change entre le dessin et la bordure ; on prend le plus grand
+     changement entre les 1,2 mm du dessus et ceux du dessous, de 4,6 à 9 mm du bord. Il ne sert que si la lecture s'en écarte de plus de
+     0,3 mm : les e-Card sans paillettes ne bougent pas. Banc : /mnt/project-files/outils-banc/ecard-trait-bas-31-12/ */
+  const basEC = () => {
+    const pm = (oy[1] - oy[0]) / 88, w = ox[1] - ox[0], x0 = Math.round(ox[0] + w * 0.56), x1 = Math.round(ox[0] + w * 0.82), y0 = Math.round(oy[1] - 10.4 * pm), n = Math.round(7.1 * pm), k = Math.round(1.2 * pm);
+    if (!(pm > 4) || y0 < 0 || y0 + n > H) return null;
+    const S = [[0, 0, 0]]; // sommes des teintes, rang après rang
+    for (let y = y0; y < y0 + n; y++) {
+      const m = [0, 1, 2].map(j => { const v = new Uint8Array(x1 - x0); for (let x = x0; x < x1; x++) v[x - x0] = d[(y * W + x) * 4 + j]; return v.sort()[v.length >> 1]; }), t = 384 / (m[0] + m[1] + m[2] + 60), z = S[S.length - 1];
+      S.push(m.map((v, j) => z[j] + v * t));
+    }
+    let best = null, mx = 12; // moins de 12 : pas de vrai changement de teinte, on n'en dit rien
+    for (let i = k; i + k <= n; i++) { const h = (oy[1] - y0 - i) / pm; if (h < 4.6 || h > 9) continue; const v = Math.hypot(...[0, 1, 2].map(j => (2 * S[i][j] - S[i - k][j] - S[i + k][j]) / k)); if (v > mx) { mx = v; best = i; } }
+    return best == null ? null : y0 + best - 1; // dernier rang du dessin, comme holo
+  };
   const pair = (p, P, n, o, B, ec, P2, P1, sous) => {
     const [o1, o2] = o, span = o2 - o1;
     if (ec) { const e1 = P1 ? holo(P1, o1, 1, span, 1, ec[0][0], ec[0][1]) : holo(P, o1, 1, span, 0.6, ec[0][0], ec[0][1]); let e2 = holo(P2, o2 - 1, -1, span, 0.6, ec[1][0], ec[1][1]);
       // Bas : la ligne du dessus (près du coin droit) est nette ; celle sous l'illustrateur est 1,2 à 2,7 mm plus bas
       if (sous && e2 != null) { const h = (o2 - 1 - e2) / span; e2 = holo(sous, o2 - 1, -1, span, 1, Math.max(0.03, h - EC.sous[1]), h - EC.sous[0]) ?? e2; }
+      if (sous) { const t = basEC(); if (t != null && (e2 == null || Math.abs(t - e2) > 0.3 * span / 88)) e2 = t; }
       if (e1 != null && e2 != null) return [o1, e1, e2 + 1, o2].map(v => v / n * 100); }
     const i1 = (B ? med(B.map(Q => holo(Q, o1, 1, span, 0.4))) ?? holo(P, o1, 1, span) : nette ? holo(P, o1, 1, span) : inner(P, o1, 1, span)) ?? first(p, o1 + span * 0.02, o1 + span * 0.14, 1);
     const i2 = (B ? med(B.map(Q => holo(Q, o2 - 1, -1, span, 0.4))) ?? holo(P, o2 - 1, -1, span) : nette ? holo(P, o2 - 1, -1, span) : inner(P, o2 - 1, -1, span)) ?? first(p, o2 - span * 0.14, o2 - span * 0.02, -1);
