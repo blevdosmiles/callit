@@ -6186,9 +6186,7 @@ async function scanCloser(file, st, base) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const west = WEST_WORDS.test(norm(base));
   const jaP = west ? null : getOcrJa(); if (jaP) jaP.catch(() => {}); // le lecteur japonais se charge pendant les autres lectures
-  const url = URL.createObjectURL(file); let card = null;
-  try { const img = await ld(url), R = window.CallItRedresse, det = R && R.detectCorners(img); if (det && det.ok) card = await ld(R.warp(img, det.q, 0, 1600)); }
-  catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
+  let card = null; try { card = await carteDroite(file); } catch (e) { card = null; }
   // Bande de la carte redressée, de y0 à y1 (en part de sa hauteur), agrandie à la largeur voulue
   const cut = (y0, y1, width, filter) => { const W = card.naturalWidth, H = card.naturalHeight, k = width / W, c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.max(8, Math.round((y1 - y0) * H * k)); const g = c.getContext('2d'); g.filter = filter; g.drawImage(card, 0, y0 * H, W, (y1 - y0) * H, 0, 0, c.width, c.height); return c; };
   const F14 = 'grayscale(1) contrast(1.4)', steps = [];
@@ -6537,14 +6535,7 @@ async function scanGem(file, im, worker, parmi) {
   // Dessin net d'une autre carte, aucune Gem ressemblante : rien à chercher (la place est laissée à la lecture de son numéro)
   if (!parmi && im && im.sure && im.best < DESSIN_NET && !im.list.slice(0, 12).some(x => x.c.tot && /^\d{4}$/.test(String(x.c.num || '')))) return null;
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-  const url = URL.createObjectURL(file); let card;
-  try {
-    const img = await ld(url), iw = img.naturalWidth, ih = img.naturalHeight, d = file.callitQ ? null : R.detectCorners(img); let q = file.callitQ || (d && d.ok ? d.q : null);
-    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = f.q; }
-    if (!q) return null;
-    if (E && E.allonge && !file.callitQ) q = E.allonge(q, iw, ih);
-    card = await ld(R.warp(img, q, 0, 1400));
-  } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+  let card; try { card = await carteDroite(file); } catch (e) { card = null; } if (!card) return null;
   const W = card.naturalWidth, H = card.naturalHeight, cw = Math.round(0.36 * W), ch = Math.round(0.1 * H), n = cw * ch;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const g = toile(cw, ch).getContext('2d', { willReadFrequently: true }); g.drawImage(card, 0.1 * W, 0.885 * H, cw, ch, 0, 0, cw, ch);
@@ -6668,15 +6659,12 @@ function carteDroite(file, souple) {
 async function redresserCarte(file, souple) {
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   const R = window.CallItRedresse; if (!R) return null;
-  const url = URL.createObjectURL(file); let card = null;
+  // Outil commun (redresse.js carteDe) : coins validés au calage (file.callitQ), sinon contour et sens trouvés une seule fois par photo
   try {
-    const img = await ld(url), d = file.callitQ ? null : R.detectCorners(img); let q = file.callitQ || (d && d.ok ? d.q : null); // callitQ : coins validés au calage
-    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = souple ? debout(img, f.q) : f.q; }
-    // carte trouvée trop courte (barre brillante prise pour le bas) : le numéro, en bas, serait coupé (empreinte.js)
-    if (q && !file.callitQ && window.CallItEmpreinte && CallItEmpreinte.allonge) q = CallItEmpreinte.allonge(q, img.naturalWidth || img.width, img.naturalHeight || img.height);
-    if (q) card = await ld(R.warp(img, q, 0, 1400));
-  } catch (e) { card = null; } finally { URL.revokeObjectURL(url); }
-  return card;
+    const c = await R.carteDe(file); let q = c.ok ? c.q : null;
+    if (!q && souple) { const f = R.reperer(c.im); if (f.ok) q = debout(c.im, f.q); }
+    return q ? await ld(R.warp(c.im, q, 0, 1400)) : null;
+  } catch (e) { return null; }
 }
 // Le petit cadre « CRI FR » de cette photo, lu une seule fois par photo
 const CADRES = new WeakMap();

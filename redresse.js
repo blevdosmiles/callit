@@ -417,11 +417,16 @@
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
       RD.dosVu = null; RD.doute = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
-      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
-      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}).then(() => setTimeout(douteDos, 60)); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
+      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const c = ouvre(img, src); BRUTS.set(file, c); CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
+      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}).then(() => setTimeout(douteDos, 60)); }, 30); else setTimeout(() => { remetDroite(file).catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
     } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
+  // Photo posée dans le calage, cadre sur la carte
+  function ouvre(img, src) {
+    const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; const ok = frameFrom(det.q, det.ok); RD.h0 = FR.h;
+    return brut(ok, det, frameCorners().map(([x, y]) => [x / img.naturalWidth, y / img.naturalHeight]), img.naturalWidth, img.naturalHeight);
+  }
   // Une autre photo qu'un dos posée au verso (31/12/2026) : dit sur la photo, comme au Scanner (la carte seule, remise droite) ; rien n'est bloqué
   function douteDos() {
     const src = RD.src, D = window.CallItDos, ici = () => RD.open && RD.src === src && CTR.side === 'verso'; if (!D || GAME !== 'pkm' || !ici() || D.estDos(RD.img)) return;
@@ -611,6 +616,75 @@
     if (!best || best.cote < 0.6) return null;
     const Q = tourne ? [best.Q[3], best.Q[0], best.Q[1], best.Q[2]] : best.Q, res = Q.map(([x, y]) => [x / E.W, y / E.H]);
     return formeCarte(res, img.naturalWidth, img.naturalHeight) ? res : null;
+  }
+  /* ---------- L'outil commun : la carte d'une photo, trouvée, remise droite et mise à plat (31/12/2026) ----------
+     Avant, chaque écran choisissait lui-même son contour (quinze endroits), et une carte couchée ou à
+     l'envers n'était remise droite qu'au Scanner. RÈGLE : un écran qui lit, mesure ou montre une carte prise en photo passe par
+     carteDe ou aPlat, jamais par detectCorners ou findCard directement. Une amélioration du contour se fait dans frameFrom.
+     Restent à part, exprès : l'image de la caméra en direct (photo-guidee.js, scan-continu.js : plusieurs lectures par seconde,
+     detectCorners seul ; la photo prise ensuite passe par ici) et les photos à plusieurs cartes (page-grille.js, sport.js en lot).
+     reperer : le contour d'une image par les bords, avec les mêmes règles que « Caler la carte », sans toucher au calage en cours. */
+  function reperer(img) {
+    const av = { img: RD.img, auto: RD.auto, main: RD.main, lis: RD.avLis, lus: lusYgo, fr: snapC() };
+    try {
+      const W = img.naturalWidth, H = img.naturalHeight, det = detectCorners(img); RD.img = img;
+      return brut(frameFrom(det.q, det.ok), det, frameCorners().map(([x, y]) => [x / W, y / H]), W, H);
+    } finally { RD.img = av.img; RD.auto = av.auto; RD.main = av.main; RD.avLis = av.lis; lusYgo = av.lus; for (const k in FR) delete FR[k]; Object.assign(FR, JSON.parse(av.fr)); }
+  }
+  // sur : trouvé aussi par la couleur du fond, pas seulement par des bords droits. coupee : la carte sort de la photo.
+  function brut(ok, det, q, W, H) {
+    let sur = ok && !!det.ok;
+    // Carte trouvée trop courte (barre brillante prise pour le bas, empreinte.js allonge) : prolongée au format d'une carte
+    if (!ok && det.ok && window.CallItEmpreinte && CallItEmpreinte.allonge) { const l = CallItEmpreinte.allonge(det.q, W, H); if (l !== det.q && l.every(([x, y]) => x > -0.015 && y > -0.015 && x < 1.015 && y < 1.015)) { q = l; ok = true; sur = false; } }
+    return { q, ok, sur, coupee: ok && q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015) };
+  }
+  const BRUTS = new WeakMap(), CARTES = new WeakMap(); // un contour par photo : le dessin, le numéro, le tampon… lisent la même carte
+  const chargeImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  // Photo (fichier, image, canvas ou adresse) en image de 12 Mpx au plus
+  async function enImage(src) {
+    let im = src;
+    if (typeof Blob !== 'undefined' && src instanceof Blob) { const u = URL.createObjectURL(src); try { im = await chargeImg(u); } finally { URL.revokeObjectURL(u); } }
+    else if (typeof src === 'string') im = await chargeImg(src);
+    else if (!src.naturalWidth) im = await chargeImg(src.toDataURL('image/jpeg', 0.95));
+    const n = im.naturalWidth * im.naturalHeight; if (n <= MAX_PX) return im;
+    const k = Math.sqrt(MAX_PX / n), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return chargeImg(c.toDataURL('image/jpeg', 0.92));
+  }
+  const estBlob = x => typeof Blob !== 'undefined' && x instanceof Blob;
+  function contourBrut(src, im) { let c = estBlob(src) && BRUTS.get(src); if (!c) { c = reperer(im); if (estBlob(src)) BRUTS.set(src, c); } return c; }
+  /* carteDe : { im, q, ok, sur, coupee, reconnu, approx }. q : coins dans le sens de la carte (haut gauche, haut droit, bas droit, bas
+     gauche), même si elle est couchée ou à l'envers sur la photo : c'est son dessin qui dit le sens (empreinte.js sens).
+     - reconnu : le contour montre bien une carte connue, debout ;
+     - approx : carte retrouvée par son dessin seulement, contour juste à quelques % près : bon pour lire, pas pour mesurer ;
+     - coupee : la carte sort de la photo, ou un côté est posé sur son bord sans que le dessin soit reconnu ;
+     - contour couché sur la photo que le dessin ne reconnaît pas : refusé (ok false), c'est souvent un morceau d'une carte debout
+       (31/12/2026, bas d'un Dracaufeu : 14/86 et « Note possible PSA 3 »).
+     La forme seule décide, jamais les bordures : une moitié de LÉGENDE ou un quart de V-UNION est une carte entière.
+     o.sens false : le sens n'est pas cherché (dos de carte). o.vite : pas de 2e recherche si le contour n'est pas reconnu (direct). */
+  async function carteDe(src, o = {}) {
+    const im = await enImage(src);
+    if (src.callitQ) return { im, q: src.callitQ, ok: true, sur: true, coupee: false, reconnu: false, approx: false }; // coins validés par la personne
+    const cle = (o.sens === false ? 's' : '') + (o.vite ? 'v' : '') + (typeof GAME !== 'undefined' ? GAME : ''), vus = estBlob(src) && (CARTES.get(src) || {});
+    let p = vus && vus[cle]; if (!p) { p = sensDe(src, im, o); if (vus) { vus[cle] = p; CARTES.set(src, vus); } }
+    return { im, ...await p };
+  }
+  async function sensDe(src, im, o) {
+    const c = { reconnu: false, approx: false, ...contourBrut(src, im) }, E = window.CallItEmpreinte;
+    if (o.sens === false || !E || !E.sens || !E.on()) return c;
+    const x = await Promise.race([E.sens(im, c.ok ? c.q : null, { cherche: o.vite ? '' : c.sur && !couche(c.q, im) ? 'debout' : 'tout' }).catch(() => undefined), new Promise(r => setTimeout(r, 6000))]);
+    if (x) return { q: x.q, ok: true, sur: !x.approx, coupee: x.approx ? false : c.coupee, reconnu: true, approx: x.approx };
+    if (x === null && c.ok && couche(c.q, im)) c.ok = c.sur = false;
+    if (x === null && c.ok && auBord(c.q)) c.coupee = true;
+    return c;
+  }
+  // Dessin pas reconnu et un côté posé sur le bord de la photo : la carte continue sans doute au-delà (les 4 côtés : un scan, carte entière)
+  const auBord = q => { const n = [[1, 0], [0, 1], [1, 1], [0, 0]].filter(([k, v]) => q.filter(p => Math.abs(p[k] - v) < 0.02).length >= 2).length; return n > 0 && n < 4; };
+  const couche = (q, im) => Math.abs((q[1][1] - q[0][1]) * im.naturalHeight) > Math.abs((q[1][0] - q[0][0]) * im.naturalWidth);
+  // La carte seule, à plat et debout : carteDe plus url (image JPEG), ou null si elle n'est pas trouvée. o.marge : fond gardé autour
+  // (part de la largeur) ; o.large : largeur au plus ; o.sur : seulement un contour sûr.
+  async function aPlat(src, o = {}) {
+    const c = await carteDe(src, o); if (!c.ok || (o.sur && !c.sur && !c.reconnu)) return null;
+    c.url = warp(c.im, c.q, o.marge || 0, o.large || 1600); return c;
   }
   /* ---------- Carte dans un boîtier (PSA, Beckett, CGC…) ----------
      Le repérage trouve d'abord le boîtier ou sa fenêtre (vu le 28/11/2026 sur un Méga-Ectoplasma Beckett : 83/17 au lieu de 51/49).
@@ -1507,17 +1581,17 @@
   });
   /* « Scanner une carte » (scanner-carte.js) : la photo est calée toute seule quand ses coins sont trouvés, sans passer par
      l'écran du calage. Sinon le calage reste ouvert (RD.open) : scanner-carte.js l'affiche dans #/analyse. */
-  // q0 : contour déjà connu par le dessin de la carte (empreinte.js redresser), à confirmer ensuite avec son image
-  function chargerAuto(file, q0) {
+  // q0 : contour déjà connu par le dessin de la carte (empreinte.js redresser), à confirmer ensuite avec son image, sauf s'il vient des bords (sur)
+  function chargerAuto(file, q0, sur) {
     return new Promise(done => {
       const ko = () => { loadFail(); done({ ok: false, err: true }); }, r = new FileReader();
       r.onerror = ko;
       r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => pause().then(() => shrink(img0, r.result, async (img, src) => {
         try {
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
-          await pause(); const det = q0 ? { q: q0, ok: false } : detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
-          await pause(); let trouve = false; if (q0) { frameFromQuad(q0); refineSnap(q0); } else trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
-          const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]);
+          await pause(); const det = q0 ? { q: q0, ok: !!sur } : detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
+          await pause(); let trouve = false; if (q0) { frameFromQuad(q0); refineSnap(q0); trouve = !!sur; RD.auto = trouve; } else trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
+          const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); if (!q0) BRUTS.set(file, brut(trouve, det, RD.q, W, H));
           // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
           const AN = window.CallItRedresseAnim; RD.soucis = AN && AN.soucis ? AN.soucis(img, RD.q, !!det.ok) : []; RD.soucisDe = src; RD.reperage = { ok: !!det.ok };
           // Carte coupée par le bord de la photo (15/12/2026, Lugia couché de Jérémie) : le cadre la prend entière, au-delà de la photo, et on le dit
@@ -1530,6 +1604,37 @@
       })); img0.src = r.result; };
       r.readAsDataURL(file);
     });
+  }
+  /* Calage automatique, carte remise droite comprise : { res, file, su }. La carte reconnue couchée ou à l'envers, c'est la photo entière qui
+     tourne, dès l'aperçu. file : la photo gardée ; su : son sens
+     est connu. o.texte : lecture du sens par le texte quand le dessin n'est pas reconnu (scanner-carte.js). */
+  async function chargerDroit(file, o = {}) {
+    const E = window.CallItEmpreinte, rend = (res, f, su) => ({ res, file: f, su: !!su }), res = await chargerAuto(file);
+    if (res.err || CTR.side !== 'recto' || !E || !E.redresser || !E.on()) return rend(res, file);
+    const t0 = RDT, ici = () => RDT === t0, droit = await E.redresser(file, frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]));
+    if (!ici()) return rend(res, file); // une autre photo entre-temps
+    try {
+      if (droit) {
+        let r2 = await chargerAuto(droit.file);
+        if (!r2.err && !(await E.montre(droit.file, frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight])))) r2 = await chargerAuto(droit.file, droit.q, droit.bords); // les bords ont pris autre chose que la carte
+        if (!r2.err) return rend(r2, droit.file, true);
+        await chargerAuto(file);
+      } else if (droit === null) { // carte pas reconnue : le sens de son texte
+        const n = o.texte ? await o.texte(file) : null, t = n ? await E.quart(file, n) : null; if (!ici()) return rend(res, file);
+        if (n === 0) return rend(res, file, true);
+        if (t) { const r2 = await chargerAuto(t); if (!r2.err) return rend(r2, t, true); await chargerAuto(file); }
+        else if (res.ok && auBord(RD.q)) { RD.soucis = [{ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' }]; return rend({ ...res, ok: false, aCaler: true }, file); }
+      } else return rend(res, file, true);
+    } catch (e) { /* photo d'origine gardée */ }
+    return rend(res, file);
+  }
+  // « Mesurer le centrage » : la photo est déjà à l'écran, elle tourne si la carte y est couchée ou à l'envers, tant que la personne n'a rien réglé
+  async function remetDroite(file) {
+    const E = window.CallItEmpreinte, t0 = RDT, libre = () => RDT === t0 && RD.open && !RD.main && !RD.back && CTR.side === 'recto'; if (!E || !E.redresser || !E.on() || !libre()) return;
+    const cadre = () => frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), droit = await E.redresser(file, cadre()); if (!droit || !libre()) return;
+    const u = await new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => ok(r.result); r.readAsDataURL(droit.file); }), im = await chargeImg(u); if (!libre()) return;
+    ouvre(im, u); if (!(await E.montre(droit.file, cadre()).catch(() => true)) && RD.src === u && !RD.main) { frameFromQuad(droit.q); refineSnap(droit.q); RD.auto = !!droit.bords; RD.q = cadre(); }
+    if (RD.src === u && RD.open) render();
   }
   /* 24/12/2026 (Minidraco Team Rocket : contour « sûr » posé sur le cadre intérieur) : une carte a des coins arrondis. Au moins
      deux coins carrés et aucun arrondi : le contour est douteux, scanner-carte.js le vérifie avec l'image de la carte. */
@@ -1826,6 +1931,6 @@
     // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
     mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,
     rendMesure: o => { UNDO.m = []; UNDO.c = []; CTR.img = o.img; CTR.L = o.L.slice(); CTR.sel = o.sel; CTR.asp = o.asp; rdPut(o.rd, () => { RD.open = false; render(); saveSoon(); }); },
-    neuf: () => { UNDO.m = []; UNDO.c = []; }, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+    neuf: () => { UNDO.m = []; UNDO.c = []; }, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, chargerDroit, carteDe, aPlat, reperer, contourBrut, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();

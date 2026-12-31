@@ -558,7 +558,7 @@
   async function phMake(work, whole) {
     const R = window.CallItRedresse; let card = null;
     if (!whole && R) {
-      try { const im = await loadImg(work.toDataURL('image/jpeg', 0.92)), det = R.detectCorners(im); if (det && det.ok && cardLike(det.q, work.width, work.height)) card = await loadImg(R.warp(im, det.q, 0)); } catch (e) { card = null; }
+      try { const c = await R.aPlat(work, { sur: true, large: 900 }); if (c && !c.coupee && !c.approx && cardLike(c.q, work.width, work.height)) card = await loadImg(c.url); } catch (e) { card = null; }
     }
     let full, thumb;
     if (card) {
