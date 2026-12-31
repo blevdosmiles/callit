@@ -3183,8 +3183,9 @@ const ctrLue = face => { const r = ctrLecture(ctrImg(face)); return !!(r && r.j 
 /* raw : la réponse de l'analyse telle quelle. Sinon, avec les corrections du propriétaire (defauts.js, 29/11/2026) :
    l'écran, l'image partagée et le lien court montrent alors la note corrigée ET la note de l'appli (ctrNote().corr). */
 function ctrIaFaces(raw) {
-  const cor = !raw && window.CallItDefauts;
-  return ['recto', 'verso'].filter(ctrLue).map(face => { const img = ctrImg(face), { j } = ctrLecture(img); return { j: cor ? CallItDefauts.corrige(j, img, face) : j, face, img }; });
+  const cor = !raw && window.CallItDefauts, l = ['recto', 'verso'].filter(ctrLue).map(face => { const img = ctrImg(face), r = ctrLecture(img); return { j: r.j, face, img, L: r.L || (face === CTR.side ? CTR : CTR.faces[face]).L }; });
+  // Un pli et un trait au même endroit de l'autre côté sont le même pli (31/12/2026, CallItIA.deuxFaces) : comparé ici, donc pareil sur tous les écrans
+  return (window.CallItIA && CallItIA.deuxFaces ? CallItIA.deuxFaces(l) : l).map(x => ({ j: cor ? CallItDefauts.corrige(x.j, x.img, x.face) : x.j, face: x.face, img: x.img }));
 }
 // Les faces lues, au format des défauts d'une annonce (AE.zones, annonce-etat.js)
 const ctrFacesZ = fx => ({ scan: true, faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
@@ -3208,7 +3209,9 @@ function ctrNote(raw) {
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
   const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, cas: z.cas, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
-  rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
+  // Un endroit abîmé vu des deux côtés n'est compté qu'une fois, comme à la fin de l'analyse (CallItDefauts.comptes)
+  const doubles = k => { try { return CallItDefauts.comptes(ctrIaFaces(true), k).doubles; } catch (er) { return 0; } };
+  rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length + doubles(r[0])); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
   let corr = null;
@@ -3593,8 +3596,9 @@ function lectureLien() {
   for (const k of ['recto', 'verso']) { const f = rec[k]; if (!f) continue; const L = f.L, w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return null;
     const X = v => r(((v - L[0]) / w * 100 + M) / (100 + 2 * M) * 100), Y = v => r(((v - L[4]) / h * 100 + M) / (100 + 2 * M) * 100), LL = l => l.map((v, i) => i < 4 ? X(v) : Y(v));
     const pos = z => z && isFinite(+z.x) && isFinite(+z.y) ? { ...z, x: X(+z.x), y: Y(+z.y), ...(isFinite(+z.taille) && +z.taille ? { taille: r(+z.taille / w * 1e4 / (100 + 2 * M)) } : {}) } : z;
+    const boite = ([x, y, l, h]) => [X(x), Y(y), r(X(x + l) - X(x)), r(Y(y + h) - Y(y))]; // la carte découpée pour la lecture (CallItIA.deuxFaces)
     const ia = rec.ia[k], c = rec.corr[k];
-    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}) } } : null,
+    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}), ...(ia.j.zones_lues && ia.j.zones_lues.box ? { zones_lues: { ...ia.j.zones_lues, box: boite(ia.j.zones_lues.box) } } : {}) } } : null,
       corr: c ? { z: Object.fromEntries(Object.entries(c.z).map(([i, e]) => [i, e && e.mv ? { ...e, mv: pos(e.mv) } : e])), add: c.add.map(pos) } : null }; }
   return JSON.stringify(o).length < 90000 ? o : null;
 }

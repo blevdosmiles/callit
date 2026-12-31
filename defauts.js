@@ -217,8 +217,8 @@
       if (m) { pris.add(m.r.n); out.set(v.n, m.r.n); } });
     return out;
   }
-  // Pour l'écran de fin d'analyse : combien d'endroits abîmés, et combien se voient des deux côtés
-  const comptes = fx => { const its = tous(fx).filter(it => !(it.e && it.e.v === 'no')), d = jumeaux(its); return { n: its.length - d.size, doubles: d.size }; };
+  // Combien d'endroits abîmés, et combien se voient des deux côtés (écran de fin d'analyse) ; k : seulement les coins, les bords ou la surface
+  const comptes = (fx, k) => { const its = tous(fx).filter(it => (!k || it.k === k) && !(it.e && it.e.v === 'no')), d = jumeaux(its); return { n: its.length - d.size, doubles: d.size }; };
   // La marge de boite(), côté par côté, en % du cadre affiché : haut, droite, bas, gauche. Sert à couper pile au bord de la carte
   const marges = (L, b) => !Array.isArray(L) || (b[2] >= 100 && b[3] >= 100) ? [0, 0, 0, 0] : [(L[4] - b[1]) / b[3], (b[0] + b[2] - L[3]) / b[2], (b[1] + b[3] - L[7]) / b[3], (L[0] - b[0]) / b[2]].map(v => Math.max(0, v * 100 + .2));
   const SEND = 'callit.corrEnvoi';

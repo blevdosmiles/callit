@@ -118,7 +118,8 @@
         return { face, f, coins: p.coins, cote: p.cote, j: r && !r.err && r.j && r.j.visible !== false ? r.j : null, err: r && r.err };
       }));
     } catch (e) { if (At) At.fermer(); } finally { if (P && P.fini) P.fini(); if (CallItIA.ticket) CallItIA.ticket(null); }
-    const faces = lus.filter(x => x.j);
+    // Un trait vu au même endroit des deux côtés est un pli, comme pour une carte scannée (CallItIA.deuxFaces)
+    const faces = CallItIA.deuxFaces(lus.filter(x => x.j).map(x => Object.assign({ L: x.f.L }, x)));
     ETATS.set(k, faces.length ? { faces } : { err: !lus.length ? F('La carte n’est pas entière sur les photos de l’annonce.') : (lus.find(x => x.err) || {}).err || F('Photo pas assez nette pour l’analyse.') });
     if (At && At.apres) At.apres(redessine); else redessine();
   }
