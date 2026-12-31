@@ -275,7 +275,7 @@
      « Ce n'est pas elle ? » ; dessous, seulement l'édition, la langue et les boutons. Pendant la lecture : la place de la carte
      (la loupe y passe) ; carte pas sûre : une carte « ? » (la liste des cartes possibles reste dessous). Ordinateur : caché. */
   // La cote de l'exemplaire, dès que la carte est reconnue (Jérémie, 27/12/2026 : « on donne pas sa cote quand on scanne (on devrait ?) »)
-  const cote = c => { const q = typeof ctrCote === 'function' ? ctrCote(c) : null; return q ? `<span class="scn-cote">${T('Cote')} <b>${ownMoney(q.u)}</b></span>` : ''; };
+  const cote = c => { const q = typeof ctrCote === 'function' ? ctrCote(c) : null; return q ? `<span class="scn-cote">${T('Cote')} <b>${ownMoney(q.u)}</b></span>` : window.CallItVentes && CallItVentes.sansCote(c, CTR.first) ? `<span class="scn-cote">${CallItVentes.texte(c, { lang: CTR.lang, ed1: true })}</span>` : ''; };
   const COCHE = `<span class="scn-coche" aria-label="${esc(T('Validée'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span>`;
   function milieu() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';

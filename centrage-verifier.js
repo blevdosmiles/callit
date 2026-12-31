@@ -269,18 +269,30 @@
       ${notes.map(t => `<div class="small vd-pied">${t}</div>`).join('')}</div>`;
   }
   // Centrage repris depuis un lien (30/12/2026, Jérémie : « c'est l'ancien ») : le résultat est l'image que l'on partage
-  let IM = { k: '', url: '' };
+  let IM = { k: '', url: '' }, LIEN = null;
+  const imCle = () => [UI, CTR.key, CTR.type, ...FACES.map(f => okF(f) ? (LOf(f) || []).join() : '')].join('|');
+  // Le lien créé en copiant ou en partageant : l'image à l'écran le montre, tant que la mesure est la même (31/12/2026)
+  window.ctrImageLien = l => { LIEN = { k: imCle(), l }; const c = app.querySelector('.vc-image'); if (c) { const g = c.closest('.vc-face-g'), t = document.createElement('div'); t.innerHTML = imageResultat(!g.querySelector('[data-vc="modif"]')); if (IM.url) c.innerHTML = `<img src="${IM.url}" alt="">`; } };
   function imageResultat(sansModif) {
     const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
-    const k = [UI, CTR.key, CTR.type, ...FACES.map(f => okF(f) ? (LOf(f) || []).join() : '')].join('|');
+    const base = imCle(), lien = LIEN && LIEN.k === base ? LIEN.l : null, k = [base, lien ? lien.url : '', window.CallItUsure ? CallItUsure.signe() : ''].join('|');
     if (IM.k !== k) {
       if (IM.url) URL.revokeObjectURL(IM.url); const moi = IM = { k, url: '' };
-      ctrShareImage(UI, rr, rv, null).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { moi.rate = true; const g = app.querySelector('.vc-face-g'); if (g) g.outerHTML = imageResultat(sansModif); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
+      ctrShareImage(UI, rr, rv, lien).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { moi.rate = true; const g = app.querySelector('.vc-face-g'); if (g) g.outerHTML = imageResultat(sansModif); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
     }
     if (IM.rate) return `<div class="vc-face-g">${dalle(sansModif)}</div>`; // pas d'image (hors ligne, mémoire pleine) : les chiffres
     return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : `<img class="vc-attente" src="${ctrSrc(imgOf(rr ? 'recto' : 'verso'))}" alt="">`}</div>${sansModif ? '' : `<div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Avant' : 'Arrière') : ''}</button>`).join(' ')}</div>`}</div>`;
   }
   window.ctrImageResultat = imageResultat; // « Mesurer le centrage » montre la même image, à côté de ses chiffres (app.js)
+  // Usure repérée sur les bordures, sans analyse (usure.js) : les endroits en gros plan, et l'analyse pour en juger
+  function blocUsure(bouton) {
+    if (!window.CallItUsure || ctrIaFaces().length) return '';
+    const l = CallItUsure.pret(); if (!l) { const k = imCle(); CallItUsure.attend().then(r => { if (r.length && imCle() === k && app.querySelector('.vc-image')) render(); }).catch(() => {}); return ''; }
+    if (!l.length) return '';
+    const v = l.length > 1 ? l.map(x => x.vues[0]) : l[0].vues;
+    return `<div class="panel stack vc-grader vc-usure"><b>${F(CallItUsure.phrase(l))}</b><div class="vc-usure-v">${v.map(s => `<img src="${s}" alt="">`).join('')}<div class="sub">${F('Du blanc apparaît dans la bordure. La note peut baisser, même bien centrée.')}</div></div><div class="vc-l">${bouton}<span class="small">${F('Pour une note plus juste.')}</span></div><button type="button" class="linkbtn" data-vc="pasusure">${F('Ce n’est pas de l’usure')}</button></div>`;
+  }
+  window.ctrBlocUsure = blocUsure;
   function viewResultat() {
     const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
     const ana = `<button class="btn" data-act="${ok ? 'ctrscanana' : 'ctrcompte'}"><span class="vc-etoile">✦</span> ${F('Lancer l’analyse')}</button>`;
@@ -305,6 +317,7 @@
       if (A && !A.vide && !A.N) { sansEtat = true; grader = `<div class="panel stack vc-grader" style="gap:6px"><b>${F('À grader ?')}</b><div class="sub">${F('Le centrage seul ne le dit pas. Regarde d’abord ses défauts : un pli change tout.')}</div><div class="vc-l" style="margin-top:8px">${ana.replace('class="btn"', 'class="btn primary"')}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>`; }
       else if (A && !A.vide) grader = `<div class="ag-verdict ${A.cls} mc-verdict vc-grader"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(A.verdict)}</b><div class="ag-why">${A.why}</div><a class="btn small" href="#/a-grader" style="align-self:flex-start;margin-top:8px">${F('Voir le détail')}</a></div>`;
     } catch (e) {}
+    const us = blocUsure(ana.replace('class="btn"', 'class="btn primary"')); if (us) { grader = us; sansEtat = true; }
     // Recto seul : le verso se propose ici (20/12/2026, Jérémie : « il m'a pas proposé de mettre le verso après le recto »).
     // La photo se prend sur place (scanner-carte.js, data-scverso) puis ses traits s'affichent.
     const verso = sc && imgOf('recto') && !imgOf('verso') ? `<div class="vc-l"><label class="btn">${F('Ajouter l’arrière')}<input type="file" accept="image/*" class="sr" data-scverso="1"></label><span class="small">${F('Pour mesurer aussi son centrage.')}</span></div>` : '';
@@ -457,6 +470,7 @@
       if (verif) CTR.okd = avant; return; } // on reste sur l'écran : « Suivant » mène au résultat
     if (a === 'cote') { if (ctrSideOf(CTR.sel) === b.dataset.v) return; CTR.sel = CTR_SIDE[b.dataset.v][CADRE(CTR.sel) ? 1 : 0]; document.querySelectorAll('#ctrwrap .ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === CTR.sel)); WIN = null; ctrLoupe(); return; }
     if (a === 'lz') { zoomLoupe(+b.dataset.v > 0 ? LZ * 1.6 : LZ / 1.6); return; }
+    if (a === 'pasusure') { CallItUsure.retirer(); render(); return; }
     if (a === 'choisir') CallItScanner.choisirCarte();
     else if (a === 'type') { typeOuvert = true; render(); }
     else if (a === 'ajout') { if (CTR.key && typeof quickAdd === 'function') { quickAdd(CTR.key); const n = collection[collection.length - 1]; if (n && n.key === CTR.key) CTR.itemId = n.id; if (typeof ctrGarde === 'function') ctrGarde(); render(); } }

@@ -2581,7 +2581,7 @@ function viewCentrage(params) {
   const nom = c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : '';
   const faces = aucune || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`;
   // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026, Jérémie : « l'image est en dessous du résultat »)
-  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}
+  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}${window.ctrBlocUsure ? ctrBlocUsure(`<a class="btn primary" href="#/analyse${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}">${F('Analyse complète')}</a>`) : ''}
     <div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrRef()}${ctrReserves()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div></div>`, true);
   if (aucune) requestAnimationFrame(vxCale);
   return ctrPage(`${nom}${faces}${aucune || (CTR.rec && !CTR.rec.sans) ? '' : ctrType()}${ctrNavIntegre()}
@@ -2978,7 +2978,7 @@ function ctrPrixGrader(N) {
      l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
      cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
   const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
-  const cote0 = price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
+  const cote0 = CallItVentes.sansCote(c, CTR.first) ? null : price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
   const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
   const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
   if (brut == null) return '';
@@ -3590,13 +3590,15 @@ function ctrEd1(c) {
 }
 /* Haut de « Mesurer le centrage » et « Analyser la carte » (28/12/2026, Jérémie : « on devrait pas afficher l'image aussi ? ») : la carte
    dans la langue de l'exemplaire, son nom à droite, puis l'édition et les langues */
+// 1re édition du Set de Base : à la place de la cote, ses ventes réussies
+const ctrVentes = c => CallItVentes.sansCote(c, CTR.first) ? `<span class="ctr-tete-c">${CallItVentes.texte(c, { lang: CTR.lang, ed1: true })}</span>` : '';
 function ctrTete(c) {
   // Pas d'image officielle dans cette langue : sa photo, coupée au bord de la carte, plutôt qu'une carte d'une autre langue
   const l = CTR.lang, of = !l || !PKM || imgOrder(c, l)[0] === l, f = CTR.side === 'recto' ? CTR : CTR.faces.recto, L = f && f.img && f.L, w = L ? L[3] - L[0] : 0, h = L ? L[7] - L[4] : 0;
   const im = of || !(w > 20 && h > 20) ? cimg(c, { eager: true, lang: l && c.langs.includes(l) ? l : '' })
     : `<span class="ctr-tete-ph"><img src="${ctrSrc(f.img)}" alt="${esc(cardName(c))}" style="width:${1e4 / w}%;height:${1e4 / h}%;left:${-100 * L[0] / w}%;top:${-100 * L[4] / h}%"></span>`;
   const q = ctrCote(c);
-  return `<div class="ctr-tete"><span class="mc-art">${im}</span><div class="ctr-tete-n"><b>${esc(cardName(c))}</b><span class="small"><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${CTR.recCle ? `<button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>` : ''}</span>${q ? `<span class="ctr-tete-c">${F(q.estim ? 'Cote estimée' : 'Cote')} <b>${ownMoney(q.u)}</b> <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ''}</div>${ctrEx(c)}</div>`;
+  return `<div class="ctr-tete"><span class="mc-art">${im}</span><div class="ctr-tete-n"><b>${esc(cardName(c))}</b><span class="small"><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${CTR.recCle ? `<button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>` : ''}</span>${q ? `<span class="ctr-tete-c">${F(q.estim ? 'Cote estimée' : 'Cote')} <b>${ownMoney(q.u)}</b> <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ctrVentes(c)}</div>${ctrEx(c)}</div>`;
 }
 // Le même partout (Scanner, Mesurer, Analyser) : logo du tampon Non / Oui, puis les drapeaux (28/12/2026, Jérémie ; avant, seulement au Scanner)
 function ctrEx(c) {
@@ -3611,7 +3613,7 @@ function ctrEx(c) {
 }
 // Cote CallIt! de l'exemplaire non gradé (devise de l'utilisateur, arrondie comme une cote) : { u, estim } ou null
 function ctrCote(c) {
-  const q = c && PKM ? quote(c) : null; if (!q) return null;
+  const q = c && PKM && !CallItVentes.sansCote(c, CTR.first) ? quote(c) : null; if (!q) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
   const lk = ownLangK(c, CTR.lang), fk = CTR.first && (c.f & 2) ? CTR_FIRST_K : 1;
   const k = lk * fk; // fourchette : la vente suivante y tombe 3 fois sur 4 (coteDe)
   return { u: prixAff(q.v * k), lo: roundP(toUser(q.lo * k)), hi: roundP(toUser(q.hi * k)), estim: lk !== 1 || fk !== 1 || q.conf === 0 };
@@ -3899,7 +3901,7 @@ async function ctrEnvoi(url, corps, vif) {
 }
 const ctrPhotoSure = async b => { try { const r = window.CallItControle && await CallItControle.verifier([{ b, r: 'libre' }], { libre: true }); return !(r && r.raison === 'image'); } catch (e) { return true; } };
 function ctrLinkImage(link, blob, lang, rr, rv) {
-  if (!link) return;
+  if (!link) return; if (window.ctrImageLien) ctrImageLien(link); // l'image à l'écran prend le lien à son tour
   // Lien laissé (avis décoché : un autre lien le remplace) : ses images des autres langues ne partent plus
   const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, b, () => main || !link.laisse);
   if (link.sent !== lang) { link.sent = lang; put(blob, lang, true).then(ok => { if (!ok) link.sent = ''; else (link.langs = link.langs || new Set()).add(lang); }); }
@@ -4407,6 +4409,7 @@ function agSearch(v) {
 // Cote de TON exemplaire (langue et 1re édition choisies au Scanner), comme ctrCote : sans ça, « À grader ? » comparait
 // la cote anglaise (ex. Salamèche Team Rocket 50/82 : 2,30 € au lieu de 1,30 € en italien, 16/12/2026)
 function agPrix(c) {
+  if (CallItVentes.sansCote(c, CTR.first)) return null;
   const v = price(c); if (v == null || !PKM) return v;
   return v * ownLangK(c, CTR.lang) * (CTR.first && (c.f & 2) ? CTR_FIRST_K : 1);
 }
@@ -4517,7 +4520,7 @@ function viewAGrader() {
   const A = agCalc(), { uneven, rrOk, psa, p, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
   const q = c ? (PKM ? (cardName(c, 'en') || cardName(c)) + ' ' + numLabel(c) : ebayNomJeu(c)) : sc ? sc.q : '';
-  const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
+  const soldL = g => c ? CallItVentes.lien(c, { lang: CTR.lang, note: 'PSA ' + g, ed1: CTR.first && !!(c.f & 2) }) : ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
   const prix = Object.values(A.aff); // « Prix selon la note » : replié sur une ligne, du plus bas au plus haut (29/12/2026, Jérémie)
@@ -8013,7 +8016,7 @@ function viewPrivacy() {
   <h2 class="h2">Photos de tes cartes</h2><p>Le scan et la mesure du centrage lisent ta photo directement sur ton appareil : sans compte, elle n’est envoyée nulle part pour cette lecture.</p><p>Avec un compte, certaines fonctions envoient une image à Anthropic, une société américaine dont l’IA lit la carte : l’Analyse complète, les questions sur ta carte, « Lire la carte » après un scan, « Recadrer » quand l’appli ne trouve pas la carte, et le Mode Live, qui envoie tout l’onglet que tu montres. CallIt! n’en garde pas de copie, sauf si tu choisis de la sauvegarder ou de la partager.</p>
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
   <h2 class="h2">Sauvegarder une analyse</h2><p>Si tu touches « Sauvegarder », les photos de la carte, les mesures, l’analyse et tes corrections sont gardées dans ton compte (tes 50 dernières analyses, avec celles que tu partages). Toi seul peux les ouvrir : il n’y a pas de lien public. Sans compte, elles attendent sur ton appareil et partent quand tu te connectes. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Analyse partagée par un lien : toute personne qui a le lien peut en sauvegarder une copie dans son compte (photos recadrées sur la carte, mesures, défauts et corrections). Cette copie reste dans son compte, même si tu effaces ton lien.</p>
-  <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
+  <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », ou si tu copies l’image ou le lien de ton centrage, l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
   <h2 class="h2">Partager ma liste de cadeaux</h2><p>Si tu partages tes envies, on garde le prénom que tu écris, le nom du dossier, les cartes que tu veux, tes Pokémon préférés, les illustrateurs que tu suis et les cartes que tu possèdes déjà parmi celles-là. Toute personne qui a le lien peut les voir. Le lien suit ta liste, s’efface avec « Arrêter », et au plus tard un an après sa dernière mise à jour. Tes proches n’ont pas de compte à créer : un numéro au hasard, gardé sur leur appareil, retient seulement ce qu’ils offrent. S’ils écrivent leur prénom, les autres proches le voient, pas toi. Le code postal d’un proche est envoyé à OpenStreetMap pour trouver les boutiques, et jamais conservé.</p>
   <h2 class="h2">En voyage (boutiques de cartes)</h2><p>Pour trouver les boutiques autour d’une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Tes étiquettes et ton passeport restent sur ton appareil. CallIt! n’enregistre que des commerces, jamais l’adresse d’un particulier.</p>
   <h2 class="h2">Devenir testeur de l’appli</h2><p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone), ton pays et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
@@ -8523,7 +8526,7 @@ function gradeesBloc(d) {
     return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', mR(o.min)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
   const lk = notes.length ? ebayLink(p[notes[0]].url) : { partner: false };
   // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande de Jérémie, 12/12/2026) ; on ne les lit pas, on y renvoie
-  const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduL = notes.length && qv && qv.q ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(qv.q + ' PSA')}&LH_Sold=1&LH_Complete=1`) : null;
+  const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduC = qv && BYKEY.get(qv.key), venduL = notes.length && venduC ? CallItVentes.lien(venduC, { note: 'PSA' }) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
   box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(!riche ? 'Sur eBay' : melange ? 'Toutes versions, prix demandé' : 'Prix moyen demandé'))}</span>`}</div>
     ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA 8, 9 ou 10 pour l’instant.'))}</div>`}
@@ -9508,7 +9511,7 @@ function fichePrice(c) {
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="fc-vide" aria-hidden="true">–</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div></div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c); // sans évolution, la pastille reste à sa place et le dit : même hauteur d'une carte à l'autre
   const pill = !dl ? `<span class="fc-pill">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${F('sur {0} jours', moversJours())}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
-  const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
+  const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : c.f & 2 ? 'Cote Cardmarket, toutes éditions et langues' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
   return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div>${pill}</div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
@@ -9700,6 +9703,7 @@ function openCmSheet(key, lang0, opts) {
     ${S.excluded.length ? '' : `<a class="small" href="#/langues">${tr('Choisir mes langues dans les réglages')}</a>`}</div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('État minimum')}</div><div class="chips wrap">${CONDS.slice(0, 6).map(([k, n]) => chip(k === cond, 'c', k, `${condDot(k)}${k}<span class="cnd-n">${esc(tr(n))}</span>`)).join('')}</div></div>
     <div class="cm-go-row"><a class="btn ebay-btn" href="${esc(eb.url)}" target="_blank" rel="noopener${eb.partner ? ' sponsored' : ''}" aria-label="${esc(tr('Voir sur eBay'))}">${EBAY_LOGO}<span aria-hidden="true">↗</span></a><span class="small">${esc(lang ? F('Annonces en {0}', langNames([lang])[0]) : tr('Toutes les annonces'))} · ${tr('état non filtré')}<br>${esc(linkTag(eb))}</span></div>
+    ${PKM ? (l => `<div class="cm-go-row"><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${tr('Vendues')} ↗</a><span class="small">${esc(['eBay', lang ? tr(LANG[lang].name) : '', cond, tr('non gradée')].filter(Boolean).join(' · '))}<br>${esc(linkTag(l))}</span></div>`)(CallItVentes.lien(c, { lang, cond })) : ''}
     <div class="cm-go-row"><a class="btn" href="${esc(cmUrl)}" target="_blank" rel="noopener">Cardmarket ↗</a><span class="small">${c.cm ? esc([lang ? tr(LANG[lang].name) : tr('Toutes mes langues'), cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond)].join(' · ')) : tr('recherche par nom')}<br>${tr('lien externe, sans commission')}</span></div>
     <div class="btns"><button class="btn" value="close">${tr('Fermer')}</button></div></form>`;
   };
