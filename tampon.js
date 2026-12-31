@@ -123,7 +123,7 @@
     return best;
   }
   const ED1_MIN = 0.9;
-  const CORE = { classes, taches, cherche, edition1, ED1_MIN };
+  const CORE = { taches, cherche, edition1, ED1_MIN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // Sur une photo (fichier ou image) : la carte remise droite en 600 px de large, puis le tampon. null si la carte n'est pas repérée.

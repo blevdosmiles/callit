@@ -53,7 +53,6 @@
 /* Mesurer le centrage, avant la photo (13/12/2026) : un exemple dessiné de la bonne photo au lieu d'un paragraphe gris */
 .ctr-ex { display: flex; gap: 16px; align-items: center; background: var(--surface); border-radius: var(--r-m); padding: 14px; box-shadow: 0 1px 0 var(--line); }
 .ctr-ex-art { flex: none; width: 108px; padding: 12px; border-radius: 14px; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; }
-.ctr-ex-svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
 .ctr-ex-tx { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ctr-ex-tx b { font-family: var(--serif); font-size: var(--t-l); font-weight: 600; }
 .ctr-ex-tx ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--t-s); color: var(--text2); line-height: 1.4; }

@@ -45,7 +45,7 @@
     const a = aligner(carte, pl, L); a.id = ++NUM; a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
     return a;
   }
-  window.CallItLumiere = { LUM, etat, analyser: () => analyser(), lampe };
+  window.CallItLumiere = { etat, analyser: () => analyser(), lampe };
 
   const LAMPE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/><path d="M19.6 12.6l1.1 1.5M17.4 13.9l.5 1.8M21.7 10.4l1.7.5"/></svg>';
   const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -260,7 +260,7 @@
       return;
     }
     const avant = resume();
-    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.q !== undefined || x.ou ? { url: x.url, q: x.q, ou: x.ou } : x.url) }; });
+    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.q !== undefined || x.lieu ? { url: x.url, q: x.q, ou: x.lieu } : x.url) }; });
     LUM.run = jobs.map(j => j.f).join(' '); retour();
     if (window.CallItAttente) {
       CallItAttente.ouvrir({ devant: jobs[0].f, faces: Object.fromEntries(FACES.filter(lue).map(k => [k, { img: imgOf(k), L: LOf(k) }])) });

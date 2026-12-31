@@ -49,9 +49,6 @@
 .lv-alts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
 .lv-alts .chip { height: auto; min-height: var(--h-s); padding-top: 4px; padding-bottom: 4px; font-size: var(--t-s); white-space: normal; text-align: left; }
 .lv-alts .small { flex: none; }
-.lv-homelink { display: flex; align-items: center; gap: 8px; margin: 10px 2px 2px; font-size: var(--t-s); text-decoration: none; }
-.lv-homelink span { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lv-homelink .lv-dot { width: 8px; height: 8px; }
 .lv-lab { align-self: center; min-width: 52px; font-weight: 600; }
 /* Choix Cartes / Scellés */
 .lv-kind { display: flex; gap: 4px; margin-top: 6px; }
@@ -121,12 +118,7 @@
 .lv-pg .lv-pgwarn { margin: 10px 0 0; }
 .lv-pgact { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .lv-setup { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius); background: var(--soft); }
-.lv-step { display: flex; gap: 10px; align-items: flex-start; }
-.lv-step b { display: block; margin-bottom: 2px; }
-.lv-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-s); font-weight: 700; background: var(--ink); color: var(--on-ink, #fff); }
 .lv-pipinfo { color: var(--muted); }
-.lv-alt { color: var(--muted); margin-top: 6px; }
-.lv-alt .linkbtn { font-size: inherit; }
 .lv-ia { align-items: center; }
 .lv-btns .linkbtn { align-self: center; }
 .lv-pipcall { display: flex; align-items: center; gap: 14px; padding: 12px 14px; margin-bottom: 10px; border-radius: var(--radius); background: color-mix(in srgb, var(--gain) 12%, transparent); }
@@ -175,14 +167,12 @@
 /* Tuiles lisibles aussi en sombre, où le bloc et les tuiles avaient la même teinte */
 .lv-pg .lv-pgtile, .lv-pg .lv-pgc, .lv-pg .lv-pgnote, .lv-pg .lv-pgboth, .lv-cmp .lv-cmpc { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .lv-pg .lv-pgic { background: color-mix(in srgb, var(--ink) 9%, transparent); box-shadow: none; }
-.lv-sets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
 .lv-more { margin-top: 8px; align-self: flex-start; }
 .lv-bel { margin-top: 4px; color: var(--text2, var(--muted)); }
 .lv-iamod { display: inline-flex; gap: 4px; margin-left: 4px; }
 .lv-iamod .chip { height: var(--h-s); padding: 0 10px; font-size: var(--t-s); }
 .lv-lotzoom { padding: 0; border: 0; background: none; cursor: zoom-in; display: block; width: 100%; height: 100%; border-radius: 6px; }
 .lv-lotrow.on { outline: 2px solid var(--gain); outline-offset: -2px; border-radius: var(--r-s); }
-.lv-cmlinks { margin-top: 12px; }
 .lv-cmbtn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
 .lv-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
 .lv-langs .lv-flag { width: 18px; height: 12px; }

@@ -110,7 +110,7 @@
       im.onerror = () => ok(null); im.src = src;
     });
   }
-  const parCallit = src => /^https:/.test(src) && location.protocol === 'https:' ? '/api/image?u=' + encodeURIComponent(src) : null;
+  const parCallit = src => /^https:/.test(src) && (SHARE_API || location.protocol === 'https:') ? SHARE_API + '/api/image?u=' + encodeURIComponent(src) : null;
   function couleurs(src) { return copie(src).then(u => u || (parCallit(src) ? copie(parCallit(src)) : null)); }
   window.CallItCouleursImage = couleurs;
 

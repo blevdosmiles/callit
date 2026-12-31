@@ -206,7 +206,6 @@
      − / + (sous la photo sur ordinateur, à côté au téléphone), molette sur ordinateur, deux doigts au téléphone (déjà là).
      Le zoom part du trait choisi, et la photo agrandie glisse jusqu'au trait qu'on choisit ensuite. */
   const ZMAX = 6, zoomEcrit = z => '×' + (Math.round(z * 10) / 10).toLocaleString(LOCALE);
-  const zoomBtn = cls => { const z = CTR.zoom || 1; return `<span class="vc-zoom ${cls}" role="group" aria-label="${F('Zoom')}"><button type="button" data-vc="zoom" data-v="-1" aria-label="${F('Dézoomer')}"${z <= 1 ? ' disabled' : ''}>−</button><b class="num">${zoomEcrit(z)}</b><button type="button" data-vc="zoom" data-v="1" aria-label="${F('Zoomer')}"${z >= ZMAX ? ' disabled' : ''}>+</button></span>`; };
   function zoomDit() { const z = CTR.zoom || 1; document.querySelectorAll('.vc-zoom').forEach(o => { o.querySelector('b').textContent = zoomEcrit(z); o.querySelector('[data-v="-1"]').disabled = z <= 1; o.querySelector('[data-v="1"]').disabled = z >= ZMAX; }); }
   // Milieu du trait choisi, en part de la photo
   const visee = () => { const L = CTR.L, i = CTR.sel; return i < 4 ? [L[i] / 100, (L[5] + L[6]) / 200] : [(L[1] + L[2]) / 200, L[i] / 100]; };

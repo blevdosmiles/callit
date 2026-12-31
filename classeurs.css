@@ -39,7 +39,6 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-poche img { width: 100%; height: 100%; object-fit: cover; }
 .mc-poche.envie .cimg { opacity: .55; }
 .mc-poche .mc-nom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 11px; text-align: center; color: var(--muted); }
-.mc-star { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 .mc-nav { display: flex; align-items: center; gap: 4px; font-size: var(--t-s); color: var(--muted); white-space: nowrap; }
 .mc-nav .iconbtn { font-size: 24px; line-height: 1; }
 .mc-nav .iconbtn[disabled] { opacity: .3; }
@@ -126,10 +125,6 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 @media (min-width: 860px) { .px-pals { flex-wrap: wrap; overflow: visible; } }
 
 /* Outils simplifiés et « Partir d'une image » (12/12/2026) */
-.px-remplir { display: inline-flex; align-items: center; gap: 6px; }
-.px-remplir[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-.px-vide { background: repeating-conic-gradient(#d9d9d4 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
-.px-vide::after { content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; background: var(--loss); transform: rotate(45deg); }
 .px-import { gap: 8px; }
 .px-import .px-lab { margin-right: 2px; }
 .px-photo { position: relative; overflow: hidden; cursor: pointer; }
@@ -202,7 +197,6 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-fmt label input:checked + span { background: var(--ink); color: var(--on-ink); }
 .tile .mt.pour { color: var(--gain); font-weight: 600; }
 /* couverture : photo telle quelle, le pixel art posé dessus (13/12) */
-.mc-cover-ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .mc-cover.a-dessin .mc-cover-px { position: relative; }
 .mc-photo { position: relative; overflow: hidden; cursor: pointer; }
 .mc-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

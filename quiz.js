@@ -665,9 +665,9 @@
     const r = await fetch(SHARE_API + '/api/quiz/' + chemin, corps ? { method: 'POST', headers: { authorization: 'Bearer ' + j, 'content-type': 'application/json' }, body: JSON.stringify(corps) } : { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' });
     return r.ok ? r.json() : null;
   }
-  function chargerNiveaux(force) {
+  function chargerNiveaux() {
     if (!me) return; const k = GAME + '|' + me.id;
-    if (!force && nqCharge === k) return; nqCharge = k;
+    if (nqCharge === k) return; nqCharge = k;
     apiQuiz('moi?jeu=' + GAME).then(o => { if (o && o.etoiles) { NQ = { jeu: GAME, ...o }; if (ici() && !enJeu()) draw(); } }).catch(() => {});
   }
   // Cartes du niveau 4 : celles d'avant 2010 s'il y en a assez, sinon le tiers le plus ancien du jeu
@@ -785,7 +785,7 @@
   // Question caméo : tant qu'on n'a jamais zoomé, une pastille dit qu'on peut (12/12/2026, Jérémie : « pareil sur le quiz la première fois »)
   const souris = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
   const pastilleZoom = q => q.t === 'cameo' && !load('loupeVue', false) ? `<span class="qz-ztip" aria-hidden="true">${esc(F(souris() ? 'Passe la souris sur la carte pour zoomer' : 'Reste appuyé pour zoomer'))}</span>` : '';
-  function carteQ(c, q, grand) {
+  function carteQ(c, q) {
     return `<div class="qz-carte${q.cache ? ' cache' : ''}">${cimg(c, { big: true, eager: true })}${q.cache ? `<span class="qz-bande" aria-hidden="true">?</span>` : ''}${pastilleZoom(q)}</div><span class="qz-loupe-ic" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></span>`;
   }
   function vueQuestion() {
@@ -975,7 +975,6 @@
     else if (a === 'niv') { const n = +b.dataset.n; if (n >= 1 && n <= 5 && ouvert(niveaux().etoiles, n)) { nivChoisi = n; demarrer('niv', n); } }
     else if (a === 'nivsel') { nivChoisi = +b.dataset.n; draw(); }
     else if (a === 'rep') choisir(+b.dataset.k);
-    else if (a === 'valider') repondre(P ? P.sel : -1);
     else if (a === 'suivante') suivante();
     // Rien à perdre (aucune réponse, ou défi gardé) : on sort tout de suite, sans question
     else if (a === 'quitter') { if (!P || P.mode === 'defi' || !P.rep.length) sortir(); else ask(F('Quitter la partie ?'), F('Quitter'), sortir); }
@@ -1012,6 +1011,6 @@
   // Toucher une carte de l'accueil ouvre le défi sans répondre (28/12/2026 : un toucher pour regarder validait une réponse).
   // La question a pu être lue sur l'accueil : sa réponse compte 3 s au moins, sinon elle avantagerait au classement en cas d'égalité
   const ouvrirDefi = () => versQuiz(dehors => demarrer('defi', null, () => { P.vue = true; }, dehors));
-  window.CallItQuiz = { tirer, jourUTC, question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(dehors => demarrer('sujet', { type, id: String(id) }, null, dehors)) };
+  window.CallItQuiz = { question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), sujet: (type, id) => versQuiz(dehors => demarrer('sujet', { type, id: String(id) }, null, dehors)) };
   if (DB && S.face && ici()) render();
 })();

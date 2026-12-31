@@ -433,7 +433,6 @@
     /* Retour d'une étape (22/12/2026, Jérémie : « t'as prévu des retours en arrière possible ? ») : la flèche quittait l'écran d'un
        coup. « C'est quoi ? » → toucher la carte (zoom gardé) → liste → sortie ; le Oui ou le Non déjà donné est gardé.
        Même chemin avec le retour d'Android et Échap. */
-    let ePrec = null; // la réponse d'avant sur ce défaut, remise si on revient de « C'est quoi ? » à la question
     const retour = () => {
       if (mode === 'ajtype') { point = null; s = null; mode = 'ajout'; dessine(); }
       else if (mode === 'deplace') { mode = 'q'; dessine(); }
@@ -489,7 +488,7 @@
         const card = e.target.closest('.dv2-card'); if (!card || (mode !== 'ajout' && mode !== 'deplace' && mode !== 'ajtype')) return;
         if (mode === 'deplace' && cur) { // le repère va là où la personne touche ; c'est donc un vrai défaut (confirmé)
           const r0 = card.getBoundingClientRect(), b0 = boite(Ls[cur.img]), it = cur, mv = { x: Math.round((b0[0] + (e.clientX - r0.left) / r0.width * b0[2]) * 10) / 10, y: Math.round((b0[1] + (e.clientY - r0.top) / r0.height * b0[3]) * 10) / 10 };
-          avant = note().hi; ePrec = it.e; change(it.img, c => { const e0 = c.z[it.i] || {}; c.z[it.i] = Object.assign({}, e0, { v: 'ok', mv }); }); cur = reprend(it.n);
+          avant = note().hi; change(it.img, c => { const e0 = c.z[it.i] || {}; c.z[it.i] = Object.assign({}, e0, { v: 'ok', mv }); }); cur = reprend(it.n);
           s = { side: 'ok', tag: (cur.e || {}).tag || '', autre: (cur.e || {}).autre || '', k: it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return;
         }
         const r = card.getBoundingClientRect(), f0 = fx.find(x => x.face === face), bx = boite(Ls[f0.img]);
@@ -517,7 +516,7 @@
       // Oui ou Non : un seul toucher, le défaut suivant arrive tout de suite (avant le 29/12/2026 : un 2e écran « C'est quoi ? » puis « Défaut suivant »)
       if (a === 'oui' || a === 'non') { const it = cur; change(it.img, c => { const e0 = c.z[it.i] || {}, mv = e0.mv; c.z[it.i] = a === 'oui' ? (e0.v === 'ok' ? e0 : { v: 'ok', ...(mv ? { mv } : {}) }) : { v: 'no' }; });
         const L = aVoir(), i = L.findIndex(x => x.n === it.n); va(L.slice(i + 1).find(x => !x.e) || L.find(x => !x.e) || null); return; }
-      if (a === 'preciser' && cur) { avant = note().hi; const it = cur, non = !!(it.e && it.e.v === 'no'); ePrec = it.e; if (!it.e) change(it.img, c => { c.z[it.i] = { v: 'ok' }; }); cur = reprend(it.n);
+      if (a === 'preciser' && cur) { avant = note().hi; const it = cur, non = !!(it.e && it.e.v === 'no'); if (!it.e) change(it.img, c => { c.z[it.i] = { v: 'ok' }; }); cur = reprend(it.n);
         s = { side: non ? 'no' : 'ok', tag: (cur.e || {}).tag || '', ...(tagsDe(cur.e).length ? { tags: (cur.e.tags || [cur.e.tag]).slice() } : {}), int: (cur.e || {}).int || '', autre: (cur.e || {}).autre || '', k: CRIT[(cur.e || {}).k] ? cur.e.k : it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return; }
       if (a === 'deplacer' && cur) { mode = 'deplace'; dessine(); return; }
       if (a === 'annuledep') { mode = 'q'; dessine(); return; }
@@ -727,5 +726,5 @@
   const kDe = (x, y) => { const a = Math.min(x, 100 - x) < 10, b = Math.min(y, 100 - y) < 8; return a && b ? 'coins' : a || b ? 'bords' : 'surface'; };
   const vueLien = q => { if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(q); } return `<div class="top top-start"><h1 class="title">${F('Défauts')}</h1></div><div class="pad small">${F('Chargement…')}</div>`; };
 
-  window.CallItDefauts = { vueLien, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _capOf: capOf, _garder: garder, _lire: lire };
+  window.CallItDefauts = { vueLien, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
 })();

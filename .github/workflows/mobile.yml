@@ -1,7 +1,6 @@
 name: Appli Android
-# Construit les applis à chaque changement du dossier mobile/ (ou à la demande).
-# Android : fichier .apk à télécharger dans l'onglet Actions (« Artifacts »), installable sur un téléphone de test.
-# iPhone : voir ios.yml (lancé à la demande).
+# Construit l'appli Android à la demande : fichiers à télécharger dans l'onglet Actions (« Artifacts »), l'.apk s'installe sur un
+# téléphone de test. iPhone : voir codemagic.yaml.
 on:
   # Lancé à la main pour une nouvelle version (plus à chaque envoi, pour économiser les minutes GitHub)
   workflow_dispatch:

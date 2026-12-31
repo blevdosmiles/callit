@@ -81,9 +81,9 @@
      ce calcul tenait l'appli plusieurs secondes d'un seul bloc. Il rend la main toutes les 8 ms : l'écran continue de bouger. */
   let tSouffle = 0;
   const souffle = async () => { if (performance.now() - tSouffle < 8) return; await new Promise(r => setTimeout(r, 0)); tSouffle = performance.now(); };
-  async function recale(A, B, gros) { // gros : seulement le passage en gros (pour comparer plusieurs cadres de départ)
+  async function recale(A, B) {
     const p = new Array(8).fill(0);
-    for (const [f, st0, st1, tours] of gros ? [[4, 16, 4, 2]] : [[4, 16, 4, 2], [2, 2, 2, 1]]) {
+    for (const [f, st0, st1, tours] of [[4, 16, 4, 2], [2, 2, 2, 1]]) {
       const ra = reduit(A, W, H, f), rb = reduit(B, W, H, f), gb = pente(rb.a, rb.w, rb.h);
       const x0 = Math.round(0.04 * ra.w), x1 = Math.round(0.96 * ra.w), y0 = Math.round(0.04 * ra.h), y1 = Math.round(0.96 * ra.h);
       const score = q => {
@@ -240,5 +240,5 @@ Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il 
     const x = [p[0], -p[2], -p[4], p[6]], y = [p[1], p[3], -p[5], -p[7]];
     return x.filter(v => v < SORTIE).length >= 4 && y.filter(v => v < SORTIE).length >= 2;
   }
-  window.CallItTraits = { chercher, QUESTION, mesures, ONDULE, pliPossible, coupee };
+  window.CallItTraits = { chercher, QUESTION, mesures, pliPossible, coupee };
 })();

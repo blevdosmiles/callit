@@ -18,6 +18,10 @@ const source = readFileSync(join(racine, 'index.html'), 'utf8');
 // Les liens « /fr/… » (version sans JavaScript, pages du site) restent en ligne : on ne copie que les fichiers relatifs
 for (const [, ref] of source.matchAll(/(?:src|href)="(?!https?:|#|data:|\/)([^"?]+)"/g))
   if (!fichiers.includes(ref) && existsSync(join(racine, ref))) fichiers.push(ref);
+// … et les images demandées par leurs feuilles de style (sans réseau, l'appli ouvre cette copie : nébuleuse, grain, motif du Quiz)
+for (const css of fichiers.filter(f => f.endsWith('.css')))
+  for (const [, ref] of readFileSync(join(racine, css), 'utf8').matchAll(/url\(["']?(?!https?:|data:|#|\/)([^"')?]+)/g))
+    if (!fichiers.includes(ref) && existsSync(join(racine, ref))) fichiers.push(ref);
 for (const f of fichiers) { mkdirSync(dirname(join(www, f)), { recursive: true }); cpSync(join(racine, f), join(www, f)); }
 for (const d of dossiers) if (existsSync(join(racine, d))) cpSync(join(racine, d), join(www, d), { recursive: true });
 cpSync(join(ici, '..', 'natif', 'natif.js'), join(www, 'natif.js'));

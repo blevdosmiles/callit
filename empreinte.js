@@ -157,7 +157,7 @@
   }
   // Distance du dessin seul (2 mots) à la carte la plus proche de l'index : tri rapide des cadres essayés
   function plusProcheDessin(q, H, n) { let bd = 999, bi = -1; const a = q[0], b = q[1]; for (let i = 0, o = 0; i < n; i++, o += 6) { const d = pop(a ^ H[o]) + pop(b ^ H[o + 1]); if (d < bd) { bd = d; bi = i; } } return [bi, bd]; }
-  const CORE = { describe, describeAll, describeI, integrale, plusProcheDessin, BANDES, parts, dist, nearest, decode, encode, pop, ART, FULL, W_COL };
+  const CORE = { describe, describeAll, BANDES, parts, dist, decode, encode };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
 
   /* ---------- Dans l'appli ---------- */
@@ -456,7 +456,7 @@
   const CH_MAX = 36, CH_GAP = 14;
   async function chercher(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
-    const g = jeu(), ix = await load(g), bande = BANDES[g] || null;
+    const g = jeu(), ix = await load(g);
     const W0 = src.naturalWidth || src.width, H0 = src.naturalHeight || src.height; if (!W0 || !H0) return null;
     const k = Math.min(1, 440 / Math.max(W0, H0)), W = Math.round(W0 * k), H = Math.round(H0 * k);
     const cands = [];
@@ -514,5 +514,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, cardPixels, pose, redresser, quart, montre, memeDessin, proche, parmi, SURE_MAX, SURE_GAP, SAME, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, pose, redresser, quart, montre, memeDessin, proche, parmi, SURE_MAX, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);
