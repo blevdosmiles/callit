@@ -210,7 +210,7 @@
       if (!ct.ok || ct.approx || ct.coupee || !q0 && !ct.sur && !ct.reconnu || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
       const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       await souffle();
-      const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
+      const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.aPlatFace(img, q, null, b), im2 = await imgDe(url);
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
       const ec = !!(fin && fin.ecard), w = im2.naturalWidth, h = im2.naturalHeight; // e-Card (Expedition…) : le haut se compare à la droite, la gauche au bas
       await souffle();

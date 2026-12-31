@@ -2,9 +2,9 @@
    Une photo prise de près (un coin, un bord, un morceau de la carte) est retrouvée sur la photo de la carte entière grâce à
    son dessin : points remarquables des deux images, associés deux à deux, puis la transformation qui met le plus de points
    d'accord (mêmes outils que contour-ref.js). Tout se fait sur l'appareil, sans IA.
-   Les zooms trouvés sont remis à plat sur une copie de la carte, chacun à sa place : l'Analyse lit cette copie avec la même
-   demande que la photo de départ, et les deux lectures sont réunies par zonesUnir (live.js) : un défaut vu deux fois au même
-   endroit compte une fois. */
+   Les zooms trouvés sont remis à plat sur une copie de la carte, chacun à sa place (gros-plans.js) : l'Analyse lit cette copie avec
+   la même demande que la photo de départ, et les deux lectures sont réunies par zonesUnir (live.js) : un défaut vu deux fois au
+   même endroit compte une fois. */
 (function () {
   'use strict';
   const O = () => window.CallItContourRef && CallItContourRef.outils;
@@ -124,46 +124,5 @@
     poses.slice().sort((a, b) => aire(a.box) - aire(b.box)).forEach(p => { const v = C.map(l => cache(p, l)); C[v[0] <= 0.45 || v[0] <= v[1] ? 0 : 1].push(p); });
     return C.filter(l => l.length);
   }
-  /* La copie de la carte avec les zooms posés dessus. im : la photo redressée, L : ses contours, poses : [{ im, h, box }]. Même
-     cadrage que im (les mêmes L servent). Là où deux zooms se recouvrent, le plus fin gagne. La lumière générale du zoom est
-     ramenée à celle de la carte et son bord est fondu : sans cela, la limite d'un zoom ressemble à un pli. */
-  function poser(im, L, poses) {
-    const { appl } = O(), [W, H] = taille(im), larg = (L[3] - L[0]) / 100 * W, X0 = L[0] / 100 * W, Y0 = L[4] / 100 * H;
-    const fin = p => { const b = p.box, cx = (b[0] + b[2] / 2) / 100 * larg, cy = (b[1] + b[3] / 2) / 100 * (L[7] - L[4]) / 100 * H; return lg(appl(p.h, cx - 5, cy), appl(p.h, cx + 5, cy)) / 10; }; // pixels du zoom pour 1 pixel de la carte
-    const P = poses.map(p => ({ ...p, e: fin(p) })).sort((a, b) => a.e - b.e), k = Math.max(1, Math.min(1600 / larg, Math.max(...P.map(p => p.e)))), w = Math.round(W * k), h = Math.round(H * k);
-    const c = toile(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); const D = g.getImageData(0, 0, w, h), d = D.data;
-    // grille grossière (une case = 3 % de la largeur de la carte) pour comparer la lumière générale des deux photos
-    const pas = Math.max(4, Math.round(larg * k * 0.03)), gw = Math.ceil(w / pas), gh = Math.ceil(h / pas), bord = Math.max(3, larg * k * 0.025), base = new Uint8ClampedArray(d);
-    for (const p of P) {
-      // zoom beaucoup plus fin que la copie : réduit d'abord, sinon un pixel sur n serait lu
-      const [wz, hz] = taille(p.im), q = Math.min(1, k / p.e * 1.5), z = toile(wz * q, hz * q), zg = z.getContext('2d', { willReadFrequently: true }); zg.imageSmoothingQuality = 'high'; zg.drawImage(p.im, 0, 0, z.width, z.height);
-      const S = zg.getImageData(0, 0, z.width, z.height).data, ww = z.width, hh = z.height, qx = ww / wz, qy = hh / hz, ech = p.e * q / k; // ech : pixels du zoom réduit pour 1 pixel de la copie
-      const V = new Uint8ClampedArray(w * h * 3), F = new Float32Array(w * h), sa = new Float64Array(gw * gh * 3), sb = new Float64Array(gw * gh * 3), sn = new Float64Array(gw * gh);
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const [u0, v0] = appl(p.h, (x + 0.5) / k - X0, (y + 0.5) / k - Y0), u = u0 * qx - 0.5, v = v0 * qy - 0.5, a = Math.floor(u), b = Math.floor(v); if (!(a >= 1 && b >= 1 && a < ww - 2 && b < hh - 2)) continue;
-        const f = u - a, t = v - b, i = (b * ww + a) * 4, j = y * w + x, r = Math.floor(y / pas) * gw + Math.floor(x / pas); F[j] = Math.min(1, Math.min(u, v, ww - 1 - u, hh - 1 - v) / ech / bord); sn[r]++;
-        for (let n = 0; n < 3; n++) { const c1 = (S[i + n] * (1 - f) + S[i + 4 + n] * f) * (1 - t) + (S[i + ww * 4 + n] * (1 - f) + S[i + ww * 4 + 4 + n] * f) * t; V[j * 3 + n] = c1; sa[r * 3 + n] += base[j * 4 + n]; sb[r * 3 + n] += c1; }
-      }
-      /* Écart de lumière, ajouté point par point : les détails fins du zoom restent intacts. La clarté est lissée (milieu de 7 × 7
-         cases). La teinte générale (case par case) reste celle de la photo de départ : sinon un reflet coloré de l'holo déteint sur
-         la bordure et ressemble à une tache. */
-      const E = new Float32Array(gw * gh * 3), ec = (r, n) => sn[r] ? (sa[r * 3 + n] - sb[r * 3 + n]) / sn[r] : 0, cl = r => (ec(r, 0) + ec(r, 1) + ec(r, 2)) / 3;
-      const libre = (x, y) => x >= 0 && y >= 0 && x < gw && y < gh && sn[y * gw + x];
-      for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-        const l = [], t = [0, 0, 0]; let q = 0, r = y * gw + x;
-        for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (libre(x + i, y + j)) l.push(cl(r + j * gw + i));
-        const m = l.length ? l.sort((a, b) => a - b)[l.length >> 1] : 0;
-        // case hors du zoom : la teinte de ses voisines, pour ne pas laisser de liseré
-        for (const [i, j] of sn[r] ? [[0, 0]] : [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]]) if (libre(x + i, y + j)) { const v = r + j * gw + i, c = cl(v); q++; for (let n = 0; n < 3; n++) t[n] += ec(v, n) - c; }
-        for (let n = 0; n < 3; n++) E[r * 3 + n] = m + (q ? t[n] / q : 0);
-      }
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const j = y * w + x, f = F[j]; if (!f) continue;
-        const X = Math.max(0, Math.min(gw - 1.001, x / pas - 0.5)), Y = Math.max(0, Math.min(gh - 1.001, y / pas - 0.5)), a = Math.floor(X), b = Math.floor(Y), u = X - a, v = Y - b, r = (b * gw + a) * 3, r2 = Math.min(gh - 1, b + 1) * gw * 3 + a * 3, dx = a + 1 < gw ? 3 : 0;
-        for (let n = 0; n < 3; n++) { const e = (E[r + n] * (1 - u) + E[r + dx + n] * u) * (1 - v) + (E[r2 + n] * (1 - u) + E[r2 + dx + n] * u) * v; d[j * 4 + n] = d[j * 4 + n] * (1 - f) + (V[j * 3 + n] + e) * f; }
-      }
-    }
-    g.putImageData(D, 0, 0); return c;
-  }
-  window.CallItZooms = { decoupe, placer, couches, poser };
+  window.CallItZooms = { decoupe, placer, couches };
 })();

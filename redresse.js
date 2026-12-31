@@ -348,9 +348,11 @@
     }
     const h = v.map((x, i) => x / M[i][i]); h.push(1); return h;
   }
-  function warp(img, q, margin = MARGIN, maxW = 900) {
+  const warp = (img, q, margin = MARGIN, maxW = 900) => mettreAPlat(img, q, margin, maxW).url;
+  // { url, r } : r = où est la carte dans l'image rendue ([gauche, haut, droite, bas], de 0 à 1)
+  function mettreAPlat(img, q, margin, maxW) {
     const len0 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), Q0 = q.map(([x, y]) => [x * img.naturalWidth, y * img.naturalHeight]);
-    const cw0 = Math.max(len0(Q0[0], Q0[1]), len0(Q0[3], Q0[2])), red = Math.min(1, maxW * 1.25 / Math.max(1, cw0));
+    const cw0 = Math.max(len0(Q0[0], Q0[1]), len0(Q0[3], Q0[2])), red = Math.min(1, maxW * 1.25 / Math.max(1, cw0), Math.sqrt(MAX_PX / (img.naturalWidth * img.naturalHeight)));
     const sw = Math.max(1, Math.round(img.naturalWidth * red)), sh = Math.max(1, Math.round(img.naturalHeight * red));
     const s = document.createElement('canvas'); s.width = sw; s.height = sh; const sg = s.getContext('2d'); sg.drawImage(img, 0, 0, sw, sh);
     const sd = sg.getImageData(0, 0, sw, sh).data;
@@ -372,7 +374,7 @@
       o[j + 3] = 255;
     }
     const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').putImageData(out, 0, 0);
-    return c.toDataURL('image/jpeg', 0.92);
+    return { url: c.toDataURL('image/jpeg', 0.92), r: [mx / W, mx / H, (mx + cw) / W, (mx + ch) / H] };
   }
 
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
@@ -417,14 +419,14 @@
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
       RD.dosVu = null; RD.doute = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
-      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const c = ouvre(img, src); BRUTS.set(file, c); CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
+      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const c = ouvre(img, src, file); BRUTS.set(file, c); CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
       if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}).then(() => setTimeout(douteDos, 60)); }, 30); else setTimeout(() => { remetDroite(file).catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
     } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
   // Photo posée dans le calage, cadre sur la carte
-  function ouvre(img, src) {
-    const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; const ok = frameFrom(det.q, det.ok); RD.h0 = FR.h;
+  function ouvre(img, src, file) {
+    const det = detectCorners(img); RD.src = src; RD.fich = { de: src, f: file }; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; const ok = frameFrom(det.q, det.ok); RD.h0 = FR.h;
     return brut(ok, det, frameCorners().map(([x, y]) => [x / img.naturalWidth, y / img.naturalHeight]), img.naturalWidth, img.naturalHeight);
   }
   // Une autre photo qu'un dos posée au verso (31/12/2026) : dit sur la photo, comme au Scanner (la carte seule, remise droite) ; rien n'est bloqué
@@ -438,10 +440,34 @@
   // Photo d'origine de chaque photo redressée (23/12/2026), pour « Montrer la photo originale » sur la page du lien. Rangée par
   // photo redressée, jamais par face : la photo d'une autre carte ne peut pas être envoyée par erreur.
   const ORIG = new Map();
+  const rdFichier = () => RD.fich && RD.fich.de === RD.src && estBlob(RD.fich.f) ? RD.fich.f : null; // le fichier de la photo en cours
   function origNote(url, src) { if (!url || !src) return; ORIG.delete(url); ORIG.set(url, src); if (ORIG.size > 6) ORIG.delete(ORIG.keys().next().value); }
+  /* L'Analyse découpe ses gros plans dans la photo d'origine (31/12/2026 : « si quelqu'un nous envoie en qualité, autant l'utiliser,
+     zoomer » ; gros-plans.js). La carte à plat reste à 1 600 px : c'est elle qu'on voit et qu'on mesure, et le calage reste rapide.
+     FIN : image à plat -> { f ou src : la photo d'où elle vient (son fichier, sinon son adresse), q : coins de la carte dans cette photo,
+     r : place de la carte sur l'image à plat }. DE : image faite par l'appli (réduite, ou tournée de n quarts de tour dans le sens des
+     aiguilles) -> { f, n }, celle d'avant. Tout s'oublie avec la page, sauf q et r, gardés avec le travail en cours (save). */
+  const FIN = new Map(), DE = new Map(), DEF = new WeakMap(), TOUT = { q: [[0, 0], [1, 0], [1, 1], [0, 1]], r: [0, 0, 1, 1] };
+  function noteFin(url, o) {
+    FIN.delete(url); FIN.set(url, o); const ici = [url, CTR.img, ...Object.values(CTR.faces || {}).map(f => f && f.img)];
+    if (FIN.size > 24) FIN.delete([...FIN.keys()].find(k => !ici.includes(k)));
+  }
+  function vientDe(x, f, n = 0) { if (typeof x !== 'string') { DEF.set(x, { f, n }); return; } DE.delete(x); DE.set(x, { f, n }); if (DE.size > 10) DE.delete(DE.keys().next().value); }
+  function racine(x) { let n = 0; for (let d; (d = typeof x === 'string' ? DE.get(x) : x && DEF.get(x)); x = d.f) n = (n + d.n) % 4; return { f: x, n }; }
+  // La photo la plus fine que l'on ait pour une image à plat : { im, de (son fichier ou son adresse), q, r }, ou null (elle-même). Fichier disparu : la photo gardée par l'appli
+  async function finesse(url) {
+    const o = FIN.get(url) || { src: url, ...TOUT }, garde = o.src || ORIG.get(url), { f, n } = racine(o.f || garde);
+    for (const [x, k] of [[f, n], [garde, 0]]) {
+      if (!x || x === url) continue;
+      try { const im = await (estBlob(x) ? chargeFichier(x) : chargeImg(x)); let q = o.q; for (let i = 0; i < k; i++) q = q.map(([X, Y]) => [Y, 1 - X]); return { im, de: x, q, r: o.r }; } catch (e) { /* illisible */ }
+    }
+    return null;
+  }
+  // Une face à mesurer et à analyser : à plat pour l'écran, avec la note de sa photo d'origine (f : son fichier, src : son adresse)
+  function aPlatFace(img, q, src, f) { const p = mettreAPlat(img, q, MARGIN, CTR_W); noteFin(p.url, { f, src: f ? null : src, q: q.map(z => z.slice()), r: p.r }); return p.url; }
   function apply(straighten, fin) {
     if (straighten && CTR.side === 'verso' && (RD.auto || RD.main)) { const q = dosDebout(RD.img, RD.q); if (q !== RD.q) { frameFromQuad(q); RD.q = q; } }
-    const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src; origNote(url, RD.src);
+    const url = straighten ? aPlatFace(RD.img, RD.q, RD.src, rdFichier()) : RD.src; origNote(url, RD.src); if (!straighten && rdFichier()) vientDe(url, rdFichier()); // gardée telle quelle : son fichier est peut-être plus fin
     const img = new Image();
     // Retour au calage : on garde les traits seulement si les coins n'ont pas bougé. Sinon la carte redressée n'est plus la
     // même et les anciens traits tombaient à côté (Noctali du 29/11/2026 : coins replacés, traits de l'ancien calage).
@@ -641,17 +667,18 @@
   }
   const BRUTS = new WeakMap(), CARTES = new WeakMap(); // un contour par photo : le dessin, le numéro, le tampon… lisent la même carte
   const chargeImg = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const estBlob = x => typeof Blob !== 'undefined' && x instanceof Blob;
+  const chargeFichier = async f => { const u = URL.createObjectURL(f); try { return await chargeImg(u); } finally { URL.revokeObjectURL(u); } };
   // Photo (fichier, image, canvas ou adresse) en image de 12 Mpx au plus
   async function enImage(src) {
     let im = src;
-    if (typeof Blob !== 'undefined' && src instanceof Blob) { const u = URL.createObjectURL(src); try { im = await chargeImg(u); } finally { URL.revokeObjectURL(u); } }
+    if (estBlob(src)) im = await chargeFichier(src);
     else if (typeof src === 'string') im = await chargeImg(src);
     else if (!src.naturalWidth) im = await chargeImg(src.toDataURL('image/jpeg', 0.95));
     const n = im.naturalWidth * im.naturalHeight; if (n <= MAX_PX) return im;
     const k = Math.sqrt(MAX_PX / n), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return chargeImg(c.toDataURL('image/jpeg', 0.92));
   }
-  const estBlob = x => typeof Blob !== 'undefined' && x instanceof Blob;
   function contourBrut(src, im) { let c = estBlob(src) && BRUTS.get(src); if (!c) { c = reperer(im); if (estBlob(src)) BRUTS.set(src, c); } return c; }
   /* carteDe : { im, q, ok, sur, coupee, reconnu, approx }. q : coins dans le sens de la carte (haut gauche, haut droit, bas droit, bas
      gauche), même si elle est couchée ou à l'envers sur la photo : c'est son dessin qui dit le sens (empreinte.js sens).
@@ -1540,11 +1567,11 @@
   // Recto / verso : chaque face garde aussi sa photo d'origine et son calage
   const RDF = {};
   let RDT = 0; // rdPut : une photo chargée pendant le changement de face passe avant le calage gardé de cette face
-  const rdSnap = () => RD.src ? { src: RD.src, fr: { ...FR }, auto: RD.auto, main: !!RD.main, h0: RD.h0, q: RD.q, w: RD.img && RD.img.naturalWidth, h: RD.img && RD.img.naturalHeight } : null;
+  const rdSnap = () => RD.src ? { src: RD.src, fich: RD.fich, fr: { ...FR }, auto: RD.auto, main: !!RD.main, h0: RD.h0, q: RD.q, w: RD.img && RD.img.naturalWidth, h: RD.img && RD.img.naturalHeight } : null;
   function rdPut(o, done) {
     const tok = ++RDT;
     if (!o) { RD.src = null; RD.img = null; if (done) done(); return; }
-    const img = new Image(); img.onload = () => { if (tok !== RDT) return; RD.img = img; RD.src = o.src; Object.assign(FR, o.fr); RD.auto = o.auto; RD.main = !!o.main; RD.h0 = o.h0; RD.q = o.q; if (done) done(); }; img.src = o.src;
+    const img = new Image(); img.onload = () => { if (tok !== RDT) return; RD.img = img; RD.src = o.src; RD.fich = o.fich; Object.assign(FR, o.fr); RD.auto = o.auto; RD.main = !!o.main; RD.h0 = o.h0; RD.q = o.q; if (done) done(); }; img.src = o.src;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ctrside"]'); if (!b || b.dataset.v === CTR.side) return;
@@ -1560,12 +1587,13 @@
   // Une analyse en échec ou en cours ne se garde pas : revenue d'une sauvegarde, elle bloquait la face sur « L'IA n'a pas pu
   // lire cette image » ou « L'IA examine la carte… », sans bouton pour relancer (vu le 28/11/2026 sur le Gengar).
   const sansEchec = f => { if (f && f.ia && (f.ia.err || f.ia.wait)) { f = { ...f }; delete f.ia; } return f; };
+  const finGarde = url => { const o = FIN.get(url); return o ? { q: o.q, r: o.r } : null; }, finRend = (url, o, rd) => { if (url && o && o.q && o.r && rd && rd.src) noteFin(url, { src: rd.src, q: o.q, r: o.r }); };
   function save() {
     if (!CTR.img && !RD.src) return;
     if (window.CallItAnnonce && CallItAnnonce.actif()) return; // photo d'un vendeur eBay : jamais gardée (licence eBay, 04/12/2026)
-    const faces = {}; for (const k of ['recto', 'verso']) faces[k] = k === CTR.side ? null : { ...sansEchec(CTR.faces[k] || {}), rd: RDF[k] || null };
-    const w = { at: Date.now(), side: CTR.side, key: CTR.key, img: CTR.img, L: CTR.L, sel: CTR.sel, rd: rdSnap(), open: RD.open, faces };
-    try { idbDo('readwrite', st => st.put(JSON.parse(JSON.stringify(w)), 'work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
+    const faces = {}; for (const k of ['recto', 'verso']) faces[k] = k === CTR.side ? null : { ...sansEchec(CTR.faces[k] || {}), rd: RDF[k] || null, fin: finGarde((CTR.faces[k] || {}).img) };
+    const w = { at: Date.now(), side: CTR.side, key: CTR.key, img: CTR.img, L: CTR.L, sel: CTR.sel, rd: rdSnap(), fin: finGarde(CTR.img), open: RD.open, faces };
+    try { idbDo('readwrite', st => st.put(JSON.parse(JSON.stringify(w, (k, v) => k === 'fich' ? undefined : v)), 'work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
   function restore() {
     try {
@@ -1574,8 +1602,8 @@
         if (!w.at || Date.now() - w.at > 30 * 60e3) return; // vieux travail (une autre carte, plus tôt) : on part de zéro
         if (w.key && CTR.key && w.key !== CTR.key) return; // le travail gardé est celui d'une autre carte
         CTR.side = w.side || 'recto'; if (w.key && !CTR.key) CTR.key = w.key; CTR.img = w.img || null; CTR.L = w.L || null; CTR.sel = w.sel || 0;
-        for (const k of ['recto', 'verso']) { const f = w.faces && w.faces[k]; if (f) { RDF[k] = f.rd || null; if (f.rd) origNote(f.img, f.rd.src); delete f.rd; CTR.faces[k] = sansEchec(f); } }
-        if (w.rd) origNote(w.img, w.rd.src);
+        for (const k of ['recto', 'verso']) { const f = w.faces && w.faces[k]; if (f) { RDF[k] = f.rd || null; if (f.rd) origNote(f.img, f.rd.src); finRend(f.img, f.fin, f.rd); delete f.rd; delete f.fin; CTR.faces[k] = sansEchec(f); } }
+        if (w.rd) origNote(w.img, w.rd.src); finRend(w.img, w.fin, w.rd);
         rdPut(w.rd, () => { RD.open = false; render(); // on revient sur l'écran avec « Prendre une photo » et « Reprendre ma photo », jamais bloqué dans le calage
            if (typeof toast === 'function') toast(T('Ton centrage en cours est revenu')); });
       }).catch(() => {});
@@ -1596,7 +1624,7 @@
       r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => pause().then(() => shrink(img0, r.result, async (img, src) => {
         try {
           RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null;
-          await pause(); const det = q0 ? { q: q0, ok: !!sur } : detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
+          await pause(); const det = q0 ? { q: q0, ok: !!sur } : detectCorners(img); RD.src = src; RD.fich = { de: src, f: file }; RD.img = img; RD.q = det.q; RD.auto = det.ok;
           await pause(); let trouve = false; if (q0) { frameFromQuad(q0); refineSnap(q0); trouve = !!sur; RD.auto = trouve; } else trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); if (!q0) BRUTS.set(file, brut(trouve, det, RD.q, W, H));
           // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
@@ -1640,7 +1668,7 @@
     const E = window.CallItEmpreinte, t0 = RDT, libre = () => RDT === t0 && RD.open && !RD.main && !RD.back && CTR.side === 'recto'; if (!E || !E.redresser || !E.on() || !libre()) return;
     const cadre = () => frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), droit = await E.redresser(file, cadre()); if (!droit || !libre()) return;
     const u = await new Promise((ok, ko) => { const r = new FileReader(); r.onerror = ko; r.onload = () => ok(r.result); r.readAsDataURL(droit.file); }), im = await chargeImg(u); if (!libre()) return;
-    ouvre(im, u); if (!(await E.montre(droit.file, cadre()).catch(() => true)) && RD.src === u && !RD.main) { frameFromQuad(droit.q); refineSnap(droit.q); RD.auto = !!droit.bords; RD.q = cadre(); }
+    ouvre(im, u, droit.file); if (!(await E.montre(droit.file, cadre()).catch(() => true)) && RD.src === u && !RD.main) { frameFromQuad(droit.q); refineSnap(droit.q); RD.auto = !!droit.bords; RD.q = cadre(); }
     if (RD.src === u && RD.open) render();
   }
   /* 24/12/2026 (Minidraco Team Rocket : contour « sûr » posé sur le cadre intérieur) : une carte a des coins arrondis. Au moins
@@ -1936,7 +1964,7 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };
-  Object.assign(window.CallItRedresse, { dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos,
+  Object.assign(window.CallItRedresse, { finesse, noteFin, vientDe, aPlatFace, homographie: homography, dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos,
     // Mesure en cours, photo à plat et traits ensemble (30/12/2026) : le contour repris pendant la mesure refait la photo, les traits
     // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
     mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,
