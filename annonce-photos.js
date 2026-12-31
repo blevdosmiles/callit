@@ -72,7 +72,7 @@
   const RETIRER = ['[data-act="ctrshare"]', '[data-act="ctrsauve"]', '[data-act="ctradd"]', '[data-act="ctrscanana"]', '[data-act="ctrcompte"]', '.ctr-graders', 'a.ctr-choix[href^="#/analyse"]', 'a.btn[href^="#/analyse"]'];
   function decorer() {
     const root = document.getElementById('app'), top = root && root.querySelector('.top'); if (!top) return;
-    root.querySelectorAll(RETIRER.join(',')).forEach(n => { const p = n.closest('.ctr-fin-l, .stack'); (p && p !== root && !p.classList.contains('pad') && p.children.length <= 2 ? p : n).remove(); });
+    root.querySelectorAll(RETIRER.join(',')).forEach(n => { const p = n.closest('.stack'); (p && p !== root && !p.classList.contains('pad') && p.children.length <= 2 ? p : n).remove(); });
     // Les boutons photo de l'appareil restent cachés : la photo vient de l'annonce
     // (seulement le bouton photo : la même ligne peut porter « Valider » du calage, vu le 05/12/2026)
     root.querySelectorAll('#ctrfile, #ctrfile2').forEach(i => {
@@ -94,7 +94,7 @@
   const TC = { tri: 'prix', res: new Map() };
   const grande = u => String(u || '').replace(/\/s-l\d+\./, '/s-l1600.');
   const rCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
-  function ligneTC(x, devise, key, fa) {
+  function ligneTC(x, devise, key) {
     const r = TC.res.get(x.id), l = lien(x.url), fini = r && r.ok, c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key);
     const ec = fini ? r.ec : !!(c && typeof finitionCarte === 'function' && (finitionCarte(c) || {}).ecard), [u, v] = ec ? F('haut/droite · gauche/bas').split(' · ') : ['↔', '↕'];
     const pastille = (s, n) => `<span class="av-pill ${rCls(Math.max(n, 100 - n))}">${s} ${n}/${100 - n}</span>`;
@@ -119,7 +119,7 @@
     const l = TC.tri === 'centre' ? liste.slice().sort((a, b) => { const ra = TC.res.get(a.id), rb = TC.res.get(b.id); return (ra && ra.ok ? ra.worst : 999) - (rb && rb.ok ? rb.worst : 999) || a.prix - b.prix; }) : liste;
     return `<div class="between tc-top"><span class="tc-tt"><b>${F('Non gradées')}</b><span class="sub tc-sub">${F('les moins chères')}</span></span>
       <div class="tc-tri" role="group"><button type="button" class="${TC.tri === 'prix' ? 'on' : ''}" data-tc-tri="prix">${F('Prix')}</button><button type="button" class="${TC.tri === 'centre' ? 'on' : ''}" data-tc-tri="centre">${F('Centrage')}</button></div></div>
-      ${l.map(x => ligneTC(x, devise, key, fa)).join('')}
+      ${l.map(x => ligneTC(x, devise, key)).join('')}
       <div class="small tc-pied">${F(fa ? 'Centrage de l’avant, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage de l’avant, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
   }
   // Les photos (1 600 px) ne se téléchargent que quand le bloc arrive à l'écran, une à la fois

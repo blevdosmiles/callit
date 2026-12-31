@@ -9,7 +9,7 @@
 .scd:focus-visible { outline: 3px solid var(--gain); outline-offset: 3px; }
 .scd .scd-st { touch-action: auto; box-shadow: 0 14px 30px -16px rgba(20, 10, 60, .7); }
 .scd-cw { position: absolute; --penche: 5deg; transform: rotate(5deg); }
-.scd-cw .cimg { width: 100%; height: 100%; border-radius: 5px; overflow: hidden; box-shadow: 0 14px 26px rgba(0, 0, 0, .55); background: #222; aspect-ratio: auto; }
+.scd-cw .cimg { width: 100%; height: 100%; border-radius: 5px; overflow: hidden; background: #222; aspect-ratio: auto; }
 .scd-cw .cimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Carte inclinée plus nette (Magic floue, 12/12/2026) : Chrome la lisse mieux une fois sur son propre calque */
 .scd-cw .cimg { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
@@ -20,7 +20,7 @@
 .scd-cw .c { left: -9px; bottom: -9px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
 .scd-cw .d { right: -9px; bottom: -9px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
 .scd-tx { position: absolute; z-index: 2; }
-.scd-tx b { display: block; font-family: var(--serif); font-weight: 600; line-height: 1.1; text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
+.scd-tx b { display: block; font-family: var(--serif); font-weight: 600; text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
 .scd-act { position: absolute; z-index: 2; }
 .scd-go { height: 40px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .scd:hover .scd-go { background: #f1f1f4; }

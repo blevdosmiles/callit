@@ -15,8 +15,6 @@
 
   const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const PLUS = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-  const CAM = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-  const TAG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/></svg>';
   const CHEV = o => `<svg class="seal-chev${o ? ' on' : ''}" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
 
   /* ---------- Créer un exemplaire sans formulaire ---------- */
@@ -299,15 +297,15 @@
     // téléchargement raisonnable (il grossit avec le nombre de jours) ; les cartes des autres fichiers restent à leur valeur du jour.
     const byB = new Map(); for (const r of rows) if (r.f) byB.set(r.f, (byB.get(r.f) || 0) + r.tot);
     const files = [...byB].sort((a, b) => b[1] - a[1]).map(x => x[0]);
-    let d0, d1, last; // premier et dernier jour du suivi : un petit fichier pour Pokémon, le premier relevé lu et le jour des prix pour les autres jeux
+    let d0, d1; // premier et dernier jour du suivi : un petit fichier pour Pokémon, le premier relevé lu et le jour des prix pour les autres jeux
     if (pkm) {
       if (!CUR.info) CUR.info = await getJson('historique/info.json');
       const info = CUR.info; if (!info || !isDay(info.start) || !isDay(info.last)) { CUR.info = null; return null; }
-      d0 = dayN(info.start); d1 = dayN(info.last); last = info.last;
+      d0 = dayN(info.start); d1 = dayN(info.last);
     } else {
       if (!files.length) return { none: true };
       const h = await lis(files[0]); if (!h) return null;
-      d0 = dayN(h.start); d1 = jourPrix || d0 + Math.max(...Object.values(h.p).slice(0, 50).map(l => l.length)) - 1; last = dayS(d1);
+      d0 = dayN(h.start); d1 = jourPrix || d0 + Math.max(...Object.values(h.p).slice(0, 50).map(l => l.length)) - 1;
     }
     const today = jourPrix || d1; d1 = Math.max(d1, today);
     const n = d1 - d0 + 1; if (!(n >= 1) || n > 4000) return null;
@@ -315,7 +313,7 @@
     const K = Math.max(6, Math.min(100, Math.floor(1200 / (3 + 2 * n)))), picks = new Set(files.slice(0, K));
     await Promise.all([...picks].map(lis));
     if (picks.size && ![...picks].some(b => HIST.has(b))) return null; // aucun relevé joignable : on réessaiera
-    const v = new Array(n).fill(0), ti = today - d0; let flat = 0;
+    const v = new Array(n).fill(0), ti = today - d0;
     for (const r of rows) {
       const h = r.f && picks.has(r.f) ? HIST.get(r.f) : null, s = h && h.p[r.cm];
       if (s && r.ref > 0) {
@@ -323,7 +321,6 @@
         for (let i = 0; i < n; i++) { const x = s[i - off]; if (x > 0) { last = x; if (first == null) first = x; } k[i] = last; } // un jour sans relevé garde la cote de la veille
         if (first != null) { for (let i = 0; i < n; i++) k[i] = (k[i] == null ? first : k[i]) / r.ref; if (ti >= 0 && ti < n) k[ti] = 1; r.k = k; }
       }
-      if (!r.k && r.cm) flat++;
       for (let i = r.i0; i < n; i++) v[i] += r.tot * (r.k ? r.k[i] : 1);
     }
     let f = 0; while (f < n - 1 && !(v[f] > 0)) f++;
@@ -335,7 +332,7 @@
       return base > 0 ? { abs, pct: abs / base } : null;
     };
     const span = n - 1 - f;
-    return { start: dayS(d0 + f), v: v.slice(f).map(x => Math.round(fromUserToEur(x) * 100) / 100), all: change(span), c7: span >= 7 ? change(7) : null, c30: span >= 30 ? change(30) : null, flat, last };
+    return { start: dayS(d0 + f), v: v.slice(f).map(x => Math.round(fromUserToEur(x) * 100) / 100), all: change(span), c7: span >= 7 ? change(7) : null, c30: span >= 30 ? change(30) : null };
   }
   async function loadCurve(sig) {
     const CUR = courbeDuJeu(); if (CUR.failAt && Date.now() - CUR.failAt < 60000) return;
@@ -344,11 +341,8 @@
     if (CUR.wait !== sig) return;
     CUR.wait = '';
     if (data) { CUR.failAt = 0; CUR.sig = sig; CUR.data = data; if (!data.none) save(CUR.cle, { sig, data }); }
-    else { CUR.failAt = Date.now(); if (!CUR.data) CUR.data = { none: true, fail: true }; }
+    else { CUR.failAt = Date.now(); if (!CUR.data) CUR.data = { none: true }; }
     if (CUR !== courbeDuJeu()) return; // un autre jeu est ouvert
-    const box = document.getElementById('col-curve'), sp = document.getElementById('col-spark');
-    if (box) box.innerHTML = curveHtml(CUR.data);
-    if (sp) sp.innerHTML = sparkHtml(CUR.data) || spark();
     document.dispatchEvent(new Event('callit:curve')); // l'écran Ma collection pose alors son mouvement sur 30 jours
   }
   // Demande la courbe si mes cartes, les prix ou la devise ont changé, et rend tout de suite la dernière connue
@@ -363,32 +357,9 @@
   function cleanCurve(d) {
     if (!d || typeof d !== 'object' || !isDay(d.start) || !Array.isArray(d.v) || !d.v.length || d.v.length > 4000 || !d.v.every(x => typeof x === 'number' && isFinite(x))) return null;
     const ch = c => (c && typeof c.abs === 'number' && typeof c.pct === 'number' && isFinite(c.abs) && isFinite(c.pct) ? { abs: c.abs, pct: c.pct } : null);
-    return { start: d.start.slice(0, 10), v: d.v, all: ch(d.all), c7: ch(d.c7), c30: ch(d.c30), flat: Math.max(0, Math.round(+d.flat || 0)), last: String(d.last || '').slice(0, 10) };
+    return { start: d.start.slice(0, 10), v: d.v, all: ch(d.all), c7: ch(d.c7), c30: ch(d.c30) };
   }
-  const fmtDay = (s, long) => new Date(s + 'T12:00:00').toLocaleDateString(LOCALE, long ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short' });
-  // « +12 € · +1,4 % » (un écart de moins d'un centime s'écrit zéro, sans signe moins)
-  function chgTxt(c) {
-    const abs = Math.abs(c.abs) < 0.005 ? 0 : c.abs, p = abs === 0 ? 0 : c.pct * 100, r = (Math.abs(p) < 10 ? Math.round(p * 10) / 10 : Math.round(p)) || 0;
-    return `${abs >= 0 ? '+' : ''}${ownMoney(abs)} · ${r >= 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %`;
-  }
-  function curveHtml(d) {
-    if (!d) return '';
-    if (d.none) return d.fail ? spark() : '';
-    if (d.v.length < 2) return `<div class="small" style="line-height:1.45">${F('Courbe de valeur : les cotes sont relevées chaque matin depuis le {0}. Elle apparaît dès le deuxième jour.', esc(fmtDay(d.start, true)))}</div>`;
-    const t0 = Date.parse(d.start + 'T12:00:00Z'), pts = d.v.map((x, i) => [new Date(t0 + i * 864e5), x]);
-    const figs = [d.c7 ? ['Sur 7 jours', d.c7] : null, d.c30 ? ['Sur 30 jours', d.c30] : null].filter(Boolean);
-    if (!figs.length && d.all) figs.push([F('Depuis le {0}', esc(fmtDay(d.start))), d.all]);
-    return `<b style="font-size:var(--t-m)">Valeur jour après jour</b>
-    ${figs.length ? `<div class="row" style="gap:18px;margin-top:4px;flex-wrap:wrap">${figs.map(([l, c]) => `<div><div class="small">${l}</div><b class="num ${c.abs > -0.005 ? 'gain' : 'loss'}">${chgTxt(c)}</b></div>`).join('')}</div>` : ''}
-    ${lineChart(pts, 'Valeur de ma collection jour après jour')}
-    <div class="small" style="margin-top:6px;line-height:1.45">${F('Tes cartes d’aujourd’hui, chacune comptée à partir de sa date d’achat. Les écarts ne comptent que le mouvement des cotes, pas tes achats.')}${d.flat ? ' ' + (d.flat > 1 ? F('{0} cartes ne sont pas encore suivies jour par jour : elles restent à leur valeur du jour.', d.flat) : F('Une carte n’est pas encore suivie jour par jour : elle reste à sa valeur du jour.')) : ''}</div>`;
-  }
-  function sparkHtml(d) {
-    if (!d || d.none || !d.v || d.v.length < 2) return '';
-    const v = d.v, mn = Math.min(...v), mx = Math.max(...v), w = 350, hh = 56, n = v.length;
-    const path = v.map((x, i) => `${(i / (n - 1) * w).toFixed(1)} ${(hh - 4 - (mx === mn ? 0.5 : (x - mn) / (mx - mn)) * (hh - 8)).toFixed(1)}`).join(' L');
-    return `<svg class="spark" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur"><path d="M${path}" fill="none" stroke="var(--gain)" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
-  }
+  const fmtDay = s => new Date(s + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' });
   const hasCards = () => collection.some(it => BYKEY.has(it.key));
 
   /* ---------- 4. Cartes à revendre ---------- */
@@ -760,12 +731,7 @@
   /* ---------- Morceaux de page demandés par app.js ---------- */
   window.CallItCollection = {
     horsSet,
-    // Portefeuille et Ma collection : ajouter une carte (recherche), scanner son album à la suite (Pokémon), ajouter un set
-    tools: () => {
-      const rows = hasCards() ? sellRows() : null, al = rows ? alertHtml(rows) : '';
-      return `<div class="pad col-tools"><a class="btn small" href="#/recherche" data-col="addcard">${PLUS}<span>Ajouter une carte</span></a>${PKM ? `<a class="btn small" href="#/scan">${CAM}<span>${esc(F('Scanner mon album'))}</span></a>` : ''}<a class="btn small" href="#/set">${PLUS}<span>Ajouter un set</span></a>${typeof revExtra === 'function' ? revExtra('careBtn') : ''}${rows ? `<a class="btn small" href="#/revente">${TAG}<span>À revendre</span>${rows.length ? `<span class="num">(${rows.length})</span>` : ''}</a>` : ''}</div>${al ? `<div class="pad" style="padding-top:10px">${al}</div>` : ''}`;
-    },
-    // Accueil Marché : un prix visé vient d'être atteint
+    // Ma collection : un prix visé vient d'être atteint
     alert: () => { const al = hasCards() ? alertHtml() : ''; return al ? `<div style="margin:10px 0 2px">${al}</div>` : ''; },
     // Fiche d'un exemplaire : « À revendre » et prix visé
     sellFields, sellSync,
@@ -786,17 +752,13 @@
     // Page d'un set (recherche filtrée) : cocher mes cartes de ce set
     setLink: si => (DB.sets[si] && !DB.sets[si].x ? `<div class="pad col-tools"><a class="btn small" href="#/set/${si}">${CHECK}<span>Cocher les cartes que j’ai</span></a></div>` : ''),
     scanAdd,
-    // Portefeuille : la courbe complète (pour les autres jeux, sans relevé quotidien : celle que l'appareil a notée)
-    curve: () => (!hasCards() ? '' : !PKM ? `<div class="pad" style="margin-top:6px">${spark()}</div>` : `<div class="pad" id="col-curve" style="margin-top:16px">${curveHtml(curveNow())}</div>`),
     // Écran Ma collection : le mouvement de la valeur sur 30 jours, sinon sur toute la durée du suivi, celle de la courbe et de la fiche
     change: () => {
       if (!hasCards()) return null; const d = curveNow(); if (!d || d.none) return null;
       return d.c30 ? { label: F('Sur 30 jours'), c: d.c30 } : d.all ? { label: d.c7 ? F('Sur {0} jours', d.v.length - 1) : F('Depuis le {0}', fmtDay(d.start)), c: d.all } : null;
     },
     // Écran Ma collection sur ordinateur : les valeurs jour par jour
-    data: () => { if (!hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; },
-    // Accueil Marché : la même courbe, en petit
-    spark: () => (!PKM || !hasCards() ? '' : `<div id="col-spark">${sparkHtml(curveNow()) || spark()}</div>`)
+    data: () => { if (!hasCards()) return null; const d = curveNow(); return d && !d.none && d.v && d.v.length > 1 ? d : null; }
   };
 
   /* ---------- Actions ---------- */
@@ -815,7 +777,6 @@
     else if (a === 'allsets') { SET.all = true; const box = document.getElementById('col-sets'); if (box) box.innerHTML = setsBody(); }
     else if (a === 'zone') { SET.zone = el.dataset.v; SET.all = false; draw(); }
     else if (a === 'quick') quickAdd(el.dataset.key, el.dataset.lang, el.dataset.cond);
-    else if (a === 'addcard') setTimeout(() => { const q = document.getElementById('q'); if (q) q.focus(); }, 120); // la recherche s'ouvre prête à taper le nom
     else if (a === 'edit' || a === 'sellrow') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
     else if (a === 'vdseg') { if (parseHash().parts[0] !== el.dataset.v) location.replace('#/' + el.dataset.v); }
     else if (a === 'sellpick') { const it = collection.find(x => x.id === el.dataset.id); if (it) { SELL.pre = it.id; openItemSheet(it.key, it.id); } } // la fiche s'ouvre avec « À revendre » coché
@@ -852,7 +813,7 @@
   render = function (keepFocus) {
     if (DB && S.face) warn();
     phSweep();
-    if (DB && S.face && mine()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
+    if (DB && S.face && mine()) { draw(); return; }
     baseRender(keepFocus);
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

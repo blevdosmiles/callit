@@ -1,10 +1,10 @@
-/* CallIt! · Écran « Ma collection » (et « Portefeuille » dans le visage Marché), refait après la revue du 27/11/2026.
+/* CallIt! · Écran « Ma collection », refait après la revue du 27/11/2026.
    En haut : la valeur de la collection, son mouvement sur 30 jours et la plus-value. Puis : les jeux où j'ai des cartes,
    mes cartes / mes envies, chercher, trier, filtrer, ajouter (une carte, un album scanné, un set), ranger (sets, illustrateurs,
    Pokémon, langues). Rangé par sets : l'avancement du set et du master set, et ce que coûtent les cartes qui manquent.
    Les cartes s'affichent par paquets de 48 : la suite arrive quand on descend (2 000 cartes ne bloquent plus l'écran).
    Fichier séparé de app.js : chargé après collection.js, il fournit l'écran par window.CallItColScreen.
-   Sans ce fichier, app.js garde son ancien écran. */
+   En l'attendant, app.js ne montre que le titre et la barre du bas. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -34,7 +34,7 @@
     open: kept.open === true // détail de la valeur déplié (replié au départ, 12/12/2026)
   };
   const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view, open: V.open });
-  const viewMode = () => V.view || (G() ? 'grille' : 'liste');
+  const viewMode = () => V.view || 'grille';
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
   const jeux = suite => colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), suite); // la rangée des jeux (app.js)
@@ -405,7 +405,7 @@
   /* ---------- L'écran ---------- */
   function screen() {
     if (!DB) return '';
-    const title = G() || J() ? F('Ma collection') : F('Portefeuille');
+    const title = F('Ma collection');
     // Modèle d'écran commun : menu ☰ à gauche (posé par voyage.js), titre collé à droite, une seule action à droite (« ⋯ »)
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
     if (!cartesIci()) {
@@ -415,10 +415,9 @@
         actions: [['#/scanner', esc(F('Scanner ma première carte')), true], ...(PKM ? [['#/scan', esc(F('Scanner tout mon album'))]] : [])] }) + (arr && !collection.length ? arr.vide() : '') + `${collection.length ? addRow() : ''}${collection.length ? `<div class="pad">${typeof importBox === 'function' ? importBox() : ''}</div>` : `<div class="pad">${typeof importBox === 'function' ? importBox('vide') : ''}</div>`}${tabs('collection')}`;
     }
     const al = colExtra('alert'), pr = large.matches ? '' : prefs();
-    return head + haut() + `${seg()}${jeux(outils() + (large.matches ? groupRow(true) : ''))}${pr ? `<div class="pad">${pr}</div>` : ''}${al ? `<div class="pad">${al}</div>` : ''}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${large.matches ? '' : groupRow()}
+    return head + haut() + `${seg()}${jeux(outils() + (large.matches ? groupRow(true) : ''))}${pr ? `<div class="pad">${pr}</div>` : ''}${al ? `<div class="pad">${al}</div>` : ''}${revExtra('insurance')}${(b => b ? `<div class="pad">${b}</div>` : '')(window.CallItArrivee && CallItArrivee.blocSets ? CallItArrivee.blocSets() : '')}${large.matches ? '' : groupRow()}
       <div id="ce-body">${listHtml()}</div>
       ${mySealedBlock()}
-      ${!G() ? colExtra('curve') : ''}
       ${window.CallItArrivee && CallItArrivee.ligneFacon ? CallItArrivee.ligneFacon() : ''}
       <div class="pad ce-src">${esc(F('Estimation : cote {0} du jour, selon l’état et la langue de chaque carte.', SRC()))}</div>${tabs('collection')}`;
   }
@@ -470,7 +469,6 @@
         ${care ? `<div class="ce-care">${care}</div>` : ''}
         <a class="extlink" href="#/envies">${esc(F('Mes envies'))}${I.chev}</a>
         <label class="extlink ce-joue"><span><b>${esc(F('Je joue aussi'))}</b><span class="small">${esc(F('Affiche « Mes decks » dans Ma collection'))}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-ce="joue"${S.joue || myDecks.length ? ' checked' : ''}${myDecks.length ? ' disabled' : ''}></label>
-        ${typeof openFaceSheet === 'function' ? `<button type="button" class="extlink ce-face" data-ce="face">${esc(F('Affichage'))} : ${esc(F((FACES.find(x => x[0] === curFace()) || ['', ''])[1]))}${I.chev}</button>` : ''}
       </div>
       ${typeof importBox === 'function' ? importBox() : ''}`);
     d.addEventListener('click', e => { if (e.target.closest('a[href^="#/"]')) d.close(); });
@@ -483,7 +481,6 @@
     if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(r.classList.contains('ce-rang-l')); window.CallItOnglets ? CallItOnglets.ranger(redrawList) : redrawList(); });
     else if (a === 'filters') openFilters();
     else if (a === 'menu') openMenu();
-    else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }
     else if (a === 'more') showMore();
     else if (a === 'scan') window.CallItScanSheet();
     else if (a === 'open') {

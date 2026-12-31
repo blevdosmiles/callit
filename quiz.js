@@ -997,7 +997,7 @@
 
   const baseRender = render;
   render = function (keepFocus) {
-    if (DB && S.face && ici()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
+    if (DB && S.face && ici()) { draw(); return; }
     baseRender(keepFocus);
   };
   /* Pour l'accueil (accueil-portes.js) : la première question du défi, y répondre, lancer un quiz sur un sujet */

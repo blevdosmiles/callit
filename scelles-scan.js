@@ -321,7 +321,6 @@
   const baseRender = render;
   render = function (keepFocus) {
     if (DB && S.face && ici()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Scanner un scellé') + ' · CallIt!';
       if (!PKM) { location.hash = '#/'; return; } // le catalogue des scellés est celui de Pokémon
       if (root && app.contains(root)) { dessiner(); return; }

@@ -1,17 +1,17 @@
 /* CallIt! · Redressement de la photo (centrage) : 4 points à placer sur les coins de la carte */
-.rd-loupe { display: block; width: 100%; height: 96px; border-radius: 10px; background: #000; border: 1px solid var(--line, #8884); touch-action: none; }
+.rd-loupe { display: block; width: 100%; background: #000; border: 1px solid var(--line, #8884); touch-action: none; }
 .rd-loupe svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rd-loupe polyline { fill: none; stroke: #facc15; stroke-width: 2; vector-effect: non-scaling-stroke; }
 
-.rd-view { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 62vh; border-radius: var(--r-m); overflow: hidden; background: #000; touch-action: none; user-select: none; }
+.rd-view { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 62vh; border-radius: var(--r-m); overflow: hidden; background: #000; user-select: none; }
 .rd-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rd-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rd-frame .rd-fr { fill: none; stroke: #4cc98a; stroke-width: 2.5; stroke-linejoin: round; }
 .rd-dim { fill: rgba(0,0,0,.45); }
-.rd-slider { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); font-weight: 600; }
-.rd-slider span { width: 64px; flex: none; }
+.rd-slider { display: flex; align-items: center; font-size: var(--t-s); font-weight: 600; }
+.rd-slider span { flex: none; }
 .rd-slider input { flex: 1; }
-.rd-slider b { width: 48px; text-align: right; font-size: var(--t-s); }
+.rd-slider b { text-align: right; font-size: var(--t-s); }
 .rd-slider input[type=range] { accent-color: var(--gain); }
 .rd-slider { color: var(--ink); }
 
@@ -25,7 +25,7 @@
 .rd-state.ok { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
 .rd-lp { position: relative; }
 .rd-loupe { border-radius: 16px; height: 104px; }
-.rd-slider b { width: 44px; flex: none; }
+.rd-slider b { flex: none; }
 .rd-nudge { display: grid; gap: 6px; }
 .rd-nudge > span { font-weight: 600; color: var(--ink); }
 .rd-nb { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -33,7 +33,6 @@
 .rd-nb .btn.small { min-width: 36px; padding: 0 8px; font-size: var(--t-m); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .rd-incl { display: grid; gap: 8px; background: var(--soft); border-radius: var(--r-m); padding: 12px; }
 .rd-incl-help { color: var(--muted); line-height: 1.35; }
-.rd-slider span { width: 112px; }
 .rs-pm { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: var(--t-l); font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 0; }
 .rd-slider { gap: 6px; }
 .rd-slider span { width: auto; min-width: 84px; white-space: nowrap; }
@@ -69,7 +68,6 @@
 /* Téléphone : les réglages fins cachaient la photo ; les flèches des coins les remplacent */
 @media (max-width: 700px) { .rd-fin { display: none; } }
 /* Un coin verrouillé : la photo est figée, le doigt fait défiler la page */
-.rd-view.lk { touch-action: pan-y; }
 /* 06/12/2026 : poignée au milieu de chaque bord (pousse tout le bord), consigne par étape, Annuler visible en haut */
 .rd-e-o { fill: transparent; }
 .rd-e-i { fill: #fff; stroke: #4cc98a; stroke-width: 2.5; }

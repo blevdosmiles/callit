@@ -144,7 +144,6 @@
         if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }
         if (fini) sc.versAnalyse = false;
       }
-      document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       // Les champs de recherche gardent ce qui est tapé quand la page se redessine (fin de l'analyse, lecture de la carte)
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
       app.innerHTML = view(); document.title = F('Ma carte') + ' · CallIt!';

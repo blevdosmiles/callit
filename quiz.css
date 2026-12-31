@@ -219,7 +219,6 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @media (max-width: 600px) { #app.qz-in { overflow-x: clip; } }
 /* La nébuleuse reste en place : seules la question, la carte et les réponses glissent */
 #app.qz-in .qz-q .qz-tete, #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo, #app.qz-in .qz-q .qz-bas { animation: qz-glisse .34s cubic-bezier(.2, .8, .2, 1) both; }
-#app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation-delay: .03s; }
 /* Audit des animations (13/12/2026) : la carte de la question ne glisse plus en fondu, elle se retourne (jamais en transparence) */
 #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation: qz-tourne .34s cubic-bezier(.2, .8, .2, 1) both; }
 #app.qz-in .qz-q .qz-bas { animation-delay: .07s; }

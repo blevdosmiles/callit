@@ -734,7 +734,6 @@
     if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace('#/encheres', '#/annonce'));
     if (isCheck()) {
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       charger(null); // l'annonce se lit avant le premier dessin : la page arrive tout de suite dans sa forme
       CallItPage.poser(app, checkView() + tabs('')); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
@@ -745,7 +744,6 @@
       return;
     }
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
       return;
     }

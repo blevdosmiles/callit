@@ -1459,9 +1459,8 @@
   const baseRender = render;
   render = function (keepFocus) {
     const r = route();
-    if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
+    if (DB && S.face && r === 'etats') { document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
     if (DB && S.face && isScan()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Ajouter des cartes') + ' · CallIt!';
       if (!PKM) { location.hash = '#/'; return; }
       if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return; }

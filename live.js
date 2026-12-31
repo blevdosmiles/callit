@@ -2777,7 +2777,6 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   render = function (keepFocus) {
     if (DB && isLive()) {
       try { localStorage.setItem('callit.liveAt', String(Date.now())); } catch (e) {}
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Live · CallIt!');
       if (pipWin) { draw(); return; }
       if (root && app.contains(root)) { draw(); return; }

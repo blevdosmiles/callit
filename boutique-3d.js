@@ -125,7 +125,7 @@
   const baseRender = render; let versPokemon = '';
   render = function (keepFocus) {
     if (isHere()) {
-      document.body.dataset.face = 'galerie'; document.title = tr('Boutique 3D') + ' · CallIt!';
+      document.title = tr('Boutique 3D') + ' · CallIt!';
       if (!PKM) { if (!versPokemon) { versPokemon = location.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) location.hash = h; }); } return; }
       if (root && app.contains(root)) { const d = demande(); if (d !== pid) { if (!d) fermer(true); else if (ouverte) dire('choisir', { pid: d }); } return; }
       monter(); return;
