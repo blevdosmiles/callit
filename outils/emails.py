@@ -45,11 +45,11 @@ WELCOME_LIST = {
     'it': ['Avere accesso al valore delle tue carte ogni giorno.', 'Vedere i prezzi reali delle carte durante le live.', 'Controllare i bordi delle tue carte per una pre-gradazione.', 'Tenere collezione, lista dei desideri e mazzi in un unico posto.'],
 }
 PRIVACY = {
-    'fr': 'Nous gardons seulement ton adresse e-mail et ta collection. Pas d’adresse postale, pas de téléphone, pas de carte bancaire.',
-    'en': 'We only keep your email address and your collection. No postal address, no phone number, no bank card.',
-    'de': 'Wir speichern nur deine E-Mail-Adresse und deine Sammlung. Keine Postanschrift, keine Telefonnummer, keine Bankkarte.',
-    'es': 'Solo guardamos tu correo electrónico y tu colección. Sin dirección postal, sin teléfono, sin tarjeta bancaria.',
-    'it': 'Conserviamo solo il tuo indirizzo e-mail e la tua collezione. Niente indirizzo postale, niente telefono, niente carta bancaria.',
+    'fr': 'Nous ne demandons ni adresse postale, ni téléphone, ni carte bancaire.',
+    'en': 'We don’t ask for a postal address, a phone number or a bank card.',
+    'de': 'Wir fragen weder nach Postanschrift noch nach Telefonnummer oder Bankkarte.',
+    'es': 'No pedimos dirección postal, ni teléfono, ni tarjeta bancaria.',
+    'it': 'Non chiediamo né indirizzo postale, né telefono, né carta bancaria.',
 }
 CAN = {'fr': 'Avec CallIt!, tu peux :', 'en': 'With CallIt! you can:', 'de': 'Mit CallIt! kannst du:', 'es': 'Con CallIt! puedes:', 'it': 'Con CallIt! puoi:'}
 

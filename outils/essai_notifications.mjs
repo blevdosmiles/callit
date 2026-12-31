@@ -18,6 +18,7 @@ globalThis.fetch = async (url, o = {}) => {
   if (u.pathname === '/functions/v1/notifier') return J({ envoyees: 1 });
   if (u.pathname === '/functions/v1/ia-relais') return relais();
   const table = u.pathname.replace('/rest/v1/', '');
+  if (table === 'rpc/sl_equipe_attente' && tables.__attente) return J(tables.__attente);
   if (methode === 'GET') {
     let l = tables[table] || [];
     const dans = u.searchParams.get('user_id'); if (dans && dans.startsWith('in.(')) { const s = new Set(dans.slice(4, -1).split(',')); l = l.filter(x => s.has(x.user_id)); }
@@ -105,6 +106,18 @@ console.log('— Analyses en panne —');
   t += 15 * MIN; r = await passe(3, ko(400)); v('crédit épuisé : notification qui parle du crédit', r.titres.length === 1 && /crédit/.test(r.textes[0]), r);
   await passe(1, ok); t += 15 * MIN; r = await passe(4, () => { throw new Error('coupé'); }); v('relais muet : notification', r.titres.length === 1 && /ne répond plus/.test(r.textes[0]), r);
   await passe(1, ok); t += 15 * MIN; r = await passe(6, () => J({ erreur: 'demande' }, 400)); v('ancien relais, sans la sonde : aucune fausse alerte', !r.titres.length, r);
+}
+
+// Ce qui attend l'équipe (31/12/2026, cloudflare/equipe.js) : elle seule est prévenue, et la notification ouvre la liste
+{
+  const { verifierAlertes } = await import('../cloudflare/alertes.js');
+  let r2 = null; const e4 = { ...env, R2: { get: async () => r2 && { json: async () => JSON.parse(r2) }, put: async (k, x) => { r2 = x; }, list: async () => ({ objects: [], truncated: false }) } };
+  tables = { testeurs: [], stats_admins: [{ user_id: uid(1) }], aide_messages: [], __attente: [] };
+  const passe = async () => { appels = []; await verifierAlertes(e4); return notifs().map(a => a.corps); };
+  v('équipe : rien n’attend, rien ne part', !(await passe()).length);
+  tables.__attente = [{ cle: 'live:4', genre: 'live', motif: 'arnaque' }];
+  const r = await passe(); v('équipe : un live signalé, notification à l’équipe seule, vers la liste', r.length === 1 && String(r[0].comptes) === uid(1) && r[0].titre === 'Nouveau signalement' && r[0].texte === '1 live : arnaque' && r[0].lien === '#/salles/moderation', r);
+  v('équipe : pas deux fois', !(await passe()).length);
 }
 
 // « Nous écrire » (30/12/2026) : message reçu → l'équipe ; réponse → la personne, seulement si elle a un compte

@@ -206,7 +206,7 @@
     try {
       const b = await blobDe(u); src = URL.createObjectURL(b); const img = await imgDe(src); await souffle();
       // Contour et sens de la carte : outil commun (redresse.js carteDe). Coupée par le bord de la photo, ou contour approché : pas de mesure
-      const ct = q0 ? { q: q0, ok: true } : await R.carteDe(b, { sens: side === 'recto' }), q = ct.q;
+      const ct = q0 ? { q: side === 'verso' ? R.dosDebout(img, q0) : q0, ok: true } : await R.carteDe(b, { sens: side === 'recto' }), q = ct.q;
       if (!ct.ok || ct.approx || ct.coupee || !q0 && !ct.sur && !ct.reconnu || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
       const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       await souffle();

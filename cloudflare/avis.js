@@ -9,7 +9,7 @@
 // Un défaut est « retenu » quand au moins 2 personnes le voient (celle qui l'a pointé compte) et plus qu'il n'y a de « non ».
 // Le doute sur l'authenticité n'est montré qu'au propriétaire (avec la clé du lien), jamais au public.
 
-import { vivante } from './comptes.js';
+import { vivante, SIGNALES } from './comptes.js';
 import { lirePoints, poidsDe, rangDe, pseudos, recalculer, noterAvis, premiereFois } from './points.js';
 import { garder } from './comptes.js';
 import { marque, marqueDuJour, placePour } from './limites.js';
@@ -105,12 +105,12 @@ export function agreger(avis, proprio, P = new Map(), N = new Map()) {
   return r;
 }
 
-async function lireAnalyse(env, code) {
+export async function lireAnalyse(env, code) {
   const o = await env.R2.get(DOSSIER + code + '.json');
   const a = o ? await o.json().catch(() => null) : null;
   return vivante(a) ? a : null;
 }
-const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
+export const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
 
 // Notification sur le téléphone du propriétaire (fonction Supabase « notifier », type « avis » que chacun peut couper
 // dans ses Réglages) : un nouvel avis, au plus une fois toutes les 12 heures par analyse. Jamais d'e-mail (Jérémie, 29/11).
@@ -219,6 +219,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     if (typeof d.app === 'string' && /^[a-z0-9]{16,40}$/.test(d.app)) marques.push('a' + (await empreinte('signalement|' + d.app + code)).slice(0, 6));
     const vues = Array.isArray(a.sigs) ? a.sigs : [];
     if (!marques.some(x => vues.includes(x)) && (a.signImg || 0) < MAX_SIGNALEMENTS) {
+      await env.R2.put(SIGNALES + code, ''); // l'équipe est prévenue (cloudflare/equipe.js)
       a.sigs = [...vues, ...marques];
       a.sign = (a.sign || 0) + 1; a.signImg = (a.signImg || 0) + 1;
       await ecrireAnalyse(env, code, a);

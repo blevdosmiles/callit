@@ -436,6 +436,8 @@
     me.res[f] = r; if (Object.keys(me.res).length < Object.keys(me.faces).length) return;
     // Une face sans réponse utilisable (erreur, photo floue) : on referme, le message s'affiche sur la page
     if (Object.values(me.res).some(x => !x || x.err || !x.j || x.j.visible === false)) { fermer(true); return; }
+    // Les mêmes défauts que le résultat : un trait vu au même endroit des deux côtés est un pli (CallItIA.deuxFaces)
+    if (window.CallItIA && CallItIA.deuxFaces) CallItIA.deuxFaces(Object.keys(me.res).map(k => ({ face: k, j: me.res[k].j, L: me.res[k].L || me.faces[k].L }))).forEach(x => { me.res[x.face] = Object.assign({}, me.res[x.face], { j: x.j }); });
     // Fin sans à-coup (17/12/2026) : le balancement s'éteint, la loupe et les mesures s'effacent en fondu, le dernier
     // mouvement part de l'élan de la carte (avant, il repartait de zéro en plein tour), puis la carte se pose face visible.
     me.done = true; me.sway = 0; step(me, null);
