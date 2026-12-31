@@ -162,7 +162,6 @@ jobs:
         with:
           sparse-checkout: |
             cloudflare
-            /encheres.js
             supabase/functions/notifier
             outils/essai_moderation.mjs
             outils/essai_avis.mjs
@@ -170,6 +169,7 @@ jobs:
             outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
+            /encheres.js
             outils/essai_notes_psa.mjs
             outils/essai_liste.mjs
             outils/essai_frais_cartes.mjs

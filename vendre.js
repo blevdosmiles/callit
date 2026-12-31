@@ -106,20 +106,20 @@
     const cond = (CONDS.find(x => x[0] === V.cond) || ['', V.cond])[1];
     const lines = [
       `${cardName(c, lang || undefined) || cardName(c)} · ${numLabel(c)} · ${setName(c.set)}${year(c.set) ? ' (' + year(c.set) + ')' : ''}`,
-      `${F('Langue')}${DEUXP}${lang ? (LANG[lang] || { name: lang }).name : '—'}`,
-      `${F('État')}${DEUXP}${cond} (${V.cond})`
+      `${F('Langue')} : ${lang ? (LANG[lang] || { name: lang }).name : '—'}`,
+      `${F('État')} : ${cond} (${V.cond})`
     ];
     if (m) {
       lines.push('', F('Centrage mesuré sur photo :'));
-      if (m.rr) lines.push(`${F('Recto')}${DEUXP}${m.rr.labs[0]} ${m.rr.lr}/${100 - m.rr.lr} · ${m.rr.labs[1]} ${m.rr.tb}/${100 - m.rr.tb}`);
-      if (m.rv) lines.push(`${F('Verso')}${DEUXP}${m.rv.labs[0]} ${m.rv.lr}/${100 - m.rv.lr} · ${m.rv.labs[1]} ${m.rv.tb}/${100 - m.rv.tb}`);
+      if (m.rr) lines.push(`${F('Recto')} : ${m.rr.labs[0]} ${m.rr.lr}/${100 - m.rr.lr} · ${m.rr.labs[1]} ${m.rr.tb}/${100 - m.rr.tb}`);
+      if (m.rv) lines.push(`${F('Verso')} : ${m.rv.labs[0]} ${m.rv.lr}/${100 - m.rv.lr} · ${m.rv.labs[1]} ${m.rv.tb}/${100 - m.rv.tb}`);
       lines.push(F('Mesure indicative, faite sur photo : la note finale dépend aussi des coins, des bords et de la surface.'));
     }
     lines.push('');
     if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', port() > 0 ? ' : ' + money(port(), userCur()) : ''));
     if (V.hand) lines.push(V.cities.trim() ? F('Remise en main propre possible : {0}.', V.cities.trim()) : F('Remise en main propre possible.'));
     lines.push(F('Photos de la carte réelle.'));
-    return lines.join('\n');
+    return lines.join('\n').split(' : ').join(DEUXP);
   }
   // Repères de prix : la cote (toutes langues, surtout des cartes NM) et des conseils. Le prix final, c'est le vendeur qui le choisit.
   // Écart selon la langue : règle commune de app.js (ownLangK, plus forte sur les cartes anciennes). Estimation,
