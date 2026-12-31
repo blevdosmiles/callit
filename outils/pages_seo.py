@@ -1172,81 +1172,84 @@ def bloc_equipement(l):
             + f'<p class="small">{e(AMZ_MENTION[l])}</p></section>')
 
 
-# Page « Notre sélection » (guide id selection-accessoires) : objets choisis à la main, vérifiés le 04/12/2026
-# sur Amazon.fr, .it et .co.uk (même ASIN). Lien direct vers la fiche, sans photo ni prix (règle Amazon : seulement via la
-# Creators API, après 10 ventes en 30 jours). Marqueur <!--selection--> dans le corps du guide.
+# Page « Le matériel » (guide id selection-accessoires, 31/12/2026 ; avant : « Notre sélection »). Chaque objet a un lien eBay
+# (une recherche) et un lien Amazon ; le pays du lecteur est reconnu et se change en haut (amazon-pays.js). Fiches Amazon (ASIN)
+# vérifiées le 04/12/2026 sur Amazon.fr, .it et .co.uk seulement : ailleurs, ou sans ASIN, une recherche. Sans photo ni prix
+# (règle Amazon : seulement via la Creators API, après 10 ventes en 30 jours). Marqueur <!--materiel--> dans le corps du guide.
 P_SEL = {
     'perfect': '<rect x="10" y="7" width="12" height="18" rx="1"/><rect x="8.5" y="5.5" width="15" height="21" rx="1.5" stroke-dasharray="2 2"/>',
     'saver': '<path d="M8 6h16v22H8z"/><path d="M8 9h16"/><rect x="11" y="12" width="10" height="13" rx=".5"/>',
     'loupe': '<circle cx="13" cy="13" r="7"/><path d="M18 18l8 8"/><path d="M10 11a3 3 0 0 1 3-3"/>',
     'gradee': '<rect x="4" y="9" width="24" height="17" rx="2"/><path d="M4 14h24M10 14v12M16 14v12M22 14v12"/><path d="M12 9V6h8v3"/>',
     'deck': '<rect x="8" y="7" width="16" height="21" rx="2"/><path d="M8 12h16"/><path d="M13 4h6v3h-6z"/>',
+    'silice': '<rect x="7" y="6" width="18" height="21" rx="2"/><path d="M7 10h18"/><path d="M16 14c2.4 2.8 3.4 4.2 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.4 1-2.8 3.4-5.6z"/>',
+    'hygro': '<circle cx="16" cy="16" r="11"/><path d="M16 16l4.5-5"/><path d="M8.5 18.5h2M21.5 18.5h2M16 8v2"/><path d="M13 22h6"/>',
     'jeu': '<rect x="7" y="8" width="13" height="18" rx="1.5"/><rect x="12" y="5" width="13" height="18" rx="1.5"/>',
 }
 SEL_PICTO = {'pochettes': PICTO[0], 'toploaders': PICTO[1], 'aimantes': PICTO[2], 'classeur': PICTO[3], 'boite': PICTO[4], **P_SEL}
-# (groupe, ASIN, pictogramme, {langue: (nom, pourquoi)})
-SELECTION = [
-    ('proteger', 'B0002TT3N4', 'pochettes', {'fr': ('Pochettes souples Ultra Pro (100)', 'La base pour chaque carte qui compte, dès l\'ouverture du booster.'),
-                                            'it': ('Bustine protettive Ultra Pro (100)', 'La base per ogni carta che conta, appena aperta la bustina.'),
-                                            'en': ('Ultra Pro penny sleeves (100)', 'The basic layer for every card that matters, straight out of the pack.')}),
-    ('proteger', 'B00NU5F7U0', 'perfect', {'fr': ('Pochettes ajustées KMC Perfect Size (300)', 'Sous la pochette : double protection pour les cartes chères.'),
-                                           'it': ('Bustine aderenti KMC Perfect Size (300)', 'Sotto la bustina: doppia protezione per le carte di valore.'),
-                                           'en': ('KMC Perfect Size inner sleeves (300)', 'Under the sleeve: double protection for valuable cards.')}),
-    ('proteger', 'B004KHV24W', 'toploaders', {'fr': ('Toploaders Ultra Pro (25)', 'Étui rigide pour les cartes de valeur et pour les envois.'),
-                                              'it': ('Toploader Ultra Pro (25)', 'Porta carte rigido per le carte di valore e le spedizioni.'),
-                                              'en': ('Ultra Pro toploaders (25)', 'Rigid holder for valuable cards and for posting.')}),
-    ('proteger', 'B073G9MZSZ', 'aimantes', {'fr': ('Étuis aimantés Ultra Pro One-Touch 35pt (5)', 'Pour exposer tes plus belles cartes, avec filtre UV.'),
-                                            'it': ('Porta carte magnetici Ultra Pro One-Touch 35pt (5)', 'Per esporre le carte più belle, con filtro UV.'),
-                                            'en': ('Ultra Pro One-Touch magnetic holders 35pt (5)', 'To display your best cards, with UV protection.')}),
-    ('ranger', 'B071V91LGC', 'classeur', {'fr': ('Classeur Vault X 9 cases zippé (360 cartes)', 'Le classeur le plus utilisé pour suivre un set.'),
-                                          'it': ('Raccoglitore Vault X 9 tasche con zip (360 carte)', 'Il raccoglitore più usato per seguire un set.'),
-                                          'en': ('Vault X 9-pocket zip binder (360 cards)', 'The go-to binder for working through a set.')}),
-    ('ranger', 'B07S95HXP1', 'classeur', {'fr': ('Classeur Vault X 4 cases zippé (160 cartes)', 'Plus petit, pour une sélection ou un classeur à emporter.'),
-                                          'it': ('Raccoglitore Vault X 4 tasche con zip (160 carte)', 'Più piccolo, per una selezione o da portare con sé.'),
-                                          'en': ('Vault X 4-pocket zip binder (160 cards)', 'Smaller, for a selection or a binder on the go.')}),
-    ('ranger', 'B09JHGXCWH', 'boite', {'fr': ('Boîtes en carton BCW 800 cartes', 'Pour les centaines de cartes en vrac et les doubles.'),
-                                       'it': ('Scatole in cartone BCW da 800 carte', 'Per le centinaia di carte sfuse e i doppioni.'),
-                                       'en': ('BCW 800-count card boxes', 'For the hundreds of bulk cards and duplicates.')}),
-    ('ranger', 'B0D5QSN1QR', 'gradee', {'fr': ('Boîte pour cartes gradées (PSA, CGC, BGS)', 'Range les boîtiers debout, à l\'abri des rayures.'),
-                                        'it': ('Valigetta per carte gradate (PSA, CGC, BGS)', 'Tiene gli slab in piedi, al riparo dai graffi.'),
-                                        'en': ('Graded card storage box (PSA, CGC, BGS)', 'Keeps slabs upright and safe from scratches.')}),
-    ('grader', 'B078SDLMQK', 'saver', {'fr': ('Card Saver 1 semi-rigides (50)', 'Le format demandé par PSA et la plupart des sociétés de gradation.'),
-                                       'it': ('Card Saver 1 semirigidi (50)', 'Il formato richiesto da PSA e dalla maggior parte delle società di gradazione.'),
-                                       'en': ('Card Saver 1 semi-rigid holders (50)', 'The format PSA and most grading companies ask for.')}),
-    ('grader', 'B01GZZWQYG', 'loupe', {'fr': ('Loupe 10x avec lampe LED', 'Pour regarder les coins, les bords et la surface avant d\'envoyer.'),
-                                       'it': ('Lente 10x con luce LED', 'Per controllare angoli, bordi e superficie prima di spedire.'),
-                                       'en': ('10x loupe with LED light', 'To check corners, edges and surface before you send a card off.')}),
-    ('jouer', 'B0BX21VDRV', 'jeu', {'fr': ('Sleeves de jeu Dragon Shield mates (100)', 'Les plus solides pour un deck qu\'on mélange souvent.'),
-                                    'it': ('Bustine da gioco Dragon Shield opache (100)', 'Le più resistenti per un mazzo che si mescola spesso.'),
-                                    'en': ('Dragon Shield matte sleeves (100)', 'The toughest choice for a deck you shuffle a lot.')}),
-    ('jouer', 'B08GXYK1MH', 'deck', {'fr': ('Deck box Ultimate Guard Boulder 60+', 'Une boîte solide pour un deck sous pochettes.'),
-                                     'it': ('Deck box Ultimate Guard Boulder 60+', 'Una scatola robusta per un mazzo imbustato.'),
-                                     'en': ('Ultimate Guard Boulder 60+ deck box', 'A sturdy box for a sleeved deck.')}),
+# (groupe, ASIN ou None, pictogramme, recherche (en : aussi pour les pays sans langue à nous), {langue: (nom, précision)})
+MATERIEL = [
+    ('proteger', 'B0002TT3N4', 'pochettes', {'en': 'ultra pro penny sleeves 100', 'fr': 'ultra pro pochettes souples cartes 100', 'it': 'ultra pro bustine protettive carte 100', 'de': 'ultra pro soft sleeves kartenhüllen 100', 'es': 'ultra pro fundas cartas 100'},
+     {'fr': ('Pochettes souples', 'Ultra Pro, 100'), 'it': ('Bustine morbide', 'Ultra Pro, 100'), 'en': ('Penny sleeves', 'Ultra Pro, 100'), 'de': ('Weiche Hüllen', 'Ultra Pro, 100'), 'es': ('Fundas blandas', 'Ultra Pro, 100')}),
+    ('proteger', 'B00NU5F7U0', 'perfect', {'en': 'kmc perfect size sleeves'},
+     {'fr': ('Pochettes ajustées', 'KMC, 300'), 'it': ('Bustine aderenti', 'KMC, 300'), 'en': ('Inner sleeves', 'KMC, 300'), 'de': ('Innenhüllen', 'KMC, 300'), 'es': ('Fundas ajustadas', 'KMC, 300')}),
+    ('proteger', 'B004KHV24W', 'toploaders', {'en': 'ultra pro toploader 25'},
+     {'fr': ('Toploaders', 'Ultra Pro, 25'), 'it': ('Toploader', 'Ultra Pro, 25'), 'en': ('Toploaders', 'Ultra Pro, 25'), 'de': ('Toploader', 'Ultra Pro, 25'), 'es': ('Toploaders', 'Ultra Pro, 25')}),
+    ('proteger', 'B073G9MZSZ', 'aimantes', {'en': 'ultra pro one touch 35pt'},
+     {'fr': ('Étuis aimantés', 'Ultra Pro 35pt, 5'), 'it': ('Custodie magnetiche', 'Ultra Pro 35pt, 5'), 'en': ('Magnetic holders', 'Ultra Pro 35pt, 5'), 'de': ('Magnethalter', 'Ultra Pro 35pt, 5'), 'es': ('Fundas magnéticas', 'Ultra Pro 35pt, 5')}),
+    ('humidite', None, 'silice', {'en': 'silica gel sachets', 'fr': 'sachets gel de silice', 'it': 'bustine gel di silice', 'de': 'silicagel beutel', 'es': 'bolsitas gel de sílice'},
+     {'fr': ('Sachets de silice', 'Air trop humide'), 'it': ('Bustine di silice', 'Aria troppo umida'), 'en': ('Silica gel sachets', 'Air too humid'), 'de': ('Silicagel-Beutel', 'Zu feuchte Luft'), 'es': ('Bolsitas de sílice', 'Aire muy húmedo')}),
+    ('humidite', None, 'hygro', {'en': 'mini digital hygrometer', 'fr': 'mini hygromètre numérique', 'it': 'mini igrometro digitale', 'de': 'mini hygrometer digital', 'es': 'mini higrómetro digital'},
+     {'fr': ('Hygromètre', "Mesure l'humidité"), 'it': ('Igrometro', "Misura l'umidità"), 'en': ('Hygrometer', 'Measures humidity'), 'de': ('Hygrometer', 'Misst die Feuchte'), 'es': ('Higrómetro', 'Mide la humedad')}),
+    ('ranger', 'B071V91LGC', 'classeur', {'en': 'vault x binder 9 pocket', 'fr': 'vault x classeur 9 cases', 'it': 'vault x raccoglitore 9 tasche', 'de': 'vault x sammelalbum 9 fächer', 'es': 'vault x carpeta 9 bolsillos'},
+     {'fr': ('Classeur 9 cases', 'Vault X, 360 cartes'), 'it': ('Album 9 tasche', 'Vault X, 360 carte'), 'en': ('9-pocket binder', 'Vault X, 360 cards'), 'de': ('Album, 9 Fächer', 'Vault X, 360 Karten'), 'es': ('Álbum 9 bolsillos', 'Vault X, 360 cartas')}),
+    ('ranger', 'B07S95HXP1', 'classeur', {'en': 'vault x binder 4 pocket', 'fr': 'vault x classeur 4 cases', 'it': 'vault x raccoglitore 4 tasche', 'de': 'vault x sammelalbum 4 fächer', 'es': 'vault x carpeta 4 bolsillos'},
+     {'fr': ('Classeur 4 cases', 'Vault X, 160 cartes'), 'it': ('Album 4 tasche', 'Vault X, 160 carte'), 'en': ('4-pocket binder', 'Vault X, 160 cards'), 'de': ('Album, 4 Fächer', 'Vault X, 160 Karten'), 'es': ('Álbum 4 bolsillos', 'Vault X, 160 cartas')}),
+    ('ranger', 'B09JHGXCWH', 'boite', {'en': 'bcw 800 count card box'},
+     {'fr': ('Boîtes en carton', 'BCW, 800 cartes'), 'it': ('Scatole di cartone', 'BCW, 800 carte'), 'en': ('Cardboard boxes', 'BCW, 800 cards'), 'de': ('Kartons', 'BCW, 800 Karten'), 'es': ('Cajas de cartón', 'BCW, 800 cartas')}),
+    ('ranger', 'B0D5QSN1QR', 'gradee', {'en': 'graded card storage box', 'fr': 'boite rangement cartes gradées', 'it': 'valigetta carte gradate', 'de': 'graded karten box', 'es': 'caja cartas gradeadas'},
+     {'fr': ('Boîte pour gradées', 'PSA, CGC, BGS'), 'it': ('Box per gradate', 'PSA, CGC, BGS'), 'en': ('Graded card box', 'PSA, CGC, BGS'), 'de': ('Box für Slabs', 'PSA, CGC, BGS'), 'es': ('Caja para gradeadas', 'PSA, CGC, BGS')}),
+    ('grader', 'B078SDLMQK', 'saver', {'en': 'card saver 1 semi rigid'},
+     {'fr': ('Card Saver 1', 'Semi-rigides, 50'), 'it': ('Card Saver 1', 'Semirigidi, 50'), 'en': ('Card Saver 1', 'Semi-rigid, 50'), 'de': ('Card Saver 1', 'Halbstarr, 50'), 'es': ('Card Saver 1', 'Semirrígidos, 50')}),
+    ('grader', 'B01GZZWQYG', 'loupe', {'en': '10x loupe led', 'fr': 'loupe 10x led', 'it': 'lente ingrandimento 10x led', 'de': 'lupe 10x led', 'es': 'lupa 10x led'},
+     {'fr': ('Loupe 10x', 'Avec lampe'), 'it': ('Lente 10x', 'Con luce'), 'en': ('10x loupe', 'With light'), 'de': ('Lupe 10x', 'Mit Licht'), 'es': ('Lupa 10x', 'Con luz')}),
+    ('jouer', 'B0BX21VDRV', 'jeu', {'en': 'dragon shield matte sleeves 100'},
+     {'fr': ('Sleeves de jeu', 'Dragon Shield, 100'), 'it': ('Bustine da gioco', 'Dragon Shield, 100'), 'en': ('Deck sleeves', 'Dragon Shield, 100'), 'de': ('Spielhüllen', 'Dragon Shield, 100'), 'es': ('Fundas de juego', 'Dragon Shield, 100')}),
+    ('jouer', 'B08GXYK1MH', 'deck', {'en': 'ultimate guard boulder deck box'},
+     {'fr': ('Deck box', 'Ultimate Guard, 60+'), 'it': ('Deck box', 'Ultimate Guard, 60+'), 'en': ('Deck box', 'Ultimate Guard, 60+'), 'de': ('Deckbox', 'Ultimate Guard, 60+'), 'es': ('Deck box', 'Ultimate Guard, 60+')}),
 ]
-SEL_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect'}, 'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store'},
-               'grader': {'fr': 'Préparer une gradation', 'it': 'Preparare una gradazione', 'en': 'Get ready for grading'},
-               'jouer': {'fr': 'Jouer', 'it': 'Giocare', 'en': 'Play'}}
+MAT_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect', 'de': 'Schützen', 'es': 'Proteger'},
+               'humidite': {'fr': "Contre l'humidité", 'it': "Contro l'umidità", 'en': 'Against humidity', 'de': 'Gegen Feuchtigkeit', 'es': 'Contra la humedad'},
+               'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store', 'de': 'Aufbewahren', 'es': 'Guardar'},
+               'grader': {'fr': 'Faire grader', 'it': 'Far gradare', 'en': 'Get graded', 'de': 'Graden lassen', 'es': 'Gradear'},
+               'jouer': {'fr': 'Jouer', 'it': 'Giocare', 'en': 'Play', 'de': 'Spielen', 'es': 'Jugar'}}
+MAT_PAYS = {'fr': 'Pays', 'it': 'Paese', 'en': 'Country', 'de': 'Land', 'es': 'País'}
+PARTS = {'fr': 'liens partenaires', 'it': 'link partner', 'en': 'affiliate links', 'de': 'Partnerlinks', 'es': 'enlaces de afiliado'}
+ASIN_OK = ('fr', 'it', 'co.uk')  # sites où les fiches ont été vérifiées (même liste dans amazon-pays.js)
 
 
-def bloc_selection(l):
+def bloc_materiel(l, h1):
     out, groupe = [], None
-    for g, asin, pic, txt in SELECTION:
-        if l not in txt:
-            continue
+    for g, asin, pic, qs, txt in MATERIEL:
         if g != groupe:
-            out.append(('</ul>' if groupe else '') + f'<div class="tete"><h2>{e(SEL_GROUPES[g][l])}</h2><span class="part">{e(PART[l])}</span></div><ul class="selection">')
+            out.append(('</ul></section>' if groupe else '') + f'<section><h2>{e(MAT_GROUPES[g][l])}</h2><ul>')
             groupe = g
-        nom, pq = txt[l]
-        d, tag = AMZ[l]
-        out.append(f'<li><a href="https://www.amazon.{d}/dp/{asin}?tag={tag}" data-asin="{asin}" rel="sponsored nofollow noopener" target="_blank">'
-                   f'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
-                   f'<span><b>{e(nom)}</b><small>{e(pq)}</small></span><em>{VOIR_AMZ}</em></a></li>')
-    return ''.join(out) + '</ul>' + f'<p class="small"><span class="part">{e(PART[l])}</span> {e(AMZ_MENTION[l])}</p>'
+        (nom, det), q, (d, tag) = txt[l], qs.get(l, qs['en']), AMZ[l]
+        amz = f'https://www.amazon.{d}/dp/{asin}?tag={tag}' if asin and d in ASIN_OK else amz_url(l, q)
+        rel = 'rel="sponsored nofollow noopener" target="_blank"'
+        out.append(f'<li{amz_q(qs)}{f""" data-asin="{asin}\"""" if asin else ""}><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
+                   f'<span><b>{e(nom)}</b><small>{e(det)}</small></span>'
+                   f'<a data-ou="ebay" href="{e(ebay_url(l, q))}" aria-label="{e(nom)}, eBay" {rel}>eBay<i> ↗</i></a>'
+                   f'<a data-ou="amazon" href="{e(amz)}" aria-label="{e(nom)}, Amazon" {rel}>Amazon<i> ↗</i></a></li>')
+    return (f'<article class="guide mat"><div class="haut"><h1>{e(h1)}</h1><span class="part">{e(PARTS[l])}</span><select id="matpays" aria-label="{e(MAT_PAYS[l])}" hidden></select></div>'
+            f'<div class="gr">{"".join(out)}</ul></section></div><p class="small">{e(AMZ_MENTION[l])}</p></article>')
 
 
-SEL_LIEN = {'fr': ('Voir notre sélection complète', '/fr/guides/selection-accessoires-cartes.html'),
-            'it': ('Vedi la nostra selezione completa', '/it/guide/selezione-accessori-carte.html'),
-            'en': ('See our full selection', '/en/guides/card-accessories-selection.html')}
+SEL_LIEN = {'fr': ('Voir tout le matériel', '/fr/guides/selection-accessoires-cartes.html'),
+            'it': ('Vedi tutti gli accessori', '/it/guide/selezione-accessori-carte.html'),
+            'en': ('See all the gear', '/en/guides/card-accessories-selection.html'),
+            'de': ('Alles Zubehör ansehen', '/de/ratgeber/sammelkarten-zubehoer.html'),
+            'es': ('Ver todo el material', '/es/guias/material-cartas-coleccionables.html')}
 
 
 # Vitrine eBay (photo, prix, lien partenaire) placée après le paragraphe ou la liste du premier lien eBay du guide.
@@ -1308,9 +1311,11 @@ for l in LANGS:
         autres = [x for x in gs if x is not g][:6]
         plus = (f'<h2>{e(gt["all"])}</h2><ul class="cards">' + ''.join(f'<li><a href="{x["path"]}">{e(x["h1"])}</a></li>' for x in autres) + '</ul>') if autres else ''
         body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
-                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l).replace("<!--selection-->", bloc_selection(l))}\n'
+                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
                 f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
                 f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
+        if g['body'] == '<!--materiel-->':
+            body = bloc_materiel(l, g['h1']) + f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script>'
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
     li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)
