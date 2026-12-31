@@ -51,6 +51,10 @@ Règles pour que ça reste rangé :
 - L'appli téléphone n'a que `index.html`, ses scripts, ses feuilles de style et `data/`, `historique/`, `i18n/`, `icons/`, `polices/`,
   `vendor/`. Le reste (une image de `img/`, une page, un script chargé au besoin) se demande par `surSite('…')` : sinon il manque
   seulement là-bas, et rien ne le montre sur le site.
+- Un fichier qui a son écran l'inscrit par `ecran(f)` (`app.js`, « Rendu ») ; `f` rend `true` quand l'écran affiché est le sien. Ne jamais
+  remplacer `render()`, ni aucune fonction d'un autre fichier.
+- Un seul outil par usage, le même partout : trouver, redresser et cadrer une carte, régler le centrage, scanner. Un écran l'appelle avec
+  ses réglages et n'en fait jamais une copie : une correction vaut alors partout à la fois (Jérémie, 31/12/2026).
 - Un texte affiché s'écrit en français dans le code, sa traduction va dans `i18n/textes-*.tsv`, puis `python3 outils/i18n_build.py`.
 
 ## Ouverture rapide

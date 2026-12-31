@@ -384,7 +384,7 @@
 
   /* ---------- Actions ---------- */
   async function basculerRappel(id, on) {
-    if (!me) { save('retourConnexion', location.hash); toast(T('Crée ton compte gratuit pour recevoir une alerte')); try { acctVoir = true; } catch (e) { /* ancienne version */ } location.hash = '#/reglages'; return; }
+    if (!me) { demandeCompte({ pour: T('Pour recevoir une alerte.'), apres: () => basculerRappel(id, on) }); return; }
     if (on) RAPPELS.add(id); else RAPPELS.delete(id); garderRappels();
     try {
       const c = await client();
@@ -423,7 +423,7 @@
     else if (a === 'ajouter') { e.preventDefault(); if (f) lireFormulaire(f); feuilleCartes(null, ''); }
     else if (a === 'signaler') { e.preventDefault(); signaler(b.dataset.id); }
     else if (a === 'annuler') { e.preventDefault(); annuler(b.dataset.id); }
-    else if (a === 'compte') { e.preventDefault(); save('retourConnexion', '#/lives/annoncer'); try { acctMode = 'creer'; acctVoir = true; } catch (er) { /* ancienne version */ } location.hash = '#/reglages'; }
+    else if (a === 'compte') { e.preventDefault(); demandeCompte({ pour: T('Pour annoncer ton live.'), retour: '#/lives/annoncer' }); }
   });
   document.addEventListener('change', e => {
     if (!ici()) return;
@@ -449,8 +449,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(annonceTient);
 
   /* ---------- Routeur ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const p = DB && S.face ? route() : [];
     if (p[0] === 'lives') {
       const sous = p[1] || '';
@@ -459,10 +458,9 @@
       nebuleuse();
       if (!sous) requestAnimationFrame(annonceTient); // après la traduction de la page, qui change la largeur des textes
       document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
   window.CallItLives = { ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : '') };
   // Liste lue en avance, quelques secondes après l'ouverture de l'appli (une petite requête) : en arrivant sur

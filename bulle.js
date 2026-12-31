@@ -523,17 +523,15 @@
   });
 
   /* ---------- Branchement ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isBulle()) {
       if (grande) { grande = false; nat('taille', B.taille); } // retour de la mesure : la bulle reprend sa taille
       document.body.classList.add('bulle-mode'); document.title = 'Bulle · CallIt!';
       if (!app.querySelector('.bulle')) { app.innerHTML = view(); if (lv.etat !== 'off') draw(); if (B.alpha !== 1) nat('transparence', B.alpha); }
       else draw();
-      return;
+      return true;
     }
     document.body.classList.remove('bulle-mode');
-    baseRender(keepFocus);
-  };
+  });
   if (isBulle()) render();
 })();

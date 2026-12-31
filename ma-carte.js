@@ -121,16 +121,16 @@
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }
     else if (a === 'analyse') { if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); }
     else if (a === 'compte') {
-      const connexion = () => { save('retourConnexion', '#/ma-carte'); location.hash = '#/reglages?compte=creer'; };
-      if (membre() && window.CallItCredits) { t.disabled = true; CallItCredits.debloque(() => { if (SCN().analyser) SCN().analyser(); }).then(ok => { t.disabled = false; if (!ok) connexion(); }); }
+      const lance = () => CallItCredits.debloque(() => { if (SCN().analyser) SCN().analyser(); });
+      const connexion = () => demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/ma-carte', apres: lance });
+      if (membre() && window.CallItCredits) { t.disabled = true; lance().then(ok => { t.disabled = false; if (!ok) connexion(); }); }
       else connexion();
     }
     else if (a === 'neuf') { if (SCN().neuf) SCN().neuf(''); MC.autre = false; location.hash = '#/scanner'; }
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (route() === 'ma-carte' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && !CTR.key) CTR.key = key;
       // Analyse lancée depuis le Scanner et finie : la belle page de l'Analyse complète tout de suite (Jérémie,
@@ -141,7 +141,7 @@
       if (sc && sc.versAnalyse) {
         const rep = f => { const i = imgOf(f); return i && (CTR.iaAll || {})[i]; };
         const fini = ['recto', 'verso'].every(f => !imgOf(f) || (rep(f) && !rep(f).wait));
-        if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }
+        if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return true; }
         if (fini) sc.versAnalyse = false;
       }
       // Les champs de recherche gardent ce qui est tapé quand la page se redessine (fin de l'analyse, lecture de la carte)
@@ -149,9 +149,8 @@
       app.innerHTML = view(); document.title = F('Ma carte') + ' · CallIt!';
       const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();
       if (typeof scanState !== 'undefined' && scanState && scanState.reste && scanState.status === 'lecture' && !CTR.key) setTimeout(() => { if (route() === 'ma-carte' && scanState && scanState.status === 'lecture') render(); }, 500);
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   if (route() === 'ma-carte') render();
 })();

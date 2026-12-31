@@ -355,8 +355,7 @@
   // Onglet Vendre de la fiche : les sites du pays ; #/vendre/<carte>?sur=<site> ouvre l'annonce sur ce site
   window.CallItVendre = { sites: () => ['ebay', ...paList(), 'vinted', 'fb'].slice(0, 4).map(k => [k, siteName(k)]) };
   let surVu = '';
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isHere()) {
       const c = BYKEY.get(keyOf());
       const sur = new URLSearchParams(location.hash.split('?')[1] || '').get('sur');
@@ -369,20 +368,21 @@
         if (mien) { if ((c.langs || []).includes(mien.lang)) V.lang = mien.lang; if (COND_DEF[mien.cond]) V.cond = mien.cond; }
       }
       app.innerHTML = view(c) + tabs('collection'); document.title = tr('Vendre ma carte') + ' · CallIt!';
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-    const r = route();
-    // Fiche carte : un bouton « Vendre sur eBay » sous « Ajouter à ma collection »
-    if (DB && S.face && r === 'carte') {
-      const key = decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');
-      if (BYKEY.get(key) && btns && !app.querySelector('.vd-entry')) btns.insertAdjacentHTML('afterend', `<div class="pad vd-entry" style="margin-top:8px"><a class="linkbtn" href="#/vendre/${encodeURIComponent(key)}">${F('Vendre cette carte (eBay, Vinted, {0})', paList().length ? PA_SITES[paList()[0]][0] : 'Facebook')}</a></div>`);
-    }
-    // « À grader ? » : créer l'annonce avec les mesures
-    if (DB && S.face && r === 'a-grader' && typeof CTR !== 'undefined' && CTR.key && BYKEY.get(CTR.key)) {
-      const v = app.querySelector('[data-pli="agwhere"]') || app.querySelector('.ag-verdict');
-      if (v && !app.querySelector('.vd-entry')) v.insertAdjacentHTML('afterend', `<a class="ag-suite vd-entry" href="#/vendre/${encodeURIComponent(CTR.key)}"><b>${F('Créer une annonce avec ces mesures')}</b><i aria-hidden="true">›</i></a>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      const r = route();
+      // Fiche carte : un bouton « Vendre sur eBay » sous « Ajouter à ma collection »
+      if (DB && S.face && r === 'carte') {
+        const key = decodeURIComponent((location.hash.split('/')[2] || '').split('?')[0]), btns = app.querySelector('.pad.btns');
+        if (BYKEY.get(key) && btns && !app.querySelector('.vd-entry')) btns.insertAdjacentHTML('afterend', `<div class="pad vd-entry" style="margin-top:8px"><a class="linkbtn" href="#/vendre/${encodeURIComponent(key)}">${F('Vendre cette carte (eBay, Vinted, {0})', paList().length ? PA_SITES[paList()[0]][0] : 'Facebook')}</a></div>`);
+      }
+      // « À grader ? » : créer l'annonce avec les mesures
+      if (DB && S.face && r === 'a-grader' && typeof CTR !== 'undefined' && CTR.key && BYKEY.get(CTR.key)) {
+        const v = app.querySelector('[data-pli="agwhere"]') || app.querySelector('.ag-verdict');
+        if (v && !app.querySelector('.vd-entry')) v.insertAdjacentHTML('afterend', `<a class="ag-suite vd-entry" href="#/vendre/${encodeURIComponent(CTR.key)}"><b>${F('Créer une annonce avec ces mesures')}</b><i aria-hidden="true">›</i></a>`);
+      }
+    };
+  });
   if (isHere()) render();
 })();

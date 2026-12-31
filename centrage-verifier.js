@@ -130,8 +130,7 @@
     if (attente || !actif() || !document.querySelector('.vc-live')) return;
     attente = requestAnimationFrame(() => { attente = 0; const o = document.querySelector('.vc-live'); if (!o) return; const t = document.createElement('div'); t.innerHTML = live(); if (t.firstElementChild) o.replaceWith(t.firstElementChild); loupe(); });
   }
-  const baseLoupe = ctrLoupe;
-  ctrLoupe = function () { baseLoupe(); coteLoupe(); maj(); }; // eslint-disable-line no-global-assign
+  const suivre = () => { coteLoupe(); maj(); }; // appelé par ctrLoupe (app.js) dès que le trait choisi bouge
 
   /* ---------- La petite carte, les côtés et les flèches (29/12/2026) ---------- */
   const CADRE = i => i % 4 === 1 || i % 4 === 2;
@@ -382,33 +381,33 @@
   }, true);
 
   /* ---------- Branchement ---------- */
-  const baseView = viewCentrage;
-  viewCentrage = function (params) { // eslint-disable-line no-global-assign
+  function vue(params) { // rien : cet écran-là est dans app.js (viewCentrage)
     const li = params.get('lien');
     if (li && !(CTR.lien && CTR.lien.code === li)) {
       if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(params); }
       return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Centrage')}</h1></div><div class="pad small">${F('Chargement…')}</div>${tabs('')}`;
     }
-    if (!actif() || !CTR.img || !CTR.L) return baseView(params);
+    if (!actif() || !CTR.img || !CTR.L) return '';
     const res = ctrResult(), okd = CTR.okd.has(CTR.img);
-    if (ctrCourt(res, okd)) return baseView(params);
+    if (ctrCourt(res, okd)) return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     // « Mesurer le centrage » : « C'est bien elle ? » et le résultat restent ceux d'app.js
-    if (!CTR.scan) return ctrQui() || (okd && !res.bad) ? baseView(params) : viewVerifier(c, res);
+    if (!CTR.scan) return ctrQui() || (okd && !res.bad) ? '' : viewVerifier(c, res);
     if (fini()) return viewResultat();
     // La face affichée est déjà validée mais l'autre pas : on passe à l'autre, en la calant d'abord si besoin (08/12/2026)
     if (okd) { const f = FACES.find(x => imgOf(x) && !okF(x)); if (f) setTimeout(async () => { ctrFace(f); if (window.CallItScanner && CallItScanner.calerAvant && await CallItScanner.calerAvant(f)) render(); }, 0); }
     return viewVerifier(c, res);
-  };
+  }
+  window.CallItVerifier = { vue, suivre };
   // Après chaque rendu de ces écrans : la loupe, et l'état du bouton ↶ (redresse.js le tient à jour au « change »)
-  const baseRender = render;
-  render = function (keepFocus) { // eslint-disable-line no-global-assign
+  ecran(function () {
     if (CTR.lien && parseHash().q.get('lien') !== CTR.lien.code) { ctrRepart(); CTR.scan = false; lienLu = ''; } // parti ailleurs dans l'appli : la photo du lien n'y reste pas
-    baseRender(keepFocus);
-    if (!app.querySelector('.vc')) return;
-    loupe();
-    setTimeout(() => document.dispatchEvent(new Event('change')), 0);
-  };
+    return () => { // une fois l'écran dessiné
+      if (!app.querySelector('.vc')) return;
+      loupe();
+      setTimeout(() => document.dispatchEvent(new Event('change')), 0);
+    };
+  });
   /* Glisser dans la loupe (06/12/2026, « on peut faire mieux pour régler les bordures ») : le doigt prend le trait le plus
      proche (bleu ou vert) et le déplace agrandi, donc bien plus finement que sur la petite photo. */
   // Au doigt, comme sur la photo (30/11) : défiler la page ne bouge jamais un trait. Côté gauche/droite, le doigt doit partir

@@ -15,7 +15,7 @@
    Fichier séparé de app.js : il réutilise ses fonctions (DB, CARDS, SEALED, loadSealed, sealSet, sPrice, price, eur, cimg…). */
 (function () {
   'use strict';
-  if (typeof render !== 'function' || typeof viewSealed !== 'function') return;
+  if (typeof render !== 'function') return;
 
   let TAUX = null, SORTIES = null;
   const got = {};
@@ -125,17 +125,6 @@
     ${b.plus ? F('Le coffret contient aussi {0}, non compté.', esc(tr(b.plus))) : ''}
     ${S0.note === 'petit échantillon' ? tr('Échantillon petit : ces taux sont approximatifs.') : ''}</p></details></div>`;
   }
-
-  const baseSealed = viewSealed;
-  viewSealed = function (id) {
-    const html = baseSealed(id);
-    if (!SEALED || !PKM) return html;
-    const x = SEALED.byId.get(+id); if (!x) return html;
-    const bloc = blocFiche(x); if (!bloc) return html;
-    const repere = '<div class="sect between"><h2 class="h2">Historique des prix</h2>';
-    const i = html.indexOf(repere);
-    return i < 0 ? html.replace(/(<nav class="tabs|$)/, bloc + '$1') : html.slice(0, i) + bloc + html.slice(i);
-  };
 
   /* ---------- Classement : les scellés qui rendent le plus en moyenne ---------- */
   function classement() {
@@ -323,12 +312,7 @@
     const s = SORTIES && SORTIES.sorties.find(x => x.id === id); if (!s) return;
     if (!acctReady()) { toast(tr('Les rappels arrivent bientôt')); return; }
     const c = await supa().catch(() => null);
-    if (!c || !me) {
-      save('retourConnexion', '#/sorties');
-      toast(tr('Crée ton compte gratuit pour recevoir une alerte'));
-      try { acctVoir = true; } catch (e) { /* ancienne version */ }
-      location.hash = '#/reglages'; return;
-    }
+    if (!c || !me) { demandeCompte({ pour: tr('Pour recevoir une alerte.'), retour: '#/sorties', apres: () => basculer(id) }); return; }
     const on = RAPPELS.has(id);
     if (on) RAPPELS.delete(id); else RAPPELS.add(id);
     garder(); render();
@@ -375,24 +359,22 @@
     const b = e.target.closest('[data-rappel]'); if (!b || route() !== 'sorties') return;
     e.preventDefault(); basculer(b.dataset.rappel);
   });
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = DB && S.face ? route() : null;
     if (r === 'sorties' || r === 'rendement') {
       app.innerHTML = r === 'sorties' ? vueSorties() : vueRendement();
       app.dataset.r = r;
       document.title = (r === 'sorties' ? tr('Sorties') : tr('Ce qu’on tire en moyenne')) + ' · CallIt!';
-      return;
+      return true;
     }
     if (r === 'scelle' || r === '') taux(); // les taux arrivent, la fiche ou l'accueil se redessine
-    baseRender(keepFocus);
-  };
+  });
   // Dates, photos, taux et prix arrivaient l'un après l'autre : l'écran se dessinait en quatre fois et la liste descendait à chaque fois (25/12/2026)
   BESOINS.push(h => {
     const r = (h.match(/^#\/(sorties|rendement|scelle)\b/) || [])[1]; if (!r) return null;
     const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
     return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
   });
-  window.CallItSorties = { boosters };
+  window.CallItSorties = { boosters, fiche: x => (PKM ? blocFiche(x) : '') };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

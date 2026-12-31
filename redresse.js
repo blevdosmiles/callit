@@ -295,7 +295,10 @@
       const u = axeL(pick), a = ctr(c), b = ctr(pick); if (Math.abs((a[0] - b[0]) * u[0] + (a[1] - b[1]) * u[1]) >= largeur(pick) * 0.05) return false;
       // Entre les deux : la bordure imprimée d'une carte nue est d'une seule couleur tout autour (jaune, argent, bleu du dos) ;
       // à travers le plastique d'une toploader, on voit la main, la table, des reflets : des couleurs qui changent.
-      return !bandeUnie(img, c.P, pick.P, E); });
+      if (bandeUnie(img, c.P, pick.P, E)) return false;
+      // Bordure vive d'une autre couleur que la table (31/12/2026, Dracaufeu McDonald's posé sur du bois : le bord jaune passait pour une
+      // toploader, parce que le rectangle du dedans s'arrêtait plus haut que le cadre) : le grand rectangle est déjà la carte
+      const part = o => o.P.map(([x, y]) => [x / W, y / H]); return !bordureCouleur(part(pick), part(c), img); });
     if (carteDedans.length) pick = { ...carteDedans.sort((a, b) => b.score - a.score || b.area - a.area)[0], dans: true, hors: pick.P };
     // Chaque côté est poussé vers l'extérieur tant qu'un bord parallèle bien suivi s'y trouve (jusqu'à 9 % de la largeur) :
     // sur fond clair, le bord jaune → illustration ressort mieux que le bord de la carte, juste à côté.
@@ -758,8 +761,8 @@
      par le cadre intérieur, pris pour une carte dans une toploader (la bordure des e-Card est très large). À travers le plastique
      d'une toploader on voit le fond ; une bordure imprimée est vive et d'une autre couleur que le fond de la photo : le grand
      rectangle est alors déjà la carte. Mesuré sur 299 images : la règle ne servait que 9 fois, toujours à tort. */
-  function bordureCouleur(ext, int) {
-    const S = pix(RD.img), med = v => v.sort((a, b) => a - b)[v.length >> 1], med3 = L => [0, 1, 2].map(k => med(L.map(p => p[k])));
+  function bordureCouleur(ext, int, im) {
+    const S = pix(im || RD.img), med = v => v.sort((a, b) => a - b)[v.length >> 1], med3 = L => [0, 1, 2].map(k => med(L.map(p => p[k])));
     const at = (q, u, v) => [0, 1].map(k => (q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v), B = [], F = [];
     for (let j = 0; j < 40; j++) { const t = 0.1 + 0.8 * j / 39;
       for (const [u, v] of [[t, 0], [1, t], [t, 1], [0, t]]) { const a = at(ext, u, v), b = at(int, u, v);
@@ -1381,8 +1384,7 @@
   /* ---------- Branchement dans le rendu de #/centrage ---------- */
   // #/analyse et #/analysis sont l'écran du centrage (app.js réécrit l'adresse, mais on ne dépend pas de l'ordre)
   const route = () => { const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; return r === 'analyse' || r === 'analysis' ? 'centrage' : r; };
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert() && !(CallItAttente.davance && CallItAttente.davance())) CallItAttente.fermer(); // pas l'écran ouvert d'avance par « Lancer l'analyse » (17/12/2026)
@@ -1393,31 +1395,32 @@
       const ph0 = h.indexOf('id="rdview"') >= 0 ? document.querySelector('.ctr-qui-grand .ctr-qui-ph') : null;
       const r0 = ph0 && ph0.getBoundingClientRect(), src0 = ph0 && ph0.src;
       app.innerHTML = h; document.title = 'Centrage · CallIt!';
-      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
+      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return true; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
       refresh(); aideUneFois();
-      if (r0 && r0.width && volPhoto(r0, src0)) return;
+      if (r0 && r0.width && volPhoto(r0, src0)) return true;
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
       if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
-      return;
+      return true;
     }
     if (route() !== 'centrage') RD.open = false;
-    baseRender(keepFocus);
-    if (route() !== 'centrage') return;
-    if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
-    // Après la mesure : annuler, ou revenir au calage sans perdre les traits
-    if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
-    if (RD.src && CTR.img) {
-      const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
-    } else if (CTR.img) {
-      const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
-    } else if (RD.src && !RD.open) {
-      // Photo chargée mais calage quitté : on la reprend là où on en était
-      const t = app.querySelector('.face');
-      if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      if (route() !== 'centrage') return;
+      if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
+      // Après la mesure : annuler, ou revenir au calage sans perdre les traits
+      if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
+      if (RD.src && CTR.img) {
+        const w = app.querySelector('#ctrscroll');
+        if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
+      } else if (CTR.img) {
+        const w = app.querySelector('#ctrscroll');
+        if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
+      } else if (RD.src && !RD.open) {
+        // Photo chargée mais calage quitté : on la reprend là où on en était
+        const t = app.querySelector('.face');
+        if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
+      }
+    };
+  });
 
   /* ---------- Annuler (retour en arrière) et sauvegarde automatique du travail en cours ----------
      Chaque geste (trait déplacé, cadre bougé, petit bouton, curseur) garde d'abord l'état d'avant :

@@ -84,30 +84,43 @@
     if (profil) return true;
     return choisirPseudo(act);
   }
-  // Créer son compte (ou se connecter) sans quitter le fil : lien de connexion par e-mail
+  /* Créer son compte, ou se connecter, sans quitter la page : l'adresse, puis le code reçu par e-mail (compteCode, app.js), dans la même feuille.
+     Ouverte depuis le Social (act = ce que la personne voulait faire) ou depuis n'importe quelle page par demandeCompte (app.js, qui décrit
+     pour, apres, retour et cm) */
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { compte: a => feuilleCompte(a) });
   function feuilleCompte(act) {
-    const quoi = act && act.k === 'vote' ? tr('Pour que ton vote compte') : act && act.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
+    const o = act || {}, quoi = o.k === 'vote' ? tr('Pour que ton vote compte') : o.k === 'publier' ? tr('Pour publier tes cartes') : tr('Pour voter, publier et suivre des collectionneurs');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><div><b class="atouts-t">${tr('Rejoins les Graders')}</b><div class="small">${esc(quoi)}, ${tr('avec ton compte gratuit.')}</div></div>
-    ${typeof compteAtouts === 'function' ? compteAtouts() : ''}
-    <p class="small" style="margin:0">${tr('Sans mot de passe. Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
-    <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
-    <div class="so-err small" role="alert"></div>
-    <div class="row" style="gap:8px"><button class="btn primary" style="flex:1;min-width:max-content" value="ok">${tr('Créer mon compte')}</button><button class="btn" style="flex:1;min-width:max-content" value="connecter">${tr('Me connecter')}</button></div>
-    <button class="linkbtn" style="align-self:center" value="cancel" formnovalidate>${tr('Annuler')}</button></form>`;
-    document.body.appendChild(d);
-    d.querySelector('form').addEventListener('submit', async e => {
-      if (!e.submitter || (e.submitter.value !== 'ok' && e.submitter.value !== 'connecter')) { save('slAttente', null); return; }
-      const cx = e.submitter.value === 'connecter';
-      e.preventDefault();
-      const em = d.querySelector('[name=e]').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { d.querySelector('.so-err').textContent = tr('Vérifie ton adresse e-mail.'); return; }
-      e.submitter.disabled = true; save('retourConnexion', location.hash);
-      try { await sendMagicLink(em, cx); } catch (er) { /* le message d'erreur vient de sendMagicLink */ }
-      if (cx && acctInconnu === em) { e.submitter.disabled = false; d.querySelector('.so-err').textContent = F('Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', em); return; }
-      d.querySelector('form').innerHTML = `<b style="font-size:var(--t-l)">${tr('Regarde tes e-mails')}</b><p style="margin:0">${F('Lien envoyé à {0}. Ouvre-le sur cet appareil : tu reviens ici avec ton compte ouvert.', `<b>${esc(em)}</b>`)}${act && act.k === 'vote' ? ' ' + tr('Ton vote partira tout seul.') : ''}</p><p class="small" style="margin:0">${tr('Pense à regarder dans les indésirables.')}</p><div class="btns"><button class="btn primary" value="cancel">${tr('OK')}</button></div>`;
+    const fermer = `<button type="button" class="linkbtn cpt-fermer" style="align-self:center">${tr('Annuler')}</button>`;
+    const code = em => { d.innerHTML = `<div class="sheet-in">${compteCode(em)}${fermer}</div>`; };
+    const adresse = em => {
+      const cx = acctMode === 'connecter', b = (v, t, p) => `<button class="btn${p ? ' primary' : ''}" style="flex:1;min-width:max-content" value="${v}">${tr(t)}</button>`, creer = b('creer', 'Créer mon compte', !cx), conn = b('connecter', 'Me connecter', cx);
+      const ici = o.pour != null, dit = ici ? esc(o.pour) : `${esc(quoi)}, ${tr('avec ton compte gratuit.')}`;
+      d.innerHTML = `<form class="sheet-in"><div><b class="atouts-t">${tr(o.cm === 'connecter' ? 'Me connecter' : ici ? 'Crée ton compte gratuit' : 'Rejoins les Graders')}</b>${dit ? `<div class="small">${dit}</div>` : ''}</div>
+      ${o.cm === 'connecter' ? '' : compteAtouts()}
+      <p class="small" style="margin:0">${tr(ici ? 'Gratuit, sans mot de passe : un code par e‑mail suffit.' : 'Sans mot de passe. Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
+      <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" value="${esc(em || '')}" required>
+      <div class="cpt-err small" role="alert"></div>
+      <div class="row" style="gap:8px">${cx ? conn + creer : creer + conn}</div>${fermer}</form>`;
+      d.querySelector('form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const em = d.querySelector('[name=e]').value.trim(), err = d.querySelector('.cpt-err'), x = e.submitter; if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { err.textContent = tr('Vérifie ton adresse e-mail.'); return; }
+        if (x) { x.disabled = true; acctMode = x.value; } err.textContent = ''; save('retourConnexion', o.retour || location.hash);
+        const r = await sendMagicLink(em, acctMode === 'connecter').catch(() => 'rate'); if (!d.isConnected) return;
+        if (r) { if (x) x.disabled = false; err.textContent = compteErreur(r, em); return; }
+        code(em); codeVise();
+      });
+    };
+    const fini = () => { d.close(); if (o.apres) o.apres(); };
+    acctMode = o.cm === 'connecter' ? 'connecter' : 'creer';
+    if (codePour()) code(codePour()); else adresse('');
+    d.addEventListener('click', e => {
+      if (e.target.closest('.cpt-fermer')) { save('slAttente', null); d.close(); }
+      else if (e.target.closest('[data-act="cptadresse"]')) { e.stopPropagation(); codeOublie(); adresse(e.target.closest('.cpt-code').dataset.em); d.querySelector('[name=e]').focus(); }
     });
-    d.addEventListener('close', () => d.remove());
-    d.showModal();
+    addEventListener('callit:connecte', fini);
+    d.addEventListener('close', () => { removeEventListener('callit:connecte', fini); d.remove(); });
+    document.body.appendChild(d); d.showModal();
   }
   // Après la connexion : refaire l'action laissée en attente (au plus 1 jour)
   let reprise = false;
@@ -2111,24 +2124,22 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   let derniere = '';
   const retours = new Map(); // { h, y, t } : on part du Social vers une fiche, un profil ou un post (retour au même endroit)
   document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(location.hash, { h: location.hash, y: scrollY, t: Date.now() }); }, true);
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isHere()) {
       document.title = tr('Social') + ' · CallIt!';
       const h = location.hash;
       // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
-      if (parts()[1] === 'moi') { derniere = h; dessiner(); return; }
+      if (parts()[1] === 'moi') { derniere = h; dessiner(); return true; }
       // Retour depuis la fiche d'une carte (Jérémie, 05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger
       const rf = h !== derniere ? retours.get(h) : null; if (rf) retours.delete(h);
-      if (h !== derniere && rf && rf.h === h && Date.now() - rf.t < 30 * 60e3 && (fil.posts.length || parts()[1])) { derniere = h; dessiner(); const go = () => scrollTo(0, rf.y); go(); requestAnimationFrame(go); setTimeout(go, 120); return; }
+      if (h !== derniere && rf && rf.h === h && Date.now() - rf.t < 30 * 60e3 && (fil.posts.length || parts()[1])) { derniere = h; dessiner(); const go = () => scrollTo(0, rf.y); go(); requestAnimationFrame(go); setTimeout(go, 120); return true; }
       if (h !== derniere) { derniere = h; if (me && profil === undefined) lireProfil(); charger(); if (!parts()[1]) rappel(); }
       if (me) setTimeout(reprendre, 600);
       else dessiner();
-      return;
+      return true;
     }
     if (derniere) mixDepart();
     derniere = '';
-    baseRender(keepFocus);
-  };
+  });
   if (isHere()) render();
 })();

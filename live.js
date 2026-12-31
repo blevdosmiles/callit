@@ -2,7 +2,7 @@
    On trouve la carte (nom tapé, photo, ou capture de l'écran partagé), on choisit l'état ou la gradation, la cote s'affiche.
    Règle : on ne lit JAMAIS le live automatiquement. Chaque lecture d'écran part d'un clic de l'utilisateur,
    l'image reste sur l'appareil (lecture du texte faite sur place, sans serveur) et rien ne se connecte à eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -2610,7 +2610,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'fmore') { st.flim = (st.flim || 8) + 20; draw(); }
       else if (a === 'fpromo') { st.fpromo = !st.fpromo; st.fset = null; st.fyear = null; st.flim = 0; draw(); }
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
-      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') fetch(u).then(r => r.blob()).then(b => baseShare(b)); else location.hash = '#/centrage'; }
+      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
       // Offres d'une carte du lot (30/11/2026, demande de Jérémie) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
       else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
@@ -2790,23 +2790,23 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && isLive()) {
       try { localStorage.setItem('callit.liveAt', String(Date.now())); } catch (e) {}
       document.title = tr('Live · CallIt!');
-      if (pipWin) { draw(); return; }
-      if (root && app.contains(root)) { draw(); return; }
+      if (pipWin) { draw(); return true; }
+      if (root && app.contains(root)) { draw(); return true; }
       mount(app); setTimeout(() => { const q = root && root.querySelector('#lvq'); if (q && !st.key && matchMedia('(pointer:fine)').matches) q.focus(); }, 0);
-      return;
+      return true;
     }
     if (root && !pipWin) root = null;
-    baseRender(keepFocus);
-    // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
-    const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-    if (DB && S.face && (r === '' || r === 'recherche')) {
-      // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
-      const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
+      const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+      if (DB && S.face && (r === '' || r === 'recherche')) {
+        // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
+        const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
+      }
+    };
+  });
 })();

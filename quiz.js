@@ -982,7 +982,7 @@
     else if (a === 'accueil') versPageQuiz();
     else if (a === 'resultat') location.hash = '#/quiz/resultat';
     else if (a === 'partager') partager();
-    else if (a === 'compte') { save('retourConnexion', '#/quiz'); location.hash = '#/reglages'; }
+    else if (a === 'compte') demandeCompte({ cm: 'connecter', pour: F('Pour entrer au classement.'), retour: '#/quiz' });
     else if (a === 'r') { reglages[b.dataset.k] = b.dataset.v; save('quizEntrainement', reglages); draw(); }
   });
   // Clavier sur ordinateur : 1-4 ou A-D pour répondre, Entrée pour la suite
@@ -995,11 +995,9 @@
   // Partir voir une carte, un illustrateur ou un set ne perd pas la partie : « Retour » la retrouve
   window.addEventListener('callit:jeu', () => { POOL = null; CL = null; clCharge = ''; });
 
-  const baseRender = render;
-  render = function (keepFocus) {
-    if (DB && S.face && ici()) { draw(); return; }
-    baseRender(keepFocus);
-  };
+  ecran(function () {
+    if (DB && S.face && ici()) { draw(); return true; }
+  });
   /* Pour l'accueil (accueil-portes.js) : la première question du défi, y répondre, lancer un quiz sur un sujet */
   const versQuiz = f => { if (ici()) { f(false); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0, true), { once: true }); location.hash = '#/quiz'; };
   let Q1 = null; // { id, cartes }
