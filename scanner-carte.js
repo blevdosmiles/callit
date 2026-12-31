@@ -588,7 +588,6 @@
   // Toutes les faces photographiées ont leur analyse (on arrive du résultat, par « Analyse poussée »)
   const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || lu(f));
   function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!lu(f) || ids(o, f) !== idsLus(f))); }
-  function enFile(src) { return fetch(src).then(r => r.blob()).then(b => new File([b], 'carte.jpg', { type: b.type || 'image/jpeg' })); }
   // La carte : reconnue sur la photo du recto (lecture gratuite, sur l'appareil), sauf si elle est déjà connue (fiche de la carte).
   // Sûre : elle devient la carte de « Ma carte ». Pas sûre : « Ma carte » montre les cartes possibles, à toucher. Rien n'entre tout seul
   // dans la collection (14/12/2026, Jérémie : « pouvoir juste l'ajouter à la collection, sans faire le centrage ») : c'est le bouton « Ajouter ».
@@ -647,7 +646,7 @@
     if (FACES.some(f => SC.aCaler[f] && imgOf(f))) { await mesurer(); SC.suite = 'analyse'; return; }
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
     if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse'); if (window.CallItDepart) CallItDepart.marque('mesure');
-    const fichier = SC.files.recto || await enFile(imgOf('recto'));
+    const fichier = SC.files.recto || photoEnFile(imgOf('recto'));
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }

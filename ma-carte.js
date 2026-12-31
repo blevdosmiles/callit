@@ -121,8 +121,9 @@
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }
     else if (a === 'analyse') { if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); }
     else if (a === 'compte') {
-      const connexion = () => { save('retourConnexion', '#/ma-carte'); location.hash = '#/reglages?compte=creer'; };
-      if (membre() && window.CallItCredits) { t.disabled = true; CallItCredits.debloque(() => { if (SCN().analyser) SCN().analyser(); }).then(ok => { t.disabled = false; if (!ok) connexion(); }); }
+      const lance = () => CallItCredits.debloque(() => { if (SCN().analyser) SCN().analyser(); });
+      const connexion = () => demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/ma-carte', apres: lance });
+      if (membre() && window.CallItCredits) { t.disabled = true; lance().then(ok => { t.disabled = false; if (!ok) connexion(); }); }
       else connexion();
     }
     else if (a === 'neuf') { if (SCN().neuf) SCN().neuf(''); MC.autre = false; location.hash = '#/scanner'; }

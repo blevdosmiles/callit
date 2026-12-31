@@ -2752,7 +2752,7 @@ async function ctrIaRun(o) {
     if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (window.CallItAttente) CallItAttente.fermer(); render(); return; }
     if (q && q.ok === false) {
       CTR.socialOffert = false; if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
-      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); acctVoir = true; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
+      if (q.raison === 'connexion') demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/centrage', apres: () => ctrIaRun(o) }); else toast(CallItCredits.refus(q));
       return;
     }
     // Analyse échouée (compte, panne, réseau) : on ne propose pas de la publier, et la proposition reste entière pour le prochain
@@ -3468,24 +3468,25 @@ async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
   const psa = rec.ia.recto || rec.ia.verso ? ctrNote().hi : ctrGrades(agFace('recto'), agFace('verso')).psa, l = lienPour();
+  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, code: l ? l.code : '', mini, rec }));
+  const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); });
+  if (!me && !hadSession()) { sansCompte(); return; }
   sauveBusy = true; render();
   try {
-    const corps = { nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, code: l ? l.code : '', mini: await sauveMini(rec.recto || rec.verso), rec };
-    if (!me && hadSession()) await supa().catch(() => null);
+    if (!me) await supa().catch(() => null);
     const jeton = await jetonCompte();
     if (!jeton && me) { toast(F('Envoi impossible, réessaie.')); return; }
-    if (!jeton) {
-      await sauveSansCompte(sid, corps); return;
-    }
-    if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
+    if (!jeton) { await sansCompte(); return; }
+    if (!await sauvePut(sid, await corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
     CTR.sauve = { sid, sig, p }; mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »'));
   } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
 }
-// Sans compte : l'analyse attend sur l'appareil, et l'écran « Créer mon compte » s'ouvre
-async function sauveSansCompte(sid, corps) {
-  await ctrDbPut('_sauve:' + sid, { t: Date.now(), corps }); save('sauveAttente', 1);
-  save('retourConnexion', '#/analyses'); acctMode = 'creer'; acctVoir = true; acctInconnu = '';
-  toast(F('Crée ton compte gratuit : ton analyse y sera sauvegardée.')); location.hash = '#/reglages?compte=creer';
+// Sans compte : la feuille du compte s'ouvre tout de suite, l'analyse attend sur l'appareil et part dès que le compte est ouvert.
+// faite : la suite une fois sauvegardée, sur la même page
+function sauveSansCompte(sid, corps, faite) {
+  const garde = Promise.resolve(corps).then(c => ctrDbPut('_sauve:' + sid, { t: Date.now(), corps: c })).then(() => { save('sauveAttente', 1); return true; }).catch(() => { toast(F('Envoi impossible, réessaie.')); });
+  demandeCompte({ pour: F('Pour garder cette analyse.'), retour: '#/analyses', apres: async () => { if (!await garde) return; await sauveAttente(); if (faite && !load('sauveAttente', 0)) faite(); } });
+  return garde;
 }
 /* Analyse reçue par lien (31/12/2026) : « Sauvegarder cette analyse » sur sa page ouvre #/analyses?garder=<code>. La personne en garde sa
    propre copie, faite avec les photos et la lecture du lien ; celle de l'auteur ne change pas. */
@@ -3854,7 +3855,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
-    if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (a === 'compte') { demandeCompte({ cm: b.dataset.cm, pour: F('Pour suivre les avis sur tes analyses.'), apres: draw }); return; }
     if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
@@ -3984,7 +3985,7 @@ function ctrShare() {
     const lg = e.target.closest('[data-shl]'); if (lg) { if (lg.dataset.shl !== lang) { lang = lg.dataset.shl; S.shareLang = lang; saveS(); make(); } return; }
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
-    if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (b.dataset.sl === 'compte') { demandeCompte({ pour: F('Pour suivre les avis sur tes analyses.'), apres: () => maj(!link && !blob) }); return; }
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); if (link) link.laisse = true; link = null; make(); return; }
     if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer(link && link.code).then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
     if (b.dataset.sl === 'origx') { b.disabled = true; const moi = link && link.code, autres = [...ctrOrigListe().values()].filter(l => l.code !== moi).map(l => l.code); let ok = true;
@@ -7704,7 +7705,8 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+      const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     // Personne n'est connecté, ou c'est toujours la même personne : rien n'a changé à l'écran (30/12/2026, l'accueil était redessiné deux fois pour rien)
@@ -7789,20 +7791,66 @@ async function syncNow(full) {
   syncing = false; render();
 }
 const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deletedIds', deletedIds); };
-// « Me connecter » (30/11/2026) : le lien ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+// « Me connecter » (30/11/2026) : ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+// Rend '' quand l'e-mail est parti, sinon la raison (compteErreur) : « attends » = un code vient de partir à cette adresse, « plein » = trop d'e-mails
+// ou panne chez nous, « hors » = pas de réseau, « rate » = adresse refusée
 async function sendMagicLink(email, connecter) {
-  const c = await supa(); if (!c) return;
+  const c = await supa().catch(() => null); if (!c) return 'hors';
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
-  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { acctSent = ''; acctInconnu = email; render(); return; }
-  toast(error ? 'Envoi impossible : vérifie l’adresse' : 'Lien envoyé ! Ouvre ton e-mail sur cet appareil');
-  if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
+  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
+  if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
+  save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); return '';
+}
+/* Code reçu par e-mail (31/12/2026, Jérémie : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
+   l'a demandé, dans Réglages ou dans la feuille posée sur la page (feuilleCompte, social.js). Le bouton de l'e-mail marche toujours.
+   L'adresse est gardée une heure, comme le code : la page peut être rechargée pendant qu'on lit ses e-mails. */
+const codePour = () => { const a = me ? null : load('codeAttente', null); return a && Date.now() - a.t < 36e5 ? a.e : ''; };
+const codeOublie = () => { codeTape = ''; if (load('codeAttente', null)) save('codeAttente', null); };
+let codeTape = ''; // chiffres déjà tapés : gardés si l'écran est redessiné
+const CODE_LONG = 8; // chiffres du code (Supabase, « Email OTP length ») : tapé ou collé en entier, il part sans toucher le bouton
+document.addEventListener('input', e => {
+  const f = e.target.name === 'code' && e.target.closest('.cpt-code'); if (!f) return;
+  codeTape = e.target.value; if (codeTape.replace(/\D/g, '').length === CODE_LONG && !f.querySelector('.btn.primary').disabled) compteValider(f);
+});
+const codeVise = () => { const x = document.querySelector('dialog[open] .cpt-code input') || document.querySelector('.cpt-code input'); if (x) x.focus(); };
+const codeDit = t => { const x = document.querySelector('dialog[open] .cpt-err') || document.querySelector('.cpt-err'); if (x) x.textContent = t; };
+const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
+function compteCode(em) {
+  return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><div><b class="atouts-t">${F('Regarde tes e-mails')}</b><div class="small">${F('Code envoyé à {0}.', `<b data-noi18n>${esc(em)}</b>`)} ${F('Pense à regarder dans les indésirables.')}</div></div>
+    <div class="row" style="gap:8px"><input class="fld num" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="14" value="${esc(codeTape)}" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
+    <div class="cpt-err small" role="status"></div>
+    <div class="row" style="gap:8px 24px;flex-wrap:wrap"><button type="button" class="linkbtn" data-act="cptrenvoi">${F('Renvoyer un code')}</button><button type="button" class="linkbtn" data-act="cptadresse">${F('Changer d’adresse')}</button></div></form>`;
+}
+async function compteValider(f) {
+  const code = f.code.value.replace(/\D/g, ''), b = f.querySelector('.btn.primary');
+  if (code.length < 6) { codeDit(F('Tape les chiffres reçus par e-mail.')); f.code.focus(); return; }
+  // Dans une feuille : la page dessous reste, on n'ira nulle part une fois connecté
+  const ret = load('retourConnexion', ''), ici = !!f.closest('dialog'); if (ici) save('retourConnexion', '');
+  b.disabled = true; codeDit('');
+  const c = await supa().catch(() => null), r = c ? await c.auth.verifyOtp({ email: f.dataset.em, token: code, type: 'email' }).catch(e => ({ error: e })) : { error: {} };
+  if (!r.error) return; // la suite part de onAuthStateChange : la feuille se ferme, ou Réglages montre le compte
+  if (ici) save('retourConnexion', ret);
+  const n = r.error.status || 0; b.disabled = false; if (f.isConnected) f.code.select();
+  codeDit(F(n === 429 ? 'Trop d’essais. Attends quelques minutes.' : n >= 400 && n < 500 ? 'Ce code ne marche pas. Vérifie-le, ou demande un nouveau code.' : 'Pas de connexion. Réessaie.'));
+}
+/* Demander un compte sans quitter la page (31/12/2026, Jérémie : « c'est génial je valide ») : une feuille par-dessus, puis la suite repart d'elle-même.
+   o : pour = la raison en une ligne, apres = la suite, retour = la page rouverte par le bouton de l'e-mail, cm = « connecter » si c'est ce bouton.
+   La feuille est dans social.js ; pas encore chargée : Réglages, comme avant */
+function demandeCompte(o) {
+  if (window.CallItSocial && CallItSocial.compte) return CallItSocial.compte({ pour: '', ...o });
+  save('retourConnexion', o.retour || location.hash); acctMode = o.cm || 'creer'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages';
 }
 let acctTesteur = ''; // « ios » ou « android » si la case du test était cochée à l'envoi (pour le dire dans la confirmation)
 let acctOuvert = false; // Réglages : bloc du compte déplié (06/12/2026)
-let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
-// Boutons « Créer mon compte » / « Me connecter » partout dans l'appli (data-cm) : Réglages s'ouvre sur le bloc du compte, avec ce choix en vert
-// (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
-document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"]'); if (el) { acctMode = el.dataset.cm; acctVoir = true; acctInconnu = ''; } }, true);
+let acctAdresse = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
+// Liens « Créer mon compte » / « Me connecter » partout dans l'appli : la même feuille (demandeCompte), avec ce choix en vert ; data-pour = la raison.
+// Sur Réglages, le bloc du compte s'ouvre sur place. (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"],a[href^="#/reglages?compte="]'); if (!el) return;
+  const cm = el.dataset.cm || el.getAttribute('href').split('=')[1];
+  if (!me && el.matches('a[href^="#/reglages"]') && !location.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
+  acctMode = cm; acctVoir = true; acctInconnu = '';
+}, true);
 // Case « M'inscrire aussi au test de l'appli » sous l'adresse du compte (01/12/2026, Jérémie) : pas dans l'appli téléphone
 // (déjà installée), ni si cette adresse est déjà inscrite pour ce téléphone
 function testerCase() {
@@ -7823,13 +7871,14 @@ function accountPanel() {
   const cx = acctMode === 'connecter';
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
   // Réglages (06/12/2026) : replié en une ligne tant qu'on ne l'a pas demandé, pour voir tout de suite les réglages
-  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !acctSent && !acctInconnu;
+  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
   if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
+  const em = codePour();
+  if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}${acctTesteur ? `<div class="note">${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? 'On t’envoie aussi le lien du test iPhone par e-mail.' : 'Tu es aussi sur la liste d’attente de l’appli iPhone.') : 'Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.'}</div>` : ''}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
-    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un lien par e‑mail suffit.</div>
-    ${acctSent ? `<div class="note">Lien envoyé à <b>${esc(acctSent)}</b>. Ouvre l’e-mail et touche le lien : tu reviens ici avec ton compte ouvert. Pense à regarder dans les indésirables.${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? ' <span>On t’envoie aussi le lien du test iPhone par e-mail.</span>' : ' <span>Tu es aussi sur la liste d’attente de l’appli iPhone.</span>') : acctTesteur ? ' <span>Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.</span>' : ''}</div>` : ''}
+    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un code par e‑mail suffit.</div>
     ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}
-    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctSent || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
+    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctAdresse || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
 
 }
@@ -7864,7 +7913,7 @@ function viewStats() {
   const msg = t => head + `<div class="pad" style="margin-top:8px"><div class="note">${t}</div></div>`;
   if (!acctReady()) return msg('Les comptes ne sont pas encore ouverts.');
   if (!sb) { supa().then(render); return msg('Chargement…'); }
-  if (!me) return head + `<div class="pad" style="margin-top:8px"><div class="note">Connecte-toi avec ton adresse e-mail pour voir les chiffres. Tu reçois un lien : ouvre-le sur cet appareil, tu reviens ici.</div></div>` + accountPanel();
+  if (!me) return head + `<div class="pad" style="margin-top:8px"><div class="note">Connecte-toi avec ton adresse e-mail pour voir les chiffres.</div></div>` + accountPanel();
   if (statsErr === 'refus') return msg('Cette page est réservée.');
   if (statsErr) return msg('Chiffres indisponibles pour le moment. <a href="#" data-act="statsreload">Réessayer</a>');
   if (!STATS) { loadStats(); return msg('Chargement des chiffres…'); }
@@ -9911,6 +9960,12 @@ function openCondSheet() {
   window.addEventListener('scroll', () => { const e = b.classList.contains('entiere'); entiere(); if (e !== b.classList.contains('entiere')) placer(); }, { passive: true });
 })();
 /* Capture d'écran réduite avant l'envoi (nous-ecrire.js, scan pas reconnu, avis) */
+// Une photo de l'écran (« data: ») redevient un fichier. La règle de sécurité de la page interdit à fetch de la lire : « Lancer
+// l'analyse » sur une photo reprise d'un lien et « Mesurer le centrage précisément » du Mode Live ne faisaient rien (31/12/2026)
+function photoEnFile(src) {
+  const [, type, donnees] = /^data:([^;,]+);base64,(.+)$/.exec(src);
+  return new File([Uint8Array.from(atob(donnees), x => x.charCodeAt(0))], 'carte.jpg', { type });
+}
 function shrinkShot(file) {
   return new Promise((ok, ko) => {
     const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou une image data:
@@ -10082,7 +10137,7 @@ function viewMesAnalyses() {
     <div class="mesa-bt"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
   const info = me ? `${mesOeil()}<div class="small">${MESA ? F('{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max) : ''}</div>`
-    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="creer">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
+    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-cm="creer" data-pour="Pour garder tes analyses.">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
   const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses sauvegardées ou partagées apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici
@@ -10234,6 +10289,8 @@ document.addEventListener('click', e => {
   else if (a === 'pushon') pushActiver();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
   else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
+  else if (a === 'cptrenvoi') { const em = el.closest('.cpt-code').dataset.em; el.disabled = true; codeDit(''); sendMagicLink(em, acctMode === 'connecter').then(r => { el.disabled = false; codeDit(r ? compteErreur(r, em) : F('Nouveau code envoyé.')); }); }
+  else if (a === 'cptadresse') { acctAdresse = el.closest('.cpt-code').dataset.em; codeOublie(); acctOuvert = true; render(); const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); } // Réglages ; dans une feuille : feuilleCompte (social.js)
   else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else { versArriere = true; location.hash = el.dataset.to || '#/'; } }
   else if (a === 'more') { shown += 60; render(); }
@@ -10260,7 +10317,6 @@ document.addEventListener('click', e => {
   else if (a === 'ctravis') ctrAvis();
   else if (a === 'ctrauth') ctrAuth();
   else if (a === 'ctravisv') ctrAvisVisiteurs();
-  else if (a === 'mesacompte') save('retourConnexion', '#/analyses');
   else if (a === 'mesclass') mesClassement();
   else if (a === 'mesrangs') mesRangs(MESP ? MESP.rang : -1);
   else if (a === 'mesav') {
@@ -10299,8 +10355,9 @@ document.addEventListener('click', e => {
   else if (a === 'ctria') ctrIaRun();
   else if (a === 'ctrscanana') { if (window.CallItScanner && CallItScanner.lancer) CallItScanner.lancer(); }
   else if (a === 'ctrcompte') {
-    const connexion = () => { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); if (!el.dataset.cm) acctMode = 'creer'; acctVoir = true; acctInconnu = ''; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; };
-    if (membre() && window.CallItCredits) { el.disabled = true; CallItCredits.debloque(() => { if (window.CallItScanner) CallItScanner.lancer(); }).then(ok => { el.disabled = false; if (!ok) connexion(); }); }
+    const lance = () => CallItCredits.debloque(() => { if (window.CallItScanner) CallItScanner.lancer(); }); // « Lancer l'analyse » : elle part une fois le compte ouvert ; « Créer mon compte » : seulement le compte
+    const connexion = () => demandeCompte({ cm: el.dataset.cm, pour: F('Pour lancer l’analyse complète.'), retour: CTR.mode === 'analyser' ? '#/analyse' : '#/centrage', apres: el.dataset.cm ? null : lance });
+    if (membre() && window.CallItCredits) { el.disabled = true; lance().then(ok => { el.disabled = false; if (!ok) connexion(); }); }
     else connexion();
   }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
@@ -10429,8 +10486,9 @@ document.addEventListener('submit', e => {
     else { const d = myDecks.find(x => x.id === f.dataset.id); if (d) { d.name = name; d.list = list; d.updated = new Date().toISOString().slice(0, 10); saveDecks(); } deckEditId = ''; render(); }
     const bad = list.filter(x => !x[4]).length; toast(bad ? F(bad > 1 ? '{0} lignes non reconnues : vérifie le nom' : '{0} ligne non reconnue : vérifie le nom', bad) : F('Deck enregistré')); return;
   }
+  if (fm === 'cptcode') { e.preventDefault(); compteValider(e.target); return; }
   if (e.target.dataset.act === 'testeur') { e.preventDefault(); sendTester(e.target); return; }
-  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x); } return; }
+  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu') { toast(compteErreur(r, v)); return; } render(); if (!r) codeVise(); }); } return; }
   if (e.target.dataset.act !== 'search') return; e.preventDefault(); const i = e.target.querySelector('input'); i.blur();
 });
 
