@@ -3168,8 +3168,10 @@ function ctrLimite(js) {
 /* raw : la réponse de l'analyse telle quelle. Sinon, avec les corrections du propriétaire (defauts.js, 29/11/2026) :
    l'écran, l'image partagée et le lien court montrent alors la note corrigée ET la note de l'appli (ctrNote().corr). */
 function ctrIaFaces(raw) {
-  const imgOf = side => side === CTR.side ? CTR.img : (CTR.faces[side] || {}).img, cor = !raw && window.CallItDefauts;
-  return ['recto', 'verso'].map(face => { const img = imgOf(face), r = img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null)); return r && r.j && r.j.visible !== false ? { j: cor ? CallItDefauts.corrige(r.j, img, face) : r.j, face, img } : null; }).filter(Boolean);
+  const face = side => side === CTR.side ? CTR : CTR.faces[side] || {}, cor = !raw && window.CallItDefauts;
+  const l = ['recto', 'verso'].map(k => { const { img, L } = face(k), r = img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null)); return r && r.j && r.j.visible !== false ? { j: r.j, face: k, img, L: r.L || L } : null; }).filter(Boolean);
+  // Un trait vu au même endroit des deux côtés est un pli (31/12/2026, CallItIA.deuxFaces) : comparé ici, donc pareil sur tous les écrans
+  return (window.CallItIA && CallItIA.deuxFaces ? CallItIA.deuxFaces(l) : l).map(x => ({ j: cor ? CallItDefauts.corrige(x.j, x.img, x.face) : x.j, face: x.face, img: x.img }));
 }
 // Les faces lues, au format des défauts d'une annonce (AE.zones, annonce-etat.js)
 const ctrFacesZ = fx => ({ scan: true, faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
@@ -3600,8 +3602,9 @@ function lectureLien() {
   for (const k of ['recto', 'verso']) { const f = rec[k]; if (!f) continue; const L = f.L, w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return null;
     const X = v => r(((v - L[0]) / w * 100 + M) / (100 + 2 * M) * 100), Y = v => r(((v - L[4]) / h * 100 + M) / (100 + 2 * M) * 100), LL = l => l.map((v, i) => i < 4 ? X(v) : Y(v));
     const pos = z => z && isFinite(+z.x) && isFinite(+z.y) ? { ...z, x: X(+z.x), y: Y(+z.y), ...(isFinite(+z.taille) && +z.taille ? { taille: r(+z.taille / w * 1e4 / (100 + 2 * M)) } : {}) } : z;
+    const boite = ([x, y, l, h]) => [X(x), Y(y), r(X(x + l) - X(x)), r(Y(y + h) - Y(y))]; // la carte découpée pour la lecture (CallItIA.deuxFaces)
     const ia = rec.ia[k], c = rec.corr[k];
-    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}) } } : null,
+    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}), ...(ia.j.zones_lues && ia.j.zones_lues.box ? { zones_lues: { ...ia.j.zones_lues, box: boite(ia.j.zones_lues.box) } } : {}) } } : null,
       corr: c ? { z: Object.fromEntries(Object.entries(c.z).map(([i, e]) => [i, e && e.mv ? { ...e, mv: pos(e.mv) } : e])), add: c.add.map(pos) } : null }; }
   return JSON.stringify(o).length < 90000 ? o : null;
 }

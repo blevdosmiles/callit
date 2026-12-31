@@ -5,7 +5,7 @@
 // 2. Cas simples des règles fixes (codes → plafonds PSA, notes, textes, repères).
 // 3. La vraie fonction de l'Analyse (CallItIA.bords) avec une fausse IA : combien de demandes partent, et avec quoi.
 // 4. Pli ou rayure (31/12/2026) : 16 vraies réponses avec le bloc et les deux bouts de chaque défaut, et la place sur la carte
-//    d'une marque peinte retrouvée dans les images envoyées.
+//    d'une marque peinte retrouvée dans les images envoyées ; l'avant et l'arrière comparés (deuxFaces).
 // Usage : node outils/essai_zones.mjs   (lance un petit serveur local et ouvre l'appli dans Chromium)
 import http from 'node:http';
 import fs from 'node:fs';
@@ -114,6 +114,30 @@ const res = await page.evaluate(async ({ VRAIES, N, B, COMPTES, VUS_31, VIDE, BL
     cas.push([`31/12, photo de face et photo éclairée de côté réunies (${paires.length} paires) : un seul pli, le plus long gardé, note max 3`, paires.length === 6 && paires.every(u => u.plis.length === 1 && u.plis[0].mm >= 22 && cap31(Zn.versJ(Zn.comptes(u), 'recto', [0, 0, 100, 100])) === 3), JSON.stringify(paires.map(u => u.plis.map(q => q.mm)))]);
     const deux = Zn.unir([VUS_31[4], [0, 0, BLOCS4, { plis: [{ mm: 9, bloc: 2, x1: 900, y1: 100, x2: 1100, y2: 300 }] }]].map(v => Zn.placer(Object.assign({}, VIDE, v[3]), v[2])));
     cas.push(['31/12, deux plis loin l\'un de l\'autre sur deux photos : tous les deux comptés, note max 2', deux.plis.length === 2 && cap31(Zn.versJ(Zn.comptes(deux), 'recto', [0, 0, 100, 100])) === 2]);
+    /* Avant et arrière comparés (CallItIA.deuxFaces) : un trait au même endroit des deux côtés est un pli, même lu « rayure ».
+       Vraies réponses du 31/12 : Léviator plié en travers, 58 mm vus devant, 50 mm derrière. */
+    { const LC = [5.357, 9.357, 90.643, 94.643, 3.956, 6.956, 93.044, 96.044], BL = [4.157, 2.756, 91.686, 94.488], P2f = VUS_31[10][2], D = CallItIA.deuxFaces;
+      const F = (face, rep) => ({ face, L: LC, j: Zn.versJ(Zn.comptes(Zn.placer(Object.assign({}, VIDE, rep), P2f)), face, BL) }), t = (x1, y1, x2, y2, mm) => ({ bloc: 1, x1, y1, x2, y2, ...(mm ? { mm, ou: '' } : {}) });
+      const dv = [20, 690, 1540, 560], dr = [30, 560, 1540, 690], cap2 = l => l.map(x => cap31(x.j, x.face)).join(), types = l => l.map(x => surf(x.j).map(z => z.type).join('+')).join(' / ');
+      const pp = [F('recto', { plis: [t(...dv, 58)] }), F('verso', { plis: [t(...dr, 50)] })], pr = [F('recto', { plis: [t(...dv, 58)] }), F('verso', { rayures: [t(...dr)] })], rr = [F('recto', { rayures: [t(...dv), t(300, 1000, 420, 1100)] }), F('verso', { rayures: [t(...dr)] })];
+      const a = D(pp), b = D(pr), c = D(rr), avant = JSON.stringify(rr);
+      cas.push(['deux faces : pli lu des deux côtés, réponses inchangées', a[0].j === pp[0].j && a[1].j === pp[1].j && cap2(a) === '3,3']);
+      cas.push([`deux faces : le même trait lu « rayure » derrière devient un pli (${cap2(pr)} → ${cap2(b)})`, cap2(pr) === '3,6' && cap2(b) === '3,3' && types(b) === 'pli / pli' && b[0].j === pr[0].j && !/scratch|rayure/i.test(b[1].j.surface)]);
+      cas.push([`deux faces : lu « rayure » des deux côtés, un pli ; l'autre rayure de l'avant reste une rayure (${types(rr)} → ${types(c)}, ${cap2(rr)} → ${cap2(c)})`, cap2(rr) === '5,6' && cap2(c) === '3,3' && surf(c[0].j).map(z => z.type).sort().join() === 'pli,ray' && types(c).endsWith('/ pli') && JSON.stringify(rr) === avant]);
+      const m = [c[0], c[1]].map(x => { const z = surf(x.j).find(z => z.type === 'pli'); return [(z.x - LC[0]) / (LC[3] - LC[0]) * 63, (z.y - LC[4]) / (LC[7] - LC[4]) * 88]; });
+      cas.push([`deux faces : le pli est entouré au même endroit devant et derrière (${m.map(p => p.map(v => v.toFixed(1)).join(' ; ')).join(' et ')} mm)`, Math.hypot(63 - m[0][0] - m[1][0], m[0][1] - m[1][1]) < 1.5]);
+      cas.push(['deux faces : comparées une 2e fois, rien ne change ; même réponse rendue à chaque appel', D(c)[0].j === c[0].j && D(rr)[0].j === c[0].j && D(rr)[1].j === c[1].j]);
+      const non = { 'rayures en croix': [[600, 400, 900, 420], [810, 260, 820, 560]], 'à 5 mm': [[600, 400, 900, 420], [670, 520, 970, 500]], 'arrière pas retourné': [[200, 300, 210, 700], [200, 300, 210, 700]] };
+      cas.push(['deux faces : ' + Object.keys(non).join(', ') + ', une seule face ou place sans les deux bouts : rien ne change', Object.values(non).every(([x, y]) => { const l = [F('recto', { rayures: [t(...x)] }), F('verso', { rayures: [t(...y)] })], o = D(l); return o[0].j === l[0].j && o[1].j === l[1].j; }) && D([rr[0]])[0].j === rr[0].j && (l => D(l).every((x, i) => x.j === l[i].j))([rr[0], { face: 'verso', L: LC, j: Zn.versJ(Zn.comptes(Object.assign({}, VIDE, { rayures: [{ x: 50, y: 28 }] })), 'verso', BL) }])]);
+      // Les corrections de la personne suivent le rang du défaut : les autres défauts gardent le leur
+      const g = [F('recto', { coins_blanc_mm: { hg: 1, hd: 0, bg: 0, bd: 0 }, taches: [{ mm: 2, bloc: 1, x: 900, y: 1000 }], rayures: [t(300, 1000, 420, 1100), t(...dv)] }), F('verso', { rayures: [t(...dr)] })], h = D(g), nom = z => z.critere + ' ' + z.type;
+      cas.push([`deux faces : chaque défaut garde son rang (${g[0].j.zones.map(nom).join(', ')} → ${h[0].j.zones.map(nom).join(', ')})`, g[0].j.zones.length === h[0].j.zones.length && g[0].j.zones.every((z, i) => { const n = h[0].j.zones[i]; return n.type === 'pli' ? z.type === 'ray' : nom(n) === nom(z) && n.x === z.x && n.y === z.y; })]);
+      // Annonce : rayures lues par morceaux agrandis. Le trait mis de côté (« vues ») sert à la comparaison, et la rayure du morceau posée dessus n'est plus recomptée
+      const morceau = (i, l) => ({ n: i + 1, rayures: l.length ? 'isolees' : 'aucune', pli: false, traits: l }), M = [morceau(0, []), morceau(1, []), morceau(2, []), morceau(3, []), morceau(4, []), morceau(5, [])]; M[0] = morceau(0, [{ x: 0.5, y: 0.8, l: 0.3 }]);
+      const an = (face, rep, m) => { const x = F(face, rep); x.j.zones_lues.comptes.vues = x.j.zones_lues.comptes.rayures; const q = Zn.versJ(Zn.comptes(Object.assign({}, x.j.zones_lues.comptes, { rayures: [] })), face, BL); return { ...x, j: Zn.surface(q, m, LC) }; };
+      const e = [an('recto', { rayures: [t(...dv)] }, M), an('verso', { plis: [t(...dr, 50)] }, M.map((_, i) => morceau(i, [])))], k = D(e);
+      cas.push([`deux faces, annonce : trait à vérifier devant, pli derrière, donc un pli (${types(e)} → ${types(k)}, ${cap2(e)} → ${cap2(k)})`, types(e) === 'doute / pli' && types(k) === 'pli / pli' && cap2(k) === '3,3' && !k[0].j.raye_doute]);
+    }
     // Une marque peinte sur une carte, retrouvée dans l'image de chaque bloc envoyé : la place rendue est celle de la photo
     const charge = b => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = 'data:image/jpeg;base64,' + b.source.data; }), ecarts = [];
     for (const [w, n] of [[1000, 2], [1500, 4], [2400, 6]]) for (const [mx, my] of [[21, 92], [70, 30], [50, 50]]) {

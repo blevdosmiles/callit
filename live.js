@@ -1794,7 +1794,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const DGC = d => d === 'ecriture' ? 8 : PSA_PLAF.degats[d]; // l'écriture ne plafonne pas (2 notes de moins, psaCap) : 8 sert au rang et à la note de surface
     const dgs = [...new Set((Array.isArray(z.degats) ? z.degats : []).map(d => S2(d[0])).filter(d => DGC(d)))].sort((a, b) => DGC(a) - DGC(b)), dcap = dgs.length ? DGC(dgs[0]) : 10;
     const j = {
-      visible: true, zones_lues: { coins: z.coins, bords: z.bords, plis: S2(z.plis), rayures: ray, usure: us, taches: ta, poil, ...(z.comptes ? { comptes: z.comptes } : {}) },
+      visible: true, zones_lues: { coins: z.coins, bords: z.bords, plis: S2(z.plis), rayures: ray, usure: us, taches: ta, poil, ...(z.comptes ? { comptes: z.comptes, box } : {}) },
       plis: pl, taches: ta === 'legere' || ta === 'nette' ? ta : 'aucune', degats: dgs[0] || 'aucun', ...(dgs.includes('ecriture') ? { mk: true } : {}),
       coins_niveau: niv(cc, [[10, 'parfaits'], [8, 'tres_leger'], [7, 'leger'], [6, 'effiloches'], [5, 'debut_arrondi'], [4, 'leg_arrondis'], [3, 'arrondis'], [0, 'tres_abimes']]),
       bords_niveau: niv(cb, [[10, 'parfaits'], [8, 'points'], [7, 'points_nets'], [6, 'encoches'], [5, 'eclats'], [0, 'usure_nette']]),
@@ -1850,6 +1850,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       .sort((a, b) => a.cap - b.cap).slice(0, 8).map(({ cap: _c, ...r }) => r);
     return j;
   }
+  // Le point du trait [a, b] le plus près de p : sa part le long du trait (k, de 0 à 1) et sa distance (d)
+  const versTrait = (p, [a, b]) => { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, k = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return { k, d: Math.hypot(p[0] - a[0] - k * x, p[1] - a[1] - k * y) }; };
+  /* Le même défaut sur une face : le milieu de l'un est à moins de 10 % de l'autre, mesuré jusqu'au trait quand ses deux bouts sont
+     connus (31/12/2026 : pli de 25 mm éclairé de côté, dont il ne reste qu'un bout de 3 mm sur la photo de face). */
+  const zonesPres = (a, b) => { const P = ([x, y]) => [+x || 0, (+y || 0) * 1.4], m = d => P([d.x, d.y]), T = d => Array.isArray(d.bouts) ? d.bouts.map(P) : [m(d), m(d)]; return Math.min(versTrait(m(a), T(b)).d, versTrait(m(b), T(a)).d) < 10; };
   /* Chaque image est annoncée AVANT d'être montrée, la carte entière comprise (15/12/2026, mesuré en ligne après la mise en
      service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
      nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
@@ -1867,13 +1872,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (L.length < 2 || !N.length) return N[0] || (liste || []).find(c => c && !c.plisSeuls) || null;
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
     const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
-    /* Le même défaut : le milieu de l'un est à moins de 10 % de l'autre, mesuré jusqu'au trait quand ses deux bouts sont connus
-       (31/12/2026 : pli de 25 mm éclairé de côté, dont il ne reste qu'un bout de 3 mm sur la photo de face). */
-    const vers = (p, q) => {
-      const [a, b] = Array.isArray(q.bouts) ? q.bouts : [[num(q.x), num(q.y)], [num(q.x), num(q.y)]], dx = b[0] - a[0], dy = (b[1] - a[1]) * 1.4, px = num(p.x) - a[0], py = (num(p.y) - a[1]) * 1.4;
-      const l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, (px * dx + py * dy) / l)) : 0; return Math.hypot(px - t * dx, py - t * dy);
-    };
-    const pres = (a, b) => Math.min(vers(a, b), vers(b, a)) < 10;
+    const pres = zonesPres;
     const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
     return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
@@ -1881,7 +1880,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
       bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
-      poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
+      poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), vues: uns('vues'), taches: uns('taches'),
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
@@ -1925,8 +1924,11 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      « partout » sur 2 morceaux ou plus = 4, sur un seul = 5 ; rayures isolées sur 4 morceaux ou plus = 6, sur 2 ou 3 = 7 ; sur un seul
      morceau, « à vérifier » sans baisser la note (un dessin imprimé pris pour une rayure, Noctali). Sur un morceau plié, le trait
      est le pli, déjà compté. Ne remonte jamais une note : le pire des deux avis reste. */
+  // Les rayures du morceau i, en % de la photo : milieu (x, y) et longueur (l, en % de sa largeur)
+  const surfPlace = (m, i, L) => { const w = L[3] - L[0], h = L[7] - L[4]; return (m[i].traits || []).map(q => ({ x: L[0] + w * ((i % 2) * (1 - SURF_L) + q.x * SURF_L), y: L[4] + h * ((i >> 1) * (1 - SURF_H) / 2 + q.y * SURF_H), l: q.l * SURF_L * w })); };
   function surfacePoser(j, m, L) {
     if (!j || j.visible === false || !m) return j;
+    if (j.zones_lues) j.zones_lues.morceaux = m; // relue si la comparaison des deux faces change un pli (deuxFaces)
     const plie = S2(j.plis) && S2(j.plis) !== 'aucun', T = m.map((t, i) => ({ i, r: t.rayures })).filter((t, k) => t.r !== 'aucune' && !(t.r === 'isolees' && plie && m[k].pli));
     if (!T.length) return j;
     const nP = T.filter(t => t.r === 'partout').length, cap = nP > 1 ? 4 : nP ? 5 : T.length >= 4 ? 6 : T.length > 1 ? 7 : 10;
@@ -1942,7 +1944,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     /* Les repères, à la place des rayures pointées au jugé par la première lecture : chacun entoure une vraie rayure. Rayures isolées :
        la plus visible de chaque morceau, 3 au plus. Partout : une seule zone, la plus rayée. Endroit non donné : aucun repère. */
     const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff|trait/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
-    const place = i => (m[i].traits || []).map(q => ({ x: L[0] + w * ((i % 2) * (1 - SURF_L) + q.x * SURF_L), y: L[4] + h * ((i >> 1) * (1 - SURF_H) / 2 + q.y * SURF_H), l: q.l * SURF_L * w }));
+    const place = i => surfPlace(m, i, L);
     const long = l => l.reduce((t, q) => t + q.l, 0), loin = (q, l) => l.reduce((t, p) => t + Math.hypot(p.x - q.x, p.y - q.y), 0);
     let vus;
     if (nP) {
@@ -1962,9 +1964,60 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
     const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
     const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
-    if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
+    if (surf && un.z && typeof un.z === 'object') { un.z.vues = un.z.rayures; un.z.rayures = []; } // « vues » : elles ne comptent plus, mais servent encore à comparer les deux faces (deuxFaces)
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
     return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
+  }
+  /* Un pli se voit des deux côtés de la carte, une rayure d'un seul (31/12/2026). L'appli compare les deux faces, sans question de
+     plus : un trait de l'avant et un trait de l'arrière au même endroit, une fois la carte retournée, sont le même pli, même si la
+     lecture a dit « rayure ». Seulement les traits dont la lecture a donné les deux bouts. Le pli est entouré au même endroit sur
+     les deux faces : il garde un seul numéro. l : [{ face, j, L }] ; renvoie la même liste, avec un nouveau j pour une face qui
+     change (la réponse d'origine reste telle quelle : une nouvelle photo de l'autre face refait la comparaison). */
+  const DEUX_MM = 2, DEUX_DEG = 20, DEUX = new WeakMap(); // écart permis entre les deux traits, en mm et en degrés
+  function deuxFaces(l) {
+    const R = (l || []).find(x => x && x.face === 'recto'), V = (l || []).find(x => x && x.face === 'verso'); if (!R || !V || !R.j || !V.j) return l;
+    const L = String(R.L) + '|' + String(V.L); let d = DEUX.get(R.j);
+    if (!d || d.v !== V.j || d.L !== L) DEUX.set(R.j, d = { v: V.j, L, j: deuxCompare(R, V) });
+    return l.map(x => x === R && d.j[0] ? Object.assign({}, x, { j: d.j[0] }) : x === V && d.j[1] ? Object.assign({}, x, { j: d.j[1] }) : x);
+  }
+  const carteMm = (L, [x, y]) => [(x - L[0]) / (L[3] - L[0]) * 63, (y - L[4]) / (L[7] - L[4]) * 88]; // place en % de la photo -> mm sur la carte
+  // Les traits d'une face, en mm sur la carte vue de l'avant (l'arrière est retourné)
+  function deuxTraits({ face, j, L }) {
+    const q = j.visible === false ? null : j.zones_lues, c = q && q.comptes, b = q && q.box; if (!c || !Array.isArray(b) || !Array.isArray(L) || L.length !== 8 || !(L[3] > L[0] && L[7] > L[4])) return [];
+    const mm = p => { const [x, y] = carteMm(L, [b[0] + p[0] * b[2] / 100, b[1] + p[1] * b[3] / 100]); return [face === 'verso' ? 63 - x : x, y]; };
+    return ['plis', 'rayures', 'vues'].flatMap(k => (Array.isArray(c[k]) ? c[k] : []).filter(d => d && Array.isArray(d.bouts) && (k !== 'plis' || +d.mm > 0)).map(d => {
+      const t = d.bouts.map(mm), [a, z] = t; return { face, d, pli: k === 'plis', t, m: [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], long: Math.hypot(z[0] - a[0], z[1] - a[1]), dir: Math.atan2(z[1] - a[1], z[0] - a[0]) * 180 / Math.PI };
+    }));
+  }
+  function deuxCompare(R, V) {
+    const B = deuxTraits(V), G = []; // G : un groupe de traits par pli
+    deuxTraits(R).forEach(s => B.forEach(t => {
+      const [court, l] = s.long <= t.long ? [s, t] : [t, s], a = Math.abs(s.dir - t.dir) % 180; if (versTrait(court.m, l.t).d > DEUX_MM || Math.min(a, 180 - a) > DEUX_DEG) return;
+      const g = G.filter(x => x.includes(s) || x.includes(t)); g.forEach(x => G.splice(G.indexOf(x), 1)); G.push([...new Set([s, t, ...g.flat()])]);
+    }));
+    return [R, V].map(F => {
+      const plis = G.map(g => {
+        const l = g.slice().sort((s, t) => t.long - s.long), ici = l.filter(t => t.face === F.face), t = ici[0], autre = l.find(t => t.face !== F.face), k = versTrait((t.long <= autre.long ? t : autre).m, t.t).k, [a, z] = t.d.bouts;
+        // Déjà un pli, entouré au même endroit sur les deux faces (à 15 % près, comme les numéros de defauts.js) : rien à changer
+        if (ici.length === 1 && t.pli && Math.abs(t.m[0] - autre.m[0]) <= 0.15 * 63 && Math.abs(t.m[1] - autre.m[1]) <= 0.15 * 88) return null;
+        return { ici: ici.map(s => s.d), pli: Object.assign({}, t.d, { mm: Math.round(Math.max(t.long, ...ici.map(s => s.pli ? +s.d.mm : 0)) * 10) / 10, x: a[0] + k * (z[0] - a[0]), y: a[1] + k * (z[1] - a[1]), deux: true }) };
+      }).filter(Boolean);
+      return plis.length ? deuxRefaire(F, plis) : null;
+    });
+  }
+  // La face refaite avec ses plis reconnus : la même suite que sa lecture, des comptes à la note
+  function deuxRefaire({ face, j, L }, plis) {
+    const q = j.zones_lues, b = q.box, c = Object.assign({}, q.comptes), pris = plis.flatMap(p => p.ici), photo = ([x, y]) => [b[0] + x * b[2] / 100, b[1] + y * b[3] / 100];
+    ['plis', 'rayures', 'vues'].forEach(k => { if (Array.isArray(c[k])) c[k] = c[k].filter(d => !pris.includes(d)); });
+    c.plis = (c.plis || []).slice();
+    plis.forEach(({ pli }) => { const i = c.plis.findIndex(o => zonesPres(o, pli)); if (i < 0) c.plis.push(pli); else if (pli.mm > +c.plis[i].mm) c.plis[i] = pli; }); // une ligne et ses branches : un seul pli
+    // Annonce : la rayure isolée d'un morceau agrandi, posée sur ce pli, est ce pli (surfacePoser)
+    const sur = d => plis.some(p => versTrait(carteMm(L, [d.x, d.y]), p.pli.bouts.map(e => carteMm(L, photo(e)))).d <= DEUX_MM), m = q.morceaux && q.morceaux.map((t, i) => surfPlace(q.morceaux, i, L).some(sur) ? Object.assign({}, t, { pli: true }) : t);
+    const n = psaPlafond(surfacePoser(zonesVersJ(zonesComptes(c), face, b), m, L), face); if (j.gros_plans) n.gros_plans = j.gros_plans;
+    // Les défauts gardent leur rang : les corrections de la personne y sont attachées (defauts.js)
+    const reste = n.zones, place = z => { const p = plis.find(p => p.ici.some(d => { const [x, y] = photo([d.x, d.y]); return z.critere === 'surface' && Math.hypot(x - z.x, y - z.y) < 0.01; })); return p ? photo([p.pli.x, p.pli.y]) : [z.x, z.y]; };
+    const rang = (Array.isArray(j.zones) ? j.zones : []).map(z => { const [x, y] = place(z), i = reste.findIndex(o => o.critere === z.critere && Math.hypot(o.x - x, o.y - y) < 0.01); return i < 0 ? null : reste.splice(i, 1)[0]; }).filter(Boolean);
+    n.zones = [...rang, ...reste]; return n;
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
@@ -2354,6 +2407,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
     zones: { versJ: zonesVersJ, planches: zonesPlanches, placer: zonesPlacer, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
+    deuxFaces, // l'avant et l'arrière comparés : un trait au même endroit des deux côtés est un pli (app.js, annonce-etat.js, attente-analyse.js)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
