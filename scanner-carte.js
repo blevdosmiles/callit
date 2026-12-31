@@ -525,7 +525,7 @@
         // entière sur la photo) = verso sûr ; sinon les couleurs comparées au recto et au verso. Pas sûr : le gros plan part avec
         // les deux faces et l'analyse écarte celle qui ne va pas, sans rien demander.
         const v = !!(imgOf('verso') && imgOf('recto')), dos = v && window.CallItDos && CallItDos.estDos(c);
-        const url = c.toDataURL('image/jpeg', 0.9), e = dos ? 1 : v ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
+        const url = c.toDataURL('image/jpeg', 0.9); R().vientDe(url, file); const e = dos ? 1 : v ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
         SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: !dos && e !== -1 && Math.abs(e) < 0.08, type: await devineType(im2, f) });
       } catch (e) { rate++; }
     }

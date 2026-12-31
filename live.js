@@ -1576,7 +1576,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      lectures n'y changent rien : la majorité disait « pli » sur un trait que le Précis dit 4 fois sur 4 ne pas en être un. */
   const traitsTries = () => iaModel() !== 'claude-haiku-5-5';
   /* Lecture par zones (15/12/2026 : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
-     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 à 6 blocs selon la taille de la photo) ; l'IA tranche
+     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 blocs selon la taille de la photo) ; l'IA tranche
      chaque zone avec un code fermé, sans note, sans fourchette et sans texte à rédiger ; la note sort de la grille PSA et les
      textes des 5 langues viennent de l'appli. Mesuré le 15/12 sur 5 photos lues 3 fois : la même note 15 fois sur 15 (avec
      l'ancienne demande, 1 point d'écart), réponse 3 fois plus courte, environ 35 % moins cher. En Rapide, ces mêmes questions
@@ -1725,49 +1725,13 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     });
     return Object.keys(ote).length ? Object.assign(o, { imprime: ote }) : c;
   }
-  // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus
-  function zonesPlanches(im, L) {
-    const W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height;
-    let x = 0, y = 0, w = W0, h = H0;
-    if (Array.isArray(L) && L.length === 8 && L.every(v => isFinite(v)) && L[3] - L[0] > 20 && L[7] - L[4] > 20) {
-      x = Math.max(0, (L[0] / 100 - 0.012) * W0); y = Math.max(0, (L[4] / 100 - 0.012) * H0);
-      w = Math.min(W0, (L[3] / 100 + 0.012) * W0) - x; h = Math.min(H0, (L[7] / 100 + 0.012) * H0) - y;
-    }
-    const cut = (src, sx, sy, sw, sh, k) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k)); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height); return c; };
-    const fit = (c, max) => { const k = Math.min(1, max / Math.max(c.width, c.height)); return k < 1 ? cut(c, 0, 0, c.width, c.height, k) : c; };
-    const planche = (items, cols) => {
-      const gap = 14, band = 44, cw = Math.max(...items.map(i => i.c.width)), rows = Math.ceil(items.length / cols), rh = [];
-      for (let r = 0; r < rows; r++) rh.push(Math.max(...items.slice(r * cols, r * cols + cols).map(i => i.c.height)) + band);
-      const c = document.createElement('canvas'); c.width = cols * cw + (cols + 1) * gap; c.height = rh.reduce((a, b) => a + b, 0) + (rows + 1) * gap;
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); let yy = gap;
-      items.forEach((it, i) => { const col = i % cols, row = Math.floor(i / cols); if (col === 0 && i) yy += rh[row - 1] + gap; const xx = gap + col * (cw + gap); g.fillStyle = '#000'; g.font = 'bold 28px sans-serif'; g.fillText(it.t, xx, yy + 32); g.drawImage(it.c, xx, yy + band); });
-      return c;
-    };
-    // Un morceau de bord coupé en 5 cases séparées par un blanc, le numéro à côté (à gauche pour un bord debout, au-dessus pour un bord couché)
-    const cases = (c, debout) => { const G = 14, M = debout ? 60 : 44, o = document.createElement('canvas'), n = 5, a = (debout ? c.height : c.width) / n;
-      o.width = debout ? M + c.width : c.width + (n - 1) * G; o.height = debout ? c.height + (n - 1) * G : M + c.height; const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height);
-      g.fillStyle = '#000'; g.font = 'bold ' + (debout ? 40 : 36) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (let q = 0; q < n; q++) { if (debout) { g.drawImage(c, 0, q * a, c.width, a, M, q * (a + G), c.width, a); g.fillText(String(q + 1), M / 2, q * (a + G) + a / 2); } else { g.drawImage(c, q * a, 0, a, c.height, q * (a + G), M, a, c.height); g.fillText(String(q + 1), q * (a + G) + a / 2, M / 2); } }
-      return o; };
-    const card = cut(im, x, y, w, h, 1), W = card.width, H = card.height, s = Math.round(W * 0.22), t = Math.round(W * 0.12), kc = 640 / s, kv = 300 / t, kh = 1400 / W;
-    const coins = planche([{ t: 'COIN HAUT GAUCHE', c: cut(card, 0, 0, s, s, kc) }, { t: 'COIN HAUT DROIT', c: cut(card, W - s, 0, s, s, kc) }, { t: 'COIN BAS GAUCHE', c: cut(card, 0, H - s, s, s, kc) }, { t: 'COIN BAS DROIT', c: cut(card, W - s, H - s, s, s, kc) }], 2);
-    const bv = fit(planche([{ t: 'GAUCHE, haut', c: cases(cut(card, 0, 0, t, H / 2, kv), true) }, { t: 'GAUCHE, bas', c: cases(cut(card, 0, H / 2, t, H / 2, kv), true) }, { t: 'DROIT, haut', c: cases(cut(card, W - t, 0, t, H / 2, kv), true) }, { t: 'DROIT, bas', c: cases(cut(card, W - t, H / 2, t, H / 2, kv), true) }], 4), 1568);
-    const bh = fit(planche([{ t: 'BORD DU HAUT', c: cases(cut(card, 0, 0, W, t, kh), false) }, { t: 'BORD DU BAS', c: cases(cut(card, 0, H - t, W, t, kh), false) }], 1), 1568);
-    /* La surface. Photo d'environ 1 000 px de large : 2 moitiés agrandies montrent déjà chaque pixel. Photo plus grande
-       (15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de
-       1 100 px de large, 6 au-delà de 2 000, pour que l'image envoyée (1 568 px au plus) ne perde pas de détail. */
-    const cols = W > 1100 ? 2 : 1, rows = W > 2000 ? 3 : 2, NC = ['gauche', 'droite'], NR = rows === 3 ? ['haut', 'milieu', 'bas'] : ['haut', 'bas'], surface = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const sw = cols === 1 ? W : W * 0.55, sh = H * (rows === 3 ? 0.38 : 0.55), sx = c ? W - sw : 0, sy = r === 0 ? 0 : r === rows - 1 ? H - sh : (H - sh) / 2, n = surface.length + 1;
-      surface.push({ t: cols === 1 ? `Bloc ${n}, moitié ${r ? 'basse' : 'haute'} de la carte, agrandie :` : `Bloc ${n}, ${NR[r]} ${NC[c]} de la carte, agrandi :`, place: [sx / W * 100, sy / H * 100, sw / W * 100, sh / H * 100], c: fit(cut(card, sx, sy, sw, sh, Math.min(2, 1568 / Math.max(sw, sh))), 1568) });
-    }
-    const u = c => c.toDataURL('image/jpeg', surface.length > 4 ? 0.88 : 0.92), bloc = (txt, c) => [{ type: 'text', text: txt }, jpegBlock(u(c))];
-    return {
-      url: u(fit(card, 1568)), box: [x / W0 * 100, y / H0 * 100, w / W0 * 100, h / H0 * 100],
-      extra: [...bloc('Planche des 4 coins, agrandis :', coins), ...bloc('Planche des bords gauche et droit, agrandis, en 4 moitiés :', bv), ...bloc('Planche des bords du haut et du bas, agrandis :', bh),
-        ...surface.flatMap(b => bloc(b.t, b.c))],
-      nb: surface.length, taille: [surface[0].c.width, surface[0].c.height], blocs: surface.map(b => b.place), // tous les blocs ont la même taille
-    };
+  // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus :
+  // gros-plans.js les fait depuis la photo d'origine. o : { url : adresse de im, zooms : à poser dessus }
+  async function zonesPlanches(im, L, o) {
+    const p = await CallItGrosPlans.planches(im, L, o), [url, ...l] = p.images, NC = ['gauche', 'droite'], NR = ['haut', 'bas'];
+    const textes = ['Planche des 4 coins, agrandis :', 'Planche des bords gauche et droit, agrandis, en 4 moitiés :', 'Planche des bords du haut et du bas, agrandis :',
+      ...p.blocs.map((_, i) => p.cols > 1 ? `Bloc ${i + 1}, ${NR[i >> 1]} ${NC[i % 2]} de la carte, agrandi :` : `Bloc ${i + 1}, moitié ${i ? 'basse' : 'haute'} de la carte, agrandie :`)];
+    return { url, box: p.box, extra: l.flatMap((u, i) => [{ type: 'text', text: textes[i] }, jpegBlock(u)]), nb: p.blocs.length, taille: p.taille, blocs: p.blocs }; // tous les blocs ont la même taille
   }
   /* Place d'un défaut de surface sur la carte (31/12/2026). Demandée en % de la carte entière, elle sortait en % du bloc agrandi où
      l'IA voyait le défaut : un trait à 20 % du bord gauche écrit 6 % ou 54 %, donc un cercle à côté. L'IA donne maintenant le numéro
@@ -1945,8 +1909,6 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     });
     return u;
   }
-  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus,
-  // et la carte avec les zooms posés à leur place (zooms.js) : 2 au plus
   /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, le Tortank : « un œil humain verrait
      toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
      faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
@@ -2022,11 +1984,13 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     j.zones = [...reperes, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
     return j;
   }
+  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus, et { zooms } : la
+  // même carte avec ses zooms posés dessus (zooms.js couches), 2 au plus.
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
-  async function zonesLire(im, L, side, carte, lum, offP, surfP) {
-    const lire = async img => { const p = zonesPlanches(img, L); return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
-    const autres = (Array.isArray(lum) ? lum.slice(0, 4) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
-    const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
+  async function zonesLire(im, url, L, side, carte, lum, offP, surfP) {
+    const lire = async (img, o) => { const p = await zonesPlanches(img, L, o); return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
+    const face = lire(im, { url }), autres = lum.slice(0, 4).map(u => (u.zooms ? lire(im, { url, zooms: u.zooms }) : loadImg(u.url || u).then(i => lire(i, { url: u.url || u }))).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
+    const [[un, ...plus], surf] = await Promise.all([Promise.all([face, ...autres]), surfP]);
     if (surf && un.z && typeof un.z === 'object') { un.z.vues = un.z.rayures; un.z.rayures = []; } // « vues » : elles ne comptent plus, mais servent encore à comparer les deux faces (deuxFaces)
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
     return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
@@ -2273,7 +2237,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      verts : elle se fait sur la carte recadrée par les blancs (31/12/2026). La langue n'entre pas dans la clé : les constats
      courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de l'analyse : les anciennes réponses ne
      reviennent plus. */
-  const LU_V = '2026-12-31-pli-du-bord', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-31-photo-d-origine', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -2314,6 +2278,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
      la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
   const OU_TXT = { hg: 'le coin en haut à gauche', hd: 'le coin en haut à droite', bg: 'le coin en bas à gauche', bd: 'le coin en bas à droite', bord: 'un bord', surface: 'une zone de la surface' };
+  const pleine = async u => { const F = await CallItRedresse.finesse(u).catch(() => null); return F ? F.im : loadImg(u); }; // la photo d'un détail, pas sa réduction à 2 000 px pour l'écran
   async function grosBlocs(urls, place, imgs) {
     const out = []; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
     const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
@@ -2323,7 +2288,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       return url.length <= max ? url : ''; };
     for (let i = 0; i < urls.length; i++) {
       try {
-        const im = await loadImg(urls[i] && typeof urls[i] === 'object' ? urls[i].url : urls[i]), reste = urls.length - i - 1; let fait = false;
+        const im = await pleine(urls[i] && typeof urls[i] === 'object' ? urls[i].url : urls[i]), reste = urls.length - i - 1; let fait = false;
         // La carte entière sur ce gros plan ? (coins trouvés, rectangle aux proportions d'une carte, assez grand)
         // u : l'adresse de la photo, ou { url, q } : q = contour posé dans « Scanner une carte » (fractions de la photo), null = la
         // personne a dit « pas la carte entière » (la photo part telle quelle)
@@ -2354,16 +2319,11 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ? Object.assign({}, g, { x: bx + +g.x * bw / 100, y: by + +g.y * bh / 100 }, n(g.l) ? { l: +g.l * bw / 100 } : {}, n(g.h) ? { h: +g.h * bh / 100 } : {}) : g);
     return j;
   }
-  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { copies, places, lampe }, sinon null (lecture d'avant)
-  async function zoomsPoses(im, L, o, url) {
-    const G = o && Array.isArray(o.gros) ? o.gros : [], Z = window.CallItZooms;
-    if (!Z || !zonesMode() || !G.length || !G.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesBords(g.pose.L, L))) return null;
-    try {
-      const P = await Promise.all(G.map(async g => ({ im: await loadImg(g.url), h: g.pose.h, box: g.pose.box }))), copies = [];
-      for (const c of Z.couches(P)) { copies.push(Z.poser(im, L, c).toDataURL('image/jpeg', 0.92)); await new Promise(r => setTimeout(r, 0)); }
-      const w = L[3] - L[0], h = L[7] - L[4];
-      return { copies, lampe: (o.lum || []).slice(0, 2).length, places: P.map(({ box: [x, y, l, k] }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
-    } catch (e) { return null; }
+  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { couches, places }, sinon null (lecture habituelle)
+  function zoomsPoses(L, gros, url) {
+    const Z = window.CallItZooms; if (!Z || !zonesMode() || !gros.length || !gros.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesBords(g.pose.L, L))) return null;
+    const w = L[3] - L[0], h = L[7] - L[4];
+    return { couches: Z.couches(gros.map(g => ({ url: g.url, h: g.pose.h, box: g.pose.box }))), places: gros.map(({ pose: { box: [x, y, l, k] } }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
   }
   async function cornerZooms(src, L) {
     const R = window.CallItRedresse; if (!src) return null;
@@ -2378,6 +2338,28 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       const st = await loadImg(c.url);
       return cornerCrops(st, 0, 0, st.naturalWidth || st.width, st.naturalHeight || st.height);
     } catch (e) { return null; }
+  }
+  /* La lecture habituelle (avant celle par zones) : la face, ses 4 coins, ses photos sous la lampe, ses gros plans et ses deux moitiés
+     agrandies dans une demande. Elle sert quand un zoom n'a pas trouvé sa place, ou si la réponse par zones n'a pas la bonne forme. */
+  async function lectureHabituelle(url, side, L, o, plat) {
+    const im = await CallItGrosPlans.entiere(plat, url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
+    const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
+    const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
+    const lum = o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
+    // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
+    // moitiés agrandies passent en dernier, s'il reste de la place
+    const nImg = l => l.filter(b => b.type === 'image').length;
+    const G = o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
+    const extra = [...lum, ...gros, ...coins];
+    if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
+    const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT, avant = (lum.length || gros.length) && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+    // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
+    const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o.carte ? '\n' + o.carte : '') + avant;
+    const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
+    const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
+    if (!faites.length) throw lues[0].reason;
+    const pleines = faites.filter(v => v && typeof v === 'object' && (v.notes || v.visible === false));
+    return { j: grosPhoto(zonesPhoto(pleines.length > 1 ? fusion(pleines, side) : pleines[0] || faites[0], f.box), f.box), lum: lum.length / 2, gros: G.n };
   }
   // Aujourd'hui : clé de test sur l'appareil. Plus tard : réservé à l'abonnement (même porte d'entrée, ready()).
   window.CallItIA = {
@@ -2439,51 +2421,27 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     async bords(url, side, L, o) { enAnalyse++; try { return await this.bordsLire(url, side, L, o); } finally { enAnalyse--; } },
     async bordsLire(url, side, L, o) {
       try {
-        const im = await loadImg(url);
+        o = o || {}; const im = await loadImg(url), lampes = o.lum || [], gros = o.gros || [];
         /* Zooms retrouvés sur la carte (pose, scanner-carte.js) : posés à leur place sur une copie de la carte, lue avec la même
            demande que la photo de départ, puis réunie avec elle (zonesUnir) : un défaut vu deux fois au même endroit compte une
            fois. Avant (mesuré le 31/12/2026, 4 faces) : un seul zoom faisait passer toute la face à l'ancienne lecture, l'IA devinait
-           où était le zoom, et le pli du Lugia sortait deux fois (surface et bord). Un zoom sans place : lecture d'avant. */
-        const poses = await zoomsPoses(im, L, o, url);
-        if (poses) o = Object.assign({}, o, { gros: null, lum: [...(o.lum || []).slice(0, 2), ...poses.copies] });
-        const zs = await cornerZooms(im, L), f = faceJpeg(im, L);
-        const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
-        const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
-        const lum = o && o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
-        // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
-        // moitiés agrandies passent en dernier, s'il reste de la place
-        const nImg = l => l.filter(b => b.type === 'image').length;
-        const G = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
-        const extra = [...lum, ...gros, ...coins];
-        if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
-        const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
-        const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+           où était le zoom, et le pli du Lugia sortait deux fois (surface et bord). Un zoom sans place : lecture habituelle. */
+        const poses = zoomsPoses(L, gros, url), parZones = zonesMode() && (!gros.length || !!poses);
         // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
-        const offP = o && o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o && o.ref ? traitsChercher(im, L, offP) : Promise.resolve(null);
-        // Lecture par zones : sans gros plan pris de près (eux gardent la lecture habituelle) ; les photos « sous la lumière » y passent aussi
-        const parZones = zonesMode() && !gros.length;
+        const offP = o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o.ref ? traitsChercher(im, L, offP) : Promise.resolve(null);
         const tp = tcP.then(tc => traitsTries() && !parZones && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
-        // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
-        const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
-        // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
-        // n'a pas la bonne forme, la lecture habituelle.
-        const surfP = o && o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP, surfP) : null;
-        if (!j) {
-          const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
-          const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
-          if (!faites.length) throw lues[0].reason;
-          const pleines = faites.filter(v => v && typeof v === 'object' && (v.notes || v.visible === false));
-          j = pleines.length > 1 ? fusion(pleines, side) : pleines[0] || faites[0];
-          zonesPhoto(j, f.box);
-        }
+        // Précis et Expert : lecture par zones (une demande par photo, codes fermés). Sinon, ou si sa réponse n'a pas la bonne forme,
+        // la lecture habituelle.
+        const surfP = o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
+        let j = parZones ? await zonesLire(im, url, L, side, o.carte, poses ? [...lampes.slice(0, 2), ...poses.couches.map(zooms => ({ zooms }))] : lampes, offP, surfP) : null, H = null;
+        if (!j) { H = await lectureHabituelle(url, side, L, o, im); j = H.j; }
         // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : pas de note, on demande la carte entière
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
         if (poses && j && typeof j === 'object') j.gros_plans = poses.places; // places exactes, déjà en % de la photo
-        const r = { j: psaPlafond(surfacePoser(poses ? j : grosPhoto(j, f.box), await surfP, L), side), lum: poses ? poses.lampe : lum.length / 2, gros: poses ? poses.places.length : G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
-        if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
+        const r = { j: psaPlafond(surfacePoser(j, await surfP, L), side), lum: H ? H.lum : Math.min(2, lampes.length), gros: poses ? poses.places.length : H ? H.gros : 0, carte: o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        if (!lampes.length && !gros.length && !o.passage) await garderLu(url, side, L, r, o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
     },
@@ -2501,7 +2459,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     rafraichir: () => relayCheck(true),
     dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null), memesBords,
     // « Scanner une carte » : ce qui partira d'une photo en plus (contour, carte redressée, 4 coins), pour le montrer
-    carteGros: async (url, q) => { try { const C = await carteGros(await loadImg(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
+    carteGros: async (url, q) => { try { const C = await carteGros(await pleine(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
