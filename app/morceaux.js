@@ -163,7 +163,8 @@ const GUIDE_SLUG = {
   'fausse-carte': { fr: 'fausse-carte-pokemon', it: 'carte-pokemon-false', en: 'fake-pokemon-cards', de: 'fake-pokemon-karten-erkennen', es: 'cartas-pokemon-falsas' },
   gradation: { fr: 'faire-grader-cartes-pokemon', it: 'gradare-carte-pokemon', en: 'grading-pokemon-cards', de: 'pokemon-karten-graden', es: 'gradear-cartas-pokemon' },
   'estimer-note-psa': { fr: 'estimer-note-psa-carte-pokemon', it: 'stimare-voto-psa-carta-pokemon', en: 'estimate-psa-grade-pokemon-card' },
-  vendre: { fr: 'vendre-cartes-pokemon', it: 'vendere-carte-pokemon', en: 'sell-pokemon-cards', de: 'pokemon-karten-verkaufen', es: 'vender-cartas-pokemon' }
+  vendre: { fr: 'vendre-cartes-pokemon', it: 'vendere-carte-pokemon', en: 'sell-pokemon-cards', de: 'pokemon-karten-verkaufen', es: 'vender-cartas-pokemon' },
+  'selection-accessoires': { fr: 'selection-accessoires-cartes', it: 'selezione-accessori-carte', en: 'card-accessories-selection', de: 'sammelkarten-zubehoer', es: 'material-cartas-coleccionables' }
 };
 function guideHref(id) {
   const s = GUIDE_SLUG[id] || {}, l = s[UI] ? UI : s.en ? 'en' : 'fr';
