@@ -6,7 +6,7 @@
    puis on ajoute tout à sa collection en un geste. Rien n'est ajouté à la collection sans ce dernier geste.
    La lecture se fait dans le téléphone (même lecteur de texte que le scan d'une photo) : aucune image n'est envoyée.
    Sans caméra (ordinateur, autorisation refusée), on peut choisir plusieurs photos d'un coup : même session, même total.
-   Fichier séparé de app.js : il réutilise ses fonctions (getOcr, matchScan, ownValue, cimg, collection…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (getOcr, matchScan, ownValue, cimg, collection…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof matchScan !== 'function') return;
@@ -1456,21 +1456,19 @@
   }, true);
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = route();
-    if (DB && S.face && r === 'etats') { document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
+    if (DB && S.face && r === 'etats') { document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return true; }
     if (DB && S.face && isScan()) {
       document.title = tr('Ajouter des cartes') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return; }
-      if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return; }
+      if (!PKM) { location.hash = '#/'; return true; }
+      if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return true; }
       if ((V.view === 'cam' && !SS.pourLive && !V.direct) || V.view === 'page') V.view = 'setup'; V.direct = false; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
-      return;
+      return true;
     }
     if (root) { stopCam(); root = null; }
-    baseRender(keepFocus);
-  };
+  });
   if (DB && S.face && (isScan() || route() === 'etats')) render();
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
   // Scanner un classeur (classeurs.js) : nouvelle session tournée vers ce classeur

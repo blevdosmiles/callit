@@ -111,10 +111,8 @@
     tIn = setTimeout(() => { setBudget(si, el.value); const pos = el.selectionStart; draw(); const n = document.getElementById('mq-b'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { /* champ nombre */ } } }, 350);
   });
 
-  const baseRender = render;
-  render = function (keepFocus) {
-    if (DB && S.face && here()) { draw(); return; }
-    baseRender(keepFocus);
-  };
+  ecran(function () {
+    if (DB && S.face && here()) { draw(); return true; }
+  });
   if (DB && S.face && here()) render();
 })();

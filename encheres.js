@@ -4,7 +4,7 @@
    Étape 2 (préparée) : placer l'enchère de dernière seconde via l'API officielle d'eBay (Buy Offer, accès sur dossier).
    Règles : jamais d'enchère sans validation de l'utilisateur, une validation PAR annonce, montant validé figé ;
    rien ne se connecte au compte eBay de l'utilisateur, aucun mot de passe. Tout reste sur l'appareil.
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, userCur, backBtn, toast, F…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, userCur, backBtn, toast, F…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -728,8 +728,7 @@
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enLien && isHere()) { ev.preventDefault(); const g = fromShare(String(new FormData(ev.target).get('q') || ''), ''); suivreEnchere(g.url, g.title); } });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     // Un lien partagé arrive dans « Vérifier une annonce » (ancienne adresse #/encheres?texte=… comprise)
     if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace('#/encheres', '#/annonce'));
     if (isCheck()) {
@@ -741,13 +740,12 @@
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
       const sv = c && chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && suivie(chk.a.id); if (sv) garderFiche(sv, chk.a, c, chk.ctr);
       if (c && !chk.editing) retenir(c, chk.ref);
-      return;
+      return true;
     }
     if (isHere()) {
       app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   if (isHere() || isCheck()) render();
 })();
