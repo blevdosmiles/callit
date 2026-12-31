@@ -421,7 +421,7 @@
   // Une autre photo qu'un dos posée au verso (31/12/2026) : dit sur la photo, comme au Scanner (la carte seule, remise droite) ; rien n'est bloqué
   function douteDos() {
     const src = RD.src, D = window.CallItDos, ici = () => RD.open && RD.src === src && CTR.side === 'verso'; if (!D || GAME !== 'pkm' || !ici() || D.estDos(RD.img)) return;
-    const im = new Image(); im.onload = () => { if (ici() && !D.estDos(im)) { RD.doute = src; if (!RD.main) render(); } }; im.src = warp(RD.img, RD.q, 0, 400);
+    const im = new Image(); im.onload = () => { if (ici() && !D.estDos(im)) { RD.doute = src; if (RD.main) return; RD.vient = true; render(); RD.vient = false; } }; im.src = warp(RD.img, RD.q, 0, 400);
   }
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
   // les coins, les bords et la surface dans une photo de téléphone presque deux fois plus fine (l'IA lit jusqu'à 3,75 Mpx).
@@ -993,7 +993,7 @@
   const aLaMain = () => !!RD.main && peutDefaire('c');
   // Message au-dessus de « Recadrer » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
   function etatPhoto() {
-    if (RD.doute && RD.doute === RD.src && CTR.side === 'verso') return `<div class="rd-msg"><span class="rd-state">${T('Dos non reconnu')}</span></div>`;
+    if (RD.doute && RD.doute === RD.src && CTR.side === 'verso') return `<div class="rd-msg${RD.vient ? ' vient' : ''}"><span class="rd-state">${T('Dos non reconnu')}</span></div>`;
     if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
     if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('Verso reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button></div>`;
     return RD.auto ? '' : `<div class="rd-msg"><span class="rd-state">${T('Carte pas trouvée')}</span></div>`;

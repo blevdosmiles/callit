@@ -136,7 +136,7 @@
 .rd-h.on .rd-h-o { opacity: 1; animation: rd-souffle 1s ease-in-out infinite alternate; }
 .rd-h.on.lk .rd-h-o { animation: none; opacity: .6; }
 @keyframes rd-souffle { from { opacity: .25; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rd-h.on .rd-h-o, .rd-mire { animation: none !important; } .rd-lp, .rd-lkb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rd-h.on .rd-h-o, .rd-mire, .rd-msg.vient { animation: none !important; } .rd-lp, .rd-lkb { transition: none; } }
 /* La croix : quatre flèches, cadenas au centre */
 .rd-croix { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 36px); gap: 2px 4px; }
 .rd-croix button { display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: var(--chip); color: var(--ink); cursor: pointer; user-select: none; -webkit-user-select: none; transition: opacity .2s ease, background-color .15s ease, color .2s ease; }
@@ -150,6 +150,9 @@
 .rd-mid [data-rd="undo"] { transition: opacity .25s ease, margin .3s cubic-bezier(.3, .7, .2, 1), visibility .25s; margin-top: 4px; }
 .rd-mid [data-rd="undo"][disabled], .rd-mid:not(.main):has(.rd-msg) [data-rd="undo"] { opacity: 0; visibility: hidden; margin-top: calc(-6px - var(--h-s)); }
 .rd-msg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* « Dos non reconnu » arrive après la photo : il pousse « Recadrer » en douceur, sans le faire sauter (31/12/2026) */
+.rd-msg.vient { animation: rd-vient .3s cubic-bezier(.3, .7, .2, 1); }
+@keyframes rd-vient { from { opacity: 0; margin-bottom: -34px; } }
 .rd-mid.main .rd-msg { display: none; }
 .rd-mid .rd-state { padding: 5px 10px; white-space: nowrap; }
 .cherche .rd-mire { display: inline-block; animation: rd-souffle .5s ease-in-out infinite alternate; }
