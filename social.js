@@ -93,7 +93,7 @@
     <p class="small" style="margin:0">${tr('Sans mot de passe. Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
     <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" required>
     <div class="so-err small" role="alert"></div>
-    <div class="row" style="gap:8px"><button class="btn primary" style="flex:1" value="ok">${tr('Créer mon compte')}</button><button class="btn" style="flex:1" value="connecter">${tr('Me connecter')}</button></div>
+    <div class="row" style="gap:8px"><button class="btn primary" style="flex:1;min-width:max-content" value="ok">${tr('Créer mon compte')}</button><button class="btn" style="flex:1;min-width:max-content" value="connecter">${tr('Me connecter')}</button></div>
     <button class="linkbtn" style="align-self:center" value="cancel" formnovalidate>${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
     d.querySelector('form').addEventListener('submit', async e => {

@@ -13,6 +13,7 @@ function pickUiLang() {
 }
 const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
+const DEUXP = UI === 'fr' ? ' : ' : ': '; // l'espace avant les deux-points n'existe qu'en français
 document.documentElement.lang = UI;
 // « 1er décembre » : le navigateur écrit « 1 décembre » (31/12/2026). Une seule règle, pour toutes les dates en toutes lettres de l'appli
 if (UI === 'fr') { const dit = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { const t = dit.call(this, l, o); return o && o.month === 'long' && /^fr/.test(l) ? t.replace(/(^|\s)1 (?=\D)/, (_, a) => a + '1er ') : t; }; }
