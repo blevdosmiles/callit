@@ -946,7 +946,7 @@
     if (t.dataset.aeOeil) { CallItAnnonceEtat.oeil(); draw2(); return; }
     if (t.dataset.aeGo || t.dataset.aeZoom) {
       const c = chk.ref && cardOf(chk.ref.card), AE = window.CallItAnnonceEtat; if (!c || !chk.a || chk.a === 'wait' || !AE) return;
-      if (t.dataset.aeGo === 'compte') AE.compte(chk.a, c); else if (t.dataset.aeZoom) AE.zoom(chk.a, c, t.dataset.aeZoom, +t.dataset.i); else AE.lancer(chk.a, c, chk.ctr, '#/annonce?' + new URLSearchParams({ lien: chk.url, titre: chk.title }), draw2);
+      if (t.dataset.aeZoom) AE.zoom(chk.a, c, t.dataset.aeZoom, +t.dataset.i); else AE.lancer(chk.a, c, chk.ctr, '#/annonce?' + new URLSearchParams({ lien: chk.url, titre: chk.title }), draw2);
       return;
     }
     if (t.dataset.avPrix) { chk.prixVu = true; draw2(); return; }
