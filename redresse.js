@@ -7,7 +7,7 @@
   'use strict';
   if (typeof ctrLoad !== 'function' || typeof render !== 'function') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
-  const RD = { open: false, src: null, img: null, q: null, drag: -1, lock: new Set(), sel: 0 };
+  const RD = { open: false, src: null, img: null, q: null, lock: new Set(), sel: 0 };
   let RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63; // format de la carte (hauteur / largeur)
   window.addEventListener('callit:jeu', () => { RATIO = GAME === 'ygo' ? 86 / 59 : 88 / 63; }); // changement de jeu sans recharger
   const MARGIN = 0.06;     // fond gardé autour de la carte redressée, pour que l'outil voie les bords
@@ -379,7 +379,7 @@
     const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], n = p => p.map(v => +v.toFixed(2)).join(' '), L = 0.05, H = 0.036;
     return P.map((p, i) => { const h = i % 2; return `${i ? 'L' : 'M'}${n(at(p, P[(i + 3) % 4], h ? L : H))}Q${n(p)} ${n(at(p, P[(i + 1) % 4], h ? H : L))}`; }).join('') + 'Z';
   }
-  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im), lisere: (q, dbg) => lisereYgo(q || RD.avLis, dbg), avantLisere: () => RD.avLis || null, recadrer: () => snapAnywhere() };
+  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, versCarte: (q, dbg, im) => versCarte(q, dbg, im), recadrer: () => snapAnywhere() };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
@@ -566,7 +566,7 @@
       }
     }
     // Yu-Gi-Oh! : un côté posé sur le bord intérieur du liseré part sur son bord extérieur (le vrai bord de la carte)
-    const av = fin(), lis = lisereYgo(av), lus = lusYgo; RD.avLis = av; if (lis) frameFromQuad(lis);
+    const av = fin(), lis = lisereYgo(av), lus = lusYgo; if (lis) frameFromQuad(lis);
     const c = completerFormat(RD.img, fin(), lus); if (c) frameFromQuad(c);
     return true;
   }
@@ -1252,8 +1252,6 @@
   const nudge = k => {
     const G = geo(); if (!G) return; const s = 0.5;
     if (k === 'l') movePhoto(-s, 0, G.k); else if (k === 'r') movePhoto(s, 0, G.k); else if (k === 'u') movePhoto(0, -s, G.k); else if (k === 'd') movePhoto(0, s, G.k);
-    else if (k === 'ccw') FR.a += Math.PI / 1800; else if (k === 'cw') FR.a -= Math.PI / 1800;
-    else if (k === 'in') FR.h /= 1.004; else if (k === 'out') FR.h *= 1.004;
     refresh();
   };
   let rnT = null, hlT = null; const rnStop = () => { clearTimeout(rnT); clearInterval(rnT); rnT = null; };
@@ -1320,19 +1318,10 @@
       if (A && v && G) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, S0: coinsEcran(G), pendant: () => apply(true), cible, plat: () => CTR.img, marge: MARGIN }); else pause().then(() => apply(true)); }
     else if (a === 'aide') aideOuvre();
     else if (a === 'photo') photoOuvre();
-    else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
     else if (a === 'again' && RD.src) { RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; render(); window.scrollTo(0, 0); }
     else if (a === 'undo') undo();
-    else if (a === 'ia' && window.CallItIA && !RD.iaWait) {
-      const src = RD.src; RD.iaWait = true; RD.iaErr = ''; render();
-      CallItIA.coins(src).then(r => {
-        RD.iaWait = false; if (RD.src !== src) return;
-        if (r.err) RD.iaErr = r.err; else { push('c'); frameFromQuad(r.q); RD.auto = true; RD.main = false; }
-        render(); saveSoon();
-      });
-    }
     else if (a === 'flat') { push('c'); FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null; render(); saveSoon(); }
     else if (a === 'snap') {
       // « Recadrer tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
@@ -1658,7 +1647,7 @@
           let b = null; if (r.cale) try { b = bordQuad(Rpx); } catch (e) { b = null; }
           if (b && formeCarte(frac(b), W, H) && b.every((p, i) => Math.hypot(p[0] - Rpx[i][0], p[1] - Rpx[i][1]) < FR.h * 0.02)) frameFromQuad(frac(b)); else refineSnap(r.q, o && o.serre); } }
     }
-    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
+    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
     RD.soucis = (RD.soucis || []).filter(o => (o.c !== 'Carte pas repérée' || !sur) && o.c !== 'Carte coupée');
     if (!sur && !RD.soucis.length) RD.soucis.push({ c: 'Carte pas repérée', l: 'Carte pas repérée : pose-la sur un fond uni, sans motif' });

@@ -78,7 +78,7 @@
     if (calmMotion()) return;
     for (const e of tous()) { const a = avant.get(e) || neufs[e.dataset.s]; if (!a) continue; e.getAnimations().forEach(x => x.cancel()); const fin = getComputedStyle(e).transform; e.animate([a, { transform: fin }], { duration: MS, easing: courbe }); }
   }
-  function arreter() { const m = etats(); for (const [e, a] of m) { if (!e.getAnimations().length) continue; e.getAnimations().forEach(x => x.cancel()); } return m; }
+  function arreter() { const m = etats(); for (const e of m.keys()) { if (!e.getAnimations().length) continue; e.getAnimations().forEach(x => x.cancel()); } return m; }
 
   function passer(s) {
     const x = R && SEALED.byId.get(R.id), y = x && voisin(x, s); if (!x || R.id !== ici()) return;

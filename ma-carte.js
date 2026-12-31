@@ -110,12 +110,12 @@
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     if (route() !== 'ma-carte') return;
-    // Une carte choisie dans la recherche (#agres, géré par app.js) : elle entre dans la collection si la case était cochée
+    // Une carte choisie dans la recherche (#agres, géré par app.js)
     const ag = e.target.closest && e.target.closest('[data-act="agcard"]');
-    if (ag) { MC.autre = false; if (SCN().SC && SCN().SC.ajout) setTimeout(() => SCN().ajouteCarte(BYKEY.get(ag.dataset.key)), 0); return; }
+    if (ag) { MC.autre = false; return; }
     const t = e.target.closest && e.target.closest('[data-mc]'); if (!t) return;
     const a = t.dataset.mc;
-    if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); CTR.ref = null; MC.autre = false; if (SCN().SC && SCN().SC.ajout) SCN().ajouteCarte(BYKEY.get(CTR.key)); history.replaceState(null, '', '#/ma-carte' + k()); render(); window.scrollTo(0, 0); }
+    if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); CTR.ref = null; MC.autre = false; history.replaceState(null, '', '#/ma-carte' + k()); render(); window.scrollTo(0, 0); }
     else if (a === 'autre') { MC.autre = !MC.autre; render(); }
     else if (a === 'traits') { MC.vu[t.dataset.v] = imgOf(t.dataset.v); if (SCN().traits) SCN().traits(t.dataset.v); }
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }

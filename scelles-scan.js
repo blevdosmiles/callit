@@ -166,13 +166,11 @@
   async function lancer(images, apercu) {
     if (V.occupe) return;
     V.occupe = true; V.photo = apercu || ''; dessiner();
-    const t0 = performance.now();
     try {
       const r = await reconnaitre(images);
       V.res = r; V.choix = 0; V.lang = ''; V.toutesLangs = false; V.langLue = false; V.langChoisie = false;
       V.vue = r.liste.length ? 'res' : 'rien';
       scanReleve(r.liste.length ? (r.sur ? 'sure' : 'propose') : 'rien', r.liste.slice(0, 3).map(x => 'scelle:' + x.id), r.via === 'code' ? 'code' : 'scelle');
-      V.duree = Math.round(performance.now() - t0);
       if (r.via === 'face' && r.cadre && r.cadre.A) lireLangue(r.cadre).then(l => {
         if (!l || V.res !== r || V.langChoisie) return;
         V.lang = l; V.langLue = true; if (V.vue === 'res') dessiner();
@@ -234,7 +232,6 @@
   }
 
   /* ---------- Écrans ---------- */
-  const BOITE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   // Boîte vue de 3/4 : on ne montre que la face avant (le côté est collé à droite dans l'image)
   const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && boiteFace(v) ? v[1] : 0; };
   const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? surSite('salle3d/boites/' + v[0] + '.webp') : ''; };

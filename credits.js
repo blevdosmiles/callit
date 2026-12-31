@@ -153,5 +153,5 @@
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, raison, debloque, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
 })();

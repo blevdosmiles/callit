@@ -6,7 +6,6 @@
 (function () {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
-  const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
   // Homographie qui envoie les 4 points a sur les 4 points b (8 inconnues, pivot de Gauss)
   function homog(a, b) {
     const M = [], v = [];
@@ -35,7 +34,6 @@
     const a = A.a + da * t, c = [A.c[0] + (B.c[0] - A.c[0]) * t, A.c[1] + (B.c[1] - A.c[1]) * t], ca = Math.cos(a), sa = Math.sin(a);
     return A.L.map((p, i) => { const x = p[0] + (B.L[i][0] - p[0]) * t, y = p[1] + (B.L[i][1] - p[1]) * t; return [c[0] + ca * x - sa * y, c[1] + sa * x + ca * y]; });
   }
-  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   /* jouer({ el, src, w, h, q, S0, ratio, pendant, cible }) : el = le cadre noir du calage, q = 4 coins de 0 à 1 dans la photo,
@@ -173,7 +171,6 @@
     });
   }
   // Courbes de vitesse : départ franc et arrivée très douce (comme les applis du téléphone), sans à-coup
-  const lisse = t => t * t * (3 - 2 * t);
   const bezier = (x1, y1, x2, y2) => t => { // courbe CSS cubic-bezier, résolue par dichotomie
     const f = (a, b, u) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
     let lo = 0, hi = 1, u = t; for (let i = 0; i < 22; i++) { u = (lo + hi) / 2; if (f(x1, x2, u) < t) lo = u; else hi = u; } return f(y1, y2, u); };

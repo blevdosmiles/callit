@@ -93,8 +93,8 @@
   const openSunday = h => !!(h && h[6]);
 
   /* ---------- Recherche ---------- */
-  async function getJSON(url, opts) {
-    const r = await fetch(url, Object.assign({ headers: { Accept: 'application/json' } }, opts || {}));
+  async function getJSON(url) {
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!r.ok) throw new Error('http ' + r.status);
     return r.json();
   }
@@ -373,7 +373,6 @@
   function cleanMark(id) { const m = marks[id]; if (m && !m.visited && !(m.tags || []).length && m.cartes == null) delete marks[id]; }
 
   /* ---------- Affichage ---------- */
-  let root = null;
   const draw = () => { if (isVoyage()) render(); };
   const PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   // Petite Terre qui tourne (05/12/2026, Jérémie : « une petite terre qui tourne en continu ») : logo d’« En voyage » dans le menu et les tuiles.
@@ -585,8 +584,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   /* ---------- Menu latéral : les outils et « mon espace », ouvert par ☰ ou en glissant depuis le bord gauche ---------- */
   const LIVE_DOT = '<span class="lv-dot"></span>';
   const GAVEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-5 5 6 6 5-5M10.5 13.5L4 20"/><path d="M13 21h8"/></svg>';
-  // Mes envies : cœur rouge plein, contour blanc ; Illustrateurs : un petit tableau fait de blocs aux couleurs de CallIt!
-  const HEART_RED = '<svg class="nofix" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  // Illustrateurs : un petit tableau fait de blocs aux couleurs de CallIt!
   const PAINTING = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3" fill="#fff" stroke="#16161a" stroke-width="1.6"/><rect x="5" y="6" width="7.5" height="6.5" rx="1.2" fill="#0a7a44"/><rect x="13.5" y="6" width="5.5" height="4" rx="1.2" fill="#d9a23a"/><rect x="13.5" y="11" width="5.5" height="7" rx="1.2" fill="#b4232a"/><rect x="5" y="13.5" width="7.5" height="4.5" rx="1.2" fill="#3b6fb6"/></svg>';
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
@@ -709,10 +707,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
 
     const a = el.dataset.act;
     if (a === 'vymenu') openMenu();
-    else if (a === 'vydark') {
-      S.theme = el.dataset.v; saveS(); applyTheme();
-      if (drawer) drawer.querySelector('.dw').innerHTML = menuItems();
-    }
     else if (a === 'vymoi') {
       const o = !moiOuvert(); try { localStorage.setItem('callit-menu-moi', o ? '1' : '0'); } catch (e) {}
       const c = el.closest('.dw-moi'); if (c) { c.classList.toggle('open', o); el.setAttribute('aria-expanded', o); }
@@ -767,10 +761,9 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }
       else { if (!CURATED && V.trip) loadCurated().then(draw); app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
-      root = app; addMenuBtn();
+      addMenuBtn();
       return;
     }
-    root = null;
     baseRender(keepFocus);
     addMenuBtn();
     // Les outils (En voyage, Centrage…) sont dans le menu latéral : on les retire de l'accueil.

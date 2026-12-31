@@ -161,7 +161,6 @@
   const VIDES = /^(?:box|booster|display|tin|blister|pack|bundle|case|collection|collect|set|vol|volume|part|deck|pokemon|card|checklane|version|eu|international|ex|v|vmax|vstar|gx|\d\d?|.|(?:cs|cbb|csv)\w*c)$/;
   // « Mewtwo V », « Mewtwo GX » et « Mewtwo ex » : trois coffrets différents
   const SUFFIXES = [['vmax', /\bv ?max\b/], ['vstar', /\bv ?(?:star|astro)\b/], ['vunion', /\bv ?union\b/], ['gx', /\bgx\b/], ['break', /\bbreak\b/], ['lvx', /\b(?:lv|niv|liv|nv) ?x\b/], ['ex', /\bex\b/], ['v', /\bv\b(?! ?(?:max|star|astro|union)\b)/]];
-  const nombreDe = (n, mot) => { const m = new RegExp('(\\d+) (?:' + mot + ')').exec(n); return m ? +m[1] : 0; };
 
   // Extensions qui donnent aussi leur nom à toute la série (« Écarlate et Violet : Flammes Obsidiennes ») : ce nom seul ne dit rien
   const SERIES = new Set(['sv01', 'swsh1', 'sm1', 'xy1', 'bw1', 'me01', 'dp1', 'pl1', 'hgss1', 'ex1']);

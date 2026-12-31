@@ -4,7 +4,7 @@
    Sur 133 photos : 98 réponses, 0 fausse ; les autres (illustrations pleines, lettres blanches) restent sans réponse. */
 (function () {
   'use strict';
-  const L = 25, H = 18, N = L * H, SEUIL = 0.88, ECART = 0.015;
+  const L = 25, H = 18, SEUIL = 0.88, ECART = 0.015;
   const MODELES = {
     HP: 'UElEQD9GSVBJSElNVFNOSUtNT1NWWmNjZ009KRgXKjo+LiUnMz88LiMkKS01QlBdYmVMMQvt5wQiJgj2+BAhGP/t6ez2BiA5U15lSSbyx73mEBDkyc7xCffTuK+xvdL0G0NXZEQc47Gl1AH+y6203/vltZiRkpqrzPovTl5CGN6rm8Xr57qgq9r336yVmJ6enrjlHURbQxnZpZKrxcmolarb9t6tm6u2saKv1hE/WkIW1qKLkqCilI+q2vHcqpmqu7CirtENPFVBE9KdgYGIi4SIptru2aWUnKihmq7XEz9TPxHTn4aJkZGKjKfb7tWijIqRlJq97iVJUj4S1aKPn7CsmJKp3O7ToImMmKS23w04UlE/FtmonLzb0auYrd/y1KKVp7/X7g4yTFtUQRfer6nV/u67oLLg89empMzzFSo8UV1lXkEZ4rm45Av6yKy85vbcsbbmFz1OV2VnbWdEH/bS1fwdDeHK0/gC68fO+ipNXGNsam5rSjUWBQYhNigL+AAVHQvz+hs+WmNqbnFubVdMQzo8SlRMOzI1PkM6LTJEWGNpbnFxb21iXlpZW11gXlpWVlhZV1RZXmRoa25xcG9t',
     KP: 'TUxHSUlMTUhJRklNTEdAPT08QkhOU1FGO0c9MjAzPD0vKycwOTYqHBQSEx0tPElMQTU+JhEKEiAgCwEAER8ZAezf3N/uBR42QjwzMw/r3un8/OHU3foNA9y/r6yuvNT5Hjg4MSv+0L7H2tnCu9H3DPrMqpmXmaKz2AcsNTAm9cKrr7++rrXYBBf9yqWXnJ+dosL1IzEwJfS9oKGqqKW/7BkkAculmqiro5+56x4wMSj0u5mSlZejyP4qLgfNpZmmqKKet+odMjYr9bqWh4SLoc4HMTIJzqORmZyeo8LzJDs+Lfi9l4aBiJ7KAiwtB86gi5GYorPYCDJERi34wpuOjZGbu+0cJATNoY+brcHd/ydDTEwu+sWkm5+em6zXBhb/zaWctNTwDSdBUlZPL/3Lrq23t6mqxO4F+tGwsNL9HDVHVVxaUDED07q/zc++s7vh+ffXvsPsGjdKVVxhXlI6D+fQ2+3w387L5/0B6tvmCDNIVV5gYWBbRSkM/AQUGAz9+AkYHhEKEilEUFpfYmRkYlFALycuODozKiguNj02MjVDUVhdYWJjY2RZUktITFFTT01LTE9PTk9RU1lcX19fYWFj',

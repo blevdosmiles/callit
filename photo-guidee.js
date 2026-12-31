@@ -158,5 +158,5 @@
     d.addEventListener('change', e => { const i = e.target, f = i.files && i.files[0]; if (!f || occupe) return; i.value = ''; e.stopPropagation(); rend(f); });
     dit(tour ? 'Retourne la carte' : 'Place la carte dans le cadre'); raf = requestAnimationFrame(dessine); demarre(); etape('photo-guidee/ouverte');
   }
-  window.CallItPhotoGuidee = { dispo, ouvrir, REGLES: R };
+  window.CallItPhotoGuidee = { dispo, ouvrir };
 })();

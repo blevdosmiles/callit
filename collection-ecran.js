@@ -12,13 +12,9 @@
   const PAGE = 48;
   const SVG = (d, s = 18, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const I = {
-    plus: SVG('<path d="M12 5v14M5 12h14"/>', 16, 2.4),
     cam: SVG('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', 16),
-    grid: SVG('<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>', 18),
-    list: SVG('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>', 18),
     more: SVG('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', 20, 2.2),
     filt: SVG('<path d="M4 6h16M7 12h10M10 18h4"/>', 16, 2.2),
-    sort: SVG('<path d="M7 5v14M4 16l3 3 3-3M17 19V5M14 8l3-3 3 3"/>', 16, 2),
     search: SVG('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>', 18),
     x: SVG('<path d="M6 6l12 12M18 6L6 18"/>', 16, 2.2),
     chev: SVG('<path d="M9 6l6 6-6 6"/>', 16, 2.2),
@@ -34,7 +30,7 @@
     group: ['set', 'ill', 'poke', 'lang', 'none'].includes(kept.group) ? kept.group : 'set', // rangé par sets au départ (revue du 27/11)
     view: kept.view === 'grille' || kept.view === 'liste' ? kept.view : '',               // '' : grille en Galerie, liste en Marché
     f: { lang: '', cond: '', grade: '', rev: false, sell: false },
-    shown: 0, rows: null, sig: '',
+    rows: null, sig: '',
     open: kept.open === true // détail de la valeur déplié (replié au départ, 12/12/2026)
   };
   const keep = () => save('colScreen', { sort: V.sort, group: V.group, view: V.view, open: V.open });
@@ -43,7 +39,6 @@
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
   const jeux = suite => colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), suite); // la rangée des jeux (app.js)
   // Un jeu touché dans cette rangée, sur Ma collection ou Vendre : on reste sur le même écran
-  const goGame = g => switchGame(g, location.hash.split('?')[0]);
 
   /* ---------- Les cartes, prêtes à trier et filtrer ---------- */
   const langName = l => (LANG[l] ? LANG[l].name : l);
@@ -413,7 +408,6 @@
     const title = G() || J() ? F('Ma collection') : F('Portefeuille');
     // Modèle d'écran commun : menu ☰ à gauche (posé par voyage.js), titre collé à droite, une seule action à droite (« ⋯ »)
     const head = `<div class="top top-start"><h1 class="title">${esc(title)}</h1><button class="iconbtn" data-ce="menu" aria-haspopup="dialog" aria-label="${esc(F('Plus d’options'))}">${I.more}</button></div>`;
-    const rows = allRows();
     if (!cartesIci()) {
       const arr = window.CallItArrivee;
       return head + haut() + seg() + jeux() + (arr ? arr.rappel() : '') + videRiche({ demo: 'collection', titre: esc(collection.length ? F('Aucune carte de {0} dans ta collection', GI.name) : F('Commence ta collection')), texte: esc(F('Une photo suffit : on reconnaît la carte et tu vois sa cote. La valeur de ta collection se calcule toute seule.')),
@@ -486,8 +480,7 @@
   document.addEventListener('click', e => {
     const el = e.target.closest && e.target.closest('[data-ce]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT') return;
     const a = el.dataset.ce;
-    if (a === 'game') goGame(el.dataset.v);
-    else if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(r.classList.contains('ce-rang-l')); redrawList(); });
+    if (a === 'groupmenu') menuBouton(el, F('Ranger par'), GROUPES().map(([k, l]) => [k, F(l), null]), V.group, v => { V.group = v; keep(); const r = document.querySelector('#app .ce-rang'); if (r) r.outerHTML = groupRow(r.classList.contains('ce-rang-l')); redrawList(); });
     else if (a === 'filters') openFilters();
     else if (a === 'menu') openMenu();
     else if (a === 'face') { const d = el.closest('dialog'); if (d) d.close(); openFaceSheet(); }

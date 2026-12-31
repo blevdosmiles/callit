@@ -51,7 +51,7 @@
     if (!p) { const m = await modele(); if (!m) return null; p = await m.classify(i); } p.forEach(x => { v[x.className] = x.probability; });
     return (v.Porn || 0) + (v.Hentai || 0) + 0.5 * (v.Sexy || 0) >= SEUIL;
   }
-  async function ressembleCarte(b, cle) {
+  async function ressembleCarte(b) {
     const E = window.CallItEmpreinte; if (!E || !E.on() || typeof E.match !== 'function') return null; // pas de comparaison possible : inconnu
     const r = await E.match(b, { top: 10 }); if (!r) return false;
     if (r.sure || r.best <= SEUIL_CARTE) return true;
@@ -62,11 +62,11 @@
     for (const p of photos) { const d = await douteuse(p.b); if (d === null) return { ok: false, raison: 'modele' }; if (d) return { ok: false, raison: 'image' }; }
     if (!opt.libre) {
       for (const p of photos.filter(x => x.r === 'recto' || x.r === 'verso')) {
-        const c = await ressembleCarte(p.b, opt.cle);
+        const c = await ressembleCarte(p.b);
         if (c === false) return { ok: false, raison: 'carte' };
       }
     }
     return { ok: true, raison: 'ok' };
   }
-  window.CallItControle = { verifier, SEUIL, SEUIL_CARTE };
+  window.CallItControle = { verifier, SEUIL };
 })();

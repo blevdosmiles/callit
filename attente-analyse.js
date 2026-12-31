@@ -518,7 +518,7 @@
     // 17/12/2026 (Jérémie : bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
     // numérotés sur la carte et, juste dessous, la liste numérotée des défauts. Rien ne cache la carte, aucun trait.
     if (!zs.length) return;
-    const el = me.el, R = rect(me);
+    const R = rect(me);
     const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y || a.x - b.x);
     // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros
     /* 22/12/2026 (Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
@@ -594,7 +594,7 @@ void main(){
   /* À l'écran, le même dessin en deux temps (26/12/2026, Jérémie : « faut qu'on gagne en fluidité ») : les nuages, tout en douceur, sur une
      petite image, puis les étoiles, nettes, à la vraie taille. Environ dix fois moins de travail pour la carte graphique, même aspect. */
   const [NUAGES, ETOILES] = (() => {
-    const i = FRAG.indexOf('  col += star('), m = FRAG.indexOf('void main(){'), fin = '\n  gl_FragColor = vec4(col, 1.);\n}';
+    const i = FRAG.indexOf('  col += star('), m = FRAG.indexOf('void main(){');
     return [FRAG.slice(0, i) + 'gl_FragColor = vec4(sqrt(clamp(col, 0., 1.)), clamp(dens, 0., 1.));\n}', // racine : les tons sombres gardent leur finesse
       FRAG.slice(0, m) + 'uniform sampler2D N;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy / R.y; vec4 a = texture2D(N, gl_FragCoord.xy / R); vec3 col = a.rgb * a.rgb; float dens = a.a;\n' + FRAG.slice(i, FRAG.lastIndexOf('gl_FragColor')) + 'gl_FragColor = vec4(col, 1.);\n}'];
   })();

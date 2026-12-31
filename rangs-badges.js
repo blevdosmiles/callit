@@ -26,7 +26,7 @@ const FORMES = {
 // (facettes en 4 tons de la couleur choisie), petites perles sur les côtés.
 const teinte = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
   const f = v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)); return '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join(''); };
-function sceptreSVG(g, M, met, id) {
+function sceptreSVG(g, M, met) {
   const fonce = M[2], clair = M[0];
   const torsade = Array.from({ length: 6 }, (_, k) => `<path d="M-2.6 ${-2 + k * 6}q2.6 -2.6 5.2 -1.2" fill="none" stroke="${fonce}" stroke-width="1" opacity=".8"/>`).join('');
   const bague = (y, w) => `<rect x="${-w}" y="${y}" width="${2 * w}" height="3.2" rx="1.6" fill="${met}" stroke="${fonce}" stroke-width=".7"/>`;
@@ -167,7 +167,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
       + `<path d="M40 41C52 50 66 54 80 54S108 50 120 41L118 48C106 56 94 59 80 59S54 56 42 48z" fill="#f4efe4" stroke="#b9ae98" stroke-width=".7"/>`
       + [[46, 47], [54, 51.5], [64, 54], [96, 54], [106, 51.5], [114, 47]].map(([x, y]) => moucheture(x, y)).join('')
       + etui(80, 72, 1.0, true);
-    dessus = couronne() + sceptreSVG(g, M, met, id); }
+    dessus = couronne() + sceptreSVG(g, M, met); }
   const defs = `<defs><linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M[0]}"/><stop offset=".5" stop-color="${M[1]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient><clipPath id="${id}c"><path d="${forme}"/></clipPath></defs>`;
   const cadre = `<path d="${forme}" fill="none" stroke="${M[2]}" stroke-width="9" stroke-linejoin="round"/><path d="${forme}" fill="none" stroke="${met}" stroke-width="6.5" stroke-linejoin="round"/><path d="${forme}" fill="none" stroke="${M[0]}" stroke-width="1" stroke-linejoin="round" opacity=".7" transform="translate(80 78) scale(.955) translate(-80 -78)"/>`;
   const ombre = `<path d="${forme}" fill="#000" opacity=".18" transform="translate(0 3)"/>`;
@@ -190,5 +190,5 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -56 304 218" width="${size}" height="${Math.round(size * 218 / 304)}">${defs}${ailes}${ombre}${cadre2}${nom === false ? `<g class="bfond">${fond}</g><g class="bic" transform="translate(0 ${DY_SANS[r.f] || 0})">${ic}</g>` : fond + ic}${filet}${cadre}${sertis}${rivets}${fleuron}${dessus}${ruban()}</svg>`;
 };
 
-window.CallItBadge = { svg: badgeSVG, rangs: RANGS };
+window.CallItBadge = { svg: badgeSVG };
 })();

@@ -330,7 +330,6 @@
     d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'social') publierSocial(cl); else if (v === 'image') CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur); });
     d.showModal();
   }
-  window.CallItClasseurs.imagePage = imagePage;
 
   /* ---------- Une carte à trouver : « Tu l'as ? » ---------- */
   function jeLai(clId, i) {
@@ -374,8 +373,6 @@
      3. Des cartes à trouver (que l'on n'a pas) seulement s'il y a des cases vides sur la page, dites « à trouver », jamais
         ajoutées à la fin du classeur (avant, « Remplir » sur une page pleine posait 4 cartes inconnues à la fin et dans Mes envies).
      4. Un même dessin ne revient qu'une fois (le Miaouss d'Alola montrait 4 fois la même illustration, ses impressions d'Asie). */
-  const TYPES = { Grass: 'Plante', Fire: 'Feu', Psychic: 'Psy', Water: 'Eau', Colorless: 'Incolore', Lightning: 'Électrique', Fighting: 'Combat', Metal: 'Métal', Dragon: 'Dragon', Darkness: 'Obscurité', Fairy: 'Fée' };
-  const PLEINES = /illustration|special art|alternate|full art|secret|hyper|ultra/i;
   const dessin = c => (c.dex || norm(cardName(c, 'en'))) + '|' + (c.i != null ? c.i : c.key); // même Pokémon, même illustrateur : même dessin
   const valeurDe = x => (x.it ? (ownValue(x.it, x.c) || {}).u : 0) || toUser(venteP(x.c)) || 0;
 

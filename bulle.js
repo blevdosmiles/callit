@@ -261,7 +261,7 @@
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
-    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
+    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS,
     quandPret(f) { EBW.add(f); },
   };
   function ajouterCollection() {
@@ -316,7 +316,7 @@
   }
   function liveOn(on) {
     hautVue = 0;
-    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }
   // « Nouvelle carte » : on oublie la carte affichée et on cherche la suivante (12 s au plus)
@@ -347,7 +347,7 @@
   const VOTE_MIN = 3;
   // IA sans geste : avec la clé de l'appareil, ou si l'utilisateur l'a permis dans les réglages de la bulle (ses lectures du mois)
   const iaLive = () => { try { return !!(API().iaPret && API().iaPret() && window.CallItIA && (CallItIA.auto() || B.iaLive)); } catch (e) { return false; } };
-  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false; lv.iaAt = 0;
+  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false;
   // Une voix pour une carte ; une édition au même dessin qu'une carte déjà votée compte pour celle-ci (même carte en vrai)
   function voter(key, v) {
     const M = window.CallItEmpreinte && CallItEmpreinte.memeDessin;
@@ -405,7 +405,6 @@
       // Une seule lecture IA par carte cherchée (remise à zéro par « Nouvelle carte »)
       if (!change && lv.flou >= 2 && !lv.iaFait && iaLive()) {
         lv.iaFait = true;
-        lv.iaAt = Date.now();
         lv.statut = 'ia'; majStatut();
         const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
         if (lv.mode !== 'cherche') return;

@@ -443,16 +443,6 @@
   }
 
   /* ---------- Écrans ---------- */
-  const APPS = ['Collectr', 'Dex', 'PriceCharting', 'Cardmarket', 'TCGplayer', 'ManaBox'];
-  const AIDE = [
-    ['PriceCharting', 'Ouvre ta collection, mets-la en public, puis copie l’adresse de la page et colle-la ici.'],
-    ['Collectr', 'Profil, puis Exporter la collection (Collectr Pro) : tu reçois un fichier CSV.'],
-    ['Dex', 'Réglages, Données, puis Exporter la collection (Dex+) : un fichier CSV.'],
-    ['Cardmarket', 'Stock, puis Exporter : un fichier CSV avec le numéro Cardmarket de chaque carte.'],
-    ['TCGplayer', 'Exporte ta collection en fichier CSV depuis TCGplayer, puis choisis ce fichier ici.'],
-    ['ManaBox', 'Exporte ta collection en fichier CSV depuis ManaBox, puis choisis ce fichier ici.'],
-    ['Ton tableur', 'Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.']
-  ];
   /* ---------- « Envoie-nous le problème » (13/12/2026, Jérémie : « si l'import marche pas, propose de nous envoyer les bugs ») ----------
      Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Import pas réussi ») : titres des colonnes,
      les 4 premières lignes du fichier et les lignes pas reconnues, jamais le reste de la collection. */
@@ -631,7 +621,7 @@
       lireNom(); if (!E.nom) { toast(T('Donne un nom à cet import.')); return; }
       if (E.rangs) E.lignes = versLignes(E.rangs, E.m);
       if (!E.lignes || !E.lignes.length) { souci('aucune carte lue'); toast(T('Aucune carte lue. Vérifie la colonne du nom.')); return; }
-      const go = () => { const t0 = performance.now(); analyser(); E.ms = Math.round(performance.now() - t0); E.etape = 'verif'; E.tout = false; E.toutes = false; E.anim = true; rendre(); E.anim = false; distribuer(); };
+      const go = () => { analyser(); E.etape = 'verif'; E.tout = false; E.toutes = false; E.anim = true; rendre(); E.anim = false; distribuer(); };
       const veutCatalogue = PKM && typeof loadSealed === 'function' && !catalogue() && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
       // Les vraies photos des boîtes (salle3d/boites) : sans elles, sealPic() montrait le logo du set (14/12/2026)
       const veutPhotos = typeof loadBoites === 'function' && typeof BOITES !== 'undefined' && !BOITES && E.lignes.some(l => !l.num && !l.cm && SCELLE.test(l.nom));
@@ -670,5 +660,5 @@
   }
   document.addEventListener('click', ev => { const t = ev.target.closest('[data-icx]'); if (t) { const d = t.closest('dialog'); if (d) d.close(); annuler(t.dataset.icx); } const x = ev.target.closest('[data-act="export-csv"]'); if (x) exporterCSV(); const nv = ev.target.closest('[data-act="import-nouveau"]'); if (nv) { reset(); if (nv.dataset.appli) E.appli = nv.dataset.appli; } });
 
-  window.CallItImport = { view, reset: () => reset(), listeImports, exporterCSV, _test: { montant, lireCSV, lireXLSX, colonnes, versLignes, ligneLibre, trouver: l => trouver(l, indexer()), etatDe, langueDe } };
+  window.CallItImport = { view, listeImports };
 })();
