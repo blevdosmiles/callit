@@ -27,9 +27,6 @@
   }
   function appliquer(d) {
     if (!d) return;
-    // Objets choisis (page « Notre sélection ») : même fiche (ASIN) sur l'Amazon du pays du lecteur.
-    var fiches = document.querySelectorAll('a[data-asin][href*="amazon."]');
-    for (var j = 0; j < fiches.length; j++) fiches[j].href = 'https://www.amazon.' + d + '/dp/' + fiches[j].getAttribute('data-asin') + '?tag=' + TAG[d];
     var liens = document.querySelectorAll('a[data-q][href*="amazon."]');
     for (var i = 0; i < liens.length; i++) {
       var a = liens[i], q;
@@ -38,6 +35,9 @@
       if (k) a.href = 'https://www.amazon.' + d + '/s?k=' + encodeURIComponent(k).replace(/%20/g, '+') + '&tag=' + TAG[d];
     }
   }
+  // Page « Le matériel » (31/12/2026) : chaque objet a un lien eBay et un lien Amazon, dans le pays choisi en haut de la page.
+  var CHOIX = document.getElementById('matpays');
+  if (CHOIX) { materiel(); return; }
   // 1) tout de suite : fuseau horaire / réglage ; 2) puis le pays de l'adresse IP (celui qu'Amazon utilise pour rediriger).
   appliquer(DOM[pays()]);
   var ip = null;
@@ -48,4 +48,40 @@
     try { sessionStorage.setItem('callit.paysIP', j.pays); } catch (e) { /* rien */ }
     appliquer(DOM[j.pays]);
   }).catch(function () { /* rien */ });
+
+  function materiel() {
+    // Site eBay de chaque pays et son identifiant partenaire (mêmes valeurs que encheres.js) ; pas d'eBay en Suède ni au Portugal
+    var EB = { FR: 'fr', BE: 'be', LU: 'fr', IT: 'it', DE: 'de', AT: 'at', CH: 'ch', ES: 'es', PT: 'es', GB: 'co.uk', IE: 'ie', NL: 'nl', PL: 'pl', SE: 'com', US: 'com' };
+    var ROT = { com: '711-53200-19255-0', 'co.uk': '710-53481-19255-0', de: '707-53477-19255-0', fr: '709-53476-19255-0', it: '724-53478-19255-0',
+      es: '1185-53479-19255-0', at: '5221-53469-19255-0', ch: '5222-53480-19255-0', nl: '1346-53482-19255-0', be: '1553-53471-19255-0',
+      ie: '5282-53468-19255-0', pl: '4908-226936-19255-0' };
+    var PETITS = { MC: 'FR', SM: 'IT', VA: 'IT', LI: 'CH', AD: 'ES', MT: 'IE', CY: 'IE', IS: 'IE' };
+    var ASIN_OK = { fr: 1, it: 1, 'co.uk': 1 }; // sites où les fiches ont été vérifiées (même liste dans outils/pages_seo.py)
+    var CLE = 'callit.v1.materielPays', langue = document.documentElement.lang, garde = null;
+    var norme = function (p) { p = PETITS[p] || p; return EB[p] ? p : null; };
+    var enc = function (s) { return encodeURIComponent(s).replace(/%20/g, '+'); };
+    function montrer(p) {
+      p = norme(p); if (!p) return;
+      CHOIX.value = p;
+      var a = DOM[p], b = EB[p], lis = document.querySelectorAll('.mat li[data-q]');
+      for (var i = 0; i < lis.length; i++) {
+        var q; try { q = JSON.parse(lis[i].getAttribute('data-q')); } catch (e) { continue; }
+        // La langue de la page là où on la parle, sinon celle du site
+        var k = q[p === 'BE' || p === 'CH' || p === 'LU' ? (langue === 'de' || langue === 'fr' || (langue === 'it' && p === 'CH') ? langue : 'fr') : QL[a]] || q.en, asin = lis[i].getAttribute('data-asin');
+        lis[i].querySelector('[data-ou="ebay"]').href = 'https://www.ebay.' + b + '/sch/i.html?_nkw=' + enc(k) + '&mkcid=1&mkrid=' + ROT[b] + '&campid=5339262505&toolid=10001&mkevt=1';
+        lis[i].querySelector('[data-ou="amazon"]').href = 'https://www.amazon.' + a + (asin && ASIN_OK[a] ? '/dp/' + asin + '?tag=' : '/s?k=' + enc(q[QL[a]] || q.en) + '&tag=') + TAG[a];
+      }
+    }
+    var noms = null; try { noms = new Intl.DisplayNames([langue], { type: 'region' }); } catch (e) { /* vieux navigateur : le code du pays */ }
+    Object.keys(EB).map(function (c) { return [c, noms ? noms.of(c) : c]; }).sort(function (x, y) { return x[1].localeCompare(y[1], langue); })
+      .forEach(function (x) { CHOIX.add(new Option(x[1], x[0])); });
+    CHOIX.hidden = false;
+    CHOIX.addEventListener('change', function () { garde = CHOIX.value; try { localStorage.setItem(CLE, garde); } catch (e) { /* rien */ } montrer(garde); });
+    try { garde = norme(localStorage.getItem(CLE)); } catch (e) { /* rien */ }
+    // Même ordre que les autres guides : choix gardé, sinon fuseau, puis pays de l'adresse IP ; sinon le pays de la langue de la page
+    montrer({ fr: 'FR', it: 'IT', de: 'DE', es: 'ES' }[langue] || 'GB');
+    montrer(garde || pays());
+    if (garde || !window.fetch) return;
+    fetch('/api/pays').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.pays && !garde) montrer(j.pays); }).catch(function () { /* rien */ });
+  }
 })();
