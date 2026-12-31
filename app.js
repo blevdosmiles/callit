@@ -2580,7 +2580,7 @@ function viewCentrage() {
   const nom = c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : '';
   const faces = aucune || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`;
   // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026, Jérémie : « l'image est en dessous du résultat »)
-  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}
+  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}${window.ctrBlocUsure ? ctrBlocUsure(`<a class="btn primary" href="#/analyse${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}">${F('Analyse complète')}</a>`) : ''}
     <div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrRef()}${ctrReserves()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div></div>`, true);
   if (aucune) requestAnimationFrame(vxCale);
   return ctrPage(`${nom}${faces}${aucune || (CTR.rec && !CTR.rec.sans) ? '' : ctrType()}${ctrNavIntegre()}
@@ -3892,7 +3892,7 @@ async function ctrEnvoi(url, corps, vif) {
 }
 const ctrPhotoSure = async b => { try { const r = window.CallItControle && await CallItControle.verifier([{ b, r: 'libre' }], { libre: true }); return !(r && r.raison === 'image'); } catch (e) { return true; } };
 function ctrLinkImage(link, blob, lang, rr, rv) {
-  if (!link) return;
+  if (!link) return; if (window.ctrImageLien) ctrImageLien(link); // l'image à l'écran prend le lien à son tour
   // Lien laissé (avis décoché : un autre lien le remplace) : ses images des autres langues ne partent plus
   const put = async (b, l, main) => !(await ctrPhotoSure(b)) ? false : ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/image?cle=${encodeURIComponent(link.cle)}&lang=${l}${main ? '' : '&main=0'}`, b, () => main || !link.laisse);
   if (link.sent !== lang) { link.sent = lang; put(blob, lang, true).then(ok => { if (!ok) link.sent = ''; else (link.langs = link.langs || new Set()).add(lang); }); }
