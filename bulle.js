@@ -9,9 +9,9 @@
   const N = window.CallItBulleNatif || null;
   const API = () => window.CallItLiveAPI;
   const SHOW = [['img', 'Image'], ['etat', 'État'], ['langue', 'Langue'], ['details', 'Moyennes et prix bas'], ['max', 'Mon prix max'], ['autres', 'Autres versions']];
-  const B = Object.assign({ cond: 'NM', maxPct: 70, taille: 'm', alpha: 1, petite: false }, load('bulle', {}));
+  const B = Object.assign({ cond: 'NM', taille: 'm', alpha: 1, petite: false }, load('bulle', {}));
   B.show = Object.assign({ img: true, etat: true, langue: true, details: false, max: true, autres: true }, B.show || {});
-  const saveB = () => save('bulle', B);
+  const saveB = () => save('bulle', B), pctB = () => CallItMax.pct(); // le même pourcentage que partout (mon-max.js)
   const st = { q: '', key: null, lang: null, results: [], cfg: false, promo: false };
   window.addEventListener('callit:jeu', () => { Object.assign(st, { q: '', key: null, lang: null, results: [] }); }); // changement de jeu
   const isBulle = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
@@ -43,7 +43,7 @@
     const others = B.show.autres ? st.results.filter(x => x.key !== c.key).slice(0, 4) : [];
     return `<div class="bl-card">${B.show.img ? `<span class="bl-img">${cimg(c)}</span>` : ''}<div class="bl-info"><b class="bl-name">${esc(cardName(c))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
         <div class="bl-price num">${e ? eur(e.mid) : '—'}</div><div class="small">${e ? (e.kind === 'cote' ? tr('Cote, moyenne 30 jours') : F('Estimation {0}', (st.lang ? langueH(st.lang) + ' ' : '') + etatH(B.cond))) : tr('Pas de cote')}</div></div></div>
-      ${B.show.max && e ? `<div class="bl-max">${F('Mon max ({0} %) :', B.maxPct)} <b class="num">${eur(e.mid * B.maxPct / 100)}</b></div>` : ''}
+      ${B.show.max && e && pctB() ? `<div class="bl-max">${F('Mon max ({0} %) :', pctB())} <b class="num">${eur(e.mid * pctB() / 100)}</b></div>` : ''}
       ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, condDot(k) + k)).join('')}</div>` : ''}
       ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
       ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(moy30(c)))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
@@ -75,7 +75,7 @@
       <div class="bl-lab">Pastille</div>${seg('petite', B.petite, [['false', 'Normale'], ['true', 'Petite']])}` : ''}
       <div class="bl-lab">Afficher</div>${SHOW.map(([k, l]) => `<label class="bl-check"><input type="checkbox" data-bshow="${k}"${B.show[k] ? ' checked' : ''}> ${l}</label>`).join('')}
       ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : utiliser une de mes lectures si la carte n’est pas reconnue')}</label>` : ''}
-      <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
+      <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${pctB() || ''}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
   /* ---------- « Lire le live » (version du 11/12/2026, maquette validée par Jérémie) ----------
@@ -194,9 +194,10 @@
   }
   function maxDe(c, l, d) {
     if (lv.maxEur != null) return { v: lv.maxEur, sous: tr('montant choisi') };
-    if (lv.grad) { const p = prixNotes(d).find(x => x.n0 === lv.note); return p && p.v ? { v: p.v * B.maxPct / 100, sous: F('{0} % du prix {1}', B.maxPct, lv.soc + ' ' + lv.note) } : null; }
+    if (!pctB()) return null;
+    if (lv.grad) { const p = prixNotes(d).find(x => x.n0 === lv.note); return p && p.v ? { v: p.v * pctB() / 100, sous: F('{0} % du prix {1}', pctB(), lv.soc + ' ' + lv.note) } : null; }
     const e = API().estimer(c, { cond: 'NM', lang: l });
-    return e ? { v: e.mid * B.maxPct / 100, sous: F('{0} % de la cote', B.maxPct) } : null;
+    return e ? { v: e.mid * pctB() / 100, sous: F('{0} % de la cote', pctB()) } : null;
   }
   const marque = `<b class="call">Call</b><span class="it">It!</span>`;
   const radar = (on) => `<span class="bl-radar${on ? '' : ' rate'}" aria-hidden="true"></span>`;
@@ -220,8 +221,8 @@
     if (lv.mode === 'eu') return euHtml(c, l, d, mx, tete);
     const perL = n => { const x = (typeof HIST_PER !== 'undefined' ? HIST_PER : []).find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
     const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? sparkBloc(s, 'b' + c.key) : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
-      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? (userCur() === 'EUR' ? '€' : userCur()) : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
-    const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
+      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? (userCur() === 'EUR' ? '€' : userCur()) : pctB() ? pctB() + ' %' : tr('Choisir')} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
+    const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && pctB() === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
     const langBtn = `<button type="button" class="bl-pill" data-b="langp">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
@@ -423,7 +424,7 @@
     const t = ev.target;
     if (t.id === 'bq') { st.q = t.value.trim(); clearTimeout(tmr); tmr = setTimeout(() => { st.results = search(st.q); st.key = st.results.length === 1 ? st.results[0].key : null; st.lang = null; st.cfg = false; draw(); }, 120); }
     else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
-    else if (t.id === 'blpct') { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { B.maxPct = n; saveB(); } }
+    else if (t.id === 'blpct') CallItMax.garder(t.value);
   });
   app.addEventListener('change', ev => {
     if (!isBulle()) return;
@@ -461,7 +462,7 @@
     else if (a === 'perp') { lv.panneau = lv.panneau === 'per' ? null : 'per'; draw(); }
     else if (a === 'per') { B.per = +v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'maxp') { lv.panneau = lv.panneau === 'max' ? null : 'max'; draw(); }
-    else if (a === 'pct') { B.maxPct = +v; saveB(); lv.maxEur = null; lv.panneau = null; draw(); }
+    else if (a === 'pct') { CallItMax.garder(v); lv.maxEur = null; lv.panneau = null; draw(); }
     else if (a === 'langp') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
     else if (a === 'langue') { lv.lang = v; B.lang = v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'grad') { lv.grad = v === '1'; lv.panneau = null; draw(); }

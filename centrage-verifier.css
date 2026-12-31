@@ -171,3 +171,10 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
 .vc-regle-h i { position: absolute; left: 0; right: 0; border: 0 dashed #1fd05f; border-width: 2px 0; box-sizing: border-box; } .vc-regle-h i::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 3px solid #ffd84d; }
 .vc-regle-h b { position: absolute; right: calc(50% + 8px); transform: translateY(-50%); padding: 0 8px; border-radius: 11px; background: #ffd84d; color: #111; font-size: 14px; line-height: 22px; white-space: nowrap; }
 @media (min-width: 900px) { dialog.vc-regle-s { margin: auto; border-radius: var(--r-m); max-width: 460px; } }
+
+/* Usure repérée sur les bordures (usure.js) */
+.vc-usure { gap: 8px; }
+.vc-usure-v { display: flex; align-items: center; gap: 12px; }
+.vc-usure-v img { width: 72px; height: 72px; flex: none; border-radius: 8px; }
+.vc-usure .vc-l { gap: 12px; margin-top: 4px; }
+.vc-usure .linkbtn { align-self: flex-start; }

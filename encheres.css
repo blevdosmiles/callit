@@ -289,3 +289,13 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 /* Carte gradée (31/12/2026) : sa note à la place de l'état */
 .en-note { font-size: var(--t-s); font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft2, #f7f7f5); white-space: nowrap; }
 .av-px .ctr-prix3 { margin-top: 4px; } .av-px .ctr-prix3 .av-pin-p { padding: 0; font-size: inherit; }
+/* « Ton max » : demandé une fois sous la règle, puis touché pour le changer (31/12/2026) */
+.av-max-b { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 4px; }
+.av-max-plus { align-self: flex-start; }
+.av-max { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+.av-max-l { display: flex; align-items: center; gap: 8px; }
+.av-max-l input { border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--ink); width: 72px; min-width: 0; height: 40px; padding: 0 8px; text-align: right; font-weight: 600; }
+.av-max-t { display: flex; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; }
+.av-max-t button { border: 0; background: none; color: var(--text2); font: inherit; font-size: var(--t-s); padding: 0 12px; border-radius: 8px; white-space: nowrap; cursor: pointer; }
+.av-max-t button.on { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.av-max-l .btn { height: 40px; }

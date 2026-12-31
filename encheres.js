@@ -141,7 +141,7 @@
     const v = new Map(); for (const m of t.matchAll(NOTE_RE)) { const s = m[1] === 'beckett' ? 'BGS' : /aura/.test(m[1]) ? 'Collect Aura' : m[1].toUpperCase(), n = +m[2].replace(',', '.'); v.set(s + n, { s, n }); }
     return v.size === 1 ? [...v.values()][0] : null;
   }
-  const pctMax = () => { const v = +(load('live', {}).maxPct); return Math.min(200, Math.max(5, v || 70)); };
+  const pctMax = () => CallItMax.pct(); // null tant que la personne n'a rien choisi (mon-max.js)
   /* ---------- La carte dite par le titre (refait le 31/12/2026, revue des parcours, sur 577 vrais titres d'eBay) ----------
      Le numéro écrit passe d'abord, puis le nom, l'édition et la langue. Trois erreurs revenaient : un Pikachu japonais commun (024/098) pris pour
      une promo à 87 €, « Dracaufeu 4/102 30 ans » compté 296 €, le prix de l'original, et « Pikachu » sans numéro pris pour le plus cher de tous.
@@ -311,7 +311,7 @@
   const chk = { url: '', title: '', price: '', ref: null };
   const isCheck = () => DB && S.face && route() === 'annonce';
   // Nouvelle annonce : on oublie tout ce qui venait de la précédente (photos, centrage, annonces eBay de la carte)
-  const neuve = o => Object.assign(chk, { price: '', pAuto: false, prixVu: false, ref: null, editing: false, corrige: false, nums: null, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', phE: '', face: 'recto', m: undefined, mK: '', g: undefined, gK: '', h: undefined, hK: '' }, o);
+  const neuve = o => Object.assign(chk, { price: '', max: null, maxEd: false, maxT: '%', pAuto: false, prixVu: false, ref: null, editing: false, corrige: false, nums: null, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', phE: '', face: 'recto', m: undefined, mK: '', g: undefined, gK: '', h: undefined, hK: '' }, o);
   function takeCheck() {
     const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
     const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;
@@ -506,11 +506,11 @@
     if (!cote) return '';
     const a = chk.a && chk.a !== 'wait' ? chk.a : null;
     if (aPart(c, ref)) return prixAPart(c, ref, coteT, p);
-    const mx = cote * pctMax() / 100, m = chk.m && chk.m !== 'wait' ? chk.m : null, br = m && m.brutes && m.brutes.n >= 3 && !pasElle(c, cote, prixUser(m.brutes.med, m.devise)) ? m.brutes : null;
+    const mx = chk.max || (pctMax() ? cote * pctMax() / 100 : null), m = chk.m && chk.m !== 'wait' ? chk.m : null, br = m && m.brutes && m.brutes.n >= 3 && !pasElle(c, cote, prixUser(m.brutes.med, m.devise)) ? m.brutes : null;
     const bHi = br ? prixUser(br.med, m.devise) : null;
-    const S = Math.max(cote * 1.6, mx * 1.15, p ? p * 1.15 : 0, bHi ? bHi * 1.05 : 0), pos = v => Math.max(0, Math.min(100, v / S * 100)).toFixed(1) + '%';
+    const S = Math.max(cote * 1.6, (mx || 0) * 1.15, p ? p * 1.15 : 0, bHi ? bHi * 1.05 : 0), pos = v => Math.max(0, Math.min(100, v / S * 100)).toFixed(1) + '%';
     const r = p ? p / cote : null, ench = a && a.enchere;
-    const cls = r == null ? '' : prixSuspect(r, cote) ? 'mid' : r <= pctMax() / 100 ? 'gain' : r <= 1.05 ? '' : 'loss';
+    const cls = r == null ? '' : prixSuspect(r, cote) ? 'mid' : (mx ? p <= mx : r < 0.95) ? 'gain' : r <= 1.05 ? '' : 'loss';
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : r >= 10 ? F('{0} fois la cote', Math.round(r).toLocaleString(LOCALE)) : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
     const phr = [ench ? F('Le prix d’une enchère peut encore monter.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => prixEn(n);
@@ -545,20 +545,30 @@
     const n = autres.length, rang = !p || n < 3 ? '' : moins === n ? F('Moins chère que les {0} annonces eBay, tous états', n) : plus === n ? F('Plus chère que les {0} annonces eBay, tous états', n)
       : plus >= moins ? F('Plus chère que {0} des {1} annonces eBay, tous états', plus, n) : F('Moins chère que {0} des {1} annonces eBay, tous états', moins, n);
     // Les deux mentions sous la règle : celle de gauche finit à son repère, celle de droite part du sien (« ton max » ne sort plus de l'écran)
-    const labMax = `${F('ton max')} <b>${v(mx)}</b>`, labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
+    const labMax = mx ? `<button type="button" class="av-max-b" data-av-max="1" aria-expanded="${chk.maxEd}">${F('ton max')} <b>${v(mx)}</b></button>` : '', labCote = `${logo(12)} <b>${eurC(est.mid)}</b>`;
     const mxG = mx <= cote;
     return `<div class="av-px">
       <div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr || !tag ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr || (tag || chk.a === 'wait' ? '' : F('Tape le prix de l’annonce pour le situer'))}</span>` : ''}</div>
       <div class="av-ruler-wrap${p ? (chk.pAuto ? '' : ' carte') : ' sans'}${hors ? ' plus' : ''}" style="--ph:${hPile}px"><div class="av-ruler" style="--st:${pas.toFixed(1)}px">
         ${points}${hors ? `<span class="av-plus">+${hors}</span>` : ''}
-        <span class="av-ok" style="width:${pos(mx)}"></span>${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
+        ${mx ? `<span class="av-ok" style="width:${pos(mx)}"></span>` : ''}${traits}<span class="av-tick strong" style="left:${pos(cote)}"></span>
         ${p ? `<span class="av-pin ${cls}" style="--x:${pos(p)}">${chk.pAuto ? `<button type="button" class="av-pin-p" data-en-chk="prix" title="${esc(F('Modifier le prix'))}">${v(p)}</button>` : ''}<span class="av-pin-card">${cimg(c, { lang: ref.cl || undefined })}</span></span>` : ''}
       </div>
-      <div class="av-labels"${dans.length ? ` style="margin-top:${12 + dans.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
+      <div class="av-labels"${dans.length ? ` style="margin-top:${12 + dans.length * 5}px"` : ''}>${(([g, d, pg, pd]) => `<span class="av-lab right" style="width:${pos(pg)}">${g}</span><span class="av-lab" style="margin-left:calc(${pos(pd)} - ${pos(pg)})">${d}</span>`)(!mx ? [labCote, '', cote, cote] : mxG ? [labMax, labCote, mx, cote] : [labCote, labMax, cote, mx])}</div></div>
       ${fourchettes}
       ${rang ? `<div class="small av-rang"><i class="av-pt-sw" aria-hidden="true"></i>${rang}</div>` : ''}
       ${evolution(c)}
+      ${reglerMax(mx)}
     </div>`;
+  }
+  /* Ton max (31/12/2026) : demandé une seule fois, un pourcentage de la cote au choix ou un montant libre pour cette annonce. Rien n'est écrit d'avance.
+     Ensuite, « ton max » sous la règle rouvre ces champs ; sans max, une ligne discrète les ouvre. */
+  function reglerMax(mx) {
+    const dem = !mx && CallItMax.demande(); if (!chk.maxEd && !dem) return mx ? '' : `<button type="button" class="linkbtn small av-max-plus" data-av-max="1">${F('Fixer ton max')}</button>`;
+    const pc = chk.maxT === '%', val = pc ? (chk.max ? '' : pctMax() || '') : chk.max ? String(chk.max).replace('.', ',') : '';
+    const t = (k, s) => `<button type="button" class="${pc === (k === '%') ? 'on' : ''}" data-av-maxt="${k}" aria-pressed="${pc === (k === '%')}">${s}</button>`;
+    return `<form class="av-max" data-av-maxf="1" autocomplete="off"><div class="between"><b>${F('Ton max pour cette carte ?')}</b><button type="button" class="linkbtn small" data-av-maxno="1">${F(dem ? 'Passer' : 'Fermer')}</button></div>
+      <div class="av-max-l"><input name="v" inputmode="decimal" value="${val}" aria-label="${F(pc ? 'Pourcentage de la cote' : 'Montant maximum')}"><span class="av-max-t" role="group">${t('%', F('% de la cote'))}${t('e', esc(userCur() === 'EUR' ? '€' : userCur()))}</span><button class="btn small primary" type="submit">${F('Valider')}</button></div></form>`;
   }
   // Les annonces eBay de la même note : la (cette note), sup (la première note au-dessus) quand il y a au moins 3 annonces, dans la devise de l'utilisateur
   function memeNote(c, ref) {
@@ -589,9 +599,7 @@
   const MOTS_ED = [['prima edizione', /edizion/], ['primera edicion', /edicion/], ['1. edition', /auflage|\b1\.\s?edition/], ['edition 1', /edition[\s-]*1\b|\b1\s?(re|ere|er|e)\s?ed/]];
   function ventes(c, ref) {
     const t = norm(chk.title || ''), l = ref.cl || ['en', ...Object.keys(c.n || {})].find(k => c.n[k] && t.includes(norm(c.n[k]))) || undefined;
-    const q = [ebayQuery(c, l), premiere(c, ref) ? (MOTS_ED.find(([, re]) => re.test(t)) || ['1st edition'])[0] : ref.sans ? 'shadowless' : '', ref.gr && ref.gn ? ref.gn.s + ' ' + ref.gn.n : ''].filter(Boolean).join(' ');
-    const lk = partnerLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`);
-    return `<a class="av-link" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${F('Voir les ventes terminées sur eBay')}</a> <span style="white-space:nowrap">(${esc(linkTag(lk))})</span>`;
+    return CallItVentes.texte(c, { lang: l, cond: ref.cc, note: ref.gr && ref.gn ? ref.gn.s + ' ' + ref.gn.n : '', ed1: premiere(c, ref), mots: (MOTS_ED.find(([, re]) => re.test(t)) || [])[0], sans: ref.sans }, 'av-link');
   }
   /* Une carte gradée : la moyenne des annonces de la même note, la même carte sans note. Moins de 3 annonces de cette note : aucun verdict,
      la note au-dessus comme repère et les ventes terminées. */
@@ -675,7 +683,7 @@
       </form>
 
       ${l.length ? `<div class="panel av-recent"><div class="between"><b>${F('Tes dernières vérifications')}</b><button class="linkbtn small" type="button" data-av-effacer="1">${F('Effacer')}</button></div>
-        ${l.map((x, i) => { const c = cardOf(x.key); return `<button type="button" class="av-rec" data-av-recent="${i}"><span class="av-rec-img">${cimg(c, { lang: x.cl || undefined })}</span><span class="av-rec-t"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))} · ${ilYa(x.t)}</span></span>${x.ecart != null ? `<span class="av-tag ${x.ecart <= pctMax() - 100 ? 'gain' : x.ecart > 5 ? 'loss' : ''}">${x.ecart > 0 ? '+' : x.ecart < 0 ? '−' : ''}${Math.abs(x.ecart)} %</span>` : ''}</button>`; }).join('')}</div>` : ''}`;
+        ${l.map((x, i) => { const c = cardOf(x.key); return `<button type="button" class="av-rec" data-av-recent="${i}"><span class="av-rec-img">${cimg(c, { lang: x.cl || undefined })}</span><span class="av-rec-t"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))} · ${ilYa(x.t)}</span></span>${x.ecart != null ? `<span class="av-tag ${x.ecart <= (pctMax() ? pctMax() - 100 : -5) ? 'gain' : x.ecart > 5 ? 'loss' : ''}">${x.ecart > 0 ? '+' : x.ecart < 0 ? '−' : ''}${Math.abs(x.ecart)} %</span>` : ''}</button>`; }).join('')}</div>` : ''}`;
   }
   function checkView() {
     if (!chk.ref && chk.title) {
@@ -809,8 +817,8 @@
     return ligne(versAnnonce(it.url, it.title), vig(it.img, c, it.cl), c, it.title, it.p != null ? prixDe(it.p, fini ? null : it.nb) : '', rangs, fini ? ' fini' : '') + (st.edit === it.id ? reglageMax(it, c) : '');
   }
   function reglageMax(it, c) {
-    const est = c && API() && API().estimer(c, { cond: it.cc || 'NM', lang: it.cl || null }), sg = est && est.mid && !it.gr ? prixAff(est.mid * pctMax() / 100) : null;
-    return `<form class="en-max2" data-en-max="${esc(it.id)}" autocomplete="off"><label class="small">${F('Ton maximum, port compris')}<input name="max" inputmode="decimal" value="${it.max != null ? esc(String(it.max).replace('.', ',')) : ''}" placeholder="${sg ? esc(F('conseillé {0}', prixEn(sg))) : ''}"></label>
+    const est = pctMax() && c && API() && API().estimer(c, { cond: it.cc || 'NM', lang: it.cl || null }), sg = est && est.mid && !it.gr ? prixAff(est.mid * pctMax() / 100) : null;
+    return `<form class="en-max2" data-en-max="${esc(it.id)}" autocomplete="off"><label class="small">${F('Ton maximum, port compris')}<input name="max" inputmode="decimal" value="${it.max != null ? esc(String(it.max).replace('.', ',')) : ''}" placeholder="${sg ? esc(F('{0} % : {1}', pctMax(), prixEn(sg))) : ''}"></label>
       <div class="en-rap small" role="group" aria-label="${F('Me prévenir')}"><span>${F('Me prévenir')}</span>${REMINDS.map(([m]) => `<label><input type="checkbox" name="r${m}" ${it.remind.includes(m) ? 'checked' : ''}>${m === 60 ? '1 h' : m + ' min'}</label>`).join('')}</div>
       <div class="en-max2-b"><button class="btn small primary" type="submit">${F('Valider')}</button><button class="btn small" type="button" data-en="ics" data-v="${esc(it.id)}">${F('Agenda')}</button><button class="linkbtn small" type="button" data-en="del" data-v="${esc(it.id)}">${F('Ne plus suivre')}</button></div></form>`;
   }
@@ -941,7 +949,7 @@
     chk.face = f; if (k) AE.oeil(false); draw2();
   });
   document.addEventListener('click', ev => {
-    const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-ae-oeil], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent], [data-av-ok], [data-av-non], [data-av-caler], [data-av-pas], [data-av-photo], [data-av-prix]'); if (!t || !isCheck()) return;
+    const t = ev.target.closest && ev.target.closest('[data-ae-go], [data-ae-zoom], [data-ae-oeil], [data-av-face], [data-av-ajuster], [data-av-coller], [data-av-effacer], [data-av-recent], [data-av-ok], [data-av-non], [data-av-caler], [data-av-pas], [data-av-photo], [data-av-prix], [data-av-max], [data-av-maxt], [data-av-maxno]'); if (!t || !isCheck()) return;
     ev.preventDefault();
     if (t.dataset.aeOeil) { CallItAnnonceEtat.oeil(); draw2(); return; }
     if (t.dataset.aeGo || t.dataset.aeZoom) {
@@ -949,6 +957,9 @@
       if (t.dataset.aeZoom) AE.zoom(chk.a, c, t.dataset.aeZoom, +t.dataset.i); else AE.lancer(chk.a, c, chk.ctr, '#/annonce?' + new URLSearchParams({ lien: chk.url, titre: chk.title }), draw2);
       return;
     }
+    if (t.dataset.avMax) { chk.maxEd = !chk.maxEd; chk.maxT = chk.max ? 'e' : '%'; draw2(); if (chk.maxEd) champMax(); return; }
+    if (t.dataset.avMaxt) { chk.maxEd = true; chk.maxT = t.dataset.avMaxt; draw2(); champMax(); return; }
+    if (t.dataset.avMaxno) { chk.maxEd = false; CallItMax.vu(); draw2(); return; }
     if (t.dataset.avPrix) { chk.prixVu = true; draw2(); return; }
     if (t.dataset.avFace) { chk.face = t.dataset.avFace; draw2(); return; }
     if (t.dataset.avAjuster) { regler(t.dataset.avAjuster); return; }
@@ -961,6 +972,14 @@
     if (t.dataset.avEffacer) { save(RECENTS, []); draw2(); return; }
     const x = load(RECENTS, []).filter(y => cardOf(y.key))[+t.dataset.avRecent]; if (!x) return;
     neuve({ url: x.url || '', title: x.title || '', err: '' }); if (x.cl || x.s) { chk.ref = {}; matchCard(chk.ref, chk.title); if (x.cl) chk.ref.cl = x.cl; if (x.s) Object.assign(chk.ref, { card: x.key, main: true }); } draw2(); // la carte déjà choisie ne se redemande pas
+  });
+  const champMax = () => { const i = app.querySelector('[data-av-maxf] input'); if (i) { i.focus(); i.select(); } };
+  document.addEventListener('submit', ev => {
+    if (!ev.target.dataset || !ev.target.dataset.avMaxf || !isCheck()) return; ev.preventDefault();
+    const n = parseNum(String(new FormData(ev.target).get('v') || ''));
+    if (chk.maxT === '%') { if (!CallItMax.garder(n)) { toast(F('Le pourcentage va de 5 à 200.')); return; } chk.max = null; }
+    else { if (!(n > 0)) { toast(F('Le montant maximum doit être un nombre, par exemple 42,50.')); return; } chk.max = n; CallItMax.vu(); }
+    chk.maxEd = false; draw2();
   });
   document.addEventListener('submit', ev => {
     const id = ev.target.dataset && ev.target.dataset.enMax, it = id && isHere() && items.find(x => x.id === id); if (!it) return;
