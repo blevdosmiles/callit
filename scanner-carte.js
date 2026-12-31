@@ -162,10 +162,7 @@
   }
   // La photo du recto remise à plat (contour trouvé, sinon la photo entière)
   async function carteAPlat(file) {
-    const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-    const url = URL.createObjectURL(file);
-    try { const img = await ld(url), det = R().detectCorners && R().detectCorners(img); return det && det.ok ? await ld(R().warp(img, det.q, 0, 1600)) : img; }
-    catch (e) { return null; } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+    try { const c = await R().carteDe(file); return c.ok ? await charge(R().warp(c.im, c.q, 0, 1600)) : c.im; } catch (e) { return null; }
   }
   /* La carte est connue : il ne reste qu'à comparer le texte aux noms de SES attaques et à son nom, dans chaque langue. On accepte
      donc des lettres mal lues (« Photcn Bulets »), si une langue passe nettement devant les autres. */
@@ -384,24 +381,11 @@
     if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo de l’avant : choisis celle du dos.' : 'C’est la photo de l’arrière : choisis celle de face.')); return; }
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
-    let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
-    // 28/12/2026 (Jérémie : carte photographiée sur le côté, « il faudrait qu'il le fasse directement dans l'aperçu ») : la carte
-    // reconnue dans un autre sens → la photo entière est remise droite, contour, lecture et mesure compris
-    if (!res.err && f === 'recto' && SC.tourneeMain !== file && SC.droite !== file && window.CallItEmpreinte && CallItEmpreinte.redresser && CallItEmpreinte.on()) {
-      const droit = await CallItEmpreinte.redresser(file, R().cadre && R().cadre());
-      if (droit) try {
-        let r2 = await R().chargerAuto(droit.file);
-        if (!r2.err && !(await CallItEmpreinte.montre(droit.file, R().cadre()))) r2 = await R().chargerAuto(droit.file, droit.q); // les bords ont pris autre chose que la carte
-        if (r2.err) await R().chargerAuto(file); else { res = r2; file = SC.droite = droit.file; }
-      } catch (er) { /* photo d'origine gardée */ }
-      // Carte pas reconnue : le sens de son texte
-      else if (droit === null) try {
-        const n = await sensTexte(file, false), t = n ? await CallItEmpreinte.quart(file, n) : null;
-        if (n === 0) SC.droite = file;
-        if (t) { const r2 = await R().chargerAuto(t); if (r2.err) await R().chargerAuto(file); else { res = r2; file = SC.droite = t; } }
-      } catch (er) { /* photo d'origine gardée */ }
-      else SC.droite = file;
-    }
+    let res; try {
+      // Carte photographiée couchée ou à l'envers : remise droite par l'outil commun (redresse.js chargerDroit), sauf si la personne l'a tournée
+      if (f === 'recto' && SC.tourneeMain !== file && SC.droite !== file) { const x = await R().chargerDroit(file, { texte: z => sensTexte(z, false) }); res = x.res; file = x.file; if (x.su) SC.droite = file; }
+      else res = await R().chargerAuto(file);
+    } catch (er) { res = { ok: false, err: true }; }
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
     // 21/12/2026 (Jérémie : « Dos non reconnu » sur un dos tout à fait normal) : sa photo est haute et la carte petite (un tiers

@@ -20,13 +20,13 @@
   function recevoir(blob) {
     if (!blob) return;
     const file = blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
-    if (!R() || !R().chargerAuto) { ctrLoad(file); return; } // calage indisponible : l'écran du centrage habituel
+    if (!R() || !R().chargerDroit) { ctrLoad(file); return; } // calage indisponible : l'écran du centrage habituel
     if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage';
     if (typeof ctrRepart === 'function') ctrRepart(); // une autre carte : pas le verso ni la carte d'avant
     CTR.key = ''; CTR.link = null;
     attente = false; // pas avant la fin du calage automatique : son affichage passe déjà par render()
     if (window.CallItEtape) CallItEtape('partage/express/photo');
-    setTimeout(() => R().chargerAuto(file).then(r => {
+    setTimeout(() => R().chargerDroit(file).then(x => x.res).then(r => {
       if (!r || r.err) return;
       attente = true;
       if (r.aCaler && R().recaler()) { render(); window.scrollTo(0, 0); return; } // calage à la main, la fenêtre viendra après

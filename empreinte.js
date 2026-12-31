@@ -355,6 +355,22 @@
     const c = toile(await aImg(file), n == null ? 1 : n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
     return b ? new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }) : null;
   }
+  /* Le sens de la carte sur l'image im : { q, approx }, coins remis dans l'ordre de la carte (haut gauche de la carte d'abord) ; null si
+     aucune carte connue n'est vue. q : le contour déjà trouvé. o.cherche : pas reconnu, on cherche la carte (pose), couchée ou non ;
+     le contour rendu est alors approché. Pour redresse.js carteDe. */
+  async function sens(im, q, o = {}) {
+    if (jeu() === 'sport') return undefined;
+    const ix = await load(jeu()), tour = (z, e) => e ? [2, 3, 0, 1].map(k => z[k]) : z;
+    if (q) {
+      const c = toile(im, 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
+      const [d0, d1] = [0, 1].map(s => nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]);
+      if (Math.min(d0, d1) <= POSE_MAX) return { q: tour(q, d1 < d0), approx: false };
+    }
+    if (!o.cherche) return null;
+    const p = await pose(im, { quarts: [0, 1], pousse: true }); if (!p) return null;
+    // contour lu dans la photo tournée d'un quart de tour : ramené dans la photo d'origine
+    return { q: tour(p.quart % 2 ? p.q.map(([x, y]) => [y, 1 - x]) : p.q, p.envers), approx: true };
+  }
   // Le contour q de cette photo montre-t-il, debout, une carte connue ?
   async function montre(file, q) {
     const ix = await load(jeu()), c = toile(await aImg(file), 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
@@ -514,5 +530,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, pose, redresser, quart, montre, memeDessin, proche, parmi, SURE_MAX, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, pose, redresser, quart, montre, sens, memeDessin, proche, parmi, SURE_MAX, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);

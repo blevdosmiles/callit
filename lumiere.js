@@ -71,21 +71,11 @@
     const k = Math.sqrt(MAX / (W * H)), c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return charger(c.toDataURL('image/jpeg', 0.92));
   }
-  // Un quart de tour : la carte tournée (photo 2) est couchée sur la photo, et la recherche des coins attend une carte debout
-  function tourner(im) {
-    const c = document.createElement('canvas'); c.width = im.naturalHeight; c.height = im.naturalWidth;
-    const g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0);
-    return charger(c.toDataURL('image/jpeg', 0.92));
-  }
   // La carte seule, debout (à l'endroit ou à l'envers : aligner() choisit), largeur au plus celle de la carte à plat
   async function carteDroite(im, larg) {
     const R = window.CallItRedresse; if (!R) return null;
-    let d = R.detectCorners(im);
-    if (d && d.ok) return charger(R.warp(im, d.q, 0, larg));
-    const rot = await tourner(im); d = R.detectCorners(rot);
-    if (d && d.ok) return charger(R.warp(rot, d.q, 0, larg));
-    const fc = R.findCard(im);
-    if (fc && fc.score >= 0.5) return charger(R.warp(im, fc.q, 0, larg));
+    // Outil commun (redresse.js). Sous la lampe le dessin n'est pas toujours reconnu : un contour couché est gardé (R.reperer), aligner() dira le sens
+    const c = await R.carteDe(im), z = c.ok ? c : R.reperer(im); if (z.ok) return charger(R.warp(im, z.q, 0, larg));
     // Dernier recours : la lecture des coins de l'Analyse complète (une lecture de plus)
     if (window.CallItIA && CallItIA.ready()) { const c = await CallItIA.coins(im.src).catch(() => null); if (c && c.q) return charger(R.warp(im, c.q, 0, larg)); }
     return null;
