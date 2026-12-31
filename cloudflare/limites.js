@@ -4,7 +4,8 @@
 //
 // Un visiteur est reconnu par une marque de 5 signes, tirée de son adresse de connexion et du jour. Elle change
 // chaque jour, des milliers d'adresses donnent la même, et l'adresse elle-même n'est jamais gardée.
-// Rangement : limites/<jour>/<nom>/<qui>, dont le contenu est le nombre. Effacé après 2 jours (menage, chaque heure).
+// Rangement : limites/<jour>/<nom>/<qui>, dont le contenu est le nombre (ou une liste de signes courts, pour placePour).
+// Effacé après 2 jours (menage, chaque heure).
 
 const DOSSIER = 'limites/';
 export const jour = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
@@ -48,6 +49,20 @@ export async function ajouter(env, nom, qui, k = 1) {
     const n = Math.max(0, await nombre(o) + k);
     const ecrit = await env.R2.put(c, String(n), { onlyIf: o ? { etagMatches: o.etag } : new Headers({ 'if-none-match': '*' }) });
     if (ecrit) return n;
+  }
+  return null;
+}
+
+// Au plus « max » appareils différents par visiteur, par jour et par usage. Un appareil déjà compté passe toujours.
+// true : il a sa place ; false : plus de place ; null : 10 essais perdus de suite (envois en même temps), comme ajouter.
+export async function placePour(env, nom, qui, signe, max) {
+  const c = cle(nom, qui);
+  for (let essai = 0; essai < 10; essai++) {
+    if (essai) await new Promise(r => setTimeout(r, Math.random() * 15 * essai));
+    const o = await env.R2.get(c), l = o ? (await o.text()).split(' ').filter(Boolean) : [];
+    if (l.includes(signe)) return true;
+    if (l.length >= max) return false;
+    if (await env.R2.put(c, [...l, signe].join(' '), { onlyIf: o ? { etagMatches: o.etag } : new Headers({ 'if-none-match': '*' }) })) return true;
   }
   return null;
 }

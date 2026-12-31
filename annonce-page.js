@@ -58,7 +58,7 @@
     }
     for (const n of neufs) {
       if (!n.isConnected || n.closest('.av-ctr-img, .av-ruler, svg, select')) continue;
-      if (n.matches('.panel, .videriche') || n.querySelector('img, .panel') && !n.closest('.av-hero')) n.animate([{ clipPath: 'inset(0 0 100% 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }], { duration: 480, easing: EZ });
+      if (n.matches('.panel') || n.querySelector('img, .panel') && !n.closest('.av-hero')) n.animate([{ clipPath: 'inset(0 0 100% 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }], { duration: 480, easing: EZ });
       else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 90, easing: 'ease', fill: 'backwards' });
     }
   }

@@ -36,6 +36,7 @@ $$;
 revoke all on function public.credits_analyse(text, integer, integer) from public, anon;
 grant execute on function public.credits_analyse(text, integer, integer) to authenticated;
 
+-- version en service de credits_analyse_social : garde-fous-2.sql
 create or replace function public.credits_analyse_social(mode text, photos integer default 0, faces integer default 1) returns json
 language plpgsql volatile security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); g public.credits_reglages; cout integer; jour_total integer; deja integer; t uuid;

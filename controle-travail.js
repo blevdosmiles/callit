@@ -2,7 +2,7 @@
    plus rien ne répondait, ni « Fermer » ni Échap. Il tourne maintenant à côté de la page ; mêmes fichiers, mêmes résultats.
    Reçoit { id, px: ImageData }, répond { id, p: [{ className, probability }] } ou { id, err }. */
 self.window = self;
-const BASE = 'vendor/nsfw/';
+const BASE = (self.RACINE || '') + 'vendor/nsfw/'; // RACINE : donnée par l'appli téléphone (controle-images.js)
 let pret = null;
 const modele = () => pret = pret || (async () => {
   importScripts(BASE + 'nsfwjs.min.js', BASE + 'models/mobilenet_v2/model.min.js', BASE + 'models/mobilenet_v2/group1-shard1of1.min.js');

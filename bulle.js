@@ -224,7 +224,7 @@
     const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
-    const langBtn = `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
+    const langBtn = `<button type="button" class="bl-pill" data-b="langp">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
     const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
     const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
     const segB = (on, v, t) => `<button type="button" class="${on ? 'on' : ''}" data-b="grad" data-v="${v}" data-t="${tr(t)}">${tr(t)}</button>`;
@@ -251,7 +251,7 @@
     return `<div class="bl-lv bl-v10">${tete}<span class="small bl-eu-t">${tr('Je l’ai eu ! Ajoute-la à ta collection.')}</span>
       <div class="bl-rg"><span class="small bl-lab">${tr('Payé')}</span><label class="bl-eur big"><input id="blpaye" type="number" inputmode="decimal" min="0" step="1" value="${paye}"><span>${esc(cur)}</span></label><span class="small bl-ecart" id="blecart">${ecart == null ? '' : ecart > 0 ? F('{0} sous ton max', eur(fromUserToEur(ecart))) : ecart < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-ecart))) : tr('pile ton max')}</span></div>
       ${lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
-      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang" aria-label="${esc(nomL(l))}">${FLAG[l] || esc((LANG[l] || { short: l }).short)} ▾</button></div>
+      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="langp" aria-label="${esc(nomL(l))}">${FLAG[l] || esc((LANG[l] || { short: l }).short)} ▾</button></div>
       ${lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>` : ''}
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eufin">${tr('Annuler')}</button><button type="button" class="btn small bl-add" data-b="euok"><span>${tr('Ajouter à')} ${marque}</span></button></div></div>`;
   }
@@ -261,7 +261,7 @@
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
-    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
+    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS,
     quandPret(f) { EBW.add(f); },
   };
   function ajouterCollection() {
@@ -316,7 +316,7 @@
   }
   function liveOn(on) {
     hautVue = 0;
-    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }
   // « Nouvelle carte » : on oublie la carte affichée et on cherche la suivante (12 s au plus)
@@ -347,7 +347,7 @@
   const VOTE_MIN = 3;
   // IA sans geste : avec la clé de l'appareil, ou si l'utilisateur l'a permis dans les réglages de la bulle (ses lectures du mois)
   const iaLive = () => { try { return !!(API().iaPret && API().iaPret() && window.CallItIA && (CallItIA.auto() || B.iaLive)); } catch (e) { return false; } };
-  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false; lv.iaAt = 0;
+  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false;
   // Une voix pour une carte ; une édition au même dessin qu'une carte déjà votée compte pour celle-ci (même carte en vrai)
   function voter(key, v) {
     const M = window.CallItEmpreinte && CallItEmpreinte.memeDessin;
@@ -405,7 +405,6 @@
       // Une seule lecture IA par carte cherchée (remise à zéro par « Nouvelle carte »)
       if (!change && lv.flou >= 2 && !lv.iaFait && iaLive()) {
         lv.iaFait = true;
-        lv.iaAt = Date.now();
         lv.statut = 'ia'; majStatut();
         const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
         if (lv.mode !== 'cherche') return;
@@ -463,7 +462,7 @@
     else if (a === 'per') { B.per = +v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'maxp') { lv.panneau = lv.panneau === 'max' ? null : 'max'; draw(); }
     else if (a === 'pct') { B.maxPct = +v; saveB(); lv.maxEur = null; lv.panneau = null; draw(); }
-    else if (a === 'lang') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
+    else if (a === 'langp') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
     else if (a === 'langue') { lv.lang = v; B.lang = v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'grad') { lv.grad = v === '1'; lv.panneau = null; draw(); }
     else if (a === 'socs') { lv.panneau = lv.panneau === 'soc' ? null : 'soc'; draw(); }

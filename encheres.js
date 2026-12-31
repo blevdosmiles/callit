@@ -52,7 +52,6 @@
     if (!title || /^ebay$/i.test(title)) title = clean(text);
     return { url, title: title.slice(0, 120) };
   }
-  window.CallItEnchereLien = (lien, titre) => { location.hash = '#/encheres?lien=' + encodeURIComponent(lien || '') + (titre ? '&titre=' + encodeURIComponent(titre) : ''); };
   const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
   const pad2 = n => String(n).padStart(2, '0');
   function left(ms) {
@@ -410,8 +409,8 @@
     if (lot) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p0">${img(0)}<span class="av-count">1/${a.photos.length}</span></div><div class="av-ctr-info">${lot}</div></div>`;
     if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="p0">${img(0)}</div><div class="av-ctr-info">${c ? `<span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span>` : ''}</div></div>`;
     const face = R[chk.face] ? chk.face : 'recto', f = R[face] || { ok: false, i: 0 };
-    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
-    const tag = `<span class="av-count">${F(face === 'recto' ? 'Recto' : 'Dos')} · ${f.i + 1}/${a.photos.length}</span>`;
+    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Avant' : 'Arrière')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
+    const tag = `<span class="av-count">${F(face === 'recto' ? 'Avant' : 'Arrière')} · ${f.i + 1}/${a.photos.length}</span>`;
     if (!f.ok) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p${f.i}">${img(f.i)}${tag}</div>
       <div class="av-ctr-info">${faces}<span class="small av-ctr-txt">${F('Les coins de la carte ne sont pas trouvés sur cette photo. Recadre-la pour mesurer le centrage.')}</span>
       <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Cadrer la carte')}</button></div></div>`;
@@ -700,7 +699,6 @@
     const alts = (ref.alts || []).map(cardOf).filter(Boolean);
     const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}</option>`).join('')}</select></label>` : '';
     if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
-    const est = API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }), cote = est && est.mid ? est.mid : null;
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') + (premiere(c, ref) ? '&isFirstEd=Y' : '') : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
@@ -767,7 +765,6 @@
   }
 
   /* ---------- Vue ---------- */
-  const GAVEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-5 5 6 6 5-5M10.5 13.5L4 20"/><path d="M13 21h8"/></svg>';
   /* ---------- Mes enchères, refait le 29/12/2026 (demande de Jérémie) ----------
      Des enchères de ses préférés proposées d'office, le centrage gardé avec l'enchère, tout effacé 48 h après la fin. */
   const GARDE = 48 * 36e5;
@@ -981,7 +978,6 @@
     if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace('#/encheres', '#/annonce'));
     if (isCheck()) {
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       charger(null); // l'annonce se lit avant le premier dessin : la page arrive tout de suite dans sa forme
       CallItPage.poser(app, checkView() + tabs('')); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
@@ -994,7 +990,6 @@
       return;
     }
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
       return;
     }

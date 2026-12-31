@@ -66,10 +66,10 @@
   /* ---------- 1 · Le centrage ---------- */
   function blocCentrage() {
     const rr = agFace('recto'), rv = agFace('verso'), fait = rr || rv;
-    const ligne = (f, r) => `<div class="mc-l"><span>${F(f === 'recto' ? 'Recto' : 'Verso')}</span><b class="num">${r ? fr(r) : '—'}</b>${imgOf(f) ? `<button type="button" class="linkbtn mc-lien" data-mc="traits" data-v="${f}">${F('Vérifier le centrage')}</button>` : ''}</div>`;
+    const ligne = (f, r) => `<div class="mc-l"><span>${F(f === 'recto' ? 'Avant' : 'Arrière')}</span><b class="num">${r ? fr(r) : '—'}</b>${imgOf(f) ? `<button type="button" class="linkbtn mc-lien" data-mc="traits" data-v="${f}">${F('Vérifier le centrage')}</button>` : ''}</div>`;
     return `<div class="panel mc-bloc"><span class="mc-n${fait ? '' : ' off'}">1</span><div class="stack" style="gap:6px;min-width:0;flex:1">
       <b>${F('Centrage')}</b>
-      ${ligne('recto', rr)}${imgOf('verso') ? ligne('verso', rv) : `<span class="small">${F('Recto seulement.')} <a class="mc-lien" href="#/scanner${k()}">${F('Ajouter le verso')}</a></span>`}
+      ${ligne('recto', rr)}${imgOf('verso') ? ligne('verso', rv) : `<span class="small">${F('L’avant seulement.')} <a class="mc-lien" href="#/scanner${k()}">${F('Ajouter l’arrière')}</a></span>`}
       ${!fait ? `<span class="small">${F('Vérifie les traits pour avoir le centrage.')}</span>` : ['recto', 'verso'].some(f => imgOf(f) && MC.vu[f] !== imgOf(f) && !(CTR.vu && CTR.vu.has(imgOf(f)))) ? `<span class="small">${F('Mesuré tout seul sur ta photo : touche « Vérifier le centrage » pour le contrôler.')}</span>` : ''}</div></div>`;
   }
 
@@ -110,12 +110,12 @@
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     if (route() !== 'ma-carte') return;
-    // Une carte choisie dans la recherche (#agres, géré par app.js) : elle entre dans la collection si la case était cochée
+    // Une carte choisie dans la recherche (#agres, géré par app.js)
     const ag = e.target.closest && e.target.closest('[data-act="agcard"]');
-    if (ag) { MC.autre = false; if (SCN().SC && SCN().SC.ajout) setTimeout(() => SCN().ajouteCarte(BYKEY.get(ag.dataset.key)), 0); return; }
+    if (ag) { MC.autre = false; return; }
     const t = e.target.closest && e.target.closest('[data-mc]'); if (!t) return;
     const a = t.dataset.mc;
-    if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); CTR.ref = null; MC.autre = false; if (SCN().SC && SCN().SC.ajout) SCN().ajouteCarte(BYKEY.get(CTR.key)); history.replaceState(null, '', '#/ma-carte' + k()); render(); window.scrollTo(0, 0); }
+    if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); CTR.ref = null; MC.autre = false; history.replaceState(null, '', '#/ma-carte' + k()); render(); window.scrollTo(0, 0); }
     else if (a === 'autre') { MC.autre = !MC.autre; render(); }
     else if (a === 'traits') { MC.vu[t.dataset.v] = imgOf(t.dataset.v); if (SCN().traits) SCN().traits(t.dataset.v); }
     else if (a === 'analyser') { if (SCN().analyser) SCN().analyser(); }
@@ -144,7 +144,6 @@
         if (fini && ctrIaFaces().length) { sc.versAnalyse = false; if (typeof ctrFace === 'function') ctrFace('recto'); CTR.mode = 'analyser'; location.hash = '#/analyse' + k(); return; }
         if (fini) sc.versAnalyse = false;
       }
-      document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       // Les champs de recherche gardent ce qui est tapé quand la page se redessine (fin de l'analyse, lecture de la carte)
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
       app.innerHTML = view(); document.title = F('Ma carte') + ' · CallIt!';

@@ -133,7 +133,7 @@ function guessCountry() {
 
 const S = Object.assign({
   game: 'pkm',                // jeu affiché : 'pkm' | 'mtg' | 'ygo' | 'op' | 'lor' | 'fab' | 'rb' | 'gun' | 'dg' | 'sport'
-  face: null,                 // 'galerie' | 'marche' (choisi au premier lancement)
+  face: null,                 // null tant que l'écran Bienvenue n'a pas été passé, puis 'galerie'
   country: guessCountry(),
   currency: 'auto',           // 'auto' = devise du pays
   nameLang: ['fr', 'de', 'es', 'it'].includes(UI) ? UI : 'en', // langue des noms de cartes (suit la langue de l'appli au départ)
@@ -156,7 +156,7 @@ const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : 
 function applyTheme() {
   const dark = S.theme === 'sombre' || (S.theme === 'auto' && darkMQ && darkMQ.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#18181b' : (S.face === 'marche' ? '#ffffff' : '#ebebe8');
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#18181b' : '#ebebe8';
 }
 applyTheme();
 if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));
@@ -200,27 +200,12 @@ const boutonMenu = (act, nom, sur, titre, dr) => `<button type="button" class="b
 const hautRecherche = () => `<div class="top srch-top"><h1 class="title">Recherche</h1>${boutonMenu('jeumenu', GAMES[switching || GAME].name, false, tr('Jeu de cartes'))}</div>`;
 function gameChips() {
   const cur = switching || GAME; // pendant un changement de jeu, le jeu touché reste allumé
-  queueMicrotask(jeuEnVue); // chaque jeu garde sa place dans la rangée (24/12/2026) : le jeu touché sautait en tête, sous le doigt
   return `<div class="chips scroll gamechips" role="group" aria-label="Jeu de cartes">${shownGames().map(([k, g]) => `<button class="chip${k === cur ? ' on' : ''}" data-act="gamechip" data-v="${k}" aria-pressed="${k === cur}">${esc(g.name)}</button>`).join('')}</div>`;
 }
 // Le jeu d'une ligne de la collection, des envies ou des ventes, d'après sa clé (les produits scellés sont tous Pokémon)
 const gameOf = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
-// La rangée des jeux, en haut de Ma collection et de Vendre : ces écrans montrent un seul jeu, celui qui est ouvert ; elle dit combien
-// il y a dans les autres et change de jeu sans quitter l'écran (data-ce="game", collection-ecran.js). Elle n'était que sur Mes cartes
-// (24/12/2026) : ailleurs, ce qui venait d'un autre jeu était compté sans être montré. l : [jeu, nombre] de chaque ligne de l'écran.
-// On y voit les jeux de l'écran et ceux de la collection (le sport n'a que Mes cartes) ; rien pour qui n'a qu'un jeu.
-function gamesRow(l, onglets) {
-  const n = new Map(Object.keys(GAMES).map(g => [g, 0])), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key))), large = new Map();
-  for (const [g, q] of l) if (n.has(g)) n.set(g, n.get(g) + q);
-  for (const o of onglets || []) { const m = new Map(); for (const [g, q] of o) if (q > 0) { miens.add(g); m.set(g, (m.get(g) || 0) + q); } for (const [g, q] of m) large.set(g, Math.max(q, large.get(g) || 0)); }
-  const vus = [...n].filter(([g, q]) => q > 0 || g === cur || (miens.has(g) && g !== 'sport')), nb = q => q.toLocaleString(LOCALE);
-  if (vus.length < 2 && !(onglets && miens.size > 1)) return '';
-  queueMicrotask(jeuEnVue);
-  const place = (g, q) => (large.get(g) > q && nb(large.get(g)).length > nb(q).length ? `<span class="num bi"><span class="bi-x" aria-hidden="true">${nb(large.get(g))}</span><span>${nb(q)}</span></span>` : `<span class="num">${nb(q)}</span>`);
-  return `<div class="pad ce-games" role="group" aria-label="${esc(F('Jeu de cartes'))}">${vus.map(([g, q]) => `<button class="ce-game${g === cur ? ' on' : ''}" data-ce="game" data-v="${g}" aria-pressed="${g === cur}"><b>${esc(GAMES[g].name)}</b>${place(g, q)}</button>`).join('')}</div>`;
-}
-// Mes cartes, Mes envies, Mes classeurs et Mes decks : les mêmes jeux, et pour chacun la place de son plus grand nombre. La rangée ne bouge
-// pas d'un onglet à l'autre (25/12/2026).
+// Les jeux proposés en haut de Mes cartes, Mes envies, Mes classeurs, Mes decks et Vendre : ceux de l'écran, celui qui est ouvert et ceux
+// de la collection (le sport n'a que Mes cartes). Les mêmes d'un onglet à l'autre (25/12/2026). l : [jeu, nombre] de chaque ligne de l'écran.
 const colJeuxVus = l => {
   const cur = switching || GAME, n = new Map(), miens = new Set(collection.map(it => gameOf(it.key)));
   for (const [g, q] of l) if (q > 0) n.set(g, (n.get(g) || 0) + q);
@@ -300,23 +285,12 @@ function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
     else if (el || e.target === d || e.target.closest('.ce-pop-t, .ch-pied-act')) part(actuel().getBoundingClientRect()); // les actions du pied passent ensuite par data-act
   });
 }
-// Avec quatre jeux ou plus, la rangée défile : elle garde sa place d'un affichage à l'autre, et le jeu ouvert reste en vue. Posé juste
-// après l'écran, avant qu'il ne soit peint.
-let jeuxX = 0;
-function jeuEnVue() {
-  const on = document.querySelector('#app .ce-game.on, #app .gc-row .chip.on'), r = on && on.parentNode; if (!r || r.scrollWidth <= r.clientWidth) return;
-  r.scrollLeft = jeuxX;
-  const a = on.getBoundingClientRect(), z = r.getBoundingClientRect();
-  if (a.left < z.left + 16) r.scrollLeft -= z.left + 16 - a.left; else if (a.right > z.right - 16) r.scrollLeft += a.right - z.right + 16;
-  jeuxX = r.scrollLeft;
-  r.addEventListener('scroll', () => { jeuxX = r.scrollLeft; }, { passive: true });
-}
 // Changer de jeu, sans recharger la page : le jeu touché s'allume et, s'il faut le télécharger, les cartes à l'écran se tournent tout de suite, face cachée ; elles
 // montrent les nouvelles dès que le jeu est téléchargé et prêt (24/12/2026, choix de Jérémie, à la place d'un petit cercle qui tournait).
 // Un jeu déjà ouvert pendant la visite revient immédiatement (ses cartes sont gardées en mémoire).
 const surRecherche = () => /^#\/recherche(?=$|\?)/.test(location.hash);
 let switching = '', jeuPrepare = ''; // jeuPrepare : jeu dont la Recherche se prépare ; l'ancienne reste affichée jusqu'au bout (render)
-const allumeJeu = g => document.querySelectorAll('[data-act="gamechip"], [data-ce="game"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+const allumeJeu = g => document.querySelectorAll('[data-act="gamechip"]').forEach(b => { const on = b.dataset.v === g; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 const markGame = g => { allumeJeu(g); if (window.CallItOnglets) CallItOnglets.nomme('#app [data-act="colgame"]', GAMES[g].name); };
 async function switchGame(g, page) { // page : celle où l'on reste (rangée des jeux de Ma collection et de Vendre)
   if (g === GAME && !switching && S.game !== g) { S.game = g; saveS(); emprunt = null; } // jeu ouvert par un lien, choisi maintenant pour de bon
@@ -348,7 +322,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   const to = page || (r === '#/recherche' ? '#/recherche' + (q ? '?q=' + encodeURIComponent(q) : '') : r === '#/quiz' ? '#/quiz' : '#/');
   if (rech && r === '#/recherche' && location.hash !== to) history.replaceState(null, '', to); // des Scellés, ou d'un set, aux cartes du jeu touché : même écran
   if (location.hash === to || (to === '#/' && (r === '' || r === '#' || r === '#/'))) {
-    const puce = () => document.querySelector('#app :is([data-act="gamechip"], [data-ce="game"])[aria-pressed="true"], #app [data-act="colgame"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
+    const puce = () => document.querySelector('#app [data-act="gamechip"][aria-pressed="true"], #app [data-act="colgame"]'), haut = puce() ? puce().getBoundingClientRect().top : -1, y0 = window.scrollY;
     render(); window.scrollTo(0, 0); if (O) { if (haut >= 0) O.tiens(puce(), haut, y0); O.reprise(); O.retourne(avant, true, O.bouge(env, true)); } // le jeu touché est à l'écran : la page reste où elle est
   } else location.hash = to;
   prepareHay(); fzWarm(); chargerImages(b);
@@ -645,9 +619,6 @@ function setGame(b) {
   NAME_IDX = k.NAME_IDX || null; NUM_IDX = k.NUM_IDX || null; SET_TOP = k.SET_TOP || null; SEAL_SETS = k.SEAL_SETS || null;
   artistsIdx = k.artistsIdx || null; IDX = k.IDX || null; setSizes = k.setSizes || null; SETC = k.SETC || new Map(); SIDX = k.SIDX || new Map();
   SET_OPEN = null; HPTS = null; cmCond = null; scanState = null; scanFile = null; shown = 60; showHidden = false; lastQueryKey = '';
-  moversAll = { up: false, down: false, top: false };
-  groupBy = GAME === 'pkm' || GAME === 'mtg' ? 'ill' : 'set';
-  pitchForGame();
   if (PKM) { migrateKeys(); }
   if (prev !== GAME) window.dispatchEvent(new CustomEvent('callit:jeu', { detail: { from: prev, to: GAME } }));
   // Si les taux livrés sont approximatifs, on essaie ceux du jour (BCE via frankfurter.app)
@@ -729,7 +700,9 @@ function loadCmExtra(b) {
     for (const c of prets) { c.s = rang.get(c.set); CARDS.push(c); BYKEY.set(c.key, c); }
     b.extraN += prets.length;
     // Nom anglais Cardmarket des dresseurs japonais (scan : même carte dans un set japonais sans image, voir scanSoeurs)
-    if (j.noms_en) for (const c of b.db.cards) { const ne = c.cm && !c.n.en && j.noms_en[c.cm]; if (ne) c.nEn = ne; }
+    // Leur texte de recherche, déjà prêt sans ce nom, est à refaire : « dracaufeu » oubliait « Dracaufeu et Roussil GX » (31/12/2026)
+    if (j.noms_en) for (const c of b.db.cards) { const ne = c.cm && !c.n.en && j.noms_en[c.cm]; if (ne) { c.nEn = ne; c.hay = null; c.hayL = 0; } }
+    b.hayAt = 0; if (GAME_MEM.get(GAME) === b) hayAt = 0;
     b.cache = null; // listes calculées sans ces cartes : à refaire
     // render(true) : la recherche en cours de frappe garde son champ
     if (GAME_MEM.get(GAME) === b) { cmExtraN = b.extraN; SET_TOP = null; setSizes = null; NAME_IDX = null; NUM_IDX = null; if (window.CallItOnglets) CallItOnglets.apres(() => render(true)); else render(true);
@@ -926,15 +899,11 @@ const CONF_MOT = ['Faible', 'Moyenne', 'Bonne'];
 const ordSuffix = n => UI === 'fr' ? (n === 1 ? 're' : 'e') : UI === 'en' ? ([, 'st', 'nd', 'rd'][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10] || 'th') : UI === 'de' ? '.' : 'º';
 const confDot = q => `<i class="cdot c${q.conf}"></i>`;
 /* Prix sur la fiche d'une carte Pokémon : cote arrondie, fourchette, confiance, puis les mesures du guide Cardmarket */
-function coteSection(c, inTab) {
-  const q = quote(c), [low, trend, a1, a7, a30] = q.m, why = coteWhy(q), qh = quoteHolo(c), r = setRank(c);
-  const ventes = q.src === 'moy', gros = ventes && q.v >= 1; // sans vente récente, ou en dessous d'un euro (on parle de centimes) : ni fourchette ni évolution
-  const ev = gros ? evolDe(c) : null, d = ev == null ? null : Math.round(ev * 100); // même chiffre que la courbe « 1 mois »
-  const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Tendance', trend > COTE.ARTEFACT ? trend : 0]].filter(x => x[1] > 0);
-  const pick = steps.findIndex(x => x[1] === q.v);
+function coteSection(c) {
+  const q = quote(c), low = q.m[0], why = coteWhy(q), qh = quoteHolo(c), r = setRank(c);
+  const ventes = q.src === 'moy', gros = ventes && q.v >= 1; // sans vente récente, ou en dessous d'un euro (on parle de centimes) : pas de fourchette
   const line = (lab, val) => `<div class="cs-line"><span>${lab}</span><b class="num">${val}</b></div>`;
-  const etats = [['MT · NM', 'NM'], ['EX', 'EX'], ['GD', 'GD'], ['LP', 'LP'], ['PL', 'PL'], ['PO', 'PO']];
-  if (inTab) return `<div class="sect"><h2 class="h2">${tr('Détail de la cote')}</h2></div>
+  return `<div class="sect"><h2 class="h2">${tr('Détail de la cote')}</h2></div>
   <div class="pad"><div class="panel cs-bloc">
     <div class="cs-tete">${gros ? `<div><div class="sub">${tr('La plupart des ventes')}</div><div class="cs-four num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div><div class="sub">${tr('Cote')}</div><div class="cs-four num">${eurC(q.v)}</div></div>`}<span class="cs-pill c${q.conf}">${confDot(q)}${F('Confiance {0}', tr(CONF_MOT[q.conf]).toLowerCase())}</span></div>
     ${why ? (w => `<div class="cs-why c${q.conf}"><b>${F('Pourquoi une confiance {0} :', tr(CONF_MOT[q.conf]).toLowerCase())}</b>${w.length > 1 ? `<ul>${w.map(x => `<li>${x}</li>`).join('')}</ul>` : ' ' + w[0]}</div>`)(coteWhyAll(q)) : ''}
@@ -945,26 +914,6 @@ function coteSection(c, inTab) {
     </div>
     <p class="hist-note">${q.holo ? tr('Cote de la version holo ou reverse, la seule vendue.') + ' ' : ''}${eurNote(q.v) ? `${eurNote(q.v)} · ${RATES.approx ? tr('taux approximatif') : F('taux BCE du {0}', fdate(RATES.date))}. ` : ''}${ventes ? tr('Cote calculée sur les ventes Cardmarket des 7 et 30 derniers jours, toutes langues et tous états.') + ' ' : ''}${F('Guide de prix Cardmarket du {0}.', fdate(priceDate()))}</p>
   </div></div>`;
-  return `${inTab ? `<div class="sect between"><h2 class="h2">${tr('Détail de la cote')}</h2><span class="sub">${tr('Cardmarket, toutes langues')}</span></div>` : `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">Cardmarket, toutes langues</span></div>`}
-  <div class="pad stack">
-    <div class="cs-top">
-      ${inTab && gros ? `<div class="cs-cote"><div class="lab">${tr('La plupart des ventes')}</div><div class="cs-v cs-v2 num">${F('{0} à {1}', eurR(q.lo), eurR(q.hi))}</div></div>` : `<div class="cs-cote"><div class="lab">Cote</div><div class="cs-v num">${eurC(q.v)}</div>${gros ? `<div class="cs-rg num">${F('La plupart des ventes : {0} à {1}', `<b>${eurR(q.lo)}</b>`, `<b>${eurR(q.hi)}</b>`)}</div>` : ''}</div>`}
-      <div class="cs-side">
-        <div><div class="lab">Confiance</div><span class="cs-pill c${q.conf}">${confDot(q)}${CONF_MOT[q.conf]}</span></div>
-        ${inTab ? '' : `<div><div class="lab">${F('Sur {0} jours', moversJours())}</div><b class="num cs-d ${!d ? '' : d > 0 ? 'gain' : 'loss'}">${d == null ? '—' : (d > 0 ? '▲ +' : d < 0 ? '▼ ' : '') + d + ' %'}</b>${d != null && evolDoute(c) ? `<div class="small">${tr('à confirmer')}</div>` : ''}</div>`}
-      </div>
-    </div>
-    ${why ? (w => `<div class="cs-why c${q.conf}"><b>${F('Pourquoi une confiance {0} :', tr(CONF_MOT[q.conf]).toLowerCase())}</b>${w.length > 1 ? `<ul>${w.map(x => `<li>${x}</li>`).join('')}</ul>` : ' ' + w[0]}</div>`)(coteWhyAll(q)) : ''}
-    <div class="panel stack" style="gap:10px">
-      <div class="cs-lines">
-        ${low > 0 ? line('Offre la moins chère', eur(low)) : ''}
-        ${q.holo ? '' : qh ? line('Version reverse / holo', eurC(qh.v)) : ''}
-        ${r && r.of >= 5 ? line(`${tr('Rang dans le set')} <span class="small">${F('par prix, sur {0} cartes', r.of)}</span>`, `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`) : ''}
-      </div>
-      ${q.holo ? '<div class="small">Cote de la version holo ou reverse, la seule vendue.</div>' : ''}
-      ${eurNote(q.v) ? `<div class="small">${eurNote(q.v)} · ${RATES.approx ? tr('taux approximatif') : F('taux BCE du {0}', fdate(RATES.date))}</div>` : ''}
-      <div class="small">${ventes ? tr('Cote calculée sur les ventes Cardmarket des 7 et 30 derniers jours, toutes langues et tous états.') + ' ' : ''}${F('Guide de prix Cardmarket du {0}.', fdate(priceDate()))}</div></div>
-  </div>`;
 }
 
 /* ---------- Noms et libellés ---------- */
@@ -1921,33 +1870,14 @@ const icon = (n, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24"
 function logo(size = 24) {
   return `<span class="logo" style="font-size:${size}px"><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
 }
-const G = () => S.face !== 'marche' && S.face !== 'joueur';
-const J = () => S.face === 'joueur';
-
-// Joueur : deux joueurs assis face à face, chacun sur sa chaise, la table et une carte au milieu (icône plus large que les autres)
-const DUEL_ICON = '<svg width="25" height="17" viewBox="0 0 34 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="5" r="2.2"/><circle cx="27" cy="5" r="2.2"/><path d="M2 9v13M2 15h5M7 7.5v7h4v6.5M7 10l5.5 2.5M32 9v13M32 15h-5M27 7.5v7h-4v6.5M27 10l-5.5 2.5"/><path d="M13.5 12.5h7M14.5 12.5V22M19.5 12.5V22"/><rect x="15.6" y="8.6" width="2.6" height="3.4" rx=".5"/></svg>';
-// Vues de l'appli : un bouton « Affichage » montre la vue en cours et ouvre le choix des trois vues
-const FACES = [['galerie', 'Galerie', 'La beauté des cartes'], ['marche', 'Marché', 'La valeur et les affaires'], ['joueur', 'Joueur', 'Decks et tournois']];
-const faceIcon = (k, w = 17) => k === 'joueur' ? DUEL_ICON.replace('width="25" height="17"', `width="${Math.round(w * 34 / 24)}" height="${w}"`) : icon(k === 'marche' ? 'chart' : 'frame', w);
-const curFace = () => (G() ? 'galerie' : J() ? 'joueur' : 'marche');
-// L'affichage (Galerie, Marché, Joueur) ne se change plus depuis les en-têtes (modèle d'écran du 27/11/2026) :
-// il est dans Réglages et dans le menu. Les écrans qui appellent encore faceSwitch() n'affichent rien.
-function faceSwitch() { return ''; }
-function openFaceSheet() {
-  const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">Affichage</b><div class="tript">${FACES.filter(f => !SPORT_ON || f[0] !== 'joueur').map(([k, n, t]) => `<button class="tcard fc-${k} ${k === curFace() ? 'on' : ''}" value="${k}" aria-pressed="${k === curFace()}">${faceIcon(k, 30)}<b>${n}</b><span>${t}</span></button>`).join('')}</div><div class="small">Tu peux changer à tout moment.</div></form>`;
-  document.body.appendChild(d);
-  d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (FACES.some(x => x[0] === v) && v !== curFace()) { S.face = v; saveS(); applyTheme(); render(); } });
-  d.showModal();
-}
 function tabs(cur) {
   // Barre du bas (05/12/2026, parcours repensé), sans « Profil » depuis le 26/12/2026 (accord de Jérémie) : il est en haut de l'accueil et dans
   // le menu ☰ ; sur ordinateur, un rond à côté du ☰. Les Réglages s'ouvrent depuis la roue de Mon profil.
   if (cur === 'reglages' || cur === 'salles/u' || cur === 'moi') cur = 'salles/moi';
   // « Accueil » n'est allumé que sur l'accueil (17/12/2026, critique) : il le restait sur la fiche, le Scanner, les Sorties…
   if (cur === '' && !/^#?\/?(\?.*)?$/.test(location.hash)) cur = null;
-  const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', G() || J() ? 'Collection' : 'Portefeuille', 'coll']];
-  return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}${champBarre()}<span class="tabs-end">${faceSwitch()}<a class="iconbtn tabs-moi" href="#/salles/moi" ${cur === 'salles/moi' ? 'aria-current="page"' : ''} aria-label="Mon profil">${icon('user', 20)}</a><button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
+  const t = [['', 'Accueil', 'home'], ['recherche', 'Recherche', 'search'], ['salles', 'Social', 'social'], ['collection', 'Collection', 'coll']];
+  return `<div class="tabs"><nav aria-label="Navigation"><a class="brand" href="#/" aria-label="CallIt!, accueil">${logo(26)}</a>${t.map(([h, l, i]) => `<a href="#/${h}" ${cur === h ? 'aria-current="page"' : ''}>${icon(i, 22)}<span>${l}</span></a>`).join('')}${champBarre()}<span class="tabs-end"><a class="iconbtn tabs-moi" href="#/salles/moi" ${cur === 'salles/moi' ? 'aria-current="page"' : ''} aria-label="Mon profil">${icon('user', 20)}</a><button class="iconbtn" data-act="vymenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></span></nav></div>`;
 }
 // Ordinateur : le champ « Chercher » à la place de l'onglet Recherche, qu'il ouvre (barre-haut.css ; les cartes qui en sortent : barre-haut.js)
 const champBarre = () => { const t = tr(PKM ? 'Chercher une carte ou un scellé' : 'Chercher une carte'); return `<span class="bh-ch" data-noi18n data-t="${esc(t)}"><a class="bh-l" href="#/recherche" data-act="gosearch" aria-label="${esc(t)}"></a>${icon('search', 18)}<span class="bh-tx" aria-hidden="true"><span class="bh-lg">${esc(t)}</span><span class="bh-co">${esc(tr('Chercher une carte'))}</span></span></span>`; };
@@ -2018,11 +1948,10 @@ function vrDemo(kind, c) {
     photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
-    grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
+    grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
     annonce: () => `${cadre.w ? k.replace('class="vx-k"', `class="vx-k" style="--vxw:${cadre.w}px"`) : k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}${vxTraits(cadre.t, cadre.w)}${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
-    encheres: () => `${k}<span class="vx-chrono"><i></i><span class="vx-t1">2 h 00</span><span class="vx-t2">0 h 10</span><span class="vx-t3">0 h 05</span></span>${bulle('vx-b2', F('Plus que 5 min'), `${F('Max')} ${p}`)}${caps([F('Colle le lien eBay'), F('Fixe ton max'), F('On te prévient avant la fin')])}`
   };
   return S[kind] ? `<div class="vx vx-${kind}" aria-hidden="true">${S[kind]()}</div>` : '';
 }
@@ -2068,19 +1997,10 @@ function lineRow(c, muted, sous) {
   return `<a class="line ${muted ? 'muted' : ''}" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b>${sous ? '' : `<span class="set2">${esc(setName(c.set))}</span>`}<span class="meta">${sous ? sous.html || esc(sous) : `${esc(numCode(c))} · ${esc(year(c.set))}`}${langChips(c)}</span></span><span class="px"><b class="num">${p != null ? eurC(p) : '—'}</b><span>${p != null ? (pf(c, 'low') > 0 ? 'dès ' + eur(pf(c, 'low')) : 'cote Cardmarket') : 'pas de cote'}</span>${cmGo(c)}</span></a>`;
 }
 
-/* Petite illustration de carte (premier lancement), rayures si l'image ne charge pas */
-function art(key, w, h, rot, pos) {
-  const c = BYKEY.get(key);
-  const box = `width:${w}px;height:${h}px;flex:none;border-radius:5px;overflow:hidden;background:repeating-linear-gradient(135deg,#d9cde8 0 8px,#e6dcf0 8px 16px);box-shadow:0 6px 14px -8px rgba(0,0,0,.45);${rot ? `transform:rotate(${rot}deg);` : ''}${pos ? 'position:absolute;' + pos : ''}`;
-  if (!c) return `<span style="${box}"></span>`;
-  // Autres jeux : la miniature hébergée chez nous d'abord (sûre et légère), l'image officielle en secours
-  const order = PKM ? imgOrder(c, prefLang(c)) : (DB.fullImage ? ['t', 'x'] : ['x']);
-  return `<span style="${box}"><img src="${imgSrc(c, order[0], 'high')}" alt="" data-key="${esc(c.key)}" data-q="high" data-lang="${order[0]}" data-order="${order.join(',')}" style="width:100%;height:100%;object-fit:cover"></span>`;
-}
 /* ---------- Vérifier l'authenticité : guide repliable sur chaque fiche carte (textes écrits par nous) ---------- */
 const AUTH_TIPS = {
   common: [
-    ['Le prix et le vendeur', 'Une carte chère vendue très en dessous de sa cote, des photos de catalogue au lieu de vraies photos, un vendeur sans historique : prudence. Demande une photo du recto, du verso et de la tranche.'],
+    ['Le prix et le vendeur', 'Une carte chère vendue très en dessous de sa cote, des photos de catalogue au lieu de vraies photos, un vendeur sans historique : prudence. Demande une photo de l’avant, de l’arrière et de la tranche.'],
     ['La taille', 'Mesure avec une règle : la carte doit faire {size}. Un écart d’un millimètre ou plus est un mauvais signe.'],
     ['Le test de la lumière', 'Place la lampe de ton téléphone derrière la carte, dans le noir. Une vraie carte laisse passer peu de lumière, de façon régulière. Beaucoup de contrefaçons laissent passer presque toute la lumière, ou pas du tout.'],
     ['L’impression à la loupe', 'Avec une loupe (×10) ou le zoom de l’appareil photo : sur une vraie carte, les couleurs sont faites de petits points nets en rosace et le texte est bien net. Texte baveux, pixels visibles ou couleurs en aplat flou : suspect.'],
@@ -2179,108 +2099,6 @@ const CTR = { img: null, side: 'recto', sel: 0, L: null, key: '', prob: '', face
   set type(v) { this._t = v; this.tm = this.key || '*'; } }; // okd : photos dont les contours ont été validés // faces : la mesure de l'autre face, gardée pendant qu'on mesure celle-ci
 // Seuils PSA (côté le plus large toléré) : recto puis verso
 const PSA_CTR = [[10, 55, 75], [9, 60, 90], [8, 65, 90], [7, 70, 90], [6, 80, 90], [5, 85, 90], [4, 85, 90], [3, 90, 90], [2, 90, 90], [1, 100, 100]];
-/* Carte courbée ? (courbure.js) : CTR.courbe = { k, v } pour la photo affichée ; courbeIgn = photos dont la personne a choisi
-   d'ignorer le centrage ; courbeNon = photos dont elle dit qu'elles sont bien à plat (la question ne revient plus). */
-CTR.courbeIgn = new Set(); CTR.courbeNon = new Set();
-// Dernier relevé de chaque photo (recto, verso) : l'Analyse dit « centrage approximatif » pour une face repérée courbée (29/11)
-CTR.courbeDe = new Map(); CTR.courbeCale = new Set();
-// 18/12 : « Carte courbée ? » retiré à la demande de Jérémie (trop de fausses alertes) : rien n'est relevé ni appliqué en silence.
-const CTR_COURBE_ACTIF = false;
-const ctrCourbeDe = img => { if (!CTR_COURBE_ACTIF) return null; const r = img && CTR.courbeDe.get(img); return r && r.v && r.v.courbe && !CTR.courbeNon.has(img) ? r : null; };
-// Parcours « Scanner une carte » : l'écran des contours n'est pas montré, on relève donc la courbure de chaque face validée ici
-CTR.courbeVu = new Set();
-function ctrCourbeLance(img, L, side) {
-  if (!CTR_COURBE_ACTIF || !img || !L || !window.CallItCourbure || CTR.courbeDe.has(img) || CTR.courbeVu.has(img)) return; CTR.courbeVu.add(img);
-  CallItCourbure.pour(img, L.slice(), { sansBord: CTR.type === 'full' && side === 'recto' }).then(r => { if (!r) return; CTR.courbeDe.set(img, r); if (r.v && r.v.courbe) render(); }).catch(() => {});
-}
-const ctrCourbeIgn = img => !!(CTR_COURBE_ACTIF && img && CTR.courbeIgn.has(img));
-let ctrCourbeT = 0;
-function ctrCourbeMaj() {
-  if (!CTR_COURBE_ACTIF || !CTR.img || !CTR.L || !window.CallItCourbure) return;
-  // Pendant que la carte vole jusqu'au centrage (redresse-anim.js), ce calcul lourd figeait le vol : il attend qu'elle soit posée
-  if (window.CallItRedresseAnim && CallItRedresseAnim.enVol && CallItRedresseAnim.enVol()) { CTR.courbeEnCours = true; clearTimeout(ctrCourbeT); ctrCourbeT = setTimeout(ctrCourbeMaj, 80); return; }
-  const k = CTR.img.length + ':' + CTR.img.slice(-40) + ':' + CTR.L.map(v => Math.round(v * 2)).join(',');
-  if (CTR.courbe && CTR.courbe.k === k) { if (CTR.courbe.fait) CTR.courbeEnCours = false; return; }
-  const img = CTR.img; CTR.courbe = { k, img, v: null }; CTR.courbeEnCours = true;
-  const finCalcul = () => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.fait = true; CTR.courbeEnCours = false; } };
-  CallItCourbure.pour(img, CTR.L.slice(), { sansBord: CTR.type === 'full' && CTR.side === 'recto' }).finally(() => setTimeout(finCalcul, 0)).then(r => { if (CTR.courbe && CTR.courbe.k === k) { CTR.courbe.v = r && r.v; CTR.courbe.m = r && r.m; CTR.courbe.z = r && r.z; if (r) CTR.courbeDe.set(img, r);
-    // Trait posé à côté de la vraie limite sur tout un côté : on le recale une fois, avant « Valider les contours » (29/11)
-    const dc = r && r.z && r.z.decal; if (dc && Object.keys(dc).length && CTR.img === img && !CTR.okd.has(img) && !CTR.courbeCale.has(img)) { CTR.courbeCale.add(img); Object.entries(dc).forEach(([i, d]) => { CTR.L[+i] = Math.round((CTR.L[+i] + d) * 100) / 100; }); render(); return; } if (r && r.v && r.v.courbe && CTR.img === img) render(); } });
-}
-// Ce que l'appli a vraiment relevé : le cadre (ou le bord) tracé en pointillé rouge sur la photo, à côté du trait droit
-const CTR_COTE_NOM = { l: 'Le bord gauche', r: 'Le bord droit', t: 'Le bord du haut', b: 'Le bord du bas' };
-function ctrCourbeVu(c = CTR.courbe, img = CTR.img) {
-  if (!c || (c.img && c.img !== img) || !c.v || !c.v.courbe || !c.m || CTR.courbeNon.has(img)) return null;
-  const sides = c.v.cotes.flatMap(k => k === 'sx' ? ['l', 'r'] : k === 'sy' ? ['t', 'b'] : [k]).filter((k, i, a) => a.indexOf(k) === i);
-  const pire = c.v.cotes.filter(k => c.m[k] && c.m[k].bord).sort((a, b) => Math.abs(c.m[b].bord.sag) - Math.abs(c.m[a].bord.sag))[0];
-  return { sides, pire, mm: pire ? Math.abs(c.m[pire].bord.sag) / 100 * 63 : null, m: c.m };
-}
-function ctrCourbeTrace() {
-  const V = ctrCourbeVu(); if (!V) return '';
-  const vert = k => k === 'l' || k === 'r';
-  // Demande de Jérémie (29/11) : contourner en pointillé rouge les zones entre le trait droit et le vrai cadre (ou le vrai
-  // bord), là où la couleur de la bordure dépasse ou rentre. Courbe = parabole ajustée sur les points relevés (pas de zigzag).
-  const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] };
-  const pl = V.sides.map(k => { const P = V.m[k] && V.m[k].pts; if (!P || !CTR.L) return ''; const cad = !!P.cadre, serie = P.cadre || P.bord; if (!serie) return '';
-    const ref = CTR.L[IDX[k][cad ? 1 : 0]], pt = (t, v) => vert(k) ? `${v.toFixed(2)},${t.toFixed(2)}` : `${t.toFixed(2)},${v.toFixed(2)}`;
-    const pts = [...P.t.map((t, i) => pt(t, serie[i])), pt(P.t[P.t.length - 1], ref), pt(P.t[0], ref)].join(' ');
-    return `<polygon points="${pts}"/>`; }).join('');
-  let pill = '';
-  if (V.pire && V.mm) { const P = V.m[V.pire].pts, i = P.t.length >> 1, s2 = P.cadre || P.bord; if (s2) {
-    const x = vert(V.pire) ? s2[i] : P.t[i], y = vert(V.pire) ? P.t[i] : s2[i];
-    pill = `<span class="ctr-courbe-pill" style="left:${x}%;top:${y}%">${V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 })} mm</span>`; } }
-  // Zones relevées pixel par pixel (coins et intérieur compris) ; les surfaces lissées restent en secours
-  const z = CTR.courbe && CTR.courbe.z;
-  return `${z && z.url ? `<img class="ctr-courbe-zones" src="${z.url}" alt="">${z.svg || ''}` : `<svg class="ctr-courbe-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${pl}</svg>`}`; // la mesure en mm est dans l'encadré (05/12), plus de pastille sur la photo
-}
-function ctrCourbeBloc() {
-  ctrCourbeMaj();
-  const c = CTR.courbe, img = CTR.img;
-  if (ctrCourbeIgn(img)) return ''; // le résultat montre déjà « non compté » (ctrVerdict)
-  if (!c || c.img !== img || !c.v || !c.v.courbe || CTR.courbeNon.has(img)) return '';
-  /* 05/12 (Jérémie : « pas top encore ») : sur la photo entière, les zones font 1 à 3 pixels et ne se voient pas. L'encadré
-     montre donc une loupe sur le bord qui se bombe le plus, avec les mêmes zones et les mêmes traits, sans déformation.
-     Bloc calme (« du texte de partout ») : titre et mesure, la loupe avec sa légende, les choix. Rien d'autre. */
-  const V = ctrCourbeVu(), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
-  const pourquoi = mm ? F('{0} se bombe de {1} mm : le centrage risque d’être faux.', F(CTR_COTE_NOM[V.pire]), mm) : F('La bordure n’a pas la même épaisseur près des coins qu’au milieu : le centrage risque d’être faux.');
-  const lp = ctrCourbeLoupe(c, V), vert = V && (V.pire === 'l' || V.pire === 'r');
-  // 11/12/2026 (Jérémie : « beaucoup trop d'info ») : replié sur une ligne, on l'ouvre pour voir la loupe et les choix
-  return `<details class="panel ctr-courbe${vert ? ' vert' : ''}"${CTR.courbeOuvert ? ' open' : ''}><summary class="ctr-courbe-tete"><h2 class="h2">${F('Carte courbée ?')}</h2>${mm ? `<span class="ctr-courbe-mm">${mm} mm</span>` : ''}<span class="ctr-courbe-voir">${F('Voir')}</span></summary>
-    <div class="ctr-courbe-corps">${lp || `<p class="small" style="margin:0">${pourquoi}</p>`}<div class="stack" style="gap:10px">
-    <div class="ctr-courbe-choix"><label class="btn small primary">${icon('camera', 16)} ${F('Refaire la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile3"></label><span class="small">${F('dans un toploader ou sous une vitre')}</span></div>
-    <div class="ctr-courbe-choix"><button class="btn small soft" data-act="ctrcourbeign">${F('Ignorer le centrage')}</button><button class="btn small soft" data-act="ctrcourbenon">${F('Elle est bien plate')}</button></div></div></div></details>`;
-}
-// Loupe sur le côté qui se bombe le plus : un tiers du côté autour du point le plus écarté, à l'échelle réelle de la photo
-function ctrCourbeLoupe(c, V) {
-  const z = c && c.z, L = CTR.L, ar = CTR.ar || 0.72; if (!z || !z.svg || !V || !V.pire || !L) return '';
-  const k = V.pire, vert = k === 'l' || k === 'r', P = V.m[k] && V.m[k].pts, serie = P && (P.cadre || P.bord); if (!serie) return '';
-  const IDX = { l: [0, 1], r: [3, 2], t: [4, 5], b: [7, 6] }, ref = L[IDX[k][P.cadre ? 1 : 0]];
-  let iw = 0; serie.forEach((v, i) => { if (Math.abs(v - ref) > Math.abs(serie[iw] - ref)) iw = i; });
-  const [a0, a1] = vert ? [L[5], L[6]] : [L[1], L[2]], /* entre les coins (05/12, « c'est quoi à droite ? » : le coin et le côté voisin embrouillaient) */ len = (a1 - a0) / 3, mid = Math.min(a1 - len / 2, Math.max(a0 + len / 2, P.t[iw]));
-  const [b0, b1] = [L[IDX[k][0]], L[IDX[k][1]]].sort((x, y) => x - y), pad = (b1 - b0) * 0.9;
-  // en % de la photo : x0..x1, y0..y1
-  const [x0, x1, y0, y1] = vert ? [b0 - pad, b1 + pad, mid - len / 2, mid + len / 2] : [mid - len / 2, mid + len / 2, b0 - pad, b1 + pad];
-  const cw = x1 - x0, ch = y1 - y0, ratio = (cw * ar) / ch;
-  const tr = `<svg class="ctr-courbe-zones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map((v, i) => { const h = i >= 4, col = [1, 2, 5, 6].includes(i) ? '#18a35a' : '#2f6fe0';
-    return h ? `<line x1="0" x2="100" y1="${v}" y2="${v}" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : `<line y1="0" y2="100" x1="${v}" x2="${v}" stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>`;
-  return `<figure class="ctr-loupe" style="aspect-ratio:${ratio.toFixed(3)}"><span style="width:${(10000 / cw).toFixed(2)}%;height:${(10000 / ch).toFixed(2)}%;left:${(-x0 / cw * 100).toFixed(2)}%;top:${(-y0 / ch * 100).toFixed(2)}%"><img src="${ctrSrc(CTR.img)}" alt="">${z.svg}${tr}</span><figcaption>${ctrCourbeLegende()}</figcaption></figure>`;
-}
-// Légende des zones (29/11, idée de Jérémie) : en trop en rouge, manquante en orange
-const ctrCourbeLegende = () => `<span class="ctr-courbe-leg small"><span><i class="trop"></i>${F('Bordure en trop')}</span><span><i class="manque"></i>${F('Bordure manquante')}</span></span>`;
-// Ligne Centrage de l'Analyse pour une face repérée courbée : ce qui se bombe, et de combien (mêmes chiffres que l'encadré)
-function ctrCourbeTxt(r, T2 = F) {
-  const V = ctrCourbeVu(r, null), mm = V && V.mm ? V.mm.toLocaleString(LOCALE, { maximumFractionDigits: 1, minimumFractionDigits: 1 }) : '';
-  return mm ? T2('{0} se bombe de {1} mm, la bordure dépasse ou rentre par endroits.', T2(CTR_COTE_NOM[V.pire]), mm)
-    : T2('La bordure n’a pas la même épaisseur près des coins qu’au milieu.');
-}
-// Dans la ligne Centrage dépliée : la photo avec les zones rouges et leur explication
-function ctrCourbeMini(img, L) {
-  const r = ctrCourbeDe(img); if (!r || !r.z || !r.z.url) return '';
-  // Les traits de la mesure (bleu = bord de la carte, vert = début du dessin), comme sur l'écran des contours
-  const tr = Array.isArray(L) && L.length === 8 ? `<svg class="ctr-courbe-zones" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${L.map((v, i) => { const h = i >= 4, c = [1, 2, 5, 6].includes(i) ? '#18a35a' : '#2f6fe0';
-    return h ? `<line x1="0" x2="100" y1="${v}" y2="${v}" stroke="${c}" stroke-width="1" stroke-opacity=".8" vector-effect="non-scaling-stroke"/>` : `<line y1="0" y2="100" x1="${v}" x2="${v}" stroke="${c}" stroke-width="1" stroke-opacity=".8" vector-effect="non-scaling-stroke"/>`; }).join('')}</svg>` : '';
-  return `<span class="ctr-courbe-mini"><span><img src="${esc(ctrSrc(img))}" alt=""><img class="ctr-courbe-zones" src="${r.z.url}" alt="">${r.z.svg || ''}${tr}</span><span class="stack" style="gap:4px">${ctrCourbeLegende()}<span class="small">${F('Pour un centrage exact, refais la photo dans un toploader ou sous une vitre.')}</span></span></span>`;
-}
 const CTR_NAMES = ['Bord gauche', 'Cadre gauche', 'Cadre droit', 'Bord droit', 'Bord haut', 'Cadre haut', 'Cadre bas', 'Bord bas'];
 /* Mew RGB du 30e anniversaire (24/12/2026) : le cadre est fait de deux traits décalés, un blanc et un coloré (vert sur la rouge,
    bleu sur la verte, rouge sur la bleue). La recherche habituelle s'arrêtait au blanc à gauche et au coloré à droite : gauche/droite
@@ -2667,19 +2485,6 @@ function ctrRendDoux() { if (CTR.scan && window.CallItScanner && CallItScanner.r
 // peut être redessiné sans que le compte reparte de zéro (il reprend à l'instant où il en était).
 const ctrChiffres = n => { let h = ''; for (let i = 0; i <= n; i++) h += '<b>' + (n > 9 ? i % 10 : i) + '</b>'; return h; };
 const CTR_LECT = { rapide: 1800, total: 9000 };
-function ctrLectAnime() {
-  const R = CTR.rec, g = document.querySelector('.ctr-qui-grand .ctr-jauge > span'); if (!R || !g || !g.animate || g.dataset.ok) return;
-  g.dataset.ok = '1'; if (!R.lectT0) R.lectT0 = performance.now();
-  const { rapide, total } = CTR_LECT, quand = n => (n <= 80 ? n / 80 * rapide : rapide + (n - 80) / 19 * (total - rapide)) / total;
-  const opt = { duration: total, fill: 'both' }, pas = [], diz = [];
-  for (let n = 0; n <= 99; n++) { pas.push({ transform: `translateY(${-n}em)`, offset: quand(n), easing: 'steps(1, end)' }); if (n % 10 === 0) diz.push({ transform: `translateY(${-n / 10}em)`, offset: quand(n), easing: 'steps(1, end)' }); }
-  pas.push({ transform: 'translateY(-99em)', offset: 1 }); diz.push({ transform: 'translateY(-9em)', offset: 1 });
-  const u = document.querySelector('.ctr-pc .u s'), d = document.querySelector('.ctr-pc .d s');
-  const anims = [g.animate([{ transform: 'scaleX(0)', offset: 0 }, { transform: 'scaleX(.8)', offset: rapide / total }, { transform: 'scaleX(.99)', offset: 1 }], opt)];
-  if (u) anims.push(u.animate(pas, opt)); if (d) anims.push(d.animate(diz, opt));
-  const t = performance.now() - R.lectT0; anims.forEach(a => { a.currentTime = t; });
-}
-window.ctrLectAnime = ctrLectAnime;
 // La même jauge pour toutes les lectures de carte (Scanner, Ma carte, résultat du scan) : 16/12/2026, Jérémie, « animation
 // horrible de la recherche de la carte » = l'ancienne barre suivait la lecture, repartait à zéro à « Lecture de plus près »
 // et pouvait reculer. Elle avance maintenant à l'heure, depuis le début de cette lecture (scanState.lectT0).
@@ -2697,7 +2502,8 @@ function lectAnime(g, H) {
   if (u) anims.push(u.animate(pas, opt)); if (d) anims.push(d.animate(diz, opt));
   const t = performance.now() - H.lectT0; anims.forEach(a => { a.currentTime = t; });
 }
-// Toute jauge de lecture qui apparaît (hors « C'est bien elle ? », animée par ctrLectAnime) part à l'heure de sa lecture
+window.ctrLectAnime = () => lectAnime(document.querySelector('.ctr-qui-grand .ctr-jauge > span'), CTR.rec); // « C'est bien elle ? » (redresse.js)
+// Toute autre jauge de lecture qui apparaît part à l'heure de sa lecture
 new MutationObserver(() => {
   document.querySelectorAll('.lect-scan .ctr-jauge > span:not([data-ok])').forEach(g => lectAnime(g, scanState));
 }).observe(document.documentElement, { childList: true, subtree: true });
@@ -2721,7 +2527,7 @@ async function ctrReconnait(file, R) {
   if (CTR.rec !== R) return;
   // Carte reconnue pour de bon : plus de « C'est bien elle ? Oui / Non » (17/12/2026, test avec 6 profils) ; « Ce n'est pas elle ? » reste sous son nom
   const st = typeof scanState !== 'undefined' ? scanState : null, x = st && st.sure && st.results && st.results[0];
-  if (x && x.key && !CTR.key) { const av = CTR.type; CTR.key = x.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; ctrAdapteType(av); }
+  if (x && x.key && !CTR.key) { const av = CTR.type; CTR.key = x.key; CTR.ref = null; CTR.recCle = true; ctrAdapteType(av); }
   ctrExemplaireLu();
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
 }
@@ -2732,7 +2538,7 @@ function ctrQui(avantCalage) {
   const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || (!CTR.img && !avantCalage)) return '';
   const ph = `<img class="mc-art ctr-qui-ph" src="${esc(R.src || ctrSrc(CTR.img))}" alt="">`;
   const st = typeof scanState !== 'undefined' ? scanState : null;
-  if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b><div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div></div></div></div>`;
+  if (R.etat === 'lecture') return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<div class="stack" style="gap:8px;flex:1;min-width:0"><b>${F('Lecture de la carte…')}</b>${lectJauge()}</div></div></div>`;
   const res = (st && st.results ? st.results : []).filter(x => x && x.key).slice(0, 7), x = res[0];
   const tuile = y => `<button type="button" class="mc-tile" data-act="ctrqui" data-key="${esc(y.key)}"><span class="mc-art">${cimg(y)}</span><b>${esc(cardName(y))}</b><span class="small">${esc(setName(y.set))} · ${numScan(y)}</span></button>`;
   if (x && !R.non) return `<div class="panel ctr-qui${avantCalage ? ' ctr-qui-grand' : ''}"><div class="mc-row">${ph}<span class="mc-art">${cimg(x)}</span><div class="stack" style="gap:3px;min-width:0"><b>${esc(cardName(x))}</b><span class="small">${esc(setName(x.set))} · ${numScan(x)}</span>
@@ -2753,41 +2559,33 @@ function vxCale() {
   const now = performance.now(); if (!VX_VU || !VX_T0 || now - VX_T0 > 6e5) VX_T0 = now;
   VX_VU = el; const t = now - VX_T0; if (t > 50) el.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = t; } catch (e) { /* animation finie */ } });
 }
-function viewCentrage(params) {
+// Carte donnée par l'adresse (#/centrage?carte=…) : la photo de la carte d'avant s'en va ; une photo encore sans carte prend celle-ci
+function ctrCarteAdresse(params) {
+  const key = params.get('carte') || ''; if (!key || key === CTR.key) return;
+  if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; CTR.key = key;
+}
+const ctrLignes = () => (CTR.L || []).map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
+const ctrPage = (h, fini) => `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
+  <div class="pad stack${fini ? ' ctr-fini' : ''}" style="gap:12px">${h}</div>${tabs('')}`;
+/* #/centrage, sauf le réglage des traits et le résultat du Scanner (centrage-verifier.js) : la question « C'est bien elle ? », la mesure
+   validée de « Mesurer le centrage », la photo à prendre, et « Analyser la carte » en mode analyser. */
+function viewCentrage() {
   if (CTR.rec && CTR.rec.debut && !CTR.rec.sans && CTR.mode !== 'analyser') { const q = window.ctrDemandeEcran(); if (q) return q; } // photo choisie : la suite tout de suite
-  const key = params.get('carte') || ''; if (key && key !== CTR.key) { if (CTR.key) ctrRepart(); CTR.first = false; CTR.lang = ''; } if (key) CTR.key = key;
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
-  const lines = CTR.L ? CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('') : '';
-  if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res, okd, lines);
-  if (CTR.mode === 'analyser') return viewAnalyser(c, sc, res, okd, lines);
-  const avant = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // avant la première photo : la photo, rien d'autre
-  if (avant) requestAnimationFrame(vxCale);
-  const demande = !avant && !c && !sc && CTR.rec && !CTR.rec.sans && CTR.side === 'recto' && !!CTR.img; // « C'est bien elle ? » : seule à l'écran
+  if (ctrCourt(res, okd)) return viewCentrageCourt(c, sc, res, okd, ctrLignes());
+  if (CTR.mode === 'analyser') return viewAnalyser(c, sc, res, okd, ctrLignes());
+  const question = ctrQui(); if (question) return ctrPage(question); // seule à l'écran
+  const aucune = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // pas encore de photo : la photo, rien d'autre
+  const nom = c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : '';
+  const faces = aucune || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`;
   // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026, Jérémie : « l'image est en dessous du résultat »)
-  const image = okd && res && !res.bad && window.ctrImageResultat ? ctrImageResultat(true) : '';
-  return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div>
-  <div class="pad stack${demande ? ' ctr-demande' : ''}${image ? ' ctr-fini' : ''}" style="gap:12px">
-    ${image ? image + '<div class="stack" style="gap:12px">' : ''}
-    ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    ${avant || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
-    ${avant ? '' : ctrQui()}
-    ${avant || (okd && res && !res.bad) || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
-    ${CTR.img ? '' : ctrNavIntegre()}
-    ${okd && res && !res.bad ? '' : `<div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label>
-</div>`}
-    ${CTR.img ? '' : `<div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`}
-    ${CTR.img ? `${res && !res.bad ? ctrCourbeBloc() : ''}${res && !res.bad && !okd ? `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
-      <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
-      <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
-      <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>${c && CTR.recCle && !CTR.typeVoir && CTR.side === 'recto' ? `<button type="button" class="linkbtn small" data-act="ctrtypevoir" style="align-self:center">${F('Changer le type de bordure')}</button>` : ''}</div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${image ? '' : ctrJauges(res)}
-      ${ctrRef()}${ctrVerdict(true)}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</div>` : ''}
-    ${image ? '' : `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${ctrCourbeTrace()}${lines}</div></div>
-    <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>`}
-    ${okd && res && !res.bad ? '' : ctrTools(okd)}
-    ${res && !res.bad && !okd ? `<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>` : ''}
-` : ''}
-  ${image ? '</div>' : ''}</div>${tabs('')}`;
+  if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}
+    <div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrRef()}${ctrReserves()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div></div>`, true);
+  if (aucune) requestAnimationFrame(vxCale);
+  return ctrPage(`${nom}${faces}${aucune || (CTR.rec && !CTR.rec.sans) ? '' : ctrType()}${ctrNavIntegre()}
+    <div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
+    <div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`);
 }
 /* Deux parcours (validés par Jérémie le 28/11/2026, maquette apercus/mesurer-ou-analyser) :
    « Mesurer le centrage » (#/centrage, gratuit, sans compte) et « Analyser la carte » (#/analyse : recto, verso, puis la
@@ -2822,32 +2620,14 @@ function ctrComment() {
   const ec = CTR.type === 'ecard';
   return `<details class="ctr-seuils ctr-comment"${ec ? ' open' : ''}><summary>${F('Comment le centrage est calculé')}</summary><p class="small">${F('On mesure la bordure de chaque côté, entre le bord de la carte (trait blanc) et le cadre de l’illustration (trait vert). Puis on compare gauche et droite, haut et bas : 50/50, c’est parfaitement centré ; 60/40, un côté a une bordure plus large.')}</p>${ec ? `<p class="small"><b>${F('e-Card / cristal')}</b> · ${F('Sur ces cartes, le cadre est décalé exprès : on compare le haut à la droite et la gauche au bas, comme les sociétés de gradation.')}</p>` : ''}</details>`;
 }
-// Fin de l'écran du centrage dans le parcours du Scanner (Jérémie, 30/11/2026) : partager le centrage, ou lancer l'analyse
-function ctrSuiteScan(other, manque) {
-  const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
-  const etape = manque ? `<div class="ctr-etape"><div><b>${F(other === 'verso' ? 'Mesure aussi le verso' : 'Mesure aussi le recto')}</b><span class="small">${F('Les sociétés notent le centrage sur les deux faces.')}</span></div><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
-  const ana = ok ? `<button class="btn primary" data-act="ctrscanana">✦ ${F('Lancer l’analyse')}</button>` : `<button class="btn primary" data-act="ctrcompte">✦ ${F('Lancer l’analyse')}</button>`;
-  return `${etape}<div class="ctr-suite"><div class="ctr-suite-t">${F('Et maintenant ?')}</div>
-    <div class="ctr-fin"><div class="ctr-fin-l"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div><div class="ctr-fin-l">${sauveBtn()}<span class="small">${F(me || membre() ? 'À retrouver dans « Mes analyses ».' : 'Dans « Mes analyses », avec un compte gratuit.')}</span></div>
-    <div class="ctr-fin-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>${ctrCaseGraders()}</div>
-  <div class="row ctr-res-liens"><button class="linkbtn" data-act="ctredit">${F('Ajuster le centrage')}</button></div>`;
-}
 function ctrSuite2() {
   const other = CTR.side === 'recto' ? 'verso' : 'recto', o = CTR.faces[other], ro = o && o.L && CTR.okd.has(o.img) && ctrResult(o.L, other);
   const k = CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '';
-  // Parcours du Scanner : l'autre face seulement si sa photo a été prise
-  if (CTR.scan) return ctrSuiteScan(other, !!(o && o.img) && (!ro || ro.bad));
   const manque = !ro || ro.bad;
-  const etape = manque ? `<div class="ctr-etape ctr-etape-l"><b>${F('Les deux faces comptent')}</b><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
+  const etape = manque ? `<div class="ctr-etape ctr-etape-l"><b>${F('Les deux faces comptent')}</b><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer l’arrière' : 'Mesurer l’avant')}</button></div>` : '';
   const choix = `${agTuile()}<a class="ctr-choix" href="#/analyse${k}"><b>${F('Analyse complète')}</b><span class="small">${F('Coins, bords, surface')}</span><span class="ctr-choix-go" aria-hidden="true">›</span></a>`;
   return `${etape}<div class="ctr-suite ctr-suite-l"><div class="ctr-suite-t">${F('Et maintenant ?')}</div><div class="ctr-choix-g${manque ? ' apres' : ''}">${choix}</div>${ctrCaseGraders()}</div>
   <div class="row ctr-res-liens"><button class="btn small" data-act="ctrshare">${icon('share', 16)} ${F('Partager')}</button>${sauveBtn(' small')}${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn small" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}<button class="linkbtn" data-act="ctredit">${F('Modifier les contours')}</button></div>`;
-}
-function ctrBascule(vers) {
-  const k = CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '';
-  return vers === 'analyser'
-    ? `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><a class="btn small" href="#/analyse${k}" style="flex:none">✦ ${F('Plutôt analyser toute la carte ?')}</a><span class="small" style="flex:1;min-width:140px">${F('Coins, bords, surface et note estimée.')}</span></div>`
-    : `<div class="stack" style="gap:6px;align-items:flex-start"><a class="btn small" href="#/centrage${k}" style="flex:none">${icon('ruler', 16)} ${F('Plutôt juste mesurer le centrage ?')}</a><span class="small">${F('Gratuit, sans compte.')}</span></div>`;
 }
 const ctrFaceOk = k => { const img = k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img; return !!(img && CTR.okd.has(img)); };
 // Changer de face comme si on touchait Recto / Verso (redresse.js écoute ce même bouton pour la photo à caler)
@@ -2870,29 +2650,28 @@ function viewAnalyser(c, sc, res, okd, lines) {
   const iaOk = window.CallItIA && CallItIA.ready(), compte = !me && !sessionGardee();
   const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null, ro = ctrFaceOk('recto'), vo = ctrFaceOk('verso');
   const step = (n, lab, on, done) => `<span class="rd-dot${on || done ? ' on' : ''}">${done ? '✓' : n}</span>${on ? `<b>${F(lab)}</b>` : `<span>${F(lab)}</span>`}`;
-  const etapes = `<div class="rd-step">${step(1, 'Recto', CTR.side === 'recto' && !(ro && vo), ro)}<span class="rd-sep"></span>${step(2, 'Verso', CTR.side === 'verso', vo)}<span class="rd-sep"></span>${step(3, 'Résultat', !!(r && (r.wait || r.err)), false)}</div>`;
+  const etapes = `<div class="rd-step">${step(1, 'Avant', CTR.side === 'recto' && !(ro && vo), ro)}<span class="rd-sep"></span>${step(2, 'Arrière', CTR.side === 'verso', vo)}<span class="rd-sep"></span>${step(3, 'Résultat', !!(r && (r.wait || r.err)), false)}</div>`;
   const v = CTR.side === 'verso';
-  const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo du verso' : 'Photo du recto')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
+  const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo de l’arrière' : 'Photo de l’avant')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   let corps;
   if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><div class="row" style="gap:10px 18px;flex-wrap:wrap"><button class="btn primary" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button></div><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
     : `<div class="note">${esc((window.CallItCredits && CallItCredits.raison()) || tr('L’analyse complète n’est pas disponible pour le moment.'))}</div>`;
-  else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'Recto cadré. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après le recto, on te demande le verso.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans le verso')}</button>` : ''}`;
+  else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'L’avant est cadré. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après l’avant, on te demande l’arrière.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans l’arrière')}</button>` : ''}`;
   else if (res && !res.bad && !okd) corps = `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>`;
-  else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo du recto' : 'Ajouter le verso')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
+  else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo de l’avant' : 'Ajouter l’arrière')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
   else corps = ctrIa() || (res && res.bad ? `<div class="note">${F('Reprends la photo : la carte n’est pas assez visible.')}</div>${photoBtns}` : '');
-  const photo = CTR.img ? `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
-    ${okd ? '' : `${ctrTools(okd)}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
+  const photo = CTR.img ? `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.asp ? ` style="aspect-ratio:${CTR.asp}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
+    ${okd ? '' : `${ctrTools()}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
     ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${etapes}
-    ${CTR.img && !r && res && !res.bad ? ctrCourbeBloc() : ''}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
+    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
     ${corps}
     ${photo}
-    ${r ? '' : ctrBascule('mesurer')}
+    ${r ? '' : `<div class="stack" style="gap:6px;align-items:flex-start"><a class="btn small" href="#/centrage${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}" style="flex:none">${icon('ruler', 16)} ${F('Plutôt juste mesurer le centrage ?')}</a><span class="small">${F('Gratuit, sans compte.')}</span></div>`}
   </div>${tabs('')}`;
 }
 // Bords et surface par l'IA (test : visible seulement quand l'IA est activée sur l'appareil)
@@ -3019,17 +2798,17 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   // Recto / Verso aussi dans le bloc Centrage (01/12/2026, Jérémie : après l'analyse, il ne trouvait pas comment retoucher
   // le centrage du verso ; le choix de la face n'était qu'en haut de la page)
   const faces = CTR.faces && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'] && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'].img
-    ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
+    ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
   const mes = faces + `<div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
-      ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${sauveBtn()}${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
-  const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
+      ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${sauveBtn()}${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
+  const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.asp ? ` style="aspect-ratio:${CTR.asp}"` : ''}><div class="ctr-wrap" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
-    ${ctrTools(okd)}<button class="linkbtn" data-act="ctredit" style="align-self:center">${F('Ajuster le centrage')}</button>`;
+    <div class="ctr-tools small" style="text-align:center">${F('Contours validés : les traits sont bloqués. Touche « Modifier les contours » pour les bouger.')}</div><button class="linkbtn" data-act="ctredit" style="align-self:center">${F('Ajuster le centrage')}</button>`;
   const autre = `${ctrType()}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
     ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
+    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
     ${ia}
     <div class="stack" style="gap:8px">
       ${/* Un seul « Centrage » : les chiffres, puis la photo avec ses traits à ajuster (Jérémie, 30/11/2026 : « Contours » et
@@ -3053,7 +2832,7 @@ function ctrIa() {
   if (j.visible === false) return `<div class="small">${F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.')}</div>`;
   // Défauts des deux faces lues (avant le 28/11/2026 : seulement la face affichée, et le pli du recto manquait vu du verso)
   const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean) : [];
-    return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Recto : {0}' : 'Verso : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
+    return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Avant : {0}' : 'Arrière : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
   const N = ctrNote(), tag = t => `<span class="ctr-tag ${t}">${F({ m: 'mesuré', e: 'estimé', v: 'à vérifier', c: 'corrigé par toi' }[t])}</span>`;
   /* Présentation validée par Jérémie le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
      la carte, un critère par ligne (le détail en touchant la ligne), les explications repliées dans « Comment c'est calculé ».
@@ -3062,11 +2841,11 @@ function ctrIa() {
   /* Les lignes, leurs mots et leurs couleurs sont celles de « Vérifier une annonce » (AE.cases, annonce-etat.js) : un seul compte rendu
      partout (29/12/2026, Jérémie). La phrase courte et les défauts entourés sont dans le détail de la ligne. */
   const AE = CallItAnnonceEtat, dn = ctrCentre10(agFace('recto'), agFace('verso')), partout = fx.some(x => x.j.raye_partout);
-  const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard })));
-  const rows = AE.cases(N.rows.map(([k, lab, sc, word, txt, t, plus]) => { const zk = k === 'ctr' ? [] : AE.zones(ctrFacesZ(fx), k), rien = k !== 'ctr' && sc >= 9 && !zk.length && !(k === 'surface' && partout);
+  const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard })));
+  const rows = AE.cases(N.rows.map(([k, lab, sc, word, txt, t]) => { const zk = k === 'ctr' ? [] : AE.zones(ctrFacesZ(fx), k), rien = k !== 'ctr' && sc >= 9 && !zk.length && !(k === 'surface' && partout);
     const mot = sc == null ? F(word) : k === 'ctr' ? ctr.mot : rien ? F('Rien de visible') : AE.mot(k, sc, zk, partout);
     const dit = PI.lignes[k] ? esc(PI.lignes[k].charAt(0).toUpperCase() + PI.lignes[k].slice(1)) : '', parDef = zk.some(z => z.q); // chaque défaut a sa phrase : la phrase de la ligne ne se répète pas
-    return { k, lab: F(lab), mot, cls: sc == null ? 'pv' : AE.teinte(sc), n: sc, det: k === 'ctr' && sc != null ? ctr.det : `${tag(t)}<span>${parDef || !txt || k === 'ctr' ? dit : esc(txt)}</span>${plus || ''}${ctrZooms(zk, (z, i) => `data-act="ctrzv" data-k="${k}" data-i="${i}"`)}` }; }));
+    return { k, lab: F(lab), mot, cls: sc == null ? 'pv' : AE.teinte(sc), n: sc, det: k === 'ctr' ? ctr.det : `${tag(t)}<span>${parDef || !txt ? dit : esc(txt)}</span>${ctrZooms(zk, (z, i) => `data-act="ctrzv" data-k="${k}" data-i="${i}"`)}` }; }));
   // La note CallIt!, tirée des 4 notes par la même règle que pour une annonce ; la note PSA possible reste à côté
   const n4 = Object.fromEntries(N.rows.map(x => [x[0] === 'ctr' ? 'centrage' : x[0], x[2]])), nC0 = fx.length ? AE.finale(n4) : null, nC = nC0 == null ? null : Math.min(nC0, N.une ? CTR_UNE_FACE : 10);
   const cc = N.cond, ce = N.etat, ccl = cc ? (['MT', 'NM'].includes(ce.k2) ? 'gain' : ['EX', 'GD'].includes(ce.k2) ? 'mid' : 'loss') : '';
@@ -3129,32 +2908,31 @@ function ctrPsaInfo(N, fx) {
     const v = z && typeof z === 'object' ? Object.values(z).map(S2).filter(x => x && x !== 'net' && x !== 'cache') : [];
     return v.length && v.every(x => x === 'pointe' || (r.lev === 'tres_leger' && x === 'blanchi')) ? v.length : 0; };
   const nom = r => nbCoins(r) >= 3 ? F('de minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_QUOI[r.k] || {})[r.lev] || '');
-  const dit = r => F(r.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', nom(r), r.cap);
   const ctrR = agFace('recto'), ctrV = agFace('verso'), cs = [[ctrR, 'recto'], [ctrV, 'verso']].filter(x => x[0]).sort((a, b) => a[0].psa - b[0].psa)[0];
   const ecart = r => { const d = Math.max(Math.abs(r.lr - 50), Math.abs(r.tb - 50)); return `${50 + d}/${50 - d}`; };
-  const lignes = {}, court = r => (nbCoins(r) >= 3 ? F('Minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_COURT[r.k] || {})[r.lev] || '')) + (r.face === 'verso' ? ' ' + F('(verso)') : '');
-  if (cs) lignes.ctr = cs[0].psa >= 10 ? F('Bien centré ({0})', ecart(cs[0])) : ecart(cs[0]) + (cs[1] === 'verso' ? ' ' + F('(verso)') : '');
+  const lignes = {}, court = r => (nbCoins(r) >= 3 ? F('Minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_COURT[r.k] || {})[r.lev] || '')) + (r.face === 'verso' ? ' ' + F('(arrière)') : '');
+  if (cs) lignes.ctr = cs[0].psa >= 10 ? F('Bien centré ({0})', ecart(cs[0])) : ecart(cs[0]) + (cs[1] === 'verso' ? ' ' + F('(arrière)') : '');
   const co = pire('coins_niveau'), bo = pire('bords_niveau');
   /* « Aucun défaut relevé » seulement si la note du critère est 5/5 sur chaque face ; sinon le constat court de la face la moins
      bonne (14/12/2026 : surface « Aucun défaut relevé » mais 3–4/5 sur une vraie analyse) */
   const lu = k => { const f = fx.filter(({ j }) => +((j.notes || {})[k]) >= 1).sort((a, b) => a.j.notes[k] - b.j.notes[k])[0]; if (!f) return '';
     if (+f.j.notes[k] >= 5) return F('Aucun défaut relevé');
     const cl = ((f.j.courts || {})[UI] || (f.j.courts || {}).fr || {})[k], t = S2(cl) || S2(f.j[k]);
-    return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(verso)') : '') : F('Petite usure'); };
+    return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(arrière)') : '') : F('Petite usure'); };
   lignes.coins = co ? court(co) : lu('coins');
   lignes.bords = bo ? court(bo) : lu('bords');
   const su = [pire('degats'), pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
   const tD = (window.CallItPSA || {}).tacheDouteuse || (() => false);
   const ta = fx.map(({ j, face }) => ({ j, t: S2(j.taches), face, d: tD(j) })).find(x => (x.t === 'legere' && !x.d) || x.t === 'nette');
   const tCap = ta ? vote(ta.j, 'taches', ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
-  const sl = su.map(court); if (fx.some(({ j }) => j.mk === true)) sl.push(F(CTR_PSA_COURT.degats.ecriture)); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(verso)') : ''));
+  const sl = su.map(court); if (fx.some(({ j }) => j.mk === true)) sl.push(F(CTR_PSA_COURT.degats.ecriture)); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(arrière)') : ''));
   // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
   lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
     su[0] && { cap: su[0].cap, n: 'la surface', q: nom(su[0]), k: 'surface' }, ta && { cap: tCap, n: 'la surface', q: F('une tache'), k: 'surface' }].filter(x => x && x.cap < 10).sort((a, b) => a.cap - b.cap)[0];
   // Seul le centrage limite la note : la note au-dessus et le centrage qu'elle demande (28/12/2026, idée du rapport TAG)
   let mieux = null;
-  if (lim && lim.k === 'ctr' && N.by === 'ctr' && !cs[0].approx && !cs[0].courbe) { const i = cs[1] === 'verso' ? 2 : 1, w = cs[0].worst, sup = PSA_CTR.filter(x => x[0] > cs[0].psa && x[i] < w).pop(), seuil = sup && sup[i];
+  if (lim && lim.k === 'ctr' && N.by === 'ctr') { const i = cs[1] === 'verso' ? 2 : 1, w = cs[0].worst, sup = PSA_CTR.filter(x => x[0] > cs[0].psa && x[i] < w).pop(), seuil = sup && sup[i];
     if (seuil) mieux = { n: Math.max(...PSA_CTR.filter(x => x[i] === seuil).map(x => x[0])), r: `${seuil}/${100 - seuil}`, face: cs[1] }; }
   const poil = fx.flatMap(({ j }) => Array.isArray(j.traits_poil) ? j.traits_poil : [])[0];
   return { lignes, lim, mieux, poil: poil ? ou(+poil.x, +poil.y) : null };
@@ -3165,7 +2943,7 @@ function ctrGrader(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', PI = ctrPsaInfo(N, fx), ph = []; // le titre n'est plus à côté du chiffre (14/12/2026 : « trop gros sur deux lignes »)
   if (PI.lim) ph.push(F('Note maximale espérée PSA {0} : comme chez PSA, la note suit le pire défaut, ici {1} ({2}).', N.hi, F(PI.lim.n), PI.lim.q));
   else ph.push(F('Note maximale espérée : PSA {0}.', N.hi));
-  if (PI.mieux) ph.push(F(PI.mieux.face === 'verso' ? 'Pour un {0}, il faudrait {1} au verso.' : 'Pour un {0}, il faudrait {1} au recto.', PI.mieux.n, PI.mieux.r));
+  if (PI.mieux) ph.push(F(PI.mieux.face === 'verso' ? 'Pour un {0}, il faudrait {1} à l’arrière.' : 'Pour un {0}, il faudrait {1} à l’avant.', PI.mieux.n, PI.mieux.r));
   if (fx.some(({ j }) => j && j.mk === true)) ph.push(F('Écriture ou encre : 2 notes de moins, PSA ajoute la mention MK.'));
   if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
   let doute = false;
@@ -3251,7 +3029,7 @@ function ctrCorrHero(N) {
   }
   // 22/12/2026 : photo trop petite pour une face analysée, dit en une ligne (ctrPetite)
   const pt = ctrIaFaces(true).map(x => x.face).filter(ctrPetite);
-  if (pt.length) app += `<div class="ctr-corr-l small">${F(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts')}</div>`;
+  if (pt.length) app += `<div class="ctr-corr-l small">${F(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo de l’arrière trop petite pour voir les petits défauts' : 'Photo de l’avant trop petite pour voir les petits défauts')}</div>`;
   return `${app}<button type="button" class="btn ctr-dv-open" data-act="ctrdefauts">${nb ? `${F('Vérifier les défauts')} <span class="ctr-dv-nb">${nb}</span>` : F('Ajouter un défaut')}</button>`;
 }
 /* Grande carte de l'analyse, sur ordinateur seulement (28/11/2026, idée de Jérémie) : la carte de l'écran d'attente, sur sa
@@ -3285,7 +3063,7 @@ function ctrActions(cond) {
   const L = [], ligne = (attrs, t, d, fin) => `<${attrs[0]} class="ctr-act" ${attrs[1]}><span class="ctr-act-t"><b>${t}</b>${d ? `<span class="small">${d}</span>` : ''}</span><span class="ctr-act-f" aria-hidden="true">${fin || '›'}</span></${attrs[0]}>`;
   if (window.CTR_COURT) L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
   // Une seule face analysée : proposer l'autre tout de suite (Jérémie, 20/12/2026 : « il m'a pas proposé de mettre le verso »)
-  { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter le verso' : 'Ajouter le recto'), F('Pour une note complète'))); }
+  { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter l’arrière' : 'Ajouter l’avant'), F('Pour une note complète'))); }
   const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
   if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
   { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), t = authCourt(c).map(x => F(x[0]));
@@ -3397,7 +3175,7 @@ const ctrPoids = (j, k) => (ctrDefaut(j, k) ? 2 : 0) + (Array.isArray((j || {}).
    (Coins, Bords, Surface), d'abord ceux de la face qui donne le texte de la ligne, puis dans l'ordre de l'IA, recto d'abord.
    Avant (28/11/2026) : les 6 premiers, recto d'abord ; sur le Gengar, le seul coin repéré (le 7e) ne se voyait nulle part.
    fs : [{ face, j, n }], n étant rendu avec chaque gros plan ; txtFace : la face qui donne le texte de chaque ligne. */
-function ctrZonesChoix(fs, txtFace, max) { // max : 2 gros plans par ligne sur l'image partagée, 4 à l'écran (15/12/2026)
+function ctrZonesChoix(fs, txtFace) { // 4 gros plans par ligne au plus (15/12/2026)
   const all = [];
   fs.forEach(({ face, j, n }) => (j && j.visible !== false && Array.isArray(j.zones) ? j.zones : []).forEach(z => {
     const x = +(z || {}).x, y = +(z || {}).y;
@@ -3405,7 +3183,7 @@ function ctrZonesChoix(fs, txtFace, max) { // max : 2 gros plans par ligne sur l
   }));
   // Seulement les défauts de la face qui donne le texte de la ligne : sinon la vignette montre autre chose que le texte
   // (Poussifeu du 28/11 : « rayure dans le ciel » au recto, vignette sur un coin du verso).
-  return ['coins', 'bords', 'surface'].flatMap(k => all.filter(z => z.k === k && (!txtFace[k] || z.face === txtFace[k])).slice(0, max || 2)).sort((a, b) => a.o - b.o);
+  return ['coins', 'bords', 'surface'].flatMap(k => all.filter(z => z.k === k && (!txtFace[k] || z.face === txtFace[k])).slice(0, 4)).sort((a, b) => a.o - b.o);
 }
 /* Défauts repérés en plus de ceux qui ont leur gros plan dans la ligne (30/11/2026, Tyranocif 8n4zd : carte très abîmée,
    coins et bords du recto repérés mais jamais écrits, la ligne ne reprenant que le texte du verso). La ligne dit alors
@@ -3432,14 +3210,12 @@ function ctrIaFaces(raw) {
 // Les faces lues, au format des défauts d'une annonce (AE.zones, annonce-etat.js)
 const ctrFacesZ = fx => ({ scan: true, faces: fx.map(x => ({ face: x.face, f: { url: x.img }, j: x.j })) });
 function ctrNote(raw) {
-  const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv), main = [rr, rv].find(r => r && !r.courbe);
+  const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv);
   const fx = ctrIaFaces(raw), ias = fx.map(x => x.j);
   const crit = k => { let best = null; fx.forEach(({ j, face }) => { const s = Math.round(+(j.notes || {})[k]), d = ctrPoids(j, k), cor = !!(j.corr && j.corr[k]); if (s >= 1 && s <= 5 && (!best || s < best.s || s === best.s && d > best.d)) best = { s, d, face, cor, propre: !cor && ctrPropre4(j, s, k), txt: String(((j.courts || {})[UI] || {})[k] || j[k] || '').trim() }; }); return best; };
   const rows = [];
   const n10 = ctrSur10(fx), dn = ctrCentre10(rr, rv);
-  if (main) { const ap = [rr, rv].find(r => r && r.approx); // face repérée courbée : la mesure reste, mais elle est dite approximative
-    rows.push(['ctr', 'Centrage', ap ? null : dn.n, ap ? 'Approximatif' : ctrMot('ctr', dn.n), (dn.n === 10 ? F('Centré au recto et au verso') : F(dn.dir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', F(dn.face), dn.txt)) + (ap ? '. ' + F(ap === rr ? 'Recto courbé : centrage approximatif' : 'Verso courbé : centrage approximatif') + '. ' + ctrCourbeTxt(ap.approx) : ''), ap ? 'v' : 'm', ap ? ctrCourbeMini(ap.img, ap.L) : '']); }
-  else if (rr || rv) rows.push(['ctr', 'Centrage', null, 'Non compté', F('Carte courbée : centrage approximatif'), 'v']); // centrage ignoré (carte courbée)
+  if (dn) rows.push(['ctr', 'Centrage', dn.n, ctrMot('ctr', dn.n), dn.n === 10 ? F('Centré à l’avant et à l’arrière') : F(dn.dir === 'lr' ? 'Décalé en largeur à l’{0} ({1})' : 'Décalé en hauteur à l’{0} ({1})', F(dn.face === 'recto' ? 'avant' : 'arrière'), dn.txt), 'm']);
   ['coins', 'bords', 'surface'].forEach(k => { const r = crit(k), lab = { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k];
     rows.push(r ? [k, lab, n10[k], F(ctrMot(k, n10[k])), (r.s === 5 || r.propre) && !r.cor ? F('Rien de détecté, à vérifier sous d’autres angles') : r.txt, r.cor ? 'c' : 'e'] : [k, lab, null, 'À vérifier', '', 'v']); });
   // Écriture ou encre sur une face (mention MK) : 2 notes de moins pour la carte entière, donc aussi sur l'autre face (20/12/2026)
@@ -3452,7 +3228,7 @@ function ctrNote(raw) {
   const une = !(rr && rv) && ias.length < 2; if (une && hi > CTR_UNE_FACE) { hi = CTR_UNE_FACE; lo = Math.min(lo, hi); by = 'face'; }
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
-  const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace, 4).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, cas: z.cas, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
+  const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, cas: z.cas, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
   rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
@@ -3496,8 +3272,7 @@ function ctrType() {
    puis « Trait suivant ». Une fois les contours validés, les traits sont bloqués : « Modifier les contours » les débloque. */
 const CTR_ORDER = [0, 3, 4, 7, 1, 2, 5, 6]; // les 4 bords, puis les 4 traits du cadre
 const ctrNext = i => CTR_ORDER[(CTR_ORDER.indexOf(i) + 1) % CTR_ORDER.length];
-function ctrTools(okd) {
-  if (okd) return `<div class="ctr-tools small" style="text-align:center">${F('Contours validés : les traits sont bloqués. Touche « Modifier les contours » pour les bouger.')}</div>`;
+function ctrTools() {
   const v = CTR.sel < 4;
   const arrow = d => `<button class="btn ctr-arrow" data-act="ctrnudge" data-v="${d}" aria-label="${F(v ? (d < 0 ? 'Vers la gauche' : 'Vers la droite') : (d < 0 ? 'Vers le haut' : 'Vers le bas'))}"><b>${v ? (d < 0 ? '←' : '→') : (d < 0 ? '↑' : '↓')}</b><small>${F(v ? (d < 0 ? 'gauche' : 'droite') : (d < 0 ? 'haut' : 'bas'))}</small></button>`;
   return `<div class="ctr-tools stack" style="gap:10px"><div class="ctr-pick"><div class="ctr-pick-mid">${ctrCross(CTR.sel)}<b style="font-size:var(--t-m)">${F(CTR_NAMES[CTR.sel])}</b></div></div>
@@ -3553,16 +3328,6 @@ const bgsCentrage = (f, v) => (BGS_CTR.find(([, a, b]) => (f == null || f <= a +
 const PCA_CTR = [60, 75];
 const CTR_TOL = 1;
 function ctrGrades(rr, rv) {
-  /* Carte courbée (05/12, Jérémie : « une carte courbée ne peut pas être PSA 10, mais elle peut en avoir les mesures du centrage ») :
-     les mesures restent, mais aucune note de 10 n'est possible (PSA et CGC 9 au mieux, BGS 9,5, pas de Black Label ni de Pristine). */
-  const courbe = [rr, rv].some(r => r && (r.approx || r.courbe)) || ['recto', 'verso'].some(f => { const im = CTR.faces && CTR.faces[f] && CTR.faces[f].img; return im && (ctrCourbeDe(im) || ctrCourbeIgn(im)); }) || !!(CTR.img && (ctrCourbeDe(CTR.img) || ctrCourbeIgn(CTR.img)));
-  // Carte courbée, centrage « ignoré » par la personne : cette face ne limite plus la note (elle reste affichée comme non comptée)
-  if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
-  const G = ctrGrades0(rr, rv);
-  if (courbe) { G.courbe = true; G.psa = Math.min(G.psa, 9); if (G.cgc) G.cgc = Math.min(G.cgc, 9); if (G.tag) G.tag = Math.min(G.tag, 9); if (G.pca) G.pca = 0; if (G.bgs) G.bgs = Math.min(G.bgs, 9.5); if (G.bl) G.bl = 'courbe'; G.pr = null; }
-  return G;
-}
-function ctrGrades0(rr, rv) {
   const dims = r => { const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb); return [Math.min(a, b), Math.max(a, b)]; };
   const f = rr && dims(rr), bw = rv ? dims(rv)[1] : null;
   const G = { psa: Math.min(rr ? rr.psa : 10, rv ? rv.psa : 10), bgs: null, bl: null, cgc: null, tag: null, pca: null, pr: null, fw: f ? `${f[1]}/${100 - f[1]}` : '', bw: bw ? `${bw}/${100 - bw}` : '' };
@@ -3576,35 +3341,29 @@ function ctrGrades0(rr, rv) {
   G.pr = G.cgc === 10 ? (f[1] <= 50 + CTR_TOL ? 'oui' : f[1] <= 50 + CTR_TOL + 1 ? 'limite' : null) : null;
   return G;
 }
-// Gauche / Droite et Haut / Bas (28/12/2026, Jérémie : « présentés un peu autrement ») : le point penche du côté où penche le cadre,
-// la zone verte est celle du 10 chez PSA (55/45 au recto, 75/25 au verso)
-function ctrJauges(res) {
-  const v = CTR.side === 'verso', z = v ? 25 : 5, w = v ? 45 : 20, ap = ctrCourbeIgn(CTR.img) ? '≈ ' : '';
-  return `<div class="ctr-jg">${[[res.labs[0], res.lr], [res.labs[1], res.tb]].map(([t, x]) => `<span class="small">${F(t)}</span><span class="ctr-jg-l" aria-hidden="true"><i style="width:${z / w * 100}%"></i><b class="${Math.abs(x - 50) <= z ? 'ok' : ''}" style="left:${50 + Math.max(-w, Math.min(w, x - 50)) / w * 50}%"></b></span><b class="num">${ap}${x}/${100 - x}</b>`).join('')}</div>`;
+const ctrMotLimite = () => `<b class="ctr-mid">${F('limite')}</b>`;
+const ctrBlackLabel = G => G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 à l’avant.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 à l’avant dans les deux sens, ici {1}.', ctrMotLimite(), G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 à l’avant.') : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 à l’arrière.') : '';
+const ctrPristine = G => G.pr === 'oui' ? F('Pristine 10 possible : 50/50 à l’avant.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', ctrMotLimite()) : '';
+const ctrSansBord = () => F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.');
+// « Mesurer le centrage » : les notes sont sur l'image, dessous ne vient que ce qu'elle ne dit pas
+function ctrReserves() {
+  const rr = agFace('recto'), rv = agFace('verso'), G = ctrGrades(rr, rv);
+  const notes = [ctrBlackLabel(G), ctrPristine(G), rr ? '' : F('Mesure l’avant pour la note.'), rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? ctrSansBord() : ''].filter(Boolean);
+  return `<div class="ctr-notes">${notes.map(x => `<div class="small">${x}</div>`).join('')}</div>`;
 }
-function ctrVerdict(court) { // court : « Mesurer le centrage », les quatre notes sur une ligne ; la cote est en haut, avec la carte
-  let rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
-  const crb = [rr, rv].filter(r => r && r.courbe).length, crbTxt = `<div class="row small" style="gap:8px;flex-wrap:wrap;align-items:center"><span class="chip" style="pointer-events:none">≈ ${F('Carte courbée : non compté')}</span><button class="linkbtn small" data-act="ctrcourbecompte">${F('Le compter')}</button></div>`;
-  if (crb && !(rr && !rr.courbe) && !(rv && !rv.courbe)) return crbTxt;
-  if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
-  const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`, mid = `<b class="ctr-mid">${F('limite')}</b>`;
-  const head = rr && rv ? F('Recto et verso') : rr ? F('Recto seulement') : F('Verso seulement');
+function ctrVerdict() {
+  const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
+  const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`;
+  const head = rr && rv ? F('Avant et arrière') : rr ? F('L’avant seulement') : F('L’arrière seulement');
   const sub = t => t ? `<span></span><span class="small">${t}</span>` : '';
-  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto.') : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso.') : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
-  const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
-  const noFront = F('Mesure le recto pour la note.');
-  if (court) {
-    const t = (nom, x, ok, bas) => `<span><span class="small">${nom}</span><b class="${ok ? 'gain' : bas ? 'loss' : ''}">${x}</b></span>`, moins = x => '&lt;&nbsp;' + n(x);
-    const notes = [bl, pr, rr ? '' : noFront, rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
-    return `${crb ? crbTxt : ''}<div class="ctr-notes"><div class="small">${F('Note au mieux')} · ${head}</div><div class="ctr-notes-l">${t('PSA', G.psa, G.psa >= 9, G.psa <= 7)}${G.bgs == null ? '' : t('BGS', G.bgs ? n(G.bgs) : moins(8), G.bgs >= 9.5)}${G.cgc == null ? '' : t('CGC', G.cgc || moins(9), G.cgc >= 9)}${G.tag == null ? '' : t('TAG', G.tag ? n(G.tag) : moins(8.5), G.tag >= 9)}</div>${notes.map(x => `<div class="small">${x}</div>`).join('')}</div>`;
-  }
-  return `${crb ? crbTxt : ''}<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
+  const noFront = F('Mesure l’avant pour la note.');
+  return `<div class="ctr-verdict"><div class="small" style="grid-column:1/-1">${head}</div>
   <b>PSA</b><span>${F('{0} au mieux', `<b class="${G.psa >= 9 ? 'gain' : G.psa <= 7 ? 'loss' : ''}">${G.psa}</b>`)}</span>
-  <b>BGS</b><span>${G.bgs == null ? noFront : G.bgs ? F('sous-note centrage {0}', b(n(G.bgs), G.bgs >= 9.5)) : F('sous-note centrage : moins de 8')}</span>${sub(bl)}
-  <b>CGC</b><span>${G.cgc == null ? noFront : G.cgc === 10 ? F('{0} Gem Mint au mieux', b('10', true)) : G.cgc === 9 ? F('{0} au mieux', b('9', true)) : F('moins de 9')}</span>${sub(pr)}
+  <b>BGS</b><span>${G.bgs == null ? noFront : G.bgs ? F('sous-note centrage {0}', b(n(G.bgs), G.bgs >= 9.5)) : F('sous-note centrage : moins de 8')}</span>${sub(ctrBlackLabel(G))}
+  <b>CGC</b><span>${G.cgc == null ? noFront : G.cgc === 10 ? F('{0} Gem Mint au mieux', b('10', true)) : G.cgc === 9 ? F('{0} au mieux', b('9', true)) : F('moins de 9')}</span>${sub(ctrPristine(G))}
   <b>TAG</b><span>${G.tag == null ? noFront : G.tag === 10 ? F('{0} Gem Mint au mieux', b('10', true)) : G.tag ? F('{0} au mieux', b(n(G.tag), G.tag >= 9)) : F('moins de {0}', n(8.5))}</span>
   ${(() => { const c = CTR.key && BYKEY.get(CTR.key), q = ctrCote(c); return q ? `<b>${F('Cote')}</b><span><b>${ownMoney(q.u)}</b> ${F(q.estim ? 'estimation, non gradée' : 'non gradée')} <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ''; })()}
-  ${CTR.type === 'full' && rr ? `<div class="small" style="grid-column:1/-1">${F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.')}</div>` : ''}</div>`;
+  ${CTR.type === 'full' && rr ? `<div class="small" style="grid-column:1/-1">${ctrSansBord()}</div>` : ''}</div>`;
 }
 
 /* Centrage gardé avec la carte de ma collection : à chaque « Valider les contours », la mesure va sur l'exemplaire
@@ -3625,11 +3384,9 @@ const ctrDbDel = id => ctrDbDo('readwrite', st => st.delete(id));
 /* L'exemplaire qui reçoit la mesure : celui qu'on a ajouté ou rouvert pendant ce scan, sinon le plus récent de cette carte
    qui n'a PAS encore de centrage. Un exemplaire déjà mesuré n'est jamais remplacé sans le demander (revue du 23/12/2026 :
    mesurer le double d'un ami remplaçait le centrage, les photos et l'analyse de sa propre carte). force : « Remplacer ». */
-function ctrExemplaire(c, vide) {
-  if (!c) return null;
+function ctrExemplaire(c) {
   const moi = CTR.itemId && collection.find(x => x.id === CTR.itemId && x.key === c.key); if (moi) return moi;
-  const tous = [...collection].reverse().filter(x => x.key === c.key);
-  return vide ? tous.find(x => !x.ctr) || null : tous[0] || null;
+  return [...collection].reverse().find(x => x.key === c.key && !x.ctr) || null;
 }
 // La note de l'analyse complète reste sur l'exemplaire (28/12/2026) : le slab CallIt! de la vitrine l'écrit si la carte n'est pas gradée
 function ctrNoteGarde() {
@@ -3639,7 +3396,7 @@ function ctrNoteGarde() {
 }
 function ctrGarde() {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c) return;
-  const it = ctrExemplaire(c, true); if (!it) return;
+  const it = ctrExemplaire(c); if (!it) return;
   CTR.itemId = it.id;
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   const G = ctrGrades(rr, rv);
@@ -3791,7 +3548,7 @@ async function ctrVueRemplir(box, it) {
   let rec = null; try { rec = await ctrDbGet(it.id); } catch (e) {}
   if (!rec || !box.isConnected) return;
   const on = !(it.ctr && it.ctr.traits === false);
-  box.innerHTML = `<div class="ctr-vues">${['recto', 'verso'].filter(k => rec[k]).map(k => `<figure>${ctrVue(rec[k].img, rec[k].L, on)}<figcaption class="small">${esc(F(k === 'recto' ? 'Recto' : 'Verso'))}</figcaption></figure>`).join('')}</div>
+  box.innerHTML = `<div class="ctr-vues">${['recto', 'verso'].filter(k => rec[k]).map(k => `<figure>${ctrVue(rec[k].img, rec[k].L, on)}<figcaption class="small">${esc(F(k === 'recto' ? 'Avant' : 'Arrière'))}</figcaption></figure>`).join('')}</div>
   <div class="row ctr-vue-act"><label class="small"><input type="checkbox" data-ctrtraits="${esc(it.id)}" ${on ? 'checked' : ''}> ${esc(F('Afficher les traits'))}</label>${rec.ia ? `<button type="button" class="btn small" data-ctrouvrir="${esc(it.id)}" data-voir="1">${esc(F('Voir l’analyse'))}</button>` : ''}<button type="button" class="btn small" data-ctrouvrir="${esc(it.id)}">${esc(F('Modifier le centrage'))}</button></div>`;
 }
 document.addEventListener('change', e => {
@@ -3808,7 +3565,7 @@ document.addEventListener('click', e => {
 function ctrLigne(it) {
   const m = it && it.ctr; if (!m || (!m.r && !m.v)) return '';
   const p = a => a ? `${a[0]}/${100 - a[0]} · ${a[1]}/${100 - a[1]}` : '';
-  return [m.r ? F('recto {0}', p(m.r)) : '', m.v ? F('verso {0}', p(m.v)) : '', m.psa ? F('PSA {0} au mieux', m.psa) : ''].filter(Boolean).join(' · ');
+  return [m.r ? F('avant {0}', p(m.r)) : '', m.v ? F('arrière {0}', p(m.v)) : '', m.psa ? F('PSA {0} au mieux', m.psa) : ''].filter(Boolean).join(' · ');
 }
 
 /* Ton exemplaire (sur l'écran du centrage) : 1re édition et langue, pour l'image de partage et la cote.
@@ -4073,10 +3830,10 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const N = l.psa != null ? { hi: l.appli != null ? l.appli : l.psa, lo: l.appli != null ? l.appli : l.psa } : ctrNote();
   const draw = () => {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
-    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Verso' : 'Recto'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
+    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Arrière' : 'Avant'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
       ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
     // Corrections du centrage réunies par ressemblance (cloudflare/avis.js) : la plus fréquente d'abord
-    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Recto' : 'Verso'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
+    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Avant' : 'Arrière'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
       ${l.mes ? '' : `<div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b></div>
@@ -4279,9 +4036,9 @@ const ctrEtatNom = (e, lang, T) => e.k === e.k2 ? (lang === 'fr' ? `${CTR_COND_F
 const CTR_COND_FR = { MT: 'Neuve', NM: 'Proche du neuf', EX: 'Excellente', GD: 'Bonne', LP: 'Légèrement jouée', PL: 'Jouée', PO: 'Abîmée' };
 /* Les quatre notes sur 10, grille Beckett, comme « Vérifier une annonce » (27/12/2026, Jérémie : « c'est pas mieux qu'on ait le même
    système de notation sur le scan aussi ? »). Avant : des notes sur 5, avec une fourchette pour la surface. */
-// Centrage : la face qui donne la note la plus basse ; rien si aucune face ne compte (carte courbée)
+// Centrage : la face qui donne la note la plus basse ; rien si aucune face n'est mesurée
 function ctrCentre10(rr, rv) {
-  return [['recto', rr], ['verso', rv]].filter(([, r]) => r && !r.courbe).map(([face, r]) => {
+  return [['recto', rr], ['verso', rv]].filter(([, r]) => r).map(([face, r]) => {
     const a = Math.max(r.lr, 100 - r.lr), b = Math.max(r.tb, 100 - r.tb), w = Math.max(a, b), dir = a >= b ? 'lr' : 'tb';
     return { face, dir, txt: `${r[dir]}/${100 - r[dir]}`, n: CallItAnnonceEtat.entier(face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w)) };
   }).sort((x, y) => x.n - y.n)[0];
@@ -4370,7 +4127,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     }
     // « Recto  ↔ 49/51  ↕ 56/44 » : 16 px sous le bloc des photos (Jérémie, 30/12/2026 : « un peu proche du bloc »)
     let x = left + 2; const y = top + slotH + 57; g.textAlign = 'left';
-    g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Recto' : 'Verso'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
+    g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Avant' : 'Arrière'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
     [['↔', r.lr], ['↕', r.tb]].forEach(([ar, v]) => {
       g.fillStyle = muted; g.font = `600 26px ${sans}`; g.fillText(ar, x, y); x += g.measureText(ar).width + 6;
       const t = `${v}/${100 - v}`, col = colOf(k, Math.max(v, 100 - v)); g.font = `700 23px ${sans}`; const tw = g.measureText(t).width;
@@ -4382,7 +4139,7 @@ async function ctrShareImage(lang, rr, rv, link) {
 
   // Seuils
   {
-    const segs = [[T('Seuils recto :'), muted], ['50/50', 'pill'], [' ' + T('parfait'), ink], ['●', green], ['55/45 PSA 10', ink], ['●', amber], ['60/40 PSA 9', ink], ['●', brick], [T('au-delà'), ink], [T('au verso, 75/25 suffit pour un PSA 10'), muted, 'italic ']];
+    const segs = [[T('Seuils à l’avant :'), muted], ['50/50', 'pill'], [' ' + T('parfait'), ink], ['●', green], ['55/45 PSA 10', ink], ['●', amber], ['60/40 PSA 9', ink], ['●', brick], [T('au-delà'), ink], [T('à l’arrière, 75/25 suffit pour un PSA 10'), muted, 'italic ']];
     let fs = 18; const meas = () => segs.reduce((a, [t, col, st]) => { g.font = `${st || ''}${col === 'pill' ? 700 : 500} ${fs}px ${sans}`; return a + g.measureText(t).width + (col === 'pill' ? 14 : 0) + 12; }, -12);
     while (fs > 13 && meas() > W - 2 * P) fs--;
     let x = (W - meas()) / 2; const y = top + slotH + 90; g.textAlign = 'left';
@@ -4398,11 +4155,11 @@ async function ctrShareImage(lang, rr, rv, link) {
      cases, puis les gros plans des défauts. Notes, mots et couleurs viennent de CallItAnnonceEtat, comme à l'écran, dans la langue de l'image. */
   const AE = CallItAnnonceEtat, ias = ctrIaFaces(), N = ctrNote(), partout = ias.some(x => x.j.raye_partout), faceZ = ctrFacesZ(ias);
   const TON = { ok: green, mid: amber, loss: brick, pv: muted }, virg = n => n.toLocaleString(lang);
-  const n4 = Object.fromEntries(N.rows.map(x => [x[0], x[2]])), zs = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, AE.zones(faceZ, k, lang, (t, ...a) => T(t === 'Dos' ? 'Verso' : t, ...a))]));
+  const n4 = Object.fromEntries(N.rows.map(x => [x[0], x[2]])), zs = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, AE.zones(faceZ, k, lang, T)]));
   const nC0 = AE.finale({ centrage: n4.ctr, coins: n4.coins, bords: n4.bords, surface: n4.surface }), nC = nC0 == null ? null : Math.min(nC0, N.une ? CTR_UNE_FACE : 10);
-  const ctrM = [['recto', rr], ['verso', rv]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard }));
+  const ctrM = [['recto', rr], ['verso', rv]].filter(([, r]) => r).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard }));
   const cases = ['ctr', 'coins', 'bords', 'surface'].map(k => { const n = n4[k], l = zs[k] || [], lab = T({ ctr: 'Centrage', coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k]);
-    if (n == null) return { k, lab, n: null, ton: 'pv', mot: T(k !== 'ctr' ? 'À vérifier' : ctrM.length ? 'Approximatif' : 'Non compté') };
+    if (n == null) return { k, lab, n: null, ton: 'pv', mot: T(k !== 'ctr' ? 'À vérifier' : 'Non compté') };
     return { k, lab, n, ton: AE.teinte(n), mot: k === 'ctr' ? AE.centre(ctrM, T).mot : n >= 9 && !l.length && !(k === 'surface' && partout) ? T('Rien de visible') : AE.mot(k, n, l, partout, T) }; });
   /* Tous les défauts, avec les numéros de l'écran, sur la carte et en petites photos sous leur note (30/12/2026, Jérémie : « y a écrit
      13 défauts et 4 visibles », puis « plein de petites photos avec tous les défauts » dans des colonnes plus grandes). */
@@ -4429,12 +4186,16 @@ async function ctrShareImage(lang, rr, rv, link) {
     g.fillStyle = ink; g.font = `700 72px ${serif}`; const tn = virg(nC == null ? G : nC); g.fillText(tn, x, cm + 25); x += g.measureText(tn).width + 20;
     const [av, ap] = T('Note {0}', '\u0001').split('\u0001'); let xx = x; g.font = `700 26px ${sans}`;
     if (nC == null) g.fillText('PSA', xx, cm - 6); else { g.fillText(av, xx, cm - 6); xx += g.measureText(av).width; g.font = `700 27px ${serif}`; g.fillText('Call', xx, cm - 6); xx += g.measureText('Call').width; g.fillStyle = green; g.fillText('It!', xx, cm - 6); if (ap) { xx += g.measureText('It!').width; g.fillStyle = ink; g.font = `700 26px ${sans}`; g.fillText(ap, xx, cm - 6); } }
-    g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G), X2 - 12 - x), x, cm + 26);
-    const sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '), xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
-    if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; let y = sous ? cm - 6 : cm + 8, q = xd;
+    g.fillStyle = muted; { const tm = N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G); let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(tm).width > X2 - 12 - x && fs-- > 17); g.fillText(fit(tm, X2 - 12 - x), x, cm + 26); }
+    let sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '); const xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
+    if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; const deux = e.k !== e.k2; let y = sous || deux ? cm - 6 : cm + 8, q = xd;
       g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('État'), q, y); q += g.measureText(T('État')).width + 10;
-      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; const ne = ctrEtatNom(e, lang, T); let fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(ne).width > xd + wd - q && fs-- > 17); g.fillText(fit(ne, xd + wd - q), q, y); }
-    if (sous) { g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(sous, wd), xd, cm + 26); }
+      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; let ne = ctrEtatNom(e, lang, T), fs = 22; const tient = (t, l) => { fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(t).width > l && fs-- > 17); return fs >= 17; }, l1 = xd + wd - q;
+      // Trop long (« Quasi nuova (Near Mint) ») : le code dit déjà l'état en anglais. Entre deux états, les noms passent dessous, s'ils tiennent avec les défauts
+      if (!deux && !tient(ne, l1)) ne = ne.replace(/ \([^)]*\)$/, '');
+      if (!deux) { tient(ne, l1); g.fillText(fit(ne, l1), q, y); }
+      else { const bas2 = [ne, sous].filter(Boolean).join(' · '); if (tient(bas2, wd)) sous = bas2; else if (!sous) sous = ne; } }
+    if (sous) { let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(sous).width > wd && fs-- > 16); g.fillStyle = muted; g.fillText(fit(sous, wd), xd, cm + 26); }
     if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Cote'), q, y); q += g.measureText(T('Cote')).width + 10;
       g.fillStyle = ink; let fs = 26; do g.font = `700 ${fs}px ${serif}`; while (g.measureText(cote).width > xc + wc - q && fs-- > 16); g.fillText(cote, q, y);
       const quand = T('en état {0}, le {1}', N.etat.code, new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })); fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(quand).width > wc && fs-- > 16); g.fillStyle = muted; g.fillText(quand, xc, cm + 26); }
@@ -4448,25 +4209,28 @@ async function ctrShareImage(lang, rr, rv, link) {
     else g.stroke(new Path2D({ ray: 'M-5 4L3-6M-1 6L6-2', pli: 'M-6 3L-2-3L2 3L6-3', degat: 'M0-6V1M0 5V5.1' }[ty]));
     g.restore(); };
   // Les quatre colonnes : la note, le mot, puis les défauts en petites photos ; celle du centrage, plus étroite, dessine les deux faces
-  { const ec = 12, w0 = 164, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 148, hv = h2 - 148 - 14; let x = P;
+  { const ec = 12, w0 = 224, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 148, hv = h2 - 148 - 14; let x = P;
     cases.forEach(c => { const w = c.k === 'ctr' ? w0 : w3, cx = x + w / 2; bloc(x, yk, w, h2);
       g.font = `600 22px ${sans}`; const wl = g.measureText(c.lab).width, x0 = cx - (wl + 34) / 2; ctrPictoDraw(g, c.k, x0, yk + 13, 26, ink); g.textAlign = 'left'; g.fillStyle = ink; g.fillText(c.lab, x0 + 34, yk + 34);
       g.textAlign = 'center'; g.fillStyle = TON[c.ton]; g.font = `700 54px ${serif}`; g.fillText(c.n == null ? '–' : virg(c.n), cx, yk + 90);
       let fs = 21; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(c.mot).width > w - 24 && fs-- > 16); g.fillText(fit(c.mot, w - 24), cx, yk + 122);
       const l = marks.filter(m => m.z.k === c.k);
-      if (c.k === 'ctr' && ctrM.length) { /* Deux petites cartes dessinées (30/12/2026, Jérémie : « indiquer de quel côté les bords sont plus lourds ») :
-          le côté le plus large est épais et coloré selon les seuils, avec sa part à côté. Dessin seulement : l'épaisseur ne suit pas la mesure. */
-        const nb = ctrM.length, e = 12, hr = (hv - (nb - 1) * e) / nb, hc = Math.min(nb > 1 ? 72 : 104, hr - 22), wc = Math.round(hc * 63 / 88), ax = cx - (wc + 12 + 50) / 2;
-        ctrM.forEach((m, q) => { const yr = yv + q * (hr + e), b = yr + 24, a = Math.round(ax);
-          g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 17px ${sans}`; g.fillText(fit(T(m.face === 'recto' ? 'Recto' : 'Verso'), w - 24), cx, yr + 14);
+      if (c.k === 'ctr' && ctrM.length) { /* Une petite carte par face, la part de chaque bord écrite à sa place (31/12/2026, Jérémie : les flèches et le « = »
+          ne se comprenaient pas, « on comprend pas que c'est haut bas et droite gauche »). Le côté le plus large est épais et coloré selon les seuils.
+          Dessin seulement : l'épaisseur ne suit pas la mesure. */
+        const nb = ctrM.length, pas = (w - 12) / nb, hc = nb > 1 ? 64 : 84, wc = Math.round(hc * 63 / 88), b = Math.round(yv + 20 + (hv - 20 - hc) / 2), f = 4, F2 = 10;
+        ctrM.forEach((m, q) => { const xm = x + 6 + pas * (q + .5), a = Math.round(xm - wc / 2);
+          g.textAlign = 'center'; g.fillStyle = ink; let ff = 18; do g.font = `600 ${ff}px ${sans}`; while (g.measureText(T(m.face === 'recto' ? 'Avant' : 'Arrière')).width > pas - 6 && ff-- > 14); g.fillText(T(m.face === 'recto' ? 'Avant' : 'Arrière'), xm, b - 42);
           // e-Card : le haut se compare à la droite, la gauche au bas
-          const cotes = (m.ec ? [['h', 'd', m.lr], ['g', 'b', m.tb]] : [['g', 'd', m.lr], ['h', 'b', m.tb]]).map(([p, r, v]) => { const t = Math.max(v, 100 - v), cl = colOf(m.face, t); return { c: v > 50 ? p : v < 50 ? r : '', t, col: cl === 'pill' ? green : cl }; });
-          g.save(); rr2(a, b, wc, hc, 5); g.fillStyle = '#e6e6e2'; g.fill(); g.clip(); const f = 4, F2 = 10, ep = k => cotes.some(z => z.c === k) ? F2 : f;
-          cotes.forEach(z => { if (!z.c) return; g.fillStyle = z.col; if (z.c === 'g') g.fillRect(a, b, F2, hc); else if (z.c === 'd') g.fillRect(a + wc - F2, b, F2, hc); else if (z.c === 'h') g.fillRect(a, b, wc, F2); else g.fillRect(a, b + hc - F2, wc, F2); });
+          const V = m.ec ? { h: m.lr, d: 100 - m.lr, g: m.tb, b: 100 - m.tb } : { g: m.lr, d: 100 - m.lr, h: m.tb, b: 100 - m.tb }, ep = k => V[k] > 50 ? F2 : f;
+          const ton = v => { const cl = colOf(m.face, Math.max(v, 100 - v)); return cl === 'pill' ? green : cl; };
+          g.save(); rr2(a, b, wc, hc, 5); g.fillStyle = '#e6e6e2'; g.fill(); g.clip();
+          Object.entries({ g: [a, b, F2, hc], d: [a + wc - F2, b, F2, hc], h: [a, b, wc, F2], b: [a, b + hc - F2, wc, F2] }).forEach(([k, r]) => { if (V[k] > 50) { g.fillStyle = ton(V[k]); g.fillRect(...r); } });
           g.restore(); g.fillStyle = '#ffffff'; rr2(a + ep('g'), b + ep('h'), wc - ep('g') - ep('d'), hc - ep('h') - ep('b'), 2); g.fill();
           g.strokeStyle = ink; g.lineWidth = 2; rr2(a, b, wc, hc, 5); g.stroke();
-          cotes.forEach((z, n) => { const y = b + hc / 2 + (n ? 17 : -17), xx = a + wc + 12; g.save(); g.translate(xx + 8, y); g.rotate({ g: Math.PI, d: 0, h: -Math.PI / 2, b: Math.PI / 2 }[z.c] || 0); g.strokeStyle = z.col; g.lineWidth = 2.5; g.lineCap = g.lineJoin = 'round';
-            g.stroke(new Path2D(z.c ? 'M-7 0H7M2-5L7 0L2 5' : 'M-6-3H6M-6 3H6')); g.restore(); g.textAlign = 'left'; g.fillStyle = z.col; g.font = `700 20px ${sans}`; g.fillText(String(z.t), xx + 24, y + 7); }); });
+          const police = k => { g.fillStyle = V[k] >= 50 ? ton(V[k]) : muted; g.font = `${V[k] >= 50 ? 700 : 500} 17px ${sans}`; };
+          g.textAlign = 'right'; police('g'); g.fillText(String(V.g), a - 4, b + hc / 2 + 6); g.textAlign = 'left'; police('d'); g.fillText(String(V.d), a + wc + 4, b + hc / 2 + 6);
+          g.textAlign = 'center'; police('h'); g.fillText(String(V.h), xm, b - 8); police('b'); g.fillText(String(V.b), xm, b + hc + 20); });
       } else if (l.length) { // jusqu'à 4 : deux par ligne ; jusqu'à 9 : trois par ligne ; au-delà, la dernière place dit combien il en reste
         const col = l.length > 4 ? 3 : Math.min(2, l.length), lig = Math.min(PLACES / 3, Math.ceil(l.length / col)), e = 8, ht = hv - 30, v = Math.floor(Math.min((w - 24 - (col - 1) * e) / col, (ht - (lig - 1) * e) / lig, 150)), place = col * lig, vus = vusDe[c.k];
         const pos = i => { const r = Math.floor(i / col), nb = Math.min(col, Math.min(l.length, place) - r * col); return [cx - (nb * v + (nb - 1) * e) / 2 + (i % col) * (v + e), yv + r * (v + e)]; };
@@ -4491,7 +4255,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 19px ${sans}`;
   // Corrigée par le propriétaire (defauts.js) : toujours dit, avec la note de l'appli (règle : jamais une correction présentée comme le résultat de l'appli)
   const NC0 = ctrNote().corr, NC = NC0 && NC0.reel ? NC0 : null;
-  const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', !rv ? T('Verso pas mesuré.') : !rr ? T('Recto pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
+  const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', !rv ? T('L’arrière n’est pas mesuré.') : !rr ? T('L’avant n’est pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
   const yf = Math.min(H - 26, by2 + bh + (NC ? 72 : 44));
   if (NC) { g.font = `600 20px ${sans}`; g.fillStyle = amber; g.fillText(fit('✎ ' + T('Corrigée par le propriétaire, note de l’appli : {0}', NC.lo < NC.hi ? `${NC.hi} (${T('plutôt {0} à {1}', NC.lo, NC.hi)})` : NC.hi), W - 2 * P), W / 2, yf - 30); g.font = `500 19px ${sans}`; g.fillStyle = muted; }
   g.fillText(fit(fine, W - 2 * P), W / 2, yf);
@@ -4508,8 +4272,8 @@ function ctrPictoDraw(g, k, x, y, s, col) {
   g.restore();
 }
 function ctrBoth() {
-  const other = CTR.side === 'recto' ? 'verso' : 'recto', o = CTR.faces[other], ro = o && o.L && CTR.okd.has(o.img) && ctrResult(o.L, other), rc = ctrResult();
-  if (!ro || ro.bad) return `<button class="btn" data-act="ctrside" data-v="${other}" style="align-self:center">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button>`;
+  const other = CTR.side === 'recto' ? 'verso' : 'recto', o = CTR.faces[other], ro = o && o.L && CTR.okd.has(o.img) && ctrResult(o.L, other);
+  if (!ro || ro.bad) return `<button class="btn" data-act="ctrside" data-v="${other}" style="align-self:center">${F(other === 'verso' ? 'Mesurer l’arrière' : 'Mesurer l’avant')}</button>`;
   return '';
 }
 /* « À grader ? » : après les contours validés. Le centrage donne la note la plus haute possible ; on la met en face
@@ -4609,13 +4373,13 @@ function agWhere(p) {
 function agFace(side) {
   const f = side === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[side] || {};
   if (!f.img || !f.L || !CTR.okd.has(f.img)) return null;
-  const r = ctrResult(f.L, side); ctrCourbeLance(f.img, f.L, side); return r && !r.bad ? (ctrCourbeIgn(f.img) ? { ...r, courbe: true, psa: Math.min(r.psa, 9) } : ctrCourbeDe(f.img) ? { ...r, psa: Math.min(r.psa, 9), approx: ctrCourbeDe(f.img), img: f.img, L: f.L } : r) : null;
+  const r = ctrResult(f.L, side); return r && !r.bad ? r : null;
 }
 // Bordures pas symétriques par design (cartes cristal, certaines holo) : la comparaison avec l'image officielle corrige la mesure
 function agRef(c) {
   if (!c) return '';
   const R = CTR.ref && CTR.ref.key === CTR.key ? CTR.ref : null;
-  if (R && R.on && R.sh) return `<div class="small">${F('Recto comparé à l’image officielle de la carte.')}</div>`;
+  if (R && R.on && R.sh) return `<div class="small">${F('L’avant est comparé à l’image officielle de la carte.')}</div>`;
   if (R && R.wait) return `<div class="small">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.err) return `<div class="small">${F('Image officielle indisponible pour cette carte.')}</div>`;
   return ''; // bouton « Comparer à l'image officielle » retiré le 28/12/2026 (Jérémie), comme sur « Mesurer le centrage »
@@ -4698,8 +4462,8 @@ function agCalc() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
   // Bordure holo ou sans bordure : recto pas symétrique par design. Sans comparaison à l'image officielle, sa mesure
   // n'est qu'une indication et ne limite pas la note ; le verso fait foi.
-  const uneven = CTR.type === 'full', rrOk = rr && !rr.courbe && (!uneven || rr.ref) ? rr : null, rvOk = rv && !rv.courbe ? rv : null;
-  const psaCtr = Math.min(rrOk ? rrOk.psa : 10, rvOk ? rvOk.psa : 10), p = c ? agPrix(c) : sc ? sc.p : null;
+  const uneven = CTR.type === 'full', rrOk = rr && (!uneven || rr.ref) ? rr : null;
+  const psaCtr = Math.min(rrOk ? rrOk.psa : 10, rv ? rv.psa : 10), p = c ? agPrix(c) : sc ? sc.p : null;
   const lu = ctrIaFaces().length > 0, N = lu ? ctrNote() : null, psa = N ? Math.min(psaCtr, N.hi) : psaCtr;
   const fee = gradeFee(p), ed1 = !!(c && CTR.first && (c.f & 2)), d = agEbay(c);
   const aff = agPrixNotes(d, ed1, c), seuil = agSeuil(d, ed1, p, c);
@@ -4712,8 +4476,7 @@ function agCalc() {
   const pMin = p != null ? gradePrixMin(p) : null;
   let verdict, why, cls;
   if (!rr && !rv && !N) return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, vide: true };
-  if (!rrOk && !rvOk && !N && (rr || rv || {}).courbe) { verdict = 'À confirmer'; why = F('Carte courbée : le centrage n’est pas compté. Refais la photo avec la carte dans un toploader ou sous une vitre.'); cls = 'mid'; }
-  else if (!rrOk && !rvOk && !N) { verdict = 'À confirmer'; why = F('Les bordures du recto de cette carte ne sont pas égales : mesure le verso pour une note fiable.'); cls = 'mid'; }
+  if (!rrOk && !rv && !N) { verdict = 'À confirmer'; why = F('Les bordures de l’avant de cette carte ne sont pas égales : mesure l’arrière pour une note fiable.'); cls = 'mid'; }
   else if (gainN != null && gainN <= 0) { verdict = 'Plutôt non'; why = F('En PSA {0}, elle se vend environ {1} sur eBay : moins que sa cote ({2}) plus la gradation ({3}).', psa, eur(gv ?? aff[g0]), eurC(p), eurR(frais ?? f0)); cls = 'no'; }
   else if (trop) { verdict = 'Plutôt non'; why = F('En PSA {0}, tu gagnerais seulement environ {1}, frais compris.', psa, eur(gainN)); cls = 'no'; }
   else if (gain != null && !N) { verdict = 'À confirmer'; why = F('En PSA {0}, elle rapporterait environ {1} de plus que sans note, frais compris. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa, eur(gain)); cls = 'mid'; }
@@ -4742,7 +4505,7 @@ function viewAGrader() {
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null, rr = agFace('recto'), rv = agFace('verso');
   const top = `<div class="top top-start">${backBtn()}<h1 class="title">${F('À grader ?')}</h1></div>`;
   if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
-  const A = agCalc(), { uneven, rrOk, psa, p, fee, verdict, why, cls } = A;
+  const A = agCalc(), { uneven, rrOk, psa, p, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
   const q = c ? (PKM ? (cardName(c, 'en') || cardName(c)) + ' ' + numLabel(c) : ebayNomJeu(c)) : sc ? sc.q : '';
   const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
@@ -4757,11 +4520,11 @@ function viewAGrader() {
     : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
     ${rrOk || rv ? `<span class="ag-pill">${F('Note visée : PSA {0} au mieux', psa)}</span>` : ''}
-    <div class="ag-lines">${ligne(F('Recto') + (rr && !rrOk ? ' · ' + F('indication') : '') + frLab(rr), rr && fr(rr), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="recto"')}
-    ${ligne(F('Verso'), rv && fr(rv), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="verso"')}
+    <div class="ag-lines">${ligne(F('Avant') + (rr && !rrOk ? ' · ' + F('indication') : '') + frLab(rr), rr && fr(rr), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="recto"')}
+    ${ligne(F('Arrière'), rv && fr(rv), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="verso"')}
     ${ligne(F('Coins, bords et surface'), A.N && F('PSA {0} au mieux', A.N.hi), 'Vérifier', `href="#/scanner${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}"`)}</div>
     <div class="ag-why">${why}</div></div>
-  ${(uneven || CTR.type === 'ecard') && rr ? `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Le verso compte beaucoup ici')}</b><div class="small">${F('Sur ce type de carte, les bordures du recto ne sont pas égales par design. Le verso, avec sa bordure bleue identique sur toutes les cartes, donne la mesure la plus fiable du centrage.')}</div>${uneven ? agRef(c) : ''}</div>` : ''}
+  ${(uneven || CTR.type === 'ecard') && rr ? `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('L’arrière compte beaucoup ici')}</b><div class="small">${F('Sur ce type de carte, les bordures de l’avant ne sont pas égales par design. L’arrière, avec sa bordure bleue identique sur toutes les cartes, donne la mesure la plus fiable du centrage.')}</div>${uneven ? agRef(c) : ''}</div>` : ''}
   <div class="stack" style="gap:8px">${c || sc ? ctrPli('agprix', F('Prix selon la note'), prix.length ? eur(Math.min(...prix)) + (prix.length > 1 ? ' – ' + eur(Math.max(...prix)) : '') : '', `<div>
     ${sc ? row(F(sc.how === 'moi' ? 'Sans note (ma valeur)' : 'Sans note (prix payé)'), p != null ? eur(p) : '—', false) : row(F('Sans note (cote Cardmarket)'), eurC(p), false)}
     ${[...new Set([...Object.keys(A.aff).map(Number), ...(agRecente(c) ? [] : [8]), 9, 10, Math.min(10, psa)])].sort((a, b) => a - b).map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.aff[g] != null ? eur(A.aff[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}
@@ -4793,12 +4556,6 @@ function ctrLoupe() {
   lp.style.backgroundSize = `${ww * Z}px ${wh * Z}px`;
   lp.style.backgroundPosition = `${lw / 2 - x / 100 * ww * Z}px ${lh / 2 - y / 100 * wh * Z}px`;
   lp.className = 'ctr-loupe ' + (v ? 'v' : 'h') + (i % 4 === 0 || i % 4 === 3 ? ' out' : ' in');
-}
-function ctrLoad(file) {
-  const r = new FileReader(), fail = () => toast(F('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.'));
-  r.onerror = fail;
-  r.onload = () => { const img = new Image(); img.onerror = fail; img.onload = () => { CTR.img = r.result; CTR.asp = img.naturalWidth / img.naturalHeight; try { CTR.L = ctrDetect(img); } catch (e) { CTR.L = [3, 8, 92, 97, 3, 8, 92, 97]; } CTR.sel = 0; render(); }; img.src = r.result; };
-  r.readAsDataURL(file);
 }
 // Glisser un trait : on prend le trait le plus proche du doigt, dans le bon sens
 // Photo du centrage : un doigt déplace le trait le plus proche, deux doigts zooment et déplacent la photo
@@ -4833,14 +4590,12 @@ document.addEventListener('touchstart', e => {
 }, { passive: false });
 document.addEventListener('touchmove', e => {
   if (!e.cancelable || !CTR.L) return;
-  if ((ctrDrag && (ctrDrag.armed || ctrDrag.pris)) || ((ctrPinch || window.CTR_FIGE) && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
+  if ((ctrDrag && (ctrDrag.armed || ctrDrag.pris)) || (ctrPinch && e.target.closest && e.target.closest('#ctrwrap'))) e.preventDefault();
 }, { passive: false });
 document.addEventListener('pointerdown', e => {
   const wrap = e.target.closest && e.target.closest('#ctrwrap'); if (!wrap || !CTR.L) return;
   const locked = CTR.okd.has(CTR.img); // contours validés : les traits ne bougent plus (« Modifier les contours » les débloque)
-  // Photo bloquée (bouton cadenas de « Vérifier le centrage », 07/12/2026) : au doigt, le trait le plus proche se prend tout de
-  // suite, comme à la souris ; la page ne défile pas depuis la photo (touch-action: none sur .vc-bloque)
-  const fige = !!(window.CTR_FIGE && wrap.closest('.vc-bloque')), touch = e.pointerType === 'touch' && !fige;
+  const touch = e.pointerType === 'touch';
   if (!locked && !touch) e.preventDefault(); CTRP.set(e.pointerId, [e.clientX, e.clientY]);
   if (CTRP.size === 2) {
     if (ctrDrag) { CTR.L[ctrDrag.i] = ctrDrag.v0; const el = wrap.querySelector(`[data-i="${ctrDrag.i}"]`); if (el) el.style[ctrDrag.i < 4 ? 'left' : 'top'] = ctrDrag.v0 + '%'; ctrDrag = null; wrap.classList.remove('ctr-bouge'); }
@@ -4853,7 +4608,7 @@ document.addEventListener('pointerdown', e => {
   // Au doigt : rien ne bouge encore ; le premier mouvement dit si on prend le trait ou si on fait défiler la page
   if (touch) { ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, tap: true, near: dist <= CTR_GRAB, pris: best > 3 && best === CTR.sel && dist <= CTR_PRISE, t0: e.timeStamp }; return; }
   // Photo agrandie, souris loin de tout trait : on la déplace (26/12/2026)
-  if ((CTR.zoom || 1) > 1.01 && dist > CTR_GRAB && !fige) { const sc = document.getElementById('ctrscroll'); ctrPan = { id: e.pointerId, x: e.clientX, y: e.clientY, s: [sc.scrollLeft, sc.scrollTop] }; wrap.classList.add('ctr-pan'); return; }
+  if ((CTR.zoom || 1) > 1.01 && dist > CTR_GRAB) { const sc = document.getElementById('ctrscroll'); ctrPan = { id: e.pointerId, x: e.clientX, y: e.clientY, s: [sc.scrollLeft, sc.scrollTop] }; wrap.classList.add('ctr-pan'); return; }
   CTR.sel = best; ctrDrag = { id: e.pointerId, i: best, v0: CTR.L[best], moved: false, x0: e.clientX, y0: e.clientY, armed: true };
   wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === best)); wrap.classList.add('ctr-bouge'); ctrLoupe();
 });
@@ -4872,7 +4627,7 @@ document.addEventListener('pointermove', e => {
   if (!ctrDrag || ctrDrag.id !== e.pointerId) return;
   if (ctrDrag.tap) {
     const dx = e.clientX - ctrDrag.x0, dy = e.clientY - ctrDrag.y0; if (Math.hypot(dx, dy) < 4) return;
-    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || window.CTR_LIBRE || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
+    const i = ctrDrag.i, take = ctrDrag.near && !ctrDrag.moved && (i < 4 ? Math.abs(dx) > Math.abs(dy) : ctrDrag.pris || e.timeStamp - ctrDrag.t0 >= CTR_HOLD);
     if (!take) { ctrDrag.moved = true; return; } // la page défile : le trait ne bouge pas
     ctrDrag.tap = false; ctrDrag.armed = true; CTR.sel = i;
     wrap.querySelectorAll('.ctr-line').forEach(el => el.classList.toggle('sel', +el.dataset.i === i)); wrap.classList.add('ctr-bouge'); ctrLoupe();
@@ -4922,50 +4677,6 @@ function authGuide(c) {
   <ol>${tips.map(([t, d]) => `<li><b>${esc(t)}</b><span>${esc(d.replace('{size}', size))}</span></li>`).join('')}</ol>
   <div class="small">Ces contrôles éliminent la plupart des contrefaçons, mais aucun n’est une garantie. Pour une carte de valeur, la gradation par une société reconnue reste la meilleure preuve.</div>${guideLinks([['fausse-carte', 'Reconnaître une fausse carte']])}</details></div>`;
 }
-/* Premier lancement : illustrations du jeu choisi. Pour les autres jeux : [nom anglais, numéro préféré] ;
-   sans numéro (ou s'il manque), la version la plus chère qui a une image. */
-const WELCOME_ART = {
-  mtg: [['Serra Angel', '39'], ['Black Lotus', '232'], ['Shivan Dragon', '174'], ['Lightning Bolt', '161'], ['Counterspell', '54']],
-  ygo: [['Dark Magician', 'LOB-005'], ['Dark Magician Girl', 'MFC-000'], ['Blue-Eyes White Dragon', 'LOB-001'], ['Exodia the Forbidden One', 'LOB-124'], ['Stardust Dragon']],
-  op: [['Nami', 'EB05-055 p3'], ['Monkey.D.Luffy', 'P-001 p2'], ['Roronoa Zoro', 'OP09-076 p2'], ['Shanks', 'OP01-120 p2'], ['Rocks.D.Xebec', 'OP17-039 p1']],
-  lor: [['Elsa - Snow Queen'], ['Mickey Mouse - Brave Little Prince', '242'], ['Mickey Mouse - Brave Little Tailor'], ['Maleficent - Monstrous Dragon'], ['Tinker Bell - Giant Fairy']],
-  fab: [['Dorinthea Ironsong'], ['Heart of Fyendal (Blue)'], ['Briar, Warden of Thorns'], ['Kano, Dracai of Aether'], ['Snatch (Red)']],
-  rb: [['Jinx - Loose Cannon'], ['Ahri - Nine-Tailed Fox (Signature)'], ['Yasuo - Unforgiven'], ['Teemo - Scout'], ["Kai'Sa - Survivor"]],
-  gun: [['Gundam', 'GD01-001'], ['Wing Gundam Zero'], ['Unicorn Gundam (Destroy Mode)'], ["Char's Gelgoog"], ['Strike Freedom Gundam']],
-  dg: [['Omnimon'], ['WarGreymon'], ['MetalGarurumon'], ['Agumon'], ['Imperialdramon Paladin Mode']]
-};
-// Ordre : [0] beauté, [1] investir et revendre (une carte qui vaut cher), [2] et [3] un peu des deux, [4] tournoi.
-// Tournoi : la carte phare du deck le plus joué du moment (data/meta, comme le visage Joueur), sinon la carte [4] ci-dessus.
-function welcomeArt() {
-  const W = PKM ? ['en:sv01:210', 'en:sv08.5:156', 'en:sv08.5:164', 'en:sv08.5:155', 'en:sv08.5:165'] : (WELCOME_ART[GAME] || []).map(([name, num]) => {
-    const cs = CARDS.filter(c => c.n.en === name && hasImg(c));
-    const pick = (num && cs.find(c => c.num === num && (GAME !== 'mtg' || ['lea', 'leb'].includes(c.set.id)))) || cs.sort((x, y) => (price(y) || 0) - (price(x) || 0))[0];
-    return pick ? pick.key : '';
-  });
-  const decks = ((META && META.decks) || []).slice().sort((a, b) => (b.n || 0) - (a.n || 0));
-  for (const d of decks) { const c = deckCard(d); if (c && hasImg(c) && !W.slice(0, 4).includes(c.key)) { if (!PKM || cardName(c) !== cardName(BYKEY.get(W[4]) || c)) W[4] = c.key; break; } }
-  return W;
-}
-/* Premier lancement */
-const PITCH = [['search', 'La vraie cote de tes cartes', 'Prix Cardmarket du jour, historique et versions, dans ta devise.'],
-  ['heart', 'Ta collection et tes envies', 'Ajoute une carte en deux gestes, suis sa valeur, note ce que tu cherches.'],
-  ['shield', 'Rien n’est gardé chez nous', 'Ta collection reste sur ton appareil. Pas d’adresse, pas de téléphone, pas de carte bancaire. La sauvegarde en ligne est une option.']];
-// Version courte (écran de bienvenue) : une ligne par point, pour voir le choix sans faire défiler
-const PITCH_SHORT = ['Prix Cardmarket du jour, dans ta devise.', 'Ajoute une carte en deux gestes.', 'Pas d’adresse, pas de téléphone, pas de carte bancaire.'];
-const PITCH0 = [PITCH[0], PITCH_SHORT[0]];
-// Cartes de sport : pas de cote Cardmarket, la valeur vient des ventes eBay (appelé à chaque changement de jeu)
-function pitchForGame() {
-  if (SPORT_ON) { PITCH[0] = ['search', 'La valeur de tes cartes', 'Les ventes réussies sur eBay pour chaque carte, dans ta devise.']; PITCH_SHORT[0] = 'Les ventes réussies sur eBay, dans ta devise.'; }
-  else { PITCH[0] = PITCH0[0]; PITCH_SHORT[0] = PITCH0[1]; }
-}
-pitchForGame();
-// Choix des langues : celles qu'on suit (avec −) et les autres à ajouter (avec +)
-function langPicker() {
-  const ex = excluded(), on = LANGS.filter(([c]) => !ex.has(c)), off = LANGS.filter(([c]) => ex.has(c));
-  return `<div class="chips wrap">${on.map(([c, n]) => `<button class="chip on lp-chip" data-act="lang" data-v="${c}" aria-label="${esc(F('Retirer {0}', tr(n)))}">${esc(n)} <span class="lp-pm">−</span></button>`).join('')}</div>
-  ${off.length ? `<div class="small" style="margin-top:2px">Ajouter une langue</div><div class="chips wrap">${off.map(([c, n]) => `<button class="chip lp-chip" data-act="lang" data-v="${c}" aria-label="${esc(F('Ajouter {0}', tr(n)))}"><span class="lp-pm">+</span> ${esc(n)}</button>`).join('')}</div>` : ''}`;
-}
-/* Premier lancement, étape 2 : pays (devise) et langues collectionnées */
 // Rubrique Guides du site (pages générées par outils/pages_seo.py), selon la langue de l'appli
 const GUIDES_DIR = { fr: 'fr/guides', it: 'it/guide', en: 'en/guides', de: 'de/ratgeber', es: 'es/guias' };
 // Guides placés là où ils servent (30/11/2026) : adresse d'un guide dans la langue de l'appli (même « id » que guides/<langue>/*.html).
@@ -4979,7 +4690,7 @@ const GUIDE_SLUG = {
 };
 function guideHref(id) {
   const s = GUIDE_SLUG[id] || {}, l = s[UI] ? UI : s.en ? 'en' : 'fr';
-  return s[l] ? `/${GUIDES_DIR[l]}/${s[l]}.html` : `/${GUIDES_DIR[UI] || 'fr/guides'}/`;
+  return surSite(s[l] ? `/${GUIDES_DIR[l]}/${s[l]}.html` : `/${GUIDES_DIR[UI] || 'fr/guides'}/`); // surSite : page vide dans l'appli téléphone (31/12/2026)
 }
 // Une ligne « Guides » avec un ou plusieurs liens [id, titre] (Pokémon seulement : les guides parlent de Pokémon)
 function guideLinks(list) {
@@ -4987,14 +4698,11 @@ function guideLinks(list) {
   return `<div class="guide-links small"><span class="guide-ic" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg></span><span>${F('Guide : {0}', list.map(([id, t]) => `<a href="${guideHref(id)}">${tr(t)}</a>`).join(' · '))}</span></div>`;
 }
 const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli" data-noi18n>${Object.entries(UI_LANGS).map(([c, n]) => `<option value="${c}" ${UI === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-/* Première ouverture (12/12/2026, demande de Jérémie, sur le modèle de l'accueil de l'appli PSA) : trois temps sur la
-   nébuleuse, un bouton vert par écran et « Passer » toujours visible.
+/* Première ouverture (12/12/2026, demande de Jérémie, sur le modèle de l'accueil de l'appli PSA) : deux écrans sur la
+   nébuleuse, un bouton vert par écran et « Passer » toujours visible, puis l'accueil (les préférés se règlent là-bas, l'import dans Ma collection).
    1. Bienvenue : ce qu'on peut faire dans CallIt! (plus de « Tu collectionnes pour quoi ? », un seul visage depuis le 11/12).
-   2. Tes jeux : un ou plusieurs (S.jeux), Sport compris (remis le 12/12/2026, Jérémie : « le sport arrive »).
-   3. Tes préférés : un écran par jeu choisi (revenus.js, window.CallItRevenus.intro), puis l'accueil. */
+   2. Tes jeux : un ou plusieurs (S.jeux). */
 let introStep = 0;
-const INTRO_ANIM = ((location.search.match(/[?&]anim=([ABCD0])/) || [])[1]) || 'D'; // D (choix de Jérémie, 12/12) : la question arrive en fondu, puis les réponses en courbe ; essais : ?anim=A/B/C, ?anim=0 = sans
-const introGames = () => { const j = Array.isArray(S.jeux) && S.jeux.length ? S.jeux : myGames(); return j.filter(k => GAMES[k] && (k !== 'pkm' || PKM)); };
 // Pictos dessinés pour l'intro (12/12/2026) : cartes en éventail, carte et ses bordures mesurées, partage, carte et loupe.
 // Le fond plein (#192b24 = vert à 14 % sur le fond sombre) cache ce qui passe derrière.
 const INTRO_ICO = {
@@ -5027,13 +4735,10 @@ function toggleWelcomeGame(k) {
 // Bienvenue dessinée sans attendre les cartes (première ouverture)
 function introDraw() { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; }
 function viewWelcome() {
-  // Dernier écran (14/12/2026, arrivee.js) : « Ta collection est déjà dans une autre appli ? »
-  // Deux écrans (17/12/2026) : Bienvenue, Tes jeux, puis l'accueil. Les préférés se règlent sur l'accueil, l'import dans Ma collection.
-  const arr = null, games = [], total = 2, step = Math.min(introStep, total - 1), ecArr = false;
-  const pts = `<div class="in-points" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i${i === step ? ' class="on"' : ''}></i>`).join('')}</div>`;
-  const last = step === total - 1, btn = ecArr ? arr.boutonsIntro() : `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
+  const last = introStep > 0, pts = `<div class="in-points" aria-hidden="true">${[!last, last].map(on => `<i${on ? ' class="on"' : ''}></i>`).join('')}</div>`;
+  const btn = `<button class="btn primary in-btn" data-act="${last ? 'wdone' : 'inext'}">${tr(last ? 'C\'est parti' : 'Suivant')}</button>`;
   let haut, corps;
-  if (step === 0) {
+  if (!last) {
     haut = `<div class="title" style="margin:0">${logo(26)}</div>${acctReady() ? `<button class="in-lien" data-act="wconnect">${icon('user', 16)}${tr('Me connecter')}</button>` : ''}`;
     corps = `<h1 class="in-h">${F('Bienvenue sur {0}', '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>')}</h1>
     <p class="in-sub">${tr('Ici, tu peux :')}</p>
@@ -5045,11 +4750,10 @@ function viewWelcome() {
     </div>`;
   } else {
     haut = `<button class="in-lien in-retour" data-act="iback" aria-label="${esc(tr('Retour'))}">${icon('back', 22)}</button><button class="in-lien" data-act="wdone">${tr('Passer')}</button>`;
-    corps = ecArr ? arr.etapeIntro() : step === 1 ? `<h1 class="in-h">${esc(tr('Tes jeux ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`
-      : (window.CallItRevenus && CallItRevenus.intro ? CallItRevenus.intro(games[step - 2]) : '');
+    corps = `<h1 class="in-h">${esc(tr('Tes jeux ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h1><p class="in-sub">${tr('Un ou plusieurs.')}</p>${welcomeGames()}`;
   }
-  return `<div class="intro"><div class="in-fond" aria-hidden="true" style="${INTRO_ANIM === 'B' ? `transform:scale(${(1 + .1 * step).toFixed(2)})` : ''}"></div><div class="in-ecran">
-  <div class="in-haut">${haut}</div><div class="in-corps${step > 1 ? ' in-corps-haut' : ''}">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
+  return `<div class="intro"><div class="in-fond" aria-hidden="true"></div><div class="in-ecran">
+  <div class="in-haut">${haut}</div><div class="in-corps">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
 
 // Cœur des envies : petit écrasement puis rebond quand la carte entre dans les envies (16/12/2026, règles d'animation)
@@ -5070,7 +4774,7 @@ function myGamesPanel() {
   const puce = ([k, x], on) => `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${esc(x.name)}</button>`;
   return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${miens.map(x => puce(x, true)).join('')}</div>${autres.length ? `<div class="mj-autres${mjOuvert ? ' ouvert' : ''}" id="mj-autres"${mjOuvert ? '' : ' inert'}><div><div class="mj" role="group" aria-label="${esc(F('Ajouter un jeu'))}">${autres.map(x => puce(x, false)).join('')}</div></div></div>` : ''}</div>`;
 }
-/* Accueil Galerie : l'artiste de la semaine, avec ses vraies cartes */
+/* Accueil : l'artiste de la semaine, avec ses vraies cartes */
 function weekNo() { const d = new Date(); const j = new Date(d.getFullYear(), 0, 1); return Math.floor((d - j) / 6048e5) + d.getFullYear() * 53; }
 let artistsCache = null;
 function topArtists() {
@@ -5156,17 +4860,14 @@ function homeSkeleton() {
   let top = homeTop();
   top = document.body.classList.contains('dw-right') ? top.replace('</div></div>\n', '</div>' + menu + '</div>\n') : top.replace('<div class="top home-top">', '<div class="top home-top">' + menu);
   // Mode Live est déjà dans la rangée du haut (homeRow) ; la vitrine garde sa place si j'ai des cartes
-  const first = G() && collection.length ? `<div class="pad vt-pad"><div class="sk sk-vt${(S.vitrine || {}).infos ? '' : ' sans'}"></div></div>` : '<div class="pad" style="padding-top:16px"><div class="sk sk-card"></div></div>';
+  const first = collection.length ? `<div class="pad vt-pad"><div class="sk sk-vt${(S.vitrine || {}).infos ? '' : ' sans'}"></div></div>` : '<div class="pad" style="padding-top:16px"><div class="sk sk-card"></div></div>';
   return `<div class="sk-page" aria-busy="true">${top}
   ${first}
   <div class="pad" style="padding-top:22px"><div class="sk sk-title"></div><div class="sk sk-card"></div></div>
   <div class="pad" style="padding-top:22px"><div class="sk sk-title"></div>${tiles(6)}</div>
   <p class="sr" role="status">${esc(F('Chargement des cartes {0}…', GI.name))}</p></div>${tabs('')}`;
 }
-function startCta() {
-  return `<a class="panel cta" href="#/recherche" data-act="gosearch"><div style="flex:1"><b style="font-size:var(--t-m)">Ajoute ta première carte</b><div class="small" style="margin-top:3px">Cherche-la, puis « Ajouter à ma collection ».</div></div><span class="cta-plus">+</span></a>`;
-}
-/* ---------- Accueil Galerie : ma vitrine (modèle d'écran du 27/11/2026) ----------
+/* ---------- Accueil : ma vitrine (modèle d'écran du 27/11/2026) ----------
    Mes 3 plus belles cartes encadrées au mur, un néon au-dessus (mêmes néons et écritures que la salle 3D).
    Par défaut les 3 plus chères ; le crayon ouvre « Ma vitrine » : les cartes, le néon, les cadres (9 formes, 6 matières, réglables
    ensemble ou un par un, le cadre néon de la couleur qu'on veut) et le mur (7 revêtements, 7 couleurs). La valeur de la collection
@@ -5388,7 +5089,6 @@ ${[['up', 'En hausse'], ['down', 'En baisse']].map(([k, l]) => `<button data-act
 // « Ma vitrine » (le crayon) : 4 onglets, les cartes (et la valeur dessous ou non), le néon (texte, couleur, écriture),
 // les cadres (les 3 ou un seul : forme, matière, couleur du cadre néon) et le mur (revêtement et couleur).
 // Chaque choix se voit tout de suite au mur ; « Enregistrer ma vitrine » le garde.
-const VT_CHECK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const VT_X = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const VT_TABS = [['cartes', 'Cartes'], ['neon', 'Néon'], ['cadre', 'Cadre'], ['mur', 'Mur']];
 let vtTab = 'cartes';
@@ -5411,7 +5111,7 @@ function openVitrine() {
   const swap = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
   const radio = (k, v, on, label, inner = '') => `role="radio" aria-checked="${on}" data-vt="${k}" data-v="${v}"${label ? ` aria-label="${label}" title="${label}"` : ''}>${inner}`;
   const pane = () => {
-    const picks = vtPicks(dr, items), hero = picks[1] || picks[0];
+    const picks = vtPicks(dr, items);
     if (vtTab === 'neon') {
       const txt = esc(dr.neon || 'CallIt!');
       return `<label class="mv-row"><b class="mv-lab">Texte</b><input class="mv-in" data-vt="neon" value="${esc(dr.neon)}" placeholder="CallIt!" maxlength="16" autocomplete="off" aria-label="Texte du néon"></label>
@@ -5541,7 +5241,7 @@ function viewGalerieHome() {
   const demi = h => h && `<div class="hb-d">${h}</div>`, large = h => h && `<div class="hb-l">${h}</div>`;
   const moities = [demi(vt), demi(demande ? pref : ''), demi(bouge && `<div class="panel hb-p">${bouge}</div>`),
     demi(PKM ? '' : `<div class="panel hb-p"><div class="sect"><h2 class="h2">Explorer</h2></div><div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div>`)].filter(Boolean);
-  const larges = [acctBanner(!!vt), pushSuggestBanner(), demande ? '' : pref, window.CallItStyle ? CallItStyle.bloc() : '', followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock(), pokeVogueBlock()].map(large).filter(Boolean).join('');
+  const larges = [acctBanner(), pushSuggestBanner(), demande ? '' : pref, window.CallItStyle ? CallItStyle.bloc() : '', followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock(), pokeVogueBlock()].map(large).filter(Boolean).join('');
   const perso = vt || demande; // ce qui est à la personne passe devant ; sinon l'artiste de la semaine ouvre le bas de page
   const debut = perso ? moities.splice(0, 2).join('') : '';
   if (moities.length % 2) moities.push(moities.pop().replace('class="hb-d"', 'class="hb-d hb-l"')); // jamais une moitié toute seule
@@ -5580,32 +5280,19 @@ function ownValue(it, c) {
 // Montant d'une ligne de la collection : sans centimes quand il tombe rond (305 €, 80 €), avec sinon (27,30 €, 1,50 €)
 const ownMoney = x => { const y = Math.round(x * 100) / 100, a = Math.abs(y); return money(y, null, a >= 1000 || (a >= 10 && Number.isInteger(y)) ? 0 : 2); };
 
-/* Accueil Marché : valeur de la collection et mouvements réels du guide Cardmarket */
+/* Valeur de la collection et mouvements réels du guide Cardmarket */
 // value : valeur estimée de tout ; paid : tout ce qui a été payé ; gain et base : plus-value et mise des seuls éléments dont on connaît
-// le prix payé ET la valeur (sinon une carte sans prix payé compterait comme un gain entier) ; noPaid : exemplaires sans prix payé
+// le prix payé ET la valeur (sinon une carte sans prix payé compterait comme un gain entier)
 function portfolio() {
-  let value = 0, paid = 0, gain = 0, base = 0, graded = 0, n = 0, noPaid = 0;
+  let value = 0, paid = 0, gain = 0, base = 0, n = 0;
   const add = (v, pd, q) => { if (v != null) value += v * q; if (pd != null) { paid += pd * q; if (v != null) { gain += (v - pd) * q; base += pd * q; } } };
   for (const it of collection) {
     const c = BYKEY.get(it.key); if (!c) continue;
     const q = it.qty || 1, e = ownValue(it, c); n += q;
-    if (e && e.how === 'paye') graded += q;
-    if (it.paid == null) noPaid += q;
     add(e ? e.u : null, toUser(ownPaid(it)), q);
   }
   for (const it of mesScelles()) { const x = SEALED ? SEALED.byId.get(it.pid) : null; add(x ? prixAff(sPrice(x)) : null, toUser(ownPaid(it)), it.qty || 1); }
-  return { value, paid, gain, base, graded, n, noPaid };
-}
-// Plus-value en clair : « +120 € · +15 % »
-const gainTxt = p => `${p.gain >= 0 ? '+' : ''}${money(p.gain)}${p.base ? ' · ' + (p.gain >= 0 ? '+' : '') + Math.round(p.gain / p.base * 100) + ' %' : ''}`;
-function spark() {
-  const h = load(PKM ? 'history' : 'history.' + GAME, {}); const pts = Object.entries(h).filter(p => /^\d{4}-\d\d-\d\d$/.test(p[0]) && isFinite(p[1])).sort((a, b) => a[0].localeCompare(b[0]));
-  if (pts.length < 2) return `<div class="small" style="padding:6px 0 0">L'historique de la valeur se construit à partir d'aujourd'hui, à chaque mise à jour des cotes.</div>`;
-  // Un point par jour noté, placé à sa date (deux relevés éloignés ne sont pas dessinés côte à côte)
-  const ts = pts.map(p => Date.parse(p[0])), t0 = ts[0], dt = ts[ts.length - 1] - t0 || 1;
-  const vs = pts.map(p => p[1]); const mn = Math.min(...vs), mx = Math.max(...vs), w = 350, hh = 56;
-  const d = vs.map((v, i) => `${((ts[i] - t0) / dt * w).toFixed(1)} ${(hh - 4 - (mx === mn ? 0.5 : (v - mn) / (mx - mn)) * (hh - 8)).toFixed(1)}`).join(' L');
-  return `<svg class="spark" viewBox="0 0 ${w} ${hh}" preserveAspectRatio="none" role="img" aria-label="Évolution de la valeur"><path d="M${d}" fill="none" stroke="var(--gain)" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+  return { value, paid, gain, base, n };
 }
 function recordHistory() {
   if (!DB || !collection.length) return;
@@ -5631,7 +5318,7 @@ function moy30(c) {
   const ch = evolDe(c); if (ch == null) return pf(c, 'trend') >= 1 && !c.pu ? null : a;
   const avant = pf(c, 'trend') / (1 + ch); return Math.max(a, avant) / Math.min(a, avant) <= 1.5 ? a : null;
 }
-let moversCache = null, moversAll = { up: false, down: false, top: false };
+let moversCache = null;
 function movers() {
   if (moversCache) return moversCache;
   const bonne = c => c.set.reg === 'en' && hasImg(c) && price(c) > 0;
@@ -5641,47 +5328,13 @@ function movers() {
   const voulues = new Set(EVOL ? [...EVOL.haut || [], ...EVOL.bas || []] : []), parCm = new Map();
   if (voulues.size) for (const c of CARDS) if (c.cm && voulues.has(c.cm) && !c.x && !c.al && !parCm.has(c.cm) && bonne(c)) parCm.set(c.cm, c);
   const liste = l => (l || []).map(cm => parCm.get(cm)).filter(c => c && evolSur(c) != null).slice(0, 20).map(c => [c, evolDe(c)]);
-  // Les 20 plus chères, seulement quand un écran les demande, en un seul passage (24/12/2026) : trier les 100 000 cartes Magic figeait un téléphone lent une demi-seconde
-  let chers = null;
-  const plusCheres = () => {
-    const top = [];
-    for (const c of CARDS) { if (!bonne(c)) continue; const v = price(c); if (top.length === 20 && !(v > top[19][1])) continue; let i = top.length; while (i && top[i - 1][1] < v) i--; top.splice(i, 0, [c, v]); if (top.length > 20) top.pop(); }
-    return top.map(([c]) => [c, evolSur(c)]);
-  };
-  moversCache = { up: liste(EVOL && EVOL.haut), down: liste(EVOL && EVOL.bas), get top() { return chers || (chers = plusCheres()); } };
+  moversCache = { up: liste(EVOL && EVOL.haut), down: liste(EVOL && EVOL.bas) };
   return moversCache;
 }
 function moverRow([c, d]) {
   return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
 }
-function moverList(k, title, sub) {
-  const m = movers()[k], all = moversAll[k];
-  if (!m.length) return '';
-  return `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">${title}</h2><span class="sub">${sub}</span></div>
-  <div class="list">${m.slice(0, all ? 20 : 5).map(moverRow).join('')}</div>
-  <div class="pad" style="margin-top:8px"><button class="btn small" data-act="mall" data-v="${k}">${all ? 'Voir moins' : 'Voir les 20'}</button></div>`;
-}
-function viewMarcheHome() {
-  const p = portfolio(); const I = indices();
-  const myBlock = p.n ? `<div class="pad" style="padding-top:18px"><a class="sub" href="#/collection" style="text-decoration:none">Valeur de ma collection ›</a>
-  <div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em;line-height:1.05">${moneyR(p.value)}</div>
-  ${p.base ? `<div style="font-size:var(--t-m);font-weight:600" class="${p.gain >= 0 ? 'gain' : 'loss'}">${F('{0} par rapport au prix payé', gainTxt(p))}</div>` : ''}
-  ${colExtra('alert')}${colExtra('spark') || spark()}</div>` : `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Mon portefeuille</h2></div><div class="pad">${startCta()}</div>`;
-  return `${homeTop()}
-  ${acctBanner()}${pushSuggestBanner()}
-  <div class="home-cols"><div class="col-a">${myBlock}
-  ${PKM ? `<div class="pad" style="margin-top:16px"><a class="panel row" href="#/indices" style="text-decoration:none"><div style="flex:1"><div class="small" style="font-weight:600">Indice Vintage 100</div><div class="num" style="font-weight:700;font-size:var(--t-l)">${eur(I.vint.v)} ${pct(I.vint.ch)}</div><div class="small">Les 100 cartes vintage de référence · aussi par set et par Pokémon</div></div><span style="transform:scaleX(-1);display:flex">${icon('back')}</span></a></div>` : ''}
-  <div class="pad" style="margin-top:14px"><div class="note">${SRC() === 'Cardmarket' ? F('Cotes : guide de prix public Cardmarket du {0}, toutes langues et tous états confondus.', fdate(priceDate())) : F('Cotes : {0} (États-Unis), converties en euros puis dans ta devise.', esc(SRC()))}</div></div></div>
-  <div class="col-b">${revExtra('home')}
-  ${PKM ? '' : newestSetBlock()}
-  ${moverList('up', 'En hausse', 'sur 30 jours, cartes assez vendues')}
-  ${moverList('down', 'En baisse', 'bonnes affaires possibles, sur 30 jours')}
-  ${pokeMarcheBlock()}
-  ${moverList('top', 'Les plus chères', 'cote ' + SRC())}
-  </div></div>
-  ${tabs('')}`;
-}
-/* Visage Joueur : decks du moment (data/meta/<jeu>.json : Limitless TCG pour Pokémon et One Piece, TopDeck.gg pour Magic, Yu-Gi-Oh! et Riftbound) */
+/* Decks du moment (data/meta/<jeu>.json : Limitless TCG pour Pokémon et One Piece, TopDeck.gg pour Magic, Yu-Gi-Oh! et Riftbound) */
 let META = null, metaLoading = false;
 const META_JEUX = new Set(['pkm', 'op', 'mtg', 'ygo', 'rb']); // jeux qui ont un fichier data/meta (pas de demande pour rien sinon)
 function loadMeta() {
@@ -5722,7 +5375,7 @@ function deckCard(d) {
 }
 const metaSrc = () => (META && META.source) || 'Limitless TCG';
 const metaCredit = () => `Données de tournois : <a href="${esc((META && META.sourceUrl) || 'https://play.limitlesstcg.com')}" target="_blank" rel="noopener">${esc(metaSrc())}</a>`;
-/* ---------- Mes decks (mode Joueur) : gardés sur l'appareil, sauvegardés avec le compte ---------- */
+/* ---------- Mes decks : gardés sur l'appareil, sauvegardés avec le compte ---------- */
 let myDecks = cleanList(load('decks', []), 'deck');   // [{id, name, list: [[nb, nom, code set, numéro, clé, p|t|e]], created}]
 const saveDecks = () => { save('decks', myDecks); syncSoon(); };
 const PART_OF = { pokemon: 'p', 'pokémon': 'p', trainer: 't', trainers: 't', dresseur: 't', dresseurs: 't', energy: 'e', 'énergie': 'e', 'énergies': 'e', energie: 'e', energies: 'e',
@@ -5735,7 +5388,7 @@ const PART_OF = { pokemon: 'p', 'pokémon': 'p', trainer: 't', trainers: 't', dr
 function setCodeMap() {
   const m = new Map(); if (!PKM) return m;
   for (const id in CODES_INT) m.set(CODES_INT[id], id);
-  for (const d of (META && META.decks) || []) for (const [, , code, num, key] of d.list || []) if (code && key) { const sid = key.split(':')[1]; if (!m.has(code.toUpperCase())) m.set(code.toUpperCase(), sid); }
+  for (const d of (META && META.decks) || []) for (const [, , code, , key] of d.list || []) if (code && key) { const sid = key.split(':')[1]; if (!m.has(code.toUpperCase())) m.set(code.toUpperCase(), sid); }
   return m;
 }
 let NAME_IDX = null;
@@ -5834,7 +5487,7 @@ function copyMetaDeck(id) {
   const nd = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), name: d.name, list: (d.list || []).map(x => x.slice(0, 6)), created: new Date().toISOString().slice(0, 10), from: d.id, game: GAME };
   myDecks.unshift(nd); saveDecks(); toast(F('Deck copié dans « Mes decks »')); location.hash = '#/mondeck/' + nd.id;
 }
-// Grille ou liste dans la recherche (11/12/2026) : ce qui restait du visage Marché, la liste, au choix de chacun
+// Grille ou liste dans la recherche (11/12/2026), au choix de chacun
 function vueSw() {
   const b = (k, l, d) => `<button type="button" data-act="vue" data-v="${k}" aria-label="${esc(F(l))}" aria-pressed="${(S.vue === 'liste') === (k === 'liste')}" class="${(S.vue === 'liste') === (k === 'liste') ? 'on' : ''}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${d}</svg></button>`;
   return `<div class="vue-sw" role="group" aria-label="${esc(F('Affichage des résultats'))}">${b('grille', 'Grille', '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>')}${b('liste', 'Liste', '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')}</div>`;
@@ -5855,8 +5508,7 @@ function decksDuMoment() {
   }
   return body;
 }
-function viewJoueurHome() { return `${homeTop()}${myDecksBlock()}${revExtra('home')}${decksDuMoment()}${tabs('')}`; }
-// Mes decks (11/12/2026) : l'ancien accueil Joueur, rangé dans Ma collection
+// Mes decks, dans Ma collection
 function viewDecks() { return `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colHaut()}${colTabs('decks')}${colLigne(myDecks.map(d => [d.game || 'pkm', 1]))}${myDecksBlock(true)}${decksDuMoment()}${tabs('collection')}`; }
 function viewDeck(id) {
   if (!META) { loadMeta(); return `<div class="top">${backBtn()}</div><div class="pad small">Chargement…</div>${tabs('')}`; }
@@ -6179,18 +5831,11 @@ const scanInput = () => `<input type="file" accept="image/*" capture="environmen
 const scanBtn = (cls = 'iconbtn', label = '') => `<label class="${cls}" for="scanfile" role="button" aria-label="Scanner une carte avec l’appareil photo" title="Scanner une carte">${icon('camera', label ? 18 : 20)}${label ? ' <span>' + esc(label) + '</span>' : ''}</label>${scanInput()}`;
 let ocrWorker = null;
 function loadScript(src) { return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
-// Barre de progression du scan photo. La 2e lecture se fait en plusieurs morceaux (part = [morceau, nombre]) : la barre avance d'un seul trait.
-function scanBar(p) {
-  if (!scanState || scanState.status !== 'lecture') return;
-  if (scanState.part) p = (scanState.part[0] + p) / scanState.part[1];
-  scanState.progress = p; const b = document.querySelector('.scan-bar > span'); if (b) b.style.transform = `scaleX(${Math.min(1, p)})`;
-}
 async function getOcr() {
   if (ocrWorker) return ocrWorker;
   if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
   const base = new URL('vendor/ocr/', location.href).href;
-  ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true,
-    logger: m => { if (m.status === 'recognizing text') scanBar(m.progress); } });
+  ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
   return ocrWorker;
 }
 /* Cartes japonaises. Le premier lecteur ne connaît que l'alphabet latin : sur une carte japonaise il lit le numéro (025/165),
@@ -6200,8 +5845,7 @@ let ocrJaP = null;
 const getOcrJa = () => ocrJaP || (ocrJaP = (async () => {
   if (!window.Tesseract) await loadScript('vendor/ocr/tesseract.min.js');
   const base = new URL('vendor/ocr/', location.href).href;
-  return Tesseract.createWorker('jpn', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true,
-    logger: m => { if (m.status === 'recognizing text') scanBar(m.progress); } });
+  return Tesseract.createWorker('jpn', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
 })().catch(e => { ocrJaP = null; throw e; }));
 // Nom japonais réduit à ce que la lecture distingue bien : sans espaces ni lettres latines (ex, V, VMAX), hiragana écrits en katakana,
 // sans ゛ ni ゜ (バ, パ et ハ comptent pareil), petits signes en grand (ィ = イ), et les signes que la lecture confond (ー/一, ロ/口, カ/力…).
@@ -6548,7 +6192,7 @@ async function scanCloser(file, st, base) {
   const fix = x => x.replace(/\b(\d{3})\s*[,.]\s*(\d{3})\b/g, '$1/$2');
   let text = '', ja = '', m = null;
   for (let i = 0; i < steps.length; i++) {
-    const [lang, psm, src] = steps[i]; st.part = [i, steps.length];
+    const [lang, psm, src] = steps[i];
     try {
       const w = lang === 'eng' ? await getOcr() : await jaP;
       await w.setParameters({ tessedit_pageseg_mode: psm });
@@ -6559,7 +6203,6 @@ async function scanCloser(file, st, base) {
     if (m.sure) break;
   }
   try { if (card) await (await getOcr()).setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {}
-  st.part = null;
   return { text: fix(text), ja, m };
 }
 /* Entonnoir, dernière étape (30/11/2026) : le dessin a trouvé la carte, mais la même illustration existe dans plusieurs éditions
@@ -7261,7 +6904,7 @@ function fuseBrut(m, im) {
       const autre = xs.find(([c]) => !meme(c)), grp = xs.filter(([c]) => meme(c)).map(([c]) => c);
       if (d0 <= CallItEmpreinte.SURE_MAX + 10 && (!autre || autre[1] - d0 >= FORT_ECART)) {
         const r = out([...grp, ...m.results, ...imC.slice(0, 6)], grp.length === 1, m.results[0] === c0 ? m.langs : []);
-        r.via = 'texte+dessin'; r.fortD = d0; return r;
+        r.via = 'texte+dessin'; return r;
       }
     }
   }
@@ -7454,7 +7097,7 @@ async function runScanLecture(file, run) {
     }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
-      run.step = 2; run.progress = 0; scanRend();
+      run.step = 2; scanRend();
       try {
         const more = await scanCloser(file, run, text), m2 = more.m;
         // Toujours pas sûre : les cartes de la 2e lecture d'abord, puis celles de la 1re (aucune n'est perdue)
@@ -8278,7 +7921,7 @@ function expiredBanner() {
   return `<div class="pad" style="padding-top:max(14px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))"><div class="banner"><div style="flex:1"><b>${F('Analyse ta carte gratuitement')}</b><div class="small">${F('Ce lien d’analyse a expiré : il dure 7 jours. Une photo suffit pour mesurer la tienne.')}</div></div><a class="btn small primary" href="#/centrage" data-act="expclose">${F('Analyser')}</a><button class="iconbtn" data-act="expclose" aria-label="${F('Fermer')}" style="width:32px;height:32px">✕</button></div></div>`;
 }
 // Bandeau : après la 1re carte, puis de nouveau à partir de 5 si on l'a fermé
-function acctBanner(short) {
+function acctBanner() {
   if (!acctReady() || me) return '';
   const n = collection.length + sealedCol.length, closedAt = load('bannerClosedAt', 0);
   if (n < 5 || (closedAt && closedAt >= 5 && n < 20)) return '';
@@ -8340,9 +7983,9 @@ if (!wish.folders.length) wish.folders.push({ id: 'f0', name: 'Mes envies' });
 const saveWish = () => { save('wish', wish); syncSoon(); };
 const wished = key => wish.items.find(x => x.key === key);
 let lastFolder = load('lastFolder', 'f0');
-function heartBtn(key, big) {
+function heartBtn(key) {
   const on = !!wished(key);
-  return `<span class="heart${on ? ' on' : ''}${big ? ' big' : ''}" role="button" tabindex="0" data-act="heart" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? 'Retirer de mes envies' : 'Ajouter à mes envies'}">${icon('heart', big ? 22 : 16)}</span>`;
+  return `<span class="heart${on ? ' on' : ''}" role="button" tabindex="0" data-act="heart" data-key="${esc(key)}" aria-pressed="${on}" aria-label="${on ? 'Retirer de mes envies' : 'Ajouter à mes envies'}">${icon('heart', 16)}</span>`;
 }
 function toggleWish(key, surPlace) {
   const it = wished(key);
@@ -8599,7 +8242,7 @@ function viewArtist(name) {
   ${list.length > artShown ? `<div class="pad" style="margin-top:14px"><button class="btn" data-act="artmore">${voirPlus(list.length - artShown, list.length, n => F('Voir plus ({0})', n))}</button></div>` : ''}
   <div style="height:20px"></div>${tabs('')}`;
 }
-/* Accueil Galerie : les cartes récentes des artistes suivis, celles que je n'ai pas */
+/* Accueil : les cartes récentes des artistes suivis, celles que je n'ai pas */
 function followedBlock() {
   if (!follows.length) return '';
   const idx = artistIndex(), mine = new Set(collection.map(it => it.key)), set = new Set();
@@ -8613,29 +8256,22 @@ function followedBlock() {
 // Carte de récompense absente de Cardmarket (Pikachu Illustrator…) : pas de cote, et les annonces eBay bon marché sont
 // des reproductions : pas de résumé des prix eBay, une seule mise en garde dans le bloc Prix (04/12/2026)
 const evRare = c => PKM && !!c.pr && !c.cm; // pr : carte de récompense (tournoi, concours), outils/evenements_promos.py
-function priceSection(c, inTab) {
+function priceSection(c) {
   if (evRare(c)) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note"><b>${tr('Attention aux reproductions')}</b><br>${tr('Les annonces bon marché de cette carte sont presque toujours des copies. Achète-la gradée, ou vérifie-la avant de payer.')}</div></div>`;
   if (!c.p || (PKM && !quote(c))) return `<div class="sect"><h2 class="h2">Prix</h2></div><div class="pad"><div class="note">${F(!PKM ? 'Pas encore de cote {0} pour cette impression.' : c.set.reg === 'ja' ? 'Pas encore de cote {0} pour cette carte (les cartes asiatiques sont moins suivies).' : 'Pas encore de cote {0} pour cette carte.', esc(SRCc(c)))}${c.cml ? ' ' + F('Sur Cardmarket, la version la moins chère de cette carte est à {0}.', eur(c.cml)) : ''}</div></div>`;
-  if (PKM) return coteSection(c);
   const low = pf(c, 'low'), trd = pf(c, 'trend'), a30 = moy30(c), a7 = pf(c, 'avg7'), a1 = pf(c, 'avg1'), holo = pf(c, 'trendHolo');
   const main = trd != null ? trd : low;
   const steps = [['Moy. 30 j', a30], ['Moy. 7 j', a7], ['Hier', a1], ['Aujourd’hui', trd]].filter(x => x[1] != null && x[1] > 0);
   const chart = steps.length >= 2 ? `<div class="steps">${steps.map(([l, v]) => `<div><div class="lab">${l}</div><div class="num">${eur(v)}</div></div>`).join('')}</div>` : '';
-  const delta = evolDe(c);
   return `<div class="sect between"><h2 class="h2">Prix</h2><span class="sub">${esc(SRCc(c))}${SRCc(c) === 'Cardmarket' ? ', ' + tr('toutes langues') : ' (' + tr('États-Unis') + ')'}</span></div>
   <div class="pad stack">
-    <div class="prices">${trd != null ? `<div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div>` : ''}<div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div>${inTab ? '' : `<div><div class="lab">Sur 30 jours</div><div class="val num ${delta == null ? '' : delta >= 0 ? 'gain' : 'loss'}">${delta == null ? '—' : (delta >= 0 ? '+' : '') + Math.round(delta * 100) + ' %'}</div></div>`}</div>
+    <div class="prices">${trd != null ? `<div><div class="lab">Tendance</div><div class="val num">${eur(main)}</div></div>` : ''}<div><div class="lab">Prix bas</div><div class="val num">${eur(low)}</div></div></div>
     <div class="panel">${chart || `<div class="small">${trd == null ? 'Cardmarket ne calcule pas encore de tendance pour cette carte : seul le prix le plus bas en vente est connu.' : 'Pas assez de ventes récentes pour comparer.'}</div>`}
       ${holo ? `<div class="small" style="margin-top:6px">${F('Version reverse / holo : {0}', eur(holo))}</div>` : ''}
       ${eurNote(main) ? `<div class="small" style="margin-top:4px">${eurNote(main)} · taux ${RATES.approx ? 'approximatif' : 'BCE du ' + fdate(RATES.date)}</div>` : ''}
       ${(() => { const r = setRank(c); return r && r.of >= 5 ? `<div class="small" style="margin-top:6px">${F('Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}', `${r.rank}<sup>${ordSuffix(r.rank)}</sup>`, r.of, eur(r.median))}</div>` : ''; })()}
       <div class="small" style="margin-top:6px">${SRCc(c) === 'Cardmarket' ? `Guide de prix Cardmarket du ${fdate(priceDate())} : une seule cote, toutes langues et tous états confondus.` : F('Prix de cette impression sur {0} (marché américain), converti depuis le dollar.', esc(SRCc(c))) + (c.cml ? ' ' + F('Sur Cardmarket, la version la moins chère de cette carte (toutes impressions) est à {0}.', eur(c.cml)) : '')}</div></div>
   </div>`;
-}
-function upcomingSections(c) {
-  return `<div class="sect"><h2 class="h2">Historique des prix</h2></div>
-  <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${c.cm || ''}" data-key="${esc(c.key)}">${c.cm ? '<div class="small">Chargement de l’historique…</div>' : '<div class="small">Pas d’historique : cette carte n’est pas sur Cardmarket.</div>'}</div></div>
-`;
 }
 
 /* Annonces eBay en cours (fiche, onglet Prix) : lues par le serveur CallIt! (cloudflare/ebay.js, API Browse d'eBay,
@@ -8756,7 +8392,6 @@ async function loadEbay() {
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
   const ici = d.exemple ? enEur(d.exemple.prix, cur) : null;
   const loin = (d.ailleurs || []).map(a => ({ ...a, e: enEur(a.prix, a.devise) })).filter(a => a.e != null && (ici == null || a.e < ici * 0.97)).sort((a, b) => a.e - b.e)[0];
-  const lk = loin && ebayLink(loin.url);
   // Petits dessins : carte nue (non gradée) et carte dans son boîtier de gradation (gradée)
   const PIC_NUE = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="3" width="14" height="20" rx="1.6"/><rect x="5.5" y="6" width="9" height="7" rx=".6" class="f"/></svg>';
   const PIC_SLAB = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1" width="17" height="24" rx="1.8"/><rect x="3.5" y="3" width="13" height="4" rx=".5" class="f"/><rect x="4.5" y="9" width="11" height="14" rx="1"/></svg>';
@@ -8811,7 +8446,7 @@ function gradeesBloc(d) {
   // Prix arrondis pour la clarté (demande de Jérémie, 12/12/2026) : à 10 € sous 1 000, à 100 € sous 10 000, puis au millier
   const mR = v => v > 0 && v < 1 ? money(v, d.devise) : moneyR(v == null ? v : v < 100 ? v : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000, d.devise);
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
-  // Visage Marché (demande de Jérémie, 09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
+  // Demande de Jérémie (09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
   // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
   const riche = notes.some(n => p[n].moy != null);
@@ -8903,7 +8538,7 @@ async function loadHist() {
   HPTS = { pts, since: (pts.length ? pts[0][0] : new Date(h.start + 'T12:00:00')).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }), intro, box };
   drawHist();
 }
-let HPTS = null, histPeriod = 30, histClean = true, histVentes = true; // 1 mois par défaut : la même période que « Sur 30 jours » du bloc Prix
+let HPTS = null, histPeriod = 30, histClean = true; // 1 mois par défaut : la même période que « Sur 30 jours » du bloc Prix
 // Valeurs aberrantes : un point qui s'écarte de plus de 50 % de la médiane de ses 7 voisins (vente isolée, erreur de saisie).
 // Le dernier relevé reste toujours : c'est le prix affiché. Même règle que sans_pics() dans outils/courbes_sets.py.
 function cleanSeries(pts) {
@@ -8952,7 +8587,7 @@ function drawHist() {
   const periods = HIST_PER, av = histAvail(all.pts), avail = periods.filter(([n]) => av.includes(n));
   const per = av.includes(histPeriod) ? histPeriod : av.filter(n => n <= histPeriod).pop() || av[0];
   const from = lastT - per * 864e5 - 36e5;
-  const rel = HPTS.pts.filter(p => p[0].getTime() >= from), rep = histVentes ? all.rep.filter(p => p[0].getTime() >= from) : [];
+  const rel = HPTS.pts.filter(p => p[0].getTime() >= from), rep = all.rep.filter(p => p[0].getTime() >= from);
   const cl = histClean ? cleanSeries(rel) : { pts: rel, out: 0 };
   let pts = [...rep, ...(cl.pts.length >= 2 || rep.length ? cl.pts : rel)];
   if (pts.length < 2) pts = all.pts.slice(-2);
@@ -9138,26 +8773,6 @@ function setCards(c) {
 function setRank(c) {
   const sc = setCards(c), pr = price(c); if (!(pr > 0)) return null;
   return { rank: sc.priced.indexOf(c) + 1, of: sc.priced.length, median: sc.median, ratio: sc.median ? pr / sc.median : null };
-}
-function summary(c) {
-  const pr = price(c);
-  if (!(pr > 0) && c.cml) return `<p class="summary">Pas de prix pour cette impression. La version la moins chère de cette carte (toutes impressions) est à <b>${eur(c.cml)}</b> sur Cardmarket.</p>`;
-  if (!(pr > 0)) return `<p class="summary">Pas encore de cote pour cette carte${c.set.reg === 'ja' ? ' : les cartes asiatiques sont peu vendues en Europe' : ''}.</p>`;
-  // d : Pokémon, les ventes des 7 derniers jours contre celles des 30 derniers ; dc : l'évolution de la cote (evolSur). Dites seulement si la cote est assez sûre
-  const q = PKM ? quote(c) : null, dc = evolSur(c), d = q ? (q.v >= 1 && q.conf > 0 ? q.d : null) : dc, r = setRank(c);
-  let t = q && q.src === 'bas' ? F('Pas de vente récente : l’offre la moins chère est à {0}', `<b>${eurC(pr)}</b>`) : F('Vaut environ {0} aujourd’hui', `<b>${eurC(pr)}</b>`);
-  const pc = `<span class="${d >= 0 ? 'gain' : 'loss'}">${Math.abs(Math.round(d * 100))} %</span>`;
-  const pcc = dc == null ? '' : `<span class="${dc >= 0 ? 'gain' : 'loss'}">${Math.abs(Math.round(dc * 100))} %</span>`;
-  if (q && d >= 0.03 && !coteSuit7j(q)) { t += '. ' + F('Les ventes des 7 derniers jours sont {0} plus hautes : hausse à confirmer', pc); if (dc != null && Math.abs(dc) >= 0.03) t += F(', la cote est {0} sur {1} jours', `${dc >= 0 ? '+' : '−'}${pcc}`, moversJours()); } // la cote ne suit pas une hausse tant qu'elle n'est pas installée
-  else if (dc != null) t += Math.abs(dc) >= 0.03 ? F(dc >= 0 ? ', en hausse de {0} sur {1} jours' : ', en baisse de {0} sur {1} jours', pcc, moversJours()) : F(', stable sur {0} jours', moversJours());
-  t += '.';
-  if (r && r.of >= 5) {
-    const b0 = r.rank <= 3 ? '<b>' : '', b1 = r.rank <= 3 ? '</b>' : '';
-    t += ' ' + F(r.rank === 1 ? 'C’est {0}la plus chère{1} de {2} (sur {3} cartes cotées)' : 'C’est {0}la {4}e plus chère{1} de {2} (sur {3} cartes cotées)', b0, b1, esc(setName(c.set)), r.of, r.rank);
-    if (r.ratio && r.ratio >= 2) t += F(', {0} fois la cote médiane du set', r.ratio >= 10 ? Math.round(r.ratio) : r.ratio.toLocaleString(LOCALE, { maximumFractionDigits: 1 }));
-    t += '.';
-  }
-  return `<p class="summary">${t}</p>`;
 }
 // Le numéro passe par F() (24/12/2026) : « Précédente · n° TG12 » ou « n° OP01-001 » restait en français dans les autres langues,
 // la traduction à l'affichage ne reconnaissait que les numéros faits de chiffres
@@ -9558,24 +9173,9 @@ function tranchesIdx() {
   TIDX.cur = userCur();
   return TIDX;
 }
-// Ligne d'un Pokémon : sa carte la plus chère, sa cote moyenne (top 10) et sa variation
-const pokeRow = x => `<a class="line" href="${x.dex ? '#/recherche?dex=' + x.dex : '#/recherche?q=' + encodeURIComponent(x.name)}"><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span></span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a>`;
 // Ligne d'une tranche de prix
 const trancheRow = t => `<div class="line"><span class="mid"><b>${esc(t.label)}</b><span>${F('{0} cartes · {1} en hausse, {2} en baisse', t.n.toLocaleString(LOCALE), t.up.toLocaleString(LOCALE), t.dn.toLocaleString(LOCALE))}</span></span><span class="px">${pct(t.ch)}</span></div>`;
-// Accueil Marché : top 3 et flop 3 des Pokémon, puis les tranches
-function pokeMarcheBlock() {
-  if (!PKM) return '';
-  const P = pokeIdx(), T = tranchesIdx().filter(t => t.n);
-  if (!P.up.length && !P.down.length) return '';
-  return `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">Par Pokémon</h2><span class="sub">${F('sur {0} j', moversJours())}</span></div>
-  <div class="list">${P.up.slice(0, 3).map(pokeRow).join('')}</div>
-  <div class="sect between" style="padding-top:10px"><h2 class="h2" style="font-family:var(--sans);font-size:var(--t-m)">En baisse</h2></div>
-  <div class="list">${P.down.slice(0, 3).map(pokeRow).join('')}</div>
-  <div class="pad" style="margin-top:8px"><a class="btn small" href="#/indices" data-act="idx" data-v="pokemon">Tous les Pokémon</a></div>
-  <div class="sect between"><h2 class="h2" style="font-family:var(--sans)">Par tranche de prix</h2><span class="sub">${F('sur {0} j', moversJours())}</span></div>
-  <div class="list">${T.map(trancheRow).join('')}</div>`;
-}
-// Accueil Galerie : seulement le Pokémon en vogue (celui dont le top 10 monte le plus, parmi ceux à 10 € de cote moyenne ou plus :
+// Accueil : seulement le Pokémon en vogue (celui dont le top 10 monte le plus, parmi ceux à 10 € de cote moyenne ou plus :
 // en dessous, quelques centimes suffisaient pour passer premier ; 28/12/2026, Jérémie)
 // Le calcul lit toutes les cartes : tant qu'il n'est pas fait pour les prix du jour, l'accueil s'affiche sans l'attendre (30/12/2026). Le bloc
 // d'hier reste en place, ou une forme grise à la première visite ; vogueArrive met le bon, dès que pokeFond a fini.
@@ -9595,7 +9195,6 @@ function vogueArrive() {
 }
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
 let idxTab = 'vintage';
-const ixLigne = (href, thumb, title, sub, v, ch, card) => `<a class="line" href="${href}">${thumb ? `<span class="thumb">${cimg(thumb)}</span>` : ''}<span class="mid"><b>${esc(title)}</b><span>${sub}</span></span><span class="px"><b class="num">${card ? eurC(v) : eur(v)}</b>${pct(ch)}</span></a>`;
 // Ligne d'un set (13/12/2026, plus de relief) : rang, vignette de sa carte phare, et une barre qui montre l'ampleur de la variation
 const ixSetLigne = (x, i) => `<a class="line ix-sl" href="#/recherche?set=${x.s}">${i != null ? `<span class="ix-slrk num">${i + 1}</span>` : ''}<span class="thumb">${cimg(x.top.cards[0])}</span><span class="mid"><b>${esc(setName(x.set))}</b><span>${esc(year(x.set))} · ${x.n} cartes · top 3 : ${eur(x.top.v)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eur(x.v)}</b>${pct(x.ch)}</span></a>`;
 // Podium (13/12/2026, demande de Jérémie) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre.
@@ -9612,9 +9211,9 @@ let IXFLIP = null;
 /* Un bandeau sombre n'apparaît jamais par l'opacité (13/12/2026, « pourquoi ce flash ») : sur le fond clair, un fondu depuis 0
    fait passer le bloc par le blanc. Le fond du bandeau est là tout de suite, seul son contenu arrive en fondu
    (l'opacité tourne à part : elle continue même quand la page calcule, comme les courbes de Vintage 100). */
-function ixRevele(el, delai = 0) {
+function ixRevele(el) {
   if (!el || calmMotion()) return;
-  [...el.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: delai, easing: 'ease-out', fill: 'backwards' }));
+  [...el.children].filter(c => !c.classList.contains('aa-bg')).forEach(c => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'backwards' }));
 }
 // avant de changer d'onglet : on garde le podium affiché (l'élément lui-même : sa nébuleuse continue de tourner)
 function ixPodAvant() {
@@ -9784,7 +9383,6 @@ function ixInfo() {
 function viewIndices() {
   const I = indices();
   const tabsH = [['vintage', PKM ? 'Vintage 100' : 'Top 100'], ['sets', 'Par set'], ['pokemon', 'Par Pokémon'], ['dresseurs', 'Dresseurs'], ['prix', 'Par prix']].filter(t => PKM || t[0] === 'vintage' || t[0] === 'sets').map(([k, l]) => `<button data-act="idx" data-v="${k}" aria-pressed="${idxTab === k}">${l}</button>`).join('');
-  const row = ixLigne;
   if (!PKM && idxTab !== 'vintage' && idxTab !== 'sets') idxTab = 'vintage'; // onglets propres à Pokémon
   let body = '';
   if (!idxPret() && idxTab === 'sets') body = `<div class="ix-calcul ix-calcul-court" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div><div id="ixpartiel" aria-live="off"></div>`;
@@ -9854,7 +9452,7 @@ function ficheDelta(c) {
   const e = ficheCote(c).rev ? null : evolDe(c); // version reverse : pas de relevés à part, donc pas de variation
   return e == null ? null : { d: Math.round(e * 100), weak: evolDoute(c) };
 }
-function fichePrice(c, lang) {
+function fichePrice(c) {
   const fc = ficheCote(c), pr = fc.pr;
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="fc-vide" aria-hidden="true">–</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div></div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c); // sans évolution, la pastille reste à sa place et le dit : même hauteur d'une carte à l'autre
@@ -9943,7 +9541,7 @@ function viewCard(key, params) {
   const pli = (titre, html) => html ? `<details class="fc-pli"><summary><b>${titre}</b></summary><div class="fc-pli-c">${html}</div></details>` : '';
   const cote = c.p && (!PKM || quote(c));
   const prixTab = cote ? `<div class="fc-lignes fc-hist" id="hist" data-cm="${c.cm || ''}" data-key="${esc(c.key)}">${c.cm ? '<div class="small">Chargement de l’historique…</div>' : '<div class="small">Pas d’historique : cette carte n’est pas sur Cardmarket.</div>'}</div>
-    ${pli(tr('Détail de la cote'), (PKM ? coteSection(c, true) : priceSection(c, true)) + '<div id="hist-notes"></div>' + (PKM ? guideLinks([['valeur-carte', 'Combien vaut ta carte ?']]) : ''))}` : priceSection(c);
+    ${pli(tr('Détail de la cote'), (PKM ? coteSection(c) : priceSection(c)) + '<div id="hist-notes"></div>' + (PKM ? guideLinks([['valeur-carte', 'Combien vaut ta carte ?']]) : ''))}` : priceSection(c);
   const infosTab = `<div class="fc-lignes fc-facts">
     ${c.set.reg === 'ja' && c.n.ja && c.n.ja !== cardName(c) && !(c.n.en && c.n.ja === c.n.en) ? `<div class="setrow"><span>${tr('Nom japonais')}</span><b>${esc(c.n.ja)}</b></div>` : ''}
     <div class="setrow"><span>${tr('Set')}</span><span class="fc-set"><a href="#/recherche?set=${c.s}"><b>${esc(setName(c.set, nomLang))}</b></a>${(k => k ? ` <span class="sub" data-noi18n>${esc(k)}</span>` : '')(codesSet(c.set))}</span></div>
@@ -9978,7 +9576,7 @@ function viewCard(key, params) {
   return `<div class="top top-start">${backBtn()}${ficheTitre(c)}<button class="iconbtn" data-act="fshare" data-key="${esc(c.key)}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
   <div class="fiche"><div class="fiche-g"><div class="fiche-a pad"><div class="fiche-img${scene ? ' f3d-att' : ' fc-sansimg'}">${grande}</div>
   <div class="fc-id"><a href="#/recherche?set=${c.s}"><span>${tr('Set')} <i aria-hidden="true">›</i></span><b class="fc-set">${esc(setName(c.set, nomLang))}</b></a>${numLabel(c) ? `<div><span>${tr(c.x ? 'Attaque' : 'Numéro')}</span><b class="fc-num num">${esc(numCode(c))}</b></div>` : ''}${year(c.set) ? `<div><span>${tr('Année')}</span><b class="fc-an num">${year(c.set)}</b></div>` : ''}</div>${pc ? ficheBtns(c) : ''}</div>${pc ? `<div class="fc-langues">${prixLangues}</div>` : ''}</div>
-  <div class="fiche-b"><div class="pad fc-top">${fichePrice(c, wantLang)}</div>
+  <div class="fiche-b"><div class="pad fc-top">${fichePrice(c)}</div>
   <div class="fc-tabs${T.length > 4 ? ' fc-tabs-5' : ''}" role="tablist" aria-label="${esc(tr('Sections de la fiche'))}">${T.map(([k, l]) => `<button role="tab" id="ft-${k}" aria-controls="fp-${k}" aria-selected="${ficheTab === k}" data-act="ftab" data-v="${k}">${l}</button>`).join('')}</div>
   <div class="pad"><div class="panel fc-bloc${cote ? ' fc-egal' : ''}">${panel('prix', prixTab)}${panel('infos', infosTab)}${panel('vendre', vendreTab)}${objetsTab ? panel('objets', objetsTab) : ''}</div></div>
   <div class="fc-suite">${offres}</div>
@@ -10079,9 +9677,7 @@ function cmOffers(c, langsSel) {
     <div class="small">Liens externes, sans commission. CallIt! ne lit pas les offres à ta place.</div>
   </div>`;
 }
-/* Collection (Galerie) et Portefeuille (Marché) : toutes mes cartes s'y voient, quel que soit leur état
-   (le réglage « État minimum » ne sert qu'aux achats) */
-let groupBy = GAME === 'pkm' || GAME === 'mtg' ? 'ill' : 'set';
+// Ma collection : toutes mes cartes s'y voient, quel que soit leur état (le réglage « État minimum » ne sert qu'aux achats)
 // Compléments de collection.js (ajouter un set, ajout rapide après un scan, courbe de valeur). Sans ce fichier, rien ne s'affiche à leur place.
 const revExtra = (k, ...a) => { try { return window.CallItRevenus && window.CallItRevenus[k] ? window.CallItRevenus[k](...a) : ''; } catch (e) { return ''; } }; // revenus.js
 const colExtra = (k, ...a) => { try { return window.CallItCollection && window.CallItCollection[k] ? window.CallItCollection[k](...a) : ''; } catch (e) { return ''; } };
@@ -10091,53 +9687,7 @@ function setSize(si) {
   if (!setSizes || setSizes.n !== CARDS.length) { setSizes = { n: CARDS.length, m: new Map() }; for (const c of CARDS) setSizes.m.set(c.s, (setSizes.m.get(c.s) || 0) + 1); }
   return Math.max(setSizes.m.get(si) || 0, DB.sets[si].count || 0);
 }
-function viewCollection() {
-  if (window.CallItColScreen) { const h = window.CallItColScreen.view(); if (h) return h; } // nouvel écran (collection-ecran.js)
-  const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
-  const head = `<div class="top"><h1 class="title">${G() ? 'Ma collection' : 'Portefeuille'}</h1></div>${colTabs('col')}${colExtra('tools')}`;
-
-  if (!collection.length && mesScelles().length) return head + mySealedBlock() + `<div class="pad">${importBox()}</div>${tabs('collection')}`;
-  if (!collection.length) {
-    return head + `<div class="pad" style="margin-top:16px"><div class="panel stack"><b>Ta collection est vide</b><div class="sub">Cherche une carte, ouvre sa fiche, puis « Ajouter à ma collection ».</div><a class="btn primary" href="#/recherche">Chercher une carte</a></div>${importBox()}</div>${tabs('collection')}`;
-  }
-  const qty = items.reduce((s, x) => s + (x.it.qty || 1), 0);
-  const nIll = new Set(items.map(x => x.c.i)).size, nLang = new Set(items.map(x => x.it.lang)).size;
-  if (!G()) {
-    const p = portfolio();
-    const rows = items.map(({ it, c }) => { const e = ownValue(it, c), n = it.qty || 1, pd = ownPaid(it); return { it, c, e, n, tot: e ? e.u * n : 0, g: e && pd != null ? (e.u - toUser(pd)) * n : null }; }).sort((a, b) => b.tot - a.tot);
-    const under = r => (r.e && r.e.how === 'paye' ? 'au prix payé' : r.g != null ? (r.g >= 0 ? '+' : '') + ownMoney(r.g) : !r.e ? (r.it.grader ? 'à estimer' : 'pas de cote') : 'payé ?');
-    return head + `<div class="pad" style="padding-top:12px"><div class="sub">${p.n} carte${p.n > 1 ? 's' : ''} · valeur estimée</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.03em">${money(p.value)}</div>
-    <div class="row" style="gap:18px;margin-top:4px"><div><div class="small">Payé</div><b class="num">${money(p.paid)}</b></div>${p.base ? `<div><div class="small">Plus-value</div><b class="num ${p.gain >= 0 ? 'gain' : 'loss'}">${gainTxt(p)}</b></div>` : ''}</div>
-    ${p.noPaid ? `<div class="small" style="margin-top:6px">${p.noPaid > 1 ? p.noPaid + ' cartes sans prix payé : elles ne comptent pas dans la plus-value.' : '1 carte sans prix payé : elle ne compte pas dans la plus-value.'}</div>` : ''}
-    ${p.graded ? `<div class="small" style="margin-top:6px">${p.graded > 1 ? p.graded + ' cartes gradées comptées au prix payé. Indique ton estimation sur leur fiche.' : '1 carte gradée comptée au prix payé. Indique ton estimation sur sa fiche.'}</div>` : ''}</div>
-    ${revExtra('insurance', p)}
-    ${colExtra('curve')}
-    <div class="list" style="margin-top:14px">${rows.map(r => { const { it, c, e, n } = r; return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${[exH(it), esc(setName(c.set)), n > 1 ? n + ' ×' : ''].filter(Boolean).join(' · ')}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u * n) : '—'}</b><span class="${r.g == null || e.how === 'paye' ? '' : r.g >= 0 ? 'gain' : 'loss'}" style="font-weight:600">${under(r)}</span></span></a>`; }).join('')}</div>
-    ${mySealedBlock()}
-    <div class="pad" style="margin-top:14px"><div class="note">${PKM
-      ? F('Valeur estimée en {0} : cote {1} du jour, ajustée selon l’état et la langue de chaque carte. Ce sont des règles générales du marché, pas des ventes mesurées.', esc(userCur()), esc(SRC()))
-      : F('Valeur estimée en {0} : cote {1}, ajustée selon l’état de chaque carte. C’est une règle générale du marché, pas des ventes mesurées.', esc(userCur()), esc(SRC()))}</div></div>${tabs('collection')}`;
-  }
-  // Galerie : regroupements
-  const groups = new Map();
-  const gk = ({ it, c }) => groupBy === 'ill' ? (ill(c) || 'Illustrateur inconnu') : groupBy === 'poke' ? (speciesName(c.dex) || cardName(c)) : groupBy === 'set' ? setName(c.set) : (LANG[it.lang] ? LANG[it.lang].name : it.lang);
-  for (const x of items) { const k = gk(x); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
-  const sorted = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  // Avancement par set (les deux plus remplis). « 3 sur 237 » et « Les 234 manquantes » comptent les mêmes cartes : celles de la base.
-  const bySet = new Map(); for (const { c } of items) { if (c.x) continue; if (!bySet.has(c.s)) bySet.set(c.s, new Set()); bySet.get(c.s).add(c.num); }
-  const prog = [...bySet].map(([si, nums]) => ({ s: DB.sets[si], si, have: nums.size, total: setSize(si) })).sort((a, b) => b.have / b.total - a.have / a.total).slice(0, 2).map(x => {
-    const missing = CARDS.filter(c => c.s === x.si && !bySet.get(x.si).has(c.num));
-    const cost = missing.reduce((s, c) => s + (prixAff(price(c)) || 0), 0), unpriced = missing.filter(c => price(c) == null).length;
-    const rest = x.have >= x.total ? 'Set complet !' : !missing.length ? '' : (missing.length > 1 ? F('Les {0} manquantes coûtent environ {1} à la cote {2}.', missing.length, moneyR(cost), esc(SRC())) : F('La carte manquante coûte environ {0} à la cote {1}.', moneyR(cost), esc(SRC()))) + (unpriced ? ' ' + (unpriced > 1 ? F('{0} n’ont pas de cote.', unpriced) : F('Une n’a pas de cote.')) : '');
-    return `<a class="panel stack" style="gap:8px;text-decoration:none;margin-top:12px" href="#/recherche?set=${x.si}"><div class="between"><b style="font-size:var(--t-m)">${esc(setName(x.s))}</b><span class="sub">${x.have} sur ${x.total}</span></div><span class="bar"><span style="width:${Math.min(100, Math.round(x.have / x.total * 100))}%"></span></span>${rest ? `<span class="sub">${rest}</span>` : ''}</a>`;
-  }).join('');
-  const tabsG = [...(DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['set', 'Sets'], ['lang', 'Langues']];
-  return head + `<div class="pad sub" style="margin-top:2px">${qty} carte${qty > 1 ? 's' : ''} · ${nIll} illustrateur${nIll > 1 ? 's' : ''} · ${nLang} langue${nLang > 1 ? 's' : ''}</div>
-  <div class="pad chips scroll" style="margin-top:14px" role="tablist" aria-label="Ranger par">${tabsG.map(([k, l]) => `<button class="chip ${groupBy === k ? 'on' : ''}" role="tab" aria-selected="${groupBy === k}" data-act="group" data-v="${k}">${l}</button>`).join('')}</div>
-  ${sorted.map(([k, xs]) => `<div class="sect between"><h2 class="h2">${esc(k)}</h2><span class="sub">${xs.length} carte${xs.length > 1 ? 's' : ''}</span></div><div class="grid">${xs.map(({ it, c }) => tile(c, { it, lang: it.lang, badge: it.lang, ligne: `<span>${esc(setName(c.set))}</span><span>${exEtatH(it)}</span>` })).join('')}</div>`).join('')}
-  ${mySealedBlock()}
-  <div class="pad">${prog}${importBox()}</div>${tabs('collection')}`;
-}
+function viewCollection() { return window.CallItColScreen ? CallItColScreen.view() : `<div class="top top-start"><h1 class="title">Ma collection</h1></div>${tabs('collection')}`; }
 function importBox(mode) {
   // Importer depuis une autre appli et exporter en CSV (import-collection.js, 13/12/2026) ; la sauvegarde CallIt! (JSON) reste en dessous
   const imp = !!window.CallItImport, apps = ['Collectr', 'Dex', 'PriceCharting', 'Cardmarket', 'TCGplayer', 'Ton tableur'];
@@ -10149,9 +9699,7 @@ function importBox(mode) {
    (mêmes pastilles que « Mon profil » du menu). Plus de doublons : nombre de cartes et valeur (Mon profil), Mes préférés (Mon profil),
    Signaler, testeur et guides (menu ☰). On y vient par la roue de Mon profil : la flèche y ramène. */
 const RG = {
-  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-  tiles: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
   pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>',
   coin: '<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2a3.2 3.2 0 1 0 0 5.6M8 11h5M8 13.2h5"/>',
   talk: '<path d="M4 5.5h16v10H10l-4.5 3.5v-3.5H4z"/><path d="M8.5 10.5h7"/>',
@@ -10170,8 +9718,6 @@ const rgSec = (t, body) => `<section class="rg-sec"><h2 class="rg-h">${t}</h2><d
 const tauxLong = cur => (rate(cur) ? rate(cur).toLocaleString(LOCALE, { maximumFractionDigits: 4 }) : '?') + ' ' + cur;
 function viewSettings() {
   const cur = userCur(), curs = [...new Set(COUNTRIES.map(c => c[2]))], ctry = COUNTRY[S.country] || COUNTRY.FR;
-  const face = FACES.find(f => f[0] === curFace()) || FACES[0];
-  const faces = [['galerie', 'Galerie', '#0a7a44'], ['marche', 'Marché', '#3a6ea5'], ['joueur', 'Joueur', '#7a3a44']].filter(f => !SPORT_ON || f[0] !== 'joueur');
   const seg = (act, list, on) => `<div class="face" role="group">${list.map(([k, l]) => `<button data-act="${act}" data-v="${k}" aria-pressed="${on(k)}">${l}</button>`).join('')}</div>`;
   const nbLangs = LANGS.length - S.excluded.length;
   // 11/12/2026 : un seul affichage (Jérémie : « Je comprends même plus c'est quoi la différence entre les deux vues »)
@@ -10687,9 +10233,7 @@ document.addEventListener('click', e => {
     if (!autre || !GAME_MEM.has(j1)) { render(); window.scrollTo(0, 0); }
     if (autre) switchGame(j1); }
   else if (a === 'pushon') pushActiver();
-  else if (a === 'facemenu') openFaceSheet();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
-  else if (a === 'face') { S.face = el.dataset.v; saveS(); applyTheme(); render(); }
   else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
   else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else { versArriere = true; location.hash = el.dataset.to || '#/'; } }
@@ -10697,14 +10241,12 @@ document.addEventListener('click', e => {
   else if (a === 'showhidden') { showHidden = !showHidden; render(); }
   else if (a === 'cond') openCondSheet();
   else if (a === 'voile') openVoileSheet();
-  else if (a === 'add') openItemSheet(el.dataset.key);
   else if (a === 'ficheajout') ficheAjout(el.dataset.key);
   else if (a === 'ctradd') { // depuis l'analyse : la langue de l'exemplaire et l'état lu par l'IA (le plus abîmé des deux faces)
     const order = CONDS.map(x => x[0]), e = ctrEtat(ctrIaFaces().map(x => x.j)), cond = e && order.includes(e.k2) ? e.k2 : undefined;
     openItemSheet(CTR.key, null, { lang: CTR.lang, cond });
   }
   else if (a === 'edit') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
-  else if (a === 'group') { groupBy = el.dataset.v; render(); }
   else if (a === 'follow') toggleFollow(el.dataset.v);
   else if (a === 'feedback') openFeedback();
   else if (a === 'testos') { testerOs = el.dataset.v; render(); }
@@ -10712,7 +10254,6 @@ document.addEventListener('click', e => {
   else if (a === 'testflight') { const m = load('testeurInscrit', {}) || {}; m.ios = m.ios || 'testflight'; save('testeurInscrit', m); if (window.CallItEtape) CallItEtape('testeur/testflight'); }
   else if (a === 'testautre') { const m = load('testeurInscrit', {}) || {}; delete m[testerOs]; save('testeurInscrit', m); render(); }
   else if (a === 'ctrshare') ctrShare();
-  else if (a === 'ctrsocial') { if (window.CallItSalles) CallItSalles.depuisAnalyse(); }
   else if (a === 'ctrzv') ctrZoomView(+el.dataset.i, el.dataset.k ? CallItAnnonceEtat.zones(ctrFacesZ(ctrIaFaces()), el.dataset.k) : undefined);
   else if (a === 'ctrdefauts') { if (window.CallItDefauts) CallItDefauts.ouvrir(); }
   else if (a === 'ctrcarte' && window.CallItDefauts && CallItDefauts.ouvrir()) { /* grande image avec les défauts numérotés */ }
@@ -10765,21 +10306,16 @@ document.addEventListener('click', e => {
   }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
   else if (a === 'scanenvoi') openEnvoiScan();
-  else if (a === 'ctrqui') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.recCle = true; CTR.typeVoir = false; if (CTR.rec) CTR.rec.non = false; ctrAdapteType(av); ctrExemplaireLu(); render(); }
+  else if (a === 'ctrqui') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.recCle = true; if (CTR.rec) CTR.rec.non = false; ctrAdapteType(av); ctrExemplaireLu(); render(); }
   else if (a === 'ctrquinon') { if (CTR.rec) CTR.rec.non = true; if (CTR.recCle) { const av = CTR.type; CTR.key = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; ctrAdapteType(av); } render(); }
-  else if (a === 'ctrtypevoir') { CTR.typeVoir = true; render(); }
   else if (a === 'ctrquisans') { if (CTR.rec) CTR.rec.sans = true; render(); }
   else if (a === 'agpick') { CTR.pick = true; render(); const i = document.getElementById('agq'); if (i) i.focus(); }
   else if (a === 'agcard') { const av = CTR.type; CTR.key = el.dataset.key; CTR.ref = null; CTR.pick = false; ctrAdapteType(av); render(); window.scrollTo(0, 0); }
   else if (a === 'ctrok') { if (CTR.img) { if (window.CallItDepart) CallItDepart.marque('mesure'); CTR.okd.add(CTR.img); (CTR.vu = CTR.vu || new Set()).add(CTR.img); } /* vu : traits vérifiés par la personne, pas à refaire (01/12/2026) */ ctrGarde(); if (CTR.mode !== 'analyser' && window.CallItScanner && CallItScanner.suiteVient && CallItScanner.suiteVient()) { CallItScanner.suiteAnalyse(); return; } /* 23/12/2026 : l'analyse part d'ici, la carte s'envole de cet écran sans que « Ton centrage » passe entre les deux */ render(); window.scrollTo(0, 0); if (CTR.mode === 'analyser') ctrSuite(); else if (CTR.scan && CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img && !CTR.okd.has(CTR.faces.verso.img)) ctrFace('verso'); else if (CTR.scan && window.CallItScanner && CallItScanner.suiteAnalyse) { /* verso ajouté après l'analyse du recto et validé en premier (20/12/2026) : on finit sur « Ton centrage », comme dans l'autre ordre, pas sur l'ancien résultat du recto seul */ const vi = CTR.side === 'recto' && CTR.faces.verso && CTR.faces.verso.img; if (vi && CTR.okd.has(vi) && (CTR.iaAll || {})[CTR.img] && !(CTR.iaAll || {})[vi]) ctrFace('verso'); CallItScanner.suiteAnalyse(); } }
   else if (a === 'ctrgo') { ctrFace('recto'); ctrIaRun(); }
   else if (a === 'ctredit') { CTR.okd.delete(CTR.img); render(); }
-  else if (a === 'ctrcourbeign') { if (CTR.img) CTR.courbeIgn.add(CTR.img); render(); }
-  else if (a === 'ctrcourbecompte') { CTR.courbeIgn.delete(CTR.img); render(); }
-  else if (a === 'ctrcourbenon') { if (CTR.img) CTR.courbeNon.add(CTR.img); render(); }
   else if (a === 'ctrzoom') { ctrZoomTo((CTR.zoom || 1) * (+el.dataset.v > 0 ? 1.5 : 1 / 1.5)); }
   else if (a === 'install') { if (installEvt) { installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } else toast(F('Sur iPhone : touche « Partager » puis « Sur l’écran d’accueil »')); }
-  else if (a === 'ctrsel') { CTR.sel = +el.dataset.v; ctrSoft(); }
   else if (a === 'ctrside2') { const cadre = CTR.sel % 4 === 1 || CTR.sel % 4 === 2; CTR.sel = CTR_SIDE[el.dataset.v][cadre ? 1 : 0]; ctrSoft(); }
   else if (a === 'ctrref') {
     const c = BYKEY.get(CTR.key); if (!c) return;
@@ -10840,8 +10376,6 @@ document.addEventListener('click', e => {
   else if (a === 'smore2') { SEAL_MORE.set(el.dataset.k, (SEAL_MORE.get(el.dataset.k) || 30) + 30); render(); }
   else if (a === 'setopen') { const k = el.dataset.k; SET_OPEN.has(k) ? SET_OPEN.delete(k) : SET_OPEN.add(k); const y = el.getBoundingClientRect().top; render(); const n = document.querySelector(`[data-act="setopen"][data-k="${CSS.escape(k)}"]`); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); }
   else if (a === 'setopenall') { const z = el.dataset.z; SET_OPEN = new Set([...SET_OPEN].filter(k => k[0] !== z)); SET_OPEN.add(z); if (el.dataset.v === '1') DB.sets.forEach(st => SET_OPEN.add(z + 'y:' + year(st))); render(); }
-  else if (a === 'sopenall') { if (el.dataset.v === '1') { SEAL_OPEN = new Set(); for (const x of SEALED.items) { const st = sealSet(x); SEAL_OPEN.add('c:' + (st ? st.id : 't:' + x.catFr)); SEAL_OPEN.add('y:' + (st ? year(st) || '—' : F('Hors collection'))); } } else SEAL_OPEN = new Set(); render(); }
-  else if (a === 'mall') { const y = window.scrollY; moversAll[el.dataset.v] = !moversAll[el.dataset.v]; render(); window.scrollTo(0, y); }
   else if (a === 'gosearch') { const i = surRecherche() && document.getElementById('spq'); if (i) i.focus(); else focusSearch = true; } // spq : le champ du sport, déjà à l'écran
   else if (a === 'cmcond') { const y = window.scrollY; cmCond = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'flang') { const y = window.scrollY; history.replaceState(history.state, '', location.pathname + location.search + '#/carte/' + encodeURIComponent(el.dataset.key) + '?lang=' + el.dataset.v); render(); window.scrollTo(0, y); }
@@ -10861,8 +10395,8 @@ document.addEventListener('click', e => {
   else if (a === 'wipe') ask('Effacer ta collection et tes réglages sur cet appareil ?', 'Tout effacer', () => { try { Object.keys(localStorage).filter(k => k.startsWith(STORE) || k === 'callit.anthropicKey' || k === 'callit.liveIA').forEach(k => localStorage.removeItem(k)); } catch (e) {} location.hash = '#/'; location.reload(); });
 });
 document.addEventListener('change', e => {
-  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2' || e.target.id === 'ctrfile3') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrPhoto(f); return; }
-  if ((e.target.id === 'scanfile' || e.target.id === 'scanfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; runScan(f); return; }
+  if ((e.target.id === 'ctrfile' || e.target.id === 'ctrfile2') && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; ctrPhoto(f); return; }
+  if (e.target.id === 'scanfile' && e.target.files[0]) { const f = e.target.files[0]; e.target.value = ''; runScan(f); return; }
   const el = e.target; const a = el.dataset && el.dataset.act; if (!a) return;
   if (a === 'game') { switchGame(el.value); }
   else if (a === 'sort') { S.sort = el.value; saveS(); shown = 60; render(); }
@@ -10873,7 +10407,6 @@ document.addEventListener('change', e => {
   else if (a === 'anylang') { el.checked ? anyLang.add(el.dataset.key) : anyLang.delete(el.dataset.key); save('anyLang', [...anyLang]); toast(el.checked ? 'Cette carte s\'affichera dans toutes les langues' : 'Exception retirée'); }
   else if (a === 'import') importCol(el.files[0]);
   else if (a === 'hclean') { histClean = el.checked; drawHist(); }
-  else if (a === 'hventes') { histVentes = el.checked; drawHist(); }
   else if (a === 'ctrgraders') { S.soumettre = el.checked; saveS();
     // Sur le résultat du centrage, la mesure est finie : le jury s'ouvre tout de suite (publication, ou création du compte)
     if (el.checked && el.closest('.vc') && window.CallItSalles) CallItSalles.depuisAnalyse(); }
@@ -10922,7 +10455,6 @@ function importCol(file) {
 const app = document.getElementById('app');
 function render(keepFocus) {
   if (!DB || (switching && surRecherche() && (jeuPrepare === switching || app.dataset.r === 'recherche'))) return; // le jeu suivant se prépare
-  document.body.dataset.face = G() ? 'galerie' : 'marche';
   // #/analyse (nom affiché depuis le 27/11, lien court partagé, guides) = écran du centrage. On réécrit l'adresse en #/centrage :
   // les modules qui lisent l'adresse eux-mêmes (redresse.js : photo à caler) ne voyaient pas l'écran, et la photo ne faisait rien.
   if (/^#\/?(analyse|analysis)(?=$|[/?])/.test(location.hash)) CTR.mode = 'analyser';
@@ -10940,7 +10472,7 @@ function render(keepFocus) {
   // compte, scanner…) : on va droit au but, avec Pokémon et les langues de départ, comme depuis le 30/11.
   const direct = ['carte', 'centrage', 'defauts', 'testeur', 'reglages', 'scanner', 'ma-carte', 'analyses'].includes(parts[0]) || (parts[0] === 'recherche' && !!(parseHash().q || new URLSearchParams(location.hash.split('?')[1] || '')).get('q')); // une carte cherchée depuis la page « Scanner une carte » (30/12/2026)
   if (!S.face && direct) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); }
-  // Un seul visage depuis le 11/12/2026 : Marché et Joueur deviennent Galerie (les decks sont dans Ma collection > Mes decks)
+  // Un seul visage depuis le 11/12/2026 : qui avait choisi Marché ou Joueur passe à Galerie (les decks sont dans Ma collection > Mes decks)
   if (S.face && S.face !== 'galerie') { S.face = 'galerie'; saveS(); applyTheme(); }
   if (!S.face) { app.innerHTML = viewWelcome(); introFit(); app.dataset.r = 'bienvenue'; document.title = 'CallIt!'; return; }
   const r = parts[0] || '', dejaLa = app.dataset.r === r;
@@ -10949,7 +10481,7 @@ function render(keepFocus) {
   let html, title = 'CallIt!';
   if (r === 'recherche') { html = viewSearch(q); title = 'Recherche · CallIt!'; }
   else if (r === 'carte') { html = viewCard(parts[1], q); const c = BYKEY.get(parts[1]); if (c) title = cardName(c) + ' · CallIt!'; }
-  else if (r === 'collection') { html = viewCollection(q); title = (G() ? 'Ma collection' : 'Portefeuille') + ' · CallIt!'; }
+  else if (r === 'collection') { html = viewCollection(q); title = 'Ma collection · CallIt!'; }
   else if (r === 'reglages') { if (q.get('compte') || (!me && !lienCompteVu && /[?&]ref=lien-analyse\b/.test(location.search) && (lienCompteVu = true))) { acctMode = q.get('compte') === 'connecter' ? 'connecter' : 'creer'; acctVoir = true; acctInconnu = ''; history.replaceState(null, '', '#/reglages'); } html = viewSettings(); title = 'Réglages · CallIt!'; }
   else if (r === 'signaler') { history.replaceState(null, '', '#/reglages'); html = viewSettings(); title = 'Réglages · CallIt!'; setTimeout(() => openFeedback(), 60); }
   else if (r === 'langues') { html = viewLangs(); title = 'Langues · CallIt!'; }
@@ -10974,14 +10506,14 @@ function render(keepFocus) {
       // Réponse express pour les groupes (reponse-express.js) : mesure toute seule puis « Copier la réponse »
       caches.open('callit-partage').then(c => c.match('photo').then(res => res && res.blob().then(b => { c.delete('photo'); const f = new File([b], 'photo.jpg', { type: b.type || 'image/jpeg' }); setTimeout(() => { if (page) { ctrRepart(); ctrPhoto(f); } else if (window.CallItExpress) CallItExpress(f); else ctrLoad(f); }, 0); }))).catch(() => {});
     }
-    html = viewCentrage(q); title = 'Centrage · CallIt!';
+    ctrCarteAdresse(q); html = viewCentrage(q); title = 'Centrage · CallIt!';
   }
   else if (r === 'defauts' && window.CallItDefauts) { html = CallItDefauts.vueLien(q); title = 'Défauts · CallIt!'; } // les défauts d'un lien partagé (defauts.js)
   else if (r === 'a-grader') { html = viewAGrader(); title = 'À grader ? · CallIt!'; }
   else if (r === 'indices') { html = viewIndices(); title = 'Indices de prix · CallIt!'; }
   else if (r === 'mondeck') { if (!META) loadMeta(); html = parts[1] === 'nouveau' ? viewMyDeckNew() : viewMyDeck(decodeURIComponent(parts[1] || '')); title = 'Mes decks · CallIt!'; }
   else if (r === 'deck') { html = viewDeck(decodeURIComponent(parts[1] || '')); title = 'Deck · CallIt!'; }
-  else html = expiredBanner() + (G() ? viewGalerieHome() : J() ? viewJoueurHome() : viewMarcheHome());
+  else html = expiredBanner() + viewGalerieHome();
   const active = document.activeElement, garde = keepFocus || dejaLa && r === 'recherche' && active && active.id === 'q' && active.value.trim() === (q.get('q') || '').trim(), // des données arrivent alors qu'on est dans le champ : il reste le même (28/12/2026)
     typing = garde && active && (active.id === 'q' || active.id === 'aq') ? active.id : null;
   const pos = active && active.id === 'q' ? active.selectionStart : null;
@@ -11019,7 +10551,7 @@ function render(keepFocus) {
   if (r === 'scelle' && window.CallItSet) CallItSet.scene();
   if (r === 'recherche' && window.CallItSet) CallItSet.noms();
   if (r === 'envies') loadEbayEnvies();
-  if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { CTR.ar = im.naturalWidth + ' / ' + im.naturalHeight; const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.ar; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
+  if (r === 'centrage') { const sc = document.getElementById('ctrscroll'), im = sc && sc.querySelector('img'); if (sc) { const fit = () => { const a0 = CTR.asp; CTR.asp = im.naturalWidth / im.naturalHeight; if (CTR.type === 'ecard' && a0 !== CTR.asp) setTimeout(ctrSoft); sc.style.aspectRatio = CTR.asp; sc.scrollLeft = CTR.sx || 0; sc.scrollTop = CTR.sy || 0; }; if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit); } }
   if (r === 'centrage') { const im = document.querySelector('#ctrwrap img'); if (im) { if (im.complete) ctrLoupe(); else im.addEventListener('load', ctrLoupe); } }
   if (focusSearch) { focusSearch = false; const i = document.getElementById('q') || document.getElementById('spq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (keepFocus && pos != null && !kept) { const i = document.getElementById('q'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } }
@@ -11055,7 +10587,7 @@ function keepHome() {
   const pre = window.CALLIT_PRE; if (!pre || !S.face) return;
   clearTimeout(keepHomeT);
   keepHomeT = setTimeout(() => whenIdle(() => {
-    if (app.dataset.r !== '' || app.dataset.apercu || !DB) return; // l'utilisateur a changé d'écran entre-temps
+    if (app.dataset.r !== '' || parseHash().parts.length || app.dataset.apercu || !DB) return; // l'utilisateur a changé d'écran entre-temps (l'adresse le dit toujours : Live, Social et le Scanner ne touchent pas app.dataset.r)
     // Copie sans ce qui bouge : ni nébuleuse ni carte redessinée (un canvas se garde vide), ni animation du scan
     const cp = app.cloneNode(true); cp.querySelectorAll('canvas, .acx, .acx-t').forEach(x => x.remove());
     cp.querySelectorAll('img[data-plus]').forEach(vagLache);
@@ -11066,69 +10598,25 @@ function keepHome() {
     const html = cp.innerHTML.replace(/(<section class="vt vn [^"]*?)(?: vn-on)?" style="([^"]*?)(?:;--vn-delay:-?\d+ms)?"/, '$1 vn-on" style="$2"') // le néon de la vitrine s'allume à chaque ouverture
       .replace(/<img class="vn-rendu"[^>]*>/, '').replace(/ v3d-ok/, '').replace(/ data-v3d="[^"]*"/, ''); // l'image 3D vit le temps de la visite : reprise de la mémoire à l'ouverture
     if (html === keptHome || html.length > 600000) return;
-    try { localStorage.setItem(STORE + 'apercu', JSON.stringify({ v: pre.accueil, game: GAME, ui: UI, sface: S.face, corps: document.body.dataset.face, t: Date.now(), html })); keptHome = html; } catch (e) { /* appareil plein : pas d'aperçu, rien de grave */ }
+    try { localStorage.setItem(STORE + 'apercu', JSON.stringify({ v: pre.accueil, game: GAME, ui: UI, sface: S.face, t: Date.now(), html })); keptHome = html; } catch (e) { /* appareil plein : pas d'aperçu, rien de grave */ }
   }), 1500);
 }
 let focusSearch = false;
 let lastRoute = '', navDepth = 0, goingBack = false; // pages visitées dans l'appli : « Retour » ne sort jamais du site
-/* Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
-   sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations. */
-
-/* Passage d'un écran d'arrivée à l'autre (essais du 12/12/2026, ?anim=A, B ou C) :
-   A « Carte retournée » : le contenu tourne comme une carte qu'on retourne.
-   B « Plongée » : on avance dans la nébuleuse, l'ancien écran s'efface en arrière, le nouveau arrive net.
-   C « Distribution » : les éléments du nouvel écran sont distribués un par un comme des cartes. */
+// Passage d'un écran d'arrivée à l'autre (choix de Jérémie, 12/12/2026) : l'écran s'efface, puis la question et les réponses arrivent (introEnter)
 let introBusy = false;
 function introGo(d) {
   if (introBusy) return;
-  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond');
+  const corps = document.querySelector('.intro .in-corps');
   const suite = () => {
-    const avant = introStep; introStep = Math.max(0, introStep + d);
-    if (window.CallItRevenus && CallItRevenus.introReset) CallItRevenus.introReset();
-    window.scrollTo(0, 0); DB ? render() : introDraw(); introBusy = false; if (!calmMotion()) introEnter(d, avant);
+    introStep = Math.max(0, introStep + d);
+    window.scrollTo(0, 0); DB ? render() : introDraw(); introBusy = false; if (!calmMotion()) introEnter(d);
   };
-  if (INTRO_ANIM === '0' || !corps || calmMotion() || !corps.animate) return suite();
+  if (!corps || calmMotion() || !corps.animate) return suite();
   introBusy = true;
-  let a;
-  if (INTRO_ANIM === 'A') a = corps.animate([{ transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }, { transform: `perspective(1000px) rotateY(${-90 * d}deg)`, opacity: .3 }], { duration: 240, easing: 'cubic-bezier(.55,0,.8,.3)', fill: 'forwards' });
-  else if (INTRO_ANIM === 'D') a = corps.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' });
-  else if (INTRO_ANIM === 'B') {
-    introWarp(d);
-    if (fond) fond.animate([{ transform: fond.style.transform || 'none', opacity: 1 }, { transform: `scale(${d > 0 ? 1.25 : .85})`, opacity: .6 }], { duration: 320, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' });
-    a = corps.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `scale(${d > 0 ? 1.15 : .9})`, opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.55,0,.9,.5)', fill: 'forwards' });
-  } else {
-    const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
-    its.forEach((el, i) => { const [x, y, r] = introVol(i, d, .45); el.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.85)`, opacity: 0 }], { duration: 380, delay: Math.min(i, 10) * 18, easing: 'cubic-bezier(.45,0,.55,1)', fill: 'forwards' }); });
-    a = corps.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 380 + Math.min(its.length, 10) * 18 });
-  }
-  a.onfinish = suite;
+  corps.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 240, easing: 'ease-in', fill: 'forwards' }).onfinish = suite;
 }
-// Plongée (B) : des étoiles filent vers nous depuis le centre, accélèrent puis ralentissent, au-dessus de la nébuleuse
-function introWarp(d) {
-  const c = document.createElement('canvas'), dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
-  c.className = 'in-warp'; c.width = W * dpr; c.height = H * dpr; document.body.appendChild(c);
-  const g = c.getContext('2d'); g.scale(dpr, dpr);
-  const cx = W / 2, cy = H * .42, N = 70, T = 750, t0 = performance.now();
-  const st = Array.from({ length: N }, () => ({ a: Math.random() * Math.PI * 2, r: 6 + Math.random() * Math.hypot(W, H) * .45, w: .6 + Math.random() * 1.6, v: .6 + Math.random() * .8, h: Math.random() < .25 }));
-  const vit = t => Math.sin(Math.PI * Math.min(1, t)) ** 1.6; // 0 → max → 0
-  let r0 = 0;
-  const pas = now => {
-    const t = (now - t0) / T; if (t >= 1) { c.remove(); return; }
-    const v = vit(t), dr = (d > 0 ? 1 : -1) * v * 14;
-    g.clearRect(0, 0, W, H);
-    for (const s of st) {
-      const r1 = s.r, r2 = Math.max(1, s.r + dr * s.v * (s.r / 140 + .3));
-      s.r = r2; if (s.r > Math.hypot(W, H)) s.r = 4 + Math.random() * 30; if (s.r < 2) s.r = Math.hypot(W, H) * .6;
-      const x1 = cx + Math.cos(s.a) * r1, y1 = cy + Math.sin(s.a) * r1, x2 = cx + Math.cos(s.a) * r2, y2 = cy + Math.sin(s.a) * r2;
-      g.strokeStyle = `rgba(255,255,255,${(.35 * v).toFixed(2)})`;
-      g.lineWidth = .8; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
-    }
-    requestAnimationFrame(pas);
-  };
-  requestAnimationFrame(pas);
-}
-// Distribution (C) : chaque élément part ou arrive d'un côté différent (angle d'or), avec sa propre rotation
+// Chaque réponse arrive d'un côté différent (angle d'or), avec sa propre rotation
 function introVol(i, d, k) {
   const a = i * 2.39996 + (d > 0 ? 0 : Math.PI), r = (260 + (i % 3) * 90) * k;
   return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r * 1.3), Math.round(((i * 37) % 50 - 25) * k)];
@@ -11140,41 +10628,20 @@ function introFit() {
   while (h.scrollWidth > h.clientWidth + 1 && fs > 22) { fs -= 1; h.style.fontSize = fs + 'px'; }
   if (h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = '';
 }
-function introEnter(d, avant) {
-  const corps = document.querySelector('.intro .in-corps'), fond = document.querySelector('.intro .in-fond'); if (!corps || INTRO_ANIM === '0') return;
-  if (INTRO_ANIM === 'A') corps.animate([{ transform: `perspective(1000px) rotateY(${90 * d}deg)`, opacity: .3 }, { transform: 'perspective(1000px) rotateY(0deg)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1.15)' });
-  else if (INTRO_ANIM === 'D') { // la question d'abord (fondu simple), puis les réponses une à une, en courbe (12/12, Jérémie : pas de plongée)
-    const h = corps.querySelector('.in-h'), sub = corps.querySelector('.in-sub'); let t = 80;
-    if (h && !h.children.length) { // la question apparaît avec un petit effet (3 essais : ?q=1 mots qui montent, 2 lettres qui tombent, 3 machine à écrire)
-      const mots = h.textContent.split(/ +/), Q = ((location.search.match(/[?&]q=([123])/) || [])[1]) || '2'; // 2 = lettres qui tombent (choix de Jérémie, 12/12)
-      if (Q === '1') {
-        h.innerHTML = mots.map(w => `<span class="in-mw"><span class="in-mot">${esc(w)}</span></span>`).join(' ');
-        h.querySelectorAll('.in-mot').forEach(m => { m.animate([{ transform: 'translateY(105%)' }, { transform: 'none' }], { duration: 560, delay: t, easing: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' }); t += 90; });
-      } else {
-        h.innerHTML = mots.map(w => `<span class="in-mot">${[...w].map(l => `<span class="in-l">${esc(l)}</span>`).join('')}</span>`).join(' ');
-        const ls = [...h.querySelectorAll('.in-l')];
-        if (Q === '2') ls.forEach(l => { l.animate([{ transform: 'translateY(-.7em) rotate(-8deg)', opacity: 0, offset: 0 }, { opacity: 1, offset: .15 }, { transform: 'translateY(.06em)', offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: t, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' }); t += 32; });
-        else { ls.forEach(l => { l.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: t, fill: 'backwards' }); t += 45; });
-          const c = document.createElement('span'); c.className = 'in-curseur'; h.appendChild(c);
-          c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, iterations: Math.ceil((t + 900) / 500), direction: 'alternate', easing: 'steps(1)' }).onfinish = () => c.remove(); }
-      }
-    } else if (h) { h.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: t, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); t += 200; }
-    if (sub) sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: t + 120, fill: 'backwards' });
-    const t0 = t + 320;
-    [...corps.querySelectorAll('.in-li, .in-jeu, .in-search, .chip, .in-compte')].forEach((el, i) => {
-      const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
-      el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: t0 + Math.min(i, 12) * 50, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
-    });
-  } else if (INTRO_ANIM === 'B') {
-    if (fond) fond.animate([{ transform: `scale(${d > 0 ? 1 : 1.3})`, opacity: 0 }, { transform: fond.style.transform || 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.2,1)' });
-    corps.animate([{ transform: `scale(${d > 0 ? .9 : 1.1})`, opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 420, delay: 80, easing: 'cubic-bezier(.15,.75,.2,1)', fill: 'backwards' });
-  } else {
-    const its = [...corps.querySelectorAll('.in-h, .in-sub, .in-li, .in-jeu, .in-search, .chip, .in-compte')];
-    its.forEach((el, i) => { // trajet en courbe : le point du milieu est tourné de 45° par rapport au départ
-      const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
-      el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 950, delay: Math.min(i, 12) * 55, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
-    });
-  }
+// La question d'abord (ses lettres tombent une à une, choix de Jérémie du 12/12), puis les réponses, en courbe
+function introEnter(d) {
+  const corps = document.querySelector('.intro .in-corps'); if (!corps) return;
+  const h = corps.querySelector('.in-h'), sub = corps.querySelector('.in-sub'); let t = 80;
+  if (h && !h.children.length) {
+    h.innerHTML = h.textContent.split(/ +/).map(w => `<span class="in-mot">${[...w].map(l => `<span class="in-l">${esc(l)}</span>`).join('')}</span>`).join(' ');
+    h.querySelectorAll('.in-l').forEach(l => { l.animate([{ transform: 'translateY(-.7em) rotate(-8deg)', opacity: 0, offset: 0 }, { opacity: 1, offset: .15 }, { transform: 'translateY(.06em)', offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: t, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'backwards' }); t += 32; });
+  } else if (h) { h.animate([{ transform: 'translateY(10px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: t, easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }); t += 200; }
+  if (sub) sub.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: t + 120, fill: 'backwards' });
+  const t0 = t + 320;
+  corps.querySelectorAll('.in-li, .in-jeu').forEach((el, i) => { // trajet en courbe : le point du milieu est tourné de 45° par rapport au départ
+    const [x, y, r] = introVol(i + 3, d, .8), c = Math.cos(.8), s = Math.sin(.8), mx = Math.round((x * c - y * s) * .35), my = Math.round((x * s + y * c) * .35);
+    el.animate([{ transform: `translate(${x}px, ${y}px) rotate(${r}deg) scale(.8)`, opacity: 0 }, { transform: `translate(${mx}px, ${my}px) rotate(${r / 3}deg) scale(.95)`, opacity: .8, offset: .55 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: t0 + Math.min(i, 12) * 50, easing: 'cubic-bezier(.3,.7,.35,1)', fill: 'backwards' });
+  });
 }
 const calmMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 /* Fenêtres (<dialog>) refermées en douceur (12/12/2026, « pas de changement brut ») : l'ouverture est animée en CSS
@@ -11241,7 +10708,7 @@ const vtDefile = m => { try { history.scrollRestoration = m; } catch (x) {} };
 document.addEventListener('click', e => {
   const t = e.target.closest && e.target.closest('a[href^="#/carte/"]');
   const im = t && !e.target.closest('.heart') ? t.querySelector('.cimg') : null;
-  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price, .tprice'), href: t.getAttribute('href'), y: window.scrollY } : null;
+  vtFrom = im ? { im, px: t.querySelector('.px .num, .px b, .price'), href: t.getAttribute('href'), y: window.scrollY } : null;
   if (im) vtDefile('manual'); // posé sur la page de la liste, avant de la quitter : le navigateur ne la replacera pas au retour
 }, true);
 // Dès que le doigt se pose sur une carte d'une liste, la grande image de sa fiche commence à charger : la carte peut s'envoler
@@ -11362,6 +10829,8 @@ window.addEventListener('hashchange', e => {
   const decode = im => im && im.decode ? Promise.race([im.decode().catch(() => {}), new Promise(r2 => setTimeout(r2, 120))]) : Promise.resolve();
   enAttente = null;
   const attends = ms => { const b = besoins(ici, ms), moi = b && {}; if (b) enAttente = moi; return b && b.then(() => { if (enAttente === moi) enAttente = null; }); };
+  // Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
+  // sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations.
   const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
@@ -11387,7 +10856,7 @@ window.addEventListener('hashchange', e => {
         nomme(f, ''); nomme(v, ''); go(); if (back.y) window.scrollTo(0, back.y); // la liste revient où on l'avait laissée
         const a = [...document.querySelectorAll('a[href^="#/carte/"]')].find(x => x.getAttribute('href') === back.href), im = a && a.querySelector('.cimg');
         if (back.suite && im && !visible(im)) a.scrollIntoView({ block: 'center' }); // une autre carte que celle touchée : la liste se place sur elle
-        if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price, .tprice'), 'cote')]; } else document.documentElement.classList.add('vt-seul');
+        if (visible(im)) { cible = [nomme(im, 'carte'), nomme(a.querySelector('.px .num, .px b, .price'), 'cote')]; } else document.documentElement.classList.add('vt-seul');
       });
       // L'image à plat est retirée de la carte 3D : celle-ci est gardée (fiche-3d.js) et resservait l'image à la prochaine ouverture
       // de la même carte, posée sous la carte 3D qui tourne (Pyroli, 14/12/2026)
@@ -11425,7 +10894,6 @@ const fichiersLus = () => !/^#\/carte\//.test(location.hash) && document.readySt
   ? Promise.race([new Promise(ok => document.addEventListener('DOMContentLoaded', ok, { once: true })), new Promise(ok => setTimeout(ok, 500))]) : null;
 (async function start() {
   const pre = window.CALLIT_PRE || {};
-  document.body.dataset.face = G() ? 'galerie' : 'marche';
   if (app.dataset.apercu) pre.t5 = app.querySelector('.acp-h > .t5:not(.t5-place)'); // repris par accueil-top5.js : reste affiché jusqu'au vrai
   // Accueil de la dernière visite déjà remis par demarrage.js : il reste affiché le temps que les cartes soient prêtes
   // Écran d'attente : le logo animé déjà lancé par index.html continue (on n'ajoute que la phrase)

@@ -1,25 +1,19 @@
 fr	en	de	es	it
 La plupart des ventes : {0} à {1}	Most sales: {0} to {1}	Die meisten Verkäufe: {0} bis {1}	La mayoría de las ventas: de {0} a {1}	La maggior parte delle vendite: da {0} a {1}
 Sur 30 jours	Over 30 days	In 30 Tagen	En 30 días	Su 30 giorni
-Selon l’état	By condition	Nach Zustand	Según el estado	In base alla condizione
 estimation	estimate	Schätzung	estimación	stima
 Ventes récentes	Recent sales	Letzte Verkäufe	Ventas recientes	Vendite recenti
-En vert : la valeur retenue pour la cote.	In green: the value used for the price.	In Grün: der Wert, der für den Preis verwendet wird.	En verde: el valor que se usa para el precio.	In verde: il valore usato per la quotazione.
 Pas assez de ventes récentes pour comparer.	Not enough recent sales to compare.	Nicht genug aktuelle Verkäufe zum Vergleichen.	No hay suficientes ventas recientes para comparar.	Non ci sono abbastanza vendite recenti per confrontare.
 Offre la moins chère	Cheapest offer	Günstigstes Angebot	Oferta más barata	Offerta più economica
 Version reverse / holo	Reverse / holo version	Reverse-/Holo-Version	Versión reverse / holo	Versione reverse / holo
 Rang dans le set	Rank in the set	Rang im Set	Puesto en el set	Posizione nel set
-par prix, sur {0} cartes	by price, out of {0} cards	nach Preis, von {0} Karten	por precio, de {0} cartas	per prezzo, su {0} carte
 Rang dans le set : {0} sur {1} cartes cotées · cote médiane du set {2}	Rank in the set: {0} of {1} priced cards · median price of the set {2}	Rang im Set: {0} von {1} Karten mit Preis · Medianpreis des Sets {2}	Puesto en el set: {0} de {1} cartas con precio · precio mediano del set {2}	Posizione nel set: {0} su {1} carte quotate · quotazione mediana del set {2}
-Cote calculée sur les ventes des 7 et 30 derniers jours, toutes langues et tous états.	Price based on sales over the last 7 and 30 days, all languages and all conditions.	Preis aus den Verkäufen der letzten 7 und 30 Tage, alle Sprachen und alle Zustände.	Precio calculado con las ventas de los últimos 7 y 30 días, todos los idiomas y todos los estados.	Quotazione calcolata sulle vendite degli ultimi 7 e 30 giorni, tutte le lingue e tutte le condizioni.
 Guide de prix Cardmarket du {0}.	Cardmarket price guide of {0}.	Cardmarket-Preisliste vom {0}.	Guía de precios de Cardmarket del {0}.	Listino prezzi Cardmarket del {0}.
 Pas encore de cote	No price yet	Noch kein Preis	Aún sin precio	Ancora nessun prezzo
 La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.	The cheapest version of this card (all printings) is {0} on Cardmarket.	Die günstigste Version dieser Karte (alle Drucke) kostet {0} auf Cardmarket.	La versión más barata de esta carta (todas las impresiones) está a {0} en Cardmarket.	La versione più economica di questa carta (tutte le stampe) è a {0} su Cardmarket.
 Les cartes asiatiques sont peu vendues en Europe.	Asian cards rarely sell in Europe.	Asiatische Karten werden in Europa selten verkauft.	Las cartas asiáticas se venden poco en Europa.	Le carte asiatiche si vendono poco in Europa.
 sur 30 jours	over 30 days	in 30 Tagen	en 30 días	su 30 giorni
 Cote Cardmarket du {0}, toutes langues	Cardmarket price of {0}, all languages	Cardmarket-Preis vom {0}, alle Sprachen	Precio de Cardmarket del {0}, todos los idiomas	Quotazione Cardmarket del {0}, tutte le lingue
-{0}, toutes langues	{0}, all languages	{0}, alle Sprachen	{0}, todos los idiomas	{0}, tutte le lingue
-Pas de vente récente. Offre la moins chère :	No recent sale. Cheapest offer:	Kein aktueller Verkauf. Günstigstes Angebot:	Sin ventas recientes. Oferta más barata:	Nessuna vendita recente. Offerta più economica:
 Image anglaise, plus nette.	English image, sharper.	Englisches Bild, schärfer.	Imagen inglesa, más nítida.	Immagine inglese, più nitida.
 Autres langues :	Other languages:	Andere Sprachen:	Otros idiomas:	Altre lingue:
 Infos	Info	Infos	Info	Info
@@ -27,34 +21,23 @@ Vendre	Sell	Verkaufen	Vender	Vendi
 Chercher sur eBay.{0}	Search on eBay.{0}	Auf eBay.{0} suchen	Buscar en eBay.{0}	Cerca su eBay.{0}
 Nom japonais	Japanese name	Japanischer Name	Nombre japonés	Nome giapponese
 Rareté	Rarity	Seltenheit	Rareza	Rarità
-Vendre cette carte	Sell this card	Diese Karte verkaufen	Vender esta carta	Vendi questa carta
-Annonce prête pour eBay, Facebook ou Vinted, avec le prix conseillé selon l’état.	A listing ready for eBay, Facebook or Vinted, with a suggested price based on condition.	Fertige Anzeige für eBay, Facebook oder Vinted, mit Preisvorschlag je nach Zustand.	Anuncio listo para eBay, Facebook o Vinted, con el precio aconsejado según el estado.	Annuncio pronto per eBay, Facebook o Vinted, con il prezzo consigliato in base alla condizione.
 Créer une annonce	Create a listing	Anzeige erstellen	Crear un anuncio	Crea un annuncio
-Photographie ta carte pour mesurer ses marges, puis vois si elle vaut la peine d’être gradée.	Take a photo of your card to measure its margins, then see if it is worth grading.	Fotografiere deine Karte, miss die Ränder und sieh, ob sich Graden lohnt.	Fotografía tu carta para medir sus márgenes y ver si vale la pena gradearla.	Fotografa la tua carta per misurarne i margini, poi vedi se vale la pena gradarla.
-Partager	Share	Teilen	Compartir	Condividi
-Dans mes envies	In my wishlist	Gemerkt	En mi lista	Nei desideri
 Dans « {0} »	In “{0}”	In „{0}“	En «{0}»	In «{0}»
 Sections de la fiche	Card sections	Bereiche der Karte	Secciones de la ficha	Sezioni della scheda
 Lien copié	Link copied	Link kopiert	Enlace copiado	Link copiato
 Détail de la cote	Price details	Preisdetails	Detalle del precio	Dettaglio della quotazione
-Cardmarket, toutes langues	Cardmarket, all languages	Cardmarket, alle Sprachen	Cardmarket, todos los idiomas	Cardmarket, tutte le lingue
 La plupart des ventes	Most sales	Die meisten Verkäufe	La mayoría de las ventas	La maggior parte delle vendite
 {0} à {1}	{0} to {1}	{0} bis {1}	{0} a {1}	da {0} a {1}
 Retirer {0}	Remove {0}	{0} entfernen	Quitar {0}	Rimuovi {0}
-Ajouter {0}	Add {0}	{0} hinzufügen	Añadir {0}	Aggiungi {0}
 Retirer le filtre {0}	Remove the {0} filter	Filter {0} entfernen	Quitar el filtro {0}	Rimuovi il filtro {0}
 Langues :	Languages:	Sprachen:	Idiomas:	Lingue:
 Les {0} résultats en {1} sont affichés pour cette recherche.	The {0} results in {1} are shown for this search.	Die {0} Ergebnisse auf {1} werden für diese Suche angezeigt.	Los {0} resultados en {1} se muestran en esta búsqueda.	I {0} risultati in {1} sono mostrati per questa ricerca.
 {0} résultats masqués ({1}).	{0} results hidden ({1}).	{0} Ergebnisse ausgeblendet ({1}).	{0} resultados ocultos ({1}).	{0} risultati nascosti ({1}).
 {0} résultat masqué ({1}).	{0} result hidden ({1}).	{0} Ergebnis ausgeblendet ({1}).	{0} resultado oculto ({1}).	{0} risultato nascosto ({1}).
-Pour le prix réel en {0}, ouvre les offres filtrées ci-dessous.	For the real price in {0}, open the filtered offers below.	Für den echten Preis auf {0} öffne die gefilterten Angebote unten.	Para el precio real en {0}, abre las ofertas filtradas abajo.	Per il prezzo reale in {0}, apri le offerte filtrate qui sotto.
-Offres Cardmarket en {0}	Cardmarket offers in {0}	Cardmarket-Angebote auf {0}	Ofertas de Cardmarket en {0}	Offerte Cardmarket in {0}
 Selon le pays ({0})	By country ({0})	Nach Land ({0})	Según el país ({0})	In base al paese ({0})
-Touche le cœur	Tap the heart	Tippe auf das Herz	Toca el corazón	Tocca il cuore
 sur une carte ou un produit scellé pour l’ajouter ici. Tu pourras ensuite la ranger en dossiers et fixer un prix maximum.	on a card or a sealed product to add it here. You can then sort it into folders and set a maximum price.	bei einer Karte oder einem versiegelten Produkt, um es hier hinzuzufügen. Danach kannst du es in Ordner einsortieren und einen Höchstpreis festlegen.	en una carta o un producto sellado para añadirlo aquí. Después podrás ordenarlo en carpetas y fijar un precio máximo.	su una carta o un prodotto sigillato per aggiungerlo qui. Poi potrai sistemarlo in cartelle e fissare un prezzo massimo.
 Ajoutée à « {0} »	Added to “{0}”	Zu „{0}“ hinzugefügt	Añadida a «{0}»	Aggiunta a «{0}»
 Supprimer le dossier « {0} » ? Ses envies restent dans « Sans dossier ».	Delete the folder “{0}”? Its wishes stay in “No folder”.	Ordner „{0}“ löschen? Seine Wünsche bleiben unter „Ohne Ordner“.	¿Borrar la carpeta «{0}»? Sus deseos se quedan en «Sin carpeta».	Eliminare la cartella «{0}»? I suoi desideri restano in «Senza cartella».
-Connecte-toi d’abord dans les {0}.	Sign in first in the {0}.	Melde dich zuerst in den {0} an.	Inicia sesión primero en los {0}.	Accedi prima nelle {0}.
 réglages	settings	Einstellungen	ajustes	impostazioni
 {0} en 12 semaines, dont {1} cette semaine	{0} in 12 weeks, including {1} this week	{0} in 12 Wochen, davon {1} diese Woche	{0} en 12 semanas, {1} de ellas esta semana	{0} in 12 settimane, di cui {1} questa settimana
 Image	Image	Bild	Imagen	Immagine
@@ -66,7 +49,6 @@ Taille de la bulle	Bubble size	Größe der Blase	Tamaño de la burbuja	Dimension
 Petite	Small	Klein	Pequeña	Piccola
 Grande	Large	Groß	Grande	Grande
 Transparence	Transparency	Transparenz	Transparencia	Trasparenza
-Aucune	None	Keine	Ninguna	Nessuna
 Légère	Light	Leicht	Ligera	Leggera
 Forte	Strong	Stark	Fuerte	Forte
 Pastille	Dot	Punkt	Pastilla	Pallino
@@ -93,55 +75,20 @@ Enchère : fin dans {0} min	Auction: ends in {0} min	Auktion: endet in {0} Min.	
 aucun	none	keins	ninguno	nessuno
 Maximum validé : {0}	Confirmed maximum: {0}	Bestätigtes Maximum: {0}	Máximo validado: {0}	Massimo confermato: {0}
 Fin d’enchère : {0}	Auction end: {0}	Auktionsende: {0}	Fin de la subasta: {0}	Fine dell'asta: {0}
-Modifier l’enchère	Edit the auction	Auktion bearbeiten	Modificar la subasta	Modifica l'asta
-Ajouter une enchère	Add an auction	Auktion hinzufügen	Añadir una subasta	Aggiungi un'asta
 Lien de l’annonce eBay	eBay listing link	Link zum eBay-Angebot	Enlace del anuncio de eBay	Link dell'annuncio eBay
-Nom (pour toi)	Name (for you)	Name (für dich)	Nombre (para ti)	Nome (per te)
-ex. Dracaufeu 4/102 PSA 9	e.g. Charizard 4/102 PSA 9	z. B. Glurak 4/102 PSA 9	p. ej. Charizard 4/102 PSA 9	es. Charizard 4/102 PSA 9
-Fin de l’enchère (heure de ton appareil)	Auction end (your device’s time)	Auktionsende (Uhrzeit deines Geräts)	Fin de la subasta (hora de tu dispositivo)	Fine dell'asta (ora del tuo dispositivo)
-Call it jusqu’à ({0}, frais de port compris)	Call it up to ({0}, shipping included)	Call it bis ({0}, inkl. Versand)	Call it hasta ({0}, envío incluido)	Call it fino a ({0}, spedizione inclusa)
-ton prix maximum	your maximum price	dein Höchstpreis	tu precio máximo	il tuo prezzo massimo
-Je valide ce montant maximum pour cette annonce. CallIt! ne dépassera jamais ce montant et ne fera rien sans mon accord.	I confirm this maximum amount for this listing. CallIt! will never go above it and will do nothing without my consent.	Ich bestätige diesen Höchstbetrag für dieses Angebot. CallIt! wird ihn nie überschreiten und nichts ohne meine Zustimmung tun.	Valido este importe máximo para este anuncio. CallIt! nunca lo superará y no hará nada sin mi consentimiento.	Confermo questo importo massimo per questo annuncio. CallIt! non lo supererà mai e non farà nulla senza il mio consenso.
-Me prévenir	Remind me	Erinnere mich	Avisarme	Avvisami
 1 h avant	1 h before	1 Std. vorher	1 h antes	1 h prima
 10 min avant	10 min before	10 Min. vorher	10 min antes	10 min prima
 2 min avant	2 min before	2 Min. vorher	2 min antes	2 min prima
 Fin : {0}	Ends: {0}	Ende: {0}	Fin: {0}	Fine: {0}
-Call it jusqu’à	Call it up to	Call it bis	Call it hasta	Call it fino a
-validé le {0}	confirmed on {0}	bestätigt am {0}	validado el {0}	confermato il {0}
-Pas encore de montant validé.	No amount confirmed yet.	Noch kein Betrag bestätigt.	Todavía no hay importe validado.	Nessun importo ancora confermato.
-Rappels : {0}	Reminders: {0}	Erinnerungen: {0}	Avisos: {0}	Promemoria: {0}
-Aucun rappel	No reminder	Keine Erinnerung	Ningún aviso	Nessun promemoria
-Ouvrir l’annonce	Open the listing	Angebot öffnen	Abrir el anuncio	Apri l'annuncio
-Ajouter à mon agenda	Add to my calendar	Zu meinem Kalender hinzufügen	Añadir a mi calendario	Aggiungi al mio calendario
 Ça nous aide à garder un maximum de fonctionnalités gratuites.	It helps us keep as many features free as possible.	Das hilft uns, möglichst viele Funktionen kostenlos zu halten.	Nos ayuda a mantener gratis el máximo de funciones.	Ci aiuta a mantenere gratuite il maggior numero di funzioni.
 Lien partenaire : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.	Partner link: CallIt! earns a small commission from eBay if you buy, at no cost to you.	Partnerlink: CallIt! erhält eine kleine Provision von eBay, wenn du kaufst, ohne Kosten für dich.	Enlace de socio: CallIt! recibe una pequeña comisión de eBay si compras, sin coste para ti.	Link partner: CallIt! riceve una piccola commissione da eBay se acquisti, senza costi per te.
 Lien eBay direct, sans commission.	Direct eBay link, no commission.	Direkter eBay-Link, ohne Provision.	Enlace directo a eBay, sin comisión.	Link eBay diretto, senza commissione.
-Le montant est copié pour que tu le colles dans « Enchérir ».	The amount is copied so you can paste it into “Place bid”.	Der Betrag ist kopiert, damit du ihn bei „Bieten“ einfügen kannst.	El importe se ha copiado para que lo pegues en «Pujar».	L'importo è copiato per incollarlo in «Fai un'offerta».
 Mes enchères	My auctions	Meine Auktionen	Mis subastas	Le mie aste
-Colle le lien d’une enchère eBay et valide ton prix maximum : CallIt! te prévient avant la fin et ouvre l’annonce. C’est toi qui enchéris, CallIt! ne se connecte jamais à ton compte eBay.	Paste the link of an eBay auction and confirm your maximum price: CallIt! reminds you before the end and opens the listing. You place the bid yourself, CallIt! never connects to your eBay account.	Füge den Link einer eBay-Auktion ein und bestätige deinen Höchstpreis: CallIt! erinnert dich vor dem Ende und öffnet das Angebot. Du bietest selbst, CallIt! verbindet sich nie mit deinem eBay-Konto.	Pega el enlace de una subasta de eBay y valida tu precio máximo: CallIt! te avisa antes del final y abre el anuncio. Eres tú quien puja, CallIt! nunca se conecta a tu cuenta de eBay.	Incolla il link di un'asta eBay e conferma il tuo prezzo massimo: CallIt! ti avvisa prima della fine e apre l'annuncio. Sei tu a fare l'offerta, CallIt! non si collega mai al tuo account eBay.
-Autorise les notifications pour recevoir une alerte quand CallIt! est ouvert.	Allow notifications to be reminded while CallIt! is open.	Erlaube Benachrichtigungen, um erinnert zu werden, solange CallIt! geöffnet ist.	Permite las notificaciones para recibir avisos mientras CallIt! está abierto.	Consenti le notifiche per ricevere un avviso quando CallIt! è aperto.
-Activer	Turn on	Aktivieren	Activar	Attiva
-Notifications bloquées dans ce navigateur : utilise « Ajouter à mon agenda ».	Notifications blocked in this browser: use “Add to my calendar”.	Benachrichtigungen in diesem Browser blockiert: Nutze „Zu meinem Kalender hinzufügen“.	Notificaciones bloqueadas en este navegador: usa «Añadir a mi calendario».	Notifiche bloccate in questo browser: usa «Aggiungi al mio calendario».
-Les notifications marchent tant que CallIt! est ouvert (onglet ou appli). Pour ne rien rater, ajoute l’enchère à ton agenda.	Notifications work while CallIt! is open (tab or app). To never miss it, add the auction to your calendar.	Benachrichtigungen funktionieren, solange CallIt! geöffnet ist (Tab oder App). Damit du nichts verpasst, füge die Auktion deinem Kalender hinzu.	Las notificaciones funcionan mientras CallIt! está abierto (pestaña o app). Para no perderte nada, añade la subasta a tu calendario.	Le notifiche funzionano finché CallIt! è aperto (scheda o app). Per non perderti nulla, aggiungi l'asta al tuo calendario.
-Enchère de dernière seconde	Last-second bid	Gebot in letzter Sekunde	Puja de último segundo	Offerta all'ultimo secondo
-Bientôt, CallIt! pourra placer lui-même ton enchère quelques secondes avant la fin, grâce à l’accès officiel d’eBay (demande en cours). Ce sera toujours le montant que tu as validé pour cette annonce, jamais plus, et jamais sans ta validation.	Soon, CallIt! will be able to place your bid a few seconds before the end, through eBay’s official access (request in progress). It will always be the amount you confirmed for this listing, never more, and never without your approval.	Bald kann CallIt! dein Gebot ein paar Sekunden vor dem Ende selbst abgeben, über den offiziellen Zugang von eBay (Antrag läuft). Es ist immer der Betrag, den du für dieses Angebot bestätigt hast, nie mehr und nie ohne deine Zustimmung.	Pronto, CallIt! podrá hacer tu puja unos segundos antes del final, gracias al acceso oficial de eBay (solicitud en curso). Siempre será el importe que validaste para este anuncio, nunca más, y nunca sin tu validación.	Presto CallIt! potrà fare la tua offerta qualche secondo prima della fine, grazie all'accesso ufficiale di eBay (richiesta in corso). Sarà sempre l'importo che hai confermato per questo annuncio, mai di più, e mai senza la tua conferma.
 Colle le lien d’une annonce eBay (il commence par https://www.ebay.).	Paste the link of an eBay listing (it starts with https://www.ebay.).	Füge den Link eines eBay-Angebots ein (er beginnt mit https://www.ebay.).	Pega el enlace de un anuncio de eBay (empieza por https://www.ebay.).	Incolla il link di un annuncio eBay (inizia con https://www.ebay.).
-Indique la date et l’heure de fin de l’enchère.	Enter the auction’s end date and time.	Gib Datum und Uhrzeit des Auktionsendes an.	Indica la fecha y la hora de fin de la subasta.	Indica la data e l'ora di fine dell'asta.
 Le montant maximum doit être un nombre, par exemple 42,50.	The maximum amount must be a number, for example 42.50.	Der Höchstbetrag muss eine Zahl sein, zum Beispiel 42,50.	El importe máximo debe ser un número, por ejemplo 42,50.	L'importo massimo deve essere un numero, per esempio 42,50.
-Coche la case pour valider ton montant maximum.	Tick the box to confirm your maximum amount.	Setz das Häkchen, um deinen Höchstbetrag zu bestätigen.	Marca la casilla para validar tu importe máximo.	Spunta la casella per confermare il tuo importo massimo.
 Annonce eBay {0}	eBay listing {0}	eBay-Angebot {0}	Anuncio de eBay {0}	Annuncio eBay {0}
 Annonce eBay	eBay listing	eBay-Angebot	Anuncio de eBay	Annuncio eBay
-Enchère ajoutée : maximum validé {0}	Auction added: maximum confirmed {0}	Auktion hinzugefügt: Maximum bestätigt {0}	Subasta añadida: máximo validado {0}	Asta aggiunta: massimo confermato {0}
-Enchère ajoutée	Auction added	Auktion hinzugefügt	Subasta añadida	Asta aggiunta
 Enchère retirée	Auction removed	Auktion entfernt	Subasta quitada	Asta rimossa
-Parfaite, comme sortie du booster : aucun défaut, même de près.	Perfect, as if fresh from the booster: no flaws, even up close.	Perfekt, wie frisch aus dem Booster: keine Mängel, auch von Nahem.	Perfecta, como recién salida del sobre: ningún defecto, ni de cerca.	Perfetta, come appena uscita dalla bustina: nessun difetto, nemmeno da vicino.
-Presque parfaite : au plus un ou deux défauts minuscules, comme un petit point blanc sur un bord.	Almost perfect: one or two tiny flaws at most, like a small white dot on an edge.	Fast perfekt: höchstens ein oder zwei winzige Mängel, etwa ein kleiner weißer Punkt an einer Kante.	Casi perfecta: como mucho uno o dos defectos minúsculos, como un puntito blanco en un borde.	Quasi perfetta: al massimo uno o due difetti minuscoli, come un puntino bianco su un bordo.
-Petits défauts visibles : bords ou coins un peu blanchis, légères rayures. Aucun pli.	Small visible flaws: slightly whitened edges or corners, light scratches. No creases.	Kleine sichtbare Mängel: leicht weiße Kanten oder Ecken, leichte Kratzer. Kein Knick.	Pequeños defectos visibles: bordes o esquinas un poco blanqueados, rayas ligeras. Ningún pliegue.	Piccoli difetti visibili: bordi o angoli un po' sbiancati, graffi leggeri. Nessuna piega.
-Usure nette : coins et bords blanchis, rayures sur la surface. Aucun pli.	Clear wear: whitened corners and edges, scratches on the surface. No creases.	Deutliche Abnutzung: weiße Ecken und Kanten, Kratzer auf der Oberfläche. Kein Knick.	Desgaste claro: esquinas y bordes blanqueados, rayas en la superficie. Ningún pliegue.	Usura evidente: angoli e bordi sbiancati, graffi sulla superficie. Nessuna piega.
-Bien jouée : forte usure, petit pli ou marque possibles.	Well played: heavy wear, a small crease or mark possible.	Viel gespielt: starke Abnutzung, kleiner Knick oder Spuren möglich.	Bastante jugada: mucho desgaste, posible pequeño pliegue o marca.	Molto giocata: forte usura, possibili piccola piega o segno.
-Très jouée : plis, marques, salissures. La carte reste entière.	Heavily played: creases, marks, dirt. The card is still whole.	Stark bespielt: Knicke, Spuren, Verschmutzungen. Die Karte ist noch ganz.	Muy jugada: pliegues, marcas, suciedad. La carta sigue entera.	Giocatissima: pieghe, segni, sporco. La carta è ancora intera.
-Abîmée : gros pli, déchirure, trace d’eau ou écriture.	Damaged: big crease, tear, water mark or writing.	Beschädigt: großer Knick, Riss, Wasserfleck oder Schrift.	Dañada: pliegue grande, rotura, marca de agua o escritura.	Rovinata: piega grande, strappo, segno d'acqua o scritta.
 Particulier	Private seller	Privat	Particular	Privato
 Professionnel	Business seller	Gewerblich	Profesional	Professionista
 Centrage mesuré sur photo :	Centering measured from a photo:	Zentrierung anhand eines Fotos gemessen:	Centrado medido sobre foto:	Centratura misurata su foto:
@@ -203,9 +150,7 @@ Pas encore de cote pour cette carte : regarde les ventes terminées avant de fix
 Prix suggéré	Suggested price	Preisvorschlag	Precio sugerido	Prezzo suggerito
 Estimation : cote, puis état et langue	Estimate: price, then condition and language	Schätzung: Preis, dann Zustand und Sprache	Estimación: precio, luego estado e idioma	Stima: quotazione, poi condizione e lingua
 Utiliser	Use	Übernehmen	Usar	Usa
-Format	Format	Format	Formato	Formato
 Prix fixe	Fixed price	Festpreis	Precio fijo	Prezzo fisso
-Enchères	Auction	Auktion	Subasta	Asta
 Ton prix de départ	Your starting price	Dein Startpreis	Tu precio de salida	Il tuo prezzo di partenza
 Ton prix	Your price	Dein Preis	Tu precio	Il tuo prezzo
 Un prix de départ bas attire plus d’enchérisseurs, mais la carte peut partir sous la cote. C’est toi qui choisis.	A low starting price attracts more bidders, but the card may sell below the price. You decide.	Ein niedriger Startpreis lockt mehr Bieter an, aber die Karte kann unter dem Preis weggehen. Du entscheidest.	Un precio de salida bajo atrae a más pujadores, pero la carta puede venderse por debajo del precio. Tú decides.	Un prezzo di partenza basso attira più offerenti, ma la carta può andare sotto la quotazione. Decidi tu.
@@ -217,13 +162,8 @@ Ton annonce {0}	Your {0} listing	Dein {0}-Angebot	Tu anuncio de {0}	Il tuo annun
 Titre, description, photos	Title, description, photos	Titel, Beschreibung, Fotos	Título, descripción, fotos	Titolo, descrizione, foto
 Copié	Copied	Kopiert	Copiado	Copiato
 Copie impossible : sélectionne le texte	Copy not possible: select the text	Kopieren nicht möglich: Markiere den Text	No se puede copiar: selecciona el texto	Copia impossibile: seleziona il testo
-Vendre cette carte (eBay, Facebook, Vinted)	Sell this card (eBay, Facebook, Vinted)	Diese Karte verkaufen (eBay, Facebook, Vinted)	Vender esta carta (eBay, Facebook, Vinted)	Vendi questa carta (eBay, Facebook, Vinted)
 Créer une annonce avec ces mesures	Create a listing with these measurements	Angebot mit diesen Messwerten erstellen	Crear un anuncio con estas medidas	Crea un annuncio con queste misure
-Prix Cardmarket du jour, dans ta devise.	Today's Cardmarket prices, in your currency.	Cardmarket-Preise von heute, in deiner Währung.	Precios de Cardmarket del día, en tu moneda.	Prezzi Cardmarket di oggi, nella tua valuta.
-Ajoute une carte en deux gestes.	Add a card in two taps.	Füge eine Karte mit zwei Fingertipps hinzu.	Añade una carta en dos toques.	Aggiungi una carta in due tocchi.
-Pas d’adresse, pas de téléphone, pas de carte bancaire.	No address, no phone number, no bank card.	Keine Adresse, keine Telefonnummer, keine Bankkarte.	Sin dirección, sin teléfono, sin tarjeta bancaria.	Nessun indirizzo, nessun telefono, nessuna carta bancaria.
 Guides du collectionneur	Collector guides	Sammler-Ratgeber	Guías del coleccionista	Guide del collezionista
-Valeur, fausses cartes, gradation, rangement	Value, fake cards, grading, storage	Wert, Fälschungen, Grading, Aufbewahrung	Valor, cartas falsas, gradación, almacenaje	Valore, carte false, gradazione, conservazione
 Sans dossier	No folder	Ohne Ordner	Sin carpeta	Senza cartella
 Dossiers	Folders	Ordner	Carpetas	Cartelle
 Total	Total	Gesamt	Total	Totale

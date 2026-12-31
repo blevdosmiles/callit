@@ -1,21 +1,14 @@
 fr	en	de	es	it
 Quitter le mode Live	Leave Live mode	Live-Modus verlassen	Salir del modo Live	Esci dalla modalità Live
-Une petite fenêtre qui reste au-dessus du live	A small window that stays on top of the live	Ein kleines Fenster, das über dem Live bleibt	Una pequeña ventana que se queda encima del directo	Una piccola finestra che resta sopra la live
 Fenêtre flottante	Floating window	Schwebendes Fenster	Ventana flotante	Finestra mobile
 Choisir les blocs affichés	Choose the blocks shown	Angezeigte Blöcke wählen	Elegir los bloques mostrados	Scegli i blocchi mostrati
 Personnaliser	Customise	Anpassen	Personalizar	Personalizza
 Type de produit	Product type	Produkttyp	Tipo de producto	Tipo di prodotto
 Set et produit (ex. 151 display, ETB Évolutions Prismatiques)	Set and product (e.g. 151 booster box, ETB Prismatic Evolutions)	Set und Produkt (z. B. 151 Display, ETB Prismatische Entwicklungen)	Set y producto (p. ej. 151 display, ETB Evoluciones Prismáticas)	Set e prodotto (es. 151 display, ETB Evoluzioni Prismatiche)
-Nom ou numéro (ex. Dracaufeu 4/102)	Name or number (e.g. Charizard 4/102)	Name oder Nummer (z. B. Glurak 4/102)	Nombre o número (p. ej. Charizard 4/102)	Nome o numero (es. Charizard 4/102)
 Chercher ce qui est montré dans le live	Search for what is shown in the live	Suchen, was im Live gezeigt wird	Buscar lo que se muestra en el directo	Cerca ciò che viene mostrato nella live
 Raccourci : touche Espace	Shortcut: Space key	Kurzbefehl: Leertaste	Atajo: tecla Espacio	Scorciatoia: tasto Spazio
-Lire l'écran	Read the screen	Bildschirm lesen	Leer la pantalla	Leggi lo schermo
-Lire l’écran	Read the screen	Bildschirm lesen	Leer la pantalla	Leggi lo schermo
-Changer la zone	Change the area	Bereich ändern	Cambiar la zona	Cambia la zona
 Choisir la zone	Choose the area	Bereich wählen	Elegir la zona	Scegli la zona
 Arrêter	Stop	Beenden	Detener	Interrompi
-Tu choisis l'onglet du live ; rien n'est lu tant que tu ne cliques pas	You choose the live tab; nothing is read until you click	Du wählst den Tab des Lives; nichts wird gelesen, bevor du klickst	Eliges la pestaña del directo; no se lee nada hasta que haces clic	Scegli la scheda della live; non viene letto nulla finché non clicchi
-Connecter l'écran du live	Connect the live screen	Live-Bildschirm verbinden	Conectar la pantalla del directo	Collega lo schermo della live
 Photo	Photo	Foto	Foto	Foto
 Capture d'écran	Screenshot	Screenshot	Captura de pantalla	Screenshot
 Lecture de la carte…	Reading the card…	Karte wird gelesen…	Leyendo la carta…	Lettura della carta…
@@ -25,28 +18,16 @@ reconnu, mais pas son numéro : touche la bonne version ci-dessous (les plus ch�
 Aucun produit reconnu : les logos de set sont difficiles à lire. Tape le set et le type de produit juste au-dessus.	No product recognised: set logos are hard to read. Type the set and product type just above.	Kein Produkt erkannt: Set-Logos sind schwer zu lesen. Gib Set und Produkttyp direkt darüber ein.	Ningún producto reconocido: los logos de los sets son difíciles de leer. Escribe el set y el tipo de producto justo arriba.	Nessun prodotto riconosciuto: i loghi dei set sono difficili da leggere. Scrivi il set e il tipo di prodotto qui sopra.
 Aucune carte reconnue. Tape le nom juste au-dessus (le curseur y est déjà), ou resserre la zone autour de la carte.	No card recognised. Type the name just above (the cursor is already there), or tighten the area around the card.	Keine Karte erkannt. Gib den Namen direkt darüber ein (der Cursor steht schon dort) oder zieh den Bereich enger um die Karte.	Ninguna carta reconocida. Escribe el nombre justo arriba (el cursor ya está ahí) o ajusta la zona alrededor de la carta.	Nessuna carta riconosciuta. Scrivi il nome qui sopra (il cursore è già lì) o stringi la zona intorno alla carta.
 Aucune carte reconnue. Tape le nom juste au-dessus (le curseur y est déjà), ou reprends la photo avec le numéro bien lisible.	No card recognised. Type the name just above (the cursor is already there), or retake the photo with the number clearly readable.	Keine Karte erkannt. Gib den Namen direkt darüber ein (der Cursor steht schon dort) oder mach das Foto noch einmal, mit gut lesbarer Nummer.	Ninguna carta reconocida. Escribe el nombre justo arriba (el cursor ya está ahí) o repite la foto con el número bien legible.	Nessuna carta riconosciuta. Scrivi il nome qui sopra (il cursore è già lì) o rifai la foto con il numero ben leggibile.
-Astuce : « Choisir la zone » une fois, autour de l’endroit où le vendeur montre la carte. Ensuite, un clic suffit.	Tip: use “Choose the area” once, around where the seller shows the card. After that, one click is enough.	Tipp: Einmal „Bereich wählen“ um die Stelle, an der der Verkäufer die Karte zeigt. Danach genügt ein Klick.	Consejo: usa «Elegir la zona» una vez, alrededor del sitio donde el vendedor muestra la carta. Después, basta un clic.	Consiglio: usa «Scegli la zona» una volta, intorno al punto in cui il venditore mostra la carta. Poi basta un clic.
-Live sur le même téléphone :	Live on the same phone:	Live auf demselben Handy:	Directo en el mismo móvil:	Live sullo stesso telefono:
-dans l’appli eBay, fais une capture d’écran quand la carte est montrée, puis touche « Partager » →	in the eBay app, take a screenshot when the card is shown, then tap “Share” →	mach in der eBay-App einen Screenshot, wenn die Karte gezeigt wird, und tippe dann auf „Teilen“ →	en la app de eBay, haz una captura de pantalla cuando se muestre la carta y toca «Compartir» →	nell'app eBay, fai uno screenshot quando viene mostrata la carta, poi tocca «Condividi» →
-. Tu reviens ici et la carte est lue tout de suite. (Pour voir un live sur un autre écran, utilise « Photo ».)	. Come back here and the card is read straight away. (To watch a live on another screen, use “Photo”.)	. Komm hierher zurück und die Karte wird sofort gelesen. (Für ein Live auf einem anderen Bildschirm nimm „Foto“.)	. Vuelve aquí y la carta se lee al momento. (Para ver un directo en otra pantalla, usa «Foto».)	. Torna qui e la carta viene letta subito. (Per guardare una live su un altro schermo, usa «Foto».)
-Partage l’onglet du live une fois. CallIt! ne lit l’écran que quand tu cliques sur « Lire l’écran ».	Share the live tab once. CallIt! only reads the screen when you click “Read the screen”.	Teile den Tab des Lives einmal. CallIt! liest den Bildschirm nur, wenn du auf „Bildschirm lesen“ klickst.	Comparte la pestaña del directo una vez. CallIt! solo lee la pantalla cuando haces clic en «Leer la pantalla».	Condividi la scheda della live una volta. CallIt! legge lo schermo solo quando clicchi su «Leggi lo schermo».
-Lot lu par l’IA : vérifie chaque carte ci-dessous.	Lot read by AI: check each card below.	Von der KI gelesenes Lot: Prüfe jede Karte unten.	Lote leído por la IA: revisa cada carta abajo.	Lotto letto dall'IA: controlla ogni carta qui sotto.
-Trouvé avec l’IA.	Found with AI.	Mit KI gefunden.	Encontrado con la IA.	Trovato con l'IA.
-L’IA regarde l’image…	AI is looking at the image…	Die KI sieht sich das Bild an…	La IA está mirando la imagen…	L'IA sta guardando l'immagine…
-Zone lue	Area read	Gelesener Bereich	Zona leída	Zona letta
 Aucune carte trouvée pour « {0} ».	No card found for “{0}”.	Keine Karte gefunden für „{0}“.	No se ha encontrado ninguna carta para «{0}».	Nessuna carta trovata per «{0}».
 Pas celle-ci ?	Not this one?	Nicht diese?	¿No es esta?	Non è questa?
 Vues récemment	Recently viewed	Zuletzt angesehen	Vistas recientemente	Viste di recente
-Tape le nom de la carte, prends-la en photo ou lis l’écran du live pour voir sa cote.	Type the card name, take a photo of it or read the live screen to see its price.	Gib den Namen der Karte ein, fotografiere sie oder lies den Live-Bildschirm, um ihren Preis zu sehen.	Escribe el nombre de la carta, hazle una foto o lee la pantalla del directo para ver su precio.	Scrivi il nome della carta, fotografala o leggi lo schermo della live per vedere la sua quotazione.
 Lives eBay de tous les pays	eBay lives from every country	eBay-Lives aus allen Ländern	Directos de eBay de todos los países	Live eBay di tutti i paesi
-Chaque pays a ses propres lives : regarde aussi ailleurs, les prix et la livraison changent.	Each country has its own lives: look elsewhere too, prices and shipping vary.	Jedes Land hat eigene Lives: Schau auch woanders, Preise und Versand sind unterschiedlich.	Cada país tiene sus propios directos: mira también en otros, los precios y el envío cambian.	Ogni paese ha le sue live: guarda anche altrove, prezzi e spedizione cambiano.
 Liens partenaires : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.	Partner links: CallIt! earns a small commission from eBay if you buy, at no cost to you.	Partnerlinks: CallIt! erhält eine kleine Provision von eBay, wenn du kaufst, ohne Kosten für dich.	Enlaces de socio: CallIt! recibe una pequeña comisión de eBay si compras, sin coste para ti.	Link partner: CallIt! riceve una piccola commissione da eBay se acquisti, senza costi per te.
 Liens externes, sans commission.	External links, no commission.	Externe Links, ohne Provision.	Enlaces externos, sin comisión.	Link esterni, senza commissione.
 Fiche complète	Full details	Alle Details	Ficha completa	Scheda completa
 Dans mes envies ✓	In my wishlist ✓	Gemerkt ✓	En mi lista ✓	Nella mia lista ✓
 + Mes envies	+ Wishlist	+ Merken	+ Lista de deseos	+ Lista desideri
 Autre carte	Another card	Andere Karte	Otra carta	Altra carta
-Carte	Card	Karte	Carta	Carta
 Gradée	Graded	Gegradet	Gradada	Gradata
 Reverse / holo	Reverse / holo	Reverse / Holo	Reverse / holo	Reverse / holo
 6 et moins	6 and below	6 und weniger	6 o menos	6 o meno
@@ -70,15 +51,8 @@ tendance reverse ou holo	reverse or holo trend	Trend Reverse oder Holo	tendencia
 moyenne 30 jours	30-day average	30-Tage-Durchschnitt	media de 30 días	media di 30 giorni
 prix bas	low price	Tiefstpreis	precio bajo	prezzo basso
 Auj.	Today	Heute	Hoy	Oggi
-hier	yesterday	gestern	ayer	ieri
 Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.	Low-priced card: graded, it is mostly worth the grading fee.	Günstige Karte: Gegradet ist sie vor allem die Grading-Gebühr wert.	Carta barata: gradada, vale sobre todo lo que cuesta la gradación.	Carta economica: gradata, vale soprattutto il costo della gradazione.
-D’après la cote toutes langues ({0}) : {1}.	Based on the all-languages price ({0}): {1}.	Laut Preis über alle Sprachen ({0}): {1}.	Según el precio de todos los idiomas ({0}): {1}.	In base alla quotazione di tutte le lingue ({0}): {1}.
-Ventes terminées sur eBay	Sold listings on eBay	Verkaufte Artikel auf eBay	Ventas finalizadas en eBay	Vendite concluse su eBay
-ventes terminées sur eBay	sold listings on eBay	verkaufte Artikel auf eBay	ventas finalizadas en eBay	vendite concluse su eBay
-(lien externe, sans commission).	(external link, no commission).	(externer Link, ohne Provision).	(enlace externo, sin comisión).	(link esterno, senza commissione).
 {0}, toutes langues	{0}, all languages	{0}, alle Sprachen	{0}, todos los idiomas	{0}, tutte le lingue
-Prudence : les ventes des 7 derniers jours sont {0} % plus hautes que celles du mois. Hausse à confirmer.	Careful: sales over the last 7 days are {0}% higher than over the month. The rise is not confirmed yet.	Vorsicht: Die Verkäufe der letzten 7 Tage liegen {0} % über denen des Monats. Anstieg noch nicht bestätigt.	Cuidado: las ventas de los últimos 7 días son un {0} % más altas que las del mes. Subida por confirmar.	Attenzione: le vendite degli ultimi 7 giorni sono più alte del {0} % rispetto a quelle del mese. Rialzo da confermare.
-Les ventes des 7 derniers jours sont {0} % plus basses que celles du mois : la cote suit la baisse.	Sales over the last 7 days are {0}% lower than over the month: the price follows the drop.	Die Verkäufe der letzten 7 Tage liegen {0} % unter denen des Monats: Der Preis folgt dem Rückgang.	Las ventas de los últimos 7 días son un {0} % más bajas que las del mes: el precio sigue la bajada.	Le vendite degli ultimi 7 giorni sono più basse del {0} % rispetto a quelle del mese: la quotazione segue il calo.
 Prudence : le prix a pris {0} % sur la moyenne 30 jours. On garde la moyenne comme repère.	Careful: the price is up {0}% on the 30-day average. The average is kept as the reference.	Vorsicht: Der Preis liegt {0} % über dem 30-Tage-Durchschnitt. Der Durchschnitt bleibt der Richtwert.	Cuidado: el precio ha subido un {0} % sobre la media de 30 días. Se mantiene la media como referencia.	Attenzione: il prezzo è salito del {0} % rispetto alla media di 30 giorni. Si tiene la media come riferimento.
 Le prix a baissé de {0} % par rapport à la moyenne 30 jours.	The price has dropped {0}% compared with the 30-day average.	Der Preis ist {0} % unter den 30-Tage-Durchschnitt gefallen.	El precio ha bajado un {0} % respecto a la media de 30 días.	Il prezzo è sceso del {0} % rispetto alla media di 30 giorni.
 Moyennes {0} sur 30 jours	{0} averages over 30 days	{0}-Durchschnitte über 30 Tage	Medias de {0} en 30 días	Medie {0} su 30 giorni
@@ -94,7 +68,6 @@ Monter	Move up	Nach oben	Subir	Sposta su
 Descendre	Move down	Nach unten	Bajar	Sposta giù
 Affichage serré (petite fenêtre)	Compact view (small window)	Kompakte Ansicht (kleines Fenster)	Vista compacta (ventana pequeña)	Vista compatta (finestra piccola)
 La carte	The card	Die Karte	La carta	La carta
-Le prix	The price	Der Preis	El precio	Il prezzo
 Prix du live (comparer une enchère)	Live price (compare a bid)	Live-Preis (Gebot vergleichen)	Precio del directo (comparar una puja)	Prezzo della live (confronta un'offerta)
 La petite courbe	The small chart	Die kleine Kurve	La pequeña curva	Il piccolo grafico
 Sous ton prix max	Under your max price	Unter deinem Höchstpreis	Por debajo de tu precio máximo	Sotto il tuo prezzo massimo
@@ -127,7 +100,6 @@ Ajout depuis la fenêtre principale	Adding from the main window	Hinzufügen im H
 Écran non disponible : reconnecte-le	Screen not available: reconnect it	Bildschirm nicht verfügbar: Verbinde ihn neu	Pantalla no disponible: vuelve a conectarla	Schermo non disponibile: ricollegalo
 Zone enregistrée	Area saved	Bereich gespeichert	Zona guardada	Zona salvata
 Image illisible	Unreadable image	Bild nicht lesbar	Imagen ilegible	Immagine illeggibile
-Écran connecté. Clique sur « Lire l’écran » quand la carte est montrée.	Screen connected. Click “Read the screen” when the card is shown.	Bildschirm verbunden. Klick auf „Bildschirm lesen“, wenn die Karte gezeigt wird.	Pantalla conectada. Haz clic en «Leer la pantalla» cuando se muestre la carta.	Schermo collegato. Clicca su «Leggi lo schermo» quando viene mostrata la carta.
 La lecture n’a pas marché. Réessaie, ou tape le nom.	Reading didn’t work. Try again, or type the name.	Das Lesen hat nicht geklappt. Versuch es noch einmal oder gib den Namen ein.	La lectura no ha funcionado. Vuelve a intentarlo o escribe el nombre.	La lettura non ha funzionato. Riprova o scrivi il nome.
 version asiatique	Asian version	asiatische Version	versión asiática	versione asiatica
 Autre produit	Another product	Anderes Produkt	Otro producto	Altro prodotto
@@ -140,28 +112,18 @@ Clé API Anthropic, gardée sur cet appareil	Anthropic API key, kept on this dev
 Garder	Save	Speichern	Guardar	Salva
 Clé gardée sur cet appareil seulement	Key kept on this device only	Schlüssel nur auf diesem Gerät gespeichert	Clave guardada solo en este dispositivo	Chiave salvata solo su questo dispositivo
 Clé effacée de cet appareil	Key deleted from this device	Schlüssel von diesem Gerät gelöscht	Clave borrada de este dispositivo	Chiave cancellata da questo dispositivo
-✦ Essayer avec l’IA	✦ Try with AI	✦ Mit KI versuchen	✦ Probar con la IA	✦ Prova con l'IA
-✦ Lot avec l’IA	✦ Lot with AI	✦ Lot mit KI	✦ Lote con la IA	✦ Lotto con l'IA
 ✦ Pré-gradation	✦ Pre-grading	✦ Vor-Grading	✦ Pregradación	✦ Pre-gradazione
-Lis une image d’abord, puis « Essayer avec l’IA ».	Read an image first, then “Try with AI”.	Lies zuerst ein Bild, dann „Mit KI versuchen“.	Lee primero una imagen y luego «Probar con la IA».	Leggi prima un'immagine, poi «Prova con l'IA».
 Effacer ma clé	Delete my key	Meinen Schlüssel löschen	Borrar mi clave	Cancella la mia chiave
-Clé refusée par Anthropic : vérifie-la, ou efface-la et recolle-la.	Key rejected by Anthropic: check it, or delete it and paste it again.	Schlüssel von Anthropic abgelehnt: Prüfe ihn oder lösche ihn und füge ihn neu ein.	Clave rechazada por Anthropic: compruébala o bórrala y vuelve a pegarla.	Chiave rifiutata da Anthropic: controllala o cancellala e incollala di nuovo.
 Cette clé n’a pas accès à ce modèle.	This key has no access to this model.	Dieser Schlüssel hat keinen Zugriff auf dieses Modell.	Esta clave no tiene acceso a este modelo.	Questa chiave non ha accesso a questo modello.
 Trop de demandes ou limite de dépense atteinte : réessaie dans un moment.	Too many requests or spending limit reached: try again in a moment.	Zu viele Anfragen oder Ausgabenlimit erreicht: Versuch es gleich noch einmal.	Demasiadas solicitudes o límite de gasto alcanzado: vuelve a intentarlo en un momento.	Troppe richieste o limite di spesa raggiunto: riprova tra poco.
 Pas de connexion avec Anthropic.	No connection to Anthropic.	Keine Verbindung zu Anthropic.	Sin conexión con Anthropic.	Nessuna connessione con Anthropic.
-L’IA n’a pas voulu analyser cette image.	The AI declined to analyse this image.	Die KI wollte dieses Bild nicht analysieren.	La IA no ha querido analizar esta imagen.	L'IA non ha voluto analizzare questa immagine.
-Impossible de charger l’outil IA.	Couldn’t load the AI tool.	KI-Werkzeug konnte nicht geladen werden.	No se ha podido cargar la herramienta de IA.	Impossibile caricare lo strumento IA.
-L’IA n’a pas pu lire cette image.	The AI couldn’t read this image.	Die KI konnte dieses Bild nicht lesen.	La IA no ha podido leer esta imagen.	L'IA non è riuscita a leggere questa immagine.
-L’IA ne voit pas bien la carte : reprends la photo plus nette, la carte en entier.	The AI can’t see the card well: retake a sharper photo showing the whole card.	Die KI sieht die Karte nicht gut: Mach ein schärferes Foto mit der ganzen Karte.	La IA no ve bien la carta: repite la foto más nítida, con la carta entera.	L'IA non vede bene la carta: rifai la foto più nitida, con la carta intera.
 Pré-gradation impossible	Pre-grading not possible	Vor-Grading nicht möglich	Pregradación imposible	Pre-gradazione impossibile
 L’image ne montre pas assez bien la carte. Demande au vendeur de la montrer de près, bien à plat, ou prends une photo nette.	The image doesn’t show the card well enough. Ask the seller to show it up close and flat, or take a sharp photo.	Das Bild zeigt die Karte nicht gut genug. Bitte den Verkäufer, sie aus der Nähe und flach zu zeigen, oder mach ein scharfes Foto.	La imagen no muestra bien la carta. Pide al vendedor que la enseñe de cerca y bien plana, o haz una foto nítida.	L'immagine non mostra abbastanza bene la carta. Chiedi al venditore di mostrarla da vicino e ben piatta, o fai una foto nitida.
-Pré-gradation IA	AI pre-grading	KI-Vor-Grading	Pregradación IA	Pre-gradazione IA
 PSA {0} à {1}	PSA {0} to {1}	PSA {0} bis {1}	PSA {0} a {1}	PSA da {0} a {1}
 Estimation sur image, pas une note officielle. Fiabilité : {0}.	Estimate from an image, not an official grade. Reliability: {0}.	Schätzung anhand eines Bildes, keine offizielle Note. Zuverlässigkeit: {0}.	Estimación sobre imagen, no es una nota oficial. Fiabilidad: {0}.	Stima su immagine, non un voto ufficiale. Affidabilità: {0}.
 faible	low	gering	baja	bassa
 moyenne	medium	mittel	media	media
 bonne	good	gut	buena	buona
-haut/bas	top/bottom	oben/unten	arriba/abajo	alto/basso
 Voir la cote en PSA {0}	See the PSA {0} price	PSA-{0}-Preis ansehen	Ver el precio en PSA {0}	Vedi la quotazione in PSA {0}
 Mesurer le centrage précisément	Measure the centering precisely	Zentrierung genau messen	Medir el centrado con precisión	Misura la centratura con precisione
 Non reconnue	Not recognised	Nicht erkannt	No reconocida	Non riconosciuta
@@ -170,7 +132,6 @@ Toutes langues	All languages	Alle Sprachen	Todos los idiomas	Tutte le lingue
 Lot · {0} carte	Lot · {0} card	Lot · {0} Karte	Lote · {0} carta	Lotto · {0} carta
 Lot · {0} cartes	Lot · {0} cards	Lot · {0} Karten	Lote · {0} cartas	Lotto · {0} carte
 Fermer le lot	Close the lot	Lot schließen	Cerrar el lote	Chiudi il lotto
-Corrige une carte (version, état, langue) ou retire-la. Un état marqué « (IA) » est deviné sur la photo : vérifie-le. Pour en ajouter une, tape son nom au-dessus.	Fix a card (version, condition, language) or remove it. A condition marked “(AI)” is guessed from the photo: check it. To add one, type its name above.	Korrigiere eine Karte (Version, Zustand, Sprache) oder entferne sie. Ein mit „(KI)“ markierter Zustand ist anhand des Fotos geschätzt: Prüfe ihn. Um eine hinzuzufügen, gib oben ihren Namen ein.	Corrige una carta (versión, estado, idioma) o quítala. Un estado marcado «(IA)» se ha deducido de la foto: compruébalo. Para añadir una, escribe su nombre arriba.	Correggi una carta (versione, condizione, lingua) o rimuovila. Una condizione segnata «(IA)» è dedotta dalla foto: controllala. Per aggiungerne una, scrivi il suo nome qui sopra.
 Total du lot · estimation selon l’état et la langue de chaque carte	Lot total · estimate based on each card’s condition and language	Gesamtwert des Lots · Schätzung nach Zustand und Sprache jeder Karte	Total del lote · estimación según el estado y el idioma de cada carta	Totale del lotto · stima in base alla condizione e alla lingua di ogni carta
 Total du lot ({0} carte sans cote) · estimation selon l’état et la langue de chaque carte	Lot total ({0} card without a price) · estimate based on each card’s condition and language	Gesamtwert des Lots ({0} Karte ohne Preis) · Schätzung nach Zustand und Sprache jeder Karte	Total del lote ({0} carta sin precio) · estimación según el estado y el idioma de cada carta	Totale del lotto ({0} carta senza quotazione) · stima in base alla condizione e alla lingua di ogni carta
 Total du lot ({0} cartes sans cote) · estimation selon l’état et la langue de chaque carte	Lot total ({0} cards without a price) · estimate based on each card’s condition and language	Gesamtwert des Lots ({0} Karten ohne Preis) · Schätzung nach Zustand und Sprache jeder Karte	Total del lote ({0} cartas sin precio) · estimación según el estado y el idioma de cada carta	Totale del lotto ({0} carte senza quotazione) · stima in base alla condizione e alla lingua di ogni carta

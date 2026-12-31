@@ -204,7 +204,7 @@
   }
   // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
   // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
-  const DOS = 'img/dos-callit.webp', dosPret = new Image(); dosPret.src = DOS;
+  const DOS = surSite('img/dos-callit.webp'), dosPret = new Image(); dosPret.src = DOS;
   function tourne() {
     if (calme()) return Promise.resolve();
     const fins = []; let k = 0;
@@ -362,6 +362,7 @@
     const la2 = new Set(apres.tetes.map(t => t.h + Math.round(t.r.top)));
     for (const t of avant.tetes) if (!la2.has(t.h + Math.round(t.r.top))) fantome(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 200, easing: 'ease-in' });
   }
+  function ranger(fn) { const avant = calme() ? null : cases(); fn(); if (avant) range(avant); }
   // L'écran est redessiné pendant que la pastille glisse (jeu déjà en mémoire) : elle continue sur la nouvelle rangée
   function reprise() {
     const p = enCours; if (!p || p.row.isConnected) return;
@@ -503,7 +504,7 @@
   // cœur, langue, nombre : ils voyagent avec leur carte (copiés avec leur style, qui dépend de l'endroit)
   const PORTE = ['display', 'width', 'height', 'padding', 'color', 'backgroundColor', 'border', 'borderRadius', 'font', 'letterSpacing', 'boxShadow', 'alignItems', 'justifyContent', 'zIndex', 'boxSizing'];
   const autour = c => [...c.querySelectorAll('.badge'), ...[...(c.closest('.tile, .ce-t') || c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))].map(e => { const s = getComputedStyle(e); return { e, r: e.getBoundingClientRect(), s: Object.fromEntries(PORTE.map(p => [p, s[p]])) }; }).filter(b => b.r.width);
-  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol, .og-rideau')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12).map(x => ({ ...x, a: x.k ? [] : autour(x.c) }));
+  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12).map(x => ({ ...x, a: x.k ? [] : autour(x.c) }));
   // les blocs visibles, de haut en bas : on descend dans ce qui est haut, jusqu'à une rangée, une ligne ou un cadre
   const blocs = l => {
     const out = [], met = (els, top) => out.push({ els, y: Math.min(...els.map(e => e.getBoundingClientRect().top)), b: Math.max(...els.map(e => e.getBoundingClientRect().bottom)), hauts: [top], g: els.some(e => [...e.querySelectorAll('.cimg')].some(c => !c.closest('.thumb, .mc-cover, #lv-box'))) });
@@ -643,7 +644,7 @@
     fn(); const r = document.querySelector(sel); if (!r) return;
     tiens(r, haut, y0, t0); bouge(av, false);
   }
-  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix, roule, net, envies, bouge };
+  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix, ranger, roule, net, envies, bouge };
   document.addEventListener('click', e => {
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
@@ -653,7 +654,7 @@
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
-    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, colle = row.matches('.ce-seg'), avant = seul || rang || colle ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage();
+    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), colle = row.matches('.ce-seg'), avant = seul || colle ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage();
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
@@ -664,7 +665,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (passe) passage(passe); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (passe) passage(passe); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };

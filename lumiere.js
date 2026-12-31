@@ -1,15 +1,12 @@
-/* CallIt! · « Analyse poussée » (bêta, maquette validée par Jérémie le 28/11/2026 : apercus/analyse-poussee) : recto et
-   verso obligatoires (l'Analyse complète), puis jusqu'à 8 photos en plus pour la carte : les deux photos sous la lampe de
-   chaque face (maquette apercus/lumiere/ecrans-cote) et des gros plans (un coin, un bord, un défaut). Photos sous la lampe :
-   Après une Analyse complète, deux photos de la même face sous une lampe posée à gauche de la carte, la tête presque au ras
-   de la table (lumière rasante), le téléphone bien au-dessus : photo 1 telle quelle, photo 2 la carte tournée d'un quart de
-   tour. Les plis, les bosses et les rayures ressortent ; un relief reste en place d'une photo à l'autre, un reflet bouge.
-   Sur l'appareil : la carte est retrouvée et remise droite (redresse.js), dans le bon sens (comparée à la photo à plat), puis
-   posée exactement à la place de la carte de la photo à plat. L'analyse de cette face est refaite avec les deux photos en
-   plus (CallItIA.bords, option lum, live.js). En touchant un défaut : la zone « À plat » et « Lampe sur le côté » côte à
+/* CallIt! · « Analyse poussée » (bêta) : les photos en plus de « Scanner une carte » (scanner-carte.js), prises de tout près (un coin,
+   un bord, un défaut) ou sous une lampe posée à côté de la carte, la tête presque au ras de la table : les plis, les bosses et les
+   rayures ressortent. Sur l'appareil : la carte est retrouvée et remise droite (redresse.js), dans le bon sens (comparée à la photo à
+   plat), puis posée exactement à la place de la carte de la photo à plat. L'analyse des faces qui ont des photos en plus est refaite
+   avec elles (CallItIA.bords, options lum et gros, live.js). En touchant un défaut : la zone « À plat » et « Lampe sur le côté » côte à
    côte. Bêta : on demande l'avis de ceux qui l'utilisent (table « retours », page « #/lumiere avis »).
    L'image partagée et la page du lien court ne changent pas (présentation v25 verrouillée).
-   Fichier séparé de app.js : il ajoute #/lumiere au routeur, une ligne sous le bloc Analyse complète, et reprend ctrZoomView. */
+   Fichier séparé de app.js : il ajoute une ligne sous le bloc Analyse complète et reprend ctrZoomView. #/lumiere, son écran jusqu'au
+   28/11/2026, renvoie à « Scanner une carte ». */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof CTR === 'undefined') return;
@@ -22,20 +19,16 @@
   const iaOf = img => img && ((CTR.iaAll || {})[img] || (CTR.ia && CTR.ia.img === img ? CTR.ia : null));
   // Une face se vérifie sous la lumière quand son analyse est là (et ses contours, pour poser la carte au bon endroit)
   const lue = f => { const r = iaOf(imgOf(f)); return !!(r && r.j && r.j.visible !== false && okL(LOf(f))); };
-  /* Par face : { img, p: { 1: photo, 2: photo }, sel, fait }. Une photo : { id, al (photo alignée, même taille que la photo à
-     plat), th (vignette), axe et force (d'où vient la lumière), corr (ressemblance avec la photo à plat), msg (conseil) }.
+  /* Par face : { img, p: { 1: photo, 2: photo }, g: [gros plans], fait }. Une photo : { id, al (photo alignée, même taille que la photo à
+     plat), axe et force (d'où vient la lumière), corr (ressemblance avec la photo à plat), msg (conseil) }.
      Les photos d'une face sont oubliées si sa photo à plat change. */
-  const LUM = { face: 'recto', d: {}, busy: 0, run: '', retour: null, depuis: false };
+  const LUM = { face: 'recto', d: {}, run: '', retour: null, depuis: false };
   let NUM = 0;
-  const etat = f => { const img = imgOf(f); let d = LUM.d[f]; if (!d || d.img !== img) d = LUM.d[f] = { img, p: {}, g: [], skip: false, sel: 0, fait: null }; return d; };
-  // 8 photos en plus au plus pour la carte (recto et verso ensemble) : les photos sous la lampe comptent
-  const MAXP = 8;
+  const etat = f => { const img = imgOf(f); let d = LUM.d[f]; if (!d || d.img !== img) d = LUM.d[f] = { img, p: {}, g: [], fait: null }; return d; };
   const nb = f => { const d = etat(f); return (d.p[1] ? 1 : 0) + (d.p[2] ? 1 : 0) + d.g.length; };
-  const total = () => FACES.reduce((s, k) => s + (lue(k) ? nb(k) : 0), 0);
   const idsOf = f => { const d = etat(f); return [d.p[1], d.p[2], ...d.g].filter(Boolean).map(x => x.id).join('-'); };
   const fait = f => { const d = etat(f), i = idsOf(f); return !!(d.fait && i && d.fait.ids === i); };
   const aFaire = () => FACES.filter(k => lue(k) && nb(k) && !fait(k));
-  // « Scanner une carte » (scanner-carte.js, 28/11/2026) reprend l'Analyse poussée : ses détails deviennent les gros plans
   /* Une photo sous la lampe, donnée par « Scanner une carte » : carte retrouvée, remise droite, dans le bon sens et posée à la
      place de la carte de la photo à plat de la face f (comme une photo prise ici). null si on ne trouve pas la carte. */
   async function lampe(src, f) {
@@ -45,7 +38,7 @@
     const a = aligner(carte, pl, L); a.id = ++NUM; a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
     return a;
   }
-  window.CallItLumiere = { LUM, etat, analyser: () => analyser(), lampe };
+  window.CallItLumiere = { etat, analyser: () => analyser(), lampe };
 
   const LAMPE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/><path d="M19.6 12.6l1.1 1.5M17.4 13.9l.5 1.8M21.7 10.4l1.7.5"/></svg>';
   const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -70,69 +63,8 @@
       <button type="button" class="linkbtn lum-avis" data-lum="avis">${T('Donner mon avis sur cette bêta')}</button></div>`;
   }
 
-  /* ---------- Écran « Analyse poussée » (#/lumiere) ---------- */
-  const ILLU = { 1: ['img/lumiere/lampe-1.webp', [['Lampe', 16, 70], ['Téléphone', 74, 39], ['Carte', 84, 88]]], 2: ['img/lumiere/lampe-2.webp', [['Lampe', 16, 70], ['Téléphone', 74, 39], ['¼ de tour', 88, 88]]], 3: ['img/lumiere/gros-plan.webp', [['Lampe', 16, 70], ['Téléphone', 82, 50], ['Gros plan', 84, 88]]] };
-  const ALT = { 1: 'Une lampe posée à gauche de la carte, le téléphone au-dessus', 2: 'La carte tournée d’un quart de tour, la lampe au même endroit', 3: 'Le téléphone tout près d’un coin de la carte' };
-  const illu = n => { const [src, labs] = ILLU[n]; return `<div class="lum-illu"><img src="${surSite(src)}" alt="${esc(T(ALT[n]))}" width="1074" height="1020">${labs.map(([t, x, y]) => `<span class="lum-lab" style="left:${x}%;top:${y}%" aria-hidden="true">${esc(T(t))}</span>`).join('')}</div>`; };
-  const MSG = {
-    cote: 'Photo {0} : la lumière ne vient pas assez du côté. Baisse la lampe au ras de la table, rapproche-la et éteins les autres lumières.',
-    tour: 'Sur les deux photos, la lumière arrive du même côté de la carte. Pour la photo 2, tourne la carte d’un quart de tour sans bouger la lampe.',
-    face: 'Photo {0} : on ne reconnaît pas bien la carte. Vérifie que c’est la bonne face, en entier et bien à plat.',
-  };
-  function slot(f, n, now) {
-    const ph = etat(f).p[n], busy = LUM.busy === n;
-    const mini = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : ph ? `<img src="${ph.th}" alt=""><span class="ok">✓</span>` : `<i class="${n === 1 ? 'g' : 'b'}"></i>`;
-    const sub = busy ? T('Préparation…') : T(n === 1 ? 'Lampe à gauche' : 'Carte tournée');
-    return `<button type="button" class="lum-slot${now ? ' now' : ''}" data-lum="sel" data-n="${n}"${LUM.busy || LUM.run ? ' disabled' : ''}><span class="mini">${mini}</span><span class="lum-slot-t"><b>${T('Photo {0}', n)}</b><span${ph && !busy ? ` class="${ph.msg ? 'lum-ko' : 'lum-ok'}"` : ''}>${sub}</span></span></button>`;
-  }
-  // Les gros plans de la face : vignettes, puis « + » tant qu'il reste de la place (8 photos en plus pour la carte)
-  function grosRow(f, now) {
-    const d = etat(f), reste = MAXP - total(), busy = LUM.busy === 'g', off = LUM.busy || LUM.run;
-    const ths = d.g.map((x, i) => `<button type="button" class="lum-th" data-lum="gvoir" data-i="${i}" aria-label="${esc(T('Gros plan {0}', i + 1))}"${off ? ' disabled' : ''}><img src="${x.th}" alt=""><span class="ok">✓</span></button>`).join('');
-    const plus = busy ? '<span class="lum-th lum-plus"><span class="lum-spin" aria-hidden="true"></span></span>'
-      : reste > 0 ? `<label class="lum-th lum-plus${now ? ' now' : ''}${off ? ' off' : ''}"><span aria-hidden="true">+</span><small>${T('Ajouter')}</small><input type="file" accept="image/*" multiple class="sr" id="lumgros"${off ? ' disabled' : ''}></label>` : '';
-    return `<div class="lum-gros"><span class="lum-gros-t"><b>${T('Gros plans')}</b><span>${T('coin, bord, défaut')}</span></span><span class="lum-ths">${ths}${plus}</span></div>`;
-  }
-  function view() {
-    const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Analyse poussée')} ${beta()}</h1></div>`;
-    const fs = FACES.filter(lue);
-    if (!fs.length) return `${top}<div class="pad stack" style="gap:14px;max-width:560px"><div class="note">${T('L’analyse poussée se fait après l’analyse de la carte (recto et verso) : analyse-la d’abord.')}</div><a class="btn primary" href="#/analyse" style="align-self:flex-start">✦ ${T('Analyser la carte')}</a></div>${tabs('')}`;
-    if (!fs.includes(LUM.face)) LUM.face = fs.includes(CTR.side) ? CTR.side : fs[0];
-    const f = LUM.face, d = etat(f), p1 = d.p[1], p2 = d.p[2], busy = !!LUM.busy, run = !!LUM.run;
-    const tot = total(), reste = MAXP - tot, n = d.sel || (!p1 && !d.skip ? 1 : !p2 && !d.skip ? 2 : 3);
-    const sw = fs.length > 1 ? `<div class="face" role="group" aria-label="${T('Face de la carte')}">${fs.map(k => `<button type="button" data-lum="face" data-v="${k}" aria-pressed="${k === f}"${busy || run ? ' disabled' : ''}>${T(k === 'recto' ? 'Recto' : 'Verso')}${fait(k) ? ' ✓' : nb(k) ? ` <small>${nb(k)}</small>` : ''}</button>`).join('')}</div>` : '';
-    const head = `<div class="lum-head">${sw}<span class="lum-cpt">${T('Photos en plus : {0} sur {1}', `<b>${tot}</b>`, MAXP)}</span></div>`;
-    // Le bouton d'analyse : toutes les faces qui ont des photos nouvelles, en une fois
-    const nouv = aFaire().reduce((a, k) => a + nb(k), 0);
-    const go = nouv ? `<button type="button" class="btn primary lum-go" data-lum="go">✦ ${nouv > 1 ? T('Analyser avec {0} photos en plus', nouv) : T('Analyser avec 1 photo en plus')}</button>` : '';
-    let side;
-    if (run) side = `<div class="lum-step"><b>${T('Analyse en cours…')}</b></div><div class="lum-tip">${T('On regarde ta carte avec toutes ses photos. Le résultat se met à jour tout seul.')}</div><button type="button" class="btn" data-lum="voir" style="align-self:flex-start">${T('Voir le résultat')}</button>`;
-    else if (n < 3) {
-      const plein = reste <= 0 && !d.p[n];
-      side = `<div class="lum-step"><b>${T('Photo {0} sur {1}', n, 2)}</b><span>${T(n === 1 ? 'La lampe à gauche de la carte' : 'La carte tournée d’un quart de tour')}</span></div>
-      <div class="lum-tip">${T(n === 1 ? 'Pose la lampe à gauche, la tête le plus bas possible. Prends la photo bien au-dessus de la carte, sans flash. Éteins les autres lumières si tu peux.' : 'Tourne la carte d’un quart de tour, sans bouger la lampe. Les plis dans l’autre sens ressortent aussi.')}${n === 1 && !p1 && !p2 ? ` <button type="button" class="linkbtn lum-skip" data-lum="skip">${T('Pas de lampe ? Passe aux gros plans')}</button>` : ''}</div>
-      ${plein ? `<div class="note">${T('Tu as déjà 8 photos en plus : c’est le maximum. Touche une photo pour la changer.')}</div>` : `<div class="row lum-btns"><label class="btn small primary${busy ? ' off' : ''}">${icon('camera', 16)} ${T('Prendre la photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="lumfile"${busy ? ' disabled' : ''}></label><label class="btn small${busy ? ' off' : ''}">${T('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="lumfile2"${busy ? ' disabled' : ''}></label>${d.p[n] && !busy ? `<button type="button" class="linkbtn" data-lum="garder">${T('Garder cette photo')}</button>` : ''}</div>`}`;
-    } else if (fait(f) && !aFaire().length) {
-      const a = d.fait.avant, b = d.fait.apres;
-      const note = a && b ? (b.hi !== a.hi ? T('Note maximale espérée : {0} (avant : {1})', b.hi, a.hi) : T('Note maximale espérée : {0}, comme avant', b.hi)) : '';
-      side = `<div class="lum-step"><b class="lum-ok">✓ ${T('Analyse poussée faite')}</b>${note ? `<span>${esc(note)}</span>` : ''}</div>
-      <div class="lum-tip">${T('Le résultat de ta carte est à jour. Touche un défaut pour le voir à plat et sur ta photo en plus.')}</div>
-      <div class="row lum-btns"><button type="button" class="btn primary" data-lum="voir">${T('Voir le résultat')}</button><button type="button" class="linkbtn" data-lum="avis">${T('Donner mon avis sur cette bêta')}</button></div>`;
-    } else side = `<div class="lum-step"><b>${T('Gros plans')}</b><span>${T('si tu veux')}</span></div>
-      <div class="lum-tip">${T('Approche le téléphone à 10 cm d’un coin, d’un bord ou d’un défaut, sans flash. Touche + pour en ajouter.')}</div>${go}`;
-    const msgs = [1, 2].map(k => d.p[k] && d.p[k].msg).map((m, i) => m ? T(MSG[m], i + 1) : '').filter((m, i, a) => m && a.indexOf(m) === i);
-    return `${top}<div class="pad stack" style="gap:14px">${head}
-      <div class="lum-grid">${illu(n === 1 ? 1 : n === 2 ? 2 : 3)}<div class="lum-side">${side}
-      ${n === 3 ? grosRow(f, !run) : ''}
-      <div class="lum-slots">${slot(f, 1, n === 1)}${slot(f, 2, n === 2)}</div>
-      ${n === 3 ? '' : grosRow(f, false)}
-      ${msgs.map(m => `<div class="note lum-warn">${esc(m)}</div>`).join('')}
-      ${run || n === 3 ? '' : go}</div></div></div>${tabs('')}`;
-  }
-
   /* ---------- Une photo sous la lampe : carte retrouvée, remise droite, dans le bon sens, à la place de la carte à plat ---------- */
   const charger = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
-  const lire = file => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(file); });
   // Très grande photo (24 ou 48 Mpx) : 12 Mpx au plus, comme redresse.js (l'iPhone refuse les très grands canvas)
   async function reduire(im) {
     const W = im.naturalWidth, H = im.naturalHeight, MAX = 12e6; if (W * H <= MAX) return im;
@@ -198,50 +130,10 @@
     g.fillStyle = '#141416'; g.fillRect(0, 0, W, H);
     if (envers) { g.save(); g.translate(x + w, y + h); g.rotate(Math.PI); g.drawImage(carte, 0, 0, w, h); g.restore(); } else g.drawImage(carte, x, y, w, h);
     const A = tiers(cv, x, y, w, h), B = tiers(plat, x, y, w, h), glr = A.lr - B.lr, gtb = A.tb - B.tb;
-    const th = document.createElement('canvas'); th.width = 84; th.height = 118; th.getContext('2d').drawImage(cv, x, y, w, h, 0, 0, 84, 118);
-    return { al: cv.toDataURL('image/jpeg', 0.9), th: th.toDataURL('image/jpeg', 0.85), corr: Math.max(c0, c180), axe: Math.abs(glr) >= Math.abs(gtb) ? 'lr' : 'tb', force: Math.max(Math.abs(glr), Math.abs(gtb)) };
+    return { al: cv.toDataURL('image/jpeg', 0.9), corr: Math.max(c0, c180), axe: Math.abs(glr) >= Math.abs(gtb) ? 'lr' : 'tb', force: Math.max(Math.abs(glr), Math.abs(gtb)) };
   }
   const PLAT = { src: '', im: null };
   async function plat(src) { if (PLAT.src !== src) { PLAT.im = await charger(src); PLAT.src = src; } return PLAT.im; }
-  const souffle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-  async function prendre(file, f, n) {
-    const d = etat(f), L = LOf(f); if (!d.img || !okL(L) || LUM.busy) return;
-    LUM.busy = n; render(); await souffle();
-    try {
-      const im = await reduire(await charger(await lire(file))), pl = await plat(d.img);
-      const carte = await carteDroite(im, Math.round((L[3] - L[0]) / 100 * pl.naturalWidth));
-      if (!carte) { LUM.busy = 0; render(); toast(T('On ne trouve pas la carte sur la photo : prends-la en entier, à plat, sur un fond uni.')); return; }
-      if (etat(f) !== d) { LUM.busy = 0; render(); return; } // la photo à plat a changé entre-temps
-      const a = aligner(carte, pl, L), o = d.p[n === 1 ? 2 : 1];
-      a.id = ++NUM; a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : o && !o.msg && o.axe === a.axe ? 'tour' : '';
-      d.p[n] = a; d.sel = 0;
-      if (o && o.msg === 'tour' && a.axe !== o.axe) o.msg = '';
-    } catch (e) { toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.')); }
-    LUM.busy = 0; render();
-  }
-
-  /* ---------- Gros plans : tels quels (pas de recadrage), 2 000 px au plus, une vignette ---------- */
-  async function prendreGros(files, f) {
-    const d = etat(f); if (!d.img || LUM.busy) return;
-    const place = MAXP - total(); if (place <= 0) { toast(T('Tu as déjà 8 photos en plus : c’est le maximum.')); return; }
-    const liste = [...files].slice(0, place);
-    LUM.busy = 'g'; render(); await souffle();
-    let rate = 0;
-    for (const file of liste) {
-      try {
-        const im = await charger(await lire(file)), W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 2000 / Math.max(W, H));
-        const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        const th = document.createElement('canvas'); th.width = 84; th.height = 118;
-        const s2 = Math.max(84 / c.width, 118 / c.height); th.getContext('2d').drawImage(c, (84 - c.width * s2) / 2, (118 - c.height * s2) / 2, c.width * s2, c.height * s2);
-        if (etat(f) !== d) break; // la photo à plat a changé entre-temps
-        d.g.push({ id: ++NUM, url: c.toDataURL('image/jpeg', 0.9), th: th.toDataURL('image/jpeg', 0.85), ou: '' });
-      } catch (e) { rate++; }
-    }
-    if (!d.p[1] && !d.p[2]) d.skip = true; d.sel = 0;
-    LUM.busy = 0; render();
-    if (rate) toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.'));
-    if (files.length > liste.length) toast(T('Tu as déjà 8 photos en plus : c’est le maximum.'));
-  }
 
   /* ---------- Analyse de la face avec les deux photos ---------- */
   const resume = () => { try { const N = ctrNote(); return { lo: N.lo, hi: N.hi, cond: N.cond || '', rows: N.rows.map(r => `${r[1]} ${r[2] == null ? '-' : r[2]}`).join(', ') }; } catch (e) { return null; } };
@@ -260,7 +152,7 @@
       return;
     }
     const avant = resume();
-    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.q !== undefined || x.ou ? { url: x.url, q: x.q, ou: x.ou } : x.url) }; });
+    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.q !== undefined || x.lieu ? { url: x.url, q: x.q, ou: x.lieu } : x.url) }; });
     LUM.run = jobs.map(j => j.f).join(' '); retour();
     if (window.CallItAttente) {
       CallItAttente.ouvrir({ devant: jobs[0].f, faces: Object.fromEntries(FACES.filter(lue).map(k => [k, { img: imgOf(k), L: LOf(k) }])) });
@@ -318,15 +210,6 @@
     } catch (e) { baseZoom(i); }
   };
 
-  function voirGros(i) {
-    const d = etat(LUM.face), x = d.g[i]; if (!x) return;
-    const dlg = document.createElement('dialog'); dlg.className = 'ph-view ctr-zv';
-    dlg.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${T('Fermer')}"><img class="lum-gros-img" src="${x.url}" alt=""></button><div class="ctr-zv-cap"><b>${T('Gros plan {0}', i + 1)}${x.ou ? ' · ' + esc(x.ou) : ''}</b><button type="button" class="linkbtn" data-retirer="1">${T('Retirer ce gros plan')}</button></div></form>`;
-    document.body.appendChild(dlg); dlg.addEventListener('close', () => dlg.remove());
-    dlg.addEventListener('click', e => { if (e.target.closest('[data-retirer]')) { e.preventDefault(); d.g.splice(i, 1); if (!d.g.length && !d.p[1] && !d.p[2]) d.skip = false; dlg.close(); render(); } else if (e.target.closest('.ph-view-in') || e.target === dlg) dlg.close(); });
-    dlg.showModal();
-  }
-
   /* ---------- Avis sur la bêta ---------- */
   function avis() {
     const dlg = document.createElement('dialog'); dlg.className = 'sheet';
@@ -364,24 +247,10 @@
 
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('[data-lum], a.lum-row'); if (!t) return;
-    if (t.matches('a.lum-row')) { const fs = FACES.filter(lue); LUM.face = fs.includes(CTR.side) ? CTR.side : fs[0] || 'recto'; LUM.retour = CTR.mode || 'analyser'; LUM.depuis = true; return; } // le lien ouvre #/lumiere
-    const a = t.dataset.lum;
-    if (a === 'face' && !LUM.busy && !LUM.run) { LUM.face = t.dataset.v; render(); window.scrollTo(0, 0); }
-    else if (a === 'sel' && !LUM.busy && !LUM.run) { const d = etat(LUM.face), n = +t.dataset.n; d.sel = d.sel === n && d.p[n] ? 0 : n; render(); }
-    else if (a === 'garder') { etat(LUM.face).sel = 0; render(); }
-    else if (a === 'skip') { const d = etat(LUM.face); d.skip = true; d.sel = 0; render(); }
-    else if (a === 'gvoir' && !LUM.busy && !LUM.run) voirGros(+t.dataset.i);
-    else if (a === 'go') analyser();
-    else if (a === 'voir') retour();
-    else if (a === 'avis') avis();
-  });
-  document.addEventListener('change', e => {
-    const i = e.target; if (!i || !['lumfile', 'lumfile2', 'lumgros'].includes(i.id) || !i.files || !i.files[0] || route() !== 'lumiere') return;
-    if (i.id === 'lumgros') { const fl = [...i.files]; i.value = ''; prendreGros(fl, LUM.face); return; }
-    const d = etat(LUM.face), n = d.sel || (!d.p[1] ? 1 : !d.p[2] ? 2 : 0), file = i.files[0]; i.value = '';
-    if (n && !d.p[n] && total() >= MAXP) { toast(T('Tu as déjà 8 photos en plus : c’est le maximum.')); return; }
-    if (n) prendre(file, LUM.face, n);
+    const t = e.target.closest && e.target.closest('[data-lum="avis"], a.lum-row'); if (!t) return;
+    if (t.dataset.lum) { avis(); return; }
+    // La ligne ouvre « Scanner une carte » : on retient la face affichée et d'où l'on vient
+    const fs = FACES.filter(lue); LUM.face = fs.includes(CTR.side) ? CTR.side : fs[0] || 'recto'; LUM.retour = CTR.mode || 'analyser'; LUM.depuis = true;
   });
 
   /* ---------- Branchement dans l'appli ---------- */
@@ -391,13 +260,7 @@
     if (r !== 'lumiere' && r !== 'scanner' && !res) LUM.retour = null;
     // Retour sur le résultat : on reste dans « Analyser la carte » (app.js repasse en « Mesurer » en revenant sur #/centrage)
     if (r === 'centrage' && LUM.retour) { CTR.mode = LUM.retour; LUM.retour = null; }
-    // L'écran de l'Analyse poussée est devenu « Scanner une carte » (les détails = les gros plans)
-    if (r === 'lumiere' && window.CallItScanner) { location.replace('#/scanner'); return; }
-    if (typeof DB !== 'undefined' && DB && r === 'lumiere') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
-      app.innerHTML = view(); document.title = T('Analyse poussée') + ' · CallIt!';
-      return;
-    }
+    if (r === 'lumiere') { location.replace('#/scanner'); return; } // l'ancien écran : une adresse gardée ou un vieux lien
     baseRender(keepFocus);
     if (!res) return;
     const full = app.querySelector('.ctr-full');

@@ -32,7 +32,7 @@
     if (budget > 0) for (const x of priced) { if (run + x.u > budget + 1e-9) break; run += x.u; fit++; }
     return { priced, noPrice, total, fit, spent: run };
   }
-  window.CallItManque = { plan };
+  window.CallItManque = true; // l'écran existe : Ma collection propose « Compléter le set » (collection-ecran.js)
 
   const line = (x, inB) => `<a class="line mq-l${inB ? ' in' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}"><span class="thumb">${cimg(x.c)}</span><span class="mid"><b>${esc(cardName(x.c))}</b>${rarSymbole(x.c) ? `<span class="rs">${rarH(x.c)}${esc(x.c.num || '')}</span>` : `<span>${esc([x.c.num, RAR_FR[rar(x.c)] != null ? RAR_FR[rar(x.c)] : rar(x.c)].filter(Boolean).join(' · '))}</span>`}</span><span class="px"><b class="num">${x.p > 0 ? eurC(x.p) : '—'}</b>${cmGo(x.c)}</span></a>`;
 
@@ -113,7 +113,7 @@
 
   const baseRender = render;
   render = function (keepFocus) {
-    if (DB && S.face && here()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
+    if (DB && S.face && here()) { draw(); return; }
     baseRender(keepFocus);
   };
   if (DB && S.face && here()) render();

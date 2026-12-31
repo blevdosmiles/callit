@@ -8,7 +8,7 @@
       On suppose, comme TCGplayer, que chaque carte d'une rareté sort aussi souvent que les autres. Seules les raretés
       mesurées comptent : communes, peu communes, rares et reverses ne sont jamais ajoutées (la moyenne est donc un plancher).
       Plus le top 3 des cartes les plus chères du set, avec leur chance par booster.
-   3. Accueil Marché : les scellés qui rendent la plus grande part de leur prix en moyenne, et le classement complet (#/rendement).
+   3. Le classement (#/rendement) : les scellés qui rendent la plus grande part de leur prix en moyenne.
    Nombre de boosters : seulement les formats sûrs (annonces officielles : présentoir 36, coffret Dresseur d'élite 9,
    lot de boosters 6, Stratégies et Combats 4, blisters « N-Pack », « (N Boosters) » dans le nom) et quelques coffrets
    relevés un par un. Les autres produits (coffrets Pokémon Center, collections, tins…) n'ont pas de calcul.
@@ -101,7 +101,7 @@
   /* ---------- Bloc de la fiche d'un scellé ---------- */
   function blocFiche(x) {
     const k = calcul(x); if (!k) return '';
-    const { b, e, total, prix, part } = k, S0 = e.S;
+    const { b, e, total, prix } = k, S0 = e.S;
     const gros = e.lignes.filter(l => /Special|Hyper|Futuristic|Mega Attack|Shiny Ultra|30th-c/.test(l.k)).reduce((s, l) => s + l.pct / 100, 0);
     const auMoins = gros ? 1 - Math.pow(1 - gros, b.n) : null;
     const ecart = prix ? total - prix : null;
@@ -197,22 +197,6 @@
     return `<div class="ev-achat"><span class="ev-ach-lab">${tr('Acheter sur')}</span>${L.join('')}<span class="ev-ach-tag">${esc(part ? tr('liens partenaires') : tr('liens externes'))}</span></div>`;
   }
   const ligneAchat = r => `<div class="ev-item">${ligne(r, 1)}${achat(r.x)}</div>`;
-  function blocMarche() {
-    if (!PKM) return '';
-    const L = classement(); if (!L || !L.length) return '';
-    return `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">${tr('Scellés : ce qu’on tire en moyenne')}</h2><span class="sub">${tr('part du prix récupérée')}</span></div>
-  <div class="list">${L.slice(0, 5).map(ligne).join('')}</div>
-  <div class="pad" style="margin-top:8px"><a class="btn small" href="#/rendement">${tr('Tout le classement')}</a></div>`;
-  }
-  if (typeof viewMarcheHome === 'function') {
-    const baseMarche = viewMarcheHome;
-    viewMarcheHome = function () {
-      const html = baseMarche(), bloc = blocMarche();
-      if (!bloc) return html;
-      const i = html.indexOf('<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">Par Pokémon</h2>');
-      return i < 0 ? html : html.slice(0, i) + bloc + html.slice(i);
-    };
-  }
   let typeVu = 'tout';
   function vueRendement() {
     const L = classement(); photos();
@@ -271,7 +255,7 @@
     // (une annonce compte aussi le booster spécial d'un coffret : 30 annoncés = 29 + 1 spécial)
     return L.find(x => { const b = boosters(x); return n && b && (b.n === n || (b.plus && b.n + 1 === n)); }) || L.find(x => !n || !boosters(x)) || null;
   }
-  function photoProduit(s, nm, n, H) {
+  function photoProduit(s, nm, n) {
     const e = (simg() || {})[s.id], u = e && e.p && e.p[nm];
     if (u) return { h: `<img src="${esc(surSite(u))}" alt="" loading="lazy">` };
     const x = scelleDe(s, nm, n), h = x && photoScelle(x);
@@ -293,7 +277,7 @@
     if (PKM && s.set && (typeof SEALED === 'undefined' || !SEALED) && typeof loadSealed === 'function' && !got.sc) { got.sc = 1; loadSealed().then(() => { if (route() === 'sorties') render(); }).catch(() => {}); }
     const H = avenir ? 84 : 60, sous = n => n ? F(n > 1 ? '{0} boosters' : '{0} booster', n) : '';
     const avec = [], sans = [];
-    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n, H); (ph ? avec : sans).push({ nm, n, ph }); });
+    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n); (ph ? avec : sans).push({ nm, n, ph }); });
     // Sous un produit dont on connaît les taux : les cartes les plus chères du set (au taux connu) et la chance
     // d'en tirer au moins une dans ce produit (taux par booster, sur tous ses boosters). Le gain moyen reste sur
     // « Ce qu'on tire en moyenne » et sur la fiche du produit.
@@ -395,7 +379,6 @@
   render = function (keepFocus) {
     const r = DB && S.face ? route() : null;
     if (r === 'sorties' || r === 'rendement') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = r === 'sorties' ? vueSorties() : vueRendement();
       app.dataset.r = r;
       document.title = (r === 'sorties' ? tr('Sorties') : tr('Ce qu’on tire en moyenne')) + ' · CallIt!';
@@ -410,6 +393,6 @@
     const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
     return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
   });
-  window.CallItSorties = { boosters, ev, calcul };
+  window.CallItSorties = { boosters };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

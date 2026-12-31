@@ -2,42 +2,27 @@ fr	en	de	es	it
 Mes envies ({#})	My wishlist ({#})	Meine Wunschliste ({#})	Mi lista de deseos ({#})	La mia lista desideri ({#})
 {#} cartes · {#} illustrateurs · {#} langues	{#} cards · {#} illustrators · {#} languages	{#} Karten · {#} Illustratoren · {#} Sprachen	{#} cartas · {#} ilustradores · {#} idiomas	{#} carte · {#} illustratori · {#} lingue
 Sets	Sets	Sets	Sets	Set
-Langues	Languages	Sprachen	Idiomas	Lingue
 {#} carte	{#} card	{#} Karte	{#} carta	{#} carta
 {#} cartes	{#} cards	{#} Karten	{#} cartas	{#} carte
 {#} sur {#}	{#} of {#}	{#} von {#}	{#} de {#}	{#} su {#}
-Les {#} manquantes coûtent ~{#} à la cote Cardmarket.	The {#} missing ones cost ~{#} at Cardmarket prices.	Die {#} fehlenden kosten ~{#} laut Cardmarket.	Las {#} que faltan cuestan ~{#} según Cardmarket.	Le {#} mancanti costano ~{#} secondo Cardmarket.
 Sauvegarder ou importer	Back up or import	Sichern oder importieren	Guardar o importar	Salva o importa
 Garde une copie de ta collection dans un fichier, ou importe une sauvegarde CallIt!.	Keep a copy of your collection in a file, or import a CallIt! backup.	Speichere eine Kopie deiner Sammlung als Datei oder importiere eine CallIt!-Sicherung.	Guarda una copia de tu colección en un archivo o importa una copia de CallIt!.	Salva una copia della tua collezione in un file o importa un backup CallIt!.
 Exporter ma collection	Export my collection	Meine Sammlung exportieren	Exportar mi colección	Esporta la mia collezione
 Importer une sauvegarde	Import a backup	Sicherung importieren	Importar una copia	Importa un backup
-Collection ou envies	Collection or wishlist	Sammlung oder Wunschliste	Colección o lista de deseos	Collezione o lista desideri
 Ranger par	Sort by	Ordnen nach	Ordenar por	Ordina per
 Mes envies	My wishlist	Meine Wunschliste	Mi lista de deseos	La mia lista desideri
 Tout ({#})	All ({#})	Alle ({#})	Todo ({#})	Tutto ({#})
-+ Dossier	+ Folder	+ Ordner	+ Carpeta	+ Cartella
-{#} envie · environ {#} au total	{#} wish · about {#} in total	{#} Wunsch · etwa {#} insgesamt	{#} deseo · unos {#} en total	{#} desiderio · circa {#} in totale
-{#} envies · environ {#} au total	{#} wishes · about {#} in total	{#} Wünsche · etwa {#} insgesamt	{#} deseos · unos {#} en total	{#} desideri · circa {#} in totale
 {#} · max {#}	{#} · max {#}	{#} · max. {#}	{#} · máx. {#}	{#} · max {#}
-Touche le cœur pour retirer une envie. Sur la fiche d’une carte, « Ranger » choisit le dossier et le prix max.	Tap the heart to remove a wish. On a card page, “File” lets you pick the folder and the max price.	Tippe auf das Herz, um einen Wunsch zu entfernen. Auf der Kartenseite wählst du mit „Einordnen“ Ordner und Höchstpreis.	Toca el corazón para quitar un deseo. En la ficha de una carta, «Ordenar» elige la carpeta y el precio máximo.	Tocca il cuore per togliere un desiderio. Nella scheda di una carta, «Riponi» sceglie la cartella e il prezzo massimo.
 Retirer de mes envies	Remove from my wishlist	Von meiner Wunschliste entfernen	Quitar de mi lista de deseos	Togli dalla mia lista desideri
 Ranger / prix max	Organise / max price	Einordnen / Höchstpreis	Ordenar / precio máx.	Riordina / prezzo max
-Aucune envie pour l’instant	Your wishlist is empty	Deine Wunschliste ist leer	Tu lista de deseos está vacía	La tua lista desideri è vuota
 Nom du nouveau dossier	New folder name	Name des neuen Ordners	Nombre de la nueva carpeta	Nome della nuova cartella
 Nom du dossier	Folder name	Ordnername	Nombre de la carpeta	Nome della cartella
 + Nouveau dossier…	+ New folder…	+ Neuer Ordner…	+ Nueva carpeta…	+ Nuova cartella…
-Bientôt : une alerte quand une annonce passe sous ce prix.	Coming soon: an alert when a listing drops below this price.	Bald: eine Benachrichtigung, wenn ein Angebot unter diesen Preis fällt.	Pronto: un aviso cuando un anuncio baje de este precio.	Presto: un avviso quando un annuncio scende sotto questo prezzo.
 ex. Évoli, Dracaufeu, Cadeaux	e.g. Eevee, Charizard, Gifts	z. B. Evoli, Glurak, Geschenke	p. ej. Eevee, Charizard, Regalos	es. Eevee, Charizard, Regali
 Dossier	Folder	Ordner	Carpeta	Cartella
-Prix max	Max price	Höchstpreis	Precio máx.	Prezzo max
-Profil et réglages	Profile and settings	Profil und Einstellungen	Perfil y ajustes	Profilo e impostazioni
 Mon profil	My profile	Mein Profil	Mi perfil	Il mio profilo
-Illustrations en grand, artistes, prix discrets	Large artwork, artists, discreet prices	Große Illustrationen, Künstler, dezente Preise	Ilustraciones grandes, artistas, precios discretos	Illustrazioni grandi, artisti, prezzi discreti
-Cotes, plus-values, portefeuille	Prices, gains, portfolio	Preise, Gewinne, Portfolio	Precios, plusvalías, cartera	Quotazioni, plusvalenze, portafoglio
-Decks du moment, prix d'un deck	Top decks right now, price of a deck	Aktuelle Top-Decks, Preis eines Decks	Mazos del momento, precio de un mazo	Mazzi del momento, prezzo di un mazzo
 cartes	cards	Karten	cartas	carte
 valeur	value	Wert	valor	valore
-Toutes	All	Alle	Todos	Tutte
 langues	languages	Sprachen	idiomas	lingue
 Compte	Account	Konto	Cuenta	Account
 Mon compte	My account	Mein Konto	Mi cuenta	Il mio account
@@ -48,25 +33,14 @@ Se déconnecter	Sign out	Abmelden	Cerrar sesión	Esci
 Supprimer mon compte	Delete my account	Mein Konto löschen	Eliminar mi cuenta	Elimina il mio account
 Collection sauvegardée ·	Collection saved ·	Sammlung gesichert ·	Colección guardada ·	Collezione salvata ·
 Pas encore synchronisée	Not synced yet	Noch nicht synchronisiert	Aún no sincronizada	Non ancora sincronizzata
-Créer mon compte gratuit	Create my free account	Mein kostenloses Konto erstellen	Crear mi cuenta gratuita	Crea il mio account gratuito
-Ta collection sauvegardée et retrouvée sur ton téléphone et ton ordinateur. Pas de mot de passe : tu reçois un lien par e-mail.	Your collection backed up and available on your phone and computer. No password: you get a link by email.	Deine Sammlung gesichert und auf Handy und Computer verfügbar. Kein Passwort: Du bekommst einen Link per E-Mail.	Tu colección guardada y disponible en tu móvil y tu ordenador. Sin contraseña: recibes un enlace por correo.	La tua collezione salvata e disponibile su telefono e computer. Nessuna password: ricevi un link via e-mail.
-Recevoir le lien	Get the link	Link erhalten	Recibir el enlace	Ricevi il link
 Lien envoyé à	Link sent to	Link gesendet an	Enlace enviado a	Link inviato a
 . Ouvre l’e-mail et touche le lien : tu reviens ici avec ton compte ouvert. Pense à regarder dans les indésirables.	. Open the email and tap the link: you'll come back here, signed in. Check your spam folder too.	. Öffne die E-Mail und tippe auf den Link: Du kommst angemeldet hierher zurück. Schau auch im Spam-Ordner nach.	. Abre el correo y toca el enlace: volverás aquí con la sesión iniciada. Mira también en la carpeta de spam.	. Apri l'e-mail e tocca il link: tornerai qui con l'accesso già fatto. Controlla anche lo spam.
-Tes cartes déjà ajoutées sont reprises dans le compte.	Cards you've already added are carried over to the account.	Bereits hinzugefügte Karten werden ins Konto übernommen.	Las cartas que ya añadiste pasan a la cuenta.	Le carte già aggiunte vengono riprese nell'account.
 ton@email.fr	you@email.com	du@email.de	tu@email.es	tu@email.it
 Les comptes gratuits arrivent très bientôt : ta collection sera sauvegardée et retrouvée sur tous tes appareils.	Free accounts are coming very soon: your collection will be backed up and available on all your devices.	Kostenlose Konten kommen sehr bald: Deine Sammlung wird gesichert und ist auf all deinen Geräten verfügbar.	Las cuentas gratuitas llegan muy pronto: tu colección se guardará y estará en todos tus dispositivos.	Gli account gratuiti arrivano a breve: la tua collezione sarà salvata e disponibile su tutti i tuoi dispositivi.
-Données personnelles	Personal data	Persönliche Daten	Datos personales	Dati personali
-Jeu affiché	Game shown	Angezeigtes Spiel	Juego mostrado	Gioco visualizzato
-Ta collection garde les cartes de tous les jeux.	Your collection keeps the cards of every game.	Deine Sammlung behält die Karten aller Spiele.	Tu colección guarda las cartas de todos los juegos.	La tua collezione conserva le carte di tutti i giochi.
-Affichage	Display	Anzeige	Visualización	Visualizzazione
-Mode d'affichage	Display mode	Anzeigemodus	Modo de visualización	Modalità di visualizzazione
 Auto	Auto	Auto	Auto	Auto
 Clair	Light	Hell	Claro	Chiaro
 Sombre	Dark	Dunkel	Oscuro	Scuro
-« Auto » suit le réglage de ton téléphone ou de ton ordinateur.	"Auto" follows your phone or computer setting.	„Auto" folgt der Einstellung deines Handys oder Computers.	«Auto» sigue el ajuste de tu móvil o tu ordenador.	«Auto» segue l'impostazione del tuo telefono o computer.
 Langue de l'appli	App language	App-Sprache	Idioma de la app	Lingua dell'app
-Pays et devise	Country and currency	Land und Währung	País y moneda	Paese e valuta
 Pays	Country	Land	País	Paese
 Allemagne	Germany	Deutschland	Alemania	Germania
 Australie	Australia	Australien	Australia	Australia
@@ -105,8 +79,6 @@ Suède	Sweden	Schweden	Suecia	Svezia
 Suisse	Switzerland	Schweiz	Suiza	Svizzera
 Tchéquie	Czechia	Tschechien	Chequia	Cechia
 Devise des prix	Price currency	Preiswährung	Moneda de los precios	Valuta dei prezzi
-Selon le pays (EUR)	By country (EUR)	Je nach Land (EUR)	Según el país (EUR)	In base al paese (EUR)
-Les cotes Cardmarket sont en euros.	Cardmarket prices are in euros.	Cardmarket-Preise sind in Euro.	Los precios de Cardmarket están en euros.	Le quotazioni Cardmarket sono in euro.
 taux approximatif	approximate rate	ungefährer Kurs	tipo aproximado	tasso approssimativo
 taux BCE du	ECB rate of	EZB-Kurs vom	tipo del BCE del	tasso BCE del
 Langues des cartes	Card languages	Kartensprachen	Idiomas de las cartas	Lingue delle carte
@@ -127,7 +99,6 @@ Thaï	Thai	Thailändisch	Tailandés	Thailandese
 Indonésien	Indonesian	Indonesisch	Indonesio	Indonesiano
 Néerlandais, polonais	Dutch, Polish	Niederländisch, Polnisch	Neerlandés, polaco	Olandese, polacco
 Pas encore de cartes dans ces langues	No cards in these languages yet	Noch keine Karten in diesen Sprachen	Todavía no hay cartas en estos idiomas	Ancora nessuna carta in queste lingue
-État minimum	Minimum condition	Mindestzustand	Estado mínimo	Condizione minima
 Mint et mieux	Mint and better	Mint und besser	Mint y mejor	Mint e migliore
 Near Mint et mieux	Near Mint and better	Near Mint und besser	Near Mint y mejor	Near Mint e migliore
 Excellent et mieux	Excellent and better	Excellent und besser	Excellent y mejor	Excellent e migliore
@@ -135,32 +106,11 @@ Good et mieux	Good and better	Good und besser	Good y mejor	Good e migliore
 Light Played et mieux	Light Played and better	Light Played und besser	Light Played y mejor	Light Played e migliore
 Played et mieux	Played and better	Played und besser	Played y mejor	Played e migliore
 Tous les états	All conditions	Alle Zustände	Todos los estados	Tutte le condizioni
-L'état choisi filtre ta collection et les liens Cardmarket.	The chosen condition filters your collection and the Cardmarket links.	Der gewählte Zustand filtert deine Sammlung und die Cardmarket-Links.	El estado elegido filtra tu colección y los enlaces de Cardmarket.	La condizione scelta filtra la tua collezione e i link Cardmarket.
 Mes données	My data	Meine Daten	Mis datos	I miei dati
-Exporte ta collection pour en garder une copie ou la passer sur un autre appareil.	Export your collection to keep a copy or move it to another device.	Exportiere deine Sammlung, um eine Kopie zu behalten oder sie auf ein anderes Gerät zu bringen.	Exporta tu colección para guardar una copia o pasarla a otro dispositivo.	Esporta la tua collezione per tenerne una copia o passarla a un altro dispositivo.
-Tout effacer	Erase everything	Alles löschen	Borrar todo	Cancella tutto
-Les langues exclues sont masquées des résultats. Elles restent consultables à tout moment avec « voir ».	Excluded languages are hidden from results. You can still see them at any time with "see".	Ausgeschlossene Sprachen werden in den Ergebnissen ausgeblendet. Mit „ansehen" bleiben sie jederzeit sichtbar.	Los idiomas excluidos se ocultan de los resultados. Puedes verlos en cualquier momento con «ver».	Le lingue escluse sono nascoste dai risultati. Restano consultabili in qualsiasi momento con «vedi».
-Toutes les langues sont affichées	All languages are shown	Alle Sprachen werden angezeigt	Se muestran todos los idiomas	Tutte le lingue sono visibili
 Langue des noms · {#} cartes	Name language · {#} cards	Namenssprache · {#} Karten	Idioma de los nombres · {#} cartas	Lingua dei nomi · {#} carte
 Affichée	Shown	Angezeigt	Visible	Visibile
-Vendue surtout hors Europe : port et douane en plus · {#} cartes	Sold mostly outside Europe: shipping and customs extra · {#} cards	Hauptsächlich außerhalb Europas verkauft: Versand und Zoll extra · {#} Karten	Se vende sobre todo fuera de Europa: envío y aduana aparte · {#} cartas	Venduta soprattutto fuori Europa: spedizione e dogana extra · {#} carte
-Vendue surtout hors Europe : port et douane en plus	Sold mostly outside Europe: shipping and customs extra	Hauptsächlich außerhalb Europas verkauft: Versand und Zoll extra	Se vende sobre todo fuera de Europa: envío y aduana aparte	Venduta soprattutto fuori Europa: spedizione e dogana extra
 Où appliquer l'exclusion	Where to apply the exclusion	Wo der Ausschluss gilt	Dónde aplicar la exclusión	Dove applicare l'esclusione
 Recherche et Galerie	Search and Gallery	Suche und Galerie	Búsqueda y Galería	Ricerca e Galleria
-Veille eBay et notifications	eBay watch and notifications	eBay-Beobachtung und Benachrichtigungen	Vigilancia de eBay y avisos	Monitoraggio eBay e notifiche
-Pour une exception, ouvre la fiche de la carte : « N'importe quelle langue me va pour cette carte ».	For an exception, open the card’s page: “Any language is fine for this card”.	Für eine Ausnahme öffne die Kartenseite: „Jede Sprache ist für diese Karte okay“.	Para una excepción, abre la ficha de la carta: «Cualquier idioma me vale para esta carta».	Per un’eccezione, apri la scheda della carta: «Per questa carta va bene qualsiasi lingua».
-Exclure Français	Exclude French	Französisch ausschließen	Excluir francés	Escludi francese
-Exclure Italien	Exclude Italian	Italienisch ausschließen	Excluir italiano	Escludi italiano
-Exclure Anglais	Exclude English	Englisch ausschließen	Excluir inglés	Escludi inglese
-Exclure Espagnol	Exclude Spanish	Spanisch ausschließen	Excluir español	Escludi spagnolo
-Exclure Allemand	Exclude German	Deutsch ausschließen	Excluir alemán	Escludi tedesco
-Exclure Portugais	Exclude Portuguese	Portugiesisch ausschließen	Excluir portugués	Escludi portoghese
-Exclure Japonais	Exclude Japanese	Japanisch ausschließen	Excluir japonés	Escludi giapponese
-Exclure Coréen	Exclude Korean	Koreanisch ausschließen	Excluir coreano	Escludi coreano
-Exclure Chinois traditionnel	Exclude Traditional Chinese	Traditionelles Chinesisch ausschließen	Excluir chino tradicional	Escludi cinese tradizionale
-Exclure Chinois simplifié	Exclude Simplified Chinese	Vereinfachtes Chinesisch ausschließen	Excluir chino simplificado	Escludi cinese semplificato
-Exclure Thaï	Exclude Thai	Thailändisch ausschließen	Excluir tailandés	Escludi thailandese
-Exclure Indonésien	Exclude Indonesian	Indonesisch ausschließen	Excluir indonesio	Escludi indonesiano
 {#} artistes.	{#} artists.	{#} Künstler.	{#} artistas.	{#} artisti.
 Chercher un illustrateur	Search for an illustrator	Illustrator suchen	Buscar un ilustrador	Cerca un illustratore
 Chercher un illustrateur…	Search for an illustrator…	Illustrator suchen…	Buscar un ilustrador…	Cerca un illustratore…
@@ -168,20 +118,13 @@ Les plus populaires	Most popular	Am beliebtesten	Los más populares	I più popol
 Nombre de cartes	Number of cards	Anzahl der Karten	Número de cartas	Numero di carte
 Classés par cote totale de leurs cartes sur Cardmarket.	Ranked by the total Cardmarket price of their cards.	Sortiert nach dem Gesamtpreis ihrer Karten auf Cardmarket.	Ordenados por el precio total de sus cartas en Cardmarket.	Ordinati per quotazione totale delle loro carte su Cardmarket.
 sa carte max	top card	Top-Karte	su carta más cara	la sua carta top
-Indices de prix	Price indices	Preisindizes	Índices de precios	Indici di prezzo
 Vintage {#}	Vintage {#}	Vintage {#}	Vintage {#}	Vintage {#}
-Indice Vintage {#}	Vintage {#} index	Vintage-{#}-Index	Índice Vintage {#}	Indice Vintage {#}
 Par set	By set	Nach Set	Por set	Per set
 Par Pokémon	By Pokémon	Nach Pokémon	Por Pokémon	Per Pokémon
 sur {#} jours	over {#} days	über {#} Tage	en {#} días	su {#} giorni
 sur {#} j	over {#} d	über {#} T	en {#} d	su {#} g
-Les {#} cartes vintage (époque Wizards, {#} à {#}) les plus chères sur Cardmarket, additionnées. Si l’indice monte, le vintage monte.	The {#} most expensive vintage cards (Wizards era, {#} to {#}) on Cardmarket, added up. If the index goes up, vintage goes up.	Die {#} teuersten Vintage-Karten (Wizards-Ära, {#} bis {#}) auf Cardmarket, zusammengezählt. Steigt der Index, steigt Vintage.	Las {#} cartas vintage más caras (época Wizards, {#} a {#}) en Cardmarket, sumadas. Si el índice sube, el vintage sube.	Le {#} carte vintage più care (epoca Wizards, dal {#} al {#}) su Cardmarket, sommate. Se l’indice sale, il vintage sale.
 Les {#} cartes de l’indice	The {#} cards in the index	Die {#} Karten des Index	Las {#} cartas del índice	Le {#} carte dell'indice
-Les {#} cartes vintage de référence · aussi par set et par Pokémon	The {#} benchmark vintage cards · also by set and by Pokémon	Die {#} Referenz-Vintage-Karten · auch nach Set und Pokémon	Las {#} cartas vintage de referencia · también por set y por Pokémon	Le {#} carte vintage di riferimento · anche per set e per Pokémon
-Calculé sur le guide de prix Cardmarket du	Calculated from the Cardmarket price guide of	Berechnet aus dem Cardmarket-Preisguide vom	Calculado con la guía de precios de Cardmarket del	Calcolato sulla guida prezzi Cardmarket del
-(cote tendance comparée à la moyenne sur {#} jours).	(trend price compared with the {#}-day average).	(Trendpreis verglichen mit dem {#}-Tage-Durchschnitt).	(precio de tendencia comparado con la media de {#} días).	(quotazione di tendenza confrontata con la media su {#} giorni).
 Deux indices par set : le set complet (une carte de chaque, version anglaise) et le top {#} (ses trois cartes les plus chères), avec leur variation sur {#} jours.	Two indices per set: the full set (one of each card, English version) and the top {#} (its three most expensive cards), with their change over {#} days.	Zwei Indizes pro Set: das komplette Set (je eine Karte, englische Version) und die Top {#} (seine drei teuersten Karten), mit ihrer Veränderung über {#} Tage.	Dos índices por set: el set completo (una carta de cada, versión inglesa) y el top {#} (sus tres cartas más caras), con su variación en {#} días.	Due indici per set: il set completo (una carta per tipo, versione inglese) e la top {#} (le sue tre carte più care), con la variazione su {#} giorni.
-Toutes les cartes d’un Pokémon (versions anglaises) additionnées, et leur variation sur {#} jours.	All the cards of a Pokémon (English versions) added up, and their change over {#} days.	Alle Karten eines Pokémon (englische Versionen) addiert und ihre Veränderung über {#} Tage.	Todas las cartas de un Pokémon (versiones inglesas) sumadas, y su variación en {#} días.	Tutte le carte di un Pokémon (versioni inglesi) sommate, e la loro variazione su {#} giorni.
 Les sets les plus chers	Most expensive sets	Die teuersten Sets	Los sets más caros	I set più cari
 Les plus cotés	Highest valued	Am höchsten bewertet	Los más cotizados	I più quotati
 Indices de ce set	Indices for this set	Indizes dieses Sets	Índices de este set	Indici di questo set

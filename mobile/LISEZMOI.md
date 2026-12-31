@@ -4,25 +4,27 @@ Les applis des stores **réutilisent l'appli web** du dossier parent (Capacitor)
 une seule base de code pour le site, l'iPhone et Android. Rien n'est réécrit.
 
 ## Comment ça marche
-- `scripts/copier-web.mjs` copie `index.html`, `app.js`, `styles.css`, `data/`, `historique/`, `vendor/`… dans `www/`,
-  et ajoute `natif/natif.js` juste avant `app.js`.
+- `scripts/copier-web.mjs` copie dans `www/` tout ce qu'appelle `index.html`, plus `data/`, `historique/`, `vendor/`…, et ajoute
+  `natif/natif.js` puis `natif/chargeur.js`. À chaque ouverture, ce dernier prend le code à jour sur callitcards.com ; sans réseau, il
+  prend la copie livrée dans l'appli.
 - `natif/natif.js` (chargé seulement dans les applis, jamais sur le site) ajoute ce qui est propre au téléphone :
   - **données à jour** : cartes, prix, taux et historique sont lus sur le site (mis à jour chaque jour),
     avec la copie livrée dans l'appli en secours hors connexion ;
   - **liens externes** (eBay, Cardmarket) ouverts dans le navigateur intégré, CallIt! reste ouverte ;
   - **partage** natif (`navigator.share`) ;
   - **barre d'état** aux couleurs du thème clair ou sombre ;
-  - **notifications push** prêtes mais éteintes (`PUSH_PRET = false`) ;
-  - **liens `callit://`** (retour de connexion par e-mail, plus tard).
+  - **notifications push** (Android ; pas encore sur iPhone, `PUSH_PRET`) ;
+  - **liens `callit://`** (retour de connexion par e-mail).
 - **Appareil photo** : le scan d'une carte utilise déjà la photo de l'appli web ; les autorisations
   (Android `CAMERA`, iPhone `NSCameraUsageDescription`) sont déclarées.
 - **Galerie** (Android) : « Choisir une photo » ouvre le sélecteur de photos du téléphone (`GalerieChrome.java`), pas l'explorateur de fichiers.
 - `android/` et `ios/` : projets natifs générés par Capacitor (identifiant `com.callitcards.app`).
 
 ## Construire
-Automatique : `.github/workflows/mobile.yml` tourne à chaque changement de `mobile/`.
-- Android : un fichier `.apk` de test à télécharger dans GitHub → Actions → dernière exécution → « Artifacts ».
-- iPhone : vérification que le projet compile (simulateur), à lancer à la main (`ios.yml`, onglet Actions → « Run workflow »).
+À la demande, pour une nouvelle version :
+- Android : `.github/workflows/mobile.yml` (GitHub → Actions → « Appli Android » → « Run workflow »), puis le fichier à télécharger
+  dans « Artifacts ».
+- iPhone : Codemagic (`codemagic.yaml`), captures et envoi à TestFlight.
 
 Sur un ordinateur (Android Studio / Xcode installés) :
 

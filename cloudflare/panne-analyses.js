@@ -16,7 +16,7 @@ const QUART = 14 * 60e3, JOUR = 24 * 3600e3, RATES = 3;
 async function sonder(env) {
   let r, j = null;
   try {
-    r = await fetch(SONDE, { method: 'POST', headers: { authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' }, body: '{"sonde":true}', signal: AbortSignal.timeout(20000) });
+    r = await fetch(SONDE, { method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' }, body: '{"sonde":true}', signal: AbortSignal.timeout(20000) });
     j = await r.json().catch(() => null);
   } catch (e) { return { ok: false, cause: 'muet' }; }
   if (r.ok && j && j.sonde === true) return { ok: true };

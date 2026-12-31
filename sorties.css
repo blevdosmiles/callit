@@ -33,7 +33,6 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-btns .btn.small { padding: 0 11px; }
 .so-btns { align-items: center; column-gap: 14px; row-gap: 8px; }
 .so-liens { display: flex; gap: 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.so-lien { color: var(--ink); text-decoration: none; }
 .so-lien:hover { text-decoration: underline; }
 /* Ordinateur : les boutons passent à droite de la sortie, pour utiliser la largeur */
 @media (min-width: 760px) {

@@ -356,7 +356,6 @@
   let jeuMonte = '';
   render = function (keepFocus) {
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = (visiteDe() ? tr('Salle 3D') : tr('Ma salle 3D')) + ' · CallIt!';
       // déjà ouverte (un autre écran a demandé à se redessiner) ; un autre jeu choisi ou une autre salle visitée : on remonte
       if (root && app.contains(root) && jeuMonte === GAME && montee === visiteDe()) return;
