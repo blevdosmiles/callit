@@ -5,7 +5,7 @@
      « Je l'offre » réserve en secret ; de retour d'eBay, on demande si c'est acheté. Sans réponse, le cadeau redevient libre après 3 jours.
    - Le lien suit la liste : envie ajoutée ou retirée, carte entrée dans la collection. Une envie sort des envies quand la carte entre dans la collection.
    Prix : annonces eBay en achat immédiat (/api/ebay/cadeau). Pas de lien Cardmarket ici (la cote en vient, citée en bas), pas de prix Amazon (leur règlement l'interdit).
-   Fichier séparé de app.js : il réutilise ses fonctions. */
+   Réutilise les fonctions de app/. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -610,7 +610,7 @@
   });
   // 29/12/2026 : ce nom-là, pas « CallItListe » : Mes cartes, la recherche et quatre autres écrans y rangent déjà leur liste de cartes
   // (carte-suivante.js). L'un effaçait l'autre, et « Mes envies » ne s'ouvrait plus en venant de « Mes cartes » (LC.bouton is not a function).
-  window.CallItListeEnvies = { bouton, panneau, arrivees, suivre }; // les deux derniers : syncSoon (app.js)
+  window.CallItListeEnvies = { bouton, panneau, arrivees, suivre }; // les deux derniers : syncSoon (app/compte.js)
   if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
   setTimeout(suivre, 8000);
 })();

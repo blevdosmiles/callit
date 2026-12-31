@@ -78,6 +78,9 @@ jobs:
       - name: Bases au format de l'appli
         continue-on-error: true
         run: python3 outils/donnees_appli.py && node outils/test_donnees_appli.js || { rm -rf data/appli; exit 1; }
+      # Les fichiers de app/ redeviennent un seul app.js : c'est lui que chargent le site et les applis des stores.
+      - name: Recoller app.js
+        run: node outils/recoller.mjs
       - name: Code de l'appli rendu difficile à relire (seulement sur la copie envoyée)
         run: bash outils/rendre_illisible.sh
       # 56 feuilles de style et 80 scripts → quelques fichiers, pour ouvrir plus vite la première fois. En cas d'erreur, rien n'est

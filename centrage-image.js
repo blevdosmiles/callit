@@ -133,7 +133,7 @@
       try { await navigator.clipboard.write([new ClipboardItem({ 'text/plain': url.then(u => new Blob([u], { type: 'text/plain' })) })]); }
       catch (e) { const u = await url; try { await navigator.clipboard.writeText(u); } catch (er) { prompt('', u); } }
       const l = await lien; if (b) b.disabled = false; 
-      // Sans compte, personne ne peut être prévenu : on le propose là, le lien rejoindra le compte (avisRattacher, app.js)
+      // Sans compte, personne ne peut être prévenu : on le propose là, le lien rejoindra le compte (avisRattacher, app/lien-analyse.js)
       if (!me && l.pub) toastAction(tr('Lien copié'), F('Me prévenir des avis'), () => demandeCompte({ pour: F('Pour suivre les avis sur tes analyses.') }), 8000); else toast(tr('Lien copié'));
       if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); return l;
     } catch (e) { if (b) b.disabled = false; toast(F('Pas de lien sans connexion')); return null; }

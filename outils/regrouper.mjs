@@ -1,6 +1,6 @@
 // Regroupe les feuilles de style et les scripts de l'appli en quelques fichiers, pour ouvrir plus vite (29/12/2026).
 // Fait seulement sur la copie de la mise en ligne, après rendre_illisible.sh, jamais enregistré dans le dépôt : on continue
-// d'écrire dans styles.css, app.js, quiz.js… comme avant, et d'ajouter un fichier par une ligne dans index.html.
+// d'écrire dans styles.css, app/fiche.js, quiz.js… comme avant, et d'ajouter un fichier par une ligne dans index.html.
 // - Même ordre que dans index.html. Chaque script garde son propre espace : une erreur dans l'un n'arrête pas les suivants.
 // - Un script qui partage ses noms avec les autres (app.js, i18n.js) reste un fichier à part.
 // - Les fichiers d'origine restent en ligne. index-appli.html est la page que lisent les applis des stores (mobile/natif/chargeur.js),

@@ -1,14 +1,14 @@
 // Vérifie que l'appli refait exactement les cartes d'origine à partir des bases au format de l'appli (data/appli/).
-// Le code testé est celui d'app.js lui-même (entre /* <colonnes> et </colonnes> */) : lireBase() et lireImages().
+// Le code testé est celui de app/base.js lui-même (entre /* <colonnes> et </colonnes> */) : lireBase() et lireImages().
 // Usage (depuis la racine du dépôt) : python3 outils/donnees_appli.py && node outils/test_donnees_appli.js
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
 const racine = path.join(__dirname, '..');
-const app = fs.readFileSync(path.join(racine, 'app.js'), 'utf8');
+const app = fs.readFileSync(path.join(racine, 'app/base.js'), 'utf8');
 const m = app.match(/\/\* <colonnes>[\s\S]*?\/\* <\/colonnes> \*\//);
-if (!m) { console.error('app.js : bloc <colonnes> introuvable'); process.exit(1); }
+if (!m) { console.error('app/base.js : bloc <colonnes> introuvable'); process.exit(1); }
 const { lireBase, lireImages } = new Function(m[0] + '\nreturn { lireBase, lireImages };')();
 
 const SOURCES = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',

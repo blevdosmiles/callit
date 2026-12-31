@@ -3,7 +3,7 @@
    les cartes qui rentrent dedans, les moins chères d'abord, et jusqu'où le set avance. Chaque carte ouvre la fenêtre
    « Voir les offres » de l'appli (eBay, Cardmarket). Les cartes qui rentrent dans le budget vont dans les envies d'un geste.
    Le calcul (plan) prend une simple liste de cartes : « Compléter ma page » des classeurs pourra s'en servir.
-   Fichier séparé de app.js : il réutilise ses fonctions (CARDS, collection, price, eur, eurC, wish, cimg…). */
+   Réutilise les fonctions de app/ (CARDS, collection, price, eur, eurC, wish, cimg…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

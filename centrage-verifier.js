@@ -3,7 +3,7 @@
    1. « Centrage » (viewVerifier) : une face à la fois, la carte en petit, l'endroit réglé en grand dans la loupe, ← → pour pousser le
       trait choisi, et les notes (PSA, CGC, BGS, TAG, PCA, Black Label) qui bougent avec les traits.
    2. « Ton centrage » (viewResultat) : l'image du résultat, puis partager, l'ajouter à sa collection ou lancer l'analyse.
-   Les traits, l'annulation et le calage restent ceux d'app.js et de redresse.js. */
+   Les traits, l'annulation et le calage restent ceux de app/centrage.js et de redresse.js. */
 (function () {
   'use strict';
   if (typeof viewCentrage !== 'function' || typeof CTR === 'undefined' || typeof ctrLoupe !== 'function') return;
@@ -131,7 +131,7 @@
     if (attente || !actif() || !document.querySelector('.vc-live')) return;
     attente = requestAnimationFrame(() => { attente = 0; const o = document.querySelector('.vc-live'); if (!o) return; const t = document.createElement('div'); t.innerHTML = live(); if (t.firstElementChild) o.replaceWith(t.firstElementChild); const b = document.querySelector('[data-vc="garder"]'); if (b) b.textContent = motGarder(); loupe(); });
   }
-  const suivre = () => { coteLoupe(); maj(); }; // appelé par ctrLoupe (app.js) dès que le trait choisi bouge
+  const suivre = () => { coteLoupe(); maj(); }; // appelé par ctrLoupe (app/centrage.js) dès que le trait choisi bouge
 
   /* ---------- La petite carte, les côtés et les flèches (29/12/2026) ---------- */
   const CADRE = i => i % 4 === 1 || i % 4 === 2;
@@ -286,7 +286,7 @@
     if (IM.rate) return `<div class="vc-face-g">${dalle(sansModif)}</div>`; // pas d'image (hors ligne, mémoire pleine) : les chiffres
     return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : `<img class="vc-attente" src="${ctrSrc(imgOf(rr ? 'recto' : 'verso'))}" alt="">`}</div>${sansModif ? '' : `<div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Avant' : 'Arrière') : ''}</button>`).join(' ')}</div>`}</div>`;
   }
-  window.ctrImageResultat = imageResultat; // montrée aussi par « Mesurer le centrage » et par la ligne « Centrage » de l'Analyse (app.js)
+  window.ctrImageResultat = imageResultat; // montrée aussi par « Mesurer le centrage » (app/centrage.js) et par la ligne « Centrage » de l'Analyse (app/analyse.js)
   // Usure repérée sur les bordures, sans analyse (usure.js) : les endroits en gros plan, et l'analyse pour en juger
   function blocUsure(bouton) {
     if (!window.CallItUsure || ctrIaFaces().length) return '';
@@ -423,7 +423,7 @@
   document.addEventListener('callit-ctr-repart', () => { if (CTR.retouche) CTR.mode = CTR.retouche.mode; CTR.retouche = null; });
 
   /* ---------- Branchement ---------- */
-  function vue(params) { // rien : cet écran-là est dans app.js (viewCentrage)
+  function vue(params) { // rien : cet écran-là est dans app/centrage.js (viewCentrage)
     const li = params.get('lien');
     if (li && !(CTR.lien && CTR.lien.code === li)) {
       if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(params); }
@@ -433,7 +433,7 @@
     const res = ctrResult(), okd = CTR.okd.has(CTR.img), c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     if (retouche()) return viewVerifier(c, res);
     if (ctrCourt(res, okd)) return '';
-    // « Mesurer le centrage » : « C'est bien elle ? » et le résultat restent ceux d'app.js
+    // « Mesurer le centrage » : « C'est bien elle ? » et le résultat restent ceux de app/centrage.js
     if (!CTR.scan) return ctrQui() || (okd && !res.bad) ? '' : viewVerifier(c, res);
     if (fini()) return viewResultat();
     // La face affichée est déjà validée mais l'autre pas : on passe à l'autre, en la calant d'abord si besoin (08/12/2026)

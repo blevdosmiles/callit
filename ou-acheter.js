@@ -1,6 +1,6 @@
 /* CallIt! · « Où l'acheter » (demandé par Jérémie le 04/12/2026, codé le 23/12/2026) : pour un produit scellé, les prix demandés
    en ce moment par plusieurs vendeurs, côte à côte. Montré sur la fiche produit de la Boutique 3D (boutique-3d.js) et, depuis le
-   24/12/2026, sur la fiche d'un produit scellé (app.js), à la place des boutons eBay et Cardmarket, dans la langue choisie.
+   24/12/2026, sur la fiche d'un produit scellé (app/scelles.js), à la place des boutons eBay et Cardmarket, dans la langue choisie.
    - Tous les prix sont écrits de la même façon, comme sur le site du vendeur et comme la cote : le prix de la boîte, puis le port
      à côté (Jérémie, 23/12/2026 : « Je comprends pas tes prix », le port était compris chez certains et pas chez d'autres).
    - eBay : plusieurs pays à la fois (cloudflare/ebay.js, /api/ebay/scelle). Le nom du produit ne suffit pas : boîtes en plastique, displays de 18, cartons de 6, autre extension
@@ -572,7 +572,7 @@
     BASE = preparer(DB.sets.filter(s => s.reg === 'en'), pokemon); await souffler();
   })());
   const setDe = id => (id && DB.sets.find(s => s.id === id)) || null;
-  // « 151 » : nom trop court pour sealSet() (app.js), qui le laisse sans extension
+  // « 151 » : nom trop court pour sealSet() (app/scelles.js), qui le laisse sans extension
   const range = x => (/^151\b/.test(x.name) ? { ...x, set: setDe('sv03.5') } : x), nom = x => (UI === 'fr' ? sealNom(range(x)).replace(/(\S): /g, '$1\u00a0: ') : sealNom(range(x)));
   const maj = s => (/^eBay/.test(s) ? s : s.replace(/^./, c => c.toUpperCase()));
 
@@ -654,7 +654,7 @@
     if (lang) return { nom: 'Cardmarket', sous: [], voir, lien };
     const bas = basSur(x); return { nom: tr('Toutes langues'), sous: ['Cardmarket', !bas && sCote(x) ? tr('prix moyen') : ''], prix: bas || sCote(x), des: !!bas, voir, lien };
   }
-  // Le prix tel qu'il s'écrit, sans centimes à partir de 10 (prixAff, app.js) : le port qui suit aussi
+  // Le prix tel qu'il s'écrit, sans centimes à partir de 10 (prixAff, app/prix.js) : le port qui suit aussi
   const ecrit = o => (o.prix ? prixAff(o.prix) : 1e9);
   const port = o => (o.port == null ? tr('+ port') : !o.port ? tr('port offert') : F('+ {0} de port', ecrit(o) >= 10 ? money(Math.ceil(toUser(o.port) - 1e-9), userCur(), 0) : eur(o.port)));
   // Le drapeau devant le nom de la langue (boutique : une ligne par langue), ou à sa place quand elle n'est qu'une précision sous « eBay »
@@ -752,7 +752,7 @@
 
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
      faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un.
-     Sur la fiche d'un scellé (app.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
+     Sur la fiche d'un scellé (app/scelles.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
   // Ce qu'on peut montrer tout de suite dans cette langue ; rien tant que son eBay n'a pas été lu : fiche() le demande
   const pret = (x, l) => { const lu = dejaLu(x, true); return lu && !aLire(lu, l) ? lu : null; };
   /* Dans la recherche de scellés (25/12/2026, Jérémie : « mettre des annonces de vendeur bien référencé, surtout sur du chinois ») : une annonce

@@ -104,7 +104,7 @@
   const onCard = L => { const X = v => (v - L[0]) / (L[3] - L[0]) * 100, Y = v => (v - L[4]) / (L[7] - L[4]) * 100; return [X(L[0]), X(L[1]), X(L[2]), X(L[3]), Y(L[4]), Y(L[5]), Y(L[6]), Y(L[7])]; };
   const ratio = (a, b) => { const s = a + b; return s > 0 ? Math.round(a / s * 100) : null; };
   const lrOf = L => ratio(L[1] - L[0], L[3] - L[2]), tbOf = L => ratio(L[5] - L[4], L[7] - L[6]);
-  // Mêmes chiffres que la mesure (ctrResult d'app.js) : sur une e-Card, haut ↔ droite et gauche ↔ bas (06/12/2026, Mew
+  // Mêmes chiffres que la mesure (ctrResult d'app/centrage.js) : sur une e-Card, haut ↔ droite et gauche ↔ bas (06/12/2026, Mew
   // Expedition : 75/25 ici pour 55/45 mesuré). Sinon gauche/droite et haut/bas.
   const parts = (L, f) => { try { if (typeof ctrResult === 'function') { const r = ctrResult(L, f); if (r && !r.bad && r.lr != null) return [r.lr, r.tb]; } } catch (e) { /* calcul simple */ } return [lrOf(L), tbOf(L)]; };
   const partsDe = (d, f) => d.lr != null ? [d.lr, d.tb] : parts(d.L, f); // lr, tb donnés : photo d'une annonce, déjà mesurée
@@ -613,13 +613,13 @@ void main(){
     const a = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     return Object.fromEntries([['pr', pr], ...['R', 'W', 'T', 'RI', 'TR', 'C1', 'C2', 'C3', 'N'].map(k => [k, gl.getUniformLocation(pr, k)])]);
   }
-  // Nébuleuse fixe aux couleurs d'une carte, pour l'image partagée (app.js, ctrShareImage, 23/12/2026). Rend un canvas, ou null
+  // Nébuleuse fixe aux couleurs d'une carte, pour l'image partagée (app/partage-analyse.js, ctrShareImage, 23/12/2026). Rend un canvas, ou null
   // sans WebGL (l'image garde alors son fond uni). La dernière est gardée : l'image se refait dans les 5 langues à la suite.
   let IMG = null;
   function nebImage(w, h, img, L) {
     const cle = [w, h, img, L, nebChoix()].join('|'); if (IMG && IMG.cle === cle) return IMG.p;
     const p = (async () => {
-      // Même recadrage que la photo envoyée sur la page du lien (app.js, ctrLinkFaces) : l'image et la page ont les mêmes couleurs
+      // Même recadrage que la photo envoyée sur la page du lien (app/lien-analyse.js, ctrLinkFaces) : l'image et la page ont les mêmes couleurs
       const src = await new Promise(ok => { const i = new Image(); i.onerror = () => ok(null); i.onload = () => { const nw = i.naturalWidth, nh = i.naturalHeight, c = document.createElement('canvas'); c.width = 630; c.height = 880;
         c.getContext('2d').drawImage(i, L[0] / 100 * nw, L[4] / 100 * nh, (L[3] - L[0]) / 100 * nw, (L[7] - L[4]) / 100 * nh, 0, 0, 630, 880); ok(c.toDataURL('image/jpeg', .85)); }; i.src = img; });
       const st = document.createElement('div'); teintes(st, src ? await palette(src) : []);

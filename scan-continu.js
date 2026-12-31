@@ -1,12 +1,12 @@
 /* CallIt! · Scanner mon album (scan en continu) : la caméra reste ouverte, on passe ses cartes l'une après l'autre.
    Le bouton de scan propose d'abord « Une carte » (photo, puis fiche et centrage) ou « Mon album » (cet écran).
    Avant de commencer : langue et état par défaut, et si l'appli doit les demander à chaque carte.
-   Chaque carte reconnue avec certitude (numéro ET nom lus, voir matchScan dans app.js) s'ajoute à la session :
+   Chaque carte reconnue avec certitude (numéro ET nom lus, voir matchScan dans app/scan-trouver.js) s'ajoute à la session :
    sa cote s'affiche en grand et le total de la session monte. À la fin, on relit la liste, on retire ce qui ne va pas,
    puis on ajoute tout à sa collection en un geste. Rien n'est ajouté à la collection sans ce dernier geste.
    La lecture se fait dans le téléphone (même lecteur de texte que le scan d'une photo) : aucune image n'est envoyée.
    Sans caméra (ordinateur, autorisation refusée), on peut choisir plusieurs photos d'un coup : même session, même total.
-   Fichier séparé de app.js : il réutilise ses fonctions (getOcr, matchScan, ownValue, cimg, collection…) et inscrit son écran (ecran, app.js). */
+   Réutilise les fonctions de app/ (getOcr, matchScan, ownValue, cimg, collection…) et inscrit son écran (ecran, app/ma-collection.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof matchScan !== 'function') return;
@@ -1042,7 +1042,7 @@
 
   /* ---------- L'état d'une carte : définitions, comment vérifier, exemples (page #/etats) ---------- */
   // Pour chaque état : la carte décrite point par point, et ce que ça change pour une gradation (ordres de grandeur, pas une promesse).
-  // Le résumé (sum) reprend les définitions de l'outil de vente (vendre.js). Part de la cote Near Mint : OWN_COND_K (app.js).
+  // Le résumé (sum) reprend les définitions de l'outil de vente (vendre.js). Part de la cote Near Mint : OWN_COND_K (app/ma-collection.js).
   const COND_GUIDE = {
     MT: { sum: 'Parfaite, comme sortie du booster : aucun défaut, même de près.',
       pts: [['Coins', 'Parfaitement pointus, les quatre.'], ['Bords', 'Aucun point blanc, ni à l’avant ni à l’arrière.'], ['Surface', 'Aucune rayure, même en inclinant la carte sous la lampe.'], ['Plis', 'Aucun.']],

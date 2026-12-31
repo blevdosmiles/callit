@@ -6,7 +6,7 @@
    Tracé de gauche à droite, une fois, quand la ligne arrive à l'écran ; déjà dessinée si on défile vite. */
 (() => {
   const DATA = new Map(); // jeu → données ; null : fichier absent ; 'attend' : en route
-  const ROUTE = new Map(); // jeu → lecture en route (attendue par rechercheAvance, app.js : sinon l'écran est redessiné juste après)
+  const ROUTE = new Map(); // jeu → lecture en route (attendue par rechercheAvance, app/jeux.js : sinon l'écran est redessiné juste après)
   const prete = g => {
     if (!DATA.has(g)) {
       DATA.set(g, 'attend');

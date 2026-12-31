@@ -1,7 +1,7 @@
 """Fabrique les modèles d'e-mails Supabase (Authentification > Emails) au style CallIt!, en 5 langues.
 
 Un seul modèle par type d'e-mail : la langue est choisie à l'envoi grâce à .Data.lang
-(métadonnée enregistrée à l'inscription par app.js ; français par défaut).
+(métadonnée enregistrée à l'inscription par app/compte.js ; français par défaut).
 Sortie : emails/<type>.html (à coller dans Supabase), emails/<type>.sujet.txt, emails/apercu/<type>-<lg>.html.
 Usage : python3 outils/emails.py
 """
