@@ -104,7 +104,6 @@ function vrDemo(kind, c) {
   const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
