@@ -3,7 +3,7 @@
    de Découvrir (decouvrir.js, 12/12) : un appui long (360 ms) sur la carte ouvre une loupe ronde ×3 qui suit le doigt
    (au-dessus du doigt au téléphone, sous la souris à l'ordinateur). Pendant ce temps la page ne défile plus ; en lâchant,
    la loupe disparaît et la carte ne se retourne pas.
-   Fichier autonome (aucune fonction de app.js) : il sert aussi à la page du lien court de l'analyse (cloudflare/analyse.js).
+   Fichier autonome (aucune fonction de app/) : il sert aussi à la page du lien court de l'analyse (cloudflare/analyse.js).
    Une carte qui tourne (fiche 3D, vitrine de l'Analyse, lien court) reçoit l'événement « callit:loupe » ({ on: true/false })
    pour se remettre à plat le temps du zoom, et demande CallItLoupe.vient() en lâchant pour ne pas se retourner.
    L'image grossie est celle de la face visible sous le doigt (une <img> ou un fond en url()). */

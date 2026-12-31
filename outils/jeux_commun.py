@@ -21,7 +21,7 @@ def mesures(r):
       vraiment à 0,02 € (son offre la moins chère aussi) garde sa tendance.
     - Une carte qui n'existe qu'en brillant n'a que les mesures de la version brillante (« foil » ou « holo » selon le guide) : sa
       tendance est celle-là. Avant, son prix était cette tendance et sa courbe l'offre la moins chère : « 5,94 € » et « +254 % ».
-      Ses moyennes restent vides : elle n'entre pas dans le « Set complet » (idxM dans app.js), où les cartes numérotées à
+      Ses moyennes restent vides : elle n'entre pas dans le « Set complet » (idxM dans app/indices.js), où les cartes numérotées à
       100 exemplaires du Seigneur des anneaux ajouteraient 76 000 €.
     Le relevé du matin (releve_jeux.py) lit les mêmes : le prix affiché et sa courbe suivent une seule règle."""
     def g(k):

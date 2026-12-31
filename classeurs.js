@@ -54,7 +54,7 @@
   const nbCartes = cs => cs.filter(Boolean).length;
   const nbTrouver = cs => cs.filter(x => x && x.envie).length;
   const today = () => new Date().toISOString().slice(0, 10);
-  // Ma collection et Mes envies (fonctions et listes d'app.js)
+  // Ma collection et Mes envies (fonctions et listes de app/)
   function nouvelExemplaire(c) {
     const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: prefLang(c), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today(), note: '' };
     collection.push(it); return it;

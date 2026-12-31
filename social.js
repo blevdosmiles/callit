@@ -84,8 +84,8 @@
     if (profil) return true;
     return choisirPseudo(act);
   }
-  /* Créer son compte, ou se connecter, sans quitter la page : l'adresse, puis le code reçu par e-mail (compteCode, app.js), dans la même feuille.
-     Ouverte depuis le Social (act = ce que la personne voulait faire) ou depuis n'importe quelle page par demandeCompte (app.js, qui décrit
+  /* Créer son compte, ou se connecter, sans quitter la page : l'adresse, puis le code reçu par e-mail (compteCode, app/compte.js), dans la même feuille.
+     Ouverte depuis le Social (act = ce que la personne voulait faire) ou depuis n'importe quelle page par demandeCompte (app/compte.js, qui décrit
      pour, apres, retour et cm) */
   window.CallItSocial = Object.assign(window.CallItSocial || {}, { compte: a => feuilleCompte(a) });
   function feuilleCompte(act) {

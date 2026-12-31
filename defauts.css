@@ -22,7 +22,7 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 .ctr-tag.c { color: #a15c00; border-color: #f0c98a; }
 :root[data-theme="dark"] .ctr-tag.c { color: #f0b45a; border-color: #6b5228; }
 
-/* Avis des visiteurs du lien (29/11/2026) : interrupteur (partage : styles.css .ctr-sh), bouton et écran du propriétaire (app.js ctrAvisVisiteurs) */
+/* Avis des visiteurs du lien (29/11/2026) : interrupteur (partage : styles.css .ctr-sh), bouton et écran du propriétaire (app/lien-analyse.js ctrAvisVisiteurs) */
 :root { --av-blue: #2563eb; }
 :root[data-theme="dark"] { --av-blue: #7aa2ff; }
 /* « Copié » : le bouton passe au vert, la coche se dessine (21/12/2026) */
@@ -53,7 +53,7 @@ input.sw:checked::after { transform: translateX(18px); }
 .ctr-avnum.k { background: #9a9a92; }
 .ctr-avd { background: #fdf1de; }
 :root[data-theme="dark"] .ctr-avd { background: #3a2e1c; }
-/* « Mes analyses » (app.js, viewMesAnalyses) */
+/* « Mes analyses » (app/mes-analyses.js, viewMesAnalyses) */
 .mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:2px 12px}
 .mesa-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
 .mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}

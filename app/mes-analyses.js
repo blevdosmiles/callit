@@ -1,0 +1,114 @@
+/* CallIt! · Mes analyses : la liste, les rangs, les badges et le classement. */
+'use strict';
+
+/* « Mes analyses » (29/11/2026) : les analyses partagées gardées dans le compte (les 50 dernières ; Pro sans limite quand
+   l'abonnement existera), avec le nombre d'avis des visiteurs. Sans compte : celles de cet appareil, effacées après 7 jours.
+   Liste lue sur le serveur (cloudflare/comptes.js) une fois par minute au plus. */
+let MESA = null, mesaT = 0, mesaBusy = false, mesaErr = false, mesaV = 0;
+const mesaPerime = () => { MESA = null; mesaV++; }; // la liste a changé : une lecture partie avant ne compte plus
+function mesaCharger() {
+  if (mesaBusy || (MESA && Date.now() - mesaT < 60e3)) return Promise.resolve(); mesaBusy = true; const v = mesaV;
+  return jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
+    .then(r => r && r.ok ? r.json() : Promise.reject(r ? r.status : 0))
+    .then(o => { if (v !== mesaV) return; MESA = o; mesaT = Date.now(); mesaErr = false; }).catch(() => { mesaErr = true; })
+    .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); else { const e = document.querySelector('.so-mc-l[href="#/analyses"] .small'); if (e) e.textContent = mesaNombre(); } });
+}
+/* Rangement (31/12/2026, Jérémie : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
+   sur la même ligne. Le profil dit combien il y a de chaque ; la liste les sépare dès qu'il y a des deux. */
+let mesaVue = '';
+/* Une étiquette par ligne, analyse ou centrage (demande du 31/12/2026 : « une couleur de fond très légère ou un petit symbole qui distingue les 2 ») :
+   le symbole et sa teinte, repris dans les filtres. La note « au mieux » sur les deux ; des défauts repérés : un petit signe rouge et leur nombre. */
+const MESA_PIC = Object.fromEntries(Object.entries({
+  a: '<path d="M19 9V4.5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h3.5"/><circle cx="15.5" cy="15" r="3.8"/><path d="M18.3 17.8l3.2 3.2"/>',
+  c: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="9" y="7" width="6" height="10" rx=".6"/>',
+  d: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4M12 17v.1"/>' }).map(([k, d]) => [k, `<svg class="mesa-p ${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
+const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, psa: x.psa, def: x.def, seul: x.seul != null ? !!x.seul : !!x.mes, cen: x.cen || (x.mes ? [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb] : null) }));
+function mesaNombre() {
+  const L = mesaListe(); if (L) save('mesaNb', [L.filter(x => !x.seul).length, L.filter(x => x.seul).length]); // relu sans attendre à la prochaine ouverture du profil
+  const [a, c] = load('mesaNb', null) || [0, 0], n = avisNouveaux();
+  return [[a ? F(a > 1 ? '{0} analyses' : '{0} analyse', a) : '', c ? F(c > 1 ? '{0} centrages' : '{0} centrage', c) : ''].filter(Boolean).join(', ') || F('Tes analyses et tes centrages gardés'),
+    n ? F(n > 1 ? '{0} nouveaux avis' : '{0} nouvel avis', n) : ''].filter(Boolean).join(' · ');
+}
+window.CallItMesaNombre = () => { if (me && !MESA) mesaCharger(); return mesaNombre(); }; // profil : le dernier compte connu tout de suite, le vrai dès que la liste est lue
+const avisVus = () => load('avisVus', {}) || {};
+/* « Mon œil de grader » (étape 2c) : rang et points de participation (cloudflare/points.js), classement du mois. */
+const RANGS_NOMS = ['Débutant', 'Apprenti', 'Œil de lynx', 'Œil d’or', 'Loupe d’argent', 'Loupe d’or', 'Fin connaisseur', 'Maître Grader', 'Empereur du Grade', 'Dark Grader'];
+const RANGS_PTS = [0, 10, 30, 60, 120, 250, 500, 1000, 2000, 4000]; // mêmes seuils que cloudflare/points.js
+const BADGES = new Map(); // un badge dessiné une fois par rang et par taille (le Dark Grader pèse lourd)
+const badgeRang = (r, size, sansNom) => { if (!window.CallItBadge) return `<span class="mesa-rg r${r}" aria-hidden="true"></span>`; const k = r + '-' + size + (sansNom ? 'n' : '');
+  if (!BADGES.has(k)) { // sans ailes (rangs 1 à 5), on recadre sur le pin's pour qu'il ne soit pas tout petit ; size = hauteur voulue
+    const vb = r < 5 ? [-8, -50, 176, 206] : [-72, -56, 304, 218];
+    BADGES.set(k, CallItBadge.svg(r, 100, undefined, undefined, sansNom ? false : undefined).replace(/viewBox="[^"]*" width="[^"]*" height="[^"]*"/, `viewBox="${vb.join(' ')}" width="${Math.round(size * vb[2] / vb[3])}" height="${size}"`)); }
+  return `<span class="mesa-bdg" aria-hidden="true">${BADGES.get(k)}</span>`; };
+function mesRangs(cur) { // planche des 10 rangs, le sien en avant
+  const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Les 10 rangs')}</b>
+    <div class="small">${F('On monte en pointant des défauts justes, confirmés par les autres, et un peu avec le quiz.')}</div>
+    <div class="mesa-rgs">${RANGS_NOMS.map((n, i) => `<div class="mesa-rgc${i === cur ? ' on' : ''}${i === 9 ? ' dk' : ''}">${badgeRang(i, 96)}<b>${F(n)}</b><span class="small">${F('{0} points', RANGS_PTS[i])}</span></div>`).join('')}</div>
+    <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`;
+  d.addEventListener('close', () => d.remove()); d.showModal();
+}
+let MESP = null, mespT = 0;
+function mespCharger() {
+  if (!me || (MESP && Date.now() - mespT < 60e3)) return; mespT = Date.now();
+  jetonCompte().then(j => j ? fetch(SHARE_API + '/api/points/moi', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
+    .then(r => r && r.ok ? r.json() : null).then(o => { if (o) { MESP = o; if (location.hash.startsWith('#/analyses')) render(); } }).catch(() => {});
+}
+function mesOeil() {
+  if (!me) return ''; mespCharger(); const P = MESP; if (!P) return '';
+  const lo = RANGS_PTS[P.rang], pc = P.prochain ? Math.round((P.total - lo) / (P.prochain - lo) * 100) : 100;
+  return `<div class="panel mesa-oeil"><button type="button" class="mesa-bdgb" data-act="mesrangs" aria-label="${esc(F('Les 10 rangs'))}">${badgeRang(P.rang, 70)}</button><div style="flex:1;min-width:0"><div class="small">${F('Mon œil de grader')}</div><b>${F(RANGS_NOMS[P.rang])}</b>
+    <div class="small">${F('{0} points', P.total)}${P.mois ? ' · ' + F('{0} ce mois', P.mois) : ''}${P.place ? ' (' + F('{0}e', P.place) + ')' : ''}</div>
+    ${P.prochain ? `<div class="mesa-bar" title="${esc(F(RANGS_NOMS[P.rang + 1]))}"><i style="width:${Math.max(3, Math.min(100, pc))}%"></i></div><div class="small">${F('{0} points pour {1}', P.prochain - P.total, F(RANGS_NOMS[P.rang + 1]))}</div>` : ''}
+    <div class="mesa-bt"><button type="button" class="btn small" data-act="mesclass">${F('Classement')}</button><button type="button" class="btn small" data-act="mesrangs">${F('Les 10 rangs')}</button></div></div></div>`;
+}
+function mesClassement() {
+  const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
+  const draw = c => { d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Classement du mois')}</b>
+    ${!c ? `<div class="small">${F('Chargement…')}</div>` : c.top.length ? `<div class="mesa-l">${c.top.map((x, i) => `<div class="mesa-it">${badgeRang(x.r, 44)}<div class="mesa-tx"><b data-noi18n>${i + 1}. ${esc(x.p)}</b><div class="small">${F(RANGS_NOMS[x.r])}</div></div><span class="small">${F('{0} points', x.n)}</span></div>`).join('')}</div>` : `<div class="small">${F('Personne encore ce mois-ci. Pointe un défaut sur le lien d’une analyse pour entrer dans le classement.')}</div>`}
+    <div class="small">${F('Un point par défaut que tu pointes et que d’autres confirment, sur le lien d’une analyse partagée. Remis à zéro chaque 1er du mois. Seuls les membres avec un pseudo (Salles) apparaissent.')}</div>
+    <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`; };
+  draw(null); d.addEventListener('close', () => d.remove()); d.showModal();
+  jetonCompte().then(j => fetch(SHARE_API + '/api/classement', { headers: j ? { authorization: 'Bearer ' + j } : {} })).then(r => r.json()).then(draw).catch(() => draw({ top: [] }));
+}
+// Avis pas encore vus sur ses analyses (pastille du menu « Mes analyses », voyage.js)
+const avisNouveaux = () => { if (!me || !MESA) return 0; const v = avisVus(); return MESA.analyses.reduce((n, x) => n + Math.max(0, (x.avis || 0) - (v[x.code] || 0)), 0); };
+window.CallItAvisNouveaux = avisNouveaux;
+/* Alerte de nouveaux avis (étape 2b, 29/11/2026) : à l'ouverture de l'appli avec un compte, une petite phrase une fois par
+   jour au plus, et la pastille du menu. Les notifications sur le téléphone et les e-mails viendront quand l'envoi sera prêt
+   (Firebase pour le téléphone, PUSH_PRET dans mobile/natif/natif.js). */
+function avisAlerte() {
+  if (!me) return;
+  mesaCharger().then(() => {
+    const n = avisNouveaux(), j = new Date().toDateString();
+    if (!n || load('avisAlerteJour', '') === j || location.hash.startsWith('#/analyses')) return;
+    save('avisAlerteJour', j); toast(n > 1 ? F('{0} nouveaux avis sur tes analyses · Menu ☰, Mes analyses', n) : F('Un nouvel avis sur tes analyses · Menu ☰, Mes analyses'));
+  });
+}
+function viewMesAnalyses() {
+  if (me) mesaCharger();
+  const tous = mesaListe(), nC = (tous || []).filter(x => x.seul).length, deux = nC && nC < tous.length, vue = deux ? mesaVue : '', L = tous && vue ? tous.filter(x => !!x.seul === (vue === 'c')) : tous;
+  const vus = avisVus(), origs = new Set([...ctrOrigListe().values()].filter(l => l.orig !== false).map(l => l.code));
+  const date = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
+  const row = x => { const nv = x.avis != null ? Math.max(0, x.avis - (vus[x.code] || 0)) : 0;
+    const im = x.sid && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(x.mini || '') ? `url('${x.mini}')` : x.code ? `url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')` : 'none';
+    const ouvre = x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
+    return `<div class="mesa-it"><${ouvre[0]} class="mesa-img" ${ouvre[1]} aria-label="${F('Ouvrir')}" style="background-image:${im}"></${ouvre[0]}>
+    <div class="mesa-tx"><b>${esc(x.nom || F('Carte non choisie'))}</b>
+    <div class="small mesa-q"><span class="mesa-ty ${x.seul ? 'c' : 'a'}">${MESA_PIC[x.seul ? 'c' : 'a']}${F(x.seul ? 'Centrage' : 'Analyse')}</span>${x.psa > 0 ? `<span>${F('PSA {0} au mieux', x.psa)}</span>` : ''}</div>
+    <div class="small">${[x.seul && (x.cen || []).length === 2 ? `<span class="mesa-cen">${x.cen.map(v => `${v}/${100 - v}`).join(' · ')}</span>` : '', !x.seul && x.def > 0 ? `<span class="mesa-df">${MESA_PIC.d}${x.def > 1 ? F('{0} défauts', x.def) : F('1 défaut')}</span>` : '', date(x.cree), !me && x.exp ? `<span class="mesa-cen">${F('jusqu’au {0}', date(x.exp))}</span>` : ''].filter(Boolean).join(' · ')}</div>
+    ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
+    ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
+    ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
+    <div class="mesa-ac"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
+  const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
+  // La limite se dit quand elle approche, pas dès la première ligne
+  const info = me ? `${mesOeil()}${MESA && MESA.analyses.length >= MESA.max - 10 ? `<div class="small">${F(nC ? '{0} sur {1} gardés dans ton compte. Les plus anciens centrages laissent leur place en premier.' : '{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max)}</div>` : ''}`
+    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-cm="creer" data-pour="Pour garder tes analyses.">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
+  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses et tes centrages sauvegardés ou partagés apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
+  const puces = deux ? `<div class="chips mesa-f" role="group">${[['', 'Tout', tous.length], ['a', 'Analyses', tous.length - nC], ['c', 'Centrages', nC]].map(([v, t, n]) => `<button type="button" class="chip${vue === v ? ' on' : ''}" data-act="mesvue" data-v="${v}" aria-pressed="${vue === v}">${MESA_PIC[v] || ''}${F(t)} <span class="mesa-n">${n}</span></button>`).join('')}</div>` : '';
+  const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
+  // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici
+  const att = lienPris ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : !me || !load('sauveAttente', 0) ? '' : sauveEnvoi ? `<div class="small" role="status">${F('Sauvegarde…')}</div>` : `<div class="row" style="gap:12px;align-items:center"><span class="small">${F('Une analyse attend d’être sauvegardée.')}</span><button type="button" class="btn small" data-act="mesattente">${F('Sauvegarder')}</button></div>`;
+  return head + `<div class="pad stack" style="gap:12px;margin-top:8px;max-width:640px">${info}${att}${puces}${corps}</div>${tabs('')}`;
+}

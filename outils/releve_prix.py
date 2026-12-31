@@ -30,7 +30,7 @@ historique à partir des archives.
 Cote CallIt! (cote_mesures) : la plus basse des moyennes de vente sur 7 et 30 jours, jamais sous l'offre la moins
 chère. Mesurée le 25/11/2026 sur 4 369 cartes vendues entre le 23 et le 25/11 : elle tombe plus près de la vente
 suivante que la « tendance » de Cardmarket ou que la moyenne 30 jours, parce qu'une vente isolée très chère ne la
-fait pas monter. La même règle est écrite dans app.js (entre les marques <cote> et </cote>) ; outils/test_cote.py
+fait pas monter. La même règle est écrite dans app/prix.js (entre les marques <cote> et </cote>) ; outils/test_cote.py
 vérifie que les deux donnent les mêmes résultats, et mesure la règle entre deux archives.
 
 Usage : python3 outils/releve_prix.py guide.json [--essai] [--forcer] [--archive DOSSIER] [--maintenant DATE]
@@ -83,7 +83,7 @@ def centimes(v):
     return None if not isinstance(v, (int, float)) or isinstance(v, bool) else int(round(v * 100))
 
 
-# ---------- Cote CallIt! : la même règle que coteDe() dans app.js ----------
+# ---------- Cote CallIt! : la même règle que coteDe() dans app/prix.js ----------
 # Réglée le 25/11/2026 sur 4 369 cartes à 1 € et plus vendues entre le 23 et le 25/11 (mesures du 23 comparées à la
 # vente suivante). Erreur médiane : 21 %, contre 25 % pour la « tendance » de Cardmarket. Par niveau de confiance :
 # bonne (48 % des cartes) 14 %, et une cote sur 30 se trompe de plus du double ; moyenne (24 %) 23 %, une sur 9 ;

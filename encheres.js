@@ -4,7 +4,7 @@
    Étape 2 (préparée) : placer l'enchère de dernière seconde via l'API officielle d'eBay (Buy Offer, accès sur dossier).
    Règles : jamais d'enchère sans validation de l'utilisateur, une validation PAR annonce, montant validé figé ;
    rien ne se connecte au compte eBay de l'utilisateur, aucun mot de passe. Tout reste sur l'appareil.
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, userCur, backBtn, toast, F…) et inscrit son écran (ecran, app.js). */
+   Réutilise les fonctions de app/ (load, save, esc, money, userCur, backBtn, toast, F…) et inscrit son écran (ecran, app/morceaux.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -302,7 +302,7 @@
   // Cote d'une carte sans note, dans l'état et la langue de l'annonce
   const coteDe = (c, ref) => c && API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null });
   const refOf = id => id === 'check' ? chk.ref : items.find(x => x.id === id);
-  const pasElle = (c, cote, v) => autreVersion(c, fromUserToEur(cote), fromUserToEur(v)); // One Piece, Gundam… : annonce d'une autre version de la même carte (app.js), dans la devise de l'utilisateur
+  const pasElle = (c, cote, v) => autreVersion(c, fromUserToEur(cote), fromUserToEur(v)); // One Piece, Gundam… : annonce d'une autre version de la même carte (app/offres.js), dans la devise de l'utilisateur
 
   /* ---------- Vérifier une annonce eBay (#/annonce) ----------
      L'utilisateur partage une annonce depuis l'appli eBay (ou colle son lien et son titre) : CallIt! retrouve la carte,

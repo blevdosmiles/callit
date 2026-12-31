@@ -9,7 +9,7 @@
      illustrateur (DB.ills + data/artistes.json, comptes vérifiés à la main) et prochaine sortie (data/sorties.json).
      Chaque fiche cite sa source. Aucun texte inventé : tout vient de ces fichiers.
    - Plus tard (pas dans cette version) : anecdotes relues par Jérémie, lives annoncés par les vendeurs, salles publiques.
-   Fichier séparé : il réutilise les fonctions de app.js (CARDS, BYKEY, wish, price, cimg, heartBtn, ebayLink…). */
+   Fichier séparé : il réutilise les fonctions de app/base.js (CARDS, BYKEY, wish, price, cimg, heartBtn, ebayLink…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

@@ -109,7 +109,7 @@
     });
   }
   const TEXTES = ['.top .title > span', '.seal-hero + .sub'], PRIX = ':is(.seal-prix, .ev-big) .val', un = s => document.querySelector('#app ' + s);
-  // Appelé par app.js au changement de page
+  // Appelé par app/transitions.js au changement de page
   function suivre(dessiner) {
     if (!passe) return false; const s = passe, y = window.scrollY, rangee0 = rangee1(), x = SEALED.byId.get(ici()), avant = etats(), W = larg(), W8 = W * .8;
     const mots = TEXTES.map(q => { const e = un(q); return e && { e, t: e.textContent, w: e.offsetWidth }; }), prix = [...document.querySelectorAll('#app ' + PRIX)].map(e => (e.dataset.cpt != null ? e.dataset.cpt : e.textContent));

@@ -49,7 +49,7 @@
     try { const r = await api('avis', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ app, ...moi }) }); monId = r.id || monId; if (r.gain) gagne = r.gain; retenir(!(await jeton())); if (msg) toast(msg); await charger(); chargerPts(); return true; }
     catch (e) { toast(e === 'connexion' ? T.plein : T.erreur); return false; }
   }
-  // Avis laissé sans compte : gardé en mémoire ici, l'appli le rattache au compte créé ensuite (app.js, avisRattacher)
+  // Avis laissé sans compte : gardé en mémoire ici, l'appli le rattache au compte créé ensuite (app/lien-analyse.js, avisRattacher)
   function retenir(sans) { try { const k = 'callit.v1.avisSansCompte', l = JSON.parse(localStorage.getItem(k) || '[]').filter(x => x !== C.code); if (sans) l.unshift(C.code); localStorage.setItem(k, JSON.stringify(l.slice(0, 20))); } catch (e) { /* stockage coupé */ } }
 
   /* « Ce centrage te paraît juste ? » (29/12/2026, idée de Jérémie) : sur la page d'un centrage seul. On voit les traits, on

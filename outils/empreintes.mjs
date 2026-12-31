@@ -19,7 +19,7 @@ const IM = JSON.parse(fs.readFileSync('data/images.json', 'utf8'));
 const okMask = IM.cards === db.generated;
 if (!okMask) console.log('Attention : data/images.json ne correspond pas à data/cards.json, toutes les langues sont essayées.');
 
-// Même choix d'image que l'appli (imgOrder dans app.js), dans la langue de référence de la région (anglais, japonais)
+// Même choix d'image que l'appli (imgOrder dans app/images.js), dans la langue de référence de la région (anglais, japonais)
 const B36 = '0123456789abcdefghijklmnopqrstuvwxyz';
 const mask = i => okMask ? B36.indexOf(IM.mask[i * 2]) * 36 + B36.indexOf(IM.mask[i * 2 + 1]) : null;
 const BASE = { en: ['en', 'fr', 'es', 'it', 'pt', 'de'], ja: ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn'] };

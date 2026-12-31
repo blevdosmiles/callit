@@ -6,7 +6,7 @@
    1) la fiche d'une carte : bloc « Va avec » (mes cartes en couleur, les autres pâlies, un toucher ouvre leur fiche) ;
    2) Mes classeurs : idée « Compléter le panorama » (classeurs.js appelle CallItEnsembles.idees) ;
    3) Découvrir : une fiche « Ces cartes se suivent » de temps en temps (decouvrir.js appelle CallItEnsembles.fiche).
-   Pokémon seulement. Réutilise les fonctions de app.js (BYKEY, collection, wish, cimg, cardName, setName…). */
+   Pokémon seulement. Réutilise les fonctions de app/base.js (BYKEY, collection, wish, cimg, cardName, setName…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

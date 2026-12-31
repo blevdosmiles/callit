@@ -5,7 +5,7 @@
    - code-barres : lu par le navigateur quand il sait le faire (BarcodeDetector : Chrome Android, pas l'iPhone), comparé aux UPC
      américains donnés par TCGplayer (data/scelles-traits.json). Les éditions européennes ont d'autres codes : la face avant compte d'abord.
    Une boîte du même dessin existe en plusieurs langues : la personne choisit la langue de la sienne.
-   Fichier séparé de app.js : il réutilise ses fonctions (SEALED, loadSealed, sPrice, eur, sealedLangs, openSealedSheet, scanReleve…). */
+   Réutilise les fonctions de app/ (SEALED, loadSealed, sPrice, eur, sealedLangs, openSealedSheet, scanReleve…). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof loadSealed !== 'function') return;

@@ -8,7 +8,7 @@
    - Aucune photo n'est gardée ni diffusée (licence eBay) ; pour une enchère suivie, nos relevés restent jusqu'à 48 h après la fin (garde) ; pas de partage, pas de
      « Vérifier les défauts » (ses gros plans servent d'exemples). Le résultat vit le temps de la visite, dans ETATS (et avec l'enchère suivie : garde, remet).
    - Ce qu'une photo d'annonce ne peut pas montrer est écrit « Non vérifiable », jamais « propre ».
-   Fichier séparé de app.js : il réutilise ses fonctions (F, esc, toast, ctrEtat, ctrLimite, ctrZoomBg…). */
+   Réutilise les fonctions de app/ (F, esc, toast, ctrEtat, ctrLimite, ctrZoomBg…). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof ctrZoomBg !== 'function') return;
@@ -18,7 +18,7 @@
   const FACES = ['recto', 'verso'], F0 = F; // F0 : la langue de l'écran ; l'image partagée passe la sienne à zones, mot et centre
   /* Largeur de la carte sur la photo d'origine, en pixels. Sous COINS_PX, un coin abîmé peut sembler net : à 500 à 950 px de large,
      les coins de cartes annoncées abîmées ressortaient sans défaut (5 annonces, 15/12/2026). Sous PETITE, les bords non plus
-     (même seuil que ctrPetite d'app.js). */
+     (même seuil que ctrPetite d'app/analyse.js). */
   const COINS_PX = 1000, PETITE = 350;
   const FLOU = 0.5; // photo dont la netteté est sous la moitié de celle d'une autre photo de la même face
 
@@ -175,7 +175,7 @@
     const t = String(z.quoi && z.quoi.fr || z.quoi || '').toLowerCase();
     return /vérifier/.test(t) ? 'doute' : /\bpli/.test(t) ? 'pli' : /ray|trait|griff/.test(t) ? 'ray' : /tache/.test(t) ? 'tache' : /déchir|trou|manqu/.test(t) ? 'degat' : z.critere === 'surface' ? '' : 'usure';
   }
-  // Les défauts d'un critère, au format des vignettes d'app.js (ctrZoomBg, ctrRond, ctrZoomView)
+  // Les défauts d'un critère, au format des vignettes d'app/analyse.js (ctrZoomBg, ctrRond, ctrZoomView)
   /* Les numéros des défauts d'une annonce, les mêmes sur la photo, dans la liste et sur les deux faces côte à côte (attente-analyse.js) :
      Coins, puis Bords, puis Surface, recto d'abord. Un coin, un bord ou un pli vu des deux côtés (en miroir, à 15 % près) garde un seul
      numéro. l : [{ face, L, j }]. Renvoie Map(défaut → { n, k, i }), i : sa place dans zones(e, k). */
@@ -211,7 +211,7 @@
     return F(n === 9.5 ? 'Un point blanc' : n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
-  /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app.js, analyse complète) et une annonce (29/12/2026,
+  /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app/analyse.js) et une annonce (29/12/2026,
      Jérémie : « ça doit être le même scan tout le temps, sinon on risque d'avoir des problèmes lors des mises à jour »). Ne pas en refaire
      d'autres ailleurs. l : [{ k, lab, mot, cls, n, det }] ; det : ce que montre la case touchée (défauts entourés, chiffres du centrage).
      Au départ, la case de la note la plus basse est ouverte : c'est elle qui explique la note. */
@@ -251,7 +251,7 @@
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), coinsVus = e.faces.every(x => +x.f.px >= COINS_PX || x.coins.size === 4);
     const zs = zones(e, k), ns = e.faces.map(x => Math.round(+(x.j.notes || {})[k])).filter(s => s >= 1 && s <= 5), s = ns.length ? Math.min(...ns) : 5;
     const cachee = k !== 'surface' && e.faces.some(x => Object.values(((x.j.zones_lues || {})[k]) || {}).includes('cache'));
-    // 4 sans aucun défaut nommé ni pointé : la photo n'est pas assez nette pour un 5, rien n'a été vu (ctrPropre4, app.js)
+    // 4 sans aucun défaut nommé ni pointé : la photo n'est pas assez nette pour un 5, rien n'a été vu (ctrPropre4, app/analyse.js)
     const rien = !zs.length && !(k === 'surface' && e.faces.some(x => x.j.raye_doute)) && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
     return { zs, s, rien, nonVu: rien && (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) };
   }

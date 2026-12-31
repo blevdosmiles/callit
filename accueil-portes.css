@@ -327,7 +327,7 @@
 .acr-v .acp-s > b { font-size: 16px; color: var(--ink); }
 .acr-v .acv-px { display: inline-block; margin-top: 4px; font-size: 16px; } .acr-v .acv-px b { color: var(--ink); }
 .acr-v .cimg { padding: 0 !important; background: none; }
-.sk.vogue-att { height: 455px; } /* sa place à la première visite, le temps du calcul (app.js, vogueArrive) */
+.sk.vogue-att { height: 455px; } /* sa place à la première visite, le temps du calcul (app/indices.js, vogueArrive) */
 @media (min-width: 540px) { .sk.vogue-att { height: 429px; } }
 @media (min-width: 700px) { .sk.vogue-att { height: 278px; } }
 @media (min-width: 900px) { .sk.vogue-att { height: 486px; } }

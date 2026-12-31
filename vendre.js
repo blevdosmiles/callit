@@ -5,7 +5,7 @@
    Plus tard (accès à l'API de vente d'eBay) : publication directe, toujours après validation de chaque annonce.
    Versions Facebook (groupes, Marketplace), Vinted, sites d'annonces du pays (Leboncoin, Subito, Kleinanzeigen…) et « autre site » (texte complet à copier). Livraison : envoi et/ou remise en main propre (villes).
    Version Facebook (groupes, Marketplace) : texte à coller et photos avec les mesures et une petite mention CallIt!.
-   Fichier séparé de app.js : il réutilise ses fonctions (BYKEY, cardName, numLabel, setName, price, eur, CTR, agFace…). */
+   Réutilise les fonctions de app/ (BYKEY, cardName, numLabel, setName, price, eur, CTR, agFace…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -25,7 +25,7 @@
     PL: 'Très jouée : plis, marques, salissures. La carte reste entière.',
     PO: 'Abîmée : gros pli, déchirure, trace d’eau ou écriture.'
   };
-  const COND_K = OWN_COND_K; // règle commune de app.js (collection, Live, fiche)
+  const COND_K = OWN_COND_K; // règle commune de app/ma-collection.js (collection, Live, fiche)
   const LANG_TAG = { en: 'ENG', fr: 'FRA', it: 'ITA', de: 'GER', es: 'ESP', pt: 'POR', ja: 'JPN', ko: 'KOR', 'zh-tw': 'CHN', 'zh-cn': 'CHN', th: 'THA', id: 'IND' };
   // Frais eBay : particuliers sans frais de vente dans plusieurs pays européens (France, Italie, Allemagne, Royaume-Uni…),
   // professionnels environ 13 % + 0,35 €. Ordres de grandeur, à vérifier sur la page des frais d'eBay du pays.
@@ -122,7 +122,7 @@
     return lines.join('\n').split(' : ').join(DEUXP);
   }
   // Repères de prix : la cote (toutes langues, surtout des cartes NM) et des conseils. Le prix final, c'est le vendeur qui le choisit.
-  // Écart selon la langue : règle commune de app.js (ownLangK, plus forte sur les cartes anciennes). Estimation,
+  // Écart selon la langue : règle commune de app/ma-collection.js (ownLangK, plus forte sur les cartes anciennes). Estimation,
   // en attendant un calcul sur les annonces eBay de chaque langue et de chaque pays.
   function suggest(c, r) {
     if (!r) return null;

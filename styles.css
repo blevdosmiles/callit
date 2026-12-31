@@ -556,7 +556,7 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .year-pics .badge, .year-pics .cimg .fallback, .year-pics .heart { display: none; }
 .year-pics .ph { display: none; }
 .year-pics .thumb.set-chase, .year-pics .cimg { background: none; border-color: transparent; box-shadow: none; }
-/* Chaque image arrive en petit pop (app.js, yearPop) ; pas de case vide ni d'icône cassée en attendant */
+/* Chaque image arrive en petit pop (app/ecran-recherche.js, yearPop) ; pas de case vide ni d'icône cassée en attendant */
 .year-pics img:not(.vu) { transform: scale(0); }
 .year-pics img.pop-in { animation: year-pop .28s cubic-bezier(.2, .8, .2, 1); }
 @keyframes year-pop { from { transform: scale(.3); } 65% { transform: scale(1.07); } to { transform: none; } }
@@ -589,7 +589,7 @@ a.seal-coll { text-decoration: none; }
 .artist-id { min-width: 0; }
 .artist-facts { margin: 6px 0 0; font-size: var(--t-m); }
 .followbtn { flex: none; }
-/* Deux textes l'un sur l'autre : bi(), app.js */
+/* Deux textes l'un sur l'autre : bi(), app/morceaux.js */
 .bi { display: inline-grid; align-items: center; justify-items: center; font-variant-numeric: tabular-nums; }
 .bi > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .bi-x { visibility: hidden; }
@@ -620,7 +620,7 @@ a.seal-coll { text-decoration: none; }
 @keyframes ci-reveal { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @media (prefers-reduced-motion: no-preference) {
   #app.enter > :not(.tabs) { animation: ci-glisse .26s cubic-bezier(.2, .8, .25, 1); }
-  /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app.js, sensPage) */
+  /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app/transitions.js, sensPage) */
   .vt-glisse .tabs { view-transition-name: barre-bas; }
   .vt-glisse .fb-fab { view-transition-name: bulle; } /* « Signaler » traversait l'écran et revenait à chaque page (24/12/2026) */
   .vt-glisse::view-transition-group(barre-bas), .vt-glisse::view-transition-group(bulle) { animation: none; z-index: 3; }
@@ -670,7 +670,7 @@ a.seal-coll { text-decoration: none; }
 }
 /* Plus aucun changement brut (12/12/2026) : fenêtres, feuilles du bas, onglets de la fiche, petits messages.
    Même famille que le changement de page (fondu court, petit glissé), 140 à 220 ms. La fermeture des fenêtres
-   est animée par app.js (dlgSortie). Rien du tout si l'appareil demande moins d'animations. */
+   est animée par app/fenetres.js (dlgSortie). Rien du tout si l'appareil demande moins d'animations. */
 @keyframes ci-fade { from { opacity: 0; } }
 @keyframes ci-up { from { transform: translateY(28px); opacity: .4; } }
 @keyframes ci-pop { from { transform: translateY(8px) scale(.98); opacity: 0; } }
@@ -1058,7 +1058,7 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
   .fc-langues > .chips .cnd-d { margin-right: 0; }
   .fc-langues .cm-langs .extlink { padding: 0 8px 0 12px; gap: 4px; }
   .fc-langues .cm-langs .extlink b { hyphens: auto; overflow-wrap: anywhere; }
-  .fiche-g { position: sticky; top: min(84px, calc(100vh - var(--hg, 2000px) - 16px)); } /* plus haute que l'écran : elle défile puis s'arrête sur son bas (hauteur : ficheColonne, app.js) */
+  .fiche-g { position: sticky; top: min(84px, calc(100vh - var(--hg, 2000px) - 16px)); } /* plus haute que l'écran : elle défile puis s'arrête sur son bas (hauteur : ficheColonne, app/fiche.js) */
   .fc-price .fc-offres { margin-top: 4px; }
   .fc-price { position: relative; }
   .fc-sous { height: 36px; }
@@ -1563,7 +1563,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cnd-d { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 7px; flex: none; vertical-align: 1px; }
 .lg-flag { display: inline-block; width: 21px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.18); flex: none; margin-right: 10px; vertical-align: -2px; }
 .chip .lg-flag { width: 18px; height: 12px; margin-right: 7px; }
-/* État ou langue dans une ligne de texte (etatH, langueH, app.js) : pastille et drapeau à la taille du texte, jamais séparés de leur mot */
+/* État ou langue dans une ligne de texte (etatH, langueH, app/reglages.js) : pastille et drapeau à la taille du texte, jamais séparés de leur mot */
 .cnd-t, .lg-pic, .st-i { font-style: normal; } .cnd-t { white-space: nowrap; } .cnd-t .cnd-d { width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
 .lg-pic { display: inline-block; line-height: 0; vertical-align: -1px; } .lg-pic .lg-flag, .chip .lg-pic .lg-flag { width: 17px; height: 11px; margin: 0; border-radius: 2px; vertical-align: 0; }
 .chip .lg-pic { vertical-align: -2px; } .chip .lg-pic .lg-flag { width: 21px; height: 14px; }
@@ -2033,7 +2033,7 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
    deviennent invisibles mais restent touchables. Tant que l'image n'est pas prête, le dessin habituel reste affiché. */
 /* Cadres agrandis (28/12/2026, Jérémie : « les cadres sont trop petits ») : aussi grands que le mur le permet. --e : largeur du cadre
    calculé en 3D pour une carte de 1 (un cadre sculpté est bien plus large qu'une baguette) ; --cm : largeur de carte à ne pas dépasser,
-   pour rester entre le néon et le bas du mur (V3D_CADRES dans app.js). */
+   pour rester entre le néon et le bas du mur (V3D_CADRES dans app/vitrine.js). */
 .vt.vn.r3d .vn-frames { --cb: min((100cqw - 36px) / (2.48 * var(--e, 1.52)), var(--cm, 96px)); top: 60px; height: 200px; display: grid; grid-auto-flow: column;
   grid-auto-columns: calc(var(--cb) * var(--e, 1.52) * .87 + 8px); gap: 0; justify-items: center; align-items: center; }
 .vt.vn.r3d .vn-frames:not(:has(.s)) { --cb: min((100cqw - 36px) / (2 * var(--e, 1.52)), var(--cm, 96px) * .92); grid-auto-columns: calc(var(--cb) * var(--e, 1.52) + 8px); }
@@ -2101,7 +2101,7 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 }
 @media (max-width: 375px) { :is(:lang(de), :lang(es), :lang(it)) .srch-ligne:has(.fls) .ce-menu { padding: 0 10px; } :is(:lang(de), :lang(es), :lang(it)) .srch-ligne:has(.fls) .ce-menu > svg:last-child { display: none; } }
 .ce-pop-c.part .ce-pop-l { opacity: 0; transition: opacity .12s; } /* la liste s'efface pendant que le choix monte dans le bouton */
-/* Mosaïque des scellés : les photos hors de l'écran attendent (mosaTard, app.js) */
+/* Mosaïque des scellés : les photos hors de l'écran attendent (mosaTard, app/scelles.js) */
 .seal-mosa.tard a:nth-child(n+27) .seal-face { background-image: none !important; }
 @media (max-width: 520px) { .seal-mosa.tard a:nth-child(n+11) .seal-face { background-image: none !important; } }
 

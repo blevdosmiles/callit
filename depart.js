@@ -8,7 +8,7 @@
   const etape = n => { if (window.CallItEtape) CallItEtape(n); }; // compté dans GoatCounter, pour mesurer si le bloc aide
   const marque = k => { const e = etat(); if (!e[k]) { e[k] = Date.now(); save(K, e); etape('parcours/depart-fait-' + k); } };
   const favs = () => { const f = load('favs', {}); return Array.isArray(f.pkm) && f.pkm.length > 0; };
-  // « Mesurer une carte » : coché quand les traits sont validés ou l'analyse finie (app.js, scanner-carte.js, reponse-express.js
+  // « Mesurer une carte » : coché quand les traits sont validés ou l'analyse finie (app/actions.js, app/analyse.js, scanner-carte.js, reponse-express.js
   // appellent marque('mesure')). Avant (23/12/2026, Jérémie : « toujours bloquée ») on attendait l'événement « load » de la page,
   // déjà passé quand l'appli téléphone charge ses scripts (mobile/natif/chargeur.js) : l'étape n'y était jamais cochée.
   // Une carte de la collection qui a déjà son centrage gardé compte aussi : rien à refaire.
