@@ -383,7 +383,7 @@
     return P.map((p, i) => { const h = i % 2; return `${i ? 'L' : 'M'}${n(at(p, P[(i + 3) % 4], h ? L : H))}Q${n(p)} ${n(at(p, P[(i + 1) % 4], h ? H : L))}`; }).join('') + 'Z';
   }
   // dansBoitier, lisere et avantLisere : pour les bancs d'essai
-  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im), lisere: (q, dbg) => lisereYgo(q || RD.avLis, dbg), avantLisere: () => RD.avLis || null, recadrer: () => snapAnywhere() };
+  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im), lisere: (q, dbg) => lisereYgo(q || RD.avLis, dbg), avantLisere: () => RD.avLis || null, recadrer: () => snapAnywhere() };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
@@ -417,7 +417,7 @@
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
       RD.dosVu = null; RD.doute = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
-      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const c = ouvre(img, src); BRUTS.set(file, c); CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
+      RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const c = ouvre(img, src); BRUTS.set(file, c); CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
       if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}).then(() => setTimeout(douteDos, 60)); }, 30); else setTimeout(() => { remetDroite(file).catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
     } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
@@ -1480,15 +1480,7 @@
     return () => { // une fois l'écran dessiné
       if (route() !== 'centrage') return;
       if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
-      // Après la mesure : annuler, ou revenir au calage sans perdre les traits
-      if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
-      if (RD.src && CTR.img) {
-        const w = app.querySelector('#ctrscroll');
-        if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
-      } else if (CTR.img) {
-        const w = app.querySelector('#ctrscroll');
-        if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
-      } else if (RD.src && !RD.open) {
+      if (!CTR.img && RD.src && !RD.open) {
         // Photo chargée mais calage quitté : on la reprend là où on en était
         const t = app.querySelector('.face');
         if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
@@ -1524,7 +1516,7 @@
     if (route() !== 'centrage' || !e.target.closest) return;
     // Un geste à la main sur le cadre : l'image partagée ne dira plus « Photo redressée automatiquement » (vu sur la Mew, 29/11/2026)
     if (RD.open) { if (e.target.closest('[data-rn], [data-rc], [data-rp], #rdpad, .rd-slider input, [data-rd="flat"], .rs-pm')) { push('c'); RD.main = true; } }
-    else if (CTR.L && e.target.closest('#ctrwrap, #ctrloupe, #vcloupe, [data-act="ctrnudge"]')) push('m');
+    else if (CTR.L && e.target.closest('#ctrwrap, #vcloupe, [data-act="ctrnudge"]')) push('m');
   }, true);
   document.addEventListener('keydown', e => { if (RD.open && e.target.closest && e.target.closest('.rd-slider input')) push('c'); }, true);
   const refreshUndo = () => { document.querySelectorAll('[data-rd="undo"]').forEach(b => { b.disabled = !peutDefaire(b.dataset.k); }); if (RD.open) eclaire(); };
@@ -1542,7 +1534,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ctrside"]'); if (!b || b.dataset.v === CTR.side) return;
     RDF[CTR.side] = rdSnap(); const to = b.dataset.v; UNDO.m = []; UNDO.c = [];
-    RD.src = null; RD.img = null; rdPut(RDF[to], () => { render(); saveSoon(); });
+    RD.src = null; RD.img = null; rdPut(RDF[to], () => { if (RDF[to]) render(); saveSoon(); }); // rien à recharger : app.js dessine l'autre face juste après
   }, true);
 
   // Sauvegarde sur l'appareil
@@ -1588,7 +1580,7 @@
       r.onerror = ko;
       r.onload = () => { const img0 = new Image(); img0.onerror = ko; img0.onload = () => pause().then(() => shrink(img0, r.result, async (img, src) => {
         try {
-          RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null; CTR.zoom = 1; CTR.sx = CTR.sy = 0;
+          RDT++; UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; CTR.ia = null;
           await pause(); const det = q0 ? { q: q0, ok: !!sur } : detectCorners(img); RD.src = src; RD.img = img; RD.q = det.q; RD.auto = det.ok;
           await pause(); let trouve = false; if (q0) { frameFromQuad(q0); refineSnap(q0); trouve = !!sur; RD.auto = trouve; } else trouve = frameFrom(det.q, det.ok); RD.h0 = FR.h; await pause();
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); if (!q0) BRUTS.set(file, brut(trouve, det, RD.q, W, H));

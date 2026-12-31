@@ -16,7 +16,7 @@
     const f = [['recto', rr], ['verso', rv]].filter(x => x[1]).map(([k, r]) => ({ k, r, img: src(k).img, L: (src(k).L || []).slice() }));
     if (!f.length) return null;
     const G = ctrGrades(rr, rv), cle = CTR.key, premiere = CTR.first, sansBord = CTR.type === 'full';
-    const usure = window.CallItUsure ? CallItUsure.attend().catch(() => []) : []; // usure repérée sur les bordures (usure.js)
+    const lue = ctrIaFaces().length, usure = window.CallItUsure && !lue ? CallItUsure.attend().catch(() => []) : []; // usure repérée sur les bordures (usure.js) ; carte analysée : c'est l'analyse qui en parle
     const D = await shareDict(lang), T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
     link = await link; // un lien en cours de création (ctrCopieCentrage) : les photos et les traits sont déjà pris
     const pics = await Promise.all(f.map(x => charge(x.img))); if (pics.some(x => !x)) return null;
@@ -98,7 +98,7 @@
     if (us.length) {
       const u = T(CallItUsure.phrase(us)) + '.'; g.textAlign = 'left'; g.font = `700 24px ${sans}`; const lu = g.measureText(u + ' ').width; g.font = `500 24px ${sans}`;
       const s = tient(note, W - 2 * P - lu), x0 = (W - lu - g.measureText(s).width) / 2; g.fillStyle = gris; g.fillText(s, x0 + lu, H - 34); g.fillStyle = brique; g.font = `700 24px ${sans}`; g.fillText(u, x0, H - 34);
-    } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 24px ${sans}`; g.fillText(tient([bl0, T('Coins, bords et surface pas vérifiés.'), bl0 ? '' : note].filter(Boolean).join(' '), W - 2 * P), W / 2, H - 34); }
+    } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 24px ${sans}`; g.fillText(tient([bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.'), bl0 ? '' : note].filter(Boolean).join(' '), W - 2 * P), W / 2, H - 34); }
     return await new Promise(ok => cv.toBlob(ok, type || 'image/jpeg', .92));
   };
 
