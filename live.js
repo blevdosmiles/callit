@@ -1452,7 +1452,25 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      le 10 reste possible, avant 9 au plus. Rend le critère touché ('coins' ou 'bords'), sinon ''. */
   const pointSeul = z => { const l = ['coins', 'bords'].flatMap(k => Object.values(z && z[k] && typeof z[k] === 'object' ? z[k] : {}).map(x => [k, S2(x)])).filter(x => x[1] && x[1] !== 'net' && x[1] !== 'cache');
     return l.length === 1 && l[0][1] === (l[0][0] === 'coins' ? 'pointe' : 'un_point') ? l[0][0] : ''; };
-  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul }; // pour l'avis CallIt! (app/analyse.js, ctrGrader) : la limite PSA de chaque critère
+  /* Un seul petit point blanc sur un bord du dos, rien d'autre sur ses bords ni ses coins (31/12/2026, Lugia V : « pourquoi on a
+     perdu 2 points PSA avec juste ce point blanc ? ») : « 8 à 9 », avant 8 au mieux. La lecture par zones compte déjà les points
+     (pointSeul, plus haut) ; ici, la lecture habituelle, et les deux lectures une fois les autres défauts retirés par le propriétaire.
+     La place vient des repères : un seul, et sa phrase dit UN point (« points », « blanchi », « net »… restent à 8).
+     corr : lecture corrigée (defauts.js), dont le constat d'origine parle encore des défauts retirés. */
+  const UN_POINT = /\bpoint\b/i, PAS_UN_POINT = /points|plusieurs|quelques|blanchi|trait|ligne|continu|usure|usé|éclat|encoche|gros|large|\bnets?\b/i;
+  function unPointDos(j, side, corr) {
+    if (!j || typeof j !== 'object') return false;
+    const Z = (Array.isArray(j.zones) ? j.zones : []).filter(z => z && (z.critere === 'bords' || z.critere === 'coins')), z = Z[0], t = z && S2((z.quoi && z.quoi.fr) || z.quoi), avant = Z.some(x => x.un);
+    Z.forEach(x => { delete x.un; });
+    const un = side === 'verso' && S2(j.bords_niveau) === 'points' && S2(j.coins_niveau) === 'parfaits' && Z.length === 1 && z.critere === 'bords' && UN_POINT.test(t) && !PAS_UN_POINT.test(t) && (corr ? corr.ok !== false : !/points/i.test(S2(j.bords)));
+    if (!un && !avant) return false;
+    const v = j.plaf_vote || {}, lu = v.lab && v.lab.bords_niveau === 'points' ? +v.caps.bords_niveau : 0;
+    j.plaf_vote = { caps: { ...v.caps, bords_niveau: un ? Math.max(9, lu) : 8 }, lab: { ...v.lab, bords_niveau: 'points' } };
+    if (un) z.un = true;
+    const p = psaCap(j, side); if (p.cap === (un ? 9 : 8)) { j.psa = [p.cap - 1, p.cap]; j.plafond = p; }
+    return un;
+  }
+  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul, unPointDos }; // pour l'avis CallIt! (app/analyse.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
@@ -1485,7 +1503,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 2, 2);
       if (['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(j.etat))) j.etat = 'PL';
     }
-    j.plafond = { cap, k }; return j;
+    j.plafond = { cap, k }; unPointDos(j, side); return j;
   }
   /* Plusieurs lectures de la même face (15/12/2026 : « on devrait toujours retomber sur les mêmes résultats à chaque
      scan »). Mesuré le 15/12 sur 5 photos lues 8 fois chacune sans rien changer : en Rapide, la même photo donne les coins
@@ -2268,7 +2286,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   const memesBords = (a, b) => Array.isArray(a) && Array.isArray(b) && [0, 3, 4, 7].every(i => Math.abs(+a[i] - +b[i]) <= LU_ECART);
   async function dejaLu(url, side, L, carte) {
     const k = await cleLu(url, side, carte), e = k && luTout()[k];
-    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesBords(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
+    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesBords(e.L, L) ? (r => { unPointDos(r.j, side); return r; })(JSON.parse(JSON.stringify(e.r))) : null; // lecture gardée d'avant la règle : même note qu'une neuve
   }
   async function garderLu(url, side, L, r, carte) {
     // Seulement une vraie lecture (notes données) : une réponse vide ou illisible ne doit pas revenir pendant 30 jours
