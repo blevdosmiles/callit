@@ -184,6 +184,24 @@ const lumN = await page.evaluate(async () => {
 });
 const a4 = appels.splice(s.length).map(a => a.sorte);
 res.cas.push(['plusieurs photos : 2 photos en plus = 3 demandes par zones, réunies (' + a4.join(', ') + ' ; ' + JSON.stringify(lumN) + ')', a4.join() === 'zones,zones,zones' && !!lumN.psa && lumN.photos === 3]);
+// Des zooms dont la place est connue (zooms.js, 31/12/2026) : retrouvés par leur dessin, posés sur une copie de la carte, lue par
+// zones comme la photo de départ. Un seul zoom sans place : la lecture d'avant, avec les zooms à part.
+const zoo = await page.evaluate(async () => {
+  let a = 7; const al = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 1400; const g = c.getContext('2d'); g.fillStyle = '#9a8f80'; g.fillRect(0, 0, 1000, 1400);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgb(${al() * 255 | 0},${al() * 255 | 0},${al() * 255 | 0})`; g.fillRect(60 + al() * 850, 80 + al() * 1200, 6 + al() * 40, 6 + al() * 40); }
+  const coupe = (x, y, w, h, k) => { const z = document.createElement('canvas'); z.width = w * k; z.height = h * k; z.getContext('2d').drawImage(c, x, y, w, h, 0, 0, z.width, z.height); return z; };
+  const L = [5, 9, 91, 95, 5, 9, 91, 95], url = c.toDataURL('image/jpeg', 0.92), zooms = [coupe(500, 700, 450, 630, 2), coupe(50, 70, 450, 630, 1.6)], cartes = CallItZooms.decoupe(c, L);
+  const poses = zooms.map(z => CallItZooms.placer(z, cartes)), autre = document.createElement('canvas'); autre.width = autre.height = 600; const ga = autre.getContext('2d'); for (let i = 0; i < 400; i++) { ga.fillStyle = `rgb(${al() * 255 | 0},${al() * 255 | 0},${al() * 255 | 0})`; ga.fillRect(al() * 580, al() * 580, 30, 30); }
+  const gros = zooms.map((z, i) => ({ url: z.toDataURL('image/jpeg', 0.9), pose: poses[i] && { face: 'recto', img: url, L, h: poses[i].h, box: poses[i].box } }));
+  const r = await CallItIA.bords(url, 'recto', L, { gros }), ok = r.j && { psa: r.j.psa, places: (r.j.gros_plans || []).map(p => [p.x, p.y].map(Math.round)) };
+  return { boites: poses.map(p => p && p.box), refus: CallItZooms.placer(autre, cartes), ok, err: r.err, url, gros, L };
+});
+const a5 = appels.splice(s.length).map(a => a.sorte);
+await page.evaluate(({ url, gros, L }) => CallItIA.bords(url + '', 'verso', L, { gros: [gros[0], { url: gros[1].url }] }).then(() => 1), zoo); const a6 = appels.splice(s.length).map(a => a.sorte);
+res.cas.push(['zooms : retrouvés à leur place, un dessin étranger refusé (' + JSON.stringify([zoo.boites, zoo.refus]) + ')', zoo.refus === null && zoo.boites.every(Boolean) && Math.abs(zoo.boites[0][0] - 52) < 4 && Math.abs(zoo.boites[0][1] - 52) < 4 && zoo.boites[1][0] < 3 && zoo.boites[1][1] < 3]);
+res.cas.push(['zooms posés sur la carte : 2 demandes par zones, places exactes dans le résultat (' + a5.join(', ') + ' ; ' + JSON.stringify(zoo.ok || zoo.err) + ')', a5.join() === 'zones,zones' && !!zoo.ok && zoo.ok.places.length === 2 && Math.abs(zoo.ok.places[0][0] - 72) < 4]);
+res.cas.push(['un zoom sans place : la lecture d\'avant (' + a6.join(', ') + ')', a6.length > 0 && !a6.includes('zones')]);
 res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 6 blocs à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.join() === 'zones 6,zones 8,zones 10']);
 res.cas.push(['Un seul mode : sans réglage, l\'analyse part aussi par zones sur le même modèle, puis la lecture habituelle si la réponse est inutilisable (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'zones sonnet,face sonnet' && !!bout2.rapide.psa && !bout2.rapide.lectures]);
 console.log(res.lignes.join('\n'));
