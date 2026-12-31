@@ -1,6 +1,7 @@
 // Analyses sauvegardées dans le compte (cloudflare/comptes.js) : node outils/essai_sauvegardes.mjs
 // Faux stockage en mémoire, faux comptes (jeton « bon… : <compte> ») : rien ne sort de la machine.
 import { analyse } from '../cloudflare/analyse.js';
+import { EXEMPLES } from '../cloudflare/comptes.js';
 globalThis.fetch = async (u, o) => { const m = /\/auth\/v1\/user$/.test(u) && /^Bearer jeton-de-connexion-(.+)$/.exec(o.headers.authorization); return new Response(JSON.stringify(m ? { id: m[1] } : {}), { status: m ? 200 : 401 }); };
 let rates = 0; const t = (nom, ok, vu = '') => { if (!ok) rates++; console.log((ok ? '  ok  ' : 'RATÉ  ') + nom + (ok ? '' : '  → ' + JSON.stringify(vu))); };
 const M = new Map(); let n = 0; const lent = () => new Promise(r => setTimeout(r, Math.random() * 3));
@@ -44,6 +45,9 @@ await Promise.all(['p-aaaa', 'p-bbbb', 'p-cccc'].map(s => va('PUT', S + s, A, co
 t('trois sauvegardes en même temps : aucune perdue', ['p-aaaa', 'p-bbbb', 'p-cccc'].every(s => l.some(x => x.sid === s)), l.map(x => x.sid));
 for (let i = 0; i < 50; i++) await va('PUT', S + 'suite-' + i, A, corps()); l = await liste(A);
 t('au-delà de 50 : la plus ancienne laisse sa place, fichier compris', l.length === 50 && !M.has('sauvegardes/' + A + '/photo-1.json') && [...M.keys()].filter(k => k.startsWith('sauvegardes/' + A)).length === 50, l.length);
+const ce = (await lien()).j.code, cn = (await lien()).j.code; EXEMPLES.push(ce);
+for (let i = 0; i < 55; i++) await va('PUT', S + 'encore-' + i, A, corps()); l = await liste(A);
+t('lien d’exemple : toujours là après 55 autres, l’ordinaire est lâché', l.length === 51 && l[50].code === ce && M.has('gardees/' + ce) && JSON.parse(M.get('analyses/' + ce + '.json').v).garde === true && !M.has('gardees/' + cn) && JSON.parse(M.get('analyses/' + cn + '.json').v).garde === false, l.length);
 await va('PUT', S + 'photo-b', B, corps()); await va('POST', '/api/compte/effacer', A);
 t('compte supprimé : tout est effacé, rien chez les autres', ![...M.keys()].some(k => k.includes(A)) && (await liste(B)).length === 1, [...M.keys()]);
 // Analyse reçue par lien : la lecture du lien, puis une copie dans le compte de la personne
