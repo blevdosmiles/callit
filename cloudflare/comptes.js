@@ -119,6 +119,7 @@ export async function codesGardes(env) {
 // Sauvegarde : seulement ce que l'appli envoie, borné ; les photos sont des images, le reste est rendu tel quel à son propriétaire
 const court = (s, n) => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, n) : '';
 const deux = v => Array.isArray(v) && v.length === 2 && v.every(x => Number.isInteger(x) && x >= 0 && x <= 100) ? v : null; // 52, 48 : gauche et haut
+export const usureDe = v => typeof v === 'string' && /^r?v?$/.test(v) ? v : null; // usure vue sur un centrage (usure.js) : avant, arrière, les deux, ou rien ; null : pas regardée
 // Centrage seul (31/12/2026) : la liste montre ses chiffres, pas une note que les coins ou un pli feraient baisser
 const sansAnalyse = rec => !(rec.ia && (rec.ia.recto || rec.ia.verso));
 // Nombre de défauts d'une analyse, montré dans la liste (31/12/2026). L'appli l'envoie ; ici, pour une sauvegarde qui ne le dit pas, la
@@ -135,15 +136,23 @@ function compteDefauts(rec) {
   const pris = new Set(), jumeau = v => v.k && o.recto.map(r => ({ r, d: Math.max(Math.abs(1 - v.x - r.x), Math.abs(v.y - r.y)) })).filter(({ r, d }) => r.k === v.k && !pris.has(r) && d <= .15).sort((a, b) => a.d - b.d)[0];
   return Math.min(99, o.recto.length + o.verso.filter(v => { const m = jumeau(v); if (m) pris.add(m.r); return !m; }).length);
 }
+// La carte en main (31/12/2026) : son centrage, avant puis arrière, et sa langue disent qu'un centrage et une analyse gardés à part sont
+// le même exemplaire (app/mes-analyses.js). Les traits suffisent, sauf bordures inégales par dessin (« ecard », « bande »).
+const quatre = v => Array.isArray(v) && v.length === 4 && (deux(v.slice(0, 2)) || deux(v.slice(2))) ? [...(deux(v.slice(0, 2)) || [null, null]), ...(deux(v.slice(2)) || [null, null])] : null;
+export const langueEx = v => typeof v === 'string' && /^[a-z-]{2,8}$/.test(v) ? v : '';
+function chiffres(rec) {
+  const part = (a, b) => Math.round(a / (a + b) * 100), egales = rec.type !== 'ecard' && rec.type !== 'bande';
+  return ['recto', 'verso'].flatMap(k => { const L = (rec[k] || {}).L; return egales && Array.isArray(L) && deux([part(L[1] - L[0], L[3] - L[2]), part(L[5] - L[4], L[7] - L[6])]) || [null, null]; });
+}
 // Gardés avant que la ligne le dise (31/12/2026) : lu une fois dans la sauvegarde, puis noté dans la liste
 async function direSeuls(env, uid, l) {
-  const dit = new Map(); // les traits seuls suffisent aux chiffres, sauf bordures inégales par dessin (« ecard », « bande »)
-  for (const x of l.filter(x => x.sid && x.def === undefined).slice(0, 12)) {
+  const dit = new Map();
+  for (const x of l.filter(x => x.sid && (x.def === undefined || x.mesure === undefined)).slice(0, 12)) {
     const o = await env.R2.get(cleSauve(uid, x.sid)).catch(() => null), rec = o && ((await o.json().catch(() => null)) || {}).rec; if (!rec) continue;
-    const L = (rec.recto || rec.verso || {}).L, part = (a, b) => Math.round(a / (a + b) * 100), seul = sansAnalyse(rec);
-    dit.set(x.sid, { seul, cen: seul && Array.isArray(L) && rec.type !== 'ecard' && rec.type !== 'bande' ? deux([part(L[1] - L[0], L[3] - L[2]), part(L[5] - L[4], L[7] - L[6])]) : null, def: seul ? null : compteDefauts(rec) });
+    const seul = sansAnalyse(rec), mesure = chiffres(rec);
+    dit.set(x.sid, { seul, cen: seul ? deux(mesure.slice(0, 2)) || deux(mesure.slice(2)) : null, def: seul ? null : compteDefauts(rec), mesure, langue: langueEx(rec.lang) });
   }
-  return dit.size ? changerIndex(env, uid, l => l.map(x => (dit.has(x.sid) && x.def === undefined ? { ...dit.get(x.sid), ...x } : x))).catch(() => l) : l;
+  return dit.size ? changerIndex(env, uid, l => l.map(x => (dit.has(x.sid) ? { ...dit.get(x.sid), ...x } : x))).catch(() => l) : l; // ce que la ligne dit déjà reste
 }
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 async function sauver(request, env, uid, sid) {
@@ -158,7 +167,7 @@ async function sauver(request, env, uid, sid) {
   if (recu && (await lireIndex(env, uid)).some(x => x.sid === sid || x.code === recu)) return json({ ok: true, sid, deja: true });
   const n = +d.psa, mini = typeof d.mini === 'string' && d.mini.length < 12000 && PHOTO.test(d.mini) ? d.mini : '';
   const seul = sansAnalyse(rec);
-  const ligne = { sid, cree: Date.now(), nom: court(d.nom, 80), info: court(d.info, 120), carte: court(d.carte, 60), psa: n >= 1 && n <= 10 ? n : null, mini, seul, cen: seul ? deux(d.cen) : null, def: seul ? null : nb(d.def) ?? compteDefauts(rec) };
+  const ligne = { sid, cree: Date.now(), nom: court(d.nom, 80), info: court(d.info, 120), carte: court(d.carte, 60), psa: n >= 1 && n <= 10 ? n : null, mini, seul, cen: seul ? deux(d.cen) : null, def: seul ? null : nb(d.def) ?? compteDefauts(rec), mesure: quatre(d.mesure) || chiffres(rec), langue: langueEx(rec.lang), usure: seul ? usureDe(d.usure) : null };
   await env.R2.put(cleSauve(uid, sid), JSON.stringify({ v: 1, cree: ligne.cree, rec }), { httpMetadata: { contentType: 'application/json' } });
   const code = typeof d.code === 'string' && /^[a-z2-9]{5}$/.test(d.code) ? d.code : ''; // déjà partagée : même ligne que son lien
   await ajouterLigne(env, uid, l => {
@@ -177,6 +186,7 @@ async function nbAvis(env, code) {
 
 // /api/compte/analyses (GET : la liste), /api/compte/analyses/<code> (DELETE : en effacer une),
 // /api/compte/sauvegardes/<sid> (PUT : sauvegarder, GET : rouvrir, DELETE : effacer avec son lien),
+// /api/compte/usure (PUT : usure vue sur des centrages déjà gardés),
 // /api/compte/effacer (POST : tout effacer, appelé par l'appli juste avant la suppression du compte). null sinon.
 export async function routesCompte(request, env, url) {
   const p = url.pathname, m = request.method;
@@ -189,13 +199,20 @@ export async function routesCompte(request, env, url) {
     const out = await Promise.all(l.map(async x => {
       let a = x.code ? await lireAnalyse(env, x.code) : null;
       if (a && (a.uid !== uid || !vivante(a))) a = null;
-      const s = x.sid ? { sid: x.sid, cree: x.cree, nom: x.nom || '', info: x.info || '', carte: x.carte || '', psa: x.psa, mini: x.mini || '', seul: !!x.seul, cen: x.cen || null, def: nb(x.def) } : null;
+      const s = x.sid ? { sid: x.sid, cree: x.cree, nom: x.nom || '', info: x.info || '', carte: x.carte || '', psa: x.psa, mini: x.mini || '', seul: !!x.seul, cen: x.cen || null, def: nb(x.def), mesure: x.mesure || null, langue: x.langue || '', usure: x.seul ? usureDe(x.usure) : null } : null;
       if (!a) return s;
       const cs = a.cseul === true || a.seul === true; // « seul » : les centrages mis au vote avant le 31/12/2026
-      const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, avis: a.pub ? await nbAvis(env, x.code) : 0, seul: cs, cen: cs ? [(a.recto || a.verso).lr, (a.recto || a.verso).tb] : null, def: cs ? null : nbDefs(a) };
+      const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, avis: a.pub ? await nbAvis(env, x.code) : 0, seul: cs, cen: cs ? [(a.recto || a.verso).lr, (a.recto || a.verso).tb] : null, def: cs ? null : nbDefs(a), mesure: ['recto', 'verso'].flatMap(k => a[k] ? [a[k].lr, a[k].tb] : [null, null]), langue: a.langue || '', usure: cs ? usureDe(a.usure) : null };
       return s ? { ...lien, ...s } : lien;
     }));
     return json({ analyses: out.filter(Boolean), max: Math.max(MAX_GRATUIT, l.length) });
+  }
+  // Centrages gardés sans dire s'ils ont vu de l'usure : l'appli a regardé leurs photos (app/mes-analyses.js) et le dit ici, { vues: { <sid>: 'v' } }
+  if (p === '/api/compte/usure' && m === 'PUT') {
+    const t = await request.text(); let v = null; if (t.length < 5000) try { v = JSON.parse(t).vues; } catch (e) { /* illisible */ }
+    if (!v || typeof v !== 'object') return json({ erreur: 'illisible' }, 400);
+    await changerIndex(env, uid, l => l.map(x => x.sid && x.seul && Object.hasOwn(v, x.sid) && usureDe(v[x.sid]) != null ? { ...x, usure: v[x.sid] } : x));
+    return json({ ok: true });
   }
   const d = p.match(/^\/api\/compte\/analyses\/([a-z2-9]{5})$/);
   if (d && m === 'DELETE') {

@@ -77,10 +77,11 @@ function sauveRec() {
   const recto = face('recto'), verso = face('verso'); if (!recto && !verso) return null;
   const lue = f => { const r = f && ((CTR.iaAll || {})[f.img] || (CTR.ia && CTR.ia.img === f.img ? CTR.ia : null)); if (!r || !r.j || r.err || r.j.visible === false) return null; const { img, ...reste } = r; return reste; };
   const cor = f => { const c = f && window.CallItDefauts && CallItDefauts._lire(f.img); return c && (Object.keys(c.z).length || c.add.length) ? c : null; };
-  return { key: CTR.key || '', lang: CTR.lang || '', first: !!CTR.first, type: CTR.type, recto, verso, ia: { recto: lue(recto), verso: lue(verso) }, corr: { recto: cor(recto), verso: cor(verso) } };
+  const pasUsure = window.CallItUsure ? CallItUsure.refusees() : '';
+  return { key: CTR.key || '', lang: CTR.lang || '', first: !!CTR.first, type: CTR.type, recto, verso, ia: { recto: lue(recto), verso: lue(verso) }, corr: { recto: cor(recto), verso: cor(verso) }, ...(pasUsure ? { pasUsure } : {}) };
 }
 const sauvePhotos = rec => ['recto', 'verso'].map(k => rec[k] ? ctrCleImg(rec[k].img) : '');
-const sauveSig = rec => ctrCleImg(JSON.stringify([rec.key, rec.lang, rec.first, rec.type, sauvePhotos(rec), ['recto', 'verso'].map(k => rec[k] && rec[k].L), rec.ia, rec.corr]));
+const sauveSig = rec => ctrCleImg(JSON.stringify([rec.key, rec.lang, rec.first, rec.type, sauvePhotos(rec), ['recto', 'verso'].map(k => rec[k] && rec[k].L), rec.ia, rec.corr, rec.pasUsure || '']));
 // La même analyse complétée (verso, correction) remplace sa sauvegarde ; d'autres photos en font une nouvelle
 const sauveSid = rec => { const p = sauvePhotos(rec), s = CTR.sauve; return s && s.p.some((x, i) => x && x === p[i]) ? s.sid : p.filter(Boolean).join('-').slice(0, 80); };
 const sauveFaite = () => { const rec = CTR.sauve && sauveRec(); return !!rec && CTR.sauve.sig === sauveSig(rec); };
@@ -102,8 +103,9 @@ const sauvePut = (sid, corps, jeton) => fetch(`${SHARE_API}/api/compte/sauvegard
 async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
-  const seul = recSeul(rec), face = seul && (agFace('recto') || agFace('verso')), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), l = lienPour();
-  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: face ? [face.lr, face.tb] : null, code: l ? l.code : '', mini, rec }));
+  const seul = recSeul(rec), face = agFace('recto') || agFace('verso'), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), l = lienPour();
+  const usure = seul && window.CallItUsure ? CallItUsure.de(rec).then(CallItUsure.lettres).catch(() => null) : null; // usure vue sur les bordures : dite dans la liste
+  const corps = Promise.all([sauveMini(rec.recto || rec.verso), usure]).then(([mini, us]) => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: seul && face ? [face.lr, face.tb] : null, mesure: mesaCotes(agFace('recto'), agFace('verso')), usure: us, code: l ? l.code : '', mini, rec }));
   const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); }, seul);
   if (!me && !hadSession()) { sansCompte(); return; }
   sauveBusy = true; render();
@@ -113,7 +115,7 @@ async function ctrSauver() {
     if (!jeton && me) { toast(F('Envoi impossible, réessaie.')); return; }
     if (!jeton) { await sansCompte(); return; }
     if (!await sauvePut(sid, await corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
-    CTR.sauve = { sid, sig, p }; mesaPerime(); toast(sauveDit(seul));
+    CTR.sauve = { sid, sig, p }; mesaPerime(); mesaCharger(); toast(sauveDit(seul)); // relue tout de suite : « Mes analyses » s'ouvre avec
   } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
 }
 // Sans compte : la feuille du compte s'ouvre tout de suite, l'analyse attend sur l'appareil et part dès que le compte est ouvert.
@@ -137,7 +139,7 @@ async function lienPrendre(code) {
     const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, type: l.type || 'cls', ia: {}, corr: {} };
     for (const k of o.faces || []) { const img = await lienPhoto(code, k); if (!img) { rate(); return; } rec[k] = { img, L: l[k].L }; rec.ia[k] = l[k].ia; rec.corr[k] = l[k].corr; }
     if (!rec.recto && !rec.verso) { rate(); return; }
-    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, def: o.def, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
+    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, def: o.def, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, usure: recSeul(rec) && window.CallItUsure ? CallItUsure.lettres(await CallItUsure.de(rec).catch(() => [])) : null, mini: await sauveMini(rec.recto || rec.verso), rec };
     const sid = 'lien-' + code, jeton = await jetonCompte();
     if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps, null, recSeul(rec)); } return; }
     if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
@@ -176,5 +178,6 @@ async function sauveOuvrir(sid) {
   ctrRestaure(rec, rec.key, '', true); CTR.lang = rec.lang || ''; CTR.first = !!rec.first;
   // Corrections : celles de cet appareil passent devant si la même photo y a déjà été corrigée
   if (window.CallItDefauts && rec.corr) for (const k of ['recto', 'verso']) { const c = rec.corr[k], f = rec[k]; if (!c || !f) continue; const ici = CallItDefauts._lire(f.img); if (!Object.keys(ici.z).length && !ici.add.length) CallItDefauts._garder(f.img, { z: c.z || {}, add: c.add || [] }); }
+  if (rec.pasUsure && window.CallItUsure) CallItUsure.retirer(rec.pasUsure);
   CTR.sauve = { sid, sig: sauveSig(rec), p: sauvePhotos(rec) };
 }
