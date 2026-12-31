@@ -3397,7 +3397,7 @@ function ctrNote(raw) {
   const rows = [];
   const n10 = ctrSur10(fx), dn = ctrCentre10(rr, rv);
   if (main) { const ap = [rr, rv].find(r => r && r.approx); // face repérée courbée : la mesure reste, mais elle est dite approximative
-    rows.push(['ctr', 'Centrage', ap ? null : dn.n, ap ? 'Approximatif' : ctrMot('ctr', dn.n), (dn.n === 10 ? F('Centré à l’avant et à l’arrière') : F(dn.dir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', F(dn.face), dn.txt)) + (ap ? '. ' + F(ap === rr ? 'L’avant est courbé : centrage approximatif' : 'L’arrière est courbé : centrage approximatif') + '. ' + ctrCourbeTxt(ap.approx) : ''), ap ? 'v' : 'm', ap ? ctrCourbeMini(ap.img, ap.L) : '']); }
+    rows.push(['ctr', 'Centrage', ap ? null : dn.n, ap ? 'Approximatif' : ctrMot('ctr', dn.n), (dn.n === 10 ? F('Centré à l’avant et à l’arrière') : F(dn.dir === 'lr' ? 'Décalé en largeur à l’{0} ({1})' : 'Décalé en hauteur à l’{0} ({1})', F(dn.face === 'recto' ? 'avant' : 'arrière'), dn.txt)) + (ap ? '. ' + F(ap === rr ? 'L’avant est courbé : centrage approximatif' : 'L’arrière est courbé : centrage approximatif') + '. ' + ctrCourbeTxt(ap.approx) : ''), ap ? 'v' : 'm', ap ? ctrCourbeMini(ap.img, ap.L) : '']); }
   else if (rr || rv) rows.push(['ctr', 'Centrage', null, 'Non compté', F('Carte courbée : centrage approximatif'), 'v']); // centrage ignoré (carte courbée)
   ['coins', 'bords', 'surface'].forEach(k => { const r = crit(k), lab = { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k];
     rows.push(r ? [k, lab, n10[k], F(ctrMot(k, n10[k])), (r.s === 5 || r.propre) && !r.cor ? F('Rien de détecté, à vérifier sous d’autres angles') : r.txt, r.cor ? 'c' : 'e'] : [k, lab, null, 'À vérifier', '', 'v']); });
