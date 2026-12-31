@@ -4288,30 +4288,28 @@ async function ctrShareImage(lang, rr, rv, link) {
     else g.stroke(new Path2D({ ray: 'M-5 4L3-6M-1 6L6-2', pli: 'M-6 3L-2-3L2 3L6-3', degat: 'M0-6V1M0 5V5.1' }[ty]));
     g.restore(); };
   // Les quatre colonnes : la note, le mot, puis les défauts en petites photos ; celle du centrage, plus étroite, dessine les deux faces
-  { const ec = 12, w0 = 200, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 148, hv = h2 - 148 - 14; let x = P;
+  { const ec = 12, w0 = 224, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 148, hv = h2 - 148 - 14; let x = P;
     cases.forEach(c => { const w = c.k === 'ctr' ? w0 : w3, cx = x + w / 2; bloc(x, yk, w, h2);
       g.font = `600 22px ${sans}`; const wl = g.measureText(c.lab).width, x0 = cx - (wl + 34) / 2; ctrPictoDraw(g, c.k, x0, yk + 13, 26, ink); g.textAlign = 'left'; g.fillStyle = ink; g.fillText(c.lab, x0 + 34, yk + 34);
       g.textAlign = 'center'; g.fillStyle = TON[c.ton]; g.font = `700 54px ${serif}`; g.fillText(c.n == null ? '–' : virg(c.n), cx, yk + 90);
       let fs = 21; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(c.mot).width > w - 24 && fs-- > 16); g.fillText(fit(c.mot, w - 24), cx, yk + 122);
       const l = marks.filter(m => m.z.k === c.k);
-      if (c.k === 'ctr' && ctrM.length) { /* Deux petites cartes dessinées (30/12/2026, Jérémie : « indiquer de quel côté les bords sont plus lourds ») :
-          le côté le plus large est épais et coloré selon les seuils, avec sa part à côté. Dessin seulement : l'épaisseur ne suit pas la mesure. */
-        const nb = ctrM.length, e = 12, hr = (hv - (nb - 1) * e) / nb, hc = Math.min(nb > 1 ? 72 : 104, hr - 22), wc = Math.round(hc * 63 / 88), prop = n => { g.font = `600 ${n}px ${sans}`; };
-        // Le côté le plus large en toutes lettres, « Droite 52 » (31/12/2026, Jérémie : les flèches et le « = » ne se comprenaient pas) ; à égalité, « 50/50 »
-        const MOTS = { g: 'Gauche', d: 'Droite', h: 'Haut', b: 'Bas' }, dits = ctrM.map(m => (m.ec ? [['h', 'd', m.lr], ['g', 'b', m.tb]] : [['g', 'd', m.lr], ['h', 'b', m.tb]]).map(([p, r, v]) => v === 50 ? '' : T(MOTS[v > 50 ? p : r])));
-        let fm = 19; const largeur = () => Math.max(...dits.flat().map(t => { prop(fm); const l = t ? g.measureText(t + ' ').width : 0; g.font = `700 20px ${sans}`; return l + g.measureText(t ? '52' : '50/50').width; })); while (largeur() > w - 24 - wc - 12 && fm > 14) fm--;
-        const ax = cx - (wc + 12 + largeur()) / 2;
-        ctrM.forEach((m, q) => { const yr = yv + q * (hr + e), b = yr + 24, a = Math.round(ax);
-          g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 17px ${sans}`; g.fillText(fit(T(m.face === 'recto' ? 'Recto' : 'Verso'), w - 24), cx, yr + 14);
+      if (c.k === 'ctr' && ctrM.length) { /* Une petite carte par face, la part de chaque bord écrite à sa place (31/12/2026, Jérémie : les flèches et le « = »
+          ne se comprenaient pas, « on comprend pas que c'est haut bas et droite gauche »). Le côté le plus large est épais et coloré selon les seuils.
+          Dessin seulement : l'épaisseur ne suit pas la mesure. */
+        const nb = ctrM.length, pas = (w - 12) / nb, hc = nb > 1 ? 64 : 84, wc = Math.round(hc * 63 / 88), b = Math.round(yv + 20 + (hv - 20 - hc) / 2), f = 4, F2 = 10;
+        ctrM.forEach((m, q) => { const xm = x + 6 + pas * (q + .5), a = Math.round(xm - wc / 2);
+          g.textAlign = 'center'; g.fillStyle = ink; let ff = 18; do g.font = `600 ${ff}px ${sans}`; while (g.measureText(T(m.face === 'recto' ? 'Recto' : 'Verso')).width > pas - 6 && ff-- > 14); g.fillText(T(m.face === 'recto' ? 'Recto' : 'Verso'), xm, b - 42);
           // e-Card : le haut se compare à la droite, la gauche au bas
-          const cotes = (m.ec ? [['h', 'd', m.lr], ['g', 'b', m.tb]] : [['g', 'd', m.lr], ['h', 'b', m.tb]]).map(([p, r, v]) => { const t = Math.max(v, 100 - v), cl = colOf(m.face, t); return { c: v > 50 ? p : v < 50 ? r : '', t, col: cl === 'pill' ? green : cl }; });
-          g.save(); rr2(a, b, wc, hc, 5); g.fillStyle = '#e6e6e2'; g.fill(); g.clip(); const f = 4, F2 = 10, ep = k => cotes.some(z => z.c === k) ? F2 : f;
-          cotes.forEach(z => { if (!z.c) return; g.fillStyle = z.col; if (z.c === 'g') g.fillRect(a, b, F2, hc); else if (z.c === 'd') g.fillRect(a + wc - F2, b, F2, hc); else if (z.c === 'h') g.fillRect(a, b, wc, F2); else g.fillRect(a, b + hc - F2, wc, F2); });
+          const V = m.ec ? { h: m.lr, d: 100 - m.lr, g: m.tb, b: 100 - m.tb } : { g: m.lr, d: 100 - m.lr, h: m.tb, b: 100 - m.tb }, ep = k => V[k] > 50 ? F2 : f;
+          const ton = v => { const cl = colOf(m.face, Math.max(v, 100 - v)); return cl === 'pill' ? green : cl; };
+          g.save(); rr2(a, b, wc, hc, 5); g.fillStyle = '#e6e6e2'; g.fill(); g.clip();
+          Object.entries({ g: [a, b, F2, hc], d: [a + wc - F2, b, F2, hc], h: [a, b, wc, F2], b: [a, b + hc - F2, wc, F2] }).forEach(([k, r]) => { if (V[k] > 50) { g.fillStyle = ton(V[k]); g.fillRect(...r); } });
           g.restore(); g.fillStyle = '#ffffff'; rr2(a + ep('g'), b + ep('h'), wc - ep('g') - ep('d'), hc - ep('h') - ep('b'), 2); g.fill();
           g.strokeStyle = ink; g.lineWidth = 2; rr2(a, b, wc, hc, 5); g.stroke();
-          cotes.forEach((z, n) => { const y = b + hc / 2 + (n ? 17 : -17) + 7, t = dits[q][n]; let xx = a + wc + 12; g.textAlign = 'left';
-            if (t) { prop(fm); g.fillStyle = ink; g.fillText(t + ' ', xx, y); xx += g.measureText(t + ' ').width; }
-            g.fillStyle = z.col; g.font = `700 20px ${sans}`; g.fillText(t ? String(z.t) : '50/50', xx, y); }); });
+          const police = k => { g.fillStyle = V[k] >= 50 ? ton(V[k]) : muted; g.font = `${V[k] >= 50 ? 700 : 500} 17px ${sans}`; };
+          g.textAlign = 'right'; police('g'); g.fillText(String(V.g), a - 4, b + hc / 2 + 6); g.textAlign = 'left'; police('d'); g.fillText(String(V.d), a + wc + 4, b + hc / 2 + 6);
+          [['h', 'Haut', b - 9], ['b', 'Bas', b + hc + 22]].forEach(([k, mot, y]) => { const t = T(mot) + ' '; police(k); const ln = g.measureText(String(V[k])).width; g.font = `500 16px ${sans}`; const lt = g.measureText(t).width; g.textAlign = 'left'; g.fillStyle = muted; g.fillText(t, xm - (lt + ln) / 2, y); police(k); g.fillText(String(V[k]), xm - (lt + ln) / 2 + lt, y); }); });
       } else if (l.length) { // jusqu'à 4 : deux par ligne ; jusqu'à 9 : trois par ligne ; au-delà, la dernière place dit combien il en reste
         const col = l.length > 4 ? 3 : Math.min(2, l.length), lig = Math.min(PLACES / 3, Math.ceil(l.length / col)), e = 8, ht = hv - 30, v = Math.floor(Math.min((w - 24 - (col - 1) * e) / col, (ht - (lig - 1) * e) / lig, 150)), place = col * lig, vus = vusDe[c.k];
         const pos = i => { const r = Math.floor(i / col), nb = Math.min(col, Math.min(l.length, place) - r * col); return [cx - (nb * v + (nb - 1) * e) / 2 + (i % col) * (v + e), yv + r * (v + e)]; };
