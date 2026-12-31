@@ -440,6 +440,7 @@
   const ORIG = new Map();
   function origNote(url, src) { if (!url || !src) return; ORIG.delete(url); ORIG.set(url, src); if (ORIG.size > 6) ORIG.delete(ORIG.keys().next().value); }
   function apply(straighten, fin) {
+    if (straighten && CTR.side === 'verso' && (RD.auto || RD.main)) { const q = dosDebout(RD.img, RD.q); if (q !== RD.q) { frameFromQuad(q); RD.q = q; } }
     const url = straighten ? warp(RD.img, RD.q, MARGIN, CTR_W) : RD.src; origNote(url, RD.src);
     const img = new Image();
     // Retour au calage : on garde les traits seulement si les coins n'ont pas bougé. Sinon la carte redressée n'est plus la
@@ -660,7 +661,7 @@
      - contour couché sur la photo que le dessin ne reconnaît pas : refusé (ok false), c'est souvent un morceau d'une carte debout
        (31/12/2026, bas d'un Dracaufeu : 14/86 et « Note possible PSA 3 »).
      La forme seule décide, jamais les bordures : une moitié de LÉGENDE ou un quart de V-UNION est une carte entière.
-     o.sens false : le sens n'est pas cherché (dos de carte). o.vite : pas de 2e recherche si le contour n'est pas reconnu (direct). */
+     o.sens false : dos de carte, son sens se lit sur la Poké Ball (teteEnBas), pas sur un dessin. o.vite : pas de 2e recherche si le contour n'est pas reconnu (direct). */
   async function carteDe(src, o = {}) {
     const im = await enImage(src);
     if (src.callitQ) return { im, q: src.callitQ, ok: true, sur: true, coupee: false, reconnu: false, approx: false }; // coins validés par la personne
@@ -668,8 +669,22 @@
     let p = vus && vus[cle]; if (!p) { p = sensDe(src, im, o); if (vus) { vus[cle] = p; CARTES.set(src, vus); } }
     return { im, ...await p };
   }
+  /* Arrière photographié tête en bas : sur tous les dos Pokémon (Europe, Japon d'hier et d'aujourd'hui), la moitié rouge de la Poké Ball est en
+     haut. 31/12/2026, 29 arrières d'annonces : les 2 tête en bas vus, aucun autre tourné. Un pli se compare d'une face à l'autre
+     au même endroit (live.js deuxFaces) : il faut les deux faces debout. */
+  function teteEnBas(img, q) {
+    if (typeof GAME !== 'undefined' && GAME && GAME !== 'pkm') return false;
+    const S = pix(img), n = [0, 0], en = (k, a, b) => (q[0][k] * (1 - a) + q[1][k] * a) * (1 - b) + (q[3][k] * (1 - a) + q[2][k] * a) * b; let t = 0;
+    for (let v = -15; v <= 15; v++) for (let u = -15; u <= 15; u++) {
+      if (u * u + v * v > 225) continue; const a = 0.5 + u * 0.014, b = 0.5 + v * 0.01, [r, g, l] = coul(S, en(0, a, b) * S.w, en(1, a, b) * S.h); t++;
+      if (r > 60 && r > 1.6 * g && r > 1.6 * l) n[v < 0 ? 0 : 1]++;
+    }
+    return n[1] > t * 0.04 && n[1] > 3 * n[0];
+  }
+  const dosDebout = (img, q) => teteEnBas(img, q) ? [2, 3, 0, 1].map(i => q[i]) : q; // même contour, premier coin en haut à gauche de la carte
   async function sensDe(src, im, o) {
     const c = { reconnu: false, approx: false, ...contourBrut(src, im) }, E = window.CallItEmpreinte;
+    if (o.sens === false && c.ok) c.q = dosDebout(im, c.q);
     if (o.sens === false || !E || !E.sens || !E.on()) return c;
     const x = await Promise.race([E.sens(im, c.ok ? c.q : null, { cherche: o.vite ? '' : c.sur && !couche(c.q, im) ? 'debout' : 'tout' }).catch(() => undefined), new Promise(r => setTimeout(r, 6000))]);
     if (x) return { q: x.q, ok: true, sur: !x.approx, coupee: x.approx ? false : c.coupee, reconnu: true, approx: x.approx };
@@ -1926,7 +1941,7 @@
   const recaler = () => { if (!RD.src) return false; RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; return true; };
   // Contour retenu d'une face (photo d'origine + 4 coins de 0 à 1), pour le dessiner sur la vignette du Scanner (11/12/2026)
   const contour = f => { const o = f === CTR.side ? (RD.src && RD.img ? { src: RD.src, q: RD.q, w: RD.img.naturalWidth, h: RD.img.naturalHeight, main: RD.main } : null) : RDF[f]; return o && o.q && o.w ? { src: o.src, q: o.q, w: o.w, h: o.h, main: !!o.main } : null; };
-  Object.assign(window.CallItRedresse, { oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos,
+  Object.assign(window.CallItRedresse, { dosDebout, oublier: f => { delete CTR.faces[f]; delete RDF[f]; }, contour, origine: img => ORIG.get(img) || null, parReference, parDos,
     // Mesure en cours, photo à plat et traits ensemble (30/12/2026) : le contour repris pendant la mesure refait la photo, les traits
     // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
     mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,
