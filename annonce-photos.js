@@ -69,7 +69,7 @@
     </div>`;
   }
   // Ce qui ne va pas avec la photo d'un vendeur : la partager, l'ajouter à sa collection, l'analyser ou la publier
-  const RETIRER = ['[data-act="ctrshare"]', '[data-act="ctradd"]', '[data-act="ctrscanana"]', '[data-act="ctrcompte"]', '.ctr-graders', 'a.ctr-choix[href^="#/analyse"]', 'a.btn[href^="#/analyse"]'];
+  const RETIRER = ['[data-act="ctrshare"]', '[data-act="ctrsauve"]', '[data-act="ctradd"]', '[data-act="ctrscanana"]', '[data-act="ctrcompte"]', '.ctr-graders', 'a.ctr-choix[href^="#/analyse"]', 'a.btn[href^="#/analyse"]'];
   function decorer() {
     const root = document.getElementById('app'), top = root && root.querySelector('.top'); if (!top) return;
     root.querySelectorAll(RETIRER.join(',')).forEach(n => { const p = n.closest('.ctr-fin-l, .stack'); (p && p !== root && !p.classList.contains('pad') && p.children.length <= 2 ? p : n).remove(); });
