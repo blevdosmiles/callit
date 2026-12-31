@@ -169,7 +169,7 @@
   function vueListe() {
     chargerListe(); chargerMiens();
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
-    /* 29/12/2026 (Jérémie : « préviens tes acheteurs, on peut le mettre à la ligne ? », « Annoncer mon live, on met un petit picto à côté ? ») :
+    /* 29/12/2026 (« préviens tes acheteurs, on peut le mettre à la ligne ? », « Annoncer mon live, on met un petit picto à côté ? ») :
        la question sur une ligne, la réponse dessous, et un porte-voix dans le bouton. */
     const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow lv-an-t"><b>${T('Tu vends en live ?')}</b><span class="small">${T('Préviens tes acheteurs.')}</span></span><a class="btn small" href="#/lives/annoncer">${PORTE_VOIX}<span class="lv-an-long">${T('Annoncer mon live')}</span><span class="lv-an-court">${T('Annoncer')}</span></a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
@@ -437,7 +437,7 @@
   });
 
   // « Annoncer mon live » reste à droite des deux lignes de texte. S'il n'y tient pas (allemand, espagnol, petit téléphone),
-  // le bouton prend son nom court au lieu de passer dessous (29/12/2026, Jérémie : « rester sur deux lignes seulement »).
+  // le bouton prend son nom court au lieu de passer dessous (29/12/2026 : « rester sur deux lignes seulement »).
   function annonceTient() {
     const b = document.querySelector('.lv-annonce'), t = b && b.querySelector('.lv-an-t'), a = b && b.querySelector('.btn'); if (!t || !a) return;
     const dessous = () => a.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1;

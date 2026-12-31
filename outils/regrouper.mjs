@@ -10,7 +10,7 @@
 //   à l'autre tant qu'ils n'ont pas changé (_headers, No-Vary-Search).
 // Rien n'est écrit avant la fin : en cas d'erreur, le site part avec ses fichiers séparés.
 // Usage : node outils/regrouper.mjs [dossier du site]
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -30,14 +30,17 @@ const local = '(?!https?:|\\/|vendor\\/)([^"?]+';
 const reC = new RegExp(`<link rel="stylesheet" href="${local}\\.css)">\\n?`, 'g');
 const feuilles = [...html.matchAll(reC)].map(m => m[1]);
 if (feuilles.length < 2) throw new Error('index.html : feuilles de style introuvables');
+const net = src => esbuild.transformSync(src, { loader: 'css', minifyWhitespace: true, legalComments: 'none', charset: 'utf8', logLevel: 'silent' });
 const css = feuilles.map(f => {
   const src = lire(f);
   if (/@import|@charset|@namespace/.test(src)) throw new Error(f + ' : @import, @charset et @namespace ne se regroupent pas');
-  const r = esbuild.transformSync(src, { loader: 'css', minifyWhitespace: true, legalComments: 'none', charset: 'utf8', logLevel: 'silent' });
+  const r = net(src);
   for (const w of r.warnings) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}${f}:${w.location && w.location.line} : ${w.text}`);
   return r.code.trim();
 }).join('\n');
 sortie.set('paquet-styles.css', css + '\n:root{--paquet:1}'); // repère lu par appli-ouvre.js : la feuille est bien arrivée
+// Les feuilles d'origine restent en ligne sous leur nom (guides et pages des cartes, applis des stores), sans leurs notes elles non plus
+const seules = readdirSync(site).filter(f => f.endsWith('.css')).map(f => [f, net(lire(f)).code]);
 let n = 0, page = html.replace(reC, () => n++ ? '' : '<link rel="stylesheet" href="paquet-styles.css">\n');
 
 // Scripts : ceux qui se suivent et ne déclarent rien pour les autres vont dans le même fichier.
@@ -87,5 +90,5 @@ const appli = page.replace('<script src="', '<script src="appli-ouvre.js"></scri
 if (!/<script src="app\.js"/.test(appli)) throw new Error('index-appli.html : app.js introuvable'); // chargeur.js l'exige
 sortie.set('index-appli.html', appli);
 sortie.set('index.html', page);
-for (const [f, code] of sortie) writeFileSync(join(site, f), code);
+for (const [f, code] of [...seules, ...sortie]) writeFileSync(join(site, f), code);
 console.log(`${feuilles.length} feuilles de style → 1, ${scripts.length} scripts → ${(page.match(reS) || []).length} : ${[...sortie.keys()].join(', ')}`);

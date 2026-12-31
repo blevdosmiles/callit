@@ -4,7 +4,7 @@ name: Modèle de défauts (entraînement)
 #
 # Les images des gens ne quittent jamais la machine de GitHub qui entraîne : elles ne sont ni poussées dans
 # le dépôt (public) ni jointes au résultat. Seuls le modèle, son rapport et le bilan (des nombres) sont joints.
-# Le modèle n'est jamais mis en ligne par ce workflow : on le relit, puis une PR l'ajoute si Jérémie est d'accord.
+# Le modèle n'est jamais mis en ligne par ce workflow : on le relit, puis une PR l'ajoute après accord.
 on:
   workflow_dispatch:
     inputs:

@@ -28,7 +28,7 @@ const T = {
   es: { sauve: 'Guardar este análisis', sauveS: 'En tu cuenta gratuita.', fond: 'Fondo de la carta', neb: 'Con nebulosa', sans: 'Sin nebulosa', orig: 'Foto original', dosNon: 'Reverso no fotografiado', verif: 'Defectos verificados por el propietario', corr: 'Corregida por el propietario, nota de la app: {0}', titre: 'Análisis de la carta', recto: 'Frente', verso: 'Reverso', auMieux: 'como máximo', cta: 'Analiza tu carta gratis', scan: 'Escanear mi colección', compte: 'Crear mi cuenta gratuita', expire: 'Enlace válido hasta el {0}', note: 'Opinión sobre foto, con 1 o 2 puntos de margen.', desc: 'Centrado medido con CallIt!: frente, reverso y nota estimada.', colT: 'Toda tu colección', colS: 'Escanea tus cartas una a una o un archivador entero: CallIt! las reconoce y sigue su valor.', barS: 'Basta una foto.', tourne: 'Toca o desliza para darle la vuelta, mantén pulsado para ampliar e inspeccionar', langue: 'Idioma' },
   de: { sauve: 'Diese Analyse speichern', sauveS: 'In deinem kostenlosen Konto.', fond: 'Hintergrund der Karte', neb: 'Mit Nebel', sans: 'Ohne Nebel', orig: 'Originalfoto', dosNon: 'Rückseite nicht fotografiert', verif: 'Mängel vom Besitzer geprüft', corr: 'Vom Besitzer korrigiert, Note der App: {0}', titre: 'Kartenanalyse', recto: 'Vorderseite', verso: 'Rückseite', auMieux: 'höchstens', cta: 'Analysiere deine Karte kostenlos', scan: 'Meine Sammlung scannen', compte: 'Kostenloses Konto erstellen', expire: 'Link gültig bis {0}', note: 'Einschätzung anhand eines Fotos, auf 1 bis 2 Punkte genau.', desc: 'Zentrierung gemessen mit CallIt!: Vorder- und Rückseite und geschätzte Note.', colT: 'Deine ganze Sammlung', colS: 'Scanne deine Karten einzeln oder einen ganzen Ordner: CallIt! erkennt sie und verfolgt ihren Wert.', barS: 'Ein Foto genügt.', tourne: 'Tippe oder ziehe zum Umdrehen, halte gedrückt zum Zoomen und Prüfen', langue: 'Sprache' },
 };
-/* Drapeaux des langues, les mêmes que dans l'appli (LANG_FLAG d'app/reglages.js). Avant le 29/12/2026 : FR, EN, IT… (Jérémie : « pq y a pas les drapeaux ? ») */
+/* Drapeaux des langues, les mêmes que dans l'appli (LANG_FLAG d'app/reglages.js). Avant le 29/12/2026 : FR, EN, IT… (« pq y a pas les drapeaux ? ») */
 const DR = (() => { const F = b => `<svg viewBox="0 0 30 20" aria-hidden="true">${b}</svg>`, R = (x, w, f, y = 0, h = 20) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
   return { fr: F(R(0, 10, '#002654') + R(10, 10, '#fff') + R(20, 10, '#CE1126')), it: F(R(0, 10, '#009246') + R(10, 10, '#fff') + R(20, 10, '#CE2B37')),
     en: F('<rect width="30" height="20" fill="#012169"/><path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4"/><path d="M0 0L30 20M30 0L0 20" stroke="#C8102E" stroke-width="1.6"/><path d="M15 0V20M0 10H30" stroke="#fff" stroke-width="6"/><path d="M15 0V20M0 10H30" stroke="#C8102E" stroke-width="3.4"/>'),
@@ -54,7 +54,7 @@ const CORR_TAG = {
 };
 const corrTxt = (c, l) => { const p = (CORR_P[c.k] || {})[l] || CORR_P[c.k].en, v = CORR_V[c.v][l] || CORR_V[c.v].en, g = c.tag && CORR_TAG[c.tag] ? CORR_TAG[c.tag][l] || CORR_TAG[c.tag].en : '';
   return `${p} : ${v}${g ? ` (${g})` : ''}`.replace(' : ', l === 'fr' ? ' : ' : ': '); };
-/* Défauts de l'analyse sur la page du lien (31/12/2026, Jérémie : ouvrir chaque défaut, le contester ou en pointer un, « comme le
+/* Défauts de l'analyse sur la page du lien (31/12/2026 : ouvrir chaque défaut, le contester ou en pointer un, « comme le
    centrage »). Places en % de la carte ; num : le numéro écrit sur l'image. L'écran lui-même est celui de l'appli (#/defauts?lien=…). */
 const DEF_T = { degat: 1, usure: 1, pli: 1, ray: 1, tache: 1, doute: 1 };
 const defauts = l => (Array.isArray(l) ? l : []).slice(0, 48).map(z => { const p = v => Number.isFinite(v) && v >= -4 && v <= 104 ? v : null;
@@ -124,7 +124,7 @@ const resultat = d => ({
     corr: Array.isArray(d.corr) ? d.corr.slice(0, 12).filter(c => c && CORR_K.includes(c.k) && ['no', 'ok', 'add', 'mv'].includes(c.v)).map(c => ({ k: c.k, v: c.v, tag: CORR_TAG[c.tag] ? c.tag : '' })) : [],
 });
 
-/* Dos montré quand le verso n'est pas photographié (Jérémie, 24/12/2026) : celui qui va avec la carte choisie. L'appli l'envoie
+/* Dos montré quand le verso n'est pas photographié (24/12/2026) : celui qui va avec la carte choisie. L'appli l'envoie
    (dos : 'intl' ou 'jp', règle dosDe d'attente-analyse.js) ; pour les liens d'avant, il se déduit de la clé de la carte.
    Japonais d'avant juillet 2001, autres jeux, carte inconnue : dos dessiné, à la couleur du jeu. */
 const DOS_IMG = { intl: '/img/dos-pokemon.webp', jp: '/img/dos-pokemon-jp.webp' };
@@ -138,7 +138,7 @@ function dosCarte(a, t) {
   return `<div class="c3f c3b c3dos"${teinte ? ` style="--dos:${teinte}"` : ''}><div>${nom ? `<b>${esc(nom)}</b>` : ''}<span>${esc(t.dosNon)}</span></div></div>`;
 }
 
-/* « Sauvegarder » une analyse reçue par lien (31/12/2026, Jérémie : « les analyses que je produis pour les gens, ils peuvent la récupérer
+/* « Sauvegarder » une analyse reçue par lien (31/12/2026 : « les analyses que je produis pour les gens, ils peuvent la récupérer
    sur leur compte »). La lecture (traits, défauts, corrections), en % de la carte photographiée avec 4 % de marge, est rangée à côté du
    lien : analyses/<code>-lecture.json, effacée avec lui. Chacun en garde sa copie dans son compte (app/analyses-gardees.js, lienPrendre).
    Elle sera affichée chez quelqu'un d'autre : rien que des nombres et des textes sans balise ni guillemet, sur une profondeur bornée. */
@@ -263,7 +263,7 @@ async function changerCarte(request, env, code) {
   return json({ ok: true });
 }
 
-// Analyse refaite (Jérémie, 22/12/2026 : « relancer l'analyse et actualiser ») : le propriétaire remplace les mesures, la note
+// Analyse refaite (22/12/2026 : « relancer l'analyse et actualiser ») : le propriétaire remplace les mesures, la note
 // et ses corrections sur le même lien. L'image et les photos se renvoient à part ; les avis des visiteurs restent.
 async function changerMesures(request, env, code) {
   if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
@@ -322,7 +322,7 @@ function page(a, code, lang, choisie, nonce) { // choisie : langue écrite dans 
   const nom = nomDe(a, lang), titre = nom ? `${nom} · ${t.titre}` : t.titre;
   const il = (a.imgs || {})[lang], img = il ? `/a/${code}-${lang}.jpg?v=${il}` : a.image ? `/a/${code}.jpg?v=${a.image}` : '';
   const fc = a.faces || {}, fr = fc.recto ? `/a/${code}-recto.jpg?v=${fc.recto}` : '', fv = fc.verso ? `/a/${code}-verso.jpg?v=${fc.verso}` : '';
-  // Fond au choix de celui qui regarde (Jérémie, 23/12/2026) : avec nébuleuse, sans, ou la photo originale si elle est partagée
+  // Fond au choix de celui qui regarde (23/12/2026) : avec nébuleuse, sans, ou la photo originale si elle est partagée
   const og = a.orig || {}, fo = ['recto', 'verso'].filter(k => og[k]).map(k => `/a/${code}-origine-${k}.jpg?v=${og[k]}`);
   const fonds = ['neb', 'sans', ...(fo.length ? ['orig'] : [])];
   // Carte 3D : les vraies photos recto et verso, à faire tourner du doigt (CSS seul, rien à télécharger en plus)

@@ -26,7 +26,7 @@ export function placer(R, P, theme) { // theme : les boîtes du jour, au milieu 
   // le coin d'angle : R.japon et R.chine, cinq planches de haut en bas
   for (const n of ['japon', 'chine']) R[n].forEach((file, r) => { const M = COIN[n], j = NIVEAUX.length - 1 - r, ry = M.mur === 'gauche' ? PI2 : 0;
     rangee(file.map(String), P, M.l - .1, p => HAUTEURS[p.t] || HAUTEURS.cjp, .022, 3).forEach(a => { const v = poseMur(M, a.u, NIVEAUX[j] + EP / 2, PU - .034), e = poseMur(M, a.u, NIVEAUX[j] - .0085, PU + .007); poser({ pid: a.pid, coin: n, x: v[0], y: v[1], z: v[2], ry, h: a.h, w: a.w, mes: n + j, etiq: { x: e[0], y: e[1], z: e[2], ry } }); }); });
-  // le mur des blisters de deux ou trois boosters : du plus récent (en haut à gauche) au plus ancien. Jamais de booster à l'unité (Jérémie, 25/12/2026)
+  // le mur des blisters de deux ou trois boosters : du plus récent (en haut à gauche) au plus ancien. Jamais de booster à l'unité (25/12/2026)
   { const Q = PANNEAU, n = 4, m = 9, pasZ = (Q.z1 - Q.z0 - .05) / m, pasY = (Q.y1 - Q.y0 - .02) / n;
     S.blisters.slice(0, n * m).forEach((pid, i) => { const ra = P[pid].ra, h = Math.min(HAUTEURS.bl3, .292 / ra), c = i % m, r = i / m | 0, z = Q.z1 - .025 - (c + .5) * pasZ, y = Q.y1 - .026 - r * pasY - h; poser({ pid, coin: 'blisters', x: Q.x + .03, y, z, ry: PI2, h, w: h * ra, mes: 'panneau', etiq: { x: Q.x + .012, y: y - .036, z, ry: PI2 } }); }); }
   // la table des nouveautés : les grandes boîtes derrière, le reste devant

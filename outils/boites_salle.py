@@ -1,11 +1,11 @@
 # CallIt! · Vraies boîtes de la salle 3D (4/12/2026, fil « Mettre les vraies boîtes dans la salle 3D »).
-# Décision de Jérémie (4/12) : les boîtes prennent les photos des produits (catalogue TCGplayer, recopié chaque jour par tcgcsv.com),
+# Décision du 4/12 : les boîtes prennent les photos des produits (catalogue TCGplayer, recopié chaque jour par tcgcsv.com),
 # refaites en 3D ; on retire si un ayant droit le demande (salle3d/boites/index.json : "actif": false, ou supprimer le dossier).
 # Étapes : 1) catalogue des produits scellés Pokémon (tcgcsv.com) ; 2) correspondance avec data/sealed.json (noms Cardmarket) ;
 # 3) photos (tcgplayer-cdn.tcgplayer.com, 1000 px) ; 4) l'avant de chaque boîte redressé, suivi de son côté, ou la photo sans son fond ;
 # 5) salle3d/boites/<image>.webp et index.json { actif, p: { <produit Cardmarket>: [<image>, ra, rc, mode] } }.
 # Les cinq boîtes de figurines chinoises (858270, 883477, 899777, 903876, 911094) ne sont pas chez TCGplayer : photo du produit reprise de la fiche
-#    d'une boutique (Total Cards, TCGHobby) et détourée à part le 26/12/2026, à la demande de Jérémie. Ne pas les refaire avec cet outil.
+#    d'une boutique (Total Cards, TCGHobby) et détourée à part le 26/12/2026. Ne pas les refaire avec cet outil.
 # Lancer : python3 outils/boites_salle.py [--essai] [--paires] [--refaire n°,n° | europe] [--cache dossier]   (opencv-python-headless et
 # numpy), puis outils/boites_japon.py : les produits japonais ont leur propre catalogue. --essai : la liste des changements, sans rien écrire.
 # --paires : seulement les corrections de PAIRES, sans chercher de photo pour les autres produits. --refaire 488309,712959 : redécoupe ces
@@ -64,7 +64,7 @@ def grp(g):
 GEM_PACK = {804854: 1, 821703: 2, 845909: 3, 866296: 4, 880327: 5, 898584: 6, 918512: 7}
 
 # Paires vérifiées à l'œil : { produit Cardmarket : produit TCGplayer }, None = pas de bonne photo au catalogue, donc pas de photo.
-# 25/12/2026, Jérémie : « Oui, et vérifie les boîtes d'Europe ». Le nom le plus proche donnait à 127 produits la photo d'une autre boîte.
+# 25/12/2026 : « Oui, et vérifie les boîtes d'Europe ». Le nom le plus proche donnait à 127 produits la photo d'une autre boîte.
 PAIRES = {
     # Tins : en Europe elles sont octogonales, aux États-Unis larges. Cardmarket précise « (US Version) », TCGplayer « (International Version) »
     606786: 270153, 606787: 270151, 606788: 270152, 653670: 262971, 653671: 262969, 653672: 262970,  # V Heroes
@@ -161,7 +161,7 @@ def redresse(img, q, w, h):
 def L(a, b): return float(np.hypot(*(a - b)))
 def proportions(q): return round((L(q[0], q[1]) + L(q[3], q[2])) / (L(q[0], q[3]) + L(q[1], q[2])), 3)   # largeur sur hauteur
 # ---------- le bord des photos ----------
-# 25/12/2026, Jérémie : « des contours blancs un peu chelous ». Autour d'une boîte, la photo du catalogue se mélange au fond blanc sur quelques
+# 25/12/2026 : « des contours blancs un peu chelous ». Autour d'une boîte, la photo du catalogue se mélange au fond blanc sur quelques
 # pixels (et sur huit dans les vieilles photos très compressées) : sur un écran sombre, cela faisait un filet blanc en dents de scie.
 def disque(n): return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * n + 1, 2 * n + 1))
 def contour_net(img, m, fond=8):
@@ -188,7 +188,7 @@ def sans_filet(img, p, k=3):
     lab = cv2.distanceTransformWithLabels((~dedans).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)[1]
     teinte = np.zeros((lab.max() + 1, 3), np.uint8); teinte[lab[dedans]] = cv2.medianBlur(img, 3)[dedans]; r = teinte[lab]; r[dedans] = img[dedans]; return r
 # ---------- boîtes : l'avant bien droit ----------
-# 25/12/2026, Jérémie : « des contours blancs un peu chelous… la tranche qui est montrée… c'est laid ». Le catalogue photographie presque
+# 25/12/2026 : « des contours blancs un peu chelous… la tranche qui est montrée… c'est laid ». Le catalogue photographie presque
 # toutes les boîtes de trois quarts. Une découpe droite laissait des coins blancs et prenait souvent le côté, ou une moitié de la boîte, pour
 # l'avant. On cherche donc les quatre vrais coins de l'avant et on le redresse ; si on n'est pas sûr, la photo entière, sans son fond.
 def ajuster(xs, ys):

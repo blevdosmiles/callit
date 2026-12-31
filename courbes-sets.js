@@ -1,5 +1,5 @@
 'use strict';
-/* Petites courbes de prix dans la recherche « Par collection » (24/12/2026, demande de Jérémie).
+/* Petites courbes de prix dans la recherche « Par collection » (demande du 24/12/2026).
    Cartes : la valeur du set complet ; Scellés : la display du set, ou son ETB s'il n'a pas de display.
    Données : data/courbes/<jeu>.json (outils/courbes_sets.py, refait à chaque mise en ligne). Sans ce fichier, la liste reste sans courbe.
    Pointillés = le prix de départ du % affiché dessous : le premier relevé des 30 jours, sans les pics, comme sur les fiches et les Indices.

@@ -26,7 +26,7 @@ function cardName(c, lang) {
   for (const l of order) if (n[l]) return n[l];
   return '?';
 }
-/* Nom et set dans la langue de celui à qui on envoie l'image ou le lien de l'analyse (Jérémie, 30/12/2026 : « Ectoplasma obscur »
+/* Nom et set dans la langue de celui à qui on envoie l'image ou le lien de l'analyse (30/12/2026 : « Ectoplasma obscur »
    sur l'image italienne d'une Dark Gengar). Carte sans nom dans cette langue : celui des cartes du même nom anglais, puis l'anglais,
    jamais le français par défaut. */
 const nomPartage = (c, l) => c.n[l] || nomLocal(c, l) || c.n.en || (PKM && c.set.reg === 'ja' && c.dex && nomEspece(c, l)) || cardName(c, l);
@@ -168,7 +168,7 @@ function nomLocal(c, l = S.nameLang) {
   return r;
 }
 // Les autres noms de la carte, pour la retrouver ailleurs : celui écrit dessus (« カイリュー ») et l'anglais (« Dragonite »),
-// sans répéter celui qui est déjà affiché (Jérémie, 24/12/2026)
+// sans répéter celui qui est déjà affiché (24/12/2026)
 function autresNoms(c, montre) {
   if (!PKM) return [];
   const e = c.n.en || c.nEn, asie = NL_ASIE.map(a => c.n[a]).filter(v => v && !latin(v));
@@ -210,11 +210,11 @@ function nlTape(mot) {
 const nomVente = (c, l) => cardName(c, l || (nomLocal(c) ? S.nameLang : undefined));
 const latin = t => t && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u0e00-\u0e7f]/.test(t);
 /* Set japonais récent sans nom français ni anglais : le code imprimé en bas à gauche de la carte (« M2a », « SV2a », « S12a »)
-   plutôt que le nom japonais (Jérémie, 11/12/2026 : « si c'est écrit M2a sur la carte, on suggère M2a » ; « MEGAドリームex » se
+   plutôt que le nom japonais (11/12/2026 : « si c'est écrit M2a sur la carte, on suggère M2a » ; « MEGAドリームex » se
    lisait « 4ex »). Les sets d'avant Noir et Blanc n'ont pas de code imprimé : ils gardent leur nom. */
 const SET_CODE_SERIES = new Set(['BW', 'XY', 'SM', 'S', 'SV', 'M']);
 const setCode = s => (s && s.reg === 'ja' && SET_CODE_SERIES.has(s.serie) ? s.id : '');
-/* Code imprimé en bas à gauche des cartes internationales depuis Écarlate et Violet (« CRI FR 040/086 » ; Jérémie, 25/12/2026 :
+/* Code imprimé en bas à gauche des cartes internationales depuis Écarlate et Violet (« CRI FR 040/086 » ; 25/12/2026 :
    « suggérer ce qu'il y a de noté en bas à gauche »). Relevé sur les images officielles, set par set. Avant, il n'y a qu'un
    symbole : pas de code (ne pas en inventer), ni pour My First Battle et les réimpressions 30 ans (30th-c). */
 const CODES_INT = { sv01: 'SVI', sve: 'SVE', svp: 'SVP', sv02: 'PAL', '2023sv': 'M23', sv03: 'OBF', 'sv03.5': 'MEW', sv04: 'PAR', 'sv04.5': 'PAF', sv05: 'TEF', sv06: 'TWM', 'sv06.5': 'SFA', sv07: 'SCR', sv08: 'SSP', '2024sv': 'M24', 'sv08.5': 'PRE', sv09: 'JTG', sv10: 'DRI', 'sv10.5b': 'BLK', 'sv10.5w': 'WHT',
@@ -242,7 +242,7 @@ function numCode(c) {
 }
 // Au scan : les deux codes, celui de la carte puis, plus discret, celui des listes (« CRI 040/086 me4 »). Rend du HTML.
 const numScan = c => esc(numCode(c)) + (!c.x && codeCourt(c.set) ? ` <span class="code-c">${codeCourt(c.set)}</span>` : '');
-function setName(s, lang) { const n = s.name, gem = PKM && /^CBB(\d)C$/.exec(s.id); if (gem) return 'Gem Pack Vol. ' + gem[1]; // « Volume 7 » passait à la ligne (Jérémie, 25/12/2026), et les scellés écrivent déjà « Vol. »
+function setName(s, lang) { const n = s.name, gem = PKM && /^CBB(\d)C$/.exec(s.id); if (gem) return 'Gem Pack Vol. ' + gem[1]; // « Volume 7 » passait à la ligne (25/12/2026), et les scellés écrivent déjà « Vol. »
   return (lang && n[lang]) || n[S.nameLang] || (UI === 'fr' ? n.fr || n.en : n.en || n.fr) || codeImprime(s) || (latin(n.ja) ? n.ja : '') || n.id || n.ja || Object.values(n)[0] || s.id; }
 const year = s => (s.date || '').slice(0, 4);
 // np : numéro tel qu'imprimé (« 286/SM-P », « No. 025 ») ; nn : carte sans numéro imprimé (promos japonaises CardCorpus, 04/12/2026)

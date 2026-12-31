@@ -48,8 +48,8 @@ function presque(c, T) {
   }
   return best;
 }
-/* Numéro des Gem Pack chinoises (« 0803/07 » : Pokémon, version, volume), foncé et cerné de blanc (23/12/2026, vraies photos de
-   Jérémie : lu 2 fois sur 4 dans une zone entière). On cherche la tache claire qui entoure le numéro, tout ce qui est autour
+/* Numéro des Gem Pack chinoises (« 0803/07 » : Pokémon, version, volume), foncé et cerné de blanc (23/12/2026, vraies photos :
+   lu 2 fois sur 4 dans une zone entière). On cherche la tache claire qui entoure le numéro, tout ce qui est autour
    devient blanc, son bord sombre est rogné, et elle est lue seule. Le numéro complet ne désigne qu'une carte, tous volumes
    confondus : la reconnaissance du dessin n'est pas nécessaire. Gardé s'il est lu 2 fois pareil, ou 3 fois si le dessin ne
    ressemble pas à ce Pokémon (im). Sans tache claire de la bonne forme (autres cartes), rien n'est lu. */
@@ -59,7 +59,7 @@ function gemCarte(t) {
   const m = String(t).replace(/\s+/g, '').match(/^(\d{4})[/17]?(0\d)$/); return m ? gemParNum.get(m[1] + m[2]) || null : null;
 }
 /* parmi (28/12/2026) : ces cartes-là au lieu des Gem Pack. Sur les cartes récentes sans bordure, le numéro est écrit pareil, foncé
-   cerné de blanc (Mew-ex 30 ans « 152/128 », net sur la photo de Jérémie mais jamais lu dans une zone entière). Numéro ET total
+   cerné de blanc (Mew-ex 30 ans « 152/128 », net sur une vraie photo mais jamais lu dans une zone entière). Numéro ET total
    doivent être ceux d'une seule de ces cartes. Sert quand la carte a été cadrée par la personne (file.callitQ). */
 async function scanGem(file, im, worker, parmi) {
   const carteDe = !parmi ? gemCarte : t => { const x = String(t).replace(/\s+/g, '').match(/^0*(\d{1,3})\/0*(\d{2,3})$/), ok = x ? parmi.filter(c => String(c.numN) === x[1] && totN(c) === x[2]) : []; return ok.length === 1 ? ok[0] : null; };
@@ -132,7 +132,7 @@ async function scanGem(file, im, worker, parmi) {
 /* Cartes internationales depuis Écarlate et Violet : un petit cadre noir en bas à gauche porte le code du set et la langue en
    blanc (« CRI FR »), toujours au même endroit. La lecture du coin en gris clair le perd souvent (texte blanc sur noir dans une
    bande claire) : on cherche le cadre lui-même, puis on le lit seul, en négatif. card : la carte redressée. Le code doit exister
-   dans CODES_INT, sinon rien. Rend { code, l } (l vide si la langue n'est pas lue) ou null. (Jérémie, 25/12/2026) */
+   dans CODES_INT, sinon rien. Rend { code, l } (l vide si la langue n'est pas lue) ou null. (25/12/2026) */
 async function scanBoite(card, w) {
   if (!PKM || !card) return null;
   const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.045 * W, y0 = 0.915 * H, sw = 0.19 * W, sh = 0.07 * H, k = 520 / sw;
@@ -283,7 +283,7 @@ async function scanCode(file, cands, opt) {
      le coin bas gauche, agrandi, puis toute la bande (cartes anciennes : numéro en bas à droite). Essai sur photo simulée :
      coin « 070/193 » lu 3 fois sur 3, bande entière 0 fois sur 4. */
   /* Avant Soleil et Lune (2017), le numéro est en bas à DROITE (« 4/102 ») : ce coin d'abord pour ces cartes, en dernier pour les
-     autres (Jérémie, 23/12/2026 : « faut toujours lire le numéro de la carte »). */
+     autres (23/12/2026 : « faut toujours lire le numéro de la carte »). */
   const DROITE = [[0.5, 1, 0.9, 1, 0.5, ['6', '11']], [0.55, 1, 0.925, 0.975, 0.78, ['6', '7']], [0.72, 0.98, 0.93, 0.965, 0.5, ['7', '6']]];
   const vieux = PKM && !souple && String((cands[0].set || {}).date || '9') < '2017';
   const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? (z => vieux ? [...DROITE, ...z] : [...z, DROITE[0]])([[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]]) : [[0, 1, zone[0], zone[1]]];

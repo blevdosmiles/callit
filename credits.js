@@ -1,5 +1,5 @@
 'use strict';
-/* CallIt! · crédits de scan et parrainage (choix de Jérémie du 29/11/2026, outils/supabase/credits.sql)
+/* CallIt! · crédits de scan et parrainage (choix du 29/11/2026, outils/supabase/credits.sql)
    - Un seul solde pour toute l'IA : 300 crédits offerts par mois (4 000 en Pro), plus les crédits gagnés.
      Lecture de carte 1, Analyse Rapide 10, Précise 80, photo en plus 10 (les coûts viennent du serveur).
      Lecture en mode Précis : son prix s'affiche dès que le serveur l'annonce plus cher (outils/supabase/credits_lecture.sql).

@@ -1,5 +1,5 @@
 /* L'étiquette et la gravure du slab CallIt!, communes à la vitrine (rendu-src.js) et à la salle 3D (src/salle.js, qui en a une copie). */
-// Étiquette du slab CallIt! (28/12/2026, dessin choisi par Jérémie) : faux QR code à gauche (décor, il ne mène nulle part), nom et set,
+// Étiquette du slab CallIt! (28/12/2026, dessin choisi) : faux QR code à gauche (décor, il ne mène nulle part), nom et set,
 // les 4 notes si elles sont remplies, la note en grand à droite. CallIt! est gravé en bas du boîtier.
 // Écriture toute blanche sur le noir et le vert sombre, toute noire sur le doré (plus proposé depuis le 29/12/2026).
 const TEINTES_ETIQUETTE = { blanc: ['#f7f7f4', '#16161a'], noir: ['#121214', '#ffffff'], or: ['#c9a24a', '#000000'], vert: ['#0d4431', '#ffffff'] };
@@ -16,7 +16,7 @@ export function dessinerEtiquette({ etq, note, sous, est }, teinte, cadre) {
   const [fond, encre] = TEINTES_ETIQUETTE[teinte] || TEINTES_ETIQUETTE.blanc, X = 162;
   g.fillStyle = fond; g.fillRect(0, 0, 640, 160);
   if (teinte === 'or') { const lg = g.createLinearGradient(0, 0, 640, 160); lg.addColorStop(0, 'rgba(255,240,190,.5)'); lg.addColorStop(.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(90,60,10,.28)'); g.fillStyle = lg; g.fillRect(0, 0, 640, 160); }
-  // le trait vert de la première étiquette, même épaisseur et mêmes verts, sans toucher les bords (29/12/2026, Jérémie) ; le reste est réduit juste au-dessus
+  // le trait vert de la première étiquette, même épaisseur et mêmes verts, sans toucher les bords (29/12/2026) ; le reste est réduit juste au-dessus
   const vif = teinte === 'noir' || teinte === 'vert' ? '#4cc98a' : '#2f9e6a', [mx, my, k, ty] = cadre ? [26, 22, .87, 140] : [18, 14, .9, 139], D = 18 + (640 - 2 * mx) / k;
   g.fillStyle = vif; if (cadre) { g.fillRect(14, ty, 612, 6); g.strokeStyle = teinte === 'noir' || teinte === 'vert' ? '#ffffff' : '#1d1d22'; g.lineWidth = 6; g.strokeRect(8, 8, 624, 144); } else g.fillRect(18, ty, 604, 6);
   g.translate(mx, my); g.scale(k, k); g.translate(-18, -18);

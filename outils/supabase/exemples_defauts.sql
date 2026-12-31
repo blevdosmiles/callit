@@ -40,9 +40,9 @@ create table if not exists public.exemples_defauts (
   lumiere text check (lumiere is null or lumiere in ('normal', 'lampe')),
   consentement text not null check (length(consentement) between 4 and 40),
   langue text check (length(langue) <= 10),
-  -- coché par Jérémie après relecture dans Table Editor : sert de « vérité » pour mesurer le modèle
+  -- coché par l'équipe après relecture dans Table Editor : sert de « vérité » pour mesurer le modèle
   verifie boolean not null default false,
-  -- coché par Jérémie pour écarter une ligne (photo hors sujet, visage, texte…)
+  -- coché par l'équipe pour écarter une ligne (photo hors sujet, visage, texte…)
   ecarte boolean not null default false
 );
 create index if not exists exemples_defauts_photo on public.exemples_defauts (photo);

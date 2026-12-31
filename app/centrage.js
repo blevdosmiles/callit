@@ -190,9 +190,9 @@ function ctrDetect(img, hint, type = CTR.type) {
   // (holo pâle, moins contrasté que le dessin) ou la barre Faiblesse : trait du haut sous le nom (Lugia 30 ans, 21/12/2026).
   // À droite et en bas, le cadre est le bord du panneau clair, comme à gauche et en haut (sur l'image officielle : haut = droite et
   // gauche = bas). Le filet jaune du dessin le dépasse à droite, la languette du copyright le dépasse en bas : le trait s'y posait et
-  // la bordure sortait trop courte (Lugia 30 ans italien, 25/12/2026, Jérémie : « droite et bas un peu courts »). On lit donc la
+  // la bordure sortait trop courte (Lugia 30 ans italien, 25/12/2026 : « droite et bas un peu courts »). On lit donc la
   // droite à hauteur du texte, et le bas près du coin droit, après la languette.
-  /* 28/12/2026 (Jérémie : « je prendrais plutôt sous l'illustrateur ») : la gauche se lit au bord de l'illustration, le bas sous la
+  /* 28/12/2026 (« je prendrais plutôt sous l'illustrateur ») : la gauche se lit au bord de l'illustration, le bas sous la
      ligne de l'illustrateur. Mesuré sur 13 vraies e-Card et l'image entière du Lugia 30 ans (les images officielles d'époque sont rognées) :
      illustration 7,1 mm et sous l'illustrateur 6,5 mm, soit 52/48. Avant, la gauche tombait tantôt sur l'illustration, tantôt sur le
      panneau du texte (7,9 mm), et le bas toujours sur la ligne du dessus (8,5 mm) : une carte bien centrée pouvait sortir à 45/55. */
@@ -245,7 +245,7 @@ function ctrDetect(img, hint, type = CTR.type) {
       });
     }
   }
-  /* Yu-Gi-Oh!, recto (29/12/2026, Jérémie sur une photo cadrée serré : le trait « sur l'intérieur ») : la bordure d'une carte
+  /* Yu-Gi-Oh!, recto (29/12/2026, photo cadrée serré : le trait « sur l'intérieur ») : la bordure d'une carte
      Yu-Gi-Oh! est son liseré gris-bleu, 2,2 mm (de 1 à 3,3 mm selon le centrage), sombre contre le cadre de couleur. Les lectures
      du dessus s'y trompaient sur une photo de vendeur sur deux, même avec un contour juste : la ligne du © est aussi sombre que le
      liseré et le trait du bas filait jusqu'au cadre du texte (5,1 mm), le haut jusqu'à la barre du nom (3,3 à 4,5 mm), ou le trait
@@ -324,7 +324,7 @@ function ctrRef() {
   if (R && R.wait) return `<div class="small" style="text-align:center">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.on && R.sh) return `<div class="small" style="text-align:center">${F('Comparée à l’image officielle ({0} · {1}) : seul l’écart compte.', Math.round(R.sh[0]) + '/' + Math.round(100 - R.sh[0]), Math.round(R.sh[1]) + '/' + Math.round(100 - R.sh[1]))} <button class="linkbtn" data-act="ctrref" data-v="0">${F('Mesure brute')}</button></div>`;
   if (R && R.err) return `<div class="small" style="text-align:center">${F('Image officielle indisponible pour cette carte.')}</div>`;
-  // Bouton retiré le 28/12/2026 (Jérémie) : inutile sur une carte classique, et faux sur les vieux sets (images officielles rognées).
+  // Bouton retiré le 28/12/2026 : inutile sur une carte classique, et faux sur les vieux sets (images officielles rognées).
   // Il reste aux cartes dont la bande du bas est plus large par dessin, comparées toutes seules, pour revenir après « Mesure brute ».
   return CTR.type !== 'bande' ? '' : `<button class="btn small" data-act="ctrref" data-v="1" style="align-self:center">${F('Comparer à l’image officielle')}</button>`;
 }
@@ -344,12 +344,12 @@ function ctrNavIntegre() {
    scan : sans ça, le verso d'avant revenait dans la nouvelle analyse (vu le 28/11/2026 sur le Dracaufeu de Blaine).
    redresse.js écoute l'évènement pour oublier aussi ses calages et la sauvegarde sur l'appareil. */
 function ctrRepart() {
-  CTR._t = 'cls'; CTR.tm = ''; CTR.prob = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (Jérémie, 4/12/2026)
+  CTR._t = 'cls'; CTR.tm = ''; CTR.prob = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (4/12/2026)
   CTR.gardeVu = false; CTR.itemId = null; CTR.sauve = null; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear();
   document.dispatchEvent(new Event('callit-ctr-repart'));
 }
 /* La carte est reconnue (ou choisie) après la photo : si son type change (e-Card : gauche et bas plus larges), les traits verts
-   du recto sont replacés pour ce type, comme si on l'avait choisi à la main (Jérémie, 4/12/2026 : « ça s'adaptait pas tout le temps »). */
+   du recto sont replacés pour ce type, comme si on l'avait choisi à la main (4/12/2026 : « ça s'adaptait pas tout le temps »). */
 // Traits posés par l'appli, par photo : la carte reconnue après coup ne remplace que ceux-là, jamais un trait déplacé ou
 // validé par la personne pendant la lecture (26/12/2026)
 const ctrAuto = (src, L) => { (CTR.auto = CTR.auto || new Map()).set(src, L.join()); if (window.CallItOr) CallItOr.suite(); };
@@ -367,7 +367,7 @@ function ctrAdapteType(avant) {
   const lit = src => (CTR.img === src ? CTR.L : ((CTR.faces.recto || {}).img === src ? CTR.faces.recto.L : null));
   const redo = src => { const img = new Image(); img.onload = () => {
     const L = lit(src), touche = !!L && ctrTouche(src, L);
-    // 29/12/2026 (Jérémie, Lugia mesurée avant d'être reconnue : « c'est pas le bon truc… qu'on fasse valider après ») : dans le
+    // 29/12/2026 (Lugia mesurée avant d'être reconnue : « c'est pas le bon truc… qu'on fasse valider après ») : dans le
     // parcours du Scanner, les traits verts sont replacés pour ce type même s'ils avaient été réglés, et le recto est à valider de
     // nouveau ; « Garder mes traits » les rend. Ailleurs (page de l'analyse…), un trait réglé à la main reste.
     const ici = CTR.scan && ['ecard', 'rgb', 'bande', 'full'].includes(CTR.type) && /^#\/(centrage|scanner)/.test(location.hash);
@@ -386,17 +386,17 @@ function ctrAdapteType(avant) {
 function ctrRendDoux() { if (CTR.scan && window.CallItScanner && CallItScanner.rendDoux) CallItScanner.rendDoux(); else render(); }
 /* « Mesurer le centrage » : la photo d'abord, puis la carte reconnue toute seule (la reconnaissance gratuite du scan) et
    « C'est bien elle ? ». Le type (e-Card…) vient alors de la carte ; il n'est demandé que si la carte n'est pas trouvée
-   (Jérémie, 16/12/2026 : « il prend la photo, on la reconnaît, on lui demande si c'est bien elle, et après go »). */
+   (16/12/2026 : « il prend la photo, on la reconnaît, on lui demande si c'est bien elle, et après go »). */
 // Photo choisie (16/12/2026, « le mot d'ordre est fluidité ») : l'écran suivant s'affiche tout de suite, avec la photo et un
 // trait qui bouge ; le repérage des coins puis la recherche de la carte, qui occupent l'appli près d'une seconde, ne partent
 // qu'ensuite. Rien n'est figé à l'œil : ce qui bouge à ce moment-là ne dépend pas de ces calculs.
-// « Lecture de la carte… » : un pourcentage et une jauge qui avancent (16/12/2026, Jérémie : la barre qui allait et venait
-// ne lui plaisait pas, « un % qui évolue »). Vite jusqu'à 80 %, puis lentement jusqu'à 99 % : la carte arrive en général avant.
+// « Lecture de la carte… » : un pourcentage et une jauge qui avancent (16/12/2026 : la barre qui allait et venait
+// ne plaisait pas, « un % qui évolue »). Vite jusqu'à 80 %, puis lentement jusqu'à 99 % : la carte arrive en général avant.
 // Tout est en transform confié au navigateur : ça continue d'avancer pendant que l'appli cherche la carte, et l'écran
 // peut être redessiné sans que le compte reparte de zéro (il reprend à l'instant où il en était).
 const ctrChiffres = n => { let h = ''; for (let i = 0; i <= n; i++) h += '<b>' + (n > 9 ? i % 10 : i) + '</b>'; return h; };
 const CTR_LECT = { rapide: 1800, total: 9000 };
-// La même jauge pour toutes les lectures de carte (Scanner, Ma carte, résultat du scan) : 16/12/2026, Jérémie, « animation
+// La même jauge pour toutes les lectures de carte (Scanner, Ma carte, résultat du scan) : 16/12/2026, « animation
 // horrible de la recherche de la carte » = l'ancienne barre suivait la lecture, repartait à zéro à « Lecture de plus près »
 // et pouvait reculer. Elle avance maintenant à l'heure, depuis le début de cette lecture (scanState.lectT0).
 const lectJauge = () => `<div class="ctr-lect-l"><div class="ctr-jauge"><span></span></div><span class="ctr-pc" aria-hidden="true"><i class="d"><s>${ctrChiffres(9)}</s></i><i class="u"><s>${ctrChiffres(99)}</s></i> %</span></div>`;
@@ -443,7 +443,7 @@ async function ctrReconnait(file, R) {
   R.etat = 'fini'; render(); if (!CTR.key) window.scrollTo(0, 0);
 }
 // Carte trouvée ou choisie sur « Mesurer le centrage » : la langue et le tampon « Edition 1 » lus sur la photo sont cochés, comme au
-// Scanner (28/12/2026, Jérémie : « la langue identifiée devrait être sélectionnée »)
+// Scanner (28/12/2026 : « la langue identifiée devrait être sélectionnée »)
 function ctrExemplaireLu() { if (CTR.key && CTR.rec && CTR.rec.file && window.CallItScanner) CallItScanner.langueDe(CTR.rec.file, scanState); }
 function ctrQui(avantCalage) {
   const R = CTR.rec; if (!R || R.sans || CTR.key || CTR.side !== 'recto' || (!CTR.img && !avantCalage)) return '';
@@ -459,7 +459,7 @@ function ctrQui(avantCalage) {
     <input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div>
     <button type="button" class="linkbtn" data-act="ctrquisans" style="align-self:flex-start">${F('Je ne la trouve pas')}</button></div>`;
 }
-// La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
+// La question se pose juste après la photo, avant « Caler la carte » (16/12/2026 : « pourquoi valider c'est bien elle
 // après avoir fait les bords ? ») : redresse.js affiche cet écran à la place du calage tant qu'elle n'a pas de réponse.
 window.ctrDemandeEcran = () => { const h = ctrQui(true); return h ? `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div><div class="pad stack">${h}</div>` : ''; };
 // Carte donnée par l'adresse (#/centrage?carte=…) : la photo de la carte d'avant s'en va ; une photo encore sans carte prend celle-ci
@@ -481,7 +481,7 @@ function viewCentrage(params) {
   const aucune = !CTR.img && !Object.values(CTR.faces).some(f => f && f.img); // pas encore de photo : la photo, rien d'autre
   const nom = c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : '';
   const faces = aucune || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`;
-  // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026, Jérémie : « l'image est en dessous du résultat »)
+  // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026 : « l'image est en dessous du résultat »)
   if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}${window.ctrBlocUsure ? ctrBlocUsure(`<a class="btn primary" href="#/analyse${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}">${F('Analyse complète')}</a>`) : ''}
     <div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrRef()}${ctrReserves()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div></div>`, true);
   return ctrPage(`${nom}${faces}${aucune || (CTR.rec && !CTR.rec.sans) ? '' : ctrType()}${ctrNavIntegre()}

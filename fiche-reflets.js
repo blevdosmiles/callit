@@ -1,4 +1,4 @@
-/* CallIt! · reflets de la carte 3D de la fiche (05/12/2026, idée de Jérémie) : le recto brille selon la finition de la
+/* CallIt! · reflets de la carte 3D de la fiche (idée du 05/12/2026) : le recto brille selon la finition de la
    carte, et les reflets bougent quand on la tourne au doigt (pas le capteur du téléphone).
    La finition vient de la rareté de la base (et du drapeau holo) ; le reverse vient de mes exemplaires ou du petit
    bouton « Reverse ». Les effets sont de simples couches CSS posées sur l'image (dégradés, trame, paillettes dessinées
@@ -46,7 +46,7 @@
     if (typeof quoteHolo === 'function' && quoteHolo(c)) return true;
     return c.set.reg === 'en' && (c.set.date || '') >= '2002-05-24' && /^(common|uncommon|rare)$/i.test((rar(c) || '').trim());
   };
-  // Époque de la reverse (15/12/2026, Jérémie : « au plus proche de la réalité ») : comparée sur des photos d'annonces eBay
+  // Époque de la reverse (15/12/2026 : « au plus proche de la réalité ») : comparée sur des photos d'annonces eBay
   // de chaque époque. lc = feux d'artifice (paillettes) ; ecard = miroir arc-en-ciel doux ; ex = arc-en-ciel vif jusque sur
   // le bord jaune ; dp = arc-en-ciel franc ; bw (Noir et Blanc, XY) = miroir argenté, peu de couleurs ; sm = miroir qui
   // avive les couleurs de la carte ; swsh = argenté un peu gris. Par la série, sinon par la date (kits, McDonald's…).
@@ -106,7 +106,7 @@
   }
 
   // Pose les couches sur le recto et renvoie la fonction appelée à chaque image avec l'angle de la carte
-  // Textures du jeu (06/12/2026, choix de Jérémie) : pour les cartes Écarlate et Violet et Méga-Évolution, le vrai masque
+  // Textures du jeu (choix du 06/12/2026) : pour les cartes Écarlate et Violet et Méga-Évolution, le vrai masque
   // du foil (où la carte brille), la gravure des cartes texturées et le masque reverse, carte par carte
   // (outils/textures_jeu.py). Les autres cartes gardent les reflets dessinés selon la rareté.
   // Appli des stores : le dossier textures/ n'est pas livré avec elle, on le lit sur le site (sinon la carte retombait

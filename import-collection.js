@@ -1,7 +1,6 @@
 /* CallIt! · Importer sa collection depuis une autre appli (13/12/2026).
-   Jérémie : « c'est vraiment important que quelqu'un puisse passer d'un outil à un autre sans se faire chier, faut qu'on
-   puisse récupérer facilement les clients des autres applis » ; « comment tu veux appeler cet import », puis « ranger tel quel,
-   ou parmi ses classeurs ».
+   « C'est vraiment important que quelqu'un puisse passer d'un outil à un autre » ; « comment tu veux appeler cet import »,
+   puis « ranger tel quel, ou parmi ses classeurs ».
    - Sources : un fichier Excel (.xlsx) ou CSV (Collectr, Dex, Cardmarket, TCGplayer, son tableur…), un tableau collé, ou le
      lien d'une collection publique PriceCharting (lue par callitcards.com, cloudflare/import.js, SANS leurs prix).
    - Colonnes reconnues dans plusieurs langues (nom, set, numéro, quantité, état, langue, reverse, prix payé, n° Cardmarket).
@@ -238,7 +237,7 @@
       const sets = paliers[0], dans = sets.flatMap(s => ix.parSet.get(s) || []), fr = freres(sets, ix).flatMap(s => ix.parSet.get(s) || []);
       // Numéro donné qui n'est pas celui de la carte du set : c'est la réimpression de la Collection Classique, rangée par
       // PriceCharting dans le set principal avec son ANCIEN numéro (Lugia « 30th Celebration #149 » = Lugia d'Aquapolis 149,
-      // réimprimé en 30th-c 029 ; il était pris pour le Lugia 121 du set, Jérémie le 14/12/2026). Les frères passent alors devant.
+      // réimprimé en 30th-c 029 ; il était pris pour le Lugia 121 du set, 14/12/2026). Les frères passent alors devant.
       const exD = dans.filter(exact), exF = fr.filter(exact), numOk = c => numPlat(c.num) === num;
       const groupes = num && exF.length && !exD.some(numOk) ? [exF, exD] : [exD, exF];
       for (const groupe of [...groupes, dans.filter(c => nomOk(c, l.nom))]) if (groupe.length) return choix(groupe, num ? numOk : null);
@@ -254,7 +253,7 @@
   }
 
   /* ---------- Produits scellés : retrouvés dans notre catalogue (Mes scellés) ---------- */
-  // 13/12/2026, Jérémie : « pourquoi 4 produits scellés pas reconnus alors qu'on les a ? ». PriceCharting écrit
+  // 13/12/2026 : « pourquoi 4 produits scellés pas reconnus alors qu'on les a ? ». PriceCharting écrit
   // « Elite Trainer Box » + set « Pokemon Chaos Rising » ; Cardmarket « Chaos Rising Elite Trainer Box ».
   const catalogue = () => (PKM && typeof SEALED !== 'undefined' && SEALED ? SEALED : null);
   const motsScelle = t => norm(String(t || '').replace(/pok[eé]mon\s+center/ig, ' pokemoncenter ').replace(/\betb\b/ig, ' elite trainer box ')).replace(/[^a-z0-9]+/g, ' ')
@@ -443,11 +442,11 @@
   }
 
   /* ---------- Écrans ---------- */
-  /* ---------- « Envoie-nous le problème » (13/12/2026, Jérémie : « si l'import marche pas, propose de nous envoyer les bugs ») ----------
+  /* ---------- « Envoie-nous le problème » (13/12/2026 : « si l'import marche pas, propose de nous envoyer les bugs ») ----------
      Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Import pas réussi ») : titres des colonnes,
      les 4 premières lignes du fichier et les lignes pas reconnues, jamais le reste de la collection. */
   function souci(motif) { E.souci = motif; if (E.etape === 'source' || E.etape === 'nom') setTimeout(rendre, 0); }
-  // petit dessin à nous (13/12/2026, Jérémie : « un petit meme pour dire qu'il y a un problème ») : une carte qui agite le drapeau blanc
+  // petit dessin à nous (13/12/2026 : « un petit meme pour dire qu'il y a un problème ») : une carte qui agite le drapeau blanc
   const OUPS = typeof oupsSvg === 'function' ? oupsSvg() : '';
   const lienSouci = (q, gros) => gros ? `<div class="ic-oups"><span class="ic-oups-img">${OUPS}</span><span class="ic-t"><b>${e(T('Ce fichier nous résiste'))}</b><span class="sub">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></span></span></div>`
     : `<p class="sub ic-note ic-souci">${e(T(q))} <button type="button" class="lien" data-ic="souci">${e(T('Envoie-nous le problème'))}</button></p>`;
@@ -481,7 +480,7 @@
     });
     d.showModal();
   }
-  /* 14/12/2026, Jérémie : « très moche, ça ne traîne pas par la main ». Le premier écran demande d'abord d'où vient
+  /* 14/12/2026 : « très moche, ça ne traîne pas par la main ». Le premier écran demande d'abord d'où vient
      la collection (une ligne par appli), puis montre seulement les étapes de cette appli et la seule action utile. */
   const GUIDE = {
     PriceCharting: { sous: 'Avec le lien de ta collection', etapes: ['Ouvre ta collection sur PriceCharting.', 'Mets-la en public.', 'Copie l’adresse de la page et colle-la ici.'], action: 'lien' },
@@ -538,7 +537,7 @@
   function vueVerif() {
     const r = E.res, xs = retenues(), n = nbCartes(xs), total = E.lignes.length, v = valeur(xs);
     const pct = total ? Math.round(100 * (r.ok.length + r.doute.length + r.produits.length) / total) : 0;
-    /* 14/12/2026, Jérémie : « c'est pas très beau, faudrait une animation et montrer les cartes et scellés ».
+    /* 14/12/2026 : « c'est pas très beau, faudrait une animation et montrer les cartes et scellés ».
        Les cartes reconnues en images, les plus chères d'abord, posées une à une (sans dos de carte : « vraiment pas
        beau », 14/12) ; les scellés avec leur photo, triés par valeur, glissent ensuite. Animation jouée une seule fois, à l'arrivée sur l'écran. */
     const triees = xs.map(x => [x, valeurUn(x)]).sort((a, b) => b[1] - a[1]);

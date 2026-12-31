@@ -1,7 +1,7 @@
 /* CallIt! · Écrans Réglages et Langues. */
 'use strict';
 
-/* Réglages (06/12/2026, Jérémie : « très fade », « un peu fouillis ») : rangés par usage, chaque ligne avec son picto en couleur
+/* Réglages (06/12/2026 : « très fade », « un peu fouillis ») : rangés par usage, chaque ligne avec son picto en couleur
    (mêmes pastilles que « Mon profil » du menu). Plus de doublons : nombre de cartes et valeur (Mon profil), Mes préférés (Mon profil),
    Signaler, testeur et guides (menu ☰). On y vient par la roue de Mon profil : la flèche y ramène. */
 const RG = {
@@ -26,7 +26,7 @@ function viewSettings() {
   const cur = userCur(), curs = [...new Set(COUNTRIES.map(c => c[2]))], ctry = COUNTRY[S.country] || COUNTRY.FR;
   const seg = (act, list, on) => `<div class="face" role="group">${list.map(([k, l]) => `<button data-act="${act}" data-v="${k}" aria-pressed="${on(k)}">${l}</button>`).join('')}</div>`;
   const nbLangs = LANGS.length - S.excluded.length;
-  // 11/12/2026 : un seul affichage (Jérémie : « Je comprends même plus c'est quoi la différence entre les deux vues »)
+  // 11/12/2026 : un seul affichage (« Je comprends même plus c'est quoi la différence entre les deux vues »)
   const affichage = ''
     + rgRow(RG.moon, '#4b4f9e', 'Thème', '', seg('theme', [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], k => S.theme === k));
   const jeux = `<div class="rg-jeux">${myGamesPanel().replace(/^<div class="pad">|<\/div>$/g, '')}</div>`;

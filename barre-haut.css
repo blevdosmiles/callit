@@ -1,4 +1,4 @@
-/* Barre du haut sur ordinateur (28/12/2026, Jérémie) : le champ « Chercher » prend la place de l'onglet Recherche, le profil et le menu
+/* Barre du haut sur ordinateur (28/12/2026) : le champ « Chercher » prend la place de l'onglet Recherche, le profil et le menu
    n'ont plus de rond gris. De temps en temps, une vraie carte sort du champ (barre-haut.js). Au téléphone, rien ne change. */
 .bh-ch { display: none; }
 @media (min-width: 700px) {

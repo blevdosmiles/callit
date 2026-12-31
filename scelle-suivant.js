@@ -1,5 +1,5 @@
 'use strict';
-/* D'un scellé au suivant (26/12/2026, demande de Jérémie : « comme avec les cartes, pouvoir swiper gauche ou droite selon la liste dans laquelle
+/* D'un scellé au suivant (demande du 26/12/2026 : « comme avec les cartes, pouvoir swiper gauche ou droite selon la liste dans laquelle
    il se trouve »). Toucher un produit retient sa liste, dans son ordre : le bloc « Ça bouge en ce moment », la mosaïque ou la liste avec son tri
    et ses filtres. Sur la fiche, le rang suit le doigt : la boîte d'avant et celle d'après sont de chaque côté, sur la même nébuleuse.
    Ordinateur : glisser à la souris, toucher une voisine, ou les flèches du clavier. Ouvert sans liste : les produits de la même extension.
@@ -87,7 +87,7 @@
   }
   function bute(s) { const a = arreter(); ranger(0); if (calmMotion()) return; if ([...a.values()].some(v => !/matrix\(1, 0, 0, 1, 0, 0\)|none/.test(v.transform)) && g) { rejoindre(a); return; }
     for (const e of tous()) { const t = e.style.transform; e.animate([{ transform: t }, { transform: `translateX(${-s * 26}px) ${t}` }, { transform: t }], { duration: 380, easing: 'cubic-bezier(.2,.7,.4,1)' }); } }
-  /* Les cartes du set (Jérémie, 26/12/2026 : « faudrait mieux les retourner et remplacer avec les nouvelles ») : chacune se tourne à sa place,
+  /* Les cartes du set (26/12/2026 : « faudrait mieux les retourner et remplacer avec les nouvelles ») : chacune se tourne à sa place,
      l'ancienne devant, la nouvelle derrière ; son nom et son numéro tournent, son prix roule. Même set : la rangée reste telle quelle. */
   const TOUR = [{ transform: 'perspective(700px) rotateY(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: 'perspective(700px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(700px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: 'perspective(700px) rotateY(0)' }], TOUR_MS = 560;
   const chiffre = e => e && (e.dataset.cpt != null ? e.dataset.cpt : e.textContent), liens = b => [...b.children].map(a => a.getAttribute('href')).join();

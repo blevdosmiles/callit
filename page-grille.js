@@ -1,4 +1,4 @@
-/* CallIt! · Une photo par page de classeur (26/12/2026, idée de Jérémie) : trouver tout seul les cartes d'une page.
+/* CallIt! · Une photo par page de classeur (idée du 26/12/2026) : trouver tout seul les cartes d'une page.
    On cherche la grille (3 × 3, 2 × 2…) dont les bords de toutes les cartes suivent le mieux les contours de la photo : d'abord des
    rectangles droits partout dans l'image, puis les 4 coins de la page bougent un à un (photo prise de biais), puis chaque carte
    se cale seule dans sa pochette. Tout se fait dans le téléphone. */

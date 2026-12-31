@@ -1,4 +1,4 @@
-// CallIt! · Le nom lu dans le titre est juge de paix (25/12/2026, Jérémie : « Tu peux pas suggérer des cartes avec des noms différents »).
+// CallIt! · Le nom lu dans le titre est juge de paix (25/12/2026 : « Tu peux pas suggérer des cartes avec des noms différents »).
 // Textes vraiment lus sur trois pages de classeur ; le dessin, lui, montre d'autres cartes.
 // Usage : python3 -m http.server 8765 (racine du dépôt), puis node outils/test_scan_nom.mjs
 import { createRequire } from 'node:module';
@@ -37,7 +37,7 @@ const r = await page.evaluate(() => {
     vraiReptincel: matchScan('Reptincel 90\nÉvolution de : Salamèche').noms.map(x => x.n),
     numeros: ['130/094 ©', '1307094 >', '30/004', '188/13255', '2025 1307'].map(x => [...numerosLus(x)].join(' ')), index: (numerosIndex().get('130/94') || []).map(c => c.key),
     nomDans: [nomDans(C('en:me02:130'), 'ga: DracaufeuX (2'), nomDans(C('en:me02:130'), 'x\nÉvolution de : Reptincel')],
-    // Numéro lu en partie : élimination parmi les cartes du même nom (idée de Jérémie)
+    // Numéro lu en partie : élimination parmi les cartes du même nom
     bouts: (() => { const m = scanMorceaux(['08/088', '0 08/088', '7088'], [C('en:me03:085'), C('en:me03:116')]); return m.sure && m.sure.key; })(),
     unBout: (() => { const m = scanMorceaux(['2 104 4', '104'], [C('en:mep:069'), C('ja:M-P:104')]); return { sure: m.sure && m.sure.key, rang: [...m.rang.keys()].map(c => c.key) }; })(),
     egaux: (() => { const m = scanMorceaux(['005/088', '005/088'], [C('en:me03:005'), C('ja:M3:005')]); return m.sure && m.sure.key; })(),

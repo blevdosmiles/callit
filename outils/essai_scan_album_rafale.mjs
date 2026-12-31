@@ -1,5 +1,5 @@
 // CallIt! · « Scanner mon album » comme sur un téléphone lent, cartes passées vite (14/12/2026).
-// Classeur italien noté tout en « Français » sur le téléphone de Jérémie : ce banc reproduit la caméra qui enchaîne les cartes
+// Classeur italien noté tout en « Français » sur un vrai téléphone : ce banc reproduit la caméra qui enchaîne les cartes
 // pendant que le lecteur d'écriture se charge encore, avec le processeur ralenti (CPU=4 par défaut) et l'appli en français.
 // Usage : python3 -m http.server 8765 (racine du dépôt), puis node outils/essai_scan_album_rafale.mjs reponses.json
 // reponses.json : [{ file, key, lang }] (une seule session, dans l'ordre). PAUSE=ms entre deux cartes (1200 par défaut).

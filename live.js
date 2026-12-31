@@ -17,8 +17,8 @@
   for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
   L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
   const saveL = () => save('live', L);
-  /* Cartes vues (15/12/2026, Jérémie : « un historique de 14 jours par compte ») : [{key, lang, t}]
-     gardées 14 jours (les cartes en envie tant qu'elles y sont : le cœur = mes envies partout, son choix), rangées à part pour chaque compte connecté sur cet appareil. */
+  /* Cartes vues (15/12/2026 : « un historique de 14 jours par compte ») : [{key, lang, t}]
+     gardées 14 jours (les cartes en envie tant qu'elles y sont : le cœur = mes envies partout), rangées à part pour chaque compte connecté sur cet appareil. */
   const VU_JOURS = 14, VU_MAX = 60;
   const vuCle = () => 'liveRecent' + (typeof me !== 'undefined' && me && me.id ? ':' + me.id : '');
   const vuPropre = l => { const lim = Date.now() - VU_JOURS * 864e5; return (Array.isArray(l) ? l : []).filter(r => r && r.key && ((typeof wished === 'function' && wished(r.key)) || (r.t || 0) >= lim)).slice(0, VU_MAX); };
@@ -729,7 +729,7 @@
     await waitOcr(); ocrBusy = true;
     try {
       st.shot = { src, zone };
-      /* 30/11/2026 (retour de Jérémie : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
+      /* 30/11/2026 (retour : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
          dans la capture et on ne lit qu'elle, remise droite ; puis le dessin seul, et le texte seulement s'il ne suffit pas. */
       let lu = src, z = zone;
       if (!zone && !sealedMode()) { const u = await cardZoom(src); if (u) { lu = await loadImg(u); z = null; } }
@@ -847,7 +847,7 @@
      La version publique (CallIt! Pro) passera par un relais Supabase, clé rangée côté serveur. */
   const IA_FLAG = 'callit.liveIA', IA_KEY = 'callit.anthropicKey';
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-  /* Clé de l'appareil refusée (28/12/2026 : celle de Jérémie avait expiré, son analyse s'arrêtait là alors que son compte
+  /* Clé de l'appareil refusée (28/12/2026 : une clé avait expiré, l'analyse s'arrêtait là alors que le compte
      pouvait la faire) : mise de côté jusqu'au prochain chargement, l'appli passe par le compte. Elle n'est pas effacée. */
   let cleKo = null;
   const iaKey = v => { if (v !== undefined) { cleKo = null; return ls(IA_KEY, v); } const k = ls(IA_KEY); return k && k !== cleKo ? k : null; };
@@ -928,11 +928,11 @@
   // Modèle choisi : Rapide (Haiku, par défaut) ou Précis (Sonnet, environ 20 fois plus cher, lit mieux les cartes difficiles)
   // Expert (Opus, environ 40 fois Haiku) pour les cartes vraiment difficiles.
   const IA_MODEL_K = 'callit.iaModel', iaMod = () => ({ sonnet: 'sonnet', opus: 'opus' })[ls(IA_MODEL_K)] || '';
-  // Analyse complète : un seul mode pour tout le monde (choix de Jérémie, 15/12/2026), la lecture qui compte et mesure,
+  // Analyse complète : un seul mode pour tout le monde (choix du 15/12/2026), la lecture qui compte et mesure,
   // toujours avec le même modèle. Le choix Rapide / Précis / Expert ne règle plus que la lecture des cartes du Mode Live.
   let enAnalyse = 0;
   const iaModel = () => enAnalyse ? 'claude-sonnet-5-5' : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
-  const iaEffort = () => 'medium'; // effort normal partout (choix de Jérémie, 26/11) : l'IA prend le temps de bien regarder
+  const iaEffort = () => 'medium'; // effort normal partout (choix du 26/11) : l'IA prend le temps de bien regarder
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
   // Libellé du bouton de pré-gradation : on guide recto puis verso
@@ -1371,7 +1371,7 @@ ${IA_WRITE}`;
   function smallJpeg(url) {
     return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = ko; im.src = url; });
   }
-  /* Les photos d'une annonce, triées en une seule demande (23/12/2026, Jérémie : « faut qu'on reconnaisse si c'est le front, le back
+  /* Les photos d'une annonce, triées en une seule demande (23/12/2026 : « faut qu'on reconnaisse si c'est le front, le back
      et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
   // « montre » d'abord : chaque case est décrite avant d'être classée
   const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
@@ -1433,7 +1433,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     coins_niveau: { tres_leger: 8, leger: 7, effiloches: 6, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
-    /* Gros dégâts (20/12/2026, Jérémie : « on compte les défauts et on donne des notes en fonction », « inspire-toi le plus
+    /* Gros dégâts (20/12/2026 : « on compte les défauts et on donne des notes en fonction », « inspire-toi le plus
        possible des grilles ») : rien ne les demandait, une carte déchirée sans pli ni tache pouvait sortir trop haut.
        Grille PSA : PSA 1 = morceau manquant ou carte très décolorée ; PSA 1,5 exige une carte entière (ni grande déchirure,
        ni couche de papier arrachée, ni coin manquant) ; PSA 2 = usure évidente. CGC : Fair 1,5 = un défaut majeur (trou
@@ -1448,7 +1448,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Une tache nette compte toujours. */
   const DOUTE_RE = /vérifier|confirmer|possible|peut-être|semble|check|maybe|possibl|verific|prüfen/i, TACHE_RE = /tache|marque|salet|spot|stain|mark|macchi|mancha|fleck/i;
   const tacheDouteuse = j => S2(j && j.taches) === 'legere' && (Array.isArray(j.defauts) ? j.defauts : []).some(d => typeof d === 'string' && TACHE_RE.test(d) && DOUTE_RE.test(d));
-  /* Un seul point blanc minuscule sur toute la face, coins et bords réunis (30/12/2026, Jérémie : « y a des PSA 10 avec des points blancs ») :
+  /* Un seul point blanc minuscule sur toute la face, coins et bords réunis (30/12/2026 : « y a des PSA 10 avec des points blancs ») :
      le 10 reste possible, avant 9 au plus. Rend le critère touché ('coins' ou 'bords'), sinon ''. */
   const pointSeul = z => { const l = ['coins', 'bords'].flatMap(k => Object.values(z && z[k] && typeof z[k] === 'object' ? z[k] : {}).map(x => [k, S2(x)])).filter(x => x[1] && x[1] !== 'net' && x[1] !== 'cache');
     return l.length === 1 && l[0][1] === (l[0][0] === 'coins' ? 'pointe' : 'un_point') ? l[0][0] : ''; };
@@ -1466,8 +1466,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     const ta = S2(j && j.taches);
     if (vote('taches') != null) t(vote('taches'), ta === 'legere' || ta === 'nette' ? 'taches' : '');
     else if ((ta === 'legere' && !tacheDouteuse(j)) || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
-    // Coins ET bords abîmés sur la même face (06/12/2026, Mew de Francesco : 4 coins blanchis et des bords blancs partout, 5 donné,
-    // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
+    // Coins ET bords abîmés sur la même face (06/12/2026, Mew blanchi : 4 coins blanchis et des bords blancs partout, 5 donné,
+    // « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
     const cc = vote('coins_niveau') != null ? vote('coins_niveau') : PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = vote('bords_niveau') != null ? vote('bords_niveau') : PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
     if (cc <= 5 && cb <= 5) t(Math.max(1, Math.min(cc, cb) - 1), cc <= cb ? 'coins_niveau' : 'bords_niveau');
     // Écriture ou encre (20/12/2026) : PSA ne plafonne pas, il note la carte puis ajoute « MK » ; sans mention, environ 2 notes de moins
@@ -1487,7 +1487,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     }
     j.plafond = { cap, k }; return j;
   }
-  /* Plusieurs lectures de la même face (15/12/2026, Jérémie : « on devrait toujours retomber sur les mêmes résultats à chaque
+  /* Plusieurs lectures de la même face (15/12/2026 : « on devrait toujours retomber sur les mêmes résultats à chaque
      scan »). Mesuré le 15/12 sur 5 photos lues 8 fois chacune sans rien changer : en Rapide, la même photo donne les coins
      « parfaits » ou « très léger défaut » au hasard, donc PSA 10 ou 8 selon l'essai (la grille n'a pas de 9). Une seule lecture
      ne peut pas être constante : l'IA ne lit jamais deux fois pareil, et aucun réglage ne l'y oblige.
@@ -1557,7 +1557,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Poussifeu, carte propre, sortait « plié » ou « rayé » une fois sur deux (PSA 3–4 ou 5–6 au lieu de 9–10). Plusieurs
      lectures n'y changent rien : la majorité disait « pli » sur un trait que le Précis dit 4 fois sur 4 ne pas en être un. */
   const traitsTries = () => iaModel() !== 'claude-haiku-5-5';
-  /* Lecture par zones (15/12/2026, Jérémie : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
+  /* Lecture par zones (15/12/2026 : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
      Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 à 6 blocs selon la taille de la photo) ; l'IA tranche
      chaque zone avec un code fermé, sans note, sans fourchette et sans texte à rédiger ; la note sort de la grille PSA et les
      textes des 5 langues viennent de l'appli. Mesuré le 15/12 sur 5 photos lues 3 fois : la même note 15 fois sur 15 (avec
@@ -1565,7 +1565,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      donnent encore des notes au hasard (Gengar 10, 4 puis 6) : le Rapide garde les lectures réunies ci-dessus.
      Essais : outils/essai_zones.mjs. */
   const zonesMode = () => iaModel() !== 'claude-haiku-5-5';
-  /* 20/12/2026 (Feunard V de Jérémie : coin bas droit arraché, papier à nu, écrit « légèrement arrondi, PSA 4 au plus ») : les
+  /* 20/12/2026 (Feunard V : coin bas droit arraché, papier à nu, écrit « légèrement arrondi, PSA 4 au plus ») : les
      comptes ne pouvaient pas descendre sous « arrondi » (4). Deux échelons de plus : arrondi_net (3) = pointe arrondie avec
      au moins 3 mm de carton à nu, ou 6 mm de carton à nu ; abime (2) = coin que la lecture cite comme abîmé (couche
      arrachée, morceau manquant, coin plié ou écrasé à plat). 4 mm de carton à nu sans arrondi : « arrondi » (4). */
@@ -1601,11 +1601,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     coin: ['coin', 'corner', 'angolo', 'esquina', 'Ecke'],
   };
   const Z_LG = ['fr', 'en', 'it', 'es', 'de'];
-  /* L'IA compte et mesure, elle ne choisit plus un mot (Jérémie, 15/12/2026 : « est-ce qu'on devrait pas plutôt lui demander
+  /* L'IA compte et mesure, elle ne choisit plus un mot (15/12/2026 : « est-ce qu'on devrait pas plutôt lui demander
      combien il compte de points blancs ? […] faut donner des échelles pour pas qu'il y ait de place à l'interprétation »).
-     Mesuré le même jour sur 7 faces lues 3 fois : le verso du Mew de Francesco donne 6, 3, 4, 4, 15 et 10 points blancs par
+     Mesuré le même jour sur 7 faces lues 3 fois : le verso du Mew blanchi donne 6, 3, 4, 4, 15 et 10 points blancs par
      morceau de bord aux 3 lectures et 25 à 31 mm de blanc continu, là où les mots donnaient « points nets » ou « usure »
-     (PSA 7 ou 3). Chaque défaut de surface compté est donné avec sa position (Jérémie : « on peut lui dire d'identifier ce
+     (PSA 7 ou 3). Chaque défaut de surface compté est donné avec sa position (« on peut lui dire d'identifier ce
      qu'il compte ») : c'est son repère sur la photo, et le Mew en toploader ne sort plus 3, 0 puis 2 rayures mais aucune aux
      3 lectures. Le texte ci-dessous est celui qui a été mesuré : ne pas le retoucher sans remesurer en ligne.
      31/12/2026, une même carte pliée notée 4 ou 6 : photographiée de face, il ne reste du pli qu'un trait de 3 mm dans la bordure.
@@ -1642,7 +1642,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     ['hg', 'hd', 'bg', 'bd'].forEach(k => { const mm = num(c.coins_blanc_mm[k]); z.coins[k] = mm < 0 ? 'cache' : abi.includes(k) ? 'abime' : (arr.includes(k) && mm >= 3) || mm >= 6 ? 'arrondi_net' : arr.includes(k) || mm >= 4 ? 'arrondi' : mm <= 0 ? 'net' : mm <= 0.3 ? 'pointe' : mm <= 1 ? 'blanchi' : mm <= 2 ? 'blanc_net' : mm <= 3 ? 'effiloche' : 'arrondi_debut'; });
     let T = 0, S = 0;
     Object.keys(Z_OU).filter(k => k.length > 2).forEach(k => { const n = num(c.bords_points[k]), mm = num(cont[k]); if (n < 0 || mm < 0) { z.bords[k] = 'cache'; return; } T += n; S += mm; z.bords[k] = mm >= 2 ? 'usure' : ecl.includes(k) ? 'eclats' : n <= 0 ? 'net' : n === 1 ? 'un_point' : n <= 5 ? 'points' : 'points_nets'; });
-    /* Place du défaut le long de chaque morceau de bord (15/12/2026, Jérémie : « entourer le défaut, bien centré sur le cercle »,
+    /* Place du défaut le long de chaque morceau de bord (15/12/2026 : « entourer le défaut, bien centré sur le cercle »,
        puis « elle peut pas cartographier chacune des pièces ? »). Chaque morceau est envoyé en 5 cases numérotées, séparées par
        un blanc, rien n'est dessiné sur la carte ; l'IA donne la case. Essais du même jour : un % demandé à l'IA était faux (Munch :
        10 % au lieu de 55 %), des cases dessinées SUR l'image changeaient les comptes ; les cases séparées donnent la même case
@@ -1671,7 +1671,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       .filter(([, p]) => ici(p)).map(([code, p]) => [code, Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     return z;
   }
-  /* Blanc déjà imprimé (23/12/2026, Dracaufeu 103/100 de Jérémie : « j'ai l'impression que le blanc est sur la page de base »).
+  /* Blanc déjà imprimé (23/12/2026, Dracaufeu 103/100 : « j'ai l'impression que le blanc est sur la page de base »).
      Sa bordure jaune passe au blanc en haut et en bas des deux côtés, sur toutes les cartes de ce set : « trait blanc continu »
      tombait sur cette impression. Calcul simple sur l'image officielle, sans IA : le long de chaque bord, là où l'officielle est
      blanche alors que le reste de sa bordure est en couleur, un blanc compté sur la photo n'est pas un défaut.
@@ -1736,7 +1736,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const bv = fit(planche([{ t: 'GAUCHE, haut', c: cases(cut(card, 0, 0, t, H / 2, kv), true) }, { t: 'GAUCHE, bas', c: cases(cut(card, 0, H / 2, t, H / 2, kv), true) }, { t: 'DROIT, haut', c: cases(cut(card, W - t, 0, t, H / 2, kv), true) }, { t: 'DROIT, bas', c: cases(cut(card, W - t, H / 2, t, H / 2, kv), true) }], 4), 1568);
     const bh = fit(planche([{ t: 'BORD DU HAUT', c: cases(cut(card, 0, 0, W, t, kh), false) }, { t: 'BORD DU BAS', c: cases(cut(card, 0, H - t, W, t, kh), false) }], 1), 1568);
     /* La surface. Photo d'environ 1 000 px de large : 2 moitiés agrandies montrent déjà chaque pixel. Photo plus grande
-       (Jérémie, 15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de
+       (15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de
        1 100 px de large, 6 au-delà de 2 000, pour que l'image envoyée (1 568 px au plus) ne perde pas de détail. */
     const cols = W > 1100 ? 2 : 1, rows = W > 2000 ? 3 : 2, NC = ['gauche', 'droite'], NR = rows === 3 ? ['haut', 'milieu', 'bas'] : ['haut', 'bas'], surface = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -1776,11 +1776,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const v = Object.values(o || {}).map(x => M[S2(x)]).filter(Boolean); if (!v.length) return 10;
     const m = Math.min(...v); return m >= 10 ? 10 : Math.max(1, m - (m >= 8 && v.filter(x => x < 10).length >= 3 ? 1 : 0));
   }
-  /* Bords : pas de saut de 4 points pour un seul mot (15/12/2026, verso du Mew de Francesco lu 6 fois : toujours les 4 coins
+  /* Bords : pas de saut de 4 points pour un seul mot (15/12/2026, verso du Mew blanchi lu 6 fois : toujours les 4 coins
      blanchis et des points blancs nets sur 4 morceaux, mais le bord du haut dit « points nets » ou « usure » selon la lecture,
      donc 7 ou 3). Règles fixes : du blanc continu sur un seul morceau = 4 (3 dès deux morceaux) ; des points nets ou pire sur
      3 morceaux ou plus = 5 au plus ; et, avec des bords à 5 ou moins, les 4 coins tous touchés coûtent 1 point de plus.
-     Ce Mew sort alors 3 ou 4 (Jérémie : « j'aurais dit 4 », puis « 3 c'est très bien »). */
+     Ce Mew sort alors 3 ou 4 (« j'aurais dit 4 », puis « 3 c'est très bien »). */
   function zonesBords(z) {
     const v = Object.values(z.bords || {}).map(x => Z_BORDS[S2(x)]).filter(Boolean); let cb = zonesGroupe(z.bords, Z_BORDS);
     if (cb === 3 && v.filter(x => x <= 3).length === 1) cb = 4;
@@ -1794,7 +1794,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (!z || typeof z !== 'object' || !z.coins || typeof z.coins !== 'object' || !z.bords || typeof z.bords !== 'object') return null;
     if (z.visible === false) return { visible: false };
     const li = Math.max(0, Z_LG.indexOf(typeof UI === 'string' ? UI : 'fr')), [bx, by, bw, bh] = box, maj = s => s.charAt(0).toUpperCase() + s.slice(1);
-    /* 21/12/2026 (Jérémie, Ectoplasma DP : « 7 à 8 avec 7 défauts ?! », puis « oui corrige ») : PSA 8 = un très léger blanc sur
+    /* 21/12/2026 (Ectoplasma DP : « 7 à 8 avec 7 défauts ?! », puis « oui corrige ») : PSA 8 = un très léger blanc sur
        UN OU DEUX coins ; « plusieurs coins » = 7. Trois coins touchés ou plus, même par un point minuscule, avec des points blancs
        sur les bords de la même face : 7 au plus (avant : 8). */
     const cb = z.caps && isFinite(+z.caps.bords) ? +z.caps.bords : zonesBords(z), nct = Object.values(z.coins || {}).map(x => Z_COINS[S2(x)]).filter(x => x && x < 10).length;
@@ -1881,12 +1881,12 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
      nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
   // La face lue par zones : null si la réponse n'a pas la forme attendue (la lecture habituelle prend alors le relais)
-  /* Plusieurs photos de la même face (15/12/2026, Jérémie : « dans l'idéal une personne est censée fournir plusieurs photos
+  /* Plusieurs photos de la même face (15/12/2026 : « dans l'idéal une personne est censée fournir plusieurs photos
      pour une vraie analyse »). Chaque photo est comptée seule, avec la même demande, puis les comptes sont réunis par une
      règle fixe : ce qui est vu sur une photo existe (un pli ne se voit souvent que sous une lumière de côté), donc on garde
      le pire de chaque zone. Deux défauts de surface à moins de 10 % l'un de l'autre sont le même défaut : on garde le plus
      grand. Une zone cachée sur une photo (-1) prend la valeur d'une photo où elle se voit.
-     Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
+     Mesuré sur un vrai Aquali plié : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
   /* Les plis de plusieurs photos (31/12/2026, Lugia plié : 2 plis, 6 comptés). Un long pli est pointé tantôt en haut, tantôt au
      milieu : sa place est donc mesurée d'un trait à l'autre (zonesEcart). Sans les deux bouts, c'est le même pli si les deux
      longueurs mises bout à bout peuvent se toucher. Sur UNE photo, deux plis écrits sont deux plis. D'une photo à l'autre, chaque
@@ -1929,7 +1929,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus,
   // et la carte avec les zooms posés à leur place (zooms.js) : 2 au plus
-  /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, Jérémie sur le Tortank : « un œil humain verrait
+  /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, le Tortank : « un œil humain verrait
      toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
      faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
      trois réponses possibles par morceau. Mesuré avec ce texte sur 8 photos lues 3 fois : 47 morceaux sur 48 identiques, Tortank
@@ -2155,7 +2155,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   function traitsAppliquer(j, L, res) {
     if (!res || !j || typeof j !== 'object') return null;
     const { t, cats } = res, lang = (typeof UI === 'string' && TRAIT_TXT.pli[UI]) ? UI : 'fr', vus = { pli: [], rayure: [] };
-    // Règles fixes (Jérémie, 13/12/2026 : « un pli a une forme régulière ou du moins continue », puis « c'est un poil ») : un
+    // Règles fixes (13/12/2026 : « un pli a une forme régulière ou du moins continue », puis « c'est un poil ») : un
     // « pli » qui ondule, ou court et loin de tout bord, d'après les mesures du programme, compte comme un cheveu ou un poil
     for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (c.cat === 'pli' && tr && CallItTraits.pliPossible && !CallItTraits.pliPossible(tr)) c.cat = 'cheveu'; if (tr && vus[c.cat]) vus[c.cat].push(tr); }
     const place = tr => ({ x: L[0] + tr.x * (L[3] - L[0]) / 100, y: L[4] + tr.y * (L[7] - L[4]) / 100, taille: Math.max(2, tr.l * (L[3] - L[0]) / 200) });
@@ -2291,7 +2291,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const cz = sim ? cornerCrops(sim, 0, 0, sim.naturalWidth || sim.width, sim.naturalHeight || sim.height) : null;
     return cz ? { q, sim, carte: st, cz } : null;
   }
-  /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », Jérémie, 01/12/2026) partait
+  /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », 01/12/2026) partait
      réduite à 1 400 px, carte comprise : ses coins n'étaient pas plus nets que sur la première photo et l'IA n'en tirait rien.
      Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
      la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
@@ -2744,7 +2744,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
       else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
-      // Offres d'une carte du lot (30/11/2026, demande de Jérémie) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
+      // Offres d'une carte du lot (demande du 30/11/2026) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
       else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
       else if (a === 'lotdel') { st.lot.items.splice(+v, 1); st.lotCmp = null; draw(); }
       else if (a === 'lotcmp' && st.lot) { const it = st.lot.items[+v]; if (it) { st.lotCmp = +v; draw(); lotCrop(it).then(u => { it.crop = u; draw(); const el = root && root.querySelector('#lvlotcmp'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).catch(() => {}); } }

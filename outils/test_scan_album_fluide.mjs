@@ -1,4 +1,4 @@
-// CallIt! · « Scanner mon album » plus fluide (09/12/2026, retours de Jérémie) :
+// CallIt! · « Scanner mon album » plus fluide (retours du 09/12/2026) :
 //  1. « Commencer le scan » repart d'une session vide ; « Reprendre la session d'avant » garde les cartes ;
 //  2. une carte au même dessin dans plusieurs sets (M2a, M1S, MC…) prend le set des cartes déjà sûres de la session ;
 //  3. le code tapé à la main est trouvé sous toutes ses formes : « M2a 070 », « M2a070 », « M2A 070/193 », « 070/193 »,

@@ -5,12 +5,12 @@
    Au téléphone elle est entière en haut de l'accueil, des Réglages et de « Pourquoi c'est gratuit ? » ; dès qu'on défile et sur
    les autres écrans, elle se range en languette contre le bord (elle cachait les prix, 25/12/2026).
    Ce qui suit vaut toujours :
-   Petit bouton « Signaler un problème » toujours en bas à droite (Jérémie, 30/11/2026) : il ouvre la même fenêtre que Réglages.
-   Caché dans la bulle Android et pendant la fenêtre elle-même. Caché aussi là où il recouvrait un réglage (Jérémie, 07/12/2026) :
+   Petit bouton « Signaler un problème » toujours en bas à droite (30/11/2026) : il ouvre la même fenêtre que Réglages.
+   Caché dans la bulle Android et pendant la fenêtre elle-même. Caché aussi là où il recouvrait un réglage (07/12/2026) :
    Scanner (une carte, un album), Caler la carte, le centrage et le Live. « Signaler un problème » reste dans Réglages.
    Caché dans la salle 3D (11/12/2026) : il cachait des boutons de la salle, qui a déjà « Donner mon avis ».
    Caché sur « Annoncer mon live » (14/12/2026) : il recouvrait « Publier mon live ».
-   17/12/2026 (Jérémie : « toujours présente, on peut la laisser être déplacée ») : elle est sur tous les écrans et se déplace
+   17/12/2026 (« toujours présente, on peut la laisser être déplacée ») : elle est sur tous les écrans et se déplace
    au doigt. Lâchée, elle se range contre le bord le plus proche ; sa place est gardée sur l'appareil (callit.v1.fabPos). */
 (function signalerFlottant() {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'fb-fab'; b.dataset.act = 'feedback';
@@ -79,7 +79,7 @@ function shrinkShot(file) {
     im.src = u;
   });
 }
-/* « Envoyer ce scan à CallIt! » (30/11/2026, demandé par Jérémie) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
+/* « Envoyer ce scan à CallIt! » (30/11/2026, demandé) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
    la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
    reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
 const itVert = t => esc(t).replace(/CallIt!/g, '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>'); // « It! » toujours en vert
@@ -114,7 +114,7 @@ function openEnvoiScan() {
   });
   d.showModal();
 }
-/* Donner mon avis sur l'Analyse complète (28/11/2026, idée de Jérémie) : juste, trop sévère ou pas assez, et ce que l'IA
+/* Donner mon avis sur l'Analyse complète (idée du 28/11/2026) : juste, trop sévère ou pas assez, et ce que l'IA
    n'a pas vu alors que ça se voit sur la photo. Envoyé dans « retours » (kind « bug », texte commençant par « Avis analyse »),
    avec la photo de la face affichée et le résultat, pour corriger l'IA. */
 function ctrAvis() {

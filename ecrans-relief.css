@@ -184,7 +184,7 @@
 @media (prefers-reduced-motion: reduce) { .vx > *, .vx > * > *, .vx-cap > span, .vx-traits i::after, .vx-k .vx-reflet { animation-play-state: paused !important; animation-delay: calc(var(--d) * -.88) !important; } }
 .att-marque .call { color: #fff; }
 .att-acts { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
-/* À grader ? v2 (Jérémie : « le centrage, c'est recto ET verso ») : recto mesuré, la carte se retourne, verso mesuré */
+/* À grader ? v2 (« le centrage, c'est recto ET verso ») : recto mesuré, la carte se retourne, verso mesuré */
 .vx-grader { --d: 7.4s; }
 .vx-flip { left: 50%; top: 14px; width: 68px; height: 95px; margin-left: -66px; perspective: 500px; z-index: 2; animation-name: vx-k; }
 .vx-flip > span { position: absolute; inset: 0; margin: 0; left: 0; top: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform-style: preserve-3d; animation: var(--d) infinite both cubic-bezier(.5, 0, .3, 1); }
@@ -221,7 +221,7 @@
 @media (min-width: 900px) { .vx-traits-c { translate: 0 22px; } }
 
 /* ---------- Audit des animations (13/12/2026) ----------
-   Règle de Jérémie : une carte n'apparaît jamais en fondu ni en transparence, elle se retourne ; et seulement des
+   Règle : une carte n'apparaît jamais en fondu ni en transparence, elle se retourne ; et seulement des
    déplacements et des fondus (transform, opacity), qui restent fluides pendant que l'appli calcule. */
 .vr-c { transform: perspective(600px) translateX(var(--x)) translateY(0) rotate(var(--r)) scale(1) rotateY(0deg); }
 @keyframes vr-entre { from { transform: perspective(600px) translateX(0) translateY(18px) rotate(0deg) scale(.9) rotateY(90deg); } }
@@ -250,11 +250,11 @@
 @keyframes att-neb { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(-61.5%) translateY(-2%); } }
 
 /* Types de carte : un réglage, pas une action. Plus petits et sans fond, pour que seuls « Prendre une photo » et
-   « Choisir dans la galerie » aient l'air de boutons (16/12/2026, Jérémie). */
+   « Choisir dans la galerie » aient l'air de boutons (16/12/2026). */
 .chips.ctr-types .chip { height: 30px; padding: 0 11px; font-weight: 500; background: transparent; border-color: var(--line); color: var(--text2); }
 .chips.ctr-types .chip.on { background: transparent; border-color: var(--ink); box-shadow: inset 0 0 0 .5px var(--ink); color: var(--ink); font-weight: 600; }
 /* Les deux actions de la page : de vrais boutons (angles un peu arrondis, plus hauts), pas des pastilles comme les choix
-   Recto / Verso et les types de carte (16/12/2026, Jérémie). */
+   Recto / Verso et les types de carte (16/12/2026). */
 .ctr-actions .btn { height: 44px; padding: 0 14px; border-radius: 11px; gap: 8px; }
 /* « C'est bien elle ? » : la question est seule à l'écran, la photo prise à côté de la carte proposée */
 .ctr-qui .mc-row { align-items: center; }
@@ -262,7 +262,7 @@
 .ctr-qui-q > span { font-weight: 600; }
 @media (min-width: 900px) { .ctr-qui { max-width: 560px; } }
 
-/* Trait en cours de réglage (16/12/2026, Jérémie : « le faire apparaître différemment ») : il garde sa couleur (blanc = bord,
+/* Trait en cours de réglage (16/12/2026 : « le faire apparaître différemment ») : il garde sa couleur (blanc = bord,
    vert = cadre) mais devient plein et fin. Pas de clignotement
    (il cacherait le bord une fois sur deux) ni de jaune (invisible sur la bordure jaune des cartes Pokémon). */
 #ctrwrap .ctr-line { transition: opacity .15s; }
@@ -280,11 +280,11 @@
 .ctr-qui-grand .ctr-qui-q { justify-content: center; }
 
 /* Carte des petites scènes : jamais le cadre blanc ni la pastille de langue des images « d'une autre langue »
-   (16/12/2026, Jérémie : « l'image est mal découpée ») : la carte remplit toute sa place. */
-.vx-k .cimg, body[data-face="galerie"] .vx-k .cimg { padding: 0; background: none; } /* la marge de 4 px des images de la face Collection (styles.css) passait devant : carte plus petite que sa place, traits du centrage posés 4 px en dehors (29/12/2026, Jérémie) */
+   (16/12/2026 : « l'image est mal découpée ») : la carte remplit toute sa place. */
+.vx-k .cimg, body[data-face="galerie"] .vx-k .cimg { padding: 0; background: none; } /* la marge de 4 px des images de la face Collection (styles.css) passait devant : carte plus petite que sa place, traits du centrage posés 4 px en dehors (29/12/2026) */
 .vx-k .cimg .fallback { display: none; }
 
-/* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026, Jérémie :
+/* Angles de la carte des petites scènes : ceux d'une vraie carte (3 mm sur 63), pas plus arrondis (16/12/2026 :
    « pourquoi tu coupes les angles de la carte ? ») */
 .vx-k, .vx-k .cimg, .vx-k .cimg img { border-radius: 4.8% / 3.4%; }
 

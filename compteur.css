@@ -26,7 +26,7 @@
 .cp-s .cimg { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 3px; background: none; }
 .cp-s .cimg img { object-fit: cover; border-radius: 3px; }
 .cp-s .cimg .ph, .cp-s .cimg .badge { display: none; }
-/* Carte manquante : son image pâlie, comme dans « Les cartes » (11/12, Jérémie : « on devrait pas les voir ? ») */
+/* Carte manquante : son image pâlie, comme dans « Les cartes » (11/12 : « on devrait pas les voir ? ») */
 .cp-s:not(.on) .cimg img { filter: grayscale(1); opacity: .4; }
 /* Caméo manquant : les pointillés passent au-dessus de l'image pâlie, sinon on ne le distingue plus */
 .cp-s.cam:not(.on)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 4px; pointer-events: none; border: 1.5px dashed rgba(0,0,0,.5); }

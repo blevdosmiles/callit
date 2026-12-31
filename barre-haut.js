@@ -105,7 +105,7 @@
   }
 
   // Chaque lettre dans son propre morceau, exactement où elle était : à la suite l'une de l'autre, elles perdaient les écarts réglés
-  // par la police et le texte se décalait (28/12/2026, Jérémie)
+  // par la police et le texte se décalait (28/12/2026)
   function separe(texte) {
     const n = texte.firstChild, x0 = texte.getBoundingClientRect(), g = document.createRange(), l = []; let i = 0;
     for (const c of n.data) { g.setStart(n, i); g.setEnd(n, i += c.length); l.push([c, g.getBoundingClientRect().left - x0.left]); }

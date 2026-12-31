@@ -81,7 +81,7 @@ const estRGB = c => rar(c) === 'RGB Rare';
 const NUM_LET = /^[a-z]{1,4}\d{1,3}[a-z]?(\/[a-z]{0,4}\d{1,3})?$/;
 const sansZeroLet = x => x.toLowerCase().replace(/([a-z])0+(?=\d)/g, '$1');
 const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return a === sansZeroLet(c.numN) && (!b || b.replace(/\D/g, '') === totN(c)); };
-// Nom et numéro écrits comme sur Cardmarket ou dans une annonce (30/12/2026, Jérémie) : « Dracaufeu n°4/102 », « #4 », « (4/102) »,
+// Nom et numéro écrits comme sur Cardmarket ou dans une annonce (30/12/2026) : « Dracaufeu n°4/102 », « #4 », « (4/102) »,
 // « 4 / 102 », « Dracaufeu, 4/102 » → « Dracaufeu 4/102 »
 const numTape = s => s.replace(/(^|\s)(?:n\s?[°º]|n[or]\.|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').replace(/(\d)\s*\/\s*(?=[a-z]{0,4}\d)/gi, '$1/').replace(/\s*[,;(\[]\s*(?=(?:n\s?[°º]|#)?\s*[a-z]{0,4}\d{1,3}(?:\D|$))/gi, ' ').replace(/(\d)[)\]]/g, '$1').replace(/(^|\s)(?:n\s?[°º]|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').trim();
 /* Le code imprimé des autres jeux (31/12/2026, revue des parcours : « OP01-001 » ou « ALIN-EN042 » ne trouvaient rien) : avec ou sans tiret ni
@@ -197,7 +197,7 @@ function searchCards(params) {
 let CAMEOS = null, cameosLoading = null;
 const loadCameos = () => cameosLoading || (cameosLoading = fetch('data/cameos.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => (CAMEOS = d || { d: {} })));
 const cameoCount = dex => CAMEOS ? ((CAMEOS.d[dex] || []).filter(k => BYKEY.get(k)).length) : 0;
-/* Caméo trop évident (17/12/2026, Jérémie sur « Tu avais remarqué Léviator ? » posé sur « Lien Spirituel Léviator » : « un peu
+/* Caméo trop évident (17/12/2026, « Tu avais remarqué Léviator ? » posé sur « Lien Spirituel Léviator » : « un peu
    obvious ») : le Pokémon est dans le nom de la carte, dans une des langues à alphabet latin (Lien Spirituel X, Méga-X-ex,
    Fossile …, Poupée Ronflex…), ou c'est sa propre carte (même n° de Pokédex, autre forme). Ces cartes restent dans la liste
    (recherche, compteur), mais Découvrir et le quiz ne les présentent plus comme un Pokémon « à remarquer ». */

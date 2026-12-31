@@ -19,7 +19,7 @@
   const chemin = a => (a.getAttribute('href') || '').split('?')[0];
   const memeSorte = (a, b, row) => a.tagName === b.tagName && a.dataset.act === b.dataset.act && (!row.matches('.chips') || chemin(a) === chemin(b));
   const DOUX = 'cubic-bezier(.2,.8,.2,1)', LENT = 'cubic-bezier(.45,.05,.25,1)';
-  // Une carte qui se tourne : elle part et arrive en douceur (24/12/2026, Jérémie : « trop brusque » à 260 ms)
+  // Une carte qui se tourne : elle part et arrive en douceur (24/12/2026 : « trop brusque » à 260 ms)
   const TOUR = [{ transform: 'perspective(900px) rotateY(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: 'perspective(900px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(900px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: 'perspective(900px) rotateY(0)' }], TOUR_MS = 640, SUITE_MS = 45;
   /* Une rangée qui défile reste où elle est (25/12/2026) : l'écran est redessiné à chaque choix, elle repartait du début et le bouton
      touché sortait de l'écran. Sa place est notée quand elle défile, puis rendue à la rangée qui la remplace avant que rien ne soit peint.
@@ -90,7 +90,7 @@
     const fin = () => { if (enCours === moi) enCours = null; g.remove(); vers.classList.remove('og-attend'); row.classList.remove('og-row'); };
     a.onfinish = fin; a.oncancel = fin;
   }
-  // Le contenu change sur place (24/12/2026, Jérémie n'aime pas le glissement) : rien ne part sur le côté. Les cartes visibles se
+  // Le contenu change sur place (24/12/2026, plus de glissement) : rien ne part sur le côté. Les cartes visibles se
   // retournent à leur place, de l'ancienne vers la nouvelle, et les nouvelles lignes remontent de 14 px l'une après l'autre (même règle sur la fiche). Une image pas encore arrivée garde
   // l'ancienne carte devant elle (0,9 s au plus) : on ne voit jamais de case vide.
   const MAX = 24;
@@ -110,7 +110,7 @@
   const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, .barre-ordi, script, dialog')) l.push(el); return l; };
   const ecart = (avant, apres) => (Math.abs(avant - apres) < 200 ? avant - apres : 0);
   const blocDe = el => { const app = document.getElementById('app'); while (el && el.parentElement !== app) el = el.parentElement; return el; };
-  /* Seul ce qui change bouge (25/12/2026, Jérémie : « un effet un peu inutile sur eBay etc »). Dans « Vendre », toucher une langue faisait
+  /* Seul ce qui change bouge (25/12/2026 : « un effet un peu inutile sur eBay etc »). Dans « Vendre », toucher une langue faisait
      remonter « Sur : eBay… », « Je vends en… » et « Continuer », où rien n'avait changé. On note donc avant l'appui ce que montre chaque
      morceau (textes, images, à défaut dessin) et sa place. Pareil au même endroit : il reste immobile. Pareil mais poussé par ce qui est
      apparu ou parti au-dessus : il glisse jusqu'à sa nouvelle place. Nouveau : il remonte, ou se découvre derrière ce qui lui laisse la place. */
@@ -322,7 +322,7 @@
       });
     }
   }
-  // Ma collection, « Ranger par » (24/12/2026, Jérémie : « une sorte de clignotement ») : ce sont les mêmes cartes, rangées autrement.
+  // Ma collection, « Ranger par » (24/12/2026 : « une sorte de clignotement ») : ce sont les mêmes cartes, rangées autrement.
   // Chacune glisse de son ancienne place à la nouvelle, avec son image déjà affichée (une image recréée reste vide un instant) ; les
   // titres des groupes laissent la place aux suivants. Une carte qui vient de plus loin que l'écran entre par son bord.
   const RANGE_MS = 560, corps = () => document.querySelector('#app #ce-body');
@@ -370,13 +370,13 @@
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
   /* Ma collection (25/12/2026) : la valeur, puis la ligne du jeu, du dossier et du total. L'écran est redessiné à chaque choix ; ce qui n'a pas
-     changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (Jérémie : « un peu clignotant »). */
-  /* Une seule durée et une seule courbe pour tout ce qui bouge ensemble (Jérémie, 26/12/2026 : « des petits à-coups », « un petit ralenti ») : avec des
+     changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (« un peu clignotant »). */
+  /* Une seule durée et une seule courbe pour tout ce qui bouge ensemble (26/12/2026 : « des petits à-coups », « un petit ralenti ») : avec des
      durées de 340, 400, 480 et 560 ms, chaque morceau s'arrêtait à son tour, et la longue fin de courbe se voyait comme un ralenti. */
   const PASSE_MS = 480, FLUIDE = 'cubic-bezier(.4,0,.5,1)', FLUIDE_INV = 'cubic-bezier(.5,0,.6,1)';
   const LIGNE_MS = PASSE_MS, LIGNE = '#app .pad.ce-ligne' /* la ligne de l'écran, pas celles du bloc « Chez un même vendeur », dont les boutons traversaient la rangée en quittant Mes envies (29/12/2026) */, VALEURS = ['#app .ce-big', '#app #ce-chg', '#app #ce-pv'];
   const net = el => { const c = el.cloneNode(true); c.querySelectorAll('.og-rg').forEach(x => x.remove()); c.querySelectorAll('.og-r').forEach(x => x.replaceWith(...x.childNodes)); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); return c; };
-  // Le « rideau » (choix de Jérémie, 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
+  // Le « rideau » (choix du 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
   const TEXTE_MS = PASSE_MS;
   function rideau(n, g) {
     const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: TEXTE_MS, easing: FLUIDE, fill: 'both' };
@@ -496,7 +496,7 @@
     }
     return faites;
   }
-  /* D'un onglet de Ma collection à l'autre (25/12/2026). Règles de Jérémie : la vague est pour une valeur qui change, jamais pour un écran entier ;
+  /* D'un onglet de Ma collection à l'autre (25/12/2026). Règles : la vague est pour une valeur qui change, jamais pour un écran entier ;
      quand l'affichage change, les éléments se réorganisent. Chaque bloc a une place avant et une place après : ce qui reste glisse, ce qui part se
      replie, ce qui arrive s'ouvre, tous ensemble et sans jamais se recouvrir. Une image qu'on suit ne devient pas une autre en route : la même carte
      voyage, les autres se tournent à leur place. Vers « Mes classeurs », le classeur s'ouvre, les cartes s'y posent, il se referme. */

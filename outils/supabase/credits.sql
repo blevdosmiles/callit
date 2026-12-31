@@ -1,4 +1,4 @@
--- Crédits de scan et parrainage de CallIt! (choix de Jérémie du 29/11/2026)
+-- Crédits de scan et parrainage de CallIt! (choix du 29/11/2026)
 -- À coller dans Supabase → SQL Editor → Run, APRÈS ia_testeurs.sql et ia_gratuit.sql. On peut le relancer sans risque.
 --
 -- Un seul solde pour toute l'IA :

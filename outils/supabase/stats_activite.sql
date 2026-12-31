@@ -1,4 +1,4 @@
--- 29/11/2026 : « Activité des visiteurs » sur #/stats (demandé par Jérémie après ses posts Facebook).
+-- 29/11/2026 : « Activité des visiteurs » sur #/stats (demandé après des posts Facebook).
 -- Analyses complètes et lectures de carte faites par les AUTRES comptes (les comptes de public.stats_admins sont retirés),
 -- aujourd'hui (heure de Paris) et en tout, et les nouveaux comptes. Seulement des nombres, jamais qui.
 -- Les dépenses sont dans public.credits_journal (credits.sql) : rien n'y est noté avant le 29/11/2026 vers 17 h 40 (Paris).

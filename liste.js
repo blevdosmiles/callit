@@ -1,4 +1,4 @@
-/* CallIt! · Liste de cadeaux (26/12/2026, idée de Jérémie : « une sorte de wishlist qu'on pourrait envoyer quand les gens cherchent des cadeaux à nous faire »).
+/* CallIt! · Liste de cadeaux (idée du 26/12/2026 : « une sorte de wishlist qu'on pourrait envoyer quand les gens cherchent des cadeaux à nous faire »).
    - Mes envies : « Partager » ouvre un panneau sur place. Le lien envoie le dossier ouvert, ses Pokémon préférés et les illustrateurs qu'il suit.
      Figurines et peluches ne sont proposées aux proches que s'il les a cochées : un cadeau qui ne plaît pas déçoit tout le monde.
    - #/liste/<code> (callitcards.com/liste-<code>) : la page des proches, sans compte. La date et le budget sont demandés une fois, en haut, et trient tout.
@@ -170,7 +170,7 @@
   const langSite = () => ({ fr: 'fr', befr: 'fr', it: 'it', es: 'es', de: 'de', at: 'de', ch: 'de' }[siteEbay()] || 'en');
   const court = l => String(l || '').slice(0, 2);
   const MOTS = { etb: { fr: 'protection ETB Pokémon', en: 'acrylic case ETB Pokémon', de: 'Acryl Schutz ETB Pokémon', it: 'protezione ETB Pokémon', es: 'protector ETB Pokémon' },
-    // Pas de carton (Jérémie, 28/12/2026 : « c'est très laid ») : des boîtes aimantées, gainées et doublées, d'une marque connue
+    // Pas de carton (28/12/2026 : « c'est très laid ») : des boîtes aimantées, gainées et doublées, d'une marque connue
     boite: Object.fromEntries(['fr', 'en', 'de', 'it', 'es'].map(l => [l, 'Ultimate Guard Sidewinder 100'])), coffre: Object.fromEntries(['fr', 'en', 'de', 'it', 'es'].map(l => [l, 'Ultimate Guard Arkhive 800'])), peluche: { fr: 'peluche Pokémon', en: 'Pokémon plush', de: 'Pokémon Plüsch', it: 'peluche Pokémon', es: 'peluche Pokémon' } };
   const scelle = k => (SEALED && k.startsWith('sealed:') ? SEALED.byId.get(+k.slice(7)) : null), objet = k => (k.startsWith('objet:') ? k.split(':') : null);
   const par = k => (P.par2[k] ? F('Offert par {0}', P.par2[k]) : F('Déjà pris')), prenom = () => load('listePrenom', '') || '';
@@ -317,7 +317,7 @@
     if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
   }
   // Les cartes proposées : celles qu'on a gardées, puis les plus proches du budget d'après leur cote. Elles s'affichent tout de suite, le prix
-  // eBay les rejoint (Jérémie, 28/12/2026 : « le chargement des cartes est toujours très long »). Pour un même choix (onglet, budget, délai,
+  // eBay les rejoint (28/12/2026 : « le chargement des cartes est toujours très long »). Pour un même choix (onglet, budget, délai,
   // « D'autres cartes »), ce sont toujours les mêmes : une carte affichée ne change jamais toute seule. Sans annonce ou trop chère, elle
   // laisse sa place au choix suivant.
   const gardees = () => load('listeGardees', {})[P.code] || [];

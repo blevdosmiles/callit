@@ -1,4 +1,4 @@
-/* CallIt! · Couverture de classeur en pixel art (12/12/2026, idée de Jérémie : « le joueur choisit la grille, la palette,
+/* CallIt! · Couverture de classeur en pixel art (idée du 12/12/2026 : « le joueur choisit la grille, la palette,
    et après il peut zoomer dedans »).
    - Grille 16×20, 24×30, 32×40, 48×60 ou 64×80 (la forme de la couverture) ; changer de grille garde le dessin (agrandi ou réduit).
    - Palettes au choix (Classique, Énergies, Pastel, Rétro, Néon) + une couleur à soi. Outils simplifiés (son retour du 12/12) :
@@ -14,9 +14,9 @@
    Le dessin est gardé sur l'appareil, à part des classeurs (la salle 3D réécrit la liste des classeurs sans connaître
    ce champ) : clé callit-classeurs-dessins[-jeu], { <id du classeur>: { w, h, cols: [couleurs], p: 'cases' } },
    chaque case = un caractère (0 = vide, 1-9a-z = n° de couleur dans cols).
-   13/12/2026 (Jérémie : « on avait dit qu'on laissait aussi la possibilité de rajouter une photo ») : une photo telle quelle
+   13/12/2026 (« on avait dit qu'on laissait aussi la possibilité de rajouter une photo ») : une photo telle quelle
    peut faire la couverture ; le pixel art se dessine par-dessus (case vide = la photo).
-   23/12/2026 (Jérémie : « le dessin reste par-dessus, il faudrait donner plus de liberté ») : jusqu'à 6 photos (classeurs-photos.js),
+   23/12/2026 (« le dessin reste par-dessus, il faudrait donner plus de liberté ») : jusqu'à 6 photos (classeurs-photos.js),
    champs photos, disp ('libre' ou le n° de la disposition) et pos (le dessin 'devant', 'derriere' ou 'masque'). L'ancien champ
    photo (une seule, 480×600) est encore lu. */
 (function () {

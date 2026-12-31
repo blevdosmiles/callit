@@ -1,12 +1,12 @@
-// Mails d'invitation des testeurs (29/11/2026, demande de Jérémie : « envoyer l'invitation direct au testeur, dans sa langue »).
+// Mails d'invitation des testeurs (demande du 29/11/2026 : « envoyer l'invitation direct au testeur, dans sa langue »).
 // Envoyés par Brevo (domaine callitcards.com déjà authentifié), depuis request@callitcards.com, dans la langue de l'appli
 // au moment de l'inscription (fr, en, it, es, de ; sinon anglais). Clé : secret BREVO_API_KEY du Worker (jamais dans le dépôt).
 //
 // Quand :
 //  - iPhone : tout de suite, avec le lien public TestFlight (30/12/2026 : le test est ouvert à tous depuis le 10/12) ;
 //  - Android, MODE 'liste' (aujourd'hui) : dès que la demande est cochée « ajoute » dans Supabase, c'est-à-dire une fois
-//    l'adresse ajoutée à la liste Google Play. Avant, le lien Play affiche une erreur (vu avec le père de Jérémie le 29/11) ;
-//  - Android, MODE 'groupe' (après la fin des 14 jours du test fermé, si Jérémie bascule sur un groupe Google) : tout de suite,
+//    l'adresse ajoutée à la liste Google Play. Avant, le lien Play affiche une erreur (vu chez un testeur le 29/11) ;
+//  - Android, MODE 'groupe' (après la fin des 14 jours du test fermé, si on bascule sur un groupe Google) : tout de suite,
 //    avec le lien pour rejoindre le groupe.
 // Une seule fois par demande : colonne testeurs.invite_le, posée AVANT l'envoi (PATCH … invite_le=is.null : atomique).
 
@@ -16,7 +16,7 @@ const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 export const MODE = 'liste';
 // Au plus 50 mails automatiques par jour (06/12/2026), bien au-dessus d'une journée normale d'inscriptions.
 // Au-delà, les demandes restent dans la table et reçoivent leur mail le lendemain, les plus anciennes d'abord ;
-// Jérémie est prévenu sur son téléphone (cloudflare/alertes.js).
+// l'équipe est prévenue sur son téléphone (cloudflare/alertes.js).
 export const MAILS_PAR_JOUR = 50;
 // Lien d'inscription au TEST FERMÉ (« Alpha ») : seul ce test compte pour la règle Google des 12 testeurs × 14 jours.
 const LIEN_TEST = 'https://play.google.com/apps/testing/com.callitcards.app';
@@ -109,7 +109,7 @@ const T = {
 
 const f = (s, v) => s.replace('{0}', v);
 
-// Sujet et texte du mail (exporté pour les essais et pour montrer les textes à Jérémie)
+// Sujet et texte du mail (exporté pour les essais et pour relire les textes)
 export function mailTesteur(t, mode = MODE, recu = false) {
   const L = T[t.langue] || T.en, sig = 'Jérémie, CallIt!';
   // « Bien reçu » : Android pas encore ajouté à la liste Play (ex. la nuit), pour qu'il n'attende pas sans nouvelles
