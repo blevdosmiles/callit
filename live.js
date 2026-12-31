@@ -1984,7 +1984,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      lecture a dit « rayure ». Seulement les traits dont la lecture a donné les deux bouts. Le pli est entouré au même endroit sur
      les deux faces : il garde un seul numéro. l : [{ face, j, L }] ; renvoie la même liste, avec un nouveau j pour une face qui
      change (la réponse d'origine reste telle quelle : une nouvelle photo de l'autre face refait la comparaison). */
-  const DEUX_MM = 2, DEUX_DEG = 20, DEUX = new WeakMap(); // écart permis entre les deux traits, en mm et en degrés
+  const DEUX_MM = 2.5, DEUX = new WeakMap(); // écart permis entre les deux traits (25 traits lus deux fois sur la même photo : 21 à moins de 1 mm)
   function deuxFaces(l) {
     const R = (l || []).find(x => x && x.face === 'recto'), V = (l || []).find(x => x && x.face === 'verso'); if (!R || !V || !R.j || !V.j) return l;
     const L = String(R.L) + '|' + String(V.L); let d = DEUX.get(R.j);
@@ -1997,13 +1997,15 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const q = j.visible === false ? null : j.zones_lues, c = q && q.comptes, b = q && q.box; if (!c || !Array.isArray(b) || !Array.isArray(L) || L.length !== 8 || !(L[3] > L[0] && L[7] > L[4])) return [];
     const mm = p => { const [x, y] = carteMm(L, [b[0] + p[0] * b[2] / 100, b[1] + p[1] * b[3] / 100]); return [face === 'verso' ? 63 - x : x, y]; };
     return ['plis', 'rayures', 'vues'].flatMap(k => (Array.isArray(c[k]) ? c[k] : []).filter(d => d && Array.isArray(d.bouts) && (k !== 'plis' || +d.mm > 0)).map(d => {
-      const t = d.bouts.map(mm), [a, z] = t; return { face, d, pli: k === 'plis', t, m: [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], long: Math.hypot(z[0] - a[0], z[1] - a[1]), dir: Math.atan2(z[1] - a[1], z[0] - a[0]) * 180 / Math.PI };
+      const t = d.bouts.map(mm), [a, z] = t; return { face, d, pli: k === 'plis', t, m: [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], long: Math.hypot(z[0] - a[0], z[1] - a[1]) };
     }));
   }
   function deuxCompare(R, V) {
     const B = deuxTraits(V), G = []; // G : un groupe de traits par pli
     deuxTraits(R).forEach(s => B.forEach(t => {
-      const [court, l] = s.long <= t.long ? [s, t] : [t, s], a = Math.abs(s.dir - t.dir) % 180; if (versTrait(court.m, l.t).d > DEUX_MM || Math.min(a, 180 - a) > DEUX_DEG) return;
+      // Au même endroit : le milieu du plus court est sur l'autre trait, et ses deux bouts sur la même ligne
+      const [court, l] = s.long <= t.long ? [s, t] : [t, s], [a, z] = l.t, ligne = p => Math.abs((z[0] - a[0]) * (p[1] - a[1]) - (z[1] - a[1]) * (p[0] - a[0])) / (l.long || 1);
+      if (Math.max(versTrait(court.m, l.t).d, ...court.t.map(ligne)) > DEUX_MM) return;
       const g = G.filter(x => x.includes(s) || x.includes(t)); g.forEach(x => G.splice(G.indexOf(x), 1)); G.push([...new Set([s, t, ...g.flat()])]);
     }));
     return [R, V].map(F => {
