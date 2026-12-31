@@ -155,9 +155,9 @@
   const ASIAT_RE = /\b(?:japan\w*|japon\w*|jap|jpn?|giapp\w*|korea\w*|coree\w*|coreana?|kor|chin(?:a|ese|ois|oise|esisch|o)|cinese|thai\w*|indones\w*|taiw\w*)\b|[\u{1f1ef}][\u{1f1f5}]/u;
   // Promos japonaises : « 020/M-P », « #272/S-P », « XY-P PROMO #68 »
   const PROMO_JA = /(?:^|\D)0*(\d{1,3})\s*\/\s*(s8a|[a-z]{1,3}t?)-?\s?p\b/, SERIE_JA = /\b(m|sv|sm|s|xy|bw|l|dpt|dp|pcg|adv)-p\b/;
-  /* Rééditions d'une vieille carte, avec son ancien numéro : [les mots du titre, tous les sets de l'anniversaire, ceux des rééditions] */
-  const ANNIV = [[/\b30[\s°º.ᵉ]*(?:e|eme|th|ans|jahre?|anni|anos|an+iv\w*|c)\b|\bme ?5[.,]5\b/, ['30th', '30th-c', 'M6a', 'MF'], ['30th-c']],
-    [/celebra|gran festa|\b25[\s°º.ᵉ]*(?:e|eme|th|ans|jahre?|anni|anos|an+iv\w*)\b/, ['cel25', 'cel25cc', 'S8a', 'S8a-P'], ['cel25cc', 'S8a-P']]];
+  /* Rééditions d'une vieille carte, avec son ancien numéro : [les mots du titre, tous les sets de l'anniversaire, ceux des rééditions, l'année] */
+  const ANNIV = [[/\b30[\s°º.ᵉ]*(?:e|eme|th|ans|jahre?|anni|anos|an+iv\w*|c)\b|\bme ?5[.,]5\b/, ['30th', '30th-c', 'M6a', 'MF'], ['30th-c'], '2026'],
+    [/celebra|gran festa|\b25[\s°º.ᵉ]*(?:e|eme|th|ans|jahre?|anni|anos|an+iv\w*)\b/, ['cel25', 'cel25cc', 'S8a', 'S8a-P'], ['cel25cc', 'S8a-P'], '2021']];
   const REIMPR = /classic collection|collection classique|klassische (?:sammlung|kollektion)|coleccion clasica|collezione classica|\breprint|\breedition|\breimpres/;
   const nomEn = c => norm((c.n && (c.n.en || c.n.fr)) || '').replace(/[^a-z0-9]+/g, ' ').trim();
   const promoDe = c => /promo/i.test((c.set.name && c.set.name.en) || '') || /-P$/.test(c.set.id);
@@ -171,8 +171,9 @@
     // Le nom : complet dans le titre (4, le plus long d'abord), le bon Pokémon (3), nom inconnu de la base (1, -6 si le titre nomme un Pokémon sans écrire le code du set), pas lu (0), un autre Pokémon (-8)
     const vus = new Map(), nom = c => {
       if (vus.has(c)) return vus.get(c);
-      const n = c.n || {}, plat = k => norm(k).replace(/[^a-z0-9]+/g, ' ').trim(), lat = ['en', 'fr', 'de', 'es', 'it', 'pt', 'es-mx'].filter(k => n[k]).map(k => plat(n[k])).filter(k => k.length >= 3 && !BANAL.test(k));
-      const l = Math.max(0, ...lat.concat(lat.length ? [] : [plat(cardName(c)), plat(n.id || '')]).map(k => (k.length >= 3 && mots.includes(' ' + k + ' ') ? k.length : 0)));
+      const n = c.n || {}, plat = k => norm(k).replace(/[^a-z0-9]+/g, ' ').trim(), lu = k => k.length >= 3 && mots.includes(' ' + k + ' '), lat = ['en', 'fr', 'de', 'es', 'it', 'pt', 'es-mx'].map(k => n[k]).filter(k => k && plat(k).length >= 3 && !BANAL.test(plat(k)));
+      const duo = k => { const p = norm(k).split(/ ?& ?| (?:et|and|und|y|e) /); return p.length > 1 && p.every(x => lu(plat(x).replace(/ gx$/, ''))); }; // « Giratina et Carchacrok GX » : les deux noms, dans un ordre ou dans l'autre
+      const l = Math.max(0, ...(lat.length ? lat : [cardName(c), !c.dex && nomLocal(c, 'en') || '', n.id || '']).map(k => (lu(plat(k)) || duo(k) ? plat(k).length : 0)));
       const v = l ? 4 + l / 100 : dexs.has(c.dex) || Object.values(n).some(k => k.length > 1 && ASIE.test(k) && t.includes(norm(k))) ? 3 : dexs.size ? (c.dex || lat.length ? -8 : codeJa(c) ? 1 : -6) : c.dex || lat.length ? 0 : 1;
       vus.set(c, v); return v;
     };
@@ -209,8 +210,8 @@
       const tous = Object.values(l[0] ? l[0].n || {} : {}).map(norm).join(' ');
       doute = n0 < 1 ? 'num' : (exact || (!ecrit.length || ecrit.includes(chiffre(l[0]))) && !QUALIF.some(re => re.test(t) && !re.test(tous))) && langue(l[0]) > -1 && !q.some(c => c !== q[0] && loin(c, q[0])) ? '' : 'multi';
     }
-    // Réédition anniversaire : la même carte dans son set, jamais l'ancienne
-    if (an && l[0] && !((num(l[0]) || exact) && (an[1].includes(l[0].set.id) || promoDe(l[0])))) {
+    // Réédition anniversaire : la même carte dans son set, jamais l'ancienne (« Pikachu 039/128 Celebrations », de 2026, n'est pas une ancienne)
+    if (an && l[0] && !((num(l[0]) || exact) && (an[1].includes(l[0].set.id) || promoDe(l[0]))) && !(num(l[0]) && an[3] && String(l[0].set.date || '') >= an[3])) {
       const o = l[0], ou = aNum ? an[2] : an[1], r = CARDS.filter(c => ou.includes(c.set.id) && (c.dex ? c.dex === o.dex && nom(c) >= 3 && (nomEn(c) ? !aNum || nomEn(c) === nomEn(o) : true) : nomEn(c) && nomEn(c) === nomEn(o)));
       const v = r.filter(c => (c.set.reg === 'ja') === asie), w = rang(v.length ? v : r), d = aNum ? [] : w.filter(c => ecrit.includes(chiffre(c))), q = d.length ? d : w;
       doute = aNum && doute === 'num' ? 'num' : q.length && doute !== 'nom' && langue(q[0]) > -1 && (aNum || d.length || !ecrit.length) && !q.some(c => c !== q[0] && loin(c, q[0])) ? '' : 'multi'; l = [...new Set([...q, ...l])];

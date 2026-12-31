@@ -20,7 +20,8 @@ const TITRES = { // titre d'annonce → « numéro set » de la première carte 
 // « Dracaufeu 4/102 30 ans » prenait le prix de l'original, un Pikachu japonais commun celui d'une promo, « Luffy Leader » 3 673 €)
 const ANNONCES = {
   pkm: [['Dracaufeu 4/102 holo Set de Base', 'base1:4'], ['Dracaufeu 4/102 30 ans holo', '30th-c'], ['Pikachu 024/098 S12 japonais', 'S12:024'], ['Pikachu promo 020/M-P japonais', 'M-P:020'], ['Pikachu holo japonais', '?'], ['Dracaufeu 58/102', '?'],
-    ['Lot 10 cartes Pokémon Dracaufeu 4/102', '?'], ['Topps Pokémon Pikachu 1999', '?'], ['Mewtwo 10/102 1ère édition', 'base1:10']],
+    ['Lot 10 cartes Pokémon Dracaufeu 4/102', '?'], ['Topps Pokémon Pikachu 1999', '?'], ['Mewtwo 10/102 1ère édition', 'base1:10'],
+    ['Giratina et Carchacrok GX 112/150 chinoise', 'CSM2bC:112'], ['Pikachu 039/128 Celebrations Promo Holo 70 HP 17/30', '30th:039']],
   op: [['One Piece Monkey D. Luffy Leader 4 eme anniversaire français', '?'], ['Luffy OP05-119 SEC', 'OP-05:OP05-119']], lor: [["Lorcana Elsa Esprit de l'hiver 42/204", 'lor:1:42'], ['Lorcana Robin des Bois', '?']],
   mtg: [['Shivan Dragon 4th Edition NM', '4ed:220'], ['Dragon shivân', '?'], ['Black Lotus', '?']], ygo: [['Soldat Dragon Sombre aux Yeux Rouges RAR-BROL-FR094', 'BROL-EN094']],
 };
