@@ -108,9 +108,9 @@
       for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) for (let i = (y * w + x) * 4, k = 0; k < 3; k++, n++) s += Math.abs(a[i + k] - b[i + k]); return s / n;
     }
     /* Toutes les images d'une demande : la carte entière, les planches (coins, bords debout, bords couchés), puis les blocs de la surface.
-       o : { im, m, W, H (taille rendue), larg, cote, cols, rows, vue (taille de la carte entière), temoin, zooms, signes } */
+       o : { im, m, W, H (taille rendue), larg, cote, cols, vue (taille de la carte entière), temoin, zooms, signes } */
     async function planches(o) {
-      const { W, H, cote, cols, rows } = o, base = await rendre(await pixels(o.im), o.m, W, H); let carte = image(base, W, H);
+      const { W, H, cote, cols } = o, base = await rendre(await pixels(o.im), o.m, W, H); let carte = image(base, W, H);
       const ecart = o.temoin ? memeCarte(carte, o.temoin) : 0; if (ecart > SEUIL) return { ecart };
       if (o.zooms.length) carte = image(await poser(base, W, H, o.larg, o.zooms), W, H);
       // Une planche : des morceaux de la carte, tous de la même taille, chacun avec son nom au-dessus, dessinés d'un coup à leur taille finale
@@ -131,11 +131,11 @@
       L.push(planche([debout('GAUCHE, haut', 0, 0), debout('GAUCHE, bas', 0, H / 2), debout('DROIT, haut', W - t, 0), debout('DROIT, bas', W - t, H / 2)], 4)); await souffle();
       L.push(planche([couche('BORD DU HAUT', 0), couche('BORD DU BAS', H - t)], 1)); await souffle();
       // Les blocs de la surface : copiés tels quels, au pixel près
-      const w = cols > 1 ? Math.min(cote, Math.round(W * 0.55)) : W, h = Math.min(cote, Math.round(H * (rows > 2 ? 0.38 : 0.55))), blocs = [];
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-        const x = c ? W - w : 0, y = Math.round((H - h) * r / (rows - 1)), b = toile(w, h); dessin(b).drawImage(carte, -x, -y); L.push(b); blocs.push([x / W * 100, y / H * 100, w / W * 100, h / H * 100]); await souffle();
+      const w = cols > 1 ? Math.min(cote, Math.round(W * 0.55)) : W, h = Math.min(cote, Math.round(H * 0.55)), blocs = [];
+      for (const y of [0, H - h]) for (let c = 0; c < cols; c++) {
+        const x = c ? W - w : 0, b = toile(w, h); dessin(b).drawImage(carte, -x, -y); L.push(b); blocs.push([x / W * 100, y / H * 100, w / W * 100, h / H * 100]); await souffle();
       }
-      let images; for (const q of [blocs.length > 4 ? 0.88 : 0.92, 0.8, 0.7, 0.55, 0.4]) { images = []; for (const c of L) { images.push(await jpeg(c, q)); await souffle(); } if (images.reduce((a, u) => a + u.length, 0) <= o.signes) break; } // photo très bruitée : un peu plus compressée
+      let images; for (const q of [0.92, 0.8, 0.7, 0.55, 0.4]) { images = []; for (const c of L) { images.push(await jpeg(c, q)); await souffle(); } if (images.reduce((a, u) => a + u.length, 0) <= o.signes) break; } // photo très bruitée : un peu plus compressée
       return { images, blocs, taille: [w, h], ecart };
     }
     // La carte à plat, seule
@@ -212,7 +212,7 @@
   }
 
   /* im : la carte à plat (image ou canvas), L : ses contours. o.url : son adresse, pour retrouver la photo d'origine ; o.zooms :
-     [{ url, h, box }], des zooms à poser dessus (zooms.js). Renvoie { images, box (le cadre, en % de l'image à plat), cols, rows, blocs, taille }. */
+     [{ url, h, box }], des zooms à poser dessus (zooms.js). Renvoie { images, box (le cadre, en % de l'image à plat), cols, blocs, taille }. */
   function planches(im, L, o = {}) {
     return aSonTour(async F => {
       const [W0, H0] = taille(im), C = { x: 0, y: 0, w: W0, h: H0 };
@@ -224,18 +224,19 @@
       })); Z.sort((a, b) => a.e - b.e);
       return avec(o.url, im, async (S, autre) => {
         /* La surface. Photo d'environ 1 000 px de large : 2 moitiés agrandies montrent déjà chaque pixel. Photo plus grande
-           (15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de 1 100 px de large, 6
-           au-delà de 2 000, pour que l'image envoyée (1 568 px au plus) ne perde pas de détail. */
-        const e = Math.max(1, S.e, ...Z.map(z => z.e)), cols = C.w * e > 1100 ? 2 : 1, rows = C.w * e > 2000 ? 3 : 2;
-        const k = Math.min(2 * e, COTE / Math.max(C.w * (cols > 1 ? 0.55 : 1), C.h * (rows > 2 ? 0.38 : 0.55))), w = Math.round(C.w * k), h = Math.round(C.h * k), v = Math.min(e, COTE / Math.max(C.w, C.h)); // k, v : pixels rendus pour 1 pixel à plat
+           (15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de 1 100 px de large.
+           Pas plus : essayée en 6 blocs (31/12/2026, photo de 12 Mpx), la carte perdait un vrai petit pli, lu 0 fois sur 5 au lieu de
+           12 sur 19 avec 4 blocs. */
+        const e = Math.max(1, S.e, ...Z.map(z => z.e)), cols = C.w * e > 1100 ? 2 : 1;
+        const k = Math.min(2 * e, COTE / Math.max(C.w * (cols > 1 ? 0.55 : 1), C.h * 0.55)), w = Math.round(C.w * k), h = Math.round(C.h * k), v = Math.min(e, COTE / Math.max(C.w, C.h)); // k, v : pixels rendus pour 1 pixel à plat
         const r = await calcul(F, async aCote => {
           const zooms = []; for (const z of Z) {
             const m = fois(z.M, ech(C.w / w, C.h / h, C.x + C.w / w / 2, C.y + C.h / h / 2)), [a, b] = taille(z.im), R = await region(z.im, z.de, [[0, 0], [a, b]], k / z.e, aCote), px = p => (X0 - C.x + p / 100 * wc) * w / C.w, py = p => (Y0 - C.y + p / 100 * hc) * h / C.h, [x, y, l, n] = z.box;
             zooms.push({ im: R.im, m: fois(R.m, m), ech: z.e * R.k / k, zone: [px(x - 2), py(y - 2), px(x + l + 2), py(y + n + 2)] });
           }
-          return { ...await vue(S, C, w, h, aCote), W: w, H: h, larg: wc * w / C.w, cote: COTE, cols, rows, vue: [C.w * v, C.h * v], temoin: autre ? temoin(im, C) : null, zooms, signes: SIGNES };
+          return { ...await vue(S, C, w, h, aCote), W: w, H: h, larg: wc * w / C.w, cote: COTE, cols, vue: [C.w * v, C.h * v], temoin: autre ? temoin(im, C) : null, zooms, signes: SIGNES };
         });
-        return { ...r, cols, rows, box: [C.x / W0 * 100, C.y / H0 * 100, C.w / W0 * 100, C.h / H0 * 100] };
+        return { ...r, cols, box: [C.x / W0 * 100, C.y / H0 * 100, C.w / W0 * 100, C.h / H0 * 100] };
       });
     });
   }

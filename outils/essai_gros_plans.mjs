@@ -104,8 +104,8 @@ const [a, b] = await Promise.all([ouvrir(), ouvrir(() => { Object.defineProperty
 // Les deux pages rendent les mêmes images : la 2e est relue dans la 1re
 const page = await b.evaluate(() => ({ images: window.__fin.images })), memes = await a.evaluate(async p => window.__e.pareil(window.__fin, p), page);
 const ok = m => m.ecart < 0.15 && m.vues >= 5, dit = JSON.stringify;
-cas.push(['grande photo : 6 blocs, chaque croix à sa place (0,15 % près), sur la carte à plat comme sur les gros plans (' + dit([r.plat, r.fin]) + ')', ok(r.plat) && ok(r.fin) && r.fin.blocs === 6 && r.plat.blocs === 4]);
-cas.push([`traits très fins : ${r.plat.traits} % du contraste sur la carte à plat, ${r.fin.traits} % sur les gros plans${r.alerteFin ? ', ALERTE ' + r.alerteFin : ''}`, r.fin.traits > 60 && r.fin.traits > 2 * r.plat.traits && !r.alerteFin]);
+cas.push(['grande photo : 4 blocs, chaque croix à sa place (0,15 % près), sur la carte à plat comme sur les gros plans (' + dit([r.plat, r.fin]) + ')', ok(r.plat) && ok(r.fin) && r.fin.blocs === 4 && r.plat.blocs === 4]);
+cas.push([`traits très fins : ${r.plat.traits} % du contraste sur la carte à plat, ${r.fin.traits} % sur les gros plans${r.alerteFin ? ', ALERTE ' + r.alerteFin : ''}`, r.fin.traits > 60 && r.fin.traits > 1.5 * r.plat.traits && !r.alerteFin]);
 cas.push(['photo tournée d\'un quart de tour par l\'appli : mêmes images (écart ' + r.tourneeEcart + ' ; ' + dit(r.tournee) + ')', ok(r.tournee) && r.tournee.traits > 60 && r.tourneeEcart < 3]);
 cas.push(['fichier disparu : la photo gardée par l\'appli sert à sa place (' + dit(r.disparu) + ')', ok(r.disparu) && r.disparu.traits > 60]);
 cas.push([`photo d'une autre carte, ou carte à l'envers : écartée, les gros plans viennent de la carte à plat (écarts ${r.autre} et ${r.envers})`, r.autre === 0 && r.envers === 0 && r.alerteAutre === 1]);

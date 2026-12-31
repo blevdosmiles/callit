@@ -1576,7 +1576,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      lectures n'y changent rien : la majorité disait « pli » sur un trait que le Précis dit 4 fois sur 4 ne pas en être un. */
   const traitsTries = () => iaModel() !== 'claude-haiku-5-5';
   /* Lecture par zones (15/12/2026 : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
-     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 à 6 blocs selon la taille de la photo) ; l'IA tranche
+     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 blocs selon la taille de la photo) ; l'IA tranche
      chaque zone avec un code fermé, sans note, sans fourchette et sans texte à rédiger ; la note sort de la grille PSA et les
      textes des 5 langues viennent de l'appli. Mesuré le 15/12 sur 5 photos lues 3 fois : la même note 15 fois sur 15 (avec
      l'ancienne demande, 1 point d'écart), réponse 3 fois plus courte, environ 35 % moins cher. En Rapide, ces mêmes questions
@@ -1728,7 +1728,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
   // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus :
   // gros-plans.js les fait depuis la photo d'origine. o : { url : adresse de im, zooms : à poser dessus }
   async function zonesPlanches(im, L, o) {
-    const p = await CallItGrosPlans.planches(im, L, o), [url, ...l] = p.images, NC = ['gauche', 'droite'], NR = p.rows > 2 ? ['haut', 'milieu', 'bas'] : ['haut', 'bas'];
+    const p = await CallItGrosPlans.planches(im, L, o), [url, ...l] = p.images, NC = ['gauche', 'droite'], NR = ['haut', 'bas'];
     const textes = ['Planche des 4 coins, agrandis :', 'Planche des bords gauche et droit, agrandis, en 4 moitiés :', 'Planche des bords du haut et du bas, agrandis :',
       ...p.blocs.map((_, i) => p.cols > 1 ? `Bloc ${i + 1}, ${NR[i >> 1]} ${NC[i % 2]} de la carte, agrandi :` : `Bloc ${i + 1}, moitié ${i ? 'basse' : 'haute'} de la carte, agrandie :`)];
     return { url, box: p.box, extra: l.flatMap((u, i) => [{ type: 'text', text: textes[i] }, jpegBlock(u)]), nb: p.blocs.length, taille: p.taille, blocs: p.blocs }; // tous les blocs ont la même taille
