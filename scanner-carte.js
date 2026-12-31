@@ -18,7 +18,6 @@
   const SC = { busy: '', files: {}, det: [], recal: '', aCaler: {} };
   let NUM = 0;
   const imgOf = f => f === CTR.side ? CTR.img : (CTR.faces[f] || {}).img;
-  const lu = f => { const i = imgOf(f), r = i && (CTR.iaAll || {})[i]; return !!(r && r.j && !r.err && r.j.visible !== false); };
   const R = () => window.CallItRedresse || {};
   const tel = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   const souffle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
@@ -28,9 +27,12 @@
   /* ---------- Nouvelle carte ---------- */
   function neuf(key) {
     if (typeof ctrRepart === 'function') ctrRepart();
-    CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || '';
-    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; SC.suite = ''; SC.ajoutee = ''; SC.choix = false; SC.lectP = null; SC.lueCle = ''; SC.luFichier = null; CTR.scan = false;
+    CTR.key = key || ''; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; SC.fixe = key || ''; CTR.scan = false;
   }
+  // Les photos de la carte d'avant s'oublient aussi quand une analyse gardée s'ouvre (31/12/2026) : « Ajouter l'arrière » les reprenait
+  document.addEventListener('callit-ctr-repart', () => {
+    SC.files = {}; SC.det = []; SC.busy = ''; SC.recal = ''; SC.aCaler = {}; SC.cle = false; SC.sans = false; SC.autre = false; SC.lireApres = null; SC.dosVu = null; SC.suite = ''; SC.ajoutee = ''; SC.choix = false; SC.lectP = null; SC.lueCle = ''; SC.luFichier = null; SC.fixe = '';
+  });
 
   /* ---------- La carte, validée dès le recto ---------- */
   // Jérémie, 30/11/2026 : « on peut juste faire valider la carte quand on fait le recto ». La lecture gratuite (runScan) part
@@ -586,8 +588,8 @@
   const trie = l => [...l.filter(x => x.type === 'lampe'), ...l.filter(x => x.type !== 'lampe')];
   const ids = (o, f) => trie(o[f]).map(x => x.id).join('-');
   // Toutes les faces photographiées ont leur analyse (on arrive du résultat, par « Analyse poussée »)
-  const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || lu(f));
-  function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!lu(f) || ids(o, f) !== idsLus(f))); }
+  const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || ctrLue(f));
+  function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!ctrLue(f) || ids(o, f) !== idsLus(f))); }
   // La carte : reconnue sur la photo du recto (lecture gratuite, sur l'appareil), sauf si elle est déjà connue (fiche de la carte).
   // Sûre : elle devient la carte de « Ma carte ». Pas sûre : « Ma carte » montre les cartes possibles, à toucher. Rien n'entre tout seul
   // dans la collection (14/12/2026, Jérémie : « pouvoir juste l'ajouter à la collection, sans faire le centrage ») : c'est le bouton « Ajouter ».
@@ -629,8 +631,10 @@
     for (let k = 0; k < 60; k++) { if (CTR.side === f && R().recaler()) { SC.aCaler[f] = false; if (SC.plusTard) SC.plusTard[f] = false; return true; } await new Promise(r => setTimeout(r, 25)); }
     return false;
   }
+  // Traits d'une face : validés, ou déjà lus par l'analyse que l'on refait (« Autre photo » de l'arrière : l'avant ne se redemande pas)
+  const valide = f => CTR.okd.has(imgOf(f)) || (SC.suite === 'analyse' && ctrLue(f));
   // Les traits de toutes les faces photographiées sont validés et l'analyse avait été demandée au Scanner : elle démarre
-  const suiteVient = () => SC.suite === 'analyse' && !!CTR.scan && FACES.every(f => !imgOf(f) || CTR.okd.has(imgOf(f)));
+  const suiteVient = () => SC.suite === 'analyse' && !!CTR.scan && FACES.every(f => !imgOf(f) || valide(f));
   function suiteAnalyse() {
     if (!suiteVient()) return false;
     SC.suite = ''; scanner(); return true;
@@ -653,7 +657,7 @@
     // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
     if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
-    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: '', pose: x.pose })); }); CallItLumiere.analyser(); return; }
+    if (FACES.every(f => !imgOf(f) || ctrLue(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: '', pose: x.pose })); }); CallItLumiere.analyser(); return; }
     // L'écran d'attente s'ouvre tout de suite, par-dessus (17/12/2026) : la préparation (photos sous la lampe) et le passage
     // à « Ma carte » se font derrière lui, sans rien de figé ni de page qui semble se recharger.
     const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -733,10 +737,6 @@
   /* ---------- Les étapes, et la prochaine chose à faire ---------- */
   function prochaine() {
     if (SC.recal) return T('Place le cadre sur les quatre coins de la carte, puis Valider.');
-    if (CTR.scan) {
-      const manque = FACES.find(f => imgOf(f) && !CTR.okd.has(imgOf(f)));
-      return manque ? T(manque === 'recto' ? 'Vérifie les traits de l’avant, puis Valider les contours.' : 'Vérifie les traits de l’arrière, puis Valider les contours.') : T('Centrage mesuré : partage-le ou lance l’analyse.');
-    }
     return ''; // écran des photos : les boutons suffisent (26/12/2026, Jérémie : « enlève ce texte inutile »), et rien ne se décale quand la phrase change
   }
   /* Trois étapes nommées au lieu du pourcentage (04/12/2026, centrage simplifié, maquette apercus/centrage-intuitif) :
@@ -813,7 +813,7 @@
     d.addEventListener('change', () => d.close()); // la photo est choisie : charger() prend la suite
     d.showModal();
   }
-  const sansDetail = () => !SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && lu(f));
+  const sansDetail = () => !SC.det.length && SC.busy !== 'det' && !FACES.some(f => imgOf(f) && ctrLue(f));
   // 26/12/2026 (Jérémie : la ligne prenait toute la largeur) : une option, donc un petit bouton à côté de « Ma collection » ; le toucher ouvre le choix des photos, puis la section des détails s'affiche
   const pousse = () => sansDetail() ? `<label class="scn-b soft scn-pousse">${PLUS}${T('Analyse poussée')}<input type="file" accept="image/*" multiple class="sr" data-scdet="1"${SC.busy ? ' disabled' : ''} aria-label="${esc(T('Ajouter des gros plans'))}"></label>` : '';
   function details() {
@@ -829,7 +829,7 @@
       <div class="scn-ths">${ths}${plus}${vides}</div></div>`;
   }
   // Carte déjà analysée + nouvelles photos de détails : le bouton du bas les analyse (voir bouton())
-  function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || lu(f)); }
+  function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || ctrLue(f)); }
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
   // 22/12/2026 (Jérémie) : « + » devant l'ajout, « Mesurer le centrage » devenu une règle + « Centrage » sur fond vert pâle (le simple contour semblait
   // inactif), et les deux boutons sur une seule ligne, d'où « Ma collection » (le nom complet reste lu par les lecteurs d'écran)
@@ -971,7 +971,9 @@
     SC.files[SC.recal] = i.files[0]; if (SC.recal === 'recto') SC.lireApres = i.files[0];
   }, true);
   function choisie(i) {
-    if (!i || !i.files || !i.files.length || route() !== 'scanner') return;
+    if (!i || !i.files || !i.files.length) return;
+    if (i.matches('[data-scautre]')) { const f = i.files[0]; i.value = ''; SC.ouvert = null; autrePhoto(f); return; }
+    if (route() !== 'scanner') return;
     if (i.dataset.scface) { const f = i.files[0]; i.value = ''; charger(i.dataset.scface, f); }
     else if (i.dataset.scdet) { const fs = [...i.files]; i.value = ''; ajouter(fs); }
   }
@@ -979,16 +981,25 @@
   // (la carte du recto vient d'être lue), le bouton touché n'est plus dans la page et son choix était perdu sans un mot
   // (Jérémie : « j'essaie d'ajouter le verso pendant que le scan cherche le recto, ça ne fonctionne pas »). On l'écoute lui-même.
   document.addEventListener('click', e => {
-    const i = e.target && e.target.matches && e.target.matches('input[type=file][data-scface], input[type=file][data-scdet]') ? e.target : null;
+    const i = e.target && e.target.matches && e.target.matches('input[type=file][data-scface], input[type=file][data-scdet], input[type=file][data-scautre]') ? e.target : null;
     if (!i) return; document.querySelectorAll('body > input[data-scgarde]').forEach(x => { if (x !== i) x.remove(); }); SC.ouvert = { i, t: Date.now() };
     if (i.scEcoute) return; i.scEcoute = true;
     i.addEventListener('change', () => { if (!i.isConnected) choisie(i); });
   }, true);
+  /* « Autre photo » sous une analyse : elle se prend au Scanner, comme toutes les autres. La carte est connue : le cadre et les traits
+     suivent, puis l'analyse repart. Pas encore connue, ou photo refusée : on reste au Scanner, avec ses boutons. */
+  async function autrePhoto(file) {
+    const f = CTR.side, arrive = new Promise(ok => { addEventListener('hashchange', ok, { once: true }); setTimeout(ok, 400); });
+    location.hash = '#/scanner' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); await arrive;
+    await charger(f, file);
+    if (f === 'verso' && SC.aCaler.verso && route() === 'scanner') await mesurer('verso');
+    if (route() !== 'scanner') SC.suite = 'analyse';
+  }
   // Et le bouton touché reprend sa place dans l'écran redessiné, tant que sa fenêtre peut être ouverte (3 min)
   function remet() {
     const o = SC.ouvert; if (!o) return;
     if (Date.now() - o.t > 18e4) { SC.ouvert = null; return; }
-    if (o.i.isConnected || route() !== 'scanner') return;
+    if (o.i.isConnected || route() !== 'scanner' || o.i.matches('[data-scautre]')) return;
     const k = o.i.dataset.scface ? 'scface' : 'scdet', cap = o.i.hasAttribute('capture');
     const n = [...document.querySelectorAll(`input[type=file][data-${k}]`)].find(x => x.dataset[k] === o.i.dataset[k] && x.hasAttribute('capture') === cap);
     o.i.disabled = false;
@@ -1210,13 +1221,18 @@
       if (SC.recal && !(R().ouvert && R().ouvert())) { if (CTR.img) CTR.okd.add(CTR.img); SC.recal = ''; SC.direct = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return true; }
       // « Analyser la carte » avant le résultat : les photos se prennent sur cet écran (une autre carte demandée : on repart de zéro)
       const key = param('carte'); if (key && CTR.key && key !== CTR.key) neuf(key);
-      const lue = FACES.some(f => { const i = imgOf(f); return i && ((CTR.iaAll || {})[i] || (f === CTR.side && CTR.ia)); });
-      if (!lue && !SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return true; }
+      if (!SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) {
+        const lues = FACES.filter(ctrLue);
+        if (!lues.length) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return true; }
+        // La page de l'Analyse (app.js) s'ouvre sur une face lue ; ses traits comptent dans le centrage
+        lues.forEach(f => CTR.okd.add(imgOf(f)));
+        if (!lues.includes(CTR.side)) { face(lues[0]); return true; }
+      }
     }
     return () => { // une fois l'écran dessiné
       if (r === 'centrage' && CTR.scan) setTimeout(relireCalee, 300);
       // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
-      const etapeCentrage = r === 'centrage' && CTR.scan && !CTR.lien && !CTR.repris && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
+      const etapeCentrage = r === 'centrage' && CTR.scan && !CTR.lien && !CTR.repris && !['analyser', 'retouche'].includes(CTR.mode) && !(R().ouvert && R().ouvert());
       if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
         const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
       }
@@ -1225,8 +1241,8 @@
   ecran(() => remet); // après chaque écran, celui-ci compris
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
-    SC, neuf, photoDirecte, traits, analyser, imgOf, iaOk, lu, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), etapes, calerAvant, choisirCarte, enLecture, rendDoux, langueDe,
+    SC, neuf, photoDirecte, traits, analyser, imgOf, iaOk, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), valide, etapes, calerAvant, choisirCarte, enLecture, rendDoux, langueDe,
     depuisScan(file, key) { neuf(key); location.hash = '#/scanner' + (key ? '?carte=' + encodeURIComponent(key) : ''); setTimeout(() => charger('recto', file), 80); },
   };
-  if (route() === 'scanner') render();
+  if (route() === 'scanner' || (route() === 'centrage' && CTR.mode === 'analyser')) render();
 })();

@@ -1,9 +1,9 @@
-/* CallIt! · vérifier le centrage : le même écran pour le Scanner, « Mesurer le centrage » et le centrage d'un lien partagé.
+/* CallIt! · vérifier le centrage : le même écran partout, pour le Scanner, « Mesurer le centrage », « Ajuster le centrage » d'une analyse
+   et le centrage d'un lien partagé.
    1. « Centrage » (viewVerifier) : une face à la fois, la carte en petit, l'endroit réglé en grand dans la loupe, ← → pour pousser le
       trait choisi, et les notes (PSA, CGC, BGS, TAG, PCA, Black Label) qui bougent avec les traits.
    2. « Ton centrage » (viewResultat) : l'image du résultat, puis partager, l'ajouter à sa collection ou lancer l'analyse.
-   Les traits, l'annulation et le calage restent ceux d'app.js et de redresse.js. « Analyser la carte » et la page de l'Analyse (v25)
-   gardent leurs écrans. */
+   Les traits, l'annulation et le calage restent ceux d'app.js et de redresse.js. */
 (function () {
   'use strict';
   if (typeof viewCentrage !== 'function' || typeof CTR === 'undefined' || typeof ctrLoupe !== 'function') return;
@@ -13,10 +13,11 @@
   const okF = f => { const i = imgOf(f); return !!(i && CTR.okd.has(i)); };
   const presentes = () => FACES.filter(f => imgOf(f) && LOf(f));
   const fini = () => { const p = presentes(); return p.length > 0 && p.every(okF); };
-  const actif = () => CTR.mode !== 'analyser'; // Scanner, et « Mesurer le centrage » depuis le 30/12/2026 (le même écran pour régler les traits)
+  const actif = () => CTR.mode !== 'analyser'; // partout, sauf sur la page de l'Analyse
+  const retouche = () => CTR.mode === 'retouche'; // « Ajuster le centrage » d'une analyse, voir plus bas
   let typeOuvert = false; // « Changer le type » touché : le choix du type est ouvert
   const SIDES = [['l', 'Gauche'], ['t', 'Haut'], ['r', 'Droite'], ['b', 'Bas']];
-  const etapes = n => CTR.scan && window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
+  const etapes = n => CTR.scan && !retouche() && window.CallItScanner && CallItScanner.etapes ? CallItScanner.etapes(n) : '';
 
   /* ---------- La mesure et les notes, en direct ---------- */
   function mesures() {
@@ -128,7 +129,7 @@
   let attente = 0;
   function maj() {
     if (attente || !actif() || !document.querySelector('.vc-live')) return;
-    attente = requestAnimationFrame(() => { attente = 0; const o = document.querySelector('.vc-live'); if (!o) return; const t = document.createElement('div'); t.innerHTML = live(); if (t.firstElementChild) o.replaceWith(t.firstElementChild); loupe(); });
+    attente = requestAnimationFrame(() => { attente = 0; const o = document.querySelector('.vc-live'); if (!o) return; const t = document.createElement('div'); t.innerHTML = live(); if (t.firstElementChild) o.replaceWith(t.firstElementChild); const b = document.querySelector('[data-vc="garder"]'); if (b) b.textContent = motGarder(); loupe(); });
   }
   const suivre = () => { coteLoupe(); maj(); }; // appelé par ctrLoupe (app.js) dès que le trait choisi bouge
 
@@ -190,25 +191,26 @@
     if (lecture.img !== img) { clearTimeout(lecture.r); lecture = { img, t: Date.now(), r: setTimeout(() => { if (app.querySelector('.vc')) (sc.rendDoux || render)(); }, 12100) }; }
     return Date.now() - lecture.t < 12000;
   }
+  const lignes = () => CTR.L.map((v, i) => `<div class="ctr-line ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}${CTR.sel === i ? ' sel' : ''}" style="${i < 4 ? 'left' : 'top'}:${v}%" data-i="${i}"></div>`).join('');
   function photo() {
-    return `<div class="ctr-scroll" id="ctrscroll"${CTR.asp ? ` style="aspect-ratio:${CTR.asp}"` : ''}><div class="ctr-wrap" id="ctrwrap"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${ctrLignes()}<div class="vg-zone" aria-hidden="true"></div></div></div>`;
+    return `<div class="ctr-scroll" id="ctrscroll"${CTR.asp ? ` style="aspect-ratio:${CTR.asp}"` : ''}><div class="ctr-wrap" id="ctrwrap"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lignes()}<div class="vg-zone" aria-hidden="true"></div></div></div>`;
   }
   function viewVerifier(c, res) {
-    const deux = presentes().length > 1;
-    const autre = CTR.scan && FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
+    const deux = presentes().length > 1, rt = retouche(), seul = CTR.scan || rt; // seul : pas de photo à changer depuis cet écran
+    const autre = CTR.scan && !rt && FACES.find(f => f !== CTR.side && imgOf(f) && !CallItScanner.valide(f));
     const tog = !deux ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Avant' : 'Arrière')}${okF(f) && f !== CTR.side ? ' ✓' : ''}</button>`).join('')}</div>`;
-    const lit = attendCarte(), li = CTR.lien;
-    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, à l’avant' : autre ? 'C’est bon, à l’arrière' : 'C’est bon, voir le résultat')}</button>` : '';
+    const lit = !rt && attendCarte(), li = CTR.lien;
+    const ok = rt ? (res && !res.bad ? `<button class="btn primary" data-vc="garder">${motGarder()}</button>` : '') : li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, à l’avant' : autre ? 'C’est bon, à l’arrière' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
-    const inconnue = CTR.scan && !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
+    const inconnue = CTR.scan && !rt && !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
     const vcI = `<button class="vc-i" data-vc="regle" aria-label="${F('Comment cette carte est mesurée')}">${icon('info', 18)}</button>`;
-    const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type vc-regle">${F('Bordure peu visible : vérifie les traits.')}${vcI}</div>` : CTR.side === 'recto' && window.CallItOr && CallItOr.deduit() ? `<div class="small vc-type vc-regle">${F(CallItOr.deduit())}${vcI}</div>` : regleDe() ? `<div class="small vc-type vc-regle">${F(CTR.type === 'ecard' ? 'e-Card / cristal' : 'Bordure devinée grâce au dessin.')}${vcI}</div>` : CTR.side === 'recto' && inconnue && !typeOuvert ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (typeOuvert || !CTR.key || CTR.type === 'ecard' || (!CTR.scan && !CTR.recCle)) ? (typeOuvert ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
+    const type = lit || li ? '' : CTR.side === 'recto' && window.CallItOr && CallItOr.doute(CTR.img) ? `<div class="small vc-type vc-regle">${F('Bordure peu visible : vérifie les traits.')}${vcI}</div>` : CTR.side === 'recto' && window.CallItOr && CallItOr.deduit() ? `<div class="small vc-type vc-regle">${F(CallItOr.deduit())}${vcI}</div>` : regleDe() ? `<div class="small vc-type vc-regle">${F(CTR.type === 'ecard' ? 'e-Card / cristal' : 'Bordure devinée grâce au dessin.')}${vcI}</div>` : CTR.side === 'recto' && inconnue && !typeOuvert ? `<div class="small vc-type">${F('Carte pas reconnue')} · <button class="linkbtn" data-vc="choisir">${F('Choisir la carte')}</button> · <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>` : CTR.side === 'recto' && (typeOuvert || !CTR.key || CTR.type === 'ecard' || (!seul && !CTR.recCle)) ? (typeOuvert ? ctrType() : `<div class="small vc-type">${F(CTR.type === 'ecard' ? 'Mesurée comme une e-Card : la gauche et le bas sont plus larges par design.' : 'Carte sans bordure ou e-Card ?')} <button class="linkbtn" data-vc="type">${F('Changer le type')}</button></div>`) : '';
     const ph = `<div class="vg-photo">${photo()}</div>`;
     return `<div class="top top-start vg-top">${backBtn()}<h1 class="${deux ? 'sr' : 'title'}">${F('Centrage')}</h1>${tog}<span class="vg-site" data-noi18n>${logo(20)}<small>callitcards.com</small></span></div>
-    <div class="pad vc vg${type || !CTR.scan ? ' vg-t' : ''}">${etapes(1)}${live()}
+    <div class="pad vc vg${type || !seul ? ' vg-t' : ''}">${etapes(1)}${live()}
       ${barre(ph)}
-      <div class="vg-go">${!ok || lit || li || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${CTR.scan ? type : `<div class="vg-bas">${type}<div class="small vc-type"><label class="linkbtn">${F('Choisir une autre photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div></div>`}
+      <div class="vg-go">${!ok || lit || li || rt || autre ? ok : `<button class="btn primary" data-vc="lien">${F('Copier le lien')}</button><button class="btn soft" data-vc="copier">${F('Copier l’image')}</button><button class="btn soft" data-act="ctrok">${F('Suivant')}</button>`}</div>${seul ? type : `<div class="vg-bas">${type}<div class="small vc-type"><label class="linkbtn">${F('Choisir une autre photo')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div></div>`}
     </div>${tabs('')}`;
   }
 
@@ -238,7 +240,8 @@
 
   /* ---------- Écran 2 : ton centrage ---------- */
   /* Étiquette de boîtier (Jérémie, 04/12/2026 : le bloc recto/verso + notes était « très plat ») : en haut le nom de la
-     carte et la note PSA au mieux en grand, puis recto et verso en grand, puis BGS, CGC et la cote. Mêmes chiffres que ctrVerdict. */
+     carte et la note PSA au mieux en grand, puis recto et verso en grand, puis BGS, CGC et la cote. Prend la place de
+     l'image du résultat quand elle n'a pas pu se faire (imageResultat). */
   function dalle(sansModif) {
     const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
     const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE);
@@ -268,22 +271,22 @@
       ${q ? `<div class="small vd-pied">${F(q.estim ? 'estimation, non gradée' : 'non gradée')} · ${ownMoney(q.lo)} – ${ownMoney(q.hi)}</div>` : ''}
       ${notes.map(t => `<div class="small vd-pied">${t}</div>`).join('')}</div>`;
   }
-  // Centrage repris depuis un lien (30/12/2026, Jérémie : « c'est l'ancien ») : le résultat est l'image que l'on partage
+  // Le résultat est l'image que l'on partage (30/12/2026 : « c'est l'ancien »), la même sur la page de l'Analyse
   let IM = { k: '', url: '' }, LIEN = null;
   const imCle = () => [UI, CTR.key, CTR.type, ...FACES.map(f => okF(f) ? (LOf(f) || []).join() : '')].join('|');
   // Le lien créé en copiant ou en partageant : l'image à l'écran le montre, tant que la mesure est la même (31/12/2026)
   window.ctrImageLien = l => { LIEN = { k: imCle(), l }; const c = app.querySelector('.vc-image'); if (c) { const g = c.closest('.vc-face-g'), t = document.createElement('div'); t.innerHTML = imageResultat(!g.querySelector('[data-vc="modif"]')); if (IM.url) c.innerHTML = `<img src="${IM.url}" alt="">`; } };
   function imageResultat(sansModif) {
     const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return '';
-    const base = imCle(), lien = LIEN && LIEN.k === base ? LIEN.l : null, k = [base, lien ? lien.url : '', window.CallItUsure ? CallItUsure.signe() : ''].join('|');
+    const base = imCle(), lien = LIEN && LIEN.k === base ? LIEN.l : null, k = [base, lien ? lien.url : '', ctrIaFaces().length ? 'lue' : window.CallItUsure ? CallItUsure.signe() : ''].join('|');
     if (IM.k !== k) {
       if (IM.url) URL.revokeObjectURL(IM.url); const moi = IM = { k, url: '' };
-      ctrShareImage(UI, rr, rv, lien).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { moi.rate = true; const g = app.querySelector('.vc-face-g'); if (g) g.outerHTML = imageResultat(sansModif); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
+      ctrImageCentrage(UI, rr, rv, lien).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { moi.rate = true; const g = app.querySelector('.vc-face-g'); if (g) g.outerHTML = imageResultat(sansModif); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
     }
     if (IM.rate) return `<div class="vc-face-g">${dalle(sansModif)}</div>`; // pas d'image (hors ligne, mémoire pleine) : les chiffres
     return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : `<img class="vc-attente" src="${ctrSrc(imgOf(rr ? 'recto' : 'verso'))}" alt="">`}</div>${sansModif ? '' : `<div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Avant' : 'Arrière') : ''}</button>`).join(' ')}</div>`}</div>`;
   }
-  window.ctrImageResultat = imageResultat; // « Mesurer le centrage » montre la même image, à côté de ses chiffres (app.js)
+  window.ctrImageResultat = imageResultat; // montrée aussi par « Mesurer le centrage » et par la ligne « Centrage » de l'Analyse (app.js)
   // Usure repérée sur les bordures, sans analyse (usure.js) : les endroits en gros plan, et l'analyse pour en juger
   function blocUsure(bouton) {
     if (!window.CallItUsure || ctrIaFaces().length) return '';
@@ -380,6 +383,45 @@
     if (CTR.lien && parseHash().parts[0] === 'centrage' && e.target.closest && e.target.closest('[data-act="back"]')) { e.preventDefault(); e.stopPropagation(); location.href = CTR.lien.page; }
   }, true);
 
+  /* ---------- « Ajuster le centrage » d'une analyse (31/12/2026) ---------- */
+  /* « Faut toujours passer sur l'écran du scanner » : la page de l'Analyse ouvre cet écran à son adresse, #/centrage/traits. En partir
+     remet les traits et le type d'avant, gardés dans CTR.retouche ; « C'est bon » y met d'abord les nouveaux. */
+  const TRAITS = '#/centrage/traits', surTraits = () => location.hash.split('?')[0] === TRAITS;
+  let typeVoulu = ''; // type choisi sous l'analyse (« Autre photo ») : posé une fois cet écran là
+  const ajuster = v => { typeVoulu = v || ''; location.hash = TRAITS + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
+  const oublieGestes = () => { if (window.CallItRedresse && CallItRedresse.neuf) CallItRedresse.neuf(); }; // ↶ ne remonte pas avant cet écran
+  function gardeAvant(mode) {
+    CTR.retouche = { mode, type: [CTR._t, CTR.tm, CTR.prob], side: [CTR.side, ...FACES].find(ctrLue), faces: presentes().map(f => ({ f, img: imgOf(f), L: LOf(f).slice(), ok: okF(f) })) };
+    oublieGestes();
+  }
+  function remetAvant() {
+    const R = CTR.retouche; CTR.retouche = null; CTR.mode = R.mode;
+    R.faces.forEach(({ f, img, L, ok }) => { if (imgOf(f) !== img) return; if (f === CTR.side) CTR.L = L; else CTR.faces[f].L = L; if (ok) CTR.okd.add(img); });
+    [CTR._t, CTR.tm, CTR.prob] = R.type; oublieGestes();
+    if (!ctrLue(CTR.side)) ctrFace(R.side); // la page de l'Analyse montre une face lue
+    document.dispatchEvent(new Event('change')); // le travail gardé sur l'appareil (redresse.js) reprend ces traits
+  }
+  /* La lecture se fait sur la carte recadrée par les 4 traits blancs : déplacés pour de bon, elle est à refaire. Les traits verts ne
+     changent que le centrage. Une vieille lecture n'a pas gardé ses traits : ce sont ceux d'avant la retouche. */
+  const traitsLus = f => ctrLecture(imgOf(f)).L || CTR.retouche.faces.find(x => x.f === f).L;
+  const aRefaire = () => !!(window.CallItIA && CallItIA.ready()) && presentes().some(f => ctrLue(f) && !CallItIA.memesBords(traitsLus(f), LOf(f)));
+  const motGarder = () => F(aRefaire() ? 'C’est bon, refaire l’analyse' : 'C’est bon, voir l’analyse');
+  async function garder(b) {
+    const croise = presentes().find(f => { const r = ctrResult(LOf(f), f); return !r || r.bad; }); // traits croisés : l'écran montre cette face et le dit
+    if (croise) { if (croise === CTR.side) render(); else ctrFace(croise); return; }
+    b.disabled = true;
+    const refaire = aRefaire(), A = window.CallItAttente;
+    if (refaire) presentes().filter(ctrLue).forEach(f => { ctrLecture(imgOf(f)).L = traitsLus(f); }); // ctrIaRun relit les faces dont les bords ont bougé
+    presentes().forEach(f => { CTR.okd.add(imgOf(f)); (CTR.vu = CTR.vu || new Set()).add(imgOf(f)); });
+    gardeAvant(CTR.retouche.mode); ctrGarde();
+    // L'analyse repart d'ici : la carte s'envole de cet écran et la page change derrière, comme au Scanner
+    if (refaire && A) { A.ouvrir({ pre: true, devant: CTR.side, faces: Object.fromEntries(presentes().map(f => [f, { img: imgOf(f), L: LOf(f) }])) }); await A.parti(); }
+    const arrive = new Promise(ok => { addEventListener('hashchange', ok, { once: true }); setTimeout(ok, 400); });
+    goingBack = true; history.back(); await arrive;
+    if (refaire) ctrIaRun().finally(() => { if (A) A.annule(); });
+  }
+  document.addEventListener('callit-ctr-repart', () => { if (CTR.retouche) CTR.mode = CTR.retouche.mode; CTR.retouche = null; });
+
   /* ---------- Branchement ---------- */
   function vue(params) { // rien : cet écran-là est dans app.js (viewCentrage)
     const li = params.get('lien');
@@ -388,9 +430,9 @@
       return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Centrage')}</h1></div><div class="pad small">${F('Chargement…')}</div>${tabs('')}`;
     }
     if (!actif() || !CTR.img || !CTR.L) return '';
-    const res = ctrResult(), okd = CTR.okd.has(CTR.img);
+    const res = ctrResult(), okd = CTR.okd.has(CTR.img), c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
+    if (retouche()) return viewVerifier(c, res);
     if (ctrCourt(res, okd)) return '';
-    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
     // « Mesurer le centrage » : « C'est bien elle ? » et le résultat restent ceux d'app.js
     if (!CTR.scan) return ctrQui() || (okd && !res.bad) ? '' : viewVerifier(c, res);
     if (fini()) return viewResultat();
@@ -398,12 +440,17 @@
     if (okd) { const f = FACES.find(x => imgOf(x) && !okF(x)); if (f) setTimeout(async () => { ctrFace(f); if (window.CallItScanner && CallItScanner.calerAvant && await CallItScanner.calerAvant(f)) render(); }, 0); }
     return viewVerifier(c, res);
   }
-  window.CallItVerifier = { vue, suivre };
+  window.CallItVerifier = { vue, suivre, ajuster };
   // Après chaque rendu de ces écrans : la loupe, et l'état du bouton ↶ (redresse.js le tient à jour au « change »)
   ecran(function () {
+    if (surTraits()) { // rouvert par « Suivant » du navigateur : on repart de l'analyse du moment ; plus d'analyse (page rechargée) : l'adresse simple
+      if (!CTR.retouche && ctrLue(CTR.side)) { typeOuvert = !!typeVoulu; gardeAvant(CTR.mode); }
+      if (CTR.retouche) CTR.mode = 'retouche'; else history.replaceState(null, '', location.hash.replace(TRAITS, '#/centrage'));
+    } else if (CTR.retouche) remetAvant();
     if (CTR.lien && parseHash().q.get('lien') !== CTR.lien.code) { ctrRepart(); CTR.scan = false; lienLu = ''; } // parti ailleurs dans l'appli : la photo du lien n'y reste pas
     return () => { // une fois l'écran dessiné
       if (!app.querySelector('.vc')) return;
+      if (typeVoulu && retouche()) { const v = typeVoulu; typeVoulu = ''; setTimeout(() => ctrTypeChoisi(v), 0); }
       loupe();
       setTimeout(() => document.dispatchEvent(new Event('change')), 0);
     };
@@ -455,8 +502,11 @@
     ctrSoft(); document.dispatchEvent(new Event('change')); };
   document.addEventListener('pointerup', ldUp); document.addEventListener('pointercancel', ldUp);
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('[data-vc]'); if (!b || (!actif() && b.dataset.vc !== 'modif')) return;
+    const b = e.target.closest && e.target.closest('[data-vc]'); if (!b) return;
     const a = b.dataset.vc;
+    if (a === 'ajuster') { ajuster(); return; }
+    if (!actif()) return;
+    if (a === 'garder') { garder(b); return; }
     if (a === 'regle') { regle(); return; }
     if (a === 'envoyer') { b.disabled = true; if (CTR.lien.mien) lienMaj(b); else lienEnvoie(); return; }
     /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le

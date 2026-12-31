@@ -1847,6 +1847,19 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      le pire de chaque zone. Deux défauts de surface à moins de 10 % l'un de l'autre sont le même défaut : on garde le plus
      grand. Une zone cachée sur une photo (-1) prend la valeur d'une photo où elle se voit.
      Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
+  /* Les plis de plusieurs photos (31/12/2026, Lugia plié : 2 plis, 6 comptés). Un long pli est pointé tantôt en haut, tantôt au
+     milieu : les 10 % ne suffisent pas. Sur UNE photo, deux plis écrits sont deux plis. D'une photo à l'autre, c'est le même pli
+     si les deux longueurs mises bout à bout peuvent se toucher ; chaque pli n'en rejoint qu'un, le plus proche d'abord. */
+  function plisUnir(listes) {
+    const n = v => isFinite(+v) ? +v : 0, out = [];
+    for (const l of listes) {
+      const N = (Array.isArray(l) ? l : []).filter(d => d && typeof d === 'object' && n(d.mm) > 0), P = [], a = new Set(), b = new Set();
+      N.forEach((d, i) => out.forEach((o, k) => { const e = Math.hypot((n(d.x) - n(o.x)) * 0.63, (n(d.y) - n(o.y)) * 0.88); if (e <= Math.max(6.3, (n(d.mm) + n(o.mm)) / 2)) P.push([e, i, k]); }));
+      P.sort((x, y) => x[0] - y[0]).forEach(([, i, k]) => { if (a.has(i) || b.has(k)) return; a.add(i); b.add(k); if (n(N[i].mm) > n(out[k].mm)) out[k] = N[i]; });
+      N.forEach((d, i) => { if (!a.has(i)) out.push(d); });
+    }
+    return out;
+  }
   function zonesUnir(liste) {
     const L = (liste || []).filter(c => c && typeof c === 'object' && c.visible !== false && c.coins_blanc_mm && c.bords_points);
     // plisSeuls : photo floue à côté d'une nette (annonce-etat.js) : elle montre un pli, elle ne juge ni coins, ni bords, ni surface
@@ -1855,8 +1868,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
     const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
     const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
-    const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
-    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
+    const uns = k => { const out = []; N.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
+    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = plisUnir(L.map(c => c.plis));
     const u = { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
       bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
@@ -2136,13 +2149,14 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const niv = [['plis', 'plis'], ['taches', 'taches'], ['coins', 'coins_niveau'], ['bords', 'bords_niveau'], ['surface', 'surface_niveau']].map(([l, k]) => `${l} ${t(a[k], 20) || '?'}`).join(', ');
     return `Lecture précédente de cette face : coins : ${t(a.coins, 150) || '?'} ; bords : ${t(a.bords, 150) || '?'} ; surface : ${t(a.surface, 150) || '?'} ; défauts : ${d.length ? d.join(' ; ') : 'aucun'}. Niveaux donnés : ${niv}. Vérifie chacun de ces points avec les photos en plus : garde ce qu'elles ne montrent pas mieux, écarte seulement ce qu'elles prouvent être un reflet, une ombre ou une saleté, et ajoute ce qu'elles montrent de nouveau. Dis dans les constats ce qui est confirmé ou écarté.`.slice(0, 1500);
   };
-  /* Même photo, mêmes contours (à 1,5 % près), même mode : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
+  /* Même photo, mêmes bords de carte (à 1,5 % près), même mode : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
      telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète d'app.js avant de lancer l'IA). L'IA ne lit jamais deux fois
      une photo exactement pareil, et Sonnet 5.5 et Haiku 5.5 refusent le réglage qui enlevait ce hasard (temperature) : la même
      photo du Poussifeu donnait 8 au mieux, puis 9 au mieux, avec les traits du verso replacés à la main à peine ailleurs
-     (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
-     pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
-     l'analyse : les anciennes réponses ne reviennent plus. */
+     (28/11/2026). Un bord (trait blanc) déplacé de plus de 1,5 % (carte mal trouvée, corrigée) relance la lecture. Pas les traits
+     verts : elle se fait sur la carte recadrée par les blancs (31/12/2026). La langue n'entre pas dans la clé : les constats
+     courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de l'analyse : les anciennes réponses ne
+     reviennent plus. */
   const LU_V = '2026-12-23-blanc-imprime', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
@@ -2153,10 +2167,10 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     } catch (e) { return null; }
   }
   const luTout = () => { try { const o = JSON.parse(localStorage.getItem(LU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-  const memesContours = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Math.abs(+v - +b[i]) <= LU_ECART);
+  const memesBords = (a, b) => Array.isArray(a) && Array.isArray(b) && [0, 3, 4, 7].every(i => Math.abs(+a[i] - +b[i]) <= LU_ECART);
   async function dejaLu(url, side, L, carte) {
     const k = await cleLu(url, side, carte), e = k && luTout()[k];
-    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesContours(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
+    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesBords(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
   }
   async function garderLu(url, side, L, r, carte) {
     // Seulement une vraie lecture (notes données) : une réponse vide ou illisible ne doit pas revenir pendant 30 jours
@@ -2227,7 +2241,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { copies, places, lampe }, sinon null (lecture d'avant)
   async function zoomsPoses(im, L, o, url) {
     const G = o && Array.isArray(o.gros) ? o.gros : [], Z = window.CallItZooms;
-    if (!Z || !zonesMode() || !G.length || !G.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesContours(g.pose.L, L))) return null;
+    if (!Z || !zonesMode() || !G.length || !G.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesBords(g.pose.L, L))) return null;
     try {
       const P = await Promise.all(G.map(async g => ({ im: await loadImg(g.url), h: g.pose.h, box: g.pose.box }))), copies = [];
       for (const c of Z.couches(P)) { copies.push(Z.poser(im, L, c).toDataURL('image/jpeg', 0.92)); await new Promise(r => setTimeout(r, 0)); }
@@ -2368,7 +2382,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     mode: () => 'rapide', // un seul mode : l'analyse est payée au prix unique (cout_rapide, outils/supabase/analyse_unique.sql)
     ticket: t => { anaTicket = t || null; },
     rafraichir: () => relayCheck(true),
-    dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null),
+    dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null), memesBords,
     // « Scanner une carte » : ce qui partira d'une photo en plus (contour, carte redressée, 4 coins), pour le montrer
     carteGros: async (url, q) => { try { const C = await carteGros(await loadImg(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
   };
