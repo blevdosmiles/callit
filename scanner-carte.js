@@ -1160,11 +1160,8 @@
   })();
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender0 = render, baseRender = function (keepFocus) { baseRender0(keepFocus); remet(); };
-  let rendu = null;
-  render = function (keepFocus) { rendu(keepFocus); remet(); };
-  rendu = function (keepFocus) {
-    if (SC.gel && Date.now() - SC.gel < 15000 && route() === 'centrage' && document.querySelector('[data-scverso]')) return; // voir data-scverso
+  ecran(function () {
+    if (SC.gel && Date.now() - SC.gel < 15000 && route() === 'centrage' && document.querySelector('[data-scverso]')) return true; // voir data-scverso
     // #/analyse devient #/centrage au premier rendu (app.js) : « Analyser la carte » = #/centrage en mode analyser
     const r = route(), ana = r === 'analyse' || r === 'analysis' || (r === 'centrage' && CTR.mode === 'analyser');
     if (CTR.scan && !['scanner', 'centrage', 'analyse', 'analysis', 'ma-carte', 'reglages'].includes(r)) { CTR.scan = false; SC.suite = ''; }
@@ -1183,10 +1180,10 @@
       const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();
       if (!SC.vu) { SC.vu = true; if (window.CallItEtape) CallItEtape('parcours/1-scanner-ouvert'); }
       if (SC.lireApres) { const f = SC.lireApres; SC.lireApres = null; if (SC.files.recto === f && imgOf('recto')) setTimeout(() => lireCarte(f), 0); }
-      return;
+      return true;
     }
     // Retour de « Traits » : contours validés (ou une autre photo) → retour au Scanner
-    if (SC.traits && r === 'centrage') { if (CTR.img !== SC.traits || CTR.okd.has(SC.traits)) { SC.traits = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return; } }
+    if (SC.traits && r === 'centrage') { if (CTR.img !== SC.traits || CTR.okd.has(SC.traits)) { SC.traits = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return true; } }
     else if (SC.traits && r !== 'centrage') { if (!CTR.okd.has(SC.traits)) CTR.okd.add(SC.traits); SC.traits = ''; }
     if (ana) {
       // Retour du calage ouvert depuis cet écran
@@ -1195,22 +1192,24 @@
         location.replace('#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''));
         // La carte se lit pendant qu'on vérifie les bordures : son nom et sa cote arrivent sur « Ton centrage »
         if (SC.lireApres && SC.files.recto === SC.lireApres) { const fl = SC.lireApres; SC.lireApres = null; setTimeout(() => lireCarte(fl), 300); }
-        return;
+        return true;
       }
-      if (SC.recal && !(R().ouvert && R().ouvert())) { if (CTR.img) CTR.okd.add(CTR.img); SC.recal = ''; SC.direct = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return; }
+      if (SC.recal && !(R().ouvert && R().ouvert())) { if (CTR.img) CTR.okd.add(CTR.img); SC.recal = ''; SC.direct = ''; if (typeof goingBack !== 'undefined') goingBack = true; history.back(); return true; }
       // « Analyser la carte » avant le résultat : les photos se prennent sur cet écran (une autre carte demandée : on repart de zéro)
       const key = param('carte'); if (key && CTR.key && key !== CTR.key) neuf(key);
       const lue = FACES.some(f => { const i = imgOf(f); return i && ((CTR.iaAll || {})[i] || (f === CTR.side && CTR.ia)); });
-      if (!lue && !SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return; }
+      if (!lue && !SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return true; }
     }
-    baseRender(keepFocus);
-    if (r === 'centrage' && CTR.scan) setTimeout(relireCalee, 300);
-    // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
-    const etapeCentrage = r === 'centrage' && CTR.scan && !CTR.lien && !CTR.repris && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
-    if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
-      const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      if (r === 'centrage' && CTR.scan) setTimeout(relireCalee, 300);
+      // Pendant le calage ouvert depuis le Scanner, et sur l'écran du centrage du parcours : la même barre, sous le titre
+      const etapeCentrage = r === 'centrage' && CTR.scan && !CTR.lien && !CTR.repris && CTR.mode !== 'analyser' && !(R().ouvert && R().ouvert());
+      if (((ana && SC.recal && R().ouvert && R().ouvert()) || etapeCentrage) && !app.querySelector('.scn-prog')) {
+        const top = app.querySelector('.top'); if (top) top.insertAdjacentHTML('afterend', `<div class="pad scn-prog-pad">${progres()}</div>`);
+      }
+    };
+  });
+  ecran(() => remet); // après chaque écran, celui-ci compris
   // Depuis le résultat du scan (« Analyser son état ») : la même photo devient le recto
   window.CallItScanner = {
     SC, neuf, photoDirecte, traits, analyser, imgOf, iaOk, lu, lancer: scanner, suiteAnalyse, suiteVient: () => !SC.busy && suiteVient(), etapes, calerAvant, choisirCarte, enLecture, rendDoux, langueDe,

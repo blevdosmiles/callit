@@ -147,12 +147,10 @@
 
   /* ---------- Branchement ---------- */
   window.CallItCherche = { open: openWant, image: async (key, w) => { const c = BYKEY.get(key), cv = document.createElement('canvas'); drawWant(cv, c, w, await cardImage(c), 1); return cv.toDataURL('image/jpeg', 0.9); } }; // image : pour les essais
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const h = parseHash();
     if (DB && h.parts[0] === 'cherche') // sans visage choisi aussi : la personne qui ouvre le lien ne connaît pas encore CallIt!
-      { if (ouvreJeu(jeuDeCle(h.parts[1]))) return; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
-    baseRender(keepFocus);
-  };
+      { if (ouvreJeu(jeuDeCle(h.parts[1]))) return true; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return true; }
+  });
   if (DB && /^#\/cherche\//.test(location.hash)) render();
 })();

@@ -4,7 +4,7 @@
    Centrage et « À grader ? » marchent comme pour les autres jeux. Les liens eBay sont des liens partenaires, toujours signalés.
    Les cartes vont dans la même collection que les autres jeux (clé « sport:<id> ») : elles sont sauvegardées et
    synchronisées avec le compte comme les autres. Les photos restent sur l'appareil (base locale « callit-sport »).
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, F, tr, tabs, CTR…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, F, tr, tabs, CTR…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -655,12 +655,11 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function (keepFocus) {
     if (isHere()) {
       const { parts } = route(), r = parts[0] || '';
       const typing = keepFocus && document.activeElement && document.activeElement.id === 'spq';
-      if (typing) return; // la recherche se met à jour sur place
+      if (typing) return true; // la recherche se met à jour sur place
       let html, t = F('Cartes de sport');
       if (r === 'collection') { html = viewHome(true); t = F('Ma collection'); }
       else if (r === 'recherche') { html = viewSearch(); t = F('Recherche'); }
@@ -671,10 +670,9 @@
       else html = viewHome(false);
       app.innerHTML = html; document.title = t + ' · CallIt!';
       if (window.CallItMenuBtn) window.CallItMenuBtn(); // le bouton ☰, comme sur les autres jeux : il manquait à l'accueil, à la recherche et à la collection du sport (24/12/2026)
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   // Une nouvelle fiche ou une autre carte : la face recto et les suggestions repartent de zéro
   window.addEventListener('hashchange', () => { const p = route().parts; if (p[0] !== 'sport' || p[1] === 'carte') { st.sugg = null; st.find = null; } if (p[1] !== 'carte') st.side = 'r'; st.editVal = false; });
   // Photos des cartes : ouvertes seulement quand on est sur les cartes de sport (au démarrage ou en changeant de jeu)

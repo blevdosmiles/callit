@@ -36,8 +36,7 @@
   window.CallItExpress = recevoir;
 
   // Après chaque affichage : la photo partagée est mesurée et le calage fermé → la fenêtre s'ouvre
-  const baseRender = render;
-  render = function () { const r = baseRender.apply(this, arguments); verifier(); return r; };
+  ecran(() => () => { verifier(); });
   function verifier() {
     if (!attente || !surCentrage() || (R() && R().ouvert()) || !CTR.img || !CTR.L) return;
     attente = false;

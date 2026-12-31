@@ -5,7 +5,7 @@
    avec elles (CallItIA.bords, options lum et gros, live.js). En touchant un défaut : la zone « À plat » et « Lampe sur le côté » côte à
    côte. Bêta : on demande l'avis de ceux qui l'utilisent (table « retours », page « #/lumiere avis »).
    L'image partagée et la page du lien court ne changent pas (présentation v25 verrouillée).
-   Fichier séparé de app.js : il ajoute une ligne sous le bloc Analyse complète et reprend ctrZoomView. #/lumiere, son écran jusqu'au
+   Fichier séparé de app.js : il ajoute une ligne sous le bloc Analyse complète et montre un défaut sous la lampe (zoom, appelé par app.js). #/lumiere, son écran jusqu'au
    28/11/2026, renvoie à « Scanner une carte ». */
 (function () {
   'use strict';
@@ -38,7 +38,7 @@
     const a = aligner(carte, pl, L); a.id = ++NUM; a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
     return a;
   }
-  window.CallItLumiere = { etat, analyser: () => analyser(), lampe };
+  window.CallItLumiere = { etat, analyser: () => analyser(), lampe, zoom };
 
   const LAMPE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/><path d="M19.6 12.6l1.1 1.5M17.4 13.9l.5 1.8M21.7 10.4l1.7.5"/></svg>';
   const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -174,16 +174,17 @@
     let s = 0; for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = y * n + x; s += Math.abs(4 * v(i) - v(i - 1) - v(i + 1) - v(i - n) - v(i + n)); }
     return s;
   }
-  const baseZoom = ctrZoomView;
-  ctrZoomView = async function (i, zs, dlg0) {
-    if (zs || dlg0) return baseZoom(i, zs, dlg0); // défauts d’une annonce eBay (annonce-etat.js)
+  function zoom(i) { // rend faux si ce défaut n'a été vu ni sous la lampe ni en gros plan : app.js montre alors la photo à plat
     let N, z, f, d;
     try { N = ctrNote(); z = N.zooms[i]; f = z && FACES.find(k => imgOf(k) === z.img); d = f && LUM.d[f]; } catch (e) { z = null; }
     const vu = !!(d && z && d.img === z.img && d.fait);
     // Un gros plan qui couvre la zone touchée (situé par l'analyse) passe avant les photos sous la lampe
     const gz = vu ? d.g.filter(x => x.box && Math.abs(z.x - x.box.x) <= x.box.l / 2 + 1 && Math.abs(z.y - x.box.y) <= x.box.h / 2 + 1).sort((a, b) => a.box.l * a.box.h - b.box.l * b.box.h)[0] : null;
     const ps = vu ? [d.p[1], d.p[2]].filter(Boolean) : [];
-    if (!gz && !ps.length) return baseZoom(i);
+    if (!gz && !ps.length) return false;
+    cote(i, z, gz, ps, N); return true;
+  }
+  async function cote(i, z, gz, ps, N) {
     try {
       const [im, ...lums] = await Promise.all([charger(z.img), ...(gz ? [charger(gz.url)] : ps.map(p => charger(p.al)))]);
       const W = im.naturalWidth, H = im.naturalHeight, { hw, hh, cx, cy } = ctrZoomBox(z);
@@ -197,8 +198,8 @@
       dlg.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${T('Fermer')}"><span class="lum-pair"><figure data-k="plat"><figcaption>${T('À plat')}</figcaption></figure><figure data-k="lampe"><figcaption>${gz ? T('Gros plan') : T('Lampe sur le côté')}</figcaption></figure></span></button>${row ? `<div class="ctr-zv-cap"><b>${T(row[1])} · ${T(row[3])}</b>${row[4] ? `<span>${esc(row[4])}</span>` : ''}</div>` : ''}</form>`;
       dlg.querySelector('[data-k="plat"]').prepend(cnv(im)); dlg.querySelector('[data-k="lampe"]').prepend(gz ? couvre(lums[0]) : cnv(lum));
       document.body.appendChild(dlg); dlg.addEventListener('close', () => dlg.remove()); dlg.addEventListener('click', () => dlg.close()); dlg.showModal();
-    } catch (e) { baseZoom(i); }
-  };
+    } catch (e) { ctrZoomPlat(i); }
+  }
 
   /* ---------- Avis sur la bêta ---------- */
   function avis() {
@@ -244,17 +245,17 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = route(), res = r === 'centrage' || r === 'analyse' || r === 'analysis';
     if (r !== 'lumiere' && r !== 'scanner' && !res) LUM.retour = null;
     // Retour sur le résultat : on reste dans « Analyser la carte » (app.js repasse en « Mesurer » en revenant sur #/centrage)
     if (r === 'centrage' && LUM.retour) { CTR.mode = LUM.retour; LUM.retour = null; }
-    if (r === 'lumiere') { location.replace('#/scanner'); return; } // l'ancien écran : une adresse gardée ou un vieux lien
-    baseRender(keepFocus);
-    if (!res) return;
-    const full = app.querySelector('.ctr-full');
-    if (full && !app.querySelector('.lum-bloc')) full.insertAdjacentHTML('afterend', ligne());
-  };
+    if (r === 'lumiere') { location.replace('#/scanner'); return true; } // l'ancien écran : une adresse gardée ou un vieux lien
+    return () => { // une fois l'écran dessiné
+      if (!res) return;
+      const full = app.querySelector('.ctr-full');
+      if (full && !app.querySelector('.lum-bloc')) full.insertAdjacentHTML('afterend', ligne());
+    };
+  });
   if (route() === 'lumiere') render();
 })();

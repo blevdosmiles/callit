@@ -529,17 +529,15 @@
 
   /* ---------- Branchement dans l'appli ---------- */
   const route = () => parseHash().parts[0];
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = DB && S.face ? route() : '';
     if (r === 'preferes' || r === 'soin') {
       app.innerHTML = r === 'preferes' ? viewFavs(parseHash().q) : viewSoin();
       document.title = tr(r === 'preferes' ? 'Tes préférés' : 'Prendre soin de tes cartes') + ' · CallIt!';
       const on = app.querySelector('.rv-tab.on'), bar = on && on.parentNode;
       if (on && on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = on.offsetLeft - 16;
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   if (DB && S.face && /^(preferes|soin)$/.test(route())) render();
 })();
