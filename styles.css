@@ -942,6 +942,22 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 .fc-lab { font-size: var(--t-s); color: var(--muted); font-weight: 600; }
 .fc-v { font-family: var(--serif); font-weight: 700; font-size: var(--t-prix); letter-spacing: -.02em; line-height: 1.1; }
 .fc-pill { position: relative; display: inline-block; max-width: 100%; box-sizing: border-box; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 8px; font-size: var(--t-s); font-weight: 700; padding: 4px 10px; border-radius: var(--r-pill); background: var(--soft); color: var(--text2); }
+/* La pastille à gauche, « La tienne » à droite sur la même ligne : le bloc garde sa hauteur, rien ne bouge quand on ajoute la carte.
+   .fc-ev est la place que « La tienne » laisse à la pastille : trop juste, « sur 30 jours » devient « en 30 j » (data-c) */
+.fc-evo { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; margin-top: 8px; }
+.fc-ev { flex: 1 1 0; min-width: 0; }
+.fc-evo .fc-pill { margin-top: 0; vertical-align: top; }
+.fc-tienne { flex: none; position: relative; padding: 0; border: 0; background: none; color: var(--text2); font: inherit; font-size: var(--t-s); line-height: 26px; white-space: nowrap; cursor: pointer; }
+.fc-tienne b { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.fc-tienne::after { content: ''; position: absolute; inset: -10px -8px; }
+@media (max-width: 899px) {
+  .fc-tienne + .fc-ev { container-type: inline-size; }
+  @container (max-width: 235px) { .fc-pill.doux .fc-j { display: none; } }
+  @container (max-width: 184px) { :lang(de) .fc-pill.doux .fc-ac { display: none; } :lang(de) .fc-pill.doux::after { content: attr(data-c); } }
+  @container (max-width: 160px) { .fc-pill.vide { display: none; } .fc-pill.doux .fc-ac { display: none; } .fc-pill.doux::after { content: attr(data-c); } }
+  @container (max-width: 142px) { .fc-pill .fc-j { display: none; } .fc-pill[data-c]::after { content: attr(data-c); } }
+  @container (max-width: 98px) { .fc-pill[data-c]::after { content: none; } }
+}
 .fc-pill.up { background: color-mix(in srgb, var(--gain) 12%, transparent); color: var(--gain); }
 .fc-pill.down { background: color-mix(in srgb, var(--loss) 10%, transparent); color: var(--loss); }
 /* Bloc « Sur eBay maintenant » (fiche, onglet Prix) : l'annonce la moins chère en vedette, repères sur une rangée */
@@ -1075,6 +1091,7 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
   .fc-price { position: relative; }
   .fc-sous { height: 36px; }
   .fc-price .fc-pill { position: absolute; top: 16px; right: 16px; margin: 0; }
+  .fc-evo .fc-tienne { position: absolute; top: 46px; right: 16px; }
 }
 
 /* ---------- Modèle d'écran (27/11/2026) : accueil ---------- */

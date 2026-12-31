@@ -9510,9 +9510,18 @@ function fichePrice(c) {
   const fc = ficheCote(c), pr = fc.pr;
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="fc-vide" aria-hidden="true">–</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div></div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c); // sans évolution, la pastille reste à sa place et le dit : même hauteur d'une carte à l'autre
-  const pill = !dl ? `<span class="fc-pill">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} % ${F('sur {0} jours', moversJours())}${dl.weak ? ' · ' + tr('à confirmer') : ''}</span>`;
+  // « sur 30 jours » se raccourcit (« en 30 j », data-c) quand « La tienne » ne lui laisse pas la place, sur les petits téléphones
+  const pill = !dl ? `<span class="fc-pill vide">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak ? 'doux' : !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}" data-c=" ${F('en {0} j', moversJours())}">${dl.d > 0 ? '+' : ''}${dl.d} %<span class="fc-j"> ${F('sur {0} jours', moversJours())}</span>${dl.weak ? `<span class="fc-ac"> · ${tr('à confirmer')}</span>` : ''}</span>`;
   const src = PKM ? F(fc.rev ? 'Cote Cardmarket du {0}, version reverse' : c.f & 2 ? 'Cote Cardmarket, toutes éditions et langues' : 'Cote Cardmarket du {0}, toutes langues', new Date((priceDate() || '').slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })) : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
-  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div>${pill}</div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
+  return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div><div class="fc-evo">${laTienne(c)}<div class="fc-ev">${pill}</div></div></div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
+}
+/* « La tienne 🇫🇷 NM : 133 € » : la cote mélange toutes les langues ; la mienne tient compte de sa langue et de son état, comme dans Ma collection.
+   Les deux sont écrits, sinon on ne comprend pas pourquoi les valeurs diffèrent (Jérémie, 31/12/2026). Rien si c'est la même valeur. */
+function laTienne(c) {
+  const l = collection.filter(it => it.key === c.key), v = l.map(it => ownValue(it, c)); if (!l.length || !v.every(Boolean)) return '';
+  const n = l.reduce((t, it) => t + (it.qty || 1), 0), tot = `<b class="num">${ownMoney(v.reduce((t, x, i) => t + x.u * (l[i].qty || 1), 0))}</b>`, it = l[0];
+  if (n > 1) return `<button type="button" class="fc-tienne" data-act="fcmiens">${F('Tes {0} cartes : {1}', n, tot)}</button>`;
+  return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${F('La tienne {0} : {1}', langueH(it.lang) + ' ' + esc(it.grader ? it.grader + ' ' + (it.grade || '') : it.cond).trim() + (it.rev ? ' reverse' : ''), tot)}</button>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
 // Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
@@ -9538,6 +9547,7 @@ function ficheAjoutMaj(c) {
   const on = collection.some(it => it.key === c.key);
   b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.title = ajoutTitre(on); b.setAttribute('aria-label', ajoutTitre(on));
   if (m) m.innerHTML = mesExemplaires(c);
+  const evo = app.querySelector('.fc-top .fc-evo'), mien = evo && evo.querySelector('.fc-tienne'); if (mien) mien.remove(); if (evo) evo.insertAdjacentHTML('afterbegin', laTienne(c));
   if (window.CallItFiche3DCote) window.CallItFiche3DCote(c);
 }
 function ficheAjout(key) {
@@ -10310,6 +10320,7 @@ document.addEventListener('click', e => {
     openItemSheet(CTR.key, null, { lang: CTR.lang, cond });
   }
   else if (a === 'edit') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
+  else if (a === 'fcmiens') { const o = document.getElementById('ft-infos'); if (o) { o.click(); setTimeout(() => { const m = app.querySelector('.fc-miens'); if (m) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); } } // plusieurs exemplaires : leur liste, dans « Infos »
   else if (a === 'follow') toggleFollow(el.dataset.v);
   else if (a === 'feedback') openFeedback();
   else if (a === 'testos') { testerOs = el.dataset.v; render(); }
