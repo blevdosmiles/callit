@@ -114,6 +114,12 @@ const res = await page.evaluate(async ({ VRAIES, N, B, COMPTES, VUS_31, VIDE, BL
     cas.push([`31/12, photo de face et photo éclairée de côté réunies (${paires.length} paires) : un seul pli, le plus long gardé, note max 3`, paires.length === 6 && paires.every(u => u.plis.length === 1 && u.plis[0].mm >= 22 && cap31(Zn.versJ(Zn.comptes(u), 'recto', [0, 0, 100, 100])) === 3), JSON.stringify(paires.map(u => u.plis.map(q => q.mm)))]);
     const deux = Zn.unir([VUS_31[4], [0, 0, BLOCS4, { plis: [{ mm: 9, bloc: 2, x1: 900, y1: 100, x2: 1100, y2: 300 }] }]].map(v => Zn.placer(Object.assign({}, VIDE, v[3]), v[2])));
     cas.push(['31/12, deux plis loin l\'un de l\'autre sur deux photos : tous les deux comptés, note max 2', deux.plis.length === 2 && cap31(Zn.versJ(Zn.comptes(deux), 'recto', [0, 0, 100, 100])) === 2]);
+    // Lugia à 2 plis (un du haut vers le milieu, un petit à droite) : 3 photos, 2 lectures. Sans les deux bouts, 5 ou 6 plis étaient comptés
+    const B2 = [[0, 0, 100, 55], [0, 45, 100, 55]], LU = [
+      [[B2, [1482, 1104], [45, 1, 935, 0, 900, 700]], [B2, [1568, 1169], [12, 1, 1385, 845, 1530, 860], [30, 1, 975, 90, 1000, 560]], [BLOCS4.blocs, BLOCS4.taille, [14, 2, 385, 0, 340, 780], [5, 2, 1030, 1095, 1130, 1115]]],
+      [[B2, [1482, 1104], [40, 1, 935, 0, 905, 700]], [B2, [1568, 1169], [20, 1, 1390, 845, 1530, 860], [12, 1, 960, 90, 990, 250]], [BLOCS4.blocs, BLOCS4.taille, [14, 2, 385, 0, 340, 800], [6, 2, 1030, 1095, 1130, 1115]]]
+    ].map(l => Zn.unir(l.map(([blocs, taille, ...plis]) => Zn.placer(Object.assign({}, VIDE, { plis: plis.map(([mm, bloc, x1, y1, x2, y2]) => ({ mm, bloc, x1, y1, x2, y2, ou: '' })) }), { blocs, taille }))).plis.map(d => d.mm));
+    cas.push([`31/12, Lugia sur 3 photos : ses 2 plis comptés une fois chacun (${LU.map(l => l.join(' et ')).join(' ; ')} mm)`, LU.join() === '45,12,40,20']);
     /* Avant et arrière comparés (CallItIA.deuxFaces) : un pli et un trait au même endroit de l'autre côté sont le même pli, même lu « rayure ».
        Vraies réponses du 31/12 : Léviator plié en travers, 58 mm vus devant, 50 mm derrière. */
     { const LC = [5.357, 9.357, 90.643, 94.643, 3.956, 6.956, 93.044, 96.044], BL = [4.157, 2.756, 91.686, 94.488], P2f = VUS_31[10][2], D = CallItIA.deuxFaces;
