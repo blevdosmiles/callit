@@ -1848,13 +1848,21 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
     const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
-    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
+    const u = { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
       bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
       bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
       poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
+    /* Un coin blanchi n'est pas compté une 2e fois sur les bords qui le touchent (31/12/2026, Munch : 0,5 mm sur un coin, relu
+       « 1 mm de trait blanc » au bout du bord, faisait tomber la carte de 7-8 à 5-6). Seulement une petite marque, dans la seule
+       case du bout de ce bord ; plus longue ou ailleurs, elle reste un défaut du bord. */
+    Object.entries({ gauche_haut: { 1: 'hg' }, gauche_bas: { 5: 'bg' }, droit_haut: { 1: 'hd' }, droit_bas: { 5: 'bd' }, haut: { 1: 'hg', 5: 'hd' }, bas: { 1: 'bg', 5: 'bd' } }).forEach(([z, bout]) => {
+      const l = u.bords_case[z], coin = l.length === 1 && bout[l[0]];
+      if (coin && u.coins_blanc_mm[coin] > 0 && u.bords_points[z] >= 0 && u.bords_points[z] <= 2 && u.bords_continu_mm[z] >= 0 && u.bords_continu_mm[z] <= 1.5 && !u.bords_eclats.includes(z)) { u.bords_points[z] = 0; u.bords_continu_mm[z] = 0; u.bords_case[z] = []; }
+    });
+    return u;
   }
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus,
   // et la carte avec les zooms posés à leur place (zooms.js) : 2 au plus
