@@ -450,7 +450,7 @@
       const c = q.querySelector('.lk-ch'), c2 = q2.querySelector('.lk-ch'); if (c.innerHTML !== c2.innerHTML) c.replaceWith(c2);
       [...p.childNodes].forEach(x => { if (x !== q) x.remove(); }); q.before(...suite.slice(0, i)); q.after(...suite.slice(i + 1));
     } else app.replaceChildren(t.content);
-    app.dataset.r = 'liste'; document.body.dataset.face = G() ? 'galerie' : 'marche';
+    app.dataset.r = 'liste';
     document.title = (nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux')) + ' · CallIt!';
     if (saisie != null) { const c = app.querySelector('.lk-mg input'); if (c) { c.value = saisie; c.focus({ preventScroll: true }); } }
     window.CallItLogoAnime?.scan(app);

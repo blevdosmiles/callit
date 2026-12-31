@@ -41,7 +41,6 @@
 .dw-wrap.open .dw { transform: none; }
 body.dw-lock { overflow: hidden; }
 .dw-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.dw-sec { font-size: var(--t-s); font-weight: 600; color: var(--muted); margin: 16px 6px 6px; }
 .dw-item { display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-radius: var(--r-m); text-decoration: none; color: var(--ink); font-size: var(--t-m); }
 .dw-item:active, .dw-item:hover { background: var(--soft); }
 .dw-item b { font-weight: 600; }
@@ -88,7 +87,6 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-toggle { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .dw-toggle b, .dw-siderow b { flex: 1; }
 .dw-siderow .dw-side { margin: 0; }
-.dw-siderow .dw-side button { padding: 6px 12px; }
 .dw-siderow:hover { background: transparent; }
 .dw-siderow svg { color: var(--ink); }
 /* Mode sombre : les pastilles noires gardent un contour pour rester visibles */
@@ -203,7 +201,7 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-set b { color: var(--ink); font-weight: 700; margin-right: 4px; }
 
 /* En-tête de bloc : titre à gauche, lien à droite (accueil du Social) */
-.tc-h { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.tc-h { margin-bottom: 8px; }
 .tc-h .h2 { margin: 0; }
 .tc-x { background: none; border: 0; padding: 6px 2px; font: inherit; font-size: var(--t-s); color: var(--muted); text-decoration: underline; cursor: pointer; min-height: 32px; }
 .hl-sw.sw-calme { background: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
@@ -233,7 +231,7 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-moi.open .dw-moi-l { display: block; }
 .dw-moi-i { display: flex; align-items: center; gap: 12px; padding: 8px 8px; border-radius: var(--r-s); text-decoration: none; color: var(--ink); font-size: var(--t-m); font-weight: 500; }
 .dw-moi-i:active, .dw-moi-i:hover { background: var(--surface); }
-.dw-moi-ic { width: 24px; display: inline-flex; justify-content: center; color: var(--muted); flex: none; }
+.dw-moi-ic { display: inline-flex; justify-content: center; flex: none; }
 .dw-moi-n { font-size: var(--t-s); color: var(--muted); font-variant-numeric: tabular-nums; }
 .dw-moi + .dw-sec { border-top: 0; padding-top: 4px; }
 .dw-moi-i .grow { flex: 1; min-width: 0; }

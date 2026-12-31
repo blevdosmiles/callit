@@ -2,10 +2,10 @@
    Une carte prise de biais forme un trapèze : la mesure gauche/droite serait faussée. On repère les 4 coins
    (automatiquement, puis ajustables au doigt), on remet la carte à plat en rectangle (perspective), et seulement
    ensuite l'outil de centrage (ctrDetect, traits) travaille sur l'image redressée. Tout se fait sur l'appareil.
-   Fichier séparé de app.js : il remplace ctrLoad() et s'ajoute au rendu de #/centrage. */
+   Fichier séparé de app.js : ctrLoad(), qui ouvre une photo, est ici, et le calage s'ajoute au rendu de #/centrage. */
 (function () {
   'use strict';
-  if (typeof ctrLoad !== 'function' || typeof render !== 'function') return;
+  if (typeof ctrDetect !== 'function' || typeof render !== 'function') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
   const RD = { open: false, src: null, img: null, q: null, lock: new Set(), sel: 0 };
   let RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63; // format de la carte (hauteur / largeur)
@@ -408,7 +408,7 @@
     if (!/[?&]carte=/.test(location.hash)) CTR.key = '';
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
-  ctrLoad = function (file) {
+  window.ctrLoad = function (file) { // appelée par app.js, annonce-photos.js, reponse-express.js et les applis des stores
     const r = new FileReader();
     r.onerror = loadFail;
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {

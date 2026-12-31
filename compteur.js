@@ -225,7 +225,7 @@
   window.CallItCompteur = { bloc, lienRecherche, compte };
   const baseRender = render;
   render = function (keepFocus) {
-    if (DB && S.face && here()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
+    if (DB && S.face && here()) { draw(); return; }
     baseRender(keepFocus);
   };
   if (DB && S.face && here()) render();

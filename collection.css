@@ -37,7 +37,7 @@ button.ms-gh { cursor: pointer; }
 .ms-bar-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .ms-bar-t b { font-size: var(--t-m); }
 /* « Tout décocher » dans la barre : à côté du nombre de cartes cochées, pour tout enlever d'un coup sur un grand set */
-.ms-bar-l { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.ms-bar-l { display: flex; align-items: baseline; gap: 10px; }
 .ms-bar-t .ms-clear { min-height: 0; padding: 0; }
 .ms-bar-t a { color: var(--gain); font-weight: 600; }
 .ms-bar .btn { flex: none; }
@@ -69,7 +69,6 @@ body:has(.ms-bar) .toast { bottom: 156px; }
 @media (min-width: 700px) { .pad.vd-seg { justify-content: flex-start; } }
 .vd-tot { padding-top: 12px; }
 .vd-val { background: var(--surface); border-radius: 18px; padding: 12px 12px 12px 16px; }
-body[data-face="marche"] .vd-val { border: 1px solid var(--line); }
 .vd-vh { display: flex; align-items: center; gap: 12px; }
 .vd-vm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .vd-lab { font-size: 13px; color: var(--muted); }

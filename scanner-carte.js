@@ -670,7 +670,7 @@
     // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
     if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
-    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, th: x.th, ou: '' })); d.skip = true; }); CallItLumiere.analyser(); return; }
+    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: '' })); }); CallItLumiere.analyser(); return; }
     // L'écran d'attente s'ouvre tout de suite, par-dessus (17/12/2026) : la préparation (photos sous la lampe) et le passage
     // à « Ma carte » se font derrière lui, sans rien de figé ni de page qui semble se recharger.
     const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -725,8 +725,8 @@
         const d = L.etat(j.f); if (d.img !== j.img) return;
         const gp = Array.isArray(r.j.gros_plans) ? r.j.gros_plans.filter(g => g && typeof g === 'object') : [];
         d.p = { 1: P.p[0], 2: P.p[1] };
-        d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, q: x.q, lieu: x.ou, th: x.th, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
-        d.skip = true; d.fait = { ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
+        d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
+        d.fait = { ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
       },
     });
     // L'analyse n'a pas eu lieu (déjà faite, refusée…) : l'écran ouvert d'avance se referme
@@ -1194,7 +1194,6 @@
       const key = param('carte'); if (key && key !== CTR.key) neuf(key); else if (key) SC.fixe = key;
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recadrer »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
-      document.body.dataset.face = typeof G === 'function' && G() ? 'galerie' : 'marche';
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
       const avant = ECART.avant(); app.innerHTML = view(); ECART.apres(avant); document.title = T('Analyser une carte') + ' · CallIt!';
       const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();

@@ -194,7 +194,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   let vuesQ = '', vuesN = 0;
   function versCartes(q) {
     if (!assez(q) || mines(q).some(m => TYPES.test(m))) return '';
-    const k = q.trim() + '|' + S.excluded.join(); if (k !== vuesQ) { vuesQ = k; vuesN = (searchCards(new URLSearchParams({ q: q.trim() })) || []).filter(c => !isHidden(c)).length; }
+    const k = [q.trim(), S.excluded.join(), CARDS.length].join('|'); if (k !== vuesQ) { vuesQ = k; vuesN = (searchCards(new URLSearchParams({ q: q.trim() })) || []).filter(c => !isHidden(c)).length; }
     return vuesN ? `<div class="pad st-autre">${versAutre(q.trim(), '', vuesN)}</div>` : '';
   }
 

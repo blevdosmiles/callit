@@ -29,6 +29,7 @@ jobs:
         run: |
           if [ -z "$SUPABASE_SERVICE_KEY" ]; then echo "Secret SUPABASE_SERVICE_KEY absent : rien à faire"; exit 0; fi
           pip install -q --require-hashes -r outils/boto3.txt
-          export R2_ACCESS_KEY_ID=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+          export R2_ACCESS_KEY_ID=$(curl -sf --retry 6 --retry-delay 5 --retry-all-errors -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '.result.id // empty')
+          test -n "$R2_ACCESS_KEY_ID"
           export R2_SECRET_ACCESS_KEY=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
           python3 outils/credits_participation.py ${{ inputs.essai && '--essai' || '' }}

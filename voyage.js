@@ -597,7 +597,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const rond = m ? m.av : `<span class="dw-moi-av">${icon('user', 22)}</span>`;
     const ouvert = moiOuvert(), wl = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0, n = typeof collection !== 'undefined' ? collection.length : 0;
     const sous_ = [
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 16), n || '', '#0a7a44'],
+      ['#/collection', 'Ma collection', icon('coll', 16), n || '', '#0a7a44'],
       ['#/envies', 'Mes envies', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>', wl || '', '#b4232a'],
       ['#/analyses', 'Mes analyses', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', window.CallItAvisNouveaux && CallItAvisNouveaux() ? '●' : '', '#3a6ea5'],
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE.replace(/width="18" height="18"/, 'width="16" height="16"'), '', '#7a3a44']] : []),
@@ -701,8 +701,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     }
   });
   document.addEventListener('click', e => {
-    // « Affichage » du menu ouvre le choix Galerie, Marché, Joueur (géré par app.js) : on referme le menu
-    if (e.target.closest('.dw [data-act="facemenu"]')) { closeMenu(); return; }
     const el = e.target.closest('[data-act^="vy"]'); if (!el) return;
 
     const a = el.dataset.act;
@@ -756,7 +754,6 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   const baseRender = render;
   render = function (keepFocus) {
     if (isVoyage()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       const r = route();
       if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }

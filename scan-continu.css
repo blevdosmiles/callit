@@ -13,7 +13,7 @@
 .sc-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Le cadre a la forme d'une carte (63 × 88 mm) */
 .sc-frame { position: absolute; left: 50%; top: 50%; height: 84%; aspect-ratio: 63 / 88; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.9); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
-.sc-pop { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; opacity: 0; text-align: center; }
+.sc-pop { position: absolute; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; pointer-events: none; opacity: 0; text-align: center; }
 .sc-pop b { font-size: var(--t-prix); font-weight: 800; color: #fff; background: var(--gain); border-radius: var(--r-m); padding: 4px 14px; }
 .sc-pop span { font-size: var(--t-s); font-weight: 600; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
 .sc-pop.on { animation: sc-pop 1.4s ease forwards; }

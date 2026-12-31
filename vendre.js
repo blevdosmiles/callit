@@ -358,7 +358,6 @@
   const baseRender = render;
   render = function (keepFocus) {
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       const c = BYKEY.get(keyOf());
       const sur = new URLSearchParams(location.hash.split('?')[1] || '').get('sur');
       if (sur && surVu !== location.hash) { V.where = sur; saveV(); } // un site inconnu est remis sur eBay dans view()

@@ -37,7 +37,6 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-poche.vide { background: transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
 .mc-poche .cimg { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; background: none; }
 .mc-poche img { width: 100%; height: 100%; object-fit: cover; }
-.mc-poche.envie .cimg { opacity: .55; }
 .mc-poche .mc-nom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 11px; text-align: center; color: var(--muted); }
 .mc-nav { display: flex; align-items: center; gap: 4px; font-size: var(--t-s); color: var(--muted); white-space: nowrap; }
 .mc-nav .iconbtn { font-size: 24px; line-height: 1; }
@@ -83,7 +82,6 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 }
 
 /* Couverture dessinée (classeurs-dessin.js) */
-.mc-cover.a-dessin { overflow: hidden; }
 .mc-cover-px { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .mc-cover.a-dessin::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 5px 0 0 rgba(0, 0, 0, .28); pointer-events: none; }
 .mc-tete-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -149,7 +147,7 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-tu { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); background: #fff; color: #16161a; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
 .f4x3 .mc-tu { font-size: 11px; padding: 2px 7px; }
 .mc-bas { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 12px; }
-.mc-lien { border: 0; background: none; color: var(--text2, var(--muted)); font: inherit; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
+.mc-lien { font: inherit; text-underline-offset: 3px; }
 .mc-src { margin: 4px 0 8px; display: flex; }
 .mc-q { flex: none; } /* dans une colonne, le champ s'écrasait à 26 px de haut (24/12/2026) */
 .mc-src button { flex: 1; }

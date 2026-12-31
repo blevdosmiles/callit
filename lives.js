@@ -453,7 +453,6 @@
   render = function (keepFocus) {
     const p = DB && S.face ? route() : [];
     if (p[0] === 'lives') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       const sous = p[1] || '';
       app.innerHTML = sous === 'annoncer' ? vueAnnoncer() : sous ? vueFiche(sous) : vueListe();
       app.dataset.r = 'lives';
