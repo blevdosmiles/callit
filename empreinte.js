@@ -186,7 +186,7 @@
   const aImg = async b => { const u = URL.createObjectURL(b); try { return await ld(u); } finally { URL.revokeObjectURL(u); } };
   // La carte sur la photo, remise droite : { px, W, H } ; null si on ne la trouve pas.
   // Même repérage que le zoom du scan IA (cardZoom dans live.js) : CallItRedresse.detectCorners puis warp.
-  async function cardPixels(src, sansAllonge) {
+  async function cardPixels(src, sansAllonge, dur) {
     let img = src;
     if (typeof src === 'string') img = await ld(src);
     else if (typeof Blob !== 'undefined' && src instanceof Blob) { const u = URL.createObjectURL(src); try { img = await ld(u); } finally { URL.revokeObjectURL(u); } }
@@ -201,6 +201,7 @@
     // Bords pas trouvés par la couleur (fond de la couleur du bord, carte petite ou penchée) : on cherche les 4 bords droits
     // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
     let q = cale || (d && d.ok && d.q ? d.q : null);
+    if (!q && dur) { try { await dur(); } catch (e) { /* rien */ } } // photo difficile : la lecture du texte part pendant ce temps
     if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
     // Carte dans une toploader ou posée sur un fond aux coins carrés : la carte elle-même (coins arrondis), comme le calage
     // (versCarte). Lugia 30 ans en toploader (4/12/2026) : le plastique était pris pour la carte, dessin à 54, Flygon proposé.
@@ -387,7 +388,7 @@
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
-    const g = jeu(), [ix, cp0] = await Promise.all([load(g), cardPixels(src)]);
+    const g = jeu(), [ix, cp0] = await Promise.all([load(g), cardPixels(src, false, opts.dur)]);
     let cp = cp0;
     if (!cp) return null;
     /* Cadre prolongé (allonge) mais dessin loin de tout : ce n'était pas une carte coupée, on reprend sans prolonger
