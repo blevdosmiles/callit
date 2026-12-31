@@ -216,6 +216,7 @@
       doute = aNum && doute === 'num' ? 'num' : q.length && doute !== 'nom' && langue(q[0]) > -1 && (aNum || d.length || !ecrit.length) && !q.some(c => c !== q[0] && loin(c, q[0])) ? '' : 'multi'; l = [...new Set([...q, ...l])];
     }
     ref.doute = LOT_RE.test(t) ? 'lot' : HORS_JCC.test(mots) ? 'hors' : doute;
+    if (ref.doute) l = l.filter(c => num(c) || nom(c) >= 1); // « Lot de 50 cartes » ne montre pas la carte « Carte »
     if (ref.doute && l[0]) { const n0 = nom(l[0]); l = l.filter((c, i) => !i || num(c) || nom(c) >= n0 - 0.005); } // « Ptéra GX » : pas les « Ptéra » tout court
     ref.egal = !!ref.doute && !!l[1] && pts(l[1]) === pts(l[0]); // plusieurs aussi probables : aucune n'est montrée d'avance
     TITRES.set(ref, { pts, num, nom, langue, aNum, nums: nums.map(x => x[0]), ecrit, set: c => set(c) || (API().setDit(c.set, mots) ? 3 : 0) });
@@ -694,12 +695,15 @@
       return `${top}<div class="pad stack" style="gap:14px">${videView()}</div>`;
     }
     if (photoVient()) return lecture();
-    const alts = (ref.alts || []).map(cardOf).filter(Boolean), ok = sure(ref), flou = !ok && (!!ref.egal || ref.doute === 'lot' || ref.doute === 'hors'), nomAlt = a => `${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}`;
-    const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${nomAlt(a)}</option>`).join('')}</select></label>` : '';
-    if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : /lot|hors/.test(ref.doute) ? F(POURQUOI[ref.doute]) : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
+    if (!c && /lot|hors/.test(ref.doute)) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel"><span class="small">${F(POURQUOI[ref.doute])}</span></div></div>`;
+    const alts = (ref.alts || []).map(cardOf).filter(Boolean);
+    const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}</option>`).join('')}</select></label>` : '';
+    if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
+    const est = API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }), cote = est && est.mid ? est.mid : null;
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') + (premiere(c, ref) ? '&isFirstEd=Y' : '') : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
+    const ok = sure(ref), flou = !ok && (!!ref.egal || ref.doute === 'lot' || ref.doute === 'hors'), nomAlt = a => `${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}`;
     const a = chk.a && chk.a !== 'wait' ? chk.a : null, live = liveTag(a), lit = chk.a === 'wait', prix = parseNum(chk.price), g = lit ? '' : ok ? gauge(ref) : a || prix ? prixEnLignes(null, prix, '', '', '', [], '') : '';
     const propose = !ok || !!chk.adj || !!(window.CallItAnnonceEtat && CallItAnnonceEtat.propose(a, c, ref, chk.ctr)); // l'analyse est l'étape suivante : un seul bouton vert à la fois
     const vu = ok && !chk.adj && !!(window.CallItAnnonceEtat && a && CallItAnnonceEtat.fait(a, c)); // ordinateur : la suite passe sous la photo (encheres.css)
