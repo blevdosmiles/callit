@@ -205,28 +205,28 @@
   /* ---------- Avis sur la bêta ---------- */
   function avis() {
     const dlg = document.createElement('dialog'); dlg.className = 'sheet';
-    let juge = '', text = '';
-    const draw = () => {
-      dlg.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${T('Ton avis sur l’analyse poussée')} ${beta()}</b>
-      <div class="row lum-juge" role="group">${[['utile', 'Ça m’a aidé'], ['pareil', 'Pas de différence'], ['dur', 'Trop compliqué']].map(([k, l]) => `<button type="button" class="btn small${juge === k ? ' primary' : ''}" data-lv="${k}" aria-pressed="${juge === k}">${T(l)}</button>`).join('')}</div>
+    // La photo 1 sous la lampe de la face affichée : pour voir comment les gens s'y prennent
+    const lp = etat(LUM.face).p[1] || etat(FACES.find(k => etat(k).p[1]) || 'recto').p[1], img = lp ? lp.al : '';
+    let juge = '';
+    dlg.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${T('Ton avis sur l’analyse poussée')} ${beta()}</b>
+      <div class="row lum-juge" role="group">${[['utile', 'Ça m’a aidé'], ['pareil', 'Pas de différence'], ['dur', 'Trop compliqué']].map(([k, l]) => `<button type="button" class="btn small" data-lv="${k}" aria-pressed="false">${T(l)}</button>`).join('')}</div>
       <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${T('Un mot de plus ?')}</b><textarea name="t" class="fld" rows="4" maxlength="2000" placeholder="${esc(T('Ce que les photos en plus ont montré, ce qui était difficile…'))}"></textarea></label>
+      ${img ? joindreH(img, 'Joindre cette photo de la carte', true) : ''}
       <div class="btns"><button class="btn" value="cancel" formnovalidate>${T('Annuler')}</button><button class="btn primary" value="ok">${T('Envoyer')}</button></div></form>`;
-      dlg.querySelector('textarea').value = text;
-    };
-    draw(); document.body.appendChild(dlg);
-    dlg.addEventListener('input', e => { if (e.target.name === 't') text = e.target.value; });
-    dlg.addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (b) { juge = b.dataset.lv; draw(); } });
+    document.body.appendChild(dlg);
+    const f = dlg.querySelector('form');
+    dlg.addEventListener('click', e => { const b = e.target.closest('button[data-lv]'); if (!b) return; juge = juge === b.dataset.lv ? '' : b.dataset.lv; f.querySelectorAll('button[data-lv]').forEach(x => { const ici = x.dataset.lv === juge; x.classList.toggle('primary', ici); x.setAttribute('aria-pressed', String(ici)); }); });
+    dlg.addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'ok' && !f.t.value.trim() && !juge) { e.preventDefault(); f.t.focus(); } }); // rien d'écrit ni de choisi : on reste sur la feuille
     dlg.addEventListener('close', async () => {
-      const t = text.trim(); dlg.remove();
+      const t = f.t.value.trim(), joint = f.photo && f.photo.checked; dlg.remove();
       if (dlg.returnValue !== 'ok' || (!t && !juge)) return;
       const c0 = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
       const faces = FACES.filter(k => fait(k)).map(k => { const x = etat(k).fait; return `${k} : avant PSA ${x.avant ? x.avant.lo + '-' + x.avant.hi + ' ' + x.avant.cond : '?'}, après PSA ${x.apres ? x.apres.lo + '-' + x.apres.hi + ' ' + x.apres.cond : '?'} (${x.lum} photo(s) sous la lampe, ${x.gros || 0} gros plan(s) lus)${x.apres ? ' · ' + x.apres.rows : ''}`; });
       const conseils = FACES.flatMap(k => [1, 2].map(n => { const p = etat(k).p[n]; return p ? `${k} photo ${n} : lumière ${p.axe} ${Math.exp(p.force).toFixed(2)}, ressemblance ${p.corr.toFixed(2)}${p.msg ? ', conseil ' + p.msg : ''}` : ''; })).filter(Boolean);
       const res = [`Avis bêta analyse poussée : ${{ utile: 'ça m’a aidé', pareil: 'pas de différence', dur: 'trop compliqué' }[juge] || '-'}`, t,
         `Carte : ${c0 ? `${cardName(c0, 'fr')} (${CTR.key})` : CTR.key || '?'}`, ...faces, ...conseils].filter(Boolean).join('\n');
-      // La photo 1 sous la lampe de la face affichée : pour voir comment les gens s'y prennent
       let shot = '';
-      try { const p = etat(LUM.face).p[1] || etat(FACES.find(k => etat(k).p[1]) || 'recto').p[1]; if (p) shot = await shrinkShot(await (await fetch(p.al)).blob()); } catch (er) { shot = ''; }
+      try { if (joint) shot = await shrinkShot(img); } catch (er) { shot = ''; }
       try {
         const c = await supa(); if (!c) throw new Error('hors ligne');
         const { error } = await c.from('retours').insert({ kind: 'bug', texte: res.slice(0, 3000), capture: shot || null, page: '#/lumiere avis poussée', langue: UI, appareil: navigator.userAgent.slice(0, 300) });

@@ -10,7 +10,7 @@
 // sauf les analyses gardées dans un compte (cloudflare/comptes.js : 50 dernières, effacées avec le compte).
 import { routesAvis, traits, TA } from './avis.js';
 import { routesPoints, PREMIERE } from './points.js';
-import { compteDe, vivante, estGardee, nbDefs, garder, renommer, codesGardes, routesCompte, jetonDe } from './comptes.js';
+import { compteDe, vivante, estGardee, nbDefs, usureDe, langueEx, garder, renommer, codesGardes, routesCompte, jetonDe } from './comptes.js';
 
 const DUREE = 7 * 24 * 3600 * 1000;
 const DOSSIER = 'analyses/';
@@ -188,6 +188,8 @@ async function creer(request, env) {
     // Centrage seul, sans analyse de l'état (29/12/2026) : la page montre les traits et demande « Ce centrage te paraît juste ? »
     seul: d.seul === true && d.pub === true && !!(recto || verso).l,
     cseul: d.cseul === true, // aucune analyse de l'état, avis demandé ou non : « Mes analyses » montre ses chiffres (31/12/2026)
+    usure: d.cseul === true ? usureDe(d.usure) : null, // et l'usure vue sur ses bordures
+    langue: langueEx(d.langue), // celle de la carte en main (« lang » : celle de la page)
     marge: d.marge === true, // photo envoyée avec 4 % autour de la carte : le bord de la carte se voit (30/12/2026)
     defs: defauts(d.defs),
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)

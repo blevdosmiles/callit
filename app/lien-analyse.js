@@ -45,7 +45,7 @@ async function ctrLink(rr, rv, lang) {
   if (N.corr && window.CallItDefauts && CallItDefauts.liste) d.corr = CallItDefauts.liste(ctrIaFaces(true));
   // La page du lien s'ouvre dans la langue du visiteur : le nom et le set de la carte dans chacune (sans effet sur la clé du lien, k)
   if (c) { d.noms = {}; d.infos = {}; SHARE_LANGS.forEach(l => { d.noms[l] = nomPartage(c, l); d.infos[l] = [setPartage(c.set, l), numLabel(c)].filter(Boolean).join(' · '); }); }
-  d.pub = S.avisPub !== false; d.cseul = !ctrIaFaces().length;
+  d.pub = S.avisPub !== false; d.cseul = !ctrIaFaces().length; d.langue = CTR.lang || ''; const us = d.cseul && window.CallItUsure ? CallItUsure.attend().catch(() => []) : null;
   // Centrage seul (29/12/2026) : le lien montre les traits et demande aux autres si le centrage leur paraît juste (lien-avis.js)
   if (d.pub && !ctrIaFaces().length) { d.seul = true; d.marge = true;
     ['recto', 'verso'].forEach(f => { const L = d[f] && (f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L); if (!L) return;
@@ -66,14 +66,14 @@ async function ctrLink(rr, rv, lang) {
   if (vif(L.get(k))) return CTR.link = L.get(k);
   const o = ctrOrigGardes().find(x => x.k === k && vif(x) && x.code && x.cle && x.url);
   if (o) { CTR.link = { k, code: o.code, cle: o.cle, url: o.url, exp: o.exp, garde: !!o.garde, sent: '', pub: d.pub, marge: d.marge, orig: true }; L.set(k, CTR.link); return CTR.link; }
-  const jeton = await jetonCompte(); if (jeton) d.jeton = jeton; if (CTR.sauve) d.sid = CTR.sauve.sid; // déjà sauvegardée : une seule ligne dans « Mes analyses »
+  const jeton = await jetonCompte(); if (jeton) d.jeton = jeton; if (us) d.usure = CallItUsure.lettres(await us); if (CTR.sauve) d.sid = CTR.sauve.sid; // déjà sauvegardée : une seule ligne dans « Mes analyses »
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
   try {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
     CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge }; L.set(k, CTR.link);
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }

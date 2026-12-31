@@ -63,9 +63,10 @@ input.sw:checked::after { transform: translateX(18px); }
 .mesa-p{flex:none;width:16px;height:16px;vertical-align:-3px;color:var(--t)}.mesa-p.a{--t:var(--gain)}.mesa-p.c{--t:var(--av-blue)}.mesa-p.d{--t:var(--loss);margin-right:4px}
 .mesa-q{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:2px 0}
 .mesa-ty{--t:var(--gain);display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 6px;border-radius:999px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--t) 12%,transparent)}.mesa-ty.c{--t:var(--av-blue)}
+:is(button,a).mesa-vu{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:none;cursor:pointer;position:relative}:is(button,a).mesa-vu::after{content:"";position:absolute;inset:-8px} /* sur un centrage : ouvre l'analyse qui a vu ces défauts */
 .chip .mesa-p{margin-right:4px}.chip.on .mesa-p{color:inherit}
 .mesa-ac{flex:none;display:flex;align-items:center;gap:12px}.mesa-ac .btn{padding-left:12px;padding-right:12px}
-@media (max-width:479px){.mesa-ac{flex-direction:column;gap:8px}} /* téléphone : la place va au texte */
+@media (max-width:479px){.mesa-ac{flex-direction:column;gap:8px}.mesa-vu{display:block;width:fit-content}.mesa-vs{display:none}} /* téléphone : la place va au texte */
 @media (max-width:379px){.mesa-f{gap:4px}.mesa-f .chip{padding:0 12px}.mesa-f .mesa-p{width:14px;height:14px}} /* petit téléphone : les trois filtres sur une ligne */
 .mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
 .mesa-bt{flex:none;align-items:center}

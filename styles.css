@@ -705,6 +705,11 @@ a.seal-coll { text-decoration: none; }
   .toast.sortie { animation: ci-out-fade .15s ease-in forwards; }
 }
 .sheet-in textarea.fld[name="t"] { font-family: var(--sans); font-size: 16px; }
+/* Photo jointe à un avis : la case, la photo et le texte sur une ligne (joindreH, app/retours.js) */
+.joindre { gap: 12px; align-items: center; cursor: pointer; font-size: var(--t-m); }
+.joindre input { width: 20px; height: 20px; margin: 0; accent-color: var(--gain); flex: none; }
+.joindre img { width: 64px; height: 44px; object-fit: cover; border-radius: 8px; flex: none; background: #0e100f; }
+.joindre.carte img { width: 44px; height: 61px; border-radius: 4px; }
 
 .artist-links { margin-top: 14px; }
 .netchip { gap: 7px; }

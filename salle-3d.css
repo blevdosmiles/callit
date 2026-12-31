@@ -20,10 +20,7 @@ body.sl-on { overflow: hidden; }
 .sl-msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #ececea; }
 .sl-msg p { margin: 0; max-width: 34ch; font-size: var(--t-m); line-height: 1.45; }
 .sl-msg .btn { border-color: #ececea; color: #ececea; }
-/* Donner mon avis : l'image jointe, à côté de sa case */
-.sl-joindre { gap: 10px; align-items: center; cursor: pointer; font-size: var(--t-m); }
-.sl-joindre input { width: 20px; height: 20px; margin: 0; accent-color: var(--gain); flex: none; }
-.sl-mini { width: 64px; height: 44px; object-fit: cover; border-radius: 8px; flex: none; background: #0e100f; }
+/* Donner mon avis : la place de l'image jointe (.joindre, styles.css), qui arrive après l'ouverture */
 .sl-joindre-zone:empty { display: none; }
 /* menu : la petite étiquette « Bêta » à côté de « Ma salle 3D » */
 .dw-item .dw-tag, .dw-moi-i .dw-tag { font-size: 12px; font-weight: 700; line-height: 1; padding: 4px 8px; border-radius: var(--r-pill); background: var(--chip); color: var(--ink); }
