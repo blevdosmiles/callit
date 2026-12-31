@@ -328,8 +328,8 @@
     <div class="pad stack vc">${etapes(2)}
       <div class="vc-deux">${imageResultat()}
       <div class="stack" style="gap:12px">${grader}
-        <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><button class="btn" data-vc="copier">${F('Copier')}</button></div>
-        <div class="vc-l">${sauveBtn()}<span class="small">${F(me || membre() ? 'À retrouver dans « Mes analyses ».' : 'Dans « Mes analyses », avec un compte gratuit.')}</span></div>
+        <div class="vc-choix">${choisir}${verso}${ajout}<div class="vc-l">${sauveBtn()}<span class="small">${F(me || membre() ? 'À retrouver dans « Mes analyses ».' : 'Dans « Mes analyses », avec un compte gratuit.')}</span></div>
+        <div class="vc-l"><button class="btn${sansEtat ? '' : ' primary'}" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><button class="btn" data-vc="copier">${F('Copier')}</button></div>
         ${sansEtat ? '' : `<div class="vc-l">${ana}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div>`}
         </div>
         ${ctrCaseGraders()}${fiche ? `<div class="vc-choix">${fiche}</div>` : ''}${ctrComment()}</div></div>

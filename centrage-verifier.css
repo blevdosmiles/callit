@@ -126,8 +126,11 @@ body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(s
   .vc-deux > .stack > * { grid-column: 2; }
 }
 .vc-choix { display: flex; flex-direction: column; gap: 12px; }
-.vc-l { display: flex; align-items: center; gap: 14px; }
+.vc-l { display: flex; align-items: center; gap: 14px; text-wrap: balance; } /* sans quoi « Mes analyses » laissait son guillemet seul à la ligne */
 .vc-l .btn { flex: none; white-space: nowrap; }
+/* « Partager mon centrage » et « Copier » côte à côte : en allemand et en italien, ils sortaient d'un écran de 360 px (31/12/2026) */
+.vc-l:has(> .btn + .btn) { gap: 8px; flex-wrap: wrap; }
+@media (max-width: 374px) { .vc-l > .btn:has(+ .btn), .vc-l > .btn + .btn { padding-inline: 16px; } }
 .vc .ctr-graders { margin: 0; max-width: none; }
 .vc-etoile { color: var(--gain); } .btn.primary .vc-etoile { color: inherit; }
 
