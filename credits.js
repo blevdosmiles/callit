@@ -6,7 +6,7 @@
    - Parrainage : le code du membre est ajouté à ses liens partagés (?p=…). Un nouveau compte arrivé par ce lien est relié
      à son parrain ; 200 crédits chacun après la 1re vraie analyse du filleul (10 filleuls par mois au plus).
    - Tant que credits.sql n'est pas lancé dans Supabase, rien ne change : l'analyse part comme avant.
-   Utilise les globales d'app.js : supa(), me, F(), esc(), toast(), render(). */
+   Utilise les fonctions de app/ : supa(), me, F(), esc(), toast(), render(). */
 (() => {
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s.replace(/\{(\d)\}/g, (m, i) => a[i]));

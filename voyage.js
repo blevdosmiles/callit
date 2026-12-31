@@ -5,7 +5,7 @@
    On n'enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais d'adresse de particulier.
    « Autour de moi » : la position est arrondie (~1 km) avant de servir à retrouver le nom de la ville (Nominatim), et n'est pas gardée.
    Les étiquettes (profil) et le passeport restent sur l'appareil.
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et inscrit son écran (ecran, app.js). */
+   Réutilise les fonctions de app/ (load, save, esc, norm, money, rate, userCur, F, tr…) et inscrit son écran (ecran, app/prix.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

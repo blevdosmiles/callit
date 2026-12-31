@@ -15,7 +15,7 @@ const ASIE = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|tradition
 const NON = /\bcase\b|costco|sam's club|us version|\bpallet\b|\bset of\b|\blot\b|promos?\b|\bempty\b|\bdisplay \(|half booster|enhanced|\bjumbo\b|bundle display|mini tins? display|sleeved booster/i;
 const base = T.preparer(db.sets.filter(x => x.reg === 'en'), T.especes(db.cards));
 const noms = db.sets.filter(s => s.reg === 'en' && !s.x && s.name && s.name.en && s.name.en.length > 3 && !/promo/i.test(s.name.en)).map(s => [s.name.en.toLowerCase(), s]).sort((a, b) => b[0].length - a[0].length);
-function extension(nom) { // la même règle que sealSet() dans app.js
+function extension(nom) { // la même règle que sealSet() dans app/scelles.js
   const n = ' ' + nom.toLowerCase().replace(/[’']/g, "'") + ' '; if (/^ 151\b/.test(n)) return db.sets.find(s => s.id === 'sv03.5');
   const f = t => noms.find(([k]) => { const i = t.indexOf(k); return i === 1 && !/[a-z0-9]/.test(t[i + k.length]); }), m = f(n) || f(n.replace(/^ (ex|pokémon tcg|pokémon|pokemon) /, ' ')); return m ? m[1] : null;
 }

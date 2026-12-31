@@ -2,7 +2,7 @@
    Une carte prise de biais forme un trapèze : la mesure gauche/droite serait faussée. On repère les 4 coins
    (automatiquement, puis ajustables au doigt), on remet la carte à plat en rectangle (perspective), et seulement
    ensuite l'outil de centrage (ctrDetect, traits) travaille sur l'image redressée. Tout se fait sur l'appareil.
-   Fichier séparé de app.js : ctrLoad(), qui ouvre une photo, est ici, et le calage s'ajoute au rendu de #/centrage. */
+   ctrLoad(), qui ouvre une photo, est ici, et le calage s'ajoute au rendu de #/centrage. */
 (function () {
   'use strict';
   if (typeof ctrDetect !== 'function' || typeof render !== 'function') return;
@@ -411,7 +411,7 @@
     if (!/[?&]carte=/.test(location.hash)) CTR.key = '';
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
-  window.ctrLoad = function (file) { // appelée par app.js, annonce-photos.js, reponse-express.js et les applis des stores
+  window.ctrLoad = function (file) { // appelée par app/, annonce-photos.js, reponse-express.js et les applis des stores
     const r = new FileReader();
     r.onerror = loadFail;
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
@@ -1549,7 +1549,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-act="ctrside"]'); if (!b || b.dataset.v === CTR.side) return;
     RDF[CTR.side] = rdSnap(); const to = b.dataset.v; UNDO.m = []; UNDO.c = [];
-    RD.src = null; RD.img = null; rdPut(RDF[to], () => { if (RDF[to]) render(); saveSoon(); }); // rien à recharger : app.js dessine l'autre face juste après
+    RD.src = null; RD.img = null; rdPut(RDF[to], () => { if (RDF[to]) render(); saveSoon(); }); // rien à recharger : app/actions.js dessine l'autre face juste après
   }, true);
 
   // Sauvegarde sur l'appareil
@@ -1581,7 +1581,7 @@
       }).catch(() => {});
     } catch (e) { /* stockage indisponible */ }
   }
-  // ctrRepart (app.js) : on oublie aussi les calages des deux faces et la sauvegarde sur l'appareil
+  // ctrRepart (app/centrage.js) : on oublie aussi les calages des deux faces et la sauvegarde sur l'appareil
   document.addEventListener('callit-ctr-repart', () => {
     clearTimeout(saveT); delete RDF.recto; delete RDF.verso; RD.src = null; RD.img = null; RD.open = false; UNDO.m = []; UNDO.c = [];
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }

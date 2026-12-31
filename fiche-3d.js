@@ -291,7 +291,7 @@
     K.el.querySelector('.f3d-cible').replaceChildren(); // jamais d'image à plat restée d'un vol précédent sous la carte 3D
     K.el.querySelector('.f3d-cw .f3d-f.v').innerHTML = dos(c); K.motif = ''; if (!document.documentElement.classList.contains('vt-fiche')) habiller(K); // sinon le dos se dessine après le vol
     h.appendChild(K.el); h.classList.add('f3d-on'); ajuster(K);
-    // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
+    // Arrivée depuis une liste (carte qui vole, app/transitions.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
     if (document.documentElement.classList.contains('vt-fiche')) { K.ang = 0; K.tilt = 0; K.to = null; K.flip = false; K.pose = { t: 0 }; }
     if (K.dort) { K.dort = false; K.boucle(); }
     entourer(K);

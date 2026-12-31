@@ -10,7 +10,7 @@
    - Selon les goûts (26/12/2026) : le même bloc pour un Pokémon préféré ou un illustrateur suivi (/api/ebay/lots), avec un budget et un état minimum.
      L'état déclaré par le vendeur n'est lu (/api/ebay/etats) que pour les cartes montrées : une demande à eBay par annonce.
    - Liens eBay partenaires (EPN), signalés. Aucun achat : l'appli ouvre seulement eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
+   Réutilise les fonctions de app/ (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

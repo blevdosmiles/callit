@@ -49,7 +49,7 @@
   /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
-  const symbole = c => rarSymbole(c); // app.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
+  const symbole = c => rarSymbole(c); // app/raretes.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
   function ligneNum(c) {
     const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
     return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;

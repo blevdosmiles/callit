@@ -1,6 +1,6 @@
 """Vérifie la cote CallIt!, et la mesure sur les archives.
 
-La règle de cote est écrite deux fois : dans outils/releve_prix.py (historique des prix) et dans app.js, entre les
+La règle de cote est écrite deux fois : dans outils/releve_prix.py (historique des prix) et dans app/prix.js, entre les
 marques <cote> et </cote> (prix affichés). Ce script s'assure que les deux donnent exactement les mêmes résultats,
 sur les prix du jour (data/prix.json, data/prix_plus.json) ou sur une archive, et sur quelques cas limites.
 Il vérifie aussi que le relevé reconnaît un guide dont les moyennes de vente n'ont pas bougé (ventes figées).
@@ -13,7 +13,7 @@ Usage : python3 outils/test_cote.py [archive.json.gz]
             Une vente se reconnaît à la moyenne sur 1 jour, qui ne change que les jours où la carte se vend.
             Sert à régler les seuils de confiance et la largeur de la fourchette (constantes de releve_prix.py).
 
-Il faut Node.js pour la vérification (il lit la règle d'app.js telle qu'elle est).
+Il faut Node.js pour la vérification (il lit la règle de app/prix.js telle qu'elle est).
 """
 import gzip, json, math, os, statistics, subprocess, sys, tempfile
 
@@ -60,12 +60,12 @@ def lignes_du_jour():
 
 
 def cotes_js(cas):
-    """Les mêmes cas passés à la règle d'app.js, par Node.js."""
-    with open(os.path.join(RACINE, 'app.js'), encoding='utf-8') as f:
+    """Les mêmes cas passés à la règle de app/prix.js, par Node.js."""
+    with open(os.path.join(RACINE, 'app', 'prix.js'), encoding='utf-8') as f:
         code = f.read()
     a, b = code.find('/* <cote>'), code.find('/* </cote> */')
     if a < 0 or b < a:
-        sys.exit('ERREUR : marques <cote> et </cote> introuvables dans app.js.')
+        sys.exit('ERREUR : marques <cote> et </cote> introuvables dans app/prix.js.')
     with tempfile.TemporaryDirectory() as dossier:
         entree = os.path.join(dossier, 'cas.json')
         with open(entree, 'w', encoding='utf-8') as f:
@@ -77,9 +77,9 @@ def cotes_js(cas):
         try:
             r = subprocess.run(['node', script, entree], capture_output=True, text=True, timeout=120)
         except FileNotFoundError:
-            sys.exit('ERREUR : Node.js est introuvable, la règle d\'app.js n\'a pas pu être lue.')
+            sys.exit('ERREUR : Node.js est introuvable, la règle de app/prix.js n\'a pas pu être lue.')
         if r.returncode:
-            sys.exit('ERREUR : la règle d\'app.js ne s\'exécute pas.\n' + r.stderr[-800:])
+            sys.exit('ERREUR : la règle de app/prix.js ne s\'exécute pas.\n' + r.stderr[-800:])
         return json.loads(r.stdout)
 
 

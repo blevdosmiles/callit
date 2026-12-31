@@ -245,7 +245,7 @@ const appli = vm.createContext({
 appli.window = appli; vm.runInContext(lireFichier('ou-acheter.js'), appli, { filename: 'ou-acheter.js (appli)' });
 const mots = h => h.replace(/<\/(b|small|span|p|div)>/g, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), blocs = (h, re) => [...h.matchAll(re)].map(m => mots(m[0]));
 let numero = 0; const ann = (t, p, plus) => ({ id: String(++numero), t, p, d: 'EUR', l: 0, pays: 'FR', v: 'v' + numero, av: bon, u: 'https://www.ebay.fr/itm/' + numero, ...plus });
-// La fiche d'un scellé puis la boutique, comme app.js et boutique-3d.js les demandent ; un pays de plus à chaque fois : rien ne vient de la lecture d'avant
+// La fiche d'un scellé puis la boutique, comme app/scelles.js et boutique-3d.js les demandent ; un pays de plus à chaque fois : rien ne vient de la lecture d'avant
 async function ecrans(id, langue, sites, langs = EU, pays = 'FR') {
   const x = { ...parId.get(id), id: id + 1e7 * ++numero }; parId.set(x.id, x); reponse = sites && { sites }; Object.assign(appli.S, { country: pays, nameLang: langue });
   const cases = langs.map(l => ({ dataset: { v: l }, lastChild: { textContent: '' }, classList: { toggle() {} }, setAttribute() {} })), lignes = { innerHTML: '' }, d = { outerHTML: '' }, r = { innerHTML: '', removeAttribute() {} };
@@ -285,8 +285,8 @@ egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes
 
 // 5) Dans la recherche de scellés : une annonce par produit, jamais celle d'un vendeur presque sans avis, et un seul eBay lu
 appli.document.querySelectorAll = () => []; appli.clearTimeout = clearTimeout; appli.sealPic = () => '<i>';
-// La langue d'un produit asiatique : les vraies règles d'app.js
-vm.runInContext(['SEAL_CHINE', 'sealedLangDite', 'origineScelle'].map(n => lireFichier('app.js').match(new RegExp(`^const ${n} = .*$`, 'm'))[0].replace('const', 'var')).join('\n'), appli);
+// La langue d'un produit asiatique : les vraies règles de app/scelles.js
+vm.runInContext(['SEAL_CHINE', 'sealedLangDite', 'origineScelle'].map(n => lireFichier('app/scelles.js').match(new RegExp(`^const ${n} = .*$`, 'm'))[0].replace('const', 'var')).join('\n'), appli);
 const rang = noms => noms.map(name => { const x = { ...articles.find(y => y.name === name), id: 9e8 + ++numero, catFr: /Case/.test(name) ? 'Displays' : /Booster Box$/.test(name) ? 'Displays' : 'Boosters' }; parId.set(x.id, x); return x; });
 async function recherche(l, sites) {
   reponse = sites && { sites }; lus = []; Object.assign(appli.S, { country: 'FR', nameLang: 'fr' });

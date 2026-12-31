@@ -5,7 +5,7 @@
    Règles : les titres sont DANS les blocs ; rien d'inventé (le scan montre une démonstration, jamais une note ni un défaut ; le taux de
    réussite du quiz ne s'affiche qu'avec assez de vraies réponses) ; le plus important est que ce soit fluide : une seule nébuleuse
    animée par bloc du haut, ailleurs une image qui glisse ; tout ce qui bouge s'arrête hors de l'écran.
-   Lu AVANT app.js : ses fonctions ne servent qu'une fois l'appli prête (homeTop dans app.js appelle CallItPortes.haut).
+   Lu AVANT les fichiers de app/ : ses fonctions ne servent qu'une fois l'appli prête (homeTop dans app/accueil.js appelle CallItPortes.haut).
    Les clics et les blocs vus sont comptés (GoatCounter, accueil/vu-… et accueil/clic-…) : dans quelques semaines, on garde ce qui plaît. */
 (() => {
   'use strict';
@@ -64,7 +64,7 @@
   function animerScan(cw) {
     if (cw.dataset.anim || calme() || !cw.animate || app.dataset.apercu) return;
     const im = cw.querySelector('.cimg img'); if (!im) return;
-    // Magic, One Piece… : l'image vide d'attente (1 px, app.js IMG_VIDE) n'est pas la carte. La loupe et le gros plan restaient vides (29/12/2026)
+    // Magic, One Piece… : l'image vide d'attente (1 px, app/images.js IMG_VIDE) n'est pas la carte. La loupe et le gros plan restaient vides (29/12/2026)
     if (!im.complete || im.naturalWidth < 8) { if (!cw.dataset.attend) { cw.dataset.attend = '1'; const f = () => { if (im.naturalWidth < 8) return; im.removeEventListener('load', f); animerScan(cw); }; im.addEventListener('load', f); } return; }
     if (!cw.offsetWidth) return;
     cw.dataset.anim = '1';
@@ -327,7 +327,7 @@
 
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('.tst-acc')) etape('accueil/clic-testeur'); // le bandeau des testeurs (app.js)
+    if (e.target.closest && e.target.closest('.tst-acc')) etape('accueil/clic-testeur'); // le bandeau des testeurs (app/testeur.js)
     const s = e.target.closest && e.target.closest('.acp [data-acp], .acp .t5'); if (!s) return;
     const b = e.target.closest('a, button'); if (b) etape('accueil/clic-' + (s.dataset.acp || 'hausse'));
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();

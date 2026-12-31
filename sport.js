@@ -4,7 +4,7 @@
    Centrage et « À grader ? » marchent comme pour les autres jeux. Les liens eBay sont des liens partenaires, toujours signalés.
    Les cartes vont dans la même collection que les autres jeux (clé « sport:<id> ») : elles sont sauvegardées et
    synchronisées avec le compte comme les autres. Les photos restent sur l'appareil (base locale « callit-sport »).
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, F, tr, tabs, CTR…) et inscrit son écran (ecran, app.js). */
+   Réutilise les fonctions de app/ (load, save, esc, money, F, tr, tabs, CTR…) et inscrit son écran (ecran, app/centrage.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -567,7 +567,7 @@
     else { CTR.img = null; CTR.L = null; }
     location.hash = '#/centrage';
   }
-  // Pour app.js : la carte de sport choisie pour le centrage et « À grader ? »
+  // Pour app/ : la carte de sport choisie pour le centrage et « À grader ? »
   function agInfo(key) {
     const id = idOfKey(key), it = id && byId(id); if (!it) return null;
     const e = value(it);

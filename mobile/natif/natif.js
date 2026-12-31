@@ -1,6 +1,6 @@
 /* CallIt! · pont vers le téléphone (iPhone et Android).
    Ce fichier n'est chargé que dans les applis des stores (ajouté par scripts/copier-web.mjs),
-   jamais sur le site. Il complète l'appli web sans toucher à app.js :
+   jamais sur le site. Il complète l'appli web sans toucher à ses fichiers :
    - données (cartes, prix, taux, historique) lues en ligne sur le site, avec la copie de l'appli en secours ;
    - liens externes (Cardmarket…) ouverts dans un navigateur, l'appli reste ouverte ; eBay dans l'appli eBay si elle est installée ;
    - partage natif (navigator.share) ;
@@ -90,7 +90,7 @@
     navigator.canShare = function (d) { return !d || !d.files; };
   }
 
-  /* 5. Barre d'état : suit la couleur de fond choisie par app.js (balise theme-color). */
+  /* 5. Barre d'état : suit la couleur de fond choisie par app/reglages.js (balise theme-color). */
   function barre() {
     if (!P.StatusBar) return;
     var sombre = document.documentElement.dataset.theme === 'dark';
@@ -179,7 +179,7 @@
   }
   if (P.Partage) { P.Partage.addListener('photo', photoPartagee); P.Partage.addListener('texte', photoPartagee); photoPartagee(); }
 
-  // donnees : 2 = l'appli peut lire les bases au format de l'appli (data/appli/, voir app.js chargerBase) ; sans réseau,
+  // donnees : 2 = l'appli peut lire les bases au format de l'appli (data/appli/, voir app/base.js chargerBase) ; sans réseau,
   // l'appli reprend le fichier d'origine livré avec elle (data/cards.json, data/jeux/…)
   window.CallItNatif = { plateforme: plateforme, notifications: notifications, ouvrir: ouvrir, donnees: 2 };
 })();

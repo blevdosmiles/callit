@@ -7,7 +7,7 @@
    le temps de la mesure, pas les garder ni les diffuser. Donc : pas de sauvegarde sur l'appareil (redresse.js), pas d'image
    partagée ni de publication dans Social avec la photo d'un vendeur ; seuls les chiffres s'affichent. Les défauts se lisent dans
    « Vérifier une annonce », sans rien garder non plus (annonce-etat.js, 23/12/2026).
-   Fichier séparé de app.js : il réutilise ses fonctions (render, F, esc, money, ctrLoad, ctrRepart…). */
+   Réutilise les fonctions de app/ (render, F, esc, money, ctrLoad, ctrRepart…). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof ctrLoad !== 'function') return;
@@ -197,7 +197,7 @@
   }
   // Une pause avant chaque étape de la mesure (24/12/2026) : enchaînées, elles bloquaient la fiche et le défilement par à-coups.
   // L'étape suivante attend que l'écran soit tranquille (0,6 s au plus).
-  // Pendant l'analyse, la nébuleuse anime l'écran sans arrêt : les temps morts n'arrivent plus (comme dans app.js), une courte pause suffit
+  // Pendant l'analyse, la nébuleuse anime l'écran sans arrêt : les temps morts n'arrivent plus (comme dans app/indices.js), une courte pause suffit
   const souffle = () => new Promise(ok => window.requestIdleCallback && !(window.CallItAttente && CallItAttente.ouvert()) ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 24));
   // q0 : coins déjà connus (hg, hd, bd, bg en part de la photo), quand le contour n'est pas trouvé tout seul (annonce-etat.js)
   async function mesureFace(u, side, key, q0) {
@@ -223,7 +223,7 @@
       return Object.assign({ ok: true, url, px, net: nettete(im2, L), L, w, h, ec, q, sur, asp: img.naturalWidth / img.naturalHeight }, c2);
     } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
   }
-  // Les deux rapports et la note PSA de centrage de 8 traits (mêmes calculs que ctrResult, app.js) ; asp : largeur / hauteur de la photo redressée
+  // Les deux rapports et la note PSA de centrage de 8 traits (mêmes calculs que ctrResult, app/centrage.js) ; asp : largeur / hauteur de la photo redressée
   function chiffres(L, side, ec, asp) {
     const l = (L[1] - L[0]) * asp, r = (L[3] - L[2]) * asp, t = L[5] - L[4], b = L[7] - L[6]; if (!(l > 0 && r > 0 && t > 0 && b > 0)) return null;
     const lr = Math.round(ec ? t / (t + r) * 100 : l / (l + r) * 100), tb = Math.round(ec ? l / (l + b) * 100 : t / (t + b) * 100), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
@@ -255,7 +255,7 @@
   window.CallItAnnonce = {
     depuisEcran,    // bulle Android (bulle.js)
     actif,          // redresse.js : pas de sauvegarde sur l'appareil pendant la mesure d'une photo de vendeur
-    lignes,         // fiche (app.js, loadEbay)
+    lignes,         // fiche (app/offres.js, loadEbay)
     lire, numeroDe, domaineDe, petite, moyenne,
     mesureFace, blobDe, // annonce-etat.js : les autres photos de l'annonce
     centreAuto, chiffres, // « Vérifier une annonce eBay » : traits posés tout seuls, réglés sur la page même (annonce-page.js)

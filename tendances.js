@@ -3,7 +3,7 @@
    Le bloc : de vraies hausses de cote sur 30 jours. Pokémon : ceux dont les cartes valent en moyenne 10 € et plus (classement des
    Indices) ; autres jeux : les cartes en hausse (movers). Un jeu qui a moins de 5 hausses fiables garde « Essaie par exemple ».
    Le compte : le jour où il sera assez grand, il donnera un vrai « Très recherché ».
-   Chargé avant app.js (index.html) : la Recherche s'affiche avec ce bloc dès la première image. Chargé après, elle montrait d'abord les
+   Chargé avant app/ (index.html) : la Recherche s'affiche avec ce bloc dès la première image. Chargé après, elle montrait d'abord les
    exemples, puis tout descendait de 208 px (25/12/2026). */
 (() => {
   const N = 5;
