@@ -136,7 +136,7 @@
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     const im = await ld(cv.toDataURL('image/jpeg', 0.92));
     const d = R.detectCorners(im); let q = d && d.ok && d.q ? d.q : null;
-    if (!q && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= 0.7) q = f.q; } catch (e) { q = null; } }
+    if (!q && R.findCard) { try { const E = root.CallItEmpreinte, f = E && E.chercheCarte ? E.chercheCarte(src, im) : R.findCard(im); if (f && f.score >= 0.7) q = f.q; } catch (e) { q = null; } }
     if (q && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } } // carte dans une toploader
     // Sur la carte remise droite, puis sur toute la photo (repérage raté, carte coupée) : le meilleur des deux
     const lire = (img, Wd, dmin, droite) => {

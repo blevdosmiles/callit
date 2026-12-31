@@ -132,7 +132,7 @@
       let texte = (st && st.texte) || '';
       if (!encore() || pose(langueLue(c, texte) || langueProche(c, texte))) return;
       const carte = await carteAPlat(file); if (!carte || !encore()) return;
-      const w = await getOcr(), W = carte.naturalWidth, H = carte.naturalHeight;
+      const lire = await lecteurDe(), W = carte.naturalWidth, H = carte.naturalHeight;
       /* Une bande de la carte, agrandie, en gris. clair : le canal le plus clair (texte foncé sur fond coloré) ; local : chaque point
          comparé à la moyenne autour de lui (texte cerné de blanc sur une illustration) ; inverse : texte blanc. */
       const zone = (y0, y1, mode) => {
@@ -145,10 +145,7 @@
       };
       for (const [y0, y1, f, psm] of [[.5, .97, 'gris', '6'], [.5, .97, 'clair', '11'], [.5, .97, 'local', '11'], [0, .14, 'gris', '6'], [.5, .97, 'inverse', '11']]) {
         if (!encore()) return;
-        await w.setParameters({ tessedit_pageseg_mode: psm });
-        const lu = (await w.recognize(zone(y0, y1, f))).data.text || '';
-        await w.setParameters({ tessedit_pageseg_mode: '6' });
-        texte += '\n' + lu;
+        texte += '\n' + await lire(zone(y0, y1, f), psm, '', encore);
         if (pose(langueLue(c, texte) || langueProche(c, texte))) return;
       }
     } catch (e) { /* langue non trouvée : à cocher à la main */ }

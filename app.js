@@ -5803,6 +5803,68 @@ async function getOcr() {
   ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
   return ocrWorker;
 }
+/* Plusieurs lecteurs de texte à la fois (31/12/2026, Jérémie : « comment c'est possible que le nom, l'image et le numéro ne soient
+   pas vérifiés en 3 secondes ? »). Une carte demande souvent 5 à 10 petites lectures ; à la file sur un seul lecteur, elles
+   prenaient 5 à 10 s sur téléphone. Deux ou trois lecteurs se les partagent, selon l'appareil ; les suivants ne sont utilisés
+   qu'une fois prêts. */
+const LECTEURS = [], ATTENTE = [];
+const lecteursMax = () => { const n = navigator.hardwareConcurrency || 2, m = navigator.deviceMemory; return n < 4 || (m && m < 3) ? 1 : n >= 6 && m >= 4 ? 3 : 2; };
+let lecteursP = null;
+function lecteurs() {
+  return lecteursP || (lecteursP = getOcr().then(w => {
+    LECTEURS.push({ w });
+    const base = new URL('vendor/ocr/', location.href).href;
+    (async () => { while (LECTEURS.length < lecteursMax()) { LECTEURS.push({ w: await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true }) }); lireSuivant(); } })().catch(() => { /* un seul lecteur suffit */ });
+  }).catch(e => { lecteursP = null; throw e; }));
+}
+// Une lecture à la fois par lecteur : réglage, lecture, réglage remis (le réglage et l'image n'arrivent au lecteur que l'un après l'autre)
+const LIT = new WeakMap();
+const litUne = (w, img, psm, wl) => {
+  const p = (LIT.get(w) || Promise.resolve()).catch(() => {}).then(async () => {
+    await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: wl || '' });
+    try { return (await w.recognize(img)).data.text || ''; } finally { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).catch(() => {}); }
+  });
+  LIT.set(w, p); return p;
+};
+function lireSuivant() {
+  while (ATTENTE.length) {
+    const l = LECTEURS.find(x => !x.pris); if (!l) return;
+    const t = ATTENTE.shift(); if (!t.utile()) { t.ok(''); continue; }
+    l.pris = true; litUne(l.w, t.img, t.psm, t.wl).then(t.ok, t.ko).finally(() => { l.pris = false; lireSuivant(); });
+  }
+}
+/* lire(image, réglage, signes permis, utile) → le texte. worker : un lecteur à part (« Scanner mon album »), une lecture à la
+   fois. utile() faux quand son tour vient (carte déjà trouvée, scan fermé) : la lecture n'est pas faite. */
+async function lecteurDe(worker) {
+  if (worker) { const w = await worker(), f = (img, psm, wl) => litUne(w, img, psm, wl); f.n = 1; return f; }
+  await lecteurs();
+  // L'image est mise en octets avant : sinon le lecteur attend, pour l'avoir, que l'écran ait fini ses autres calculs
+  const f = async (img, psm, wl, utile) => {
+    const b = img && img.toBlob ? await new Promise(ok => img.toBlob(ok, 'image/png')) : null, x = b ? new Uint8Array(await b.arrayBuffer()) : img;
+    return new Promise((ok, ko) => { ATTENTE.push({ img: x, psm, wl, ok, ko, utile: utile || (() => true) }); lireSuivant(); });
+  };
+  f.n = LECTEURS.length; return f;
+}
+/* desQuePrete : voir() est appelé dès qu'une lecture finit, sans attendre les précédentes. Sinon : lectures prises dans l'ordre du tableau, mais les suivantes partent d'avance sur les lecteurs libres : même
+   résultat qu'à la file, plus vite. faire(i) lance la lecture i ; voir(texte, i) rend vrai pour s'arrêter ; encore(i) faux : fin. */
+async function lireEnOrdre(nb, avance, faire, voir, encore, desQuePrete) {
+  if (desQuePrete) {
+    let n = 0, fini = false; const utile = () => !fini;
+    const file = async () => { while (!fini && n < nb && (!encore || encore(n))) { const i = n++, t = await faire(i, utile); if (!fini && await voir(t, i)) fini = true; } };
+    const arret = new Promise(ok => { const xs = Array.from({ length: Math.min(avance, nb) }, async () => { await file(); if (fini) ok(); }); Promise.all(xs).then(ok, ok); });
+    return arret;
+  }
+  const P = [], st = { fini: false }; let i = 0;
+  try {
+    for (; i < nb; i++) {
+      while (P.length < nb && P.length < i + avance && (!encore || encore(P.length))) { const p = Promise.resolve(faire(P.length, () => !st.fini)); p.catch(() => {}); P.push(p); }
+      if (i >= P.length) return;
+      if (await voir(await P[i], i)) return;
+    }
+  } finally { st.fini = true; }
+}
+// Le scan en cours quand cette lecture commence : fini ou fermé, il n'y a plus rien à lire
+const scanVivant = () => { const r = scanState; return !r || r.status !== 'lecture' ? () => true : () => scanState === r; };
 /* Cartes japonaises. Le premier lecteur ne connaît que l'alphabet latin : sur une carte japonaise il lit le numéro (025/165),
    parfois le code du set (SV2a), jamais le nom. Un 2e lecteur, japonais (données jpn 4.0.0_best_int, 2 Mo), lit le nom ; il n'est
    chargé que si la 1re lecture ne suffit pas, puis il reste sur l'appareil. Il lit aussi les noms des cartes chinoises en kanji. */
@@ -6156,18 +6218,21 @@ async function scanCloser(file, st, base) {
   // « 200, 165 » : la barre du numéro est souvent lue comme une virgule
   const fix = x => x.replace(/\b(\d{3})\s*[,.]\s*(\d{3})\b/g, '$1/$2');
   let text = '', ja = '', m = null;
-  for (let i = 0; i < steps.length; i++) {
+  // Les bandes partent toutes d'un coup (31/12/2026) et comptent dans l'ordre ; les deux du lecteur japonais, l'une après l'autre
+  const lire = await lecteurDe(), vivant = scanVivant(); let sansJa = false;
+  await lireEnOrdre(steps.length, steps.length, async (i, utile) => {
     const [lang, psm, src] = steps[i];
     try {
-      const w = lang === 'eng' ? await getOcr() : await jaP;
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      const r = (await w.recognize(await src())).data.text || '';
-      if (lang === 'eng') text += '\n' + r; else ja += '\n' + r;
-    } catch (e) { if (lang === 'jpn') break; continue; } // lecteur japonais indisponible (hors ligne) : on garde le reste
+      if (lang === 'eng') return await lire(await src(), psm, '', () => utile() && vivant());
+      const w = await jaP; return utile() && vivant() ? await litUne(w, await src(), psm) : '';
+    } catch (e) { return null; }
+  }, (r, i) => {
+    const ang = steps[i][0] === 'eng';
+    if (r === null) { if (!ang) sansJa = true; return sansJa; } // lecteur japonais indisponible (hors ligne) : on garde le reste
+    if (ang) text += '\n' + r; else ja += '\n' + r;
     m = matchScan(base + '\n' + fix(text), ja);
-    if (m.sure) break;
-  }
-  try { if (card) await (await getOcr()).setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {}
+    return m.sure;
+  }, vivant);
   return { text: fix(text), ja, m };
 }
 /* Entonnoir, dernière étape (30/11/2026) : le dessin a trouvé la carte, mais la même illustration existe dans plusieurs éditions
@@ -6201,6 +6266,15 @@ function scanSoeurs(list) {
    - réimpression anniversaire : pas sans son tampon, si l'original est proposé.
    ctx.garde : cartes jamais retirées (numéro lu, éditions à départager). S'il ne restait rien, la liste est rendue telle quelle. */
 // Les cartes au dessin de la photo, d'après l'empreinte : dessin sûr, ou les 3 premières sont la même carte dans plusieurs éditions
+/* Dessin « pas sûr » seulement parce que la même carte existe dans d'autres éditions ou langues, un peu plus loin que la règle de
+   empreinte.js (31/12/2026 : Rayquaza VMAX anglaise à 26, japonaises à 26 et 36). Toutes les cartes proches sont la même (même
+   Pokémon, même illustrateur) : l'illustration est connue, il ne reste que l'édition, comme pour un dessin sûr. */
+function scanDessinSur(im) {
+  if (GAME !== 'pkm' || !im || im.sure || im.how !== 'carte' || im.best > 44 || !im.list || !im.list.length) return;
+  const c0 = im.list[0].c, k = im.list.findIndex(x => !memeCarte(x.c, c0)); if (k < 2) return;
+  const gap = im.list[k].d - im.best; if (gap < 12) return;
+  im.sure = true; im.weak = false; im.gap = gap; im.group = im.list.slice(0, k).map(x => x.c);
+}
 function scanMemeDessin(im) {
   if (!im || !im.list || !im.list.length) return [];
   if (im.sure) return im.group || [];
@@ -6361,10 +6435,8 @@ async function scanTamponTot(file, run, im) {
     const k = 900 / cw, c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.max(8, Math.round((y1 - y0) * k));
     // toujours 900 px de large : une petite photo est agrandie, sinon rien ne se lit
     const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(src, x0, y0, cw, y1 - y0, 0, 0, c.width, c.height);
-    const [w] = await Promise.all([getOcr(), chargerAttaques()]);
-    // Réglage et lecture demandés d'un coup : une lecture précédente qui finit encore ne peut pas changer le réglage entre les deux
-    w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).catch(() => {});
-    text = (await w.recognize(c)).data.text || '';
+    const [lire] = await Promise.all([lecteurDe(), chargerAttaques()]);
+    text = await lire(c, '6', '', scanVivant());
   } catch (e) { text = ''; }
   const ouest = scanRegion(text, '') === 'en' || !!langueTexte(text) || WEST_WORDS.test(norm(text)) || eds.some(c => attaqueLue(c, text) || attaqueOuest(c, text));
   if (ouest) run.tampons = eds;
@@ -6398,12 +6470,23 @@ function scanRegion(text, ja) {
    et les 10 s s'écoulaient avant que le texte soit lu.) Une seule lecture, celle du texte des attaques (bas de la carte, 1 000 px),
    faite seulement quand le même dessin existe dans les deux régions. Mesuré sur 103 photos : 26 japonaises sur 26 sans un mot
    occidental, 33 VMAX occidentales lues sur 39. Renvoie { reg : 'en' ou '', text } ; '' = pas lu, pas « japonaise ». */
-async function scanRegionVite(file) {
+async function scanRegionVite(file, bandesLues) {
   const card = await carteDroite(file); if (!card) return { reg: '', text: '' };
-  const w = await getOcr(), W = card.naturalWidth, H = card.naturalHeight, c = document.createElement('canvas'); c.width = 1000; c.height = Math.round(0.5 * H * 1000 / W);
-  const g = c.getContext('2d'); g.filter = 'grayscale(1)'; g.drawImage(card, 0, 0.45 * H, W, 0.5 * H, 0, 0, c.width, c.height);
-  await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const text = (await w.recognize(c)).data.text || '';
+  /* D'abord trois petites bandes (le bas : « Faiblesse », « Résistance », « Retraite »), lues bien plus vite que tout le texte d'un
+     coup, puis tout le texte (31/12/2026) : la première lecture où une langue occidentale se reconnaît suffit. Chacune est jugée
+     seule : un mot lu deux fois ne compte pas double. bandesLues() : les trois bandes sont lues, sans rien d'occidental. */
+  const lire = await lecteurDe(), vivant = scanVivant(), W = card.naturalWidth, H = card.naturalHeight, B = [[0.77, 0.95], [0.45, 0.65], [0.62, 0.8], [0.45, 0.95]], tout = B.length - 1;
+  let text = '', n = 0;
+  await lireEnOrdre(B.length, Math.max(1, lire.n - 1), (i, utile) => {
+    const [y0, y1] = B[i], c = document.createElement('canvas'); c.width = 1000; c.height = Math.round((y1 - y0) * H * 1000 / W);
+    const g = c.getContext('2d'); g.filter = 'grayscale(1)'; g.drawImage(card, 0, y0 * H, W, (y1 - y0) * H, 0, 0, c.width, c.height);
+    return lire(c, '6', '', () => utile() && vivant());
+  }, (t, i) => {
+    const ouest = langueTexte(t) || ((i === tout || (scanState && scanState.reste)) && scanRegion(t, '') === 'en'); // Scanner : la langue exacte se lit après la réponse
+    if (i === tout || ouest) text = t;
+    if (!ouest && i !== tout && ++n === tout && bandesLues) bandesLues();
+    return !!ouest;
+  }, vivant, true);
   return { reg: scanRegion(text, '') === 'en' || langueTexte(text) ? 'en' : '', text };
 }
 // Les cartes au même dessin que la première, d'après l'empreinte : [{ c, d }]
@@ -6490,18 +6573,10 @@ function gemCarte(t) {
    doivent être ceux d'une seule de ces cartes. Sert quand la carte a été cadrée par la personne (file.callitQ). */
 async function scanGem(file, im, worker, parmi) {
   const carteDe = !parmi ? gemCarte : t => { const x = String(t).replace(/\s+/g, '').match(/^0*(\d{1,3})\/0*(\d{2,3})$/), ok = x ? parmi.filter(c => String(c.numN) === x[1] && totN(c) === x[2]) : []; return ok.length === 1 ? ok[0] : null; };
-  const R = window.CallItRedresse, E = window.CallItEmpreinte; if (!PKM || !R || !file) return null;
+  if (!PKM || !window.CallItRedresse || !file) return null;
   // Dessin net d'une autre carte, aucune Gem ressemblante : rien à chercher (la place est laissée à la lecture de son numéro)
   if (!parmi && im && im.sure && im.best < DESSIN_NET && !im.list.slice(0, 12).some(x => x.c.tot && /^\d{4}$/.test(String(x.c.num || '')))) return null;
-  const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-  const url = URL.createObjectURL(file); let card;
-  try {
-    const img = await ld(url), iw = img.naturalWidth, ih = img.naturalHeight, d = file.callitQ ? null : R.detectCorners(img); let q = file.callitQ || (d && d.ok ? d.q : null);
-    if (!q && R.findCard) { const f = R.findCard(img); if (f && f.score >= 0.7) q = f.q; }
-    if (!q) return null;
-    if (E && E.allonge && !file.callitQ) q = E.allonge(q, iw, ih);
-    card = await ld(R.warp(img, q, 0, 1400));
-  } catch (e) { return null; } finally { URL.revokeObjectURL(url); }
+  const card = await carteDroite(file); if (!card) return null; // déjà redressée pour les autres lectures
   const W = card.naturalWidth, H = card.naturalHeight, cw = Math.round(0.36 * W), ch = Math.round(0.1 * H), n = cw * ch;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const g = toile(cw, ch).getContext('2d', { willReadFrequently: true }); g.drawImage(card, 0.1 * W, 0.885 * H, cw, ch, 0, 0, cw, ch);
@@ -6545,29 +6620,26 @@ async function scanGem(file, im, worker, parmi) {
     const z = 56 / h, o = toile(Math.round(w * z) + 60, 96), og = o.getContext('2d'); og.fillStyle = '#fff'; og.fillRect(0, 0, o.width, 96); og.imageSmoothingQuality = 'high';
     og.setTransform(z, 0, penchee ? 0.2 * z : 0, z, penchee ? 20 - 5.6 : 20, 20); og.drawImage(c, 0, 0); return o;
   };
-  const w = worker ? await worker() : await getOcr(), voix = new Map(), pix = Math.round(W / 280);
+  const lire = await lecteurDe(worker), vivant = scanVivant(), voix = new Map(), pix = Math.round(W / 280);
   const proche = c => !!(im && im.list && im.list.some(x => x.c.set === c.set && String(x.c.num).slice(0, 2) === String(c.num).slice(0, 2)));
   let bon = null;
   try {
-    await w.setParameters({ tessedit_pageseg_mode: '7', tessedit_char_whitelist: '0123456789/' });
     for (const [rogne, penchee] of [[pix, 0], [pix, 1], [Math.round(pix * 0.6), 0], [0, 0]]) {
       if (!voix.size && penchee === 0 && rogne < pix) break; // rien lu deux fois de suite : ce n'est pas une Gem lisible
-      for (const t of taches) {
-        const o = image(t, rogne, penchee), c = o && carteDe((await w.recognize(o)).data.text || ''); if (!c) continue;
-        voix.set(c, (voix.get(c) || 0) + 1);
-      }
+      if (!vivant()) break;
+      for (const lu of await Promise.all(taches.map(t => { const o = image(t, rogne, penchee); return o ? lire(o, '7', '0123456789/', vivant) : ''; }))) { const c = carteDe(lu); if (c) voix.set(c, (voix.get(c) || 0) + 1); }
       // deux numéros différents lus : le plus lu, seulement s'il a au moins deux voix d'avance
       const xs = [...voix].sort((a, b) => b[1] - a[1]);
       if (xs.length && xs[0][1] >= (proche(xs[0][0]) ? 2 : 3) && (!xs[1] || xs[0][1] - xs[1][1] >= 2)) { bon = xs[0][0]; break; }
     }
-  } catch (e) { bon = null; } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
+  } catch (e) { bon = null; }
   return bon;
 }
 /* Cartes internationales depuis Écarlate et Violet : un petit cadre noir en bas à gauche porte le code du set et la langue en
    blanc (« CRI FR »), toujours au même endroit. La lecture du coin en gris clair le perd souvent (texte blanc sur noir dans une
    bande claire) : on cherche le cadre lui-même, puis on le lit seul, en négatif. card : la carte redressée. Le code doit exister
    dans CODES_INT, sinon rien. Rend { code, l } (l vide si la langue n'est pas lue) ou null. (Jérémie, 25/12/2026) */
-async function scanBoite(card, w) {
+async function scanBoite(card, lire) {
   if (!PKM || !card) return null;
   const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.045 * W, y0 = 0.915 * H, sw = 0.19 * W, sh = 0.07 * H, k = 520 / sw;
   const c = document.createElement('canvas'); c.width = 520; c.height = Math.round(sh * k);
@@ -6597,21 +6669,24 @@ async function scanBoite(card, w) {
   // Lettres prises l'une pour l'autre dans ce petit cadre (« JIG » pour JTG, « SYP » pour SVP) : aucun code ne se confond avec un autre
   const connus = [...new Set(Object.values(CODES_INT))], pareil = x => x.replace(/0/g, 'O').replace(/[1T]/g, 'I').replace(/5/g, 'S').replace(/8/g, 'B').replace(/Y/g, 'V');
   try {
-    lire: for (const [xa, ya, bw, bh] of boites.slice(0, 3)) for (const [m, psm] of [[0.07, '7'], [0.03, '7'], [0.07, '6']]) {
+    const essais = boites.slice(0, 3).flatMap(b => [[b, 0.07, '7'], [b, 0.03, '7'], [b, 0.07, '6']]), vivant = scanVivant();
+    await lireEnOrdre(essais.length, lire.n, (i, utile) => {
+      const [[xa, ya, bw, bh], m, psm] = essais[i];
       const z = document.createElement('canvas'), zh = 110, ih = bh * (1 - 2 * m), iw = bw - 2 * m * bh, zw = Math.round(zh * iw / ih); z.width = zw + 60; z.height = zh + 60;
       const h = z.getContext('2d'); h.fillStyle = '#fff'; h.fillRect(0, 0, z.width, z.height); h.imageSmoothingQuality = 'high';
       h.filter = 'grayscale(1) invert(1) contrast(1.5)'; h.drawImage(card, x0 + (xa + m * bh) / k, y0 + (ya + m * bh) / k, iw / k, ih / k, 30, 30, zw, zh); h.filter = 'none';
-      await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789' });
-      const t = ((await w.recognize(z)).data.text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      return lire(z, psm, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', () => utile() && vivant());
+    }, lu => {
+      const t = lu.toUpperCase().replace(/[^A-Z0-9]/g, '');
       const ok = connus.filter(x => pareil(t).startsWith(pareil(x)) || pareil(t.slice(1)).startsWith(pareil(x)));
-      if (ok.length !== 1 || (code && ok[0] !== code)) continue;
+      if (ok.length !== 1 || (code && ok[0] !== code)) return false;
       code = ok[0];
       // La langue, plus petite, perd souvent sa première lettre : « N » seul = EN, « R » seul = FR ; les autres sont lues en entier
       const r = t.slice(t.length > code.length && pareil(t[0]) !== pareil(code[0]) ? code.length + 1 : code.length);
       l = /^(EN|FR|DE|IT|ES|PT)$/.test(r) ? r.toLowerCase() : r === 'N' ? 'en' : /^RR?$/.test(r) ? 'fr' : '';
-      if (l || ++fois >= 4) break lire;
-    }
-  } catch (e) { /* rien lu */ } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }); } catch (e) { /* rien */ } }
+      return !!l || ++fois >= 4;
+    }, vivant);
+  } catch (e) { /* rien lu */ }
   return code ? { code, l } : null;
 }
 // La carte de la photo remise droite, pour lire son petit texte du bas ; redressée une seule fois par photo (30/12/2026), sauf
@@ -6636,13 +6711,17 @@ async function redresserCarte(file, souple) {
   return card;
 }
 // Le petit cadre « CRI FR » de cette photo, lu une seule fois par photo
-const CADRES = new WeakMap();
-async function scanCadre(file, card, w) {
-  if (!CADRES.has(file)) { let r = null; try { r = await scanBoite(card || await carteDroite(file), w || await getOcr()); } catch (e) { r = null; } CADRES.set(file, r); }
+const CADRES = new WeakMap(), CADRES_LUS = new WeakMap();
+function scanCadre(file, card, lire) {
+  if (!CADRES.has(file)) {
+    const vivant = scanVivant(), p = (async () => { try { return await scanBoite(card || await carteDroite(file), lire || await lecteurDe()); } catch (e) { return null; } })();
+    // CADRES_LUS : la réponse, pour langueCadre ; un scan arrêté en route ne garde rien
+    CADRES.set(file, p); p.then(r => { if (r || vivant()) CADRES_LUS.set(file, r); else CADRES.delete(file); });
+  }
   return CADRES.get(file);
 }
 // La langue du cadre, si le cadre est bien celui du set de cette carte
-const langueCadre = (c, file) => { const x = c && CADRES.get(file); return x && x.l && c.set.reg === 'en' && codeImprime(c.set) === x.code ? x.l : ''; };
+const langueCadre = (c, file) => { const x = c && CADRES_LUS.get(file); return x && x.l && c.set.reg === 'en' && codeImprime(c.set) === x.code ? x.l : ''; };
 /* Le numéro lu sans rien supposer de la carte (30/12/2026). scanCode ne compare le numéro qu'aux cartes déjà proposées par le
    dessin ; sur une dorée brillante, la bonne n'y est pas, et « 130/094 », bien lisible, ne servait à rien. Le coin bas gauche
    est agrandi et lu jusqu'à cinq fois (canal clair, canal foncé, gris ; deux tailles), puis cherché dans toute la base. La barre
@@ -6670,7 +6749,7 @@ function nomDans(c, text) {
 async function scanNumLibre(file) {
   if (!PKM) return null;
   const card = await carteDroite(file); if (!card) return null;
-  const w = await getOcr(), cadre = await scanCadre(file, card, w), index = numerosIndex(), voix = new Map();
+  const lire = await lecteurDe(), vivant = scanVivant(), index = numerosIndex(), voix = new Map();
   const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.03 * W, y0 = 0.9 * H, sw = 0.39 * W, sh = 0.07 * H;
   const clair = (a, b, c) => Math.max(a, b, c), fonce = (a, b, c) => Math.min(a, b, c), gris = (a, b, c) => (a + b + c) / 3;
   // Lettres prises l'une pour l'autre dans le petit cadre (comme scanBoite) ; le code doit être un mot à part
@@ -6683,19 +6762,21 @@ async function scanNumLibre(file) {
     }).filter(x => x.cartes.length).sort((a, b) => b.code - a.code || b.fois - a.fois);
     return xs.length && !(xs[1] && xs[1].code === xs[0].code && xs[1].fois === xs[0].fois) ? xs[0] : null;
   };
-  try {
-    await w.setParameters({ tessedit_pageseg_mode: '11' });
-    for (const [lw, f] of [[1400, clair], [1400, fonce], [1400, gris], [900, gris], [900, clair]]) {
-      const c = document.createElement('canvas'); c.width = lw; c.height = Math.round(sh * lw / sw);
-      const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(card, x0, y0, sw, sh, 0, 0, c.width, c.height);
-      const D = g.getImageData(0, 0, c.width, c.height), px = D.data;
-      for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = f(px[i], px[i + 1], px[i + 2]);
-      g.putImageData(D, 0, 0);
-      const raw = (await w.recognize(c)).data.text || '', mots = pareil(raw).split(/[^A-Z0-9]+/).filter(m => m.length >= 3);
-      for (const n of numerosLus(raw)) if (index.has(n)) { const v = voix.get(n) || { fois: 0, mots: [] }; v.fois++; v.mots.push(...mots); voix.set(n, v); }
-      const x = tri(); if (x && x.fois >= 2 && x.code) return x;
-    }
-  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) { /* rien */ } }
+  let cadre = null, cadreP = null; // le petit cadre du code se lit en même temps que le numéro
+  const Z = [[1400, clair], [1400, fonce], [1400, gris], [900, gris], [900, clair]]; let net = null;
+  await lireEnOrdre(Z.length, lire.n, (i, utile) => {
+    const [lw, f] = Z[i], c = document.createElement('canvas'); c.width = lw; c.height = Math.round(sh * lw / sw);
+    const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(card, x0, y0, sw, sh, 0, 0, c.width, c.height);
+    const D = g.getImageData(0, 0, c.width, c.height), px = D.data;
+    for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = f(px[i], px[i + 1], px[i + 2]);
+    g.putImageData(D, 0, 0);
+    const p = lire(c, '11', '', () => utile() && vivant()); if (!cadreP) cadreP = scanCadre(file, card, lire); return p;
+  }, async raw => {
+    cadre = await cadreP; const mots = pareil(raw).split(/[^A-Z0-9]+/).filter(m => m.length >= 3);
+    for (const n of numerosLus(raw)) if (index.has(n)) { const v = voix.get(n) || { fois: 0, mots: [] }; v.fois++; v.mots.push(...mots); voix.set(n, v); }
+    const x = tri(); if (x && x.fois >= 2 && x.code) net = x; return !!net;
+  }, vivant);
+  if (net) return net;
   return tri();
 }
 // L'image officielle de cette carte se retrouve-t-elle dans la photo ? (contour-ref.js) null : image pas chargée
@@ -6706,6 +6787,7 @@ async function scanImageVue(file, c) {
   try { const l = imgOrder(c, prefLang(c))[0]; if (!l) return null; const [ph, ref] = await Promise.all([charge(u), charge(imgUrl(c, l, 'high'), true)]); const r = CallItContourRef.trouver(ph, ref); return r ? r.s : 0; }
   catch (e) { return null; } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
 }
+const LUS = new WeakMap();
 async function scanCode(file, cands, opt) {
   const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
@@ -6725,10 +6807,10 @@ async function scanCode(file, cands, opt) {
   const vieux = PKM && !souple && String((cands[0].set || {}).date || '9') < '2017';
   const zones = souple && PKM ? [[0, 0.42, 0.935, 0.995, 1], [0, 0.55, 0.72, 1, 1], [0, 0.55, 0.72, 1, 1.5]] : PKM ? (z => vieux ? [...DROITE, ...z] : [...z, DROITE[0]])([[0, 0.42, 0.935, 0.995], [0, 0.5, 0.9, 1], [0, 1, zone[0], zone[1]]]) : [[0, 1, zone[0], zone[1]]];
   // opt.worker : un lecteur à part (« Scanner mon album » lit le code pendant que l'autre lecteur lit tout le texte)
-  const w = opt && opt.worker ? await opt.worker() : await getOcr();
+  const lire = await lecteurDe(opt && opt.worker), vivant = opt && opt.worker ? () => true : scanVivant();
   // Le code du set d'abord (« CRI FR ») : il départage à lui seul les éditions au même dessin, sinon il ne laisse que celles de son set
   if (PKM && !fonce && cands.some(c => c.set.reg === 'en' && CODES_INT[c.set.id])) {
-    const cadre = await scanCadre(file, card, w);
+    const cadre = await scanCadre(file, card, lire);
     if (cadre) {
       const du = cands.filter(c => c.set.reg === 'en' && codeImprime(c.set) === cadre.code); if (du.length < 2) return du[0] || null;
       cands = du; for (let i = motifs.length - 1; i >= 0; i--) if (!du.includes(motifs[i][0])) motifs.splice(i, 1);
@@ -6736,11 +6818,14 @@ async function scanCode(file, cands, opt) {
   }
   let found = null; const proches = new Map(), lusD = [];
   try {
-    if (opt && opt.chiffres) await w.setParameters({ tessedit_char_whitelist: '0123456789/' }); // scanNumeroNom
     // 5e valeur d'une zone (souple) : lue aussi plus grand (× 1,5), le petit numéro sous un reflet se lit parfois mieux
     const fin = opt && opt.max ? performance.now() + opt.max : Infinity; // opt.max : temps permis (ms), la lecture en cours se termine
-    for (const [x0, x1, y0, y1, gr, psms] of fonce ? [] : zones) {
-      if (performance.now() > fin) break;
+    const wl = opt && opt.chiffres ? '0123456789/' : ''; // scanNumeroNom
+    const essais = (fonce ? [] : zones).flatMap((z, i) => (z[5] || ['11', '6']).map((psm, j) => ({ z, i, j, psm }))).sort((a, b) => a.j - b.j), toiles = []; // chaque zone une fois, puis une 2e fois autrement
+    // La zone i de la carte, agrandie, en gris (une seule fois pour ses deux lectures)
+    const toile = i => {
+      if (toiles[i]) return toiles[i];
+      const [x0, x1, y0, y1, gr] = zones[i];
       const lw = Math.round(LW * (gr || 1)), c = document.createElement('canvas'), sw = (x1 - x0) * W, sh = (y1 - y0) * H, k = lw / sw;
       c.width = lw; c.height = Math.max(8, Math.round(sh * k));
       const g = c.getContext('2d'); g.drawImage(card, x0 * W, y0 * H, sw, sh, 0, 0, c.width, c.height);
@@ -6752,27 +6837,38 @@ async function scanCode(file, cands, opt) {
       const lo = pct(0.03), hi = Math.max(lo + 1, pct(0.9));
       for (let i = 0; i < n; i++) { const v = Math.max(0, Math.min(255, (L[i] - lo) * 255 / (hi - lo))); px[i * 4] = px[i * 4 + 1] = px[i * 4 + 2] = v; }
       g.putImageData(D, 0, 0);
-      for (const psm of psms || ['11', '6']) {
-        await w.setParameters({ tessedit_pageseg_mode: psm });
-        const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
-        /* Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée. Les espaces autour de la barre sont
-           retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
-           (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
-        const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
-        let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
-        if (psms) lusD.push(TS);
-        if (opt && opt.lus) opt.lus.push(TS); // bouts de numéro (scanMorceaux)
-        /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
-           aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
-        if (souple && !ok.length) {
-          for (const c of cands) { const d = presque(c, TS); if (d < (proches.get(c) ?? 9)) proches.set(c, d); }
-          const xs = [...proches].sort((a, b) => a[1] - b[1]);
-          if (xs.length && xs[0][1] <= 1 && (!xs[1] || xs[1][1] > xs[0][1])) ok = [xs[0][0]];
-        }
-        if (ok.length === 1) { found = ok[0]; break; }
+      return toiles[i] = c;
+    };
+    const dejaLus = LUS.get(file) || new Map(); LUS.set(file, dejaLus); // une zone déjà lue sur cette photo ne l'est pas deux fois
+    await lireEnOrdre(essais.length, lire.n, (n, utile) => {
+      const { z, i, psm } = essais[n], cle = [z.slice(0, 5), LW, !!souple, psm, wl, file.callitQ || ''].join();
+      let x = dejaLus.get(cle);
+      if (x) x.pour.push(utile);
+      else {
+        x = { pour: [utile], lu: !!(opt && opt.worker) }; dejaLus.set(cle, x);
+        x.p = lire(toile(i), psm, wl, () => vivant() && x.pour.some(f => f()) && (x.lu = true));
+        x.p.then(() => { if (!x.lu) dejaLus.delete(cle); }, () => dejaLus.delete(cle)); // laissée de côté : à relire si besoin
       }
-      if (found) break;
-    }
+      return x.p;
+    }, (raw, n) => {
+      const psms = essais[n].z[5], T = codeNorm(raw);
+      /* Avec la barre : « 4/102 » (Pokémon), chiffres mal lus corrigés, barre gardée. Les espaces autour de la barre sont
+         retirés, les autres gardés : tout recoller faisait de « 070/193 ©2025 » « 070/1930025 », qui ne correspondait plus
+         (même chose devant : « Rni0 070/193 » → « RN10070/193 »), 11/12/2026. */
+      const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
+      let ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
+      if (psms) lusD.push(TS);
+      if (opt && opt.lus) opt.lus.push(TS); // bouts de numéro (scanMorceaux)
+      /* Souple (quelques cartes déjà désignées par deux indices lus) : un chiffre mal lu est permis, si une seule carte est
+         aussi proche. « 115/162 » de la Metagross en pochette (13/12/2026) se lisait « 115/164 » ou « K71715/162 ». */
+      if (souple && !ok.length) {
+        for (const c of cands) { const d = presque(c, TS); if (d < (proches.get(c) ?? 9)) proches.set(c, d); }
+        const xs = [...proches].sort((a, b) => a[1] - b[1]);
+        if (xs.length && xs[0][1] <= 1 && (!xs[1] || xs[1][1] > xs[0][1])) ok = [xs[0][0]];
+      }
+      if (ok.length === 1) found = ok[0];
+      return !!found;
+    }, () => vivant() && performance.now() <= fin, !(opt && (opt.worker || opt.lus)) && !cands.some(c => c.tot && /^\d{4}$/.test(String(c.num || '')))); // Gem Pack : versions à un chiffre près, la zone la plus nette garde la priorité
     /* Coin bas droit : la barre se lit parfois « 1 » ou « 7 » (« 41102 », « 47102 » pour 4/102) ou le petit numéro est mal lu mais
        pas le total (« 9/102 »). Entre des éditions au même dessin, un total qu'une seule d'elles porte suffit. */
     if (!found && lusD.length && !(opt && opt.strict)) {
@@ -6786,9 +6882,8 @@ async function scanCode(file, cands, opt) {
        Seulement pour « fonce » (dessin faible, cartes du set de la session) : lu après les autres zones, une Gem 0605 simulée
        était prise pour 0603 (5 lu 3) alors que le dessin était net.
        Réglé sur cette seule photo. */
-    const lire = async (c, psm) => {
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      const raw = (await w.recognize(c)).data.text || '', T = codeNorm(raw);
+    const bande = async (c, psm) => {
+      const raw = await lire(c, psm, wl, vivant), T = codeNorm(raw);
       const TS = String(raw).toUpperCase().replace(/O/g, '0').replace(/[IL|!]/g, '1').replace(/S/g, '5').replace(/B/g, '8').replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ');
       const ok = motifs.filter(([, re]) => re.test(re.slash ? TS : T)).map(x => x[0]);
       return ok.length === 1 ? ok[0] : null;
@@ -6800,11 +6895,11 @@ async function scanCode(file, cands, opt) {
         const D = g.getImageData(0, 0, m2.width, m2.height), px = D.data;
         for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = Math.min(px[i], px[i + 1], px[i + 2]);
         g.putImageData(D, 0, 0);
-        found = await lire(m2, '7');
+        found = await bande(m2, '7');
       }
       if (found) break;
     }
-  } finally { try { await w.setParameters({ tessedit_pageseg_mode: '6', ...(opt && opt.chiffres ? { tessedit_char_whitelist: '' } : {}) }); } catch (e) {} }
+  } catch (e) { if (!found) throw e; }
   return found;
 }
 // La photo en couleur, au plus 2000 px de côté, pour la lecture par l'IA (l'OCR, lui, lit une version grise)
@@ -6905,15 +7000,18 @@ let scanPret = '';
 function scanPrechauffe() {
   if (!/^#\/?(scanner|scan|live|ma-carte|recherche\?scan)/.test(location.hash) || scanPret === GAME) return;
   scanPret = GAME;
-  const go = () => { try { getOcr().catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); } catch (e) { /* rien */ } };
+  const go = () => { try { lecteurs().catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); } catch (e) { /* rien */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
 }
 window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
 /* Le scan ne tourne jamais sans fin (Jérémie, 8/12/2026 : carte McDonald's 2026 d'un testeur, « ça scanne à l'infini ») :
    au bout de SCAN_MAX_MS, la lecture s'arrête et l'écran montre ce qu'elle a déjà trouvé, jamais comme « sûre » (« Laquelle
    est-ce ? »), ou « Aucune carte reconnue » avec la recherche par le nom et « Envoyer ce scan ». Rien n'est inventé : ce sont
-   les cartes que le dessin ou le texte ont déjà proposées. Une lecture qui finit après coup est ignorée. */
-const SCAN_MAX_MS = 10000, SCAN_IA_MAX_MS = 20000;
+   les cartes que le dessin ou le texte ont déjà proposées. Une lecture qui finit après coup est ignorée.
+   Depuis le 31/12/2026 (Jérémie : « pourquoi 10 secondes ? »), 5,5 s de lecture une fois le dessin comparé (0,5 s, ou 3 s quand
+   les bords de la carte sont mal vus), 9 s en tout au plus : sur les photos qui restaient incertaines, attendre de 5 à 10 s ne
+   changeait pas la carte en tête. */
+const SCAN_MAX_MS = 9000, SCAN_LIT_MS = 5500, SCAN_IA_MAX_MS = 20000;
 // Lecture qui avance pendant que la personne cale ou mesure (parcours du Scanner) : ces écrans ne se redessinent pas à chaque
 // étape, sinon le trait ou le coin tenu au doigt serait lâché ; scanner-carte.js les met à jour une fois la carte connue (26/12/2026)
 const scanRend = () => { if (CTR.scan && scanState && scanState.reste && /^#\/?(centrage|analyse|analysis)\b/.test(location.hash)) return; render(); };
@@ -6926,7 +7024,10 @@ async function runScan(file, o) {
   // quand il est libre (28/12/2026, sinon la Mew restait « pas sûre » un passage sur deux)
   if (file.callitQ) { try { await Promise.race([getOcr().then(w => w.setParameters({})), new Promise(ok => setTimeout(ok, SCAN_MAX_MS))]); } catch (e) { /* la lecture continue sans */ } if (scanState !== run) return; }
   let minuteur = 0;
-  const lent = new Promise(ok => { minuteur = setTimeout(ok, SCAN_MAX_MS); });
+  const lent = new Promise(ok => {
+    minuteur = setTimeout(ok, SCAN_MAX_MS); const t0 = performance.now();
+    run.vuDessin = () => { clearTimeout(minuteur); minuteur = setTimeout(ok, Math.max(0, Math.min(SCAN_LIT_MS, SCAN_MAX_MS - (performance.now() - t0)))); };
+  });
   const lecture = runScanLecture(file, run);
   await Promise.race([lecture, lent]);
   // Tampon anniversaire vu, il ne reste que son petit texte à lire : 4 s de plus au lieu de poser une question inutile (29/12/2026)
@@ -6956,9 +7057,29 @@ async function runScanLecture(file, run) {
        1. le dessin (moins de 0,2 s) : une seule carte, très nette et loin de toutes les autres → réponse tout de suite ;
        2. même illustration dans plusieurs éditions → on lit seulement la petite zone du code (scanCode) ;
        3. sinon la lecture du texte de toute la carte, puis de plus près (scanCloser). */
-    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { pousse: true }).catch(() => null) : Promise.resolve(null);
+    /* Tout le texte de la photo, lu une seule fois. Il part d'avance dès que le dessin s'annonce difficile (bords de la carte pas
+       trouvés du premier coup, ou dessin pas sûr), sur un autre lecteur que le numéro (31/12/2026). */
+    let toutP = null, partie = null;
+    const lireTout = () => {
+      if (toutP) return toutP;
+      let ok = null; partie = new Promise(o => { ok = o; }); const vivant = scanVivant();
+      return toutP = (async () => {
+        try {
+          const [cv, lire] = await Promise.all([prepImage(file), lecteurDe()]);
+          const p = lire(cv, '6', '', () => { setTimeout(ok); return vivant(); }); setTimeout(ok, 400); // parti : la comparaison du dessin peut reprendre
+          const [t] = await Promise.all([p, chargerAttaques()]); return t;
+        } finally { ok(); }
+      })();
+    };
+    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { pousse: true, dur: () => { lireTout(); return partie; } }).catch(() => null) : Promise.resolve(null);
     const phP = run.phP = colorPhoto(file), im = await imP;
     if (im && im.list) run.partiel = im.list.map(x => x.c);
+    if (scanState !== run) return;
+    if (run.vuDessin) run.vuDessin();
+    scanDessinSur(im);
+    // Dessin pas sûr : le numéro et le texte se lisent tout de suite, pendant la recherche du tampon
+    const libreP = PKM && im && im.list && !im.sure ? scanNumLibre(file).catch(() => null) : null;
+    if (!im || !im.sure) { lireTout().catch(() => {}); await partie; }
     const ctx = run.ctx = { garde: [], vus: [], nonVus: [] }; run.im = im;
     // Pendant la lecture du numéro et du texte : les images des autres éditions possibles sont comparées (rien à attendre)
     const memes = GAME === 'pkm' ? scanMemeDessin(im) : [], artP = (ctx.memes = memes, memes.length) ? scanAutresDessins(memes, scanSoeurs(memes)).then(x => { ctx.autres = x; }).catch(() => {}) : null;
@@ -6982,9 +7103,16 @@ async function runScanLecture(file, run) {
     // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
     if (!gem && !(tot && tot.sure) && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
     // Même dessin en occidental et en japonais : le texte de la carte tranche, avant de chercher le numéro
-    let vite = null;
+    let vite = null, parCode = null;
     if (GAME === 'pkm' && !gem && !tot && im && im.sure && !((scanRegionPref() || {}).reg === 'ja' && scanRegionPref().sur) && deuxRegions(scanMemesImages(im))) {
-      try { vite = await scanRegionVite(file); } catch (e) { vite = null; }
+      /* Le numéro se lit en même temps (31/12/2026) : celui d'une édition occidentale, lu en entier, répond sans attendre le
+         texte. Celui d'une japonaise attend que les bandes de texte soient lues sans un mot occidental (numéro de la carte voisine dans une
+         pochette, 22/12/2026). */
+      let rien = null; const bandesP = new Promise(ok => { rien = ok; }), regP = scanRegionVite(file, () => rien()).catch(() => null), eds = [...new Set([...im.group, ...autreRegion, ...scanSoeurs(im.group)])];
+      const codeP = eds.length > 1 ? scanCode(file, eds, { strict: true }).catch(() => null) : Promise.resolve(null);
+      parCode = await Promise.race([regP.then(() => null), codeP.then(c => !c ? new Promise(() => {}) : c.set.reg === 'en' ? c : bandesP.then(() => c))]);
+      if (!parCode || !run.reste) vite = await regP;
+      if (!parCode && !(vite && vite.reg)) lireTout().catch(() => {}); // rien lu dans ce texte : toute la photo, pendant que le numéro se cherche
       if (scanState !== run) return;
       if (vite && vite.reg) {
         run.regLu = ctx.reg = vite.reg; run.partiel = scanRegionDevant(run.partiel, im, run);
@@ -6993,7 +7121,8 @@ async function runScanLecture(file, run) {
     }
     // Dessin sûr, texte occidental, une seule édition occidentale de ce dessin : c'est elle
     const seule = vite && vite.reg && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART && !scanSoeurs(im.group).some(c => c.set && c.set.reg === 'en' && !CallItEmpreinte.aImage(c.key)) ? im.group[0] : null;
-    if (seule) { codeVu = true; text = vite.text; m = avecCode(seule); ctx.garde = [seule]; run.lu = seule; }
+    if (parCode) { codeVu = true; text = vite ? vite.text : ''; m = avecCode(parCode); ctx.garde = [parCode]; run.lu = parCode; if (parCode.set.reg === 'en') run.regLu = ctx.reg = 'en'; }
+    else if (seule) { codeVu = true; text = vite.text; m = avecCode(seule); ctx.garde = [seule]; run.lu = seule; }
     else if (tot && tot.sure) { codeVu = true; text = tot.text; m = avecCode(tot.cartes[0]); ctx.garde = tot.cartes.slice(); }
     else if (gem) { codeVu = true; m = avecCode(gem); ctx.garde = [gem]; ctx.memes = [gem]; run.lu = gem; }
     else if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
@@ -7013,7 +7142,7 @@ async function runScanLecture(file, run) {
     let libre = null;
     if (!m && !codeVu && scanState === run && PKM && im && im.list) {
       try {
-        libre = await scanNumLibre(file);
+        libre = await (libreP || scanNumLibre(file));
         if (libre) {
           const c = libre.cartes[0]; if (libre.fois >= 2) ctx.garde = libre.cartes.slice(), run.partiel = [...libre.cartes, ...(run.partiel || []).filter(x => !libre.cartes.includes(x))];
           if (libre.cartes.length === 1) {
@@ -7025,9 +7154,7 @@ async function runScanLecture(file, run) {
     }
     photo = await phP;
     if (!m && scanState === run) {
-      const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]);
-      const { data } = await w.recognize(cv);
-      text = data.text || ''; if (!run.regLu && (scanRegion(text, '') === 'en' || langueTexte(text))) run.regLu = 'en'; // langue sue même si les 10 s s'écoulent ensuite
+      text = await lireTout(); if (!run.regLu && (scanRegion(text, '') === 'en' || langueTexte(text))) run.regLu = 'en'; // langue sue même si les 10 s s'écoulent ensuite
       mt = matchScan(text); m = fuseScan(mt, im);
     }
     if (m) run.partiel = m.results;
@@ -7215,7 +7342,7 @@ async function runScanLecture(file, run) {
       // Au Scanner, la carte s'affiche tout de suite : sa langue est lue ensuite (langueChoisie, scanner-carte.js) (23/12/2026)
       const c0 = m.results[0]; if (PKM && !run.reste && c0.set.reg === 'en' && CODES_INT[c0.set.id]) await scanCadre(file);
       langue = langueCadre(c0, file); // écrite à côté du code du set (« CRI FR »)
-      if (!langue && !text.trim() && !run.reste) try { const [cv, w] = await Promise.all([prepImage(file), getOcr(), chargerAttaques()]); text = (await w.recognize(cv)).data.text || ''; } catch (e) { /* sans texte : langue non trouvée */ }
+      if (!langue && !text.trim() && !run.reste) try { text = await lireTout(); } catch (e) { /* sans texte : langue non trouvée */ }
       langue = langue || langueLue(c0, text);
     }
     if (!m.sure) m = { ...m, results: scanPromoApres(m.results) };
