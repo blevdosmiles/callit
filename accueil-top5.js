@@ -36,7 +36,7 @@
     return res.length ? res : null;
   }
   // Teintes d'une carte : Pokémon, la zone de l'illustration ; autres jeux, le bandeau du nom (la couleur de la carte)
-  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && location.protocol === 'https:' ? hueDe(SHARE_API + '/api/image?u=' + encodeURIComponent(src)) : null)); // illisible : null, la carte prend alors repli(i)
+  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && (SHARE_API || location.protocol === 'https:') ? hueDe(SHARE_API + '/api/image?u=' + encodeURIComponent(src)) : null)); // illisible : null, la carte prend alors repli(i)
   // les couleurs sont lues sur 48 × 68 points : la petite image suffit (15 Ko au lieu de 90, une demande à part à cause de ?cors=1)
   const petite = src => src.replace(/^(https:\/\/assets\.tcgdex\.net\/.+)\/high\.webp$/, '$1/low.webp');
   // Teintes déjà lues, gardées sur l'appareil (les 40 dernières cartes) : la nébuleuse a tout de suite ses couleurs au retour (30/12/2026)
