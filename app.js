@@ -4265,12 +4265,16 @@ async function ctrShareImage(lang, rr, rv, link) {
     g.fillStyle = ink; g.font = `700 72px ${serif}`; const tn = virg(nC == null ? G : nC); g.fillText(tn, x, cm + 25); x += g.measureText(tn).width + 20;
     const [av, ap] = T('Note {0}', '\u0001').split('\u0001'); let xx = x; g.font = `700 26px ${sans}`;
     if (nC == null) g.fillText('PSA', xx, cm - 6); else { g.fillText(av, xx, cm - 6); xx += g.measureText(av).width; g.font = `700 27px ${serif}`; g.fillText('Call', xx, cm - 6); xx += g.measureText('Call').width; g.fillStyle = green; g.fillText('It!', xx, cm - 6); if (ap) { xx += g.measureText('It!').width; g.fillStyle = ink; g.font = `700 26px ${sans}`; g.fillText(ap, xx, cm - 6); } }
-    g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G), X2 - 12 - x), x, cm + 26);
-    const sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '), xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
-    if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; let y = sous ? cm - 6 : cm + 8, q = xd;
+    g.fillStyle = muted; { const tm = N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G); let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(tm).width > X2 - 12 - x && fs-- > 17); g.fillText(fit(tm, X2 - 12 - x), x, cm + 26); }
+    let sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '); const xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
+    if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; const deux = e.k !== e.k2; let y = sous || deux ? cm - 6 : cm + 8, q = xd;
       g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('État'), q, y); q += g.measureText(T('État')).width + 10;
-      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; const ne = ctrEtatNom(e, lang, T); let fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(ne).width > xd + wd - q && fs-- > 17); g.fillText(fit(ne, xd + wd - q), q, y); }
-    if (sous) { g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(fit(sous, wd), xd, cm + 26); }
+      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; let ne = ctrEtatNom(e, lang, T), fs = 22; const tient = (t, l) => { fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(t).width > l && fs-- > 17); return fs >= 17; }, l1 = xd + wd - q;
+      // Trop long (« Quasi nuova (Near Mint) ») : le code dit déjà l'état en anglais. Entre deux états, les noms passent dessous, s'ils tiennent avec les défauts
+      if (!deux && !tient(ne, l1)) ne = ne.replace(/ \([^)]*\)$/, '');
+      if (!deux) { tient(ne, l1); g.fillText(fit(ne, l1), q, y); }
+      else { const bas2 = [ne, sous].filter(Boolean).join(' · '); if (tient(bas2, wd)) sous = bas2; else if (!sous) sous = ne; } }
+    if (sous) { let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(sous).width > wd && fs-- > 16); g.fillStyle = muted; g.fillText(fit(sous, wd), xd, cm + 26); }
     if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Cote'), q, y); q += g.measureText(T('Cote')).width + 10;
       g.fillStyle = ink; let fs = 26; do g.font = `700 ${fs}px ${serif}`; while (g.measureText(cote).width > xc + wc - q && fs-- > 16); g.fillText(cote, q, y);
       const quand = T('en état {0}, le {1}', N.etat.code, new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })); fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(quand).width > wc && fs-- > 16); g.fillStyle = muted; g.fillText(quand, xc, cm + 26); }
@@ -4284,7 +4288,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     else g.stroke(new Path2D({ ray: 'M-5 4L3-6M-1 6L6-2', pli: 'M-6 3L-2-3L2 3L6-3', degat: 'M0-6V1M0 5V5.1' }[ty]));
     g.restore(); };
   // Les quatre colonnes : la note, le mot, puis les défauts en petites photos ; celle du centrage, plus étroite, dessine les deux faces
-  { const ec = 12, w0 = 164, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 148, hv = h2 - 148 - 14; let x = P;
+  { const ec = 12, w0 = 200, w3 = (W - 2 * P - w0 - 3 * ec) / 3, yv = yk + 148, hv = h2 - 148 - 14; let x = P;
     cases.forEach(c => { const w = c.k === 'ctr' ? w0 : w3, cx = x + w / 2; bloc(x, yk, w, h2);
       g.font = `600 22px ${sans}`; const wl = g.measureText(c.lab).width, x0 = cx - (wl + 34) / 2; ctrPictoDraw(g, c.k, x0, yk + 13, 26, ink); g.textAlign = 'left'; g.fillStyle = ink; g.fillText(c.lab, x0 + 34, yk + 34);
       g.textAlign = 'center'; g.fillStyle = TON[c.ton]; g.font = `700 54px ${serif}`; g.fillText(c.n == null ? '–' : virg(c.n), cx, yk + 90);
@@ -4292,7 +4296,11 @@ async function ctrShareImage(lang, rr, rv, link) {
       const l = marks.filter(m => m.z.k === c.k);
       if (c.k === 'ctr' && ctrM.length) { /* Deux petites cartes dessinées (30/12/2026, Jérémie : « indiquer de quel côté les bords sont plus lourds ») :
           le côté le plus large est épais et coloré selon les seuils, avec sa part à côté. Dessin seulement : l'épaisseur ne suit pas la mesure. */
-        const nb = ctrM.length, e = 12, hr = (hv - (nb - 1) * e) / nb, hc = Math.min(nb > 1 ? 72 : 104, hr - 22), wc = Math.round(hc * 63 / 88), ax = cx - (wc + 12 + 50) / 2;
+        const nb = ctrM.length, e = 12, hr = (hv - (nb - 1) * e) / nb, hc = Math.min(nb > 1 ? 72 : 104, hr - 22), wc = Math.round(hc * 63 / 88), prop = n => { g.font = `600 ${n}px ${sans}`; };
+        // Le côté le plus large en toutes lettres, « Droite 52 » (31/12/2026, Jérémie : les flèches et le « = » ne se comprenaient pas) ; à égalité, « 50/50 »
+        const MOTS = { g: 'Gauche', d: 'Droite', h: 'Haut', b: 'Bas' }, dits = ctrM.map(m => (m.ec ? [['h', 'd', m.lr], ['g', 'b', m.tb]] : [['g', 'd', m.lr], ['h', 'b', m.tb]]).map(([p, r, v]) => v === 50 ? '' : T(MOTS[v > 50 ? p : r])));
+        let fm = 19; const largeur = () => Math.max(...dits.flat().map(t => { prop(fm); const l = t ? g.measureText(t + ' ').width : 0; g.font = `700 20px ${sans}`; return l + g.measureText(t ? '52' : '50/50').width; })); while (largeur() > w - 24 - wc - 12 && fm > 14) fm--;
+        const ax = cx - (wc + 12 + largeur()) / 2;
         ctrM.forEach((m, q) => { const yr = yv + q * (hr + e), b = yr + 24, a = Math.round(ax);
           g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 17px ${sans}`; g.fillText(fit(T(m.face === 'recto' ? 'Recto' : 'Verso'), w - 24), cx, yr + 14);
           // e-Card : le haut se compare à la droite, la gauche au bas
@@ -4301,8 +4309,9 @@ async function ctrShareImage(lang, rr, rv, link) {
           cotes.forEach(z => { if (!z.c) return; g.fillStyle = z.col; if (z.c === 'g') g.fillRect(a, b, F2, hc); else if (z.c === 'd') g.fillRect(a + wc - F2, b, F2, hc); else if (z.c === 'h') g.fillRect(a, b, wc, F2); else g.fillRect(a, b + hc - F2, wc, F2); });
           g.restore(); g.fillStyle = '#ffffff'; rr2(a + ep('g'), b + ep('h'), wc - ep('g') - ep('d'), hc - ep('h') - ep('b'), 2); g.fill();
           g.strokeStyle = ink; g.lineWidth = 2; rr2(a, b, wc, hc, 5); g.stroke();
-          cotes.forEach((z, n) => { const y = b + hc / 2 + (n ? 17 : -17), xx = a + wc + 12; g.save(); g.translate(xx + 8, y); g.rotate({ g: Math.PI, d: 0, h: -Math.PI / 2, b: Math.PI / 2 }[z.c] || 0); g.strokeStyle = z.col; g.lineWidth = 2.5; g.lineCap = g.lineJoin = 'round';
-            g.stroke(new Path2D(z.c ? 'M-7 0H7M2-5L7 0L2 5' : 'M-6-3H6M-6 3H6')); g.restore(); g.textAlign = 'left'; g.fillStyle = z.col; g.font = `700 20px ${sans}`; g.fillText(String(z.t), xx + 24, y + 7); }); });
+          cotes.forEach((z, n) => { const y = b + hc / 2 + (n ? 17 : -17) + 7, t = dits[q][n]; let xx = a + wc + 12; g.textAlign = 'left';
+            if (t) { prop(fm); g.fillStyle = ink; g.fillText(t + ' ', xx, y); xx += g.measureText(t + ' ').width; }
+            g.fillStyle = z.col; g.font = `700 20px ${sans}`; g.fillText(t ? String(z.t) : '50/50', xx, y); }); });
       } else if (l.length) { // jusqu'à 4 : deux par ligne ; jusqu'à 9 : trois par ligne ; au-delà, la dernière place dit combien il en reste
         const col = l.length > 4 ? 3 : Math.min(2, l.length), lig = Math.min(PLACES / 3, Math.ceil(l.length / col)), e = 8, ht = hv - 30, v = Math.floor(Math.min((w - 24 - (col - 1) * e) / col, (ht - (lig - 1) * e) / lig, 150)), place = col * lig, vus = vusDe[c.k];
         const pos = i => { const r = Math.floor(i / col), nb = Math.min(col, Math.min(l.length, place) - r * col); return [cx - (nb * v + (nb - 1) * e) / 2 + (i % col) * (v + e), yv + r * (v + e)]; };
