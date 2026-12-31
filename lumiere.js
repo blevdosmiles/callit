@@ -248,8 +248,9 @@
   ecran(function () {
     const r = route(), res = r === 'centrage' || r === 'analyse' || r === 'analysis';
     if (r !== 'lumiere' && r !== 'scanner' && !res) LUM.retour = null;
-    // Retour sur le résultat : on reste dans « Analyser la carte » (app.js repasse en « Mesurer » en revenant sur #/centrage)
-    if (r === 'centrage' && LUM.retour) { CTR.mode = LUM.retour; LUM.retour = null; }
+    // Retour sur le résultat : on reste dans « Analyser la carte » (app.js repasse en « Mesurer » en revenant sur #/centrage), sauf si la
+    // photo a changé entre-temps : plus rien de lu à montrer
+    if (r === 'centrage' && LUM.retour) { const m = LUM.retour; LUM.retour = null; if (m !== CTR.mode && FACES.some(ctrLue)) { CTR.mode = m; render(); return true; } }
     if (r === 'lumiere') { location.replace('#/scanner'); return true; } // l'ancien écran : une adresse gardée ou un vieux lien
     return () => { // une fois l'écran dessiné
       if (!res) return;

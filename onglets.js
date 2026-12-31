@@ -649,7 +649,7 @@
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
     const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;
-    const row = it.parentElement; if (!row || !row.matches(ROW)) return;
+    const row = it.parentElement; if (!row || !row.matches(ROW) || row.matches('[data-og-non]')) return; // data-og-non : ces boutons ouvrent un autre écran
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;

@@ -187,6 +187,7 @@ async function creer(request, env) {
     p: typeof d.p === 'string' && /^[A-Za-z0-9]{5,12}$/.test(d.p) ? d.p.toUpperCase() : '',
     // Centrage seul, sans analyse de l'état (29/12/2026) : la page montre les traits et demande « Ce centrage te paraît juste ? »
     seul: d.seul === true && d.pub === true && !!(recto || verso).l,
+    cseul: d.cseul === true, // aucune analyse de l'état, avis demandé ou non : « Mes analyses » montre ses chiffres (31/12/2026)
     marge: d.marge === true, // photo envoyée avec 4 % autour de la carte : le bord de la carte se voit (30/12/2026)
     defs: defauts(d.defs),
     uid, pub: d.pub === true, // pub : le propriétaire demande l'avis des visiteurs (onglet « Analyse publique »)
