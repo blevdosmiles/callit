@@ -198,7 +198,7 @@
       // « Coin haut gauche : légèrement blanchi » : l'endroit en titre, ce qu'on y voit dessous (29/12/2026 : « Usure blanche » à chaque ligne)
       const p = q.indexOf(' : ') > 0 ? q.split(' : ') : q.indexOf(': ') > 0 ? q.split(': ') : null, cote = deux ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '';
       const n = M ? (M.get(z) || {}).n : D && D.numero ? D.numero(f.url, k, +z.x, +z.y) : null;
-      return { n, brut: q.replace(/^./, x => x.toUpperCase()), ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y, null, F) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '') };
+      return { n, brut: q.replace(/^./, x => x.toUpperCase()), ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y, null, F) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, un: !!z.un, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '') };
     })).sort((a, b) => (a.n || 0) - (b.n || 0)); // dans l'ordre des numéros ; à égalité, recto d'abord
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
@@ -208,7 +208,7 @@
   function mot(k, n, zs, partout, F = F0) {
     const types = [...new Set(zs.map(z => z.type).filter(t => t && t !== 'doute' && t !== 'usure'))];
     if (k === 'surface') return types.length ? types.slice(0, 2).map(t => F(t === 'ray' && partout ? 'Rayures partout' : CTR_TYPES_DEF[t])).join(' · ') : partout ? F('Rayures partout') : F(n >= 9 ? 'À vérifier' : n >= 7 ? 'Légère usure' : n >= 5 ? 'Rayée' : 'Marquée');
-    return F(n === 9.5 ? 'Un point blanc' : n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
+    return F(n === 9.5 || (n === 9 && zs.some(z => z.un)) ? 'Un point blanc' : n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
   /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app/analyse.js) et une annonce (29/12/2026 :

@@ -147,6 +147,8 @@
       o.psa = [Math.max(1, hi - 1), hi];
     }
     o.plafond = c1;
+    // Il ne reste qu'un petit point blanc sur un bord du dos : « 8 à 9 » (CallItPSA.unPointDos). Nommé autrement par la personne (bord blanchi…) : non
+    if (window.CallItPSA && CallItPSA.unPointDos) CallItPSA.unPointDos(o, face, { ok: !Z.some((z, i) => { const e = c.z[i]; return z && z.critere === 'bords' && e && e.v === 'ok' && tagsDe(e).some(t => t !== 'points_blancs'); }) });
     // Beaucoup de défauts confirmés ou ajoutés sur la carte, recto et verso ensemble (choix du 30/11/2026 : « elle devrait avoir encore moins ») :
     // -1 dès 4, -2 dès 8, comme PSA qui baisse la note quand les petits défauts s'accumulent. Jamais sous 1.
     const moins = nDef >= 8 ? 2 : nDef >= 4 ? 1 : 0;
