@@ -19,7 +19,9 @@ const SEUIL_IMG = { explicite: 0.3, suggestif: 0.75 }, SEUIL_TXT = 0.7;
 // refuser toute la demande (erreur 609, vu sur le vrai service le 07/12/2026) : n'en ajouter une qu'après l'avoir essayée
 // avec GET /api/moderation sur une copie de test.
 const LANGUES = 'fr,en,it,es';
-const TEXTE_MAX = 1500;                           // la plus longue publication (salles-questions.sql) ; Sightengine accepte 10 000 signes
+// La plus longue publication (1 500 signes, salles-questions.sql) avec ce qui est écrit dans sa carte (4 000 au plus, salles.sql).
+// Sightengine accepte 10 000 signes et compte une opération par tranche de 1 000.
+const TEXTE_MAX = 6000;
 const JEUNE = 30 * 60 * 1000, TROIS_JOURS = 3 * 24 * 3600 * 1000;
 
 const H = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' });
@@ -88,6 +90,14 @@ const dePhoto = c => c.quoi === 'photo' && c.echec.type === 'media_error';
 // Photo que Sightengine ne saura jamais lire (10 : pas une image, 14 : trop lourde, 16 : trop petite) : la redemander ne sert à rien.
 const jamaisLisible = c => dePhoto(c) && [10, 14, 16].includes(c.echec.code);
 
+// Texte d'une publication : le message et, pour un classeur, une carte de sport ou une carte sans fiche, le nom et la
+// précision tapés à la main (31/12/2026). Le nom d'une carte de la base (cle) n'est pas envoyé : c'est le sien, et des noms
+// officiels, à Magic surtout, parlent de meurtre ou de massacre.
+const texteDe = p => {
+  const c = p.carte && typeof p.carte === 'object' ? p.carte : {}, officiel = c.cle && !String(c.cle).startsWith('sport:') && p.kind !== 'classeur';
+  return [p.texte, ...(officiel ? [] : [c.nom, c.info])].filter(x => typeof x === 'string' && x.trim()).join('\n');
+};
+
 // maintenant : l'heure prévue du passage (event.scheduledTime). Le premier passage de chaque heure reprend aussi les lignes
 // de plus de 30 minutes restées sans résultat ; les autres ne regardent que les lignes récentes.
 export async function modererTout(env, maintenant = Date.now()) {
@@ -103,7 +113,7 @@ export async function modererTout(env, maintenant = Date.now()) {
     try {
       let photos = (p.carte && Array.isArray(p.carte.photos) ? p.carte.photos : []).map(photoUrl).filter(Boolean);
       if (p.kind === 'salle') { const s = await rest(env, `sl_salles?user_id=eq.${p.user_id}&select=vignette`).then(r => r.json()).catch(() => []); if (Array.isArray(s) && s[0] && photoUrl(s[0].vignette)) photos = [photoUrl(s[0].vignette)]; }
-      const c = await controler(env, typeof p.texte === 'string' ? p.texte : '', photos);
+      const c = await controler(env, texteDe(p), photos);
       if (c.echec) {
         journal('sl_posts', p.id, c);
         if (!dePhoto(c)) return;

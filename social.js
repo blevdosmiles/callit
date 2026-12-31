@@ -164,7 +164,7 @@
   }
   async function ecrireBoutique(b) {
     try { const c = await client(); const { error } = await c.from('sl_boutiques').upsert(Object.assign({ user_id: me.id }, b), { onConflict: 'user_id' }); if (error) return false;
-      const x = cache.get('u' + me.id); if (x) { const avant = x.bqMoi; x.bqMoi = b; if (x.bq && (!avant || avant.nom !== b.nom || avant.ville !== b.ville)) x.bq = null; else if (x.bq) x.bq.site = b.site; } return true; } catch (e) { return false; }
+      const x = cache.get('u' + me.id); if (x) { const avant = x.bqMoi; x.bqMoi = b; if (x.bq && (!avant || avant.nom !== b.nom || avant.ville !== b.ville || (b.site && avant.site !== b.site))) x.bq = null; else if (x.bq) x.bq.site = b.site; } return true; } catch (e) { return false; }
   }
   function blocBoutique(x, moi) {
     const b = x && x.vend === 'boutique' ? (x.bq || (moi ? x.bqMoi : null)) : null; if (!b) return '';
@@ -1582,7 +1582,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       e.preventDefault(); if (envoi) return;
       const pris = ph.filter(Boolean); if (!pris.length) return err(tr('Ajoute au moins une photo.'));
       const t = d.querySelector('[name=t]').value.trim(), nom = (d.querySelector('[name=nom]') || { value: '' }).value.trim();
-      if (aCoord(t) || aCoord(nom)) return err(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
+      if (aCoord(t) || aCoord(nom) || (libre && aCoord(info.nom || ''))) return err(tr('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.')); // classeur : son nom part avec lui
       if (question === 'histoire' && t.length < 20) return err(tr('Raconte un peu plus ton histoire.'));
       // Prix proposé : tapé dans sa devise, rangé en euros comme les prix des membres
       let propose = 0; const pv = parseFloat(String(d.querySelector('[name=pro]').value).replace(/\s/g, '').replace(',', '.'));
@@ -2105,7 +2105,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else b.disabled = false;
   });
 
-  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, vend: () => profil ? profil.vend : undefined };
+  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, aCoord, vend: () => profil ? profil.vend : undefined };
   // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
   if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';

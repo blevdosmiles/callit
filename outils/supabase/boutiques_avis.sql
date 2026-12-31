@@ -125,7 +125,7 @@ returns table (id bigint, texte text, langue text, jour date, mien boolean) lang
   order by c.created_at desc limit 30;
 $$;
 
--- Signaler un avis écrit : masqué d'office à 3 signalements (à revoir dans le Table Editor)
+-- Signaler un avis écrit : masqué d'office à 3 signalements (à revoir dans le Table Editor). Version en service : garde-fous-2.sql
 create or replace function public.boutique_commentaire_signaler(p_id bigint, p_appareil uuid)
 returns void language plpgsql security definer set search_path = public as $$
 begin
