@@ -4309,7 +4309,7 @@ async function ctrShareImage(lang, rr, rv, link) {
           g.strokeStyle = ink; g.lineWidth = 2; rr2(a, b, wc, hc, 5); g.stroke();
           const police = k => { g.fillStyle = V[k] >= 50 ? ton(V[k]) : muted; g.font = `${V[k] >= 50 ? 700 : 500} 17px ${sans}`; };
           g.textAlign = 'right'; police('g'); g.fillText(String(V.g), a - 4, b + hc / 2 + 6); g.textAlign = 'left'; police('d'); g.fillText(String(V.d), a + wc + 4, b + hc / 2 + 6);
-          [['h', 'Haut', b - 9], ['b', 'Bas', b + hc + 22]].forEach(([k, mot, y]) => { const t = T(mot) + ' '; police(k); const ln = g.measureText(String(V[k])).width; g.font = `500 16px ${sans}`; const lt = g.measureText(t).width; g.textAlign = 'left'; g.fillStyle = muted; g.fillText(t, xm - (lt + ln) / 2, y); police(k); g.fillText(String(V[k]), xm - (lt + ln) / 2 + lt, y); }); });
+          g.textAlign = 'center'; police('h'); g.fillText(String(V.h), xm, b - 8); police('b'); g.fillText(String(V.b), xm, b + hc + 20); });
       } else if (l.length) { // jusqu'à 4 : deux par ligne ; jusqu'à 9 : trois par ligne ; au-delà, la dernière place dit combien il en reste
         const col = l.length > 4 ? 3 : Math.min(2, l.length), lig = Math.min(PLACES / 3, Math.ceil(l.length / col)), e = 8, ht = hv - 30, v = Math.floor(Math.min((w - 24 - (col - 1) * e) / col, (ht - (lig - 1) * e) / lig, 150)), place = col * lig, vus = vusDe[c.k];
         const pos = i => { const r = Math.floor(i / col), nb = Math.min(col, Math.min(l.length, place) - r * col); return [cx - (nb * v + (nb - 1) * e) / 2 + (i % col) * (v + e), yv + r * (v + e)]; };
