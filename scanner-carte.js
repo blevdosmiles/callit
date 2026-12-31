@@ -123,13 +123,13 @@
     const el = document.querySelector('.ctr-tete'), c = BYKEY.get(CTR.key); if (!el || !c) return;
     const t = document.createElement('template'); t.innerHTML = ctrTete(c); if (t.content.firstElementChild) el.replaceWith(t.content.firstElementChild);
   }
-  /* La cote dépend de la langue : sa place est gardée jusqu'à ce que la langue soit lue, au plus 0,6 s après la fin de l'animation
+  /* La cote dépend de la langue : sa place est gardée jusqu'à ce que la langue soit lue, au plus 2 s après la fin de l'animation
      (31/12/2026 : « 212 € » s'affichait, puis « 181 € » une fois le français lu) */
   function coteAttend(lecture) {
     const k = CTR.key; if (!k || CTR.lang) return;
     const att = oui => app.querySelectorAll('.scn-cote').forEach(e => e.classList.toggle('att', oui)), montre = () => { if (SC.coteAtt !== k) return; SC.coteAtt = ''; att(false); ECART.neuve(); };
     SC.coteAtt = k; att(true);
-    lecture.catch(() => {}).then(montre); ECART.finie().then(() => setTimeout(montre, 600));
+    lecture.catch(() => {}).then(montre); ECART.finie().then(() => setTimeout(montre, 2000));
   }
   async function langueChoisie(ailleurs, etatLu) {
     const st = ailleurs ? etatLu : stLu(), k = CTR.key, file = ailleurs || SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
@@ -1080,7 +1080,18 @@
     function avant() {
       if (route() !== 'scanner') return null;
       const r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]');
-      return { mode: mode(), r: r && rect(r), v: v && rect(v), centre: !!(r && acts(r)), fichier: SC.files.recto, cote: [CTR.key, prix()], hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
+      return { mode: mode(), r: r && rect(r), v: v && rect(v), centre: !!(r && acts(r)), fichier: SC.files.recto, cote: [CTR.key, prix()], vig: vig(), hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
+    }
+    const vig = () => q('.scn-faces [data-scdrop="recto"] .scn-photo > *'), cadre = e => e.tagName + e.getAttribute('viewBox') + !!e.querySelector('path');
+    // La même photo, son contour trouvé après l'animation (calerParRef) : la vignette d'avant s'efface par-dessus la nouvelle. L'écran se
+    // redessine deux fois de suite à ce moment-là : le fondu reprend où il en était. F : l'ancienne vignette et le début du fondu
+    let F = null;
+    function contourDoux(av) {
+      const n = vig(), t = performance.now(); if (A || !n || av.fichier !== SC.files.recto) { F = null; return; }
+      if (av.vig && cadre(av.vig) !== cadre(n)) F = { a: av.vig, t0: t };
+      if (!F || t - F.t0 >= DT) { F = null; return; }
+      const a = F.a; a.setAttribute('aria-hidden', 'true'); a.style.cssText = 'position:absolute;inset:0'; n.after(a);
+      const x = a.animate([{ opacity: 1 }, { opacity: 0 }], { duration: DT, fill: 'forwards' }); x.currentTime = t - F.t0; x.finished.catch(() => {}).then(() => { if (x.playState === 'finished') a.remove(); });
     }
     const prix = () => (q('.scn-cote:not(.att) b') || {}).textContent || '';
     const neuve = () => { if (!calme()) app.querySelectorAll('.scn-cote b').forEach(b => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })); }; // une autre cote (langue lue ou choisie) : elle seule change, en fondu
@@ -1100,6 +1111,7 @@
     function apres(av) {
       if (!av || calme()) return;
       if (av.cote[1] && av.cote[0] === CTR.key && prix() && prix() !== av.cote[1]) neuve();
+      contourDoux(av);
       if (A) { pose(performance.now()); return; } // déjà en cours : les nouveaux éléments sont posés tout de suite, sans passer par leur place finale
       if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) { Promise.resolve().then(() => glisse(av)); return; }
       const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), v = q('.scn-faces [data-scdrop="verso"]');
