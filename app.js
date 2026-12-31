@@ -2569,7 +2569,8 @@ const ctrPage = (h, fini) => `<div class="top top-start">${backBtn()}<h1 class="
   <div class="pad stack${fini ? ' ctr-fini' : ''}" style="gap:12px">${h}</div>${tabs('')}`;
 /* #/centrage, sauf le réglage des traits et le résultat du Scanner (centrage-verifier.js) : la question « C'est bien elle ? », la mesure
    validée de « Mesurer le centrage », la photo à prendre, et « Analyser la carte » en mode analyser. */
-function viewCentrage() {
+function viewCentrage(params) {
+  const v = window.CallItVerifier && CallItVerifier.vue(params); if (v) return v;
   if (CTR.rec && CTR.rec.debut && !CTR.rec.sans && CTR.mode !== 'analyser') { const q = window.ctrDemandeEcran(); if (q) return q; } // photo choisie : la suite tout de suite
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const res = ctrResult(), okd = CTR.img && CTR.okd.has(CTR.img);
@@ -3121,6 +3122,10 @@ function ctrZooms(zs, att) { // att : l'attribut du bouton pour une annonce (ann
 // zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
 // Dans le gros plan, ‹ et › (ou un glissement) passent au défaut suivant de la même case (29/12/2026). d : la fenêtre déjà ouverte
 function ctrZoomView(i, zs, d) {
+  if (!zs && !d && window.CallItLumiere && CallItLumiere.zoom(i)) return; // vu sous la lampe : les deux photos côte à côte
+  ctrZoomPlat(i, zs, d);
+}
+function ctrZoomPlat(i, zs, d) {
   const N = zs ? null : ctrNote(), tous = zs || N.zooms, z = tous[i]; if (!z) return;
   const row = zs ? [z.k, { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[z.k], null, 'À vérifier', ''] : N.rows.find(r => r[0] === z.k), im = new Image();
   im.onload = () => {
@@ -3140,7 +3145,7 @@ function ctrZoomView(i, zs, d) {
     const neuf = !d; if (neuf) { d = document.createElement('dialog'); d.className = 'ph-view ctr-zv'; } else if (!d.isConnected) return;
     const pas = tous.length > 1, fl = (s, t) => pas ? `<button type="button" class="ctr-zv-pas" data-pas="${s}" aria-label="${F(t)}">${s < 0 ? '‹' : '›'}</button>` : '';
     d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="${F('Fermer')}"></button>${row ? `<div class="ctr-zv-cap${pas ? ' pas' : ''}">${fl(-1, 'Précédent')}<div>${z.ou ? `<b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou)}</b>` : `<b>${F(row[1])} · ${ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : F(row[3])}</b>`}${z.dit || z.q || row[4] ? `<span>${esc(z.dit || z.q || row[4])}</span>` : ''}</div>${fl(1, 'Suivant')}</div>` : ''}</form>`;
-    const va = s => ctrZoomView((i + s + tous.length) % tous.length, zs, d);
+    const va = s => ctrZoomPlat((i + s + tous.length) % tous.length, zs, d);
     d.querySelectorAll('[data-pas]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); va(+b.dataset.pas); }));
     d.onkeydown = e => { if (pas && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); va(e.key === 'ArrowLeft' ? -1 : 1); } };
     d.ontouchstart = e => { d._x = e.touches.length === 1 ? e.touches[0].clientX : null; };
@@ -4548,7 +4553,9 @@ function ctrSoft() {
   for (const k of ['.ctr-tools', '.panel.stack']) { const n = tmp.querySelector(k), o = app.querySelector(k); if (n && o) { const v = o.querySelector('#ctrq'); const val = v && v.value; o.replaceWith(n); if (val) n.querySelector('#ctrq').value = val; } }
   ctrLoupe();
 }
-function ctrLoupe() {
+// Le trait choisi a changé : la loupe d'« Ajuster le centrage » (ctrGros) et celle de l'écran des traits (centrage-verifier.js) suivent
+function ctrLoupe() { ctrGros(); if (window.CallItVerifier) CallItVerifier.suivre(); }
+function ctrGros() {
   const wrap = document.getElementById('ctrwrap'), lp = document.getElementById('ctrloupe'); if (!wrap || !lp || !CTR.L) return;
   const i = CTR.sel, v = i < 4, Z = 6, ww = wrap.clientWidth, wh = wrap.clientHeight, lw = lp.clientWidth, lh = lp.clientHeight;
   const x = v ? CTR.L[i] : (CTR.L[1] + CTR.L[2]) / 2, y = v ? (CTR.L[5] + CTR.L[6]) / 2 : CTR.L[i];
@@ -7418,8 +7425,7 @@ const BESOINS = [
   h => !ARTLINKS && /^#\/illustrateur\//.test(h) && loadArtLinks(),
 ];
 const besoins = (h, ms) => { const l = BESOINS.map(f => f(h)).filter(Boolean); return l.length ? Promise.race([Promise.all(l), new Promise(f => setTimeout(f, ms))]) : null; }; // null : rien ne manque
-let enAttente = null; // un écran attend ses fichiers : d'ici là, l'arrivée de l'un d'eux ne le dessine pas à moitié (render est complété par les autres fichiers, d'où l'attente de la fin)
-document.addEventListener('DOMContentLoaded', () => { const tout = render; render = k => { if (!enAttente) tout(k); }; });
+let enAttente = null; // un écran attend ses fichiers : d'ici là, l'arrivée de l'un d'eux ne le dessine pas à moitié (voir render)
 function loadSealed() {
   if (window.CallItScellesHaut) CallItScellesHaut.charge(); // le bloc du haut arrive avec les produits, pas après
   if (SEALED || sealedLoading) return sealedLoading;
@@ -7667,7 +7673,7 @@ function viewSealed(id) {
   <div class="pad btns" style="margin-top:14px"><button class="btn primary" data-act="sadd" data-id="${x.id}" data-lang="${lang}">${tr('Ajouter à ma collection')}</button><button class="btn wishbtn${wished('sealed:' + x.id) ? ' on' : ''}" data-act="heart" data-key="sealed:${x.id}" aria-pressed="${!!wished('sealed:' + x.id)}">${icon('heart', 18)} ${tr('Envie')}</button></div>
   ${sealPlus(x) ? `<div class="pad"><p class="summary">${esc(sealPlus(x))}</p></div>` : ''}
   ${window.CallItSet ? CallItSet.bande(x) : ''}
-  <div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">toutes langues</span></div>
+  ${window.CallItSorties ? CallItSorties.fiche(x) : ''}<div class="sect between"><h2 class="h2">Historique des prix</h2><span class="sub">toutes langues</span></div>
   <div class="pad"><div class="panel stack" style="gap:6px" id="hist" data-cm="${x.id}" data-key=""><div class="small">Chargement de l’historique…</div></div></div>
   ${OA ? `<div class="sect"><h2 class="h2 oa-titre">Où l’acheter</h2></div>
   <div class="pad">${OA.bloc(x, lang, langs)}</div>` : ''}
@@ -7770,7 +7776,11 @@ function pushRow() {
   return `<div class="pad" style="margin-top:10px"><div class="panel">${head}${rows}</div></div>`;
 }
 const hadSession = () => { try { return Object.keys(localStorage).some(k => /^sb-.*-auth-token/.test(k)); } catch (e) { return false; } };
-function syncSoon() { if (!me) return; clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); }
+function syncSoon() { // après chaque changement de la collection, des envies ou des decks
+  const L = window.CallItListeEnvies; if (L) L.arrivees();
+  if (me) { clearTimeout(syncT); syncT = setTimeout(() => syncNow(false), 1500); }
+  if (L) L.suivre();
+}
 async function syncNow(full) {
   if (!me || syncing) return; syncing = true;
   try {
@@ -7988,7 +7998,7 @@ function viewGratuit() {
   const ic = p => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const rows = [
     ['green', ic('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'), 'Les liens partenaires', 'Quand tu achètes sur eBay ou Amazon par un lien marqué « lien partenaire », le site nous reverse une petite commission. Tu paies exactement le même prix.'],
-    ['calme:#0a5a7a', ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 7 0"/>'), 'Tout le monde est montré', 'On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non, et jamais dans l’ordre de la commission.'],
+    ['calme:#0a5a7a', ic('<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M14 19a4 4 0 0 1 7 0"/>'), 'Tout le monde est montré', 'On affiche tous les sites et toutes les boutiques, qu’ils nous paient ou non.'],
     ['calme:#6b4fa3', ic('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>'), 'Tes données restent à toi', 'On ne vend jamais tes données, ta collection ni tes envies. Pas de publicité ciblée. <a href="#/confidentialite">Données personnelles</a>'],
     ['calme:#b07a0c', ic('<path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="4"/>'), 'Les analyses de carte', 'Chaque analyse nous coûte un peu. Des crédits sont offerts chaque mois à tous les comptes ; une formule Pro, facultative, viendra plus tard pour ceux qui en font beaucoup.'],
   ];
@@ -8009,6 +8019,7 @@ function viewPrivacy() {
   <h2 class="h2">Avec un compte gratuit</h2><p>Données gardées : ton adresse e-mail (pour te connecter par lien), et ta collection (cartes, scellés, langue, état, prix payé, date, note). Elles servent seulement à synchroniser ta collection entre tes appareils.</p>
   <p>Hébergement : Supabase, sur des serveurs situés dans l’Union européenne. Chaque compte ne peut lire que ses propres données (règles de sécurité de la base).</p>
   <p>Durée : tant que ton compte existe. Le bouton « Supprimer mon compte » efface immédiatement ton compte et toute ta collection en ligne.</p>
+  <h2 class="h2">Photos de tes cartes</h2><p>Le scan et la mesure du centrage lisent ta photo directement sur ton appareil : sans compte, elle n’est envoyée nulle part pour cette lecture.</p><p>Avec un compte, certaines fonctions envoient une image à Anthropic, une société américaine dont l’IA lit la carte : l’Analyse complète, les questions sur ta carte, « Lire la carte » après un scan, « Recadrer » quand l’appli ne trouve pas la carte, et le Mode Live, qui envoie tout l’onglet que tu montres. CallIt! n’en garde pas de copie, sauf si tu choisis de la sauvegarder ou de la partager.</p>
   <h2 class="h2">Tes droits (RGPD)</h2><p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t’opposer à leur traitement. Tu peux aussi saisir le Garante privacy (garanteprivacy.it), l’autorité italienne dont dépend CallIt!, ou celle de ton pays (en France, la CNIL).</p>
   <h2 class="h2">Sauvegarder une analyse</h2><p>Si tu touches « Sauvegarder », les photos de la carte, les mesures, l’analyse et tes corrections sont gardées dans ton compte (tes 50 dernières analyses, avec celles que tu partages). Toi seul peux les ouvrir : il n’y a pas de lien public. Sans compte, elles attendent sur ton appareil et partent quand tu te connectes. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Analyse partagée par un lien : toute personne qui a le lien peut en sauvegarder une copie dans son compte (photos recadrées sur la carte, mesures, défauts et corrections). Cette copie reste dans son compte, même si tu effaces ton lien.</p>
   <h2 class="h2">Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à CallIt! pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte CallIt!, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité (que toi seul vois). Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; CallIt! n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si tu es connecté à ton compte CallIt! en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
@@ -8020,7 +8031,7 @@ function viewPrivacy() {
   <p>Règles : pas d’insulte, de harcèlement, de contenu choquant, d’arnaque, ni d’adresse, de téléphone, d’e-mail ou de lien (refusés automatiquement). Chacun peut signaler une publication, un commentaire, une salle ou un profil. Après 3 signalements, le contenu est masqué en attendant notre décision ; nous pouvons le retirer et suspendre un compte. Si ton contenu est retiré, écris-nous pour en connaître la raison ou contester : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
   <p>Durée : tant que la publication ou ton compte existe. Supprimer une publication efface ses photos, ses votes et ses commentaires ; supprimer ton compte efface tout.</p>
   <h2 class="h2">Services tiers</h2><p>Images des cartes : TCGdex, pokemontcg.io et CardCorpus (cardcorpus.com, licence CC BY 4.0) (ton navigateur les charge directement). Prix : fichiers publics de Cardmarket. Taux de change : Banque centrale européenne. Les liens vers Cardmarket ou eBay ouvrent leur site, avec leurs propres règles. Tout lien partenaire est signalé.</p>
-  <h2 class="h2">Responsable</h2><p>L’éditeur de CallIt!. Contact : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+  <h2 class="h2">Responsable</h2><p>CallIt! est édité par Jérémie Blevin. Contact : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
   <p class="small">Mise à jour : ${new Date('2026-12-31').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>${tabs('')}`;
 }
 
@@ -10511,7 +10522,18 @@ function importCol(file) {
 
 /* ---------- Rendu ---------- */
 const app = document.getElementById('app');
+/* Un seul aiguillage. Chaque fichier qui a un écran l'inscrit avec ecran(f) ; render() leur demande à chacun, le dernier inscrit d'abord :
+   « c'est à toi ? ». f rend true (il a dessiné, ou il n'y a rien à dessiner : on s'arrête là), une fonction (à faire une fois l'écran
+   dessiné), ou rien (pas pour lui). Personne ne répond true : dessineEcran() montre les écrans d'app.js. */
+const ECRANS = [], ecran = f => { ECRANS.unshift(f); };
 function render(keepFocus) {
+  if (enAttente) return;
+  const apres = []; let fait = false;
+  for (const f of ECRANS) { const x = f(keepFocus); if (x === true) { fait = true; break; } if (x) apres.unshift(x); }
+  if (!fait) dessineEcran(keepFocus);
+  apres.forEach(f => f());
+}
+function dessineEcran(keepFocus) {
   if (!DB || (switching && surRecherche() && (jeuPrepare === switching || app.dataset.r === 'recherche'))) return; // le jeu suivant se prépare
   // #/analyse (nom affiché depuis le 27/11, lien court partagé, guides) = écran du centrage. On réécrit l'adresse en #/centrage :
   // les modules qui lisent l'adresse eux-mêmes (redresse.js : photo à caler) ne voyaient pas l'écran, et la photo ne faisait rien.

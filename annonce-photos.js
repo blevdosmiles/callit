@@ -81,8 +81,7 @@
     });
     if (!root.querySelector('.ap-band')) top.insertAdjacentHTML('afterend', `<div class="pad">${bandeau()}</div>`);
   }
-  const render0 = render;
-  render = function () { const r = render0.apply(this, arguments); if (actif()) decorer(); return r; };
+  ecran(() => () => { if (actif()) decorer(); });
 
   // Une photo prise ou choisie sur l'appareil, ou un autre écran : on n'est plus sur l'annonce
   document.addEventListener('change', e => { if (AP.on && e.target && (e.target.id === 'ctrfile' || e.target.id === 'ctrfile2')) AP.on = false; }, true);

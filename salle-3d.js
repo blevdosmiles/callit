@@ -352,19 +352,17 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
   let jeuMonte = '';
-  render = function (keepFocus) {
+  ecran(function () {
     if (isHere()) {
       document.title = (visiteDe() ? tr('Salle 3D') : tr('Ma salle 3D')) + ' · CallIt!';
       // déjà ouverte (un autre écran a demandé à se redessiner) ; un autre jeu choisi ou une autre salle visitée : on remonte
-      if (root && app.contains(root) && jeuMonte === GAME && montee === visiteDe()) return;
+      if (root && app.contains(root) && jeuMonte === GAME && montee === visiteDe()) return true;
       jeuMonte = GAME; montee = visiteDe();
       monter();
-      return;
+      return true;
     }
     if (root) quitter();
-    baseRender(keepFocus);
-  };
+  });
   if (isHere()) render();
 })();

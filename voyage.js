@@ -5,7 +5,7 @@
    On n'enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais d'adresse de particulier.
    « Autour de moi » : la position est arrondie (~1 km) avant de servir à retrouver le nom de la ville (Nominatim), et n'est pas gardée.
    Les étiquettes (profil) et le passeport restent sur l'appareil.
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -751,22 +751,22 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     top.insertAdjacentHTML(menuRight() ? 'beforeend' : 'afterbegin', MENU_BTN);
   }
   window.CallItMenuBtn = addMenuBtn; // pour les écrans dessinés sans passer par ici (sport.js)
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isVoyage()) {
       const r = route();
       if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }
       else { if (!CURATED && V.trip) loadCurated().then(draw); app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
       addMenuBtn();
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-    addMenuBtn();
-    // Les outils (En voyage, Centrage…) sont dans le menu latéral : on les retire de l'accueil.
-    // Restent : le raccourci « Mode Live » (demande de Jérémie du 26/11) et « Installer l'appli » (téléphone seulement).
-    if (DB && S.face && route() === '') app.querySelectorAll('.home-head .ctr-homelink:not([data-act="install"])').forEach(x => x.remove());
-  };
+    return () => { // une fois l'écran dessiné
+      addMenuBtn();
+      // Les outils (En voyage, Centrage…) sont dans le menu latéral : on les retire de l'accueil.
+      // Restent : le raccourci « Mode Live » (demande de Jérémie du 26/11) et « Installer l'appli » (téléphone seulement).
+      if (DB && S.face && route() === '') app.querySelectorAll('.home-head .ctr-homelink:not([data-act="install"])').forEach(x => x.remove());
+    };
+  });
   // Les cartes ont pu finir de charger avant ce fichier : on refait l'affichage pour ajouter le lien ou la page
   if (DB && S.face) render();
 })();

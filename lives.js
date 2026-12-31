@@ -449,8 +449,7 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(annonceTient);
 
   /* ---------- Routeur ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const p = DB && S.face ? route() : [];
     if (p[0] === 'lives') {
       const sous = p[1] || '';
@@ -459,10 +458,9 @@
       nebuleuse();
       if (!sous) requestAnimationFrame(annonceTient); // après la traduction de la page, qui change la largeur des textes
       document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
   window.CallItLives = { ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : '') };
   // Liste lue en avance, quelques secondes après l'ouverture de l'appli (une petite requête) : en arrivant sur
