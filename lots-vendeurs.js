@@ -96,7 +96,7 @@
      eBay lit 100 caractères au plus : « (Psyduck, Psykokwak) (53/62, 65/82…) », ou les numéros seuls pour un illustrateur. Six recherches au plus. */
   const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c));
-  const nomsDe = c => { const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
+  const nomsDe = c => { if (!PKM) return [simple(c.n.en || cardName(c))]; const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
   function demandes(k, siennes) { // siennes : les cartes de quelqu'un d'autre (liste de cadeaux, liste.js)
     const have = siennes || new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
     const cs = CARDS.filter(c => (dex ? String(c.dex) === v : illKey(ill(c) || '') === illKey(v)) && !have.has(c.key) && price(c) >= 1 && price(c) <= 100 && /\/|[a-z]/i.test(numero(c))).sort((a, b) => price(b) - price(a));

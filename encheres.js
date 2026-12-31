@@ -173,6 +173,7 @@
     return e && e.mid && premiere(c, ref) ? Object.assign({}, e, { mid: e.mid * CTR_FIRST_K, kind: 'estim', un: true }) : e;
   }
   const refOf = id => id === 'check' ? chk.ref : items.find(x => x.id === id);
+  const pasElle = (c, cote, v) => autreVersion(c, fromUserToEur(cote), fromUserToEur(v)); // One Piece, Gundam… : annonce d'une autre version de la même carte (app.js), dans la devise de l'utilisateur
 
   /* ---------- Vérifier une annonce eBay (#/annonce) ----------
      L'utilisateur partage une annonce depuis l'appli eBay (ou colle son lien et son titre) : CallIt! retrouve la carte,
@@ -373,7 +374,7 @@
     if (ref.gr) return prixGradee(c, ref, cote == null ? '' : (est.kind === 'estim' ? '≈ ' : '') + prixEn(cote), p);
     if (!cote) return '';
     const a = chk.a && chk.a !== 'wait' ? chk.a : null;
-    const mx = cote * pctMax() / 100, m = chk.m && chk.m !== 'wait' ? chk.m : null, br = m && m.brutes && m.brutes.n >= 3 ? m.brutes : null;
+    const mx = cote * pctMax() / 100, m = chk.m && chk.m !== 'wait' ? chk.m : null, br = m && m.brutes && m.brutes.n >= 3 && !pasElle(c, cote, prixUser(m.brutes.med, m.devise)) ? m.brutes : null;
     const bHi = br ? prixUser(br.med, m.devise) : null;
     const S = Math.max(cote * 1.6, mx * 1.15, p ? p * 1.15 : 0, bHi ? bHi * 1.05 : 0), pos = v => Math.max(0, Math.min(100, v / S * 100)).toFixed(1) + '%';
     const r = p ? p / cote : null, ench = a && a.enchere;
@@ -385,7 +386,7 @@
     if (p && chk.pAuto && !chk.prixVu && window.CallItAnnonceEtat && CallItAnnonceEtat.fait(a, c)) return `<button type="button" class="av-plie" data-av-prix="1" aria-expanded="false"><b class="num">${v(p)}</b><span class="${cls}">${tag}</span><i aria-hidden="true">›</i></button>`;
     // Les autres annonces eBay non gradées de la carte (sans celle-ci), au prix de l'utilisateur
     // 1re édition : ces annonces sont presque toutes des illimitées, rien à comparer
-    const autres = (!est.un && m && m.vendeurs || []).filter(x => !x.g && !x.hors && x.prix && !(a && x.id === a.id)).map(x => ({ v: prixUser(x.prix, m.devise), e: COND_COL[x.e] ? x.e : null })).filter(x => x.v != null);
+    const autres = (!est.un && m && m.vendeurs || []).filter(x => !x.g && !x.hors && x.prix && !(a && x.id === a.id)).map(x => ({ v: prixUser(x.prix, m.devise), e: COND_COL[x.e] ? x.e : null })).filter(x => x.v != null && !pasElle(c, cote, x.v));
     // Rangées par tranche de prix et empilées : plus la pile est haute, plus il y a d'annonces à ce prix
     // Tranches d'au moins 16 px (l'étiquette d'un état en fait 15) : la largeur de la règle est mesurée à l'affichage (largeurRegle)
     const NB = Math.max(10, Math.min(44, Math.floor((largeurRegle || (innerWidth < 700 ? innerWidth - 100 : 460)) / 16))), pile = {};
@@ -482,7 +483,8 @@
   }
   function ailleurs(c, ref, cm, lg) {
     const m = chk.m && chk.m !== 'wait' ? chk.m : null, p = parseNum(chk.price), id = chk.a && chk.a.id;
-    const l = m && m.liste ? m.liste.filter(x => x.id !== id && !GRADED_RE.test(norm(x.titre))).slice(0, 3) : [];
+    const est = coteDe(c, ref), cote = est && est.mid ? toUser(est.mid) : null;
+    const l = m && m.liste ? m.liste.filter(x => x.id !== id && !GRADED_RE.test(norm(x.titre)) && !pasElle(c, cote, prixUser(x.prix, m.devise))).slice(0, 3) : [];
     const cmTxt = cm ? `<a class="av-link" href="${esc(cm)}" target="_blank" rel="noopener">${F('Comparer sur Cardmarket')}</a> <span class="small">${[lg ? langueH(lg) : esc(tr('Toutes langues')), condDot(ref.cc || 'NM') + esc(F('{0} ou mieux', ref.cc || 'NM'))].join(lg ? ' ' : ' · ')}, ${F('sans commission')}</span>` : '';
     if (!l.length) return cm ? `<div class="panel av-others"><div class="av-cm">${cmTxt}</div></div>` : '';
     return `<div class="panel av-others"><div class="between"><b>${F(ref.gr ? 'Sans note, sur eBay' : 'Ailleurs sur eBay')}</b><span class="small">${F('achat immédiat')}</span></div>

@@ -4637,6 +4637,7 @@ function agPrix(c) {
    ça vaut la peine »). Prix DEMANDÉS, pas des ventes, c'est écrit. undefined : pas de carte ; null : en cours ; false : indisponible. */
 function agEbay(c) {
   if (!c) return undefined;
+  if (!PKM && versionsDe(c) > 1) return false; // One Piece, Yu-Gi-Oh!… : les annonces PSA mélangent les versions d'un même code
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1 = CTR.first && (c.f & 2) ? '1' : '0', k = 'notes|' + c.key + '|' + m + '|' + v + ed1;
   if (!CTR_PRIX.has(k)) {
     CTR_PRIX.set(k, null);
@@ -4739,7 +4740,7 @@ function viewAGrader() {
   if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
   const A = agCalc(), { uneven, rrOk, psa, p, fee, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
-  const q = c ? (PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) : sc ? sc.q : '';
+  const q = c ? (PKM ? (cardName(c, 'en') || cardName(c)) + ' ' + numLabel(c) : ebayNomJeu(c)) : sc ? sc.q : '';
   const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
@@ -8638,7 +8639,26 @@ function upcomingSections(c) {
    qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas.
    Promo d'événement sans fiche Cardmarket (Pikachu Illustrator…) : pas de résumé des prix, les moins chères sont des
    reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
-const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
+const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : ebayNomJeu(c);
+/* Autres jeux (31/12/2026, revue des parcours) : personne n'écrit sur eBay le repère de version de la base. « Luffy OP05-119 p2 » ne donnait aucune
+   annonce, et « Luffy OP05-119 », la carte à 4 €, montrait ses versions à 80 et 3 600 €. La version ordinaire se cherche sans les mots des versions
+   spéciales (« -manga »), une spéciale avec l'un d'eux (entre parenthèses), une rareté de Yu-Gi-Oh! par son nom. 100 caractères au plus pour eBay. */
+const codeNu = c => String(c.num).split(/[ _]/)[0];
+let CODES_N = null;
+const versionsDe = c => { if (!CODES_N || CODES_N.c !== CARDS) { const n = new Map(); for (const x of CARDS) { const k = codeNu(x); if (/[a-z]/i.test(k)) n.set(k, (n.get(k) || 0) + 1); } CODES_N = { c: CARDS, n }; } return CODES_N.n.get(codeNu(c)) || 1; };
+const MOTS_VERSION = ['alt', 'parallel', 'manga', 'alternate', 'SP', 'parallele', 'anniversary'], ART_FAB = { EA: 'Extended Art', FA: 'Full Art', AA: 'Alternate Art' };
+const speciale = c => (GAME === 'op' || GAME === 'gun') && /[ _]p\d/.test(c.num);
+// Les vendeurs n'écrivent pas toujours la version : une annonce non gradée à plus de 6 fois la cote (ou 25 € de plus), ou à moins du sixième, en montre une autre
+const autreVersion = (c, cote, v) => !PKM && !!c && cote > 0 && v != null && versionsDe(c) > 1 && (v > Math.max(6 * cote, cote + 25) || v < cote / 6); // en euros
+function ebayNomJeu(c) {
+  const nom = c.n.en || cardName(c), v = String(c.num).slice(codeNu(c).length + 1), rar = (DB.rars || [])[c.r] || '', q = nom + ' ' + codeNu(c);
+  if (GAME === 'mtg') return nom + ' ' + c.num + ' ' + c.set.name.en;
+  if (GAME === 'ygo') return v && /rare|common|print|foil/i.test(rar) ? q + ' ' + rar : q;
+  if (GAME === 'fab') return q.replace(/ \((Red|Yellow|Blue)\) /, ' ') + (ART_FAB[v.split(' ')[0]] ? ' ' + ART_FAB[v.split(' ')[0]] : ''); // la couleur est déjà dans le numéro
+  if (GAME !== 'op' && GAME !== 'gun' && GAME !== 'dg') return nom + ' ' + c.num;
+  if (speciale(c)) { const m = MOTS_VERSION.slice(); while (m.length > 1 && (q + ' (' + m.join(', ') + ')').length > 100) m.pop(); return q + ' (' + m.join(', ') + ')'; }
+  return versionsDe(c) > 1 || GAME === 'dg' ? MOTS_VERSION.reduce((t, w) => (t.length + w.length > 97 ? t : t + ' -' + w), q) : q;
+}
 function ebayNomPkm(c, l) {
   const nom = nomVente(c, l), num = c.nn ? '' : numLabel(c);
   if (latin(nom)) return nom + (num ? ' ' + num : '');
@@ -8679,7 +8699,7 @@ function nomsTraduits(c) {
   return o && Object.keys(o).length ? o : null;
 }
 const ebayApiQuery = c => {
-  if (!PKM) return ebayQuery(c);
+  if (!PKM) return speciale(c) ? (c.n.en || cardName(c)) + ' ' + c.num : ebayQuery(c); // version spéciale : aucun prix affiché, on ne sait pas de laquelle parle l'annonce
   let latins = EB_LANGS.map(l => c.n && c.n[l]).filter(Boolean);
   if (!latins.length) {
     const o = nomsTraduits(c); if (o) latins = EB_LANGS.map(l => o[l]).filter(Boolean);
@@ -8726,7 +8746,9 @@ async function loadEbay() {
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
   const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : `<i class="lg-pic" aria-hidden="true">${LANG_FLAG['zh-cn'].replace('简', '中')}</i>`) + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
-  const ex = d.exemple && ebayLink(d.exemple.url);
+  const c0 = BYKEY.get(box.dataset.key), pasElle = (v, dev) => autreVersion(c0, c0 && price(c0), enEur(v, dev));
+  if (c0 && !PKM) d = { ...d, exemple: d.exemple && !pasElle(d.exemple.prix, cur) ? d.exemple : null, liste: (d.liste || []).filter(x => !pasElle(x.prix, cur)), ailleurs: (d.ailleurs || []).filter(x => !pasElle(x.prix, x.devise)) };
+  const ex = (d.exemple || d.exempleGradee) && ebayLink((d.exemple || d.exempleGradee).url);
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
   const ici = d.exemple ? enEur(d.exemple.prix, cur) : null;
   const loin = (d.ailleurs || []).map(a => ({ ...a, e: enEur(a.prix, a.devise) })).filter(a => a.e != null && (ici == null || a.e < ici * 0.97)).sort((a, b) => a.e - b.e)[0];
@@ -8740,7 +8762,7 @@ async function loadEbay() {
       <span class="small fc-ebay-lib">${pic || ''}<span>${esc(lib)}</span></span>
       <span class="fc-ebay-ph">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}${o.vendeur ? `<span class="fc-ebay-avis">${esc(ebayAvis(o.vendeur))}</span>` : ''}</span>
       <b>${esc(prixEn(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
-  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', prixEn(b.med, cur)) : ''),
+  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 && !pasElle(b.med, cur) ? F('en général {0}', prixEn(b.med, cur)) : ''),
     tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', prixEn(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
   const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
@@ -8789,7 +8811,7 @@ function gradeesBloc(d) {
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
   // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
   const riche = notes.some(n => p[n].moy != null);
-  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), cote = cc ? price(cc) : null; // cote en euros
+  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), melange = !!cc && !PKM && versionsDe(cc) > 1, cote = cc && !melange ? price(cc) : null; // cote en euros ; One Piece… : des notes de toutes les versions, rien à comparer à la cote de celle-ci (« ×187 »)
   const coteD = cote ? (d.devise === 'EUR' ? cote : rate(d.devise) ? cote * rate(d.devise) : null) : null; // dans la devise de l'eBay
   const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
   const pts = riche ? [...(coteD ? [[tr('Cote'), coteD, 0]] : []), ...[8, 9, 10, 'bl'].filter(n => p[n]).map(n => [n === 'bl' ? 'BL' : String(n), moyN(n), 1])] : [];
@@ -8813,7 +8835,7 @@ function gradeesBloc(d) {
   // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande de Jérémie, 12/12/2026) ; on ne les lit pas, on y renvoie
   const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduL = notes.length && qv && qv.q ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(qv.q + ' PSA')}&LH_Sold=1&LH_Complete=1`) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
-  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(!riche ? 'Sur eBay' : melange ? 'Toutes versions, prix demandé' : 'Prix moyen demandé'))}</span>`}</div>
     ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA 8, 9 ou 10 pour l’instant.'))}</div>`}
     <div class="fc-grad-pied"><span class="small">${esc(tr(riche ? 'Prix moyens demandés, pas des ventes.' : 'Prix actuels, pas des ventes.'))}${riche && cote ? ' ' + esc(tr('×10 = dix fois la cote.')) : ''}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><span class="fc-grad-liens">${venduL ? `<a class="fc-grad-psa" href="${esc(venduL.url)}" ${rel(venduL)}>${esc(tr('Ventes PSA sur eBay'))} ↗</a>` : ''}<a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></span></div>`;
   box.hidden = false;
@@ -8833,7 +8855,7 @@ function enviesEbay(garde, max = 12) {
   return l;
 }
 function ligneEbay({ x, k }) {
-  const d = EBAY_ANN.get(k), o = d && d.exemple, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
+  const d = EBAY_ANN.get(k), c = BYKEY.get(x.key), o0 = d && d.exemple, o = o0 && !autreVersion(c, c && price(c), enEur(o0.prix, d.devise)) ? o0 : null, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
   return `<span class="wish-ebay${ok ? ' ok' : ''}" data-id="${esc(x.id)}">${o ? esc(F('eBay dès {0}', prixEn(o.prix, d.devise))) : '&nbsp;'}</span>`;
 }
 let enviesRun = null; // la dernière lecture lancée : un nouvel affichage la reprend, sans demander deux fois la même chose
@@ -10018,7 +10040,7 @@ function openCmSheet(key, lang0, opts) {
     const ls = lang ? [lang] : mine;
     const cmUrl = !c.cm ? `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}` : cmProductUrl(c, ls.filter(l => CM_LANG[l]).length === c.langs.filter(l => CM_LANG[l]).length ? [] : ls.filter(l => CM_LANG[l]), cond);
     const ql = lang || ls[0];
-    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : ''))}`);
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : ebayNomJeu(c))}`);
     const chip = (on, act, v, l) => `<button type="button" class="chip${on ? ' on' : ''}" data-${act}="${v}" aria-pressed="${on}">${l}</button>`;
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(numLabel(c))}</span></div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, langFlag(l) + esc(tr(LANG[l].name)))).join('')}</div>
