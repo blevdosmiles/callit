@@ -334,7 +334,8 @@ async function scanTamponTot(file, run, im) {
     // toujours 900 px de large : une petite photo est agrandie, sinon rien ne se lit
     const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(src, x0, y0, cw, y1 - y0, 0, 0, c.width, c.height);
     const [lire] = await Promise.all([lecteurDe(), chargerAttaques()]);
-    text = await lire(c, '6', '', scanVivant());
+    if (run.vuDessin) run.vuDessin(SCAN_TAMPON_MS); // tampon trouvé : il ne manque que ce texte, 10 s au plus au lieu de 9
+    text = await lire(c, '6', '', scanVivant(), true);
   } catch (e) { text = ''; }
   const ouest = scanRegion(text, '') === 'en' || !!langueTexte(text) || WEST_WORDS.test(norm(text)) || eds.some(c => attaqueLue(c, text) || attaqueOuest(c, text));
   if (ouest) run.tampons = eds;

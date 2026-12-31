@@ -51,9 +51,9 @@ async function lecteurDe(worker) {
   if (worker) { const w = await worker(), f = (img, psm, wl) => litUne(w, img, psm, wl); f.n = 1; return f; }
   await lecteurs();
   // L'image est mise en octets avant : sinon le lecteur attend, pour l'avoir, que l'écran ait fini ses autres calculs
-  const f = async (img, psm, wl, utile) => {
+  const f = async (img, psm, wl, utile, devant) => { // devant : passe avant les lectures qui attendent
     const b = img && img.toBlob ? await new Promise(ok => img.toBlob(ok, 'image/png')) : null, x = b ? new Uint8Array(await b.arrayBuffer()) : img;
-    return new Promise((ok, ko) => { ATTENTE.push({ img: x, psm, wl, ok, ko, utile: utile || (() => true) }); lireSuivant(); });
+    return new Promise((ok, ko) => { ATTENTE[devant ? 'unshift' : 'push']({ img: x, psm, wl, ok, ko, utile: utile || (() => true) }); lireSuivant(); });
   };
   f.n = LECTEURS.length; return f;
 }

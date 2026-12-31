@@ -90,7 +90,8 @@ let scanPret = '';
 function scanPrechauffe() {
   if (!/^#\/?(scanner|scan|live|ma-carte|recherche\?scan)/.test(location.hash) || scanPret === GAME) return;
   scanPret = GAME;
-  const go = () => { try { lecteurs().catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); } catch (e) { /* rien */ } };
+  // plusieurs lecteurs pour une carte seule ; l'album et le direct ont déjà les leurs (mémoire du téléphone)
+  const go = () => { try { (/^#\/?(scan|live)\b/.test(location.hash) ? getOcr() : lecteurs()).catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); } catch (e) { /* rien */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
 }
 window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
@@ -100,8 +101,8 @@ window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe
    les cartes que le dessin ou le texte ont déjà proposées. Une lecture qui finit après coup est ignorée.
    Depuis le 31/12/2026 (Jérémie : « pourquoi 10 secondes ? »), 5,5 s de lecture une fois le dessin comparé (0,5 s, ou 3 s quand
    les bords de la carte sont mal vus), 9 s en tout au plus : sur les photos qui restaient incertaines, attendre de 5 à 10 s ne
-   changeait pas la carte en tête. */
-const SCAN_MAX_MS = 9000, SCAN_LIT_MS = 5500, SCAN_IA_MAX_MS = 20000;
+   changeait pas la carte en tête. Carte à tampon parmi les plus proches : 10 s, comme avant (la recherche du tampon est longue). */
+const SCAN_MAX_MS = 9000, SCAN_LIT_MS = 5500, SCAN_TAMPON_MS = 10000, SCAN_IA_MAX_MS = 20000;
 // Lecture qui avance pendant que la personne cale ou mesure (parcours du Scanner) : ces écrans ne se redessinent pas à chaque
 // étape, sinon le trait ou le coin tenu au doigt serait lâché ; scanner-carte.js les met à jour une fois la carte connue (26/12/2026)
 const scanRend = () => { if (CTR.scan && scanState && scanState.reste && /^#\/?(centrage|analyse|analysis)\b/.test(location.hash)) return; render(); };
@@ -116,7 +117,7 @@ async function runScan(file, o) {
   let minuteur = 0;
   const lent = new Promise(ok => {
     minuteur = setTimeout(ok, SCAN_MAX_MS); const t0 = performance.now();
-    run.vuDessin = () => { clearTimeout(minuteur); minuteur = setTimeout(ok, Math.max(0, Math.min(SCAN_LIT_MS, SCAN_MAX_MS - (performance.now() - t0)))); };
+    run.vuDessin = (max = SCAN_MAX_MS, lit = SCAN_LIT_MS) => { clearTimeout(minuteur); minuteur = setTimeout(ok, Math.max(0, Math.min(lit, max - (performance.now() - t0)))); };
   });
   const lecture = runScanLecture(file, run);
   await Promise.race([lecture, lent]);
@@ -165,11 +166,13 @@ async function runScanLecture(file, run) {
     const phP = run.phP = colorPhoto(file), im = await imP;
     if (im && im.list) run.partiel = im.list.map(x => x.c);
     if (scanState !== run) return;
-    if (run.vuDessin) run.vuDessin();
     scanDessinSur(im);
     // Dessin pas sûr : le numéro et le texte se lisent tout de suite, pendant la recherche du tampon
-    const libreP = PKM && im && im.list && !im.sure ? scanNumLibre(file).catch(() => null) : null;
-    if (!im || !im.sure) { lireTout().catch(() => {}); await partie; }
+    // (sauf si une carte à tampon est parmi les plus proches : la recherche du tampon passe alors seule, elle suffit à répondre)
+    const tampon = PKM && im && im.list && im.list.slice(0, 10).some(x => x.c.set && (TAMPON_SETS.has(x.c.set.id) || scanTampons(x.c).length));
+    if (run.vuDessin) { if (tampon) run.vuDessin(SCAN_TAMPON_MS, SCAN_TAMPON_MS); else run.vuDessin(); }
+    const libreP = PKM && im && im.list && !im.sure && !tampon ? scanNumLibre(file).catch(() => null) : null;
+    if ((!im || !im.sure) && !tampon) { lireTout().catch(() => {}); await partie; }
     const ctx = run.ctx = { garde: [], vus: [], nonVus: [] }; run.im = im;
     // Pendant la lecture du numéro et du texte : les images des autres éditions possibles sont comparées (rien à attendre)
     const memes = GAME === 'pkm' ? scanMemeDessin(im) : [], artP = (ctx.memes = memes, memes.length) ? scanAutresDessins(memes, scanSoeurs(memes)).then(x => { ctx.autres = x; }).catch(() => {}) : null;
