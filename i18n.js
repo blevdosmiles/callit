@@ -14,6 +14,8 @@ function pickUiLang() {
 const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
 document.documentElement.lang = UI;
+// « 1er décembre » : le navigateur écrit « 1 décembre » (31/12/2026). Une seule règle, pour toutes les dates en toutes lettres de l'appli
+if (UI === 'fr') { const dit = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { const t = dit.call(this, l, o); return o && o.month === 'long' && /^fr/.test(l) ? t.replace(/(^|\s)1 (?=\D)/, (_, a) => a + '1er ') : t; }; }
 let I18N = null, I18N_SUB = [], I18N_SUB_PT = [];
 const i18nCache = new Map();
 // Montants avec leur monnaie : € $ £ ¥, et depuis le 24/12/2026 les francs suisses, couronnes, zlotys, forints et lei (« 9 envies · environ 1 270 CHF »

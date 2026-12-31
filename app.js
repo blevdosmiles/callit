@@ -1364,14 +1364,15 @@ function prefLang(c) {
   for (const l of [S.nameLang, COUNTRY_LANG[S.country], 'en']) if (l && vis.includes(l)) return l;
   return vis[0] || c.langs[0] || (c.set.reg === 'en' ? 'en' : 'ja');
 }
+// L'étiquette d'une image (photo d'un exemplaire comprise, collection.js) : une langue par son drapeau, sinon son code
+const badgeH = b => { const l = b && LANG[b]; return !b ? '' : l && langFlag(b) ? `<span class="badge fl" role="img" title="${esc(tr(l.name))}" aria-label="${esc(tr(l.name))}">${langFlag(b)}</span>` : `<span class="badge">${esc(l ? l.short : b)}</span>`; };
 function cimg(c, opts = {}) {
   const own = opts.it ? colExtra('photo', opts.it, c, opts) : ''; if (own) return own; // la photo de mon exemplaire, si j'en ai pris une (collection.js)
   const want = PKM ? opts.lang || prefLang(c) : 'x';
   const q = opts.big ? 'high' : 'low';
   const order = imgOrder(c, want, opts.force);
   const first = order[0];
-  const bl = opts.badge && LANG[opts.badge]; // une langue : son drapeau, sinon son code
-  const badge = !opts.badge ? '' : bl && langFlag(opts.badge) ? `<span class="badge fl" role="img" title="${esc(tr(bl.name))}" aria-label="${esc(tr(bl.name))}">${langFlag(opts.badge)}</span>` : `<span class="badge">${esc(bl ? bl.short : opts.badge)}</span>`;
+  const badge = badgeH(opts.badge);
   const label = esc(cardName(c));
   if (!first) return `<div class="cimg noimg">${badge}<div class="ph">${label}<br>image indisponible</div></div>`;
   return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span></div>`;
@@ -8705,7 +8706,7 @@ async function loadEbay() {
   // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
   const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
-  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : 'ZH') + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
+  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : `<i class="lg-pic" aria-hidden="true">${LANG_FLAG['zh-cn'].replace('简', '中')}</i>`) + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
   const ex = d.exemple && ebayLink(d.exemple.url);
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
@@ -8795,7 +8796,7 @@ function gradeesBloc(d) {
   const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduL = notes.length && qv && qv.q ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(qv.q + ' PSA')}&LH_Sold=1&LH_Complete=1`) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
   box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
-    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
+    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA 8, 9 ou 10 pour l’instant.'))}</div>`}
     <div class="fc-grad-pied"><span class="small">${esc(tr(riche ? 'Prix moyens demandés, pas des ventes.' : 'Prix actuels, pas des ventes.'))}${riche && cote ? ' ' + esc(tr('×10 = dix fois la cote.')) : ''}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><span class="fc-grad-liens">${venduL ? `<a class="fc-grad-psa" href="${esc(venduL.url)}" ${rel(venduL)}>${esc(tr('Ventes PSA sur eBay'))} ↗</a>` : ''}<a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></span></div>`;
   box.hidden = false;
 }
@@ -9875,7 +9876,8 @@ function viewCard(key, params) {
   const imgForce = params.get('img') || (pick && isVintage(c) ? pick : undefined);
   const ex = excluded();
   const names = c.langs.filter(l => c.n[l] && !(c.inf || []).includes(l)).map(l => `<div class="setrow" style="min-height:40px"><span class="${ex.has(l) ? 'sub' : ''}" style="font-weight:600;font-size:var(--t-m)">${esc(LANG[l].name)}</span><span style="font-size:var(--t-m)" data-noi18n>${esc(c.n[l])}</span></div>`).join(''); // le nom dans chaque langue, jamais traduit (« Bulbizarre » y devenait « Bulbasaur »)
-  const sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x)).slice(-12).reverse() : [];
+  // Les plus récentes, celles de la même région d'abord (31/12/2026 : sur une carte française, les 12 étaient japonaises)
+  const reg = x => +(x.set.reg === c.set.reg), sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x) && hasImg(x)).sort((a, b) => reg(b) - reg(a) || (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12) : [];
   const VS = { 'prix-': (a, b) => (price(b) || 0) - (price(a) || 0), 'prix+': (a, b) => (price(a) || 1e9) - (price(b) || 1e9), recent: (a, b) => (b.set.date || '').localeCompare(a.set.date || ''), ancien: (a, b) => (a.set.date || '9').localeCompare(b.set.date || '9') };
   const samePoke = c.dex ? CARDS.filter(x => x.dex === c.dex && x !== c && !isHidden(x) && hasImg(x)).sort(VS[verSort]).slice(0, 16) : [];
   const langsSel = visibleLangs(c).length ? visibleLangs(c) : c.langs;
@@ -10151,7 +10153,7 @@ function viewSettings() {
   ${pushRow()}
   <div class="rg-cols"><div>${rgSec('Affichage', affichage)}<section class="rg-sec"><div class="rg-ht"><h2 class="rg-h">Mes jeux</h2>${myGamesPlus()}</div><div class="panel rg-panel">${jeux}</div></section></div>
   <div>${rgSec('Langue et pays', pays)}${rgSec('Cartes', cartes)}${rgSec('Mes données', donnees)}</div></div>
-  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : ' ' + esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fdate(RATES.date)))}</div>
+  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : `<span> ${esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fmtDate(RATES.date)))}</span>`}</div>
   </div>${tabs('reglages')}`;
 }
 function viewLangs() {
@@ -10484,7 +10486,7 @@ function viewMesAnalyses() {
     const im = x.sid && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(x.mini || '') ? `url('${x.mini}')` : x.code ? `url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')` : 'none';
     const ouvre = x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
     return `<div class="mesa-it"><${ouvre[0]} class="mesa-img" ${ouvre[1]} aria-label="${F('Ouvrir')}" style="background-image:${im}"></${ouvre[0]}>
-    <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('{0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('PSA {0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
