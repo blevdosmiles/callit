@@ -63,7 +63,7 @@
 .lk-px .lk-am { color: var(--ink); font-size: 13px; font-weight: 600; padding: 12px 0; }
 .lk-att { display: block; width: 44px; height: 12px; border-radius: 6px; background: var(--soft); }
 .lk-ok { display: inline-flex; align-items: center; gap: 4px; color: var(--gain); font-weight: 600; font-size: 13px; white-space: nowrap; }
-.lk-pris .lk-im, .lk-it.pris .lk-im, .lk-it.pris .lk-tx { opacity: .5; }
+.lk-it.pris .lk-im, .lk-it.pris .lk-tx { opacity: .5; }
 .lk-deja { padding: 12px 0; font-size: 14px; }
 
 .lk-it.on.ca .lk-in { grid-template-columns: 104px 1fr; grid-template-rows: auto 1fr; gap: 12px; padding: 14px 0 0; }

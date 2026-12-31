@@ -60,7 +60,6 @@
 .so-com:first-of-type { border-top: 0; }
 .so-com .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .so-vt { display: inline-flex; height: 20px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); font-size: 11px; font-weight: 600; margin-left: 6px; align-items: center; }
-.so-oeil { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 999px; background: var(--soft); font-size: 12px; font-weight: 600; color: var(--gain); }
 .so-ecrire { display: flex; gap: 8px; margin-top: 10px; }
 .so-ecrire { align-items: center; }
 .so-ecrire .fld { border-radius: 999px; padding: 0 16px; min-height: 44px; }
@@ -80,9 +79,6 @@
 .so-err { color: var(--loss); }
 
 /* Feuille « Partager dans Salles » */
-.so-prev { display: flex; gap: 10px; align-items: center; background: var(--soft); border-radius: 14px; padding: 10px; }
-.so-prev img { width: 56px; height: 78px; object-fit: cover; border-radius: 5px; flex: none; }
-.so-prev .grow { flex: 1; min-width: 0; }
 .so-n { font-family: var(--serif); font-size: 18px; }
 .so-opts { display: flex; flex-direction: column; }
 .so-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
@@ -97,7 +93,6 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-vue-top .small { color: #a3a39b; }
 .so-vue-big { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; padding: 0 20px; touch-action: none; }
 .so-vue-big img { max-width: 100%; max-height: 100%; border-radius: 10px; box-shadow: 0 20px 50px rgba(0, 0, 0, .6); user-select: none; -webkit-user-select: none; }
-.so-loupe { position: absolute; width: 140px; height: 140px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); background-repeat: no-repeat; pointer-events: none; }
 .so-strip { display: flex; gap: 8px; padding: 12px 16px; overflow-x: auto; scrollbar-width: none; }
 .so-t { width: 56px; flex: none; text-align: center; font-size: 11px; color: #a3a39b; background: none; border: 0; padding: 0; font-family: inherit; }
 .so-t img { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: 3px; border: 2px solid transparent; }
@@ -140,7 +135,6 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-nb { min-width: calc(var(--n, 1) * 1ch); text-align: left; } /* la place du nombre d'après, aimé ou non */
 .so-vote .btn, .so-dock-b .btn { gap: 6px; }
 .so-vote .btn svg, .so-dock-b .btn svg { flex: none; }
-.so-hint { padding: 4px 12px 0; color: var(--muted); }
 .so-accueil { border: 1px solid var(--line); }
 .so-accueil .so-plus { width: 32px; height: 32px; font-size: 14px; }
 .so-accueil-h { display: flex; align-items: center; gap: 8px; }
@@ -415,9 +409,6 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-ligne-et b { font: 600 13px var(--sans); }
 .so-pill-et { gap: 6px; line-height: 1; }
 .so-pe-m { margin-right: 2px; display: inline-flex; align-items: center; }
-.so-pe-k { display: inline-flex; align-items: center; gap: 4px; }
-.so-pe-k b { line-height: 1; }
-.so-pe-s { color: var(--muted); font-weight: 500; }
 .so-pill-et .so-pe-m { margin-right: 4px; }
 .so-pill-et .so-cdot { width: 10px; height: 10px; }
 

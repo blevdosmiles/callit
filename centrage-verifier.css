@@ -1,11 +1,6 @@
 /* Centrage simplifié du parcours « Scanner une carte » (centrage-verifier.js, 04/12/2026) */
-.vc-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.vc-outils { display: flex; gap: 6px; margin-left: auto; }
-.vc-outils .vc-undo { width: 36px; padding: 0; font-size: 17px; }
-.vc-outils .btn[disabled] { opacity: .4; }
 .vc .ctr-scroll { max-width: 250px; margin: 0 auto; width: 100%; }
 .vc .panel > .ctr-verdict { border-top: 0; padding-top: 0; margin-top: 0; }
-.vc-cote { display: flex; flex-direction: column; gap: 12px; }
 .vc-live { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
 .vc-m { display: flex; align-items: baseline; justify-content: center; gap: 8px 12px; flex-wrap: wrap; }
 .vc-m b { font-size: var(--t-l); font-variant-numeric: tabular-nums; }
@@ -16,10 +11,6 @@
 .vc-notes .lim { color: #9a5b00; }
 .vc-notes .non { color: var(--muted); }
 :root[data-theme="dark"] .vc-notes .lim { color: #f0b45a; }
-.vc-aide { display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; }
-.vc-aide .btn { flex: none; }
-.vc-go { display: flex; justify-content: center; }
-.vc-go .btn { white-space: nowrap; }
 .vc-type { text-align: center; }
 /* Réglage fin : un côté à la fois, la loupe avec le bord (bleu) et le cadre (vert), puis ← → pour chacun */
 .vc-fin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 12px; }
@@ -31,22 +22,10 @@
 .vc-loupe.h i { left: 0; right: 0; height: 2px; margin-top: -1px; }
 .vc-loupe.v i.sel { width: 3px; } .vc-loupe.h i.sel { height: 3px; }
 .vc-duo { display: grid; grid-template-columns: auto auto auto auto; align-items: center; gap: 8px 10px; }
-.vc-qui { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-m); }
 .vc-fl { display: inline-flex; gap: 6px; }
 .vc-fl .btn { width: 44px; padding: 0; font-size: 18px; }
-.vc-pt { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.vc-pt.b { background: var(--tb); box-shadow: 0 0 0 1px rgba(0,0,0,.45); } .vc-pt.c { background: #1fa35c; }
 @media (max-width: 380px) { .vc-duo { grid-template-columns: auto auto; } }
 /* Ton centrage */
-.vc-face { display: flex; align-items: center; gap: 12px; }
-.vc-mini { position: relative; width: 56px; flex: none; border-radius: 6px; overflow: hidden; }
-.vc-mini img { width: 100%; display: block; }
-.vc-mini i { position: absolute; background: var(--tb); opacity: .9; }
-.vc-mini i.c { background: #1fa35c; }
-.vc-mini i.v { top: 0; bottom: 0; width: 1.5px; }
-.vc-mini i.h { left: 0; right: 0; height: 1.5px; }
-.vc-face b.num { font-variant-numeric: tabular-nums; }
-.vc-face .linkbtn { flex: none; }
 .vc-choix { display: flex; flex-direction: column; gap: 12px; }
 .vc-l { display: flex; align-items: center; gap: 14px; }
 .vc-l .btn { flex: none; white-space: nowrap; }
@@ -100,9 +79,7 @@
 .vc-haut .vc-notes { flex-basis: 100%; gap: 4px; justify-content: center; }
 .vc-haut .vc-notes span { height: 28px; padding: 0 9px; }
 .vc-haut .vc-m { display: flex; align-items: baseline; flex-basis: 100%; justify-content: center; gap: 4px; font-size: var(--t-s); color: var(--muted); }
-.vc-lock { gap: 5px; } .vc-lock.on { background: var(--ink); color: var(--bg); }
 /* « Bloquer » ne sert qu'au doigt (la souris ne fait pas défiler en glissant un trait) : caché quand l'appareil n'a pas d'écran tactile (24/12/2026) */
-@media not all and (any-pointer: coarse) { .vc-outils .vc-lock { display: none; } }
 .vc-bloque, .vc-bloque .ctr-wrap { touch-action: none; }
 .vd .vd-img { position: relative; max-width: 132px; }
 /* Mêmes traits fins que l'écran des contours (--tw, styles.css) : ici la carte ne fait que 132 px de large */
@@ -169,12 +146,9 @@
 .vc-haut .vc-r .vc-sl { font-weight: 300; opacity: .55; margin: 0 3px; }
 /* 11/12/2026 (Jérémie : « trop d'info », « ça déborde » sur ordinateur) : un seul ↶ (celui de la loupe) ; sur ordinateur, le bandeau
    des notes passe en tête de la colonne de droite, où il tient en largeur */
-.vc-outils .vc-undo { display: none; }
 @media (min-width: 900px) {
   .vc-deux > .stack { display: contents; }
   .vc-deux { grid-template-columns: 340px 1fr; gap: 12px 32px; }
-  .vc-deux .vc-tete { grid-column: 1; grid-row: 1; }
-  .vc-deux .vc-photo { grid-column: 1; grid-row: 2 / span 6; }
   .vc-deux .vc-live { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
   .vc-deux > .stack:last-child > * { grid-column: 2; }
 }
@@ -241,9 +215,6 @@
   .vc-deux > .vd { grid-column: 1 / -1; min-width: 0; }
   .vc-deux .vc-live { order: 1; }
   .vc-deux #ctrscroll { order: 2; grid-column: 2; width: clamp(150px, calc((100vh - var(--vc-reste)) * .737), 230px); width: clamp(150px, calc((100svh - var(--vc-reste)) * .737), 230px); max-width: none; margin: 0; }
-  .vc-deux .vc-tete { order: 3; grid-column: 3; flex-direction: column; align-items: stretch; gap: 8px; max-width: 130px; }
-  .vc-deux .vc-tete .face { flex-direction: column; border-radius: 22px; }
-  .vc-deux .vc-outils { flex-direction: column; align-items: stretch; gap: 8px; margin-left: 0; }
   .vc-deux > .stack:last-child > * { order: 4; }
   .vc .vc-fin { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
 }
@@ -264,8 +235,8 @@
 .vc-zoom button:disabled { opacity: .35; cursor: default; }
 .vc-zoom b { min-width: 34px; text-align: center; font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
 .ctr-pan { cursor: grabbing; }
-@media (min-width: 900px) { .vc-zoom.tel { display: none; } .vc-photo { display: flex; flex-direction: column; align-items: center; gap: 10px; } }
-@media (max-width: 899px) { .vc-photo { display: contents; } .vc-zoom.ordi { display: none; } .vc-zoom button { width: 34px; } }
+@media (min-width: 900px) { .vc-zoom.tel { display: none; } }
+@media (max-width: 899px) { .vc-zoom.ordi { display: none; } .vc-zoom button { width: 34px; } }
 
 /* Téléphone (29 et 30/12/2026) : la carte en petit, la loupe en grand à côté, les côtés et les flèches dessous.
    Tout tient sans défiler : --vg-loupe = la hauteur de l'écran moins le reste. */
