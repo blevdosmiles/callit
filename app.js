@@ -3206,7 +3206,9 @@ function ctrNote(raw) {
   // Zooms sur les défauts repérés par l'IA (« zones »), choisis comme sur l'image partagée (ctrZonesChoix)
   const txtFace = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, (crit(k) || {}).face]));
   const zooms = ctrZonesChoix(fx.map((x, n) => ({ face: x.face, j: x.j, n })), txtFace).map(z => ({ k: z.k, img: fx[z.n].img, x: z.x, y: z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: z.type, large: z.large, cas: z.cas, face: z.face, q: z.quoi && typeof z.quoi === 'object' ? String(z.quoi[UI] || z.quoi.fr || '').replace(/^./, c => c.toUpperCase()) : '' }));
-  rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
+  // Un endroit abîmé vu des deux côtés n'est compté qu'une fois, comme à la fin de l'analyse (CallItDefauts.comptes)
+  const doubles = k => { try { return CallItDefauts.comptes(ctrIaFaces(true), k).doubles; } catch (er) { return 0; } };
+  rows.forEach(r => { if (r[2] == null) return; const n = ctrAutres(fx, r[0], zooms.filter(z => z.k === r[0]).length + doubles(r[0])); if (n) r[4] = `${r[4]} · ${F(n > 1 ? '+{0} autres' : '+1 autre', n)}`; });
   const etat = ctrEtat(ias), cond = etat ? etat.code : undefined;
   // Corrigée par le propriétaire : la note de l'appli (sans les corrections) reste donnée à côté, partout
   let corr = null;

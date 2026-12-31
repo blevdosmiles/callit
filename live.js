@@ -1633,6 +1633,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      - tache : moins de 1,5 mm = point à vérifier, jusqu'à 4 mm = pâle, au-delà = nette. */
   // cases d'un morceau de bord où le défaut se voit : liste de 1 à 5 (un nombre seul = ancienne forme de réponse)
   const casesDe = v => [...new Set((Array.isArray(v) ? v : [v]).map(x => Math.round(+x)).filter(x => x >= 1 && x <= 5))].sort((a, b) => a - b);
+  const pliNet = mm => mm > 20;
   function zonesComptes(c) {
     if (!c || typeof c !== 'object' || !c.coins_blanc_mm || typeof c.coins_blanc_mm !== 'object' || !c.bords_points || typeof c.bords_points !== 'object') return null;
     if (c.visible === false) return { visible: false, coins: {}, bords: {} };
@@ -1656,7 +1657,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const ici = p => num(p.x) > 0 || num(p.y) > 0, vu = p => ici(p) || p.sansPlace === true, plis = liste(c.plis, p => num(p.mm) > 0), poils = liste(c.poils, vu), rayures = liste(c.rayures, vu);
     const taches = Array.isArray(c.taches) ? liste(c.taches, p => num(p.mm) > 0) : num(c.taches) > 0 && num(c.tache_mm) > 0 ? [{ mm: num(c.tache_mm) }] : [];
     const fr = num(c.frottements_pct), nt = taches.length, tm = Math.max(0, ...taches.map(t => num(t.mm))), tcode = mm => mm < 1.5 ? 'point' : mm <= 4 ? 'legere' : 'nette';
-    z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : num(plis[0].mm) <= 20 ? 'leger' : 'net';
+    z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : pliNet(num(plis[0].mm)) ? 'net' : 'leger';
     z.ou = plis.length ? S2(plis[0].ou) : '';
     z.poil = poils.length > 0; z.rayures = !rayures.length ? 'aucune' : rayures.length === 1 ? 'une' : rayures.length <= 3 ? 'plusieurs' : 'eraflures'; // 4 rayures ou plus : « éraflures » (4), niveau que rien n'atteignait avant le 20/12/2026
     z.usure = fr < 2 ? 'non' : fr < 10 ? 'traces' : fr < 25 ? 'legere' : 'nette';
@@ -2037,9 +2038,10 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     return [R, V].map(F => {
       const plis = G.map(g => {
         const l = g.slice().sort((s, t) => t.long - s.long), ici = l.filter(t => t.face === F.face), t = ici[0], autre = l.find(t => t.face !== F.face), k = versTrait((t.long <= autre.long ? t : autre).m, t.t).k, [a, z] = t.d.bouts;
+        const mm = Math.round(Math.max(...l.map(s => Math.max(s.long, s.pli ? +s.d.mm : 0))) * 10) / 10; // un seul pli : la même longueur des deux côtés, la plus grande vue
         // Déjà un pli, entouré au même endroit sur les deux faces (à 15 % près, comme les numéros de defauts.js) : rien à changer
-        if (ici.length === 1 && t.pli && Math.abs(t.m[0] - autre.m[0]) <= 0.15 * 63 && Math.abs(t.m[1] - autre.m[1]) <= 0.15 * 88) return null;
-        return { ici: ici.map(s => s.d), pli: Object.assign({}, t.d, { mm: Math.round(Math.max(t.long, ...ici.map(s => s.pli ? +s.d.mm : 0)) * 10) / 10, x: a[0] + k * (z[0] - a[0]), y: a[1] + k * (z[1] - a[1]), deux: true }) };
+        if (ici.length === 1 && t.pli && pliNet(+t.d.mm) === pliNet(mm) && Math.abs(t.m[0] - autre.m[0]) <= 0.15 * 63 && Math.abs(t.m[1] - autre.m[1]) <= 0.15 * 88) return null;
+        return { ici: ici.map(s => s.d), pli: Object.assign({}, t.d, { mm, x: a[0] + k * (z[0] - a[0]), y: a[1] + k * (z[1] - a[1]), deux: true }) };
       }).filter(Boolean);
       return plis.length ? deuxRefaire(F, plis) : null;
     });

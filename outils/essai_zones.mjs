@@ -139,6 +139,9 @@ const res = await page.evaluate(async ({ VRAIES, N, B, COMPTES, VUS_31, VIDE, BL
       const m = [c[0], c[1]].map(x => { const z = surf(x.j).find(z => z.type === 'pli'); return [(z.x - LC[0]) / (LC[3] - LC[0]) * 63, (z.y - LC[4]) / (LC[7] - LC[4]) * 88]; });
       cas.push([`deux faces : le pli est entouré au même endroit devant et derrière (${m.map(p => p.map(v => v.toFixed(1)).join(' ; ')).join(' et ')} mm)`, Math.hypot(63 - m[0][0] - m[1][0], m[0][1] - m[1][1]) < 1.5]);
       cas.push(['deux faces : comparées une 2e fois, rien ne change ; même réponse rendue à chaque appel', D(c)[0].j === c[0].j && D(rp)[0].j === c[0].j && D(rp)[1].j === c[1].j]);
+      // Tortank DP du 31/12, plié en travers : deux bouts devant (14 et 12 mm), la ligne entière derrière (60 mm)
+      const td = [F('recto', { plis: [t(539, 42, 901, 293, 14), t(1377, 723, 1533, 828, 12)] }), F('verso', { plis: [t(25, 830, 950, 40, 60)] })], tq = D(td), mms = l => l.map(x => x.j.zones_lues.comptes.plis.map(d => d.mm).join('+')).join(' / ');
+      cas.push([`deux faces : deux bouts d'un même pli devant, un seul pli, aussi long que derrière (${mms(td)} → ${mms(tq)} mm, ${cap2(td)} → ${cap2(tq)})`, cap2(td) === '2,3' && cap2(tq) === '3,3' && mms(tq) === '60 / 60']);
       // Voltali du 31/12 : sur une carte très rayée, une usure de l'avant et une de l'arrière se superposent (1,3 mm), sans pli
       const rr = [F('recto', { rayures: [t(...dv)] }), F('verso', { rayures: [t(...dr)] })], ur = D(rr);
       cas.push([`deux faces : « rayure » des deux côtés au même endroit, pas de pli ajouté (${types(ur)}, ${cap2(ur)})`, ur[0].j === rr[0].j && ur[1].j === rr[1].j && cap2(ur) === '6,6']);
