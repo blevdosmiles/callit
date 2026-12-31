@@ -989,7 +989,7 @@
   // Message au-dessus de « Recadrer » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
   function etatPhoto() {
     if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
-    if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('Verso reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button></div>`;
+    if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('L’arrière est reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est l’avant')}</button></div>`;
     return RD.auto ? '' : `<div class="rd-msg"><span class="rd-state">${T('Carte pas trouvée')}</span></div>`;
   }
   // Fenêtre du bas de l'écran (la même que dans toute l'appli), touchée à côté : elle se ferme

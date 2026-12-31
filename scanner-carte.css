@@ -62,6 +62,7 @@
 .scn-bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 0 8px; }
 .scn-bas .scn-b { text-decoration: none; }
 @media (max-width: 899px) { :lang(de) .scn-faces:has(> .scn-carte) .scn-h b { font-size: 16px; } }
+@media (max-width: 379px) { .scn-faces .scn-h { gap: 4px; } .scn-faces .scn-h b { font-size: 18px; } }
 .scn-carte .mc-row > .mc-art { width: 64px; }
 .scn-face.scn-over { outline: 2px dashed var(--gain); outline-offset: 2px; }
 .scn-prog { display: flex; flex-direction: column; gap: 6px; }

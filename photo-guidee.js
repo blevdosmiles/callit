@@ -45,7 +45,7 @@
     const face = o.face === 'verso' ? 'verso' : 'recto', recto = face === 'verso' && VUES.get(o.recto) || null;
     d.setAttribute('aria-label', T('Prendre la photo'));
     d.innerHTML = `<video playsinline muted autoplay></video><svg class="pg-c" aria-hidden="true"><path class="a"/><path class="b" pathLength="100"/></svg>
-      <div class="pg-h"><button type="button" class="pg-r" data-pg="fermer" aria-label="${E(T('Retour'))}">${FLECHE}</button><h1>${E(T(face === 'recto' ? 'Recto' : 'Verso'))}</h1></div>
+      <div class="pg-h"><button type="button" class="pg-r" data-pg="fermer" aria-label="${E(T('Retour'))}">${FLECHE}</button><h1>${E(T(face === 'recto' ? 'Avant' : 'Arrière'))}</h1></div>
       <div class="pg-m" role="status" aria-live="polite"><span></span></div>
       <div class="pg-b"><label class="pg-r" aria-label="${E(T('Choisir une photo'))}">${IMAGE}<input type="file" accept="image/*" class="sr"></label><button type="button" class="pg-d" data-pg="photo" aria-label="${E(T('Prendre la photo'))}" disabled></button></div>`;
     document.body.appendChild(d); d.showModal();

@@ -162,7 +162,7 @@
   function note(a, c, R, maxEtat, etat) {
     const e = resultat(a, c); if (!e) return null;
     const s = sousNotes(e, R), bas = SOUS.filter(k => s[k] != null).sort((x, y) => pese(x, s[x]) - pese(y, s[y]))[0], seule = e.faces.length < 2;
-    const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Dos non vu' : 'Recto non vu')]];
+    const l = [[finale(s), F({ centrage: 'limitée par le centrage', coins: 'limitée par les coins', bords: 'limitée par les bords', surface: 'limitée par la surface' }[bas])], [maxEtat, F('limitée par l’état {0}', etat)], [seule ? CTR_UNE_FACE : 10, F(e.faces[0].face === 'recto' ? 'Côté arrière non vu' : 'Côté avant non vu')]];
     const n = Math.min(...l.map(x => x[0])), p = l.find(x => x[0] === n);
     const ps = psa(e, R); return { v: n, n: chiffre(n), why: n >= 10 ? '' : p[1], psa: ps ? psaTxt(ps) : '', psaHi: ps ? ps.hi : 10 };
   }
@@ -194,9 +194,9 @@
     return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
       const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[lg] || z.quoi.fr || '') : '';
       // « Coin haut gauche : légèrement blanchi » : l'endroit en titre, ce qu'on y voit dessous (29/12/2026, Jérémie : « Usure blanche » à chaque ligne)
-      const p = q.indexOf(' : ') > 0 ? q.split(' : ') : q.indexOf(': ') > 0 ? q.split(': ') : null, cote = deux ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '';
+      const p = q.indexOf(' : ') > 0 ? q.split(' : ') : q.indexOf(': ') > 0 ? q.split(': ') : null, cote = deux ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '';
       const n = M ? (M.get(z) || {}).n : D && D.numero ? D.numero(f.url, k, +z.x, +z.y) : null;
-      return { n, brut: q.replace(/^./, x => x.toUpperCase()), ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y, null, F) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Recto' : 'Dos') : '') };
+      return { n, brut: q.replace(/^./, x => x.toUpperCase()), ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y, null, F) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '') };
     })).sort((a, b) => (a.n || 0) - (b.n || 0)); // dans l'ordre des numéros ; à égalité, recto d'abord
   }
   const LAB = { surface: 'Surface', bords: 'Bords', coins: 'Coins', centrage: 'Centrage' };
@@ -259,8 +259,8 @@
     const note = f => { const w = Math.max(f.lr, 100 - f.lr, f.tb, 100 - f.tb); return f.face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w); };
     const m = l.slice().sort((a, b) => note(a) - note(b))[0], n = note(m), large = Math.abs(m.lr - 50) >= Math.abs(m.tb - 50), cote = large ? (m.lr > 50 ? 0 : 1) : (m.tb > 50 ? 2 : 3);
     const mot = n >= 9 ? F('Bien centré') : F((n >= 7 ? ['Un peu à droite', 'Un peu à gauche', 'Un peu bas', 'Un peu haut'] : ['Décalé à droite', 'Décalé à gauche', 'Décalé vers le bas', 'Décalé vers le haut'])[cote]);
-    const p = v => `${v}/${100 - v}`; if (m.ec) return { mot: n >= 9 ? mot : F('Décentré'), det: l.map(f => `<span class="ae-c"><b>${F(f.face === 'recto' ? 'Recto' : 'Dos')}</b> ${f.ec ? `${F('haut/droite · gauche/bas')} ${p(f.lr)} · ${p(f.tb)}` : F('gauche/droite {0} · haut/bas {1}', p(f.lr), p(f.tb))}</span>`).join('') };
-    return { mot, det: l.map(f => `<span class="ae-c"><b>${F(f.face === 'recto' ? 'Recto' : 'Dos')}</b> ${F('gauche/droite {0} · haut/bas {1}', p(f.lr), p(f.tb))}</span>`).join('') };
+    const p = v => `${v}/${100 - v}`; if (m.ec) return { mot: n >= 9 ? mot : F('Décentré'), det: l.map(f => `<span class="ae-c"><b>${F(f.face === 'recto' ? 'Avant' : 'Arrière')}</b> ${f.ec ? `${F('haut/droite · gauche/bas')} ${p(f.lr)} · ${p(f.tb)}` : F('gauche/droite {0} · haut/bas {1}', p(f.lr), p(f.tb))}</span>`).join('') };
+    return { mot, det: l.map(f => `<span class="ae-c"><b>${F(f.face === 'recto' ? 'Avant' : 'Arrière')}</b> ${F('gauche/droite {0} · haut/bas {1}', p(f.lr), p(f.tb))}</span>`).join('') };
   }
   function lignes(e, R) {
     const px = Math.min(...e.faces.map(x => +x.f.px || 0)), sn = sousNotes(e, R), out = []; let non = e.faces.every(x => x.cote) ? [] : ['Plis'], vu = false;
@@ -276,7 +276,7 @@
         out.push({ k, lab: F(LAB[k]), mot: mot(k, n, zs, e.faces.some(x => x.j.raye_partout)), cls: teinte(n), n, det: ctrZooms(zs, (z, i) => `data-ae-zoom="${k}" data-i="${i}"`) });
       } else out.push({ k, lab: F(LAB[k]), mot: F('Rien de visible'), cls: teinte(n), n });
     });
-    FACES.forEach(k => { if (!e.faces.some(x => x.face === k)) non.push(k === 'recto' ? 'Recto' : 'Dos'); });
+    FACES.forEach(k => { if (!e.faces.some(x => x.face === k)) non.push(k === 'recto' ? 'Avant' : 'Arrière'); });
     const nv = non.length ? `<div class="ae-non small">${OEIL}<span>${F('Non vérifiable : {0}', non.map(t => F(t)).join(', '))}</span></div>` : '';
     return { html: cases(out) + nv, vu, petite: px < PETITE };
   }

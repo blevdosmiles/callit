@@ -301,7 +301,7 @@
     const autreHtml = () => s.tag === 'autre' || (s.tags || []).includes('autre') ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : '';
     const suivantTxt = () => { const rest = aVoir().filter(it => !it.e && (!cur || it.n !== cur.n)); return Fx(rest.length ? 'Défaut suivant' : 'Voir le bilan'); };
     const feuille = () => {
-      if (mode === 'q') return `<div class="dv2-row">${vuesHtml(cur)}<p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'recto' : 'verso')}</p></div>
+      if (mode === 'q') return `<div class="dv2-row">${vuesHtml(cur)}<p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'avant' : 'arrière')}</p></div>
         ${VIS && VIS.lecture ? `<button type="button" class="btn primary dv2-next" data-dv="passer">${suivantTxt()}</button>` : `<p class="dv2-q">${Fx(VIS ? 'C’est un vrai défaut ?' : 'Sur ta carte, c’est un vrai défaut ?')}</p>
         <div class="dv2-two"><button type="button" class="btn dv2-oui" data-dv="oui">${Fx('Oui')}<small>${Fx('c’est abîmé')}</small></button><button type="button" class="btn primary dv2-non" data-dv="non">${Fx('Non')}<small>${Fx('la carte est propre ici')}</small></button></div>
         <div class="dv2-liens"><button type="button" class="linkbtn dv2-skip" data-dv="preciser">${Fx('Préciser')}</button>${VIS ? '' : `<button type="button" class="linkbtn dv2-skip" data-dv="deplacer">${Fx('Déplacer le repère')}</button>`}<button type="button" class="linkbtn dv2-skip" data-dv="passer">${Fx('Passer')}</button></div>`}`;
@@ -330,7 +330,7 @@
        l'enlève », puis « le griser une fois qu'on appuie sur moins, ça évite d'avoir à bouger les trucs » : chaque gros plan a son
        « − » ; le défaut retiré reste à sa place, en gris, avec un « + » pour le remettre. Toucher le gros plan l'ouvre sur la carte. */
     const estNon = it => !!(it.e && it.e.v === 'no');
-    const tSous = it => it.e && it.e.mv && it.e.v !== 'no' ? Fx('déplacé par toi') : estNon(it) ? Fx('Retiré') : it.ai != null ? Fx('Ajouté par toi') : fx.length > 1 ? Fx(it.f === 'verso' ? 'Verso' : 'Recto') : '';
+    const tSous = it => it.e && it.e.mv && it.e.v !== 'no' ? Fx('déplacé par toi') : estNon(it) ? Fx('Retiré') : it.ai != null ? Fx('Ajouté par toi') : fx.length > 1 ? Fx(it.f === 'verso' ? 'Arrière' : 'Avant') : '';
     /* Une étape par partie (29/12/2026, Jérémie : « pas forcément intuitif qu'il faut faire défiler […] section par section, qu'on
        guide un peu plus ») : Coins, puis Bords, puis Surface. Chaque écran ne montre que les gros plans de sa partie ; le bouton vert
        mène à la partie suivante, puis valide. Les onglets du haut disent où on en est. Une partie sans défaut est sautée. */
@@ -351,7 +351,7 @@
     // Un « − » ou un « + » ne refait que ce qui change : le gros plan, la note et le bouton (pas d'image redessinée)
     const grilleMaj = () => { items().forEach(it => { const t = d.querySelector(`.dv2-t[data-n="${it.n}"]`); if (!t) return; t.className = 'dv2-t' + (it.e ? ' ' + it.e.v : ''); t.querySelector('.dv2-tm').outerHTML = tmHtml(it); t.querySelector('small').textContent = tSous(it); });
       const nt = d.querySelector('.dv2-note'); if (nt) nt.outerHTML = noteHtml(); const h = d.querySelector('.dv2-top .title'); if (h) h.textContent = titreEcran(); const bv = d.querySelector('[data-dv="fermer"]'); if (bv) bv.textContent = validerTxt(); const og = d.querySelector('.dv2-ong'); if (og) og.outerHTML = ongHtml(); };
-    const faceHtml = () => `<div class="face dv2-face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</div>`;
+    const faceHtml = () => `<div class="face dv2-face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Avant' : 'Arrière')}</button>`).join('')}</div>`;
     const titreEcran = () => { const L = aVoir(); if (mode === 'q' || mode === 'type' || mode === 'deplace') return Fx('Défaut {0} sur {1}', L.findIndex(it => it.n === cur.n) + 1, L.length);
       return Fx(mode === 'bilan' ? (L.length && L.every(it => it.e) ? 'C’est vérifié' : 'Défauts') : 'Défaut oublié'); };
     const prog = () => { if (mode !== 'q' && mode !== 'type') return ''; return `<div class="dv2-prog">${aVoir().map(it => `<i class="${it.e ? (it.e.v === 'no' ? 'ok' : 'ko') : cur && it.n === cur.n ? 'on' : ''}"></i>`).join('')}</div>`; };
@@ -626,7 +626,7 @@
     if (!F0[face]) face = CTR.side === 'verso' ? 'verso' : 'recto'; const img = (F0[face] || {}).img || CTR.img, tousIts = reperes(), its = tousIts.filter(it => it.img === img), mg = bandes(face);
     c.dataset.face = face; c.querySelectorAll('.dcar-t, .dcar-f').forEach(e => e.remove()); if (!tousIts.length && !mg) return;
     const src = typeof ctrSrc === 'function' ? ctrSrc(img) : img; if (im.getAttribute('src') !== src) im.src = src;
-    c.classList.toggle('dcar-on', vus); c.insertAdjacentHTML('beforeend', bouton() + (F0.recto && F0.verso ? `<button type="button" class="dcar-f" data-dc="face">${esc(Fx(face === 'recto' ? 'Recto' : 'Dos'))}</button>` : ''));
+    c.classList.toggle('dcar-on', vus); c.insertAdjacentHTML('beforeend', bouton() + (F0.recto && F0.verso ? `<button type="button" class="dcar-f" data-dc="face">${esc(Fx(face === 'recto' ? 'Avant' : 'Arrière'))}</button>` : ''));
     const pose = () => { if (!im.naturalWidth || !c.isConnected || c.dataset.face !== face) return; btn.querySelectorAll('.dcar-p, .ae-mg').forEach(e => e.remove());
       const w = im.clientWidth, h = im.clientHeight, k = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * k, dh = im.naturalHeight * k;
       const pts = ecarte(its.map(it => ({ it, x: (w - dw) / 2 + it.x / 100 * dw, y: (h - dh) / 2 + it.y / 100 * dh })), 19);

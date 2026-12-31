@@ -495,7 +495,7 @@
   function nomsPhotos(ph, analyse) {
     const n = {}; return ph.map((x, i) => {
       const r = x.r || (analyse ? ['recto', 'verso'][i] : '');
-      if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso');
+      if (r === 'recto') return tr('Avant'); if (r === 'verso') return tr('Arrière');
       if (r === 'angle' || r === 'surface') { n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); }
       return F('Photo {0}', i + 1);
     });
@@ -602,7 +602,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
     } else if (ph.length) {
       // Les photos sur la nébuleuse de l'Analyse, aux couleurs de la carte, et qu'on incline au doigt (Jérémie, 06/12/2026 : « le feed manque de caractère »)
-      corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
+      corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Avant, arrière, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${bi(p.j_aime, '♡', '♥')} <span class="so-nb num" style="--n:${String(p.aime + (p.j_aime ? 0 : 1)).length}">${p.aime}</span></button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
@@ -1506,7 +1506,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${g ? F('Publier dans {0}', esc(g.nom)) : tr('Publier')}</b>
     <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
     <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
-    ${g ? '' : `<a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('recto, verso, note')}</span></a>`}
+    ${g ? '' : `<a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('avant, arrière, note')}</span></a>`}
     ${!g && window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
     <button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
@@ -1555,7 +1555,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     document.body.appendChild(d);
     const err = m => { d.querySelector('.so-err').textContent = m; };
     const dessinePlaces = () => {
-      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
+      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Avant'); if (r === 'verso') return tr('Arrière'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
       d.querySelector('.so-places').innerHTML = ph.map((x, i) => `<button type="button" class="so-place${x ? ' on' : ''}" data-pl="${i}"${x && x.fixe ? ' disabled' : ''} aria-label="${esc(noms[i])}">${x ? `<img src="${x.u}" alt="">${x.fixe ? '' : '<span class="so-pl-x">✕</span>'}` : '<span class="so-pl-plus">+</span>'}<span class="so-pl-l">${esc(noms[i])}</span></button>`).join('')
         + `<span class="small so-pl-n">${F('{0} sur {1}', ph.filter(Boolean).length, MAXPH)}${libre ? '' : ' · ' + tr('angles et surface facultatifs')}</span>`;
     };

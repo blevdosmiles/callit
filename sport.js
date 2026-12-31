@@ -265,7 +265,7 @@
     const measured = CTR.key === PFX + it.id && (agFace('recto') || agFace('verso'));
     return `<div class="top">${backBtn()}${faceSwitch()}</div>
     <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${pic(it, side, true)}</div>
-      ${hasV ? `<div class="face" role="group" aria-label="${esc(F('Face de la carte'))}" style="margin:10px auto 0;width:max-content">${[['r', 'Recto'], ['v', 'Verso']].map(([k, l]) => `<button data-sp="side" data-v="${k}" aria-pressed="${side === k}">${F(l)}</button>`).join('')}</div>` : ''}</div>
+      ${hasV ? `<div class="face" role="group" aria-label="${esc(F('Face de la carte'))}" style="margin:10px auto 0;width:max-content">${[['r', 'Avant'], ['v', 'Arrière']].map(([k, l]) => `<button data-sp="side" data-v="${k}" aria-pressed="${side === k}">${F(l)}</button>`).join('')}</div>` : ''}</div>
     <div class="fiche-b"><div class="pad"><div class="fiche-title"><h1 class="h1">${esc(title(it))}</h1>
       <div class="sub" style="margin-top:4px">${esc(line(it) || tr(SPORT[it.sp] || ''))}</div>
       ${tags(it).length ? `<div class="chips wrap" style="margin-top:8px">${tags(it).map(t => `<span class="chip sp-tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></div>
@@ -282,7 +282,7 @@
   const fld = (name, label, v, ph, extra = '') => `<label class="stack sp-f" style="gap:4px"><span class="small" style="font-weight:600" data-sp-lab="${name}">${label}</span><input class="fld" name="${name}" value="${esc(v || '')}"${ph ? ` placeholder="${esc(ph)}"` : ''} maxlength="80" ${extra}></label>`;
   const box = (name, label, on) => `<label class="chip sp-box"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}> ${label}</label>`;
   function photoSlot(side) {
-    const d = PH.draft[side], u = d ? d.url : PH.draft.id && PH.urls.get(PH.draft.id + ':' + side), lab = side === 'r' ? F('Recto') : F('Verso');
+    const d = PH.draft[side], u = d ? d.url : PH.draft.id && PH.urls.get(PH.draft.id + ':' + side), lab = side === 'r' ? F('Avant') : F('Arrière');
     const pick = (label, cam) => `<label class="btn small">${cam ? icon('camera', 16) + ' ' : ''}${label}<input type="file" accept="image/*"${cam ? ' capture="environment"' : ''} class="sr" data-sp-photo="${side}"></label>`;
     if (PH.busy === side) return `<div class="sp-slot"><span class="sp-thumb"><span class="cimg noimg"><span class="ph">…</span></span></span><div class="stack" style="gap:6px"><b>${lab}</b><div class="small" role="status">${F('Préparation de la photo…')}</div></div></div>`;
     return `<div class="sp-slot"><span class="sp-thumb">${u ? `<span class="cimg own"><img src="${esc(u)}" alt=""></span>` : `<span class="cimg noimg"><span class="ph sp-ph">${SP_ICON}</span></span>`}</span>

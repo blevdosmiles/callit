@@ -68,7 +68,7 @@
     if (!res) return '';
     if (res.bad) return `<div class="vc-live"><span class="small" style="text-align:center">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</span></div>`;
     const { rr, rv } = mesures(), G = ctrGrades(rr, rv);
-    const pas = rr ? '' : `<span class="small">${F('Vérifie aussi le recto pour la note.')}</span>`;
+    const pas = rr ? '' : `<span class="small">${F('Vérifie aussi l’avant pour la note.')}</span>`;
     const bl = G.bl === 'oui' ? ['ok', '✓'] : G.bl === 'limite' ? ['lim', F('limite')] : ['non', '✗'];
     const notes = rr && grand() ? notesTel(G) : rr ? `<div class="vc-notes"><!-- PSA, CGC, BGS, TAG (17/12/2026) puis Black Label (une note BGS) à côté, 11/12/2026 -->
       <span class="${G.psa >= 9 ? 'ok' : G.psa <= 7 ? 'bas' : ''}">PSA <b class="num">${G.psa}</b></span>
@@ -306,9 +306,9 @@
   function viewVerifier(c, res, lines) {
     const p = presentes(), deux = p.length > 1, n = p.indexOf(CTR.side) + 1;
     const autre = CTR.scan && FACES.find(f => f !== CTR.side && imgOf(f) && !okF(f));
-    const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Recto' : 'Verso')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
+    const tog = `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Avant' : 'Arrière')}${okF(f) && f !== CTR.side ? ' ✓' : ''}${deux && f === CTR.side ? ` · ${n}/2` : ''}</button>`).join('')}</div>`;
     const lit = attendCarte(), li = CTR.lien;
-    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, au recto' : autre ? 'C’est bon, au verso' : 'C’est bon, voir le résultat')}</button>` : '';
+    const ok = li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, à l’avant' : autre ? 'C’est bon, à l’arrière' : 'C’est bon, voir le résultat')}</button>` : '';
     // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = CTR.scan && !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
@@ -355,7 +355,7 @@
     const c = CTR.key && BYKEY.get(CTR.key), q = c ? ctrCote(c) : null, nom = c ? cardName(c) : F('Ta carte');
     const face = f => {
       const src = imgOf(f), r = f === 'recto' ? rr : rv; if (!src || !r) return '';
-      return `<div class="vd-f"><span class="vd-img"><img src="${ctrSrc(src)}" alt="">${(LOf(f) || []).map((v, i) => `<i class="vd-t ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}" style="${i < 4 ? 'left' : 'top'}:${v}%"></i>`).join('')}</span><span class="small">${F(f === 'recto' ? 'Recto' : 'Verso')}</span>
+      return `<div class="vd-f"><span class="vd-img"><img src="${ctrSrc(src)}" alt="">${(LOf(f) || []).map((v, i) => `<i class="vd-t ${i < 4 ? 'v' : 'h'} ${i % 4 === 0 || i % 4 === 3 ? 'out' : 'in'}" style="${i < 4 ? 'left' : 'top'}:${v}%"></i>`).join('')}</span><span class="small">${F(f === 'recto' ? 'Avant' : 'Arrière')}</span>
         <span class="vd-m" title="${F(r.labs[0])}"><i aria-hidden="true">↔</i><b class="num">${r.lr}/${100 - r.lr}</b></span><span class="vd-m" title="${F(r.labs[1])}"><i aria-hidden="true">↕</i><b class="num">${r.tb}/${100 - r.tb}</b></span><button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}</button></div>`;
     };
     const chip = (t, v) => `<span class="vd-chip">${t} <b>${v}</b></span>`;
@@ -363,15 +363,15 @@
     const cgc = G.cgc == null ? '' : chip('CGC', G.cgc === 10 ? '10' : G.cgc === 9 ? '9' : '&lt;9');
     const tag = G.tag == null ? '' : chip('TAG', G.tag ? n(G.tag) : '&lt;' + n(8.5));
     const mid = `<b class="ctr-mid">${F('limite')}</b>`;
-    const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso, ici {0}.', G.bw) : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
-    const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
+    const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 à l’avant.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 à l’avant dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 à l’avant, ici {0}.', G.fw) : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 à l’arrière, ici {0}.', G.bw) : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
+    const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 à l’avant.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
     // Photo trop petite (carte de moins de 350 px de large) : la mesure bouge d'un point, on le dit ici aussi (revue du 23/12/2026 :
     // la même carte donnait PSA 10 en grand et PSA 9 en petit, sans réserve ; la ligne n'existait que dans l'analyse)
     const petite = typeof ctrPetite === 'function' && ['recto', 'verso'].some(f => (f === 'recto' ? rr : rv) && ctrPetite(f));
-    const notes = [petite ? F('Photo trop petite : centrage à 1 point près.') : '', bl, pr, !rr ? F('Mesure le recto pour la note.') : '', rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
+    const notes = [petite ? F('Photo trop petite : centrage à 1 point près.') : '', bl, pr, !rr ? F('Mesure l’avant pour la note.') : '', rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
     const coul = G.psa <= 7 ? 'loss' : 'gain';
     return `<div class="vd"><div class="vd-tete"><div class="vd-nom"><span class="small">${F('Centrage')} CallIt!</span><b>${nom}</b>
-        <span class="small">${F(rr && rv ? 'Recto et verso' : rr ? 'Recto seulement' : 'Verso seulement')}</span></div>
+        <span class="small">${F(rr && rv ? 'Avant et arrière' : rr ? 'L’avant seulement' : 'L’arrière seulement')}</span></div>
       ${rr ? `<div class="vd-note ${coul}"><b>${G.psa}</b><span>${F('PSA au mieux')}</span></div>` : ''}</div>
       <div class="vd-faces">${FACES.map(face).join('')}</div>
       <div class="vd-chips">${bgs}${cgc}${tag}${q ? chip(F('Cote'), ownMoney(q.u)) : ''}</div>
@@ -387,7 +387,7 @@
       if (IM.url) URL.revokeObjectURL(IM.url); const moi = IM = { k, url: '' };
       ctrShareImage(UI, rr, rv, null).catch(() => null).then(b => { if (IM !== moi) return; if (!b) { const c = app.querySelector('.vc-image'); if (c) c.outerHTML = dalle(); return; } moi.url = URL.createObjectURL(b); const c = app.querySelector('.vc-image'); if (c) c.innerHTML = `<img src="${moi.url}" alt="">`; });
     }
-    return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : `<img class="vc-attente" src="${ctrSrc(imgOf(rr ? 'recto' : 'verso'))}" alt="">`}</div>${sansModif ? '' : `<div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Recto' : 'Verso') : ''}</button>`).join(' ')}</div>`}</div>`;
+    return `<div class="vc-face-g"><div class="vc-image">${IM.url ? `<img src="${IM.url}" alt="">` : `<img class="vc-attente" src="${ctrSrc(imgOf(rr ? 'recto' : 'verso'))}" alt="">`}</div>${sansModif ? '' : `<div>${presentes().map(f => `<button class="linkbtn" data-vc="modif" data-v="${f}">${F('Modifier')}${presentes().length > 1 ? ' · ' + F(f === 'recto' ? 'Avant' : 'Arrière') : ''}</button>`).join(' ')}</div>`}</div>`;
   }
   window.ctrImageResultat = imageResultat; // « Mesurer le centrage » montre la même image, à côté de ses chiffres (app.js)
   function viewResultat() {
@@ -416,7 +416,7 @@
     } catch (e) {}
     // Recto seul : le verso se propose ici (20/12/2026, Jérémie : « il m'a pas proposé de mettre le verso après le recto »).
     // La photo se prend sur place (scanner-carte.js, data-scverso) puis ses traits s'affichent.
-    const verso = sc && imgOf('recto') && !imgOf('verso') ? `<div class="vc-l"><label class="btn">${F('Ajouter le verso')}<input type="file" accept="image/*" class="sr" data-scverso="1"></label><span class="small">${F('Pour mesurer aussi son centrage.')}</span></div>` : '';
+    const verso = sc && imgOf('recto') && !imgOf('verso') ? `<div class="vc-l"><label class="btn">${F('Ajouter l’arrière')}<input type="file" accept="image/*" class="sr" data-scverso="1"></label><span class="small">${F('Pour mesurer aussi son centrage.')}</span></div>` : '';
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
     <div class="pad stack vc" style="gap:12px">${etapes(2)}
       <div class="vc-deux">${imageResultat() || dalle()}

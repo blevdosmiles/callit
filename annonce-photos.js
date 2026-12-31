@@ -120,7 +120,7 @@
     return `<div class="between tc-top"><span class="tc-tt"><b>${F('Non gradées')}</b><span class="sub tc-sub">${F('les moins chères')}</span></span>
       <div class="tc-tri" role="group"><button type="button" class="${TC.tri === 'prix' ? 'on' : ''}" data-tc-tri="prix">${F('Prix')}</button><button type="button" class="${TC.tri === 'centre' ? 'on' : ''}" data-tc-tri="centre">${F('Centrage')}</button></div></div>
       ${l.map(x => ligneTC(x, devise, key, fa)).join('')}
-      <div class="small tc-pied">${F(fa ? 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
+      <div class="small tc-pied">${F(fa ? 'Centrage de l’avant, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage de l’avant, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
   }
   // Les photos (1 600 px) ne se téléchargent que quand le bloc arrive à l'écran, une à la fois
   function mesurerTC(id, liste, devise, key, fa) {
