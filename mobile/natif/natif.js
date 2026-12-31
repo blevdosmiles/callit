@@ -52,7 +52,7 @@
   /* 3. Liens externes : navigateur intégré (Safari / Chrome), l'utilisateur revient dans CallIt! d'un geste.
         Les liens partenaires restent signalés dans l'appli web elle-même, rien ne change ici. */
   // eBay : ouvert par le téléphone lui-même, donc dans l'appli eBay si elle est installée (sinon le navigateur),
-  // pour ne pas avoir à se reconnecter (demande de Jérémie, 05/12/2026). Le lien garde le code partenaire.
+  // pour ne pas avoir à se reconnecter (demande du 05/12/2026). Le lien garde le code partenaire.
   var EBAY = /(^|\.)ebay\.[a-z.]+$/i;
   function ouvrir(url) {
     var hote = '';

@@ -13,7 +13,7 @@ function mesaCharger() {
     .then(o => { if (v !== mesaV) return; MESA = o; mesaT = Date.now(); mesaErr = false; }).catch(() => { mesaErr = true; })
     .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); else { const e = document.querySelector('.so-mc-l[href="#/analyses"] .small'); if (e) e.textContent = mesaNombre(); } });
 }
-/* Rangement (31/12/2026, Jérémie : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
+/* Rangement (31/12/2026 : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
    sur la même ligne. Le profil dit combien il y a de chaque ; la liste les sépare dès qu'il y a des deux. */
 let mesaVue = '';
 const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, seul: !!x.mes, cen: x.mes ? [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb] : null }));

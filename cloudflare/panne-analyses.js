@@ -1,8 +1,8 @@
 // Panne des analyses (28/12/2026) : du 26 au 28/12, la clé d'Anthropic avait expiré et plus personne ne pouvait analyser une
-// carte, sans que Jérémie le sache. Le cron du Worker (worker.js, toutes les 5 minutes) demande au relais (Supabase,
+// carte, sans que rien ne le signale. Le cron du Worker (worker.js, toutes les 5 minutes) demande au relais (Supabase,
 // ia-relais, demande { sonde: true } réservée à la clé de service) si une lecture passe vraiment.
 // Tout va bien : un essai tous les quarts d'heure (un seul jeton de réponse, moins d'un centime par jour). Un essai raté : on
-// recommence à chaque passage ; au 3e de suite, notification sur le téléphone de Jérémie, puis un rappel par jour tant que ça
+// recommence à chaque passage ; au 3e de suite, notification sur le téléphone de l'équipe, puis un rappel par jour tant que ça
 // dure, et une dernière quand c'est réparé. Une surcharge de quelques minutes ne le dérange donc pas.
 // Mémoire : R2, alertes/analyses.json.
 

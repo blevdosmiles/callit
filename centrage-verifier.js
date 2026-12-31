@@ -25,7 +25,7 @@
     const rv = LOf('verso') && (CTR.side === 'verso' || okF('verso')) ? ctrResult(LOf('verso'), 'verso') : null;
     return { rr: rr && !rr.bad ? rr : null, rv: rv && !rv.bad ? rv : null };
   }
-  /* La largeur de chaque bordure en millimètres (Jérémie, 07/12/2026 : « c'est ce que les gens aiment bien »). Les notes se
+  /* La largeur de chaque bordure en millimètres (07/12/2026 : « c'est ce que les gens aiment bien »). Les notes se
      jugent au ratio ; les mm se déduisent de la taille réelle de la carte (63 × 88 mm, ou celle du jeu choisi), sans rien mesurer de plus. */
   function bordsMM() {
     const L = CTR.L; if (!L) return null;
@@ -35,9 +35,9 @@
     return { l: (L[1] - L[0]) / lw * W, r: (L[3] - L[2]) / lw * W, t: (L[5] - L[4]) / lh * H, b: (L[7] - L[6]) / lh * H };
   }
   const mmTxt = v => (Math.round(Math.max(0, v) * 10) / 10).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  /* Les deux ratios en pastilles (Jérémie, 07/12/2026) : du rouge au vert selon l'écart, et noir écrit en blanc à 50/50 tout rond.
+  /* Les deux ratios en pastilles (07/12/2026) : du rouge au vert selon l'écart, et noir écrit en blanc à 50/50 tout rond.
      Teinte : vert jusqu'à 52/48, puis vers le rouge, rouge franc à partir de 65/35. */
-  // Les mm des deux bordures à côté de leur ratio, dans le bandeau collé en haut (Jérémie, 11/12/2026)
+  // Les mm des deux bordures à côté de leur ratio, dans le bandeau collé en haut (11/12/2026)
   const LETTRE = { l: 'G', r: 'D', t: 'H', b: 'B' }; // initiales des onglets Gauche, Droite, Haut, Bas
   function duo(pastille, a, b) { const v = bordsMM(), l = k => `<span><em>${F(LETTRE[k])}</em> ${mmTxt(v[k])}<i>mm</i></span>`; const mm = v ? `<span class="vc-mm num">${l(a)}${l(b)}</span>` : ''; return `<span class="vc-duo-mm">${a === 'l' ? mm + pastille : pastille + mm}</span>`; } // G/D tout à gauche, H/B tout à droite, les ratios au centre (11/12/2026)
   function ratio(fl, lab, a) {
@@ -59,16 +59,16 @@
   }
 
   /* ---------- La loupe : la photo agrandie sur le côté choisi, avec son trait blanc (bord) et son trait vert (cadre) ---------- */
-  // Cadrage gardé (11/12/2026, Jérémie : « les boutons font toujours dézoomer ») : avant, dès qu'un trait passait près du
+  // Cadrage gardé (11/12/2026 : « les boutons font toujours dézoomer ») : avant, dès qu'un trait passait près du
   // bord de la fenêtre, la loupe recalculait son zoom à chaque appui. Maintenant, même côté et même photo, le zoom ne change
   // plus ; si un trait sort de la fenêtre, elle glisse pour le suivre. Il ne change que si les deux traits n'y tiennent plus.
   // Gardé hors de l'élément : la loupe peut être refaite avec le panneau sans perdre son cadrage.
   let WIN = null, resserre = 0;
   const glisse = lp => { if (!lp || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; lp.classList.add('vc-glisse'); clearTimeout(lp._g); lp._g = setTimeout(() => lp.classList.remove('vc-glisse'), 320); };
   // Endroit montré le long du côté (0 à 1), par photo et par côté : le milieu, ou là où le doigt a amené la loupe sur la petite carte.
-  // Le tampon des cartes 30 ans, par exemple, cache le milieu (18/12/2026, Jérémie : « j'ai le gros tampon 30 ans »).
+  // Le tampon des cartes 30 ans, par exemple, cache le milieu (18/12/2026 : « j'ai le gros tampon 30 ans »).
   const OU = {}, ouT = sd => { const t = OU[CTR.img + '|' + sd]; return t == null ? 0.5 : t; };
-  // Trait choisi pas encore bougé (26/12/2026, Jérémie : « faudrait le faire clignoter pour que l'œil comprenne lequel est
+  // Trait choisi pas encore bougé (26/12/2026 : « faudrait le faire clignoter pour que l'œil comprenne lequel est
   // sélectionné ») : il clignote doucement dans la loupe et sur la photo ; dès qu'il a bougé une fois, il reste fixe.
   const BOUGES = new Set(); let suivi = null;
   function clignote() {
@@ -77,7 +77,7 @@
     suivi = { k, u };
     ['vcloupe', 'ctrwrap'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle('vc-attend', !BOUGES.has(k)); });
   }
-  /* Zoom de la loupe (30/12/2026, Jérémie : « faudrait pouvoir zoomer encore plus facilement ») : − et + dans la loupe,
+  /* Zoom de la loupe (30/12/2026 : « faudrait pouvoir zoomer encore plus facilement ») : − et + dans la loupe,
      ou deux doigts dessus. Agrandie, elle suit le trait choisi quand les deux n'y tiennent plus. */
   let LZ = 1; const LZMAX = 6;
   function zoomLoupe(n) { LZ = Math.max(1, Math.min(LZMAX, n)); if (LZ < 1.08) LZ = 1; WIN = null; loupe(); const o = document.querySelector('.vg-lz'); if (o) { o.children[0].disabled = LZ <= 1; o.children[1].disabled = LZ >= LZMAX; } }
@@ -88,7 +88,7 @@
     const im = document.querySelector('#ctrwrap img'), w = lp.clientWidth, h = lp.clientHeight;
     const asp = im && im.naturalWidth ? im.naturalWidth / im.naturalHeight : 0.716;
     const ecart = Math.abs(L[ib] - L[ic]), mil = (L[ib] + L[ic]) / 2, borne = (z, x) => Math.max(0, Math.min(100 - z, x));
-    // Zoom maximal (18/12/2026, Jérémie sur le bas d'une e-Card : « c'est même pas zoomé ») : la photo agrandie doit toujours
+    // Zoom maximal (18/12/2026, le bas d'une e-Card : « c'est même pas zoomé ») : la photo agrandie doit toujours
     // remplir la loupe. Si la bordure est trop large pour y faire tenir les deux traits, la loupe suit le trait choisi.
     // Zoom minimal : pas plus de 3 fois la taille réelle de la photo, au-delà on ne voit que du flou (« on voit rien »)
     const nat = im && im.naturalWidth ? (v ? im.naturalWidth : im.naturalHeight) : 0, zNet = nat ? (v ? w : h) * 100 / (nat * 3) : 6;
@@ -144,7 +144,7 @@
       <div class="face vg-cotes" role="group" aria-label="${F('Côté de la carte')}">${SIDES.map(([k, l]) => `<button type="button" data-vc="cote" data-v="${k}" aria-pressed="${sd === k}">${F(l)}</button>`).join('')}</div>
       <div class="vg-pas">${fleche(-1)}<button class="btn soft vc-undo2" data-rd="undo" data-k="m" aria-label="${motDefaire()}" title="${motDefaire()}">↶</button>${fleche(1)}</div></div>`;
   }
-  /* Zone montrée dans la loupe : claire sur la petite carte, le reste un peu assombri (30/12/2026, Jérémie : « gros cadre blanc, pas
+  /* Zone montrée dans la loupe : claire sur la petite carte, le reste un peu assombri (30/12/2026 : « gros cadre blanc, pas
      très beau »). Le doigt sur la petite carte y amène la loupe, tout autour ; les traits se règlent dans la loupe, en grand. */
   function zone(sd, v, x0, z, long, le) {
     const o = document.querySelector('.vg-zone'); if (!o) return;
@@ -181,7 +181,7 @@
   }
 
   /* ---------- Écran 1 : vérifier une face ---------- */
-  /* Carte encore en lecture (29/12/2026, Jérémie) : les traits se règlent déjà, mais on ne valide et on ne copie qu'une fois la carte
+  /* Carte encore en lecture (29/12/2026) : les traits se règlent déjà, mais on ne valide et on ne copie qu'une fois la carte
      connue, car une e-Card ou une carte sans bordure ne se mesure pas pareil. 12 s au plus : jamais bloqué par une lecture trop longue. */
   let lecture = { img: '', t: 0, r: 0 };
   function attendCarte() {
@@ -201,7 +201,7 @@
     const tog = !deux ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}">${FACES.filter(f => imgOf(f)).map(f => `<button data-act="ctrside" data-v="${f}" aria-pressed="${CTR.side === f}">${F(f === 'recto' ? 'Avant' : 'Arrière')}${okF(f) && f !== CTR.side ? ' ✓' : ''}</button>`).join('')}</div>`;
     const lit = !rt && attendCarte(), li = CTR.lien;
     const ok = rt ? (res && !res.bad ? `<button class="btn primary" data-vc="garder">${motGarder()}</button>` : '') : li ? (res && !res.bad ? `<button class="btn primary" data-vc="envoyer">${F(li.mien ? 'Mettre à jour mon lien' : 'Envoyer mon avis')}</button>` : '') : lit ? `<button class="btn primary" disabled>${F('Lecture de la carte…')}</button>` : res && !res.bad ? `<button class="btn primary" data-act="ctrok">${F(autre === 'recto' ? 'C’est bon, à l’avant' : autre ? 'C’est bon, à l’arrière' : 'C’est bon, voir le résultat')}</button>` : '';
-    // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026, Jérémie : « t'avais pas dit
+    // Carte reconnue : son type (e-Card, sans bordure…) vient d'elle, on ne le demande plus (17/12/2026 : « t'avais pas dit
     // qu'on les détectait ? ») ; le lien reste quand la carte n'est pas reconnue, ou pour dire qu'elle est mesurée en e-Card.
     const inconnue = CTR.scan && !rt && !lit && !CTR.key && window.CallItScanner && CallItScanner.choisirCarte;
     const vcI = `<button class="vc-i" data-vc="regle" aria-label="${F('Comment cette carte est mesurée')}">${icon('info', 18)}</button>`;
@@ -214,7 +214,7 @@
     </div>${tabs('')}`;
   }
 
-  /* Le petit « i » (Jérémie, 30/12/2026) : seulement sur les cartes qui ont une règle de mesure à elles, avec sa propre photo.
+  /* Le petit « i » (30/12/2026) : seulement sur les cartes qui ont une règle de mesure à elles, avec sa propre photo.
      Le cadre est plein là où il est imprimé, en pointillé là où il est déduit. */
   const regleDe = () => CTR.side !== 'recto' ? '' : CTR.type === 'ecard' ? 'ecard' : (window.CallItOr && CallItOr.famille()) || '';
   function regle() {
@@ -223,7 +223,7 @@
     const pourquoi = f === 'ecard' ? F('Sur ces cartes, le cadre est décalé exprès : on compare le haut à la droite et la gauche au bas, comme les sociétés de gradation.')
       : f === 'or' ? F('Sur les cartes dorées, la bordure est de l’or sur de l’or.') : f === 'VMAX' ? F('Sur les VMAX, la bordure s’efface vers le haut.') : f === 'V' || f === 'VSTAR' ? F('Sur les {0}, le logo et les reflets cachent une partie de la bordure.', f) : F('Sur les {0}, le Pokémon et les effets débordent sur la bordure.', f);
     d.className = 'sheet vc-regle-s';
-    /* Le haut, en gros plan (Jérémie, 30/12/2026 : « c'est quoi les indications qui permettent de regarder la ligne du haut ») : le même
+    /* Le haut, en gros plan (30/12/2026 : « c'est quoi les indications qui permettent de regarder la ligne du haut ») : le même
        symbole sur la carte officielle et sur sa photo, avec sa distance au bord. Vraies mesures, rien n'est dessiné à la main. */
     const R = f !== 'ecard' && CallItOr.repere();
     if (R) {
@@ -239,7 +239,7 @@
   }
 
   /* ---------- Écran 2 : ton centrage ---------- */
-  /* Étiquette de boîtier (Jérémie, 04/12/2026 : le bloc recto/verso + notes était « très plat ») : en haut le nom de la
+  /* Étiquette de boîtier (04/12/2026 : le bloc recto/verso + notes était « très plat ») : en haut le nom de la
      carte et la note PSA au mieux en grand, puis recto et verso en grand, puis BGS, CGC et la cote. Prend la place de
      l'image du résultat quand elle n'a pas pu se faire (imageResultat). */
   function dalle(sansModif) {
@@ -315,13 +315,13 @@
     let grader = '', sansEtat = false;
     try {
       const A = cf && typeof agCalc === 'function' ? agCalc() : null;
-      // Le centrage seul ne dit pas s'il faut grader (17/12/2026, Jérémie : « avec la pliure ça n'aurait pas de sens ») :
+      // Le centrage seul ne dit pas s'il faut grader (17/12/2026 : « avec la pliure ça n'aurait pas de sens ») :
       // tant que les défauts n'ont pas été regardés, on propose l'analyse, pas un verdict. Le jury des Graders est juste dessous.
       if (A && !A.vide && !A.N) { sansEtat = true; grader = `<div class="panel stack vc-grader" style="gap:6px"><b>${F('À grader ?')}</b><div class="sub">${F('Le centrage seul ne le dit pas. Regarde d’abord ses défauts : un pli change tout.')}</div><div class="vc-l" style="margin-top:8px">${ana.replace('class="btn"', 'class="btn primary"')}<span class="small">${F(ok || membre() ? 'Coins, bords, surface et note, puis une page à partager.' : 'Coins, bords, surface et note · compte gratuit.')}</span></div></div>`; }
       else if (A && !A.vide) grader = `<div class="ag-verdict ${A.cls} mc-verdict vc-grader"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(A.verdict)}</b><div class="ag-why">${A.why}</div><a class="btn small" href="#/a-grader" style="align-self:flex-start;margin-top:8px">${F('Voir le détail')}</a></div>`;
     } catch (e) {}
     const us = blocUsure(ana.replace('class="btn"', 'class="btn primary"')); if (us) { grader = us; sansEtat = true; }
-    // Recto seul : le verso se propose ici (20/12/2026, Jérémie : « il m'a pas proposé de mettre le verso après le recto »).
+    // Recto seul : le verso se propose ici (20/12/2026 : « il m'a pas proposé de mettre le verso après le recto »).
     // La photo se prend sur place (scanner-carte.js, data-scverso) puis ses traits s'affichent.
     const verso = sc && imgOf('recto') && !imgOf('verso') ? `<div class="vc-l"><label class="btn">${F('Ajouter l’arrière')}<input type="file" accept="image/*" class="sr" data-scverso="1"></label><span class="small">${F('Pour mesurer aussi son centrage.')}</span></div>` : '';
     return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Ton centrage')}</h1></div>
@@ -337,7 +337,7 @@
   }
 
   /* ---------- Centrage d'un lien partagé (30/12/2026) ---------- */
-  /* « Non, je l'ajuste » sur la page d'un lien (Jérémie : « pourquoi tu reprends pas l'écran de l'appli ») : ce même écran, avec la
+  /* « Non, je l'ajuste » sur la page d'un lien (« pourquoi tu reprends pas l'écran de l'appli ») : ce même écran, avec la
      photo et les traits du lien. « Envoyer » rapporte les traits à la page, qui les ajoute aux avis (lien-avis.js, retourAppli) :
      rien n'est rangé dans l'appli du visiteur. */
   let lienLu = '';
@@ -360,7 +360,7 @@
     try { sessionStorage.setItem('callit.centrageLien', JSON.stringify({ code, face: CTR.side, l })); } catch (e) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
     location.href = page;
   }
-  /* Le propriétaire (30/12/2026, Jérémie : « pq y a encore écrit partager mon centrage ? ») : son lien est déjà partagé, un seul bouton
+  /* Le propriétaire (30/12/2026 : « pq y a encore écrit partager mon centrage ? ») : son lien est déjà partagé, un seul bouton
      y met ses nouveaux traits. La photo du lien ne change pas, les avis des visiteurs gardent donc leur place. */
   async function lienMaj(b) {
     const { M, page, mien: l } = CTR.lien, d = { recto: null, verso: null, seul: true, marge: true }, r = {};
@@ -459,7 +459,7 @@
      proche (bleu ou vert) et le déplace agrandi, donc bien plus finement que sur la petite photo. */
   // Au doigt, comme sur la photo (30/11) : défiler la page ne bouge jamais un trait. Côté gauche/droite, le doigt doit partir
   // sur le côté ; côté haut/bas, il doit rester posé un instant (CTR_HOLD) avant de glisser. Sinon la page défile.
-  // 25/12/2026 (Jérémie : « je peux pas bouger au doigt la barre ») : posé sur un trait (à LD_PRISE pixels près), le doigt le prend
+  // 25/12/2026 (« je peux pas bouger au doigt la barre ») : posé sur un trait (à LD_PRISE pixels près), le doigt le prend
   // tout de suite, dans tous les sens. Ailleurs dans la loupe, la page défile toujours.
   const LD_PRISE = 20;
   let LD = null, LP = null; const doigts = new Map(); // LP : deux doigts sur la loupe
@@ -509,7 +509,7 @@
     if (a === 'garder') { garder(b); return; }
     if (a === 'regle') { regle(); return; }
     if (a === 'envoyer') { b.disabled = true; if (CTR.lien.mien) lienMaj(b); else lienEnvoie(); return; }
-    /* 29/12/2026 (Jérémie : beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le
+    /* 29/12/2026 (beaucoup partagent une capture d'écran, « juste un bouton copier et puis ça verrouille tout de suite le
        centrage ») : l'image ou le lien se copie avec les traits du moment, sans quitter l'écran. */
     if (a === 'copier' || a === 'lien') { const avant = new Set(CTR.okd), verif = !!app.querySelector('.vg'); if (verif) CTR.okd.add(CTR.img);
       const rr = agFace('recto'), rv = agFace('verso'); if (verif && typeof ctrGarde === 'function') ctrGarde();

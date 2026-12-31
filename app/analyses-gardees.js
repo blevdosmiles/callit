@@ -39,7 +39,7 @@ function ctrGarde() {
   saveCol();
   ctrNoteGarde();
   const face = k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k]; return f && f.img && f.L && CTR.okd.has(f.img) ? { img: f.img, L: f.L.slice() } : null; };
-  // L'analyse complète de chaque face part aussi avec l'exemplaire (17/12/2026 : Jérémie l'a perdue en revenant en arrière),
+  // L'analyse complète de chaque face part aussi avec l'exemplaire (17/12/2026 : elle se perdait en revenant en arrière),
   // pour la revoir et la partager depuis sa collection (« Voir l'analyse »). Seulement une vraie réponse, telle quelle.
   const lue = k => { const f = face(k), r = f && (CTR.iaAll || {})[f.img]; if (!r || !r.j || r.err || r.j.visible === false) return null; const { img, ...reste } = r; return reste; };
   const ia = { recto: lue('recto'), verso: lue('verso') };
@@ -67,7 +67,7 @@ function ctrRestaure(rec, key, id, voir) {
   if (ia) { ctrNoteGarde(); CTR.mode = 'analyser'; location.hash = '#/analyse' + q; return; }
   location.hash = '#/centrage' + q;
 }
-/* Sauvegarder son analyse (31/12/2026, Jérémie : « donner la possibilité aux gens de la sauvegarder, et que pour ça ils doivent
+/* Sauvegarder son analyse (31/12/2026 : « donner la possibilité aux gens de la sauvegarder, et que pour ça ils doivent
    créer un compte ») : photos, traits, lecture et corrections partent dans le compte (cloudflare/comptes.js), sans lien public, et
    se rouvrent telles quelles depuis « Mes analyses », sur n'importe quel appareil. Sans compte : l'analyse attend sur l'appareil
    (base « callit-centrages », clés « _sauve: ») et part toute seule dès que la personne est connectée. */
@@ -84,7 +84,7 @@ const sauveSig = rec => ctrCleImg(JSON.stringify([rec.key, rec.lang, rec.first, 
 // La même analyse complétée (verso, correction) remplace sa sauvegarde ; d'autres photos en font une nouvelle
 const sauveSid = rec => { const p = sauvePhotos(rec), s = CTR.sauve; return s && s.p.some((x, i) => x && x === p[i]) ? s.sid : p.filter(Boolean).join('-').slice(0, 80); };
 const sauveFaite = () => { const rec = CTR.sauve && sauveRec(); return !!rec && CTR.sauve.sig === sauveSig(rec); };
-// Centrage sans analyse de l'état (31/12/2026, Jérémie : « il faut aussi que les gens puissent garder leur centrage ») : dit et rangé comme tel
+// Centrage sans analyse de l'état (31/12/2026 : « il faut aussi que les gens puissent garder leur centrage ») : dit et rangé comme tel
 const recSeul = rec => !!rec && !(rec.ia && (rec.ia.recto || rec.ia.verso));
 const sauveDit = seul => F(seul ? 'Centrage sauvegardé dans « Mes analyses »' : 'Analyse sauvegardée dans « Mes analyses »');
 function sauveBtn(cl = '') { // cl : ' small' à côté de petits boutons

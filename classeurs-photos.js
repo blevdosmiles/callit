@@ -1,4 +1,4 @@
-/* CallIt! · Photos de la couverture d'un classeur (23/12/2026, demande de Jérémie : « donner plus de liberté », « retailler
+/* CallIt! · Photos de la couverture d'un classeur (demande du 23/12/2026 : « donner plus de liberté », « retailler
    la photo », « en mettre plusieurs côte à côte »).
    Une photo = { src (JPEG, 720 px au plus), iw, ih (sa taille), x, y, w, h (sa place, en parts de la couverture),
    cx, cy, cw, ch (la partie gardée, en parts de la photo) }. La couverture fait 4 de large pour 5 de haut.

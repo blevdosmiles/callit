@@ -6,7 +6,7 @@
    Pas de lien Google Play sur l'écran : il ne marche qu'une fois l'adresse ajoutée à la liste du test, sinon Play affiche une erreur
    et le testeur croit que son inscription a raté (29/11). Le lien part par e-mail, avec l'ajout.
    L'inscription est gardée sur l'appareil : en revenant sur la page, on voit « Tu es inscrit » et non un formulaire vide. */
-// Pays (29/11, Jérémie veut savoir d'où viennent les testeurs) : depuis le 01/12, plus de question, on envoie le pays déjà
+// Pays (29/11 : savoir d'où viennent les testeurs) : depuis le 01/12, plus de question, on envoie le pays déjà
 // choisi dans l'appli (Réglages), un champ de moins à remplir.
 // iPhone : lien public du test TestFlight (groupe « Testeurs CallIt », ouvert à tous), le même dans cloudflare/invitations.js.
 // Vide (test fermé ou version expirée) : l'écran repasse à la liste d'attente avec l'adresse.
@@ -15,7 +15,7 @@ const TESTEUR_LIEN = 'https://callitcards.com/testeur';
 let testerOs = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android', testerBusy = false;
 // Fonctions (et non const) : l'accueil peut s'afficher avant que cette partie du fichier soit lue
 function testerDoneFor(os) { return (load('testeurInscrit', {}) || {})[os] || ''; }
-// Le bandeau vert en haut de l'accueil (30/12/2026, Jérémie : une simple ligne « donne pas trop envie » ; sa phrase, sur deux lignes au téléphone) : pas dans l'appli téléphone (déjà installée), ni une fois inscrit sur cet appareil
+// Le bandeau vert en haut de l'accueil (30/12/2026 : une simple ligne « donne pas trop envie » ; une phrase, sur deux lignes au téléphone) : pas dans l'appli téléphone (déjà installée), ni une fois inscrit sur cet appareil
 function testerLigne() {
   if (window.CallItNatif || Object.values(load('testeurInscrit', {}) || {}).some(Boolean)) return '';
   return `<a class="tst-acc" href="#/testeur"><img class="nb" src="${surSite('accueil/neb-testeur.webp')}" alt="" decoding="async"><b>${tr('Fais partie des premiers testeurs et rejoins-nous !')}</b><i>${tr('Tester l’appli')}</i><img src="${surSite('accueil/testeur-' + (UI === 'fr' ? 'fr' : 'en') + '.webp')}" class="ph" width="260" height="320" alt="" decoding="async"></a>`;
@@ -25,7 +25,7 @@ function viewTester() {
   const ios = testerOs === 'ios', mail = (typeof me !== 'undefined' && me && me.email) || '';
   const doneMail = testerDoneFor(testerOs), done = !!doneMail, tf = ios && TESTFLIGHT_LIEN;
   // Les 3 étapes, pour savoir tout de suite ce qui va se passer (01/12 : « plus simple »)
-  // iPhone sans TestFlight (01/12, Jérémie) : on dit clairement qu'on s'inscrit sur une liste d'attente (lignes « ios » de la table testeurs)
+  // iPhone sans TestFlight (01/12) : on dit clairement qu'on s'inscrit sur une liste d'attente (lignes « ios » de la table testeurs)
   const steps = ios ? (tf ? ['Installe TestFlight, l’appli gratuite d’Apple.', 'Touche « Rejoindre le test iPhone ».', 'Installe CallIt! depuis TestFlight.']
     : ['Tu t’inscris sur la liste d’attente iPhone.', 'Dès que le test est ouvert, tu reçois un e-mail.', 'Tu installes CallIt! avec TestFlight, l’appli gratuite d’Apple.'])
     : ['Tu laisses ton adresse Gmail.', 'Sous 48 h, tu reçois un e-mail avec le lien.', 'Tu installes CallIt! depuis le Play Store.'];
@@ -74,7 +74,7 @@ async function inscrireTesteur(email, os, lever) {
     if (error && error.code !== '23505') throw error; // 23505 : déjà inscrit, c'est bon aussi
     const m = load('testeurInscrit', {}) || {}; m[os] = email; save('testeurInscrit', m);
     if (!lever) render(); // depuis le compte : la case disparaît, la confirmation le dit
-    if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient Jérémie sur son téléphone
+    if (!error) fetch(SHARE_API + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); // prévient l'équipe sur son téléphone
   } catch (er) { if (lever) throw er; toast(tr('Inscription au test impossible pour le moment. Réessaie depuis « Devenir testeur ».')); }
 }
 function testerOsAppareil() { return /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android'; }

@@ -9,7 +9,7 @@ const ICONS = {
   frame: '<path d="M9 4.5l3-2.5 3 2.5"/><rect x="4.5" y="4.5" width="15" height="17.5" rx="1.5"/><rect x="8" y="8" width="8" height="10.5" rx="1"/>',
   home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
-  // Ma collection : un classeur fermé avec ses anneaux (29/11/2026, choix D de Jérémie ; l'ancien rappelait « copier »)
+  // Ma collection : un classeur fermé avec ses anneaux (29/11/2026, choix D ; l'ancien rappelait « copier »)
   coll: '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M8.5 2.5v19"/><path d="M4.5 7h2M4.5 12h2M4.5 17h2" stroke-width="1.6"/><rect x="11.3" y="7" width="5.4" height="7.5" rx=".8"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   chart: '<path d="M3 19l6-6 4 3 8-9"/>',
@@ -30,7 +30,7 @@ function logo(size = 24) {
   return `<span class="logo" style="font-size:${size}px"><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
 }
 function tabs(cur) {
-  // Barre du bas (05/12/2026, parcours repensé), sans « Profil » depuis le 26/12/2026 (accord de Jérémie) : il est en haut de l'accueil et dans
+  // Barre du bas (05/12/2026, parcours repensé), sans « Profil » depuis le 26/12/2026 : il est en haut de l'accueil et dans
   // le menu ☰ ; sur ordinateur, un rond à côté du ☰. Les Réglages s'ouvrent depuis la roue de Mon profil.
   if (cur === 'reglages' || cur === 'salles/u' || cur === 'moi') cur = 'salles/moi';
   // « Accueil » n'est allumé que sur l'accueil (17/12/2026, critique) : il le restait sur la fiche, le Scanner, les Sorties…
@@ -43,7 +43,7 @@ const champBarre = () => { const t = tr(PKM ? 'Chercher une carte ou un scellé'
 // Écrans sans barre du bas sur téléphone (Importer, Messages…) : sur ordinateur, la barre du haut reste là comme partout (24/12/2026)
 const barreOrdi = () => `<div class="barre-ordi">${tabs('')}</div>`;
 // Page « introuvable » (06/12/2026, impasses) : jamais un message seul, toujours un bouton pour repartir
-// Petit dessin à nous pour « on ne trouve pas / ça n'a pas marché » (13/12/2026, Jérémie : « un petit meme », puis « sur les cartes aussi,
+// Petit dessin à nous pour « on ne trouve pas / ça n'a pas marché » (13/12/2026 : « un petit meme », puis « sur les cartes aussi,
 // pour tout où on ne trouve pas ») : une carte KO qui agite le drapeau blanc. Tracé ici, aucune image reprise.
 const oupsSvg = () => `<svg class="oups-svg" viewBox="0 0 72 72" overflow="visible" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
     
@@ -63,7 +63,7 @@ function vrCartes(graine) {
   const pool = vrCartes.memo.pool;
   return pool.length >= 3 ? [0, 1, 2].map(k => pool[(j * 7 + k * 19) % pool.length]) : [];
 }
-// « Vérifier une annonce » (29/12/2026, Jérémie : « les contours semblent hasardeux ») : les traits verts étaient dessinés à 6,5 % et 5 % du
+// « Vérifier une annonce » (29/12/2026 : « les contours semblent hasardeux ») : les traits verts étaient dessinés à 6,5 % et 5 % du
 // bord, environ deux fois plus loin que la bordure d'une vraie carte, sur une carte qui changeait chaque jour (souvent sans bordure du tout).
 // La scène montre maintenant, pour chaque jeu, une carte connue à bordure nette, toujours la même, et ses traits sont posés là où finit sa
 // bordure, mesurée sur son image officielle (dans les 6 langues pour Pokémon). Par carte : sa clé, largeur / hauteur de l'image, puis en %
@@ -90,7 +90,7 @@ function vxTraits(t, w) {
   const un = (cls, v, k) => `<i class="${k % 4 < 2 ? 'v' : 'h'} ${cls}" style="${k % 4 < 2 ? 'left' : 'top'}:${v}%"></i>`;
   return `<span class="vx-traits-c"${w ? ` style="--vxw:${w}px"` : ''}>${t.map((v, k) => un(k < 4 ? 'o' : 'c', v, k)).join('')}</span>`;
 }
-// Petite scène animée « comment ça se fait » (13/12/2026, Jérémie : « des petites vidéos explicatives sur comment ça se fait »).
+// Petite scène animée « comment ça se fait » (13/12/2026 : « des petites vidéos explicatives sur comment ça se fait »).
 // Trois temps qui tournent en boucle, avec une légende par temps ; tout en CSS, avec une vraie carte du jeu choisi.
 function vrDemo(kind, c) {
   const cadre = kind === 'annonce' ? vxCadre(c) : null; if (cadre) c = cadre.c;
@@ -142,10 +142,10 @@ function tile(c, opts = {}) {
 function langChips(c) {
   const ex = excluded(), ok = c.langs.filter(l => !ex.has(l));
   // Recherche allégée (11/12/2026) : plus de langues barrées, seulement celles que l'utilisateur garde
-  // Drapeaux plutôt que les codes de langue (Jérémie, 11/12/2026) ; le code reste là où il n'y a pas de drapeau
+  // Drapeaux plutôt que les codes de langue (11/12/2026) ; le code reste là où il n'y a pas de drapeau
   return `<span class="langs">${(ok.length ? ok : c.langs).map(l => langFlag(l) ? `<span class="lg fl ${ex.has(l) ? 'off' : ''}" title="${esc(tr(LANG[l].name))}" aria-label="${esc(tr(LANG[l].name))}">${langFlag(l)}</span>` : `<span class="lg ${ex.has(l) ? 'off' : ''}" title="${esc(tr(LANG[l].name))}">${LANG[l].short}</span>`).join('')}</span>`;
 }
-// Fiche carte, onglet Infos : toucher une langue montre le nom du set et l'image dans cette langue (demande de Jérémie, 05/12/2026).
+// Fiche carte, onglet Infos : toucher une langue montre le nom du set et l'image dans cette langue (demande du 05/12/2026).
 // Le set garde son nom anglais quand il n'est jamais sorti dans cette langue (ex. Southern Islands, Legendary Collection).
 function ficheLangChips(c, sel) {
   const ex = excluded();
@@ -177,7 +177,7 @@ function guideLinks(list) {
 }
 const fdate = s => `<time>${esc(fmtDate(s))}</time>`;
 function fmtDate(s) { if (!s) return '—'; const d = new Date(s.slice(0, 10) + 'T12:00:00'); return isNaN(d) ? s : d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }); }
-/* Un bouton ne s'agrandit et ne rétrécit jamais (règle de Jérémie, 24/12/2026). Bouton à deux états : ses deux textes sont l'un sur l'autre,
+/* Un bouton ne s'agrandit et ne rétrécit jamais (règle du 24/12/2026). Bouton à deux états : ses deux textes sont l'un sur l'autre,
    l'absent invisible ; il a la place du plus long et la garde, dans les 5 langues. */
 const bi = (etat, non, oui) => `<span class="bi"><span${etat ? ' class="bi-x" aria-hidden="true"' : ''}>${non}</span><span${etat ? '' : ' class="bi-x" aria-hidden="true"'}>${oui}</span></span>`;
 // « Voir plus (258 restants) » : la place du plus grand nombre, celui du départ

@@ -1,4 +1,4 @@
-/* CallIt! · Une photo par page de classeur (26/12/2026, idée et maquette validées par Jérémie).
+/* CallIt! · Une photo par page de classeur (26/12/2026, idée et maquette validées).
    Prise (contour de la page, alerte de reflet), page lue (chaque carte a sa marque : validée, à confirmer, pas trouvée), puis les
    questions, tout de suite ou à la fin. Les pages s'enchaînent pendant que les précédentes se lisent. La session et les cartes sont
    celles du scan d'album (scan-continu.js, SS.cl.pages) ; les photos restent dans le téléphone (base « callit-pages ») et sont

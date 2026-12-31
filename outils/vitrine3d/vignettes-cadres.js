@@ -1,5 +1,5 @@
 /* Refait vitrine/3d/vignettes/cadre-*.webp : tous les cadres sur le même mur neutre, à la même échelle, sans néon.
-   (28/12/2026, Jérémie : « le fait que les cadres soient posés sur des fonds différents ça prête à confusion »)
+   (28/12/2026 : « le fait que les cadres soient posés sur des fonds différents ça prête à confusion »)
    Servir le dépôt sur http://localhost:8800, puis : node outils/vitrine3d/vignettes-cadres.js <image d'une carte> [dossier de sortie] */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const L = 70, H = 86, MUR = { uni: 1, teinte: '#b9b4ab', expo: 1.9 };

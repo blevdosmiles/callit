@@ -1,4 +1,4 @@
-/* CallIt! · Cartes qui se suivent (15/12/2026, fil « Afficher les cartes qui se raccordent », « yes ok pour tout » de Jérémie).
+/* CallIt! · Cartes qui se suivent (15/12/2026, fil « Afficher les cartes qui se raccordent »).
    Cartes officielles dont les illustrations se raccordent quand on les pose côte à côte, ou racontent une histoire :
    data/ensembles.json (outils/ensembles.py, d'après Bulbapedia « Combined illustration » et « Narrative illustration »),
    chaque groupe avec ses lignes dans l'ordre de la page (ex. starters de 151 en 3×3).

@@ -1,4 +1,4 @@
-/* CallIt! · Arrivée vers Ma collection (14/12/2026, demande de Jérémie : « il faut guider un nouvel utilisateur vers sa collection, effet waouh »).
+/* CallIt! · Arrivée vers Ma collection (demande du 14/12/2026 : « il faut guider un nouvel utilisateur vers sa collection, effet waouh »).
    Maquettes validées : apercus/arrivee-collection/.
    1. Ma collection vide : « Tu les as peut-être » (un toucher sur + ajoute la carte) et « Ajoute un set d'un coup ».
    2. Rappel de l'import dans Ma collection (Transférer, Plus tard = 3 jours, × = plus jamais), pour qui l'avait demandé à la première ouverture.
@@ -99,7 +99,7 @@
   function fermerHits() { const d = document.querySelector('.arr-hits'); if (!d) return; d.classList.remove('arr-on'); document.documentElement.classList.remove('arr-bloque'); setTimeout(() => d.remove(), 380); }
 
 
-  /* ---------- 4. Façon de collectionner (15/12/2026, idée de Jérémie : « est-ce qu'il fait des mastersets etc. ») ----------
+  /* ---------- 4. Façon de collectionner (idée du 15/12/2026 : « est-ce qu'il fait des mastersets etc. ») ----------
      Maquette validée : apercus/arrivee-collection/facon-de-collectionner/. À la première ouverture de Ma collection, une fenêtre
      « Tu collectionnes comment ? » (plusieurs choix, « Plus tard » = 3 jours). Mastersets ou sets complets : « Quels sets ? »
      (15 derniers sets + recherche, plusieurs choix) puis un bloc « Mes mastersets » dans Ma collection. Un Pokémon : ses préférés,

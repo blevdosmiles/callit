@@ -7,7 +7,7 @@ function coeurPop(k) {
     if (x.dataset.key !== k) return; x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop');
     setTimeout(() => x.classList.remove('pop'), 450); }); }, 0);
 }
-// Mes jeux (Réglages) : seuls les jeux choisis se voient ; « Ajouter un jeu » ouvre les autres sur place (Jérémie, 29/12/2026 : neuf boutons
+// Mes jeux (Réglages) : seuls les jeux choisis se voient ; « Ajouter un jeu » ouvre les autres sur place (29/12/2026 : neuf boutons
 // sur quatre rangées pour qui ne joue qu'à un jeu). Un jeu retiré rejoint les autres, que l'on voit alors s'ouvrir.
 // Même jour, plus tard (« dommage que ça prenne autant de lignes avant d'avoir cliqué sur ajouter un jeu ») : « Ajouter un jeu » monte à
 // droite du titre et les jeux choisis perdent leur coche (le fond sombre dit déjà qu'ils sont choisis) : trois jeux tiennent sur une ligne.
@@ -61,7 +61,7 @@ function homeTop() {
   return `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px"><a class="iconbtn" href="#/salles/moi" aria-label="Mon profil">${icon('user')}</a></div></div>
   <div class="pad" style="padding-top:10px">${homeRow()}${testerLigne()}${window.CallItPortes && !SPORT_ON ? CallItPortes.haut() : ''}${window.CallItDepart ? CallItDepart.bloc({ accueil: true }) : ''}${window.CallItSalles && CallItSalles.accueil ? CallItSalles.accueil() : ''}${installLink()}</div></div>`;
 }
-/* « Scanne ta carte » sur l'accueil (30/11/2026, demande de Jérémie) : un grand bouton sur la nébuleuse de l'Analyse,
+/* « Scanne ta carte » sur l'accueil (demande du 30/11/2026) : un grand bouton sur la nébuleuse de l'Analyse,
    avec la carte du jour dans un viseur. La carte du jour : la même pour tout le monde, elle change à minuit ; jamais une carte
    du Top 5. Pokémon : seulement des Pokémon célèbres (pas de Dresseur ni d'Énergie : ils n'ont pas de n° de Pokédex).
    La nébuleuse et la fenêtre de la première visite sont dans accueil-scan.js. */
@@ -127,11 +127,11 @@ document.addEventListener('click', e => {
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
   else if (a === 'mjplus') { mjOuvert = !mjOuvert; const r = document.getElementById('mj-autres'); el.setAttribute('aria-expanded', mjOuvert); if (r) { r.classList.toggle('ouvert', mjOuvert); r.inert = !mjOuvert; } }
 });
-/* Bas de l'accueil Galerie (26/12/2026, Jérémie : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
+/* Bas de l'accueil Galerie (26/12/2026 : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
    largeur par rangée, les blocs larges d'un bord à l'autre. Titres dans les blocs, plus de colonne étroite à gauche. */
 function viewGalerieHome() {
   const arts = topArtists(); const a = arts[weekNo() % arts.length] || null;
-  // Autres jeux : les sets récents. En Pokémon, « Explorer par » est retiré (28/12/2026, Jérémie : « hors sujet »).
+  // Autres jeux : les sets récents. En Pokémon, « Explorer par » est retiré (28/12/2026 : « hors sujet »).
   const explore = !PKM && a ? [['Illustrateurs', '#/illustrateurs']] : [];
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
   const vt = vitrine(), top = homeTop(), bouge = bougeBlock();
@@ -148,7 +148,7 @@ function viewGalerieHome() {
   <div class="pad hb">${debut}${larges}${moities.join('')}</div>
   ${tabs('')}`;
 }
-/* Accueil chargé par vagues, du haut vers le bas (30/12/2026, demande de Jérémie : « d'abord les premiers blocs qui s'affichent, puis les
+/* Accueil chargé par vagues, du haut vers le bas (demande du 30/12/2026 : « d'abord les premiers blocs qui s'affichent, puis les
    deuxièmes et troisièmes »). À l'ouverture sans copie gardée, les 47 images de la page partaient d'un coup et se partageaient le réseau.
    Maintenant : ce qui est à l'écran, puis l'écran suivant, puis le bas. Descendre dans la page passe devant. VAG : null une fois fini. */
 let VAG = null;

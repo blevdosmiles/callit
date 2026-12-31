@@ -1,4 +1,4 @@
--- CallIt! · Analyse complète offerte à ceux qui publient dans le Social (Jérémie, 05/12/2026 : « autant offrir des analyses
+-- CallIt! · Analyse complète offerte à ceux qui publient dans le Social (05/12/2026 : « autant offrir des analyses
 -- au début […] pour ceux qui publient sur le social, ça nous permet de faire venir des gens »).
 -- Même ticket que credits_analyse (le relais IA ne change pas), mais rien n'est retiré du solde du membre.
 -- Garde-fous : il faut un profil Social (sl_profils), 3 analyses offertes par jour et par membre, et le plafond global du

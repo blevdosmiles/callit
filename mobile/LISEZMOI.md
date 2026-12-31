@@ -34,7 +34,7 @@ Sur un ordinateur (Android Studio / Xcode installés) :
 
 Icônes et écran de démarrage : `node outils/images-natives.js && npm run icones`.
 
-## Ce qui demandera des comptes (au nom de Jérémie)
+## Ce qui demandera des comptes (au nom de l'éditeur)
 | Étape | Compte | Coût |
 |---|---|---|
 | Installer l'APK de test sur un Android | aucun | 0 € |

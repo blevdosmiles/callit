@@ -1,5 +1,5 @@
 'use strict';
-/* Indices de prix : courbe de l'indice et petit graphique par carte (12/12/2026, demande de Jérémie).
+/* Indices de prix : courbe de l'indice et petit graphique par carte (demande du 12/12/2026).
    Les deux viennent des relevés du matin (historique/NN.json, les mêmes que la courbe d'une fiche carte).
    Indice d'un jour = la somme des cotes relevées ce matin-là pour ses cartes. Une carte pas relevée un matin garde
    sa dernière cote connue (ou la première, avant son premier relevé) : un trou dans le relevé ne fait pas une chute.
@@ -82,7 +82,7 @@
     return t0;
   }
 
-  // Changement de période (12/12/2026, demande de Jérémie) : l'ancienne courbe se transforme en la nouvelle,
+  // Changement de période (demande du 12/12/2026) : l'ancienne courbe se transforme en la nouvelle,
   // et sa couleur passe de l'une à l'autre (rouge ↔ vert). Les deux courbes sont ramenées à 61 points pour le passage.
   const N = 60;
   function echantillons(P) {
@@ -121,7 +121,7 @@
       const rg = Math.max(mx - mn, (mx + mn) / 2 * 0.06), base = (mx + mn) / 2 - rg / 2;
       const a = sr[0][0], b = sr[sr.length - 1][0];
       const P = sr.map(([t, v]) => [(t - a) / (b - a || 1) * W, flat ? H * 0.55 : 4 + (1 - (v - base) / rg) * (H - 10)]);
-      // Un petit point à chaque relevé où la cote a changé (13/12/2026, demande de Jérémie) ; le gros point = aujourd'hui
+      // Un petit point à chaque relevé où la cote a changé (demande du 13/12/2026) ; le gros point = aujourd'hui
       const ch = vs[vs.length - 1] / vs[0] - 1, col = couleur(ch), d = lisse(P), g = 'ixs' + el.dataset.i, z = P[P.length - 1];
       el.innerHTML = `<svg viewBox="-3 -3 ${W + 6} ${H + 6}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
         <line x1="0" x2="${W}" y1="${P[0][1].toFixed(2)}" y2="${P[0][1].toFixed(2)}" class="ix-dep" vector-effect="non-scaling-stroke"/>
@@ -134,7 +134,7 @@
     const h = document.querySelector('#ixhead .ix-spark'); if (h) h.textContent = F('Depuis le {0}', fd(t0));
   }
 
-  // Tracé animé (12/12/2026, demande de Jérémie, sobre) : seulement après un geste (arrivée sur la page,
+  // Tracé animé (demande du 12/12/2026, sobre) : seulement après un geste (arrivée sur la page,
   // onglet, période). Si l'écran se redessine pendant le tracé, il reprend là où il en était (délai négatif) ;
   // les petites courbes se tracent une seule fois, en arrivant à l'écran.
   const DUREE = 900;

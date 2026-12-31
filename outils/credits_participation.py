@@ -1,4 +1,4 @@
-"""Crédits de participation du mois écoulé (choix de Jérémie du 29/11/2026, outils/supabase/credits.sql).
+"""Crédits de participation du mois écoulé (choix du 29/11/2026, outils/supabase/credits.sql).
 
 Lit dans R2 (bucket callit-site) ce que tient le fil « avis des visiteurs » :
   points/<uid>.json          {t, m: {AAAA-MM: points}, c: {AAAA-MM: défauts confirmés par au moins un autre compte}, ok, ko}

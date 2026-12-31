@@ -134,7 +134,7 @@
     ctrRendDoux();
   }
   /* Le symbole d'énergie, à côté des PV, toujours imprimé au même endroit : c'est lui qui montre au mieux d'où vient la bordure du haut
-     (Jérémie, 30/12/2026). Haut du symbole, en mm depuis le bord de la carte officielle, relevé sur 1 200 images, à 0,1 mm près. */
+     (30/12/2026). Haut du symbole, en mm depuis le bord de la carte officielle, relevé sur 1 200 images, à 0,1 mm près. */
   const SYMB = { VMAX: 2.7, V: 2.7, VSTAR: 2.7, or: 2.6, ex: 2.95, EX: 3.2 }, SYMB_X = 57.5;
   function repere() {
     const c = CTR.key && BYKEY.get(CTR.key), f = famille(c), r = CTR.img && FAIT.get(CTR.img + '|' + CTR.key), y = SYMB[f];

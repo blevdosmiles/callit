@@ -21,7 +21,7 @@ const d = { amount: 500, providers: [
 const fr = calculer(d, 100, 'FR', 'EUR'); // 100 £ = 125 € au taux du marché
 const bnp = fr.cartes.find(c => c.nom === 'BNP Paribas');
 egal('BNP par carte', bnp.cout, 125 + 0.9 + 125 * 0.029);
-if (fr.cartes.map(c => c.nom).sort().join() !== 'BNP Paribas,LCL,La Banque Postale,Société Générale') { ko++; console.log('ÉCHEC : les 4 banques choisies par Jérémie'); }
+if (fr.cartes.map(c => c.nom).sort().join() !== 'BNP Paribas,LCL,La Banque Postale,Société Générale') { ko++; console.log('ÉCHEC : les 4 banques choisies'); }
 egal('PayPal', fr.paypal.cout, 100 / 0.77);
 if (fr.source.nom !== 'MoneyVox') { ko++; console.log('ÉCHEC source FR'); }
 // Les frais fixes sont dans la devise du pays : pas de grille française si l'utilisateur paie en francs suisses

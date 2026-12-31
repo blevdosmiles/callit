@@ -151,7 +151,7 @@ const coeur = {
     const oc = url.pathname.toLowerCase().match(/^\/(centering|centring|centrage|centratura|centrado|zentrierung)\/?$/);
     if (oc) return Response.redirect(url.origin + OUTIL_CENTRAGE[oc[1]], 301);
 
-    // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
+    // Alerte sur le téléphone de l'équipe après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
 
@@ -266,7 +266,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
-    if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : Jérémie est prévenu (cloudflare/panne-analyses.js)
+    if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : l'équipe est prévenue (cloudflare/panne-analyses.js)
     ctx.waitUntil(verifierLives(env).catch(() => {})); // lives des vendeurs : « Ta carte passe en live » et rappel du début (cloudflare/lives.js)
     ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },

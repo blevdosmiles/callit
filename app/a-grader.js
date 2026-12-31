@@ -52,7 +52,7 @@ function gradeTxt(v) {
 const gradersFor = () => (GRADE_BY_COUNTRY[S.country] || GRADE_EU).map(id => ({ id, ...GRADE_CO[id] }));
 // Note la moins chère parmi les sociétés conseillées pour le pays de l'utilisateur, sans l'envoi. null : aucun prix relevé pour cette valeur.
 function gradeFee(val) { const xs = gradersFor().map(g => ({ g, fee: gradeTier(g, val) })).filter(x => x.fee != null).sort((a, b) => a.fee - b.fee); return xs[0] || null; }
-/* Gain minimum avant de conseiller une gradation (31/12/2026, Jérémie : « on recommande de grader pour gagner 5 € ? », « au moins 50 € de
+/* Gain minimum avant de conseiller une gradation (31/12/2026 : « on recommande de grader pour gagner 5 € ? », « au moins 50 € de
    bénef », puis 500 € pour une carte à 5 000 €, « fais une courbe logique »). Selon ce qu'on engage (carte + gradation) : 50 € jusqu'à 100 €,
    puis 86 € à 250, 129 € à 500, 194 € à 1 000, 500 € à 5 000. Il couvre aussi l'envoi, pas compté, et les prix eBay, demandés et pas vendus.
    Tout se règle sur ces deux points [engagé, gain], en euros. */
@@ -68,7 +68,7 @@ function gradePrixMin(brut) {
   for (let i = 0; i < 9; i++) { const f = gradeTier(g, v); if (f == null) return null; const n = brut + f + gradeGainMin(brut + f); if (n <= v) break; v = n; }
   return v;
 }
-/* PSA ne rapporte pas assez, mais on peut vouloir la grader pour soi (29/12/2026, Jérémie : « si c'est pour la protéger et l'embellir, les sociétés qui font payer moins cher » ;
+/* PSA ne rapporte pas assez, mais on peut vouloir la grader pour soi (29/12/2026 : « si c'est pour la protéger et l'embellir, les sociétés qui font payer moins cher » ;
    31/12/2026 : « conseille des petites sociétés comme Collect Aura ») : la moins chère du pays, hors envoi, sans promettre de gain.
    Rien si c'est PSA ou s'il faut passer la douane. */
 function gradePourSoi(val) {
@@ -82,7 +82,7 @@ function agSorted(p) {
 }
 function agWhere(p) {
   const list = agSorted(p), country = COUNTRY[S.country] || COUNTRY.FR, srt = S.agSort === 'delai' ? 'delai' : 'prix';
-  // Replié sur une ligne (16/12/2026, Jérémie : « super long ») : la liste complète s'ouvre au toucher, ordre neutre inchangé
+  // Replié sur une ligne (16/12/2026 : « super long ») : la liste complète s'ouvre au toucher, ordre neutre inchangé
   return ctrPli('agwhere', F('Où faire grader'), F('{0} sociétés', list.length), `<div class="small">${F('Ton pays : {0}.', `<b>${esc(tr(country.name))}</b>`)} <a href="#/reglages">${F('Changer')}</a><br>${p != null ? F('Prix pour une carte de cette valeur, sans l’envoi.') : F('Prix pour une carte, sans l’envoi.')}</div>
   <div class="chips" role="group" aria-label="${F('Trier par')}"><span class="small" style="align-self:center">${F('Trier par')}</span>${[['prix', 'Prix'], ['delai', 'Délai']].map(([k, l]) => `<button class="chip${srt === k ? ' on' : ''}" data-act="agsort" data-v="${k}" aria-pressed="${srt === k}">${F(l)}</button>`).join('')}</div>
   ${list.map(g => { const fee = gradeTier(g, p), dl = gradeDelai(g, p); return `<a class="panel ag-co" href="${g.url}" target="_blank" rel="noopener">
@@ -107,7 +107,7 @@ function agRef(c) {
   if (R && R.on && R.sh) return `<div class="small">${F('L’avant est comparé à l’image officielle de la carte.')}</div>`;
   if (R && R.wait) return `<div class="small">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.err) return `<div class="small">${F('Image officielle indisponible pour cette carte.')}</div>`;
-  return ''; // bouton « Comparer à l'image officielle » retiré le 28/12/2026 (Jérémie), comme sur « Mesurer le centrage »
+  return ''; // bouton « Comparer à l'image officielle » retiré le 28/12/2026, comme sur « Mesurer le centrage »
 }
 // Choix de la carte sur « À grader ? » : nom (toutes langues) et numéro
 function agSearch(v) {
@@ -117,7 +117,7 @@ function agSearch(v) {
     .sort((a, b) => (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12);
   box.innerHTML = hits.length ? hits.map(c => `<button class="line" data-act="agcard" data-key="${esc(c.key)}" style="width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</span></span></button>`).join('') : `<div class="small">${F('Aucune carte trouvée.')}</div>`;
 }
-/* Verdict « À grader ? » (aussi sur « Ma carte », ma-carte.js). Depuis le 29/11/2026 (parcours carte unique validé par Jérémie) :
+/* Verdict « À grader ? » (aussi sur « Ma carte », ma-carte.js). Depuis le 29/11/2026 (parcours carte unique validé) :
    il tient compte de l'état lu par l'Analyse complète (note maximale espérée, ctrNote). Sans état, un bon centrage ne suffit
    plus pour dire « Oui » : « À confirmer », car les coins, les bords et la surface pèsent plus que le centrage. */
 // Cote de TON exemplaire (langue et 1re édition choisies au Scanner), comme ctrCote : sans ça, « À grader ? » comparait
@@ -127,7 +127,7 @@ function agPrix(c) {
   const v = price(c); if (v == null || !PKM) return v;
   return v * ownLangK(c, CTR.lang) * (CTR.first && (c.f & 2) ? CTR_FIRST_K : 1);
 }
-/* Prix moyens des cartes notées PSA sur eBay, de PSA 1 à PSA 10 (Jérémie, 28/12/2026 : « si tu prends la Rayquaza Star, même en PSA 3
+/* Prix moyens des cartes notées PSA sur eBay, de PSA 1 à PSA 10 (28/12/2026 : « si tu prends la Rayquaza Star, même en PSA 3
    ça vaut la peine »). Prix DEMANDÉS, pas des ventes, c'est écrit. undefined : pas de carte ; null : en cours ; false : indisponible. */
 function agEbay(c) {
   if (!c) return undefined;
@@ -148,7 +148,7 @@ function agPsaPrix(d, g, ed1) {
 }
 // Prix moyen demandé de chaque note en vente (« À grader ? » et sa tuile sous le centrage) : une seule annonce suffit, comme sur la fiche.
 // Le tri des annonces est fait par le serveur (cloudflare/ebay.js, prixParNote). Rien d'estimé : pas d'annonce, pas de note.
-// Jérémie, 28/12/2026 : les petites notes, « c'est surtout pour les anciennes » ; les récentes (depuis 2017) ont souvent un 10, et
+// 28/12/2026 : les petites notes, « c'est surtout pour les anciennes » ; les récentes (depuis 2017) ont souvent un 10, et
 // « si t'as pas 9 ou 10 ça sert à rien » : pour elles, PSA 9 et 10 seulement.
 const agRecente = c => !!(c && c.set && c.set.date && c.set.date >= '2017');
 function agPrixNotes(d, ed1, c) {
@@ -164,7 +164,7 @@ function agSeuil(d, ed1, p, c) {
   for (let g = 10; g >= 1; g--) { if (aff[g] == null) continue; const f = gradeTier(psaCo, aff[g]) ?? aff[g] * 0.1; if (!gradeVaut(aff[g] - f - p, p + f)) break; s = g; n += P[g].n; }
   return n >= 3 ? s : null;
 }
-// Tuile « À grader ? » sous le centrage : le prix moyen de chaque note PSA, l'une après l'autre (Jérémie, 28/12/2026). Pas de fondu ni de
+// Tuile « À grader ? » sous le centrage : le prix moyen de chaque note PSA, l'une après l'autre (28/12/2026). Pas de fondu ni de
 // ligne qui glisse : la même ligne reste en place et le prix compte jusqu'au suivant.
 function agTuile() {
   const c = CTR.key && BYKEY.get(CTR.key), d = c ? agEbay(c) : false, gp = agPrixNotes(d, !!(c && CTR.first && (c.f & 2)), c);
@@ -237,8 +237,8 @@ function viewAGrader() {
   const soldL = g => c ? CallItVentes.lien(c, { lang: CTR.lang, note: 'PSA ' + g, ed1: CTR.first && !!(c.f & 2) }) : ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
-  const prix = Object.values(A.aff); // « Prix selon la note » : replié sur une ligne, du plus bas au plus haut (29/12/2026, Jérémie)
-  // Ce qui manque se fait depuis sa ligne, à la place des trois gros boutons sous le verdict (29/12/2026, Jérémie : « pas très beau »)
+  const prix = Object.values(A.aff); // « Prix selon la note » : replié sur une ligne, du plus bas au plus haut (29/12/2026)
+  // Ce qui manque se fait depuis sa ligne, à la place des trois gros boutons sous le verdict (29/12/2026 : « pas très beau »)
   const ligne = (lab, val, faire, lien) => val ? `<div class="ag-line"><span>${lab}</span><b class="num">${val}</b></div>` : `<a class="ag-line" ${lien}><span>${lab}</span><b>${F(faire)}<i aria-hidden="true">›</i></b></a>`;
   return `${top}<div class="pad stack" style="gap:14px">
   ${c && !CTR.pick ? `<div class="panel row ag-card" style="gap:14px;align-items:center"><span class="ag-thumb">${cimg(c)}</span><span class="stack" style="gap:4px;align-items:flex-start"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span><button class="linkbtn small" data-act="agpick">${F('Ce n’est pas la bonne carte ?')}</button></span></div>`

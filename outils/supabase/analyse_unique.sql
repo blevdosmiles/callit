@@ -1,4 +1,4 @@
--- CallIt! · Un seul mode d'Analyse complète (choix de Jérémie, 15/12/2026 : « il ne doit pas y avoir de mode précis,
+-- CallIt! · Un seul mode d'Analyse complète (choix du 15/12/2026 : « il ne doit pas y avoir de mode précis,
 -- juste un mode », puis « 1 analyse par jour, Pro 10 » sur la carte de décision).
 -- Toute analyse payée ou offerte donne maintenant le même ticket : la lecture qui compte et mesure, au prix unique
 -- cout_rapide (10 crédits). Avec 300 crédits offerts par mois, un compte gratuit a 30 analyses par mois, soit 1 par jour

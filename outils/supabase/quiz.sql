@@ -5,7 +5,7 @@
 --   · le score ne peut pas dépasser le maximum du défi (10 questions, 100 points chacune, le numéro compte double : 1 100) ;
 --   · on n'apparaît au classement qu'avec un pseudo du Social (sl_profils), jamais avec son e-mail ;
 --   · tout disparaît avec le compte (on delete cascade).
--- Le classement du quiz est à part du rang de grader (décision de Jérémie du 06/12/2026).
+-- Le classement du quiz est à part du rang de grader (décision du 06/12/2026).
 
 create table if not exists public.quiz_scores (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,

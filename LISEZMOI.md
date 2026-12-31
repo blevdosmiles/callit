@@ -59,8 +59,9 @@ Règles pour que ça reste rangé :
 - Un fichier qui a son écran l'inscrit par `ecran(f)` (`app.js`, « Rendu ») ; `f` rend `true` quand l'écran affiché est le sien. Ne jamais
   remplacer `render()`, ni aucune fonction d'un autre fichier.
 - Un seul outil par usage, le même partout : trouver, redresser et cadrer une carte, régler le centrage, scanner. Un écran l'appelle avec
-  ses réglages et n'en fait jamais une copie : une correction vaut alors partout à la fois (Jérémie, 31/12/2026).
+  ses réglages et n'en fait jamais une copie : une correction vaut alors partout à la fois (31/12/2026).
 - Un texte affiché s'écrit en français dans le code, sa traduction va dans `i18n/textes-*.tsv`, puis `python3 outils/i18n_build.py`.
+- Un commentaire dit la raison et la date, sans nom de personne ni d'une autre appli.
 - Photo d'une carte : un seul outil la trouve, la remet droite et la met à plat, `CallItRedresse.carteDe` ou `aPlat` (`redresse.js`), dans tous les
   écrans. Le choix du contour s'améliore dans `frameFrom`, jamais dans un écran. `node outils/test_un_seul_redresseur.mjs` le contrôle ; seule l'image
   de la caméra en direct fait exception.

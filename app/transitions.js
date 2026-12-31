@@ -16,13 +16,13 @@ document.addEventListener('click', e => {
   if (im) vtDefile('manual'); // posé sur la page de la liste, avant de la quitter : le navigateur ne la replacera pas au retour
 }, true);
 // Dès que le doigt se pose sur une carte d'une liste, la grande image de sa fiche commence à charger : la carte peut s'envoler
-// plus tôt vers la fiche (14/12/2026, « à-coup au début » relevé par Jérémie)
+// plus tôt vers la fiche (14/12/2026, « à-coup au début » relevé)
 document.addEventListener('pointerdown', e => {
   const im = e.target.closest && e.target.closest('a[href^="#/carte/"] .cimg img[data-key]'); if (!im || im.dataset.pre) return;
   im.dataset.pre = '1'; const c = BYKEY.get(im.dataset.key); if (!c) return;
   try { const pre = new Image(); pre.decoding = 'async'; pre.src = imgSrc(c, im.dataset.lang, 'high'); } catch (x) {}
 }, { capture: true, passive: true });
-/* Onglets de la fiche (24/12/2026, Jérémie : « rester dans les mêmes blocs », sans à-coup) : le bloc ne bouge pas, ses anciennes
+/* Onglets de la fiche (24/12/2026 : « rester dans les mêmes blocs », sans à-coup) : le bloc ne bouge pas, ses anciennes
    lignes s'effacent et les nouvelles montent à leur place, en une vague de haut en bas (jamais de bloc vide) ; la pastille glisse. Réglage « moins d'animations » : changement direct. */
 function ficheTabGlisse(de, vers) {
   const pans = [...app.querySelectorAll('.fc-panel')], pOld = app.querySelector('#fp-' + de), pNew = app.querySelector('#fp-' + vers), bloc = pNew && pNew.parentElement;
@@ -125,7 +125,7 @@ window.addEventListener('hashchange', e => {
   // Attend que la fiche ait sa carte 3D (0,3 s au plus) : la carte qui vole tombe à sa vraie place, sans saut à l'arrivée
   const ficheProte = () => new Promise(res => { const t0 = performance.now(); const t = () => { if (document.querySelector('.fiche-img.f3d-on') || performance.now() - t0 > 300 || !document.querySelector('.fiche-img')) res(); else setTimeout(t, 16); }; t(); });
   // La carte ne revient à sa place que si cette place est entièrement visible (ni sous la barre du bas, ni sous l'en-tête) :
-  // sinon elle part avec la fiche, au lieu de filer vers le bas de l'écran (14/12/2026, Jérémie)
+  // sinon elle part avec la fiche, au lieu de filer vers le bas de l'écran (14/12/2026)
   const visible = el => { if (!el) return false; const b = el.getBoundingClientRect(), bas = document.querySelector('.tabs'), lim = bas && bas.offsetParent ? bas.getBoundingClientRect().top : innerHeight; return b.width > 0 && b.top >= 48 && b.bottom <= lim - 4; };
   // Image de la carte posée à plat à la place de la carte 3D (une vraie image décodée, nette) : c'est elle qui vole
   const aPlat = f => { const im3 = f && f.classList.contains('f3d-cible') && document.querySelector('.fiche-img .f3d-f img'); if (!im3) return null;
@@ -172,7 +172,7 @@ window.addEventListener('hashchange', e => {
     // Changement d'écran (audit des animations, 13/12/2026) : plus de page entière en fondu (cartes vues en transparence, image
     // vide au milieu, flash clair avant les écrans sombres). Le nouvel écran glisse par-dessus l'ancien, sans transparence :
     // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
-    // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026, Jérémie : « la page semble s'être rechargée ») : le
+    // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée ») : le
     // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
     const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
     if (peut && sens) {

@@ -214,7 +214,7 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
   .gb .gb-t { animation: gb-tour 18s linear infinite; }
 }
 @keyframes gb-tour { from { transform: translateX(-32px); } to { transform: translateX(0); } }
-/* Menu ☰ (05/12/2026, Jérémie : « les chapitres pas très bien dessinés ») : chaque groupe séparé par un trait fin, titre en Fraunces */
+/* Menu ☰ (05/12/2026 : « les chapitres pas très bien dessinés ») : chaque groupe séparé par un trait fin, titre en Fraunces */
 .dw-sec { font-family: var(--serif); font-size: 16px; font-weight: 700; color: var(--ink); margin: 14px 6px 4px; padding-top: 14px; border-top: 1px solid var(--line); }
 /* Carte « Mon profil » du menu (05/12/2026) : photo + pseudo, flèche qui déplie ce qui est à moi */
 .dw-moi { background: var(--soft); border-radius: var(--r-m); padding: 6px; margin: 4px 0 2px; }

@@ -1,4 +1,4 @@
-// Avis des visiteurs sur le lien court d'une analyse (29/11/2026, idée de Jérémie, maquette apercus/avis-visiteurs).
+// Avis des visiteurs sur le lien court d'une analyse (idée du 29/11/2026, maquette apercus/avis-visiteurs).
 // Onglet « Analyse publique » de la page du lien : les visiteurs (groupes Facebook) pointent des défauts sur les photos,
 // votent « Je le vois » / « Je ne le vois pas », donnent leur note et ajustent le centrage s'ils le trouvent faux.
 // Règle absolue : rien de tout ça ne touche l'analyse de l'appli. La note et le centrage des visiteurs s'affichent à part.
@@ -60,7 +60,7 @@ export async function lireTous(env, code, masque) {
   return out.filter(x => x && x.h && !m.has(x.h) && (!x.u || parCompte.get(x.u) === x));
 }
 
-/* Corrections du centrage réunies quand elles se ressemblent (29/12/2026, Jérémie : « comment on voit les différentes corrections,
+/* Corrections du centrage réunies quand elles se ressemblent (29/12/2026 : « comment on voit les différentes corrections,
    si 100 personnes commentent ? ») : à 1 point près dans les deux sens (« ce sera beaucoup plus fin que ça, les corrections »). Le groupe le plus nombreux d'abord ; il montre la mesure
    du milieu et les traits de la personne qui en est la plus proche. */
 const PRES = 1, GROUPES = 5;
@@ -113,7 +113,7 @@ export async function lireAnalyse(env, code) {
 export const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.json', JSON.stringify(a), { httpMetadata: { contentType: 'application/json' }, customMetadata: { exp: String(a.exp) } });
 
 // Notification sur le téléphone du propriétaire (fonction Supabase « notifier », type « avis » que chacun peut couper
-// dans ses Réglages) : un nouvel avis, au plus une fois toutes les 12 heures par analyse. Jamais d'e-mail (Jérémie, 29/11).
+// dans ses Réglages) : un nouvel avis, au plus une fois toutes les 12 heures par analyse. Jamais d'e-mail (29/11).
 // Rien ne part sans le secret SUPABASE_SERVICE_KEY du Worker ; si Firebase n'est pas prêt, notifier répond 503 : on ignore.
 const NOTIF = { fr: ['Nouvel avis sur ton analyse', 'Quelqu’un a donné son avis sur {0}.'], en: ['New review on your analysis', 'Someone reviewed {0}.'], it: ['Nuovo parere sulla tua analisi', 'Qualcuno ha dato il suo parere su {0}.'], es: ['Nueva opinión sobre tu análisis', 'Alguien ha opinado sobre {0}.'], de: ['Neue Bewertung zu deiner Analyse', 'Jemand hat {0} bewertet.'] };
 const CARTE = { fr: 'ta carte', en: 'your card', it: 'la tua carta', es: 'tu carta', de: 'deine Karte' };

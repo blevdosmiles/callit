@@ -405,7 +405,7 @@
     if (g.wait) return `<div class="pad small" role="status" style="margin-top:10px">${F('Recherche…')}</div>`;
     if (g.err) return `<div class="pad small" style="margin-top:10px">${esc(g.err)}</div>`;
     if (!g.list.length) return `<div class="pad small" style="margin-top:10px">${F('Aucune carte trouvée. Essaie avec moins de mots.')}</div><div class="pad" style="margin-top:14px">${ebaySearchBox(g.q)}</div>`;
-    // Les cartes avec image d'abord, en tuiles ; les autres repliées dessous (choix de Jérémie, 12/12)
+    // Les cartes avec image d'abord, en tuiles ; les autres repliées dessous (choix du 12/12)
     const avec = g.list.filter(c => HASIMG.get(c.id)), sans = g.list.filter(c => !HASIMG.get(c.id));
     const liste = `<div class="list sp-found sp-base">${sans.map(baseRow).join('')}</div>`;
     return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div>

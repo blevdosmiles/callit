@@ -1,4 +1,4 @@
-/* CallIt! · « Scanne ta carte » sur l'accueil (30/11/2026, demande de Jérémie).
+/* CallIt! · « Scanne ta carte » sur l'accueil (demande du 30/11/2026).
    1. Le grand bouton de l'accueil (dessiné par accueil-portes.js) : on y allume la nébuleuse de l'Analyse, teintée par la carte du jour.
    2. La carte du jour de ce bouton : son dessin net, et son agrandissement quand on la touche.
    Étapes comptées dans GoatCounter : parcours/0-bouton-scan-accueil, parcours/0-carte-du-jour et -fiche. */
@@ -16,7 +16,7 @@
     });
   }
 
-  /* Carte du jour nette (24/12/2026, Jérémie : « pas en bonne qualité »). L'image fait 600 px de large pour environ 130 à l'écran :
+  /* Carte du jour nette (24/12/2026 : « pas en bonne qualité »). L'image fait 600 px de large pour environ 130 à l'écran :
      réduite d'un coup par la carte graphique, elle saute des pixels et le texte paraît haché. On la réduit donc nous-mêmes, par
      moitiés, à deux fois la taille de l'écran (la carte est inclinée : à la taille exacte elle devient floue), dans un canvas posé sur l'image (gardée dessous pour l'agrandissement et la nébuleuse). */
   // Un peu de piqué après la réduction, sinon la carte paraît floue. Un navigateur sans filtre de canvas garde la réduction seule.
@@ -53,7 +53,7 @@
   });
   window.addEventListener('resize', rendreNette); // aussi quand on change le zoom du navigateur
 
-  /* La carte du jour agrandie (12/12/2026, Jérémie : « cliquer pour que ça zoome et propose d'ouvrir la page ») :
+  /* La carte du jour agrandie (12/12/2026 : « cliquer pour que ça zoome et propose d'ouvrir la page ») :
      elle part de sa place dans le bandeau, se redresse au centre, avec son nom, son set et « Voir la fiche ». */
   function agrandir(cw) {
     const src = srcDe(cw), d = cw.dataset; if (!d.key) return;

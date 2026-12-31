@@ -1,4 +1,4 @@
-/* CallIt! · Le style de la personne (28/12/2026, idée de Jérémie) : un petit test, un avis sur 15 cartes (pas pour moi, j'aime bien, j'adore), puis des cartes dans son style.
+/* CallIt! · Le style de la personne (idée du 28/12/2026) : un petit test, un avis sur 15 cartes (pas pour moi, j'aime bien, j'adore), puis des cartes dans son style.
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Une seule carte ne juge pas un style : il faut 3 cartes différentes. Le test montre donc 10 cartes variées, puis 5 autres pour vérifier ce qui a plu.
    - Un style surtout présent dans la collection et les envies remonte un peu.
