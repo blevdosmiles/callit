@@ -1,0 +1,109 @@
+/* CallIt! · « Comment prendre ma photo » (aide-photo.js) : la ligne du Scanner, la fenêtre et le bloc de « Mesurer le centrage ».
+   Dans les scènes, seulement des déplacements et des fondus (transform, opacity) : elles restent fluides pendant que l'appli calcule. */
+.pho-tab { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: var(--r-s); background: var(--chip); color: var(--ink); font: 500 var(--t-m)/1 var(--sans); text-align: left; cursor: pointer; }
+.pho-tab svg { flex: none; }
+.pho-tab svg:last-child { margin-left: auto; color: var(--muted); }
+@media (min-width: 900px) { .pho-tab { max-width: 600px; margin: 0 auto; } } /* la largeur des deux cases */
+
+/* La fenêtre */
+.pho .sheet-in { gap: 12px; padding: 12px 16px max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
+.pho .between b { font-size: var(--t-l); }
+.pho .iconbtn { background: none; margin-right: -12px; }
+@media (min-width: 700px) { dialog.sheet.pho { max-width: 440px; } .pho .sheet-in { padding-bottom: 16px; } }
+
+/* Le bloc de « Mesurer le centrage » : sous les deux boutons sur téléphone, en grand à leur droite sur ordinateur */
+.pho-bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; background: var(--surface); border-radius: var(--r-m); box-shadow: 0 1px 0 var(--line); }
+@media (min-width: 900px) {
+  .pad.stack:has(> .pho-bloc) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
+  .pad.stack:has(> .pho-bloc) > * { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
+  .pad.stack:has(> .pho-bloc) > .pho-bloc { grid-column: 2; grid-row: 1 / span 6; justify-self: stretch; padding: 16px; }
+  .pho-bloc .pho-s { height: 320px; }
+  .pho-bloc .pho-s > * { zoom: 1.28; }
+}
+
+/* Les scènes, côte à côte : elles défilent seules ou au doigt. Les angles arrondis sont sur le cadre, pas sur ce qui défile
+   (sinon Chrome laisse des points noirs dans les coins du bas). */
+.pho-vue { border-radius: 14px; overflow: hidden; background: #8d6540; }
+.pho-vue:has(.pho-car:focus-visible) { outline: 2px solid var(--gain); outline-offset: 2px; }
+.pho-car { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: pointer; }
+.pho-car::-webkit-scrollbar { display: none; }
+.pho-car:focus { outline: none; }
+.pho-s { --d: 3.6s; --vert: #4cc98a; flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; position: relative; height: 248px; overflow: hidden; perspective: 760px; background: url(photo-table.svg) center / cover no-repeat; }
+.pho-s * { box-sizing: border-box; }
+.pho-s > * { position: absolute; left: 50%; top: 50%; }
+.pho-s .a { animation: var(--d) cubic-bezier(.3, .7, .3, 1) both paused; }
+.pho-s.on .a { animation-play-state: running; }
+.pho-tapis { width: 216px; height: 222px; margin: -111px 0 0 -108px; border-radius: 12px; background: linear-gradient(135deg, #2f3035, #17181b); box-shadow: 0 8px 14px -4px rgba(28, 15, 4, .7), 0 1px 0 rgba(255, 255, 255, .08) inset; }
+.pho-tapis::before { content: ''; position: absolute; inset: 3px; border: 1px dashed rgba(255, 255, 255, .2); border-radius: 10px; }
+.pho-k { width: 116px; height: 162px; margin: -81px 0 0 -58px; border-radius: 7px; overflow: hidden; background: var(--ph1); box-shadow: 0 18px 30px -14px rgba(0, 0, 0, .85), 0 4px 10px -4px rgba(0, 0, 0, .6); }
+body .pho-k .cimg { width: 100%; height: 100%; aspect-ratio: auto; padding: 0; border-radius: inherit; }
+body .pho-k .cimg .fallback { display: none; } /* le drapeau « autre langue » n'apprend rien ici */
+.pho-k img, .pho-k > svg { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+.pho-ok { width: 30px; height: 30px; margin: -96px 0 0 44px; border-radius: 50%; background: var(--vert); color: #0d1f16; display: grid; place-items: center; box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .7); }
+.pho-s .pho-ok { animation-name: pho-ok; }
+@keyframes pho-ok { 0%, 74% { opacity: 0; transform: scale(.4); } 80%, 100% { opacity: 1; transform: none; } }
+
+/* 1. Le toploader s'en va, puis la sleeve ; la carte se remet droite */
+.pho-1 .pho-k { animation-name: pho-droite; }
+@keyframes pho-droite { 0%, 14% { transform: rotate(-4deg); } 66%, 100% { transform: none; } }
+.pho-top { width: 138px; height: 188px; margin: -94px 0 0 -69px; border-radius: 5px; background: linear-gradient(115deg, rgba(255, 255, 255, .3) 0 12%, rgba(255, 255, 255, .06) 30% 56%, rgba(255, 255, 255, .26) 64% 70%, rgba(255, 255, 255, .06) 78%); border: 4px solid rgba(214, 232, 240, .5); box-shadow: 0 0 0 1px rgba(255, 255, 255, .55), inset 0 0 0 1px rgba(255, 255, 255, .5), 0 12px 20px -8px rgba(0, 0, 0, .7); }
+.pho-top::before { content: ''; position: absolute; left: 50%; top: -5px; width: 30px; height: 13px; margin-left: -15px; border-radius: 0 0 15px 15px; background: rgba(23, 24, 27, .55); box-shadow: inset 0 -1.5px 0 rgba(255, 255, 255, .75); }
+.pho-s .pho-top { animation-name: pho-top; }
+@keyframes pho-top { 0%, 14% { opacity: 1; transform: rotate(-4deg); } 34% { opacity: 1; } 42%, 100% { opacity: 0; transform: rotate(-7deg) translateY(170px); } }
+.pho-sleeve { width: 124px; height: 174px; margin: -87px 0 0 -62px; border-radius: 3px; background: linear-gradient(168deg, rgba(255, 255, 255, .34), rgba(255, 255, 255, .06) 38%, rgba(255, 255, 255, .16)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .6); overflow: hidden; }
+.pho-sleeve::after { content: ''; position: absolute; top: -10%; bottom: -10%; left: 18%; width: 18px; background: rgba(255, 255, 255, .36); transform: skewX(-12deg); filter: blur(2px); }
+.pho-s .pho-sleeve { animation-name: pho-sleeve; }
+@keyframes pho-sleeve { 0%, 14% { opacity: 1; transform: rotate(-4deg); } 42% { opacity: 1; transform: rotate(-3deg); } 60% { opacity: 1; } 70%, 100% { opacity: 0; transform: rotate(-5deg) translateY(165px); } }
+
+/* 2. Le tapis glisse sous la carte, qui se pose à plat */
+.pho-2 .pho-tapis { animation-name: pho-glisse; }
+@keyframes pho-glisse { 0%, 20% { transform: translate(310px, 26px) rotate(9deg); } 50%, 100% { transform: none; } }
+.pho-2 .pho-k { transform-origin: 50% 90%; animation-name: pho-pose; }
+@keyframes pho-pose { 0%, 34% { transform: translateY(-10px) rotateX(36deg) rotateY(-22deg) rotate(8deg); } 66%, 100% { transform: none; } }
+.pho-ombre { width: 112px; height: 150px; margin: -65px 0 0 -52px; border-radius: 12px; background: rgba(28, 15, 4, .6); filter: blur(9px); } /* sous la carte tenue en l'air */
+.pho-s .pho-ombre { animation-name: pho-ombre; }
+@keyframes pho-ombre { 0%, 34% { opacity: 1; transform: translate(12px, 14px) rotate(4deg); } 66%, 100% { opacity: 0; transform: none; } }
+
+/* 3. Le viseur se met bien en face, les quatre coins de la carte dedans : il passe du rouge au vert */
+.pho-viseur { width: 146px; height: 196px; margin: -98px 0 0 -73px; }
+.pho-s .pho-viseur { animation-name: pho-viseur; }
+@keyframes pho-viseur { 0%, 16% { transform: translate(38px, 26px) rotate(12deg) scale(.86); } 54%, 100% { transform: none; } }
+.pho-viseur b { position: absolute; inset: 0; color: #ff8a73; }
+.pho-viseur b + b { color: var(--vert); }
+.pho-s .pho-viseur b { animation-name: pho-part; }
+.pho-s .pho-viseur b + b { animation-name: pho-vient; }
+@keyframes pho-part { 0%, 44% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes pho-vient { 0%, 44% { opacity: 0; } 56%, 100% { opacity: 1; } }
+.pho-viseur i { position: absolute; width: 28px; height: 28px; border: 0 solid; }
+.pho-viseur i:nth-child(1) { left: 0; top: 0; border-width: 4px 0 0 4px; border-top-left-radius: 12px; }
+.pho-viseur i:nth-child(2) { right: 0; top: 0; border-width: 4px 4px 0 0; border-top-right-radius: 12px; }
+.pho-viseur i:nth-child(3) { left: 0; bottom: 0; border-width: 0 0 4px 4px; border-bottom-left-radius: 12px; }
+.pho-viseur i:nth-child(4) { right: 0; bottom: 0; border-width: 0 4px 4px 0; border-bottom-right-radius: 12px; }
+.pho-3 .pho-ok { margin-left: 84px; } /* à côté du viseur, sans toucher ses coins */
+
+/* 4. Le flash laisse une tache blanche ; sans lui, on voit toute la carte */
+.pho-tache { position: absolute; left: 24px; top: 12px; width: 112px; height: 112px; border-radius: 50%; background: radial-gradient(circle, #fff 0 34%, rgba(255, 255, 255, .75) 46%, rgba(255, 255, 255, 0) 70%); }
+.pho-s .pho-tache { animation-name: pho-tache; }
+@keyframes pho-tache { 0%, 34% { opacity: 1; transform: none; } 56%, 100% { opacity: 0; transform: scale(.7); } }
+.pho-flash { width: 40px; height: 40px; margin: -20px 0 0 -164px; border-radius: 50%; display: grid; place-items: center; background: rgba(20, 21, 24, .82); color: #ffd666; }
+.pho-s .pho-flash svg { animation-name: pho-eteint; }
+@keyframes pho-eteint { 0%, 34% { opacity: 1; } 52%, 100% { opacity: .45; } }
+.pho-flash i { position: absolute; left: 6px; right: 6px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: #ff8a73; }
+.pho-s .pho-flash i { animation-name: pho-barre; }
+@keyframes pho-barre { 0%, 34% { transform: rotate(45deg) scaleX(0); } 50%, 100% { transform: rotate(45deg); } }
+
+/* La phrase de la scène, et quatre traits qui se remplissent */
+.pho-cap { display: grid; }
+.pho-cap > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; min-height: 24px; font: 600 17px/1.25 var(--serif); text-align: center; opacity: 0; transition: opacity .2s; }
+.pho-cap > span.on { opacity: 1; }
+.pho-traits { display: grid; grid-auto-flow: column; grid-auto-columns: 32px; justify-content: center; gap: 4px; }
+.pho-traits button { height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+.pho-traits i { display: block; height: 4px; border-radius: 2px; background: var(--chip); overflow: hidden; }
+.pho-traits i::after { content: ''; display: block; height: 100%; background: var(--gain); transform: scaleX(0); transform-origin: left; }
+.pho-traits .fait i::after { transform: none; }
+.pho-traits .on i::after { animation: pho-trait 3.6s linear both; }
+@keyframes pho-trait { from { transform: scaleX(0); } to { transform: none; } }
+/* La personne a pris la main : un seul trait plein, celui de la scène */
+.pho.main .pho-traits .on i::after { animation: none; transform: none; }
+.pho.main .pho-traits .fait i::after { transform: scaleX(0); }
+@media (prefers-reduced-motion: reduce) { .pho-s .a { animation-delay: calc(var(--d) * -1) !important; } } /* la fin de chaque scène, sans mouvement */

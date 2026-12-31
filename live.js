@@ -1767,6 +1767,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       return Object.assign({}, d, { x: (C[0][0] + fin[0]) / 2, y: (C[0][1] + fin[1]) / 2 }, C[1] ? { bouts: C } : {});
     };
     const o = Object.assign({}, z); ['plis', 'poils', 'rayures', 'taches', 'degats'].forEach(k => { if (Array.isArray(z[k])) o[k] = z[k].map(place); });
+    if (o.plis) o.plis = plisUneFois(o.plis);
     return o;
   }
   // Plafond PSA d'un groupe de zones (coins ou bords) : la pire zone ; 3 zones touchées ou plus, pour un défaut encore léger
@@ -1867,6 +1868,15 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      le même défaut. */
   const zonesEcart = (a, b) => { const P = ([x, y]) => [+x || 0, (+y || 0) * 1.4], m = d => P([d.x, d.y]), T = d => Array.isArray(d.bouts) ? d.bouts.map(P) : [m(d), m(d)]; return Math.min(versTrait(m(a), T(b)).d, versTrait(m(b), T(a)).d); };
   const zonesPres = (a, b) => zonesEcart(a, b) < 10;
+  // Deux traits { t : ses deux bouts, m : son milieu, long } au même endroit : le milieu du plus court est sur l'autre trait, et ses
+  // deux bouts sur la même ligne, à « max » près
+  const memeTrait = (s, t, max) => { const [c, l] = s.long <= t.long ? [s, t] : [t, s], [a, z] = l.t, ligne = p => Math.abs((z[0] - a[0]) * (p[1] - a[1]) - (z[1] - a[1]) * (p[0] - a[0])) / (l.long || 1); return Math.max(versTrait(c.m, l.t).d, ...c.t.map(ligne)) <= max; };
+  // Un pli écrit deux fois sur la même photo, la ligne entière puis un de ses morceaux (31/12/2026, 22 et 9 mm : « plusieurs plis ») :
+  // le plus long compte, une fois. Deux plis qui se croisent ou se touchent restent deux plis. 0,63 mm = 1 % de la largeur
+  function plisUneFois(l) {
+    const P = ([x, y]) => [x, y * 1.4], T = l.map(d => { if (!d || !Array.isArray(d.bouts)) return null; const t = d.bouts.map(P); return { mm: +d.mm || 0, t, m: P([d.x, d.y]), long: Math.hypot(t[1][0] - t[0][0], t[1][1] - t[0][1]) }; });
+    return l.filter((d, i) => !T[i] || !T.some((o, k) => o && k !== i && (o.mm > T[i].mm || (o.mm === T[i].mm && k < i)) && memeTrait(T[i], o, DEUX_MM / 0.63)));
+  }
   /* Chaque image est annoncée AVANT d'être montrée, la carte entière comprise (15/12/2026, mesuré en ligne après la mise en
      service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
      nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
@@ -2029,10 +2039,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   function deuxCompare(R, V) {
     const B = deuxTraits(V), G = []; // G : un groupe de traits par pli
     deuxTraits(R).forEach(s => B.forEach(t => {
-      if (!s.pli && !t.pli) return;
-      // Au même endroit : le milieu du plus court est sur l'autre trait, et ses deux bouts sur la même ligne
-      const [court, l] = s.long <= t.long ? [s, t] : [t, s], [a, z] = l.t, ligne = p => Math.abs((z[0] - a[0]) * (p[1] - a[1]) - (z[1] - a[1]) * (p[0] - a[0])) / (l.long || 1);
-      if (Math.max(versTrait(court.m, l.t).d, ...court.t.map(ligne)) > DEUX_MM) return;
+      if ((!s.pli && !t.pli) || !memeTrait(s, t, DEUX_MM)) return;
       const g = G.filter(x => x.includes(s) || x.includes(t)); g.forEach(x => G.splice(G.indexOf(x), 1)); G.push([...new Set([s, t, ...g.flat()])]);
     }));
     return [R, V].map(F => {

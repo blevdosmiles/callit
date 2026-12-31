@@ -930,6 +930,7 @@
       ${progres()}
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${numScan(c)}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
+      ${window.CallItAidePhoto && !SC.busy && !imgOf('recto') && !imgOf('verso') ? CallItAidePhoto.ligne() : ''}
       <div class="scn-faces">${bloc('recto')}${carte()}${milieu()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger avant et arrière'))}" title="${esc(T('Échanger avant et arrière'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}${ord ? '' : bouton()}</div>
       ${details()}
       ${ord ? bouton() : ''}
@@ -1226,7 +1227,7 @@
       if (R().fermer) R().fermer(); // calage laissé par un retour arrière : on le rouvre avec « Recadrer »
       SC.recal = ''; if (SC.traits && CTR.img === SC.traits) CTR.okd.add(SC.traits); SC.traits = ''; CTR.mode = 'scanner';
       const q = document.getElementById('agq'), val = q && q.value, focus = q && document.activeElement === q;
-      const avant = ECART.avant(); app.innerHTML = view(); ECART.apres(avant); document.title = T('Analyser une carte') + ' · CallIt!';
+      const avant = ECART.avant(), aide = window.CallItAidePhoto && CallItAidePhoto.passage(); app.innerHTML = view(); ECART.apres(avant); if (aide) aide(); document.title = T('Analyser une carte') + ' · CallIt!';
       const q2 = document.getElementById('agq'); if (q2 && val) { q2.value = val; if (typeof agSearch === 'function') agSearch(val); } if (q2 && focus) q2.focus();
       if (!SC.vu) { SC.vu = true; if (window.CallItEtape) CallItEtape('parcours/1-scanner-ouvert'); }
       if (SC.lireApres) { const f = SC.lireApres; SC.lireApres = null; if (SC.files.recto === f && imgOf('recto')) setTimeout(() => lireCarte(f), 0); }
