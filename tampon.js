@@ -126,6 +126,7 @@
   const CORE = { taches, cherche, edition1, ED1_MIN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const BRUTS = new WeakMap(); // photo → tampon cherché sur le contour des bords
   // Sur une photo (fichier ou image) : la carte remise droite en 600 px de large, puis le tampon. null si la carte n'est pas repérée.
   async function vu(src, opt) {
     const R = root.CallItRedresse; if (!R) return null;
@@ -135,20 +136,32 @@
     const k = Math.min(1, 1600 / Math.max(W0, H0)), cv = document.createElement('canvas'); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     const im = await ld(cv.toDataURL('image/jpeg', 0.92));
-    let q = null; try { const c = await R.carteDe(src); if (c.ok) q = c.q; } catch (e) { q = null; } // outil commun (redresse.js)
     // Sur la carte remise droite, puis sur toute la photo (repérage raté, carte coupée) : le meilleur des deux
     const lire = (img, Wd, dmin, droite) => {
       const W = Wd, H = Math.round(W * ((img.naturalHeight || img.height) / (img.naturalWidth || img.width))), c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
       return cherche(g.getImageData(0, 0, W, H).data, W, H, dmin, droite);
     };
+    // Tampon sur la carte à plat (r.carte), mesuré sur la carte remise droite, gardée pour lire les chiffres
+    const sur = async q => { const wq = await ld(R.warp(im, q, 0, 1200)), r = lire(wq, 500, 0.025, true); if (r) { r.carte = true; r.img = wq; } return r; };
+    /* Le contour déjà trouvé sur les bords d'abord : le tampon à sa place, debout, suffit à le confirmer. La vérification du sens par le
+       dessin (carteDe) prenait 3 s de plus sur une photo difficile (31/12/2026). opt.sens : tout de suite avec elle. */
+    let q0 = null, r0 = null;
+    if (!(opt && (opt.ed1 || opt.sens)) && R.contourBrut && typeof Blob !== 'undefined' && src instanceof Blob && !src.callitQ) {
+      try {
+        let e = BRUTS.get(src); if (!e) { const c = R.contourBrut(src, im); e = c && c.ok ? { q: c.q, r: await sur(c.q) } : {}; BRUTS.set(src, e); }
+        q0 = e.q || null; r0 = e.r || null; if (r0 && r0.score >= 1 && PLACE(r0)) { r0.brut = true; return r0; }
+      } catch (e) { q0 = null; }
+    }
+    if (opt && opt.vite) return null; // seulement ce premier regard
+    let q = null; try { const c = await R.carteDe(src); if (c.ok) q = c.q; } catch (e) { q = null; } // outil commun (redresse.js)
     const res = [];
     if (q && opt && opt.ed1) { // tampon « Edition 1 » : sur la carte remise droite seulement (sa place sur la carte compte)
       const w = await ld(R.warp(im, q, 0, 600)), W = 500, H = Math.round(W * w.naturalHeight / w.naturalWidth), c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(w, 0, 0, W, H); return edition1(g.getImageData(0, 0, W, H).data, W, H);
     }
     if (opt && opt.ed1) return null;
-    if (q) { const wq = await ld(R.warp(im, q, 0, 1200)), r0 = lire(wq, 500, 0.025, true); if (r0) { r0.carte = true; r0.img = wq; } res.push(r0); } // carte : mesuré sur la carte remise droite, gardée pour lire les chiffres
+    if (q) res.push(q0 && String(q0) === String(q) ? r0 : await sur(q));
     if (!res[0] || res[0].score < 1) res.push(lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01));
     return res.filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
   }

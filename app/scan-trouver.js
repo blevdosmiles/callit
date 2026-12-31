@@ -278,8 +278,11 @@ function scanPromoApres(list) {
 // Réimpressions à tampon anniversaire d'une carte : même nom anglais et même illustrateur dans une Collection Classique plus récente
 const TAMPON_SETS = new Set(['cel25cc', '30th-c']);
 let tamponIdx = null;
+// La japonaise à tampon (30ᵉ Anniversaire, « Classic Collection »)
+const tamponJa = c => !!(c && c.set && c.set.reg === 'ja' && rar(c) === 'Classic Collection');
 function scanTampons(c) {
   if (GAME !== 'pkm' || !c || !c.set || TAMPON_SETS.has(c.set.id) || c.i == null || typeof CARDS === 'undefined') return [];
+  if (tamponJa(c)) return []; // elle a déjà le tampon : la japonaise était remplacée par l'occidentale (10 sur 30, 31/12/2026)
   const nk = x => norm((x.n && x.n.en) || x.nEn || '').replace(/[^a-z0-9]/g, '') + '|' + x.i;
   if (!tamponIdx) { tamponIdx = new Map(); for (const x of CARDS) if (x.set && TAMPON_SETS.has(x.set.id) && x.i != null) { const k = nk(x); if (!tamponIdx.has(k)) tamponIdx.set(k, []); tamponIdx.get(k).push(x); } }
   return (tamponIdx.get(nk(c)) || []).filter(x => !c.set.date || !x.set.date || x.set.date > c.set.date);
@@ -304,26 +307,38 @@ async function scanTamponTot(file, run, im) {
   const est = c => c.set && TAMPON_SETS.has(c.set.id);
   // Dessin sûr d'une carte jamais réimprimée avec un tampon : rien à chercher
   if (im.sure && !im.list.slice(0, 10).some(x => est(x.c) || scanTampons(x.c).length)) return null;
-  let vu = null; try { vu = await CallItTampon.vu(file); } catch (e) { vu = null; }
-  run.vuTp = vu; run.vuFait = true;
-  if (!vu || !(vu.score >= 1)) return null;
+  let vu = null, top = null, freres = [];
   if (!tamponTous) tamponTous = CARDS.filter(est);
-  const rang = vu.carte && vu.img ? CallItEmpreinte.parmi(vu.img, tamponTous) : [], pr = CallItEmpreinte.proche(im, tamponTous);
-  if (pr) for (const [c, d] of pr) { const x = rang.find(r => r[0] === c); if (x) x[1] = Math.min(x[1], d); else rang.push([c, d]); }
-  rang.sort((a, b) => a[1] - b[1]);
-  const top = rang[0]; if (!top) return null;
-  const freres = tamponFreres(top[0]), autre = rang.find(x => x[0] !== top[0] && !freres.includes(x[0]));
-  if (top[1] > TAMPON_DESSIN || (autre && autre[1] - top[1] < TAMPON_ECART)) return null;
+  for (const o of [null, { sens: true }]) { // contour trouvé sur les bords d'abord ; dessin pas retrouvé dessus : contour vérifié par le dessin
+    try { vu = await CallItTampon.vu(file, o); } catch (e) { vu = null; }
+    run.vuTp = vu; run.vuFait = true;
+    if (!vu || !(vu.score >= 1)) return null;
+    const rang = vu.carte && vu.img ? CallItEmpreinte.parmi(vu.img, tamponTous) : [], pr = CallItEmpreinte.proche(im, tamponTous);
+    if (pr) for (const [c, d] of pr) { const x = rang.find(r => r[0] === c); if (x) x[1] = Math.min(x[1], d); else rang.push([c, d]); }
+    rang.sort((a, b) => a[1] - b[1]);
+    top = rang[0] || null; freres = top ? tamponFreres(top[0]) : [];
+    const autre = top && rang.find(x => x[0] !== top[0] && !freres.includes(x[0]));
+    const ecart = top && autre ? autre[1] - top[1] : Infinity;
+    // Jusqu'à 50 si l'écart est grand (31/12/2026, Lugia dans un étui rigide : 48, écart 12 ; faux tampons sur 169 photos : 52 au moins, écart 8 au plus)
+    if (top && !(top[1] <= TAMPON_DESSIN && ecart >= TAMPON_ECART) && !(top[1] <= 50 && ecart >= 10)) top = null;
+    if (top || !vu.brut) break;
+  }
+  if (!top) return null;
   // 25 ou 30 ans, quand la carte existe dans les deux
   let eds = [top[0], ...freres];
   if (freres.length) { const an = CallItTampon.quelAn(vu), de = c => c.set.id === 'cel25cc' ? 25 : 30; if (an && an.an) eds = eds.filter(c => de(c) === an.an); }
   // La même en japonais (30th Celebration, même tampon)
-  const ja = eds.some(c => c.set.id === '30th-c') ? CARDS.filter(c => c.set && c.set.reg === 'ja' && rar(c) === 'Classic Collection' && memeCarte(c, top[0])) : [];
+  const ja = eds.some(c => c.set.id === '30th-c') ? CARDS.filter(c => tamponJa(c) && memeCarte(c, top[0])) : [];
   run.tampons = [...eds, ...ja];
   if (!ja.length) return { cartes: eds, sure: eds.length === 1, fini: eds.length > 1, text: '' };
   if (scanState !== run) return null;
-  // Le texte des attaques, sous l'illustration : en lettres latines sur l'occidentale
-  let text = '';
+  /* Occidentale ou japonaise ? Le nom en haut de la carte, le bas (« Faiblesse », « Résistance ») et le début du texte se lisent en même temps :
+     la première de ces petites lectures en lettres latines répond. Tout le texte, 3 s au téléphone, seulement si rien n'en sort (31/12/2026). */
+  let text = '', ouest = false, japonaise = null;
+  const D = [CallItEmpreinte.proche(im, run.tampons), vu.carte && vu.img ? new Map(CallItEmpreinte.parmi(vu.img, run.tampons)) : null].filter(Boolean);
+  const loin = l => Math.min(...l.map(c => Math.min(...D.map(x => x.get(c) ?? Infinity)))); // distance du dessin à la plus proche de ces cartes
+  const latin = t => scanRegion(t, '') === 'en' || !!langueTexte(t) || WEST_WORDS.test(norm(t)) || eds.some(c => attaqueLue(c, t) || attaqueOuest(c, t));
+  const nom = t => { const x = ' ' + norm(t).replace(/[^a-z]+/g, ' ') + ' '; return Object.values(top[0].n || {}).some(n => { const m = norm(n).replace(/[^a-z]+/g, ' ').trim(); return m.length >= 5 && x.includes(' ' + m + ' '); }); };
   try {
     let src = vu.carte && vu.img ? vu.img : null, W, H, x0 = 0, y0, y1, cw;
     if (src) { W = src.naturalWidth; H = src.naturalHeight; y0 = 0.52 * H; y1 = 0.88 * H; cw = W; }
@@ -333,12 +348,39 @@ async function scanTamponTot(file, run, im) {
     const k = 900 / cw, c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.max(8, Math.round((y1 - y0) * k));
     // toujours 900 px de large : une petite photo est agrandie, sinon rien ne se lit
     const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(src, x0, y0, cw, y1 - y0, 0, 0, c.width, c.height);
-    const [lire] = await Promise.all([lecteurDe(), chargerAttaques()]);
+    const [lire] = await Promise.all([lecteurDe(), chargerAttaques()]), vivant = scanVivant();
     if (run.vuDessin) run.vuDessin(SCAN_TAMPON_MS); // tampon trouvé : il ne manque que ce texte, 10 s au plus au lieu de 9
-    text = await lire(c, '6', '', scanVivant(), true);
+    if (vu.carte && vu.img) {
+      const B = [[0.03, 0.1], [0.82, 0.92], [0.52, 0.68], [0.02, 0.12], [0.78, 0.96]], L = 600; // 600 px de large : aussi lisible que 900 ici, un tiers plus vite
+      await lireEnOrdre(B.length, lire.n, (i, utile) => {
+        const [a, b] = B[i], v = document.createElement('canvas'); v.width = L; v.height = Math.round((b - a) * H * L / W);
+        const h = v.getContext('2d'); h.filter = 'grayscale(1) contrast(1.4)'; h.drawImage(src, 0, a * H, W, (b - a) * H, 0, 0, v.width, v.height);
+        return lire(v, '6', '', () => utile() && vivant(), true);
+      }, t => { if (t) text += '\n' + t; return ouest = latin(t || '') || nom(t || ''); }, vivant, true);
+    }
+    // Rien dans ces petites lectures, mais l'image d'une des deux versions est très proche (14 au plus) et l'autre nettement plus loin : c'est elle
+    if (!ouest) { const e = loin(eds), j = ja.map(c => [c, loin([c])]).sort((x, y) => x[1] - y[1])[0]; if (e <= 14 && j[1] >= e + 10) ouest = true; else if (j[1] <= 14 && e >= j[1] + 10 && e < Infinity) japonaise = j[0]; }
+    if (!ouest && !japonaise && vivant()) { const t = await lire(c, '6', '', vivant, true); text += '\n' + t; ouest = latin(t); }
   } catch (e) { text = ''; }
-  const ouest = scanRegion(text, '') === 'en' || !!langueTexte(text) || WEST_WORDS.test(norm(text)) || eds.some(c => attaqueLue(c, text) || attaqueOuest(c, text));
-  if (ouest) run.tampons = eds;
+  if (ouest) { run.tampons = eds; run.regLu = 'en'; }
+  else if (japonaise) run.tampons = [japonaise];
+  else if (scanState === run) {
+    /* Aucun mot occidental lu, et l'image japonaise nettement plus proche (écart de 10 ; mesuré : 14 à 40 sur les japonaises dont les
+       deux images diffèrent) : c'est elle. Même image pour les deux : pas tranché ici. */
+    const pres = ja.filter(c => loin([c]) + 10 <= loin(eds));
+    if (pres.length === 1 && loin(eds) < Infinity) run.tampons = pres;
+    // Même image : le lecteur japonais regarde le nom (en haut) puis les attaques ; le nom de la carte, ou assez de kana, répond
+    else if (ja.length === 1 && vu.carte && vu.img) try {
+      const w = await getOcrJa(), im1 = vu.img, W = im1.naturalWidth, H = im1.naturalHeight;
+      for (const [a, b] of [[0.02, 0.15], [0.52, 0.72]]) {
+        if (scanState !== run) return null;
+        const v = document.createElement('canvas'); v.width = 900; v.height = Math.round((b - a) * H * 900 / W);
+        const h = v.getContext('2d'); h.filter = 'grayscale(1) contrast(1.4)'; h.drawImage(im1, 0, a * H, W, (b - a) * H, 0, 0, v.width, v.height);
+        const t = await litUne(w, v, '6'), S = jaSkel(t);
+        if (jaHit(ja[0], S, new Set(S), false) || scanRegion('', t) === 'ja') { run.tampons = ja; break; }
+      }
+    } catch (e) { /* lecteur japonais indisponible : la question est posée */ }
+  }
   // fini : 25 ou 30 ans, chiffres trop petits pour être lus. Même numéro, même texte : rien d'autre à lire, on le demande tout de suite
   return { cartes: run.tampons, sure: run.tampons.length === 1, fini: ouest && eds.length > 1, text };
 }
