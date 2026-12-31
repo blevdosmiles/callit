@@ -10,7 +10,7 @@
 // sauf les analyses gardées dans un compte (cloudflare/comptes.js : 50 dernières, effacées avec le compte).
 import { routesAvis, traits, TA } from './avis.js';
 import { routesPoints, PREMIERE } from './points.js';
-import { compteDe, vivante, estGardee, garder, renommer, codesGardes, routesCompte, jetonDe } from './comptes.js';
+import { compteDe, vivante, estGardee, nbDefs, garder, renommer, codesGardes, routesCompte, jetonDe } from './comptes.js';
 
 const DUREE = 7 * 24 * 3600 * 1000;
 const DOSSIER = 'analyses/';
@@ -163,7 +163,7 @@ async function donnerLecture(env, code) {
   if (!l) return json({ erreur: 'introuvable' }, 404);
   if (!o) for (const k of ['recto', 'verso']) if ((a[k] || {}).l) l[k] = { L: a[k].l.map(v => (v + M) / (100 + 2 * M) * 100), ia: null, corr: null };
   const h = await Promise.all(['recto', 'verso'].map(k => env.R2.head(DOSSIER + code + '-' + k + '.jpg').catch(() => null)));
-  return json({ carte: a.carte, nom: a.nom, info: a.info, noms: a.noms || {}, infos: a.infos || {}, psa: a.psa, lecture: l, faces: ['recto', 'verso'].filter((k, i) => h[i] && l[k]) });
+  return json({ carte: a.carte, nom: a.nom, info: a.info, noms: a.noms || {}, infos: a.infos || {}, psa: a.psa, def: nbDefs(a), lecture: l, faces: ['recto', 'verso'].filter((k, i) => h[i] && l[k]) });
 }
 
 async function creer(request, env) {

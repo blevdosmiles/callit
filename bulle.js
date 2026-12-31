@@ -235,7 +235,7 @@
       : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${langueH(l)} ${condDot('NM')}${esc(F('{0} ou mieux', 'NM'))}`, true);
+    const liens = boutonsAchat(eb, cm, lv.grad ? '' : filtreH(l, 'NM'), true);
     const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
     return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
       <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${lv.grad ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>` : ''}${langBtn}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>

@@ -82,6 +82,9 @@ const langueH = l => (LANG_FLAG[l] ? `<i class="lg-pic" role="img" title="${esc(
 // Exemplaire d'une collection : « PSA 9 » pour une carte gradée, sinon son état ; « reverse » à la suite
 const exEtatH = it => [it.grader ? esc((it.grader + ' ' + (it.grade || '')).trim()) : etatH(it.cond), it.rev ? 'reverse' : ''].filter(Boolean).join(' · ');
 const exH = it => (langueH(it.lang) + ' ' + exEtatH(it)).trim(); // un exemplaire : son drapeau puis son état, sans point entre les deux
+const etatsH = e => (e.k === e.k2 ? etatH(e.k) : etatH(e.k) + '/' + etatH(e.k2)); // état trouvé par l'analyse (ctrEtat) : « NM/EX » entre deux états, chacun sa pastille
+// Ce que filtre un lien vers les offres : « 🇫🇷 ● NM ou mieux » ; toutes : ce qui s'écrit sans langue choisie
+const filtreH = (l, k, toutes) => [l ? langueH(l) : esc(toutes), k === 'MT' ? etatH(k, true) : `<i class="cnd-t">${condDot(k)}${F('{0} ou mieux', esc(k))}</i>`].join(l ? ' ' : ' · ');
 const COND_RANK = Object.fromEntries(CONDS.map(([c], i) => [c, i]));
 const GRADERS = ['PSA', 'CGC', 'BGS', 'PCA', 'AP Grading', 'Autre'];
 const SOUS_NOTES = ['Centrage', 'Coins', 'Bords', 'Surface']; // les 4 notes d'une carte gradée, facultatives (it.sn), écrites sur l'étiquette du slab

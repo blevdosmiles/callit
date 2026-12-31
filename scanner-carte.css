@@ -131,7 +131,7 @@
    et la carte reconnue s'installe entre les deux (animation : ECART dans scanner-carte.js) */
 .scn-mid, .scn-leg { display: none; }
 .scn-num { white-space: nowrap; } /* ordinateur : le nom du set sur sa ligne, puis « 125/197 · Cote 3,13 € » sans coupure (29/12/2026) */
-.scn-cote { font-size: 13px; color: var(--muted); } .scn-cote b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink, inherit); }
+.scn-cote { font-size: 13px; color: var(--muted); } .scn-cote b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink, inherit); } .scn-cote.att b { opacity: 0; } /* langue en train d'être lue */
 .scn-coche { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; z-index: 1; }
 .scn-coche svg { width: 100%; height: 100%; display: block; }
 .scn-coche circle, .scn-cp-coche circle { fill: var(--gain); }
@@ -218,6 +218,21 @@
   .scn-leg .scn-mid-ed { margin-top: 0; }
   .scn-mid-art { width: 100%; }
 }
+/* Photos seules, ou carte en cours de lecture : pas de rangée vide dessous, les boutons du bas restent collés aux photos (31/12/2026) */
+@media (max-width: 899px) {
+  .scn-faces:not(:has(> .scn-carte)) { grid-template-areas: "r v"; }
+  .scn-faces:has(> .scn-lect):not(:has(> .scn-go)) { grid-template-areas: "r c v"; }
+}
+/* Allemand, italien, espagnol : « Auswählen » était coupé dans sa case, « À cadrer » coupé ou sur deux lignes (31/12/2026) */
+@media (max-width: 899px) {
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-vide .scn-b { padding: 0 4px; gap: 4px; }
+  :is(:lang(de), :lang(it), :lang(es)) .scn-faces:has(> .scn-carte) .scn-acaler { right: 4px; padding: 3px 6px; white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-h b { font-size: 14px; }
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-vide .scn-b svg { display: none; }
+  :is(:lang(de), :lang(it), :lang(es)) .scn-faces:has(> .scn-carte) .scn-acaler { font-size: 11px; }
+}
 /* L'étiquette de langue était coupée (« E… ») sur la petite vignette ; la langue se choisit juste à côté */
 .scn-carte .mc-row > .mc-art .fallback { display: none !important; }
 .scn-liens { display: flex; flex-wrap: wrap; gap: 4px 16px; }
@@ -231,6 +246,10 @@
    Centrage prend sa ligne, Recaler et le picto partagent l'autre */
 .scn-b.scn-centrer { border: 0; background: var(--gain); color: #ffffff; font-weight: 600; }
 :root[data-theme="dark"] .scn-b.scn-centrer { color: #0d1f15; }
+/* Touché pendant que l'appli compare la photo à l'image de la carte : une roue à la place du mot, sans changer de taille (31/12/2026) */
+.scn-b.scn-centrer[aria-busy="true"], :root[data-theme="dark"] .scn-b.scn-centrer[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
+.scn-centrer[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #ffffff; animation: lum-tourne .8s linear infinite; }
+:root[data-theme="dark"] .scn-centrer[aria-busy="true"]::after { border-color: rgba(13, 31, 21, .3); border-top-color: #0d1f15; }
 @media (min-width: 900px) { .scn-acts.row2 { gap: 8px; } }
 @media (max-width: 899px) {
   .scn-acts.row2 { display: flex; flex-flow: row wrap; gap: 8px 4px; }

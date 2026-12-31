@@ -232,7 +232,7 @@ function ctrIa() {
   const same = N.hi >= 10 && !N.bl ? F('Même note chez toutes les sociétés, sauf Beckett (BGS) où un 10 PSA correspond à un 9,5.') : F('Même note chez toutes les sociétés : PSA, BGS, CGC, TAG, PCA, CCC, Collect Aura et GRAAD.');
   const sub = `${N.bl ? F('Black Label possible chez Beckett (BGS)') + ', ' : ''}${N.lo < N.hi ? F('plutôt {0} à {1}', N.lo, N.hi) : F(N.by === 'face' ? 'une seule face vue' : N.by === 'etat' || N.by === 'ctr' ? 'au mieux' : 'centrage seul : coins, bords et surface pas lus')}${ctrIaFaces().some(x => x && x.j && x.j.mk === true) ? ' · MK' : ''}`; // la raison est dans l'avis CallIt! (14/12/2026) ; MK = écriture ou encre (20/12/2026)
   return `<div class="ctr-full"><b style="font-size:var(--t-m)">${F('Analyse {0}', logo(17))}</b>
-  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">${nC == null ? 'PSA' : F('Note {0}', logo(14))}</div><div class="ctr-big"><b>${nC == null ? N.hi : nC.toLocaleString(LOCALE)}</b><span class="small">${nC == null ? sub : AE.psaTxt(N) + (N.by === 'face' ? ' · ' + F('une seule face vue') : '') + (fx.some(x => x.j.mk === true) ? ' · MK' : '')}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${cc}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
+  <div class="ctr-hero"><div class="ctr-hero-bg" aria-hidden="true"></div><span class="ctr-hero-c"><button type="button" class="ctr-hero-img" data-act="ctrcarte" aria-label="${F('Agrandir')}"><img src="${esc(ctrSrc(CTR.img))}" alt=""></button></span><div><div class="small" title="${F('Note maximale espérée')}">${nC == null ? 'PSA' : F('Note {0}', logo(14))}</div><div class="ctr-big"><b>${nC == null ? N.hi : nC.toLocaleString(LOCALE)}</b><span class="small">${nC == null ? sub : AE.psaTxt(N) + (N.by === 'face' ? ' · ' + F('une seule face vue') : '') + (fx.some(x => x.j.mk === true) ? ' · MK' : '')}</span></div>${cc ? `<span class="ctr-etat ${ccl}">${F('État')} <b>${etatsH(ce)}</b> ${ce.k === ce.k2 && UI !== 'en' ? F(CTR_COND_FR[ce.k]) : ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}${ctrCorrHero(N)}</div></div>
   ${ctr3d()}
   <div class="ae">${rows}</div>
   ${ctrGrader(N, fx)}
@@ -241,7 +241,7 @@ function ctrIa() {
   <details class="ctr-calc"><summary><span>${F('Comment c’est calculé')}</span><span class="ctr-chev" aria-hidden="true">›</span></summary><div class="stack" style="gap:8px">
   <div class="small">${F('Centrage mesuré sur tes contours. Coins, bords et surface estimés sur photo, fiabilité : {0}. La surface se voit mal en photo. Les quatre notes sur 10 suivent la grille de Beckett. Les sociétés ne sont pas toutes aussi sévères : la note réelle peut varier d’un point.', esc(F(S2(j.fiabilite) || 'faible')))}</div>
   ${(() => { const f = Object.values(CTR.iaAll || {}).some(r => r && r.carte) && finitionCarte(BYKEY.get(CTR.key)); /* seulement si l'analyse a vraiment reçu la finition */ return f ? `<div class="small">${F(f.cristal ? 'Carte reconnue : {0}, carte « Cristal ». L’analyse sait que son holo cristal (cadre compris) n’est pas un défaut.' : f.texture ? 'Carte reconnue : {0}. L’analyse sait que sa surface texturée n’est pas un défaut.' : f.holo ? 'Carte reconnue : {0}. L’analyse sait que son holo n’est pas un défaut.' : 'Carte reconnue : {0}. L’analyse sait que ses bordures gauche et bas sont plus larges par design.', esc(f.nom + ' · ' + f.set))}</div>` : ''; })()}
-  ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états (NM/EX) : la carte est entre les deux. L’EX de Cardmarket correspond à peu près au « LP » des groupes américains.')}</div>` : ''}
+  ${N.etat ? `<div class="small">${F('État : la grille Cardmarket, jamais meilleur que les coins, les bords et la surface. Deux états ({0}) : la carte est entre les deux. L’{1} de Cardmarket correspond à peu près au « LP » des groupes américains.', etatsH({ k: 'NM', k2: 'EX' }), etatH('EX'))}</div>` : ''}
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
 }
@@ -395,7 +395,7 @@ function ctrPrixGrader(N) {
   else if (gHi > 0) { non = true; verdict = F('ça ne vaut pas le coup, tu gagnerais seulement environ {0} en PSA {1}.', eur(gHi), hi); }
   else { non = true; verdict = F('garde-la ou vends-la sans note, la gradation coûterait plus qu’elle ne rapporte.'); }
   const pourSoi = non ? gradePourSoi(brut) : '';
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', N.etat.code) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', etatsH(N.etat)) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -448,7 +448,7 @@ function ctrActions(cond) {
   L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
   // Une seule face analysée : proposer l'autre tout de suite (20/12/2026 : « il m'a pas proposé de mettre le verso »)
   { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter l’arrière' : 'Ajouter l’avant'), F('Pour une note complète'))); }
-  const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
+  const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${cm.info} · ${F('lien externe, sans commission')}`, '↗'));
   if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
   { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), t = authCourt(c).map(x => F(x[0]));
     L.push(ligne(['button', 'type="button" data-act="ctrauth"'], F('Vérifier l’authenticité') + (sig ? ` <span class="au-pill">${F('À vérifier')}</span>` : ''), sig ? F(sig.t) : F('{0}, {1} et {2}', t[0], t[1].charAt(0).toLowerCase() + t[1].slice(1), t[2].charAt(0).toLowerCase() + t[2].slice(1)))); }
@@ -459,14 +459,13 @@ function ctrCmInfo(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
   const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
-  return { url: cmProductUrl(c, l ? [l] : [], cond), info: [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ') };
+  return { url: cmProductUrl(c, l ? [l] : [], cond), info: filtreH(l, cond, F('Toutes les langues')) };
 }
 function ctrCmLien(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return '';
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
   const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
-  const info = [cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond), l ? F(LANG[l].name) : F('Toutes les langues')].join(' · ');
-  return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${esc(info)}</b><br>${F('lien externe, sans commission')}</span></div>`;
+  return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${filtreH(l, cond, F('Toutes les langues'))}</b><br>${F('lien externe, sans commission')}</span></div>`;
 }
 /* Photo de la carte en adresse courte (blob:) pour l'affichage. La carte redressée garde jusqu'à 1 600 px de large, soit 1 à
    2 Mo de texte en data: : la recopier dans la page à chaque rendu (photo, vignettes, loupe) rendait l'écran 3 fois plus lent.

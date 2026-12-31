@@ -261,7 +261,7 @@
     if (!it) return `<div class="top">${backBtn()}</div>${impasse(F('Carte introuvable.'))}${tabs('')}`;
     const e = value(it), q = it.qty || 1, hasV = PH.urls.has(it.id + ':v'), side = st.side === 'v' && hasV ? 'v' : 'r';
     const sold = ebayLink(ebayQuery(it), true), live = ebayLink(ebayQuery(it), false);
-    const facts = [[F('Sport'), tr(SPORT[it.sp] || '')], [LAB(it.sp).team, s(it.team)], [LAB(it.sp).year, s(it.year)], [F('Marque'), s(it.brand)], [F('Série'), s(it.set)], [F('Numéro'), s(it.num)], [F('Parallèle'), s(it.par)], [F('Numérotée'), s(it.ser)], [F('État'), stateTxt(it)], [F('Quantité'), q > 1 ? String(q) : ''], [F('Payée'), it.paid != null ? money(it.paid, it.cur) : ''], [F('Date'), s(it.date)], [F('Note'), s(it.note, 300)]].filter(x => x[1]);
+    const facts = [[F('Sport'), tr(SPORT[it.sp] || '')], [LAB(it.sp).team, s(it.team)], [LAB(it.sp).year, s(it.year)], [F('Marque'), s(it.brand)], [F('Série'), s(it.set)], [F('Numéro'), s(it.num)], [F('Parallèle'), s(it.par)], [F('Numérotée'), s(it.ser)], [F('État'), stateTxt(it), it.grader ? '' : etatH(it.cond, true)], [F('Quantité'), q > 1 ? String(q) : ''], [F('Payée'), it.paid != null ? money(it.paid, it.cur) : ''], [F('Date'), s(it.date)], [F('Note'), s(it.note, 300)]].filter(x => x[1]); // [titre, texte, le même déjà en HTML]
     const measured = CTR.key === PFX + it.id && (agFace('recto') || agFace('verso'));
     return `<div class="top">${backBtn()}</div>
     <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${pic(it, side, true)}</div>
@@ -274,7 +274,7 @@
     ${measured ? `<div class="pad" style="margin-top:8px"><a class="btn full" href="#/a-grader">${F('À grader ?')}</a></div>` : ''}
     <div class="sect"><h2 class="h2">${F('Prix sur eBay')}</h2></div>
     <div class="pad stack">${extA(sold, F('Ventes réussies'))}${extA(live, F('Annonces en cours'))}</div>
-    ${facts.length ? `<div class="sect"><h2 class="h2">${F('Détails')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${facts.map(([k, v]) => `<div class="setrow" style="min-height:40px"><span style="font-weight:600;font-size:var(--t-m)">${esc(k)}</span><span style="font-size:var(--t-m);text-align:right">${esc(v)}</span></div>`).join('')}</div></div>` : ''}
+    ${facts.length ? `<div class="sect"><h2 class="h2">${F('Détails')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${facts.map(([k, v, h]) => `<div class="setrow" style="min-height:40px"><span style="font-weight:600;font-size:var(--t-m)">${esc(k)}</span><span style="font-size:var(--t-m);text-align:right">${h || esc(v)}</span></div>`).join('')}</div></div>` : ''}
     </div></div><div style="height:20px"></div>${tabs('')}`;
   }
 

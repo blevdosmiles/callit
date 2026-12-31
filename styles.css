@@ -1578,7 +1578,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .cnd-t, .lg-pic, .st-i { font-style: normal; } .cnd-t { white-space: nowrap; } .cnd-t .cnd-d { width: 8px; height: 8px; margin-right: 4px; vertical-align: 0; }
 .lg-pic { display: inline-block; line-height: 0; vertical-align: -1px; } .lg-pic .lg-flag, .chip .lg-pic .lg-flag { width: 17px; height: 11px; margin: 0; border-radius: 2px; vertical-align: 0; }
 .chip .lg-pic { vertical-align: -2px; } .chip .lg-pic .lg-flag { width: 21px; height: 14px; }
-.lg-pic + .cnd-t { margin-left: 3px; } /* drapeau puis état : un vrai écart entre les deux images */
+.lg-pic + .cnd-t, .cnd-t + .cnd-t { margin-left: 3px; } /* drapeau puis état, ou deux états : un vrai écart avant la pastille */
 .fc-ebay-langs .chip .lg-pic { margin-right: 4px; } /* drapeau puis nombre d'annonces : la puce est en flex, l'espace écrit entre les deux ne compte pas */
 .tile-dr { margin-right: 5px; }
 /* Langue de l'exemplaire (Scanner) : drapeaux seuls, la langue choisie cerclée de vert comme dans Partager (22/12/2026) */

@@ -22,7 +22,7 @@
   const etatLu = () => { if (!ctrIaFaces().length) return null; const e = ctrNote().etat; return e && COND_RANK[e.k2] != null ? e.k2 : null; };
   function pourEtat(c, p) {
     const k2 = etatLu(); if (!k2 || p == null || !(p >= 1) || OWN_COND_K[k2] == null || OWN_COND_K[k2] === 1) return '';
-    return `<span class="small">${F('Pour son état ({0}) : environ {1}', k2, eurC(p * OWN_COND_K[k2]))}</span>`;
+    return `<span class="small">${F('Pour son état ({0}) : environ {1}', etatH(k2), eurC(p * OWN_COND_K[k2]))}</span>`;
   }
   function offres(c) {
     const k2 = etatLu(), lien = k2 && typeof ctrCmLien === 'function' ? ctrCmLien(k2) : '';
@@ -82,7 +82,7 @@
     if (faces.length) {
       const N = ctrNote(), ce = N.etat;
       corps = `<div class="mc-l"><span>${F('Note maximale espérée')}</span><b class="num mc-gros">${N.hi}</b></div>
-        ${N.cond && ce ? `<span class="small">${F('État')} <b>${esc(N.cond)}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}
+        ${N.cond && ce ? `<span class="small">${F('État')} <b>${etatsH(ce)}</b> ${ctrEtatNom(ce, UI === 'en' ? 'en' : UI === 'fr' ? 'fr' : 'x', F)}</span>` : ''}
         <button type="button" class="btn small" data-mc="analyse" style="align-self:flex-start">${F('Voir l’analyse complète')}</button>`;
     } else if (wait) corps = `<span class="small">${F('Analyse en cours…')}</span>`;
     else if (!ok && !membre()) corps = `<span class="small">${F('Pas encore regardés. C’est ce qui pèse le plus dans la note.')}</span><button type="button" class="btn small primary" data-mc="compte" data-cm="creer" style="align-self:flex-start">${F('Voir l’état · compte gratuit')}</button>`;

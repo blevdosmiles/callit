@@ -1088,7 +1088,7 @@
     return `<div class="sc-gbar" role="tablist">${CONDS.map(([k, n]) => `<button class="sc-gtab ${k === GSEL ? 'on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" role="tab" aria-selected="${k === GSEL}" aria-label="${esc(n)}" title="${esc(n)}" data-sc="gsel" data-v="${k}">${k}</button>`).join('')}</div>
     <div class="sc-gcard">
       <div class="sc-ghead"><div class="sc-gname"><i style="--c:${COND_COL[GSEL]};--t:${COND_TXT[GSEL] || '#fff'}">${GSEL}</i><b>${esc(condName(GSEL))}</b></div><span>${esc(tr(g.sum))}</span></div>
-      <div class="sc-gval"><div class="between small"><span>${esc(tr('Valeur'))}</span><b>${esc(pct >= 100 ? tr('La cote de référence') : F('≈ {0} % de la cote Near Mint', pct))}</b></div><div class="sc-meter"><span style="width:${pct}%;background:${COND_COL[GSEL]}"></span></div></div>
+      <div class="sc-gval"><div class="between small"><span>${esc(tr('Valeur'))}</span><b>${pct >= 100 ? esc(tr('La cote de référence')) : F('≈ {0} % de la cote {1}', pct, etatH('NM', true))}</b></div><div class="sc-meter"><span style="width:${pct}%;background:${COND_COL[GSEL]}"></span></div></div>
       <div class="sc-gpts">${g.pts.map(([t, d]) => `<div class="sc-gpt"><div class="sc-gpt-h">${ptIcon(t)}<b>${esc(tr(t))}</b></div><span>${esc(tr(d))}</span></div>`).join('')}</div>
       <div class="sc-gverdict ${vc}"><div class="sc-gverdict-h"><span class="small">${esc(tr('Gradation'))}</span><b>${esc(psaDe(GSEL))}</b></div><span>${esc(tr(g.grade))}</span></div>
     </div>
@@ -1130,7 +1130,7 @@
     const ls = SS.langs.length ? SS.langs : SS.lang ? [SS.lang] : [], nom = ls.length ? ls.map(langName).join(', ') : tr('Langue automatique');
     return `<button class="sc-regl" data-sc="setup" title="${esc(nom + ' · ' + condName(SS.cond))}" aria-label="${esc(tr('Réglages du scan') + ' : ' + nom + ', ' + condName(SS.cond))}">${ls.length ? `<span class="sc-dr">${ls.slice(0, ls.length > 2 ? 1 : 2).map(l => langFlag(l) || esc(langName(l))).join('')}${ls.length > 2 ? `<b>+${ls.length - 1}</b>` : ''}</span>` : GLOBE}<i style="--c:${COND_COL[SS.cond]};--t:${COND_TXT[SS.cond] || '#fff'}">${SS.cond}</i></button>`;
   }
-  const meta = it => `${langName(it.lang)} · ${condName(it.cond || SS.cond)}`;
+  const meta = it => `${langueH(it.lang)} ${etatH(it.cond || SS.cond, true)}`;
   // Photos prises, pas encore reconnues : elles attendent en haut de la liste
   const phHtml = p => `<div class="sc-mini"><span class="thumb"><img src="${p.mini}" alt=""></span><span class="mid"><b>${esc(tr(p.cands ? 'À vérifier' : 'Lecture…'))}</b></span>${p.cands ? `<button class="btn small" data-sc="doute" data-v="${p.id}">${esc(tr('Choisir'))}</button>` : '<i class="sc-tourne" aria-hidden="true"></i>'}</div>`;
   function stripHtml() {
@@ -1141,7 +1141,7 @@
     return xs.map(miniHtml).join('');
   }
   function miniHtml(it) {
-    const c = BYKEY.get(it.key), v = valOf(it); return `<div class="sc-mini"><span class="thumb">${cimg(c, { lang: it.lang })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))} · ${esc(meta(it))}</span></span><b class="num">${fmt(v)}</b></div>`;
+    const c = BYKEY.get(it.key), v = valOf(it); return `<div class="sc-mini"><span class="thumb">${cimg(c, { lang: it.lang })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))} · ${meta(it)}</span></span><b class="num">${fmt(v)}</b></div>`;
   }
   function hintHtml() {
     if (V.photos) return `<span>${esc(F('Lecture des photos… encore {0}', V.photos))}</span>`;

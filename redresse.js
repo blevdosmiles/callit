@@ -1701,7 +1701,10 @@
     // Les 4 côtés suivent un bord net d'un bout à l'autre : c'est le vrai bord, plus sûr que l'image (Gengar Diamant et Perle : l'image le
     // décalait de 3 %). Mesuré le 29/12/2026 : ce Gengar 1, contours faux 0,96 au plus.
     if (verifie && (frameCover(img, frameCorners().map(([x, y]) => [x / W, y / H])) >= 0.97 || contourConfirme(img, ref, frameCorners()))) return 'garde';
-    let r = null; try { r = window.CallItContourRef.trouver(img, ref, { souple: !(o && o.bleu) && !verifie }); } catch (e) { r = null; }
+    // o.doux (Scanner) : l'écran répond pendant ces longs calculs ; la photo, la face ou l'écran ont donc pu changer avant la fin
+    const doux = !!(o && o.doux), change = () => doux && (RD.img !== img || RD.src !== src || CTR.side !== face0 || !!(o.si && !o.si()));
+    let r = null; try { r = await window.CallItContourRef[doux ? 'trouverDoux' : 'trouver'](img, ref, { souple: !(o && o.bleu) && !verifie }); } catch (e) { r = null; }
+    if (change()) return false;
     if (verifie && (!r || !formeCarte(r.q, W, H))) return false;
     if (!r && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.affiner) {
       // 21/12/2026 (Mewtwo-ex, petite photo floue) : image de la carte pas retrouvée dans la photo. On part du contour
@@ -1712,10 +1715,10 @@
     // 28/12/2026 (Lugia 30 ans dans l'ombre) : dessin pas retrouvé pour de bon, contour vérifié sans tenir compte de la lumière
     // ou retrouvé par peu de points (17 pour ce Lugia, et un cadre de travers) : le nouveau contour doit alors ressembler nettement plus.
     if (!verifie && (!r || r.souple || r.affine || r.n < 40) && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.caler) {
-      let a = null; try { a = window.CallItContourRef.caler(img, ref, [frameCorners().map(([x, y]) => [x / W, y / H]), ...(r ? [r.q] : [])]); } catch (e) { a = null; }
+      let a = null; try { a = await window.CallItContourRef[doux ? 'calerDoux' : 'caler'](img, ref, [frameCorners().map(([x, y]) => [x / W, y / H]), ...(r ? [r.q] : [])]); } catch (e) { a = null; }
       if (a && a.s >= 0.35 && (!r || a.s >= a.ss[1] + 0.06) && formeCarte(a.q, W, H)) r = { q: a.q, n: 0, s: a.s, rognee: window.CallItContourRef.rognee(ref), souple: a.s < 0.42, cale: true };
     }
-    if (RD.img !== img || CTR.side !== face0) return false;
+    if (change() || RD.img !== img || CTR.side !== face0) return false;
     if (!r || !formeCarte(r.q, W, H)) {
       // Carte introuvable par son image, et le contour des bords ne lui ressemble pas du tout (cartes bien calées : 0,29 au moins,
       // contours absurdes : 0,13 au plus, 24/12/2026) : il est retiré, cadre neutre au milieu, à caler à la main

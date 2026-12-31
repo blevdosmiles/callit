@@ -23,6 +23,8 @@
   const wantHash = (c, w) => `#/cherche/${encodeURIComponent(c.key)}?e=${w.e}${w.l.length ? '&l=' + w.l.join('.') : ''}${w.m ? '&m=' + w.m + '&c=' + w.cur : ''}`;
   const langsTxt = (c, w) => (!w.l.length || w.l.length >= cardLangs(c).length ? F('toutes les langues') : w.l.map(langName).join(', '));
   const condTxt = w => (w.e === 'PO' ? F('tout état') : F('{0} ou mieux', `${w.e} ${condName(w.e)}`));
+  // Les mêmes à l'écran, avec la pastille de l'état et les drapeaux
+  const condH = w => (w.e === 'PO' ? '' : condDot(w.e)) + esc(condTxt(w)), langsH = (c, w) => { const t = langsTxt(c, w); return t === F('toutes les langues') ? esc(t) : w.l.map(l => `${langFlag(l) ? langueH(l) + ' ' : ''}${esc(langName(l))}`).join(', '); };
   const maxTxt = w => (w.m ? money(w.m, w.cur, w.m >= 10 && Number.isInteger(w.m) ? 0 : 2) : '');
 
   /* ---------- La fenêtre : état, langues, prix max ---------- */
@@ -87,11 +89,13 @@
     g.fillStyle = '#16161a'; g.textBaseline = 'top';
     const name = cardName(c); fit(g, name, tw, 46, 700, SER); g.fillText(name, tx, y); y += 64;
     g.fillStyle = '#5d6166'; const sub = `${setName(c.set)} · ${numLabel(c)}`; fit(g, sub, tw, 28, 500, SAN); g.fillText(sub, tx, y); y += 74;
-    const row = (lab, val) => {
+    const row = (lab, val, col) => { // col : la pastille de couleur de l'état
+      const d = col ? 30 : 0;
       g.fillStyle = '#7a7e83'; g.font = `500 24px ${SAN}`; g.fillText(lab, tx, y); y += 34;
-      g.fillStyle = '#16161a'; const lines = wrap(g, val, tw, `600 32px ${SAN}`); lines.forEach(t => { g.fillText(t, tx, y); y += 42; }); y += 26;
+      if (col) { g.fillStyle = col; g.beginPath(); g.arc(tx + 10, y + 16, 10, 0, 7); g.fill(); }
+      g.fillStyle = '#16161a'; const lines = wrap(g, val, tw - d, `600 32px ${SAN}`); lines.forEach(t => { g.fillText(t, tx + d, y); y += 42; }); y += 26;
     };
-    row(tr('État'), condTxt(w).replace(/<[^>]+>/g, ''));
+    row(tr('État'), condTxt(w), w.e === 'PO' ? '' : COND_COL[w.e]);
     row(tr('Langues'), langsTxt(c, w));
     if (w.m) row(tr('Prix maximum'), maxTxt(w));
     const p = price(c); if (p) { g.fillStyle = '#7a7e83'; g.font = `500 22px ${SAN}`; wrap(g, F('Cote {0} du jour : {1}', SRCc(c), eurC(p)), tw, `500 22px ${SAN}`).forEach(t => { g.fillText(t, tx, y); y += 30; }); }
@@ -107,7 +111,7 @@
     if (line) out.push(line); return out.slice(0, 3);
   }
   async function shareWant(c, w, img) {
-    const url = SITE + wantHash(c, w), text = F('Je cherche {0} ({1}), {2}.', cardName(c), numLabel(c), condTxt(w).replace(/<[^>]+>/g, '')) + ' ' + url;
+    const url = SITE + wantHash(c, w), text = F('Je cherche {0} ({1}), {2}.', cardName(c), numLabel(c), condTxt(w)) + ' ' + url;
     try {
       const cv = document.createElement('canvas'); drawWant(cv, c, w, img, 1);
       const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
@@ -138,7 +142,7 @@
     const line = (lab, val) => `<div class="cw-row"><span>${esc(lab)}</span><b>${val}</b></div>`;
     return top + `<div class="pad cw-page"><div class="cw-card">${cimg(c, { eager: true })}</div>
       <div class="cw-info"><div class="sub">${esc(F('Quelqu’un cherche cette carte'))}</div><h2 class="cw-name">${esc(cardName(c))}</h2><div class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
-      <div class="cw-rows">${line(F('État'), esc(condTxt(w)))}${line(F('Langues'), esc(langsTxt(c, w)))}${w.m ? line(F('Prix maximum'), `<span class="num">${esc(maxTxt(w))}</span>`) : ''}${p ? line(F('Cote {0} du jour', SRC()), `<span class="num">${esc(eurC(p))}</span>`) : ''}</div>
+      <div class="cw-rows">${line(F('État'), condH(w))}${line(F('Langues'), langsH(c, w))}${w.m ? line(F('Prix maximum'), `<span class="num">${esc(maxTxt(w))}</span>`) : ''}${p ? line(F('Cote {0} du jour', SRC()), `<span class="num">${esc(eurC(p))}</span>`) : ''}</div>
 </div></div>
       <div class="pad"><div class="small cw-note">${esc(F('Les offres qui correspondent à cette recherche'))} <span class="cw-tag">(eBay : ${esc(linkTag(ebayLink('https://www.ebay.fr/')))})</span></div>
       <div class="row" style="gap:8px;flex-wrap:wrap">${offers(c, w)}</div>

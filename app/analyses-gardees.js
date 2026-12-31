@@ -86,6 +86,8 @@ const sauveSid = rec => { const p = sauvePhotos(rec), s = CTR.sauve; return s &&
 const sauveFaite = () => { const rec = CTR.sauve && sauveRec(); return !!rec && CTR.sauve.sig === sauveSig(rec); };
 // Centrage sans analyse de l'état (31/12/2026 : « il faut aussi que les gens puissent garder leur centrage ») : dit et rangé comme tel
 const recSeul = rec => !!rec && !(rec.ia && (rec.ia.recto || rec.ia.verso));
+// Défauts de l'analyse, chaque endroit abîmé une fois : le nombre dit à la fin de l'analyse. null : état pas lu
+const nbDefauts = () => { const fx = ctrIaFaces(true); try { return fx.length ? CallItDefauts.comptes(fx).n : null; } catch (er) { return null; } };
 const sauveDit = seul => F(seul ? 'Centrage sauvegardé dans « Mes analyses »' : 'Analyse sauvegardée dans « Mes analyses »');
 function sauveBtn(cl = '') { // cl : ' small' à côté de petits boutons
   if (sauveBusy) return `<button type="button" class="btn${cl}" disabled>${F('Sauvegarde…')}</button>`;
@@ -100,8 +102,8 @@ const sauvePut = (sid, corps, jeton) => fetch(`${SHARE_API}/api/compte/sauvegard
 async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
-  const seul = recSeul(rec), face = seul && (agFace('recto') || agFace('verso')), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, l = lienPour();
-  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, cen: face ? [face.lr, face.tb] : null, code: l ? l.code : '', mini, rec }));
+  const seul = recSeul(rec), face = seul && (agFace('recto') || agFace('verso')), psa = seul ? ctrGrades(agFace('recto'), agFace('verso')).psa : ctrNote().hi, def = nbDefauts(), l = lienPour();
+  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, def, cen: face ? [face.lr, face.tb] : null, code: l ? l.code : '', mini, rec }));
   const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); }, seul);
   if (!me && !hadSession()) { sansCompte(); return; }
   sauveBusy = true; render();
@@ -135,7 +137,7 @@ async function lienPrendre(code) {
     const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, type: l.type || 'cls', ia: {}, corr: {} };
     for (const k of o.faces || []) { const img = await lienPhoto(code, k); if (!img) { rate(); return; } rec[k] = { img, L: l[k].L }; rec.ia[k] = l[k].ia; rec.corr[k] = l[k].corr; }
     if (!rec.recto && !rec.verso) { rate(); return; }
-    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
+    const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, def: o.def, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, mini: await sauveMini(rec.recto || rec.verso), rec };
     const sid = 'lien-' + code, jeton = await jetonCompte();
     if (!jeton) { if (me) toast(F('Envoi impossible, réessaie.')); else { save('lienAttente', code); await sauveSansCompte(sid, corps, null, recSeul(rec)); } return; }
     if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }

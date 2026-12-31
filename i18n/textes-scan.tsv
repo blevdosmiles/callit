@@ -41,8 +41,7 @@ Quel état ?	Which condition?	Welcher Zustand?	¿Qué estado?	Quale condizione?
 Quelle langue ?	Which language?	Welche Sprache?	¿Qué idioma?	Quale lingua?
 Scanner mon album	Scan my binder	Mein Album scannen	Escanear mi álbum	Scansiona il mio album
 Une carte	One card	Eine Karte	Una carta	Una carta
-≈ {0} % de la cote Near Mint	≈ {0} % of the Near Mint price	≈ {0} % des Near-Mint-Preises	≈ {0} % del precio Near Mint	≈ {0} % della quotazione Near Mint
-≈ {#} de la cote Near Mint	≈ {#} of the Near Mint price	≈ {#} des Near-Mint-Preises	≈ {#} del precio Near Mint	≈ {#} della quotazione Near Mint
+≈ {0} % de la cote {1}	≈ {0} % of the {1} price	≈ {0} % des Preises in {1}	≈ {0} % del precio {1}	≈ {0} % della quotazione {1}
 Plus de {#}	More than {#}	Über {#}	Más de {#}	Più di {#}
 De {#} à {#}	{#} to {#}	{#} bis {#}	De {#} a {#}	Da {#} a {#}
 Moins de {#}	Less than {#}	Unter {#}	Menos de {#}	Meno di {#}

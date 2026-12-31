@@ -137,7 +137,7 @@
   function advice(c) {
     const out = [], lang = V.lang || (c.langs && c.langs[0]);
     const lname = lang && typeof LANG_OF !== 'undefined' && LANG_OF[lang] ? LANG_OF[lang] : null;
-    if (COND_K[V.cond] < 1) out.push(F('État {0} : environ −{1} %, une carte moins belle part en général sous la cote.', V.cond, Math.round((1 - COND_K[V.cond]) * 100)));
+    if (COND_K[V.cond] < 1) out.push(F('État {0} : environ −{1} %, une carte moins belle part en général sous la cote.', etatH(V.cond), Math.round((1 - COND_K[V.cond]) * 100)));
     const kl = ownLangK(c, lang);
     if (kl < 1 && lname) out.push(F('Version {0} : environ −{1} %, elle se vend souvent moins cher que la cote, qui mélange toutes les langues.', lname, Math.round((1 - kl) * 100)));
     else if (kl > 1 && lname) out.push(F('Version {0} : environ +{1} %, la plus recherchée.', lname, Math.round((kl - 1) * 100)));

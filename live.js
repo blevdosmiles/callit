@@ -489,7 +489,7 @@
     const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], L.graded ? 'NM' : L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '')
       : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const filtre = [lg ? langueH(lg) : esc(tr('Toutes langues')), L.graded ? '' : condDot(L.cond) + esc(F('{0} ou mieux', L.cond))].filter(Boolean).join(lg ? ' ' : ' · ');
+    const filtre = L.graded ? (lg ? langueH(lg) : esc(tr('Toutes langues'))) : filtreH(lg, L.cond, tr('Toutes langues'));
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
     const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</span></div>`;

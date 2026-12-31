@@ -264,15 +264,19 @@ async function ctrShareImage(lang, rr, rv, link) {
   const cote = q0 ? '≈ ' + [...new Set([N.etat.k2, N.etat.k].map(k => ownMoney(enEtat(k))))].join(' – ') : '';
   const X2 = cote ? P + 344 : W / 2 + 12, X3 = cote ? P + 688 : W - P;
   bloc(P, sy, W - 2 * P, h1); g.textAlign = 'left';
+  // Un état s'écrit avec sa pastille, comme à l'écran (etatsH) : « ● PL », « ● NM/● EX ». Sans x : la largeur seulement
+  const etatL = e => [...new Set([e.k, e.k2])].flatMap((k, i) => [...(i ? ['/'] : []), { k }, k]);
+  const suite = (l, fs, x, y) => l.reduce((q, s) => { if (!s.k) { if (x != null) g.fillText(s, q, y); return q + g.measureText(s).width; }
+    if (x != null) { const c = g.fillStyle; g.fillStyle = COND_COL[s.k]; g.beginPath(); g.arc(q + fs * .3, y - fs * .35, fs * .3, 0, 7); g.fill(); g.fillStyle = c; } return q + fs * .88; }, x || 0) - (x || 0);
   { let x = P + 28; const G = N.hi, cm = sy + h1 / 2;
     g.fillStyle = ink; g.font = `700 72px ${serif}`; const tn = virg(nC == null ? G : nC); g.fillText(tn, x, cm + 25); x += g.measureText(tn).width + 20;
     const [av, ap] = T('Note {0}', '\u0001').split('\u0001'); let xx = x; g.font = `700 26px ${sans}`;
     if (nC == null) g.fillText('PSA', xx, cm - 6); else { g.fillText(av, xx, cm - 6); xx += g.measureText(av).width; g.font = `700 27px ${serif}`; g.fillText('Call', xx, cm - 6); xx += g.measureText('Call').width; g.fillStyle = green; g.fillText('It!', xx, cm - 6); if (ap) { xx += g.measureText('It!').width; g.fillStyle = ink; g.font = `700 26px ${sans}`; g.fillText(ap, xx, cm - 6); } }
     g.fillStyle = muted; { const tm = N.bl ? T('Black Label possible chez Beckett (BGS)') : T('PSA {0} au mieux', G); let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(tm).width > X2 - 12 - x && fs-- > 17); g.fillText(fit(tm, X2 - 12 - x), x, cm + 26); }
-    let sous = [nbZ > 1 ? T('{0} défauts', nbZ) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '); const xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
+    const nbD = suivi ? new Set(montres.map(z => z.n)).size : nbZ; let sous = [nbD > 1 ? T('{0} défauts', nbD) : '', N.une ? T('une seule face vue') : ''].filter(Boolean).join(' · '); const xd = X2 + 24, wd = X3 - 16 - xd; g.fillStyle = '#e6e6e2'; g.fillRect(X2, sy + 22, 1, h1 - 44); if (cote) g.fillRect(X3, sy + 22, 1, h1 - 44);
     if (N.etat) { const e = N.etat, col = ['MT', 'NM'].includes(e.k2) ? green : ['EX', 'GD'].includes(e.k2) ? amber : brick; const deux = e.k !== e.k2; let y = sous || deux ? cm - 6 : cm + 8, q = xd;
       g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('État'), q, y); q += g.measureText(T('État')).width + 10;
-      g.fillStyle = col; g.font = `700 26px ${serif}`; g.fillText(e.code, q, y); q += g.measureText(e.code).width + 10; g.fillStyle = ink; let ne = ctrEtatNom(e, lang, T), fs = 22; const tient = (t, l) => { fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(t).width > l && fs-- > 17); return fs >= 17; }, l1 = xd + wd - q;
+      g.fillStyle = col; g.font = `700 26px ${serif}`; q += suite(etatL(e), 26, q, y) + 10; g.fillStyle = ink; let ne = ctrEtatNom(e, lang, T), fs = 22; const tient = (t, l) => { fs = 22; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(t).width > l && fs-- > 17); return fs >= 17; }, l1 = xd + wd - q;
       // Trop long (« Quasi nuova (Near Mint) ») : le code dit déjà l'état en anglais. Entre deux états, les noms passent dessous, s'ils tiennent avec les défauts
       if (!deux && !tient(ne, l1)) ne = ne.replace(/ \([^)]*\)$/, '');
       if (!deux) { tient(ne, l1); g.fillText(fit(ne, l1), q, y); }
@@ -280,7 +284,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     if (sous) { let fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(sous).width > wd && fs-- > 16); g.fillStyle = muted; g.fillText(fit(sous, wd), xd, cm + 26); }
     if (cote) { const xc = X3 + 24, wc = W - P - 20 - xc; let y = cm - 6, q = xc; g.fillStyle = muted; g.font = `500 22px ${sans}`; g.fillText(T('Estimée'), q, y); q += g.measureText(T('Estimée')).width + 10;
       g.fillStyle = ink; let fs = 26; do g.font = `700 ${fs}px ${serif}`; while (g.measureText(cote).width > xc + wc - q && fs-- > 16); g.fillText(cote, q, y);
-      const quand = T('en état {0}, le {1}', N.etat.code, new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })); fs = 22; do g.font = `500 ${fs}px ${sans}`; while (g.measureText(quand).width > wc && fs-- > 16); g.fillStyle = muted; g.fillText(quand, xc, cm + 26); }
+      const [av, ap] = T('en état {0}, le {1}', '\u0001', new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })).split('\u0001'), quand = [av, ...etatL(N.etat), ap]; fs = 22; do g.font = `500 ${fs}px ${sans}`; while (suite(quand, fs) > wc && fs-- > 16); g.fillStyle = muted; suite(quand, fs, xc, cm + 26); }
   }
   const css = getComputedStyle(document.documentElement), coul = z => css.getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff';
   // Un petit picto par type de défaut (30/12/2026 : « un petit picto qui indique mieux les pb »)
