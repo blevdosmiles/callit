@@ -2709,7 +2709,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Pour la bulle Android (bulle.js) : recherche et cote, sans dupliquer le calcul ---------- */
   window.CallItLiveAPI = {
-    find, liveMatch, alertOf, basePrice,
+    find, liveMatch, setDit, alertOf, basePrice,
     /* « Lire le live » de la bulle (bulle.js, 10/12/2026) : la même lecture que « Scanner » (carte repérée et redressée,
        dessin, puis nom et numéro lus si le dessin ne suffit pas), sans rien afficher. src : image ou canvas de l'écran.
        o.dessin : résultat de CallItEmpreinte.match déjà calculé sur cette image (évite de le refaire).

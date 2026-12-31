@@ -16,6 +16,14 @@ const TITRES = { // titre d'annonce → « numéro set » de la première carte 
   mtg: [['Lightning Bolt Alpha LEA 161', '161 lea'], ['Lightning Bolt 161', '161 lea'], ['Black Lotus Unlimited PSA 9', '233 2ed'], ['The One Ring 246 LTR', '246 ltr'], ['Lot de 100 cartes one 100', '']],
   fab: [['Command and Conquer ARC159', 'ARC159']], gun: [], dg: [], rb: [['Riftbound Jinx Rebel 202/298', '202 OGN']], lor: [["Elsa - Esprit de l'hiver 42/204", '42 1 '], ['Elsa Spirit of Winter 207/204 Enchanted', '207 1 ']],
 };
+// « Vérifier une annonce » : titre écrit → la carte dont la page donne la cote ; '?' : pas sûre, la page le dit et ne donne aucun verdict (31/12/2026 :
+// « Dracaufeu 4/102 30 ans » prenait le prix de l'original, un Pikachu japonais commun celui d'une promo, « Luffy Leader » 3 673 €)
+const ANNONCES = {
+  pkm: [['Dracaufeu 4/102 holo Set de Base', 'base1:4'], ['Dracaufeu 4/102 30 ans holo', '30th-c'], ['Pikachu 024/098 S12 japonais', 'S12:024'], ['Pikachu promo 020/M-P japonais', 'M-P:020'], ['Pikachu holo japonais', '?'], ['Dracaufeu 58/102', '?'],
+    ['Lot 10 cartes Pokémon Dracaufeu 4/102', '?'], ['Topps Pokémon Pikachu 1999', '?'], ['Mewtwo 10/102 1ère édition', 'base1:10']],
+  op: [['One Piece Monkey D. Luffy Leader 4 eme anniversaire français', '?'], ['Luffy OP05-119 SEC', 'OP-05:OP05-119']], lor: [["Lorcana Elsa Esprit de l'hiver 42/204", 'lor:1:42'], ['Lorcana Robin des Bois', '?']],
+  mtg: [['Shivan Dragon 4th Edition NM', '4ed:220'], ['Dragon shivân', '?'], ['Black Lotus', '?']], ygo: [['Soldat Dragon Sombre aux Yeux Rouges RAR-BROL-FR094', 'BROL-EN094']],
+};
 const b = await chromium.launch(); let ko = 0;
 const dit = (g, q, r, ok) => { if (!ok) ko++; console.log((ok ? 'OK   ' : 'RATÉ ') + g + ' « ' + q + ' » : ' + r); };
 await Promise.all(Object.keys(CAS).map(async g => {
@@ -29,5 +37,10 @@ await Promise.all(Object.keys(CAS).map(async g => {
       n.map(([q]) => { const c = CallItLiveAPI.liveMatch(q).results[0]; return c ? c.num + ' ' + c.set.id + ' ' + cardName(c) : ''; })]; }, [CAS[g], TITRES[g]]);
   CAS[g].forEach(([q, v], i) => dit(g, q, r[i], r[i].includes(v)));
   TITRES[g].forEach(([q, v], i) => dit(g, q, t[i], v ? t[i].startsWith(v) : !t[i]));
+  for (const [q, v] of ANNONCES[g] || []) {
+    await page.goto((process.env.SITE || 'http://localhost:8765/') + '#/annonce?texte=' + encodeURIComponent(q));
+    const x = await page.waitForSelector('.av-doute, a.av-name', { timeout: 20000 }).then(() => page.evaluate(() => document.querySelector('.av-doute') ? '?' : decodeURIComponent(document.querySelector('a.av-name').getAttribute('href').replace('#/carte/', '')))).catch(() => 'rien');
+    dit(g, 'annonce ' + q, x, v === '?' ? x === '?' : x.includes(v));
+  }
 }));
 await b.close(); process.exit(ko ? 1 : 0);

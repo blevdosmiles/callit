@@ -143,34 +143,160 @@
     return v.size === 1 ? [...v.values()][0] : null;
   }
   const pctMax = () => { const v = +(load('live', {}).maxPct); return Math.min(200, Math.max(5, v || 70)); };
+  /* ---------- La carte dite par le titre (refait le 31/12/2026, revue des parcours, sur 577 vrais titres d'eBay) ----------
+     Le numéro écrit passe d'abord, puis le nom, l'édition et la langue. Trois erreurs revenaient : un Pikachu japonais commun (024/098) pris pour
+     une promo à 87 €, « Dracaufeu 4/102 30 ans » compté 296 €, le prix de l'original, et « Pikachu » sans numéro pris pour le plus cher de tous.
+     ref.doute dit pourquoi une seule carte n'est pas sûre : la photo du vendeur tranche (charger), sinon l'utilisateur, et aucun verdict d'ici là. */
+  const ASIE = /[\u0e00-\u0e7f\u1100-\u11ff\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/; // « リザードンex » : lu en lettres latines, il n'en restait que « ex »
+  const SUFFIXE = /^(?:vmax|vstar|v-union|break|lv x|legend|prime)$/, BANAL = /^(?:carte|carta|karte|map|foil|wizards(?: of the)?|of the coast|the collector)$/; // « Carte » est aussi le nom d'une carte (Impulsion Turbo 150/162), « Foil » celui d'une carte Magic à 34 €
+  const QUALIF = [/\bmega\b/, /\b(?:dark|obscur|dunkle\w*|oscur[oa])\b/, /\b(?:shining|brillant\w*|schimmernd\w*)\b/, /\b(?:radiant|radieu\w*|strahlend\w*|lucente|resplandeciente)\b/]; // « Mega Absol ex » n'est pas « Absol ex »
+  const LOT_RE = /\b([a-z]{4,})(?: [a-z]{1,5})? (?:&|\+|et|and|und|e|y) \1\b|\b(?:lots?|lotto|bundle|konvolut|triplette|playset|komplett|kompletes?)\b|\b[2-9]\d* ?packs?\b|(?:\b\d{3}\s+){2,}\d{3}\b|\b(?:complete|master|full) set\b|\bset complet\b|\b[2-9]x\b|\b(?:cartes|cards|karten|carte) \+ \d/;
+  const HORS_JCC = /\b(?:topps|carddass|meiji|bandai|jumbo|oversized?|grand format|sticker|autocollant|panini|lorcana|yu ?gi ?oh|one piece|magic the gathering|mtg|dragon ball|digimon|naruto|star wars|riftbound|flesh and blood|gundam|weiss schwarz|union arena)\b/; // pour Pokémon : une « Elsa 207/204 » de Lorcana devenait un Archéomire à 1 €
+  const ASIAT_RE = /\b(?:japan\w*|japon\w*|jap|jpn?|giapp\w*|korea\w*|coree\w*|coreana?|kor|chin(?:a|ese|ois|oise|esisch|o)|cinese|thai\w*|indones\w*|taiw\w*)\b|[\u{1f1ef}][\u{1f1f5}]/u;
+  // Promos japonaises : « 020/M-P », « #272/S-P », « XY-P PROMO #68 »
+  const PROMO_JA = /(?:^|\D)0*(\d{1,3})\s*\/\s*(s8a|[a-z]{1,3}t?)-?\s?p\b/, SERIE_JA = /\b(m|sv|sm|s|xy|bw|l|dpt|dp|pcg|adv)-p\b/;
+  /* Rééditions d'une vieille carte, avec son ancien numéro : [les mots du titre, tous les sets de l'anniversaire, ceux des rééditions] */
+  const ANNIV = [[/\b30[\s°º.ᵉ]*(?:e|eme|th|ans|jahre?|anni|anos|an+iv\w*|c)\b|\bme ?5[.,]5\b/, ['30th', '30th-c', 'M6a', 'MF'], ['30th-c']],
+    [/celebra|gran festa|\b25[\s°º.ᵉ]*(?:e|eme|th|ans|jahre?|anni|anos|an+iv\w*)\b/, ['cel25', 'cel25cc', 'S8a', 'S8a-P'], ['cel25cc', 'S8a-P']]];
+  const REIMPR = /classic collection|collection classique|klassische (?:sammlung|kollektion)|coleccion clasica|collezione classica|\breprint|\breedition|\breimpres/;
+  const nomEn = c => norm((c.n && (c.n.en || c.n.fr)) || '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const promoDe = c => /promo/i.test((c.set.name && c.set.name.en) || '') || /-P$/.test(c.set.id);
+  const chiffre = c => String(c.numN).replace(/^\D+0*/, '');
+  const loin = (a, b) => { const x = price(a), y = price(b); return x == null || y == null || Math.abs(x - y) > Math.max(2, 0.5 * Math.min(x, y)); }; // deux cartes possibles : le choix ne compte que si leurs cotes s'écartent, ou si l'une n'en a pas
+  const nombres = t => new Set([...t.replace(/\b(?:hp|pv|kp|ps|no\.?|n°|psa|pca|cgc|bgs|sgc|sgs|sfg|ccc|ca|mint|gem|grade?o?|aura)\s*#?\d+(?:[.,]\d)?|\d+(?:[.,]\d)?\s*(?:hp|pv|kp|ps|ans|th|jahre|cards?|cartes?|karten|mint)\b|\bed\w*\.? ?\d\b|\b\d(?:\.|re|ere|st|er|a|ª)? ?(?:ed\w*|auflage)\b/g, ' ').matchAll(/(?:^|[^\d.,/])0*(\d{1,3})(?![\d.,/])/g)].map(x => x[1])); // écrits seuls dans le titre : ni PV, ni note, ni année, ni « No.146 »
+  const TITRES = new WeakMap(); // ce que le titre dit de chaque carte possible : la photo s'en sert (parPhoto)
+  function carteDuTitre(ref, title, t, m, mots) {
+    const lus = typeof nomsLus === 'function' ? nomsLus(title).filter(x => !x.k && !SUFFIXE.test(x.n)) : [], dexs = new Set(lus.flatMap(x => x.dex).filter(Boolean));
+    const hautT = ' ' + title.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ', codeJa = c => c.set.reg === 'ja' && /\d/.test(c.set.id) && hautT.includes(' ' + c.set.id.toUpperCase() + ' '); // SV2a, S12a, M2…
+    // Le nom : complet dans le titre (4, le plus long d'abord), le bon Pokémon (3), nom inconnu de la base (1, -6 si le titre nomme un Pokémon sans écrire le code du set), pas lu (0), un autre Pokémon (-8)
+    const vus = new Map(), nom = c => {
+      if (vus.has(c)) return vus.get(c);
+      const n = c.n || {}, plat = k => norm(k).replace(/[^a-z0-9]+/g, ' ').trim(), lat = ['en', 'fr', 'de', 'es', 'it', 'pt', 'es-mx'].filter(k => n[k]).map(k => plat(n[k])).filter(k => k.length >= 3 && !BANAL.test(k));
+      const l = Math.max(0, ...lat.concat(lat.length ? [] : [plat(cardName(c)), plat(n.id || '')]).map(k => (k.length >= 3 && mots.includes(' ' + k + ' ') ? k.length : 0)));
+      const v = l ? 4 + l / 100 : dexs.has(c.dex) || Object.values(n).some(k => k.length > 1 && ASIE.test(k) && t.includes(norm(k))) ? 3 : dexs.size ? (c.dex || lat.length ? -8 : codeJa(c) ? 1 : -6) : c.dex || lat.length ? 0 : 1;
+      vus.set(c, v); return v;
+    };
+    // Le numéro : « 4/102 » (pas « 10/10 », une note), « 020/M-P », « SWSH262 » ; sans total, « #4 » ne sert qu'avec le nom du set
+    const nums = m.nums.filter(([a, b]) => !(b === '10' && +a <= 10)), pj = PROMO_JA.exec(t), sj = !pj && SERIE_JA.exec(t), nj = pj || (sj && /(?:#|n°\s?)0*(\d{1,3})\b/.exec(t)) || (sj && /-p\s0*(\d{1,3})\b/.exec(t));
+    const serie = nj ? ((pj ? pj[2] : sj[1]) + '-p') : '', aNum = nums.length > 0 || !!serie || !!CODE_RE.exec(title) || !!m.promo;
+    const num = c => nums.some(([a, b]) => a === c.numN && b.replace(/\D/g, '') === totN(c)) || !!serie && c.set.id.toLowerCase() === serie && c.numN === nj[1] || (!nums.length && !serie && (memeNumero(title, c) || m.promo && c === m.results[0]));
+    const diese = (/#\s?0*(\d{1,3})(?![\d/])/.exec(t) || [])[1], dits = new Set(m.dits || []);
+    const set = c => (codeJa(c) ? 4 : dits.has(c.key) ? 3 : 0);
+    const asie = ASIAT_RE.test(t) || DB.sets.some(x => codeJa({ set: x })), ouest = !asie && LANG_RE.some(([l, re]) => l !== 'ja' && l !== 'ko' && re.test(t)), prem = PREM_RE.test(t);
+    const langue = c => (c.set.reg === 'ja' ? (asie ? 1 : ouest ? -3 : -0.5) : asie ? -1 : 0); // sans aucun mot d'Asie, l'occidentale d'abord
+    const an4 = (/\b(?:199[6-9]|20[0-3]\d)\b/.exec(t) || [])[0], pts = c => (num(c) ? 8 : 0) + nom(c) + set(c) + langue(c) + (prem && c.f & 2 ? 1 : 0) + (an4 && String(c.set.date || '').startsWith(an4) ? 0.5 : 0);
+    const rang = l => { const g = new Map(l.map(c => [c, pts(c)])); return l.sort((a, b) => g.get(b) - g.get(a)); };
+    const an = ANNIV.find(([re]) => re.test(t)) || (REIMPR.test(t) ? (/\b2026\b/.test(t) ? ANNIV[0] : /\b2021\b/.test(t) ? ANNIV[1] : [0, [...ANNIV[0][1], ...ANNIV[1][1]], [...ANNIV[0][2], ...ANNIV[1][2]]]) : null);
+    let l = [...new Set([...(nums.length || serie ? CARDS.filter(num) : []), ...m.results])], doute = '', ecrit = diese ? [diese] : [], exact = false; // ecrit : les numéros écrits seuls, exact : l'un d'eux est celui de la carte
+    if (!l.length && !dexs.size) doute = 'num';
+    else if (aNum) {
+      rang(l);
+      if (!l[0] || !num(l[0]) || nom(l[0]) < 0) { doute = l[0] && num(l[0]) ? 'nom' : 'num'; l = rang([...new Set([...l, ...CARDS.filter(c => dexs.has(c.dex))])]); if (l[0] && num(l[0]) && nom(l[0]) > 0) doute = ''; }
+      else if (l[1] && num(l[1]) && pts(l[1]) === pts(l[0]) && loin(l[0], l[1])) doute = 'multi';
+      else if (nom(l[0]) < 1) ref.voir = true; // « Dracofeu 4/102 » : le numéro est bon, le nom ne se lit pas ; la photo le vérifie
+    } else {
+      // Sans « 4/102 » : le nom le plus complet, dans le set écrit, et une seule carte possible ; « Pikachu » tout court en a des centaines.
+      // Un numéro seul compte avec le set, ou parmi les promos (« 204 SVP Promo ») ; ni les PV, ni une note, ni « No.146 » ou « Pikachu #25 », le n° du Pokédex
+      l = rang([...new Set([...m.results, ...CARDS.filter(c => dexs.has(c.dex))])]);
+      const seuls = nombres(t);
+      seuls.delete('151'); // le set
+      const promo = /\bpromo|black stars?\b/.test(t), n0 = l[0] ? nom(l[0]) : 0, p = l.filter(c => nom(c) === n0 && set(c) === set(l[0]) && langue(c) === langue(l[0]) && !(prem && !(c.f & 2) && l[0].f & 2));
+      const d = (diese || seuls.size) && n0 >= 1 ? l.filter(c => nom(c) >= 3 && nom(c) >= n0 - 1.5 && (diese ? c.numN === diese : seuls.has(chiffre(c))) && (set(c) || promo && promoDe(c) && chiffre(c) !== String(c.dex)) && langue(c) > -1) : [];
+      if (d.length) l = [...new Set([...d, ...l])];
+      const q = d.length ? d : p;
+      if (!diese) ecrit = [...seuls];
+      exact = d.length > 0;
+      const tous = Object.values(l[0] ? l[0].n || {} : {}).map(norm).join(' ');
+      doute = n0 < 1 ? 'num' : (exact || (!ecrit.length || ecrit.includes(chiffre(l[0]))) && !QUALIF.some(re => re.test(t) && !re.test(tous))) && langue(l[0]) > -1 && !q.some(c => c !== q[0] && loin(c, q[0])) ? '' : 'multi';
+    }
+    // Réédition anniversaire : la même carte dans son set, jamais l'ancienne
+    if (an && l[0] && !((num(l[0]) || exact) && (an[1].includes(l[0].set.id) || promoDe(l[0])))) {
+      const o = l[0], ou = aNum ? an[2] : an[1], r = CARDS.filter(c => ou.includes(c.set.id) && (c.dex ? c.dex === o.dex && nom(c) >= 3 && (nomEn(c) ? !aNum || nomEn(c) === nomEn(o) : true) : nomEn(c) && nomEn(c) === nomEn(o)));
+      const v = r.filter(c => (c.set.reg === 'ja') === asie), w = rang(v.length ? v : r), d = aNum ? [] : w.filter(c => ecrit.includes(chiffre(c))), q = d.length ? d : w;
+      doute = aNum && doute === 'num' ? 'num' : q.length && doute !== 'nom' && langue(q[0]) > -1 && (aNum || d.length || !ecrit.length) && !q.some(c => c !== q[0] && loin(c, q[0])) ? '' : 'multi'; l = [...new Set([...q, ...l])];
+    }
+    ref.doute = LOT_RE.test(t) ? 'lot' : HORS_JCC.test(mots) ? 'hors' : doute;
+    if (ref.doute && l[0]) { const n0 = nom(l[0]); l = l.filter((c, i) => !i || num(c) || nom(c) >= n0 - 0.005); } // « Ptéra GX » : pas les « Ptéra » tout court
+    ref.egal = !!ref.doute && !!l[1] && pts(l[1]) === pts(l[0]); // plusieurs aussi probables : aucune n'est montrée d'avance
+    TITRES.set(ref, { pts, num, nom, langue, aNum, nums: nums.map(x => x[0]), ecrit, set: c => set(c) || (API().setDit(c.set, mots) ? 3 : 0) });
+    return l;
+  }
+  /* La photo du vendeur, reconnue sur l'appareil comme au Scanner, choisit quand le titre ne suffit pas. Elle ne donne que le dessin :
+     le set, la langue et le numéro viennent du titre, et la carte reste « pas sûre » tant qu'ils ne désignent pas une seule de ses éditions. */
+  function parPhoto(ref, m) {
+    const T = TITRES.get(ref), xs = [...new Set([m.list[0].c, ...(m.group || [])])], dit = xs.some(c => T.set(c) >= 3);
+    let l = xs.concat(scanSoeurs(xs).filter(c => T.num(c) || !dit && T.set(c) >= 3)); // un autre dessin du même artiste : seulement si le titre donne son numéro ou son set
+    if (T.code && !l.some(T.num)) return; // autres jeux : le code écrit par le vendeur passe avant un dessin qui ressemble
+    if (l.some(c => T.langue(c) > -1)) l = l.filter(c => T.langue(c) > -1);
+    const pts = c => T.pts(c) + (T.set(c) >= 3 ? 1 : 0), g = new Map(l.map((c, i) => [c, pts(c) - i / 1e3])); l.sort((a, b) => g.get(b) - g.get(a));
+    const c = l[0], bon = T.langue(c) > -1, ecrit = T.ecrit.filter(n => n !== String(c.dex));
+    ref.photo = false; ref.doute = '';
+    if (T.num(c)) ; // le numéro du titre est le sien
+    else if (T.aNum) {
+      if (bon && (T.set(c) >= 3 || T.nums.includes(c.numN))) ; // numéro mal recopié : même set, ou même numéro avec un autre total
+      else if (bon && ref.voir) ref.photo = true; // vu le 31/12/2026 : « Dracofeu 4/102 Édition 1 » à 500 €, la photo montre une carte McDonald's à 2 €
+      else ref.doute = 'num';
+    } else if (!bon || ecrit.length && !ecrit.includes(chiffre(c)) || l.some(x => x !== c && pts(x) === pts(c) && loin(x, c))) ref.doute = 'multi';
+    else ref.photo = T.nom(c) < 0;
+    ref.voir = ref.egal = false; ref.card = c.key; ref.alts = [...new Set([...l.map(x => x.key), ...ref.alts])].slice(0, ref.doute ? 30 : 8);
+    if (!ref.cl && c.set.reg === 'ja') ref.cl = 'ja';
+  }
+  /* Les autres jeux : le code imprimé (« OP05-119 »), écrit dans le titre, dit la carte à lui seul ; sinon il faut son nom, avec son numéro ou son
+     set, et une seule carte possible. Vu le 31/12/2026 : « Luffy Leader 4e anniversaire » à 32 € compté 3 673 €, le plus cher des Luffy. */
+  const ORDINAL = { 4: 'fourth', 5: 'fifth', 6: 'classic sixth', 7: 'seventh', 8: 'eighth', 9: 'ninth', 10: 'tenth' }; // Magic : « 4th Edition », « 7e édition »
+  function carteAutreJeu(ref, title, t, m, mots) {
+    const plat = n => norm(n).replace(/[^a-z0-9]+/g, ' ').trim(), code = (m.code || []).length > 0, dits = new Set(m.dits || []), hautT = mots.toUpperCase(), vus = new Map();
+    const sets = GAME === 'mtg' || GAME === 'ygo' ? new Set(DB.sets.flatMap(x => Object.values(x.name || {}).map(plat))) : new Set(); // « Hour of Devastation » : un set avant d'être une carte
+    const lu = k => k.length >= 3 && !BANAL.test(k) && mots.includes(' ' + k + ' ');
+    // Nom complet (4), son début (3, « Elsa » pour « Elsa - Esprit de l'hiver »), nom d'un set (1), pas lu (0)
+    const nom = c => { if (!vus.has(c)) vus.set(c, Math.max(0, ...Object.values(c.n || {}).map(n => { if (ASIE.test(n)) return 0; const k = plat(n); return lu(k) ? (sets.has(k) ? 1 : 4 + k.length / 100) : / (?:-|–|\/\/) /.test(n) && lu(plat(n.split(/ (?:-|–|\/\/) /)[0])) ? 3 : 0; }))); return vus.get(c); };
+    const isoles = code || m.nums.length ? new Set() : nombres(t); // « Robin des Bois Enchanted 221 »
+    const num = c => (code ? m.code.includes(c) : m.nums.some(([a]) => a === c.numN) || c.numN.length > 1 && isoles.has(c.numN)); // le total imprimé n'est pas dans la base de ces jeux
+    const chap = GAME === 'lor' && (/(?:chapitre|chapter|kapitel|capitolo) 0*(\d{1,2})\b/.exec(t) || [])[1]; // Lorcana : « Chapitre 7 » dit le set
+    const set = c => (dits.has(c.key) || chap && chap === c.set.id || /\d/.test(c.set.id) && c.set.id.length > 2 && hautT.includes(' ' + c.set.id.toUpperCase() + ' ') ? 3 : 0), pts = c => (num(c) ? 8 : 0) + nom(c) + set(c);
+    let l = m.results.filter(c => nom(c) || num(c) && (code || set(c))), doute = '';
+    if (!l.some(nom) && (m.nums.length || isoles.size)) l = CARDS.filter(c => num(c) && nom(c)).concat(l);
+    if (!l.length && CARDS.length < 2e4) l = CARDS.filter(c => nom(c) >= 3); // le nom seul : ses cartes au choix
+    if (!code) { const g = new Map(l.map(c => [c, pts(c)])); l.sort((a, b) => g.get(b) - g.get(a)); }
+    const c = l[0];
+    if (!c) doute = 'num';
+    else if (code) { if (!nom(c)) { ref.voir = true; if (CARDS.some(x => nom(x) >= 4.05)) doute = 'nom'; } } // le titre nomme une autre carte que celle du code
+    else if (!nom(c)) ref.voir = true; // son numéro et son set, le nom abrégé (« Mickey 182/204, chapitre 3 »)
+    else if (!num(c) && (nom(c) < 4 || !set(c) && (l.length > 1 || GAME === 'mtg')) || l.some(x => x !== c && pts(x) === pts(c) && loin(x, c))) doute = 'multi'; // Magic : beaucoup d'éditions n'ont pas leur nom français dans la base, « une seule » n'y veut rien dire
+    ref.doute = LOT_RE.test(t) ? 'lot' : doute;
+    if (doute === 'multi' && c.n.en) { const e = CARDS.filter(x => x.n.en === c.n.en); l = [...new Set([...e.filter(x => API().setDit(x.set, mots)), ...l, ...e])]; } // toutes ses éditions au choix, celle du titre d'abord : un titre français ne trouvait que la seule traduite
+    ref.egal = !!ref.doute && !!l[1] && pts(l[1]) === pts(l[0]);
+    TITRES.set(ref, { pts, num, nom, langue: () => 0, set, code, aNum: code || m.nums.length > 0, nums: m.nums.map(x => x[0]), ecrit: [] });
+    return l;
+  }
   function matchCard(ref, title) {
     if (ref.card !== undefined) return;
-    const t = norm(title || ''); ref.card = ''; ref.alts = [];
+    let t = norm(title || ''); ref.card = ''; ref.alts = [];
     if (!t || !API() || !API().liveMatch) return;
     if (typeof ensureHay === 'function') ensureHay(); // texte de recherche préparé après le premier affichage
-    const m = API().liveMatch(title);
-    // Le titre d'une annonce donne souvent le nom ET le numéro : on préfère une carte dont le nom est dans le titre
-    const named = c => Object.values(c.n || {}).some(n => { const k = norm(n); return k.length >= 3 && (' ' + t + ' ').replace(/[^a-z0-9]+/g, ' ').includes(' ' + k.replace(/[^a-z0-9]+/g, ' ').trim() + ' '); });
-    let res = m.results.slice();
-    const code = (m.code || []).length > 0; // One Piece, Yu-Gi-Oh!… : le code imprimé, écrit dans le titre, dit la carte à lui seul
-    if (!code && !res.some(named) && m.nums.length) {
-      const more = CARDS.filter(c => m.nums.some(([a, b]) => a === c.numN && (!totN(c) || totN(c) === b.replace(/\D/g, ''))) && named(c));
-      res = more.concat(res);
+    if (GAME === 'mtg') { const o = t.replace(/\b(10|[4-9]) ?(?:th|e|eme|a)? ?(?:edition|edizione|edicion|auflage|ed)\b/, (x, n, i) => (/(?:psa|bgs|cgc|pca|sgc|mint) $/.test(t.slice(0, i)) ? x : ORDINAL[n] + ' edition')); if (o !== t) title = t = o; }
+    const m = API().liveMatch(title), mots = ' ' + t.replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+    let res = (PKM ? carteDuTitre : carteAutreJeu)(ref, title, t, m, mots);
+    if (ref.nums && ref.nums.length && /num|nom|multi/.test(ref.doute)) { // numéro ajouté à la main au titre (« Modifier ») : la carte de ce nom qui le porte
+      const T = TITRES.get(ref), n0 = res[0] ? Math.max(3, T.nom(res[0]) - 1.5) : 3, l = CARDS.filter(c => ref.nums.includes(chiffre(c)) && T.nom(c) >= n0 && T.langue(c) > -1).sort((a, b) => T.pts(b) - T.pts(a));
+      if (l.length) { ref.doute = l.some(c => loin(c, l[0]) && c !== l[0]) ? 'multi' : ''; ref.egal = !!ref.doute && T.pts(l[1]) === T.pts(l[0]); ref.voir = false; res = [...new Set([...l, ...res])]; }
     }
-    // Le nom d'abord, puis le numéro et le total écrits : « Dracofeu 4/102 » (faute courante) donnait Draco 4/20
-    if (!code) { const rg = new Map(res.map(c => [c, 2 * named(c) + memeNumero(title, c)])); res.sort((a, b) => rg.get(b) - rg.get(a)); }
-    // Numéro et nom ne vont pas ensemble (titre approximatif) : on propose aussi les cartes du nom lu
-    ref.odd = !code && !!(res[0] && !named(res[0]));
-    if (!res.length || ref.odd) {
-      const pr = c => { const q = typeof price === 'function' ? price(c) : null; return q == null ? -1 : q; };
-      const byName = CARDS.filter(named).sort((a, b) => pr(b) - pr(a)).slice(0, 5);
-      res = res.slice(0, 3).concat(byName.filter(c => !res.includes(c)));
-    }
-    ref.alts = res.slice(0, 8).map(c => c.key); ref.card = ref.alts[0] || ''; ref.set = (m.dits || []).includes(ref.card); // set : son nom est dans le titre
+    ref.alts = res.slice(0, ref.doute ? 30 : 8).map(c => c.key); ref.card = ref.alts[0] || '';
     const c = cardOf(ref.card);
     ref.cl = (LANG_RE.find(([, re]) => re.test(t)) || [])[0] || (c && c.set.reg === 'ja' ? 'ja' : '');
     ref.cd = etatDuTitre(t); ref.cc = ref.cd || 'NM'; // cd : écrit par le vendeur, cc : choisi à l'écran
     ref.gr = GRADED_RE.test(t) && !PAS_NOTEE.test(t); ref.gn = noteDuTitre(t); ref.un = PREM_RE.test(t); ref.sans = SANS_RE.test(t);
+  }
+  /* La carte est sûre quand le titre, la photo du vendeur ou l'utilisateur la désignent. Sinon ni cote, ni verdict, ni « Ailleurs sur eBay » :
+     une ligne dit pourquoi, et l'utilisateur la confirme ou en choisit une autre. */
+  const sure = ref => !!ref && (!!ref.main || !ref.doute), enLot = ref => ref.doute === 'lot' && !ref.main;
+  const POURQUOI = { num: 'Le numéro du titre n’est pas celui de cette carte.', nom: 'Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.', multi: 'Plusieurs cartes portent ce nom : choisis la bonne ou ajoute son numéro au titre.',
+    lot: 'Plusieurs cartes dans cette annonce : la cote d’une seule ne suffit pas.', hors: 'Topps, jumbo ou autre jeu : pas de cote ici.' };
+  // La photo du vendeur peut encore trancher : l'écran l'attend sans montrer une carte qui changerait
+  function photoVient() {
+    const A = ANN(), E = window.CallItEmpreinte, a = chk.a, ref = chk.ref;
+    return !!ref && !ref.main && (!cardOf(ref.card) || !!ref.voir || !!ref.doute) && ref.doute !== 'lot' && ref.doute !== 'hors' && chk.phE !== 'fini' && !!(E && E.on() && A && chk.url && A.numeroDe(chk.url))
+      && (a === undefined || a === 'wait' || !!(a && a.photos && a.photos.length));
   }
   // Cote d'une carte sans note, dans l'état et la langue de l'annonce
   const coteDe = (c, ref) => c && API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null });
@@ -184,7 +310,7 @@
   const chk = { url: '', title: '', price: '', ref: null };
   const isCheck = () => DB && S.face && route() === 'annonce';
   // Nouvelle annonce : on oublie tout ce qui venait de la précédente (photos, centrage, annonces eBay de la carte)
-  const neuve = o => Object.assign(chk, { price: '', pAuto: false, prixVu: false, ref: null, editing: false, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', face: 'recto', m: undefined, mK: '', g: undefined, gK: '', h: undefined, hK: '' }, o);
+  const neuve = o => Object.assign(chk, { price: '', pAuto: false, prixVu: false, ref: null, editing: false, corrige: false, nums: null, a: undefined, ctr: undefined, ctrK: '', adj: null, phK: '', phE: '', face: 'recto', m: undefined, mK: '', g: undefined, gK: '', h: undefined, hK: '' }, o);
   function takeCheck() {
     const h = location.hash, i = h.indexOf('?'); if (i < 0) return;
     const q = new URLSearchParams(h.slice(i + 1)); if (!q.has('lien') && !q.has('texte')) return;
@@ -220,24 +346,22 @@
         draw2();
       });
     }
-    // Titre qui ne suffit pas (pas de numéro de carte, ou un nom qui ne va pas avec) : la carte est reconnue sur la photo du vendeur, sur l'appareil, comme au Scanner
-    const E = window.CallItEmpreinte;
-    if (chk.ref && (!cardOf(chk.ref.card) || chk.ref.odd || !/\d{1,4}\s*\/\s*\w{1,4}/.test(chk.title)) && chk.a && chk.a.photos && chk.a.photos.length && !chk.phK && E && E.on()) {
-      const k = chk.phK = chk.a.id;
-      A.blobDe(chk.a.photos[0]).then(b => E.match(b)).catch(() => null).then(m => {
-        if (chk.phK !== k || !chk.ref || chk.ref.main || !m || !m.sure || !m.list || !m.list.length) return;
-        const xs = [m.list[0].c, ...(m.group || [])], l = xs.concat(scanSoeurs(xs)).map(x => x.key), k0 = l.includes(chk.ref.card) && (l.indexOf(chk.ref.card) < xs.length || chk.ref.set) ? chk.ref.card : l[0]; // même dessin en réimpression (Set de Base et Set de Base 2) : le titre départage
-        const code = cartesDuCode(chk.title).map(x => x.key); if (code.length && !code.includes(k0)) return; // le code écrit par le vendeur passe avant un dessin qui ressemble
-        chk.ref.photo = NUM_TOT.test(chk.title) && !memeNumero(chk.title, cardOf(k0)); // vu le 31/12/2026 : « Dracofeu 4/102 Édition 1 » à 500 €, la photo montre une carte McDonald's à 2 €
-        chk.ref.card = k0; chk.ref.odd = false; chk.ref.alts = [...new Set([k0, ...l, ...code])].slice(0, 8); draw2();
+    // Titre qui ne suffit pas : la carte est reconnue sur la photo du vendeur, sur l'appareil, comme au Scanner (parPhoto)
+    if (photoVient() && chk.a && chk.a !== 'wait' && !chk.phK) {
+      const k = chk.phK = chk.a.id, fini = () => { if (chk.phK === k && chk.phE !== 'fini') { chk.phE = 'fini'; draw2(); } };
+      setTimeout(fini, 6000); // réseau lent : l'écran n'attend pas plus longtemps
+      A.blobDe(chk.a.photos[0]).then(b => window.CallItEmpreinte.match(b)).catch(() => null).then(m => {
+        const tard = chk.phE === 'fini'; if (chk.phK !== k || !chk.ref || chk.ref.main) return fini();
+        if (m && m.sure && m.list && m.list.length) { parPhoto(chk.ref, m); if (tard) draw2(); }
+        fini();
       });
     }
-    if (!c) return;
-    if (chk.a && chk.a.photos && chk.a.photos.length && chk.ctrK !== c.key) {
+    if (!c || photoVient()) return;
+    if (chk.a && chk.a.photos && chk.a.photos.length && chk.ctrK !== c.key && !enLot(chk.ref)) { // la photo d'un lot montre plusieurs cartes : rien à mesurer
       chk.ctrK = c.key; chk.ctr = 'wait'; chk.adj = null; suivre();
       A.centreAuto(chk.a, c.key).then(r => rouvrir(chk.a, c, r)).then(async r => { await Promise.all(['recto', 'verso'].map(k => r && r[k] && r[k].url && prete(r[k].url))); if (chk.ctrK !== c.key) return; chk.ctr = r || null; chk.face = r && !(r.recto && r.recto.ok) && r.verso && r.verso.ok ? 'verso' : 'recto'; draw2(); });
     }
-    const ref = chk.ref, mk = c.key + '|' + (ref.cl || '');
+    const ref = chk.ref, mk = c.key + '|' + (ref.cl || ''); if (!sure(ref)) return;
     if (chk.mK !== mk && typeof ebayApiQuery === 'function') {
       chk.mK = mk; chk.m = 'wait';
       const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, l = ref.cl === 'zh-tw' || ref.cl === 'zh-cn' ? 'zh' : ref.cl || '';
@@ -275,13 +399,14 @@
   const traitsDe = (L, sel) => L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}${i === sel ? ' sel' : ''}" data-i="${i}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
   /* Le centrage dans la page (24/12/2026, Jérémie : « comme le scanner », « pas de changement d'écran ») : la carte reconnue, puis la
      photo du vendeur qui se redresse, puis les traits. data-v : ce que la photo montre ; data-q : la carte sur la photo d'origine. */
-  function blocCentrage(c, ref) {
+  function blocCentrage(c, ref, lot) { // lot : ce qui s'écrit à côté de la photo d'un lot, à la place des mesures
     const a = chk.a;
     if (a === 'wait') return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="carte">${c ? cimg(c, { lang: ref.cl || undefined }) : ''}</div><div class="av-ctr-info">${c ? `<span class="small">${F('Lecture de l’annonce…')}</span>` : ''}</div></div>`;
     if (!a || !a.photos || !a.photos.length) return '';
     if (chk.adj) return blocReglage(a);
     const R = chk.ctr && chk.ctr !== 'wait' ? chk.ctr : null, img = i => `<img src="${esc(ANN().moyenne(a.photos[i]))}" alt="">`;
-    if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="p0">${img(0)}</div><div class="av-ctr-info"><span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span></div></div>`;
+    if (lot) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p0">${img(0)}<span class="av-count">1/${a.photos.length}</span></div><div class="av-ctr-info">${lot}</div></div>`;
+    if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="p0">${img(0)}</div><div class="av-ctr-info">${c ? `<span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span>` : ''}</div></div>`;
     const face = R[chk.face] ? chk.face : 'recto', f = R[face] || { ok: false, i: 0 };
     const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
     const tag = `<span class="av-count">${F(face === 'recto' ? 'Recto' : 'Dos')} · ${f.i + 1}/${a.photos.length}</span>`;
@@ -454,7 +579,7 @@
       ${tag || a || phr ? `<div class="av-px-h">${tag ? `<span class="av-verd ${cls}">${tag}</span>` : ''}${a || phr ? `<span class="small av-px-phr">${liveTag(a)}${a && phr ? ' · ' : ''}${phr}</span>` : ''}</div>` : ''}
       ${l.length ? `<div class="ctr-prix3">${l.map(([t, v]) => `<div><span>${esc(t)}</span><b class="num">${v}</b></div>`).join('')}</div>` : ''}
       ${dessous}
-      ${evolution(c)}
+      ${c ? evolution(c) : ''}
     </div>`;
   }
   const monte = () => chk.a && chk.a !== 'wait' && chk.a.enchere ? F('Le prix d’une enchère peut encore monter.') : '';
@@ -506,7 +631,7 @@
   // Mots des copies dans le titre (le mot trouvé est montré tel quel)
   const MOTS_COPIE = /(?:^|[^\p{L}])(proxy|proxies|replica|r[ée]plique|replika|custom|orica|fan[ -]?made|fan[ -]?art|fake|non[ -]officiel(?:le)?|unofficial|non ufficiale|inoffiziell|copie|copy card)(?=$|[^\p{L}])/iu;
   function signaux(ref) {
-    const c = cardOf(ref && ref.card), bas = tropBas(c, ref), L = [];
+    const c = cardOf(ref && ref.card), bas = sure(ref) ? tropBas(c, ref) : null, L = [];
     if (bas) L.push([F('Prix très bas'), bas.la ? F('Une vraie {0} se vend rarement à {1} % du prix des autres.', nomNote(c, ref, ref.gn.n), bas.pc) : F('Une vraie se vend rarement à {0} % de sa cote.', bas.pc)]);
     const m = MOTS_COPIE.exec(chk.title || ''); if (m) L.push([F('« {0} » dans le titre', m[1].toLowerCase()), F('Mot utilisé pour les copies.')]);
     const v = chk.a && chk.a !== 'wait' && chk.a.vendeurAvis;
@@ -535,7 +660,7 @@
   function retenir(c, ref) {
     const p = parseNum(chk.price), { la, v } = repere(c, ref), cote = la || !aPart(c, ref) ? v : null; // 1re édition sans note : pas d'écart à dire
     const k = chk.url || chk.title, l = load(RECENTS, []).filter(x => x.k !== k);
-    l.unshift({ k, url: chk.url, title: chk.title, key: c.key, cl: ref.cl || '', ecart: p && cote ? Math.round((p / cote - 1) * 100) : null, t: Date.now() });
+    l.unshift({ k, url: chk.url, title: chk.title, key: c.key, s: 1, cl: ref.cl || '', ecart: p && cote ? Math.round((p / cote - 1) * 100) : null, t: Date.now() });
     save(RECENTS, l.slice(0, 5));
   }
   const ilYa = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? F('à l’instant') : m < 60 ? F('il y a {0} min', m) : m < 1440 ? F('il y a {0} h', Math.round(m / 60)) : m < 2880 ? F('hier') : F('il y a {0} j', Math.round(m / 1440)); };
@@ -543,7 +668,7 @@
     const l = load(RECENTS, []).filter(x => cardOf(x.key)), coller = navigator.clipboard && navigator.clipboard.readText;
     const demo = typeof videRiche === 'function' ? videRiche({ demo: 'annonce', cls: 'vr-dans', titre: F('Depuis l’appli eBay'), texte: F('Sur l’annonce, touche Partager puis CallIt! : centrage, cote et prix à ne pas dépasser.') }) : '';
     return `${demo}<form class="panel av-form" data-en-check="1" autocomplete="off">
-        <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${esc(F('Lien eBay ou titre, ex. {0}', carteExemple()))}" value="${esc(chk.url || chk.title)}"></label>
+        <label class="field">${F('Lien ou titre de l’annonce')}<input name="q" placeholder="${esc(F('Lien eBay ou titre, ex. {0}', carteExemple()))}" value="${esc(chk.title || chk.url)}"></label>
         <div class="av-form-act"><button class="btn primary" type="submit">${F('Vérifier')}</button>${coller ? `<button class="btn" type="button" data-av-coller="1">${F('Coller le lien')}</button>` : ''}</div>
         ${chk.err ? `<div class="note" role="alert">${esc(chk.err)}</div>` : '' /* sous les boutons : au-dessus, il les poussait sous le doigt (25/12/2026) */}
       </form>
@@ -552,41 +677,47 @@
         ${l.map((x, i) => { const c = cardOf(x.key); return `<button type="button" class="av-rec" data-av-recent="${i}"><span class="av-rec-img">${cimg(c, { lang: x.cl || undefined })}</span><span class="av-rec-t"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))} · ${ilYa(x.t)}</span></span>${x.ecart != null ? `<span class="av-tag ${x.ecart <= pctMax() - 100 ? 'gain' : x.ecart > 5 ? 'loss' : ''}">${x.ecart > 0 ? '+' : x.ecart < 0 ? '−' : ''}${Math.abs(x.ecart)} %</span>` : ''}</button>`; }).join('')}</div>` : ''}`;
   }
   function checkView() {
-    if (!chk.ref && chk.title) { chk.ref = {}; matchCard(chk.ref, chk.title); }
+    if (!chk.ref && chk.title) {
+      chk.ref = { nums: chk.nums }; matchCard(chk.ref, chk.title);
+      const sv = !chk.corrige && ANN() && chk.url && suivie(ANN().numeroDe(chk.url)); if (sv && sv.doute === '' && cardOf(sv.card)) Object.assign(chk.ref, { card: sv.card, main: true }); // enchère suivie : la carte déjà choisie
+    }
     const ref = chk.ref, c = ref && cardOf(ref.card), link = chk.url ? partnerLink(chk.url) : null;
     if (ref && chk.a && chk.a.gradee != null) ref.gr = chk.a.gradee; // dit par l'annonce, plus sûr que le titre
     if (ref && chk.a && chk.a.etat && !ref.dit) { ref.dit = 1; ref.cd = ref.cc = chk.a.etat; } // l'état déclaré par le vendeur, une seule fois : le menu reste libre
     const top = `<div class="top av-top">${backBtn()}<h1 class="title">${F('Vérifier une annonce')}</h1></div>${onglets('annonce')}`;
+    const src = `<div class="en-src small av-src"><span>${esc(chk.title || chk.url.replace(/^https?:\/\/(www\.)?/, ''))}</span><button class="linkbtn small" type="button" data-en-chk="edit">${F('Modifier')}</button></div>`; // le lien, puis le titre à sa place : rien ne descend quand l'annonce arrive
+    const lecture = () => `${top}<div class="pad av-grid">${src}<div class="panel av-hero"><div class="av-head"><div style="min-width:0"><span class="en-chk-name av-name">${F('Lecture de l’annonce…')}</span><div class="small">&nbsp;</div></div></div>${blocCentrage(null, {})}</div><div class="av-side"></div></div>`;
     if (!ref || chk.editing) {
       const attente = !chk.editing && chk.url && chk.a === 'wait';
       // Le lien seul : la page a déjà sa forme, elle se remplit au fur et à mesure
-      if (attente) return `${top}<div class="pad av-grid"><div class="panel av-hero"><div class="av-head"><div style="min-width:0"><span class="en-chk-name av-name">${F('Lecture de l’annonce…')}</span><div class="small">&nbsp;</div></div></div>${blocCentrage(null, {})}</div><div class="av-side"></div></div>`;
+      if (attente) return lecture();
       return `${top}<div class="pad stack" style="gap:14px">${videView()}</div>`;
     }
-    const src = `<div class="en-src small av-src"><span>${esc(chk.title)}</span><button class="linkbtn small" type="button" data-en-chk="edit">${F('Modifier')}</button></div>`;
-    const alts = (ref.alts || []).map(cardOf).filter(Boolean);
-    const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}</option>`).join('')}</select></label>` : '';
-    if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
+    if (photoVient()) return lecture();
+    const alts = (ref.alts || []).map(cardOf).filter(Boolean), ok = sure(ref), flou = !ok && (!!ref.egal || ref.doute === 'lot' || ref.doute === 'hors'), nomAlt = a => `${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}`;
+    const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${nomAlt(a)}</option>`).join('')}</select></label>` : '';
+    if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : /lot|hors/.test(ref.doute) ? F(POURQUOI[ref.doute]) : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') + (premiere(c, ref) ? '&isFirstEd=Y' : '') : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
-    const a = chk.a && chk.a !== 'wait' ? chk.a : null, live = liveTag(a), lit = chk.a === 'wait', g = lit ? '' : gauge(ref);
-    const propose = !!chk.adj || !!(window.CallItAnnonceEtat && CallItAnnonceEtat.propose(a, c, ref, chk.ctr)); // l'analyse est l'étape suivante : un seul bouton vert à la fois
-    const vu = !chk.adj && !!(window.CallItAnnonceEtat && a && CallItAnnonceEtat.fait(a, c)); // ordinateur : la suite passe sous la photo (encheres.css)
+    const a = chk.a && chk.a !== 'wait' ? chk.a : null, live = liveTag(a), lit = chk.a === 'wait', prix = parseNum(chk.price), g = lit ? '' : ok ? gauge(ref) : a || prix ? prixEnLignes(null, prix, '', '', '', [], '') : '';
+    const propose = !ok || !!chk.adj || !!(window.CallItAnnonceEtat && CallItAnnonceEtat.propose(a, c, ref, chk.ctr)); // l'analyse est l'étape suivante : un seul bouton vert à la fois
+    const vu = ok && !chk.adj && !!(window.CallItAnnonceEtat && a && CallItAnnonceEtat.fait(a, c)); // ordinateur : la suite passe sous la photo (encheres.css)
+    const doute = !ok ? `<div class="av-doute"><div class="small en-warn">${F(POURQUOI[ref.doute])}</div><div class="en-pick">${flou ? '' : `<button type="button" class="btn small av-elle" data-en-chk="elle">✓ ${F('C’est elle')}</button>`}${flou || alts.length > 1 ? `<select data-en-sel="card" data-v="check" aria-label="${F(flou ? 'Laquelle est-ce ?' : 'Autre carte ?')}"><option value="" selected disabled>${F(flou ? 'Laquelle est-ce ?' : 'Autre carte ?')}</option>${alts.filter(a => flou || a !== c).map(a => `<option value="${esc(a.key)}">${nomAlt(a)}</option>`).join('')}</select>` : ''}</div></div>` : ref.doute === 'lot' ? `<div class="small en-warn">${F(POURQUOI.lot)}</div>` : ref.photo && c === alts[0] ? `<div class="small en-warn">${F('La photo montre cette carte, pas celle du titre.')}</div>` : '', lot = !ok && ref.doute === 'lot' && a && a.photos && a.photos.length ? doute : '';
     return `${top}<div class="pad av-grid">${src}
       <div class="panel av-hero${vu ? ' vu' : ''}">
-        <div class="av-head"><div style="min-width:0"><a class="en-chk-name av-name" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c)).replace(/\.(?=[^\s.])/g, '.<wbr>')}</a><div class="small">${esc(setName(c.set))} · <span style="white-space:nowrap">${esc(numCode(c))}</span></div></div>
+        <div class="av-head"><div style="min-width:0">${flou ? `<span class="en-chk-name av-name">${esc(GAME === 'lor' ? cardName(c).split(' - ')[0] : cardName(c))}</span>` : `<a class="en-chk-name av-name" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c)).replace(/\.(?=[^\s.])/g, '.<wbr>')}</a><div class="small">${esc(setName(c.set))} · <span style="white-space:nowrap">${esc(numCode(c))}</span></div>`}</div>
           <div class="en-pills"><select data-en-sel="cl" data-v="check" aria-label="${F('Langue')}">${langOpts.map(l => `<option value="${l}" ${l === (ref.cl || '') ? 'selected' : ''}>${l ? esc(LANG[l].short) : F('Toutes')}</option>`).join('')}</select>
             ${ref.gr ? (ref.gn ? `<span class="en-note">${esc(ref.gn.s)} ${ref.gn.n.toLocaleString(LOCALE)}</span>` : '') : `<select data-en-sel="cc" data-v="check" aria-label="${F('État')}">${CONDS.map(([k]) => `<option value="${k}" ${k === (ref.cc || 'NM') ? 'selected' : ''}>${k}</option>`).join('')}</select>`}${ref.gr || vu ? '' : `<span class="small en-psa">${psaDe(ref.cc || 'NM')}</span>`}</div></div>
-        ${ref.odd && ref.card === alts[0] ? `<div class="small en-warn">${F('Le nom du titre ne correspond pas au numéro : vérifie la carte ci-dessous.')}</div>` : ''}${ref.photo && c === alts[0] ? `<div class="small en-warn">${F('La photo montre cette carte, pas celle du titre.')}</div>` : ''}
-        ${blocCentrage(c, ref)}${chk.adj ? '' : (window.CallItAnnonceEtat ? CallItAnnonceEtat.bloc(lit ? null : a, c, ref, chk.ctr, pastille, lit) : '')}
-        <div class="av-bas">${chk.adj ? '' : aGrader(c, ref, a)}
-        ${chk.a === 'wait' || chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(curSym())}</span></label></div>`}
+        ${lot ? '' : doute}
+        ${blocCentrage(c, ref, lot)}${chk.adj || !ok ? '' : (window.CallItAnnonceEtat ? CallItAnnonceEtat.bloc(lit ? null : a, c, ref, chk.ctr, pastille, lit) : '')}
+        <div class="av-bas">${chk.adj || !ok ? '' : aGrader(c, ref, a)}
+        ${!ok || chk.a === 'wait' || chk.pAuto && chk.price && g ? '' : `<div class="av-prixrow">${g ? '' : live}<label class="av-prix"><span class="small">${F(a && a.enchere ? 'Prix actuel' : 'Prix')}</span><input name="chkprice" inputmode="decimal" placeholder="${F('à taper')}" value="${esc(chk.price)}" aria-label="${F('Prix de l’annonce')}"><span class="av-cur">${esc(curSym())}</span></label></div>`}
         <div data-en-verdict>${g}${signaux(ref)}</div>
         ${link && !lit ? `<div class="av-act"><a class="btn${propose ? '' : ' primary'}" href="${esc(link.url)}" target="_blank" rel="noopener${link.partner ? ' sponsored' : ''}" data-en-go="1">${F('Voir l’annonce sur eBay')}</a>${a && a.enchere ? (n => `<button type="button" class="btn" data-en-chk="suivre"${n ? ' disabled' : ''}>${F(n ? 'Suivie' : 'Suivre l’enchère')}</button>`)(items.some(x => itemId(x.url) === a.id)) : ''}<span class="small">${esc(linkTag(link))}</span></div>` : ''}
         ${wiseNote(a)}</div>
       </div>
-      <div class="av-side">${ailleurs(c, ref, cm, lg)}${pick ? `<div class="panel">${pick}</div>` : ''}</div>
+      <div class="av-side">${ok ? ailleurs(c, ref, cm, lg) : ''}${ok && pick ? `<div class="panel">${pick}</div>` : ''}</div>
     </div>`;
   }
 
@@ -650,7 +781,7 @@
       if (PROP.k !== q.k) return;
       const vu = new Set();
       PROP.l = (listes || []).flat().filter(e => { const id = itemId(e.url); return id && !vu.has(id) && vu.add(id) && !SLAB_RE.test(norm(e.titre)) && !MOTS_COPIE.test(e.titre) && !/\b(lot|chin|coree|korea|thai|indo)/.test(norm(e.titre)); }).map(e => {
-        const ref = {}; matchCard(ref, e.titre); const c = cardOf(ref.card); if (!c || ref.odd || !memeNumero(e.titre, c) || (REEDITION.test(norm(e.titre)) && String(c.set.date || '') < '2021')) return null;
+        const ref = {}; matchCard(ref, e.titre); const c = cardOf(ref.card); if (!c || ref.doute || ref.voir || !memeNumero(e.titre, c) || (REEDITION.test(norm(e.titre)) && String(c.set.date || '') < '2021')) return null;
         const est = API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }), cote = est && est.mid ? toUser(est.mid) : null, p = prixUser(e.prix, e.devise);
         return cote && p != null && p < cote ? { e, ref, c, cote, p } : null;
       }).filter(Boolean).sort((x, y) => Date.parse(x.e.fin) - Date.parse(y.e.fin));
@@ -665,7 +796,7 @@
       <span class="en-l-t"><span class="en-r"><b class="en-1l">${esc(c ? cardName(c) : titre)}</b>${prix}</span><span class="small en-1l">${c ? esc(setName(c.set)) + ' · ' + esc(numCode(c)) : ''}</span>${rangs}</span></div>`;
   const rang = (g, d) => `<span class="small en-r"><span class="en-1l">${g}</span>${d || ''}</span>`;
   function ligneSuivie(it, now) {
-    matchCard(it, it.title); const c = cardOf(it.card), ms = it.end - now, fini = ms <= 0, k = it.ctr;
+    matchCard(it, it.title); const c = it.doute ? null : cardOf(it.card), ms = it.end - now, fini = ms <= 0, k = it.ctr;
     const centre = k ? `${F('Centrage')} <span class="av-pill ${k.main ? ratioCls(k.w) : 'pv'}">${k.w}/${100 - k.w}</span>${k.main ? '' : ' ' + F('à vérifier')}` : k === 0 ? F('Centrage à mesurer') : F('Mesure du centrage…');
     // Analysée : la note CallIt! et ses 4 notes, à la place du centrage et de l'état. Sinon l'état écrit par le vendeur, jamais un état supposé
     const A4 = it.ana && it.ana.s, no = v => v == null ? '–' : v.toLocaleString(LOCALE), etat = it.gr ? F('Carte gradée') : it.cd ? `${condDot(it.cd)}${it.cd} · ${psaDe(it.cd)}` : F('État non précisé');
@@ -699,7 +830,7 @@
     </div>`;
   }
   // Suivre une enchère : prix, fin et photo viennent d'eBay, le centrage se mesure sur la photo du vendeur et reste avec elle
-  async function suivreEnchere(url, titre, nb) {
+  async function suivreEnchere(url, titre, nb, ref) { // ref : la carte vérifiée sur la page de l'annonce
     const A = ANN(), id = itemId(url); if (!A || !id) { toast(F('Colle le lien d’une annonce eBay (il commence par https://www.ebay.).')); return; }
     if (items.some(x => itemId(x.url) === id)) { toast(F('Cette enchère est déjà dans ta liste')); return; }
     const a = await A.lire(id, A.domaineDe(url));
@@ -707,7 +838,7 @@
     const it = { id: Date.now().toString(36), url: a.url || url, title: a.titre || titre || '', end: Date.parse(a.fin), max: null, cur: userCur(), okAt: null, remind: [10], done: {}, img: (a.photos || [])[0], p: prixUser(a.prix, a.devise), nb: a.encheres != null ? a.encheres : nb, ph: a.photos };
     LU.set(it.id, Date.now());
     items = [it, ...items]; saveItems(); draw();
-    matchCard(it, it.title); garderCentrage(it, it.card ? await A.centreAuto(a, it.card).catch(() => null) : null); draw();
+    matchCard(it, it.title); if (sure(ref) && cardOf(ref.card)) Object.assign(it, { card: ref.card, doute: '', cl: ref.cl || it.cl }); garderCentrage(it, it.card ? await A.centreAuto(a, it.card).catch(() => null) : null); draw();
   }
   const suivie = id => items.find(x => itemId(x.url) === id);
   function garderCentrage(it, r) {
@@ -757,7 +888,7 @@
   /* ---------- Actions ---------- */
   document.addEventListener('click', ev => {
     const k = ev.target.closest && ev.target.closest('[data-en-chk]');
-    if (k && isCheck()) { if (k.dataset.enChk === 'suivre') { suivreEnchere(chk.url, chk.title).then(draw2); return; } if (k.dataset.enChk === 'prix') { chk.pAuto = false; draw2(); const i = app.querySelector('input[name="chkprice"]'); if (i) i.focus(); return; } chk.editing = true; draw2(); return; }
+    if (k && isCheck()) { if (k.dataset.enChk === 'suivre') { suivreEnchere(chk.url, chk.title, undefined, chk.ref).then(draw2); return; } if (k.dataset.enChk === 'elle') { chk.ref.main = true; draw2(); return; } if (k.dataset.enChk === 'prix') { chk.pAuto = false; draw2(); const i = app.querySelector('input[name="chkprice"]'); if (i) i.focus(); return; } chk.editing = true; draw2(); return; }
     const b = ev.target.closest && ev.target.closest('[data-en]'); if (!b || !isHere()) return;
     const a = b.dataset.en, it = items.find(x => x.id === b.dataset.v);
     if (a === 'edit' && it) { st.edit = st.edit === it.id ? null : it.id; draw(); }
@@ -784,6 +915,14 @@
   function verifier(texte) {
     const got = fromShare(texte, '');
     if (got.url && got.url === chk.url && !chk.editing) return;
+    // Le titre de l'annonce corrigé (« ajoute son numéro ») ou écrit quand eBay ne l'a pas donné : même annonce, avec sa photo et son prix. Avant le
+    // 31/12/2026, « Modifier » montrait le lien, ce qu'on écrivait après était ignoré, et sans le lien on perdait l'annonce.
+    const mots = t => [...new Set(norm(t).split(/[^a-z0-9]+/).filter(Boolean))], av = mots(chk.title), ap = mots(got.title);
+    if (!got.url && got.title && chk.url && (av.length ? chk.editing && av.filter(w => ap.includes(w)).length * 2 >= av.length : chk.a === null)) {
+      const { url, a, price, pAuto } = chk, dejaLus = nombres(norm(chk.title)), nums = [...nombres(norm(got.title))].filter(n => !dejaLus.has(n));
+      if (norm(got.title) !== norm(chk.title)) neuve({ url, a, price, pAuto, title: got.title, corrige: true, nums: av.length ? nums : null, err: '' }); else chk.editing = false;
+      draw2(); return;
+    }
     neuve({ url: got.url, title: got.url ? '' : got.title, err: '' });
     if (!got.url && !got.title) chk.err = F('Colle le lien d’une annonce eBay, ou écris son titre, par exemple {0}.', carteExemple());
     else if (!got.url && /https?:\/\//i.test(texte)) chk.err = F('Colle le lien d’une annonce eBay (il commence par https://www.ebay.).');
@@ -819,7 +958,7 @@
     if (t.dataset.avColler) { navigator.clipboard.readText().then(x => { const f = app.querySelector('[data-en-check] input[name="q"]'); if (f) f.value = x || ''; if (x) verifier(x.trim()); }).catch(() => toast(F('Le presse-papiers ne s’ouvre pas : colle le lien dans le champ.'))); return; }
     if (t.dataset.avEffacer) { save(RECENTS, []); draw2(); return; }
     const x = load(RECENTS, []).filter(y => cardOf(y.key))[+t.dataset.avRecent]; if (!x) return;
-    neuve({ url: x.url || '', title: x.title || '', err: '' }); if (x.cl) { chk.ref = {}; matchCard(chk.ref, chk.title); chk.ref.cl = x.cl; } draw2();
+    neuve({ url: x.url || '', title: x.title || '', err: '' }); if (x.cl || x.s) { chk.ref = {}; matchCard(chk.ref, chk.title); if (x.cl) chk.ref.cl = x.cl; if (x.s) Object.assign(chk.ref, { card: x.key, main: true }); } draw2(); // la carte déjà choisie ne se redemande pas
   });
   document.addEventListener('submit', ev => {
     const id = ev.target.dataset && ev.target.dataset.enMax, it = id && isHere() && items.find(x => x.id === id); if (!it) return;
@@ -843,8 +982,10 @@
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
       const rg = app.querySelector('.av-px .av-ruler'); if (rg && rg.clientWidth && Math.abs(rg.clientWidth - largeurRegle) > 8) { largeurRegle = rg.clientWidth; CallItPage.poser(app, checkView() + tabs(''), true); }
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
-      const sv = c && chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && suivie(chk.a.id); if (sv) garderFiche(sv, chk.a, c, chk.ctr);
-      if (c && !chk.editing) retenir(c, chk.ref);
+      const sv = c && !photoVient() && chk.a && chk.a.id && suivie(chk.a.id), ok = sure(chk.ref);
+      if (sv && ok && (sv.doute !== '' || (chk.ref.main || chk.corrige) && sv.card !== c.key)) { Object.assign(sv, { card: c.key, doute: '' }); saveItems(); } // reconnue ou choisie ici : l'enchère suivie la garde
+      if (sv && chk.ctr && chk.ctr !== 'wait') garderFiche(sv, chk.a, c, chk.ctr);
+      if (c && ok && !photoVient() && !chk.editing) retenir(c, chk.ref);
       return;
     }
     if (isHere()) {

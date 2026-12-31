@@ -1572,7 +1572,7 @@ const VERSION_SPE = /\b(parallel[a-z]*|alt|alternat[a-z]*|manga|sp|special[a-z]*
 function cartesDuCode(text) {
   if (PKM || SPORT_ON || !DB) return [];
   const t = norm(text), mots = t.split(/[^a-z0-9/-]+/).filter(Boolean).slice(0, 60), plat = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', tp = plat(t);
-  const num = m => /^\d{1,4}[a-z]?(\/\d+)?$/.test(m || ''), codes = mots.map(m => motifNum(m)).filter(x => x && x.pre);
+  const num = m => /^\d{1,4}[a-z]?(\/\d+)?$/.test(m || ''), codes = mots.flatMap(m => { const l = m.split('-'); return (l.length > 2 ? [m, l.slice(-2).join('-'), l.slice(0, 2).join('-')] : [m]).map(x => motifNum(x)); }).filter(x => x && x.pre); // « RAR-BROL-FR094 »
   const duos = mots.flatMap((m, i) => (/^[a-z0-9]{2,6}$/.test(m) && !num(m) ? [mots[i + 1], mots[i - 1]].filter(num).map(n => motifNum(m, n)) : [])).filter(Boolean);
   // Magic, Lorcana, Riftbound : un numéro sans lettres (« Elsa 42/204 »), le sigle ou le surnom du set (« CMM », « Beta ») ne comptent qu'avec le nom.
   // « PSA 9 », « lot de 40 » et « 4x » ne sont pas des numéros
