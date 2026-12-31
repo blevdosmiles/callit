@@ -412,12 +412,17 @@
     r.onerror = loadFail;
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
-      RD.dosVu = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
+      RD.dosVu = null; RD.doute = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
       RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
-      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
+      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}).then(douteDos); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
     } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
+  // Une autre photo qu'un dos posée au verso (31/12/2026) : dit sur la photo, comme au Scanner (la carte seule, remise droite) ; rien n'est bloqué
+  function douteDos() {
+    const src = RD.src, D = window.CallItDos, ici = () => RD.open && RD.src === src && CTR.side === 'verso'; if (!D || GAME !== 'pkm' || !ici() || D.estDos(RD.img)) return;
+    const im = new Image(); im.onload = () => { if (ici() && !D.estDos(im)) { RD.doute = src; if (!RD.main) render(); } }; im.src = warp(RD.img, RD.q, 0, 400);
+  }
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
   // les coins, les bords et la surface dans une photo de téléphone presque deux fois plus fine (l'IA lit jusqu'à 3,75 Mpx).
   const CTR_W = 1600;
@@ -988,6 +993,7 @@
   const aLaMain = () => !!RD.main && peutDefaire('c');
   // Message au-dessus de « Recadrer » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
   function etatPhoto() {
+    if (RD.doute && RD.doute === RD.src && CTR.side === 'verso') return `<div class="rd-msg"><span class="rd-state">${T('Dos non reconnu')}</span></div>`;
     if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
     if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('Verso reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button></div>`;
     return RD.auto ? '' : `<div class="rd-msg"><span class="rd-state">${T('Carte pas trouvée')}</span></div>`;

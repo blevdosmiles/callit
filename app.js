@@ -1512,11 +1512,13 @@ function cardHay(c) {
     const ts = TIGHT_CH.test(s) ? nameTight(s) : s;
     if (!tk.includes(ts)) { tk.push(ts); t += ' | ' + (ts === s ? q : normN(ts)); }
   }
-  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
+  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || [], !PKM && /-/.test(st.id) ? nameTight(st.id) : []).join(' | ')); haySet.set(st, sq); } // « OP-05 » se tape aussi « op05 »
   let iq = ''; if (c.i != null) { iq = hayIll[c.i]; if (iq === undefined) iq = hayIll[c.i] = normQ(DB.ills[c.i] || ''); }
   let pq = ''; if (c.dex) { pq = haySp[c.dex]; if (pq === undefined) pq = haySp[c.dex] = normQ(DB.species[c.dex] || ''); }
   // ev : événement ou offre qui a distribué la carte (« Munch: A Retrospective ») : on la retrouve en le tapant
-  return a + normQ(NAME_ALIAS[n.en] || '') + ' | ' + sq + ' | ' + iq + ' | ' + pq + (c.ev ? ' | ' + normQ(c.ev) : '') + t;
+  if (c.ev) iq += ' | ' + normQ(c.ev);
+  a += normQ(NAME_ALIAS[n.en] || '') + ' | '; c.hn = a.length; c.hi = c.hn + sq.length + iq.length + 3; // entre hn et hi : le set, l'illustrateur, l'événement ; tout le reste nomme la carte
+  return a + sq + ' | ' + iq + ' | ' + pq + t;
 }
 function ensureHay(ms) {
   const t0 = ms ? performance.now() : 0;
@@ -1553,10 +1555,21 @@ const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return 
 // Nom et numéro écrits comme sur Cardmarket ou dans une annonce (30/12/2026, Jérémie) : « Dracaufeu n°4/102 », « #4 », « (4/102) »,
 // « 4 / 102 », « Dracaufeu, 4/102 » → « Dracaufeu 4/102 »
 const numTape = s => s.replace(/(^|\s)(?:n\s?[°º]|n[or]\.|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').replace(/(\d)\s*\/\s*(?=[a-z]{0,4}\d)/gi, '$1/').replace(/\s*[,;(\[]\s*(?=(?:n\s?[°º]|#)?\s*[a-z]{0,4}\d{1,3}(?:\D|$))/gi, ' ').replace(/(\d)[)\]]/g, '$1').replace(/(^|\s)(?:n\s?[°º]|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').trim();
+/* Le code imprimé des autres jeux (31/12/2026, revue des parcours : « OP01-001 » ou « ALIN-EN042 » ne trouvaient rien) : avec ou sans tiret ni
+   zéros, en deux mots (« op05 119 »), dans une autre langue que celle de la base (« ALIN-FR042 »), ou le numéro seul après un nom (« luffy 001 »). */
+function motifNum(a, b) {
+  const t = (b == null ? a : a + '-' + b).replace(/\/\d+$/, ''), m = /^([a-z0-9]{1,6})-([a-z]{1,2})?0*(\d{1,4})([a-z]?)$/.exec(t) || /^([a-z]{1,4}\d{0,2})([a-z]{1,2})?0*(\d{3})([a-z]?)$/.exec(t);
+  if (/^\d+$/.test(a)) return b == null ? { re: new RegExp('(?:^|[^0-9])0*' + a.replace(/^0+(?=\d)/, '') + '(?=$| )') } : null;
+  if (!/\d/.test(t) || !/^[a-z0-9-]{3,}$/.test(t) || !/[a-z]/.test(t)) return null;
+  return { t, pre: m && m[1], n: m && m[3] + m[4], re: new RegExp('^(?:' + (m ? m[1] + '-?(?:[a-z]{1,2})?0*' + m[3] + m[4] + '|' : '') + t.replace(/-/g, '').split('').join('-?') + ')(?![0-9a-z])', 'i') };
+}
+const memeCode = (c, x) => (x.pre && c.numN === x.n && c.set.id.toLowerCase() === x.pre ? 8 : !x.re.test(c.num) ? 0 : !x.pre ? 2 : c.num.toLowerCase().split(' ')[0] === x.t ? 7 : 6); // les points : le code exact d'abord, 0 = pas elle
+// Un mot commence là : avant lui, ni lettre ni chiffre (« Monkey.D.Luffy », « Dracaufeu-ex »)
+const debutMot = (h, i) => { if (!i) return true; const x = h.charCodeAt(i - 1); return !((x >= 97 && x <= 122) || (x >= 48 && x <= 57) || x > 127); };
 function searchCards(params) {
   const raw = numTape((params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC'))); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
   const dem = PKM && window.CallItSet ? CallItSet.mots(norm(raw).split(/\s+/).filter(Boolean)) : null; // « gempack », « 151c chase card » (cartes-set.js)
-  const tokens = dem ? dem.l : norm(raw).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
+  const tokens = dem ? dem.l : (PKM ? norm(raw) : norm(raw).replace(/(\d)_([pr]\d)\b/g, '$1 $2')).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
   if (PKM && !latin(raw)) {
     const mots = tokens.filter(t => !latin(t)), tout = mots.join('');
     if (mots.length > 1 && nlTape(tout)) tokens.splice(0, tokens.length, tout, ...tokens.filter(latin)); // « ガラル ジグザグマ » : un seul nom
@@ -1571,9 +1584,10 @@ function searchCards(params) {
   if (camSet) tokens.length = 0;
   if (!tokens.length && illSet == null && !dex && set == null && !preset && !camSet) return null;
   ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
-  const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
+  const serre = v => nameTight(v).replace(/\./g, ''), colle = serre(tokens.join('')), colleL = serre(tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join(''));
+  const codes = PKM ? [] : tokens.map(t => motifNum(t)), duos = PKM ? [] : tokens.map((t, i) => (/^\d{1,4}[a-z]?(\/\d+)?$/.test(tokens[i + 1] || '') && /^[a-z0-9]{1,6}$/.test(t) && !/^\d+$/.test(t) ? motifNum(t, tokens[i + 1]) : null));
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
-  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
+  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && !codes[i] && !duos[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
   /* Code du set puis numéro, comme en bas à gauche de la carte (« CRI 040/086 », « me4 40 », « cri fr 40 ») : la carte elle-même
      d'abord. Le code seul (« cri ») : son set d'abord, les plus chères en tête. « mew » reste le Pokémon : « mew 25 » trouve aussi
      la carte 25 de 151 (code MEW), après les Mew. */
@@ -1591,19 +1605,23 @@ function searchCards(params) {
     let ok = true, score = 0;
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
+      const duo = duos[i] ? memeCode(c, duos[i]) : 0, code = duo || (codes[i] ? memeCode(c, codes[i]) : 0);
+      if (code) { score += code; if (duo) i++; continue; }
       if (rgb[i] && (rgb[i] === 'rgb' || c.numN === rgb[i]) && estRGB(c)) { score += 3; continue; }
       if (t.length === 1 && t >= 'a' && t <= 'z' && c.numN === t) { score += 3; continue; } // numéro d'une seule lettre : « mew r », « zarbi a »
       const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
-      if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += totN(c) ? 3 : 2; continue; } ok = false; break; } // « 4/102 » : le bon total avant les promos sans total
+      if (m) { const tt = c.numN === m[1] ? totN(c) : null; // « 4/102 » : le bon total avant les promos sans total ; dans les autres jeux, la base compte aussi les cartes secrètes (9/204 dans un set de 216)
+        if (tt != null && (!tt || tt === m[2] || !PKM)) { score += tt === m[2] ? 3 : tt && +tt >= +m[2] ? 3 - (tt - m[2]) / tt : 2; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
       if (c.imp && NUM_LET.test(t) && memeNumLet(c, t)) { score += 3; continue; } // « H1/H32 », « h01 », « swsh148 »
       let at = c.hay.indexOf(t);
       if (at < 0 && asie.has(t)) for (const v of asie.get(t)) { at = c.hay.indexOf(v); if (at >= 0) break; }
+      if (at < 0 && i && !PKM && c.num.toLowerCase().split(/[ _()]+/).indexOf(t) > 0) { score += 2; continue; } // « OP01-001 p1 », « LOB-005 ur » : la version, écrite après le code
       if (at < 0) { ok = false; break; }
-      if (at === 0 || c.hay[at - 1] === ' ' || c.hay[at - 1] === '|') score += 1;
+      if (debutMot(c.hay, at)) score += at < c.hn || at >= c.hi ? 3 : 1; // dans son nom, avant les cartes d'un set ou d'un illustrateur qui porte ce mot
     }
     if (!ok) continue;
-    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = nameTight(norm(n)); return v === colle || v === colleL; })) score += 5;
+    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = serre(norm(n)); return v === colle || v === colleL; })) score += 5;
     if (c.x) score -= 1; // fiche Cardmarket seule (sans image) : après la carte de la base
     out.push([c, score]);
   }
@@ -3157,7 +3175,7 @@ function ctrPrixGrader(N) {
   /* Prix bruts (15/12/2026, vraies analyses du 14/12 : Gengar 1 874 € sur 2 annonces, Mackogneur 1re édition à 14 €) :
      l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
      cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
-  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
   const cote0 = price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
   const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
   const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
@@ -5990,7 +6008,7 @@ function viewSearch(params) {
     const vis = [], hid = [];
     const qn = norm((fx ? fx.q : params.get('q') || '').trim()), named = c => qn && c.langs.length === 1 && (norm(cardName(c)) === qn || norm(c.n.en || '') === qn || norm(NAME_ALIAS[c.n.en] || '') === qn);
     for (const c of res) (isHidden(c) && !named(c) ? hid : vis).push(c);
-    if (!ES && S.sort === 'pert' && IMGS) { const a = vis.filter(hasImg), b = vis.filter(c => !hasImg(c)); vis.length = 0; vis.push(...a, ...b); } // cartes avec image d'abord
+    if (!ES && S.sort === 'pert' && IMGS) { const rg = new Map(vis.map(c => [c, (isHidden(c) ? 2 : 0) + (hasImg(c) ? 0 : 1)])); vis.sort((a, b) => rg.get(a) - rg.get(b)); } // cartes avec image d'abord, celles d'une langue masquée à la fin
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
     window.CallItListe = { page: location.hash, cles: () => all.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
@@ -6053,8 +6071,8 @@ function fixNote(q, fx) {
 }
 // Rien du tout, même en corrigeant : jamais un cul-de-sac, on propose d'autres façons de trouver la carte
 function noResult(q) {
-  const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : []; // les noms dans la langue de l'appli (24/12/2026)
-  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
+  const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : [], ex = PKM ? null : BYKEY.get(CARTE_EX[GAME]); // les noms dans la langue de l'appli (24/12/2026) ; le numéro d'exemple, celui du jeu ouvert
+  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${ex ? F('Essaie le nom, le nom anglais ou le numéro de la carte ({0}).', esc(numLabel(ex))) : F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
   <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>${autresJeuxRow(q)}
   ${ideas.length ? `<div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div>` : ''}</div></div>`;
 }

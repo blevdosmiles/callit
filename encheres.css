@@ -227,7 +227,7 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .av-px { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 .av-px-h { display: flex; flex-direction: column; gap: 2px; }
 .av-px-phr .av-live { font-weight: 500; color: inherit; font-size: inherit; }
-.av-verd { font-size: 18px; font-weight: 650; line-height: 1.25; color: var(--ink); }
+.av-verd { font-size: 18px; font-weight: 650; line-height: 1.25; color: var(--ink); text-wrap: balance; }
 .av-verd.loss { color: var(--loss); } .av-verd.gain { color: var(--gain); } .av-verd.mid { color: #b45309; }
 :root[data-theme="dark"] .av-verd.mid { color: #f59e0b; }
 .av-px-phr { color: var(--text2); }
@@ -323,3 +323,6 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .ae-mb.w b { background: var(--m); }
 .ae-mb.g b { left: 2px; top: 50%; transform: translateY(-50%); } .ae-mb.d b { right: 2px; top: 50%; transform: translateY(-50%); }
 .ae-mb.h b { top: 2px; left: 50%; transform: translateX(-50%); } .ae-mb.b b { bottom: 2px; left: 50%; transform: translateX(-50%); }
+/* Carte gradée (31/12/2026) : sa note à la place de l'état */
+.en-note { font-size: var(--t-s); font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft2, #f7f7f5); white-space: nowrap; }
+.av-px .ctr-prix3 { margin-top: 4px; } .av-px .ctr-prix3 .av-pin-p { padding: 0; font-size: inherit; }

@@ -136,7 +136,7 @@ const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.sel
 // passaient (11 des 33 annonces non gradées du Dracaufeu Set de Base sur eBay France étaient des rééditions).
 export const REIMP_RE = /\b(c[ée]l[ée]brations?|celebrazion[ei]|cel25|classic\s*coll\w*|tcg classic|trading card classic|(?:25|30)\s*(?:th|e|°|º|[èe]me)?\s*(?:anniv\w*|ans|ann\.?|anni|jahre|a[ñn]os|aniv\w*)|(?:25|30)th|30c|anniversar\w*|anniversaire|jubil\w*|ultra[\s-]*premium|evolutions?|xy\s*evo\w*|reprint\w*|r[ée]impression|r[ée][ée]dit\w*|ristampa)\b/i;
 // 1re édition, Shadowless, erreurs d'impression : jamais mêlées aux autres annonces de la carte
-const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+const PREMIERE = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
 const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
 // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
 const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
@@ -273,7 +273,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   for (const s of SOCIETES) {
     const l = lg;
     const o = {};
-    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) o[n] = { n: t.length, med: arrondi(mediane(t)), min: arrondi(Math.min(...t)) }; }
+    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) { const mil = mediane(t), ok = t.filter(x => x <= 3 * mil && x >= mil / 3); o[n] = { n: t.length, med: arrondi(mil), min: arrondi(Math.min(...t)), moy: arrondi(ok.reduce((a, b) => a + b, 0) / ok.length) }; } }
     if (Object.keys(o).length) notes[s] = o;
   }
   const psa1 = parNote(gradees.filter(i => PREMIERE.test(i.title || '')));
@@ -786,6 +786,8 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
     id, marche, domaine: DOMAINES[marche] || 'fr',
     titre: String(it.title || '').slice(0, 120),
     prix: p && p.value ? +p.value : null, devise: p && p.currency || null, enchere,
+    gradee: it.conditionId ? it.conditionId === GRADEE : null, // carte notée, dit par le vendeur (« Vérifier une annonce », 31/12/2026)
+    etat: it.conditionId === GRADEE ? null : etatDeclare(it), // celui de la fiche eBay, ou du titre s'il dit moins bien
     fin: it.itemEndDate || null, encheres: enchere ? it.bidCount || 0 : null,
     photos, url: it.itemWebUrl || null, lu: new Date().toISOString(),
     // Avis du vendeur, pour « Points à vérifier » (17/12/2026) : ici 0 avis est gardé (vendeur tout neuf), contrairement aux listes
