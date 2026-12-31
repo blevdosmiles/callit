@@ -1185,14 +1185,14 @@
       const T1 = 1.2, CYC = [[.3, .09, .5], [.5, .34, .4], [.8, .925, .4]], MV = .25, tour = CYC.reduce((a, p) => a + p[2] + MV, 0);
       const lecture = A.lecture;
       let tSortie = 1.3; // sans lecture (carte déjà connue) : pas de loupe
-      if (lecture) { const fin1 = T1 + tour - MV; tSortie = A.tR == null ? 1e6 : A.vite ? Math.max(A.tR, T1 + 0.5) : (() => { const x = Math.max(A.tR, fin1); const n = Math.ceil((x - T1 - (tour - MV)) / tour); return T1 + (tour - MV) + Math.max(0, n) * tour; })(); }
+      if (lecture) tSortie = A.tR == null ? 1e6 : Math.max(A.tR, T1 + 0.5); // réponse connue : la loupe s'en va, sans finir son tour (31/12/2026)
       const C = A.calque, cp = C.querySelector('.scn-cp'), cpIn = C.querySelector('.scn-cp-in'), lp = C.querySelector('.scn-loupe'), tap = C.querySelector('.scn-tapis'), coche = C.querySelector('.scn-cp-coche');
       const srcR = imgOf('recto'); const fImg = cp.querySelector('.scn-cp-f img'); if (srcR && fImg.getAttribute('src') !== srcR) { fImg.src = srcR; lp.querySelector('img').src = srcR; }
       if (lecture && t >= T1 && t < tSortie + 0.25) {
         const tl = (t - T1) % tour, px = k => [cen.x + k[0] * cen.w, cen.y + k[1] * cen.h];
         let pos = null, acc = 0;
         for (let i = 0; i < CYC.length && !pos; i++) { const p = CYC[i], n = CYC[(i + 1) % CYC.length]; if (tl < acc + p[2]) pos = px(p); else if (tl < acc + p[2] + MV) { const k = E.io((tl - acc - p[2]) / MV), a = px(p), b = px(n); pos = [L(a[0], b[0], k), L(a[1], b[1], k) - Math.sin(k * Math.PI) * 10]; } acc += p[2] + MV; }
-        if (t >= tSortie) pos = A.vite && A.pos ? [cen.x + A.pos[0] * cen.w, cen.y + A.pos[1] * cen.h] : px(CYC[2]); else A.pos = [(pos[0] - cen.x) / cen.w, (pos[1] - cen.y) / cen.h];
+        if (t >= tSortie) pos = A.pos ? [cen.x + A.pos[0] * cen.w, cen.y + A.pos[1] * cen.h] : px(CYC[2]); else A.pos = [(pos[0] - cen.x) / cen.w, (pos[1] - cen.y) / cen.h];
         const lz = o ? 74 : 46, z = 2.4, sc = E.out(cl(t, T1, T1 + .25)) * (1 - E.io(cl(t, tSortie, tSortie + .25)));
         Object.assign(lp.style, { display: sc > 0 ? 'block' : 'none', left: (pos[0] - lz / 2) + 'px', top: (pos[1] - lz / 2) + 'px', width: lz + 'px', height: lz + 'px', transform: `scale(${sc.toFixed(3)})` });
         Object.assign(lp.querySelector('img').style, { width: cen.w * z + 'px', height: cen.h * z + 'px', transform: `translate(${(-(pos[0] - cen.x) * z + lz / 2 - 2.5).toFixed(1)}px, ${(-(pos[1] - cen.y) * z + lz / 2 - 2.5).toFixed(1)}px)` });
@@ -1237,7 +1237,7 @@
       cacheTant(th, trouve && t < tPose); const milieu = mid && mid.querySelector('.scn-mid-art'); if (pasSure) montre(milieu, cl(t, t4 + 0.25, t4 + 0.8), '50% 50%'); else cacheTant(milieu, t < tPose);
       app.querySelectorAll('.scn-coche').forEach(e => cacheTant(e, t < tPose));
       app.querySelectorAll('.scn-lect > *').forEach(e => cacheTant(e, true));
-      const t0b = trouve ? (o ? tRange + 0.6 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
+      const t0b = trouve ? (o ? tRange + 0.6 : A.vite ? tFlip + 0.35 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
       const items = [];
       if (o) items.push(...m.querySelectorAll('.mc-row > .stack > *')); // pas la ligne entière : la place de la vignette se mesure (th), la carte s'y range d'un seul mouvement
       else if (mid) items.push(...mid.querySelectorAll('.scn-mid-non, .scn-mid-nom > *'), ...app.querySelectorAll('.scn-faces > .scn-leg > *'));

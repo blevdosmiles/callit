@@ -263,7 +263,7 @@ async function runScanLecture(file, run) {
           const c = libre.cartes[0]; if (libre.fois >= 2) ctx.garde = libre.cartes.slice(), run.partiel = [...libre.cartes, ...(run.partiel || []).filter(x => !libre.cartes.includes(x))];
           if (libre.cartes.length === 1) {
             run.libre = libre.num + ' ' + libre.fois + (libre.code ? ' code' : ''); // pour les essais
-            if ((!numeroDouteux(c, im) && (libre.code || scanVote(im, libre) === c)) || (await scanImageVue(file, c)) >= 0.6) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
+            if (!numeroDouteux(c, im) && (libre.code || scanVote(im, libre) === c || (await scanImageVue(file, c)) >= 0.6)) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
           }
         }
       } catch (e) { libre = null; }
@@ -291,13 +291,13 @@ async function runScanLecture(file, run) {
         run.partiel = m.results;
       }
     }
-    // Dessin qui hésite, numéro lu dans toute la base : cette carte passe devant ; sûre si son nom est lu aussi
+    // Dessin qui hésite, numéro lu dans toute la base : cette carte passe devant ; sûre si son nom est lu aussi et qu'aucun chiffre ne prête à confusion
     let parNum = null;
     if (!m.sure && !codeVu && scanState === run && libre && libre.cartes.length === 1) {
       const c = libre.cartes[0], nomDit = nomDans(c, text);
       if ((libre.fois >= 2 || nomDit) && nomVa(c, m.noms)) { // numéro d'une carte d'un autre nom : mal lu
         parNum = c; codeVu = true;
-        if (nomDit) { m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'code' }; run.lu = c; }
+        if (nomDit && !numeroDouteux(c, im)) { m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'code' }; run.lu = c; }
         ctx.garde = [c]; run.partiel = [c, ...(run.partiel || []).filter(x => x !== c)];
       }
     }
