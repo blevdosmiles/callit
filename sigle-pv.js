@@ -1,5 +1,5 @@
-/* CallIt! · HP, PV, KP ou PS : la langue d'une carte Pokémon d'après le petit sigle à gauche des points de vie (26/12/2026,
-   idée de Jérémie). Le lecteur de texte ne lit jamais ces deux lettres (12 points de haut) : on compare le haut droit de la carte
+/* CallIt! · HP, PV, KP ou PS : la langue d'une carte Pokémon d'après le petit sigle à gauche des points de vie (idée du 26/12/2026
+). Le lecteur de texte ne lit jamais ces deux lettres (12 points de haut) : on compare le haut droit de la carte
    à quatre petits modèles de 25 × 18 points (moyennes de photos), à plusieurs tailles. Tout se fait dans le téléphone.
    Sur 133 photos : 98 réponses, 0 fausse ; les autres (illustrations pleines, lettres blanches) restent sans réponse. */
 (function () {

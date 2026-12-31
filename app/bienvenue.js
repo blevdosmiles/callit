@@ -2,7 +2,7 @@
 'use strict';
 
 const uiLangSel = () => `<select data-act="uilang" aria-label="Langue de l'appli" data-noi18n>${Object.entries(UI_LANGS).map(([c, n]) => `<option value="${c}" ${UI === c ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-/* Première ouverture (12/12/2026, demande de Jérémie, sur le modèle de l'accueil de l'appli PSA) : deux écrans sur la
+/* Première ouverture (demande du 12/12/2026) : deux écrans sur la
    nébuleuse, un bouton vert par écran et « Passer » toujours visible, puis l'accueil (les préférés se règlent là-bas, l'import dans Ma collection).
    1. Bienvenue : ce qu'on peut faire dans CallIt! (plus de « Tu collectionnes pour quoi ? », un seul visage depuis le 11/12).
    2. Tes jeux : un ou plusieurs (S.jeux). */
@@ -59,7 +59,7 @@ function viewWelcome() {
   return `<div class="intro"><div class="in-fond" aria-hidden="true"></div><div class="in-ecran">
   <div class="in-haut">${haut}</div><div class="in-corps">${corps}</div><div class="in-bas">${btn}${pts}</div></div></div>`;
 }
-// Passage d'un écran d'arrivée à l'autre (choix de Jérémie, 12/12/2026) : l'écran s'efface, puis la question et les réponses arrivent (introEnter)
+// Passage d'un écran d'arrivée à l'autre (choix du 12/12/2026) : l'écran s'efface, puis la question et les réponses arrivent (introEnter)
 let introBusy = false;
 function introGo(d) {
   if (introBusy) return;
@@ -84,7 +84,7 @@ function introFit() {
   while (h.scrollWidth > h.clientWidth + 1 && fs > 22) { fs -= 1; h.style.fontSize = fs + 'px'; }
   if (h.scrollWidth > h.clientWidth + 1) h.style.whiteSpace = '';
 }
-// La question d'abord (ses lettres tombent une à une, choix de Jérémie du 12/12), puis les réponses, en courbe
+// La question d'abord (ses lettres tombent une à une, choix du 12/12), puis les réponses, en courbe
 function introEnter(d) {
   const corps = document.querySelector('.intro .in-corps'); if (!corps) return;
   const h = corps.querySelector('.in-h'), sub = corps.querySelector('.in-sub'); let t = 80;

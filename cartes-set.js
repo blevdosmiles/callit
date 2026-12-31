@@ -1,5 +1,5 @@
 'use strict';
-/* Les cartes d'un set, et le passage scellé ↔ cartes (25/12/2026, demande de Jérémie : « regarder tous les singles comme sur Cardmarket
+/* Les cartes d'un set, et le passage scellé ↔ cartes (demande du 25/12/2026 : « regarder tous les singles comme sur Cardmarket
    et pouvoir trier selon le prix », « naviguer d'un scellé à une carte facilement »).
    Page d'un set (#/recherche?set=…) : ses cartes dès le premier écran, les plus chères d'abord, à trier et à filtrer par rareté (&r=…).
    « Cartes / Scellés » y garde le set ; la fiche d'un scellé et la liste des Scellés mènent aux cartes de son set. */
@@ -46,7 +46,7 @@
   const choix = () => `<select data-st-tri style="border:0;background:transparent;font-weight:600">${TRIS.filter(([k]) => k !== 'hausse' || EVOL || k === tri).map(([k, t]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${tr(t)}</option>`).join('')}</select>`;
   // Dans un set, son nom ne se répète pas sous chaque carte : le numéro et la rareté à la place, et la cote qui sert au tri
   const sous = c => ({ html: ligneNum(c) }); // en liste aussi, le symbole à gauche du numéro (29/12/2026)
-  /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de
+  /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (26/12/2026 : « plutôt que écrit SIR, mettre les logos de
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
   const symbole = c => rarSymbole(c); // app/raretes.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
@@ -62,7 +62,7 @@
   }
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
 
-  /* Sets d'Asie (25/12/2026, Jérémie : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
+  /* Sets d'Asie (25/12/2026 : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
      set devant les produits chinois (« CSV3C: … ») et le nom anglais seul pour les japonais, que la base n'a pas : le voici. */
   const ANGLAIS = Object.fromEntries(`PMCG1 Expansion Pack|PMCG3 Mystery of the Fossils|PMCG4 Rocket Gang|PMCG5 Leaders' Stadium|PMCG6 Challenge from the Darkness
 neo1 Gold, Silver, to a New World...|neo2 Crossing the Ruins...|neo3 Awakening Legends|neo4 Darkness, and to Light...|VS1 Pokémon Card VS|E1 Base Expansion Pack|E2 The Town on No Map|E3 Wind from the Sea|E4 Split Earth|E5 Mysterious Mountains
@@ -135,7 +135,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     return l.length ? `<div class="pad st-trouves">${l.map(([, i]) => ligne(i)).join('')}</div>` : '';
   }
   const chev = '<svg class="st-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  // Gem Pack : le vrai sachet, pas la carte la plus chère (Jérémie, 25/12/2026). Images officielles de pokemon.cn, les mêmes que les boosters scellés
+  // Gem Pack : le vrai sachet, pas la carte la plus chère (25/12/2026). Images officielles de pokemon.cn, les mêmes que les boosters scellés
   const image = (st, t) => { const v = /^CBB([1-7])C$/.exec(st.id); return v ? `<img class="st-sachet" src="${surSite('salle3d/boites/900000' + v[1] + '.webp')}" alt="" loading="lazy">` : cimg(t.ci); };
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
@@ -166,7 +166,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     <div class="hrow st-bande">${l.map(c => tile(c, { ligne: ligneNum(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
   }
 
-  /* Chercher un scellé dans les cartes, ou une carte dans les scellés (Jérémie, 25/12/2026) : un lien vers l'autre liste, avec le même texte */
+  /* Chercher un scellé dans les cartes, ou une carte dans les scellés (25/12/2026) : un lien vers l'autre liste, avec le même texte */
   const TYPES = /^(etbs?|displays?|boosters?|coffrets?|box(?:es)?|tins?|bundles?|blisters?|decks?|elite|trainer|scelles?)$/;
   const mines = q => mots(norm((q || '').trim()).split(/\s+/).filter(Boolean)).l;
   const versAutre = (q, t, n) => {
@@ -214,7 +214,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     tri = e.target.value; save('setTri', tri); refaire(parseHash().q);
   });
 
-  /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (Jérémie, 25/12/2026), comme la carte sur sa fiche. La page se
+  /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (25/12/2026), comme la carte sur sa fiche. La page se
      redessine quand les prix arrivent : le même fond est remis à sa place, sinon il repasserait par le noir. */
   let N = null;
   function scene() {

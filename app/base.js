@@ -210,7 +210,7 @@ async function fetchGame(g) {
   while (GAME_MEM.size > GAME_MEM_MAX) { const old = [...GAME_MEM.keys()].find(k => k !== g && k !== GAME); if (!old) break; GAME_MEM.delete(old); }
   return b;
 }
-/* Numéros à lettres, tels qu'imprimés (Jérémie, 26/12/2026 : l'Alakazam H1/H32 de Skyridge s'affichait « H01/144 »). Les cartes à part
+/* Numéros à lettres, tels qu'imprimés (26/12/2026 : l'Alakazam H1/H32 de Skyridge s'affichait « H01/144 »). Les cartes à part
    d'un set ont leur propre total (« H1/H32 », « RC5/RC25 », « TG01/TG30 ») ; les promos, SH, SL, AR et RT n'en ont pas (« SWSH148 »).
    Relevé sur les images officielles. set → { lettres : total ('' : aucun) }. c.num ne change pas : il sert aux clés et aux images. */
 const NUM_LETTRES = { ecard2: { H: 32 }, ecard3: { H: 32 }, bw11: { RC: 25 }, g1: { RC: 32 }, sma: { SV: 94 }, 'swsh4.5sv': { SV: 122 }, swsh9tg: { TG: 30 }, swsh10tg: { TG: 30 }, swsh11tg: { TG: 30 }, swsh12tg: { TG: 30 }, 'swsh12.5gg': { GG: 70 },

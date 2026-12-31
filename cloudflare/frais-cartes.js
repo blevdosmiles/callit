@@ -1,7 +1,7 @@
-// Frais d'un paiement PAR CARTE dans une autre devise, banque par banque (19/12/2026, Jérémie : sur eBay on paie par carte,
+// Frais d'un paiement PAR CARTE dans une autre devise, banque par banque (19/12/2026 : sur eBay on paie par carte,
 // pas par virement). Tarifs « à la carte » des cartes Visa / Mastercard classiques (hors cartes haut de gamme et offres groupées).
 // Une formule = [frais fixe, % du montant, minimum, maximum], frais fixe / min / max dans la devise du pays.
-// gros : une des plus grandes banques du pays, la seule affichée (19/12/2026, Jérémie : « y en a trop, mets juste les plus grosses » ;
+// gros : une des plus grandes banques du pays, la seule affichée (19/12/2026 : « y en a trop, mets juste les plus grosses » ;
 // en France : « Banque postale, Société Générale, LCL, BNP ça devrait suffire »).
 // Plusieurs formules = banque régionale (une par caisse) : on affiche alors la fourchette.
 //

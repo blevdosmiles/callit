@@ -107,7 +107,7 @@
     // 1re étape : les points de la photo votent dans tout le catalogue (rapide, mais peu sûr) → une trentaine de boîtes candidates.
     // La boîte n'a pas la même taille selon la photo : on lit le cadre et la photo entière à plusieurs tailles.
     const votes = new Map();
-    // Boîte tenue de près (elle remplit le cadre) : c'est en petit qu'elle se retrouve le mieux (essai caméra de Jérémie, 08/12)
+    // Boîte tenue de près (elle remplit le cadre) : c'est en petit qu'elle se retrouve le mieux (essai à la caméra, 08/12)
     const passes = [[images.cadre, 200], [images.cadre, 240], [images.cadre, 300], [images.tout, 300], [images.tout, 600], [images.tout, 800]].filter(x => x[0]);
     for (const [src, h] of passes) {
       const p = gris(src, Math.min(h, src.height * 1.5)), q = T.traits(p.g, p.W, p.H, 300);
@@ -192,7 +192,7 @@
     en: /TRADING CARD|ELITE TRAINER|WARNING|CHOKING|BOOSTER PACKS/
   };
   // Le lecteur de texte (≈ 5 Mo la 1re fois) est préparé dès l'ouverture de l'écran : sur téléphone, le charger après la photo
-  // prenait plus que le temps laissé et la langue n'était jamais lue (essai de Jérémie, 08/12)
+  // prenait plus que le temps laissé et la langue n'était jamais lue (essai du 08/12)
   let lecteurP = null;
   const lecteurPret = () => lecteurP || (typeof getOcr === 'function' ? (lecteurP = getOcr().catch(e => { lecteurP = null; return null; })) : Promise.resolve(null));
   async function lireLangue(c) {

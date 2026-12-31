@@ -22,7 +22,7 @@ function finitionCarte(c) {
   const o = origineTampon(c), base = o || c; // e-Card et cristal : d'après la carte d'origine (même mise en page)
   const serie = base.set.serie || '', ecard = serie === 'ecard' || (base.set.reg === 'ja' && serie === 'e'), n = parseInt(base.num, 10), r = rar(c) || '';
   const cristal = (base.set.id === 'ecard2' || base.set.id === 'ecard3') && n > base.set.count;
-  /* Full arts d'Épée et Bouclier (V, VMAX, Dresseurs en pleine carte ; 20/12/2026, Feunard V 177/192 de Jérémie) : une fine bande
+  /* Full arts d'Épée et Bouclier (V, VMAX, Dresseurs en pleine carte ; 20/12/2026, Feunard V 177/192) : une fine bande
      argentée fait le tour, l'illustration passe par-dessus par endroits et la bande du bas, qui porte la ligne du copyright,
      est plus large par dessin (mesuré sur l'image officielle : 2,4 mm en haut, 3,9 mm en bas, 2,6 mm sur les côtés). */
   const bande = (serie === 'swsh' || (base.set.reg === 'ja' && serie === 'S')) && /^(ultra rare|secret rare)$/i.test(r) && !/(tg|gg)$/.test(base.set.id);
@@ -49,11 +49,11 @@ function finitionIA(c, side) {
   return t.join(' ');
 }
 /* Les dix séries « Black Star Promos » d'Occident portent toutes l'étoile noire PROMO, quelle que soit la rareté que donne la base
-   (« Commune » pour les promos Wizards, Nintendo, DP et BW) : elles se disent donc « Promo » (29/12/2026, Jérémie : « promo aussi c'est dedans ? »). */
+   (« Commune » pour les promos Wizards, Nintendo, DP et BW) : elles se disent donc « Promo » (29/12/2026 : « promo aussi c'est dedans ? »). */
 const PROMO_ETOILE = new Set(['basep', 'np', 'dpp', 'hgssp', 'bwp', 'xyp', 'smp', 'swshp', 'svp', 'mep']);
 const estPromoEtoile = c => !!(PKM && c && c.set && c.set.reg !== 'ja' && PROMO_ETOILE.has(c.set.id));
 const rarFr = c => { if (estPromoEtoile(c)) return 'Promo'; const r = rar(c); return r in RAR_FR ? RAR_FR[r] : r; };
-/* Le symbole de rareté imprimé sur la carte, à la place du mot (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de rareté » ;
+/* Le symbole de rareté imprimé sur la carte, à la place du mot (26/12/2026 : « plutôt que écrit SIR, mettre les logos de rareté » ;
    29/12/2026 : « sur commune, je mettrais le rond, peu commune le losange… ça serait plus stylé », donc partout et plus seulement sous les
    cartes d'un set). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les
    cartes japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite. Couleurs : cartes-set.css (.rs-…). */
@@ -62,14 +62,14 @@ const rsEtoiles = (...l) => `<svg viewBox="0 0 ${l.length * 14 + 2} 16" width="$
 const rsForme = d => `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true">${d}</svg>`;
 const RS_BASES = { Common: rsForme('<circle class="rs-n" cx="8" cy="8.5" r="4.6"/>'), Uncommon: rsForme('<path class="rs-n" d="M8 2.6l5.6 5.9L8 14.4 2.4 8.5z"/>'), Rare: rsEtoiles('n') };
 const RS_SYMB = { 'Double rare': rsEtoiles('n', 'n'), 'Ultra Rare': rsEtoiles('a', 'a'), 'Illustration rare': rsEtoiles('o'), 'Special illustration rare': rsEtoiles('o', 'o'), 'Hyper rare': rsEtoiles('o', 'o', 'o'), 'Mega Hyper Rare': rsEtoiles('m'), 'Mega Attack Rare': rsEtoiles('r', 'v'), 'ACE SPEC Rare': rsEtoiles('r') };
-/* 29/12/2026 (Jérémie : « t'as mis la rareté futuristique aussi comme les Mew des 30 ans ? promo aussi ? ») : symboles relevés sur les cartes.
+/* 29/12/2026 (« t'as mis la rareté futuristique aussi comme les Mew des 30 ans ? promo aussi ? ») : symboles relevés sur les cartes.
    Étoile dorée en contour : chromatiques de Destinées de Paldea (une, deux pour les ultra rares). Étoile pleine + étoile en contour :
    Foudre Noire et Flamme Blanche. Anneau rouge, vert, bleu : les trois Mew du 30e anniversaire. Étoile noire traversée par le mot PROMO : les Black Star Promos
    (RS_PROMO, plus bas). Rare futuriste : une étoile de la couleur de la carte (verte sur Mew-ex 158,
    violette sur Mewtwo-ex 157), donc carte par carte. « Pikachu Rare » (tête de Pikachu et n/30) et « Collection Classique » restent écrites. */
 Object.assign(RS_SYMB, { 'Shiny rare': rsEtoiles('oc'), 'Shiny Ultra Rare': rsEtoiles('oc', 'oc'), 'Black White Rare': rsEtoiles('n', 'nc'),
   'RGB Rare': rsForme('<g fill="none" stroke-width="3"><path class="rs-rgb-r" d="M3.7 8.5A4.3 4.3 0 0 1 10.15 4.78"/><path class="rs-rgb-b" d="M10.15 4.78A4.3 4.3 0 0 1 10.15 12.22"/><path class="rs-rgb-v" d="M10.15 12.22A4.3 4.3 0 0 1 3.7 8.5"/></g>') });
-/* L'étoile noire avec « PROMO » écrit dessus, comme sur les cartes (29/12/2026, Jérémie : « on peut pas mettre l'étoile avec écrit promo dessus ? »).
+/* L'étoile noire avec « PROMO » écrit dessus, comme sur les cartes (29/12/2026 : « on peut pas mettre l'étoile avec écrit promo dessus ? »).
    Le mot traverse l'étoile, plus large qu'elle : on voit sa pointe au-dessus et ses deux branches du bas en dessous. Lettres dessinées (pas de police),
    une seule forme pleine, donc lisible sur tous les fonds, en clair comme en sombre. 28 × 16 : plus large que haut, comme les symboles à deux étoiles ;
    dessinée à 14 px de haut (12,8 pour les autres) : ses lettres font 5 px, le minimum pour les lire sur un écran d'ordinateur. */

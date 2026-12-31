@@ -1,4 +1,4 @@
-// CallIt! · Numéros à lettres écrits comme sur la carte (26/12/2026, Jérémie : l'Alakazam H1/H32 s'affichait « H01/144 »).
+// CallIt! · Numéros à lettres écrits comme sur la carte (26/12/2026 : l'Alakazam H1/H32 s'affichait « H01/144 »).
 // Usage : python3 -m http.server 8765 (racine du dépôt), puis node outils/test_numeros_lettres.mjs
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');

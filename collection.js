@@ -111,7 +111,7 @@
   function groupHead(m, g, gi, own) {
     const n = g.cards.length, nOwn = g.cards.filter(c => own.has(c.key)).length, free = n - nOwn, nSel = g.cards.filter(c => SET.sel.has(c.key) && !own.has(c.key)).length, open = isOpen(m, g);
     const bits = [`<span>${nCards(n)}</span>`, nOwn === n ? '<span>tu les as toutes</span>' : nOwn ? `<span>tu en as ${nOwn}</span>` : '', nSel ? `<span>${nSel > 1 ? nSel + ' cochées' : nSel + ' cochée'}</span>` : ''].filter(Boolean).join(' · ');
-    // 29/12/2026 (Jérémie : « sur commune, je mettrais le rond, peu commune le losange ») : le symbole de la carte à la place du mot, quand il est sûr
+    // 29/12/2026 (« sur commune, je mettrais le rond, peu commune le losange ») : le symbole de la carte à la place du mot, quand il est sûr
     const sym = g.k && g.k !== '#hors' && g.cards[0] ? rarSymbole(g.cards[0]) : '', nom = rarName(g.k);
     const name = `<span class="ms-gn"><b${sym ? ' class="ms-rs"' : ''}>${sym ? `<span class="rs-s" role="img" title="${esc(tr(nom))}" aria-label="${esc(tr(nom))}">${sym}</span>` : esc(nom)}</b><span class="sub">${bits}</span></span>`;
     return `<div class="ms-g" data-g="${gi}">${m.groups.length === 1 ? `<span class="ms-gh">${name}</span>` : `<button class="ms-gh" data-col="open" data-g="${gi}" aria-expanded="${open}">${CHEV(open)}${name}</button>`}${free ? `<button class="linkbtn small ms-tc" data-col="tickall" data-g="${gi}">${bi(nSel >= free, 'Tout cocher', 'Tout décocher')}</button>` : ''}</div>`;
@@ -423,9 +423,9 @@
     return `<button type="button" class="line rs-line" data-col="sellpick" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${metaOf(it, c)}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u) : '—'}</b>${paid != null ? `<span><span>payé</span> <span class="num">${ownMoney(paid)}</span></span>` : ''}</span></button>`;
   }
   // Un seul écran « Vendre » (17/12/2026, test avec 6 profils) : les cartes à revendre et les cartes vendues, deux volets du même écran
-  // 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le jeu est à droite du titre (jeuTitre, app/jeux.js) au lieu d'une rangée
+  // 29/12/2026 (« il faut encore alléger un petit peu tout ça ») : le jeu est à droite du titre (jeuTitre, app/jeux.js) au lieu d'une rangée
   // de boutons, et le total tient dans un bloc d'une ligne, comme la valeur de Ma collection ; les frais et le prix payé se déplient dessous.
-  /* 29/12/2026 (Jérémie : « le +43,71 et -20 % net, ça fait deux [chiffres] rouges… on met l'un des deux en haut à côté des deux boutons
+  /* 29/12/2026 (« le +43,71 et -20 % net, ça fait deux [chiffres] rouges… on met l'un des deux en haut à côté des deux boutons
      à revendre et vendues ? ») : le pourcentage monte à côté des deux boutons, le montant reste près du total. */
   const vdPc = (gain, base) => (base > 0 ? `<b class="vd-pc num ${gain > -0.005 ? 'gain' : 'loss'}" data-noi18n>${gain > -0.005 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</b>` : '');
   const topVendre = (v, pc) => `<div class="top srch-top">${backBtn()}<h1 class="title">${esc(F('Vendre'))}</h1>${jeuTitre((v === 'vendues' ? soldCol : collection.filter(it => it.sell)).map(x => [gameOf(x.key), x.qty || 1]))}</div><div class="pad vd-seg"><div class="face" role="group" aria-label="${esc(F('Vendre'))}">${[['revente', 'À revendre'], ['vendues', 'Vendues']].map(([k, l]) => `<button type="button" data-col="vdseg" data-v="${k}" aria-pressed="${k === v}">${esc(F(l))}</button>`).join('')}</div>${pc || ''}</div>`;

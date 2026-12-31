@@ -499,7 +499,7 @@ def troisieme_source(d, a_image, ancien):
         if a_image[i] or not c.get('cm') or c['cm'] not in par_cm:
             continue
         # Réédition (30th-c) : CardCorpus la range au numéro d'origine imprimé dessus (Lugia 149/147), nous à son rang (029).
-        # Sans ça, elle montrait l'image chinoise de sa jumelle (30/12/2026, Jérémie : « pourquoi il me propose en chinois ? »)
+        # Sans ça, elle montrait l'image chinoise de sa jumelle (30/12/2026 : « pourquoi il me propose en chinois ? »)
         orig = REEDITIONS.get(d['sets'][c['s']]['id'], {}).get(c['num']) if d['sets'][c['s']]['reg'] == 'en' else None
         ok = {(img, l) for n, img, l in par_cm[c['cm']] if n == num_cc(c['num']) or (orig and n == num_cc(orig[1]))}
         if d['sets'][c['s']]['reg'] == 'en':
@@ -891,7 +891,7 @@ REEDITIONS = {
                '026': ('swsh8', '114'), '027': ('swsh9', '123'), '028': ('swsh1', '138'), '029': ('ecard2', '149'), '030': ('sv02', '203')},
 }
 
-# Images prises à la main sur Bulbagarden Archives (12/12/2026, décision de Jérémie : pour les cartes qu'aucune source
+# Images prises à la main sur Bulbagarden Archives (décision du 12/12/2026 : pour les cartes qu'aucune source
 # autorisée n'a, on peut prendre l'image ailleurs). Une image par carte, vérifiée : même nom, même numéro.
 # L'appli les lit par callitcards.com/api/image (le site refuse l'affichage direct depuis un autre site).
 IMAGES_MANUELLES = {
@@ -954,8 +954,8 @@ def images_manuelles(d, a_image):
     return out
 
 
-# Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, demande de
-# Jérémie : Dracolosse est un des Pokémon préférés). Même règle : même espèce, même illustrateur quand notre base le
+# Cartes japonaises sans image, imprimées avec le même dessin en anglais (vérifié à la main le 12/12/2026, à la
+# demande : Dracolosse est un des Pokémon préférés). Même règle : même espèce, même illustrateur quand notre base le
 # connaît des deux côtés. L'appli écrit « EN » sur l'image (« image de la version anglaise »).
 JUMELLES_JA = {
     'PMCG3': {'043': ('base3', '4')},   # Dracolosse, Fossile japonais → Fossil 4/62 (Kagemaru Himeno)

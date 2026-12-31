@@ -39,7 +39,7 @@ function matchTexte(text, ja) {
        qui fait au moins les trois quarts du nom, compte aussi (Metagross italienne en pochette, 13/12/2026) */
     const bouts = tw0.split(' ').filter(w => w.length >= 7 && /^[a-z]+$/.test(w));
     const coupe = n => { const m = n.trim(); if (m.includes(' ') || m.length > 16) return false; return bouts.some(b => b.length >= m.length * 0.75 && b.length < m.length && (m.startsWith(b) || m.endsWith(b))); };
-    /* Nom de plusieurs mots lu avec des lettres fausses sur une carte brillante (20/12/2026, Feunard V de Jérémie :
+    /* Nom de plusieurs mots lu avec des lettres fausses sur une carte brillante (20/12/2026, Feunard V :
        « Rolymoyphe Multicaudal » pour « Polymorphe Multicaudal ») : les mots se suivent, chaque mot de 8 lettres ou plus
        à 2 lettres près (même longueur), les plus courts exacts, et au moins un mot exact de 8 lettres ou plus. */
     const mots = tw0.trim().split(' ');
@@ -154,7 +154,7 @@ function scanSoeurs(list) {
   const want = new Set(list.map(sig).filter(Boolean)), have = new Set(list);
   return want.size ? CARDS.filter(c => !have.has(c) && !c.x && c.i != null && want.has(sig(c))).slice(0, 12) : [];
 }
-/* Les cartes impossibles ne sont plus proposées (23/12/2026, Jérémie, Dracaufeu italien 4/102 : « pq il me suggère des cartes
+/* Les cartes impossibles ne sont plus proposées (23/12/2026, Dracaufeu italien 4/102 : « pq il me suggère des cartes
    qu'elles ne sont certainement pas ? »). « Même Pokémon, même illustrateur » (scanSoeurs) ramenait aussi d'autres dessins du même
    artiste (Tempête 103, EX Dragon 100).
    - photo reconnue (scanMemeDessin) : seulement cette carte dans ses éditions, sans celles dont l'image officielle montre un
@@ -226,7 +226,7 @@ async function scanAutresDessins(base, cands) {
   for (let i = 0; i < admis.length; i++) for (const c of [...reste]) { if (artRessemble(art.get(admis[i]), art.get(c)) >= DESSIN_PAREIL) { reste.delete(c); admis.push(c); } }
   return reste;
 }
-/* Numéro lu en partie (25/12/2026, idée de Jérémie : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
+/* Numéro lu en partie (idée du 25/12/2026 : « il pourrait procéder par élimination »). Les cartes d'un même nom sont
    comparées aux bouts de numéro lus dans plusieurs lectures (« 08/088 » pour 085/088). Pour chaque carte : fort = lectures où
    le numéro ET le total se retrouvent à un chiffre près ; faible = lectures où seul le numéro ou seul le total est lu en entier.
    Renvoie { rang : Map(carte → points), sure : la carte ou null }. Sûre : deux lectures fortes au moins, et aucune autre carte n'en
@@ -291,7 +291,7 @@ function tamponFreres(c) {
   if (!tamponIdx) scanTampons({ set: { id: '' }, i: 0, n: { en: '' } });
   return ((tamponIdx && tamponIdx.get(nk(c))) || []).filter(x => x !== c && x.set.id !== c.set.id && x.set.reg === c.set.reg);
 }
-/* Le tampon anniversaire d'abord (29/12/2026, Jérémie, Lugia 30 ans : « il y a un Pikachu avec écrit 30 dessus, comment il peut se
+/* Le tampon anniversaire d'abord (29/12/2026, Lugia 30 ans : « il y a un Pikachu avec écrit 30 dessus, comment il peut se
    poser la question ? »). Il n'était cherché qu'en dernier, après toutes les lectures de texte : sur téléphone, la limite de 10 s
    (SCAN_MAX_MS) tombait avant, et la liste « Laquelle est-ce ? » montrait la carte d'origine en tête. Le chercher prend moins
    d'une seconde. Vu : c'est forcément une réimpression anniversaire, celle au dessin le plus proche parmi elles ; puis une seule

@@ -75,7 +75,7 @@ export async function envoyerRappels(env, maintenant = new Date(), forcer = fals
   return n;
 }
 
-// Nouvelle sortie annoncée (30/11/2026, demande de Jérémie) : quand une sortie Europe/États-Unis apparaît dans
+// Nouvelle sortie annoncée (demande du 30/11/2026) : quand une sortie Europe/États-Unis apparaît dans
 // data/sorties.json (ajoutée à la main ou par la veille des annonces officielles), une notification part une seule
 // fois sur les téléphones qui ont gardé le type « sorties » (Réglages de l'appli). La table public.sorties_annoncees
 // garde les sorties déjà annoncées ; la toute première fois (table vide), on y range tout sans rien envoyer.

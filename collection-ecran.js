@@ -261,7 +261,7 @@
       <path d="M${line} L${w} ${h} L0 ${h}Z" fill="url(#ce-sg)"/><path d="M${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>
       <div class="ce-sx"><span>${esc(fd(t0))}</span><span>${esc(fd(t0 + (n - 1) * 864e5))}</span></div>`;
   }
-  /* Mouvement à côté de la valeur : « +2 € depuis le 11 déc. ». Son pourcentage est en pastille à droite du titre (29/12/2026 au soir, Jérémie :
+  /* Mouvement à côté de la valeur : « +2 € depuis le 11 déc. ». Son pourcentage est en pastille à droite du titre (29/12/2026 au soir :
      « le pourcentage, tu peux le mettre directement à côté de valeur de ta collection ») : plus deux nombres à la suite. Sans montant à écrire,
      ou sans place, la pastille descend à la place du montant, devant la période (classe « court », posée par tient()). */
   const mouvement = () => (window.CallItCollection && window.CallItCollection.change ? window.CallItCollection.change() : null);
@@ -294,7 +294,7 @@
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(tient);
   window.addEventListener('resize', tient, { passive: true });
-  /* En-tête allégé (Jérémie, 12/12/2026) : la valeur et son évolution sur une ligne, le reste (plus-value, gain réel,
+  /* En-tête allégé (12/12/2026) : la valeur et son évolution sur une ligne, le reste (plus-value, gain réel,
      hausses et baisses du jour) derrière le bouton ⌄, comme « Mes Pokémon préférés ». Choix gardé sur l'appareil. */
   /* Le même haut d'écran sur les quatre onglets et dans tous les jeux (25/12/2026) : sans la valeur, « Mes envies », « Mes classeurs » et
      « Mes decks » faisaient remonter les jeux et les onglets de 93 px au téléphone, de 222 px sur ordinateur. « Mes Pokémon préférés »
@@ -311,7 +311,7 @@
     return `<div class="pad ce-top${p ? ' duo' : ''}">${valueBlock()}${p}</div>`;
   }
   // Le pourcentage du gain dans une pastille (la même que sur Vendre), à droite du titre de la case, et le gain en euros dessous : plus deux chiffres
-  // à la suite, « ça se comprend mal », ni de pastille à la ligne sous le montant, « ça rajoute des trucs » (29/12/2026, Jérémie).
+  // à la suite, « ça se comprend mal », ni de pastille à la ligne sous le montant, « ça rajoute des trucs » (29/12/2026).
   const gainPc = (gain, base, plus) => `<i class="ce-pc num ${plus ? 'gain' : 'loss'}" data-noi18n>${gain >= 0 ? '+' : ''}${Math.round(gain / base * 100) || 0}\u00a0%</i><b class="num ${plus ? 'gain' : 'loss'}">${esc(`${gain >= 0 ? '+' : ''}${moneyR(gain)}`)}</b>`;
   function valueBlock() {
     const p = portfolio();
@@ -383,19 +383,19 @@
   }
   const seg = () => colTabs('col'); // Mes cartes, Mes envies, Mes decks (11/12/2026, app/ma-collection.js)
   const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" data-og="filtres" aria-haspopup="dialog" aria-label="${esc(F('Trier et filtrer'))}">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
-  /* Une seule rangée de boutons sous les onglets (Jérémie, 29/12/2026 : « encore beaucoup de boutons ») : le jeu, la recherche et « Filtres »,
+  /* Une seule rangée de boutons sous les onglets (29/12/2026 : « encore beaucoup de boutons ») : le jeu, la recherche et « Filtres »,
      qui range aussi le tri et l'affichage. Dessous, une ligne de texte : comment c'est rangé, et combien de cartes. Avant : trois rangées
      et dix boutons (le jeu, le nombre, la recherche, le tri, les filtres, cinq rangements, grille ou liste). */
   const outils = () => `<label class="ce-q" data-og="q"><span class="sr">${esc(F('Chercher dans ma collection'))}</span>${I.search}<input id="ce-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(F('Chercher…'))}" value="${esc(V.q)}"><button class="ce-clear" data-ce="clear" aria-label="${esc(F('Effacer'))}"${V.q ? '' : ' hidden'}>${I.x}</button></label>${filterBtn()}`;
   function addRow() {
     const sellN = collection.filter(it => it.sell && BYKEY.has(it.key)).length;
-    // Un seul chemin (Jérémie, 06/12/2026) : « Scanner » ouvre le même choix que l'accueil et le menu (une carte, un album,
+    // Un seul chemin (06/12/2026) : « Scanner » ouvre le même choix que l'accueil et le menu (une carte, un album,
     // un set). Ajouter une carte par son nom : la Recherche (barre du bas).
     const scan = window.CallItScanSheet ? `<button class="btn small primary" data-ce="scan">${I.cam}<span>${esc(F('Scanner'))}</span></button>` : `<a class="btn small primary" href="#/scanner">${I.cam}<span>${esc(F('Scanner'))}</span></a>`;
     return `<div class="pad ce-add col-tools">${scan}${sellN ? `<a class="btn small" href="#/revente">${SVG('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.6" cy="8.6" r="1.2"/>', 16)}<span>${esc(F('À revendre'))}</span><span class="num">(${sellN})</span></a>` : ''}</div>`;
   }
   const GROUPES = () => [['set', 'Sets'], ...(DB.ills && DB.ills.length ? [['ill', 'Illustrateurs']] : []), ...(PKM ? [['poke', 'Pokémon']] : []), ['lang', 'Langues'], ['none', 'Sans rangement']];
-  /* 29/12/2026 (Jérémie, sur ordinateur : « dans ranger par jusqu'à 9 cartes, c'est pas très beau ») : sur ordinateur, « Ranger par » et le
+  /* 29/12/2026 (sur ordinateur : « dans ranger par jusqu'à 9 cartes, c'est pas très beau ») : sur ordinateur, « Ranger par » et le
      nombre de cartes rejoignent la rangée du jeu, de la recherche et des filtres (dansLigne) au lieu d'une ligne étirée d'un bord à l'autre. */
   function groupRow(dansLigne) {
     const l = GROUPES(), cur = l.find(x => x[0] === V.group) || l[0];

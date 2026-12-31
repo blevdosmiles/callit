@@ -1,4 +1,4 @@
-/* CallIt! · « La carte se remet à plat » (13/12/2026, demande de Jérémie : qu'on voie la photo se redresser).
+/* CallIt! · « La carte se remet à plat » (demande du 13/12/2026 : qu'on voie la photo se redresser).
    Après « Valider » dans « Caler la carte », la photo telle qu'elle a été prise réapparaît dans le cadre noir, le contour vert
    fait le tour de la carte, puis la carte se décolle de la photo et se pose bien droite, à plat, pendant que le fond s'efface.
    Ce n'est qu'une animation : la carte qu'on voit à la fin suit les mêmes 4 coins que la vraie remise à plat (redresse.js, warp),
@@ -40,10 +40,10 @@
      S0 = ces 4 coins tels qu'ils sont à l'écran à cet instant (le départ est exactement ce que l'on voit).
      1. le fond autour de la carte s'éteint ; 2. pendant() fait la vraie remise à plat et ouvre l'écran suivant ;
      3. la carte quitte le calage, se met à plat et va se poser à sa place sur l'écran suivant (cible() donne ce rectangle).
-     Une seule image continue d'un écran à l'autre (13/12/2026, Jérémie : « un effet waouh, mais une continuité »). */
+     Une seule image continue d'un écran à l'autre (13/12/2026 : « un effet waouh, mais une continuité »). */
   // enVol : la carte bouge (du départ du vol à sa pose). Avant le vol, l'écran est immobile : c'est là que les
   // calculs lourds se font (remise à plat), jamais entre la pose de la carte et le tracé des traits
-  // (16/12/2026, Jérémie : « quand on arrive au centrage il y a un petit à-coup », 200 à 350 ms mesurés).
+  // (16/12/2026 : « quand on arrive au centrage il y a un petit à-coup », 200 à 350 ms mesurés).
   let enVol = false;
   // Attend que l'écran du centrage ne soit plus reconstruit (150 ms sans nouveau #ctrwrap, 1,5 s au plus)
   function stable(f) {
@@ -90,7 +90,7 @@
       const t0 = performance.now(), D0 = 200, fonduOpt = { duration: 700, easing: 'ease-out', fill: 'forwards' };
       const fonduOk = !!fond.animate;
       if (fonduOk) { fond.animate([{ opacity: 1 }, { opacity: 0.2 }], fonduOpt); svg.animate([{ opacity: 1 }, { opacity: 0 }], fonduOpt); }
-      // 16/12/2026 (Jérémie : « un petit flash blanc avant de passer au centrage ») : plus aucun voile sur l'écran. L'ancien écran
+      // 16/12/2026 (« un petit flash blanc avant de passer au centrage ») : plus aucun voile sur l'écran. L'ancien écran
       // est gardé en image par-dessus le nouveau et les deux se croisent en fondu : à aucun moment l'écran n'est vide.
       const croise = () => {
         const app = document.getElementById('app'); let avant = null;
@@ -104,7 +104,7 @@
         }
         if (o.pendant) o.pendant();
         if (!avant) return;
-        // 17/12/2026 (Jérémie : « l'image reste et le décor change derrière ») : le nouvel écran se dessine dessous, mais les deux
+        // 17/12/2026 (« l'image reste et le décor change derrière ») : le nouvel écran se dessine dessous, mais les deux
         // écrans ne se croisent qu'au départ de la carte (fondre, dans voler) ; avant, ils se croisaient tout de suite et la carte
         // restait immobile sur le nouvel écran pendant les calculs (jusqu'à une seconde).
         if (app) app.style.opacity = '0';

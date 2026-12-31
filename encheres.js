@@ -320,7 +320,7 @@
     neuve({ url: got.url, title: got.title, err: got.url ? '' : F('Le lien partagé n’est pas une annonce eBay.') });
   }
 
-  /* ---------- Ce que l'écran va chercher tout seul (12/12/2026, Jérémie : « super vide et plat comme page ») ----------
+  /* ---------- Ce que l'écran va chercher tout seul (12/12/2026 : « super vide et plat comme page ») ----------
      - l'annonce elle-même (API d'eBay, annonce-photos.js) : titre si on n'a que le lien, prix, enchère et fin, photos ;
      - les traits du centrage posés sur les photos du vendeur (recto, et le dos s'il y en a une photo) ;
      - les annonces eBay de la carte : prix demandés, 3 moins chères, prix demandé à chaque note PSA ;
@@ -376,7 +376,7 @@
       fetch(SHARE_API + '/api/ebay/gradees?' + new URLSearchParams({ q: ebayApiQuery(c), m: (COUNTRY[S.country] || COUNTRY.FR).ebay, sport: typeof SPORT_ON !== 'undefined' && SPORT_ON ? '1' : '0', v: PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1: premiere(c, ref) ? '1' : '0' }))
         .then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if (chk.gK === gk) { chk.g = d; draw2(); } });
     }
-    // Évolution de la cote : relevé de chaque matin, la même courbe que le Live et la fiche (18/12/2026, Jérémie : « on a plus l'évolution ? »)
+    // Évolution de la cote : relevé de chaque matin, la même courbe que le Live et la fiche (18/12/2026 : « on a plus l'évolution ? »)
     if (chk.hK !== c.key && c.cm && typeof histCle === 'function' && typeof HIST !== 'undefined') {
       chk.hK = c.key; chk.h = null;
       const n = histCle(c.cm, c);
@@ -398,7 +398,7 @@
   const rapports = f => { const [x, y] = f.ec ? F('haut/droite · gauche/bas').split(' · ') : ['↔', '↕'];
     return `<div class="av-rat"><span class="av-pill ${ratioCls(Math.max(f.lr, 100 - f.lr))}"${f.ec ? '' : ` title="${F('Gauche / Droite')}"`}>${x} ${ratio(f.lr)}</span><span class="av-pill ${ratioCls(Math.max(f.tb, 100 - f.tb))}"${f.ec ? '' : ` title="${F('Haut / Bas')}"`}>${y} ${ratio(f.tb)}</span></div>`; };
   const traitsDe = (L, sel) => L.map((v, i) => `<i class="ctr-line ${i < 4 ? 'v' : 'h'} ${[0, 3, 4, 7].includes(i) ? 'out' : 'in'}${i === sel ? ' sel' : ''}" data-i="${i}" style="${i < 4 ? 'left' : 'top'}:${v.toFixed(2)}%"></i>`).join('');
-  /* Le centrage dans la page (24/12/2026, Jérémie : « comme le scanner », « pas de changement d'écran ») : la carte reconnue, puis la
+  /* Le centrage dans la page (24/12/2026 : « comme le scanner », « pas de changement d'écran ») : la carte reconnue, puis la
      photo du vendeur qui se redresse, puis les traits. data-v : ce que la photo montre ; data-q : la carte sur la photo d'origine. */
   function blocCentrage(c, ref, lot) { // lot : ce qui s'écrit à côté de la photo d'un lot, à la place des mesures
     const a = chk.a;
@@ -491,7 +491,7 @@
     const reste = fin == null ? '' : fin <= 0 ? F('terminée') : fin < 3600e3 ? F('fin dans {0} min', Math.max(1, Math.round(fin / 60e3))) : fin < 86400e3 ? F('fin dans {0} h', Math.floor(fin / 3600e3)) : F('fin dans {0} j', Math.floor(fin / 86400e3));
     return `<span class="av-live${a.enchere && fin != null && fin < 3600e3 ? ' vite' : ''}">${a.enchere ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${esc(F('Enchère') + (reste ? ', ' + reste : ''))}` : esc(F('Achat immédiat'))}</span>`;
   }
-  /* Le bloc prix (refait le 18/12/2026, Jérémie : « rends ça le plus agréable possible ») :
+  /* Le bloc prix (refait le 18/12/2026 : « rends ça le plus agréable possible ») :
      1. en tête, le verdict en toutes lettres (seule couleur du bloc) et Achat immédiat / Enchère ;
      2. une seule règle : chaque petite carte grise = une autre annonce eBay non gradée de la carte, la zone verte va jusqu'à ton max,
         le seul trait = la cote CallIt!, la grande carte posée dessus = cette annonce, son prix écrit une seule fois (le toucher le modifie) ;
@@ -514,7 +514,7 @@
     const tag = r == null ? '' : r < 0.95 ? F('{0} % sous la cote', Math.round((1 - r) * 100)) : r <= 1.05 ? F('Proche de la cote') : r >= 10 ? F('{0} fois la cote', Math.round(r).toLocaleString(LOCALE)) : F('{0} % au-dessus de la cote', Math.round((r - 1) * 100));
     const phr = [ench ? F('Le prix d’une enchère peut encore monter.') : '', est.kind === 'estim' && ref.cl && LANG[ref.cl] ? F('Cote estimée en {0}.', tr(LANG[ref.cl].name).toLowerCase()) : ''].filter(Boolean).join(' ');
     const v = n => prixEn(n);
-    // L'état d'abord (24/12/2026, Jérémie, sur les prix avant l'analyse : « j'ai un petit doute ») : une fois l'état vu, le prix tient en une ligne ; la toucher rouvre la règle
+    // L'état d'abord (24/12/2026, sur les prix avant l'analyse : « j'ai un petit doute ») : une fois l'état vu, le prix tient en une ligne ; la toucher rouvre la règle
     const plie = prixPlie(c, p, cls, tag); if (plie) return plie;
     // Les autres annonces eBay non gradées de la carte (sans celle-ci), au prix de l'utilisateur
     const autres = (m && m.vendeurs || []).filter(x => !x.g && !x.hors && x.prix && !(a && x.id === a.id)).map(x => ({ v: prixUser(x.prix, m.devise), e: COND_COL[x.e] ? x.e : null })).filter(x => x.v != null && !pasElle(c, cote, x.v));
@@ -523,11 +523,11 @@
     const NB = Math.max(10, Math.min(44, Math.floor((largeurRegle || (innerWidth < 700 ? innerWidth - 100 : 460)) / 16))), pile = {};
     const points = autres.filter(x => x.v <= S).sort((x, y) => x.v - y.v).map(x => { const i = Math.min(NB - 1, Math.floor(x.v / S * NB)), h = pile[i] = (pile[i] || 0) + 1;
       return `<i class="av-pt" style="left:${((i + 0.5) / NB * 100).toFixed(1)}%;--h:${h - 1}"></i>`; }).join('');
-    // Une fourchette par état écrit par les vendeurs (18/12/2026, Jérémie : « une fourchette par état plutôt ? ») : de l'annonce la moins
+    // Une fourchette par état écrit par les vendeurs (18/12/2026 : « une fourchette par état plutôt ? ») : de l'annonce la moins
     // chère à la plus chère de cet état. Sur la règle, un fin trait de la couleur de l'état sous la ligne ; dessous, les prix, l'état choisi
     // d'abord et en gras. Rien quand aucun vendeur n'écrit l'état.
     const TXT = (window.CallItPrix && window.CallItPrix.COND_TXT) || {}, choisi = ref.cc || 'NM';
-    // 19/12/2026 (Jérémie : « pourquoi le NM en début de ligne ? ») : rangées par prix, de la moins chère à la plus chère, comme la règle ;
+    // 19/12/2026 (« pourquoi le NM en début de ligne ? ») : rangées par prix, de la moins chère à la plus chère, comme la règle ;
     // celles qui commencent au-delà de la règle n'ont pas de trait et viennent au bout, après « › », comme le « +14 » des petites cartes.
     const parEtat = CONDS.map(([k]) => { const t = autres.filter(x => x.e === k).map(x => x.v).sort((x, y) => x - y); return t.length ? { k, lo: t[0], hi: t[t.length - 1], hors: t[0] > S } : null; }).filter(Boolean)
       .sort((x, y) => x.lo - y.lo || x.hi - y.hi);
@@ -623,7 +623,7 @@
     const b = s && s.pts.length > 1 && s.pc != null && Px ? Px.sparkBloc(s, 'av' + c.key) : '';
     return b ? `<div class="av-evo"><span class="small">${F('Évolution de la cote')}</span>${b}</div>` : '';
   }
-  /* Points à vérifier de l'annonce (17/12/2026, contrefaçons, inspiré du « fake spotter » de card-skill) : seulement des faits
+  /* Points à vérifier de l'annonce (17/12/2026, contrefaçons) : seulement des faits
      lus dans l'annonce, rien n'est affiché s'il n'y en a aucun. Jamais « fausse » : on dit quoi demander au vendeur. */
   // Prix à moins de 40 % de la cote, pour une carte d'au moins 20 € (une enchère peut encore monter : pas de signal)
   const basPrix = (r, seuil = 0.4) => r != null && r < seuil && !(chk.a && chk.a !== 'wait' && chk.a.enchere);
@@ -733,7 +733,7 @@
   }
 
   // Annonce dans une autre devise (eBay UK, US…) : ce que coûte le prix avec Wise et au taux des banques du pays,
-  // d'après le comparatif public de Wise (/api/wise/change, cloudflare/wise.js). 18/12/2026, idée de Jérémie. Lien partenaire signalé.
+  // d'après le comparatif public de Wise (/api/wise/change, cloudflare/wise.js). idée du 18/12/2026. Lien partenaire signalé.
   const WISE = 'https://wise.prf.hn/click/camref:1100l6A6Lk';
   const DEV_NOM = { GBP: 'livres', USD: 'dollars', CAD: 'dollars canadiens', AUD: 'dollars australiens', CHF: 'francs suisses', JPY: 'yens', EUR: 'euros' };
   const wiseCh = {};
@@ -750,7 +750,7 @@
     const nom = DEV_NOM[a.devise] ? F(DEV_NOM[a.devise]) : a.devise;
     const un = money(1, a.devise, 0), tx = v => money(v, cur, 3), jour = d => d ? new Date(d).toLocaleDateString(LOCALE, { day: 'numeric', month: 'numeric' }) : '';
     if (!w || w === 'wait') return `<div class="small av-wise" data-wise>${F('Annonce en {0}', esc(nom))} · ${lien}</div>`;
-    // 19/12/2026 (Jérémie) : sur eBay on paie par carte. Une ligne par banque du pays avec ses frais publiés de paiement par carte
+    // 19/12/2026 : sur eBay on paie par carte. Une ligne par banque du pays avec ses frais publiés de paiement par carte
     // hors de sa devise (gratuites comprises), + Wise et PayPal, du moins cher au plus cher (jamais selon la commission).
     // Banque régionale (une grille par caisse) : la fourchette. Pays sans grille vérifiée : Wise et PayPal seulement.
     const pct = n => n.toLocaleString(LOCALE, { maximumFractionDigits: 2 }) + ' %', fx = n => money(n, cur, n % 1 ? 2 : 0);
@@ -758,7 +758,7 @@
       : [r.f[1] ? pct(r.f[1]) : '', r.f[0] ? fx(r.f[0]) : ''].filter(Boolean).join(' + ') + (r.f[3] ? ' · ' + F('max {0}', fx(r.f[3])) : '');
     const prix = r => r.coutMax && Math.round(r.coutMax) !== Math.round(r.cout) ? `${money(Math.round(r.cout), cur, 0)} – ${money(Math.round(r.coutMax), cur, 0)}` : money(r.cout, cur, 2);
     const mil = r => r.coutMax ? (r.cout + r.coutMax) / 2 : r.cout; // une fourchette est rangée par son milieu
-    // 19/12/2026 (Jérémie, « Wise sans PayPal ») : Wise face aux banques classiques du pays ; ni PayPal, ni banques en ligne sans frais.
+    // 19/12/2026 (« Wise sans PayPal ») : Wise face aux banques classiques du pays ; ni PayPal, ni banques en ligne sans frais.
     const classiques = (w.cartes || []).filter(r => !r.f || r.f[0] || r.f[1]);
     if (!classiques.length) return `<div class="small av-wise" data-wise>${F('Annonce en {0}', esc(nom))} · ${lien}</div>`;
     const rows = [...classiques, Object.assign({ wise: true }, w.wise)]
@@ -773,7 +773,7 @@
   }
 
   /* ---------- Vue ---------- */
-  /* ---------- Mes enchères, refait le 29/12/2026 (demande de Jérémie) ----------
+  /* ---------- Mes enchères, refait le 29/12/2026 ----------
      Des enchères de ses préférés proposées d'office, le centrage gardé avec l'enchère, tout effacé 48 h après la fin. */
   const GARDE = 48 * 36e5;
   const onglets = ici => `<div class="pad en-ong"><div class="face" role="group">${[['encheres', 'Mes enchères'], ['annonce', 'Vérifier une annonce']].map(([k, n]) => `<a href="#/${k}" class="${k === ici ? 'on' : ''}"${k === ici ? ' aria-current="page"' : ''}>${F(n)}</a>`).join('')}</div></div>`;

@@ -1,4 +1,4 @@
-/* Badges des 10 rangs (« Mon œil de grader »), validés par Jérémie le 29/11/2026 (« ok oui go ») : maquette
+/* Badges des 10 rangs (« Mon œil de grader »), validés le 29/11/2026 (« ok oui go ») : maquette
    apercus/profil-rangs/badges.js, recopiée telle quelle. Pin's en métal émaillé, dessins originaux, aucun logo de jeu.
    CallItBadge.svg(rang 0-9, taille en px, couleur du sceptre du Dark Grader, photo de la carte préférée) */
 (function () {
@@ -53,7 +53,7 @@ function sceptreSVG(g, M, met) {
       ${perle(0, -35.5, 1.8)}
     </g></g>`;
 }
-// Diadème en filigrane (inspiré de la 2e photo de Jérémie) : repère 0..200 en x, bandeau en bas à y 100..110
+// Diadème en filigrane (d'après une photo) : repère 0..200 en x, bandeau en bas à y 100..110
 const tiaraSVG = function (M, met, ruby) {
   const R = ruby || ['#ff7a8a', '#d01c35', '#6e0716'];
   const L = (d, w = 2.2) => `<path d="${d}" fill="none" stroke="${M[2]}" stroke-width="${w + 1.3}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${met}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${M[0]}" stroke-width="${w * .3}" stroke-linecap="round" opacity=".7" transform="translate(-.3 -.4)"/>`;

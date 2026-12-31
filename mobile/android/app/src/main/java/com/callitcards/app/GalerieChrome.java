@@ -10,7 +10,7 @@ import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeWebChromeClient;
 
-/* « Choisir une photo » ouvre la galerie du téléphone (30/12/2026, Jérémie : « il me donne que accès à mes fichiers »).
+/* « Choisir une photo » ouvre la galerie du téléphone (30/12/2026 : « il me donne que accès à mes fichiers »).
    Par défaut, Capacitor demande un fichier quelconque de type image, et Android répond par son explorateur de fichiers.
    Ici, les champs qui n'acceptent que des images passent par le sélecteur de photos d'Android, sans autorisation à donner.
    Le reste ne change pas : appareil photo (capture), sauvegarde .json, import .csv… et les téléphones sans ce sélecteur. */

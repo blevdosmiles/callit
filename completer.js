@@ -1,4 +1,4 @@
-/* CallIt! · Compléter un set : ce que coûtent les cartes qui manquent (30/11/2026, demande de Jérémie).
+/* CallIt! · Compléter un set : ce que coûtent les cartes qui manquent (demande du 30/11/2026).
    Écran #/manque/<set> : le total à la cote CallIt!, un budget facultatif (gardé sur l'appareil, par set) qui montre
    les cartes qui rentrent dedans, les moins chères d'abord, et jusqu'où le set avance. Chaque carte ouvre la fenêtre
    « Voir les offres » de l'appli (eBay, Cardmarket). Les cartes qui rentrent dans le budget vont dans les envies d'un geste.

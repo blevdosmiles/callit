@@ -1,4 +1,4 @@
-/* CallIt! · « Mes classeurs » dans Ma collection (12/12/2026, demande de Jérémie : « mes classeurs là où il y avait mes decks »).
+/* CallIt! · « Mes classeurs » dans Ma collection (demande du 12/12/2026 : « mes classeurs là où il y avait mes decks »).
    Les classeurs que l'on se fait soi-même (nom, couleur, format 2×2, 3×3 ou 4×3, cartes de sa collection) existaient
    seulement dans la salle 3D. Ici, ils s'ouvrent à plat, page par page, sans passer par la salle :
    - #/classeurs : la liste, « + Nouveau classeur » (une feuille demande : un classeur qu'on a déjà, ou un nouveau) ;
@@ -7,7 +7,7 @@
    Les classeurs restent au même endroit que ceux de la salle (clé locale callit-salle-3d-appli[-jeu], champ mesClasseurs) :
    un classeur fait ici est dans la salle, et inversement. Mêmes limites que la salle : 21 classeurs, 1 000 cartes, nom de 28 lettres.
    Les cartes « k:<clé> » sont des cartes qu'on n'a pas encore (« à trouver ») : pâlies avec « Tu l'as ? », et rangées dans
-   Mes envies (13/12/2026, choix de Jérémie « liés à la collection » : « Je l'ai » ajoute la carte à Ma collection,
+   Mes envies (choix du 13/12/2026, « liés à la collection » : « Je l'ai » ajoute la carte à Ma collection,
    « Je ne l'ai pas » la met dans Mes envies). Une poche vide est notée « - » (scan d'un vrai classeur, case sautée).
    « Idées » : 3 idées au plus, faites avec ses cartes (gros hits, reprints, couleur…), pages dédiées gardées (voir plus bas).
    En haut de la liste : une seule idée tirée de toute la collection, « Pas maintenant » la retire pour de bon. */
@@ -188,7 +188,7 @@
     return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-choix${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
       + (l.length === 300 ? `<p class="small mc-note">${esc(T('Cherche une carte pour voir les autres.'))}</p>` : '');
   }
-  /* Suggestions pendant qu'on remplit (15/12/2026, demande de Jérémie : « faire des suggestions au fur et à mesure ») :
+  /* Suggestions pendant qu'on remplit (demande du 15/12/2026 : « faire des suggestions au fur et à mesure ») :
      d'après les cartes déjà choisies, ce qui les relie le plus (même set, même Pokémon, même illustrateur) ; d'abord ses
      cartes à lui, puis des cartes à trouver (pâles). « Autre idée » passe au lien suivant. Rien tant qu'aucune carte n'est choisie. */
   let suggN = 0;
@@ -363,7 +363,7 @@
     d.showModal();
   }
 
-  /* ---------- Idées pour une page (refaites le 14/12/2026, retours de Jérémie sur son classeur importé) ----------
+  /* ---------- Idées pour une page (refaites le 14/12/2026, retours sur un vrai classeur importé) ----------
      1. D'abord des idées faites avec SES cartes de ce classeur, chacune avec sa raison chiffrée : ses plus gros hits, une page
         d'un même set (« Tes reprints du 30ᵉ anniversaire »), une couleur dominante (« 6 cartes à dominante violette », lue sur
         les images), un même Pokémon, un même illustrateur. Les cartes viennent sur la page ; celles qui y étaient prennent

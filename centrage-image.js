@@ -1,4 +1,4 @@
-/* CallIt! · l'image du centrage seul (29/12/2026, Jérémie : « il y a les angles, la surface… mais nous, ça apparaît pas dedans.
+/* CallIt! · l'image du centrage seul (29/12/2026 : « il y a les angles, la surface… mais nous, ça apparaît pas dedans.
    Est-ce que c'est pas mieux de faire une meilleure photo du centrage, avec les traits bien dessinés, la taille des bordures,
    recto et verso ? »). Quand la carte n'a pas été analysée, elle remplace l'image de l'Analyse, dont trois lignes sur quatre
    disaient « À vérifier ». Les traits, les mm, les ratios et les notes sont ceux de l'écran, rien d'autre. */
@@ -124,7 +124,7 @@
     toast(F('Image enregistrée'));
   };
 
-  /* « Copier le lien » dès l'écran des traits (29/12/2026, Jérémie : « peut-être on met juste copier le lien pour l'analyse ») :
+  /* « Copier le lien » dès l'écran des traits (29/12/2026 : « peut-être on met juste copier le lien pour l'analyse ») :
      le même lien que « Partager mon centrage », avec les mêmes réglages. L'image et les faces suivent en arrière-plan. */
   window.ctrCopieLien = async function (rr, rv, b) {
     const lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI; if (b) b.disabled = true;

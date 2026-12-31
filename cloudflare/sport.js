@@ -1,4 +1,4 @@
-// Cartes de sport : la base CardSight AI (compte gratuit « CallIt », ouvert le 12/12/2026 par Jérémie avec request@).
+// Cartes de sport : la base CardSight AI (compte gratuit « CallIt », ouvert le 12/12/2026 avec request@).
 //
 // 1) /api/sport/cherche?q=…&sp=foot : cartes qui correspondent (joueur, année, série, numéro, parallèle, tirage).
 // 2) /api/sport/image/<id de la carte> : sa petite image (vraie photo de la carte), quand CardSight en a une ; 404 sinon.

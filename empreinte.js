@@ -228,7 +228,7 @@
     const mx = MARGE / (1 + 2 * MARGE), my = MARGE * card.naturalWidth / (1 + 2 * MARGE) / card.naturalHeight;
     return { px: g.getImageData(0, 0, W, H).data, W, H, how, box: [mx, my, 1 - mx, 1 - my], long };
   }
-  /* Carte trouvée trop courte (15/12/2026, Gem Pack chinoises de Jérémie posées en pile sur une table) : la barre argentée
+  /* Carte trouvée trop courte (15/12/2026, Gem Pack chinoises posées en pile sur une table) : la barre argentée
      « Faiblesse / Retraite » de ces cartes brillantes est prise pour le bas de la carte, le cadre trouvé est presque carré et la
      carte n'était plus lue. Le haut et les côtés sont justes : on prolonge les côtés vers le bas jusqu'au format d'une carte. */
   function allonge(q, W, H) {
@@ -284,7 +284,7 @@
        077) : même dessin, texte chinois autour, comme une autre langue */
     return !!(c0 && x.c && c0.set && x.c.set && c0.set.id !== x.c.set.id) && p[0] <= 10 && p[0] + p[1] + W_COL * p[2] <= 34;
   };
-  /* 28/12/2026 (Lugia 30 ans et cartes couchées de Jérémie) : la carte lue sous plusieurs contours. Un bord perdu dans l'ombre
+  /* 28/12/2026 (Lugia 30 ans et cartes couchées) : la carte lue sous plusieurs contours. Un bord perdu dans l'ombre
      ou pris sur le panneau du texte suffit à éloigner l'empreinte (52 au lieu de 28) ; on essaie donc le contour repéré, puis
      le même poussé de 7 % vers l'extérieur sur un ou plusieurs côtés (o.pousse). o.quarts : la photo tournée d'un quart de
      tour aussi. Renvoie { d, q, quart, envers } : distance du dessin, contour (dans la photo tournée de quart × 90°), carte

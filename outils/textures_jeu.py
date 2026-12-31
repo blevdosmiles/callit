@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Textures du jeu (06/12/2026, choix de Jérémie) : pour les cartes Écarlate et Violet et Méga-Évolution, récupère dans
+"""Textures du jeu (choix du 06/12/2026) : pour les cartes Écarlate et Violet et Méga-Évolution, récupère dans
 les exports de malie.io (fichiers du jeu Pokémon TCG Live) le masque du foil (où la carte brille, et combien) et la
 gravure (relief des cartes texturées), carte par carte. La carte 3D de la fiche s'en sert pour ses reflets
 (fiche-reflets.js) ; les autres cartes gardent les reflets dessinés par CallIt! selon la rareté.

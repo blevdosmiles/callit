@@ -15,7 +15,7 @@ async function getOcr() {
   ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
   return ocrWorker;
 }
-/* Plusieurs lecteurs de texte à la fois (31/12/2026, Jérémie : « comment c'est possible que le nom, l'image et le numéro ne soient
+/* Plusieurs lecteurs de texte à la fois (31/12/2026 : « comment c'est possible que le nom, l'image et le numéro ne soient
    pas vérifiés en 3 secondes ? »). Une carte demande souvent 5 à 10 petites lectures ; à la file sur un seul lecteur, elles
    prenaient 5 à 10 s sur téléphone. Deux ou trois lecteurs se les partagent, selon l'appareil ; les suivants ne sont utilisés
    qu'une fois prêts. */
@@ -166,7 +166,7 @@ function attaqueLue(c, text) {
   const tw = ' ' + norm(text || '').replace(/[^a-z0-9'-]+/g, ' ').trim() + ' ';
   return ATTAQUES.some(([n, cs]) => cs.includes(c) && tw.includes(n));
 }
-/* Langue de la carte d'après ses attaques et talents lus sur la photo (07/12/2026, Jérémie : « tu dois lire les attaques pour
+/* Langue de la carte d'après ses attaques et talents lus sur la photo (07/12/2026 : « tu dois lire les attaques pour
    identifier la langue »). cs : la carte et ses éditions au même dessin. Rend les langues des noms lus qui sont ceux de ces cartes
    (ex. ['it'] pour « Annulla ») ; plusieurs langues quand le nom s'écrit pareil (« Psychic » en anglais et en allemand). */
 function langueAttaques(cs, text) {
@@ -185,7 +185,7 @@ function langueAttaques(cs, text) {
 // Mots imprimés sur toutes les cartes d'une langue (faiblesse, retraite…), lus sans accents
 const LANG_MOTS = { en: /\b(weakness|retreat)\b/, fr: /\b(faiblesse|retraite|pouvoir pokemon)\b/, de: /(schwache|ruckzug|riickzug)/, it: /\b(debolezza|ritirata|potere pokemon)\b/, es: /\b(debilidad|retirada)\b/, pt: /\b(fraqueza|recuo)\b/ };
 /* Langue de cet exemplaire d'après le texte lu : ses attaques et talents d'abord (« Destructive Roar » → anglais, « Annulla » →
-   italien), puis les mots de toutes les cartes. '' si le texte ne permet pas de trancher (07/12/2026, Jérémie). */
+   italien), puis les mots de toutes les cartes. '' si le texte ne permet pas de trancher (07/12/2026). */
 // Mots courants du texte des attaques, propres à chaque langue (lus sans accents) : ils départagent quand un nom d'attaque
 // s'écrit pareil dans deux langues (« Attacco Rapido » en italien et en portugais) ou qu'aucun nom n'est lu (18/12/2026).
 const LANG_COURANTS = { en: /\b(damage|this attack|flip a coin|your opponent|heads|tails|pokemon power|asleep|bench)\b/g, fr: /\b(degats|cette attaque|lancez|votre adversaire|face|pile|pouvoir pokemon|endormi|banc)\b/g, de: /\b(schaden|diese attacke|wirf eine|dein gegner|kopf|zahl|schlaft|bank)\b/g,
@@ -194,7 +194,7 @@ function langueCourante(t, langs) {
   const n = langs.map(l => [l, LANG_COURANTS[l] ? new Set(t.match(LANG_COURANTS[l]) || []).size : 0]).sort((a, b) => b[1] - a[1]);
   return n[0] && n[0][1] >= 2 && (!n[1] || n[0][1] >= n[1][1] + 2) ? n[0][0] : '';
 }
-/* Langue du texte lui-même, sans regarder la base (22/12/2026, Jérémie : « tu peux juste reconnaître la langue du texte non ? ») :
+/* Langue du texte lui-même, sans regarder la base (22/12/2026 : « tu peux juste reconnaître la langue du texte non ? ») :
    mots propres à une langue, reconnus même collés (« questolattacco ») ; deux au moins, et deux de plus que toute autre langue. */
 const MOTS_TEXTE = {
   en: /(opponent|damage|attached|shuffle|benched|weakness|retreat|discard|this attack|flip a coin|pokemon power|evolves from)/g,
@@ -227,7 +227,7 @@ function attaqueOuest(c, text) {
   const net = x => norm(x || '').replace(/[^a-z0-9]+/g, ' ').trim(), t = net(text);
   return !!ATTAQUES && !!t && ATTAQUES.some(([n, cs, lg]) => lg.length && cs.includes(c) && net(n).length >= 10 && ressemble(net(n), t) >= 0.85);
 }
-/* Code du set et langue lus en bas à gauche des cartes internationales récentes : « CRI FR 040/086 », « SVP EN 134 » (Jérémie,
+/* Code du set et langue lus en bas à gauche des cartes internationales récentes : « CRI FR 040/086 », « SVP EN 134 » (
    25/12/2026 : « dans le scan surtout »). La langue doit suivre le code : « PAR », « MEW » ou « PRE » seuls sont aussi des mots. */
 let CODES_RE = null;
 function codesLus(text) {
@@ -250,7 +250,7 @@ function langueLue(c, text) {
   if (atk.length > 1) { const deux = atk.filter(l => mots.includes(l)); return deux.length === 1 ? deux[0] : langueCourante(t, atk); }
   return (mots.length === 1 ? mots[0] : mots.length ? langueCourante(t, mots) : langueCourante(t, langs)) || ecrite;
 }
-/* Le nom lu est juge de paix (25/12/2026, Jérémie : « Tu peux pas suggérer des cartes avec des noms différents ») : le ou les noms
+/* Le nom lu est juge de paix (25/12/2026 : « Tu peux pas suggérer des cartes avec des noms différents ») : le ou les noms
    lus dans le TITRE de la carte. Un titre se reconnaît à ses PV sur la même ligne (« Tarragon », « Chikorita 70 »), ou à sa place
    en haut du texte. « Évolue de Lépidonille » et les Pokémon cités dans la description ne sont pas le titre.
    Nom de Pokémon de 6 lettres ou plus : une lettre fausse tolérée, deux à partir de 9 (« Aarrablast » pour « Karrablast »), et

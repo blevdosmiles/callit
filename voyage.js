@@ -375,7 +375,7 @@
   /* ---------- Affichage ---------- */
   const draw = () => { if (isVoyage()) render(); };
   const PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  // Petite Terre qui tourne (05/12/2026, Jérémie : « une petite terre qui tourne en continu ») : logo d’« En voyage » dans le menu et les tuiles.
+  // Petite Terre qui tourne (05/12/2026 : « une petite terre qui tourne en continu ») : logo d’« En voyage » dans le menu et les tuiles.
   // Continents dessinés d’après une vraie carte du monde, qui glissent derrière un disque (voyage.css, .gb-t) ; immobile si l’appareil demande moins d’animations.
   let gbN = 0;
   const GB_LAND = '<path d="M1.33 5.77C1.57 5.63 2.07 5.36 2.67 5.29C3.26 5.23 4.07 5.40 4.89 5.39C5.70 5.37 6.89 5.20 7.56 5.20C8.22 5.20 8.40 5.20 8.89 5.39C9.38 5.58 10.13 6.02 10.49 6.33C10.84 6.65 11.08 7.03 11.02 7.28C10.96 7.53 10.43 7.62 10.13 7.84C9.84 8.06 9.45 8.32 9.24 8.60C9.04 8.88 8.98 9.45 8.89 9.54C8.80 9.64 8.86 9.21 8.71 9.17C8.56 9.12 8.22 9.20 8.00 9.26C7.78 9.32 7.47 9.39 7.38 9.54C7.29 9.70 7.33 10.06 7.47 10.21C7.60 10.35 7.99 10.24 8.18 10.39C8.37 10.55 8.68 11.12 8.62 11.15C8.56 11.18 8.15 10.76 7.82 10.58C7.50 10.41 6.96 10.32 6.67 10.11C6.37 9.91 6.24 9.58 6.04 9.36C5.85 9.14 5.69 9.01 5.51 8.79C5.33 8.57 5.08 8.27 4.98 8.03C4.87 7.80 5.05 7.62 4.89 7.37C4.73 7.12 4.37 6.70 4.00 6.52C3.63 6.35 3.04 6.33 2.67 6.33C2.30 6.33 2.01 6.55 1.78 6.52C1.54 6.49 1.32 6.27 1.24 6.14C1.17 6.02 1.10 5.91 1.33 5.77ZM9.07 11.15C9.33 11.01 10.07 10.85 10.49 10.96C10.90 11.07 11.16 11.54 11.56 11.81C11.96 12.08 12.71 12.31 12.89 12.57C13.07 12.82 12.81 13.01 12.62 13.32C12.43 13.64 12.03 14.11 11.73 14.46C11.44 14.80 11.11 15.09 10.84 15.40C10.58 15.71 10.31 16.06 10.13 16.34C9.96 16.63 9.90 17.04 9.78 17.10C9.66 17.16 9.45 17.10 9.42 16.72C9.39 16.34 9.56 15.34 9.60 14.83C9.64 14.33 9.81 14.08 9.69 13.70C9.57 13.32 9.02 12.88 8.89 12.57C8.76 12.25 8.86 12.05 8.89 11.81C8.92 11.58 8.80 11.29 9.07 11.15ZM11.11 4.63C11.44 4.37 12.81 4.16 13.33 4.16C13.85 4.16 14.13 4.43 14.22 4.63C14.31 4.84 14.19 5.11 13.87 5.39C13.54 5.67 12.68 6.27 12.27 6.33C11.85 6.40 11.57 6.05 11.38 5.77C11.19 5.48 10.79 4.90 11.11 4.63ZM15.20 8.41C15.10 8.30 15.10 8.00 15.20 7.84C15.30 7.69 15.63 7.59 15.82 7.47C16.01 7.34 16.21 7.23 16.36 7.09C16.50 6.95 16.59 6.68 16.71 6.62C16.83 6.55 16.92 6.76 17.07 6.71C17.21 6.66 17.45 6.49 17.60 6.33C17.75 6.18 17.81 5.94 17.96 5.77C18.10 5.59 18.22 5.33 18.49 5.29C18.76 5.26 19.35 5.40 19.56 5.58C19.76 5.75 19.73 5.97 19.73 6.33C19.73 6.70 19.76 7.45 19.56 7.75C19.35 8.05 18.76 8.00 18.49 8.13C18.22 8.25 18.13 8.46 17.96 8.51C17.78 8.55 17.57 8.52 17.42 8.41C17.27 8.30 17.21 7.92 17.07 7.84C16.92 7.77 16.74 7.83 16.53 7.94C16.33 8.05 16.04 8.43 15.82 8.51C15.60 8.58 15.30 8.52 15.20 8.41ZM14.49 10.02C14.56 9.76 14.77 9.39 14.93 9.17C15.10 8.95 15.14 8.80 15.47 8.69C15.79 8.58 16.50 8.46 16.89 8.51C17.27 8.55 17.45 8.88 17.78 8.98C18.10 9.07 18.61 8.91 18.84 9.07C19.08 9.23 19.04 9.62 19.20 9.92C19.36 10.22 19.60 10.69 19.82 10.87C20.04 11.04 20.55 10.74 20.53 10.96C20.52 11.18 19.90 11.78 19.73 12.19C19.57 12.60 19.66 13.05 19.56 13.42C19.45 13.78 19.32 14.06 19.11 14.36C18.90 14.66 18.55 15.05 18.31 15.21C18.07 15.37 17.87 15.53 17.69 15.31C17.51 15.09 17.35 14.35 17.24 13.89C17.14 13.43 17.14 12.94 17.07 12.57C16.99 12.19 17.01 11.80 16.80 11.62C16.59 11.45 16.13 11.59 15.82 11.53C15.51 11.46 15.16 11.39 14.93 11.24C14.71 11.10 14.56 10.88 14.49 10.68C14.41 10.47 14.41 10.27 14.49 10.02ZM19.56 7.75C19.64 7.39 19.73 6.70 19.73 6.33C19.73 5.97 19.29 5.77 19.56 5.58C19.82 5.39 20.74 5.31 21.33 5.20C21.93 5.09 22.37 5.00 23.11 4.92C23.85 4.84 24.89 4.70 25.78 4.73C26.67 4.76 27.56 5.00 28.44 5.11C29.33 5.22 30.53 5.28 31.11 5.39C31.69 5.50 31.88 5.61 31.91 5.77C31.94 5.92 31.57 6.21 31.29 6.33C31.01 6.46 30.55 6.33 30.22 6.52C29.90 6.71 29.60 7.18 29.33 7.47C29.07 7.75 28.92 8.02 28.62 8.22C28.33 8.43 27.85 8.54 27.56 8.69C27.26 8.85 26.99 8.98 26.84 9.17C26.70 9.36 26.84 9.67 26.67 9.83C26.49 9.99 25.96 9.94 25.78 10.11C25.60 10.28 25.69 10.69 25.60 10.87C25.51 11.04 25.36 11.18 25.24 11.15C25.13 11.12 24.98 10.66 24.89 10.68C24.80 10.69 24.80 11.28 24.71 11.24C24.62 11.21 24.50 10.71 24.36 10.49C24.21 10.27 24.03 9.91 23.82 9.92C23.61 9.94 23.27 10.36 23.11 10.58C22.95 10.80 22.96 11.32 22.84 11.24C22.73 11.17 22.56 10.38 22.40 10.11C22.24 9.84 22.09 9.73 21.87 9.64C21.64 9.54 21.27 9.42 21.07 9.54C20.86 9.67 20.81 10.19 20.62 10.39C20.43 10.60 20.15 11.01 19.91 10.77C19.67 10.54 19.32 9.36 19.20 8.98C19.08 8.60 19.14 8.71 19.20 8.51C19.26 8.30 19.47 8.11 19.56 7.75ZM26.13 14.08C26.22 13.79 26.61 13.76 26.84 13.61C27.08 13.45 27.33 13.21 27.56 13.13C27.78 13.05 28.00 13.15 28.18 13.13C28.36 13.12 28.49 12.94 28.62 13.04C28.76 13.13 28.81 13.46 28.98 13.70C29.14 13.94 29.54 14.16 29.60 14.46C29.66 14.75 29.51 15.31 29.33 15.49C29.16 15.68 28.81 15.68 28.53 15.59C28.25 15.49 28.01 14.97 27.64 14.93C27.27 14.88 26.56 15.45 26.31 15.31C26.06 15.16 26.04 14.36 26.13 14.08Z"/>';
@@ -537,18 +537,18 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return apps;
   }
   // « Scanner » du menu : la personne choisit ensuite une carte (photo) ou tout un album
-  // Un seul chemin (Jérémie, 06/12/2026) : l'accueil, le menu et Ma collection ouvrent tous cette fenêtre (une carte, un album, un set)
-  // « Scanner… » : d'abord Une carte ou Un album (Jérémie, 30/11/2026). « Une carte » mène à l'écran Recto / Verso / Détails
+  // Un seul chemin (06/12/2026) : l'accueil, le menu et Ma collection ouvrent tous cette fenêtre (une carte, un album, un set)
+  // « Scanner… » : d'abord Une carte ou Un album (30/11/2026). « Une carte » mène à l'écran Recto / Verso / Détails
   // (#/scanner), qui mesure le centrage et analyse l'état ; avant, elle ouvrait l'appareil photo et affichait seulement la carte.
-  // Boîte qui s'ouvre (« Un scellé », 06/12/2026 : Jérémie préfère une boîte à un booster, en ambre)
+  // Boîte qui s'ouvre (« Un scellé », 06/12/2026 : une boîte plutôt qu'un booster, en ambre)
   const BOITE_SCELLE = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   const CLASSEUR = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 4.5h12.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5z"/><path d="M8.5 4.5v15M3.5 8h3M3.5 12h3M3.5 16h3"/><path d="M11.5 8.2h4.5v6.3h-4.5z"/></svg>';
   function openScanChoice() {
     closeMenu();
     if (document.querySelector('dialog[open] .dw-scan')) return; // déjà ouverte (deux clics, ou deux écouteurs)
     const d = document.createElement('dialog'); d.className = 'sheet';
-    // Deux parties (24/12/2026, Jérémie : « on séparerait les ajouts des analyses ») : analyser une carte, recto puis verso, ou ajouter
-    // sans verso ni analyse. L'analyse est la première (28/12/2026 : venu de l'accueil pour l'analyser, il a touché « Des cartes »). L'album et les scellés n'existent que pour Pokémon : les autres jeux gardent la carte et le set.
+    // Deux parties (24/12/2026 : « on séparerait les ajouts des analyses ») : analyser une carte, recto puis verso, ou ajouter
+    // sans verso ni analyse. L'analyse est la première (28/12/2026 : venu de l'accueil pour l'analyser, on touchait « Des cartes »). L'album et les scellés n'existent que pour Pokémon : les autres jeux gardent la carte et le set.
     const tuile = (attr, sw, img, titre, txt) => `<a class="dw-tile" ${attr}><span class="hl-sw ${sw}">${img}</span><b>${titre}</b><span>${txt}</span></a>`;
     const ajouter = PKM ? `<h2>Ajouter à ma collection</h2><div class="dw-scan trois">${tuile('href="#/scan" data-cartes', 'sw-noir', icon('deck', 22), 'Des cartes', 'À la suite, sans analyse.')}${tuile('href="#/classeurs" data-classeur', 'sw-classeur', CLASSEUR, 'Un classeur', 'Chaque carte à sa place.')}${tuile('href="#/scanner-scelle"', 'sw-ambre', BOITE_SCELLE, 'Un scellé', 'Boîte, booster, blister.')}</div>` : '';
     const set = GAME !== 'sport' ? `<a class="dw-set" href="#/set">${icon('check', 18)}<span><b>Un set</b>Sans photo, en cochant ses cartes.</span></a>` : '';
@@ -588,7 +588,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   const PAINTING = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3" fill="#fff" stroke="#16161a" stroke-width="1.6"/><rect x="5" y="6" width="7.5" height="6.5" rx="1.2" fill="#0a7a44"/><rect x="13.5" y="6" width="5.5" height="4" rx="1.2" fill="#d9a23a"/><rect x="13.5" y="11" width="5.5" height="7" rx="1.2" fill="#b4232a"/><rect x="5" y="13.5" width="7.5" height="4.5" rx="1.2" fill="#3b6fb6"/></svg>';
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
-  /* Carte « Mon profil » en haut du menu (05/12/2026, Jérémie : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
+  /* Carte « Mon profil » en haut du menu (05/12/2026 : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
      (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Ouverte ou fermée : gardé sur l'appareil. */
   const moiOuvert = () => { try { return localStorage.getItem('callit-menu-moi') !== '0'; } catch (e) { return true; } };
   function carteMoi() {
@@ -614,8 +614,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   const livesAnnonces = () => { try { const c = JSON.parse(localStorage.getItem('callit.v1.livesCache') || 'null'); return !!(c && Array.isArray(c.l) && c.l.length); } catch (e) { return false; } };
   function menuItems() {
     // Parcours repensé (05/12/2026) : Ma collection, Mes envies, Mes analyses, Mon profil et Réglages sont dans la barre du bas
-    // (Ma collection, Profil) ; le menu garde « Mon profil » en haut (demande de Jérémie), puis les outils et l'aide.
-    // Rangement du 17/12/2026 (Jérémie : « ce qui est rangé dans les outils ne me semble pas être des outils ») :
+    // (Ma collection, Profil) ; le menu garde « Mon profil » en haut, puis les outils et l'aide.
+    // Rangement du 17/12/2026 (« ce qui est rangé dans les outils ne me semble pas être des outils ») :
     // « Outils » = ce qui sert à faire quelque chose avec une carte ; « Découvrir » = ce qui se lit ou se joue.
     const tools = [
       ...(PKM ? [['scan', 'Scanner', icon('camera', 18), '#0a7a44']] : []),
@@ -634,7 +634,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
       ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [[guideHref(), 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
-      // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
+      // Drapeau rempli de rouge (05/12/2026), sur fond clair comme le cœur de Mes envies
       ['#/gratuit', 'Pourquoi c’est gratuit ?', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 20V7M12 7H8a2 2 0 1 1 0-4c3 0 4 4 4 4zM12 7h4a2 2 0 1 0 0-4c-3 0-4 4-4 4z"/></svg>', 'green'],
       ['#/signaler', 'Nous écrire', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.9-3.2A7.5 7.5 0 1 1 20.5 11.5z"/><path d="M9.5 11.5h7M9.5 14.5h4"/></svg>', 'soft'],
       ['#/testeur', 'Devenir testeur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>', '#0a7a44']
@@ -714,7 +714,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       app.querySelectorAll('.dw-btn').forEach(b => b.remove()); addMenuBtn();
     }
     else if (a === 'vymenuclose') closeMenu();
-    // « Scanner » mène tout droit à l'écran Recto / Verso / Détails (Jérémie, 30/11/2026 : il arrivait sur la fiche de la carte
+    // « Scanner » mène tout droit à l'écran Recto / Verso / Détails (30/11/2026 : il arrivait sur la fiche de la carte
     // au lieu de pouvoir mesurer et analyser). L'album reste en lien sur cet écran.
     else if (a === 'vyscan') openScanChoice();
     else if (a === 'vyme') aroundMe();
@@ -762,7 +762,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     return () => { // une fois l'écran dessiné
       addMenuBtn();
       // Les outils (En voyage, Centrage…) sont dans le menu latéral : on les retire de l'accueil.
-      // Restent : le raccourci « Mode Live » (demande de Jérémie du 26/11) et « Installer l'appli » (téléphone seulement).
+      // Restent : le raccourci « Mode Live » (demande du 26/11) et « Installer l'appli » (téléphone seulement).
       if (DB && S.face && route() === '') app.querySelectorAll('.home-head .ctr-homelink:not([data-act="install"])').forEach(x => x.remove());
     };
   });

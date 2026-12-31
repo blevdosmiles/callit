@@ -86,7 +86,7 @@
     if (site && actuelle && site !== actuelle) proposerSite(site);
   }
 
-  // Appli du téléphone, connecté, alertes jamais activées : on le propose sur l'accueil (30/12/2026, Jérémie : aucun
+  // Appli du téléphone, connecté, alertes jamais activées : on le propose sur l'accueil (30/12/2026 : aucun
   // téléphone n'était inscrit, le réglage était trop caché). Refermé ou refusé : pas avant 30 jours.
   function proposerAlertes() {
     if (!natif || montre || document.hidden || occupe() || !/^(#\/?)?$/.test(location.hash)) return;

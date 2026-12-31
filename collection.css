@@ -59,7 +59,7 @@ body:has(.ms-bar) .toast { bottom: 156px; }
 .line .mid .rs-m .rs-hit, .line .mid .rs-m .gain { color: var(--gain); font-weight: 700; }
 .line .mid .rs-m .loss { color: var(--loss); font-weight: 700; }
 .rs-fee { max-width: 180px; }
-/* Vendre, 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le total sur une ligne dans un bloc, comme la valeur de
+/* Vendre, 29/12/2026 (« il faut encore alléger un petit peu tout ça ») : le total sur une ligne dans un bloc, comme la valeur de
    Ma collection ; les frais de vente et le prix payé se déplient dessous au lieu d'occuper un bloc à eux au milieu de la page. */
 /* Le pourcentage à côté de « À revendre / Vendues » (29/12/2026) : au bout de la rangée sur téléphone, juste après les boutons sur ordinateur */
 .pad.vd-seg { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

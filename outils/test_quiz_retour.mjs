@@ -1,4 +1,4 @@
-// CallIt! · Quitter le quiz (30/12/2026, Jérémie : « on peut pas revenir en arrière quand on lance le quiz »).
+// CallIt! · Quitter le quiz (30/12/2026 : « on peut pas revenir en arrière quand on lance le quiz »).
 // Usage : python3 -m http.server 8765 (racine du dépôt), puis node outils/test_quiz_retour.mjs [tel|ordi]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');

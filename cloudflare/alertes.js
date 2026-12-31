@@ -1,6 +1,6 @@
-// Alertes pour Jérémie sur son téléphone (29/11/2026) : chaque nouvelle demande « Devenir testeur » (#/testeur)
+// Alertes pour l'équipe, sur son téléphone (29/11/2026) : chaque nouvelle demande « Devenir testeur » (#/testeur)
 // et, en option, chaque nouveau compte. Pas d'e-mail pour ces alertes courantes (règle du projet), sauf pour les messages
-// « Nous écrire » : Jérémie veut aussi un mail (30/12/2026).
+// « Nous écrire » : un mail part aussi (30/12/2026).
 // Qui est prévenu : les comptes de public.stats_admins (ceux qui ouvrent #/stats), sur les téléphones où
 // l'appli a les notifications (table appareils), par la fonction Supabase « notifier » (sans type : jamais filtrée).
 // Quand : tout de suite (l'appli appelle POST /api/alerte juste après l'inscription) et, en secours,
@@ -16,7 +16,7 @@ import { attente } from './equipe.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const ETAT = 'alertes/etat.json';
-// Nouveaux comptes : Jérémie choisit (false = seulement les testeurs)
+// Nouveaux comptes : au choix (false = seulement les testeurs)
 const ALERTE_COMPTES = false;
 
 const PLATEFORME = { android: 'Android', ios: 'iPhone' };
@@ -49,7 +49,7 @@ export function texteComptes(n) {
   return { titre: n === 1 ? 'Nouveau compte CallIt!' : n + ' nouveaux comptes CallIt!', texte: 'Ouvre tes stats pour voir l’activité.' };
 }
 
-// Limites du jour de la base (outils/supabase/garde-fous.sql) : Jérémie est prévenu, une fois par jour et par limite, quand
+// Limites du jour de la base (outils/supabase/garde-fous.sql) : l'équipe est prévenue, une fois par jour et par limite, quand
 // l'une d'elles est remplie à 80 %. Une vraie affluence ne se retrouve pas refusée sans qu'il le sache.
 const SEUIL_LIMITE = 0.8;
 const NOM_LIMITE = { testeurs: 'Inscriptions des testeurs', retours: 'Retours envoyés', aide_messages: 'Messages « Nous écrire »', exemples_defauts: 'Exemples de défauts', boutiques_avis: 'Avis des boutiques',
@@ -151,7 +151,7 @@ export async function verifierAlertes(env) {
     } catch (e) { /* idem */ }
   }
 
-  // « Nous écrire » (30/12/2026) : un message reçu prévient Jérémie, notre réponse prévient la personne si elle a un compte
+  // « Nous écrire » (30/12/2026) : un message reçu prévient l'équipe, notre réponse prévient la personne si elle a un compte
   try {
     const l = await (await lire(env, '/rest/v1/aide_messages?select=id,de_nous,texte,aide_fils(user_id,langue)&order=id.desc&limit=50')).json();
     const max = l.length ? l[0].id : 0;
@@ -189,7 +189,7 @@ export async function verifierAlertes(env) {
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
   try {
     const r = await inviterTesteurs(env);
-    // Plafond de mails du jour atteint : Jérémie est prévenu une fois dans la journée, les demandes attendent le lendemain
+    // Plafond de mails du jour atteint : l'équipe est prévenue une fois dans la journée, les demandes attendent le lendemain
     if (r && r.attente && etat.pause !== jour()) {
       etat.pause = jour();
       await env.R2.put(ETAT, JSON.stringify(etat), { httpMetadata: { contentType: 'application/json' } });

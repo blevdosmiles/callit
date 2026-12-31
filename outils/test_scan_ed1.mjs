@@ -26,7 +26,7 @@ t('Crapustule moderne en tête : aucune carte 1re édition d’un autre Pokémon
 t('Dracaufeu Base Set 2 en tête : la version Set de Base (1re éd.) est gardée', r.dracaufeu.join() === 'en:base1:4');
 t('Dracaufeu Set de Base en tête : Typhlosion écarté', r.dracaufeuEd1.join() === 'en:base1:4');
 if (photo) {
-  // De bout en bout, avec un tampon « Edition 1 » forcé (le pire cas : le faux tampon vu sur la photo de Jérémie)
+  // De bout en bout, avec un tampon « Edition 1 » forcé (le pire cas : le faux tampon vu sur une vraie photo)
   const out = await page.evaluate(async b64 => {
     const bin = atob(b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
     CallItTampon.ed1 = async () => ({ score: 1 });

@@ -1,4 +1,4 @@
--- CallIt! · Social : groupes de fans (13/12/2026, Jérémie : « des petits groupes sur le social, entre fans de Psyduck, de Gengar,
+-- CallIt! · Social : groupes de fans (13/12/2026 : « des petits groupes sur le social, entre fans de Psyduck, de Gengar,
 -- de Neo Genesis… laisser la possibilité aux gens de faire des groupes »). Maquette validée : apercus/groupes-fans/.
 -- Règles validées le 13/12/2026 :
 --   - tout compte qui a un pseudo peut créer un groupe, 3 au plus ; tous les groupes sont publics (pas de groupe privé) ;

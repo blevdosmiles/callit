@@ -16,7 +16,7 @@ function ask(question, okLabel, onOk, detail) { // detail : une phrase sous la q
   d.showModal();
 }
 let toastT;
-/* 21/12/2026 (Jérémie : « une petite animation pour dire que le lien est copié ») : le bouton lui-même devient vert, une coche
+/* 21/12/2026 (« une petite animation pour dire que le lien est copié ») : le bouton lui-même devient vert, une coche
    s'y dessine avec « Copié », puis il reprend son texte 2 s après. Sa largeur est gardée pour que rien ne bouge autour. */
 function copieFaite(b) {
   if (!b || b.dataset.copie) return; const avant = b.innerHTML; b.dataset.copie = '1'; b.style.width = b.offsetWidth + 'px'; b.style.height = b.offsetHeight + 'px'; // même taille pendant « Copié » (22/12/2026 : il grandissait)
@@ -69,7 +69,7 @@ function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove();
     const d = e.target; if (!(d instanceof HTMLDialogElement)) return;
     d.addEventListener('cancel', ev => { if (!ev.defaultPrevented && anime(d)) { ev.preventDefault(); d.close(); } }, { once: true });
   }, true);
-  /* Bouton ou geste Retour d'Android, dans l'appli (24/12/2026, accord de Jérémie) : il ferme ce qui est ouvert par-dessus la page
+  /* Bouton ou geste Retour d'Android, dans l'appli (accord du 24/12/2026) : il ferme ce qui est ouvert par-dessus la page
      (fenêtre, menu, carte agrandie, atelier, attente de l'analyse), et la page ne bouge pas ; le suivant recule d'une page. Sans cet
      écouteur, l'appli reculait à chaque fois et la fenêtre partait avec la page. Rien ne change sur le site, où le navigateur décide. */
   const fermeDessus = () => {

@@ -52,20 +52,20 @@
   // Avis laissé sans compte : gardé en mémoire ici, l'appli le rattache au compte créé ensuite (app/lien-analyse.js, avisRattacher)
   function retenir(sans) { try { const k = 'callit.v1.avisSansCompte', l = JSON.parse(localStorage.getItem(k) || '[]').filter(x => x !== C.code); if (sans) l.unshift(C.code); localStorage.setItem(k, JSON.stringify(l.slice(0, 20))); } catch (e) { /* stockage coupé */ } }
 
-  /* « Ce centrage te paraît juste ? » (29/12/2026, idée de Jérémie) : sur la page d'un centrage seul. On voit les traits, on
+  /* « Ce centrage te paraît juste ? » (idée du 29/12/2026) : sur la page d'un centrage seul. On voit les traits, on
      répond d'un toucher, sans compte. Après la réponse (ou tout de suite pour le propriétaire) : le total et les corrections
      réunies quand elles se ressemblent ; en toucher une montre ses traits en bleu. */
   const vote = document.getElementById('t-vote');
   let gagne = 0, choix = -1, compte = null, autres = false; const essais = {};
   const mien = (() => { try { return (JSON.parse(localStorage.getItem('callit.v1.liensAvis') || '[]') || []).some(x => x.code === C.code && x.cle); } catch (e) { return false; } })();
-  // Propriétaire : la même question (30/12/2026, Jérémie : « la priorité c'est valider ou non le centrage »). Son oui reste sur cet
+  // Propriétaire : la même question (30/12/2026 : « la priorité c'est valider ou non le centrage »). Son oui reste sur cet
   // appareil, pour ne pas gonfler l'avis des visiteurs ; son non ouvre le réglage, puis l'appli avec les nouveaux traits.
   const VAL = 'callit.v1.centrageValide', valides = () => { try { const l = JSON.parse(localStorage.getItem(VAL) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } };
   let valide = mien && valides().includes(C.code);
   const valider = v => { valide = v; try { localStorage.setItem(VAL, JSON.stringify([...(v ? [C.code] : []), ...valides().filter(x => x !== C.code)].slice(0, 50))); } catch (e) { /* stockage coupé */ } };
   jeton().then(j => { compte = !!j; voteDessine(); });
   const rat = (a, b) => `${nb(a)}/${nb(Math.round((100 - a) * 10) / 10)} · ${nb(b)}/${nb(Math.round((100 - b) * 10) / 10)}`;
-  // Bord de la carte en blanc, fin de la bordure en vert, arrêtée au bord de la carte (30/12/2026, Jérémie : « pourquoi on a que
+  // Bord de la carte en blanc, fin de la bordure en vert, arrêtée au bord de la carte (30/12/2026 : « pourquoi on a que
   // les traits verts ? ils sortent un peu de la carte »). Une correction choisie se pose en bleu ; son bord aussi, s'il a bougé.
   const trait = d => `<path d="${d}"/>`, bout = l => [l[0], l[3], l[4], l[7]].map(px);
   const cadre = (l, cls) => { const [x0, x1, y0, y1] = bout(l); return `<g class="${cls}">${[l[1], l[2]].map(x => trait(`M${px(x)} ${y0}V${y1}`)).join('')}${[l[5], l[6]].map(y => trait(`M${x0} ${px(y)}H${x1}`)).join('')}</g>`; };
@@ -73,7 +73,7 @@
   const bouge = (g, L) => !L || [0, 3, 4, 7].some(i => Math.abs(g[i] - L[i]) >= .3);
   const marge = l => { const [x0, x1, y0, y1] = bout(l), [a, b, c, d] = [l[1], l[2], l[5], l[6]].map(px); return `clip-path:polygon(evenodd,${x0}% ${y0}%,${x1}% ${y0}%,${x1}% ${y1}%,${x0}% ${y1}%,${x0}% ${y0}%,${a}% ${c}%,${b}% ${c}%,${b}% ${d}%,${a}% ${d}%,${a}% ${c}%)`; };
   // Loupe : le bord d'un côté agrandi, avec ses traits [classe, place]. Les corrections se jouent à un ou deux points, soit un ou
-  // deux dixièmes de millimètre : invisibles sur la carte entière (30/12/2026, Jérémie : « ce sera beaucoup plus fin que ça »)
+  // deux dixièmes de millimètre : invisibles sur la carte entière (30/12/2026 : « ce sera beaucoup plus fin que ça »)
   const loupe = (f, v, mil, W, w, h, traits) => { const H = W * 88 / 63, x = w / 2 - (v ? px(mil) / 100 : .5) * W, y = h / 2 - (v ? .5 : px(mil) / 100) * H;
     return `<img src="${esc(C.faces[f])}" alt="" draggable="false" style="width:${W}px;height:${H}px;left:${x}px;top:${y}px">${traits.map(([c, p]) => `<i class="${c} ${v ? 'v' : 'h'}" style="${v ? `left:${x + px(p) / 100 * W}px` : `top:${y + px(p) / 100 * H}px`}"></i>`).join('')}`; };
   const COTES = [[0, 1], [4, 5], [3, 2], [7, 6]]; // gauche, haut, droite, bas : [bord de la carte, fin de la bordure]
@@ -128,10 +128,10 @@
     if (d.face && c[d.face]) face = d.face;
     moi.j = 0; moi.c = c; if (!await envoyer('')) { Object.assign(moi, av); voteDessine(); }
   }
-  /* Photo en grand (30/12/2026, Jérémie : une seule photo, « cliquer pour vérifier les mesures en zoomant », puis « la carte est toute
+  /* Photo en grand (30/12/2026 : une seule photo, « cliquer pour vérifier les mesures en zoomant », puis « la carte est toute
      petite et je ne vois pas la zone zoomée ») : tout l'écran pour regarder. Molette, deux doigts, − / + ou un côté
      choisi d'un toucher ; la petite carte montre l'endroit agrandi. Les traits gardent leur épaisseur, seule la photo grossit.
-     Pour les déplacer : l'écran de l'appli (Jérémie : « pourquoi tu reprends pas l'écran de l'appli »), voir ajuster(). */
+     Pour les déplacer : l'écran de l'appli (« pourquoi tu reprends pas l'écran de l'appli »), voir ajuster(). */
   let Z = null;
   const ZMAX = 4200, ZBORD = 2600;
   function zoomOuvre() {
@@ -191,7 +191,7 @@
       if (P.size <= 2) { Z.x += (n[0] - o[0]) / P.size; Z.y += (n[1] - o[1]) / P.size; zoomPose(); } });
     ['pointerup', 'pointercancel'].forEach(t => s.addEventListener(t, e => { P.delete(e.pointerId); pince = 0; }));
   }
-  /* « Ces défauts te paraissent justes ? » (31/12/2026, Jérémie : « les gens peuvent contester ou non les défauts, ou en pointer des
+  /* « Ces défauts te paraissent justes ? » (31/12/2026 : « les gens peuvent contester ou non les défauts, ou en pointer des
      nouveaux ») : la même question que pour le centrage. Oui d'un toucher ; sinon l'écran « Défauts » de l'appli, sur ces photos
      (defauts.js, lienOuvre), qui revient ici avec les réponses. Le propriétaire voit le compte, sans voter sur sa propre carte. */
   const bd = C.defs && document.getElementById('t-def');
