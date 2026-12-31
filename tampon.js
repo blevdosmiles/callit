@@ -144,16 +144,28 @@
     };
     // Tampon sur la carte à plat (r.carte), mesuré sur la carte remise droite, gardée pour lire les chiffres
     const sur = async q => { const wq = await ld(R.warp(im, q, 0, 1200)), r = lire(wq, 500, 0.025, true); if (r) { r.carte = true; r.img = wq; } return r; };
+    /* Tampon vu sur toute la photo : il donne la carte autour de lui. Ses joues sont toujours écartées de 0,1035 de la largeur, à 0,135
+       du bord gauche ou 0,862, vers 0,48 de la hauteur (images officielles). Gardé si le tampon s'y revoit à sa place. (31/12/2026) */
+    const partout = async () => {
+      const r = lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01); if (!r || !(r.score >= 1)) return r;
+      const w = r.d / 0.1035, h = w * 88 / 63 * im.naturalWidth / im.naturalHeight;
+      for (const x of [0.135, 0.862]) {
+        const x0 = r.x - x * w, y0 = r.y - 0.48 * h; if (x0 < -0.1 || y0 < -0.1 || x0 + w > 1.1 || y0 + h > 1.1) continue;
+        const c = await sur([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]]); if (c && c.score >= 1 && PLACE(c)) return c;
+      }
+      return r;
+    };
     /* Le contour déjà trouvé sur les bords d'abord : le tampon à sa place, debout, suffit à le confirmer. La vérification du sens par le
        dessin (carteDe) prenait 3 s de plus sur une photo difficile (31/12/2026). opt.sens : tout de suite avec elle. */
     let q0 = null, r0 = null;
     if (!(opt && (opt.ed1 || opt.sens)) && R.contourBrut && typeof Blob !== 'undefined' && src instanceof Blob && !src.callitQ) {
       try {
-        let e = BRUTS.get(src); if (!e) { const c = R.contourBrut(src, im); e = c && c.ok ? { q: c.q, r: await sur(c.q) } : {}; BRUTS.set(src, e); }
+        let e = BRUTS.get(src); if (!e) { const c = await R.contourBrut(src); e = c && c.ok ? { q: c.q, r: await sur(c.q) } : {}; BRUTS.set(src, e); }
         q0 = e.q || null; r0 = e.r || null; if (r0 && r0.score >= 1 && PLACE(r0)) { r0.brut = true; return r0; }
       } catch (e) { q0 = null; }
     }
-    if (opt && opt.vite) return null; // seulement ce premier regard
+    // Seulement ce premier regard ; contour raté (Lugia 30 ans tenue en main, 31/12/2026) : le tampon sur toute la photo
+    if (opt && opt.vite) return partout();
     let q = null; try { const c = await R.carteDe(src); if (c.ok) q = c.q; } catch (e) { q = null; } // outil commun (redresse.js)
     const res = [];
     if (q && opt && opt.ed1) { // tampon « Edition 1 » : sur la carte remise droite seulement (sa place sur la carte compte)
@@ -162,7 +174,7 @@
     }
     if (opt && opt.ed1) return null;
     if (q) res.push(q0 && String(q0) === String(q) ? r0 : await sur(q));
-    if (!res[0] || res[0].score < 1) res.push(lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01));
+    if (!res[0] || res[0].score < 1) res.push(await partout());
     return res.filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
   }
   /* Les deux chiffres des joues, chacun ramené à un dessin de 20 × 20 cases (rouge ou non), cadré sur le chiffre.

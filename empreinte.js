@@ -194,15 +194,13 @@
     // Image réduite à 1 200 px : le repérage travaille en 400 px, et le dessin n'a pas besoin de plus
     const k = Math.min(1, 1200 / Math.max(W0, H0)), cv = document.createElement('canvas'); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse, photo = src instanceof Blob && !src.callitQ && R && R.contourBrut;
+    const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse, photo = src instanceof Blob && !src.callitQ && R && R.carteDe;
     let card = null, how = 'photo';
     // Coins déjà validés au calage du Scanner (28/12/2026, Mew-ex sur un tissu : bords introuvables tout seuls) : rien à chercher
-    const cale = src && src.callitQ, d = R && !cale && (photo ? R.contourBrut(src, im) : R.detectCorners(im)); // photo : le même contour que les autres lectures (redresse.js) ; caméra en direct : plus rapide
-    // Bords pas trouvés par la couleur (fond de la couleur du bord, carte petite ou penchée) : on cherche les 4 bords droits
-    // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
+    const cale = src && src.callitQ, d = R && !cale && (photo ? await R.carteDe(src, { dur }) : R.detectCorners(im)); // photo : la carte trouvée par l'outil commun, remise debout (redresse.js) ; caméra en direct : plus rapide
+    // Caméra : bords pas trouvés par la couleur, on cherche les 4 bords droits sur toute l'image. Une photo l'a déjà fait (carteDe)
     let q = cale || (d && d.ok && d.q ? d.q : null);
-    if (!q && dur) { try { await dur(); } catch (e) { /* rien */ } } // photo difficile : la lecture du texte part pendant ce temps
-    if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
+    if (!q && !photo && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
     // Carte dans une toploader ou posée sur un fond aux coins carrés : la carte elle-même (coins arrondis), comme le calage
     // (versCarte). Lugia 30 ans en toploader (4/12/2026) : le plastique était pris pour la carte, dessin à 54, Flygon proposé.
     if (q && !cale && !photo && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
@@ -422,16 +420,6 @@
         if (r && (!mieux || r[1] < mieux[0])) mieux = [r[1], b];
       }
       if (mieux && mieux[0] <= near[0][1] - 8) { box = mieux[1]; qs = describeAll(cp.px, cp.W, cp.H, 4, box, bande); near = nearest(qs, ix.H, ix.n, opts.top || 40); }
-    }
-    // Photo d'une seule carte (opts.pousse) toujours loin de tout : les bords étaient peut-être mal placés (pose)
-    if (opts.pousse && near.length && near[0][1] > 44) {
-      try {
-        const im = typeof src === 'string' ? await ld(src) : src instanceof Blob ? await aImg(src) : src, p = await pose(im, { pousse: true });
-        if (p && p.d <= near[0][1] - 8) {
-          const c = toile(im, 0, 1200); qs = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), p.q);
-          near = nearest(qs, ix.H, ix.n, opts.top || 40); cp = Object.assign({}, cp, { how: 'carte' });
-        }
-      } catch (e) { /* lecture normale gardée */ }
     }
     if (jeu() !== g) return null; // le jeu a changé pendant la lecture
     const list = []; for (const [i, d] of near) for (const k of ix.keysOf ? ix.keysOf[i] : [ix.keys[i]]) { const c = BYKEY.get(k); if (c) list.push({ c, d, i }); }

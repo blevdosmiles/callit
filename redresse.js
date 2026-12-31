@@ -679,7 +679,9 @@
     const k = Math.sqrt(MAX_PX / n), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
     c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return chargeImg(c.toDataURL('image/jpeg', 0.92));
   }
-  function contourBrut(src, im) { let c = estBlob(src) && BRUTS.get(src); if (!c) { c = reperer(im); if (estBlob(src)) BRUTS.set(src, c); } return c; }
+  // Toujours cherché sur la photo entière (31/12/2026) : le dessin le cherchait à 1 200 px, le tampon à 1 600, et le premier arrivé
+  // décidait pour tous. Sur 170 photos, la bonne carte arrive en tête 49 fois au lieu de 42 (100 photos à la réponse connue).
+  async function contourBrut(src, im) { let c = estBlob(src) && BRUTS.get(src); if (!c) { c = reperer(im || await enImage(src)); if (estBlob(src)) BRUTS.set(src, c); } return c; }
   /* carteDe : { im, q, ok, sur, coupee, reconnu, approx }. q : coins dans le sens de la carte (haut gauche, haut droit, bas droit, bas
      gauche), même si elle est couchée ou à l'envers sur la photo : c'est son dessin qui dit le sens (empreinte.js sens).
      - reconnu : le contour montre bien une carte connue, debout ;
@@ -688,7 +690,8 @@
      - contour couché sur la photo que le dessin ne reconnaît pas : refusé (ok false), c'est souvent un morceau d'une carte debout
        (31/12/2026, bas d'un Dracaufeu : 14/86 et « Note possible PSA 3 »).
      La forme seule décide, jamais les bordures : une moitié de LÉGENDE ou un quart de V-UNION est une carte entière.
-     o.sens false : dos de carte, son sens se lit sur la Poké Ball (teteEnBas), pas sur un dessin. o.vite : pas de 2e recherche si le contour n'est pas reconnu (direct). */
+     o.sens false : dos de carte, son sens se lit sur la Poké Ball (teteEnBas), pas sur un dessin. o.vite : pas de 2e recherche si le contour n'est pas reconnu (direct).
+     o.dur : appelée (et attendue) juste avant cette 2e recherche, longue au téléphone : le scan lance alors la lecture du texte. */
   async function carteDe(src, o = {}) {
     const im = await enImage(src);
     if (src.callitQ) return { im, q: src.callitQ, ok: true, sur: true, coupee: false, reconnu: false, approx: false }; // coins validés par la personne
@@ -710,10 +713,12 @@
   }
   const dosDebout = (img, q) => teteEnBas(img, q) ? [2, 3, 0, 1].map(i => q[i]) : q; // même contour, premier coin en haut à gauche de la carte
   async function sensDe(src, im, o) {
-    const c = { reconnu: false, approx: false, ...contourBrut(src, im) }, E = window.CallItEmpreinte;
+    const c = { reconnu: false, approx: false, ...await contourBrut(src, im) }, E = window.CallItEmpreinte;
     if (o.sens === false && c.ok) c.q = dosDebout(im, c.q);
     if (o.sens === false || !E || !E.sens || !E.on()) return c;
-    const x = await Promise.race([E.sens(im, c.ok ? c.q : null, { cherche: o.vite ? '' : c.sur && !couche(c.q, im) ? 'debout' : 'tout' }).catch(() => undefined), new Promise(r => setTimeout(r, 6000))]);
+    const borne = p => Promise.race([p.catch(() => undefined), new Promise(r => setTimeout(r, 6000))]);
+    let x = c.ok ? await borne(E.sens(im, c.q)) : null;
+    if (x === null && !o.vite) { if (o.dur) try { await o.dur(); } catch (e) { /* rien */ } x = await borne(E.sens(im, null, { cherche: c.sur && !couche(c.q, im) ? 'debout' : 'tout' })); }
     if (x) return { q: x.q, ok: true, sur: !x.approx, coupee: x.approx ? false : c.coupee, reconnu: true, approx: x.approx };
     if (x === null && c.ok && couche(c.q, im)) c.ok = c.sur = false;
     if (x === null && c.ok && auBord(c.q)) c.coupee = true;
