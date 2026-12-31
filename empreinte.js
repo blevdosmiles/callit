@@ -194,19 +194,19 @@
     // Image réduite à 1 200 px : le repérage travaille en 400 px, et le dessin n'a pas besoin de plus
     const k = Math.min(1, 1200 / Math.max(W0, H0)), cv = document.createElement('canvas'); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse;
+    const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse, photo = src instanceof Blob && !src.callitQ && R && R.contourBrut;
     let card = null, how = 'photo';
     // Coins déjà validés au calage du Scanner (28/12/2026, Mew-ex sur un tissu : bords introuvables tout seuls) : rien à chercher
-    const cale = src && src.callitQ, d = R && !cale && R.detectCorners(im);
+    const cale = src && src.callitQ, d = R && !cale && (photo ? R.contourBrut(src, im) : R.detectCorners(im)); // photo : le même contour que les autres lectures (redresse.js) ; caméra en direct : plus rapide
     // Bords pas trouvés par la couleur (fond de la couleur du bord, carte petite ou penchée) : on cherche les 4 bords droits
     // de la carte sur toute la photo (findCard, le même outil que « Coller aux bords »)
     let q = cale || (d && d.ok && d.q ? d.q : null);
     if (!q && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
     // Carte dans une toploader ou posée sur un fond aux coins carrés : la carte elle-même (coins arrondis), comme le calage
     // (versCarte). Lugia 30 ans en toploader (4/12/2026) : le plastique était pris pour la carte, dessin à 54, Flygon proposé.
-    if (q && !cale && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
+    if (q && !cale && !photo && R && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } }
     let long = false;
-    if (q && !cale && !sansAllonge) { const q2 = allonge(q, cv.width, cv.height); long = q2 !== q; q = q2; }
+    if (q && !cale && !photo && !sansAllonge) { const q2 = allonge(q, cv.width, cv.height); long = q2 !== q; q = q2; }
     if (q) {
       const P = q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2, ar = w / h, area = w * h / (cv.width * cv.height);
@@ -287,7 +287,7 @@
      ou pris sur le panneau du texte suffit à éloigner l'empreinte (52 au lieu de 28) ; on essaie donc le contour repéré, puis
      le même poussé de 7 % vers l'extérieur sur un ou plusieurs côtés (o.pousse). o.quarts : la photo tournée d'un quart de
      tour aussi. Renvoie { d, q, quart, envers } : distance du dessin, contour (dans la photo tournée de quart × 90°), carte
-     tête en bas ; null si rien n'est à POSE_MAX (bonnes cartes : 20 à 34, autres cartes : 46 au moins). */
+     tête en bas, bords : trouvé sur les bords, pas poussé ; null si rien n'est à POSE_MAX (bonnes cartes : 20 à 34, autres cartes : 46 au moins). */
   const POSE_MAX = 40;
   // Empreintes de la carte dans le contour q (parts de l'image), sans la remettre à plat en grand : 132 × 184 points lus
   function lireQuad(I, q) {
@@ -299,11 +299,19 @@
     }
     return describeAll(px, W, H, 4, null, BANDES[jeu()] || null);
   }
-  const toile = (im, quart, max) => {
+  const toile = (im, quart, max, net) => {
     const W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height, k = Math.min(1, max / Math.max(W0, H0)), w = Math.round(W0 * k), h = Math.round(H0 * k), c = document.createElement('canvas');
     c.width = quart % 2 ? h : w; c.height = quart % 2 ? w : h;
-    const g = c.getContext('2d', { willReadFrequently: true }); g.translate(c.width / 2, c.height / 2); g.rotate(quart * Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); return c;
+    const g = c.getContext('2d', { willReadFrequently: true }); if (net) g.imageSmoothingQuality = 'high'; g.translate(c.width / 2, c.height / 2); g.rotate(quart * Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); return c;
   };
+  /* Distance du dessin sous le contour q, carte debout puis tête en bas. L'image est d'abord réduite pour que la carte fasse environ
+     260 points de large : lue point par point dans la grande photo, une bonne carte passait pour inconnue (31/12/2026, Dracaufeu-EX à
+     32, compté plus de 40). */
+  function distQuad(im, q, ix) {
+    const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, l = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H), w = Math.min(l(q[0], q[1]), l(q[0], q[3])) || 1;
+    const c = toile(im, 0, Math.min(1200, Math.max(300, 260 / w * Math.max(W, H))), true), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
+    return [0, 1].map(s => nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]);
+  }
   const pousser = (q, m, v) => {
     const o = q.map(p => p.slice()), u = (a, b) => [(q[a][0] - q[b][0]) * v, (q[a][1] - q[b][1]) * v];
     [[0, 3], [1, 0], [2, 1], [3, 2]].forEach(([a, b], k) => { if (!(m >> k & 1)) return; const c = (k + 1) % 4, d = (b + 3) % 4, v1 = u(a, b), v2 = u(c, d); o[a][0] += v1[0]; o[a][1] += v1[1]; o[c][0] += v2[0]; o[c][1] += v2[1]; });
@@ -312,18 +320,20 @@
   async function pose(im, o = {}) {
     if (jeu() === 'sport') return null;
     const R = window.CallItRedresse, ix = await load(jeu()); if (!R || !R.detectCorners) return null;
-    let best = null;
-    const essai = (I, q, quart) => { const Q = lireQuad(I, q); for (const s of [0, 1]) { const d = nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]; if (!best || d < best.d) best = { d, q, quart, envers: !!s }; } };
+    let best = null, bord = null;
+    const essai = (I, q, quart, bords) => { const Q = lireQuad(I, q); for (const s of [0, 1]) { const d = nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]; if (!best || d < best.d) best = { d, q, quart, envers: !!s, bords: !!bords }; } };
     for (const quart of o.quarts || [0]) {
       const c = toile(im, quart, 1200), I = c.getContext('2d').getImageData(0, 0, c.width, c.height), ic = await ld(c.toDataURL('image/jpeg', 0.92)), L = [];
       for (const cherche of [() => R.detectCorners(ic), () => R.findCard(ic)]) {
         let r = null; try { r = cherche(); } catch (e) { r = null; }
         if (!r || !r.q) continue;
-        L.push(r.q); essai(I, r.q, quart); if (best.d <= 30) return best;
+        L.push(r.q); essai(I, r.q, quart, true); if (best.bords) bord = best; if (best.d <= 30) return best;
         await new Promise(ok => setTimeout(ok));
       }
       if (o.pousse) for (const q of L) { for (let m = 1; m < 16; m++) essai(I, pousser(q, m, 0.07), quart); if (best.d <= 30) return best; await new Promise(ok => setTimeout(ok)); }
     }
+    // o.bords : à ressemblance proche, le contour trouvé sur les bords passe devant le même poussé (seul le premier se mesure)
+    if (o.bords && bord && bord.d <= POSE_MAX && bord.d < best.d + 10) return bord;
     return best && best.d <= POSE_MAX ? best : null;
   }
   // Quart de tour (0 à 3, sens des aiguilles) qui met debout la carte lue dans le contour q d'une image W × H
@@ -336,9 +346,8 @@
     try {
       const im = await ld(u), ix = await load(jeu()), W = im.naturalWidth, H = im.naturalHeight; let p = null;
       if (q) {
-        const c = toile(im, 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
-        const [d0, d1] = [0, 1].map(s => nearest(Q.filter((_, i) => i % 2 === s), ix.H, ix.n, 1)[0][1]);
-        if (Math.min(d0, d1) <= POSE_MAX) p = { q, quart: 0, envers: d1 < d0 };
+        const [d0, d1] = distQuad(im, q, ix);
+        if (Math.min(d0, d1) <= POSE_MAX) p = { q, quart: 0, envers: d1 < d0, bords: true };
       }
       if (!p) p = await pose(im, { quarts: [0, 1], pousse: W > H });
       if (!p) return null;
@@ -347,7 +356,7 @@
       let Q = p.q.map(z => z.slice()); for (let k = 0; k < t; k++) Q = Q.map(([x, y]) => [1 - y, x]);
       if (p.envers) Q = [2, 3, 0, 1].map(k => Q[k]);
       const c = toile(im, n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
-      return b ? { file: new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), q: Q } : null;
+      return b ? { file: new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }), q: Q, bords: p.bords } : null;
     } catch (e) { return null; } finally { URL.revokeObjectURL(u); }
   }
   // La photo tournée de n quarts de tour (tous les jeux)
@@ -355,10 +364,25 @@
     const c = toile(await aImg(file), n == null ? 1 : n, 4000), b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.95));
     return b ? new File([b], file.name || 'photo.jpg', { type: 'image/jpeg', lastModified: file.lastModified || Date.now() }) : null;
   }
+  /* Le sens de la carte sur l'image im : { q, approx }, coins remis dans l'ordre de la carte (haut gauche de la carte d'abord) ; null si
+     aucune carte connue n'est vue. q : le contour déjà trouvé. o.cherche : pas reconnu, on cherche la carte (pose), 'debout' seulement ou
+     dans 'tout' sens ; le contour rendu est approché (approx), sauf s'il a été trouvé sur les bords. Pour redresse.js carteDe. */
+  async function sens(im, q, o = {}) {
+    if (jeu() === 'sport') return undefined;
+    const ix = await load(jeu()), tour = (z, e) => e ? [2, 3, 0, 1].map(k => z[k]) : z;
+    if (q) {
+      const [d0, d1] = distQuad(im, q, ix);
+      // Un peu au-dessus du seuil mais un sens bien plus proche que l'autre : même contour, sens connu (autres cartes : 46 au moins)
+      if (Math.min(d0, d1) <= (Math.abs(d0 - d1) >= 14 ? 44 : POSE_MAX)) return { q: tour(q, d1 < d0), approx: false };
+    }
+    if (!o.cherche) return null;
+    const p = await pose(im, o.cherche === 'tout' ? { quarts: [0, 1], pousse: true, bords: true } : { pousse: true, bords: true }); if (!p) return null;
+    // contour lu dans la photo tournée d'un quart de tour : ramené dans la photo d'origine
+    return { q: tour(p.quart % 2 ? p.q.map(([x, y]) => [y, 1 - x]) : p.q, p.envers), approx: !p.bords };
+  }
   // Le contour q de cette photo montre-t-il, debout, une carte connue ?
   async function montre(file, q) {
-    const ix = await load(jeu()), c = toile(await aImg(file), 0, 1200), Q = lireQuad(c.getContext('2d').getImageData(0, 0, c.width, c.height), q);
-    return nearest([Q[0], Q[2], Q[4]], ix.H, ix.n, 1)[0][1] <= POSE_MAX;
+    return distQuad(await aImg(file), q, await load(jeu()))[0] <= POSE_MAX;
   }
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function match(src, opts = {}) {
@@ -514,5 +538,5 @@
   }
   // La carte a-t-elle sa propre image dans un index chargé ?
   const aImage = k => { for (const ix of IDXS.values()) if (ix && ix.has && ix.has.has(k)) return true; return false; };
-  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, pose, redresser, quart, montre, memeDessin, proche, parmi, SURE_MAX, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
+  window.CallItEmpreinte = Object.assign({}, CORE, { aImage, allonge, load, match, chercher, pose, redresser, quart, montre, sens, memeDessin, proche, parmi, SURE_MAX, on: () => { try { return localStorage.getItem('scanEmpreinte') !== 'non'; } catch (e) { return true; } } });
 })(typeof self !== 'undefined' ? self : this);

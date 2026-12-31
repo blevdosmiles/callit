@@ -162,10 +162,7 @@
   }
   // La photo du recto remise à plat (contour trouvé, sinon la photo entière)
   async function carteAPlat(file) {
-    const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-    const url = URL.createObjectURL(file);
-    try { const img = await ld(url), det = R().detectCorners && R().detectCorners(img); return det && det.ok ? await ld(R().warp(img, det.q, 0, 1600)) : img; }
-    catch (e) { return null; } finally { setTimeout(() => URL.revokeObjectURL(url), 0); }
+    try { const c = await R().carteDe(file); return c.ok ? await charge(R().warp(c.im, c.q, 0, 1600)) : c.im; } catch (e) { return null; }
   }
   /* La carte est connue : il ne reste qu'à comparer le texte aux noms de SES attaques et à son nom, dans chaque langue. On accepte
      donc des lettres mal lues (« Photcn Bulets »), si une langue passe nettement devant les autres. */
@@ -384,24 +381,11 @@
     if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo de l’avant : choisis celle du dos.' : 'C’est la photo de l’arrière : choisis celle de face.')); return; }
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
-    let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
-    // 28/12/2026 (Jérémie : carte photographiée sur le côté, « il faudrait qu'il le fasse directement dans l'aperçu ») : la carte
-    // reconnue dans un autre sens → la photo entière est remise droite, contour, lecture et mesure compris
-    if (!res.err && f === 'recto' && SC.tourneeMain !== file && SC.droite !== file && window.CallItEmpreinte && CallItEmpreinte.redresser && CallItEmpreinte.on()) {
-      const droit = await CallItEmpreinte.redresser(file, R().cadre && R().cadre());
-      if (droit) try {
-        let r2 = await R().chargerAuto(droit.file);
-        if (!r2.err && !(await CallItEmpreinte.montre(droit.file, R().cadre()))) r2 = await R().chargerAuto(droit.file, droit.q); // les bords ont pris autre chose que la carte
-        if (r2.err) await R().chargerAuto(file); else { res = r2; file = SC.droite = droit.file; }
-      } catch (er) { /* photo d'origine gardée */ }
-      // Carte pas reconnue : le sens de son texte
-      else if (droit === null) try {
-        const n = await sensTexte(file, false), t = n ? await CallItEmpreinte.quart(file, n) : null;
-        if (n === 0) SC.droite = file;
-        if (t) { const r2 = await R().chargerAuto(t); if (r2.err) await R().chargerAuto(file); else { res = r2; file = SC.droite = t; } }
-      } catch (er) { /* photo d'origine gardée */ }
-      else SC.droite = file;
-    }
+    let res; try {
+      // Carte photographiée couchée ou à l'envers : remise droite par l'outil commun (redresse.js chargerDroit), sauf si la personne l'a tournée
+      if (f === 'recto' && SC.tourneeMain !== file && SC.droite !== file) { const x = await R().chargerDroit(file, { texte: z => sensTexte(z, false) }); res = x.res; file = x.file; if (x.su) SC.droite = file; }
+      else res = await R().chargerAuto(file);
+    } catch (er) { res = { ok: false, err: true }; }
     // Dos d'Europe (18/12/2026) : le cadre se pose sur le bord bleu du dos, même dans une sleeve (image du dos, redresse.js parDos)
     if (!res.err && f === 'verso' && R().parDos) { let o = false; try { o = await R().parDos(); } catch (er) { o = false; } if (o) res = { ok: true }; }
     // 21/12/2026 (Jérémie : « Dos non reconnu » sur un dos tout à fait normal) : sa photo est haute et la carte petite (un tiers
@@ -507,10 +491,10 @@
   }
 
   // Type deviné : la carte entière sur la photo = sous la lampe (2 au plus par face), sinon un gros plan. La personne peut changer.
-  function devineType(c, f) {
+  async function devineType(c, f) {
     // Carte entière = contour trouvé, loin des bords de la photo et au format d'une carte (17/12/2026 : les gros plans des coins
     // du Dracaufeu de Jérémie, carte coupée par le bord, passaient pour des photos « sous la lampe »)
-    let entiere = false; try { const d = R().detectCorners && R().detectCorners(c); if (d && d.ok && d.q) { const xs = d.q.map(p => p[0]), ys = d.q.map(p => p[1]), W = c.naturalWidth || c.width, H = c.naturalHeight || c.height;
+    let entiere = false; try { const d = await R().carteDe(c); if (d.ok && !d.coupee && !d.approx) { const xs = d.q.map(p => p[0]), ys = d.q.map(p => p[1]), W = c.naturalWidth || c.width, H = c.naturalHeight || c.height;
       const loin = Math.min(...xs) > 0.015 && Math.max(...xs) < 0.985 && Math.min(...ys) > 0.015 && Math.max(...ys) < 0.985, l = Math.hypot((d.q[1][0] - d.q[0][0]) * W, (d.q[1][1] - d.q[0][1]) * H), h = Math.hypot((d.q[3][0] - d.q[0][0]) * W, (d.q[3][1] - d.q[0][1]) * H), r = Math.min(l, h) / Math.max(l, h || 1);
       entiere = loin && r > 0.62 && r < 0.82; } } catch (e) { entiere = false; }
     return entiere && SC.det.filter(x => x.type === 'lampe' && x.face === f).length < 2 ? 'lampe' : 'gros';
@@ -531,7 +515,7 @@
         // les deux faces et l'analyse écarte celle qui ne va pas, sans rien demander.
         const v = !!(imgOf('verso') && imgOf('recto')), dos = v && window.CallItDos && CallItDos.estDos(c);
         const url = c.toDataURL('image/jpeg', 0.9), e = dos ? 1 : v ? await ecart(c).catch(() => 0) : -1, f = e > 0 ? 'verso' : 'recto', im2 = await charge(url);
-        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: !dos && e !== -1 && Math.abs(e) < 0.08, type: devineType(im2, f) });
+        SC.det.push({ id: 'd' + (++NUM), url, th: th.toDataURL('image/jpeg', 0.85), face: f, deux: !dos && e !== -1 && Math.abs(e) < 0.08, type: await devineType(im2, f) });
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
@@ -604,7 +588,6 @@
   // Toutes les faces photographiées ont leur analyse (on arrive du résultat, par « Analyse poussée »)
   const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || lu(f));
   function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!lu(f) || ids(o, f) !== idsLus(f))); }
-  function enFile(src) { return fetch(src).then(r => r.blob()).then(b => new File([b], 'carte.jpg', { type: b.type || 'image/jpeg' })); }
   // La carte : reconnue sur la photo du recto (lecture gratuite, sur l'appareil), sauf si elle est déjà connue (fiche de la carte).
   // Sûre : elle devient la carte de « Ma carte ». Pas sûre : « Ma carte » montre les cartes possibles, à toucher. Rien n'entre tout seul
   // dans la collection (14/12/2026, Jérémie : « pouvoir juste l'ajouter à la collection, sans faire le centrage ») : c'est le bouton « Ajouter ».
@@ -663,14 +646,14 @@
     if (FACES.some(f => SC.aCaler[f] && imgOf(f))) { await mesurer(); SC.suite = 'analyse'; return; }
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.add(i); });
     if (window.CallItEtape) CallItEtape('parcours/4-lancer-l-analyse'); if (window.CallItDepart) CallItDepart.marque('mesure');
-    const fichier = SC.files.recto || await enFile(imgOf('recto'));
+    const fichier = SC.files.recto || photoEnFile(imgOf('recto'));
     const aMaCarte = () => { CTR.mode = 'scanner'; face('recto'); location.hash = '#/ma-carte' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''); };
     // Sans compte : la carte, sa cote et le centrage ; l'état se propose sur « Ma carte »
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
     // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
     if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
     // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
-    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: '' })); }); CallItLumiere.analyser(); return; }
+    if (FACES.every(f => !imgOf(f) || lu(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: '', pose: x.pose })); }); CallItLumiere.analyser(); return; }
     // L'écran d'attente s'ouvre tout de suite, par-dessus (17/12/2026) : la préparation (photos sous la lampe) et le passage
     // à « Ma carte » se font derrière lui, sans rien de figé ni de page qui semble se recharger.
     const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -689,6 +672,18 @@
     for (const x of SC.det) { x.deux = false; if (!imgOf('verso') || !imgOf('recto') || x.faceChoisie) continue;
       try { const im = await charge(x.url); if (window.CallItDos && CallItDos.estDos(im)) { x.face = 'verso'; continue; } const e = await ecart(im); x.face = e > 0 ? 'verso' : 'recto'; x.deux = Math.abs(e) < 0.08; } catch (e) { x.deux = true; } }
   }
+  /* La place d'un zoom sur la carte, trouvée par son dessin (zooms.js, sans IA) : elle dit aussi de quelle face il s'agit.
+     Introuvable (trop près, trop flou) : x.pose reste vide et le zoom part comme avant. x.pose sert tant que les contours ne bougent pas. */
+  async function placer(x) {
+    const Z = window.CallItZooms; if (!Z) return; const garde = x.pose && imgOf(x.pose.face) === x.pose.img && String(bordsDe(x.pose.face)) === String(x.pose.L);
+    if (garde && (!x.faceChoisie || x.pose.face === x.face)) return;
+    x.pose = null; const im = await charge(x.url);
+    for (const f of x.faceChoisie ? [x.face] : [x.face, x.face === 'recto' ? 'verso' : 'recto']) {
+      const src = imgOf(f), L = bordsDe(f); if (!src || !L) continue;
+      try { const r = Z.placer(im, Z.decoupe(await charge(src), L)); if (r) { x.pose = { face: f, img: src, L: L.slice(), h: r.h, box: r.box }; x.face = f; x.deux = false; return; } } catch (e) { /* sans place */ }
+      await souffle();
+    }
+  }
   async function preparer() {
     SC.busy = 'prep'; render(); await souffle();
     // La face de chaque détail est redevinée au lancement, avec le recto et le verso enfin là (05/12/2026, Mew de Francesco :
@@ -696,16 +691,18 @@
     // Pas sûr (écart sous 0,08 en teintes) : le détail part avec les deux faces, l'IA écarte celui
     // qui montre l'autre face (consigne BORDS_GROS).
     await redevine();
+    for (const x of SC.det) if (x.type === 'gros') { await placer(x); await souffle(); }
     const o = parFace(), prep = SC.prep = { recto: { p: [], g: [] }, verso: { p: [], g: [] } };
     for (const f of FACES) for (const x of trie(o[f])) {
       if (x.type === 'lampe' && prep[f].p.length < 2 && window.CallItLumiere && CallItLumiere.lampe) {
         if (!x.al || x.alPour !== imgOf(f)) { x.al = null; try { const a = await CallItLumiere.lampe(x.url, f); if (a) { a.id = x.id; x.al = a; x.alPour = imgOf(f); } } catch (e) { x.al = null; } }
         // Devinée « Angles » mais prise sans lampe sur le côté (lumière de face) : c'est une autre photo de la carte, lue comme un
         // gros plan, ses coins de près (01/12/2026 : « les coins sur une autre photo » ne comptaient pas). Choisie par la personne : on garde.
-        if (x.al && x.al.msg === 'cote' && !x.choisi) { x.type = 'gros'; x.al = null; prep[f].g.push(x); continue; }
+        if (x.al && x.al.msg === 'cote' && !x.choisi) { x.type = 'gros'; x.al = null; await placer(x); prep[x.face].g.push(x); continue; }
         if (x.al) { prep[f].p.push(x.al); continue; }
       }
-      prep[f].g.push(x);
+      if (x.type === 'lampe') await placer(x); // 3e photo de la carte entière, ou pas redressée : posée comme un zoom
+      prep[x.pose ? x.face : f].g.push(x);
     }
     SC.busy = '';
   }
@@ -717,7 +714,7 @@
     // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
     SC.versAnalyse = true;
     const run = ctrIaRun({
-      gros: { recto: prep.recto.g.map(x => ({ url: x.url, q: x.q, ou: x.ou })), verso: prep.verso.g.map(x => ({ url: x.url, q: x.q, ou: x.ou })) },
+      gros: { recto: prep.recto.g.map(x => ({ url: x.url, q: x.q, ou: x.ou, pose: x.pose })), verso: prep.verso.g.map(x => ({ url: x.url, q: x.q, ou: x.ou, pose: x.pose })) },
       lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
       // Les détails lus deviennent les gros plans de l'Analyse poussée : « Gros plan » à côté de « À plat » en touchant un défaut
       fin: (j, r) => {
@@ -725,7 +722,7 @@
         const d = L.etat(j.f); if (d.img !== j.img) return;
         const gp = Array.isArray(r.j.gros_plans) ? r.j.gros_plans.filter(g => g && typeof g === 'object') : [];
         d.p = { 1: P.p[0], 2: P.p[1] };
-        d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
+        d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, q: x.q, lieu: x.ou, pose: x.pose, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
         d.fait = { ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
       },
     });

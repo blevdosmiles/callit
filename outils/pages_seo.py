@@ -794,6 +794,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/pages.css?v={ver("pages.css")}">
 <script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>
+<script src="/invitation.js?v={ver("invitation.js")}" defer></script>
 {ldtxt}
 </head>
 <body>

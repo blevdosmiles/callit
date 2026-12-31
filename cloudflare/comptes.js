@@ -12,6 +12,9 @@ import { effacerPoints } from './points.js';
 const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
 const DOSSIER = 'analyses/', GARDE = 'gardees/', INDEX = 'comptes/', SAUVE = 'sauvegardes/';
 export const MAX_GRATUIT = 50;
+// Analyses de Jérémie citées en exemple dans nos messages (31/12/2026) : elles restent dans sa liste, en plus des 50,
+// pour que leur lien reste ouvert. « Effacer » et la suppression du compte les effacent comme les autres.
+export const EXEMPLES = ['qp473'];
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 const ecrire = (env, k, o, exp) => env.R2.put(k, JSON.stringify(o), { httpMetadata: { contentType: 'application/json' }, customMetadata: exp ? { exp: String(exp) } : undefined });
@@ -53,7 +56,7 @@ async function changerIndex(env, uid, fn) {
 // Ce qui dépasse les 50 lignes est lâché : le lien reprend la règle des 7 jours, la sauvegarde est effacée
 async function ajouterLigne(env, uid, fn) {
   let reste = [];
-  await changerIndex(env, uid, l => { const n = fn(l); reste = n.slice(MAX_GRATUIT); return n.slice(0, MAX_GRATUIT); });
+  await changerIndex(env, uid, l => { const n = fn(l), tient = (x, i) => i < MAX_GRATUIT || EXEMPLES.includes(x.code); reste = n.filter((x, i) => !tient(x, i)); return n.filter(tient); });
   for (const x of reste) { if (x.code) await lacher(env, x.code); if (x.sid) await env.R2.delete(cleSauve(uid, x.sid)).catch(() => {}); }
 }
 async function lireAnalyse(env, code) {
@@ -151,7 +154,7 @@ export async function routesCompte(request, env, url) {
       const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, avis: a.pub ? await nbAvis(env, x.code) : 0 };
       return s ? { ...lien, ...s } : lien;
     }));
-    return json({ analyses: out.filter(Boolean), max: MAX_GRATUIT });
+    return json({ analyses: out.filter(Boolean), max: Math.max(MAX_GRATUIT, l.length) });
   }
   const d = p.match(/^\/api\/compte\/analyses\/([a-z2-9]{5})$/);
   if (d && m === 'DELETE') {
