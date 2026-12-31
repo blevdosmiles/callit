@@ -45,9 +45,9 @@ const ASIA = new Set(['ja', 'ko', 'zh-tw', 'zh-cn', 'th', 'id']);
 const ASIA_NOTE = 'Port et douane en plus';
 
 const CONDS = [['MT', 'Mint'], ['NM', 'Near Mint'], ['EX', 'Excellent'], ['GD', 'Good'], ['LP', 'Light Played'], ['PL', 'Played'], ['PO', 'Poor']];
-/* États en couleur, du vert (Mint) au rouge foncé (Poor), mêmes teintes que le guide des états (scan-continu.js) ; le texte reste écrit (04/12/2026, Jérémie) */
+/* États en couleur, du vert (Mint) au rouge foncé (Poor), mêmes teintes que le guide des états (scan-continu.js) ; le texte reste écrit (04/12/2026) */
 const COND_COL = { MT: '#0a7a44', NM: '#368439', EX: '#8aa833', GD: '#c99a12', LP: '#d9761f', PL: '#cc4b2e', PO: '#a8261d' };
-// Note PSA probable d'un état écrit par le vendeur (validé par Jérémie le 29/12/2026) : pas de table officielle, « à peu près »
+// Note PSA probable d'un état écrit par le vendeur (validé le 29/12/2026) : pas de table officielle, « à peu près »
 const COND_PSA = { MT: [9, 10], NM: [7, 9], EX: [5, 7], GD: [4, 6], LP: [3, 5], PL: [2, 3], PO: [1, 1] };
 const psaDe = k => { const r = COND_PSA[k]; return !r ? '' : r[0] === r[1] ? 'PSA ' + r[0] : F('PSA {0} à {1}', r[0], r[1]); };
 const condDot = k => `<i class="cnd-d" style="--c:${COND_COL[k] || '#888'}" aria-hidden="true"></i>`;
@@ -72,7 +72,7 @@ const LANG_FLAG = (() => {
   };
 })();
 const langFlag = l => LANG_FLAG[l] || '';
-/* Un état s'écrit toujours avec sa pastille de couleur et une langue avec son drapeau, partout dans l'appli (29/12/2026, Jérémie :
+/* Un état s'écrit toujours avec sa pastille de couleur et une langue avec son drapeau, partout dans l'appli (29/12/2026 :
    « les états qui traînent sans la couleur NM ou les langues sans le drapeau »). Ces fonctions rendent du HTML déjà protégé,
    dans un <i> : bien des listes mettent chaque <span> sur sa ligne (.line .mid span, .tile .mt > span).
    Les menus <select> d'états ou de langues reçoivent leur pastille ou leur drapeau tout seuls (choix.js). */

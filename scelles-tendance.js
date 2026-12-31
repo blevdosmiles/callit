@@ -1,5 +1,5 @@
 'use strict';
-/* « Ça bouge en ce moment » dans la recherche de scellés (26/12/2026, idée de Jérémie : un produit plus gros que les autres, et la courbe
+/* « Ça bouge en ce moment » dans la recherche de scellés (idée du 26/12/2026 : un produit plus gros que les autres, et la courbe
    de son prix selon la période ; elle suit le type et la langue choisis). Même bloc et même hauteur que celui des cartes (tendances.js) : passer de Cartes à Scellés ne fait rien
    descendre. Toucher un petit produit : il grandit à la place du grand, qui prend la sienne. Toucher le grand : sa fiche.
    La place du bloc est gardée pendant qu'il charge. Données : data/courbes/scelles_haut.json (outils/courbes_sets.py). */
@@ -7,7 +7,7 @@
   const N = 5, PTS = 40, PERIODES = [[7, '7 j'], [30, '1 mois'], [91, '3 mois'], [182, '6 mois'], [365, '1 an']];
   let D = null, route = null, jours = 30, ordre = [], cle = '';
   const charge = () => route || (route = fetch('data/courbes/scelles_haut.json').then(r => r.ok ? r.json() : null).catch(() => null).then(d => { D = d || { l: [] }; if (document.querySelector('.srch-ligne') && /t=scelles/.test(location.hash)) render(true); }));
-  // Un seul produit par collection, à 100 € et plus d'abord, puis 50 €, puis tous. Hausses et baisses en alternance (Jérémie, 26/12/2026),
+  // Un seul produit par collection, à 100 € et plus d'abord, puis 50 €, puis tous. Hausses et baisses en alternance (26/12/2026),
   // une hausse en grand. Le bloc suit le type et la langue choisis ; sans aucune hausse (displays chinois en décembre 2026), les prix comme ils sont.
   const GROS = ['Displays', 'ETB', 'Coffrets'];
   function choisis(garde, type) {
@@ -51,7 +51,7 @@
     const max = Math.max(...ordre.map(o => o.p[o.p.length - 1][0] - o.p[0][0])), per = PERIODES.filter(([n], i) => i < 2 || max >= n * .95);
     return `<section class="tdc sct"><div class="tdc-h"><h2>${F(titre)}</h2><span class="sct-per" role="group" aria-label="${esc(tr('Période'))}">${per.map(([n, t]) => `<button type="button" data-sctj="${n}" aria-pressed="${n === jours}">${tr(t)}</button>`).join('')}</span></div>${grand(ordre[0])}<div class="tdc-l">${ordre.slice(1).map((o, i) => petit(o, i + 1)).join('')}</div></section>`;
   }
-  /* La nébuleuse prend les couleurs du produit en grand (Jérémie, 26/12/2026) : un seul dessin, gardé d'un affichage à l'autre ; quand le
+  /* La nébuleuse prend les couleurs du produit en grand (26/12/2026) : un seul dessin, gardé d'un affichage à l'autre ; quand le
      produit change, ses teintes glissent vers celles du nouveau. Couleur choisie à la main dans l'Analyse : elle reste. */
   let ciel = null; const PAL = new Map();
   function fond() {

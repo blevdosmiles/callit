@@ -5,7 +5,7 @@
    Mes 3 plus belles cartes encadrées au mur, un néon au-dessus (mêmes néons et écritures que la salle 3D).
    Par défaut les 3 plus chères ; le crayon ouvre « Ma vitrine » : les cartes, le néon, les cadres (9 formes, 6 matières, réglables
    ensemble ou un par un, le cadre néon de la couleur qu'on veut) et le mur (7 revêtements, 7 couleurs). La valeur de la collection
-   et son évolution sur 30 jours ne s'affichent dessous que si on le demande (Jérémie, 27/11 : « ça peut ruiner un peu la beauté »). */
+   et son évolution sur 30 jours ne s'affichent dessous que si on le demande (27/11 : « ça peut ruiner un peu la beauté »). */
 const VT_MURS = { vert: ['#2d4239', 'Vert sapin'], nuit: ['#262c3b', 'Bleu nuit'], ardoise: ['#3a3f47', 'Ardoise'], taupe: ['#4b4540', 'Taupe'], terracotta: ['#5a3a30', 'Terracotta'], bordeaux: ['#4a2328', 'Bordeaux'], creme: ['#cfc6b6', 'Crème'] };
 const VT_NEONS = { rose: ['#ff2a8a', 'Rose'], bleu: ['#22b4ff', 'Bleu'], violet: ['#9b5cff', 'Violet'], ambre: ['#ffb347', 'Ambre'], vert: ['#2dff9a', 'Vert'], rouge: ['#ff3a2e', 'Rouge'], blanc: ['#fff1dc', 'Blanc'] };
 const VT_NOTES = ['10', '9.5', '9', '8.5', '8', '7', '6', '5', '4', '3', '2', '1'];
@@ -19,7 +19,7 @@ const VT_CADRES = { classique: ['Classique', VT_BOIS], arche: ['Arche', VT_BOIS]
 // Murs : le revêtement ; la couleur du mur sert à tous, sauf au béton et au marbre
 const VT_FONDS = { peinture: 'Peinture', briques: 'Briques', beton: 'Béton', lambris: 'Lambris', velours: 'Velours', papier: 'Papier peint', marbre: 'Marbre' };
 const vtTeinte = f => f !== 'beton' && f !== 'marbre';
-/* Vitrine en rendu réaliste (18/12/2026, Jérémie : « un vrai rendu réaliste », « en vraie matière », « proposer d'autres décors et
+/* Vitrine en rendu réaliste (18/12/2026 : « un vrai rendu réaliste », « en vraie matière », « proposer d'autres décors et
    cadres », « tout blanc classique ») : le mur et les cadres sont calculés en 3D sur l'appareil (vitrine/3d/rendu.js, three.js), une
    seule fois par réglage, puis l'image est gardée (Cache Storage). Textures et cadres scannés : Poly Haven (CC0).
    Le mur et le cadre se choisissent séparément : changer de mur garde le cadre (28/12/2026). « cadre » dans V3D_MURS ne sert plus
@@ -43,7 +43,7 @@ const V3D_MURS = {
 };
 // place : largeur du cadre pour une carte de 1, puis largeur de carte la plus grande sur le mur (px) ; mesurées sur le rendu (styles.css, --e et --cm)
 const V3D_CADRES = {
-  slab: { n: 'Slab <span data-noi18n>Call<span class="it">It!</span></span>', place: [1.16, 100], boitier: 1, css: ['slab', ''] }, // le boîtier des gradées, sans note pour une carte qui n'est pas gradée (28/12/2026, Jérémie)
+  slab: { n: 'Slab <span data-noi18n>Call<span class="it">It!</span></span>', place: [1.16, 100], boitier: 1, css: ['slab', ''] }, // le boîtier des gradées, sans note pour une carte qui n'est pas gradée (28/12/2026)
   slabvert: { n: 'Slab vert', place: [1.16, 100], boitier: 1, teinte: 'vert', css: ['slab', ''] },
   slabnoir: { n: 'Slab noir', place: [1.16, 100], boitier: 1, teinte: 'noir', css: ['slab', ''] },
   sculpte: { n: 'Doré sculpté', place: [2.22, 78], modele: 'fancy_picture_frame_02', css: ['baroque', 'dore'] },
@@ -85,7 +85,7 @@ const vtCfg = () => {
   c.notes = Object.fromEntries(Object.entries(c.notes && typeof c.notes === 'object' ? c.notes : {}).filter(([, n]) => VT_NOTES.includes(n))); // note écrite sur le slab, par carte
   c.infos = !!c.infos; // « Ma collection », sa valeur et son évolution sous la vitrine : seulement si on le demande
   const murChoisi = !!V3D_MURS[c.decor]; if (!murChoisi) c.decor = v3dMurDe(c);
-  if (c.cadre3d === 'slabor') c.cadre3d = 'slabvert'; // le slab doré est devenu vert sombre (28/12/2026, Jérémie)
+  if (c.cadre3d === 'slabor') c.cadre3d = 'slabvert'; // le slab doré est devenu vert sombre (28/12/2026)
   if (!V3D_CADRES[c.cadre3d]) c.cadre3d = murChoisi ? V3D_MURS[c.decor].cadre : v3dCadreDe(c);
   vtCssDe(c);
   c.couleurs = (Array.isArray(c.couleurs) ? c.couleurs : []).filter(k => VT_NEONS[k]).slice(0, 5);
@@ -129,7 +129,7 @@ const vtTube = (f, cfg) => VT_NEONS[f.tube || cfg.couleur][0];
 // Un cadre (f = sa forme, sa matière, sa couleur de néon) : sur le mur c'est un lien vers la carte ;
 // dans les vignettes de la feuille, un simple dessin (mini = largeur de la carte)
 function vtFrame(x, f, cfg, o = {}) {
-  // gradée : boîtier CallIt! avec sa note, jamais le nom de la société (17/12/2026, Jérémie)
+  // gradée : boîtier CallIt! avec sa note, jamais le nom de la société (17/12/2026)
   const it = x.it, g = it.grader ? String(it.grade == null ? '' : it.grade) : '';
   const inner = `<span class="vn-bord"><span class="vn-lab" aria-hidden="true" data-noi18n><b>${esc(cardName(x.c))}</b><i>${esc(g || numLabel(x.c))}</i></span><span class="vn-mat">${cimg(x.c, { it, lang: it.lang, eager: !o.mini })}</span></span>`;
   const cls = `vn-frame ${it.grader && !o.mini ? 'm-slab' : vtDeco(f)}${o.s ? ' s' : ''}${o.cible ? ' vn-cible' : ''}`, st = `--tube:${vtTube(f, cfg)}`;
@@ -171,7 +171,7 @@ function v3dGradee(x, C, cfg) {
   const l0 = it.lang || prefLang(x.c), l = latin(cardName(x.c, l0)) ? l0 : 'en', note = !it.grader || it.grade == null ? '' : String(it.grade);
   let teinte = 'blanc'; const dix = parseFloat(note.replace(',', '.')) === 10;
   if (dix) try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^callit-salle-3d.*-etiquettes$/.test(k)) { const t = (JSON.parse(localStorage.getItem(k) || '{}') || {})[it.id]; if (t) teinte = t === 'or' ? 'vert' : t; } } } catch (e) { /* rien */ }
-  const mise = cfg && cfg.notes && cfg.notes[it.id]; // note choisie dans « Ma vitrine » (28/12/2026, Jérémie : chacun met ce qu'il veut)
+  const mise = cfg && cfg.notes && cfg.notes[it.id]; // note choisie dans « Ma vitrine » (28/12/2026 : chacun met ce qu'il veut)
   if (C.teinte && (!it.grader || (mise ? mise === '10' : dix))) teinte = C.teinte; // étiquette verte ou noire choisie dans « Cadre », boîtier toujours transparent : jamais sur une gradée en dessous de 10
   const ana = !it.grader && it.ana && it.ana.n ? it.ana : null, sn = it.grader ? it.sn : ana && ana.sn, v = q => String(q == null ? '' : q).replace('.', virgule() ? ',' : '.');
   // carte pas gradée mais analysée : la note de l'analyse CallIt!, toujours dite « estimée »

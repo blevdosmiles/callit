@@ -48,7 +48,7 @@
     wrapped.__callit = true;
     try { navigator.share = wrapped; } catch (e) { /* navigateur qui refuse : on ne compte pas */ }
   }
-  /* Étapes du parcours (29/11/2026, demandé par Jérémie) : un compteur anonyme par étape, sans cookie ni donnée sur la personne
+  /* Étapes du parcours (29/11/2026, demandé) : un compteur anonyme par étape, sans cookie ni donnée sur la personne
      ni sur la carte. Scanner ouvert → photo → « Scanner la carte » → carte reconnue → analyse finie, et les partages
      (lien ou image, par le menu du téléphone, copié ou enregistré). GoatCounter → onglet des événements (« parcours/… », « partage/… »). */
   window.CallItEtape = function (nom) {

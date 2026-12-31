@@ -63,7 +63,7 @@ function indices() {
     // Pokémon : les 100 cartes vintage les plus chères ; autres jeux (12/12/2026, l'indice était vide) : les 100 cartes les plus chères du jeu
     get vint() { if (!vint) { const v = idxUniq(CARDS.filter(c => (PKM ? isVintage(c) : !c.x) && idxM(c)).sort((a, b) => idxM(b)[0] - idxM(a)[0])).slice(0, 100); vint = Object.assign(agg(v), { cards: v }); } return vint; },
     get sets() { while (!this.setsEtape(Infinity)); return sets; },
-    // Calcul par morceaux (13/12/2026, demande de Jérémie) : l'écran montre les sets déjà calculés pendant que le reste se fait
+    // Calcul par morceaux (demande du 13/12/2026) : l'écran montre les sets déjà calculés pendant que le reste se fait
     setsEtape(budget) {
       if (sets) return true;
       if (!etat) {
@@ -85,12 +85,12 @@ function indices() {
   }; // les Pokémon : pokeIdx()
   return IDX;
 }
-/* Cote par Pokémon (29/11/2026, demande de Jérémie) : la cote moyenne de ses 10 cartes les plus chères (versions anglaises,
+/* Cote par Pokémon (demande du 29/11/2026) : la cote moyenne de ses 10 cartes les plus chères (versions anglaises,
    un lien Cardmarket compté une fois), et sa variation (varGroupe). Un Pokémon n'est classé en hausse ou en baisse que si au moins 5 de ses 10 cartes se vendent
    assez pour compter, et si sa cote moyenne fait au moins 2 € : sinon une seule vente ferait le classement.
    Variation d'un groupe (Pokémon, dresseur, tranche de prix) : la médiane des évolutions de ses cartes, une seule carte qui s'envole ne fait
    pas le classement. Du 29/11 au 25/12/2026, faute de relevés assez anciens, c'était les ventes de la semaine contre celles du mois
-   (choix de Jérémie, « plus stable ») : Rayquaza y montait de 32 % alors que ses cartes avaient perdu 10 %. */
+   (choisi : « plus stable ») : Rayquaza y montait de 32 % alors que ses cartes avaient perdu 10 %. */
 const POKE_TOP = 10, POKE_MIN = 5, POKE_MIN_V = 2;
 // Évolution d'une carte dans un groupe : sans les mouvements qui tiennent à un seul relevé ni les liens Cardmarket en double
 const evolGroupe = c => (evolSeul(c) || DUP_CM.has(c.cm) ? null : evolDe(c));
@@ -168,7 +168,7 @@ let PIDX = null;
    (0,1 s sur ordinateur, ~1 s sur téléphone, page figée pendant ce temps). Il se fait maintenant par petits morceaux
    (pokeEtape) : en fond dès qu'on ouvre les Indices, pour que Par Pokémon et Dresseurs soient prêts au toucher. */
 let PETAT = null;
-/* 13/12/2026 (idée de Jérémie : « garder en mémoire les 10 plus hauts du précédent top ») : une fois calculés, les classements
+/* 13/12/2026 (idée : « garder en mémoire les 10 plus hauts du précédent top ») : une fois calculés, les classements
    affichés (10 hausses, 10 baisses, 10 plus cotés, Pokémon et Dresseurs) sont gardés sur l'appareil avec la date du guide de prix.
    Tant que le guide ne change pas (une fois par jour), ils s'affichent tout de suite, sans aucun calcul. */
 const PIDX_K = 'pidx2', pidxCle = () => priceDate() + '|' + (EVOL ? EVOL.du : '');
@@ -230,7 +230,7 @@ function pokeIdx() {
   if (!PIDX) pokeEtape(Infinity);
   return PIDX;
 }
-/* En fond, chez tout le monde (13/12/2026, demande de Jérémie) : dès que les cartes et le guide du jour sont là, le calcul se fait
+/* En fond, chez tout le monde (demande du 13/12/2026) : dès que les cartes et le guide du jour sont là, le calcul se fait
    par petits morceaux quand le téléphone n'a rien d'autre à faire, quel que soit l'écran ; le résultat est gardé sur l'appareil
    (pokeGarde), donc ça n'arrive qu'une fois par guide de prix. Sur les Indices : plus vite (morceaux de 8 ms), et après les sets. */
 let pokeFondT = 0;
@@ -276,7 +276,7 @@ function tranchesIdx() {
 // Ligne d'une tranche de prix
 const trancheRow = t => `<div class="line"><span class="mid"><b>${esc(t.label)}</b><span>${F('{0} cartes · {1} en hausse, {2} en baisse', t.n.toLocaleString(LOCALE), t.up.toLocaleString(LOCALE), t.dn.toLocaleString(LOCALE))}</span></span><span class="px">${pct(t.ch)}</span></div>`;
 // Accueil : seulement le Pokémon en vogue (celui dont le top 10 monte le plus, parmi ceux à 10 € de cote moyenne ou plus :
-// en dessous, quelques centimes suffisaient pour passer premier ; 28/12/2026, Jérémie)
+// en dessous, quelques centimes suffisaient pour passer premier ; 28/12/2026)
 // Le calcul lit toutes les cartes : tant qu'il n'est pas fait pour les prix du jour, l'accueil s'affiche sans l'attendre (30/12/2026). Le bloc
 // d'hier reste en place, ou une forme grise à la première visite ; vogueArrive met le bon, dès que pokeFond a fini.
 function pokeVogueBlock() {
@@ -297,7 +297,7 @@ const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000
 let idxTab = 'vintage';
 // Ligne d'un set (13/12/2026, plus de relief) : rang, vignette de sa carte phare, et une barre qui montre l'ampleur de la variation
 const ixSetLigne = (x, i) => `<a class="line ix-sl" href="#/recherche?set=${x.s}">${i != null ? `<span class="ix-slrk num">${i + 1}</span>` : ''}<span class="thumb">${cimg(x.top.cards[0])}</span><span class="mid"><b>${esc(setName(x.set))}</b><span>${esc(year(x.set))} · ${x.n} cartes · top 3 : ${eur(x.top.v)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eur(x.v)}</b>${pct(x.ch)}</span></a>`;
-// Podium (13/12/2026, demande de Jérémie) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre.
+// Podium (demande du 13/12/2026) : les 3 plus fortes hausses du mois sur des marches, dans le bandeau sombre.
 // Même podium dans Par set, Par Pokémon et Dresseurs ; d'un onglet à l'autre, chaque carte se retourne et laisse place à la nouvelle.
 const ixPodium = l => { if (!l.length) return '';
   const marche = (x, r) => !x ? '<span class="ixp-col"></span>' : `<a class="ixp-col ixp-r${r}" href="${x.href}"><span class="ixp-carte">${cimg(x.card, { big: r === 1, eager: true })}</span><b class="ixp-nom">${esc(x.name)}</b><span class="ixp-ch">${pct(x.ch)}</span><span class="ixp-marche"><span>${r}</span></span></a>`;
@@ -405,7 +405,7 @@ function ixBandeauVers(vieux, neuf, av) {
     else c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: D - 220, easing: 'ease-out', fill: 'backwards' });
   });
 }
-/* Pendant le calcul des sets (13/12/2026, demande de Jérémie : « une par une, et qu'elles se rangent ») : les meilleures hausses
+/* Pendant le calcul des sets (demande du 13/12/2026 : « une par une, et qu'elles se rangent ») : les meilleures hausses
    déjà trouvées arrivent une ligne à la fois ; quand une nouvelle passe devant, les autres glissent pour lui faire place.
    À la fin, le logo se replie et l'écran complet prend la place sans que la liste bouge. */
 let IXP = null;
@@ -473,7 +473,7 @@ const IX_INFO = {
   prix: 'Toutes les cartes cotées (versions anglaises), rangées selon leur cote. L’évolution sur un mois est celle de la carte du milieu de chaque tranche, d’après nos relevés de chaque matin.',
   pokemon: 'Pour chaque Pokémon : la cote moyenne de ses 10 cartes les plus chères (versions anglaises). L’évolution sur un mois est celle de la carte du milieu, d’après nos relevés de chaque matin.',
 };
-// Explication de l'onglet (13/12/2026, demande de Jérémie : la cacher un peu) : un petit (i) à droite du titre ouvre une feuille
+// Explication de l'onglet (demande du 13/12/2026 : la cacher un peu) : un petit (i) à droite du titre ouvre une feuille
 function ixInfo() {
   const t = IX_INFO[idxTab]; if (!t) return;
   const d = document.createElement('dialog'); d.className = 'sheet';
@@ -488,7 +488,7 @@ function viewIndices() {
   if (!idxPret() && idxTab === 'sets') body = `<div class="ix-calcul ix-calcul-court" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div><div id="ixpartiel" aria-live="off"></div>`;
   else if (!idxPret()) body = `<div class="ix-calcul" role="status"><span class="cl-mix" style="font-size:26px"></span>${tr('Calcul en cours…')}</div>`;
   else if (idxTab === 'vintage') {
-    // 12/12/2026 (demande de Jérémie) : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
+    // 12/12/2026 : courbe de l'indice à droite sur ordinateur, sous le chiffre sur téléphone ; un petit graphique
     // par carte ; sur ordinateur, rang, année et poids dans l'indice. Les courbes viennent des relevés du matin (indices-courbes.js).
     const nom = PKM ? 'Vintage 100' : 'Top 100', top1 = I.vint.cards.length ? idxM(I.vint.cards[0])[0] : 1;
     const ixRow = (c, i) => { const v = idxM(c)[0], part = v / I.vint.v;

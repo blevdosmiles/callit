@@ -95,7 +95,7 @@ function viewSearch(params) {
   }
   // Le set ou l'illustrateur choisi en premier, les caméos avant l'état : visibles au téléphone sans faire défiler la ligne
   const filtres = filt.map(([l, k]) => `<button class="chip on" data-act="unfilter" data-k="${k}" aria-label="${esc(F('Retirer le filtre {0}', tr(l)))}">${esc(l)} ✕</button>`).join('');
-  // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026, Jérémie). Au-dessus de la recherche,
+  // « Cartes / Scellés » : au bout de la ligne des filtres, toujours à la même place (24/12/2026). Au-dessus de la recherche,
   // cette ligne n'existait que pour Pokémon et tout descendait en changeant de jeu.
   const typeTabs = !PKM ? '' : `<div class="face" role="tablist" aria-label="Type">${[['', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => { const q = new URLSearchParams(params); k ? q.set('t', k) : q.delete('t'); q.delete('cat'); q.delete('r'); q.delete('zone'); if (k && ES && SEALED && !SEALED.vente.some(x => sealSet(x) === DB.sets[+q.get('set')])) q.delete('set'); return `<a role="tab" aria-selected="${(params.get('t') || '') === k}" class="${(params.get('t') || '') === k ? 'on' : ''}" href="#/recherche?${q}">${l}</a>`; }).join('')}</div>`;
   if (PKM && !scellesPrets()) setTimeout(() => whenIdle(() => { if (PKM && location.hash.startsWith('#/recherche')) { Promise.all([loadSealed(), loadBoites()]).then(() => { if (window.CallItScellesHaut) CallItScellesHaut.avance(); }).catch(() => {}); loadCameos(); } }), 800); // « Scellés » et les caméos d'un Pokémon cherché sont alors là tout de suite
@@ -163,7 +163,7 @@ function setTops() {
   for (const c of CARDS) { const p = price(c) || 0, t = SET_TOP.get(c.s); if (!t) SET_TOP.set(c.s, { n: 1, c, p, ci: c, cp: hasImg(c) ? p : -1 }); else { t.n++; if (p > t.p) { t.c = c; t.p = p; } if (hasImg(c) && p > t.cp) { t.ci = c; t.cp = p; } } }
   return SET_TOP;
 }
-/* Images des années (22/12/2026, Jérémie : « en pop, pour pas qu'il y ait une impression de lag ») : dans une année, elles
+/* Images des années (22/12/2026 : « en pop, pour pas qu'il y ait une impression de lag ») : dans une année, elles
    arrivent l'une après l'autre de gauche à droite quand la ligne se voit, et non au hasard du réseau. Une image lente ne retient pas les suivantes
    plus de 0,4 s. YEAR_VU : images déjà arrivées, montrées tout de suite quand l'écran est redessiné. */
 const YEAR_VU = new Set();

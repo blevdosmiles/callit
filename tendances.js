@@ -1,5 +1,5 @@
 'use strict';
-/* « Ça monte en ce moment » dans la Recherche, et le compte anonyme de ce qui y est cherché (24/12/2026, choix de Jérémie).
+/* « Ça monte en ce moment » dans la Recherche, et le compte anonyme de ce qui y est cherché (choix du 24/12/2026).
    Le bloc : de vraies hausses de cote sur 30 jours. Pokémon : ceux dont les cartes valent en moyenne 10 € et plus (classement des
    Indices) ; autres jeux : les cartes en hausse (movers). Un jeu qui a moins de 5 hausses fiables garde « Essaie par exemple ».
    Le compte : le jour où il sera assez grand, il donnera un vrai « Très recherché ».

@@ -1,10 +1,10 @@
-/* CallIt! · Quiz sur les cartes (06/12/2026, idée de Jérémie : « des questions sur des cartes des sets, répondre le plus
+/* CallIt! · Quiz sur les cartes (idée du 06/12/2026 : « des questions sur des cartes des sets, répondre le plus
    vite possible et correctement »). Écran #/quiz.
-   - « Défi du jour » : 10 cartes, sans limite de temps (06/12, Jérémie : « trop de stress »), les mêmes pour tout le monde ce jour-là (jour UTC, tirage
+   - « Défi du jour » : 10 cartes, sans limite de temps (06/12 : « trop de stress »), les mêmes pour tout le monde ce jour-là (jour UTC, tirage
      calculé à partir de la date et du jeu). Une partie par jour et par jeu, classement du jour (table quiz_scores,
      outils/supabase/quiz.sql), score à partager sans dévoiler les réponses.
    - « M'entraîner » : autant de parties qu'on veut, hors classement, sur un thème et sur toutes les cartes ou sa collection.
-   Questions (avis de Jérémie du 06/12) : set, illustrateur, cote (laquelle vaut le plus), année de sortie, caméo (Pokémon),
+   Questions (avis du 06/12) : set, illustrateur, cote (laquelle vaut le plus), année de sortie, caméo (Pokémon),
    numéro dans le set (points doublés, question difficile). Pas de rareté ni de nom dans une autre langue.
    Tout vient de la base de l'appli : rien n'est inventé. Le classement du quiz est à part du rang de grader.
    Score : 100 points par bonne réponse, 200 pour le numéro ; à égalité, le plus rapide passe devant au classement.
@@ -54,10 +54,10 @@
   function choix(bonne, autres, r) { return melange([{ l: bonne, ok: true }, ...autres.slice(0, 3).map(l => ({ l, ok: false }))], r); }
 
   // Anecdotes Pokémon (jeux, dessin animé, histoire des cartes), écrites à la main et vérifiées, chacune avec sa source.
-  // [question, [bonne réponse, 3 fausses], explication, lien de la source, nom de la source]. Demande de Jérémie le 12/12/2026.
+  // [question, [bonne réponse, 3 fausses], explication, lien de la source, nom de la source]. Demande du 12/12/2026.
   const ANEC = [["Les premiers jeux Pokémon sont sortis au Japon en…", ["1996", "1994", "1998", "1999"], "Pokémon Rouge et Vert sont sortis le 27 février 1996 sur Game Boy. Ce jour est devenu le Pokémon Day.", "https://bulbapedia.bulbagarden.net/wiki/Pok%C3%A9mon_Red_and_Green_Versions", "Bulbapedia"], ["D'après Ken Sugimori, le tout premier Pokémon dessiné est…", ["Rhinoféros", "Pikachu", "Bulbizarre", "Mew"], "Rhinoféros est reconnu par le Guinness des records comme le premier Pokémon créé.", "https://www.guinnessworldrecords.com/world-records/118127-first-pokemon-character", "Guinness World Records"], ["Les toutes premières cartes Pokémon sont sorties au Japon en…", ["Octobre 1996", "Février 1996", "Avril 1997", "Janvier 1999"], "Le premier set japonais est sorti le 20 octobre 1996. Les cartes en anglais n'arrivent que le 9 janvier 1999.", "https://en.wikipedia.org/wiki/Base_Set_(Pok%C3%A9mon)", "Wikipédia"], ["Jusqu'en 2003, les cartes Pokémon en anglais étaient publiées par…", ["Wizards of the Coast", "Nintendo", "Bandai", "Konami"], "Wizards of the Coast, l'éditeur de Magic, a publié les cartes Pokémon en anglais de 1999 à 2003.", "https://bulbapedia.bulbagarden.net/wiki/Skyridge_(TCG)", "Bulbapedia"], ["Le dernier set publié par Wizards of the Coast, c'est…", ["Skyridge", "Aquapolis", "Expedition", "Neo Destiny"], "Skyridge est sorti en mai 2003, juste avant la fin du contrat de Wizards. Il n'a été imprimé qu'une fois, d'où ses prix élevés.", "https://bulbapedia.bulbagarden.net/wiki/Skyridge_(TCG)", "Bulbapedia"], ["Une carte « Shadowless » du Set de base, ça veut dire…", ["Le cadre de l'illustration n'a pas d'ombre", "La carte n'a pas de symbole de rareté", "Le Pokémon n'a pas d'ombre au sol", "La carte est imprimée sans holo"], "Sur les premiers tirages anglais, le cadre de l'illustration n'a pas d'ombre à droite. Ces cartes sont plus rares que les Illimitées.", "https://bulbapedia.bulbagarden.net/wiki/1st_Edition_(TCG)", "Bulbapedia"], ["Le symbole « Édition 1 » sur une carte veut dire…", ["Elle vient du premier tirage du set", "C'est la première carte du set", "Elle a été gagnée en tournoi", "C'est une carte de démonstration"], "Les cartes Édition 1 viennent du premier tirage d'un set, avant les tirages Illimités.", "https://bulbapedia.bulbagarden.net/wiki/1st_Edition_(TCG)", "Bulbapedia"], ["La carte Pikachu Illustrator s'obtenait…", ["En gagnant un concours de dessin", "Dans un booster", "Avec un billet de cinéma", "Avec un jeu Game Boy"], "Elle récompensait un concours d'illustration du magazine CoroCoro en 1998. Elle n'a jamais été vendue en booster.", "https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction", "Guinness World Records"], ["En février 2026, une Pikachu Illustrator PSA 10 est devenue la carte la plus chère du monde. Elle s'est vendue…", ["Environ 16,5 millions $", "Environ 5 millions $", "Environ 900 000 $", "Environ 50 millions $"], "L'exemplaire PSA 10 de Logan Paul s'est vendu 16 492 000 $, un record mondial.", "https://www.guinnessworldrecords.com/news/2026/2/logan-pauls-rare-pokemon-card-becomes-most-expensive-ever-sold-in-record-setting-auction", "Guinness World Records"], ["Aux États-Unis, la carte Mew Antique était offerte avec…", ["Un billet pour le film Pokémon 2000", "Le jeu Pokémon Jaune", "Un menu de fast-food", "Un abonnement à un magazine"], "Elle était donnée avec un billet pour le film Pokémon 2000, seulement la première semaine.", "https://animenewsnetwork.com/news/2000-06-21/pokemon-the-movie-2000-cards", "Anime News Network"], ["Imakuni?, qu'on voit sur plusieurs cartes, c'est en vrai…", ["Un vrai membre de l'équipe qui crée les cartes", "Un personnage du dessin animé", "Le créateur de Pokémon", "Un champion du monde"], "C'est Tomoaki Imakuni, membre de Creatures, la société qui crée les cartes. Il chante aussi et a dessiné des cartes.", "https://bulbapedia.bulbagarden.net/wiki/Tomoaki_Imakuni", "Bulbapedia"], ["Le créateur de Pokémon s'appelle…", ["Satoshi Tajiri", "Shigeru Miyamoto", "Ken Sugimori", "Hideo Kojima"], "Satoshi Tajiri a fondé Game Freak, le studio qui a créé les jeux Pokémon.", "https://en.wikipedia.org/wiki/Satoshi_Tajiri", "Wikipédia"], ["Pokémon vient d'une passion d'enfance de Satoshi Tajiri. Laquelle ?", ["Attraper des insectes", "La pêche", "Les cartes à jouer", "Les dinosaures"], "Enfant, il collectionnait les insectes : ses camarades le surnommaient « Dr Insecte ».", "https://en.wikipedia.org/wiki/Satoshi_Tajiri", "Wikipédia"], ["En japonais, Sacha s'appelle Satoshi, comme le créateur de Pokémon. Son rival Régis, lui, s'appelle…", ["Shigeru, comme Shigeru Miyamoto", "Hideo", "Takeshi", "Kenji"], "Le rival porte le prénom de Shigeru Miyamoto, le créateur de Mario, que Tajiri voyait comme un mentor.", "https://en.wikipedia.org/wiki/Ash_Ketchum", "Wikipédia"], ["Le premier épisode du dessin animé Pokémon est passé au Japon en…", ["Avril 1997", "Février 1996", "Décembre 1998", "Janvier 1999"], "Le premier épisode, « Pikachu, je te choisis ! », est passé le 1er avril 1997 sur TV Tokyo.", "https://en.wikipedia.org/wiki/Pok%C3%A9mon,_I_Choose_You!", "Wikipédia"], ["L'épisode « Dennō Senshi Porygon » n'a plus jamais été diffusé. Pourquoi ?", ["Ses flashs ont fait faire des malaises à des centaines d'enfants", "Il dévoilait un Pokémon secret", "Il était jugé trop violent", "Sa bande-son a été perdue"], "Diffusé une seule fois le 16 décembre 1997, il a envoyé plus de 600 enfants à l'hôpital. Le dessin animé s'est arrêté quatre mois.", "https://en.wikipedia.org/wiki/Denn%C5%8D_Senshi_Porygon", "Wikipédia"], ["Mew est dans les premiers jeux Pokémon parce que…", ["Un programmeur l'a ajouté en secret à la fin", "Il était prévu dès le début", "Nintendo l'a demandé", "Il est arrivé par une mise à jour"], "Shigeki Morimoto l'a glissé dans la place libérée à la fin du développement, sans que Nintendo le sache.", "https://www.gamespot.com/articles/how-mew-saved-pokemon/1100-6490812/", "GameSpot"], ["D'où vient le « Pika » de Pikachu ?", ["Le bruit d'une étincelle en japonais", "Un petit animal, le pika", "Le nom de sa créatrice", "Un éternuement"], "« Pika » évoque un éclair ou une étincelle. Sa créatrice Atsuko Nishida dit que la ressemblance avec l'animal pika est un hasard.", "https://soranews24.com/2018/05/03/shocking-news-star-pokemon-pikachus-design-isnt-based-on-a-mouse/", "SoraNews24"], ["Pikachu a été dessiné pour la première fois par…", ["Atsuko Nishida", "Ken Sugimori", "Satoshi Tajiri", "Mitsuhiro Arita"], "Atsuko Nishida, de Game Freak, a dessiné Pikachu. Elle ne voulait pas en faire une souris au départ.", "https://soranews24.com/2018/05/03/shocking-news-star-pokemon-pikachus-design-isnt-based-on-a-mouse/", "SoraNews24"], ["Le Set de base anglais de 1999 compte combien de cartes ?", ["102", "151", "64", "130"], "102 cartes : 69 Pokémon, 26 Dresseurs et 7 Énergies.", "https://en.wikipedia.org/wiki/Base_Set_(Pok%C3%A9mon)", "Wikipédia"], ["Pokémon GO est sorti en…", ["2016", "2014", "2018", "2012"], "Sorti en juillet 2016, c'est l'appli la plus téléchargée sur iPhone en une première semaine.", "https://www.guinnessworldrecords.com/world-records/437197-most-downloaded-iphone-app-in-its-first-week", "Guinness World Records"], ["D'après la plupart des estimations, la franchise qui a rapporté le plus d'argent au monde, c'est…", ["Pokémon", "Star Wars", "Mickey Mouse", "Hello Kitty"], "Pokémon est en tête de la plupart des classements, surtout grâce aux produits dérivés, même si les chiffres varient selon les sources.", "https://www.gamesradar.com/games/pokemon/pokemons-myth-like-status-as-the-worlds-highest-grossing-media-franchise-thrown-into-question-as-wiki-editor-says-it-may-have-been-surpassed-and-we-just-dont-know-it", "GamesRadar+"]];
   // Dessins lus avec surSite() : reactions-quiz/ n'est pas livré dans l'appli téléphone, ils y étaient cassés (24/12/2026)
-  // Image des anecdotes (15/12/2026, Jérémie : « le mieux c'est de varier ») : ses 4 choix + 6 dessins faits pour (dont la main sur l'épaule), à tour de rôle
+  // Image des anecdotes (15/12/2026 : « le mieux c'est de varier ») : ses 4 choix + 6 dessins faits pour (dont la main sur l'épaule), à tour de rôle
   const ANEC_IMG = ['chat-monocle', 'carlin-livre', 'hibou-savant', 'singe-detective', 'raton-prof', 'chat-calcule', 'shiba-epaule', 'pingouin-loupe', 'hamster-historien', 'hibou-epaule'], anecImg = i => ANEC_IMG[(i || 0) % ANEC_IMG.length];
   // dans une partie, les anecdotes qui se suivent changent d'image
   const anecImgQ = () => { const premiere = P.qs.find(x => x.t === 'anec'); return anecImg((premiere ? premiere.a : 0) + P.qs.slice(0, P.i).filter(x => x.t === 'anec').length); };
@@ -74,7 +74,7 @@
     if (autres.length < 3) return null;
     return { t: 'set', cartes: [c], txt: F('De quel set vient cette carte ?'), opts: choix(bon, autres, r), cache: true, x: 1, info: infoCarte(c) };
   }
-  // 15/12/2026 (Jérémie, capture Scarabrute) : sur les cartes Pokémon de l'époque EX (2003 à mi-2007, Japon compris), le nom de
+  // 15/12/2026 (capture Scarabrute) : sur les cartes Pokémon de l'époque EX (2003 à mi-2007, Japon compris), le nom de
   // l'illustrateur est écrit juste sous l'image et pas en bas de la carte : la bande ne le cache pas, ces cartes sont écartées
   const illSousImage = c => { if (!PKM || !c.set) return false; const d = Date.parse(c.set.date); return d >= Date.UTC(2002, 10, 1) && d < Date.UTC(2007, 6, 1); };
   function qIll(c, r) {
@@ -103,7 +103,7 @@
     if (autres.length < 3) return null;
     return { t: 'num', cartes: [c], txt: F('Quel est le numéro de cette carte ?'), opts: choix(numTxt(c), autres, r), cache: true, x: 2, info: infoCarte(c) };
   }
-  // Promos : à quelle occasion la carte a été distribuée (13/12/2026, idée de Jérémie, « genre Psyduck Munch »).
+  // Promos : à quelle occasion la carte a été distribuée (idée du 13/12/2026, « genre Psyduck Munch »).
   // L'occasion vient de la base (champ ev, 2 483 promos Pokémon) ; les 3 autres choix sont pris parmi les occasions de la
   // même époque (± 4 ans), sans deux noms de la même famille (« Meiji Chocolate, June 2005 » / « … June 2004 »).
   const TEINTES = new Map(); // clé de carte → promesse des 3 teintes de sa nébuleuse dans le quiz
@@ -136,7 +136,7 @@
   const famille = e => e.toLowerCase().replace(/\b(19|20)\d\d\b/g, '').split(/[ ,]+/).filter(Boolean).slice(0, 2).join(' ');
   function qPromo(c, r) {
     const P = promos(), an = P.ans.get(c.ev) || 0;
-    // Une fois sur trois, quand le nom de l'occasion donne l'année : « En quelle année… » (Jérémie : « parfois le lieu, parfois l'année »)
+    // Une fois sur trois, quand le nom de l'occasion donne l'année : « En quelle année… » (« parfois le lieu, parfois l'année »)
     if (anEv(c.ev) && r() < 0.34) {
       const a = anEv(c.ev), autres = melange([-3, -2, -1, 1, 2, 3].map(x => a + x).filter(x => x >= 1996 && x <= new Date().getFullYear()), r).slice(0, 3).map(String);
       if (autres.length === 3) return { t: 'promo', cartes: [c], txt: F('En quelle année cette carte a-t-elle été distribuée ?'), opts: choix(String(a), autres, r), cache: true, x: 1, info: infoCarte(c) + ' ' + c.ev + '.' };
@@ -156,7 +156,7 @@
   }
   // Caméos (Pokémon) : un Pokémon dessiné sur la carte sans en être le sujet (liste RotomAmiti, déjà dans la Recherche)
   let INV = null;
-  // Plusieurs tournures (12/12/2026, Jérémie : « fais des synonymes ») ; jamais « se cache » : la liste ne dit pas si le Pokémon est caché
+  // Plusieurs tournures (12/12/2026 : « fais des synonymes ») ; jamais « se cache » : la liste ne dit pas si le Pokémon est caché
   const QCAM = [['Quel autre Pokémon apparaît sur cette carte ?', 'Quel Pokémon s’est glissé sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?'],
     ['Quels autres Pokémon apparaissent sur cette carte ?', 'Quels Pokémon se sont glissés sur cette carte ?', 'Qui d’autre fait une apparition sur cette carte ?']];
   // La table des espèces écrit parfois « Farfurex de Hisui V », « Terapagos-ex » : on garde le nom seul
@@ -242,7 +242,7 @@
     const si = L.find(i => DB.sets[i].id === id);
     return si != null ? si : (L.length ? L[0] : -1);
   }
-  /* Quiz sur un Pokémon, un illustrateur ou une série (26/12/2026, demande de Jérémie : « des quiz sur certains Pokémon ou illustrateurs »),
+  /* Quiz sur un Pokémon, un illustrateur ou une série (demande du 26/12/2026 : « des quiz sur certains Pokémon ou illustrateurs »),
      lancé depuis l'accueil : 5 questions, hors classement. On ne demande jamais ce que le sujet dit déjà (l'illustrateur dans un quiz
      sur un illustrateur) ; la cote, l'année, le set et l'illustrateur viennent de la base, comme les autres questions. */
   const SUJET = { dex: ['cote', 'ill', 'annee', 'cote', 'set', 'num'], ill: ['cote', 'set', 'annee', 'cote', 'num', 'set'], set: ['cote', 'ill', 'num', 'cote', 'ill', 'num'] };
@@ -260,7 +260,7 @@
     return out;
   }
   const titreSujet = s => (s.type === 'dex' ? speciesName(+s.id) : s.type === 'ill' ? DB.ills[+s.id] : setName(DB.sets.find(x => x.id === s.id))) || F('Quiz');
-  /* La partie a sa propre adresse, #/quiz/partie (30/12/2026, Jérémie : « on peut pas revenir en arrière quand on lance le quiz ») : la flèche
+  /* La partie a sa propre adresse, #/quiz/partie (30/12/2026 : « on peut pas revenir en arrière quand on lance le quiz ») : la flèche
      et le retour du téléphone ramènent à la page d'où l'on vient. Le défi du jour n'est plus perdu quand on le quitte :
      ses réponses sont gardées sur l'appareil et on le reprend à la question où on s'était arrêté. */
   let depuisQuiz = false; // la page d'avant la partie est la page Quiz (sinon l'accueil)
@@ -344,7 +344,7 @@
     // Couleurs de la nébuleuse des questions suivantes lues d'avance : le fondu part tout de suite
     for (const q of P.qs.slice(i, i + 2)) { const c = q.cartes && q.cartes[0]; if (c && q.t !== 'cote') teintesDe(c); }
   }
-  // Pas de chrono (Jérémie, 06/12 : « ça met trop de stress ») : on note seulement le temps mis, pour départager les égalités
+  // Pas de chrono (06/12 : « ça met trop de stress ») : on note seulement le temps mis, pour départager les égalités
   function lancerChrono() { P.t0 = performance.now(); P.choisi = -1; P.sel = -1; }
   // Toucher une réponse la choisit ; « Valider » la confirme (un toucher seul validait sans le vouloir)
   function choisir(k) {
@@ -525,7 +525,7 @@
       : (premiere ? 'koDebut' : serie === 1 ? 'koChute' : serie === 2 ? 'ko2' : 'ko3');
     P.dits = P.dits || [];
     const L = MOTS[k], libres = L.filter(m => !P.dits.includes(m)), choix = libres.length ? libres : L;
-    // La toute première phrase d'une série forte reste celle de Jérémie.
+    // La toute première phrase d'une série forte est toujours la première de la liste.
     const force = !P.dits.some(d => L.includes(d)) && (k === 'ok3' || k === 'ok4' || k === 'ko2' || k === 'ko3');
     const m = force ? L[0] : choix[Math.floor(Math.random() * choix.length)];
     P.dits.push(m);
@@ -535,9 +535,9 @@
   function suivante() {
     if (!P || P.choisi === -1 || performance.now() - (P.repondu || 0) < 400) return;
     if (P.i + 1 >= P.qs.length) return finir();
-    // 13/12/2026 (Jérémie : « pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
+    // 13/12/2026 (« pas fluide ») : on remonte d'abord en douceur, puis la nouvelle carte et les réponses glissent ;
     // le fond (nébuleuse) reste en place et change de couleur en fondu
-    // 13/12/2026 (Jérémie : « tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
+    // 13/12/2026 (« tourner la carte et l'autre apparaît ») : la carte tourne d'un quart de tour, la suivante finit le tour
     const go = () => { P.i++; P.t0 = 0; P.choisi = -1; P.sel = -1; precharger(P.i + 1); if (enJeu()) { draw(); if (!calme()) { app.classList.remove('qz-in'); void app.offsetWidth; app.classList.add('qz-in', 'qz-flip'); setTimeout(() => app.classList.remove('qz-in', 'qz-flip'), 520); } } };
     if (P.passe) return; P.passe = true;
     const fin = () => {
@@ -600,13 +600,13 @@
   }
   const nb = v => Number(v || 0).toLocaleString(UI === 'en' ? 'en-GB' : UI).replace(/[\u202f\u2009]/g, '\u00a0');
 
-  // « En savoir plus » (Jérémie, 11/12) : la carte, son illustrateur, son set, et le Pokémon caché pour un caméo
+  // « En savoir plus » (11/12) : la carte, son illustrateur, son set, et le Pokémon caché pour un caméo
   const CHEV = '<svg class="ch" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   function liensAnec(i) {
     const a = ANEC[i]; if (!a) return '';
     return `<div class="qz-fiche"><p class="qz-anec-info">${esc(F(a[2]))}</p><a href="${esc(a[3])}" target="_blank" rel="noopener"><span class="k">${esc(F('Source'))}</span><span class="v">${esc(a[4])}</span>${CHEV}</a></div>`;
   }
-  // court (13/12/2026, Jérémie : « ça semble un peu hors sujet ») : sous la réponse, seulement la ligne liée à la question ;
+  // court (13/12/2026 : « ça semble un peu hors sujet ») : sous la réponse, seulement la ligne liée à la question ;
   // le récapitulatif de fin garde tout le bloc
   function liens(cartes, t, dex, a, court) {
     if (t === 'anec') return liensAnec(a);
@@ -638,7 +638,7 @@
   const entete = (titre, act) => `<div class="top">${act || backBtn('#/')}<h1 class="title">${esc(titre)}</h1></div>`;
 
 
-  // ---------- Niveaux de connaissance (13/12/2026, demande de Jérémie) ----------
+  // ---------- Niveaux de connaissance (demande du 13/12/2026) ----------
   // 5 niveaux par jeu, du plus simple au plus dur. 7 bonnes sur 10 = niveau validé (1 étoile) et le suivant s'ouvre ;
   // 9 = 2 étoiles, 10 = 3. Avec un compte, chaque étoile gagnée la 1re fois rapporte 2 × n° du niveau en points de grader
   // (cloudflare/points.js, routes /api/quiz/*, 250 points au plus en tout). Sans compte, les étoiles restent sur l'appareil.
@@ -751,7 +751,7 @@
 
   function vueAccueil() {
     const d = defiDuJour(), pa = pause();
-    // Image du défi (13/12/2026, Jérémie : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
+    // Image du défi (13/12/2026 : « l'image ne donne pas du tout envie de cliquer ») : bandeau nébuleuse en haut du bloc
     const vr = typeof vrCartes === 'function' ? vrCartes(GAME.length * 31 + 7) : [];
     // Aperçu d'une question (son choix du 13/12) : une vraie carte au bas caché et les réponses comme dans le quiz, la bonne en vert
     let art = '';
@@ -782,7 +782,7 @@
     return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${blocNiveaux()}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
   }
 
-  // Question caméo : tant qu'on n'a jamais zoomé, une pastille dit qu'on peut (12/12/2026, Jérémie : « pareil sur le quiz la première fois »)
+  // Question caméo : tant qu'on n'a jamais zoomé, une pastille dit qu'on peut (12/12/2026 : « pareil sur le quiz la première fois »)
   const souris = () => !!(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches);
   const pastilleZoom = q => q.t === 'cameo' && !load('loupeVue', false) ? `<span class="qz-ztip" aria-hidden="true">${esc(F(souris() ? 'Passe la souris sur la carte pour zoomer' : 'Reste appuyé pour zoomer'))}</span>` : '';
   function carteQ(c, q) {
@@ -807,12 +807,12 @@
         return `<button class="qz-rep${cls}" data-qz="rep" data-k="${k}" aria-pressed="${k === P.sel}"${rep ? ' disabled' : ''}><span class="l" data-noi18n>${marque}</span><span class="t">${esc(o.l)}</span>${rep && o.ok && derniere.ok ? `<span class="pts">+${derniere.pts}</span>` : ''}</button>`;
       }).join('')}</div>`;
     }
-    // 14/12/2026 (Jérémie : « la réponse et le commentaire devraient se poser sur la carte, sinon ça veut redescendre ») : le verdict,
+    // 14/12/2026 (« la réponse et le commentaire devraient se poser sur la carte, sinon ça veut redescendre ») : le verdict,
     // la petite phrase et « Suivante » se posent sur la carte de la question, rien à faire défiler ; les liens vers la carte, son set,
     // son illustrateur restent dans « Tes réponses » en fin de partie (l'anecdote garde son explication sous les réponses)
     const suite = rep ? `<div class="qz-suite ${derniere.ok ? 'ok' : 'ko'}" role="status">${P.image ? `<img class="qz-reac" src="${surSite('reactions-quiz/')}${P.image}.png" alt="" width="128" height="128">` : ''}<p>${derniere.ok ? `<b class="gain">${esc(q.x > 1 ? F('Points doublés.') : F('Bonne réponse.'))}</b>` : `<b class="loss">${esc(F('Raté.'))}</b>`}${P.mot ? `<span class="qz-mot">${esc(P.mot)}</span>` : ''}</p><button class="btn primary" data-qz="suivante">${esc(P.i + 1 >= P.qs.length ? F('Voir mon score') : F('Suivante'))}</button></div>` : '';
     if (rep && q.t !== 'cote') scene = scene.slice(0, -'</div></div>'.length) + `<div class="qz-pose">${suite}</div></div></div>`;
-    // 15/12/2026 (Jérémie : « d'un coup la mise en page a changé ») : sur ordinateur, le verdict est toujours sous les réponses,
+    // 15/12/2026 (« d'un coup la mise en page a changé ») : sur ordinateur, le verdict est toujours sous les réponses,
     // quel que soit le type de question ; sur téléphone il reste posé sur la carte (demande du 14/12), sous les deux cartes pour la cote
     const apres = rep
       ? (q.t === 'cote' ? `<div class="qz-apres">${suite}</div>` : `<div class="qz-apres qz-ordi">${suite}</div>${q.t === 'anec' ? `<div class="qz-apres">${liens(q.cartes, q.t, q.dex, q.a, true)}</div>` : ''}`)
@@ -879,7 +879,7 @@
     const joue = enJeu() && P && !P.fini;
     app.innerHTML = html;
     document.title = tr('Quiz') + ' · CallIt!';
-    // 15/12/2026 (Jérémie : « l'animation du capybara est arrivée plusieurs fois ») : la carte de fin n'entre qu'une fois
+    // 15/12/2026 (« l'animation du capybara est arrivée plusieurs fois ») : la carte de fin n'entre qu'une fois
     const rc = app.querySelector('.qz-rc');
     if (rc) { const k = rc.textContent + (rc.querySelector('img') || {}).src; if (RC_VUES.has(k)) rc.classList.add('deja'); else RC_VUES.add(k); }
     if (joue && P.choisi === -1 && !P.t0) { lancerChrono(); P.vu = performance.now(); }
@@ -891,7 +891,7 @@
       else { im.addEventListener('load', vu, { once: true }); im.addEventListener('error', vu, { once: true }); }
     });
     if (zc && joue && P.qs[P.i].t !== 'anec') loupe(zc, !!P.qs[P.i].cache);
-    // Nébuleuse de la question aux couleurs de la carte (13/12/2026, Jérémie) : teintes lues une fois par carte (image passée par
+    // Nébuleuse de la question aux couleurs de la carte (13/12/2026) : teintes lues une fois par carte (image passée par
     // /api/image, même origine, sinon la lecture des pixels est refusée), fond CSS teinté, pas de WebGL
     const sc = app.querySelector('.qz-q .qz-scene');
     if (sc && joue) {

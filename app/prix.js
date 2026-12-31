@@ -23,7 +23,7 @@ const moneyR = (v, cur) => (v == null || isNaN(v) ? '—' : Math.abs(v) < 10 && 
 const curSym = () => money(0, null, 0).replace(/[\d\s.,-]/g, ''); // €, $, £, kr… à côté d'une case
 const rate = cur => (RATES.rates || {})[cur];
 
-// À partir de 10 (€, $…), sans centimes et arrondi à l'unité supérieure : 388 € et pas 387,93 € (Jérémie, 28/11/2026 :
+// À partir de 10 (€, $…), sans centimes et arrondi à l'unité supérieure : 388 € et pas 387,93 € (28/11/2026 :
 // « illisible, on dirait que ça a été vendu pour 4k »). En dessous, les centimes restent : 2,49 € n'est pas 3 €.
 // Un seul arrondi pour tous les prix, dans tous les jeux (25/12/2026) : la cote Pokémon avait le sien, de 5 en 5 puis de 50 en 50,
 // et la même carte était à 345 € en haut de sa fiche, à 344 € dans sa courbe.

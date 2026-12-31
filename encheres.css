@@ -271,7 +271,7 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .av-ctr-img.dcar-on .av-count { display: none; } .av-ctr-img .dcar-p { z-index: 4; }
 .ae-c { flex-basis: 100%; color: var(--text2); } .ae-c b { color: var(--ink); }
 
-/* La case touchée et la carte (29/12/2026, Jérémie) : seulement ses défauts ; pour le centrage, les quatre marges, la plus large en couleur */
+/* La case touchée et la carte (29/12/2026) : seulement ses défauts ; pour le centrage, les quatre marges, la plus large en couleur */
 [data-ae-k="ctr"] .dcar-on .dcar-p, [data-ae-k="coins"] .dcar-on .dcar-p:not([data-k="coins"]), [data-ae-k="bords"] .dcar-on .dcar-p:not([data-k="bords"]), [data-ae-k="surface"] .dcar-on .dcar-p:not([data-k="surface"]),
 [data-ae-k="ctr"] .aa.ici .aa-pin, [data-ae-k="coins"] .aa.ici .aa-pin:not([data-k="coins"]), [data-ae-k="bords"] .aa.ici .aa-pin:not([data-k="bords"]), [data-ae-k="surface"] .aa.ici .aa-pin:not([data-k="surface"]) { display: none; }
 [data-ae-k="ctr"] .aa.ici .aa-cat, [data-ae-k="coins"] .aa.ici .aa-cat:not([data-k="coins"]), [data-ae-k="bords"] .aa.ici .aa-cat:not([data-k="bords"]), [data-ae-k="surface"] .aa.ici .aa-cat:not([data-k="surface"]) { opacity: .4; }

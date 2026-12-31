@@ -4,7 +4,7 @@
 -- Un vendeur annonce son live (eBay Live, Whatnot, TikTok ou autre) : titre, date et heure, lien, cartes au programme.
 -- Chaque membre qui a une de ces cartes dans ses envies reçoit « Ta carte passe en live » sur son téléphone, puis un
 -- rappel au début. Les notifications partent du Worker (cloudflare/lives.js), jamais de l'appli.
--- Annoncer un live est réservé à CallIt! Pro (décision de Jérémie du 14/12) : aucun paiement n'existe encore, donc
+-- Annoncer un live est réservé à CallIt! Pro (décision du 14/12) : aucun paiement n'existe encore, donc
 -- aujourd'hui seuls les comptes Pro de credits_est_pro (testeurs du test fermé) et les admins de #/stats peuvent annoncer.
 -- Pas de messagerie ni d'échange : le membre ouvre le live sur la plateforme du vendeur.
 
@@ -47,7 +47,7 @@ create table if not exists public.lives (
   cartes jsonb not null default '[]' check (jsonb_typeof(cartes) = 'array' and jsonb_array_length(cartes) <= 40 and octet_length(cartes::text) <= 20000),
   rappel boolean not null default true,
   annule boolean not null default false,
-  masque boolean not null default false,       -- caché après 3 signalements (ou par Jérémie)
+  masque boolean not null default false,       -- caché après 3 signalements (ou par l'équipe)
   annonce_envoyee boolean not null default false,
   debut_envoye boolean not null default false,
   cree timestamptz not null default now(),

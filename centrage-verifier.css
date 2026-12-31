@@ -17,7 +17,7 @@
 .vg-notes small { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .vg-notes b { font-size: 16px; white-space: nowrap; }
 .vg-notes .ok b { color: var(--gain); } .vg-notes .bas b { color: var(--loss); } .vg-notes .non b { color: var(--muted); }
-/* Les deux ratios côte à côte sur une ligne, les mm de chaque bordure à côté (Jérémie, 11/12/2026 : « moins de place ») */
+/* Les deux ratios côte à côte sur une ligne, les mm de chaque bordure à côté (11/12/2026 : « moins de place ») */
 .vc-m { display: flex; align-items: center; justify-content: center; flex-basis: 100%; gap: 12px; font-size: var(--t-s); color: var(--muted); }
 .vc-duo-mm { display: inline-flex; align-items: center; gap: 5px; }
 .vc-mm { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.2; font-size: var(--t-s); font-weight: 600; color: var(--ink); white-space: nowrap; }
@@ -93,7 +93,7 @@
 .vg-bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; } /* « Mesurer le centrage » : type de carte et autre photo sur une ligne */
 .vc-type { text-align: center; }
 body:has(.vg) .toast { top: calc(8px + max(0px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px)))); bottom: auto; } /* en bas, il couvrait les boutons */
-/* Le même écran sur ordinateur (30/12/2026, Jérémie : « c'est pas le nouveau centrage ça ») : la carte a la hauteur de la loupe ;
+/* Le même écran sur ordinateur (30/12/2026 : « c'est pas le nouveau centrage ça ») : la carte a la hauteur de la loupe ;
    dessous, les côtés et les flèches sur une ligne */
 @media (min-width: 700px) {
   .pad.vc.vg, .pad.vc.vg.vg-t { --vg-reste: 392px; --vg-loupe: max(200px, min(520px, calc(100vh - var(--vg-reste)))); }

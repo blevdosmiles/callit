@@ -1,4 +1,4 @@
-/* Logo animé de chargement (idée de Jérémie, 13/12/2026, version B choisie) :
+/* Logo animé de chargement (idée du 13/12/2026, version B choisie) :
    C! s'ouvre en CallIt!, les lettres se mélangent en « act lil! » puis « act ill! »,
    le t, le i et le l filent écrire « until you… », puis tout reforme CallIt! et se referme en C!.
    Le mouvement est calculé une fois puis confié au navigateur (element.animate, transform + opacity) :

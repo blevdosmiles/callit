@@ -34,7 +34,7 @@
 .qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
 .qz-scene { display: flex; justify-content: center; align-items: flex-start; }
-/* Nébuleuse derrière la carte de la question (13/12/2026, Jérémie : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
+/* Nébuleuse derrière la carte de la question (13/12/2026 : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
    pas de WebGL (l'écran est redessiné à chaque toucher) */
 .qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background-color: #0d0b1e;
   /* la texture de l'image garde ses étoiles et ses nuages (luminosité), les couleurs viennent de la carte */
@@ -55,7 +55,7 @@
 @media (prefers-reduced-motion: reduce) { .qz-scene .qz-carte .cimg img { transition: none; } }
 /* Bas de la carte caché (illustrateur, numéro, année y sont écrits) */
 .qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 13.5%; display: flex; align-items: center; justify-content: center;
-  /* 13/12/2026 (Jérémie : bande grise « laide ») : nébuleuse noire et grise, étoiles et petits points d'interrogation */
+  /* 13/12/2026 (la bande grise était « laide ») : nébuleuse noire et grise, étoiles et petits points d'interrogation */
   background: url(quiz-bande-motif.svg) 0 50% / auto 100% repeat-x, linear-gradient(rgba(0, 0, 0, .2), rgba(0, 0, 0, .4)), url(pages-nebuleuse.webp) center / 260% auto, linear-gradient(#2a2a2f, #141416);
   background-blend-mode: normal, normal, luminosity, normal; border-top: 1px solid rgba(255, 255, 255, .28);
   color: #fff; font-family: var(--serif); font-weight: 700; font-size: 16px; text-shadow: 0 0 8px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .9); }
@@ -200,7 +200,7 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @media (min-width: 900px) { .qz-rc { width: 200px; } .qz-rc figcaption { font-size: 12px; } }
 .qz-tps { margin-left: auto; }
 
-/* Question anecdote (15/12/2026, Jérémie : cadre vide « étrange », puis carte « très moche ») : le hibou seul sur la nébuleuse,
+/* Question anecdote (15/12/2026 : cadre vide « étrange », puis carte « très moche ») : le hibou seul sur la nébuleuse,
    en grand, sans carte ni cadre, « Le savais-tu ? » dessous */
 .qz-anec { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; cursor: default; }
 .qz-anec img { width: 82%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }

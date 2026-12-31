@@ -1,4 +1,4 @@
-# CallIt! · Photos des produits des prochaines sorties (06/12/2026, Jérémie : « on pourrait pas mettre l'ETB de Poings Fluides ? »).
+# CallIt! · Photos des produits des prochaines sorties (06/12/2026 : « on pourrait pas mettre l'ETB de Poings Fluides ? »).
 # Même source et même décision que les boîtes de la salle 3D (outils/boites_salle.py, 4/12) : photos du catalogue TCGplayer
 # (recopié chaque jour par tcgcsv.com) ; on retire si un ayant droit le demande (supprimer img/sorties/ et data/sorties-images.json).
 # Pour chaque sortie Pokémon à venir de data/sorties.json : on trouve son extension chez TCGplayer par le nom anglais, puis chaque
@@ -30,7 +30,7 @@ SORTES = [
 HERO = [r'élite|elite', r'présentoir|display', r'^booster$', r'à suspendre']
 
 def detourer(im):
-    """Fond blanc → transparent, en partant des bords (le blanc de la boîte reste). Bord net et lisse (06/12/2026, Jérémie :
+    """Fond blanc → transparent, en partant des bords (le blanc de la boîte reste). Bord net et lisse (06/12/2026 :
     « bords rugueux ») : masque calculé en grand, rogné d'un pixel pour retirer le liseré blanc, adouci, puis réduit."""
     from PIL import ImageFilter, ImageChops
     im = im.convert('RGB')
@@ -48,7 +48,7 @@ def detourer(im):
     bb = alpha.point(lambda v: 255 if v > 8 else 0).getbbox()
     return out.crop(bb) if bb else out
 
-# Vraie boîte en 3D (06/12/2026, Jérémie : « une image qui n'a pas vraiment de profondeur ») : la photo de 3/4 est coupée en face avant
+# Vraie boîte en 3D (06/12/2026 : « une image qui n'a pas vraiment de profondeur ») : la photo de 3/4 est coupée en face avant
 # et côté redressés, avec les mêmes fonctions que les boîtes de la salle 3D (outils/boites_salle.py, opencv nécessaire)
 def boite3d(hero):
     try:

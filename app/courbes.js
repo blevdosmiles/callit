@@ -79,7 +79,7 @@ function drawHist() {
   if (pts.length < 2) pts = all.pts.slice(-2);
   // Fiche lisible (13/12/2026, « franchement on comprend rien ici ») : la courbe ne montre que la cote relevée chaque matin,
   // à sa propre échelle (valeurs écrites sur l'axe), sans moitié vide avant le premier relevé ni moyennes posées dessus.
-  // Au-dessus : la variation depuis le début de la courbe. La cote elle-même n'est écrite qu'en haut de la fiche (29/12/2026, Jérémie : « écrite deux fois »).
+  // Au-dessus : la variation depuis le début de la courbe. La cote elle-même n'est écrite qu'en haut de la fiche (29/12/2026 : « écrite deux fois »).
   // Les moyennes de vente restent écrites sous la courbe (histCles), avec leur prix.
   const jr = cl.pts.length >= 2 ? cl.pts : rel.length >= 2 ? rel : HPTS.pts.slice(-2);
   const c = BYKEY.get(box.dataset.key), q = PKM && c ? quote(c) : null;

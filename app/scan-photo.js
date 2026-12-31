@@ -94,7 +94,7 @@ function scanPrechauffe() {
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
 }
 window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
-/* Le scan ne tourne jamais sans fin (Jérémie, 8/12/2026 : carte McDonald's 2026 d'un testeur, « ça scanne à l'infini ») :
+/* Le scan ne tourne jamais sans fin (8/12/2026 : carte McDonald's 2026 d'un testeur, « ça scanne à l'infini ») :
    au bout de SCAN_MAX_MS, la lecture s'arrête et l'écran montre ce qu'elle a déjà trouvé, jamais comme « sûre » (« Laquelle
    est-ce ? »), ou « Aucune carte reconnue » avec la recherche par le nom et « Envoyer ce scan ». Rien n'est inventé : ce sont
    les cartes que le dessin ou le texte ont déjà proposées. Une lecture qui finit après coup est ignorée. */
@@ -219,7 +219,7 @@ async function runScanLecture(file, run) {
     if (!m) m = fuseScan(mt, im);
     /* Pas sûre, mais les premières propositions sont la même carte dans plusieurs éditions (même Pokémon, même illustrateur) :
        leurs dessins sont presque identiques, alors le dessin n'est pas « sûr » et la lecture du code n'était jamais lancée.
-       On lit tout de suite la petite zone du numéro en bas à gauche (Jérémie, 11/12/2026 : Kirlia M2a 070/193 proposée en 5e,
+       On lit tout de suite la petite zone du numéro en bas à gauche (11/12/2026 : Kirlia M2a 070/193 proposée en 5e,
        derrière la promo M-P 067 et M1S 041/63, alors que « M2a 070/193 » était bien visible). */
     if (!m.sure && !codeVu && scanState === run) {
       const eds = scanEditions(m.results);
@@ -357,7 +357,7 @@ async function runScanLecture(file, run) {
       else if (vu && vu.score >= 1) { m = { ...m, results: [...tp, ...m.results.filter(x => !tp.includes(x))].slice(0, 30), sure: tp.length === 1, via: m.via || 'dessin' }; if (tp.length > 1) tpEd = tp.length; }
       else if (m.sure) m = { ...m, results: [...new Set([m.results[0], ...tp, ...m.results])].slice(0, 30) }; // pas de tampon vu : l'originale, la réimpression juste après
     }
-    /* 25 ou 30 ans ? (21/12/2026, Jérémie : « pq il choisit les 25 alors que c'est écrit 30 dans le pikachu ».) La carte en tête
+    /* 25 ou 30 ans ? (21/12/2026 : « pq il choisit les 25 alors que c'est écrit 30 dans le pikachu ».) La carte en tête
        est une réimpression anniversaire qui existe aussi dans l'autre Collection Classique (Dracaufeu) : mêmes dessin, texte et
        numéro. On lit les chiffres des joues du tampon (tampon.js quelAn). Lus : la bonne passe devant. Pas lisibles (photo trop
        petite, tampon pas vu) : les deux sont proposées, à choisir, au lieu d'en affirmer une. */
@@ -394,7 +394,7 @@ async function runScanLecture(file, run) {
        place de l'utilisateur, les versions sont proposées (23/12/2026 : une 0903 en pochette était donnée 0901). */
     if (m.sure && !ctx.garde.length && m.results.length > 1 && m.results[0].tot && /^\d{4}$/.test(String(m.results[0].num || '')) && !scanNumLu(m.results[0], text)) m = { ...m, sure: false };
     /* Langue de l'exemplaire : carte trouvée au dessin seul (texte pas lu) et imprimée en plusieurs langues → on lit le texte
-       pour ses attaques (« Destructive Roar » → anglais). Jérémie, 07/12/2026 : « c'est à moi de cliquer c'est débile ». */
+       pour ses attaques (« Destructive Roar » → anglais). 07/12/2026 : « c'est à moi de cliquer c'est débile ». */
     let langue = '';
     if (m.sure && m.results[0] && (m.results[0].langs.length > 1 || (m.results[0].set.reg === 'en' && text.trim())) && scanState === run) {
       // Au Scanner, la carte s'affiche tout de suite : sa langue est lue ensuite (langueChoisie, scanner-carte.js) (23/12/2026)
@@ -466,7 +466,7 @@ async function scanIa() {
   const fin = scanState;
   scanReleve(r.lent ? 'lent' : r.err ? 'erreur' : r.none ? 'rien-' + String(r.none).replace(/[^a-z]/g, '').slice(0, 12) : fin.sure && fin.results.length ? 'sure' : fin.results.length ? 'propose' : 'rien', fin.results, 'ia');
 }
-/* Relevé anonyme de chaque scan (30/11/2026, demandé par Jérémie) : ce que le scanner a vu, pour savoir quelles cartes il
+/* Relevé anonyme de chaque scan (30/11/2026, demandé) : ce que le scanner a vu, pour savoir quelles cartes il
    reconnaît mal. Un événement GoatCounter, sans photo, sans texte lu et sans compte : scan/<résultat>/<lecture>/<cartes>.
    Résultat : sure (reconnue), propose (pas sûre, cartes proposées), rien, erreur, choisie (la carte touchée par la personne
    après un scan pas sûr). Lecture : texte, dessin, ia… Cartes : les 3 premières proposées, par leur clé (en:ex14:100). */

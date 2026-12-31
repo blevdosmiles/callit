@@ -1,5 +1,5 @@
 /* CallIt! · « Salles », le côté social (bêta, 28/11/2026, fil « Ajouter un fil social avec les salles 3D »).
-   Maquettes validées par Jérémie : apercus/salles-social/ (fil, visite, publier, « À grader ? », classeurs envies).
+   Maquettes validées : apercus/salles-social/ (fil, visite, publier, « À grader ? », classeurs envies).
    - #/salles : le fil. Onglets Pour toi, Abonnements, À grader ?, Moi ; filtre par jeu (tous les jeux, pas que Pokémon).
    - #/salles/p/<id> : une publication, ses commentaires, le vote « À grader ? » et le suivi de la carte chez PSA, CGC…
    - #/salles/u/<id> : un collectionneur (pseudo, « Bon œil », ses publications, suivre, bloquer, signaler).
@@ -22,7 +22,7 @@
   const NOTES = [6, 7, 8, 9, 10];
   // Une question par publication (05/12/2026) ; les anciennes n'en ont pas : déduite de « À grader ? »
   const QUESTIONS = [['grader', 'À grader ?', 'Les membres votent oui ou non'], ['prix', 'Le prix', 'Estimation ou bonne affaire'], ['etat', 'Quel état ?', 'Mint, Near Mint, Excellent…'], ['histoire', 'Mon histoire', 'Raconte ta carte'], ['montrer', 'Juste montrer', 'Sans question']];
-  // « Quel état ? » en mots, comme sur Cardmarket (choix de Jérémie, 05/12/2026) ; rangé dans sl_votes.note : MT = 7 … PO = 1
+  // « Quel état ? » en mots, comme sur Cardmarket (choix du 05/12/2026) ; rangé dans sl_votes.note : MT = 7 … PO = 1
   const condVal = k => CONDS.length - CONDS.findIndex(c => c[0] === k), condDe = v => (CONDS[CONDS.length - Math.round(+v)] || [])[0];
   const qDe = p => p.question || (p.a_grader ? 'grader' : 'montrer');
   const SOCIETES = ['PSA', 'CGC', 'Beckett', 'PCA', 'Collect Aura', 'Autre'];
@@ -41,7 +41,7 @@
   const quand = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 3600 ? F('{0} min', Math.max(1, Math.round(s / 60))) : s < 86400 ? F('{0} h', Math.round(s / 3600)) : s < 172800 ? tr('hier') : F('{0} j', Math.round(s / 86400)); };
   const initiale = p => esc((p || '?').slice(0, 1).toUpperCase());
   const couleur = id => ['#3a6ea5', '#b04a7a', '#b07a2a', '#5b8a5a', '#7a5ab0', '#a54a3a', '#3a8a8a'][parseInt(String(id).replace(/[^0-9a-f]/g, '').slice(0, 6) || '0', 16) % 7];
-  /* Image de profil (04/12/2026, Jérémie : « laisse les cartes normales ») : un morceau de l'image officielle d'une carte,
+  /* Image de profil (04/12/2026 : « laisse les cartes normales ») : un morceau de l'image officielle d'une carte,
      cadré dans le rond (av_img + av_x/av_y en %, av_z = zoom). Lues par paquets (AV) pour toutes les pastilles affichées. */
   const AV = new Map(); let avAttente = null;
   // Seulement les hébergeurs des images officielles de cartes (ceux des fiches, data/cards.json et data/jeux/*.json) :
@@ -258,7 +258,7 @@
     await marquerAttente(c, l);
     return l;
   }
-  // « Quel état ? » : combien de membres ont choisi chaque état (11/12/2026, Jérémie : « que sur chaque état il y ait le % »).
+  // « Quel état ? » : combien de membres ont choisi chaque état (11/12/2026 : « que sur chaque état il y ait le % »).
   // Le nombre de votes par état arrive avec la page (rep de sl_fil) : qui a voté quoi n'est lisible que par les membres.
   function repartition(l) {
     for (const p of l) {
@@ -267,7 +267,7 @@
     }
   }
   // Mes publications encore retenues (contrôle automatique, puis l'équipe en cas de doute) : la mention « En vérification » n'est
-  // montrée qu'à leur auteur (Jérémie, 11/12/2026). Une lecture en plus seulement quand la page contient mes publications.
+  // montrée qu'à leur auteur (11/12/2026). Une lecture en plus seulement quand la page contient mes publications.
   async function marquerAttente(c, l) {
     const miens = me ? l.filter(p => p.user_id === me.id).map(p => p.id) : []; if (!miens.length) return;
     try { const { data } = await c.from('sl_posts').select('id').in('id', miens).eq('a_valider', true); const s = new Set((data || []).map(x => x.id)); l.forEach(p => { if (s.has(p.id)) p.attente = true; }); } catch (e) { /* sans la mention plutôt que sans le fil */ }
@@ -380,7 +380,7 @@
   const mixGeste = id => { if (V.onglet === 'grader' && !parts()[1]) compter('c', mixCat.get(String(id))); };
   const mixDepart = () => { if (mixDernier) { compter('d', mixCat.get(mixDernier)); mixDernier = ''; } };
   /* ---------- « Pour toi » : le fil sans fin, rangé pour chacun (11/12/2026) ----------
-     Jérémie : « que les gens puissent scroller des infos à l'infini selon ce qu'ils préfèrent, un algorithme sur les
+     « que les gens puissent scroller des infos à l'infini selon ce qu'ils préfèrent, un algorithme sur les
      questions etc, en mettant toujours en premier les scans de la communauté ».
      1) D'abord TOUTES les publications des membres (chargées 20 par 20 en descendant), rangées par une note :
         récente (+2, baisse sur ~4 jours), question à laquelle je n'ai pas encore répondu (+3), peu de réponses (+1),
@@ -511,15 +511,15 @@
       return F('Photo {0}', i + 1);
     });
   }
-  // Vote en deux temps (Jérémie, 05/12/2026 : « pouvoir envoyer pour pas cliquer accidentellement ») : on choisit, puis « Envoyer »
+  // Vote en deux temps (05/12/2026 : « pouvoir envoyer pour pas cliquer accidentellement ») : on choisit, puis « Envoyer »
   const ICO_ENV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
   let triCom = (() => { try { return localStorage.getItem('callit.v1.slTriCom') === 'recent' ? 'recent' : 'aime'; } catch (e) { return 'aime'; } })();
   const BR = new Map(); // id → { oui, n } choisis mais pas encore envoyés
   const br = id => BR.get(String(id)) || {};
   const choix = (id, t, v, l) => `<button class="btn${br(id)[t] === v ? ' on' : ''}" data-so="choix" data-id="${id}" data-t="${t}" data-v="${v}" aria-pressed="${br(id)[t] === v}">${l}</button>`;
-  // Le bouton dit ce qui part : « Envoyer · Oui, 8 », « Envoyer · Excellent »… (pas de consignes grises, Jérémie 05/12/2026)
+  // Le bouton dit ce qui part : « Envoyer · Oui, 8 », « Envoyer · Excellent »… (pas de consignes grises, 05/12/2026)
   const envoi = (id, resume) => `<div class="so-env"><button class="btn primary" data-so="envoyer" data-id="${id}">${tr('Envoyer')}${resume ? ` <span class="so-env-r">· ${esc(resume)}</span>` : ''}</button></div>`;
-  // La carte du post (Jérémie, 05/12/2026 : « pouvoir cliquer sur la carte pour aller voir la fiche et les prix, et l'ajouter à nos envies ») :
+  // La carte du post (05/12/2026 : « pouvoir cliquer sur la carte pour aller voir la fiche et les prix, et l'ajouter à nos envies ») :
   // une ligne sous les photos : vignette officielle, nom, set, cote → fiche ; ☆ à droite = envies (même liste que la fiche)
   const ligneCarte = p => {
     const k = p.carte && p.carte.cle, c = k && (!p.jeu || p.jeu === GAME) ? BYKEY.get(k) : null; if (!c) return '';
@@ -527,7 +527,7 @@
     const nom = typeof cardName === 'function' ? cardName(c) : (p.carte.nom || ''), info = (typeof setName === 'function' ? setName(c.set) : '') + (typeof numLabel === 'function' ? ' · ' + numLabel(c) : '');
     return `<div class="so-carte"><a class="so-carte-l" href="#/carte/${encodeURIComponent(k)}"><span class="so-carte-i">${typeof cimg === 'function' ? cimg(c) : ''}</span><span class="grow"><b>${esc(nom)}</b><span class="small">${esc(info)}</span></span>${cote ? `<span class="so-carte-p">${esc(prixTxt(cote))}</span>` : ''}<span class="so-carte-f" aria-hidden="true">›</span></a><button class="so-carte-w${w ? ' on' : ''}" data-so="envie" data-k="${esc(k)}" aria-pressed="${!!w}" aria-label="${tr(w ? 'Retirer de mes envies' : 'Ajouter à mes envies')}">${typeof icon === 'function' ? icon('heart', 20) : (w ? '♥' : '♡')}</button></div>`;
   };
-  // Analyse lancée par l'équipe sur les photos d'un membre (post Mew de Francesco, choix de Jérémie le 05/12/2026) : on l'écrit
+  // Analyse lancée par l'équipe sur les photos d'un membre (post d'un Mew, choix du 05/12/2026) : on l'écrit
   const parEquipe = p => p.carte && p.carte.par === 'callit' ? `<div class="so-ligne small so-par"><span class="grow">${tr('Analyse faite par l’équipe CallIt! sur ses photos')}</span></div>` : '';
   function blocVote(p) {
     if (!p.a_grader) return '';
@@ -548,7 +548,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const c = p.carte && p.carte.cle && (!p.jeu || p.jeu === GAME) ? BYKEY.get(p.carte.cle) : null, cote = c && typeof price === 'function' ? price(c) : null;
     const moi = me && p.user_id === me.id, n = p.prix_n || 0;
     const cotePill = cote ? `<span class="so-pill">${tr('Cote')} <b>${esc(prixTxt(cote))}</b></span>` : '';
-    // « Bonne affaire ? » (Jérémie, 05/12/2026) : le prix qu'on lui propose, les membres votent Bonne affaire / Trop cher
+    // « Bonne affaire ? » (05/12/2026) : le prix qu'on lui propose, les membres votent Bonne affaire / Trop cher
     const pro = p.carte && +p.carte.propose > 0 ? +p.carte.propose : 0;
     if (pro) {
       const nv = (p.oui || 0) + (p.non || 0), vu = p.mon_vote && p.mon_vote.oui != null;
@@ -564,9 +564,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   // « Quel état ? » : chacun touche une note ; la moyenne s'affiche après son vote
   function blocEtat(p) {
     const moi = me && p.user_id === me.id, n = p.nb_notes || 0, mien = p.mon_vote && p.mon_vote.note != null ? +p.mon_vote.note : null;
-    // « Quel état ? » parle en états (11/12/2026, Jérémie : « pourquoi nous CallIt! c'est 5 alors qu'on a des états ? ») :
+    // « Quel état ? » parle en états (11/12/2026 : « pourquoi nous CallIt! c'est 5 alors qu'on a des états ? ») :
     // l'état de l'Analyse (MT, NM/EX, EX/GD…) en pastilles de couleur ; jamais de note
-    // montré seulement après son vote (ou sur son post) : sinon l'avis de CallIt! oriente le vote (11/12, Jérémie)
+    // montré seulement après son vote (ou sur son post) : sinon l'avis de CallIt! oriente le vote (11/12)
     const et = (moi || mien != null) && p.carte && typeof p.carte.etat === 'string' && /^[A-Z]{2}(\/[A-Z]{2})?$/.test(p.carte.etat) ? p.carte.etat : '';
     const pill = et ? `<span class="so-pill so-pill-et" title="${esc(et.split('/').join(' / '))}" aria-label="CallIt! ${esc(et.split('/').join(' / '))}"><span class="so-pe-m">CallIt!</span>${et.split('/').map(k => `<i class="so-cdot" style="background:${COND_COL[k] || '#888'}"></i>`).join('')}</span>`
       : '';
@@ -611,7 +611,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const v = PHOTO_URL(p.vignette);
       corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
     } else if (ph.length) {
-      // Les photos sur la nébuleuse de l'Analyse, aux couleurs de la carte, et qu'on incline au doigt (Jérémie, 06/12/2026 : « le feed manque de caractère »)
+      // Les photos sur la nébuleuse de l'Analyse, aux couleurs de la carte, et qu'on incline au doigt (06/12/2026 : « le feed manque de caractère »)
       corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Avant, arrière, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
@@ -620,13 +620,13 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return `<article class="so-post" data-pid="${p.id}">${tete}${grTag(p)}${moi && p.attente ? ligneAttente(p) : ''}${why}${qDe(p) === 'histoire' ? `<div class="so-q"><b>${tr('Son histoire')}</b></div>` : ''}${corps}${ligneCarte(p)}${blocQuestion(p)}${txt}${suiviGrade(p, detail)}${pied}</article>`;
   }
 
-  // Rang « Œil de grader » d'un compte qui a un pseudo (04/12/2026, demandé par Jérémie : abonnés + rang sur le profil)
+  // Rang « Œil de grader » d'un compte qui a un pseudo (04/12/2026, demandé : abonnés + rang sur le profil)
   const lireRang = uid => fetch((typeof SHARE_API === 'string' ? SHARE_API : '') + '/api/rang?u=' + encodeURIComponent(uid), { cache: 'no-store' })
     .then(r => r.ok ? r.json() : null).then(o => o && Number.isInteger(o.rang) ? o.rang : null).catch(() => null);
   const RANG_OK = r => r != null && typeof RANGS_NOMS !== 'undefined' && RANGS_NOMS[r];
   const rangTxt = r => RANG_OK(r) ? `<span class="so-rang">${typeof badgeRang === 'function' ? badgeRang(r, 28) : ''}<b>${esc(F(RANGS_NOMS[r]))}</b></span>` : '';
   /* ---------- Onglet « Moi » (04/12/2026) ----------
-     Retour de Jérémie : trop de boutons et une page vide. Un seul bloc profil (tout le bloc mène au profil), puis
+     Retour : trop de boutons et une page vide. Un seul bloc profil (tout le bloc mène au profil), puis
      « Pour bien démarrer » (5 petites choses à faire, cochées toutes seules) et « Tes cartes à montrer » (sa collection,
      de la plus chère à la moins chère ; toucher une carte ouvre la publication avec son nom). Toujours quelque chose à faire. */
   let moiInfo = null; // { cle, vote, suivi, salle } lu à l'ouverture de l'onglet
@@ -705,7 +705,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   /* ---------- En-tête de profil sur la nébuleuse (04/12/2026, « fais mieux », d'après la maquette validée du 29/11) ----------
      La nébuleuse prend les couleurs de l'image de profil (sinon ses teintes par défaut). */
-  // Le pseudo reste sur UNE ligne (16/12/2026, Jérémie : « que le nom aille à la ligne c'est très laid ») :
+  // Le pseudo reste sur UNE ligne (16/12/2026 : « que le nom aille à la ligne c'est très laid ») :
   // s'il ne tient pas, il rapetisse (jusqu’à 18 px, puis « Suivre » passe dessous), puis se coupe avec « … » en dernier recours
   function ajusterNoms() {
     document.querySelectorAll('.so-hero:not(.so-gr-hero) .so-hero-nom').forEach(n => {
@@ -767,7 +767,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     }, { threshold: [0, .35, .7] });
     document.querySelectorAll('.so-scene').forEach(sc => scIO.observe(sc));
   }
-  /* Incliner les cartes (06/12/2026, Jérémie : « on peut pas faire bouger les cartes ») : on les fait pencher en glissant le doigt
+  /* Incliner les cartes (06/12/2026 : « on peut pas faire bouger les cartes ») : on les fait pencher en glissant le doigt
      (la page défile toujours de haut en bas), à la souris elles suivent le pointeur ; un reflet passe dessus. Toucher sans glisser
      ouvre les photos en grand, comme avant. */
   const calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -834,7 +834,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const cmp = qDe(p) === 'grader' && (p.mon_vote || moi || (p.grade && p.grade.etat === 'recue')) ? `<div class="so-blk"><div class="so-cmp"><div><span class="small">${tr(p.carte && p.carte.ctr ? 'Centrage seul' : 'Analyse CallIt!')}</span><b>${p.carte && p.carte.note ? esc(noteTxt(p.carte.note)) : '–'}</b> <span class="small">${tr('au mieux')}</span></div><div><span class="small">${tr('Avis de la communauté')}</span><b>${p.note_moy != null ? esc(noteTxt(p.note_moy)) : '–'}</b> <span class="small">${F(p.oui + p.non > 1 ? '{0} votes' : '{0} vote', p.oui + p.non)}</span></div></div>${p.mon_vote ? `<div class="small" style="margin-top:6px">${F('Tu as voté {0}.', (p.mon_vote.oui ? tr('oui') : tr('non')) + (p.mon_vote.note != null ? ', ' + noteTxt(p.mon_vote.note) : ''))} <button class="linkbtn" data-so="voir" data-id="${p.id}">${tr('Changer')}</button></div>` : ''}</div>` : '';
     const suivi = moi && qDe(p) === 'grader' ? (!p.grade ? `<div class="so-blk row"><span class="grow small">${tr('Tu l’envoies faire grader ? Dis-le, les votants verront qui avait raison.')}</span><button class="btn small" data-so="envoyee" data-id="${p.id}">${tr('Envoyée')}</button></div>`
       : p.grade.etat === 'envoyee' ? `<div class="so-blk row"><span class="grow small">${tr('Ta carte est revenue ? Entre la note et le numéro du certificat.')}</span><button class="btn small" data-so="recue" data-id="${p.id}">${tr('Note reçue')}</button></div>` : '') : '';
-    // Tri des commentaires (Jérémie, 05/12/2026) : plus aimés (par défaut) ou plus récents ; retenu sur l'appareil
+    // Tri des commentaires (05/12/2026) : plus aimés (par défaut) ou plus récents ; retenu sur l'appareil
     // Réponses (05/12/2026) : un seul niveau, sous leur commentaire, de la plus ancienne à la plus récente
     const tous = x.coms || [], ids = new Set(tous.map(c => c.id)), haut = tous.filter(c => !c.reponse_a || !ids.has(c.reponse_a));
     const tri = triCom === 'recent' ? [...haut].sort((a, b) => String(b.cree).localeCompare(String(a.cree))) : haut;
@@ -845,7 +845,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const ecrire = p.commentaires_ok ? `<form class="so-ecrire" data-so-form="com" data-id="${p.id}"><div class="so-rep-a" hidden><span class="grow"></span><button type="button" class="linkbtn" data-so="repondre-x">${tr('Annuler')}</button></div><input class="fld" name="t" maxlength="500" placeholder="${tr('Écrire un commentaire…')}" autocomplete="off"><button class="so-prix-go" aria-label="${tr('Envoyer')}">${ICO_ENV}</button></form>` : `<div class="small">${tr('Commentaires fermés par l’auteur.')}</div>`;
     return `<div class="so">${tete}<div class="so-feed">${carteSure(p, true)}${lienOk(p.carte && p.carte.lien) ? `<a class="so-blk row so-lien-an" href="${esc(lienOk(p.carte.lien))}" target="_blank" rel="noopener"><span class="grow"><b>${tr('Voir l’analyse')}</b><span class="small" style="display:block">${tr('Défauts, gros plans et centrage')}</span></span><span class="btn small">${tr('Ouvrir')}</span></a>` : ''}${cmp}${suivi}<div class="so-blk"><div class="so-com-t"><b class="grow">${F(p.nb_com > 1 ? '{0} commentaires' : '{0} commentaire', p.nb_com)}</b>${triB}</div>${coms}${ecrire}</div></div></div>`;
   }
-  /* Mes préférées (05/12/2026, demande de Jérémie « on peut trier nos préférées ? ») : page de classeur 2×2, 3×3 ou 4×3,
+  /* Mes préférées (05/12/2026, « on peut trier nos préférées ? ») : page de classeur 2×2, 3×3 ou 4×3,
      cartes choisies et rangées à la main (« Ranger »), sinon les plus chères. Gardé sur l'appareil : prefs = { ids, fmt }. */
   const PREF_FMT = { '2x2': [2, 4], '3x3': [3, 9], '4x3': [4, 12] };
   const prefCfg = () => { const c = load('prefs', {}) || {}; return { ids: Array.isArray(c.ids) ? c.ids : [], fmt: PREF_FMT[c.fmt] ? c.fmt : '3x3' }; };
@@ -856,7 +856,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const par = new Map(tous.map(x => [x.it.id, x]));
     return cfg.ids.map(id => par.get(id)).filter(Boolean).slice(0, n);
   }
-  // Mes Pokémon préférés sur mon profil (05/12/2026, Jérémie ne les trouvait pas) : le bloc des compteurs, sinon une ligne pour en choisir
+  // Mes Pokémon préférés sur mon profil (05/12/2026 : ils étaient introuvables) : le bloc des compteurs, sinon une ligne pour en choisir
   function blocPokemon() {
     if (typeof PKM === 'undefined' || !PKM) return '';
     const b = window.CallItCompteur ? window.CallItCompteur.bloc() : '';
@@ -910,7 +910,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'ok') { save('prefs', { ids, fmt: cfg.fmt }); dessiner(); } });
     d.showModal();
   }
-  /* Mon profil = l'espace perso (05/12/2026, parcours repensé avec Jérémie) : tout ce qui est à moi au même endroit,
+  /* Mon profil = l'espace perso (05/12/2026, parcours repensé) : tout ce qui est à moi au même endroit,
      ma collection, mes envies, mes analyses, ma salle 3D, puis mes préférés. Marche pour tous les jeux et sans compte. */
   const SVG = (d, w = 18) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const MENU_BTN = `<button class="iconbtn dw-btn" data-act="vymenu" aria-label="${tr('Menu')}">${SVG('<path d="M4 7h16M4 12h16M4 17h16"/>', 22)}</button>`;
@@ -972,7 +972,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     return `<div class="so">${teteMoi()}<div class="so-feed">${invite}${window.CallItDepart ? CallItDepart.bloc({ cls: 'dp-so' }) : ''}${blocMesCartes()}${blocPreferes()}</div></div>${tabs('salles/moi')}`;
   }
 
-  /* ---------- Profil enrichi (13/12/2026, Jérémie : « voir qui on suit, quels Pokémon on aime, quels sets, ce qu'on collectionne ») ----------
+  /* ---------- Profil enrichi (13/12/2026 : « voir qui on suit, quels Pokémon on aime, quels sets, ce qu'on collectionne ») ----------
      Les goûts sont tirés de l'appareil du joueur (collection, préférés, illustrateurs suivis, préférées) et écrits dans sl_profils.gouts
      quand il ouvre son profil, pour que les autres les voient. « Masquer » (goutsCaches) les retire. Rien n'est demandé en plus. */
   const jeuDeCle = k => { const m = /^(mtg|ygo|op|lor|fab|rb|gun|dg|sport):/.exec(k || ''); return m ? m[1] : 'pkm'; };
@@ -1052,7 +1052,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       return BYKEY.has(y.k) ? `<a href="#/carte/${encodeURIComponent(y.k)}">${im}</a>` : `<span class="so-pref-c">${im}</span>`; }).join('')}</div></section>`;
   }
 
-  /* ---------- Messages entre abonnés mutuels (13/12/2026, choix de Jérémie sur la carte du 12/12) ----------
+  /* ---------- Messages entre abonnés mutuels (13/12/2026, choix du 12/12) ----------
      Seulement si les deux se suivent ; pas de numéro, d'adresse ni de lien (même règle que les commentaires, et la base le refuse aussi) ;
      signaler un message, bloquer. Conversation relue toutes les 15 s tant qu'elle est ouverte. */
   const MSG = { liste: null, conv: new Map(), nonLus: 0 };
@@ -1156,7 +1156,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   document.addEventListener('input', e => { const t = e.target; if (!t.matches || !t.matches('[data-so-form="msg"] [name=t]')) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 120) + 'px'; });
 
   /* ---------- Dessin sans tout refaire (13/12/2026) ----------
-     Jérémie : « quand on fait défiler le fil, des images se mettent à clignoter » et « Pour toi et Suivis, au final ça fait
+     « quand on fait défiler le fil, des images se mettent à clignoter » et « Pour toi et Suivis, au final ça fait
      un clignotement inutile ». Avant, chaque nouvelle page du fil (publications, fiches Découvrir, annonces eBay, images de
      profil) refaisait tout l'écran : toutes les images et les nébuleuses étaient recréées, d'où le clignotement.
      Maintenant on compare le nouveau dessin à l'ancien : un bloc identique reste tel quel (image, nébuleuse et inclinaison
@@ -1398,7 +1398,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       i.src = u;
     });
   }
-  // « J'ai cette erreur : envoyer ma photo » (06/12/2026, Jérémie : « demander aux gens qui l'ont de nous l'envoyer ») :
+  // « J'ai cette erreur : envoyer ma photo » (06/12/2026 : « demander aux gens qui l'ont de nous l'envoyer ») :
   // depuis la fiche erreur de Découvrir. La photo part dans le stockage « erreurs » (son dossier) et reste invisible des autres
   // jusqu'à ce que l'équipe la publie dans #/salles/moderation (outils/supabase/erreurs-photos.sql). 10 photos par jour au plus.
   async function photoErreur(ie, jeu) {
@@ -1539,7 +1539,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       bs.forEach((bl, j) => { ph[cibles[j]] = { b: bl, r: places[cibles[j]], u: url(bl) }; urls.push(ph[cibles[j]].u); });
       err(''); dessinePlaces();
     });
-    // Analyse complète offerte à ceux qui publient (Jérémie, 05/12/2026 : « autant offrir des analyses […] ça nous permet de
+    // Analyse complète offerte à ceux qui publient (05/12/2026 : « autant offrir des analyses […] ça nous permet de
     // faire venir des gens ») : la feuille se ferme, l'analyse tourne, puis la publication se rouvre avec la vraie note.
     d.addEventListener('click', e => { if (!e.target.closest('[data-offert]')) return; d.close(); CTR.socialOffert = true; CTR.soumis = null; ctrIaRun({ social: true }); });
     // Choix de la question : « Mon histoire » donne plus de place au texte (1 500 signes)
@@ -1672,7 +1672,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     catch (e) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
   }
 
-  /* ---------- Groupes de fans (13/12/2026, Jérémie : « des petits groupes sur le social, entre fans de Psyduck, de Gengar,
+  /* ---------- Groupes de fans (13/12/2026 : « des petits groupes sur le social, entre fans de Psyduck, de Gengar,
      de Neo Genesis… ») ----------
      Maquette validée : apercus/groupes-fans/. Base : outils/supabase/groupes.sql (sl_groupes, sl_groupe_membres, sl_posts.groupe_id).
      - puce « Groupes » du fil : mes groupes (ronds), groupes à rejoindre choisis d'après mes préférés, puis les publications de mes groupes ;
@@ -1941,7 +1941,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'recharger') { fil.cle = ''; chargerFil(false); return; }
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
-    // Partager un post (06/12/2026, Jérémie : « pouvoir partager les éléments ») : son lien, ouvert dans le Social
+    // Partager un post (06/12/2026 : « pouvoir partager les éléments ») : son lien, ouvert dans le Social
     if (k === 'partager') { const url = 'https://callitcards.com/#/salles/p/' + encodeURIComponent(id);
       try { if (navigator.share) { await navigator.share({ title: 'CallIt!', url }); return; } } catch (er) { return; }
       try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } return; }
@@ -2024,7 +2024,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const moiMenu = () => { if (!me) return null; if (profil === undefined) lireProfil().then(() => { if (window.CallItMenuMaj) CallItMenuMaj(); }); if (!AV.has(me.id)) { const id = me.id; AV.set(id, null);
       client().then(c => c.from('sl_profils').select('av_img,av_x,av_y,av_z').eq('user_id', id).maybeSingle()).then(({ data: r }) => { if (r && AV_OK(r.av_img)) { AV.set(id, { i: r.av_img, x: r.av_x, y: r.av_y, z: r.av_z }); if (window.CallItMenuMaj) CallItMenuMaj(); } }).catch(() => {}); }
     const ps = profil && profil.pseudo; return { pseudo: ps || '', av: av(me.id, ps || '?', 'g') }; };
-  /* ---------- Accueil : la dernière carte « À grader ? » (05/12/2026, Jérémie : « faire voter les gens et les inciter à créer
+  /* ---------- Accueil : la dernière carte « À grader ? » (05/12/2026 : « faire voter les gens et les inciter à créer
      un compte ») : sous les tuiles, une carte à la fois, Oui / Non. Sans compte, le vote ouvre « Rejoins les Graders » et part
      tout seul après la connexion. Rien ne s'affiche s'il n'y a pas de carte à voter. Relu toutes les 5 minutes au plus. ---------- */
   const ACC = { t: 0, l: undefined, charge: false, vu: {} };
@@ -2072,7 +2072,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const h = location.hash;
       // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
       if (parts()[1] === 'moi') { derniere = h; dessiner(); return true; }
-      // Retour depuis la fiche d'une carte (Jérémie, 05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger
+      // Retour depuis la fiche d'une carte (05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger
       const rf = h !== derniere ? retours.get(h) : null; if (rf) retours.delete(h);
       if (h !== derniere && rf && rf.h === h && Date.now() - rf.t < 30 * 60e3 && (fil.posts.length || parts()[1])) { derniere = h; dessiner(); const go = () => scrollTo(0, rf.y); go(); requestAnimationFrame(go); setTimeout(go, 120); return true; }
       if (h !== derniere) { derniere = h; if (me && profil === undefined) lireProfil(); charger(); if (!parts()[1]) rappel(); }

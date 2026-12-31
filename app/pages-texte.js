@@ -1,7 +1,7 @@
 /* CallIt! · Pages « Gratuit » et « Confidentialité ». */
 'use strict';
 
-/* « Pourquoi c'est gratuit ? » (#/gratuit, 13/12/2026, demande de Jérémie) : d'où vient l'argent, en 4 points, menu ☰ > Aide.
+/* « Pourquoi c'est gratuit ? » (#/gratuit, demande du 13/12/2026) : d'où vient l'argent, en 4 points, menu ☰ > Aide.
    Pas de prix du Pro tant qu'il n'est pas en vente ; rien sur des « stats anonymes » tant que rien n'existe. */
 function viewGratuit() {
   const M = '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>';

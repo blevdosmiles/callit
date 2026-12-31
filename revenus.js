@@ -4,7 +4,7 @@
       Les préférés restent sur l'appareil. Ils ne sont jamais vendus.
    2. « Prendre soin de tes cartes » (Protéger, Classer, Embellir) : des accessoires adaptés à SA collection.
    3. La jauge d'assurance : à partir de 1 500 € de collection, « ta collection est couverte à X % ».
-   Règles de Jérémie : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ;
+   Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ;
    chaque lien partenaire est signalé ; tout marche pour tous les jeux.
    Réutilise les fonctions de app/ et leur fournit des morceaux de page par window.CallItRevenus. */
 (function () {
@@ -13,7 +13,7 @@
 
   /* ---------- Liens vers les boutiques ----------
      Amazon : identifiants partenaires par pays dans SHOP_TAG (lien partenaire signalé). Sans identifiant pour le pays, le lien
-     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026, Jérémie) : aucun partenariat Etsy. */
+     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026) : aucun partenariat Etsy. */
   const AMAZON = { FR: 'fr', MC: 'fr', LU: 'fr', BE: 'fr', IT: 'it', DE: 'de', AT: 'de', CH: 'de', ES: 'es', PT: 'es', NL: 'nl',
     GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', PL: 'pl', SE: 'se', US: 'com', CA: 'ca', JP: 'co.jp', AU: 'com.au' };
   // Identifiants Amazon Partenaires, créés le 26/11/2026 (un programme par pays ; la Belgique n'en a pas : amazon.fr)
@@ -149,7 +149,7 @@
     cyclisme: ['Pogačar', 'Vingegaard', 'Evenepoel', 'Alaphilippe', 'Van der Poel']
   };
   const favSports = () => myFavs().filter(f => f.t === 'sport').map(f => f.v);
-  // Bouton d'un nom : la coche a toujours sa place (le bouton ne change pas de largeur) et l'ordre ne bouge pas (12/12, Jérémie)
+  // Bouton d'un nom : la coche a toujours sa place (le bouton ne change pas de largeur) et l'ordre ne bouge pas (12/12)
   const fxOk = () => `<span class="fx-ok" aria-hidden="true">${icon('check', 10)}</span>`;
   const chip = (f, go) => { const on = isFav(f); return `<button class="chip fx${on ? ' on' : ''}" data-rev="fav" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${esc(f.sp)}"` : ''}${go ? ' data-go="1"' : ''} aria-pressed="${on}">${fxOk()}${esc(favLabel(f))}</button>`; };
   function sportChips() {
@@ -194,7 +194,7 @@
   function favCards(fs, n) {
     if (GAME === 'sport') return [];
     const tests = fs.map(favTest), mine = new Set(collection.map(it => it.key));
-    // 17/12/2026, Jérémie : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
+    // 17/12/2026 : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
     // une seule carte par set et par préféré (la plus cotée), les cartes sorties dans ma langue d'abord, puis les autres
     // langues d'ici, l'Asie en dernier ; dans chaque groupe les plus récentes d'abord ; les préférés à tour de rôle ; le choix change chaque jour.
     const moi = S.nameLang || UI, asie = typeof ASIA !== 'undefined' ? ASIA : new Set();
@@ -216,7 +216,7 @@
   const favEbayRows = fs => fs.slice(0, 3).map(f => { const l = favEbay(f);
     return `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b></span><span class="btn small">${esc(tr('Voir'))}</span></a>`; }).join('');
 
-  /* Les vraies annonces (28/12/2026, Jérémie : « on voit pas les annonces ? ») : photo, prix et temps restant des enchères de ses préférés,
+  /* Les vraies annonces (28/12/2026 : « on voit pas les annonces ? ») : photo, prix et temps restant des enchères de ses préférés,
      lues par le serveur (cloudflare/ebay.js). Si eBay ne répond pas ou n'a rien, un lien par préféré, comme avant. */
   const ENCH = new Map(), ENCH_MAX = 8, ENCH_AGE = 10 * 60000;
   // Tous les noms du Pokémon : sur eBay France, une même carte est vendue sous « Psykokwak » ou « Psyduck »
@@ -311,7 +311,7 @@
       <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chip(f, true)).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
-    // Pokémon (28/12/2026, Jérémie) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
+    // Pokémon (28/12/2026) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
     // les enchères, puis le bloc « Dans ton style » (gouts.js)
     const cards = PKM ? [] : favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
     return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
@@ -411,7 +411,7 @@
     <div style="height:20px"></div>${tabs('collection')}`;
   }
   /* ---------- Objets à l'image de la carte (onglet « Objets » de la fiche, 29/11/2026) ----------
-     Demande de Jérémie : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
+     Demande : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
      pour que l'appli ne ressemble pas à un site de vente. Liste tenue à la main (gammes officielles connues :
      classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon.
      Lettres : c = classeur, p = pochettes, t = tapis de jeu, f = figurine. Le nom anglais sert aux recherches. */
@@ -441,7 +441,7 @@
 
   /* ---------- 3. Jauge d'assurance ---------- */
   // À partir de 1 500 € de collection. Proposée une fois en grand, puis sur une ligne ; « Déjà bien assurée » la masque.
-  const INS_ON = false; // 26/11/2026 : Jérémie ne veut pas encore proposer l'assurance. Mettre true pour l'afficher.
+  const INS_ON = false; // 26/11/2026 : l'assurance n'est pas encore proposée. Mettre true pour l'afficher.
   const INS_MIN = 1500;
   let ins = load('assurance', {}); // { cap (dans la devise affichée), cur, done, later }
   const saveIns = () => save('assurance', ins);

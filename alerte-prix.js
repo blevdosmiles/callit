@@ -1,5 +1,5 @@
 'use strict';
-/* Alerte de prix avec la carte en image (26/12/2026, Jérémie : « je montrerai directement les cartes pour donner envie de cliquer »).
+/* Alerte de prix avec la carte en image (26/12/2026 : « je montrerai directement les cartes pour donner envie de cliquer »).
    Une seule par ouverture de l'appli, dans cet ordre :
    1. une carte de Mes envies trouvée sur eBay au prix max choisi ou en dessous ;
    2. une envie au plus 10 % au-dessus, chez un vendeur qui accepte les offres ;

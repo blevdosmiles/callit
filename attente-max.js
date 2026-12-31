@@ -1,5 +1,5 @@
 'use strict';
-/* CallIt! · Jamais de chargement sans fin (13/12/2026, demande de Jérémie).
+/* CallIt! · Jamais de chargement sans fin (demande du 13/12/2026).
    1) Temps maximum pour les appels réseau qui n'en ont pas déjà un : base de données et compte (Supabase) 15 s,
       serveur du site (/api/) 15 s, analyse par l'IA 90 s, fichiers de cartes et de prix 60 s, taux de change 8 s.
       Passé ce temps, l'appel échoue proprement et l'écran montre son message d'erreur habituel.
@@ -26,7 +26,7 @@
   // Filet de sécurité sur les « Chargement… » qui restent
   const vus = new WeakMap();
   const T = t => (window.tr ? tr(t) : t);
-  // Ce qu'on essayait de faire, selon l'écran (Jérémie : « indiquer ce qu'on essaie de faire, pour qu'on comprenne mieux »)
+  // Ce qu'on essayait de faire, selon l'écran (« indiquer ce qu'on essaie de faire, pour qu'on comprenne mieux »)
   function but(dansOuverture) {
     if (dansOuverture) return T('On télécharge les cartes et leurs cotes. Ensuite elles restent sur ton appareil.');
     const h = (location.hash || '#/').slice(2).split(/[/?]/);

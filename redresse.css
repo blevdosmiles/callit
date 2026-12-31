@@ -78,7 +78,7 @@
 .pad.rd-entre > :not(.rd-view) { animation: rd-entre .32s ease both; }
 @keyframes rd-entre { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
-/* 25/12/2026 (Jérémie : « dézoomer un peu pour faire tout rentrer, sans que les gens aient à défiler ») : au téléphone, la photo prend
+/* 25/12/2026 (« dézoomer un peu pour faire tout rentrer, sans que les gens aient à défiler ») : au téléphone, la photo prend
    la hauteur qui reste (--rd-reste = tout sauf la photo, marges du système comprises) */
 .pad.rd-ecran { gap: 16px; }
 .rd-cal.stack { gap: 14px; }
@@ -89,7 +89,7 @@
 /* Ordinateur : jusqu'à Valider sans défiler */
 @media (min-width: 701px) { .rd-cal .rd-view { max-height: max(300px, min(60vh, calc(100svh - 546px))); } }
 
-/* 25/12/2026 : le coin en cours reste éclairé et un peu plus grand, les trois autres loupes s'effacent (« Projecteur », choix de Jérémie) */
+/* 25/12/2026 : le coin en cours reste éclairé et un peu plus grand, les trois autres loupes s'effacent (« Projecteur ») */
 .rd-lp { opacity: .38; transition: opacity .3s ease, transform .3s cubic-bezier(.3, .7, .2, 1); }
 .rd-lp.vif { opacity: 1; }
 .rd-lp.on { transform: scale(1.07); }

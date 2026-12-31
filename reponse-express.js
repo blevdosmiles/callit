@@ -1,5 +1,5 @@
-/* CallIt! · Réponse express pour les groupes Facebook (13/12/2026, idée de Jérémie : « je suis toujours en retard sur les
-   images, d'autres répondent "Centering 50/50" avant nous »). Maquette validée : apercus/partage-centrage-groupes/.
+/* CallIt! · Réponse express pour les groupes Facebook (idée du 13/12/2026 : « je suis toujours en retard sur les
+   images »). Maquette validée : apercus/partage-centrage-groupes/.
    Parcours : capture d'écran du post → « Partager » → CallIt! → la carte est calée et mesurée toute seule → fenêtre
    « Réponse pour le groupe » : la phrase neutre avec le lien court (« Hello ! D'après CallIt! : https://… » + une phrase),
    dans la langue du post, et « Copier la réponse ». Il n'y a plus qu'à la coller sous le post.

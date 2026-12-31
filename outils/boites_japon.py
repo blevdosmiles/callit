@@ -1,4 +1,4 @@
-# CallIt! · Photos des produits scellés japonais (25/12/2026, accord de Jérémie : « Oui, et cherche les autres photos »).
+# CallIt! · Photos des produits scellés japonais (accord du 25/12/2026 : « Oui, et cherche les autres photos »).
 # Même décision et mêmes images que outils/boites_salle.py, avec la partie japonaise du catalogue (tcgcsv.com, catégorie 85). Elle va de
 # Soleil et Lune (2016) à aujourd'hui, plus quelques produits anciens. Rien pour les produits chinois, coréens et thaïs.
 # Un booster ou une display est relié par le nom exact de son extension ; tout le reste par la liste AUTRES, relue à l'œil. Ce script

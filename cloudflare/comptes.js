@@ -1,5 +1,5 @@
 // Analyses gardées dans le compte (29/11/2026, étape 2 de l'avis des visiteurs).
-// Règle de Jérémie : sans compte, une analyse partagée (image, photos, avis) est effacée après 7 jours ;
+// Règle : sans compte, une analyse partagée (image, photos, avis) est effacée après 7 jours ;
 // avec un compte gratuit, ses 50 dernières sont gardées (Pro : sans limite, quand l'abonnement existera) ;
 // tout est effacé quand il supprime son compte (RGPD).
 // Rangement (R2) : analyses/<code>.json porte « garde: true » ; gardees/<code> (contenu : l'id du compte) dit au
@@ -13,7 +13,7 @@ const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publish
 const DOSSIER = 'analyses/', GARDE = 'gardees/', INDEX = 'comptes/', SAUVE = 'sauvegardes/';
 export const SIGNALES = 'signales/'; // signales/<code> : lien signalé, l'équipe ne l'a pas encore regardé (cloudflare/equipe.js)
 export const MAX_GRATUIT = 50;
-// Analyses de Jérémie citées en exemple dans nos messages (31/12/2026) : elles restent dans sa liste, en plus des 50,
+// Analyses de l'équipe citées en exemple dans nos messages (31/12/2026) : elles restent dans sa liste, en plus des 50,
 // pour que leur lien reste ouvert. « Effacer » et la suppression du compte les effacent comme les autres.
 export const EXEMPLES = ['qp473'];
 

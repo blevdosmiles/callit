@@ -10,7 +10,7 @@ const saveSealed = () => { save('sealed', sealedCol); syncSoon(); };
 const mesScelles = () => (PKM ? sealedCol : []);
 const CAT_FR = { 'Pokémon Booster': 'Boosters', 'Pokémon Display': 'Displays', 'Pokémon Elite Trainer Boxes': 'ETB', 'Pokémon Box Set': 'Coffrets', 'Pokémon Tins': 'Tins', 'Pokémon Blisters': 'Blisters', 'Pokémon Theme Decks': 'Decks', 'Pokémon Trainer Kits': 'Kits dresseur', 'Pokémon Lot': 'Lots', 'PCG Set': 'Sets complets' };
 const SEAL_ASIA = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|traditional)\b|^(cs|csv|cbb)\d|^cs[a-z\d.]*c\b|^gem pack\b/i;
-/* Coffrets et boîtes vendus avec une figurine (25/12/2026, Jérémie). Cardmarket les range dans les coffrets, sous un nom anglais qui ne le dit
+/* Coffrets et boîtes vendus avec une figurine (25/12/2026). Cardmarket les range dans les coffrets, sous un nom anglais qui ne le dit
    pas toujours : ces sept-là sont des « Figure Collection » chez l'éditeur (catalogue anglais relu le 25/12/2026). */
 const SEAL_FIG_IDS = new Set([296837, 311201, 311202, 361535, 393967, 393987, 899777]), estFigurine = (id, name) => SEAL_FIG_IDS.has(id) || /\bfigures?\b/i.test(name);
 const MOT_FIG = /^(figur\w*|statuin\w*|statuett\w*)$/; // le mot tapé, dans les cinq langues
@@ -26,7 +26,7 @@ function loadSealed() {
       return { id, name, cat, catFr: CAT_FR[cat] || cat.replace(/^Pokémon /, ''), added, low, trend, asia, fig: !!(low || trend) && estFigurine(id, name), // ni prix ni photo (deux fiches vides de Cardmarket) : pas dans la rubrique
         hay: norm(name + ' ' + (CAT_FR[cat] || '')) };
     });
-    // vente : ce qu'on propose. Jamais un booster à l'unité (Jérémie, 25/12/2026 : on peut le peser avant de le vendre) ; items les garde pour ceux qui en possèdent
+    // vente : ce qu'on propose. Jamais un booster à l'unité (25/12/2026 : on peut le peser avant de le vendre) ; items les garde pour ceux qui en possèdent
     SEALED = { generated: (pp && pp.guide) || j.generated, items, vente: items.filter(x => x.catFr !== 'Boosters'), byId: new Map(items.map(x => [x.id, x])) }; if (pageScelles() ? BOITES : !/^#\/(recherche|live)\b/.test(location.hash)) render(); // avec leurs photos (sinon loadBoites le fera) ; préparés d'avance sur l'écran des cartes ou dans le Live : rien à redessiner
   }).catch(() => { sealedLoading = null; toast('Impossible de charger les produits scellés'); });
   return sealedLoading;
@@ -95,7 +95,7 @@ const SEAL_LOGO_ALT = { ecard1: 'ecard1', xy10: 'xy10', 'sm3.5': 'sm35', 'sm7.5'
 const sealLogo = x => { const st = sealSet(x); if (!st || st.reg !== 'en' || SANS_LOGO.test(st.id)) return ''; const alt = SEAL_LOGO_ALT[st.id];
   return `<img class="seal-logo" src="https://assets.tcgdex.net/en/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.png"${alt ? ` data-alt="https://images.pokemontcg.io/${alt}/logo.png"` : ''} alt="" loading="lazy">`; };
 // Image du produit : logo de l'extension si on le trouve, sinon le dessin du type (aussi si le logo ne charge pas)
-/* Photos des produits scellés (11/12/2026, Jérémie : « mettre des images ») : les vraies photos des boîtes de la salle 3D
+/* Photos des produits scellés (11/12/2026 : « mettre des images ») : les vraies photos des boîtes de la salle 3D
    (salle3d/boites/index.json, ~2 200 produits). Sans photo : le logo de l'extension, sinon le dessin du type. On n'invente aucune image. */
 let BOITES = null, boitesP = null;
 const loadBoites = () => boitesP || (boitesP = fetch(surSite('salle3d/boites/index.json')).then(r => r.ok ? r.json() : null).then(j => { BOITES = j && j.actif && j.p ? j.p : {}; }).catch(() => { BOITES = {}; }).then(() => { if (pageScelles()) render(true); }));
@@ -104,7 +104,7 @@ const boiteFace = v => v[3] === 'b' && v[2] > 0;
 const boiteRatio = v => +v[1] || 1;
 function sealPhoto(x) {
   if (!BOITES) { loadBoites(); return ''; }
-  // Display Gem Pack : pas de photo de la boîte, donc le sachet du même volume et « ×18 », le nombre de sachets dedans (Jérémie, 25/12/2026)
+  // Display Gem Pack : pas de photo de la boîte, donc le sachet du même volume et « ×18 », le nombre de sachets dedans (25/12/2026)
   const gem = BOITES[804854] && /^CBB([1-7])C: .*Booster Box$/.exec(x.name);
   if (gem && !BOITES[x.id]) return `<span class="seal-photo seal-face seal-lot" style="--ra:.515;background-image:url('${surSite('salle3d/boites/900000' + gem[1] + '.webp')}')"><i>×${gem[1] < 3 ? 15 : 18}</i></span>`; // 15 dans les Vol. 1 et 2, 18 depuis le Vol. 3
   const v = BOITES[x.id]; if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
@@ -134,7 +134,7 @@ function sealSpecies() {
   return SEAL_SP;
 }
 // Les scellés qui répondent à ces mots. Un booster vintage cher n'y vient que si on l'a demandé (« booster base set ») : sa fiche montre ceux
-// que des vendeurs bien notés disent pesés (Jérémie, 26/12/2026) ; aucun autre booster à l'unité
+// que des vendeurs bien notés disent pesés (26/12/2026) ; aucun autre booster à l'unité
 const scellesDits = l => { const v = window.CallItOuAcheter && l.length > 1 && l.some(t => /^boosters?$/.test(t)) ? CallItOuAcheter.vintage : null; return (v ? SEALED.items.filter(x => x.catFr !== 'Boosters' || v(x)) : SEALED.vente).filter(x => l.every(t => sealTokOk(x, t))); };
 function sealTokOk(x, t) { if (x.fig && MOT_FIG.test(t)) return true; if (x.hay.includes(t)) return true; if (x.hayLoc === undefined) x.hayLoc = DB ? norm(sealNom(x)) : undefined; if (x.hayLoc && x.hayLoc.includes(t)) return true; const en = PKM && CARDS ? sealSpecies().get(t) : ''; return !!en && x.hay.includes(en); }
 // Tri « par collection » : un bloc par extension, des plus récentes aux plus anciennes (date de sortie de l'extension,
@@ -152,7 +152,7 @@ function mosaTard() {
   const tout = () => { if (mosaVue) return; mosaVue = true; clearTimeout(mosaT); ['pointerdown', 'scroll', 'wheel', 'keydown'].forEach(e => removeEventListener(e, tout, true)); document.querySelectorAll('.seal-mosa.tard').forEach(x => x.classList.remove('tard')); };
   mosaT = setTimeout(tout, 2500); ['pointerdown', 'scroll', 'wheel', 'keydown'].forEach(e => addEventListener(e, tout, { capture: true, passive: true })); return ' tard';
 }
-// Rubrique Figurines (26/12/2026, Jérémie : « un peu petit… ça donne pas spécialement envie ») : de grandes photos au lieu des lignes
+// Rubrique Figurines (26/12/2026 : « un peu petit… ça donne pas spécialement envie ») : de grandes photos au lieu des lignes
 function figTuile(x) {
   const p = sPrice(x), ph = sealPhoto(x), an = !ph && window.CallItOuAcheter ? CallItOuAcheter.vignette(x, undefined, 500) : '';
   return `<a class="fig-t" href="#/scelle/${x.id}"><span class="fig-im"${ph ? '' : ` data-an="${x.id}"${an ? '' : ' aria-busy="true"'}`}>${ph || an || `<span class="seal-ic">${SEAL_ICON(x.catFr, 40)}</span>`}</span><b class="fig-n">${esc(sealNom(x))}</b><span class="fig-p"><b class="num">${p ? eur(p) : '—'}</b>${x.low ? `<span>${esc('dès ' + eur(x.low))}</span>` : ''}</span></a>`;
@@ -214,7 +214,7 @@ function sealedResults(params, type = '') {
   ${res.length > sealedShown ? `<div class="pad" style="margin-top:14px"><button class="btn full" data-act="smore">${voirPlus(res.length - sealedShown, res.length)}</button></div>` : ''}`;
   }
   window.CallItListeScelles = { page: location.hash, ids: () => ordre().map(x => x.id) };
-  // Mosaïque (11/12/2026, idée de Jérémie) : quand on arrive sur les Scellés, toutes les ETB qui ont une vraie photo, de la plus récente à la
+  // Mosaïque (idée du 11/12/2026) : quand on arrive sur les Scellés, toutes les ETB qui ont une vraie photo, de la plus récente à la
   // plus ancienne, sur deux rangées qui défilent. Toucher une boîte ouvre sa fiche. Un type choisi montre ses propres photos (25/12/2026) :
   // la mosaïque disparaissait et la liste montait de 211 px. Trop peu de photos (sets complets, lots) : les ETB restent.
   let mosa = '';
@@ -238,10 +238,10 @@ function sealedResults(params, type = '') {
 const CM_LANG = { en: 1, fr: 2, de: 3, es: 4, it: 5, 'zh-cn': 6, ja: 7, pt: 8, ko: 10, 'zh-tw': 11 };
 const EBAY_WORD = { fr: 'français', de: 'deutsch', it: 'italiano', es: 'español', pt: 'português', en: 'english', ja: 'japanese', ko: 'korean', 'zh-tw': 'chinese', 'zh-cn': 'chinese', th: 'thai', id: 'indonesian' };
 let sealedLang = {}; // la langue touchée sur une fiche ({ id, l }) : le produit suivant s'ouvre dans celle de l'utilisateur
-// Recherche eBay d'un produit scellé (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères ») :
+// Recherche eBay d'un produit scellé (06/12/2026 : « mettre les scellés dans les envies pour avoir les enchères ») :
 // son nom (anglais, comme Cardmarket), cherché dans les jeux de cartes à collectionner, boîtes vides écartées par le serveur
 const sealQ = x => x.name.replace(/\s+/g, ' ').trim().slice(0, 100);
-/* Deux prix côte à côte, et ce que chacun compte (24/12/2026, Jérémie : « pq la cote est differente du premier prix d'achat? », puis « faut que
+/* Deux prix côte à côte, et ce que chacun compte (24/12/2026 : « pq la cote est differente du premier prix d'achat? », puis « faut que
    ce soit plus clair, à partir de ... dans la langue ») : la moins chère dans sa langue, et la cote, la même pour toutes les langues chez
    Cardmarket. Avant, « Langue FR » était écrit à côté de cette cote, comme si elle ne valait que pour la boîte française. */
 function viewSealed(id) {

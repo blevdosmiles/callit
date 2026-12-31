@@ -38,7 +38,7 @@ const r = await page.evaluate(() => {
   const ILL = ['en:30th:004', 'ja:M6a:004'].map(C), imI = { how: 'carte', weak: false, sure: true, best: 34, gap: 18, group: ILL, list: [{ c: ILL[0], d: 34 }, { c: ILL[1], d: 46 }] };
   const ill = t => { neuf(); scan(TAR, 'Tarragon\n' + lu.it); SS.items[0].reg = 'en'; A.onText(t, true, imI); return SS.items.slice(1).map(x => x.key + '/' + x.lang).join(); };
   o.illJa = ill('ト 村 症 イル ミー ゼ 80@ 議'); o.illFlou = ill('イル ニー ゼ 80@ 議'); o.illBruit = ill('ト 村 症 ーー ウッ ルン 間 アッ ノ'); o.illIt = ill('Illumise 80\nDebolezza Ritirata ル ミー ゼ');
-  // HP, PV, KP ou PS à côté des points de vie (idée de Jérémie)
+  // HP, PV, KP ou PS à côté des points de vie
   const G = A.SIGLES, L = t => { neuf(); scan(SHA, t); return etat(); };
   o.kp = L('Shaymin 70\n' + G.KP); o.pv = L('Shaymin 70\n' + G.PV); o.ps = L('Shaymin 70\n' + G.PS);
   neuf(); scan(TAR, 'Tarragon\n' + lu.it); scan(SHA, 'Shaymin 70\n' + G.PS); o.psItalien = etat();

@@ -1,4 +1,4 @@
-/* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12 vues avec Jérémie, fil « Donner envie de cliquer sur l'accueil »).
+/* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12, fil « Donner envie de cliquer sur l'accueil »).
    Plus de barre de recherche ni de tuiles : on vient pour scanner, regarder des cartes ou jouer. Dans l'ordre :
    - téléphone : le scan peu haut, les cartes en hausse en grand, puis les IR et SIR à saisir, le quiz et le bloc du jour ;
    - ordinateur : le scan et « Une enchère en vue ? », les IR et SIR, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
@@ -50,11 +50,11 @@
       <div class="scd-tx"><b>${tr('Scanne ta carte')}</b></div><span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></span></div></a>${coeur}</div>`;
   }
 
-  /* L'animation du scan, 19 s en boucle, copiée sur le vrai Scanner (Jérémie, 26/12 : « c'est pas vraiment ça le scan ») : une petite loupe lit
+  /* L'animation du scan, 19 s en boucle, copiée sur le vrai Scanner (26/12 : « c'est pas vraiment ça le scan ») : une petite loupe lit
      le nom, l'illustration et le numéro, la carte se retourne, une coche la valide, son nom, sa série et sa cote arrivent. Ensuite ses bords
      et son cadre sont mesurés, une loupe suit le tour, une lumière rasante passe sur la surface et le résultat de l'analyse se pose : le
-     centrage est mesuré sur l'image, le reste est celui d'une carte sans défaut (« Exemple » écrit à côté, retiré à sa demande le 27/12). */
-  const D = 18950, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
+     centrage est mesuré sur l'image, le reste est celui d'une carte sans défaut (« Exemple » écrit à côté, retiré le 27/12). */
+  const D = 18950, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (26/12 : « le scan a l'air de commencer trop tôt »)
   let repere = null; // une animation en cours : si l'accueil se redessine, la suivante reprend au même endroit
   const vus = new Map(); // élément suivi → ses animations, en pause hors de l'écran
   const oeil = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
@@ -114,7 +114,7 @@
     tx.innerHTML = `<div class="id"><b>${esc(cw.dataset.nm)}</b><small>${esc(cw.dataset.set)}</small><b class="p">${esc(cw.dataset.px)}</b></div>` + etat.slice(1).map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
     st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     [...tx.firstChild.children].forEach((e, i) => vis(e, 3850 + i * 160, 6200, 'translateY(8px) scale(.9)'));
-    // le résultat : la note CallIt! (29/12/2026, Jérémie : plutôt que « PSA »), puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
+    // le résultat : la note CallIt! (29/12/2026 : plutôt que « PSA »), puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
     if (note) {
       const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
@@ -131,18 +131,18 @@
     vus.set(st, liste); if (oeil) oeil.observe(st);
   }
 
-  /* ---------- 2. Une enchère en vue ? (ordinateur seulement : sur téléphone, « les gens iront pas naturellement », Jérémie, 26/12) ---------- */
+  /* ---------- 2. Une enchère en vue ? (ordinateur seulement : sur téléphone, « les gens iront pas naturellement », 26/12) ---------- */
   function enchere() {
     const c = (PKM && BYKEY.get('en:ecard3:H09')) || (typeof vrCartes === 'function' && vrCartes(3)[1]) || null;
     return `<section class="acp-e" data-acp="enchere">${neb('enchere')}<b class="acp-t">${tr('Une enchère en vue ?')}</b>${c ? `<div class="acp-ec" aria-hidden="true">${carte(c)}</div>` : ''}
       <div class="acp-a"><a class="acp-go" href="#/annonce">${tr('Vérifier')}</a><a class="acp-lv" href="#/live"><i aria-hidden="true"></i>Mode Live</a></div></section>`;
   }
 
-  /* ---------- 3. IR et SIR à saisir : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
+  /* ---------- 3. IR et SIR à saisir : « pousser à la chasse » (26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
   const N_AR = 5, estSar = c => rar(c) === 'Special illustration rare';
   let AR = null, melee = 0; // { sig, ordre: les cartes mélangées, at }
   // Retour sur l'accueil : les cartes déjà à l'écran (accueil gardé, demarrage.js) sont le tirage de cette visite. Un autre tirage les
-  // remplaçait deux secondes plus tard par des places vides, le temps de charger ses images (30/12/2026, Jérémie : « l'affichage un peu long »).
+  // remplaçait deux secondes plus tard par des places vides, le temps de charger ses images (30/12/2026 : « l'affichage un peu long »).
   const arGardees = () => [...document.querySelectorAll('#app .acr[data-acp="ar"] .ar-k')].map(k => { try { return BYKEY.get(decodeURIComponent(k.getAttribute('href').replace('#/carte/', ''))); } catch (e) { return null; } }).filter(Boolean);
   function arLot() {
     if (!PKM) return null;
@@ -151,7 +151,7 @@
       const l = CARDS.filter(c => !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR ? AR.vues : arGardees(); if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
       const a = l.map(c => [h32(melee + '|' + c.key), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
       const encore = (garde || []).filter(c => l.includes(c)); // des données viennent d'arriver : les cartes affichées restent les mêmes
-      // Deux SIR par tirage de cinq (Jérémie, 26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
+      // Deux SIR par tirage de cinq (26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
       const reste = a.filter(c => !encore.includes(c)), sar = reste.filter(estSar), simple = reste.filter(c => !estSar(c)), ordre = encore.slice(0, N_AR);
       while (sar.length >= 2 && simple.length >= 3) ordre.push(simple.pop(), sar.pop(), simple.pop(), simple.pop(), sar.pop());
       AR = { sig, ordre, at: 0, vues: null };
@@ -286,7 +286,7 @@
       <div class="ar-cs">${ART.l.slice(0, 5).map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span></span><span class="ar-lg"><em>${esc(cardName(c))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
       <div class="acp-a"><a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a></div></section>`;
   }
-  /* ---------- 7. Le Pokémon en vogue : ses 10 cartes les plus cotées, celles de sa moyenne (28/12/2026, Jérémie : « on voit rien », « son top 10 ») ---------- */
+  /* ---------- 7. Le Pokémon en vogue : ses 10 cartes les plus cotées, celles de sa moyenne (28/12/2026 : « on voit rien », « son top 10 ») ---------- */
   function vogue(x) {
     return `<section class="acr acr-v"><div class="acp-h2"><b class="acp-t">${tr('Le Pokémon en vogue ce mois-ci')}</b><span class="acp-s"><b>${esc(x.name)}</b><br>${esc(F('Top {0} : cote moyenne', x.n))}<br><span class="acv-px"><b class="num">${eurC(x.avg)}</b> ${pct(x.ch)}</span></span></div>
       <div class="ar-cs">${x.cards.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${cimg(c, { big: true })}</span></span><span class="ar-lg"><em>${esc(setName(c.set))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
@@ -319,7 +319,7 @@
 
   /* ---------- L'ensemble ---------- */
   const ATT_BAS = () => `${PKM ? `<section class="sk acr"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b></div></section>` : ''}<div class="acq-g">${GRIS('acq', 2)}</div>`;
-  // Avant les cartes : ce qui n'en a pas besoin est déjà là, à sa place (30/12/2026, Jérémie : « on commence déjà par le haut ? »)
+  // Avant les cartes : ce qui n'en a pas besoin est déjà là, à sa place (30/12/2026 : « on commence déjà par le haut ? »)
   function haut() {
     if (!CARDS.length) return `<div class="acp">${scan(true)}${GRIS('acp-e')}<div class="acp-h">${top5Forme()}</div>${ATT_BAS()}</div>`;
     return `<div class="acp">${scan()}${enchere()}<div class="acp-h">${top5Place()}</div>${ar()}<div class="acq-g">${quiz()}${jour()}</div></div>`;

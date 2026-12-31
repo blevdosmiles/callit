@@ -39,7 +39,7 @@ const AUTH_TIPS = {
   ],
   graded: ['Carte gradée ?', 'Vérifie le numéro du certificat sur le site de la société (PSA, CGC, BGS) : la note, la carte et la photo doivent correspondre. Regarde aussi le boîtier : étiquette nette, pas de traces d’ouverture.']
 };
-/* Authenticité dans l'Analyse (17/12/2026, demande de Jérémie, maquette v2 validée) : une ligne « Vérifier l'authenticité »
+/* Authenticité dans l'Analyse (demande du 17/12/2026, maquette v2 validée) : une ligne « Vérifier l'authenticité »
    parmi les actions sous « Partager », qui ouvre 3 contrôles courts choisis pour la carte. La pastille « À vérifier » ne vient
    que d'un fait sûr (jamais d'une comparaison de la photo par l'IA, refusée le 27/11) : le dos reconnu par dos.js ne va pas
    avec la carte. Ne change jamais la note. Jamais « fausse ». */

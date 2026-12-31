@@ -1,4 +1,4 @@
-/* CallIt! · Compteur par Pokémon (05/12/2026, idée de Jérémie) : « combien de cartes de mon Pokémon existent, combien j'en ai ».
+/* CallIt! · Compteur par Pokémon (idée du 05/12/2026) : « combien de cartes de mon Pokémon existent, combien j'en ai ».
    - Écran #/compteur/<n° Pokédex> : un mur d'emplacements (une case = une vraie carte de la base, rangées par date de sortie,
      celles que j'ai en couleur, les manquantes en image pâlie (11/12), les caméos en pointillés), le détail par rareté et par époque (repliables), puis toutes les cartes.
    - Bloc « Mes Pokémon préférés » (Ma collection, accueil) : un compteur par Pokémon préféré, en rangée qui défile, repliable.
@@ -182,7 +182,7 @@
     if (avant) glisser(avant);
   });
 
-  /* Changement d'onglet Tout / Cartes / Caméos (11/12, Jérémie : « transitions fluides et modernes ») :
+  /* Changement d'onglet Tout / Cartes / Caméos (11/12 : « transitions fluides et modernes ») :
      les cases qui restent glissent vers leur nouvelle place, les nouvelles apparaissent en fondu, le fond de l'onglet glisse aussi. */
   const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function positions() {
