@@ -119,7 +119,7 @@
     if (V.post) lines.push(F('Envoi soigné (sleeve, toploader, enveloppe à bulles){0}.', port() > 0 ? ' : ' + money(port(), userCur()) : ''));
     if (V.hand) lines.push(V.cities.trim() ? F('Remise en main propre possible : {0}.', V.cities.trim()) : F('Remise en main propre possible.'));
     lines.push(F('Photos de la carte réelle.'));
-    return lines.join('\n');
+    return lines.join('\n').split(' : ').join(DEUXP);
   }
   // Repères de prix : la cote (toutes langues, surtout des cartes NM) et des conseils. Le prix final, c'est le vendeur qui le choisit.
   // Écart selon la langue : règle commune de app.js (ownLangK, plus forte sur les cartes anciennes). Estimation,

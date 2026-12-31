@@ -54,6 +54,7 @@ on:
       - outils/essai_apercu_lien.mjs
       - outils/essai_notifications.mjs
       - cloudflare/ebay.js
+      - encheres.js
       - outils/essai_etats_ebay.mjs
       - outils/essai_notes_psa.mjs
       - cloudflare/listes.js
@@ -173,6 +174,7 @@ jobs:
             outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
+            /encheres.js
             outils/essai_notes_psa.mjs
             outils/essai_liste.mjs
             outils/essai_frais_cartes.mjs

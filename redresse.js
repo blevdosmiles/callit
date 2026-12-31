@@ -295,7 +295,10 @@
       const u = axeL(pick), a = ctr(c), b = ctr(pick); if (Math.abs((a[0] - b[0]) * u[0] + (a[1] - b[1]) * u[1]) >= largeur(pick) * 0.05) return false;
       // Entre les deux : la bordure imprimée d'une carte nue est d'une seule couleur tout autour (jaune, argent, bleu du dos) ;
       // à travers le plastique d'une toploader, on voit la main, la table, des reflets : des couleurs qui changent.
-      return !bandeUnie(img, c.P, pick.P, E); });
+      if (bandeUnie(img, c.P, pick.P, E)) return false;
+      // Bordure vive d'une autre couleur que la table (31/12/2026, Dracaufeu McDonald's posé sur du bois : le bord jaune passait pour une
+      // toploader, parce que le rectangle du dedans s'arrêtait plus haut que le cadre) : le grand rectangle est déjà la carte
+      const part = o => o.P.map(([x, y]) => [x / W, y / H]); return !bordureCouleur(part(pick), part(c), img); });
     if (carteDedans.length) pick = { ...carteDedans.sort((a, b) => b.score - a.score || b.area - a.area)[0], dans: true, hors: pick.P };
     // Chaque côté est poussé vers l'extérieur tant qu'un bord parallèle bien suivi s'y trouve (jusqu'à 9 % de la largeur) :
     // sur fond clair, le bord jaune → illustration ressort mieux que le bord de la carte, juste à côté.
@@ -413,12 +416,17 @@
     r.onerror = loadFail;
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
       // Photo d'un dos posée sur le recto : elle va au verso toute seule (17/12/2026, dos.js) ; « C'est le recto » la remet
-      RD.dosVu = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
+      RD.dosVu = null; RD.doute = null; if (CTR.side === 'recto' && !RD.sansDos && window.CallItDos && CallItDos.estDos(img)) { ctrFace('verso'); RD.dosVu = file; }
       RDT++; RD.sansDos = false; nouveauRecto(); UNDO.m = []; UNDO.c = []; RD.back = false; CTR.img = null; CTR.L = null; const det = detectCorners(img); RD.src = src; RD.img = img; RD.lock = new Set(); RD.sel = 0; RD.q = det.q; RD.auto = det.ok; RD.soucis = []; RD.reperage = null; frameFrom(det.q, det.ok); RD.h0 = FR.h; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; RD.open = true; render(); window.scrollTo(0, 0);
-      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
+      if (CTR.side === 'verso') setTimeout(() => { parDos().catch(() => {}).then(() => setTimeout(douteDos, 60)); }, 30); // dos d'Europe : cadre sur son bord bleu (18/12/2026)
     } catch (e) { loadFail(); } }); img0.src = r.result; };
     r.readAsDataURL(file);
   };
+  // Une autre photo qu'un dos posée au verso (31/12/2026) : dit sur la photo, comme au Scanner (la carte seule, remise droite) ; rien n'est bloqué
+  function douteDos() {
+    const src = RD.src, D = window.CallItDos, ici = () => RD.open && RD.src === src && CTR.side === 'verso'; if (!D || GAME !== 'pkm' || !ici() || D.estDos(RD.img)) return;
+    const im = new Image(); im.onload = () => { if (ici() && !D.estDos(im)) { RD.doute = src; if (RD.main) return; RD.vient = true; render(); RD.vient = false; } }; im.src = warp(RD.img, RD.q, 0, 400);
+  }
   // Centrage : la carte redressée garde jusqu'à 1 600 px de large (900 avant le 28/11/2026). L'Analyse complète lit alors
   // les coins, les bords et la surface dans une photo de téléphone presque deux fois plus fine (l'IA lit jusqu'à 3,75 Mpx).
   const CTR_W = 1600;
@@ -753,8 +761,8 @@
      par le cadre intérieur, pris pour une carte dans une toploader (la bordure des e-Card est très large). À travers le plastique
      d'une toploader on voit le fond ; une bordure imprimée est vive et d'une autre couleur que le fond de la photo : le grand
      rectangle est alors déjà la carte. Mesuré sur 299 images : la règle ne servait que 9 fois, toujours à tort. */
-  function bordureCouleur(ext, int) {
-    const S = pix(RD.img), med = v => v.sort((a, b) => a - b)[v.length >> 1], med3 = L => [0, 1, 2].map(k => med(L.map(p => p[k])));
+  function bordureCouleur(ext, int, im) {
+    const S = pix(im || RD.img), med = v => v.sort((a, b) => a - b)[v.length >> 1], med3 = L => [0, 1, 2].map(k => med(L.map(p => p[k])));
     const at = (q, u, v) => [0, 1].map(k => (q[0][k] * (1 - u) + q[1][k] * u) * (1 - v) + (q[3][k] * (1 - u) + q[2][k] * u) * v), B = [], F = [];
     for (let j = 0; j < 40; j++) { const t = 0.1 + 0.8 * j / 39;
       for (const [u, v] of [[t, 0], [1, t], [t, 1], [0, t]]) { const a = at(ext, u, v), b = at(int, u, v);
@@ -989,6 +997,7 @@
   const aLaMain = () => !!RD.main && peutDefaire('c');
   // Message au-dessus de « Recadrer » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
   function etatPhoto() {
+    if (RD.doute && RD.doute === RD.src && CTR.side === 'verso') return `<div class="rd-msg${RD.vient ? ' vient' : ''}"><span class="rd-state">${T('Dos non reconnu')}</span></div>`;
     if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
     if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('L’arrière est reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est l’avant')}</button></div>`;
     return RD.auto ? '' : `<div class="rd-msg"><span class="rd-state">${T('Carte pas trouvée')}</span></div>`;

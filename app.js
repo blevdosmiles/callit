@@ -1313,14 +1313,15 @@ function prefLang(c) {
   for (const l of [S.nameLang, COUNTRY_LANG[S.country], 'en']) if (l && vis.includes(l)) return l;
   return vis[0] || c.langs[0] || (c.set.reg === 'en' ? 'en' : 'ja');
 }
+// L'étiquette d'une image (photo d'un exemplaire comprise, collection.js) : une langue par son drapeau, sinon son code
+const badgeH = b => { const l = b && LANG[b]; return !b ? '' : l && langFlag(b) ? `<span class="badge fl" role="img" title="${esc(tr(l.name))}" aria-label="${esc(tr(l.name))}">${langFlag(b)}</span>` : `<span class="badge">${esc(l ? l.short : b)}</span>`; };
 function cimg(c, opts = {}) {
   const own = opts.it ? colExtra('photo', opts.it, c, opts) : ''; if (own) return own; // la photo de mon exemplaire, si j'en ai pris une (collection.js)
   const want = PKM ? opts.lang || prefLang(c) : 'x';
   const q = opts.big ? 'high' : 'low';
   const order = imgOrder(c, want, opts.force);
   const first = order[0];
-  const bl = opts.badge && LANG[opts.badge]; // une langue : son drapeau, sinon son code
-  const badge = !opts.badge ? '' : bl && langFlag(opts.badge) ? `<span class="badge fl" role="img" title="${esc(tr(bl.name))}" aria-label="${esc(tr(bl.name))}">${langFlag(opts.badge)}</span>` : `<span class="badge">${esc(bl ? bl.short : opts.badge)}</span>`;
+  const badge = badgeH(opts.badge);
   const label = esc(cardName(c));
   if (!first) return `<div class="cimg noimg">${badge}<div class="ph">${label}<br>image indisponible</div></div>`;
   return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span></div>`;
@@ -1461,11 +1462,13 @@ function cardHay(c) {
     const ts = TIGHT_CH.test(s) ? nameTight(s) : s;
     if (!tk.includes(ts)) { tk.push(ts); t += ' | ' + (ts === s ? q : normN(ts)); }
   }
-  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || []).join(' | ')); haySet.set(st, sq); }
+  let sq = haySet.get(st); if (sq === undefined) { sq = normQ(Object.values(st.name).concat(st.id, codesTapes(st).filter(k => k !== 'mew'), (st.reg === 'ja' && window.CallItSet && CallItSet.ANGLAIS[st.id]) || [], !PKM && /-/.test(st.id) ? nameTight(st.id) : []).join(' | ')); haySet.set(st, sq); } // « OP-05 » se tape aussi « op05 »
   let iq = ''; if (c.i != null) { iq = hayIll[c.i]; if (iq === undefined) iq = hayIll[c.i] = normQ(DB.ills[c.i] || ''); }
   let pq = ''; if (c.dex) { pq = haySp[c.dex]; if (pq === undefined) pq = haySp[c.dex] = normQ(DB.species[c.dex] || ''); }
   // ev : événement ou offre qui a distribué la carte (« Munch: A Retrospective ») : on la retrouve en le tapant
-  return a + normQ(NAME_ALIAS[n.en] || '') + ' | ' + sq + ' | ' + iq + ' | ' + pq + (c.ev ? ' | ' + normQ(c.ev) : '') + t;
+  if (c.ev) iq += ' | ' + normQ(c.ev);
+  a += normQ(NAME_ALIAS[n.en] || '') + ' | '; c.hn = a.length; c.hi = c.hn + sq.length + iq.length + 3; // entre hn et hi : le set, l'illustrateur, l'événement ; tout le reste nomme la carte
+  return a + sq + ' | ' + iq + ' | ' + pq + t;
 }
 function ensureHay(ms) {
   const t0 = ms ? performance.now() : 0;
@@ -1502,10 +1505,43 @@ const memeNumLet = (c, t) => { const [a, b] = sansZeroLet(t).split('/'); return 
 // Nom et numéro écrits comme sur Cardmarket ou dans une annonce (30/12/2026, Jérémie) : « Dracaufeu n°4/102 », « #4 », « (4/102) »,
 // « 4 / 102 », « Dracaufeu, 4/102 » → « Dracaufeu 4/102 »
 const numTape = s => s.replace(/(^|\s)(?:n\s?[°º]|n[or]\.|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').replace(/(\d)\s*\/\s*(?=[a-z]{0,4}\d)/gi, '$1/').replace(/\s*[,;(\[]\s*(?=(?:n\s?[°º]|#)?\s*[a-z]{0,4}\d{1,3}(?:\D|$))/gi, ' ').replace(/(\d)[)\]]/g, '$1').replace(/(^|\s)(?:n\s?[°º]|#)\s*(?=[a-z]{0,4}\d)/gi, '$1').trim();
+/* Le code imprimé des autres jeux (31/12/2026, revue des parcours : « OP01-001 » ou « ALIN-EN042 » ne trouvaient rien) : avec ou sans tiret ni
+   zéros, en deux mots (« op05 119 »), dans une autre langue que celle de la base (« ALIN-FR042 »), ou le numéro seul après un nom (« luffy 001 »). */
+function motifNum(a, b) {
+  const t = (b == null ? a : a + '-' + b).replace(/\/\d+$/, ''), m = /^([a-z0-9]{1,6})-([a-z]{1,3})?0*(\d{1,4})([a-z]?)$/.exec(t) || /^([a-z]{1,4}\d{0,2})([a-z]{1,2})?0*(\d{3})([a-z]?)$/.exec(t);
+  if (/^\d+$/.test(a)) return b == null ? { re: new RegExp('(?:^|[^0-9])0*' + a.replace(/^0+(?=\d)/, '') + '(?=$| )') } : null;
+  if (!/\d/.test(t) || !/^[a-z0-9-]{3,}$/.test(t) || !/[a-z]/.test(t)) return null;
+  return { t, pre: m && m[1], n: m && m[3] + m[4], re: new RegExp('^(?:' + (m ? m[1] + '-?(?:[a-z]{1,2})?' + (m[2] || '').slice(2) + '0*' + m[3] + m[4] + '|' : '') + t.replace(/-/g, '').split('').join('-?') + ')(?![0-9a-z])', 'i') };
+}
+const memeCode = (c, x) => (x.pre && c.numN === x.n && c.set.id.toLowerCase() === x.pre ? 8 : !x.re.test(c.num) ? 0 : !x.pre ? 2 : c.num.toLowerCase() === x.t ? 7 : c.num.toLowerCase().split(' ')[0] === x.t ? 6.5 : 6); // les points : le code exact d'abord, puis ses versions (« p1 »), 0 = pas elle
+/* Les cartes dont le code imprimé est écrit dans un texte, comme le titre d'une annonce : « Roronoa Zoro OP01-001 », « LOB-FR001 », « LEA 161 » (un
+   code en deux mots ne compte qu'avec le nom). La version ordinaire d'abord ; une version spéciale si le texte en parle : « Luffy OP05-119 » donnait
+   la sienne à 3 600 €, et une carte ordinaire passait pour une affaire (31/12/2026). */
+const VERSION_SPE = /\b(parallel[a-z]*|alt|alternat[a-z]*|manga|sp|special[a-z]*|wanted|(full|extended) art)\b/;
+function cartesDuCode(text) {
+  if (PKM || SPORT_ON || !DB) return [];
+  const t = norm(text), mots = t.split(/[^a-z0-9/-]+/).filter(Boolean).slice(0, 60), plat = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', tp = plat(t);
+  const num = m => /^\d{1,4}[a-z]?(\/\d+)?$/.test(m || ''), codes = mots.flatMap(m => { const l = m.split('-'); return (l.length > 2 ? [m, l.slice(-2).join('-'), l.slice(0, 2).join('-')] : [m]).map(x => motifNum(x)); }).filter(x => x && x.pre); // « RAR-BROL-FR094 »
+  const duos = mots.flatMap((m, i) => (/^[a-z0-9]{2,6}$/.test(m) && !num(m) ? [mots[i + 1], mots[i - 1]].filter(num).map(n => motifNum(m, n)) : [])).filter(Boolean);
+  // Magic, Lorcana, Riftbound : un numéro sans lettres (« Elsa 42/204 »), le sigle ou le surnom du set (« CMM », « Beta ») ne comptent qu'avec le nom.
+  // « PSA 9 », « lot de 40 » et « 4x » ne sont pas des numéros
+  const seuls = mots.filter((m, i) => num(m) && !/^(psa|bgs|cgc|sgc|pca|ccc|de|x)$/.test(mots[i - 1] || '') && !/^(x|cartes?|cards?)$/.test(mots[i + 1] || '')).map(m => m.replace(/\/.*/, '').replace(/^0+(?=\d)/, ''));
+  const sets = GAME === 'mtg' ? mots.map(m => ({ alpha: 'lea', beta: 'leb', unlimited: '2ed', revised: '3ed' }[m] || m)).filter(m => m.length > 2) : [];
+  if (!codes.length && !duos.length && !seuls.length && !sets.length) return [];
+  const pts = (c, x) => { const p = Math.round(memeCode(c, x)); // 6,5 → 7 : la version se choisit plus bas
+    return p === 8 || (p && x.re.exec(c.num)[0].length === c.num.split(/[ _]/)[0].length) ? p : 0; }; // « ST-01 » seul : un set, pas une carte
+  const nomme = c => Object.values(c.n).some(n => n && tp.includes(plat(n))), out = [];
+  for (const c of CARDS) { let p = 0; for (const x of codes) p = Math.max(p, pts(c, x)); if (!p && (p = duos.some(x => pts(c, x)) ? 6 : (seuls.includes(c.numN) ? 5 : 0) || (sets.includes(c.set.id) ? 4 : 0)) && !nomme(c)) p = 0; if (p) out.push([c, p]); }
+  const spe = VERSION_SPE.test(t), autre = c => /[ _]/.test(c.num) === spe, prix = c => (price(c) == null ? 1e9 : price(c));
+  const rar = c => { const r = (DB.rars || [])[c.r], v = /[ (]([a-z0-9]+)\)?$/.exec(c.num.toLowerCase()); return r && tp.includes(plat(r)) ? r.length : v && mots.includes(v[1]) ? 1 : 0; }; // « Secret Rare », « p1 »
+  return out.sort(([a, p], [b, q]) => q - p || rar(b) - rar(a) || autre(b) - autre(a) || (price(b) != null) - (price(a) != null) || (!spe ? prix(a) - prix(b) : /\bmanga\b/.test(t) ? prix(b) - prix(a) : 0)).map(x => x[0]);
+}
+// Un mot commence là : avant lui, ni lettre ni chiffre (« Monkey.D.Luffy », « Dracaufeu-ex »)
+const debutMot = (h, i) => { if (!i) return true; const x = h.charCodeAt(i - 1); return !((x >= 97 && x <= 122) || (x >= 48 && x <= 57) || x > 127); };
 function searchCards(params) {
   const raw = numTape((params.get('q') || '').trim().replace(/[\uff01-\uff9f]+/g, s => s.normalize('NFKC'))); // « ４/１０２ », « ﾋﾟｶﾁｭｳ » : lettres et chiffres d'un clavier japonais
   const dem = PKM && window.CallItSet ? CallItSet.mots(norm(raw).split(/\s+/).filter(Boolean)) : null; // « gempack », « 151c chase card » (cartes-set.js)
-  const tokens = dem ? dem.l : norm(raw).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
+  const tokens = dem ? dem.l : (PKM ? norm(raw) : norm(raw).replace(/(\d)_([pr]\d)\b/g, '$1 $2')).split(/\s+/).filter(Boolean), asie = new Map(); // asie : mot tapé en japonais, chinois… → le même nom dans ta langue
   if (PKM && !latin(raw)) {
     const mots = tokens.filter(t => !latin(t)), tout = mots.join('');
     if (mots.length > 1 && nlTape(tout)) tokens.splice(0, tokens.length, tout, ...tokens.filter(latin)); // « ガラル ジグザグマ » : un seul nom
@@ -1520,9 +1556,10 @@ function searchCards(params) {
   if (camSet) tokens.length = 0;
   if (!tokens.length && illSet == null && !dex && set == null && !preset && !camSet) return null;
   ensureHay(); // après : la Recherche vide n'a pas besoin du texte des cartes
-  const colle = tokens.join(''), colleL = tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join('');
+  const serre = v => nameTight(v).replace(/\./g, ''), colle = serre(tokens.join('')), colleL = serre(tokens.map(t => (asie.has(t) ? asie.get(t)[0] : t)).join(''));
+  const codes = PKM ? [] : tokens.map(t => motifNum(t)), duos = PKM ? [] : tokens.map((t, i) => (/^\d{1,4}[a-z]?(\/\d+)?$/.test(tokens[i + 1] || '') && /^[a-z0-9]{1,6}$/.test(t) && !/^\d+$/.test(t) ? motifNum(t, tokens[i + 1]) : null));
   // Un mot qui n'existe dans aucun nom, set ou illustrateur (faute de frappe) : inutile de parcourir les cartes
-  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
+  if (FZ && FZ.n === CARDS.length && FZ.db === DB && tokens.some((t, i) => !rgb[i] && !codes[i] && !duos[i] && /^[a-z0-9'.]+$/.test(t) && !/^0*\d+[a-z]?(\/\d+)?$/.test(t) && !(PKM && NUM_LET.test(t)) && !FZ.blob.includes(t))) return [];
   /* Code du set puis numéro, comme en bas à gauche de la carte (« CRI 040/086 », « me4 40 », « cri fr 40 ») : la carte elle-même
      d'abord. Le code seul (« cri ») : son set d'abord, les plus chères en tête. « mew » reste le Pokémon : « mew 25 » trouve aussi
      la carte 25 de 151 (code MEW), après les Mew. */
@@ -1540,19 +1577,23 @@ function searchCards(params) {
     let ok = true, score = 0;
     for (let i = 0; i < tokens.length; i++) {
       const t = tokens[i];
+      const duo = duos[i] ? memeCode(c, duos[i]) : 0, code = duo || (codes[i] ? memeCode(c, codes[i]) : 0);
+      if (code) { score += code; if (duo) i++; continue; }
       if (rgb[i] && (rgb[i] === 'rgb' || c.numN === rgb[i]) && estRGB(c)) { score += 3; continue; }
       if (t.length === 1 && t >= 'a' && t <= 'z' && c.numN === t) { score += 3; continue; } // numéro d'une seule lettre : « mew r », « zarbi a »
       const m = /^0*(\d+[a-z]?)\/0*(\d+)$/.exec(t); // « 040/086 » : les zéros imprimés
-      if (m) { if (c.numN === m[1] && (!totN(c) || totN(c) === m[2])) { score += totN(c) ? 3 : 2; continue; } ok = false; break; } // « 4/102 » : le bon total avant les promos sans total
+      if (m) { const tt = c.numN === m[1] ? totN(c) : null; // « 4/102 » : le bon total avant les promos sans total ; dans les autres jeux, la base compte aussi les cartes secrètes (9/204 dans un set de 216)
+        if (tt != null && (!tt || tt === m[2] || !PKM)) { score += tt === m[2] ? 3 : tt && +tt >= +m[2] ? 3 - (tt - m[2]) / tt : 2; continue; } ok = false; break; }
       if (/^\d+[a-z]?$/.test(t) && c.numN === t.replace(/^0+(?=\d)/, '')) { score += 2; continue; }
       if (c.imp && NUM_LET.test(t) && memeNumLet(c, t)) { score += 3; continue; } // « H1/H32 », « h01 », « swsh148 »
       let at = c.hay.indexOf(t);
       if (at < 0 && asie.has(t)) for (const v of asie.get(t)) { at = c.hay.indexOf(v); if (at >= 0) break; }
+      if (at < 0 && i && !PKM && c.num.toLowerCase().split(/[ _()]+/).indexOf(t) > 0) { score += 2; continue; } // « OP01-001 p1 », « LOB-005 ur » : la version, écrite après le code
       if (at < 0) { ok = false; break; }
-      if (at === 0 || c.hay[at - 1] === ' ' || c.hay[at - 1] === '|') score += 1;
+      if (debutMot(c.hay, at)) score += at < c.hn || at >= c.hi ? 3 : 1; // dans son nom, avant les cartes d'un set ou d'un illustrateur qui porte ce mot
     }
     if (!ok) continue;
-    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = nameTight(norm(n)); return v === colle || v === colleL; })) score += 5;
+    if (tokens.length && Object.values(c.n || {}).concat(cardName(c)).some(n => { const v = serre(norm(n)); return v === colle || v === colleL; })) score += 5;
     if (c.x) score -= 1; // fiche Cardmarket seule (sans image) : après la carte de la base
     out.push([c, score]);
   }
@@ -2711,7 +2752,7 @@ async function ctrIaRun(o) {
     if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (window.CallItAttente) CallItAttente.fermer(); render(); return; }
     if (q && q.ok === false) {
       CTR.socialOffert = false; if (todo.includes(jobs[0])) put(CTR.img, null); if (window.CallItAttente) CallItAttente.fermer(); render();
-      if (q.raison === 'connexion') { save('retourConnexion', '#/centrage'); acctVoir = true; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; } else toast(CallItCredits.refus(q));
+      if (q.raison === 'connexion') demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/centrage', apres: () => ctrIaRun(o) }); else toast(CallItCredits.refus(q));
       return;
     }
     // Analyse échouée (compte, panne, réseau) : on ne propose pas de la publier, et la proposition reste entière pour le prochain
@@ -2936,7 +2977,7 @@ function ctrPrixGrader(N) {
   /* Prix bruts (15/12/2026, vraies analyses du 14/12 : Gengar 1 874 € sur 2 annonces, Mackogneur 1re édition à 14 €) :
      l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
      cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
-  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+  const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
   const cote0 = price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
   const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
   const parAnn = liste.length >= 3, brut = parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
@@ -2971,7 +3012,7 @@ function ctrPrixGrader(N) {
   else if (gHi > 0) { non = true; verdict = F('ça ne vaut pas le coup, tu gagnerais seulement environ {0} en PSA {1}.', eur(gHi), hi); }
   else { non = true; verdict = F('garde-la ou vends-la sans note, la gradation coûterait plus qu’elle ne rapporte.'); }
   const pourSoi = non ? gradePourSoi(brut) : '';
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')} : ${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -3427,24 +3468,25 @@ async function ctrSauver() {
   const rec = sauveRec(); if (!rec || sauveBusy) return;
   const sid = sauveSid(rec), sig = sauveSig(rec), p = sauvePhotos(rec), c = rec.key && BYKEY.get(rec.key), sc = !c && window.CallItSport ? CallItSport.agInfo(rec.key) : null;
   const psa = rec.ia.recto || rec.ia.verso ? ctrNote().hi : ctrGrades(agFace('recto'), agFace('verso')).psa, l = lienPour();
+  const corps = sauveMini(rec.recto || rec.verso).then(mini => ({ nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, code: l ? l.code : '', mini, rec }));
+  const sansCompte = () => sauveSansCompte(sid, corps, () => { CTR.sauve = { sid, sig, p }; render(); });
+  if (!me && !hadSession()) { sansCompte(); return; }
   sauveBusy = true; render();
   try {
-    const corps = { nom: c ? cardName(c) : sc ? sc.name || '' : '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '', carte: rec.key, psa, code: l ? l.code : '', mini: await sauveMini(rec.recto || rec.verso), rec };
-    if (!me && hadSession()) await supa().catch(() => null);
+    if (!me) await supa().catch(() => null);
     const jeton = await jetonCompte();
     if (!jeton && me) { toast(F('Envoi impossible, réessaie.')); return; }
-    if (!jeton) {
-      await sauveSansCompte(sid, corps); return;
-    }
-    if (!await sauvePut(sid, corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
+    if (!jeton) { await sansCompte(); return; }
+    if (!await sauvePut(sid, await corps, jeton)) { toast(F('Envoi impossible, réessaie.')); return; }
     CTR.sauve = { sid, sig, p }; mesaPerime(); toast(F('Analyse sauvegardée dans « Mes analyses »'));
   } catch (e) { toast(F('Envoi impossible, réessaie.')); } finally { sauveBusy = false; render(); }
 }
-// Sans compte : l'analyse attend sur l'appareil, et l'écran « Créer mon compte » s'ouvre
-async function sauveSansCompte(sid, corps) {
-  await ctrDbPut('_sauve:' + sid, { t: Date.now(), corps }); save('sauveAttente', 1);
-  save('retourConnexion', '#/analyses'); acctMode = 'creer'; acctVoir = true; acctInconnu = '';
-  toast(F('Crée ton compte gratuit : ton analyse y sera sauvegardée.')); location.hash = '#/reglages?compte=creer';
+// Sans compte : la feuille du compte s'ouvre tout de suite, l'analyse attend sur l'appareil et part dès que le compte est ouvert.
+// faite : la suite une fois sauvegardée, sur la même page
+function sauveSansCompte(sid, corps, faite) {
+  const garde = Promise.resolve(corps).then(c => ctrDbPut('_sauve:' + sid, { t: Date.now(), corps: c })).then(() => { save('sauveAttente', 1); return true; }).catch(() => { toast(F('Envoi impossible, réessaie.')); });
+  demandeCompte({ pour: F('Pour garder cette analyse.'), retour: '#/analyses', apres: async () => { if (!await garde) return; await sauveAttente(); if (faite && !load('sauveAttente', 0)) faite(); } });
+  return garde;
 }
 /* Analyse reçue par lien (31/12/2026) : « Sauvegarder cette analyse » sur sa page ouvre #/analyses?garder=<code>. La personne en garde sa
    propre copie, faite avec les photos et la lecture du lien ; celle de l'auteur ne change pas. */
@@ -3813,7 +3855,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
-    if (a === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (a === 'compte') { demandeCompte({ cm: b.dataset.cm, pour: F('Pour suivre les avis sur tes analyses.'), apres: draw }); return; }
     if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
     if (a === 'ajouter') {
@@ -3943,7 +3985,7 @@ function ctrShare() {
     const lg = e.target.closest('[data-shl]'); if (lg) { if (lg.dataset.shl !== lang) { lang = lg.dataset.shl; S.shareLang = lang; saveS(); make(); } return; }
     const b = e.target.closest('[data-sl]'); if (!b) return;
     // « Salles » (social.js) : la publication avec recto, verso et note, et la question « À grader ? »
-    if (b.dataset.sl === 'compte') { save('retourConnexion', location.hash); d.close(); location.hash = '#/reglages?compte=creer'; return; }
+    if (b.dataset.sl === 'compte') { demandeCompte({ pour: F('Pour suivre les avis sur tes analyses.'), apres: () => maj(!link && !blob) }); return; }
     if (b.dataset.sl === 'pub') { S.avisPub = b.checked; saveS(); if (link) link.laisse = true; link = null; make(); return; }
     if (b.dataset.sl === 'orig') { origTouche = true; if (b.checked) origMaj(); else ctrOrigRetirer(link && link.code).then(ok => { if (!ok) { b.checked = true; origRate(); } }); return; }
     if (b.dataset.sl === 'origx') { b.disabled = true; const moi = link && link.code, autres = [...ctrOrigListe().values()].filter(l => l.code !== moi).map(l => l.code); let ok = true;
@@ -4369,6 +4411,7 @@ function agPrix(c) {
    ça vaut la peine »). Prix DEMANDÉS, pas des ventes, c'est écrit. undefined : pas de carte ; null : en cours ; false : indisponible. */
 function agEbay(c) {
   if (!c) return undefined;
+  if (!PKM && versionsDe(c) > 1) return false; // One Piece, Yu-Gi-Oh!… : les annonces PSA mélangent les versions d'un même code
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1 = CTR.first && (c.f & 2) ? '1' : '0', k = 'notes|' + c.key + '|' + m + '|' + v + ed1;
   if (!CTR_PRIX.has(k)) {
     CTR_PRIX.set(k, null);
@@ -4470,7 +4513,7 @@ function viewAGrader() {
   if (!rr && !rv) return `${top}${videRiche({ demo: 'grader', titre: F('Ta carte vaut-elle le grading ?'), points: [F('Note la plus probable'), F('Ce que ça peut te rapporter, frais compris')], actions: [['#/scanner', F('Scanner ma carte'), true]] })}${tabs('')}`; // un seul chemin de mesure (17/12/2026)
   const A = agCalc(), { uneven, rrOk, psa, p, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
-  const q = c ? (PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) : sc ? sc.q : '';
+  const q = c ? (PKM ? (cardName(c, 'en') || cardName(c)) + ' ' + numLabel(c) : ebayNomJeu(c)) : sc ? sc.q : '';
   const soldL = g => ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
@@ -5649,7 +5692,7 @@ function viewSearch(params) {
     const vis = [], hid = [];
     const qn = norm((fx ? fx.q : params.get('q') || '').trim()), named = c => qn && c.langs.length === 1 && (norm(cardName(c)) === qn || norm(c.n.en || '') === qn || norm(NAME_ALIAS[c.n.en] || '') === qn);
     for (const c of res) (isHidden(c) && !named(c) ? hid : vis).push(c);
-    if (!ES && S.sort === 'pert' && IMGS) { const a = vis.filter(hasImg), b = vis.filter(c => !hasImg(c)); vis.length = 0; vis.push(...a, ...b); } // cartes avec image d'abord
+    if (!ES && S.sort === 'pert' && IMGS) { const rg = new Map(vis.map(c => [c, (isHidden(c) ? 2 : 0) + (hasImg(c) ? 0 : 1)])); vis.sort((a, b) => rg.get(a) - rg.get(b)); } // cartes avec image d'abord, celles d'une langue masquée à la fin
     const all = showHidden ? res : vis;
     const page = all.slice(0, shown);
     window.CallItListe = { page: location.hash, cles: () => all.map(c => c.key) }; // d'une carte à la suivante (carte-suivante.js)
@@ -5712,8 +5755,8 @@ function fixNote(q, fx) {
 }
 // Rien du tout, même en corrigeant : jamais un cul-de-sac, on propose d'autres façons de trouver la carte
 function noResult(q) {
-  const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : []; // les noms dans la langue de l'appli (24/12/2026)
-  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
+  const ideas = PKM ? [0, 1, 3, 5].map(i => ideesRecherche()[i]) : [], ex = PKM ? null : BYKEY.get(CARTE_EX[GAME]); // les noms dans la langue de l'appli (24/12/2026) ; le numéro d'exemple, celui du jeu ouvert
+  return `<div class="pad" style="padding-top:14px"><div class="fixnote stack" role="status">${oupsBloc((q || '').trim() ? F('Aucune carte pour « {0} ».', esc(q.trim())) : F('Aucune carte trouvée.'), `<span class="sub">${ex ? F('Essaie le nom, le nom anglais ou le numéro de la carte ({0}).', esc(numLabel(ex))) : F('Essaie le nom, le nom anglais ou le numéro en bas de la carte (65/82).')}</span>`)}
   <div class="row" style="gap:8px;flex-wrap:wrap">${PKM ? `<label class="btn small primary" for="scanfile" role="button">${icon('camera', 16)} ${F('Scanner la carte')}</label>` : ''}<a class="btn small" href="#/recherche">${F('Parcourir les sets')}</a></div>${autresJeuxRow(q)}
   ${ideas.length ? `<div class="chips">${ideas.map(i => `<a class="chip" href="#/recherche?q=${encodeURIComponent(i)}">${esc(i)}</a>`).join('')}</div>` : ''}</div></div>`;
 }
@@ -7674,7 +7717,8 @@ async function supa() {
   let vu = ''; // la personne pour qui l'écran a été dessiné en dernier
   sb.auth.onAuthStateChange((ev, session) => {
     const was = me; me = session ? session.user : null;
-    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); const ret = load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
+    if (me && !was) { syncNow(true); setTimeout(() => avisRattacher().then(sauveAttente).then(lienSuit), 1500); checkStatsAdmin(); savePushToken(); codeOublie(); setTimeout(() => dispatchEvent(new Event('callit:connecte')), 0);
+      const ret = document.querySelector('dialog .cpt-code') ? '' : load('retourConnexion', ''); if (ret) { save('retourConnexion', ''); if (location.hash !== ret) location.hash = ret; } }
     if (!me) { statsAdmin = false; STATS = null; }
     if (ev === 'SIGNED_OUT') me = null;
     // Personne n'est connecté, ou c'est toujours la même personne : rien n'a changé à l'écran (30/12/2026, l'accueil était redessiné deux fois pour rien)
@@ -7759,20 +7803,66 @@ async function syncNow(full) {
   syncing = false; render();
 }
 const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deletedIds', deletedIds); };
-// « Me connecter » (30/11/2026) : le lien ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+// « Me connecter » (30/11/2026) : ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
+// Rend '' quand l'e-mail est parti, sinon la raison (compteErreur) : « attends » = un code vient de partir à cette adresse, « plein » = trop d'e-mails
+// ou panne chez nous, « hors » = pas de réseau, « rate » = adresse refusée
 async function sendMagicLink(email, connecter) {
-  const c = await supa(); if (!c) return;
+  const c = await supa().catch(() => null); if (!c) return 'hors';
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
-  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { acctSent = ''; acctInconnu = email; render(); return; }
-  toast(error ? 'Envoi impossible : vérifie l’adresse' : 'Lien envoyé ! Ouvre ton e-mail sur cet appareil');
-  if (!error) { acctSent = email; acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); render(); }
+  if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
+  if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
+  save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); return '';
+}
+/* Code reçu par e-mail (31/12/2026, Jérémie : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
+   l'a demandé, dans Réglages ou dans la feuille posée sur la page (feuilleCompte, social.js). Le bouton de l'e-mail marche toujours.
+   L'adresse est gardée une heure, comme le code : la page peut être rechargée pendant qu'on lit ses e-mails. */
+const codePour = () => { const a = me ? null : load('codeAttente', null); return a && Date.now() - a.t < 36e5 ? a.e : ''; };
+const codeOublie = () => { codeTape = ''; if (load('codeAttente', null)) save('codeAttente', null); };
+let codeTape = ''; // chiffres déjà tapés : gardés si l'écran est redessiné
+const CODE_LONG = 8; // chiffres du code (Supabase, « Email OTP length ») : tapé ou collé en entier, il part sans toucher le bouton
+document.addEventListener('input', e => {
+  const f = e.target.name === 'code' && e.target.closest('.cpt-code'); if (!f) return;
+  codeTape = e.target.value; if (codeTape.replace(/\D/g, '').length === CODE_LONG && !f.querySelector('.btn.primary').disabled) compteValider(f);
+});
+const codeVise = () => { const x = document.querySelector('dialog[open] .cpt-code input') || document.querySelector('.cpt-code input'); if (x) x.focus(); };
+const codeDit = t => { const x = document.querySelector('dialog[open] .cpt-err') || document.querySelector('.cpt-err'); if (x) x.textContent = t; };
+const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
+function compteCode(em) {
+  return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><div><b class="atouts-t">${F('Regarde tes e-mails')}</b><div class="small">${F('Code envoyé à {0}.', `<b data-noi18n>${esc(em)}</b>`)} ${F('Pense à regarder dans les indésirables.')}</div></div>
+    <div class="row" style="gap:8px"><input class="fld num" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="14" value="${esc(codeTape)}" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
+    <div class="cpt-err small" role="status"></div>
+    <div class="row" style="gap:8px 24px;flex-wrap:wrap"><button type="button" class="linkbtn" data-act="cptrenvoi">${F('Renvoyer un code')}</button><button type="button" class="linkbtn" data-act="cptadresse">${F('Changer d’adresse')}</button></div></form>`;
+}
+async function compteValider(f) {
+  const code = f.code.value.replace(/\D/g, ''), b = f.querySelector('.btn.primary');
+  if (code.length < 6) { codeDit(F('Tape les chiffres reçus par e-mail.')); f.code.focus(); return; }
+  // Dans une feuille : la page dessous reste, on n'ira nulle part une fois connecté
+  const ret = load('retourConnexion', ''), ici = !!f.closest('dialog'); if (ici) save('retourConnexion', '');
+  b.disabled = true; codeDit('');
+  const c = await supa().catch(() => null), r = c ? await c.auth.verifyOtp({ email: f.dataset.em, token: code, type: 'email' }).catch(e => ({ error: e })) : { error: {} };
+  if (!r.error) return; // la suite part de onAuthStateChange : la feuille se ferme, ou Réglages montre le compte
+  if (ici) save('retourConnexion', ret);
+  const n = r.error.status || 0; b.disabled = false; if (f.isConnected) f.code.select();
+  codeDit(F(n === 429 ? 'Trop d’essais. Attends quelques minutes.' : n >= 400 && n < 500 ? 'Ce code ne marche pas. Vérifie-le, ou demande un nouveau code.' : 'Pas de connexion. Réessaie.'));
+}
+/* Demander un compte sans quitter la page (31/12/2026, Jérémie : « c'est génial je valide ») : une feuille par-dessus, puis la suite repart d'elle-même.
+   o : pour = la raison en une ligne, apres = la suite, retour = la page rouverte par le bouton de l'e-mail, cm = « connecter » si c'est ce bouton.
+   La feuille est dans social.js ; pas encore chargée : Réglages, comme avant */
+function demandeCompte(o) {
+  if (window.CallItSocial && CallItSocial.compte) return CallItSocial.compte({ pour: '', ...o });
+  save('retourConnexion', o.retour || location.hash); acctMode = o.cm || 'creer'; acctVoir = true; acctInconnu = ''; location.hash = '#/reglages';
 }
 let acctTesteur = ''; // « ios » ou « android » si la case du test était cochée à l'envoi (pour le dire dans la confirmation)
 let acctOuvert = false; // Réglages : bloc du compte déplié (06/12/2026)
-let acctSent = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
-// Boutons « Créer mon compte » / « Me connecter » partout dans l'appli (data-cm) : Réglages s'ouvre sur le bloc du compte, avec ce choix en vert
-// (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
-document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"]'); if (el) { acctMode = el.dataset.cm; acctVoir = true; acctInconnu = ''; } }, true);
+let acctAdresse = '', acctInconnu = '', acctMode = 'creer', acctVoir = false, lienCompteVu = false; // lienCompteVu : ancien lien partagé vers #/reglages, compte montré une fois
+// Liens « Créer mon compte » / « Me connecter » partout dans l'appli : la même feuille (demandeCompte), avec ce choix en vert ; data-pour = la raison.
+// Sur Réglages, le bloc du compte s'ouvre sur place. (data-cm sert aussi d'identifiant Cardmarket sur #hist : seules les valeurs creer / connecter comptent ici)
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('[data-cm="creer"],[data-cm="connecter"],a[href^="#/reglages?compte="]'); if (!el) return;
+  const cm = el.dataset.cm || el.getAttribute('href').split('=')[1];
+  if (!me && el.matches('a[href^="#/reglages"]') && !location.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
+  acctMode = cm; acctVoir = true; acctInconnu = '';
+}, true);
 // Case « M'inscrire aussi au test de l'appli » sous l'adresse du compte (01/12/2026, Jérémie) : pas dans l'appli téléphone
 // (déjà installée), ni si cette adresse est déjà inscrite pour ce téléphone
 function testerCase() {
@@ -7793,13 +7883,14 @@ function accountPanel() {
   const cx = acctMode === 'connecter';
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
   // Réglages (06/12/2026) : replié en une ligne tant qu'on ne l'a pas demandé, pour voir tout de suite les réglages
-  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !acctSent && !acctInconnu;
+  const plie = location.hash.startsWith('#/reglages') && !acctOuvert && !acctVoir && !codePour() && !acctInconnu;
   if (plie) return `<div class="pad" id="compte"><button class="panel rg-compte" data-act="acctouvrir" aria-expanded="false"><span class="rg-ic" style="--c:#0a7a44" aria-hidden="true">${icon('user', 18)}</span><span class="rg-t"><b>Crée ton compte gratuit</b><span class="small">Ta collection partout, l’Analyse complète, le Social</span></span><span class="btn small primary" aria-hidden="true">Créer</span></button></div>`;
+  const em = codePour();
+  if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}${acctTesteur ? `<div class="note">${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? 'On t’envoie aussi le lien du test iPhone par e-mail.' : 'Tu es aussi sur la liste d’attente de l’appli iPhone.') : 'Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.'}</div>` : ''}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
-    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un lien par e‑mail suffit.</div>
-    ${acctSent ? `<div class="note">Lien envoyé à <b>${esc(acctSent)}</b>. Ouvre l’e-mail et touche le lien : tu reviens ici avec ton compte ouvert. Pense à regarder dans les indésirables.${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? ' <span>On t’envoie aussi le lien du test iPhone par e-mail.</span>' : ' <span>Tu es aussi sur la liste d’attente de l’appli iPhone.</span>') : acctTesteur ? ' <span>Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.</span>' : ''}</div>` : ''}
+    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un code par e‑mail suffit.</div>
     ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}
-    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctSent || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
+    <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctAdresse || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
 
 }
@@ -7834,7 +7925,7 @@ function viewStats() {
   const msg = t => head + `<div class="pad" style="margin-top:8px"><div class="note">${t}</div></div>`;
   if (!acctReady()) return msg('Les comptes ne sont pas encore ouverts.');
   if (!sb) { supa().then(render); return msg('Chargement…'); }
-  if (!me) return head + `<div class="pad" style="margin-top:8px"><div class="note">Connecte-toi avec ton adresse e-mail pour voir les chiffres. Tu reçois un lien : ouvre-le sur cet appareil, tu reviens ici.</div></div>` + accountPanel();
+  if (!me) return head + `<div class="pad" style="margin-top:8px"><div class="note">Connecte-toi avec ton adresse e-mail pour voir les chiffres.</div></div>` + accountPanel();
   if (statsErr === 'refus') return msg('Cette page est réservée.');
   if (statsErr) return msg('Chiffres indisponibles pour le moment. <a href="#" data-act="statsreload">Réessayer</a>');
   if (!STATS) { loadStats(); return msg('Chargement des chiffres…'); }
@@ -8248,7 +8339,26 @@ function priceSection(c) {
    qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas.
    Promo d'événement sans fiche Cardmarket (Pikachu Illustrator…) : pas de résumé des prix, les moins chères sont des
    reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
-const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : '');
+const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : ebayNomJeu(c);
+/* Autres jeux (31/12/2026, revue des parcours) : personne n'écrit sur eBay le repère de version de la base. « Luffy OP05-119 p2 » ne donnait aucune
+   annonce, et « Luffy OP05-119 », la carte à 4 €, montrait ses versions à 80 et 3 600 €. La version ordinaire se cherche sans les mots des versions
+   spéciales (« -manga »), une spéciale avec l'un d'eux (entre parenthèses), une rareté de Yu-Gi-Oh! par son nom. 100 caractères au plus pour eBay. */
+const codeNu = c => String(c.num).split(/[ _]/)[0];
+let CODES_N = null;
+const versionsDe = c => { if (!CODES_N || CODES_N.c !== CARDS) { const n = new Map(); for (const x of CARDS) { const k = codeNu(x); if (/[a-z]/i.test(k)) n.set(k, (n.get(k) || 0) + 1); } CODES_N = { c: CARDS, n }; } return CODES_N.n.get(codeNu(c)) || 1; };
+const MOTS_VERSION = ['alt', 'parallel', 'manga', 'alternate', 'SP', 'parallele', 'anniversary'], ART_FAB = { EA: 'Extended Art', FA: 'Full Art', AA: 'Alternate Art' };
+const speciale = c => (GAME === 'op' || GAME === 'gun') && /[ _]p\d/.test(c.num);
+// Les vendeurs n'écrivent pas toujours la version : une annonce non gradée à plus de 6 fois la cote (ou 25 € de plus), ou à moins du sixième, en montre une autre
+const autreVersion = (c, cote, v) => !PKM && !!c && cote > 0 && v != null && versionsDe(c) > 1 && (v > Math.max(6 * cote, cote + 25) || v < cote / 6); // en euros
+function ebayNomJeu(c) {
+  const nom = c.n.en || cardName(c), v = String(c.num).slice(codeNu(c).length + 1), rar = (DB.rars || [])[c.r] || '', q = nom + ' ' + codeNu(c);
+  if (GAME === 'mtg') return nom + ' ' + c.num + ' ' + c.set.name.en;
+  if (GAME === 'ygo') return v && /rare|common|print|foil/i.test(rar) ? q + ' ' + rar : q;
+  if (GAME === 'fab') return q.replace(/ \((Red|Yellow|Blue)\) /, ' ') + (ART_FAB[v.split(' ')[0]] ? ' ' + ART_FAB[v.split(' ')[0]] : ''); // la couleur est déjà dans le numéro
+  if (GAME !== 'op' && GAME !== 'gun' && GAME !== 'dg') return nom + ' ' + c.num;
+  if (speciale(c)) { const m = MOTS_VERSION.slice(); while (m.length > 1 && (q + ' (' + m.join(', ') + ')').length > 100) m.pop(); return q + ' (' + m.join(', ') + ')'; }
+  return versionsDe(c) > 1 || GAME === 'dg' ? MOTS_VERSION.reduce((t, w) => (t.length + w.length > 97 ? t : t + ' -' + w), q) : q;
+}
 function ebayNomPkm(c, l) {
   const nom = nomVente(c, l), num = c.nn ? '' : numLabel(c);
   if (latin(nom)) return nom + (num ? ' ' + num : '');
@@ -8289,7 +8399,7 @@ function nomsTraduits(c) {
   return o && Object.keys(o).length ? o : null;
 }
 const ebayApiQuery = c => {
-  if (!PKM) return ebayQuery(c);
+  if (!PKM) return speciale(c) ? (c.n.en || cardName(c)) + ' ' + c.num : ebayQuery(c); // version spéciale : aucun prix affiché, on ne sait pas de laquelle parle l'annonce
   let latins = EB_LANGS.map(l => c.n && c.n[l]).filter(Boolean);
   if (!latins.length) {
     const o = nomsTraduits(c); if (o) latins = EB_LANGS.map(l => o[l]).filter(Boolean);
@@ -8320,7 +8430,7 @@ const ebayEnchere = en => { const l = ebayLink(en.url); return `<a class="fc-enc
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
       <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 || (!en.encheres && UI !== 'fr') ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(ebayAvis(en.vendeur)) : ''}</span></span>
       <span class="fc-ench-p"><b>${esc(prixEn(en.prix, en.devise))}</b><span class="fc-ebay-reste" data-fin="${esc(en.fin)}">${esc(ebayReste(en.fin))}</span>${en.direct ? `<span class="small">${esc(F('ou {0} direct', prixEn(en.direct, en.devise)))}</span>` : ''}</span></a>`; };
-const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr('finissent bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
+const ebayEncheres = l => l.length ? `<div class="fc-ench"><div class="between"><b>${esc(tr(l.length > 1 ? 'Enchères' : 'Enchère'))}</b><span class="sub">${esc(tr(l.length > 1 ? 'finissent bientôt' : 'finit bientôt'))}</span></div>${l.map(ebayEnchere).join('')}</div>` : '';
 async function loadEbay() {
   const box = document.getElementById('fc-ebay'); if (!box || !box.dataset.q) return;
   const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, k = box.dataset.q + '|' + m + (SPORT_ON ? '|s' : '') + '|' + ebayLang + '|' + box.dataset.v;
@@ -8334,9 +8444,11 @@ async function loadEbay() {
   // Boutons de langue : celles qu'on trouve dans les annonces de ce site, avec leur nombre (eBay range la langue à part)
   const lg = (d.langues || []).filter(x => LANG[x.code] || x.code === 'zh');
   const nomL = c => tr(LANG[c] ? LANG[c].name : 'Chinois');
-  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : 'ZH') + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
+  const puces = lg.length > 1 || ebayLang ? `<div class="fc-ebay-langs">${[['', tr('Toutes')], ...lg.map(x => [x.code, (LANG[x.code] ? langueH(x.code) : `<i class="lg-pic" aria-hidden="true">${LANG_FLAG['zh-cn'].replace('简', '中')}</i>`) + ' ' + x.n, nomL(x.code)])].map(([c, t, nom]) => `<button class="chip${c === ebayLang ? ' on' : ''}" data-act="ebaylang" data-v="${c}"${nom ? ` title="${esc(nom)}" aria-label="${esc(nom)}"` : ''}>${c ? t : esc(t)}</button>`).join('')}</div>` : '';
   const b = d.brutes || {}, g = d.gradees || {}, cur = d.devise;
-  const ex = d.exemple && ebayLink(d.exemple.url);
+  const c0 = BYKEY.get(box.dataset.key), pasElle = (v, dev) => autreVersion(c0, c0 && price(c0), enEur(v, dev));
+  if (c0 && !PKM) d = { ...d, exemple: d.exemple && !pasElle(d.exemple.prix, cur) ? d.exemple : null, liste: (d.liste || []).filter(x => !pasElle(x.prix, cur)), ailleurs: (d.ailleurs || []).filter(x => !pasElle(x.prix, x.devise)) };
+  const ex = (d.exemple || d.exempleGradee) && ebayLink((d.exemple || d.exempleGradee).url);
   // Moins cher sur un autre eBay d'Europe (comparé en euros, au taux BCE du jour) : la meilleure, si elle bat celle d'ici
   const ici = d.exemple ? enEur(d.exemple.prix, cur) : null;
   const loin = (d.ailleurs || []).map(a => ({ ...a, e: enEur(a.prix, a.devise) })).filter(a => a.e != null && (ici == null || a.e < ici * 0.97)).sort((a, b) => a.e - b.e)[0];
@@ -8349,7 +8461,7 @@ async function loadEbay() {
       <span class="small fc-ebay-lib">${pic || ''}<span>${esc(lib)}</span></span>
       <span class="fc-ebay-ph">${o.image ? `<img src="${esc(o.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}${o.vendeur ? `<span class="fc-ebay-avis">${esc(ebayAvis(o.vendeur))}</span>` : ''}</span>
       <b>${esc(prixEn(o.prix, devise))}</b><span class="small fc-ebay-sous">${esc(sous)}</span></a>`; };
-  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 ? F('en général {0}', prixEn(b.med, cur)) : ''),
+  const tuiles = [tuile(tr('Non gradée'), PIC_NUE, d.exemple, cur, b.n > 1 && !pasElle(b.med, cur) ? F('en général {0}', prixEn(b.med, cur)) : ''),
     tuile(tr('Gradée'), PIC_SLAB, d.exempleGradee, cur, g.n > 1 ? F('en général {0}', prixEn(g.med, cur)) : ''),
     loin ? tuile(tr(EBAY_EU.has(m) ? 'En Europe' : 'Ailleurs'), '', loin, loin.devise, 'eBay.' + loin.site + ' ↗') : ''].filter(Boolean).join('');
   const offre = tuiles ? `<div class="fc-ebay-tuiles">${tuiles}</div>` : '';
@@ -8398,7 +8510,7 @@ function gradeesBloc(d) {
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
   // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
   const riche = notes.some(n => p[n].moy != null);
-  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), cote = cc ? price(cc) : null; // cote en euros
+  const kc = riche && document.getElementById('fc-ebay'), cc = kc && BYKEY.get(kc.dataset.key), melange = !!cc && !PKM && versionsDe(cc) > 1, cote = cc && !melange ? price(cc) : null; // cote en euros ; One Piece… : des notes de toutes les versions, rien à comparer à la cote de celle-ci (« ×187 »)
   const coteD = cote ? (d.devise === 'EUR' ? cote : rate(d.devise) ? cote * rate(d.devise) : null) : null; // dans la devise de l'eBay
   const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
   const pts = riche ? [...(coteD ? [[tr('Cote'), coteD, 0]] : []), ...[8, 9, 10, 'bl'].filter(n => p[n]).map(n => [n === 'bl' ? 'BL' : String(n), moyN(n), 1])] : [];
@@ -8422,8 +8534,8 @@ function gradeesBloc(d) {
   // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande de Jérémie, 12/12/2026) ; on ne les lit pas, on y renvoie
   const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduL = notes.length && qv && qv.q ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(qv.q + ' PSA')}&LH_Sold=1&LH_Complete=1`) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
-  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(riche ? 'Prix moyen demandé' : 'Sur eBay'))}</span>`}</div>
-    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA pour l’instant.'))}</div>`}
+  box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(!riche ? 'Sur eBay' : melange ? 'Toutes versions, prix demandé' : 'Prix moyen demandé'))}</span>`}</div>
+    ${echelle}${notes.length ? `<div class="fc-grad-t">${lignes}</div>` : `<div class="sub">${esc(tr('Aucune annonce PSA 8, 9 ou 10 pour l’instant.'))}</div>`}
     <div class="fc-grad-pied"><span class="small">${esc(tr(riche ? 'Prix moyens demandés, pas des ventes.' : 'Prix actuels, pas des ventes.'))}${riche && cote ? ' ' + esc(tr('×10 = dix fois la cote.')) : ''}${lk.partner ? ' ' + esc(linkTag(lk).replace(/^./, x => x.toUpperCase())) + '.' : ''}</span><span class="fc-grad-liens">${venduL ? `<a class="fc-grad-psa" href="${esc(venduL.url)}" ${rel(venduL)}>${esc(tr('Ventes PSA sur eBay'))} ↗</a>` : ''}<a class="fc-grad-psa" href="https://www.psacard.com/pop" target="_blank" rel="noopener">${esc(tr('Population chez PSA'))} ↗</a></span></div>`;
   box.hidden = false;
 }
@@ -8442,7 +8554,7 @@ function enviesEbay(garde, max = 12) {
   return l;
 }
 function ligneEbay({ x, k }) {
-  const d = EBAY_ANN.get(k), o = d && d.exemple, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
+  const d = EBAY_ANN.get(k), c = BYKEY.get(x.key), o0 = d && d.exemple, o = o0 && !autreVersion(c, c && price(c), enEur(o0.prix, d.devise)) ? o0 : null, pe = o ? enEur(o.prix, d.devise) : null, ok = pe != null && x.max != null && toUser(pe) <= wishMax(x);
   return `<span class="wish-ebay${ok ? ' ok' : ''}" data-id="${esc(x.id)}">${o ? esc(F('eBay dès {0}', prixEn(o.prix, d.devise))) : '&nbsp;'}</span>`;
 }
 let enviesRun = null; // la dernière lecture lancée : un nouvel affichage la reprend, sans demander deux fois la même chose
@@ -9466,7 +9578,8 @@ function viewCard(key, params) {
   const imgForce = params.get('img') || (pick && isVintage(c) ? pick : undefined);
   const ex = excluded();
   const names = c.langs.filter(l => c.n[l] && !(c.inf || []).includes(l)).map(l => `<div class="setrow" style="min-height:40px"><span class="${ex.has(l) ? 'sub' : ''}" style="font-weight:600;font-size:var(--t-m)">${esc(LANG[l].name)}</span><span style="font-size:var(--t-m)" data-noi18n>${esc(c.n[l])}</span></div>`).join(''); // le nom dans chaque langue, jamais traduit (« Bulbizarre » y devenait « Bulbasaur »)
-  const sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x)).slice(-12).reverse() : [];
+  // Les plus récentes, celles de la même région d'abord (31/12/2026 : sur une carte française, les 12 étaient japonaises)
+  const reg = x => +(x.set.reg === c.set.reg), sameIll = c.i != null ? CARDS.filter(x => x.i === c.i && x !== c && !isHidden(x) && hasImg(x)).sort((a, b) => reg(b) - reg(a) || (b.set.date || '').localeCompare(a.set.date || '')).slice(0, 12) : [];
   const VS = { 'prix-': (a, b) => (price(b) || 0) - (price(a) || 0), 'prix+': (a, b) => (price(a) || 1e9) - (price(b) || 1e9), recent: (a, b) => (b.set.date || '').localeCompare(a.set.date || ''), ancien: (a, b) => (a.set.date || '9').localeCompare(b.set.date || '9') };
   const samePoke = c.dex ? CARDS.filter(x => x.dex === c.dex && x !== c && !isHidden(x) && hasImg(x)).sort(VS[verSort]).slice(0, 16) : [];
   const langsSel = visibleLangs(c).length ? visibleLangs(c) : c.langs;
@@ -9589,7 +9702,7 @@ function openCmSheet(key, lang0, opts) {
     const ls = lang ? [lang] : mine;
     const cmUrl = !c.cm ? `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}` : cmProductUrl(c, ls.filter(l => CM_LANG[l]).length === c.langs.filter(l => CM_LANG[l]).length ? [] : ls.filter(l => CM_LANG[l]), cond);
     const ql = lang || ls[0];
-    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : (c.n.en || cardName(c)) + ' ' + c.num + (GAME === 'mtg' ? ' ' + c.set.name.en : ''))}`);
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? cardName(c, ql) + ' ' + numLabel(c) + (lang && EBAY_WORD[lang] ? ' ' + EBAY_WORD[lang] : '') : ebayNomJeu(c))}`);
     const chip = (on, act, v, l) => `<button type="button" class="chip${on ? ' on' : ''}" data-${act}="${v}" aria-pressed="${on}">${l}</button>`;
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(numLabel(c))}</span></div>
     <div class="stack" style="gap:8px"><div class="small" style="font-weight:600">${tr('Langue')}</div><div class="chips wrap">${mine.length > 1 ? chip(!lang, 'l', '', esc(tr('Toutes mes langues'))) : ''}${mine.map(l => chip(lang === l || mine.length === 1, 'l', l, langFlag(l) + esc(tr(LANG[l].name)))).join('')}</div>
@@ -9690,7 +9803,7 @@ function viewSettings() {
   ${pushRow()}
   <div class="rg-cols"><div>${rgSec('Affichage', affichage)}<section class="rg-sec"><div class="rg-ht"><h2 class="rg-h">Mes jeux</h2>${myGamesPlus()}</div><div class="panel rg-panel">${jeux}</div></section></div>
   <div>${rgSec('Langue et pays', pays)}${rgSec('Cartes', cartes)}${rgSec('Mes données', donnees)}</div></div>
-  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : ' ' + esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fdate(RATES.date)))}</div>
+  <div class="pad small rg-pied">${PKM ? `Données des cartes : TCGdex (fiches et images) et guide de prix public Cardmarket du ${fdate(priceDate())}. ${CARDS.length.toLocaleString(LOCALE)} cartes. CallIt! n'est pas affilié à Nintendo, The Pokémon Company ni Cardmarket.` : `${esc(tr(DB.credits || ''))} ${DB.priceSource === 'Cardmarket' ? 'Prix : guide de prix public Cardmarket du ' + fdate(priceDate()) + '.' : ''} ${F('{0} cartes.', CARDS.length.toLocaleString(LOCALE))} CallIt! n'est affilié à aucun éditeur de jeu ni à Cardmarket.`}${cur === 'EUR' ? '' : `<span> ${esc(RATES.approx ? F('1 € = {0} : taux approximatif.', tauxLong(cur)) : F('1 € = {0} : taux de la Banque centrale européenne du {1}.', tauxLong(cur), fmtDate(RATES.date)))}</span>`}</div>
   </div>${tabs('reglages')}`;
 }
 function viewLangs() {
@@ -9859,6 +9972,12 @@ function openCondSheet() {
   window.addEventListener('scroll', () => { const e = b.classList.contains('entiere'); entiere(); if (e !== b.classList.contains('entiere')) placer(); }, { passive: true });
 })();
 /* Capture d'écran réduite avant l'envoi (nous-ecrire.js, scan pas reconnu, avis) */
+// Une photo de l'écran (« data: ») redevient un fichier. La règle de sécurité de la page interdit à fetch de la lire : « Lancer
+// l'analyse » sur une photo reprise d'un lien et « Mesurer le centrage précisément » du Mode Live ne faisaient rien (31/12/2026)
+function photoEnFile(src) {
+  const [, type, donnees] = /^data:([^;,]+);base64,(.+)$/.exec(src);
+  return new File([Uint8Array.from(atob(donnees), x => x.charCodeAt(0))], 'carte.jpg', { type });
+}
 function shrinkShot(file) {
   return new Promise((ok, ko) => {
     const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou une image data:
@@ -10023,14 +10142,14 @@ function viewMesAnalyses() {
     const im = x.sid && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(x.mini || '') ? `url('${x.mini}')` : x.code ? `url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')` : 'none';
     const ouvre = x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
     return `<div class="mesa-it"><${ouvre[0]} class="mesa-img" ${ouvre[1]} aria-label="${F('Ouvrir')}" style="background-image:${im}"></${ouvre[0]}>
-    <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('{0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="mesa-tx"><b>${esc(x.nom || F('Analyse'))}</b><div class="small">${[date(x.cree), x.psa != null ? F('PSA {0} au mieux', x.psa) : '', !me && x.exp ? F('jusqu’au {0}', date(x.exp)) : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
     <div class="mesa-bt"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
   const info = me ? `${mesOeil()}<div class="small">${MESA ? F('{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max) : ''}</div>`
-    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="creer">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-act="mesacompte" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
+    : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-cm="creer" data-pour="Pour garder tes analyses.">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
   const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses sauvegardées ou partagées apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici
@@ -10182,6 +10301,8 @@ document.addEventListener('click', e => {
   else if (a === 'pushon') pushActiver();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
   else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
+  else if (a === 'cptrenvoi') { const em = el.closest('.cpt-code').dataset.em; el.disabled = true; codeDit(''); sendMagicLink(em, acctMode === 'connecter').then(r => { el.disabled = false; codeDit(r ? compteErreur(r, em) : F('Nouveau code envoyé.')); }); }
+  else if (a === 'cptadresse') { acctAdresse = el.closest('.cpt-code').dataset.em; codeOublie(); acctOuvert = true; render(); const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); } // Réglages ; dans une feuille : feuilleCompte (social.js)
   else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
   else if (a === 'back') { if (navDepth > 0) { goingBack = true; history.back(); } else { versArriere = true; location.hash = el.dataset.to || '#/'; } }
   else if (a === 'more') { shown += 60; render(); }
@@ -10208,7 +10329,6 @@ document.addEventListener('click', e => {
   else if (a === 'ctravis') ctrAvis();
   else if (a === 'ctrauth') ctrAuth();
   else if (a === 'ctravisv') ctrAvisVisiteurs();
-  else if (a === 'mesacompte') save('retourConnexion', '#/analyses');
   else if (a === 'mesclass') mesClassement();
   else if (a === 'mesrangs') mesRangs(MESP ? MESP.rang : -1);
   else if (a === 'mesav') {
@@ -10247,8 +10367,9 @@ document.addEventListener('click', e => {
   else if (a === 'ctria') ctrIaRun();
   else if (a === 'ctrscanana') { if (window.CallItScanner && CallItScanner.lancer) CallItScanner.lancer(); }
   else if (a === 'ctrcompte') {
-    const connexion = () => { save('retourConnexion', CTR.mode === 'analyser' ? '#/analyse' : '#/centrage'); if (!el.dataset.cm) acctMode = 'creer'; acctVoir = true; acctInconnu = ''; toast(F('Connecte-toi pour l’analyse complète : le compte est gratuit.')); location.hash = '#/reglages'; };
-    if (membre() && window.CallItCredits) { el.disabled = true; CallItCredits.debloque(() => { if (window.CallItScanner) CallItScanner.lancer(); }).then(ok => { el.disabled = false; if (!ok) connexion(); }); }
+    const lance = () => CallItCredits.debloque(() => { if (window.CallItScanner) CallItScanner.lancer(); }); // « Lancer l'analyse » : elle part une fois le compte ouvert ; « Créer mon compte » : seulement le compte
+    const connexion = () => demandeCompte({ cm: el.dataset.cm, pour: F('Pour lancer l’analyse complète.'), retour: CTR.mode === 'analyser' ? '#/analyse' : '#/centrage', apres: el.dataset.cm ? null : lance });
+    if (membre() && window.CallItCredits) { el.disabled = true; lance().then(ok => { el.disabled = false; if (!ok) connexion(); }); }
     else connexion();
   }
   else if (a === 'ctrask') ctrAskSend(el.dataset.q);
@@ -10377,8 +10498,9 @@ document.addEventListener('submit', e => {
     else { const d = myDecks.find(x => x.id === f.dataset.id); if (d) { d.name = name; d.list = list; d.updated = new Date().toISOString().slice(0, 10); saveDecks(); } deckEditId = ''; render(); }
     const bad = list.filter(x => !x[4]).length; toast(bad ? F(bad > 1 ? '{0} lignes non reconnues : vérifie le nom' : '{0} ligne non reconnue : vérifie le nom', bad) : F('Deck enregistré')); return;
   }
+  if (fm === 'cptcode') { e.preventDefault(); compteValider(e.target); return; }
   if (e.target.dataset.act === 'testeur') { e.preventDefault(); sendTester(e.target); return; }
-  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x); } return; }
+  if (e.target.dataset.act === 'magic') { e.preventDefault(); const v = e.target.email.value.trim(), x = e.submitter ? e.submitter.value === 'connecter' : acctMode === 'connecter'; if (x !== (acctMode === 'connecter')) acctMode = x ? 'connecter' : 'creer'; if (v) { acctTesteur = ''; if (e.target.testeur && e.target.testeur.checked) { acctTesteur = testerOsAppareil(); inscrireTesteur(v.toLowerCase(), acctTesteur); } sendMagicLink(v, x).then(r => { if (r && r !== 'inconnu') { toast(compteErreur(r, v)); return; } render(); if (!r) codeVise(); }); } return; }
   if (e.target.dataset.act !== 'search') return; e.preventDefault(); const i = e.target.querySelector('input'); i.blur();
 });
 

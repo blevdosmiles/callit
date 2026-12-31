@@ -47,6 +47,8 @@
   function bouger(el, avant, neufs) {
     const apres = mesures(el), d = new Map();
     for (const [n, r] of apres) { const v = avant.get(n); d.set(n, v ? { x: v.left - r.left, y: v.top - r.top } : null); }
+    // Ordinateur : la photo se place dans le grand cadre de gauche, pas dans .av-ctr (encheres.css) ; faire glisser .av-ctr la posait une demi-seconde sur le texte (31/12/2026)
+    const ctr = el.querySelector('.av-ctr'); if (ctr && getComputedStyle(ctr).position === 'static') d.set(ctr, null);
     for (const [n, m] of d) {
       if (n.classList.contains('av-ctr-img')) continue;
       let p = n.parentElement, pm = null; while (p && p !== el && !(pm = d.get(p))) p = p.parentElement; // le parent glisse déjà : on ne compte que l'écart en plus

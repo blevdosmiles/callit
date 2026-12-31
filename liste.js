@@ -421,7 +421,7 @@
   const budgetTxt = () => (budget() === Infinity ? F('Sans limite') : prixEn(budget(), userCur()));
 
   function vue() {
-    if (P.etat === 'perdue') return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
+    if (P.etat === 'perdue' || !P.code) return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
     if (P.etat === 'panne') return `<div class="lk-haut">${logo(22)}</div><div class="loading"><div class="sub">${esc(F('La liste ne se charge pas. Vérifie ta connexion.'))}</div><button class="btn" data-act="reload">${esc(F('Recharger'))}</button></div>`;
     if (!P.d) return `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div><div class="sub">${esc(F('Chargement de la liste…'))}</div></div>`;
     const n = ENVIES().length + OBJETS().length;

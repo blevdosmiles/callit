@@ -366,7 +366,7 @@
       const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
       const big = e.kind === "ordre" ? `<span class="lv-range">${eurR(e.lo)} – ${eurR(e.hi)}</span>` : eurC(e.mid);
       const al = alertOf(c);
-      const ebayL = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent((PKM ? nomVente(c, st.lang) + (st.lang === 'ja' && !c.n.ja ? ' japanese' : '') + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_Sold=1&LH_Complete=1`);
+      const ebayL = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent((PKM ? nomVente(c, st.lang) + (st.lang === 'ja' && !c.n.ja ? ' japanese' : '') + ' ' + numLabel(c) : ebayNomJeu(c)) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_Sold=1&LH_Complete=1`);
       const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
       return `<div class="lv-block">
         <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
@@ -644,6 +644,14 @@
      h.promo = mot PROMO ou étoile noire vus, h.edition1 = tampon « Edition 1 ». La recherche commence alors par ces cartes-là. */
   const setSkel = s => norm(s).replace(/^(pokemon|pokémon|ex) /, '').replace(/\b(set|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   const isPromoSet = c => /promo/i.test(c.set.name.en || '');
+  /* Nom du set écrit dans le texte, dans l'une de ses langues : sa longueur, 0 s'il n'y est pas. 31/12/2026, revue des parcours : seul le nom anglais
+     comptait, « Dracaufeu Set de Base » donnait celui de Skyridge à 4 271 €. Le nom le plus long l'emporte (« Set de Base 2 »). */
+  const SETS_DITS = { base1: ['Basis Set'], base4: ['Set de Base 2', 'Set Base 2', 'Basis Set 2', 'Grundset 2'] }, NOMS_SETS = new Map();
+  const enMots = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  function setDit(s, mots) {
+    let l = NOMS_SETS.get(s); if (!l) NOMS_SETS.set(s, l = [...new Set(Object.values(s.name || {}).concat(PKM && SETS_DITS[s.id] || []).map(enMots))].filter(n => n.length >= 6));
+    return l.reduce((m, n) => (n.length > m && mots.includes(n) ? n.length : m), 0);
+  }
   function liveMatch(text, h) {
     h = h || {};
     const m = matchScan(text), t = norm(text), up = ' ' + text.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
@@ -675,6 +683,7 @@
     const toks = new Set(text.split('\n').map(x => x.trim().toLowerCase().replace(/^(?:no\.?|n°|#)\s*/, '').replace(/^0+(?=\w)/, '')).filter(x => x && x.length <= 6 && /^[a-z0-9-]+$/.test(x) && !/^\d+$/.test(x)));
     const tokHit = c => toks.size > 0 && (toks.has(String(c.num).toLowerCase().replace(/^0+(?=\w)/, '')) || !!(c.imp && toks.has(c.numN)));
     const ed1 = !!h.edition1 || /\b(1st|first) edition\b|\bedition 1\b/.test(t);
+    const mots = enMots(text), dieses = [...t.matchAll(/(?:#|n°)\s?0*(\d{1,3})(?![\d/])/g)].map(x => x[1]); // « #4 », comme sur les étiquettes PSA
     const codeIn = id => id && id.length >= 3 && /\d/.test(id) && up.includes(' ' + id.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ');
     const scored = [...cand.values()].map(c => {
       let sc = 0;
@@ -683,8 +692,9 @@
       if (promos.length && promoHit(c)) sc += 6;
       if (tokHit(c)) sc += 4;
       // Nom du set lu (ou donné par l'IA, ex. « Gym Challenge ») ; les fiches Cardmarket seules (sans image) passent après
-      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : '';
-      if (setIs(c)) sc += 5; else if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      const dit = c.set ? setDit(c.set, mots) : 0;
+      if (dieses.includes(c.numN)) sc += 2;
+      if (setIs(c)) sc += 5; else if (dit) sc += 3 + dit / 100;
       // Promo vue sans numéro lisible : les cartes promo d'abord
       else if (promoSeen && !lone.length && isPromoSet(c)) sc += 2;
       // Tampon 1re édition vu : seuls les sets qui ont eu une 1re édition (Wizards) gardent la tête
@@ -696,8 +706,8 @@
       return [c, sc + nm];
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
-    const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, text, promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    const top = scored.length ? scored[0][1] : 0, code = cartesDuCode(text); // code imprimé des autres jeux (« OP05-119 ») : ses cartes d'abord (app.js)
+    return { nums: m.nums, text, code, dits: scored.filter(x => setDit(x[0].set, mots)).map(x => x[0].key), promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: [...new Set([...code, ...scored.filter(x => x[1] >= top - 2).map(x => x[0])])].slice(0, 30) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
@@ -785,7 +795,7 @@
       }
       st.scan = { status: 'fini', preview, via };
       st.q = ''; const qi = root && root.querySelector('#lvq'); if (qi) qi.value = '';
-      if (numHit(m) || m.results.length === 1 || m.dessin) {
+      if (numHit(m) || m.results.length === 1 || m.dessin || (m.code && m.code.length === 1 && m.code[0] === m.results[0])) {
         // Numéro lu : la plus probable s'affiche tout de suite ; les autres restent à un clic (« Pas celle-ci ? »)
         pick(m.results[0].key); st.alts = withSameName(m.results[0].key, m.results.slice(1, 6).map(c => c.key), 8); draw();
       } else {
@@ -799,7 +809,7 @@
         const root0 = bare(name).replace(/\s+(ex|gx|v|vmax|vstar|lv\.? ?x|prime|break)$/, '');
         const named = k => CARDS.filter(c => bare(cardName(c)) === k || bare(c.n.en || '') === k);
         if (via === 'ia' && root0 !== bare(name)) named(root0).forEach(c => same.push(c));
-        const pool = (same.length ? named(bare(name)).concat(same) : m.results);
+        const pool = m.code && m.code.length ? m.code : same.length ? named(bare(name)).concat(same) : m.results;
         const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && ([c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set) || (h.skel && setSkel(c.set.name.en || '') === h.skel)));
         // L'IA a donné l'époque (style du cadre) ou vu le δ : les versions de cette époque d'abord, sinon les plus chères d'abord
         const yr = c => +year(c.set) || 0, dl = c => /δ/.test(cardName(c)) || /δ/.test(c.n.en || '');
@@ -2593,7 +2603,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'fmore') { st.flim = (st.flim || 8) + 20; draw(); }
       else if (a === 'fpromo') { st.fpromo = !st.fpromo; st.fset = null; st.fyear = null; st.flim = 0; draw(); }
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
-      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') fetch(u).then(r => r.blob()).then(b => baseShare(b)); else location.hash = '#/centrage'; }
+      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
       // Offres d'une carte du lot (30/11/2026, demande de Jérémie) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
       else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
@@ -2694,7 +2704,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Pour la bulle Android (bulle.js) : recherche et cote, sans dupliquer le calcul ---------- */
   window.CallItLiveAPI = {
-    find, liveMatch, alertOf, basePrice,
+    find, liveMatch, setDit, alertOf, basePrice,
     /* « Lire le live » de la bulle (bulle.js, 10/12/2026) : la même lecture que « Scanner » (carte repérée et redressée,
        dessin, puis nom et numéro lus si le dessin ne suffit pas), sans rien afficher. src : image ou canvas de l'écran.
        o.dessin : résultat de CallItEmpreinte.match déjà calculé sur cette image (évite de le refaire).

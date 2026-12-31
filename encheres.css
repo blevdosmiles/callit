@@ -8,6 +8,8 @@
 .en-src span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .en-chk-name { font-family: var(--serif); font-weight: 700; font-size: var(--t-l); line-height: 1.15; }
 .en-warn { color: var(--loss); }
+/* Carte pas sûre : pourquoi, puis « C'est elle » et les autres cartes possibles sur une ligne (31/12/2026) */
+.av-doute { display: flex; flex-direction: column; gap: 8px; } .av-doute .en-pick { flex-direction: row; align-items: center; gap: 8px; } .av-elle { flex: none; border-color: var(--gain); color: var(--gain); } .av-doute select { flex: 0 1 260px; min-width: 0; }
 .en-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .en-pills select { font: inherit; font-size: var(--t-s); font-weight: 600; padding: 5px 26px 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft2, #f7f7f5); color: var(--ink); appearance: none; -webkit-appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 12px center, right 8px center; background-size: 4px 4px; background-repeat: no-repeat; }
@@ -19,7 +21,7 @@
 .av-hero { display: flex; flex-direction: column; gap: 14px; padding: 14px; }
 .av-bas { display: flex; flex-direction: column; gap: 14px; }
 .av-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-.av-name { color: inherit; text-decoration: none; display: block; }
+.av-name { color: inherit; text-decoration: none; display: block; overflow-wrap: anywhere; }
 .av-head .en-pills { flex-wrap: nowrap; }
 .av-ctr { display: flex; gap: 14px; align-items: stretch; }
 .av-ctr-img { position: relative; flex: 0 0 150px; width: 150px; aspect-ratio: 63 / 88; border-radius: var(--r-s); overflow: hidden; background: var(--soft); align-self: flex-start; }
@@ -60,6 +62,7 @@
 .av-faces { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; align-self: flex-start; }
 .av-face { font: inherit; font-size: var(--t-s); font-weight: 600; border: 0; background: transparent; color: var(--muted2); padding: 5px 12px; border-radius: 999px; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 :root[lang^="de"] .av-face { padding-inline: 9px; } /* Vorderseite, Rückseite */
+@media (max-width: 379px) { :root[lang^="de"] .av-face { padding-inline: 4px; } :root[lang^="de"] .av-ctr-img:not(.av-avant) { flex-basis: 128px; width: 128px; } } /* sinon la page dépassait de l'écran */
 .av-face.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 .av-dot { width: 7px; height: 7px; border-radius: 50%; background: #d97706; }
 .av-rat { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
@@ -188,7 +191,7 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .av-px { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
 .av-px-h { display: flex; flex-direction: column; gap: 2px; }
 .av-px-phr .av-live { font-weight: 500; color: inherit; font-size: inherit; }
-.av-verd { font-size: 18px; font-weight: 650; line-height: 1.25; color: var(--ink); }
+.av-verd { font-size: 18px; font-weight: 650; line-height: 1.25; color: var(--ink); text-wrap: balance; }
 .av-verd.loss { color: var(--loss); } .av-verd.gain { color: var(--gain); } .av-verd.mid { color: #b45309; }
 :root[data-theme="dark"] .av-verd.mid { color: #f59e0b; }
 .av-px-phr { color: var(--text2); }
@@ -283,3 +286,6 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .ae-mb.w b { background: var(--m); }
 .ae-mb.g b { left: 2px; top: 50%; transform: translateY(-50%); } .ae-mb.d b { right: 2px; top: 50%; transform: translateY(-50%); }
 .ae-mb.h b { top: 2px; left: 50%; transform: translateX(-50%); } .ae-mb.b b { bottom: 2px; left: 50%; transform: translateX(-50%); }
+/* Carte gradée (31/12/2026) : sa note à la place de l'état */
+.en-note { font-size: var(--t-s); font-weight: 600; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--soft2, #f7f7f5); white-space: nowrap; }
+.av-px .ctr-prix3 { margin-top: 4px; } .av-px .ctr-prix3 .av-pin-p { padding: 0; font-size: inherit; }
