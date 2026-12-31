@@ -319,7 +319,7 @@
     if (g <= 7) return ligne('Plutôt non', 'loss', F('PSA {0} au mieux.', g));
     const p = parseNum(chk.price), r = rate(userCur()) || 1, gv = n && n.med != null && n.n >= 3 ? enEur(+n.med, m.devise) : null, fr = gv != null ? gradeTier(GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv) : null;
     if (!p || gv == null || fr == null) return ligne('À voir', 'mid', chk.m === 'wait' ? '' : F('Pas assez d’annonces PSA {0} pour comparer.', g));
-    const cout = p / r + fr, oui = gv > cout, e = v => prixEn(v * r);
+    const cout = p / r + fr, oui = gradeVaut(gv - cout, cout), e = v => prixEn(v * r);
     return ligne(oui ? 'Oui, ça peut valoir le coup' : 'Plutôt non', oui ? 'ok' : 'loss', F('PSA {0} demandée {1} sur eBay. Achat et gradation : {2}, hors envoi.', g, e(gv), e(cout)));
   }
   // La règle des prix : la photo de l'annonce posée là où tombe son prix, à côté du maximum conseillé, de la cote et des prix demandés sur eBay
