@@ -1,5 +1,6 @@
 -- CallIt! · Garde-fous de la base, suite (31/12/2026, revue de sécurité).
--- À coller dans Supabase → SQL Editor → Run, APRÈS tous les autres fichiers de ce dossier. On peut le relancer sans risque.
+-- À coller dans Supabase → SQL Editor → Run, APRÈS tous les autres fichiers de ce dossier, sauf garde-fous-3.sql, qui vient
+-- ensuite. On peut le relancer sans risque.
 -- À relancer aussi si un fichier plus ancien est relancé : plusieurs fonctions ci-dessous reprennent les siennes.
 --
 -- Ce que fait ce fichier :
@@ -126,6 +127,7 @@ revoke delete on public.lives from authenticated;
 drop policy if exists "retirer mon live" on public.lives;
 
 -- Masqué au 3e signalement fiable, comme les publications (sl_signaleur_fiable, garde-fous.sql). Reprend la fonction de lives.sql.
+-- (version en service : garde-fous-3.sql)
 create or replace function public.lives_signale() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -252,6 +254,7 @@ grant insert (jeu, erreur, chemin) on public.erreurs_photos to authenticated;
 grant insert (user_id), update (user_id) on public.sl_boutiques to authenticated;
 grant update (user_id, live_id) on public.lives_rappels to authenticated;
 -- Annoncer un live : la règle appelait lives_peut, fermée aux membres, et refusait tout le monde. lives_droit donne la même réponse.
+-- (version en service : garde-fous-3.sql)
 drop policy if exists "annoncer mon live" on public.lives;
 create policy "annoncer mon live" on public.lives for insert to authenticated
   with check ((select auth.uid()) = user_id and public.lives_droit());

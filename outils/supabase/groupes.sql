@@ -170,6 +170,7 @@ grant execute on function public.sl_groupes_liste(boolean, text, bigint) to anon
 -- ---------- Le fil ----------
 -- Reprend sl_fil de salles-questions.sql : + le groupe de chaque publication, l'onglet « groupes » (les publications de mes groupes)
 -- et le paramètre groupe (la page d'un groupe). Les anciennes versions de l'appli l'appellent sans groupe : rien ne change pour elles.
+-- (version en service : garde-fous-3.sql)
 drop function if exists public.sl_fil(text, text, bigint, uuid, bigint);
 drop function if exists public.sl_fil(text, text, bigint, uuid, bigint, bigint);
 create or replace function public.sl_fil(onglet text default 'pour', jeu_choisi text default null, avant bigint default null, qui uuid default null, un bigint default null, groupe bigint default null)
@@ -253,7 +254,7 @@ begin
 end $$;
 revoke all on function public.sl_signalement_juge() from public, anon, authenticated;
 
--- Reprend sl_moderation de profil-messages.sql avec la ligne « groupe » (nom + description, image)
+-- Reprend sl_moderation de profil-messages.sql avec la ligne « groupe » (nom + description, image). (version en service : garde-fous-3.sql)
 create or replace function public.sl_moderation() returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
@@ -273,7 +274,8 @@ end $$;
 revoke all on function public.sl_moderation() from public, anon;
 grant execute on function public.sl_moderation() to authenticated;
 
--- Reprend sl_moderer de profil-messages.sql avec la ligne « groupe » (garder = le remontrer ; retirer = le fermer)
+-- Reprend sl_moderer de profil-messages.sql avec la ligne « groupe » (garder = le remontrer ; retirer = le fermer).
+-- (version en service : garde-fous-3.sql)
 create or replace function public.sl_moderer(c text, cid text, action text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare auteur uuid;

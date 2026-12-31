@@ -8,7 +8,8 @@
 // du Worker (07/12/2026 : la demande de texte citait l'allemand, que ses modèles de texte ne lisent pas ; elle était refusée
 // à chaque fois, erreur 609, sans trace, et toute publication avec un texte restait sans résultat). Une ligne est réessayée
 // à chaque passage pendant 30 minutes, puis une fois par heure pendant 3 jours.
-import { compteDe, jetonDe } from './comptes.js';
+import { jetonDe } from './comptes.js';
+import { estEquipe } from './equipe.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const API = 'https://api.sightengine.com/1.0/';
@@ -154,11 +155,6 @@ export async function modererTout(env, maintenant = Date.now()) {
 const ESSAI = { texte: 'Bonjour, voici ma carte préférée.', photo: 'https://callitcards.com/icons/icon-512.png' };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'authorization', 'cache-control': 'no-store' };
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
-async function equipe(env, jeton) {
-  const uid = env.SUPABASE_SERVICE_KEY ? await compteDe(jeton) : null; if (!uid) return false;
-  const l = await rest(env, `stats_admins?user_id=eq.${uid}&select=user_id`).then(r => r.ok ? r.json() : null).catch(() => null);
-  return Array.isArray(l) && l.length === 1 && l[0].user_id === uid;
-}
 const etat = r => r.echec ? { ok: false, ...r.echec } : { ok: true, douteux: r.douteux };
 export function routeModeration(request, env, url, tropDEnvois) {
   if (url.pathname !== '/api/moderation') return null;
@@ -166,7 +162,7 @@ export function routeModeration(request, env, url, tropDEnvois) {
   if (request.method !== 'GET') return json({ erreur: 'GET seulement' }, 405);
   return (async () => {
     if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-    if (!await equipe(env, jetonDe(request))) return json({ erreur: 'interdit' }, 403);
+    if (!await estEquipe(env, jetonDe(request))) return json({ erreur: 'interdit' }, 403);
     if (!pret(env)) return json({ pret: false });
     return json({ pret: true, texte: etat(await texteDouteux(env, ESSAI.texte)), photo: etat(await imageDouteuse(env, ESSAI.photo)) });
   })();

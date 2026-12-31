@@ -7,6 +7,7 @@ import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
 import { verifierAnalyses, routeAnalysesEtat } from './panne-analyses.js';
 import { modererTout, routeModeration } from './moderation.js';
+import { routeEquipe } from './equipe.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
@@ -161,6 +162,10 @@ const coeur = {
     // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
     const mo = routeModeration(request, env, url, tropDEnvois);
     if (mo) return mo;
+
+    // L'équipe : liens d'analyse signalés, et retirer un lien (cloudflare/equipe.js)
+    const eq = routeEquipe(request, env, url);
+    if (eq) return eq;
 
     // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.

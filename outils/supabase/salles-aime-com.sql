@@ -7,6 +7,7 @@ create table if not exists public.sl_aime_com (
 alter table public.sl_aime_com enable row level security;
 grant select on public.sl_aime_com to anon, authenticated;
 grant insert, delete on public.sl_aime_com to authenticated;
+-- (version en service, réservée aux membres : garde-fous-3.sql)
 drop policy if exists "aime com visibles" on public.sl_aime_com;
 create policy "aime com visibles" on public.sl_aime_com for select to anon, authenticated using (true);
 drop policy if exists "aimer com" on public.sl_aime_com;
