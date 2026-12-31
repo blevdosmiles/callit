@@ -85,7 +85,7 @@
     if (calee && route() === 'ma-carte') render(); else rendDoux();
     const ref = SC.refP = (mesure ? contourMesure(mesure) : calerParRef()).catch(() => false);
     ref.then(() => { if (SC.refP === ref) SC.refP = null; if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
-    langueChoisie();
+    coteAttend(langueChoisie());
     if (!calee) sensJa(file).catch(() => {});
   }
   // Carte toujours inconnue et sens incertain : le lecteur japonais, une fois la lecture finie (cartes japonaises et chinoises couchées)
@@ -122,6 +122,14 @@
   function exemplaire() {
     const el = document.querySelector('.ctr-tete'), c = BYKEY.get(CTR.key); if (!el || !c) return;
     const t = document.createElement('template'); t.innerHTML = ctrTete(c); if (t.content.firstElementChild) el.replaceWith(t.content.firstElementChild);
+  }
+  /* La cote dépend de la langue : sa place est gardée jusqu'à ce que la langue soit lue, au plus 0,6 s après la fin de l'animation
+     (31/12/2026 : « 212 € » s'affichait, puis « 181 € » une fois le français lu) */
+  function coteAttend(lecture) {
+    const k = CTR.key; if (!k || CTR.lang) return;
+    const att = oui => app.querySelectorAll('.scn-cote').forEach(e => e.classList.toggle('att', oui)), montre = () => { if (SC.coteAtt !== k) return; SC.coteAtt = ''; att(false); ECART.neuve(); };
+    SC.coteAtt = k; att(true);
+    lecture.catch(() => {}).then(montre); ECART.finie().then(() => setTimeout(montre, 600));
   }
   async function langueChoisie(ailleurs, etatLu) {
     const st = ailleurs ? etatLu : stLu(), k = CTR.key, file = ailleurs || SC.files.recto, c = k && typeof BYKEY !== 'undefined' && BYKEY.get(k);
@@ -281,7 +289,7 @@
      « Ce n'est pas elle ? » ; dessous, seulement l'édition, la langue et les boutons. Pendant la lecture : la place de la carte
      (la loupe y passe) ; carte pas sûre : une carte « ? » (la liste des cartes possibles reste dessous). Ordinateur : caché. */
   // La cote de l'exemplaire, dès que la carte est reconnue (27/12/2026 : « on donne pas sa cote quand on scanne (on devrait ?) »)
-  const cote = c => { const q = typeof ctrCote === 'function' ? ctrCote(c) : null; return q ? `<span class="scn-cote">${T('Cote')} <b>${ownMoney(q.u)}</b></span>` : window.CallItVentes && CallItVentes.sansCote(c, CTR.first) ? `<span class="scn-cote">${CallItVentes.texte(c, { lang: CTR.lang, ed1: true })}</span>` : ''; };
+  const cote = c => { const q = typeof ctrCote === 'function' ? ctrCote(c) : null; return q ? `<span class="scn-cote${SC.coteAtt === c.key ? ' att' : ''}">${T('Cote')} <b>${ownMoney(q.u)}</b></span>` : window.CallItVentes && CallItVentes.sansCote(c, CTR.first) ? `<span class="scn-cote">${CallItVentes.texte(c, { lang: CTR.lang, ed1: true })}</span>` : ''; };
   const COCHE = `<span class="scn-coche" aria-label="${esc(T('Validée'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12"/><path d="M7 12.4l3.3 3.3L17.2 8.6"/></svg></span>`;
   function milieu() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';
@@ -964,7 +972,7 @@
     else if (a === 'ranger') { if (CTR.itemId) CallItClasseurs.feuilleRanger(CTR.itemId, render); }
     else if (a === 'suivante') { neuf(''); render(); window.scrollTo(0, 0); }
     else if (a === 'relance') scanner();
-    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); if (retourCentrage()) return; render(); calerParRef(); langueChoisie(); }
+    else if (a === 'pick') { const av = CTR.type; CTR.key = t.dataset.key; CTR.ref = null; SC.cle = true; SC.autre = false; SC.sans = false; if (typeof ctrAdapteType === 'function') ctrAdapteType(av); if (retourCentrage()) return; render(); calerParRef(); coteAttend(langueChoisie()); }
     else if (a === 'zoom') agrandir(t.dataset.key);
     else if (a === 'toutes') { SC.toutes = true; render(); }
     else if (a === 'autre') { SC.autre = !SC.autre; render(); }
@@ -1072,8 +1080,10 @@
     function avant() {
       if (route() !== 'scanner') return null;
       const r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]');
-      return { mode: mode(), r: r && rect(r), v: v && rect(v), centre: !!(r && acts(r)), fichier: SC.files.recto, hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
+      return { mode: mode(), r: r && rect(r), v: v && rect(v), centre: !!(r && acts(r)), fichier: SC.files.recto, cote: [CTR.key, prix()], hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
     }
+    const prix = () => (q('.scn-cote:not(.att) b') || {}).textContent || '';
+    const neuve = () => { if (!calme()) app.querySelectorAll('.scn-cote b').forEach(b => b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' })); }; // une autre cote (langue lue ou choisie) : elle seule change, en fondu
     const acts = c => c.querySelector(':scope > .scn-acts'); // « Centrage », sous la photo
     /* Ce qui suit les photos (gros plans, boutons du bas) reste collé dessous ; dès que quelque chose arrive au-dessus, ça descend en
        douceur et ce qui arrive se déplie derrière (demande du 31/12/2026 : « que ce soit coller et que ça se déplace en transition si il
@@ -1089,6 +1099,7 @@
     }
     function apres(av) {
       if (!av || calme()) return;
+      if (av.cote[1] && av.cote[0] === CTR.key && prix() && prix() !== av.cote[1]) neuve();
       if (A) { pose(performance.now()); return; } // déjà en cours : les nouveaux éléments sont posés tout de suite, sans passer par leur place finale
       if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) { Promise.resolve().then(() => glisse(av)); return; }
       const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), v = q('.scn-faces [data-scdrop="verso"]');
@@ -1216,7 +1227,7 @@
       if (A.tR == null ? t > 15 : t > tFin && t > 1.4) { stop(); return false; }
       return true;
     }
-    return { avant, apres, stop, finie };
+    return { avant, apres, stop, finie, neuve };
   })();
 
   /* ---------- Branchement dans l'appli ---------- */
