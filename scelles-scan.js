@@ -23,7 +23,7 @@
     if (CAT || catCharge) return catCharge;
     setTimeout(() => lecteurPret(), 1500); // lecteur de texte pour la langue de la boîte, préparé pendant que l'on vise
     catCharge = Promise.all([
-      script('vendor/jsfeat/jsfeat.min.js').then(() => script('scelles-traits.js')),
+      script('vendor/jsfeat/jsfeat.min.js').then(() => script(surSite('scelles-traits.js'))), // surSite : pas livré dans l'appli téléphone, le catalogue n'y chargeait jamais (31/12/2026)
       fetch('data/scelles-traits.bin').then(r => { if (!r.ok) throw new Error('bin'); return r.arrayBuffer(); }),
       fetch('data/scelles-traits.json').then(r => r.json()),
       SEALED ? null : loadSealed()

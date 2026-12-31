@@ -418,7 +418,7 @@
       im.src = /^https?:/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'cors=1' : u;
     });
     const p = !src || /^data:/.test(src) ? Promise.resolve(null)
-      : lire1(src).then(f => f || (/^https:/.test(src) && location.protocol === 'https:' ? lire1('/api/image?u=' + encodeURIComponent(src)) : null))
+      : lire1(src).then(f => f || (/^https:/.test(src) && location.protocol === 'https:' ? lire1(SHARE_API + '/api/image?u=' + encodeURIComponent(src)) : null))
         .then(f => { enLecture.delete(c.key); if (f) { teintes[c.key] = f; const ks = Object.keys(teintes); if (ks.length > 4000) delete teintes[ks[0]]; try { localStorage.setItem(CLE_T, JSON.stringify(teintes)); } catch (e) { /* rien */ } } return f; });
     enLecture.set(c.key, p); return p;
   }

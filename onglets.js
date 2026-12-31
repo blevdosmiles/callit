@@ -204,7 +204,7 @@
   }
   // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
   // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
-  const DOS = 'img/dos-callit.webp', dosPret = new Image(); dosPret.src = DOS;
+  const DOS = surSite('img/dos-callit.webp'), dosPret = new Image(); dosPret.src = DOS;
   function tourne() {
     if (calme()) return Promise.resolve();
     const fins = []; let k = 0;

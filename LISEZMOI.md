@@ -48,6 +48,9 @@ Règles pour que ça reste rangé :
   `revExtra('nom')` appelle `CallItRevenus.nom`. Un `window.CallItXxx` peut aussi servir seulement à dire « cet écran existe ».
 - `pages.js`, `pages.css` et les autres fichiers des pages publiques : leur empreinte est écrite dans chaque page. Les changer refait
   des milliers de pages.
+- L'appli téléphone n'a que `index.html`, ses scripts, ses feuilles de style et `data/`, `historique/`, `i18n/`, `icons/`, `polices/`,
+  `vendor/`. Le reste (une image de `img/`, une page, un script chargé au besoin) se demande par `surSite('…')` : sinon il manque
+  seulement là-bas, et rien ne le montre sur le site.
 - Un texte affiché s'écrit en français dans le code, sa traduction va dans `i18n/textes-*.tsv`, puis `python3 outils/i18n_build.py`.
 
 ## Ouverture rapide

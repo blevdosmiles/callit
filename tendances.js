@@ -6,7 +6,7 @@
    Chargé avant app.js (index.html) : la Recherche s'affiche avec ce bloc dès la première image. Chargé après, elle montrait d'abord les
    exemples, puis tout descendait de 208 px (25/12/2026). */
 (() => {
-  const N = 5, DOS = 'img/dos-callit.webp';
+  const N = 5;
   let memo = { cle: null, l: [] };
   function liste() {
     const cle = PKM ? PIDX : movers();
@@ -29,7 +29,7 @@
   }
   // Prêt à afficher ? Le classement des Pokémon se calcule par tranches de ms millisecondes
   const pret = ms => !!IMGS && (PKM ? !!PIDX || pokeEtape(ms) : !!movers());
-  const image = (c, g) => `<i class="tdc-c${g}">${c ? cimg(c, { eager: true }) : `<div class="cimg"><img src="${DOS}" alt=""></div>`}</i>`;
+  const image = (c, g) => `<i class="tdc-c${g}">${c ? cimg(c, { eager: true }) : `<div class="cimg"><img src="${surSite('img/dos-callit.webp')}" alt=""></div>`}</i>`;
   const lien = x => x.nom ? `href="#/recherche?q=${encodeURIComponent(x.nom)}"` : 'aria-hidden="true"';
   const texte = x => `<span class="tdc-b"><b class="tdc-n" data-noi18n>${x.nom ? esc(x.nom).replace(/\.(?=[^.\s]{4})/g, '.<wbr>') : '&nbsp;'}</b><span class="tdc-pc num">${x.nom ? '+' + Math.round(x.ch * 100) + ' %' : '&nbsp;'}</span></span>`;
   function bloc(l, attend) {
