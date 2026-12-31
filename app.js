@@ -1559,12 +1559,30 @@ const numTape = s => s.replace(/(^|\s)(?:n\s?[°º]|n[or]\.|#)\s*(?=[a-z]{0,4}\d
 /* Le code imprimé des autres jeux (31/12/2026, revue des parcours : « OP01-001 » ou « ALIN-EN042 » ne trouvaient rien) : avec ou sans tiret ni
    zéros, en deux mots (« op05 119 »), dans une autre langue que celle de la base (« ALIN-FR042 »), ou le numéro seul après un nom (« luffy 001 »). */
 function motifNum(a, b) {
-  const t = (b == null ? a : a + '-' + b).replace(/\/\d+$/, ''), m = /^([a-z0-9]{1,6})-([a-z]{1,2})?0*(\d{1,4})([a-z]?)$/.exec(t) || /^([a-z]{1,4}\d{0,2})([a-z]{1,2})?0*(\d{3})([a-z]?)$/.exec(t);
+  const t = (b == null ? a : a + '-' + b).replace(/\/\d+$/, ''), m = /^([a-z0-9]{1,6})-([a-z]{1,3})?0*(\d{1,4})([a-z]?)$/.exec(t) || /^([a-z]{1,4}\d{0,2})([a-z]{1,2})?0*(\d{3})([a-z]?)$/.exec(t);
   if (/^\d+$/.test(a)) return b == null ? { re: new RegExp('(?:^|[^0-9])0*' + a.replace(/^0+(?=\d)/, '') + '(?=$| )') } : null;
   if (!/\d/.test(t) || !/^[a-z0-9-]{3,}$/.test(t) || !/[a-z]/.test(t)) return null;
-  return { t, pre: m && m[1], n: m && m[3] + m[4], re: new RegExp('^(?:' + (m ? m[1] + '-?(?:[a-z]{1,2})?0*' + m[3] + m[4] + '|' : '') + t.replace(/-/g, '').split('').join('-?') + ')(?![0-9a-z])', 'i') };
+  return { t, pre: m && m[1], n: m && m[3] + m[4], re: new RegExp('^(?:' + (m ? m[1] + '-?(?:[a-z]{1,2})?' + (m[2] || '').slice(2) + '0*' + m[3] + m[4] + '|' : '') + t.replace(/-/g, '').split('').join('-?') + ')(?![0-9a-z])', 'i') };
 }
-const memeCode = (c, x) => (x.pre && c.numN === x.n && c.set.id.toLowerCase() === x.pre ? 8 : !x.re.test(c.num) ? 0 : !x.pre ? 2 : c.num.toLowerCase().split(' ')[0] === x.t ? 7 : 6); // les points : le code exact d'abord, 0 = pas elle
+const memeCode = (c, x) => (x.pre && c.numN === x.n && c.set.id.toLowerCase() === x.pre ? 8 : !x.re.test(c.num) ? 0 : !x.pre ? 2 : c.num.toLowerCase() === x.t ? 7 : c.num.toLowerCase().split(' ')[0] === x.t ? 6.5 : 6); // les points : le code exact d'abord, puis ses versions (« p1 »), 0 = pas elle
+/* Les cartes dont le code imprimé est écrit dans un texte, comme le titre d'une annonce : « Roronoa Zoro OP01-001 », « LOB-FR001 », « LEA 161 » (un
+   code en deux mots ne compte qu'avec le nom). La version ordinaire d'abord ; une version spéciale si le texte en parle : « Luffy OP05-119 » donnait
+   la sienne à 3 600 €, et une carte ordinaire passait pour une affaire (31/12/2026). */
+const VERSION_SPE = /\b(parallel[a-z]*|alt|alternat[a-z]*|manga|sp|special[a-z]*|wanted|(full|extended) art)\b/;
+function cartesDuCode(text) {
+  if (PKM || SPORT_ON || !DB) return [];
+  const t = norm(text), mots = t.split(/[^a-z0-9/-]+/).filter(Boolean).slice(0, 60), plat = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', tp = plat(t);
+  const num = m => /^\d{1,4}[a-z]?(\/\d+)?$/.test(m || ''), codes = mots.map(m => motifNum(m)).filter(x => x && x.pre);
+  const duos = mots.flatMap((m, i) => (/^[a-z0-9]{2,6}$/.test(m) && !num(m) ? [mots[i + 1], mots[i - 1]].filter(num).map(n => motifNum(m, n)) : [])).filter(Boolean);
+  if (!codes.length && !duos.length) return [];
+  const pts = (c, x) => { const p = Math.round(memeCode(c, x)); // 6,5 → 7 : la version se choisit plus bas
+    return p === 8 || (p && x.re.exec(c.num)[0].length === c.num.split(/[ _]/)[0].length) ? p : 0; }; // « ST-01 » seul : un set, pas une carte
+  const nomme = c => Object.values(c.n).some(n => n && tp.includes(plat(n))), out = [];
+  for (const c of CARDS) { let p = 0; for (const x of codes) p = Math.max(p, pts(c, x)); if (!p && duos.some(x => pts(c, x)) && nomme(c)) p = 6; if (p) out.push([c, p]); }
+  const spe = VERSION_SPE.test(t), autre = c => /[ _]/.test(c.num) === spe, prix = c => (price(c) == null ? 1e9 : price(c));
+  const rar = c => { const r = (DB.rars || [])[c.r], v = /[ (]([a-z0-9]+)\)?$/.exec(c.num.toLowerCase()); return r && tp.includes(plat(r)) ? r.length : v && mots.includes(v[1]) ? 1 : 0; }; // « Secret Rare », « p1 »
+  return out.sort(([a, p], [b, q]) => q - p || rar(b) - rar(a) || autre(b) - autre(a) || (price(b) != null) - (price(a) != null) || (!spe ? prix(a) - prix(b) : /\bmanga\b/.test(t) ? prix(b) - prix(a) : 0)).map(x => x[0]);
+}
 // Un mot commence là : avant lui, ni lettre ni chiffre (« Monkey.D.Luffy », « Dracaufeu-ex »)
 const debutMot = (h, i) => { if (!i) return true; const x = h.charCodeAt(i - 1); return !((x >= 97 && x <= 122) || (x >= 48 && x <= 57) || x > 127); };
 function searchCards(params) {

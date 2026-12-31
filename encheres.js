@@ -148,13 +148,14 @@
     // Le titre d'une annonce donne souvent le nom ET le numéro : on préfère une carte dont le nom est dans le titre
     const named = c => Object.values(c.n || {}).some(n => { const k = norm(n); return k.length >= 3 && (' ' + t + ' ').replace(/[^a-z0-9]+/g, ' ').includes(' ' + k.replace(/[^a-z0-9]+/g, ' ').trim() + ' '); });
     let res = m.results.slice();
-    if (!res.some(named) && m.nums.length) {
+    const code = (m.code || []).length > 0; // One Piece, Yu-Gi-Oh!… : le code imprimé, écrit dans le titre, dit la carte à lui seul
+    if (!code && !res.some(named) && m.nums.length) {
       const more = CARDS.filter(c => m.nums.some(([a, b]) => a === c.numN && (!totN(c) || totN(c) === b.replace(/\D/g, ''))) && named(c));
       res = more.concat(res);
     }
-    res.sort((a, b) => named(b) - named(a));
+    if (!code) res.sort((a, b) => named(b) - named(a));
     // Numéro et nom ne vont pas ensemble (titre approximatif) : on propose aussi les cartes du nom lu
-    ref.odd = !!(res[0] && !named(res[0]));
+    ref.odd = !code && !!(res[0] && !named(res[0]));
     if (!res.length || ref.odd) {
       const pr = c => { const q = typeof price === 'function' ? price(c) : null; return q == null ? -1 : q; };
       const byName = CARDS.filter(named).sort((a, b) => pr(b) - pr(a)).slice(0, 5);
@@ -223,7 +224,8 @@
       A.blobDe(chk.a.photos[0]).then(b => E.match(b)).catch(() => null).then(m => {
         if (chk.phK !== k || !chk.ref || chk.ref.main || !m || !m.sure || !m.list || !m.list.length) return;
         const l = [m.list[0].c, ...(m.group || [])].map(x => x.key), k0 = l.includes(chk.ref.card) ? chk.ref.card : l[0]; // même dessin en réimpression : le titre départage
-        chk.ref.card = k0; chk.ref.odd = false; chk.ref.alts = [...new Set([k0, ...l])].slice(0, 8); draw2();
+        const code = cartesDuCode(chk.title).map(x => x.key); if (code.length && !code.includes(k0)) return; // le code écrit par le vendeur passe avant un dessin qui ressemble
+        chk.ref.card = k0; chk.ref.odd = false; chk.ref.alts = [...new Set([k0, ...l, ...code])].slice(0, 8); draw2();
       });
     }
     if (!c) return;
