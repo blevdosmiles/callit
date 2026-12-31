@@ -221,7 +221,7 @@
       <input class="fld" name="p" maxlength="20" autocomplete="off" placeholder="${tr('3 à 20 lettres, chiffres, . _ -')}" pattern="[A-Za-z0-9._\\-]{3,20}" required>
       ${choixVend(act && act.k === 'live' ? 'vendeur' : '')}
       <label class="row so-check"><input type="checkbox" name="age" required><span>${F('J’ai {0} ans ou plus', ageMin())}</span></label>
-      <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite">${tr('règles du Social')}</a>`)}</div>
+      <div class="small">${F('En participant, tu acceptes les {0}.', `<a href="#/confidentialite/regles">${tr('règles du Social')}</a>`)}</div>
       <div class="so-err small" role="alert"></div>
       <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Valider')}</button></div></form>`;
       document.body.appendChild(d);

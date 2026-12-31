@@ -1,7 +1,7 @@
 'use strict';
 /* CallIt! · Jamais de chargement sans fin (demande du 13/12/2026).
    1) Temps maximum pour les appels réseau qui n'en ont pas déjà un : base de données et compte (Supabase) 15 s,
-      serveur du site (/api/) 15 s, analyse par l'IA 90 s, fichiers de cartes et de prix 60 s, taux de change 8 s.
+      serveur du site (/api/) 15 s, analyse par l'IA 90 s, fichiers de cartes, de prix et de taux 60 s.
       Passé ce temps, l'appel échoue proprement et l'écran montre son message d'erreur habituel.
    2) Filet de sécurité : un « Chargement… » encore affiché après 20 s est remplacé par
       « C'est plus long que prévu » + « Réessayer » (recharge la page ; la collection et les réglages restent sur l'appareil).
@@ -12,7 +12,6 @@
     const m = (init && init.method || 'GET').toUpperCase();
     if (/supabase\.co\/functions\//.test(url) || /\/api\/analyse/.test(url) && m !== 'GET') return 90e3;
     if (/supabase\.co\//.test(url) || /^\/api\/|\/\/[^/]*callitcards\.com\/api\//.test(url)) return 15e3;
-    if (/frankfurter/.test(url)) return 8e3;
     if (/^(\.?\/)?(data|historique|i18n)\//.test(url)) return 60e3;
     return 0;
   }

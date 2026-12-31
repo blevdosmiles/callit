@@ -244,12 +244,10 @@ function setGame(b) {
   SET_OPEN = null; HPTS = null; cmCond = null; scanState = null; scanFile = null; shown = 60; showHidden = false; lastQueryKey = '';
   if (PKM) { migrateKeys(); }
   if (prev !== GAME) window.dispatchEvent(new CustomEvent('callit:jeu', { detail: { from: prev, to: GAME } }));
-  // Si les taux livrés sont approximatifs, on essaie ceux du jour (BCE via frankfurter.app)
+  // Taux de change pas encore lus : on redemande notre fichier (taux BCE du jour, outils/maj_taux.py), jamais un autre service (31/12/2026)
   if (RATES.approx && !ratesLive) {
     ratesLive = true;
-    fetch('https://api.frankfurter.app/latest?from=EUR').then(r => r.json()).then(j => {
-      if (j && j.rates) { RATES = { date: j.date, approx: false, source: 'Banque centrale européenne', rates: Object.assign({ EUR: 1 }, j.rates) }; render(); }
-    }).catch(() => {});
+    getJson('data/rates.json').then(j => { if (j.rates) { RATES = j; render(); } }).catch(() => { ratesLive = false; });
   }
 }
 // Magic : les adresses des images arrivent après le premier affichage (fichiers à part, la moitié du poids de la base) :

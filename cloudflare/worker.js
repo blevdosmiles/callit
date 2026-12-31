@@ -16,6 +16,7 @@ import { routeListe, pageListe, LISTE } from './listes.js';
 import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
+import { menageDeNuit } from './menage.js';
 import { routeJour } from './compte-jour.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
@@ -264,7 +265,7 @@ export default {
   // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
   // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); ctx.waitUntil(menageDeNuit(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris) ; ménage de nuit : une fois par jour
     ctx.waitUntil(verifierAlertes(env));
     if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : l'équipe est prévenue (cloudflare/panne-analyses.js)
     ctx.waitUntil(verifierLives(env).catch(() => {})); // lives des vendeurs : « Ta carte passe en live » et rappel du début (cloudflare/lives.js)
