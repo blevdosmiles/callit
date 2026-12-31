@@ -1856,7 +1856,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
   }
-  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
+  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus,
+  // et la carte avec les zooms posés à leur place (zooms.js) : 2 au plus
   /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, Jérémie sur le Tortank : « un œil humain verrait
      toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
      faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
@@ -1932,7 +1933,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
   async function zonesLire(im, L, side, carte, lum, offP, surfP) {
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
-    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
+    const autres = (Array.isArray(lum) ? lum.slice(0, 4) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
     const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
     if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
@@ -2206,6 +2207,17 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ? Object.assign({}, g, { x: bx + +g.x * bw / 100, y: by + +g.y * bh / 100 }, n(g.l) ? { l: +g.l * bw / 100 } : {}, n(g.h) ? { h: +g.h * bh / 100 } : {}) : g);
     return j;
   }
+  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { copies, places, lampe }, sinon null (lecture d'avant)
+  async function zoomsPoses(im, L, o, url) {
+    const G = o && Array.isArray(o.gros) ? o.gros : [], Z = window.CallItZooms;
+    if (!Z || !zonesMode() || !G.length || !G.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesContours(g.pose.L, L))) return null;
+    try {
+      const P = await Promise.all(G.map(async g => ({ im: await loadImg(g.url), h: g.pose.h, box: g.pose.box }))), copies = [];
+      for (const c of Z.couches(P)) { copies.push(Z.poser(im, L, c).toDataURL('image/jpeg', 0.92)); await new Promise(r => setTimeout(r, 0)); }
+      const w = L[3] - L[0], h = L[7] - L[4];
+      return { copies, lampe: (o.lum || []).slice(0, 2).length, places: P.map(({ box: [x, y, l, k] }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
+    } catch (e) { return null; }
+  }
   async function cornerZooms(src, L) {
     const R = window.CallItRedresse; if (!src) return null;
     try {
@@ -2281,7 +2293,14 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     async bords(url, side, L, o) { enAnalyse++; try { return await this.bordsLire(url, side, L, o); } finally { enAnalyse--; } },
     async bordsLire(url, side, L, o) {
       try {
-        const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
+        const im = await loadImg(url);
+        /* Zooms retrouvés sur la carte (pose, scanner-carte.js) : posés à leur place sur une copie de la carte, lue avec la même
+           demande que la photo de départ, puis réunie avec elle (zonesUnir) : un défaut vu deux fois au même endroit compte une
+           fois. Avant (mesuré le 31/12/2026, 4 faces) : un seul zoom faisait passer toute la face à l'ancienne lecture, l'IA devinait
+           où était le zoom, et le pli du Lugia sortait deux fois (surface et bord). Un zoom sans place : lecture d'avant. */
+        const poses = await zoomsPoses(im, L, o, url);
+        if (poses) o = Object.assign({}, o, { gros: null, lum: [...(o.lum || []).slice(0, 2), ...poses.copies] });
+        const zs = await cornerZooms(im, L), f = faceJpeg(im, L);
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
         const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
         const lum = o && o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
@@ -2316,7 +2335,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
-        const r = { j: psaPlafond(surfacePoser(grosPhoto(j, f.box), await surfP, L), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        if (poses && j && typeof j === 'object') j.gros_plans = poses.places; // places exactes, déjà en % de la photo
+        const r = { j: psaPlafond(surfacePoser(poses ? j : grosPhoto(j, f.box), await surfP, L), side), lum: poses ? poses.lampe : lum.length / 2, gros: poses ? poses.places.length : G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
