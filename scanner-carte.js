@@ -83,7 +83,8 @@
     // Pas encore choisie, mais toutes les propositions sont du même type (e-Card…) : les traits s'y adaptent déjà (28/12/2026)
     else if (st && !CTR.key && typeof ctrTypeProbable === 'function') { const av = CTR.type; CTR.prob = ctrTypeProbable(st.results); ctrAdapteType(av); }
     if (calee && route() === 'ma-carte') render(); else rendDoux();
-    (mesure ? contourMesure(mesure) : calerParRef()).catch(() => false).then(() => { if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
+    const ref = SC.refP = (mesure ? contourMesure(mesure) : calerParRef()).catch(() => false);
+    ref.then(() => { if (SC.refP === ref) SC.refP = null; if (SC.files.recto !== file || SC.refVu) return; SC.refVu = true; if (route() === 'scanner') render(); }); // contour confirmé ou non : la vignette le dit (etatContour)
     langueChoisie();
     if (!calee) sensJa(file).catch(() => {});
   }
@@ -186,8 +187,8 @@
   const refImage = c => { try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; return l ? imgUrl(c, l, 'high') : null; } catch (e) { return null; } };
   async function calerParRef() {
     // Ce calcul prend jusqu'à plus d'une seconde et figeait l'animation (tapis, retournement, descente des boutons) : il attend que plus
-    // rien ne bouge (31/12/2026). La personne est partie mesurer entre-temps : la comparaison se fait là-bas.
-    await null; await ECART.finie(); if (route() === 'centrage') return contourMesure();
+    // rien ne bouge (31/12/2026), ou « Centrage » (contourVite). La personne est partie mesurer entre-temps : la comparaison se fait là-bas.
+    const vite = new Promise(r => { SC.refVite = r; }); await null; await Promise.race([ECART.finie(), vite]); if (route() === 'centrage') return contourMesure();
     /* 22/12/2026 (Lugia en toploader : « il a du mal à trouver le cadre avec le toploader encore ») : tant que la carte
        n'était pas validée (« Laquelle est-ce ? »), le contour restait celui des bords, donc le toploader. La carte la plus
        probable prête déjà son dessin ; si une autre est choisie ensuite, on recommence avec la sienne. */
@@ -508,7 +509,7 @@
     if (SC.busy) return;
     const place = MAXD - SC.det.length; if (place <= 0) { toast(T('Tu as déjà 6 détails : c’est le maximum.')); return; }
     const liste = [...files].slice(0, place); let rate = 0;
-    SC.busy = 'det'; render(); await souffle();
+    SC.busy = 'det'; render(); await souffle(); await ECART.finie(); // le bloc s'ouvre en douceur, puis la photo se lit
     for (const file of liste) {
       try {
         const im = await charge(await lire(file)), W = im.naturalWidth, H = im.naturalHeight, k = Math.min(1, 2000 / Math.max(W, H));
@@ -609,8 +610,16 @@
   }
   /* Parcours voulu le 30/11/2026 : les photos (recto, verso, détails), puis le centrage (traits à vérifier,
      explication du calcul), puis au choix « Partager mon centrage » ou « Lancer l'analyse » (page à partager). */
+  /* « Centrage » touché avant la fin de la comparaison avec l'image de la carte, bords pas trouvés sur la photo : elle passe tout de
+     suite et le bouton tourne, puis les traits s'ouvrent sur le bon contour, au lieu de faire placer les coins. Bords trouvés : elle
+     se fait sur l'écran du centrage (contourMesure). Faux : l'écran a changé pendant ce temps. */
+  async function contourVite() {
+    const file = SC.files.recto; if (!SC.refP || (SC.calOk || {}).recto || route() !== 'scanner') return true;
+    SC.attend = true; render(); SC.refVite(); await Promise.race([SC.refP, new Promise(r => setTimeout(r, 4000))]);
+    SC.attend = false; return route() === 'scanner' && SC.files.recto === file;
+  }
   async function mesurer(f0 = 'recto') { // f0 : la face dont on a touché « Centrage », ses traits passent en premier
-    if (SC.busy || !imgOf('recto')) return;
+    if (SC.busy || SC.attend || !imgOf('recto') || !(await contourVite())) return;
     SC.suite = ''; SC.choix = false; if (window.CallItEtape) CallItEtape('parcours/3-mesurer-le-centrage');
     // Les traits s'affichent toujours, même pour une face déjà vérifiée ou analysée (08/12/2026) : déjà en place, « C'est bon » suffit
     FACES.forEach(f => { const i = imgOf(f); if (i) CTR.okd.delete(i); });
@@ -785,7 +794,7 @@
   }
   // 26/12/2026 : le centrage se lance entre « Recadrer » et le picto « Changer la photo », sous le recto ; dès que la photo est
   // là, carte reconnue ou non, donc il ne bouge pas. Carte déjà analysée : « Voir le résultat » prend le relais (actions)
-  const centrer = (off, f) => relance() || (CTR.key && analysee()) ? '' : `<button type="button" class="scn-b scn-centrer" data-sc="go" data-v="${f}" aria-label="${esc(T('Mesurer le centrage'))}"${off}>${T('Centrage')}</button>`;
+  const centrer = (off, f) => relance() || (CTR.key && analysee()) ? '' : `<button type="button" class="scn-b scn-centrer" data-sc="go" data-v="${f}" aria-label="${esc(T('Mesurer le centrage'))}"${SC.attend ? ' aria-busy="true"' : off}>${T('Centrage')}</button>`;
   function bloc(f) {
     const img = imgOf(f), busy = SC.busy === f, off = SC.busy ? ' disabled' : '';
     const offc = SC.busy && SC.busy !== 'recto' && SC.busy !== 'verso' ? ' disabled' : ''; // une photo se met en place : l'autre face peut déjà être choisie (elle attend son tour)
@@ -1100,7 +1109,7 @@
     function stop() {
       if (!A) return; const c = A.calque; A = null; if (c) c.remove(); fins.splice(0).forEach(f => f());
       const f = q('.scn-faces'); if (f) { f.removeAttribute('style'); f.querySelectorAll('[style*="--scn"], .scn-anim-cache, [data-scn-b]').forEach(e => { e.classList.remove('scn-anim-cache'); e.removeAttribute('data-scn-b'); e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.contain = ''; e.style.overflow = ''; }); }
-      app.querySelectorAll('.scn-face, .scn-face > .scn-acts, .scn-go, .scn-go > *, .scn-det, .scn-bas, .scn-carte, .scn-mid, .scn-mid-non, .scn-mid-art, .scn-mid-nom > *, .scn-leg > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
+      app.querySelectorAll('.scn-face, .scn-face > .scn-acts, .scn-go, .scn-go > *, .scn-det, .scn-bas, .scn-carte, .scn-mid, .scn-mid-non, .scn-mid-art, .scn-mid-nom > *, .scn-leg > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.translate = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
     }
     const montre = (el, k, origine) => { if (!el) return; const s = ressort(k), b = el.offsetHeight > 90 ? 0.88 : 0.3; el.style.transition = 'none'; el.style.transformOrigin = origine || '0% 50%'; el.style.visibility = k > 0 ? '' : 'hidden'; el.style.transform = k >= 1 ? '' : `translateY(${((1 - Math.min(1, s)) * 10).toFixed(1)}px) scale(${(b + (1 - b) * s).toFixed(3)})`; };
     function image(now) { if (pose(now)) requestAnimationFrame(image); }
@@ -1201,7 +1210,7 @@
       const bas = Math.max(rect(r).bottom, rect(v).bottom), cache = o ? (go ? rect(go).height + 12 : 0) : rect(f).bottom - bas;
       const tT = Math.max(t4 - 0.4, A.tR || 0), tB = Math.max(t0b - 0.35, A.tR || 0);
       const y = L(!o && nTap ? Math.max(0, by + bh - bas) * E.io(cl(t, tT, tT + 0.35)) : 0, cache, E.io(cl(t, tB, tB + 0.75)));
-      suivants().filter(e => e !== go).forEach(e => { e.style.transform = cache - y > .4 ? `translateY(${(y - cache).toFixed(1)}px)` : ''; });
+      suivants().filter(e => e !== go).forEach(e => { e.style.translate = cache - y > .4 ? `0 ${(y - cache).toFixed(1)}px` : ''; }); // translate, pas transform : s'ajoute au glissement d'aide-photo.js
       if (!o && m.offsetHeight) { const b = rect(m), vu = y - (b.top - bas); m.style.visibility = vu > 0 ? '' : 'hidden'; m.style.clipPath = b.height - vu > .4 ? `inset(0 0 ${(b.height - vu).toFixed(1)}px round var(--radius))` : ''; }
       const tFin = Math.max(t0b + d0 + 0.6 + items.length * 0.11, tPose) + 0.1;
       if (A.tR == null ? t > 15 : t > tFin && t > 1.4) { stop(); return false; }
