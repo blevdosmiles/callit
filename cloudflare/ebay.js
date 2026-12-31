@@ -156,11 +156,11 @@ const ASIE = MOT('japon[a-zé]*|japan[a-z]*|giappon[a-z]*|jap|jpn|jp|cor[ée]en[
 export const enAsie = t => ASIE.test(t || '') || /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t || '');
 const ETATS_ECRITS = [
   ['NM', MOT('never[\\s-]*played|jamais[\\s-]*jou[ée]e?|mai[\\s-]*giocat[ao]|nie[\\s-]*gespielt|nunca[\\s-]*jugad[ao]')],
-  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
-  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?')],
-  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|giocat[ao]|bespielt|jugad[ao]')],
-  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat')],
-  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|gut|bueno')],
+  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|mauvais[\\s-]*[ée]tat|danneggiat[ao]|besch[äa]digt|schlechter?[\\s-]*zustand|da[ñn]ad[ao]|mal[\\s-]*estado')],
+  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?|[ée]tat[\\s-]*correct')],
+  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|[ée]tat[\\s-]*moyen|giocat[ao]|bespielt|jugad[ao]')],
+  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat|ottim[eo][\\s-]*(?:stato|condizioni)|sehr[\\s-]*gute[rnm]?[\\s-]*zustand|muy[\\s-]*buen[\\s-]*estado')],
+  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|buone[\\s-]*condizioni|gut|gute[rnm]?[\\s-]*zustand|bueno|buen[\\s-]*estado')],
   ['EX', MOT('excellent|eccellente|exzellent|excelente')],
   ['NM', MOT('nm|near[\\s-]*mint|mint|neu(?:f|ve)|come[\\s-]*nuova|neuwertig|casi[\\s-]*nueva')],
 ];

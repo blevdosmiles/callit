@@ -18,7 +18,8 @@ for (const [t, e] of [
   ['Pokemon Charizard 4/102 Base Set Holo Unlimited Moderately Played MP WOTC', 'LP'], ['Charizard 4/102 Base Set Unlimited Moderate Play Raw Card', 'LP'],
   ['Pokemon TCG Charizard 4/102 Base Set Holo Vintage HP', 'PL'], ['Charizard 4/102 Base Set Holo Rare English 1999 DMG', 'PO'],
   ['Pokemon Charizard 4/102 Base Set Unlimited Holo Rare WOTC Vintage NM/LP', 'LP'], ['Charizard Base Set Near Mint never played', 'NM'],
-  ['Dracaufeu carte jouée', 'PL'], ['Slowpoke & Psyduck GX 35/236 FR ITA GD', 'GD'], ['Bandeau 86/111 FR TBE', 'EX'], ['Camerupt 4/107 Holo, Pauvre Vintage', 'PO'], ['Psykokwak 175/165 NEUF', 'NM'], ['Dracaufeu 4/102 jamais jouée', 'NM'], ['Glurak 4/102 Basis Set neuwertig', 'NM'],
+  ['Dracaufeu carte jouée', 'PL'], ['Carte Pokémon Dracaufeu 4/102 Édition 1 - Set de Base - FR - Etat correct', 'LP'], ['Dracaufeu 4/102 état moyen', 'PL'], ['Dracaufeu 4/102 mauvais état', 'PO'], ['Dracaufeu 4/102 très bon état', 'EX'],
+  ['Lugia 9/111 buone condizioni', 'GD'], ['Lugia 9/111 ottime condizioni', 'EX'], ['Glurak 4/102 guter Zustand', 'GD'], ['Glurak 4/102 sehr guter Zustand', 'EX'], ['Glurak 4/102 schlechter Zustand', 'PO'], ['Charizard 4/102 buen estado', 'GD'], ['Charizard 4/102 muy buen estado', 'EX'], ['Charizard 4/102 mal estado', 'PO'], ['Slowpoke & Psyduck GX 35/236 FR ITA GD', 'GD'], ['Bandeau 86/111 FR TBE', 'EX'], ['Camerupt 4/107 Holo, Pauvre Vintage', 'PO'], ['Psykokwak 175/165 NEUF', 'NM'], ['Dracaufeu 4/102 jamais jouée', 'NM'], ['Glurak 4/102 Basis Set neuwertig', 'NM'],
   // Pièges : PV de la carte, Pokémon-EX, cartes polonaises, noms qui contiennent un mot d'état
   ['Charizard Base Set Holo Rare 4/102 120 HP 1999 English Stage 2', null], ['Charizard HP 120 Base Set', null], ['Charizard 4/102 120HP', null],
   ['Charizard ex 199/165 SIR', null], ['Charizard 4/102 PL polish', null], ['Goodra V 136/192', null], ['Charizard 4/102 Display', null],
