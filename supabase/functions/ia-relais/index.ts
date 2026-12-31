@@ -45,7 +45,10 @@ const MAX_IMAGES = 18;         // la capture + jusqu'à 16 versions à comparer,
 const MAX_VERSIONS = 16;       // images de référence (adresses) au plus
 const PHOTOS_PAR_UNITE = 5;    // taille d'une lecture simple : la capture et jusqu'à 4 gros plans ; au-delà, une unité de plus par tranche
 const MAX_REPONSE = 8192;      // jetons de réponse au plus
-const MODELES = ["claude-haiku-5-5", "claude-sonnet-5-5"];
+const MODELES = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5-6"];
+// Les Sonnet ont le même prix chez Anthropic (2 $ et 10 $ par million de jetons, lu le 31/12/2026) : l'appli choisit lequel, et la base
+// les connaît tous sous un seul nom, celui du mode Précis. Sans ça, un Sonnet que la base ne connaît pas serait compté au prix du Rapide.
+const nomBase = (m: string) => m.startsWith("claude-sonnet-") ? "claude-sonnet-5-5" : m;
 const MAX_OCTETS = 6_000_000; // une capture d'écran en JPEG fait bien moins
 
 // Clé publique de l'appli (déjà dans app.js), au cas où Supabase ne la fournirait pas
@@ -254,12 +257,14 @@ Deno.serve(async (req) => {
     const t = await rpc("credits_ticket", jeton, { ticket });
     if (!t) return reponse(h, 401, { erreur: "connexion" });
     if (!t.ok) return reponse(h, t.raison === "connexion" ? 401 : 429, { erreur: t.raison });
-    corps.model = MODELES.includes(t.modele) ? t.modele : "claude-haiku-5-5";
+    // Payée en Précis : le Sonnet demandé par l'appli passe. Sinon, le modèle du ticket.
+    const paye = MODELES.includes(t.modele) ? t.modele : "claude-haiku-5-5";
+    if (nomBase(corps.model) !== nomBase(paye)) corps.model = paye;
     c = {};
   } else {
     // Compte la lecture d'abord : si le quota est atteint, rien ne part chez Anthropic. Sa taille : 1 unité jusqu'à 5 photos
     // envoyées (la capture et ses gros plans), puis 1 de plus par tranche de 5 (18 photos au plus = 4 unités).
-    c = await lecture(jeton, corps.model, Math.max(1, Math.ceil(demande.photos / PHOTOS_PAR_UNITE)));
+    c = await lecture(jeton, nomBase(corps.model), Math.max(1, Math.ceil(demande.photos / PHOTOS_PAR_UNITE)));
     if (!c) return reponse(h, 401, { erreur: "connexion" });
     if (!c.ok) return reponse(h, c.raison === "pas_testeur" ? 403 : c.raison === "connexion" ? 401 : 429, { erreur: c.raison, reste: c.reste ?? 0 });
     // Lectures offertes à tous : toujours en Rapide (Haiku), quel que soit le mode demandé
@@ -285,7 +290,7 @@ Deno.serve(async (req) => {
     // Connexion coupée en route : on ne sait pas si Anthropic a lu (et facturé) la demande, donc rien n'est rendu.
     return reponse(h, 502, { erreur: "anthropic", statut: 0, rendu: false });
   }
-  // On ne renvoie que la réponse de l'IA, avec le nombre de lectures restantes
+  // On ne renvoie que la réponse de l'IA, sa taille en jetons (pour mesurer le vrai coût d'une lecture) et le nombre de lectures restantes
   const hh = ticket ? h : { ...h, "X-CallIt-Reste": String(c.reste), "Access-Control-Expose-Headers": "X-CallIt-Reste" };
-  return new Response(JSON.stringify({ stop_reason: j.stop_reason, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });
+  return new Response(JSON.stringify({ stop_reason: j.stop_reason, usage: { input_tokens: j.usage?.input_tokens, output_tokens: j.usage?.output_tokens }, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });
 });
