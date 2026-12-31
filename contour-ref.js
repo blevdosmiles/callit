@@ -269,5 +269,5 @@
     for (const d of D.slice(0, 6)) { const r = monte(d.q, 0, [0.02, 0.01, 0.005]); if (!best || r.s > best.s) best = r; }
     return { ...monte(best.q, 1, [0.008, 0.004, 0.002, 0.001]), ss: departs.map(q => Math.max(...[0, 1, 2, 3].map(t => val(q.map((_, i) => q[(i + t) % 4]), 1)))) };
   }
-  window.CallItContourRef = { trouver, rognee, affiner, caler, note };
+  window.CallItContourRef = { trouver, rognee, affiner, caler, note, outils: { gris, flou, points, decrire, associer, homographie, appl, local } }; // outils : zooms.js
 })();
