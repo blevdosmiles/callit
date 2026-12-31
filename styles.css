@@ -2262,6 +2262,9 @@ html.premiere #app > .loading .sub { display: none; }
 /* Actions sous l'analyse (17/12/2026) : Partager, puis une liste à fines séparations à la place de 4 boutons épars */
 .ctr-actions { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
 .ctr-actions > .btn { align-self: center; }
+.ctr-act-b { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+@media (max-width: 419px) { .ctr-actions .ctr-act-b .btn { padding: 0 10px; } .ctr-act-b .btn svg { display: none; } } /* les deux boutons sur une ligne dès 360 px */
+button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .ctr-act-l { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .ctr-act { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 48px; color: inherit; text-decoration: none; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; text-align: left; cursor: pointer; width: 100%; }
 .ctr-act:first-child { border-top: 0; }

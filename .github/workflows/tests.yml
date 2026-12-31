@@ -46,6 +46,7 @@ on:
       - cloudflare/lives.js
       - supabase/functions/notifier/index.ts
       - outils/essai_avis.mjs
+      - outils/essai_sauvegardes.mjs
       - cloudflare/analyse.js
       - outils/essai_apercu_lien.mjs
       - outils/essai_notifications.mjs
@@ -163,6 +164,7 @@ jobs:
             supabase/functions/notifier
             outils/essai_moderation.mjs
             outils/essai_avis.mjs
+            outils/essai_sauvegardes.mjs
             outils/essai_apercu_lien.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
@@ -177,6 +179,8 @@ jobs:
         run: node outils/essai_moderation.mjs
       - name: Avis des visiteurs et points
         run: node outils/essai_avis.mjs
+      - name: Analyses sauvegardées dans le compte
+        run: node outils/essai_sauvegardes.mjs
       - name: L'aperçu du lien de l'analyse reste dans la langue partagée
         run: node outils/essai_apercu_lien.mjs
       - name: Notifications (rappels, annonces, téléphones à retirer)
