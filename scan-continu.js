@@ -370,13 +370,14 @@
   async function traiter(src, cv, fromPhoto, ph) {
     const libre = !sansTexte && ((fromPhoto && !ph) || lecteurPret);
     const pTexte = libre && !lecture ? lireTexte(cv) : null; // le texte démarre tout de suite si le lecteur est libre
-    let im = await drawing(src);
+    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); }; // durée de chaque étape, lue par outils/essai_scan_album.mjs
+    let im = await drawing(src); pas('dessin');
     if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
     // Le code imprimé n'est attendu que s'il faut choisir l'édition pour pouvoir ajouter ; sinon il est lu après l'ajout
     let codeApres = besoinCode(im);
-    if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); codeApres = false; }
+    if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); pas('code'); codeApres = false; }
     if (pretSansTexte(im)) {
-      const n = SS.items.length, ok = onText('', fromPhoto, im, ph);
+      const n = SS.items.length, ok = onText('', fromPhoto, im, ph); pas('ajout');
       const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
       /* Le texte corrige la langue même si la carte a été ajoutée avant que le lecteur soit prêt (14/12/2026 : classeur
          italien de Jérémie noté tout en « Français », cartes passées pendant que le lecteur se chargeait jamais relues). */

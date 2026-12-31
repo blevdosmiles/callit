@@ -145,7 +145,7 @@
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null, lr: d.lr, tb: d.tb }; }
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
-    const me = S = { pre: !!o.pre, hors: !!o.hors, cle: o.hors ? o.cle || '' : undefined, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
+    const me = S = { pre: !!o.pre, hors: !!o.hors, cle: o.hors ? o.cle || '' : undefined, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? partsDe(faces[devant], devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
     /* Annonce sur ordinateur (24/12/2026, Jérémie : « d'un coup, il y a un grand vide », « l'image a l'air décentrée ») : la page reste,
@@ -310,7 +310,7 @@
   const goTo = (me, f, turns, ms) => new Promise(r => {
     const base = f === 'recto' ? 0 : 180, v = calm() ? 0 : me.vel || 0, min = me.ang + Math.max(0, v) * ms / 1000 / 3;
     const to = base + Math.ceil((min - base) / 360 + turns) * 360; if (me.anim) me.anim.r();
-    me.anim = { from: me.ang, to, t: performance.now(), ms: calm() ? 1 : ms, r, v0: Math.max(0, v) * ms / 1000 }; me.spin = 0;
+    me.anim = { from: me.ang, to, t: performance.now(), ms: calm() ? 1 : ms, r, v0: Math.max(0, v) * ms / 1000 };
   });
   function rect(me) { const r = me.el.querySelector('.aa-cw').getBoundingClientRect(), s = me.el.querySelector('.aa-stage').getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
   function mk(me, cls, css) { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css); me.el.querySelector('.aa-mes').appendChild(e); return e; }
@@ -384,7 +384,6 @@
       if (me.anim) { const a = me.anim, p = Math.max(0, Math.min(1, (now - a.t) / a.ms)), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         me.ang = a.v0 ? a.from + a.v0 * (p * p * p - 2 * p * p + p) + (a.to - a.from) * (3 * p * p - 2 * p * p * p) : a.from + (a.to - a.from) * e; // élan gardé : courbe d'Hermite
         if (p >= 1) { me.anim = null; a.r(); } }
-      else me.ang += dt * me.spin;
       if (dt > 0) me.vel = (me.ang - a0) / dt;
       // Le balancement s'installe et s'éteint en douceur (17/12/2026, Jérémie : un à-coup à la fin : il passait de 3° à 0 d'un coup)
       me.swc = (me.swc || 0) + ((calm() ? 0 : me.sway || 0) - (me.swc || 0)) * Math.min(1, dt * 2.5);

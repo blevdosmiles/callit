@@ -379,7 +379,8 @@
     const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], n = p => p.map(v => +v.toFixed(2)).join(' '), L = 0.05, H = 0.036;
     return P.map((p, i) => { const h = i % 2; return `${i ? 'L' : 'M'}${n(at(p, P[(i + 3) % 4], h ? L : H))}Q${n(p)} ${n(at(p, P[(i + 1) % 4], h ? H : L))}`; }).join('') + 'Z';
   }
-  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, versCarte: (q, dbg, im) => versCarte(q, dbg, im), recadrer: () => snapAnywhere() };
+  // dansBoitier, lisere et avantLisere : pour les bancs d'essai
+  window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im), lisere: (q, dbg) => lisereYgo(q || RD.avLis, dbg), avantLisere: () => RD.avLis || null, recadrer: () => snapAnywhere() };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
   // Photo illisible (format HEIC sur ordinateur, fichier abîmé…) : on le dit au lieu de ne rien faire
@@ -566,7 +567,7 @@
       }
     }
     // Yu-Gi-Oh! : un côté posé sur le bord intérieur du liseré part sur son bord extérieur (le vrai bord de la carte)
-    const av = fin(), lis = lisereYgo(av), lus = lusYgo; if (lis) frameFromQuad(lis);
+    const av = fin(), lis = lisereYgo(av), lus = lusYgo; RD.avLis = av; if (lis) frameFromQuad(lis);
     const c = completerFormat(RD.img, fin(), lus); if (c) frameFromQuad(c);
     return true;
   }
