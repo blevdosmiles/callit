@@ -1847,6 +1847,19 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      le pire de chaque zone. Deux défauts de surface à moins de 10 % l'un de l'autre sont le même défaut : on garde le plus
      grand. Une zone cachée sur une photo (-1) prend la valeur d'une photo où elle se voit.
      Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
+  /* Les plis de plusieurs photos (31/12/2026, Lugia plié : 2 plis, 6 comptés). Un long pli est pointé tantôt en haut, tantôt au
+     milieu : les 10 % ne suffisent pas. Sur UNE photo, deux plis écrits sont deux plis. D'une photo à l'autre, c'est le même pli
+     si les deux longueurs mises bout à bout peuvent se toucher ; chaque pli n'en rejoint qu'un, le plus proche d'abord. */
+  function plisUnir(listes) {
+    const n = v => isFinite(+v) ? +v : 0, out = [];
+    for (const l of listes) {
+      const N = (Array.isArray(l) ? l : []).filter(d => d && typeof d === 'object' && n(d.mm) > 0), P = [], a = new Set(), b = new Set();
+      N.forEach((d, i) => out.forEach((o, k) => { const e = Math.hypot((n(d.x) - n(o.x)) * 0.63, (n(d.y) - n(o.y)) * 0.88); if (e <= Math.max(6.3, (n(d.mm) + n(o.mm)) / 2)) P.push([e, i, k]); }));
+      P.sort((x, y) => x[0] - y[0]).forEach(([, i, k]) => { if (a.has(i) || b.has(k)) return; a.add(i); b.add(k); if (n(N[i].mm) > n(out[k].mm)) out[k] = N[i]; });
+      N.forEach((d, i) => { if (!a.has(i)) out.push(d); });
+    }
+    return out;
+  }
   function zonesUnir(liste) {
     const L = (liste || []).filter(c => c && typeof c === 'object' && c.visible !== false && c.coins_blanc_mm && c.bords_points);
     // plisSeuls : photo floue à côté d'une nette (annonce-etat.js) : elle montre un pli, elle ne juge ni coins, ni bords, ni surface
@@ -1855,8 +1868,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
     const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
     const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
-    const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
-    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
+    const uns = k => { const out = []; N.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
+    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = plisUnir(L.map(c => c.plis));
     const u = { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
       bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
