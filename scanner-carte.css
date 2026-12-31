@@ -223,14 +223,15 @@
   .scn-faces:not(:has(> .scn-carte)) { grid-template-areas: "r v"; }
   .scn-faces:has(> .scn-lect):not(:has(> .scn-go)) { grid-template-areas: "r c v"; }
 }
-/* Allemand : « Auswählen » et « Zuschneiden » étaient coupés dans leur case (31/12/2026) */
+/* Allemand, italien, espagnol : « Auswählen » était coupé dans sa case, « À cadrer » coupé ou sur deux lignes (31/12/2026) */
 @media (max-width: 899px) {
   :lang(de) .scn-faces:has(> .scn-carte) .scn-vide .scn-b { padding: 0 4px; gap: 4px; }
-  :lang(de) .scn-faces:has(> .scn-carte) .scn-acaler { right: 4px; padding: 3px 6px; }
+  :is(:lang(de), :lang(it), :lang(es)) .scn-faces:has(> .scn-carte) .scn-acaler { right: 4px; padding: 3px 6px; white-space: nowrap; }
 }
 @media (max-width: 379px) {
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-h b { font-size: 14px; }
   :lang(de) .scn-faces:has(> .scn-carte) .scn-vide .scn-b svg { display: none; }
-  :lang(de) .scn-faces:has(> .scn-carte) .scn-acaler { font-size: 11px; }
+  :is(:lang(de), :lang(it), :lang(es)) .scn-faces:has(> .scn-carte) .scn-acaler { font-size: 11px; }
 }
 /* L'étiquette de langue était coupée (« E… ») sur la petite vignette ; la langue se choisit juste à côté */
 .scn-carte .mc-row > .mc-art .fallback { display: none !important; }
