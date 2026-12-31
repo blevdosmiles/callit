@@ -205,17 +205,9 @@
     let src;
     try {
       const b = await blobDe(u); src = URL.createObjectURL(b); const img = await imgDe(src); await souffle();
-      const det = q0 ? { q: q0, ok: true } : R.detectCorners(img); let q = det.q, ok = det.ok;
-      const cov = q0 ? 1 : ok ? R.frameCover(img, q) : 0;
-      if (cov < 0.6) { await souffle(); const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
-      if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
-      /* Carte couchée sur la photo ? Le dessin le dit (empreinte.js), et dans quel sens. 31/12/2026, revue des parcours : le bas d'un Dracaufeu
-         debout, pris pour une carte couchée, donnait 14/86 et « Note possible PSA 3 ». Pas reconnue couchée : contour faux, l'écran propose de caler la carte. */
-      const E = window.CallItEmpreinte;
-      if (!q0 && side === 'recto' && Math.abs((q[1][1] - q[0][1]) * img.naturalHeight) > Math.abs((q[1][0] - q[0][0]) * img.naturalWidth) && E && E.on() && E.montre) {
-        const envers = [q[2], q[3], q[0], q[1]], lue = z => E.montre(b, z).catch(() => false);
-        if (!await lue(q)) { if (await lue(envers)) q = envers; else if (!await E.redresser(b, q)) return { ok: false, asp: img.naturalWidth / img.naturalHeight }; }
-      }
+      // Contour et sens de la carte : outil commun (redresse.js carteDe). Coupée par le bord de la photo, ou contour approché : pas de mesure
+      const ct = q0 ? { q: q0, ok: true } : await R.carteDe(b, { sens: side === 'recto' }), q = ct.q;
+      if (!ct.ok || ct.approx || ct.coupee || !q0 && !ct.sur && !ct.reconnu || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
       const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       await souffle();
       const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);

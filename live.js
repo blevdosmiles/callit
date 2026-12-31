@@ -966,7 +966,7 @@
   // Carte du live remise droite, aux proportions d'une carte (coins trouvés sur l'appareil, sans IA)
   async function liveCardImg(url) {
     const R = window.CallItRedresse, im = await loadImg(url); if (!R) return url;
-    try { const d = R.detectCorners(im); return d && d.ok ? R.warp(im, d.q, 0) : url; } catch (e) { return url; }
+    try { const c = await R.aPlat(im, { large: 900 }); return c ? c.url : url; } catch (e) { return url; }
   }
   // Empreinte de couleurs : la carte découpée en 8 × 11 cases, couleur moyenne de chaque case, centrée et réduite
   // par canal (une lumière de live plus chaude ou plus sombre ne compte pas, seules les différences de couleurs comptent).
@@ -1024,15 +1024,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
       const im = await loadImg(cv.toDataURL('image/jpeg', 0.92));
-      // Repérage par les couleurs, sinon par les 4 bords droits (capture d'écran d'un live : la carte est petite dans la page).
-      // Les bords droits se cherchent sur une copie de 1 200 px (4 fois moins de calcul) ; la découpe se fait en grand.
-      let d = R.detectCorners(im);
-      if ((!d || !d.ok || !d.q) && R.findCard) {
-        const k2 = Math.min(1, 1200 / Math.max(cv.width, cv.height)), c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * k2); c2.height = Math.round(cv.height * k2);
-        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
-        const f = R.findCard(k2 < 1 ? await loadImg(c2.toDataURL('image/jpeg', 0.9)) : im); d = f && f.score >= 0.7 ? { ok: true, q: f.q } : null;
-      }
-      if (!d || !d.ok || !d.q) return null;
+      const d = await R.carteDe(im, { vite: true }); if (!d.ok) return null; // outil commun (redresse.js)
       const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2;
       const ar = w / h, area = w * h / (cv.width * cv.height);
@@ -2180,7 +2172,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const R = window.CallItRedresse; if (!R || !R.warp) return null;
     const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
     const donne = Array.isArray(q) && q.length === 4;
-    if (!donne) { const d = R.detectCorners && R.detectCorners(im); q = d && d.ok ? d.q : null; }
+    if (!donne) { const c = await R.carteDe(im); q = c.ok && !c.coupee && !c.approx ? c.q : null; }
     const ok = q && q.length === 4 && (donne || (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })());
     if (!ok) return null;
     const st = R.warp(im, q, 0.02, 1600), sim = typeof st === 'string' ? await loadImg(st) : null;
@@ -2252,9 +2244,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       if (!R) return null;
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-      const im = await loadImg(cv.toDataURL('image/jpeg', 0.95)), d = R.detectCorners(im); if (!d || !d.ok || !d.q) return null;
-      const out = R.warp(im, d.q, 0.02, 1600); if (typeof out !== 'string') return null;
-      const st = await loadImg(out);
+      const c = await R.aPlat(await loadImg(cv.toDataURL('image/jpeg', 0.95)), { marge: 0.02 }); if (!c) return null;
+      const st = await loadImg(c.url);
       return cornerCrops(st, 0, 0, st.naturalWidth || st.width, st.naturalHeight || st.height);
     } catch (e) { return null; }
   }
