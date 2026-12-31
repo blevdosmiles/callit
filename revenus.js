@@ -6,7 +6,7 @@
    3. La jauge d'assurance : à partir de 1 500 € de collection, « ta collection est couverte à X % ».
    Règles de Jérémie : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ;
    chaque lien partenaire est signalé ; tout marche pour tous les jeux.
-   Fichier séparé de app.js : il réutilise ses fonctions et lui fournit des morceaux de page par window.CallItRevenus. */
+   Réutilise les fonctions de app/ et leur fournit des morceaux de page par window.CallItRevenus. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

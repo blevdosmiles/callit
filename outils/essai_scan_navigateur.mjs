@@ -1,5 +1,5 @@
 // CallIt! · Essai du scan photo de l'appli, de bout en bout, dans un vrai navigateur (Playwright, Chromium).
-// Chaque photo du dossier passe par runScan() (app.js), exactement comme un fichier choisi par l'utilisateur :
+// Chaque photo du dossier passe par runScan() (app/scan-photo.js), exactement comme un fichier choisi par l'utilisateur :
 // - « avant » : lecture du texte seule (empreinte coupée : localStorage scanEmpreinte = non) ;
 // - « après » : lecture du texte + reconnaissance par le dessin (empreinte.js).
 // Le dossier contient reponses.json : [{ file, key }] (clé de la bonne carte, ex. « en:base1:4 »).

@@ -55,6 +55,9 @@ jobs:
         env:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: sed -i "s/^const SITE = '[^']*'/const SITE = 'test-${SHA::9}'/" sw.js && grep -m1 "^const SITE" sw.js
+      # Les fichiers de app/ redeviennent un seul app.js : c'est lui que chargent le site et les applis des stores.
+      - name: Recoller app.js
+        run: node outils/recoller.mjs
       - name: Code de l'appli rendu difficile à relire (seulement sur la copie envoyée)
         run: bash outils/rendre_illisible.sh
       # 56 feuilles de style et 80 scripts → quelques fichiers, pour ouvrir plus vite la première fois. En cas d'erreur, rien n'est

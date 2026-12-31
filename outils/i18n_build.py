@@ -2,7 +2,7 @@
 
 Chaque ligne des tableaux : texte français (clé) puis sa traduction en, de, es, it, séparés par des tabulations.
 Dans les clés, {#} remplace un nombre (il est remis à sa place à l'affichage) et {0}, {1}… sont les morceaux
-variables des phrases construites avec F() dans app.js.
+variables des phrases construites avec F() dans l'appli.
 Usage : python3 outils/i18n_build.py
 """
 import csv, glob, json, sys

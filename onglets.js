@@ -653,7 +653,7 @@
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;
-    // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
+    // Un autre jeu : ses cartes arrivent plus tard, switchGame (app/jeux.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
     const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), colle = row.matches('.ce-seg'), avant = seul || colle ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage();
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
     const t0 = performance.now();

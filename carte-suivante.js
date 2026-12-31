@@ -116,7 +116,7 @@
     });
     Promise.all(fait).then(() => { if (!h.isConnected) return; h.replaceWith(...vrai.childNodes); delete e.dataset.cpt; }, () => {});
   }
-  /* Appelé par app.js au changement de page. L'écran reste à sa hauteur, la nébuleuse reste en place (fiche-3d.js) ; seuls les textes
+  /* Appelé par app/transitions.js au changement de page. L'écran reste à sa hauteur, la nébuleuse reste en place (fiche-3d.js) ; seuls les textes
      du haut changent, sur place. */
   function suivre(dessiner) {
     if (!passe) return false; const { sens } = passe; passe = null; const y = window.scrollY;

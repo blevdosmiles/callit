@@ -1,6 +1,6 @@
 'use strict';
 /* Traduction de l'interface.
-   Le texte de l'appli est écrit en français dans app.js. Ce fichier le traduit à l'affichage, avec les
+   Le texte de l'appli est écrit en français dans app/ et les autres fichiers. Ce fichier le traduit à l'affichage, avec les
    dictionnaires i18n/<langue>.json (clé = texte français, valeur = traduction).
    Les nombres et les prix sont remplacés par {#} dans les clés, puis remis à leur place dans la traduction. */
 const UI_LANGS = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano' };

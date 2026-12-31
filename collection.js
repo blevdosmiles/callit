@@ -7,7 +7,7 @@
    4. Cartes à revendre : une case et un prix visé sur chaque exemplaire, une page qui les réunit (payé, estimation du jour,
       ce qu'il reste après les frais de vente) et une alerte dans l'appli quand l'estimation atteint le prix visé.
    5. Photographier ma carte : la photo de mon exemplaire à la place de l'image officielle, gardée sur l'appareil.
-   Fichier séparé de app.js : chargé juste après lui, il réutilise ses fonctions et lui fournit des morceaux de page
+   Chargé juste après app.js : il réutilise les fonctions de app/ et leur fournit des morceaux de page
    par window.CallItCollection. Sans ce fichier, l'appli marche comme avant : ces morceaux ne s'affichent pas. */
 (function () {
   'use strict';
@@ -248,7 +248,7 @@
   }
 
   /* ---------- 2. Ajout rapide après un scan sûr ---------- */
-  // st : l'état du scan (app.js). « sûr » = une seule carte possible, dont le numéro et le nom ont été lus sur la photo.
+  // st : l'état du scan (app/scan-photo.js). « sûr » = une seule carte possible, dont le numéro et le nom ont été lus sur la photo.
   function scanAdd(st) {
     const c = st && st.sure && st.results && st.results[0]; if (!c || c.x) return '';
     const mine = collection.filter(it => it.key === c.key);
@@ -423,7 +423,7 @@
     return `<button type="button" class="line rs-line" data-col="sellpick" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${metaOf(it, c)}</span></span><span class="px"><b class="num">${e ? ownMoney(e.u) : '—'}</b>${paid != null ? `<span><span>payé</span> <span class="num">${ownMoney(paid)}</span></span>` : ''}</span></button>`;
   }
   // Un seul écran « Vendre » (17/12/2026, test avec 6 profils) : les cartes à revendre et les cartes vendues, deux volets du même écran
-  // 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le jeu est à droite du titre (jeuTitre, app.js) au lieu d'une rangée
+  // 29/12/2026 (Jérémie : « il faut encore alléger un petit peu tout ça ») : le jeu est à droite du titre (jeuTitre, app/jeux.js) au lieu d'une rangée
   // de boutons, et le total tient dans un bloc d'une ligne, comme la valeur de Ma collection ; les frais et le prix payé se déplient dessous.
   /* 29/12/2026 (Jérémie : « le +43,71 et -20 % net, ça fait deux [chiffres] rouges… on met l'un des deux en haut à côté des deux boutons
      à revendre et vendues ? ») : le pourcentage monte à côté des deux boutons, le montant reste près du total. */
@@ -454,7 +454,7 @@
     const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue.', esc(SRC()))}</div></div>`;
     return topVendre('revente', rows.length ? vdPc(gain, base) : '') + sum + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
   }
-  // Fiche d'un exemplaire (app.js) : la case « À revendre », le prix visé et ce qu'il en resterait
+  // Fiche d'un exemplaire (app/ma-collection.js) : la case « À revendre », le prix visé et ce qu'il en resterait
   function sellFields(it) {
     const on = !!(it && (it.sell || SELL.pre === it.id)); SELL.pre = null;
     const g = it && it.goal != null ? String(saisi(it.goal, it.cur)).replace('.', ',') : '';
@@ -572,7 +572,7 @@
     return { full: await toBlob(full, 0.85), thumb: await toBlob(thumb, 0.8), cropped: !!card };
   }
 
-  // Le bloc photo de la fiche d'un exemplaire (app.js). Pour un nouvel exemplaire, la photo attend que la fiche soit validée.
+  // Le bloc photo de la fiche d'un exemplaire (app/ma-collection.js). Pour un nouvel exemplaire, la photo attend que la fiche soit validée.
   const PH_KEPT = 'Ta photo remplace l’image officielle dans ta collection. Elle reste sur cet appareil.';
   function photoField(it, c) {
     if (!PH.ok) return '';
@@ -600,7 +600,7 @@
       if (s.url) { URL.revokeObjectURL(s.url); s.url = null; }
       s.made = s.work = null;
       if (nu && made) phPut(nu.id, made).then(() => render(true), () => toast('La photo n’a pas pu être gardée sur cet appareil'));
-      else if (s.changed && s.to && d.returnValue !== 'ok') render(true); // fiche validée : app.js vient déjà de refaire l'écran
+      else if (s.changed && s.to && d.returnValue !== 'ok') render(true); // fiche validée : app/ma-collection.js vient déjà de refaire l'écran
     });
   }
   // Garde la photo préparée : tout de suite pour un exemplaire qui existe, en attente pour un nouveau.
@@ -641,7 +641,7 @@
     d.innerHTML = `<form method="dialog"><button class="ph-view-in" aria-label="Fermer"><img src="${esc(u)}" alt=""></button></form>`;
     document.body.appendChild(d); d.addEventListener('close', () => { URL.revokeObjectURL(u); d.remove(); }); d.showModal();
   }
-  // Une image de carte (cimg, app.js) : la photo de cet exemplaire, s'il en a une
+  // Une image de carte (cimg, app/images.js) : la photo de cet exemplaire, s'il en a une
   const photo = (it, c, o) => { const u = it && PH.urls.get(it.id); return u ? `<div class="cimg own"><img loading="${o && o.eager ? 'eager' : 'lazy'}" decoding="async" alt="${esc(cardName(c))}" src="${esc(u)}">${badgeH(o && o.badge)}</div>` : ''; };
 
   /* ---------- 5. Cartes vendues : le gain réel (30/11/2026) ----------
@@ -728,7 +728,7 @@
     });
   }
 
-  /* ---------- Morceaux de page demandés par app.js ---------- */
+  /* ---------- Morceaux de page demandés par les écrans de app/ ---------- */
   window.CallItCollection = {
     horsSet,
     // Ma collection : un prix visé vient d'être atteint

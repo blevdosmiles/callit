@@ -12,7 +12,7 @@
    Nombre de boosters : seulement les formats sûrs (annonces officielles : présentoir 36, coffret Dresseur d'élite 9,
    lot de boosters 6, Stratégies et Combats 4, blisters « N-Pack », « (N Boosters) » dans le nom) et quelques coffrets
    relevés un par un. Les autres produits (coffrets Pokémon Center, collections, tins…) n'ont pas de calcul.
-   Fichier séparé de app.js : il réutilise ses fonctions (DB, CARDS, SEALED, loadSealed, sealSet, sPrice, price, eur, cimg…). */
+   Réutilise les fonctions de app/ (DB, CARDS, SEALED, loadSealed, sealSet, sPrice, price, eur, cimg…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -154,7 +154,7 @@
   }
   // Dans un groupe, le type est déjà dans le titre : « Black Bolt Elite Trainer Box » devient « Black Bolt »
   function nomCourt(x) {
-    const L = typeof sealNom === 'function' ? sealNom : (y, n) => n || y.name; // nom dans la langue de l'appli (app.js)
+    const L = typeof sealNom === 'function' ? sealNom : (y, n) => n || y.name; // nom dans la langue de l'appli (app/scelles.js)
     const ty = typeDe(x); if (ty === 'coffret' || ty === 'blister') return L(x);
     const n = x.name.replace(/\s*\(\d+ Boosters?\)/i, '');
     const v = /Enhanced/i.test(n) ? ' (Enhanced)' : /Sleeved/i.test(n) ? ' · ' + tr('sous blister') : '';

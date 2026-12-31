@@ -3,8 +3,8 @@
    mes cartes / mes envies, chercher, trier, filtrer, ajouter (une carte, un album scanné, un set), ranger (sets, illustrateurs,
    Pokémon, langues). Rangé par sets : l'avancement du set et du master set, et ce que coûtent les cartes qui manquent.
    Les cartes s'affichent par paquets de 48 : la suite arrive quand on descend (2 000 cartes ne bloquent plus l'écran).
-   Fichier séparé de app.js : chargé après collection.js, il fournit l'écran par window.CallItColScreen.
-   En l'attendant, app.js ne montre que le titre et la barre du bas. */
+   Chargé après collection.js, il fournit l'écran par window.CallItColScreen.
+   En l'attendant, app/ma-collection.js ne montre que le titre et la barre du bas. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -37,7 +37,7 @@
   const viewMode = () => V.view || 'grille';
 
   /* ---------- Jeux : une même collection peut mélanger Pokémon, Magic, Yu-Gi-Oh!, One Piece, Lorcana, Flesh and Blood, Riftbound, Gundam, Digimon et sport ---------- */
-  const jeux = suite => colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), suite); // la rangée des jeux (app.js)
+  const jeux = suite => colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]), suite); // la rangée des jeux (app/jeux.js)
   // Un jeu touché dans cette rangée, sur Ma collection ou Vendre : on reste sur le même écran
 
   /* ---------- Les cartes, prêtes à trier et filtrer ---------- */
@@ -381,7 +381,7 @@
     } finally { DAY.busy = false; }
     const b = document.getElementById('ce-day'); if (b && b.innerHTML !== DAY.html) b.innerHTML = DAY.html;
   }
-  const seg = () => colTabs('col'); // Mes cartes, Mes envies, Mes decks (11/12/2026, app.js)
+  const seg = () => colTabs('col'); // Mes cartes, Mes envies, Mes decks (11/12/2026, app/ma-collection.js)
   const filterBtn = () => { const n = filtCount(); return `<button class="btn small ce-fbtn${n ? ' on' : ''}" data-ce="filters" data-og="filtres" aria-haspopup="dialog" aria-label="${esc(F('Trier et filtrer'))}">${I.filt}<span>${esc(F('Filtres'))}</span>${n ? `<span class="num">(${n})</span>` : ''}</button>`; };
   /* Une seule rangée de boutons sous les onglets (Jérémie, 29/12/2026 : « encore beaucoup de boutons ») : le jeu, la recherche et « Filtres »,
      qui range aussi le tri et l'affichage. Dessous, une ligne de texte : comment c'est rangé, et combien de cartes. Avant : trois rangées

@@ -80,7 +80,7 @@ const res = await page.evaluate(async ({ VRAIES, N, B, COMPTES, VUS_31, VIDE, BL
   const BOX = [10, 20, 60, 70], lire = (z, side) => CallItIA.zones.versJ(z, side || 'recto', BOX), cap = (z, side) => { const j = lire(z, side); return CallItIA.plafond(j, side || 'recto').cap; };
   const lignes = [], cas = [];
   for (const [nom, side, c, attendu] of COMPTES) { const j = CallItIA.zones.versJ(CallItIA.zones.comptes(c), side, BOX), cp = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${cp} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} »`); cas.push([`${nom} : ${attendu}`, cp === attendu && j.psa[1] === attendu]); }
-  // Les notes sur 10 de l'analyse (ctrSur10, app.js) : les mêmes vrais comptes, avec le calcul de « Vérifier une annonce » (27/12/2026)
+  // Les notes sur 10 de l'analyse (ctrSur10, app/analyse.js) : les mêmes vrais comptes, avec le calcul de « Vérifier une annonce » (27/12/2026)
   const dix = (i, plus) => ctrSur10([{ face: COMPTES[i][1], j: Object.assign(CallItIA.zones.versJ(CallItIA.zones.comptes(COMPTES[i][2]), COMPTES[i][1], BOX), plus) }]), egal = (o, c, b, s) => o.coins === c && o.bords === b && o.surface === s;
   cas.push(['notes sur 10 : Gengar recto 10, 10, 4 ; verso 9, 6, 8 ; Poussifeu 10, 10, 10 ; Noctali 10, 10, 6', egal(dix(0), 10, 10, 4) && egal(dix(1), 9, 6, 8) && egal(dix(2), 10, 10, 10) && egal(dix(4), 10, 10, 6)]);
   cas.push(['notes sur 10 : ancienne analyse sans niveaux, d\'après ses notes sur 5', egal(ctrSur10([{ face: 'recto', j: { notes: { coins: 4, bords: 5, surface: 3 } } }]), 8, 10, 7)]);

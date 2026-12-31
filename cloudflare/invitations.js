@@ -20,7 +20,7 @@ export const MODE = 'liste';
 export const MAILS_PAR_JOUR = 50;
 // Lien d'inscription au TEST FERMÉ (« Alpha ») : seul ce test compte pour la règle Google des 12 testeurs × 14 jours.
 const LIEN_TEST = 'https://play.google.com/apps/testing/com.callitcards.app';
-// Le même que TESTFLIGHT_LIEN dans app.js
+// Le même que TESTFLIGHT_LIEN dans app/testeur.js
 const LIEN_IPHONE = 'https://testflight.apple.com/join/TZBhsryK';
 const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
 
