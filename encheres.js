@@ -161,7 +161,7 @@
       const byName = CARDS.filter(named).sort((a, b) => pr(b) - pr(a)).slice(0, 5);
       res = res.slice(0, 3).concat(byName.filter(c => !res.includes(c)));
     }
-    ref.alts = res.slice(0, 8).map(c => c.key); ref.card = ref.alts[0] || '';
+    ref.alts = res.slice(0, 8).map(c => c.key); ref.card = ref.alts[0] || ''; ref.set = (m.dits || []).includes(ref.card); // set : son nom est dans le titre
     const c = cardOf(ref.card);
     ref.cl = (LANG_RE.find(([, re]) => re.test(t)) || [])[0] || (c && c.set.reg === 'ja' ? 'ja' : '');
     ref.cd = etatDuTitre(t); ref.cc = ref.cd || 'NM'; // cd : écrit par le vendeur, cc : choisi à l'écran
@@ -224,7 +224,7 @@
       const k = chk.phK = chk.a.id;
       A.blobDe(chk.a.photos[0]).then(b => E.match(b)).catch(() => null).then(m => {
         if (chk.phK !== k || !chk.ref || chk.ref.main || !m || !m.sure || !m.list || !m.list.length) return;
-        const l = [m.list[0].c, ...(m.group || [])].map(x => x.key), k0 = l.includes(chk.ref.card) ? chk.ref.card : l[0]; // même dessin en réimpression : le titre départage
+        const xs = [m.list[0].c, ...(m.group || [])], l = xs.concat(scanSoeurs(xs)).map(x => x.key), k0 = l.includes(chk.ref.card) && (l.indexOf(chk.ref.card) < xs.length || chk.ref.set) ? chk.ref.card : l[0]; // même dessin en réimpression (Set de Base et Set de Base 2) : le titre départage
         const code = cartesDuCode(chk.title).map(x => x.key); if (code.length && !code.includes(k0)) return; // le code écrit par le vendeur passe avant un dessin qui ressemble
         chk.ref.card = k0; chk.ref.odd = false; chk.ref.alts = [...new Set([k0, ...l, ...code])].slice(0, 8); draw2();
       });
