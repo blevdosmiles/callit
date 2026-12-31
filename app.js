@@ -1977,7 +1977,7 @@ function vrDemo(kind, c) {
     photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
-    grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Recto'), '52/48')}${bulle('vx-b2', F('Verso'), '55/45')}${caps([F('On mesure le recto'), F('Puis le verso'), F('On compare les prix')])}`,
+    grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
     vendre: () => `${k}${bulle('vx-b1', F('Prix conseillé'), p)}${bulle('vx-b2', F('Annonce prête'), `${icon('share', 14)} ${F('Copier')}`)}${caps([F('Choisis ta carte'), F('Le bon prix'), F('L’annonce à copier')])}`,
     // Vérifier une annonce eBay (13/12/2026) : Partager dans l'appli eBay → CallIt! → cote et prix à ne pas dépasser (70 % de la cote)
     annonce: () => `${cadre.w ? k.replace('class="vx-k"', `class="vx-k" style="--vxw:${cadre.w}px"`) : k}<span class="vx-share">${icon('share', 15)}</span>${doigt}${bulle('vx-b1', F('Partager avec'), 'CallIt!')}${vxTraits(cadre.t, cadre.w)}${bulle('vx-b2', F('Centrage mesuré'), '52/48 · PSA 9')}${caps([F('Sur l’annonce, touche Partager'), F('Choisis CallIt!'), F('Centrage, cote et prix max')])}`,
@@ -2039,7 +2039,7 @@ function art(key, w, h, rot, pos) {
 /* ---------- Vérifier l'authenticité : guide repliable sur chaque fiche carte (textes écrits par nous) ---------- */
 const AUTH_TIPS = {
   common: [
-    ['Le prix et le vendeur', 'Une carte chère vendue très en dessous de sa cote, des photos de catalogue au lieu de vraies photos, un vendeur sans historique : prudence. Demande une photo du recto, du verso et de la tranche.'],
+    ['Le prix et le vendeur', 'Une carte chère vendue très en dessous de sa cote, des photos de catalogue au lieu de vraies photos, un vendeur sans historique : prudence. Demande une photo de l’avant, de l’arrière et de la tranche.'],
     ['La taille', 'Mesure avec une règle : la carte doit faire {size}. Un écart d’un millimètre ou plus est un mauvais signe.'],
     ['Le test de la lumière', 'Place la lampe de ton téléphone derrière la carte, dans le noir. Une vraie carte laisse passer peu de lumière, de façon régulière. Beaucoup de contrefaçons laissent passer presque toute la lumière, ou pas du tout.'],
     ['L’impression à la loupe', 'Avec une loupe (×10) ou le zoom de l’appareil photo : sur une vraie carte, les couleurs sont faites de petits points nets en rosace et le texte est bien net. Texte baveux, pixels visibles ou couleurs en aplat flou : suspect.'],
@@ -2729,7 +2729,7 @@ function viewCentrage(params) {
   <div class="pad stack${demande ? ' ctr-demande' : ''}${image ? ' ctr-fini' : ''}" style="gap:12px">
     ${image ? image + '<div class="stack" style="gap:12px">' : ''}
     ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    ${avant || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
+    ${avant || (c && CTR.side === 'recto' && !(CTR.faces.verso && CTR.faces.verso.img)) ? '' : `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>`}
     ${avant ? '' : ctrQui()}
     ${avant || (okd && res && !res.bad) || (CTR.rec && !CTR.rec.sans && (!c || !CTR.typeVoir)) ? '' : ctrType()}
     ${CTR.img ? '' : ctrNavIntegre()}
@@ -2740,7 +2740,7 @@ function viewCentrage(params) {
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <div class="small">${F('Mesure en cours : {0} · {1}', res.lr + '/' + (100 - res.lr), res.tb + '/' + (100 - res.tb))}</div>
       <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>${c && CTR.recCle && !CTR.typeVoir && CTR.side === 'recto' ? `<button type="button" class="linkbtn small" data-act="ctrtypevoir" style="align-self:center">${F('Changer le type de bordure')}</button>` : ''}</div>` : res && !res.bad ? `<div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${image ? '' : ctrJauges(res)}
-      ${ctrRef()}${ctrVerdict(true)}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</div>` : ''}
+      ${ctrRef()}${ctrVerdict(true)}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div>` : res && res.bad ? `<div class="panel small">${F('Les traits se croisent : remets chaque trait blanc à l’extérieur de son trait vert.')}</div>` : ''}
     ${image ? '' : `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${ctrCourbeTrace()}${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>`}
     ${okd && res && !res.bad ? '' : ctrTools(okd)}
@@ -2784,7 +2784,7 @@ function ctrComment() {
 // Fin de l'écran du centrage dans le parcours du Scanner (Jérémie, 30/11/2026) : partager le centrage, ou lancer l'analyse
 function ctrSuiteScan(other, manque) {
   const sc = window.CallItScanner, ok = sc && sc.iaOk && sc.iaOk();
-  const etape = manque ? `<div class="ctr-etape"><div><b>${F(other === 'verso' ? 'Mesure aussi le verso' : 'Mesure aussi le recto')}</b><span class="small">${F('Les sociétés notent le centrage sur les deux faces.')}</span></div><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
+  const etape = manque ? `<div class="ctr-etape"><div><b>${F(other === 'verso' ? 'Mesure aussi l’arrière' : 'Mesure aussi l’avant')}</b><span class="small">${F('Les sociétés notent le centrage sur les deux faces.')}</span></div><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer l’arrière' : 'Mesurer l’avant')}</button></div>` : '';
   const ana = ok ? `<button class="btn primary" data-act="ctrscanana">✦ ${F('Lancer l’analyse')}</button>` : `<button class="btn primary" data-act="ctrcompte">✦ ${F('Lancer l’analyse')}</button>`;
   return `${etape}<div class="ctr-suite"><div class="ctr-suite-t">${F('Et maintenant ?')}</div>
     <div class="ctr-fin"><div class="ctr-fin-l"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager mon centrage')}</button><span class="small">${F('Une image avec tes mesures, prête à envoyer.')}</span></div>
@@ -2797,7 +2797,7 @@ function ctrSuite2() {
   // Parcours du Scanner : l'autre face seulement si sa photo a été prise
   if (CTR.scan) return ctrSuiteScan(other, !!(o && o.img) && (!ro || ro.bad));
   const manque = !ro || ro.bad;
-  const etape = manque ? `<div class="ctr-etape ctr-etape-l"><b>${F('Les deux faces comptent')}</b><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button></div>` : '';
+  const etape = manque ? `<div class="ctr-etape ctr-etape-l"><b>${F('Les deux faces comptent')}</b><button class="btn small primary" data-act="ctrside" data-v="${other}">${F(other === 'verso' ? 'Mesurer l’arrière' : 'Mesurer l’avant')}</button></div>` : '';
   const choix = `${agTuile()}<a class="ctr-choix" href="#/analyse${k}"><b>${F('Analyse complète')}</b><span class="small">${F('Coins, bords, surface')}</span><span class="ctr-choix-go" aria-hidden="true">›</span></a>`;
   return `${etape}<div class="ctr-suite ctr-suite-l"><div class="ctr-suite-t">${F('Et maintenant ?')}</div><div class="ctr-choix-g${manque ? ' apres' : ''}">${choix}</div>${ctrCaseGraders()}</div>
   <div class="row ctr-res-liens"><button class="btn small" data-act="ctrshare">${icon('share', 16)} ${F('Partager')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn small" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}<button class="linkbtn" data-act="ctredit">${F('Modifier les contours')}</button></div>`;
@@ -2829,17 +2829,17 @@ function viewAnalyser(c, sc, res, okd, lines) {
   const iaOk = window.CallItIA && CallItIA.ready(), compte = !me && !sessionGardee();
   const r = CTR.ia && CTR.ia.img === CTR.img ? CTR.ia : null, ro = ctrFaceOk('recto'), vo = ctrFaceOk('verso');
   const step = (n, lab, on, done) => `<span class="rd-dot${on || done ? ' on' : ''}">${done ? '✓' : n}</span>${on ? `<b>${F(lab)}</b>` : `<span>${F(lab)}</span>`}`;
-  const etapes = `<div class="rd-step">${step(1, 'Recto', CTR.side === 'recto' && !(ro && vo), ro)}<span class="rd-sep"></span>${step(2, 'Verso', CTR.side === 'verso', vo)}<span class="rd-sep"></span>${step(3, 'Résultat', !!(r && (r.wait || r.err)), false)}</div>`;
+  const etapes = `<div class="rd-step">${step(1, 'Avant', CTR.side === 'recto' && !(ro && vo), ro)}<span class="rd-sep"></span>${step(2, 'Arrière', CTR.side === 'verso', vo)}<span class="rd-sep"></span>${step(3, 'Résultat', !!(r && (r.wait || r.err)), false)}</div>`;
   const v = CTR.side === 'verso';
-  const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo du verso' : 'Photo du recto')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
+  const photoBtns = `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F(v ? 'Photo de l’arrière' : 'Photo de l’avant')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>`;
   let corps;
   if (!iaOk) corps = compte ? `<div class="stack" style="gap:6px;align-items:flex-start"><div class="row" style="gap:10px 18px;flex-wrap:wrap"><button class="btn primary" data-act="ctrcompte" data-cm="creer" style="flex:none">${F('Créer mon compte gratuit')}</button><button class="linkbtn" data-act="ctrcompte" data-cm="connecter" style="flex:none">${F('Me connecter')}</button></div><span class="small">${F('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.')}</span></div>`
     : `<div class="note">${esc((window.CallItCredits && CallItCredits.raison()) || tr('L’analyse complète n’est pas disponible pour le moment.'))}</div>`;
-  else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'Recto cadré. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après le recto, on te demande le verso.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans le verso')}</button>` : ''}`;
+  else if (!CTR.img) corps = `${ctrType()}${ctrNavIntegre()}${photoBtns}<div class="note">${F(v ? 'L’avant est cadré. Retourne la carte et prends le dos de la même façon.' : 'Une photo nette, de face, avec de la lumière. Après l’avant, on te demande l’arrière.')}</div>${v && ro ? `<button class="linkbtn" data-act="ctrgo" style="align-self:flex-start">${F('Analyser sans l’arrière')}</button>` : ''}`;
   else if (res && !res.bad && !okd) corps = `<div class="panel stack ctr-check" style="gap:8px"><b style="font-size:var(--t-m)">${F('Vérifie les contours')}</b>
       <ol class="rd-steps"><li>${F('Les traits blancs suivent les bords de la carte.')}</li><li>${F('Les traits verts suivent le cadre de l’illustration.')}</li><li>${F('Un trait décalé ? Touche-le et fais-le glisser.')}</li></ol>
       <button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button></div>`;
-  else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo du recto' : 'Ajouter le verso')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
+  else if (okd && !r && !(ro && vo)) corps = `<div class="row" style="gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn primary" data-act="ctrside" data-v="${v ? 'recto' : 'verso'}">${F(v ? 'Photo de l’avant' : 'Ajouter l’arrière')}</button><button class="btn" data-act="ctria">✦ ${F('Analyser maintenant')}</button></div>`;
   else corps = ctrIa() || (res && res.bad ? `<div class="note">${F('Reprends la photo : la carte n’est pas assez visible.')}</div>${photoBtns}` : '');
   const photo = CTR.img ? `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
     ${okd ? '' : `${ctrTools(okd)}<button class="btn primary" data-act="ctrok" style="align-self:center">${F('Valider les contours')}</button>`}` : '';
@@ -2848,7 +2848,7 @@ function viewAnalyser(c, sc, res, okd, lines) {
     ${c ? ctrTete(c) : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     ${etapes}
     ${CTR.img && !r && res && !res.bad ? ctrCourbeBloc() : ''}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
+    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="display:none">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>
     ${corps}
     ${photo}
     ${r ? '' : ctrBascule('mesurer')}
@@ -2978,9 +2978,9 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   // Recto / Verso aussi dans le bloc Centrage (01/12/2026, Jérémie : après l'analyse, il ne trouvait pas comment retoucher
   // le centrage du verso ; le choix de la face n'était qu'en haut de la page)
   const faces = CTR.faces && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'] && CTR.faces[CTR.side === 'recto' ? 'verso' : 'recto'].img
-    ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
+    ? `<div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:center">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}</button>`).join('')}</div>` : '';
   const mes = faces + `<div class="row" style="justify-content:space-around;text-align:center"><div><div class="small">${F(res.labs[0])}</div><b class="num" style="font-size:var(--t-xl)">${res.lr}/${100 - res.lr}</b></div><div><div class="small">${F(res.labs[1])}</div><b class="num" style="font-size:var(--t-xl)">${res.tb}/${100 - res.tb}</b></div></div>
-      ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 au recto et 75/25 au verso ; Beckett 50/50 au recto et 55/45 au verso ; TAG 55/45 au recto et 65/35 au verso. Black Label : 10 partout, donc 50/50 au recto. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
+      ${ctrRef()}${ctrVerdict()}${ctrBoth()}<div class="row" style="justify-content:center;flex-wrap:wrap"><button class="btn" data-act="ctrshare">${icon('share', 16)} ${F('Partager ma mesure')}</button>${CTR.key && BYKEY.get(CTR.key) ? `<button class="btn" data-act="ctradd">${F('Ajouter à ma collection')}</button>` : ''}</div><div class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</div>`;
   const photo = `<div class="ctr-scroll${okd ? ' locked' : ''}" id="ctrscroll"${CTR.ar ? ` style="aspect-ratio:${CTR.ar}"` : ''}><div class="ctr-wrap${ctrCourbeVu() ? ' ctr-courbe-on' : ''}" id="ctrwrap" style="width:${(CTR.zoom || 1) * 100}%"><img src="${ctrSrc(CTR.img)}" alt="" draggable="false">${lines}</div></div>
     <div class="row" style="gap:8px;align-items:center;justify-content:center"><button class="btn small" data-act="ctrzoom" data-v="-1" aria-label="${F('Dézoomer')}">−</button><span class="small">${F('Zoom')} ×${Math.round((CTR.zoom || 1) * 10) / 10}</span><button class="btn small" data-act="ctrzoom" data-v="1" aria-label="${F('Zoomer')}">+</button></div>
     ${ctrTools(okd)}<button class="linkbtn" data-act="ctredit" style="align-self:center">${F('Ajuster le centrage')}</button>`;
@@ -2988,7 +2988,7 @@ function viewCentrageCourt(c, sc, res, okd, lines) {
   return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
   <div class="pad stack" style="gap:12px">
     ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
-    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
+    <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const done = k === CTR.side ? CTR.L : (CTR.faces[k] || {}).L; return `<button data-act="ctrside" data-v="${k}" aria-pressed="${CTR.side === k}">${F(l)}${done ? ' ✓' : ''}</button>`; }).join('')}</div>
     ${ia}
     <div class="stack" style="gap:8px">
       ${/* Un seul « Centrage » : les chiffres, puis la photo avec ses traits à ajuster (Jérémie, 30/11/2026 : « Contours » et
@@ -3012,7 +3012,7 @@ function ctrIa() {
   if (j.visible === false) return `<div class="small">${F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.')}</div>`;
   // Défauts des deux faces lues (avant le 28/11/2026 : seulement la face affichée, et le pli du recto manquait vu du verso)
   const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean) : [];
-    return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Recto : {0}' : 'Verso : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
+    return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Avant : {0}' : 'Arrière : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
   const N = ctrNote(), tag = t => `<span class="ctr-tag ${t}">${F({ m: 'mesuré', e: 'estimé', v: 'à vérifier', c: 'corrigé par toi' }[t])}</span>`;
   /* Présentation validée par Jérémie le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
      la carte, un critère par ligne (le détail en touchant la ligne), les explications repliées dans « Comment c'est calculé ».
@@ -3088,25 +3088,25 @@ function ctrPsaInfo(N, fx) {
     const v = z && typeof z === 'object' ? Object.values(z).map(S2).filter(x => x && x !== 'net' && x !== 'cache') : [];
     return v.length && v.every(x => x === 'pointe' || (r.lev === 'tres_leger' && x === 'blanchi')) ? v.length : 0; };
   const nom = r => nbCoins(r) >= 3 ? F('de minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_QUOI[r.k] || {})[r.lev] || '');
-  const dit = r => F(r.face === 'verso' ? '{0} au verso, PSA {1} au plus' : '{0}, PSA {1} au plus', nom(r), r.cap);
+  const dit = r => F(r.face === 'verso' ? '{0} à l’arrière, PSA {1} au plus' : '{0}, PSA {1} au plus', nom(r), r.cap);
   const ctrR = agFace('recto'), ctrV = agFace('verso'), cs = [[ctrR, 'recto'], [ctrV, 'verso']].filter(x => x[0]).sort((a, b) => a[0].psa - b[0].psa)[0];
   const ecart = r => { const d = Math.max(Math.abs(r.lr - 50), Math.abs(r.tb - 50)); return `${50 + d}/${50 - d}`; };
-  const lignes = {}, court = r => (nbCoins(r) >= 3 ? F('Minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_COURT[r.k] || {})[r.lev] || '')) + (r.face === 'verso' ? ' ' + F('(verso)') : '');
-  if (cs) lignes.ctr = cs[0].psa >= 10 ? F('Bien centré ({0})', ecart(cs[0])) : ecart(cs[0]) + (cs[1] === 'verso' ? ' ' + F('(verso)') : '');
+  const lignes = {}, court = r => (nbCoins(r) >= 3 ? F('Minuscules points blancs sur {0} coins', nbCoins(r)) : F((CTR_PSA_COURT[r.k] || {})[r.lev] || '')) + (r.face === 'verso' ? ' ' + F('(arrière)') : '');
+  if (cs) lignes.ctr = cs[0].psa >= 10 ? F('Bien centré ({0})', ecart(cs[0])) : ecart(cs[0]) + (cs[1] === 'verso' ? ' ' + F('(arrière)') : '');
   const co = pire('coins_niveau'), bo = pire('bords_niveau');
   /* « Aucun défaut relevé » seulement si la note du critère est 5/5 sur chaque face ; sinon le constat court de la face la moins
      bonne (14/12/2026 : surface « Aucun défaut relevé » mais 3–4/5 sur une vraie analyse) */
   const lu = k => { const f = fx.filter(({ j }) => +((j.notes || {})[k]) >= 1).sort((a, b) => a.j.notes[k] - b.j.notes[k])[0]; if (!f) return '';
     if (+f.j.notes[k] >= 5) return F('Aucun défaut relevé');
     const cl = ((f.j.courts || {})[UI] || (f.j.courts || {}).fr || {})[k], t = S2(cl) || S2(f.j[k]);
-    return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(verso)') : '') : F('Petite usure'); };
+    return t ? t.replace(/\.$/, '') + (f.face === 'verso' ? ' ' + F('(arrière)') : '') : F('Petite usure'); };
   lignes.coins = co ? court(co) : lu('coins');
   lignes.bords = bo ? court(bo) : lu('bords');
   const su = [pire('degats'), pire('plis'), pire('surface_niveau')].filter(Boolean).sort((a, b) => a.cap - b.cap);
   const tD = (window.CallItPSA || {}).tacheDouteuse || (() => false);
   const ta = fx.map(({ j, face }) => ({ j, t: S2(j.taches), face, d: tD(j) })).find(x => (x.t === 'legere' && !x.d) || x.t === 'nette');
   const tCap = ta ? vote(ta.j, 'taches', ta.face === 'verso' ? (ta.t === 'nette' ? 4 : 7) : 3) : 10;
-  const sl = su.map(court); if (fx.some(({ j }) => j.mk === true)) sl.push(F(CTR_PSA_COURT.degats.ecriture)); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(verso)') : ''));
+  const sl = su.map(court); if (fx.some(({ j }) => j.mk === true)) sl.push(F(CTR_PSA_COURT.degats.ecriture)); if (ta) sl.push(F('Une tache') + (ta.face === 'verso' ? ' ' + F('(arrière)') : ''));
   // « Légère usure, une tache » : minuscule après la virgule (14/12/2026, « Légère usure, Une tache »)
   lignes.surface = sl.length ? sl.map((x, i) => i ? x.charAt(0).toLocaleLowerCase() + x.slice(1) : x).join(', ') : lu('surface');
   const lim = [cs && cs[0].psa < 10 ? { cap: cs[0].psa, n: 'le centrage', q: ecart(cs[0]), k: 'ctr' } : null, co && { cap: co.cap, n: 'les coins', q: nom(co), k: 'coins' }, bo && { cap: bo.cap, n: 'les bords', q: nom(bo), k: 'bords' },
@@ -3124,7 +3124,7 @@ function ctrGrader(N, fx) {
   const S2 = x => typeof x === 'string' ? x.trim() : '', PI = ctrPsaInfo(N, fx), ph = []; // le titre n'est plus à côté du chiffre (14/12/2026 : « trop gros sur deux lignes »)
   if (PI.lim) ph.push(F('Note maximale espérée PSA {0} : comme chez PSA, la note suit le pire défaut, ici {1} ({2}).', N.hi, F(PI.lim.n), PI.lim.q));
   else ph.push(F('Note maximale espérée : PSA {0}.', N.hi));
-  if (PI.mieux) ph.push(F(PI.mieux.face === 'verso' ? 'Pour un {0}, il faudrait {1} au verso.' : 'Pour un {0}, il faudrait {1} au recto.', PI.mieux.n, PI.mieux.r));
+  if (PI.mieux) ph.push(F(PI.mieux.face === 'verso' ? 'Pour un {0}, il faudrait {1} à l’arrière.' : 'Pour un {0}, il faudrait {1} à l’avant.', PI.mieux.n, PI.mieux.r));
   if (fx.some(({ j }) => j && j.mk === true)) ph.push(F('Écriture ou encre : 2 notes de moins, PSA ajoute la mention MK.'));
   if (N.by === 'face') ph.push(F('Une seule face vue : ajoute l’autre face pour une note complète.'));
   let doute = false;
@@ -3210,7 +3210,7 @@ function ctrCorrHero(N) {
   }
   // 22/12/2026 : photo trop petite pour une face analysée, dit en une ligne (ctrPetite)
   const pt = ctrIaFaces(true).map(x => x.face).filter(ctrPetite);
-  if (pt.length) app += `<div class="ctr-corr-l small">${F(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts')}</div>`;
+  if (pt.length) app += `<div class="ctr-corr-l small">${F(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo de l’arrière trop petite pour voir les petits défauts' : 'Photo de l’avant trop petite pour voir les petits défauts')}</div>`;
   return `${app}<button type="button" class="btn ctr-dv-open" data-act="ctrdefauts">${nb ? `${F('Vérifier les défauts')} <span class="ctr-dv-nb">${nb}</span>` : F('Ajouter un défaut')}</button>`;
 }
 /* Grande carte de l'analyse, sur ordinateur seulement (28/11/2026, idée de Jérémie) : la carte de l'écran d'attente, sur sa
@@ -3244,7 +3244,7 @@ function ctrActions(cond) {
   const L = [], ligne = (attrs, t, d, fin) => `<${attrs[0]} class="ctr-act" ${attrs[1]}><span class="ctr-act-t"><b>${t}</b>${d ? `<span class="small">${d}</span>` : ''}</span><span class="ctr-act-f" aria-hidden="true">${fin || '›'}</span></${attrs[0]}>`;
   if (window.CTR_COURT) L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
   // Une seule face analysée : proposer l'autre tout de suite (Jérémie, 20/12/2026 : « il m'a pas proposé de mettre le verso »)
-  { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter le verso' : 'Ajouter le recto'), F('Pour une note complète'))); }
+  { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter l’arrière' : 'Ajouter l’avant'), F('Pour une note complète'))); }
   const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${esc(cm.info)} · ${F('lien externe, sans commission')}`, '↗'));
   if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
   { const c = CTR.key && BYKEY.get(CTR.key), sig = ctrAuthSignal(), t = authCourt(c).map(x => F(x[0]));
@@ -3397,7 +3397,7 @@ function ctrNote(raw) {
   const rows = [];
   const n10 = ctrSur10(fx), dn = ctrCentre10(rr, rv);
   if (main) { const ap = [rr, rv].find(r => r && r.approx); // face repérée courbée : la mesure reste, mais elle est dite approximative
-    rows.push(['ctr', 'Centrage', ap ? null : dn.n, ap ? 'Approximatif' : ctrMot('ctr', dn.n), (dn.n === 10 ? F('Centré au recto et au verso') : F(dn.dir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', F(dn.face), dn.txt)) + (ap ? '. ' + F(ap === rr ? 'Recto courbé : centrage approximatif' : 'Verso courbé : centrage approximatif') + '. ' + ctrCourbeTxt(ap.approx) : ''), ap ? 'v' : 'm', ap ? ctrCourbeMini(ap.img, ap.L) : '']); }
+    rows.push(['ctr', 'Centrage', ap ? null : dn.n, ap ? 'Approximatif' : ctrMot('ctr', dn.n), (dn.n === 10 ? F('Centré à l’avant et à l’arrière') : F(dn.dir === 'lr' ? 'Décalé en largeur au {0} ({1})' : 'Décalé en hauteur au {0} ({1})', F(dn.face), dn.txt)) + (ap ? '. ' + F(ap === rr ? 'L’avant est courbé : centrage approximatif' : 'L’arrière est courbé : centrage approximatif') + '. ' + ctrCourbeTxt(ap.approx) : ''), ap ? 'v' : 'm', ap ? ctrCourbeMini(ap.img, ap.L) : '']); }
   else if (rr || rv) rows.push(['ctr', 'Centrage', null, 'Non compté', F('Carte courbée : centrage approximatif'), 'v']); // centrage ignoré (carte courbée)
   ['coins', 'bords', 'surface'].forEach(k => { const r = crit(k), lab = { coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k];
     rows.push(r ? [k, lab, n10[k], F(ctrMot(k, n10[k])), (r.s === 5 || r.propre) && !r.cor ? F('Rien de détecté, à vérifier sous d’autres angles') : r.txt, r.cor ? 'c' : 'e'] : [k, lab, null, 'À vérifier', '', 'v']); });
@@ -3547,11 +3547,11 @@ function ctrVerdict(court) { // court : « Mesurer le centrage », les quatre no
   if (crb && !(rr && !rr.courbe) && !(rv && !rv.courbe)) return crbTxt;
   if (rr && rr.courbe) rr = null; if (rv && rv.courbe) rv = null;
   const G = ctrGrades(rr, rv), n = x => x.toLocaleString(LOCALE), b = (x, ok) => `<b class="${ok ? 'gain' : ''}">${x}</b>`, mid = `<b class="ctr-mid">${F('limite')}</b>`;
-  const head = rr && rv ? F('Recto et verso') : rr ? F('Recto seulement') : F('Verso seulement');
+  const head = rr && rv ? F('Avant et arrière') : rr ? F('L’avant seulement') : F('L’arrière seulement');
   const sub = t => t ? `<span></span><span class="small">${t}</span>` : '';
-  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 au recto.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 au recto dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 au recto.') : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 au verso.') : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
-  const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 au recto.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
-  const noFront = F('Mesure le recto pour la note.');
+  const bl = G.bl === 'oui' ? F('Black Label possible côté centrage : 50/50 à l’avant.') : G.bl === 'limite' ? F('Black Label : {0}. Il faut 50/50 à l’avant dans les deux sens, ici {1}.', mid, G.fw) : G.bl === 'front' ? F('Pas de Black Label : il faut 50/50 à l’avant.') : G.bl === 'back' ? F('Pas de Black Label : il faut 55/45 à l’arrière.') : G.bl === 'courbe' ? F('Carte courbée : pas de 10 possible, même avec ce centrage.') : '';
+  const pr = G.pr === 'oui' ? F('Pristine 10 possible : 50/50 à l’avant.') : G.pr === 'limite' ? F('Pristine 10 : {0}, il faut 50/50.', mid) : '';
+  const noFront = F('Mesure l’avant pour la note.');
   if (court) {
     const t = (nom, x, ok, bas) => `<span><span class="small">${nom}</span><b class="${ok ? 'gain' : bas ? 'loss' : ''}">${x}</b></span>`, moins = x => '&lt;&nbsp;' + n(x);
     const notes = [bl, pr, rr ? '' : noFront, rr && window.CallItOr && CallItOr.deduit() ? F(CallItOr.deduit()) : '', CTR.type === 'full' && rr ? F('Carte sans bordure : simple indication, les gradeurs jugent à l’œil.') : ''].filter(Boolean);
@@ -3641,7 +3641,7 @@ async function ctrVueRemplir(box, it) {
   let rec = null; try { rec = await ctrDbGet(it.id); } catch (e) {}
   if (!rec || !box.isConnected) return;
   const on = !(it.ctr && it.ctr.traits === false);
-  box.innerHTML = `<div class="ctr-vues">${['recto', 'verso'].filter(k => rec[k]).map(k => `<figure>${ctrVue(rec[k].img, rec[k].L, on)}<figcaption class="small">${esc(F(k === 'recto' ? 'Recto' : 'Verso'))}</figcaption></figure>`).join('')}</div>
+  box.innerHTML = `<div class="ctr-vues">${['recto', 'verso'].filter(k => rec[k]).map(k => `<figure>${ctrVue(rec[k].img, rec[k].L, on)}<figcaption class="small">${esc(F(k === 'recto' ? 'Avant' : 'Arrière'))}</figcaption></figure>`).join('')}</div>
   <div class="row ctr-vue-act"><label class="small"><input type="checkbox" data-ctrtraits="${esc(it.id)}" ${on ? 'checked' : ''}> ${esc(F('Afficher les traits'))}</label>${rec.ia ? `<button type="button" class="btn small" data-ctrouvrir="${esc(it.id)}" data-voir="1">${esc(F('Voir l’analyse'))}</button>` : ''}<button type="button" class="btn small" data-ctrouvrir="${esc(it.id)}">${esc(F('Modifier le centrage'))}</button></div>`;
 }
 document.addEventListener('change', e => {
@@ -3658,7 +3658,7 @@ document.addEventListener('click', e => {
 function ctrLigne(it) {
   const m = it && it.ctr; if (!m || (!m.r && !m.v)) return '';
   const p = a => a ? `${a[0]}/${100 - a[0]} · ${a[1]}/${100 - a[1]}` : '';
-  return [m.r ? F('recto {0}', p(m.r)) : '', m.v ? F('verso {0}', p(m.v)) : '', m.psa ? F('PSA {0} au mieux', m.psa) : ''].filter(Boolean).join(' · ');
+  return [m.r ? F('avant {0}', p(m.r)) : '', m.v ? F('arrière {0}', p(m.v)) : '', m.psa ? F('PSA {0} au mieux', m.psa) : ''].filter(Boolean).join(' · ');
 }
 
 /* Ton exemplaire (sur l'écran du centrage) : 1re édition et langue, pour l'image de partage et la cote.
@@ -3909,10 +3909,10 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const N = l.psa != null ? { hi: l.appli != null ? l.appli : l.psa, lo: l.appli != null ? l.appli : l.psa } : ctrNote();
   const draw = () => {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
-    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Verso' : 'Recto'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
+    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Arrière' : 'Avant'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
       ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
     // Corrections du centrage réunies par ressemblance (cloudflare/avis.js) : la plus fréquente d'abord
-    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Recto' : 'Verso'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
+    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Avant' : 'Arrière'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
       ${l.mes ? '' : `<div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b></div>
@@ -4206,7 +4206,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     }
     // « Recto  ↔ 49/51  ↕ 56/44 » : 16 px sous le bloc des photos (Jérémie, 30/12/2026 : « un peu proche du bloc »)
     let x = left + 2; const y = top + slotH + 57; g.textAlign = 'left';
-    g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Recto' : 'Verso'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
+    g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Avant' : 'Arrière'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
     [['↔', r.lr], ['↕', r.tb]].forEach(([ar, v]) => {
       g.fillStyle = muted; g.font = `600 26px ${sans}`; g.fillText(ar, x, y); x += g.measureText(ar).width + 6;
       const t = `${v}/${100 - v}`, col = colOf(k, Math.max(v, 100 - v)); g.font = `700 23px ${sans}`; const tw = g.measureText(t).width;
@@ -4218,7 +4218,7 @@ async function ctrShareImage(lang, rr, rv, link) {
 
   // Seuils
   {
-    const segs = [[T('Seuils recto :'), muted], ['50/50', 'pill'], [' ' + T('parfait'), ink], ['●', green], ['55/45 PSA 10', ink], ['●', amber], ['60/40 PSA 9', ink], ['●', brick], [T('au-delà'), ink], [T('au verso, 75/25 suffit pour un PSA 10'), muted, 'italic ']];
+    const segs = [[T('Seuils à l’avant :'), muted], ['50/50', 'pill'], [' ' + T('parfait'), ink], ['●', green], ['55/45 PSA 10', ink], ['●', amber], ['60/40 PSA 9', ink], ['●', brick], [T('au-delà'), ink], [T('à l’arrière, 75/25 suffit pour un PSA 10'), muted, 'italic ']];
     let fs = 18; const meas = () => segs.reduce((a, [t, col, st]) => { g.font = `${st || ''}${col === 'pill' ? 700 : 500} ${fs}px ${sans}`; return a + g.measureText(t).width + (col === 'pill' ? 14 : 0) + 12; }, -12);
     while (fs > 13 && meas() > W - 2 * P) fs--;
     let x = (W - meas()) / 2; const y = top + slotH + 90; g.textAlign = 'left';
@@ -4234,7 +4234,7 @@ async function ctrShareImage(lang, rr, rv, link) {
      cases, puis les gros plans des défauts. Notes, mots et couleurs viennent de CallItAnnonceEtat, comme à l'écran, dans la langue de l'image. */
   const AE = CallItAnnonceEtat, ias = ctrIaFaces(), N = ctrNote(), partout = ias.some(x => x.j.raye_partout), faceZ = ctrFacesZ(ias);
   const TON = { ok: green, mid: amber, loss: brick, pv: muted }, virg = n => n.toLocaleString(lang);
-  const n4 = Object.fromEntries(N.rows.map(x => [x[0], x[2]])), zs = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, AE.zones(faceZ, k, lang, (t, ...a) => T(t === 'Dos' ? 'Verso' : t, ...a))]));
+  const n4 = Object.fromEntries(N.rows.map(x => [x[0], x[2]])), zs = Object.fromEntries(['coins', 'bords', 'surface'].map(k => [k, AE.zones(faceZ, k, lang, T)]));
   const nC0 = AE.finale({ centrage: n4.ctr, coins: n4.coins, bords: n4.bords, surface: n4.surface }), nC = nC0 == null ? null : Math.min(nC0, N.une ? CTR_UNE_FACE : 10);
   const ctrM = [['recto', rr], ['verso', rv]].filter(([, r]) => r && !r.courbe).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard }));
   const cases = ['ctr', 'coins', 'bords', 'surface'].map(k => { const n = n4[k], l = zs[k] || [], lab = T({ ctr: 'Centrage', coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k]);
@@ -4299,7 +4299,7 @@ async function ctrShareImage(lang, rr, rv, link) {
           Dessin seulement : l'épaisseur ne suit pas la mesure. */
         const nb = ctrM.length, pas = (w - 12) / nb, hc = nb > 1 ? 64 : 84, wc = Math.round(hc * 63 / 88), b = Math.round(yv + 20 + (hv - 20 - hc) / 2), f = 4, F2 = 10;
         ctrM.forEach((m, q) => { const xm = x + 6 + pas * (q + .5), a = Math.round(xm - wc / 2);
-          g.textAlign = 'center'; g.fillStyle = ink; let ff = 18; do g.font = `600 ${ff}px ${sans}`; while (g.measureText(T(m.face === 'recto' ? 'Recto' : 'Verso')).width > pas - 6 && ff-- > 14); g.fillText(T(m.face === 'recto' ? 'Recto' : 'Verso'), xm, b - 42);
+          g.textAlign = 'center'; g.fillStyle = ink; let ff = 18; do g.font = `600 ${ff}px ${sans}`; while (g.measureText(T(m.face === 'recto' ? 'Avant' : 'Arrière')).width > pas - 6 && ff-- > 14); g.fillText(T(m.face === 'recto' ? 'Avant' : 'Arrière'), xm, b - 42);
           // e-Card : le haut se compare à la droite, la gauche au bas
           const V = m.ec ? { h: m.lr, d: 100 - m.lr, g: m.tb, b: 100 - m.tb } : { g: m.lr, d: 100 - m.lr, h: m.tb, b: 100 - m.tb }, ep = k => V[k] > 50 ? F2 : f;
           const ton = v => { const cl = colOf(m.face, Math.max(v, 100 - v)); return cl === 'pill' ? green : cl; };
@@ -4334,7 +4334,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   g.textAlign = 'center'; g.fillStyle = muted; g.font = `500 19px ${sans}`;
   // Corrigée par le propriétaire (defauts.js) : toujours dit, avec la note de l'appli (règle : jamais une correction présentée comme le résultat de l'appli)
   const NC0 = ctrNote().corr, NC = NC0 && NC0.reel ? NC0 : null;
-  const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', !rv ? T('Verso pas mesuré.') : !rr ? T('Recto pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
+  const fine = [CTR.type === 'full' && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', !rv ? T('L’arrière n’est pas mesuré.') : !rr ? T('L’avant n’est pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.'), ias.length ? T('Pré-analyse approximative générée par IA.') : ''].filter(Boolean).join(' ');
   const yf = Math.min(H - 26, by2 + bh + (NC ? 72 : 44));
   if (NC) { g.font = `600 20px ${sans}`; g.fillStyle = amber; g.fillText(fit('✎ ' + T('Corrigée par le propriétaire, note de l’appli : {0}', NC.lo < NC.hi ? `${NC.hi} (${T('plutôt {0} à {1}', NC.lo, NC.hi)})` : NC.hi), W - 2 * P), W / 2, yf - 30); g.font = `500 19px ${sans}`; g.fillStyle = muted; }
   g.fillText(fit(fine, W - 2 * P), W / 2, yf);
@@ -4352,7 +4352,7 @@ function ctrPictoDraw(g, k, x, y, s, col) {
 }
 function ctrBoth() {
   const other = CTR.side === 'recto' ? 'verso' : 'recto', o = CTR.faces[other], ro = o && o.L && CTR.okd.has(o.img) && ctrResult(o.L, other), rc = ctrResult();
-  if (!ro || ro.bad) return `<button class="btn" data-act="ctrside" data-v="${other}" style="align-self:center">${F(other === 'verso' ? 'Mesurer le verso' : 'Mesurer le recto')}</button>`;
+  if (!ro || ro.bad) return `<button class="btn" data-act="ctrside" data-v="${other}" style="align-self:center">${F(other === 'verso' ? 'Mesurer l’arrière' : 'Mesurer l’avant')}</button>`;
   return '';
 }
 /* « À grader ? » : après les contours validés. Le centrage donne la note la plus haute possible ; on la met en face
@@ -4435,7 +4435,7 @@ function agFace(side) {
 function agRef(c) {
   if (!c) return '';
   const R = CTR.ref && CTR.ref.key === CTR.key ? CTR.ref : null;
-  if (R && R.on && R.sh) return `<div class="small">${F('Recto comparé à l’image officielle de la carte.')}</div>`;
+  if (R && R.on && R.sh) return `<div class="small">${F('L’avant est comparé à l’image officielle de la carte.')}</div>`;
   if (R && R.wait) return `<div class="small">${F('Mesure de l’image officielle…')}</div>`;
   if (R && R.err) return `<div class="small">${F('Image officielle indisponible pour cette carte.')}</div>`;
   return ''; // bouton « Comparer à l'image officielle » retiré le 28/12/2026 (Jérémie), comme sur « Mesurer le centrage »
@@ -4528,7 +4528,7 @@ function agCalc() {
   let verdict, why, cls;
   if (!rr && !rv && !N) return { c, sc, rr, rv, uneven, rrOk, psa, psaCtr, p, fee, N, vide: true };
   if (!rrOk && !rvOk && !N && (rr || rv || {}).courbe) { verdict = 'À confirmer'; why = F('Carte courbée : le centrage n’est pas compté. Refais la photo avec la carte dans un toploader ou sous une vitre.'); cls = 'mid'; }
-  else if (!rrOk && !rvOk && !N) { verdict = 'À confirmer'; why = F('Les bordures du recto de cette carte ne sont pas égales : mesure le verso pour une note fiable.'); cls = 'mid'; }
+  else if (!rrOk && !rvOk && !N) { verdict = 'À confirmer'; why = F('Les bordures de l’avant de cette carte ne sont pas égales : mesure l’arrière pour une note fiable.'); cls = 'mid'; }
   else if (gain != null && gain <= 0) { verdict = 'Plutôt non'; why = F('En PSA {0}, elle se vend environ {1} sur eBay : moins que sa cote ({2}) plus la gradation ({3}).', psa, eur(gv), eurC(p), eurR(frais)); cls = 'no'; }
   else if (gain != null && !N) { verdict = 'À confirmer'; why = F('En PSA {0}, elle rapporterait environ {1} de plus que sans note, frais compris. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa, eur(gain)); cls = 'mid'; }
   else if (gain != null) { verdict = 'Oui, ça peut valoir le coup'; why = F('Note maximale espérée : PSA {0}. Elle rapporterait environ {1} de plus que sans note, frais compris.', psa, eur(gain)); cls = 'yes'; }
@@ -4569,11 +4569,11 @@ function viewAGrader() {
     : SPORT_ON && window.CallItSport ? CallItSport.agPick() : `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Quelle carte ?')}</b><input class="fld" id="agq" placeholder="${esc(F('Nom ou numéro, ex. {0}', carteExemple('Lugia 149')))}" autocomplete="off"><div class="list" id="agres"></div></div>`}
   <div class="ag-verdict ${cls}" data-reveal="ag"><div class="small">${F('À grader ?')}</div><b class="ag-big">${F(verdict)}</b>
     ${rrOk || rv ? `<span class="ag-pill">${F('Note visée : PSA {0} au mieux', psa)}</span>` : ''}
-    <div class="ag-lines">${ligne(F('Recto') + (rr && !rrOk ? ' · ' + F('indication') : '') + frLab(rr), rr && fr(rr), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="recto"')}
-    ${ligne(F('Verso'), rv && fr(rv), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="verso"')}
+    <div class="ag-lines">${ligne(F('Avant') + (rr && !rrOk ? ' · ' + F('indication') : '') + frLab(rr), rr && fr(rr), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="recto"')}
+    ${ligne(F('Arrière'), rv && fr(rv), 'Mesurer', 'href="#/centrage" data-act="ctrside" data-v="verso"')}
     ${ligne(F('Coins, bords et surface'), A.N && F('PSA {0} au mieux', A.N.hi), 'Vérifier', `href="#/scanner${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}"`)}</div>
     <div class="ag-why">${why}</div></div>
-  ${(uneven || CTR.type === 'ecard') && rr ? `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('Le verso compte beaucoup ici')}</b><div class="small">${F('Sur ce type de carte, les bordures du recto ne sont pas égales par design. Le verso, avec sa bordure bleue identique sur toutes les cartes, donne la mesure la plus fiable du centrage.')}</div>${uneven ? agRef(c) : ''}</div>` : ''}
+  ${(uneven || CTR.type === 'ecard') && rr ? `<div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${F('L’arrière compte beaucoup ici')}</b><div class="small">${F('Sur ce type de carte, les bordures de l’avant ne sont pas égales par design. L’arrière, avec sa bordure bleue identique sur toutes les cartes, donne la mesure la plus fiable du centrage.')}</div>${uneven ? agRef(c) : ''}</div>` : ''}
   <div class="stack" style="gap:8px">${c || sc ? ctrPli('agprix', F('Prix selon la note'), prix.length ? eur(Math.min(...prix)) + (prix.length > 1 ? ' – ' + eur(Math.max(...prix)) : '') : '', `<div>
     ${sc ? row(F(sc.how === 'moi' ? 'Sans note (ma valeur)' : 'Sans note (prix payé)'), p != null ? eur(p) : '—', false) : row(F('Sans note (cote Cardmarket)'), eurC(p), false)}
     ${[...new Set([...Object.keys(A.aff).map(Number), ...(agRecente(c) ? [] : [8]), 9, 10, Math.min(10, psa)])].sort((a, b) => a - b).map(g => row(`PSA ${g}${g === psa && (rrOk || rv) ? ' · ' + F('ta note visée') : ''}`, `<a href="${esc(sold(g))}" target="_blank" rel="${soldL(g).partner ? 'sponsored ' : ''}noopener">${A.aff[g] != null ? eur(A.aff[g]) : A.d === null ? '…' : F('Ventes eBay')}</a>`, g === psa && (rrOk || rv))).join('')}

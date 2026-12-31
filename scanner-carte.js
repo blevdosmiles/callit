@@ -387,7 +387,7 @@
     } else SC.dosLu = !!(SC.dosVu && SC.dosVu === file);
     if (SC.dosVu && SC.dosVu !== file) SC.dosVu = null;
     const autre = f === 'recto' ? 'verso' : 'recto';
-    if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo du recto : choisis celle du dos.' : 'C’est la photo du verso : choisis celle de face.')); return; }
+    if (meme(file, SC.files[autre]) && imgOf(autre)) { if (typeof toast === 'function') toast(T(f === 'verso' ? 'C’est la photo de l’avant : choisis celle du dos.' : 'C’est la photo de l’arrière : choisis celle de face.')); return; }
     SC.busy = f; face(f); render(); await souffle();
     // Une erreur du calage ne doit jamais laisser l'écran bloqué (boutons grisés)
     let res; try { res = R().chargerAuto ? await R().chargerAuto(file) : { ok: false, err: true }; } catch (er) { res = { ok: false, err: true }; }
@@ -568,7 +568,7 @@
     };
     const draw = () => { const gros = x.type === 'gros';
       dlg.innerHTML = `<form method="dialog">${gros ? `<div class="scn-gq"><img class="lum-gros-img" src="${x.url}" alt="">${quad()}</div>` : `<button class="ph-view-in" aria-label="${esc(T('Fermer'))}"><img class="lum-gros-img" src="${x.url}" alt=""></button>`}<div class="ctr-zv-cap scn-cap"><b>${T('Détail {0}', i + 1)}</b>
-      ${deux && x.deux && x.type === 'lampe' ? `<span class="face" role="group" aria-label="${esc(T('Face de la carte'))}">${FACES.map(f => `<button type="button" data-scf-face="${f}" aria-pressed="${x.face === f}">${T(f === 'recto' ? 'Recto' : 'Verso')}</button>`).join('')}</span>` : ''}
+      ${deux && x.deux && x.type === 'lampe' ? `<span class="face" role="group" aria-label="${esc(T('Face de la carte'))}">${FACES.map(f => `<button type="button" data-scf-face="${f}" aria-pressed="${x.face === f}">${T(f === 'recto' ? 'Avant' : 'Arrière')}</button>`).join('')}</span>` : ''}
 
       ${gros ? zoomHtml() : ''}
       <span class="scn-dv-acts"><button type="button" class="linkbtn" data-retirer="1">${T('Retirer')}</button>${gros ? `<button type="button" class="linkbtn" data-fermer="1">${T('Fermer')}</button>` : ''}</span></div></form>`; };
@@ -761,7 +761,7 @@
     if (SC.recal) return T('Place le cadre sur les quatre coins de la carte, puis Valider.');
     if (CTR.scan) {
       const manque = FACES.find(f => imgOf(f) && !CTR.okd.has(imgOf(f)));
-      return manque ? T(manque === 'recto' ? 'Vérifie les traits du recto, puis Valider les contours.' : 'Vérifie les traits du verso, puis Valider les contours.') : T('Centrage mesuré : partage-le ou lance l’analyse.');
+      return manque ? T(manque === 'recto' ? 'Vérifie les traits de l’avant, puis Valider les contours.' : 'Vérifie les traits de l’arrière, puis Valider les contours.') : T('Centrage mesuré : partage-le ou lance l’analyse.');
     }
     return ''; // écran des photos : les boutons suffisent (26/12/2026, Jérémie : « enlève ce texte inutile »), et rien ne se décale quand la phrase change
   }
@@ -801,7 +801,7 @@
     const photo = c && `<image href="${c.src}" width="${c.w}" height="${c.h}"/>`, g = h => a ? `<g transform="rotate(${a})">${h}</g>` : h;
     // Pas de contour à montrer : la photo entière (tournée seulement si elle est elle-même en largeur : le contour n'est pas sûr)
     if (c && e !== 'sur') { if ((a % 180 && c.w <= c.h) || (f === 'recto' && SC.files.recto && (SC.droite === SC.files.recto || SC.tourneeMain === SC.files.recto))) a = 0; const [x0, y0, x1, y1] = boite([[0, 0], [c.w, c.h]]);
-      return `<svg class="scn-cont" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Recto'))}">${g(photo)}</svg>`; }
+      return `<svg class="scn-cont" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(T('Avant'))}">${g(photo)}</svg>`; }
     if (!c) return `<img src="${img}" alt="">`;
     const P = c.q.map(([x, y]) => [x * c.w, y * c.h]), [x0, y0, x1, y1] = boite(P), m = Math.max(x1 - x0, y1 - y0) * 0.07;
     const vb = [x0 - m, y0 - m, x1 - x0 + 2 * m, y1 - y0 + 2 * m].map(v => Math.round(v)).join(' '), sw = Math.max(x1 - x0, y1 - y0) / 80;
@@ -818,16 +818,16 @@
     // recharger », et « on peut l'enlever ce truc vert coché, vu qu'il y a déjà coché au centre avec la carte reconnue ») : la photo ouvre
     // elle-même ses gestes (menuPhoto) ; plus de pictos posés dessus, plus de coche, et il ne reste que « Centrage » dessous.
     const aCadrer = (SC.aCaler[f] && !(SC.plusTard || {})[f]) || etatContour(f) === 'acaler';
-    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<button type="button" class="scn-photo" data-sc="photomenu" data-v="${f}" aria-haspopup="dialog" aria-label="${esc(T(f === 'recto' ? 'Photo du recto' : 'Photo du verso') + ' : ' + T('Changer la photo'))}"${off}>${vignette(f, img)}</button>${aCadrer ? `<button type="button" class="scn-acaler" data-sc="recaler" data-v="${f}"${off}>${T('À cadrer')}</button>` : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
+    const slot = busy ? '<span class="lum-spin" aria-hidden="true"></span>' : img ? `<button type="button" class="scn-photo" data-sc="photomenu" data-v="${f}" aria-haspopup="dialog" aria-label="${esc(T(f === 'recto' ? 'Photo de l’avant' : 'Photo de l’arrière') + ' : ' + T('Changer la photo'))}"${off}>${vignette(f, img)}</button>${aCadrer ? `<button type="button" class="scn-acaler" data-sc="recaler" data-v="${f}"${off}>${T('À cadrer')}</button>` : ''}` : `<span class="scn-vide">${CARTE}${choix}</span>`;
     const ctr = img && !busy ? centrer(off, f) : '';
-    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est le recto')}</button>` : ''}${ctr ? `<span class="scn-acts row2">${ctr}</span>` : ''}` : '';
-    return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Recto' : 'Verso')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
+    const fait = img && !busy ? `${f === 'verso' && SC.douteVerso ? `<span class="scn-doute" role="status">${T('Dos non reconnu')}</span>` : ''}${f === 'verso' && SC.dosVu && SC.files.verso === SC.dosVu ? `<button type="button" class="linkbtn scn-dos" data-sc="cestrecto"${off}>${T('C’est l’avant')}</button>` : ''}${ctr ? `<span class="scn-acts row2">${ctr}</span>` : ''}` : '';
+    return `<div class="scn-face" data-scdrop="${f}"><div class="scn-h"><b>${T(f === 'recto' ? 'Avant' : 'Arrière')}</b>${f === 'verso' ? `<span>${T('Facultatif')}</span>` : ''}</div><div class="scn-slot${img && !busy ? ' plein' : ''}">${slot}</div>${fait}</div>`;
   }
   const CADRE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M2 6h14a2 2 0 0 1 2 2v14"/></svg>';
   // Les gestes d'une photo, ouverts en la touchant : la reprendre, en choisir une autre, la recadrer, la tourner
   function menuPhoto(f) {
     if (SC.busy || !imgOf(f)) return;
-    const d = document.createElement('dialog'), titre = T(f === 'recto' ? 'Photo du recto' : 'Photo du verso'); d.className = 'sheet scn-menu'; d.setAttribute('aria-label', titre);
+    const d = document.createElement('dialog'), titre = T(f === 'recto' ? 'Photo de l’avant' : 'Photo de l’arrière'); d.className = 'sheet scn-menu'; d.setAttribute('aria-label', titre);
     const cam = guidee() ? `<button type="button" class="extlink" data-sc="photo" data-v="${f}">${CAM}<b>${T('Reprendre la photo')}</b></button>`
       : tel() ? `<label class="extlink">${CAM}<b>${T('Reprendre la photo')}</b><input type="file" accept="image/*" capture="environment" class="sr" data-scface="${f}"></label>` : '';
     d.innerHTML = `<div class="sheet-in"><b class="scn-menu-t">${titre}</b><div class="stack">${cam}
@@ -965,7 +965,7 @@
       ${progres()}
       ${c && !imgOf('recto') ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${numScan(c)}</div>` : ''}
       <div hidden>${FACES.map(f => `<button type="button" data-act="ctrside" data-v="${f}" tabindex="-1"></button>`).join('')}</div>
-      <div class="scn-faces">${bloc('recto')}${carte()}${milieu()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger recto et verso'))}" title="${esc(T('Échanger recto et verso'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}${ord ? '' : bouton()}</div>
+      <div class="scn-faces">${bloc('recto')}${carte()}${milieu()}${bloc('verso')}${SC.files.recto && SC.files.verso && imgOf('recto') && imgOf('verso') ? `<button type="button" class="scn-swap" data-sc="echanger" aria-label="${esc(T('Échanger avant et arrière'))}" title="${esc(T('Échanger avant et arrière'))}"${SC.busy ? ' disabled' : ''}>⇄</button>` : ''}${ord ? '' : bouton()}</div>
       ${details()}
       ${ord ? bouton() : ''}
       <div class="scn-bas">${(imgOf('recto') || imgOf('verso')) && !(CTR.key && SC.ajoutee === CTR.key) /* « Carte suivante » le fait déjà */ ? `<button type="button" class="scn-b soft" data-sc="suivante"${SC.busy ? ' disabled' : ''}>${T('Analyser une nouvelle carte')}</button>` : ''}<a class="scn-b soft" href="#/analyses">${T('Mes analyses')}</a></div>

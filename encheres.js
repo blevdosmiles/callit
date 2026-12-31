@@ -249,8 +249,8 @@
     const R = chk.ctr && chk.ctr !== 'wait' ? chk.ctr : null, img = i => `<img src="${esc(ANN().moyenne(a.photos[i]))}" alt="">`;
     if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="p0">${img(0)}</div><div class="av-ctr-info"><span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span></div></div>`;
     const face = R[chk.face] ? chk.face : 'recto', f = R[face] || { ok: false, i: 0 };
-    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
-    const tag = `<span class="av-count">${F(face === 'recto' ? 'Recto' : 'Dos')} · ${f.i + 1}/${a.photos.length}</span>`;
+    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Avant' : 'Arrière')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
+    const tag = `<span class="av-count">${F(face === 'recto' ? 'Avant' : 'Arrière')} · ${f.i + 1}/${a.photos.length}</span>`;
     if (!f.ok) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p${f.i}">${img(f.i)}${tag}</div>
       <div class="av-ctr-info">${faces}<span class="small av-ctr-txt">${F('Les coins de la carte ne sont pas trouvés sur cette photo. Recadre-la pour mesurer le centrage.')}</span>
       <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Cadrer la carte')}</button></div></div>`;

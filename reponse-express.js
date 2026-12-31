@@ -58,14 +58,14 @@
     const psa = ctrGrades(rr, null).psa;
     let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : (SHARE_LANGS.includes(UI) ? UI : 'fr'), link = null, D = {}, tok = 0, prete = false;
     const T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
-    const texte = () => T('Hello ! D’après CallIt! : {0}', link ? link.url : 'https://callitcards.com') + '\n' + T('Centrage {0} au recto : PSA {1} au mieux pour le centrage.', ratios(rr), psa);
+    const texte = () => T('Hello ! D’après CallIt! : {0}', link ? link.url : 'https://callitcards.com') + '\n' + T('Centrage {0} à l’avant : PSA {1} au mieux pour le centrage.', ratios(rr), psa);
     const html = () => esc(texte()).replace(/CallIt!/, 'Call<i class="it">It!</i>').replace(/(https:\/\/\S+)/, '<span class="rx-url">$1</span>').replace('\n', '<br>');
     const d = document.createElement('dialog'); d.className = 'sheet rx';
     const draw = () => {
       d.innerHTML = `<form class="sheet-in" method="dialog">
       <div class="rx-hd"><b class="rx-t">${F('Réponse pour le groupe')}</b><button class="rx-x" value="cancel" aria-label="${F('Fermer')}">✕</button></div>
       <div class="row rx-langs"><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-rx="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
-      <div class="rx-vd"><div><div class="small">${F('Centrage du recto')}</div><b class="num">${ratios(rr)}</b></div><span class="rx-pas">${F('PSA {0} au mieux', psa)}</span></div>
+      <div class="rx-vd"><div><div class="small">${F('Centrage de l’avant')}</div><b class="num">${ratios(rr)}</b></div><span class="rx-pas">${F('PSA {0} au mieux', psa)}</span></div>
       <div class="rx-txt" data-noi18n>${prete ? html() : `<span class="small">${F('Préparation du lien…')}</span>`}</div>
       <div class="row rx-go"><button class="btn primary" type="button" data-rx="copier"${prete ? '' : ' disabled'}>${F('Copier la réponse')}</button><span class="small">${F('Puis colle-la sous le post.')}</span></div>
       <div class="rx-sep"></div>

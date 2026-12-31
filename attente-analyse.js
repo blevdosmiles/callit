@@ -128,7 +128,7 @@
     const deCtr = cle === undefined && typeof CTR !== 'undefined', d = DOS_IMG[dosDe(deCtr ? CTR.key : cle, deCtr ? CTR.lang : '')];
     if (d) return `<div class="aa-dos vrai"><img src="${typeof SHARE_API !== 'undefined' ? SHARE_API : ''}${d}" alt="" draggable="false"></div>`;
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
-    return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;
+    return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('L’arrière n’est pas photographié'))}</span></div></div>`;
   }
   // Ouverte d'avance (17/12/2026, Jérémie : « j'ai cliqué sur Lancer l'analyse, il s'est rien passé ») : le Scanner ouvre
   // l'écran dès le toucher, pendant la préparation des photos ; l'analyse qui démarre ensuite le reprend tel quel.
@@ -157,7 +157,7 @@
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
         <div class="aa-shadow" style="opacity:0"></div>
         <div class="aa-cw"><div class="aa-card">
-          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span>
+          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('L’arrière n’est pas photographié'))}</span>
         </div></div><div class="aa-mes"></div>
       <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx(o.dit || 'La carte arrive'))}</div>
       <div class="aa-steps">
@@ -329,7 +329,7 @@
     // Après chaque attente, l'analyse a pu finir entre-temps : on n'écrit plus rien (18/12/2026 : « Marge du bas : 5,8 mm » venait
     // parfois remplacer « 3 défauts à vérifier » sous la carte, la réponse étant arrivée pendant les 40 ms d'attente d'une mesure)
     await wait(60); if (!live(me)) { frame.remove(); return; }
-    frame.classList.add('on'); say(me, tx(f === 'verso' ? 'Cadre du verso repéré' : 'Cadre du recto repéré')); await wait(650);
+    frame.classList.add('on'); say(me, tx(f === 'verso' ? 'Cadre de l’arrière repéré' : 'Cadre de l’avant repéré')); await wait(650);
     // Puis chaque marge : la bande, la cote d'un bord à l'autre et sa mesure
     const cy = R.y + R.h * .5, cx = R.x + R.w * .5, side = [
       ['Marge gauche', W * (L[1] - L[0]) / 100, 'h', X(L[0]), X(L[1]), cy - R.h * .18, { left: px(R.x - 12), top: px(cy - R.h * .18), transform: 'translate(-100%,-50%)' }],
@@ -348,7 +348,7 @@
       band.classList.remove('on');
     }
     if (!live(me)) { all.forEach(p => p.remove()); return; }
-    say(me, tx(f === 'verso' ? 'Centrage du verso : {0} et {1}' : 'Centrage du recto : {0} et {1}', `${lr}/${100 - lr}`, `${tb}/${100 - tb}`));
+    say(me, tx(f === 'verso' ? 'Centrage de l’arrière : {0} et {1}' : 'Centrage de l’avant : {0} et {1}', `${lr}/${100 - lr}`, `${tb}/${100 - tb}`));
     await wait(1300); all.forEach(p => p.classList.remove('on')); await wait(350); all.forEach(p => p.remove());
   }
   // La loupe grossit la vraie photo à l'endroit regardé
@@ -371,8 +371,8 @@
     if (!(me.vues || {})[f]) await measure(me, f); if (!live(me)) return;
     await loupe(me, f, COINS, 'coins'); if (!live(me)) return;
     await loupe(me, f, BORDS, 'bords'); if (!live(me)) return;
-    step(me, 'surface'); say(me, tx(f === 'verso' ? 'Lumière rasante sur le verso' : 'Lumière rasante sur le recto')); await rake(me, f); if (!live(me)) return;
-    say(me, tx(f === 'verso' ? 'Surface du verso, sous un autre angle' : 'Surface du recto, sous un autre angle')); await rake(me, f);
+    step(me, 'surface'); say(me, tx(f === 'verso' ? 'Lumière rasante sur l’arrière' : 'Lumière rasante sur l’avant')); await rake(me, f); if (!live(me)) return;
+    say(me, tx(f === 'verso' ? 'Surface de l’arrière, sous un autre angle' : 'Surface de l’avant, sous un autre angle')); await rake(me, f);
   }
 
   async function run(me) {
@@ -458,7 +458,7 @@
       const pd = pins(me.faces[me.devant], me.res[me.devant], true), nz = f => { const r = me.res[f]; return r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0; };
       // 22/12/2026 : un endroit abîmé vu des deux côtés n'est compté qu'une fois dans le total (CallItDefauts.comptes)
       const cp = (() => { try { return !me.hors && window.CallItDefauts && CallItDefauts.comptes && typeof ctrIaFaces === 'function' ? CallItDefauts.comptes(ctrIaFaces(true)) : null; } catch (er) { return null; } })(), n1 = cp && cp.doubles && cp.n + cp.doubles === n ? cp.n : n;
-      say(me, (n1 === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n1)) + (n1 < n ? ', ' : ' · ') + (n1 < n ? tx(n - n1 > 1 ? 'dont {0} visibles des deux côtés' : 'dont {0} visible des deux côtés', n - n1) : tx('{0} au recto, {1} au verso', nz('recto'), nz('verso'))) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts') : ''));
+      say(me, (n1 === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n1)) + (n1 < n ? ', ' : ' · ') + (n1 < n ? tx(n - n1 > 1 ? 'dont {0} visibles des deux côtés' : 'dont {0} visible des deux côtés', n - n1) : tx('{0} à l’avant, {1} à l’arrière', nz('recto'), nz('verso'))) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo de l’arrière trop petite pour voir les petits défauts' : 'Photo de l’avant trop petite pour voir les petits défauts') : ''));
       await duo(me, autre, pd, pa);
     } else {
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));
@@ -706,7 +706,7 @@ void main(){
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const el = document.createElement('div'); el.className = 'aa-vit';
     el.innerHTML = `<div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-shadow"></div>
-      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span></div></div></div>`;
+      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('L’arrière n’est pas photographié'))}</span></div></div></div>`;
     const me = { el, key, faces, devant, ang: devant === 'recto' ? -16 : 164, tilt: 4, to: null, drag: null, sleep: false };
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }
