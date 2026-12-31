@@ -157,8 +157,6 @@
     }, 5000), 60);
     if (/^#\/envies/.test(location.hash)) render(true);
   }
-  const baseSync = syncSoon;
-  syncSoon = function () { arrivees(); baseSync(); suivre(); };
 
   /* ---------- La page des proches ---------- */
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
@@ -450,7 +448,7 @@
       const c = q.querySelector('.lk-ch'), c2 = q2.querySelector('.lk-ch'); if (c.innerHTML !== c2.innerHTML) c.replaceWith(c2);
       [...p.childNodes].forEach(x => { if (x !== q) x.remove(); }); q.before(...suite.slice(0, i)); q.after(...suite.slice(i + 1));
     } else app.replaceChildren(t.content);
-    app.dataset.r = 'liste'; document.body.dataset.face = G() ? 'galerie' : 'marche';
+    app.dataset.r = 'liste';
     document.title = (nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux')) + ' · CallIt!';
     if (saisie != null) { const c = app.querySelector('.lk-mg input'); if (c) { c.value = saisie; c.focus({ preventScroll: true }); } }
     window.CallItLogoAnime?.scan(app);
@@ -601,20 +599,18 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && ici()) { figer(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && P.achat && !P.achat.revenu && ici() && P.offres[P.achat.k] === 'moi') { P.achat.revenu = true; bouge(dessiner); } });
 
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && ici()) {
       if (!S.face) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); } // ouvert par un lien : droit à la liste, sans l'écran Bienvenue
       const code = String(parseHash().parts[1] || '');
       if (P.code !== code) { ouvrir(code); dessiner(); } else if (P.d && P.pret !== GAME) suite(); else if (!app.querySelector('.lk-page')) dessiner();
-      return;
+      return true;
     }
     if (P.code) { P.code = ''; P.d = null; }
-    baseRender(keepFocus);
-  };
+  });
   // 29/12/2026 : ce nom-là, pas « CallItListe » : Mes cartes, la recherche et quatre autres écrans y rangent déjà leur liste de cartes
   // (carte-suivante.js). L'un effaçait l'autre, et « Mes envies » ne s'ouvrait plus en venant de « Mes cartes » (LC.bouton is not a function).
-  window.CallItListeEnvies = { bouton, panneau };
+  window.CallItListeEnvies = { bouton, panneau, arrivees, suivre }; // les deux derniers : syncSoon (app.js)
   if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
   setTimeout(suivre, 8000);
 })();

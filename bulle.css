@@ -23,8 +23,7 @@ body.bulle-mode > :not(#app) { display: none !important; }
 .bl-row > span b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-hint { margin-top: 8px; line-height: 1.45; }
 .bl-fiche { margin-top: 10px; display: inline-block; }
-.bl-seg { display: inline-flex; flex-wrap: wrap; }
-.bl-seg button { padding: 6px 10px; }
+.bl-seg { flex-wrap: wrap; }
 .bl-check { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
 .bl-cfg #blpct { width: 70px; height: var(--h-s); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); text-align: center; font-size: 16px; }
 

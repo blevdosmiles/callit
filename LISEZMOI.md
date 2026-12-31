@@ -32,7 +32,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Fiche d’une carte | `fiche-3d.js`, `fiche-reflets.js`, `loupe-carte.js`, `carte-suivante.js`, `scelle-suivant.js`, `ensembles.js`, `cherche.js` |
 | Reconnaître une carte ou une boîte | `empreinte.js`, `tampon.js`, `sigle-pv.js`, `dos.js`, `scelles-traits.js` |
 | Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
-| Centrage | `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `courbure.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `reponse-express.js` |
+| Centrage | `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `reponse-express.js` |
 | Analyse de l’état | `attente-analyse.js`, `traits.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
 | Ma collection | `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
 | Mes envies, acheter, vendre | `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `vendre.js`, `revenus.js`, `voyage.js` |
@@ -51,6 +51,10 @@ Règles pour que ça reste rangé :
 - L'appli téléphone n'a que `index.html`, ses scripts, ses feuilles de style et `data/`, `historique/`, `i18n/`, `icons/`, `polices/`,
   `vendor/`. Le reste (une image de `img/`, une page, un script chargé au besoin) se demande par `surSite('…')` : sinon il manque
   seulement là-bas, et rien ne le montre sur le site.
+- Un fichier qui a son écran l'inscrit par `ecran(f)` (`app.js`, « Rendu ») ; `f` rend `true` quand l'écran affiché est le sien. Ne jamais
+  remplacer `render()`, ni aucune fonction d'un autre fichier.
+- Un seul outil par usage, le même partout : trouver, redresser et cadrer une carte, régler le centrage, scanner. Un écran l'appelle avec
+  ses réglages et n'en fait jamais une copie : une correction vaut alors partout à la fois (Jérémie, 31/12/2026).
 - Un texte affiché s'écrit en français dans le code, sa traduction va dans `i18n/textes-*.tsv`, puis `python3 outils/i18n_build.py`.
 
 ## Ouverture rapide
@@ -122,7 +126,7 @@ jamais deux. Ailleurs, une vraie carte Pokémon à petit prix en sort 2,5 s apr�
 
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
-- **60 % de fond neutre** : gris clair (Galerie), blanc (Marché), gris très foncé en mode sombre.
+- **60 % de fond neutre** : gris clair, gris très foncé en mode sombre.
 - **30 % de blocs et de texte** : cartes blanches, panneaux, barres, texte foncé, filtres choisis en noir.
 - **10 % au plus de vert CallIt!** (`--gain`), réservé aux accents : la cote et les gains, le bouton principal
   de l'écran, les liens « tout voir », les petits titres (`.eyebrow`), l'onglet actif, les logos des réseaux.
@@ -258,7 +262,7 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Elles s
 - **Prendre soin de tes cartes** (`#/soin`, bouton dans Ma collection) : Protéger, Classer, Embellir, calculés
   sur la collection (nombre de cartes, cartes à plus de 20 € et 100 €, gradées, scellés). Liens Amazon
   seulement (identifiants partenaires par pays dans `SHOP_TAG`, « lien partenaire » affiché) ; plus d'Etsy depuis le 14/12/2026.
-- **Jauge d'assurance** (Portefeuille, dès 1 500 € de collection) : plafond « objets de valeur » saisi → % couvert.
+- **Jauge d'assurance** (Ma collection, dès 1 500 € de collection ; en pause : `INS_ON` dans `revenus.js`) : plafond « objets de valeur » saisi → % couvert.
 - Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ; chaque lien partenaire est signalé.
 - Liens eBay de l'appli : `ebayLink()` dans `app.js` (lien partenaire si possible), étiquette `linkTag()`.
 

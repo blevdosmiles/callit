@@ -914,7 +914,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const salleOk = window.CallItSalle && CallItSalle.dispo();
     const ligne = (h, ic, c, titre, sous, plus = '') => `<a class="so-mc-l" href="${h}"><span class="so-mc-ic" style="--c:${c}">${ic}</span><span class="grow"><b>${titre}</b><span class="small">${sous}</span></span>${plus}<span class="so-mc-chev">${CHEV}</span></a>`;
     return `<div class="so-blk so-mc">
-      ${ligne('#/collection', SVG('<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M8.5 2.5v19"/>'), '#0a7a44', tr(G() || J() ? 'Ma collection' : 'Portefeuille'), p.n ? esc(F(p.n > 1 ? '{0} cartes' : '{0} carte', p.n.toLocaleString(LOCALE))) + (p.value ? ' · ' + esc(moneyR(p.value)) : '') : tr('Ajoute ta première carte'), vign ? `<span class="so-mc-v">${vign}</span>` : '')}
+      ${ligne('#/collection', SVG('<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M8.5 2.5v19"/>'), '#0a7a44', tr('Ma collection'), p.n ? esc(F(p.n > 1 ? '{0} cartes' : '{0} carte', p.n.toLocaleString(LOCALE))) + (p.value ? ' · ' + esc(moneyR(p.value)) : '') : tr('Ajoute ta première carte'), vign ? `<span class="so-mc-v">${vign}</span>` : '')}
       ${ligne('#/envies', HEART_R, '#b4232a', tr('Mes envies'), nE ? esc(F(nE > 1 ? '{0} cartes' : '{0} carte', nE)) : tr('Touche le cœur sur une carte'))}
       ${ligne('#/analyses', SVG('<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/>'), '#3a6ea5', tr('Mes analyses'), nA ? esc(F(nA > 1 ? '{0} analyses' : '{0} analyse', nA)) + (nouv ? ' · ' + esc(F(nouv > 1 ? '{0} nouveaux avis' : '{0} nouvel avis', nouv)) : '') : tr('Tes analyses partagées et leurs avis'))}
       ${salleOk ? ligne('#/salle', SVG('<rect x="3" y="4" width="7" height="6" rx="1"/><rect x="13" y="3" width="8" height="10" rx="1"/><path d="M2.5 20.5h19M12 17.5h8"/>'), '#7a3a44', tr('Ma salle 3D'), tr('Bêta')) : ''}
@@ -2111,25 +2111,22 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   let derniere = '';
   const retours = new Map(); // { h, y, t } : on part du Social vers une fiche, un profil ou un post (retour au même endroit)
   document.addEventListener('click', e => { const l = e.target.closest && e.target.closest('.so-carte-l, a[href^="#/salles/u/"], a[href^="#/salles/p/"], a[href^="#/carte/"]'); if (l && isHere()) retours.set(location.hash, { h: location.hash, y: scrollY, t: Date.now() }); }, true);
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Social') + ' · CallIt!';
       const h = location.hash;
       // « Mon profil » : redessiné à chaque fois, pour suivre la connexion (le compte peut arriver après l'ouverture)
-      if (parts()[1] === 'moi') { derniere = h; dessiner(); return; }
+      if (parts()[1] === 'moi') { derniere = h; dessiner(); return true; }
       // Retour depuis la fiche d'une carte (Jérémie, 05/12/2026 : « pouvoir faire retour ») : même fil, même endroit, sans recharger
       const rf = h !== derniere ? retours.get(h) : null; if (rf) retours.delete(h);
-      if (h !== derniere && rf && rf.h === h && Date.now() - rf.t < 30 * 60e3 && (fil.posts.length || parts()[1])) { derniere = h; dessiner(); const go = () => scrollTo(0, rf.y); go(); requestAnimationFrame(go); setTimeout(go, 120); return; }
+      if (h !== derniere && rf && rf.h === h && Date.now() - rf.t < 30 * 60e3 && (fil.posts.length || parts()[1])) { derniere = h; dessiner(); const go = () => scrollTo(0, rf.y); go(); requestAnimationFrame(go); setTimeout(go, 120); return true; }
       if (h !== derniere) { derniere = h; if (me && profil === undefined) lireProfil(); charger(); if (!parts()[1]) rappel(); }
       if (me) setTimeout(reprendre, 600);
       else dessiner();
-      return;
+      return true;
     }
     if (derniere) mixDepart();
     derniere = '';
-    baseRender(keepFocus);
-  };
+  });
   if (isHere()) render();
 })();

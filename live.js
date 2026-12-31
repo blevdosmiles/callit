@@ -2,7 +2,7 @@
    On trouve la carte (nom tapé, photo, ou capture de l'écran partagé), on choisit l'état ou la gradation, la cote s'affiche.
    Règle : on ne lit JAMAIS le live automatiquement. Chaque lecture d'écran part d'un clic de l'utilisateur,
    l'image reste sur l'appareil (lecture du texte faite sur place, sans serveur) et rien ne se connecte à eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -2801,24 +2801,23 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && isLive()) {
       try { localStorage.setItem('callit.liveAt', String(Date.now())); } catch (e) {}
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Live · CallIt!');
-      if (pipWin) { draw(); return; }
-      if (root && app.contains(root)) { draw(); return; }
+      if (pipWin) { draw(); return true; }
+      if (root && app.contains(root)) { draw(); return true; }
       mount(app); setTimeout(() => { const q = root && root.querySelector('#lvq'); if (q && !st.key && matchMedia('(pointer:fine)').matches) q.focus(); }, 0);
-      return;
+      return true;
     }
     if (root && !pipWin) root = null;
-    baseRender(keepFocus);
-    // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
-    const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-    if (DB && S.face && (r === '' || r === 'recherche')) {
-      // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
-      const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
+      const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+      if (DB && S.face && (r === '' || r === 'recherche')) {
+        // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
+        const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
+      }
+    };
+  });
 })();

@@ -95,7 +95,7 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .av-live svg { flex: none; color: var(--muted); }
 .av-live.vite svg, .av-live.vite { color: var(--loss); }
 .av-prix { display: inline-flex; align-items: baseline; gap: 6px; margin-left: auto; }
-.av-prix input { font: inherit; font-size: 16px; font-weight: 700; width: 84px; text-align: right; border: 0; border-bottom: 1px dashed var(--field-line); background: transparent; color: var(--ink); padding: 2px 0; border-radius: 0; }
+.av-prix input { font: inherit; font-size: 16px; font-weight: 700; text-align: right; border: 0; border-bottom: 1px dashed var(--field-line); background: transparent; color: var(--ink); padding: 2px 0; border-radius: 0; }
 .av-prix input:focus { outline: none; border-bottom-color: var(--ink); }
 /* La règle des prix */
 .av-ruler-wrap { padding-top: 40px; border-top: 1px solid var(--line-soft); }

@@ -332,7 +332,7 @@
   function univ() {
     if (GAME !== 'sport') {
       const U = { pkm: ['pokemon', 'Pokémon'], mtg: ['magic the gathering', 'Magic'], ygo: ['yugioh', 'Yu-Gi-Oh!'], op: ['one piece card game', 'One Piece'], lor: ['disney lorcana', 'Lorcana'], fab: ['flesh and blood tcg', 'Flesh and Blood'], rb: ['riftbound', 'Riftbound'], gun: ['gundam card game', 'Gundam'], dg: ['digimon card game', 'Digimon'] }[GAME] || ['trading card', ''];
-      return { w: U[0], label: U[1], player: !PKM || J() };
+      return { w: U[0], label: U[1], player: !PKM };
     }
     const its = mineHere(), sp = top(its.map(it => it.sp))[0] || favSports()[0] || 'foot';
     return { w: (SPORT_WORD[sp] || 'sports') + ' cards', label: tr(SPORT_NAME[sp] || 'Sport'), sport: sp, player: false,
@@ -450,8 +450,9 @@
     ES: [['Hiscox', 'https://www.hiscox.es/']], BE: [['Hiscox', 'https://www.hiscox.be/']], NL: [['Hiscox', 'https://www.hiscox.nl/']],
     GB: [['Assetsure', 'https://www.assetsure.co.uk/'], ['Hiscox', 'https://www.hiscox.co.uk/']]
   };
-  function insurance(p) {
-    if (!INS_ON || !p || ins.done || !(p.value >= toUser(INS_MIN))) return '';
+  function insurance() {
+    if (!INS_ON || ins.done) return '';
+    const p = portfolio(); if (!(p.value >= toUser(INS_MIN))) return '';
     const cur = userCur(), cap = ins.cap > 0 && ins.cur === cur ? ins.cap : null;
     if (ins.later && !INS.open && cap == null) return `<div class="pad" style="margin-top:12px"><button class="linkbtn small" data-rev="insopen">${icon('shield', 14)} ${esc(tr('Ta collection est-elle bien assurée ?'))}</button></div>`;
     const pc = cap != null ? Math.min(100, Math.round(cap / p.value * 100)) : null, miss = cap != null ? p.value - cap : 0;
@@ -528,18 +529,15 @@
 
   /* ---------- Branchement dans l'appli ---------- */
   const route = () => parseHash().parts[0];
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = DB && S.face ? route() : '';
     if (r === 'preferes' || r === 'soin') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = r === 'preferes' ? viewFavs(parseHash().q) : viewSoin();
       document.title = tr(r === 'preferes' ? 'Tes préférés' : 'Prendre soin de tes cartes') + ' · CallIt!';
       const on = app.querySelector('.rv-tab.on'), bar = on && on.parentNode;
       if (on && on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = on.offsetLeft - 16;
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   if (DB && S.face && /^(preferes|soin)$/.test(route())) render();
 })();

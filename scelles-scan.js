@@ -318,20 +318,17 @@
     dessiner();
   }
 
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && S.face && ici()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Scanner un scellé') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return; } // le catalogue des scellés est celui de Pokémon
-      if (root && app.contains(root)) { dessiner(); return; }
+      if (!PKM) { location.hash = '#/'; return true; } // le catalogue des scellés est celui de Pokémon
+      if (root && app.contains(root)) { dessiner(); return true; }
       V.vue = 'cam'; V.res = null; V.err = '';
       monter();
-      return;
+      return true;
     }
     if (root) { couperCam(); root = null; document.body.classList.remove('ss-plein'); }
-    baseRender(keepFocus);
-  };
+  });
   window.CallItScanScelle = { reconnaitre, chargerCatalogue, lireLangue, VERIF }; // pour les essais automatiques
   if (DB && S.face && ici()) render();
 })();

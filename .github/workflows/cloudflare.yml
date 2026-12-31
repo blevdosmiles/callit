@@ -57,9 +57,11 @@ jobs:
           R2_ACCOUNT_ID: ${{ env.COMPTE }}
         run: |
           pip install -q --require-hashes -r outils/boto3.txt
-          export R2_ACCESS_KEY_ID=$(curl -sf -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r .result.id)
+          # Cloudflare ne répond pas toujours du premier coup : on redemande, et sans réponse on s'arrête ici (le 31/12/2026, une mise en ligne
+          # était partie avec une clé vide)
+          export R2_ACCESS_KEY_ID=$(curl -sf --retry 6 --retry-delay 5 --retry-all-errors -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" https://api.cloudflare.com/client/v4/user/tokens/verify | jq -r '.result.id // empty')
           export R2_SECRET_ACCESS_KEY=$(printf %s "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -d' ' -f1)
-          test -n "$R2_ACCESS_KEY_ID" && test "$R2_ACCESS_KEY_ID" != null
+          test -n "$R2_ACCESS_KEY_ID"
           python3 outils/r2_sync.py ${{ inputs.tout && '--tout' || '' }}
       # Petites courbes de la recherche « Par collection » (data/courbes/) et évolution des prix sur 30 jours (data/evol/), à partir
       # de nos relevés. Sans elles, les listes s'affichent sans courbe et l'appli n'écrit aucun pourcentage. Avant les bases de

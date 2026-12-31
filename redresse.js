@@ -2,10 +2,10 @@
    Une carte prise de biais forme un trapèze : la mesure gauche/droite serait faussée. On repère les 4 coins
    (automatiquement, puis ajustables au doigt), on remet la carte à plat en rectangle (perspective), et seulement
    ensuite l'outil de centrage (ctrDetect, traits) travaille sur l'image redressée. Tout se fait sur l'appareil.
-   Fichier séparé de app.js : il remplace ctrLoad() et s'ajoute au rendu de #/centrage. */
+   Fichier séparé de app.js : ctrLoad(), qui ouvre une photo, est ici, et le calage s'ajoute au rendu de #/centrage. */
 (function () {
   'use strict';
-  if (typeof ctrLoad !== 'function' || typeof render !== 'function') return;
+  if (typeof ctrDetect !== 'function' || typeof render !== 'function') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
   const RD = { open: false, src: null, img: null, q: null, lock: new Set(), sel: 0 };
   let RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63; // format de la carte (hauteur / largeur)
@@ -408,7 +408,7 @@
     if (!/[?&]carte=/.test(location.hash)) CTR.key = '';
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
-  ctrLoad = function (file) {
+  window.ctrLoad = function (file) { // appelée par app.js, annonce-photos.js, reponse-express.js et les applis des stores
     const r = new FileReader();
     r.onerror = loadFail;
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
@@ -1375,8 +1375,7 @@
   /* ---------- Branchement dans le rendu de #/centrage ---------- */
   // #/analyse et #/analysis sont l'écran du centrage (app.js réécrit l'adresse, mais on ne dépend pas de l'ordre)
   const route = () => { const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; return r === 'analyse' || r === 'analysis' ? 'centrage' : r; };
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert() && !(CallItAttente.davance && CallItAttente.davance())) CallItAttente.fermer(); // pas l'écran ouvert d'avance par « Lancer l'analyse » (17/12/2026)
@@ -1387,31 +1386,32 @@
       const ph0 = h.indexOf('id="rdview"') >= 0 ? document.querySelector('.ctr-qui-grand .ctr-qui-ph') : null;
       const r0 = ph0 && ph0.getBoundingClientRect(), src0 = ph0 && ph0.src;
       app.innerHTML = h; document.title = 'Centrage · CallIt!';
-      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
+      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return true; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
       refresh(); aideUneFois();
-      if (r0 && r0.width && volPhoto(r0, src0)) return;
+      if (r0 && r0.width && volPhoto(r0, src0)) return true;
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
       if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
-      return;
+      return true;
     }
     if (route() !== 'centrage') RD.open = false;
-    baseRender(keepFocus);
-    if (route() !== 'centrage') return;
-    if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
-    // Après la mesure : annuler, ou revenir au calage sans perdre les traits
-    if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
-    if (RD.src && CTR.img) {
-      const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
-    } else if (CTR.img) {
-      const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
-    } else if (RD.src && !RD.open) {
-      // Photo chargée mais calage quitté : on la reprend là où on en était
-      const t = app.querySelector('.face');
-      if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      if (route() !== 'centrage') return;
+      if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
+      // Après la mesure : annuler, ou revenir au calage sans perdre les traits
+      if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
+      if (RD.src && CTR.img) {
+        const w = app.querySelector('#ctrscroll');
+        if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
+      } else if (CTR.img) {
+        const w = app.querySelector('#ctrscroll');
+        if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
+      } else if (RD.src && !RD.open) {
+        // Photo chargée mais calage quitté : on la reprend là où on en était
+        const t = app.querySelector('.face');
+        if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
+      }
+    };
+  });
 
   /* ---------- Annuler (retour en arrière) et sauvegarde automatique du travail en cours ----------
      Chaque geste (trait déplacé, cadre bougé, petit bouton, curseur) garde d'abord l'état d'avant :

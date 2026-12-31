@@ -2,7 +2,6 @@ fr	en	de	es	it
 Mes decks	My decks	Meine Decks	Mis mazos	I miei mazzi
 + Nouveau deck	+ New deck	+ Neues Deck	+ Nuevo mazo	+ Nuovo mazzo
 Nouveau deck	New deck	Neues Deck	Nuevo mazo	Nuovo mazzo
-Mon deck	My deck	Mein Deck	Mi mazo	Il mio mazzo
 Nom du deck	Deck name	Deckname	Nombre del mazo	Nome del mazzo
 Liste	List	Liste	Lista	Lista
 Liste (facultatif)	List (optional)	Liste (optional)	Lista (opcional)	Lista (facoltativa)
@@ -35,9 +34,6 @@ il te manque {0} cartes	{0} cards missing	dir fehlen {0} Karten	te faltan {0} ca
 liste vide	empty list	leere Liste	lista vacía	lista vuota
 à acheter	to buy	zu kaufen	por comprar	da comprare
 Colle une liste ou copie un deck du moment : CallIt! te dit ce qui te manque et combien ça coûte.	Paste a list or copy a top deck: CallIt! shows what you’re missing and what it costs.	Füge eine Liste ein oder kopiere ein Top-Deck: CallIt! zeigt dir, was fehlt und was es kostet.	Pega una lista o copia un mazo del momento: CallIt! te dice lo que te falta y cuánto cuesta.	Incolla una lista o copia un mazzo del momento: CallIt! ti dice cosa ti manca e quanto costa.
-{0} ligne(s) non reconnue(s) : vérifie le nom	{0} line(s) not recognised: check the name	{0} Zeile(n) nicht erkannt: Prüfe den Namen	{0} línea(s) no reconocida(s): revisa el nombre	{0} riga/e non riconosciuta/e: controlla il nome
 Deck enregistré	Deck saved	Deck gespeichert	Mazo guardado	Mazzo salvato
 Mon deck	My deck	Mein Deck	Mi mazo	Il mio mazzo
 Mes decks · CallIt!	My decks · CallIt!	Meine Decks · CallIt!	Mis mazos · CallIt!	I miei mazzi · CallIt!
-Cotes : guide de prix public Cardmarket du {0}, toutes langues et tous états confondus.	Prices: Cardmarket public price guide of {0}, all languages and conditions combined.	Preise: öffentlicher Cardmarket-Preisguide vom {0}, alle Sprachen und Zustände zusammen.	Precios: guía de precios pública de Cardmarket del {0}, todos los idiomas y estados juntos.	Quotazioni: guida prezzi pubblica Cardmarket del {0}, tutte le lingue e condizioni insieme.
-Cotes : {0} (États-Unis), converties en euros puis dans ta devise.	Prices: {0} (United States), converted to euros and then to your currency.	Preise: {0} (USA), in Euro und dann in deine Währung umgerechnet.	Precios: {0} (Estados Unidos), convertidos a euros y luego a tu moneda.	Quotazioni: {0} (Stati Uniti), convertite in euro e poi nella tua valuta.

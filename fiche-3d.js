@@ -1,4 +1,4 @@
-/* CallIt! · carte 3D de la fiche (30/11/2026, idée de Jérémie, maquette validée) : sur la fiche d'une carte (visage Galerie),
+/* CallIt! · carte 3D de la fiche (30/11/2026, idée de Jérémie, maquette validée) : sur la fiche d'une carte,
    la grande image devient la carte elle-même, devant la nébuleuse de l'Analyse (CallItAttente.nebuleuse). Glisser la fait
    tourner, la toucher la retourne. Au dos : la cote (Cardmarket, même valeur et même variation que le haut de la fiche) et
    mes exemplaires (état, prix payé, valeur, plus-value), calculés par l'appli comme dans Ma collection.
@@ -301,7 +301,7 @@
     const h = document.querySelector('.fiche-img:not([data-f3d])'); if (!h) return;
     h.dataset.f3d = '1';
     if (K && K.passe && document.documentElement.classList.contains('vt-fiche')) K = null; // passage resté en route, fiche rouverte depuis une liste
-    if (!window.CallItAttente || !CallItAttente.nebuleuse) return; // 11/12/2026 : aussi en visage Marché (Jérémie : « Y a pas la nébuleuse quand on cherche les cartes ? »)
+    if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
     const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector(':scope > .cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
     // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait

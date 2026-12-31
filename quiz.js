@@ -995,11 +995,9 @@
   // Partir voir une carte, un illustrateur ou un set ne perd pas la partie : « Retour » la retrouve
   window.addEventListener('callit:jeu', () => { POOL = null; CL = null; clCharge = ''; });
 
-  const baseRender = render;
-  render = function (keepFocus) {
-    if (DB && S.face && ici()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
-    baseRender(keepFocus);
-  };
+  ecran(function () {
+    if (DB && S.face && ici()) { draw(); return true; }
+  });
   /* Pour l'accueil (accueil-portes.js) : la première question du défi, y répondre, lancer un quiz sur un sujet */
   const versQuiz = f => { if (ici()) { f(false); return; } P = null; window.addEventListener('hashchange', () => setTimeout(f, 0, true), { once: true }); location.hash = '#/quiz'; };
   let Q1 = null; // { id, cartes }

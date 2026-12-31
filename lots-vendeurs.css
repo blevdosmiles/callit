@@ -35,7 +35,7 @@
 .lv-c .lvd-im { width: 34px; height: 47px; }
 .lv-note { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 5px; margin-left: 6px; vertical-align: 2px; }
 .lv-mes { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--chip); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.lv-tot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.lv-tot { display: flex; justify-content: space-between; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
 .lv-act { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .lv-m b.lv-cn { display: flex; align-items: center; min-width: 0; }
 .lv-cn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }

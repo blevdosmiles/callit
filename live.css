@@ -20,7 +20,6 @@
 .lv-card { display: flex; gap: 12px; align-items: flex-start; margin-top: 10px; }
 .lv-img { width: 92px; flex: none; }
 .lv-name { font-size: var(--t-l); display: block; line-height: 1.2; }
-.lv-chips { gap: 6px; margin-bottom: 6px; }
 .lv-chips .chip { height: var(--h-s); padding: 0 11px; font-size: var(--t-s); }
 .lv-price { margin-top: 4px; }
 .lv-big { font-weight: 800; font-size: var(--t-prix); line-height: 1.1; letter-spacing: -.01em; }
@@ -63,7 +62,7 @@
 .lv-bid .btn { gap: 6px; }
 .lv-bidst { color: var(--muted); }
 /* Scan IA (test) */
-.lv-ia { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.lv-ia { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
 .lv-ia input { flex: 1; min-width: 160px; height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 10px; font-size: 16px; }
 
 /* Lot et pré-gradation (IA) */
@@ -71,7 +70,6 @@
 .lv-lotsel, .line .mid span.lv-lotsel { display: flex; flex-wrap: wrap; white-space: normal; overflow: visible; gap: 6px; align-items: center; margin-top: 6px; }
 .lv-lotsel select { height: var(--h-m); max-width: 100%; border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); font-size: var(--t-s); padding: 0 6px; }
 .lv-lotrow .mid { min-width: 0; }
-.lv-pg .lv-pgnote { font-weight: 800; font-size: var(--t-l); }
 .lv-pgwarn { margin: 4px 0 6px; color: var(--muted); }
 .lv-pgd > div { margin-top: 3px; }
 .lv-pgd .lv-lab { display: inline-block; min-width: 64px; }
@@ -175,7 +173,6 @@
 .lv-lotrow.on { outline: 2px solid var(--gain); outline-offset: -2px; border-radius: var(--r-s); }
 .lv-cmbtn { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); }
 .lv-cmwhat { font-weight: 500; color: var(--muted); font-size: var(--t-s); }
-.lv-langs .lv-flag { width: 18px; height: 12px; }
 .lv-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; min-width: 0; }
 .lv-fsel { display: flex; min-width: 0; }
 .lv-fy { flex: none; } .lv-fy select { width: auto; min-width: 104px; } .lv-fs { flex: 1 1 170px; max-width: 340px; }

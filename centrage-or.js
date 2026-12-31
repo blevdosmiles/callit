@@ -74,7 +74,7 @@
       const M = new Float32Array(K1 - K0 + 1); for (let q = 0; q < M.length; q++) M[q] = S.map(s => Math.max(s[q], q ? s[q - 1] : 0, q < s.length - 1 ? s[q + 1] : 0)).sort((a, z) => a - z)[Math.floor(N * 0.35)];
       const l = []; for (let q = 1; q < M.length - 1; q++) if (M[q] >= M[q - 1] && M[q] > M[q + 1] && M[q] > 9) { let i = q, j = q; while (i > 0 && M[i - 1] >= M[q] * 0.85) i--; while (j < M.length - 1 && M[j + 1] >= M[q] * 0.85) j++; l.push([((i + j) / 2 + K0) / k, M[q]]); }
       return l; });
-    const L = b.slice(); let sur = true; const bords = act.slice();
+    let sur = true; const bords = act.slice();
     [0, 1].forEach(ax => { const i = ax * 2, u = ech[ax], net = ci => pics[ci].some(p => Math.abs(p[0] - act[ci]) <= 0.35 && p[1] >= 12);
       if (act[i] / u > 0.6 && act[i + 1] / u > 0.6 && Math.abs((act[i] + act[i + 1]) / u - 2 * F) <= tol && net(i) && net(i + 1)) return; // contour juste : les traits blancs ne bougent pas
       sur = false; let best = null; // sinon la paire de bords la plus nette qui fait 5 mm, les bordures très inégales étant rares

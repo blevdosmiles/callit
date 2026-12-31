@@ -74,7 +74,6 @@ Pseudo ou texte insultant	Insulting username or text	Beleidigender Name oder Tex
 Arnaque ou fausse vente	Scam or fake sale	Betrug oder falscher Verkauf	Estafa o venta falsa	Truffa o falsa vendita
 Autre chose	Something else	Etwas anderes	Otra cosa	Altro
 Toutes les cartes	All cards	Alle Karten	Todas las cartas	Tutte le carte
-★ = pas dans ta collection. Toi seul le vois.	★ = not in your collection. Only you can see this.	★ = nicht in deiner Sammlung. Nur du siehst das.	★ = no está en tu colección. Solo tú lo ves.	★ = non nella tua collezione. Lo vedi solo tu.
 La 3D se prépare…	Getting the 3D ready…	3D wird vorbereitet…	Preparando el 3D…	Preparazione del 3D…
 Salle de collection en 3D : glisser pour regarder autour, toucher le sol ou un objet pour s’en approcher, pincer ou molette pour zoomer, toucher un classeur pour l’ouvrir sur la table	3D collection room: drag to look around, tap the floor or an object to go closer, pinch or scroll to zoom, tap a binder to open it on the table	3D-Sammlungsraum: ziehen zum Umsehen, auf den Boden oder ein Objekt tippen, um näher heranzugehen, mit zwei Fingern oder dem Mausrad zoomen, auf einen Ordner tippen, um ihn auf dem Tisch zu öffnen	Sala de colección en 3D: arrastra para mirar alrededor, toca el suelo o un objeto para acercarte, pellizca o usa la rueda para hacer zoom, toca una carpeta para abrirla sobre la mesa	Stanza della collezione in 3D: trascina per guardarti intorno, tocca il pavimento o un oggetto per avvicinarti, pizzica o usa la rotellina per lo zoom, tocca un raccoglitore per aprirlo sul tavolo
 Personnaliser la salle	Customise the room	Raum anpassen	Personalizar la sala	Personalizza la stanza
@@ -82,7 +81,6 @@ Néon à régler	Neon to adjust	Neon einstellen	Neón que ajustar	Neon da regola
 Blanc chaud	Warm white	Warmweiß	Blanco cálido	Bianco caldo
 Place du néon	Neon position	Position des Neons	Posición del neón	Posizione del neon
 Quel mur	Which wall	Welche Wand	Qué pared	Quale parete
-Même couleur sur tous les murs	Same colour on all walls	Gleiche Farbe an allen Wänden	Mismo color en todas las paredes	Stesso colore su tutte le pareti
 Parquet chêne	Oak parquet	Eichenparkett	Parqué de roble	Parquet di rovere
 Parquet noyer	Walnut parquet	Nussbaumparkett	Parqué de nogal	Parquet di noce
 Point de Hongrie	Chevron parquet	Fischgrätparkett	Espiga húngara	Spina ungherese
@@ -123,9 +121,7 @@ Démo : ce bouton ouvrirait la boutique.	Demo: this button would open the shop.	
 Démo : rien n’a été envoyé.	Demo: nothing was sent.	Demo: Es wurde nichts gesendet.	Demo: no se ha enviado nada.	Demo: non è stato inviato nulla.
 Un par set commencé	One per set started	Einer pro begonnenem Set	Una por set empezado	Uno per set iniziato
 Ils se rangent tout seuls, un classeur par set de ta collection. Les cases vides montrent le numéro, le nom et la cote de la carte qui manque.	They sort themselves, one binder per set in your collection. Empty pockets show the number, name and price of the missing card.	Sie ordnen sich von selbst, ein Ordner pro Set deiner Sammlung. Leere Fächer zeigen Nummer, Name und Preis der fehlenden Karte.	Se ordenan solas, una carpeta por set de tu colección. Los huecos vacíos muestran el número, el nombre y la cotización de la carta que falta.	Si sistemano da soli, un raccoglitore per set della tua collezione. Le tasche vuote mostrano numero, nome e quotazione della carta mancante.
-Tes cartes gradées se rangent ici, de la plus chère à la moins chère.	Your graded cards are placed here, from most to least valuable.	Deine gegradeten Karten stehen hier, von der teuersten bis zur günstigsten.	Tus cartas gradeadas se colocan aquí, de la más cara a la más barata.	Le tue carte gradate si sistemano qui, dalla più cara alla meno cara.
 À sa vraie taille :	At its real size:	In echter Größe:	A su tamaño real:	Nelle sue dimensioni reali:
-Dans l’appli, tes produits de « Mes scellés » se rangent ici tout seuls.	In the app, your products from “My sealed” are placed here automatically.	In der App stehen deine Produkte aus „Meine versiegelten“ hier von selbst.	En la app, tus productos de «Mis sellados» se colocan aquí solos.	Nell’app, i tuoi prodotti di «I miei sigillati» si sistemano qui da soli.
 Tes produits de « Mes scellés » se rangent ici tout seuls.	Your products from “My sealed” are placed here automatically.	Deine Produkte aus „Meine versiegelten“ stehen hier von selbst.	Tus productos de «Mis sellados» se colocan aquí solos.	I tuoi prodotti di «I miei sigillati» si sistemano qui da soli.
 Touche une tranche pour en ouvrir un	Tap a spine to open one	Tippe auf einen Rücken, um einen zu öffnen	Toca un lomo para abrir una	Tocca un dorso per aprirne uno
 Fait par Créateur exemple	Made by Example maker	Gemacht von Beispiel-Hersteller	Hecho por Creador de ejemplo	Fatto da Creatore di esempio
@@ -146,7 +142,6 @@ Ajoute des cartes à ta collection pour faire tes propres classeurs.	Add cards t
 Classeur enregistré	Binder saved	Ordner gespeichert	Carpeta guardada	Raccoglitore salvato
 Chercher dans toutes les cartes	Search all cards	In allen Karten suchen	Buscar en todas las cartas	Cerca in tutte le carte
 Tape le nom d’une carte, d’un set ou un numéro.	Type a card name, a set or a number.	Gib einen Kartennamen, ein Set oder eine Nummer ein.	Escribe el nombre de una carta, un set o un número.	Scrivi il nome di una carta, di un set o un numero.
-Recherche…	Searching…	Suche…	Buscando…	Ricerca…
 Voir {#} de plus	See {#} more	{#} weitere ansehen	Ver {#} más	Vedi altre {#}
 Pages {#} et {#}	Pages {#} and {#}	Seiten {#} und {#}	Páginas {#} y {#}	Pagine {#} e {#}
 Cartes {#} à {#}	Cards {#} to {#}	Karten {#} bis {#}	Cartas {#} a {#}	Carte da {#} a {#}

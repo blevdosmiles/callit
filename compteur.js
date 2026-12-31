@@ -223,10 +223,8 @@
   });
 
   window.CallItCompteur = { bloc, lienRecherche, compte };
-  const baseRender = render;
-  render = function (keepFocus) {
-    if (DB && S.face && here()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
-    baseRender(keepFocus);
-  };
+  ecran(function () {
+    if (DB && S.face && here()) { draw(); return true; }
+  });
   if (DB && S.face && here()) render();
 })();
