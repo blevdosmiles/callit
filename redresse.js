@@ -618,8 +618,7 @@
     return formeCarte(res, img.naturalWidth, img.naturalHeight) ? res : null;
   }
   /* ---------- L'outil commun : la carte d'une photo, trouvée, remise droite et mise à plat (31/12/2026) ----------
-     Jérémie : « prendre une photo, la redresser, cadrer les bords, ça devrait être fait tout le temps », « on doit pas modifier des
-     trucs que d'un côté ». Avant, chaque écran choisissait lui-même son contour (quinze endroits), et une carte couchée ou à
+     Avant, chaque écran choisissait lui-même son contour (quinze endroits), et une carte couchée ou à
      l'envers n'était remise droite qu'au Scanner. RÈGLE : un écran qui lit, mesure ou montre une carte prise en photo passe par
      carteDe ou aPlat, jamais par detectCorners ou findCard directement. Une amélioration du contour se fait dans frameFrom.
      Restent à part, exprès : l'image de la caméra en direct (photo-guidee.js, scan-continu.js : plusieurs lectures par seconde,
@@ -1607,7 +1606,7 @@
     });
   }
   /* Calage automatique, carte remise droite comprise : { res, file, su }. La carte reconnue couchée ou à l'envers, c'est la photo entière qui
-     tourne (28/12/2026, Jérémie : « il faudrait qu'il le fasse directement dans l'aperçu »). file : la photo gardée ; su : son sens
+     tourne, dès l'aperçu. file : la photo gardée ; su : son sens
      est connu. o.texte : lecture du sens par le texte quand le dessin n'est pas reconnu (scanner-carte.js). */
   async function chargerDroit(file, o = {}) {
     const E = window.CallItEmpreinte, rend = (res, f, su) => ({ res, file: f, su: !!su }), res = await chargerAuto(file);
