@@ -1,4 +1,4 @@
-/* CallIt! · loupe sur la carte, partout où une carte est montrée en grand (13/12/2026, Jérémie : « faut mettre cette
+/* CallIt! · loupe sur la carte, partout où une carte est montrée en grand (13/12/2026 : « faut mettre cette
    feature partout de pouvoir zoomer », « reste appuyé pour zoomer et inspecter »). Même geste et même loupe que les fiches
    de Découvrir (decouvrir.js, 12/12) : un appui long (360 ms) sur la carte ouvre une loupe ronde ×3 qui suit le doigt
    (au-dessus du doigt au téléphone, sous la souris à l'ordinateur). Pendant ce temps la page ne défile plus ; en lâchant,

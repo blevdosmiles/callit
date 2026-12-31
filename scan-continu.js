@@ -21,7 +21,7 @@
   if (!Array.isArray(SS.items)) SS.items = [];
   const saveS = () => save('scanSession', { items: SS.items, cond: SS.cond, lang: SS.lang, askLang: SS.askLang, askCond: SS.askCond, cl: SS.cl, pourLive: !!SS.pourLive, langs: SS.langs });
 
-  /* Photo qui part toute seule et plusieurs langues au départ (en ligne le 26/12/2026, « Ok fusionne » de Jérémie).
+  /* Photo qui part toute seule et plusieurs langues au départ (en ligne le 26/12/2026).
      Pour revenir à l'ancien scan sur un appareil : localStorage photoAuto = 0. */
   const AUTO = (() => { try { return localStorage.getItem('photoAuto') !== '0'; } catch (e) { return true; } })();
   if (!AUTO && SS.langs.length) { SS.langs = []; }
@@ -32,7 +32,7 @@
   // Cocher ou décocher une langue ; une seule cochée = SS.lang, comme avec l'ancien choix unique
   function cocheLangue(l) { SS.langs = SS.langs.includes(l) ? SS.langs.filter(x => x !== l) : [...SS.langs, l]; SS.lang = SS.langs.length === 1 ? SS.langs[0] : ''; saveS(); }
 
-  /* ---------- Scanner un vrai classeur (13/12/2026, Jérémie) : chaque carte reconnue prend la case suivante, en S
+  /* ---------- Scanner un vrai classeur (13/12/2026) : chaque carte reconnue prend la case suivante, en S
      (vers la droite, puis vers la gauche à la rangée d'après), ou la case touchée (« Je choisis »). « Case vide » saute
      une poche. À la fin, les cartes ajoutées à la collection sont posées à leur place dans le classeur (classeurs.js). ---------- */
   const FMT = { '2x2': [2, 2], '3x3': [3, 3], '4x3': [4, 3] };
@@ -158,7 +158,7 @@
     if (AUTO) return boucleAuto();
     while (V.on && isScan() && V.view === 'cam') {
       if (document.hidden || V.ask) { await wait(300); continue; }
-      /* Avant de lire (09/12/2026, Jérémie : « le scan continue si on ne déplace pas vite le téléphone ») :
+      /* Avant de lire (09/12/2026 : « le scan continue si on ne déplace pas vite le téléphone ») :
          1. la carte qu'on vient de traiter est toujours là → on ne relit rien, on attend la suivante ;
          2. le cadre bouge (carte qu'on retire ou qu'on pose, téléphone qu'on déplace) → on attend qu'il soit immobile. */
       const s1 = sigFrame();
@@ -180,7 +180,7 @@
       await wait(150);
     }
   }
-  /* ---------- Photo qui part toute seule (26/12/2026, Jérémie : « quand est-ce que la photo est prise ? ») ----------
+  /* ---------- Photo qui part toute seule (26/12/2026 : « quand est-ce que la photo est prise ? ») ----------
      Quatre conditions : les 4 bords d'une carte dans le cadre, une carte différente de la précédente, une image immobile, une
      image nette. Une icône passe au vert à chaque étape, puis la photo rejoint la liste et se lit là. Rien n'est envoyé. */
   const A = { pas: 70, icone: 130, plein: 450, marge: 0.15, net: 0.085, flou: 1600, file: 6 };
@@ -245,8 +245,8 @@
     return top;
   }
   const dit = t => { if (V.hint !== t) { V.hint = t; drawHint(); } };
-  /* Ce que l'appli vérifie, écrit sur l'image : chaque case passe au vert quand c'est bon, puis la photo part (26/12/2026,
-     idée de Jérémie ; avant, un trait vert autour du cadre, trop rapide pour être suivi). Trois cases : la photo, elle, se voit au flash. */
+  /* Ce que l'appli vérifie, écrit sur l'image : chaque case passe au vert quand c'est bon, puis la photo part (26/12/2026 ;
+     avant, un trait vert autour du cadre, trop rapide pour être suivi). Trois cases : la photo, elle, se voit au flash. */
   const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const ETAPES = [['Cadre', ic('<path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/>')], ['Stable', ic('<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M3 9v6M21 9v6"/>')], ['Nette', ic('<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>')]];
   const COCHE = ic('<path d="M5 12.5l4.5 4.5L19 7.5"/>'); // remplace l'icône quand c'est bon : pas seulement une couleur
@@ -331,7 +331,7 @@
     demandeLangue(); if (V.ask) return;
     V.finir = false; saveS(); stopCam(); V.view = 'fin'; draw(); window.scrollTo(0, 0);
   }
-  /* ---------- Lecture rapide (13/12/2026, Jérémie : « faudrait du 1 sec par photo ») ----------
+  /* ---------- Lecture rapide (13/12/2026 : « faudrait du 1 sec par photo ») ----------
      Mesuré sur 106 photos : dessin 0,1 s, code en bas à gauche 0,8 s, texte 1,1 s (jusqu'à 4,7 s), lus l'un après l'autre.
      Maintenant le texte démarre en même temps que le dessin, le code est lu par un 2e lecteur pendant ce temps, et la carte est
      ajoutée dès que le dessin (et le code s'il faut choisir l'édition) la désignent, avec la langue la plus probable (celle des
@@ -345,7 +345,7 @@
     return Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
   })().catch(e => { ocrCodeP = null; throw e; }));
   const besoinCode = im => !!(im && im.sure && (im.group.length > 1 || (typeof scanSoeurs === 'function' && scanSoeurs(im.group).length))) || gemVersions(im).length >= 2;
-  /* Gem Pack chinoises en vrai (16/12/2026, 4 photos de Jérémie en pochette, lumière basse) : toutes brillantes, les reflets
+  /* Gem Pack chinoises en vrai (16/12/2026, 4 vraies photos en pochette, lumière basse) : toutes brillantes, les reflets
      éloignent le dessin de l'image officielle (36 à 60) et des cartes au hasard arrivent aussi près : le dessin n'est jamais
      sûr. Mais le Pokémon de la Gem Pack est presque toujours dans les plus proches : on lit alors le numéro (« 1201/07 »)
      parmi ses versions. Au plus 2 Pokémon (12 versions), ceux que le dessin voit à 16 près de la meilleure. */
@@ -380,7 +380,7 @@
       const n = SS.items.length, ok = onText('', fromPhoto, im, ph); pas('ajout');
       const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
       /* Le texte corrige la langue même si la carte a été ajoutée avant que le lecteur soit prêt (14/12/2026 : classeur
-         italien de Jérémie noté tout en « Français », cartes passées pendant que le lecteur se chargeait jamais relues). */
+         italien noté tout en « Français », cartes passées pendant que le lecteur se chargeait jamais relues). */
       const texte = !sansTexte && !SS.lang;
       if (it && (texte || codeApres)) {
         it.prov = 1;
@@ -452,14 +452,14 @@
     if (V.view === 'cam') drawCam(); else if (V.view === 'fin' && avant !== it.key + '/' + it.lang) draw();
   }
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  /* Sur certains téléphones le lecteur d'écriture ne répond jamais (appli Android de Jérémie, 06/12/2026) : chaque lecture a un
+  /* Sur certains téléphones le lecteur d'écriture ne répond jamais (appli Android, 06/12/2026) : chaque lecture a un
      temps limité ; s'il est dépassé, on continue au dessin seul pour le reste de la session. Relevé anonyme : scan-album/lent/… */
   let sansTexte = false, lecteurPret = false, lents = 0;
   function releve(quoi, etape) {
     try { if (window.goatcounter && goatcounter.count) goatcounter.count({ path: ('scan-album/' + quoi + '/' + etape).slice(0, 200), title: '', event: true }); } catch (e) { /* rien */ }
   }
   // Une lecture trop lente rend la main ; le texte n'est coupé pour la session qu'après 3 lectures trop lentes de suite
-  // (avant le 07/12/2026, une seule suffisait : la langue n'était plus jamais lue sur le téléphone de Jérémie).
+  // (avant le 07/12/2026, une seule suffisait : la langue n'était plus jamais lue sur un vrai téléphone).
   function borne(p, ms, etape, repli, compte = true) {
     let t = null;
     const trop = new Promise(ok => { t = setTimeout(() => { if (compte && ++lents >= 3) sansTexte = true; releve('lent', etape); ok(repli); }, ms); });
@@ -600,7 +600,7 @@
   // Langue écrite à côté du code du set (« CRI FR ») : le reste du texte ne la change plus
   const langCadre = (it, l) => { if (SS.langs.length && !SS.langs.includes(l)) return; it.lang = l; it.lp = 1; it.cadre = 1; };
   // Langue lue sur la carte, '' si rien ne la dit
-  /* HP, PV, KP ou PS à côté des points de vie (sigle-pv.js, 26/12/2026, idée de Jérémie). Il voyage avec le texte lu, sous la
+  /* HP, PV, KP ou PS à côté des points de vie (sigle-pv.js, idée du 26/12/2026). Il voyage avec le texte lu, sous la
      forme d'un signe que rien d'autre n'utilise : tout ce qui relit ce texte plus tard (langue, région) en profite. */
   const SIGLES = { HP: '\uE0A1', PV: '\uE0A2', KP: '\uE0A3', PS: '\uE0A4' };
   const sigleLu = text => Object.keys(SIGLES).find(k => String(text || '').includes(SIGLES[k])) || '';
@@ -681,7 +681,7 @@
   // (Kirlia M2a 070 plutôt que la promo M-P 067, 06/12/2026)
   const estPromo = c => /(^|-)P$|promo/i.test(String(c.set && c.set.id || '')) || /プロモ|promo/i.test(Object.values((c.set && c.set.name) || {}).join(' '));
   /* Sets de la session : un album est rangé par set. Une carte au même dessin dans plusieurs sets (M2a, M1S, MC…) a la même
-     image partout : le dessin ne départage pas, mais le set des cartes déjà sûres de la session, si (09/12/2026, Jérémie :
+     image partout : le dessin ne départage pas, mais le set des cartes déjà sûres de la session, si (09/12/2026 :
      « les M2a ne sont toujours pas reconnues »). Les 12 dernières cartes sûres comptent, les plus récentes d'abord. */
   function setsSession() {
     const m = new Map(), xs = SS.items.filter(it => it.reg).slice(-12);
@@ -806,7 +806,7 @@
   }
   /* Carte reconnue par le dessin dans la mauvaise région (Limonde française « Héros Transcendants » au lieu de la japonaise
      M2a 050, même illustration) : on prend la même carte (même Pokémon, même illustrateur) dans la région de la session,
-     de préférence celle que le dessin a vue de près (06/12/2026, Jérémie). Rien n'est changé si le texte a désigné la carte. */
+     de préférence celle que le dessin a vue de près (06/12/2026). Rien n'est changé si le texte a désigné la carte. */
   function versRegion(c, im, mt, reg) {
     if (!c || !c.set || (mt && mt.sure) || (im && im.code) || typeof sigCarte !== 'function') return c;
     // Région inconnue : la carte reste telle quelle si elle n'existe que dans sa région, sinon null (on demandera laquelle)
@@ -1122,7 +1122,7 @@
     const n = live().length;
     return `<span class="small">${esc(tr('Total de la session'))}</span><b class="num sc-sum">${ownMoney(total())}</b><span class="small">${esc(nCards(n))}</span>`;
   }
-  /* Haut de la caméra (28/12/2026, Jérémie : « pas très harmonieux ») : les réglages en images à côté du titre (drapeaux des
+  /* Haut de la caméra (28/12/2026 : « pas très harmonieux ») : les réglages en images à côté du titre (drapeaux des
      langues ou globe, sigle de l'état), qui s'ouvrent au toucher ; dessous une ligne, le total à gauche et le nombre à droite. */
   const totalCam = () => `<b class="num sc-sum">${ownMoney(total())}</b><span class="small">${esc(nCards(live().length))}</span>`;
   const GLOBE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
@@ -1195,7 +1195,7 @@
       </div>
     </div>`;
   }
-  /* Sous la caméra, comme sur un appareil photo (28/12/2026, Jérémie : « Prendre la photo » sur le côté cassait la symétrie,
+  /* Sous la caméra, comme sur un appareil photo (28/12/2026 : « Prendre la photo » sur le côté cassait la symétrie,
      et trop de boutons) : le déclencheur rond au milieu, un simple mot de chaque côté. */
   function basCam() {
     const fin = (cls, mot) => `<button class="${cls}" data-sc="fin" ${live().length || FILE.length || DOUTE.length ? '' : 'disabled'}>${esc(tr(mot))}</button>`;
@@ -1215,7 +1215,7 @@
   }
   // Fin de session : les cartes rangées par valeur, et le conseil de mesurer le centrage de celles qui valent le coup
   const TIERS = [[20, 'Plus de {0}', 'Une gradation ne vaut le coup que pour une carte chère ou très rare, en bon état et bien centrée : mesure son centrage, puis l’écran « À grader ? » compare la cote aux frais.'], [5, 'De {0} à {1}', 'À faire grader seulement si la carte est très rare et en très bon état.'], [0, 'Moins de {0}', ''], [-1, 'Sans cote', '']];
-  /* Grande session (26/12/2026, Jérémie : « plutôt que de faire une longue liste interminable, on pré-trie par rareté ») : les
+  /* Grande session (26/12/2026 : « plutôt que de faire une longue liste interminable, on pré-trie par rareté ») : les
      cartes à 5 € ou plus restent en haut, les autres sont rangées par rareté, la plus rare d'abord, dans des groupes à ouvrir. */
   const rangRar = c => { const r = rar(c); return !r || r === 'None' ? -1 : r === 'Common' ? 0 : r === 'Uncommon' ? 1 : r === 'Rare' ? 2 : r === 'Promo' ? 3 : /holo/i.test(r) ? 4 : r === 'Double rare' ? 5 : /special|hyper|rgb|black white|mega attack|futuristic/i.test(r) ? 9 : /illustration|character/i.test(r) ? 8 : /secret/i.test(r) ? 7 : 6; };
   function parRarete(xs, row) {
@@ -1341,7 +1341,7 @@
     else if (a === 'start') { V.view = vueScan(); draw(); }
     else if (a === 'pagesreste') CallItPages.terminer();
     else if (a === 'pages') CallItClasseurs.feuilleScan('page');
-    // Nouveau scan : la session repart vide (09/12/2026, Jérémie : l'historique de la fois d'avant restait affiché).
+    // Nouveau scan : la session repart vide (09/12/2026 : l'historique de la fois d'avant restait affiché).
     // Les cartes jamais ajoutées à la collection de la session d'avant sont laissées de côté.
     else if (a === 'nouveau') { nouvelleSession(); V.view = vueScan(); draw(); }
     else if (a === 'setup') { stopCam(); V.ask = null; V.view = 'setup'; draw(); }
@@ -1408,7 +1408,7 @@
   document.addEventListener('submit', e => {
     const f = e.target.closest && e.target.closest('[data-sc-form="code"]'); if (!f || !isScan()) return;
     e.preventDefault();
-    /* Deux cases (16/12/2026, Jérémie : « demander le code en bas à gauche et le numéro ensuite ») : le code du set, déjà
+    /* Deux cases (16/12/2026 : « demander le code en bas à gauche et le numéro ensuite ») : le code du set, déjà
        rempli avec celui des cartes de la session (un album est rangé par set), puis le numéro. « 0803/07 » ou « 070/193 »
        tapés en entier marchent aussi. Le numéro seul, sans code, comme avant. */
     const code = ((f.querySelector('#sc-code') || {}).value || '').trim(), num = ((f.querySelector('#sc-num') || {}).value || '').trim();
@@ -1443,7 +1443,7 @@
   });
 
   /* ---------- Le bouton de scan ---------- */
-  // Depuis le 30/11/2026 (Jérémie) : « Scanner » ouvre le choix « Une carte / Un album » (voyage.js) ; « Une carte » mène à
+  // Depuis le 30/11/2026 : « Scanner » ouvre le choix « Une carte / Un album » (voyage.js) ; « Une carte » mène à
   // « Scanner une carte » (#/scanner : recto, verso, détails), qui mesure le centrage et analyse l'état.
   const versScanner = () => { if (window.CallItScanner) CallItScanner.neuf(''); if (location.hash.startsWith('#/scanner')) render(); else location.hash = '#/scanner'; };
   const choix = () => { if (window.CallItScanSheet) CallItScanSheet(); else versScanner(); };

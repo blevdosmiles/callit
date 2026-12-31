@@ -1,4 +1,4 @@
-/* CallIt! · « Analyser l'état » sur les photos d'une annonce eBay (23/12/2026, Jérémie : « pour analyser une annonce aussi je
+/* CallIt! · « Analyser l'état » sur les photos d'une annonce eBay (23/12/2026 : « pour analyser une annonce aussi je
    pense qu'on devrait donner la possibilité de faire un scan », puis « on fait juste une analyse des défauts et centrage »).
    Dans « Vérifier une annonce » (#/annonce, encheres.js), sous le centrage : la même analyse que « Scanner une carte »
    (CallItIA.bords), sur le recto et le dos déjà redressés par centreAuto (annonce-photos.js), avec le même écran d'attente.
@@ -25,7 +25,7 @@
   const pretes = R => R && R !== 'wait' ? FACES.filter(k => R[k] && R[k].ok) : [];
   const resultat = (a, c) => { const e = a && c && ETATS.get(cle(a, c)); return e && e.faces ? e : null; };
 
-  /* Ouvert à tout compte depuis le 29/12/2026 (Jérémie : « si on donne accès à des scans, on donne accès à des scans »), avant réservé
+  /* Ouvert à tout compte depuis le 29/12/2026 (« si on donne accès à des scans, on donne accès à des scans »), avant réservé
      au Pro : l'analyse prend les mêmes crédits qu'au Scanner, 10 et 10 de plus par photo au-delà de 2. L'appareil qui a sa propre clé y a droit aussi. */
   const relais = () => !!(CallItIA.relais && CallItIA.relais()), offre = () => (window.CallItCredits && CallItCredits.etat() || {}).offre;
   /* Le droit aux lectures et l'offre d'un membre sans clé sur l'appareil. Ils peuvent ne pas être encore connus en arrivant sur
@@ -98,7 +98,7 @@
     if (q && q.ok === false) { ETATS.delete(k); redessine(); if (q.raison === 'connexion') compte(); else toast(CallItCredits.refus(q)); return; }
     if (window.goatcounter && goatcounter.count) try { goatcounter.count({ path: 'annonce/analyse-etat', title: 'Analyser l’état d’une annonce', event: true }); } catch (e) { /* stats facultatives */ }
     const At = window.CallItAttente; let P = null, lus = [];
-    // La carte part en analyse dès le toucher (24/12/2026, Jérémie : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
+    // La carte part en analyse dès le toucher (24/12/2026 : « je ne vois pas bien l'étape de l'analyse ») : avant, la page
     // restait figée pendant le tri des photos. Refermé entre-temps : l'analyse continue, l'écran ne se rouvre pas.
     const ici = () => location.hash.startsWith('#/annonce'), ecran = (ks, plus) => At.ouvrir(Object.assign({ devant: ks[0], hors: true, cle: c.key, faces: Object.fromEntries(ks.map(f => [f, { img: R[f].url, L: R[f].L, lr: R[f].lr, tb: R[f].tb, ec: !!R[f].ec }])) }, plus));
     let tot = false;
@@ -135,7 +135,7 @@
     if (n) return CallItPSA.PLAF[kk][n] || 10;
     return { 5: 10, 4: 8, 3: 7, 2: 5, 1: 3 }[Math.round(+(j.notes || {})[k])] || 10;
   };
-  /* Notes entières (30/12/2026, Jérémie : « pourquoi 4,5 et pas 4 ou 5 ? », puis « 9,5 genre si y a un point blanc, ou micro rayure aussi ») :
+  /* Notes entières (30/12/2026 : « pourquoi 4,5 et pas 4 ou 5 ? », puis « 9,5 genre si y a un point blanc, ou micro rayure aussi ») :
      arrondies vers le bas ; 9,5 reste pour le centrage presque parfait et pour un seul défaut minuscule sur la face. */
   const entier = n => n === 9.5 ? 9.5 : Math.floor(n);
   const seulPoint = (j, k) => !(j.corr || {})[k] && CallItPSA.pointSeul(j.zones_lues) === k;
@@ -154,7 +154,7 @@
     const s = { centrage: f == null && v == null ? null : entier(bgsCentrage(f, v)) }; ['coins', 'bords', 'surface'].forEach(k => { s[k] = constat(e, k).nonVu ? null : Math.min(...l.map(x => x[k])); });
     return s;
   }
-  /* La note CallIt! : la plus basse des 4 notes (30/12/2026, Jérémie), comme PSA où le pire défaut décide. Avant, une règle tirée de Beckett
+  /* La note CallIt! : la plus basse des 4 notes (30/12/2026), comme PSA où le pire défaut décide. Avant, une règle tirée de Beckett
      l'arrondissait vers le haut (5 à côté de « PSA 3 à 4 »). Un centrage à 9,5 (55/45) ne la baisse pas : PSA l'accepte pour un 10. */
   const pese = (k, n) => k === 'centrage' && n === 9.5 ? 10 : n;
   function finale(s) { const l = SOUS.filter(k => s[k] != null).map(k => pese(k, s[k])); return l.length ? Math.min(...l) : null; }
@@ -195,7 +195,7 @@
     const deux = e.faces.length > 1, M = e.scan ? null : numeros(e.faces.map(x => ({ face: x.face, L: x.f.L, j: x.j }))), D = window.CallItDefauts, maj = t => t.replace(/^./, x => x.toUpperCase());
     return e.faces.flatMap(({ face, f, j }) => (Array.isArray(j.zones) ? j.zones : []).filter(z => z && z.critere === k && isFinite(+z.x) && isFinite(+z.y)).map(z => {
       const q = z.quoi && typeof z.quoi === 'object' ? String(z.quoi[lg] || z.quoi.fr || '') : '';
-      // « Coin haut gauche : légèrement blanchi » : l'endroit en titre, ce qu'on y voit dessous (29/12/2026, Jérémie : « Usure blanche » à chaque ligne)
+      // « Coin haut gauche : légèrement blanchi » : l'endroit en titre, ce qu'on y voit dessous (29/12/2026 : « Usure blanche » à chaque ligne)
       const p = q.indexOf(' : ') > 0 ? q.split(' : ') : q.indexOf(': ') > 0 ? q.split(': ') : null, cote = deux ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '';
       const n = M ? (M.get(z) || {}).n : D && D.numero ? D.numero(f.url, k, +z.x, +z.y) : null;
       return { n, brut: q.replace(/^./, x => x.toUpperCase()), ou: maj(p ? p[0] : D && D.ou ? D.ou(+z.x, +z.y, null, F) : '') + cote, dit: maj(p ? p.slice(1).join(' : ') : q), k, face, img: f.url, x: +z.x, y: +z.y, t: Math.max(5, Math.min(20, +z.taille || 6)), type: sorte(z), large: !!z.large, cas: !!z.cas, q: q.replace(/^./, x => x.toUpperCase()) + (deux && q ? ' · ' + F(face === 'recto' ? 'Avant' : 'Arrière') : '') };
@@ -211,8 +211,8 @@
     return F(n === 9.5 ? 'Un point blanc' : n >= 8 ? 'Points blancs' : n >= 5.5 ? 'Usés' : n >= 3.5 ? 'Abîmés' : 'Très abîmés');
   }
   const OEIL = '<svg class="ctr-pic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18M10.600 5.100A9.800 9.800 0 0 1 12 5c5 0 8.500 4 9.500 7-.4 1.200-1.200 2.600-2.400 3.800M6.200 6.900C4.200 8.200 3 10.300 2.500 12c1 3 4.500 7 9.500 7 1.600 0 3-.4 4.300-1.100"/></svg>';
-  /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app/analyse.js) et une annonce (29/12/2026,
-     Jérémie : « ça doit être le même scan tout le temps, sinon on risque d'avoir des problèmes lors des mises à jour »). Ne pas en refaire
+  /* Les 4 notes du compte rendu, en quatre cases : LES MÊMES pour une carte scannée (app/analyse.js) et une annonce (29/12/2026 :
+     « ça doit être le même scan tout le temps, sinon on risque d'avoir des problèmes lors des mises à jour »). Ne pas en refaire
      d'autres ailleurs. l : [{ k, lab, mot, cls, n, det }] ; det : ce que montre la case touchée (défauts entourés, chiffres du centrage).
      Au départ, la case de la note la plus basse est ouverte : c'est elle qui explique la note. */
   let choix = null; // case touchée par la personne ; '' : toutes fermées
@@ -230,7 +230,7 @@
     box.querySelectorAll('[data-ae-det]').forEach(x => { x.hidden = x.dataset.aeDet !== k; });
     document.dispatchEvent(new CustomEvent('callit:case', { detail: { k } })); // la carte suit : encheres.js pour une annonce, defauts.js pour un scan
   });
-  /* Le centrage sur la carte (29/12/2026, Jérémie : « un petit truc qui fait comprendre sur la carte où est-ce que c'est ») : les quatre
+  /* Le centrage sur la carte (29/12/2026 : « un petit truc qui fait comprendre sur la carte où est-ce que c'est ») : les quatre
      marges, la plus large de chaque sens en couleur, avec sa part. carte : L ramené à la carte seule (elle remplit le cadre). */
   function marges(f, face, carte) {
     if (!f || !Array.isArray(f.L) || f.L.length !== 8 || !(f.lr > 0)) return '';
@@ -255,7 +255,7 @@
     const rien = !zs.length && !(k === 'surface' && e.faces.some(x => x.j.raye_doute)) && (s >= 5 || s === 4 && !e.faces.some(x => ctrDefaut(x.j, k)));
     return { zs, s, rien, nonVu: rien && (cachee || k === 'coins' && !coinsVus || k === 'bords' && px < PETITE) };
   }
-  /* Le centrage en mots (29/12/2026, Jérémie : « plutôt que 52/48, dire légèrement décentré à gauche »), les chiffres dans le détail.
+  /* Le centrage en mots (29/12/2026 : « plutôt que 52/48, dire légèrement décentré à gauche »), les chiffres dans le détail.
      lr et tb : part de la bordure gauche et de celle du haut. Bordure gauche plus large = image décalée vers la droite. */
   function centre(l, F = F0) {
     const note = f => { const w = Math.max(f.lr, 100 - f.lr, f.tb, 100 - f.tb); return f.face === 'recto' ? bgsCentrage(w, null) : bgsCentrage(null, w); };

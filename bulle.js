@@ -78,7 +78,7 @@
       <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${pctB() || ''}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
-  /* ---------- « Lire le live » (version du 11/12/2026, maquette validée par Jérémie) ----------
+  /* ---------- « Lire le live » (version du 11/12/2026, maquette validée) ----------
      L'utilisateur dit quand le vendeur montre une nouvelle carte (« Nouvelle carte ») : la bulle cherche (cercle et barre
      qui avancent), affiche la carte trouvée et ne bouge plus jusqu'à la carte suivante. Pas trouvée en 12 s : « Réessayer »
      ou « Lire la carte » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des

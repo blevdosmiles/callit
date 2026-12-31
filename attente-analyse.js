@@ -67,7 +67,7 @@
       }; im.onerror = () => ok([]); im.src = src;
     });
   }
-  // Couleur de la nébuleuse au choix (29/11/2026, demande de Jérémie, comme sur le profil) : « Auto » = teintes de la carte ;
+  // Couleur de la nébuleuse au choix (demande du 29/11/2026, comme sur le profil) : « Auto » = teintes de la carte ;
   // sinon la teinte choisie et deux voisines. Le choix est gardé sur l'appareil (callit.nebuleuse) et sert à toutes les nébuleuses.
   const NEB = 'callit.nebuleuse';
   const nebChoix = () => { try { const v = localStorage.getItem(NEB); return v == null || v === '' || isNaN(+v) ? null : +v; } catch (e) { return null; } };
@@ -110,7 +110,7 @@
   const partsDe = (d, f) => d.lr != null ? [d.lr, d.tb] : parts(d.L, f); // lr, tb donnés : photo d'une annonce, déjà mesurée
   const okL = L => Array.isArray(L) && L.length === 8 && L[3] > L[0] && L[7] > L[4];
 
-  // Pas de photo du verso : le vrai dos qui va avec la carte choisie (Jérémie, 24/12/2026 : « mettre le dos selon la carte
+  // Pas de photo du verso : le vrai dos qui va avec la carte choisie (24/12/2026 : « mettre le dos selon la carte
   // choisie »), avec « Verso non photographié » en petit sous la carte (.aa-dos-nt) : rien n'est analysé sur ce dos. Pokémon n'en a que deux : le bleu
   // (toutes les langues, coréen, chinois, thaï et indonésien compris) et le japonais, à bord doré depuis le 19/07/2001.
   // Dos qu'on n'a pas en image (japonais d'avant 2001, autres jeux) ou carte pas encore reconnue : le dos dessiné, sobre, avec le jeu.
@@ -130,7 +130,7 @@
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
     return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('L’arrière n’est pas photographié'))}</span></div></div>`;
   }
-  // Ouverte d'avance (17/12/2026, Jérémie : « j'ai cliqué sur Lancer l'analyse, il s'est rien passé ») : le Scanner ouvre
+  // Ouverte d'avance (17/12/2026 : « j'ai cliqué sur Lancer l'analyse, il s'est rien passé ») : le Scanner ouvre
   // l'écran dès le toucher, pendant la préparation des photos ; l'analyse qui démarre ensuite le reprend tel quel.
   const memes = o => { const f = (o && o.faces) || {}; return S && !S.done && S.pre && ['recto', 'verso'].every(k => ((f[k] || {}).img || null) === ((S.faces[k] || {}).img || null)); };
   function annule() { if (S && S.pre) fermer(); }
@@ -148,7 +148,7 @@
     const me = S = { pre: !!o.pre, hors: !!o.hors, cle: o.hors ? o.cle || '' : undefined, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? partsDe(faces[devant], devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
-    /* Annonce sur ordinateur (24/12/2026, Jérémie : « d'un coup, il y a un grand vide », « l'image a l'air décentrée ») : la page reste,
+    /* Annonce sur ordinateur (24/12/2026 : « d'un coup, il y a un grand vide », « l'image a l'air décentrée ») : la page reste,
        la nébuleuse s'ouvre dans le cadre de la photo et le résultat arrive à côté. Sur téléphone, l'écran d'attente habituel. */
     me.ici = me.hors && matchMedia('(min-width:900px)').matches ? document.querySelector('.av-hero') : null;
     const vol = !calm() && !!document.body.animate, el = document.createElement('div'); el.className = (vol ? 'aa vol' : 'aa') + (me.ici ? ' ici' : ''); if (vol) el.style.animation = 'none'; el.setAttribute('role', me.ici ? 'region' : 'dialog'); el.setAttribute('aria-label', tx('Analyse complète'));
@@ -222,7 +222,7 @@
     try { d.cv.toBlob(b => { if (b && S === me) d.src = d.url = URL.createObjectURL(b); else d.src = d.img; ok(); }, 'image/webp', 0.9); } catch (e) { d.src = d.img; ok(); }
   });
 
-  /* ---------- Le départ (23/12/2026, Jérémie : « on voit la carte partir en analyse, sans impression de faux raccord ») ----------
+  /* ---------- Le départ (23/12/2026 : « on voit la carte partir en analyse, sans impression de faux raccord ») ----------
      La carte qu'on voit sur la page est celle qui part : l'écran d'attente se pose par-dessus sans rien montrer, sa carte 3D
      exactement sur la photo de la page. Elle se décolle, vole jusqu'à sa place, et la nébuleuse s'ouvre derrière elle. Si l'autre
      face est aussi à l'écran, elle vient se ranger derrière : les deux photos deviennent la même carte. Tout est en
@@ -385,7 +385,7 @@
         me.ang = a.v0 ? a.from + a.v0 * (p * p * p - 2 * p * p + p) + (a.to - a.from) * (3 * p * p - 2 * p * p * p) : a.from + (a.to - a.from) * e; // élan gardé : courbe d'Hermite
         if (p >= 1) { me.anim = null; a.r(); } }
       if (dt > 0) me.vel = (me.ang - a0) / dt;
-      // Le balancement s'installe et s'éteint en douceur (17/12/2026, Jérémie : un à-coup à la fin : il passait de 3° à 0 d'un coup)
+      // Le balancement s'installe et s'éteint en douceur (17/12/2026 : un à-coup à la fin : il passait de 3° à 0 d'un coup)
       me.swc = (me.swc || 0) + ((calm() ? 0 : me.sway || 0) - (me.swc || 0)) * Math.min(1, dt * 2.5);
       const sw = Math.sin(now / 900) * me.swc, A = me.ang + sw, rad = A * Math.PI / 180;
       card.style.transform = `rotateY(${A}deg)`;
@@ -448,9 +448,9 @@
     $$(me, '.aa-st').forEach(e => { e.classList.remove('now', 'vu'); e.classList.add('ok'); e.querySelector('.ic').textContent = '✓'; });
     { const st = el.querySelector('.aa-steps'); if (st) st.style.setProperty('--aa-k', 1); }
     // Le même nombre que « Vérifier les défauts » (tous les défauts repérés, recto + verso), et combien sont montrés ici
-    // (17/12/2026, Jérémie : « 8 points à regarder » pour 4 cercles, puis 16 défauts à vérifier).
+    // (17/12/2026 : « 8 points à regarder » pour 4 cercles, puis 16 défauts à vérifier).
     const vu = pins(me.faces[me.devant], me.res[me.devant]).length, n = Object.values(me.res).reduce((a, r) => a + (r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0), 0);
-    /* Recto et verso photographiés (20/12/2026, Jérémie : « bizarre que tous les défauts soient en haut à droite », « tous les
+    /* Recto et verso photographiés (20/12/2026 : « bizarre que tous les défauts soient en haut à droite », « tous les
        noter direct et dire combien au recto et au verso ») : la carte se range à gauche, l'autre face apparaît à droite, et tous
        les défauts des deux faces sont numérotés. Une seule face photographiée : rien ne change. */
     const autre = me.devant === 'recto' ? 'verso' : 'recto', pa = me.faces[autre] && me.res[autre] ? pins(me.faces[autre], me.res[autre], true) : null;
@@ -468,7 +468,7 @@
     if (me.ici) { if (S === me) { me.pret = true; document.body.classList.remove('aa-la'); if (me.apres) { const fn = me.apres; me.apres = null; fn(); placeIci(me); } } return; } // le résultat arrive à côté, sans bouton
     const go = el.querySelector('.aa-go'); if (go) go.focus({ preventScroll: true });
   }
-  /* Bulles des défauts (17/12/2026, Jérémie : « Surface », « Bords »… empilées les unes sur les autres, illisibles).
+  /* Bulles des défauts (17/12/2026 : « Surface », « Bords »… empilées les unes sur les autres, illisibles).
      Une bulle par critère (ses repères reliés par un trait fin), rangée à gauche ou à droite de la table : jamais sur une autre
      bulle, jamais sur un repère, entre le haut de la table et le texte du bas. Les textes sont ceux de l'analyse, tels quels. */
   // Fin à deux faces : le recto à gauche, le verso à droite, tous les repères numérotés à la suite, une seule liste dessous
@@ -496,7 +496,7 @@
     const g = me.devant === 'recto' ? [[cw, zd], [c2, za]] : [[c2, za], [cw, zd]], pts = [], rang = z => { const i = ['coins', 'bords', 'surface'].indexOf(z.k); return i < 0 ? 3 : i; }; let bas = 0;
     g.forEach(([c, zs], f) => { const r = R(c); bas = Math.max(bas, r.y + r.h); pts.push(...zs.map(z => ({ f, x: r.x + r.w * z.x / 100, y: r.y + r.h * z.y / 100, z }))); });
     pts.sort((a, b) => rang(a.z) - rang(b.z) || a.f - b.f || a.y - b.y || a.x - b.x);
-    /* 22/12/2026 (Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
+    /* 22/12/2026 (« ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
        vu au recto et au verso (en miroir, à 15 % près) porte le même numéro sur les deux faces ; les autres se suivent. */
     { const pris = new Set(); const lie = p => p.z.k === 'coins' || p.z.k === 'bords' || (p.z.k === 'surface' && p.z.ty === 'pli'); pts.filter(p => p.f === 1 && lie(p)).forEach(v => { const m = pts.filter(r => r.f === 0 && lie(r) && r.z.k === v.z.k && !pris.has(r)).map(r => ({ r, d: Math.max(Math.abs(100 - v.z.x - r.z.x), Math.abs(v.z.y - r.z.y)) })).filter(o => o.d <= 15).sort((a, b) => a.d - b.d)[0]; if (m) { pris.add(m.r); v.jum = m.r; } });
       let m = 0; pts.forEach(p => { if (!p.jum) p.n = ++m; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); }
@@ -516,13 +516,13 @@
     await wait(30); ul.classList.add('on');
   }
   async function bulles(me, zs) {
-    // 17/12/2026 (Jérémie : bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
+    // 17/12/2026 (bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
     // numérotés sur la carte et, juste dessous, la liste numérotée des défauts. Rien ne cache la carte, aucun trait.
     if (!zs.length) return;
     const R = rect(me);
     const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y || a.x - b.x);
     // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros
-    /* 22/12/2026 (Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
+    /* 22/12/2026 (« ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
        vu au recto et au verso (en miroir, à 15 % près) porte le même numéro sur les deux faces ; les autres se suivent. */
     { const pris = new Set(); const lie = p => p.z.k === 'coins' || p.z.k === 'bords' || (p.z.k === 'surface' && p.z.ty === 'pli'); pts.filter(p => p.f === 1 && lie(p)).forEach(v => { const m = pts.filter(r => r.f === 0 && lie(r) && r.z.k === v.z.k && !pris.has(r)).map(r => ({ r, d: Math.max(Math.abs(100 - v.z.x - r.z.x), Math.abs(v.z.y - r.z.y)) })).filter(o => o.d <= 15).sort((a, b) => a.d - b.d)[0]; if (m) { pris.add(m.r); v.jum = m.r; } });
       let m = 0; pts.forEach(p => { if (!p.jum) p.n = ++m; }); pts.forEach(p => { if (p.jum) p.n = p.jum.n; }); }
@@ -539,7 +539,7 @@
 
   // Fond « nébuleuse » dessiné par la carte graphique, aux teintes de l'illustration (--aa-h1..3). Sans WebGL, le dégradé CSS reste.
   // highp quand le téléphone l'a. Le hachage n'utilise plus sin() : sur beaucoup de téléphones, sin() d'un grand nombre est
-  // calculé grossièrement et la nébuleuse sortait noire (mediump, 30/11/2026) puis en gros carrés (vus par Jérémie le même
+  // calculé grossièrement et la nébuleuse sortait noire (mediump, 30/11/2026) puis en gros carrés (vus le même
   // jour). Ce hachage-ci (fract et multiplications) donne le même bruit sur ordinateur et sur téléphone.
   const FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
@@ -553,7 +553,7 @@ float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 3.1; a *= .5; } return v; }
 // étoiles : au plus une par case, à un endroit et d'une taille au hasard ; dens règle combien de cases en ont (amas et vides).
 // Chaque point regarde les 4 cases les plus proches et le halo s'éteint avant 0,5 case : plus de halo coupé net au bord de sa
-// case (les « carrés » autour des grosses étoiles vus par Jérémie sur téléphone le 30/11/2026).
+// case (les « carrés » autour des grosses étoiles vus sur téléphone le 30/11/2026).
 vec3 star1(vec2 id, vec2 f, float sz, float dens){
   float r = h(id), r2 = h(id + 7.3), r3 = h(id + 3.9);
   if (r3 > dens) return vec3(0.);
@@ -592,7 +592,7 @@ void main(){
   col += star(uv, 48., .6, dens) * 1.1 + star(uv + 3.1, 90., .45, dens * .8) * .8 + star(uv + 7.7, 17., 1., .22) * 1.3 + star(uv + 1.9, 8., 1.3, .07) * 1.2;
   gl_FragColor = vec4(col, 1.);
 }`;
-  /* À l'écran, le même dessin en deux temps (26/12/2026, Jérémie : « faut qu'on gagne en fluidité ») : les nuages, tout en douceur, sur une
+  /* À l'écran, le même dessin en deux temps (26/12/2026 : « faut qu'on gagne en fluidité ») : les nuages, tout en douceur, sur une
      petite image, puis les étoiles, nettes, à la vraie taille. Environ dix fois moins de travail pour la carte graphique, même aspect. */
   const [NUAGES, ETOILES] = (() => {
     const i = FRAG.indexOf('  col += star('), m = FRAG.indexOf('void main(){');
@@ -600,7 +600,7 @@ void main(){
       FRAG.slice(0, m) + 'uniform sampler2D N;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy / R.y; vec4 a = texture2D(N, gl_FragCoord.xy / R); vec3 col = a.rgb * a.rgb; float dens = a.a;\n' + FRAG.slice(i, FRAG.lastIndexOf('gl_FragColor')) + 'gl_FragColor = vec4(col, 1.);\n}'];
   })();
   const FIN_NUAGES = .5; // points de nuage par pixel de page (les étoiles : jusqu'à 1,5)
-  // Une boîte sans couleur (Pitch Black, 26/12/2026, Jérémie : « un peu surpris de la couleur ») a une nébuleuse de brume grise, pas les teintes de deux ou trois points
+  // Une boîte sans couleur (Pitch Black, 26/12/2026 : « un peu surpris de la couleur ») a une nébuleuse de brume grise, pas les teintes de deux ou trois points
   const ton = (h, terne = 0) => hsl2rgb(h, .8 - .72 * terne, .55 - .13 * terne);
   function hsl2rgb(hh, s, l) { const k = n => (n + hh / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return [f(0), f(8), f(4)]; }
   function glFond(me) { glSur(me.el.querySelector('.aa-stage'), me.el.querySelector('.aa-bg'), () => S === me || !!me.part); }
@@ -640,7 +640,7 @@ void main(){
   let pas = 30, vuA = 0, juste = false; // temps entre deux dessins : l'écran qui n'arrive plus à suivre espace les siens (15 puis 8 par seconde), au lieu de saccader
   const mesure = t => { if (t === vuA) return; const d = t - vuA; vuA = t; if (juste && d < 400) pas = Math.min(120, Math.max(30, pas + (d > 34 ? 12 : d < 22 ? -1 : 0))); juste = false; };
   function glSur(st, bg, alive, riche) {
-    riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 (demande de Jérémie) ; false = l'ancienne
+    riche = riche !== false; // nébuleuse riche partout depuis le 30/11/2026 ; false = l'ancienne
     let gl = null, cv = null, u = null, e = null, petit = null, T = 0, avant = 0, vues = ''; // u : les nuages, e : les étoiles, petit : l'image des nuages, T : l'heure de la nébuleuse
     // 04/12/2026 (« des fois la nébuleuse ne fonctionne pas ») : chaque écran créait un contexte WebGL sans jamais le rendre ; au-delà
     // d'une dizaine (moins sur téléphone), le navigateur coupait les plus anciens et la nébuleuse restait noire. Maintenant un seul
@@ -690,7 +690,7 @@ void main(){
     requestAnimationFrame(tick);
   }
 
-  /* Vitrine du résultat, sur ordinateur (28/11/2026, idée de Jérémie) : la même carte sur la même nébuleuse, qu'on fait tourner à la
+  /* Vitrine du résultat, sur ordinateur (idée du 28/11/2026) : la même carte sur la même nébuleuse, qu'on fait tourner à la
      souris (un clic la retourne). La lumière glisse sur la photo quand elle tourne, et la lumière rasante repasse sur la face qui
      arrive devant : on y voit les traces de doigts et les rayures. L'écran se redessine souvent : la vitrine est gardée et
      simplement remise à sa place (vitrine(host, o)), sans refaire la nébuleuse. Elle s'arrête quand elle n'est plus affichée. */
@@ -743,9 +743,9 @@ void main(){
   }
 
   // La page derrière l'écran d'attente n'est redessinée qu'à sa fermeture (17/12/2026) : la redessiner à l'arrivée de la
-  // réponse bloquait l'animation un quart de seconde (l'à-coup vu par Jérémie juste avant « Analyse terminée »).
+  // réponse bloquait l'animation un quart de seconde (l'à-coup vu juste avant « Analyse terminée »).
   function apres(fn) { if (S && !S.pret) S.apres = fn; else fn(); }
-  /* Le retour sur l'annonce (24/12/2026, Jérémie : « pas de changement d'écran ») : le départ à l'envers. La carte revole jusqu'à
+  /* Le retour sur l'annonce (24/12/2026 : « pas de changement d'écran ») : le départ à l'envers. La carte revole jusqu'à
      sa photo sur la page, la nébuleuse se referme derrière elle, le résultat est déjà là. Seulement pour une annonce (hors). */
   function retour(me, ote) {
     const vers = me.faces[me.vers] ? me.vers : me.devant, el = me.el, d = me.faces[vers], cw = el && el.querySelector('.aa-cw:not(.aa-cw2)'), c2 = el && el.querySelector('.aa-cw2'), bg = el && el.querySelector('.aa-bg');
@@ -777,7 +777,7 @@ void main(){
   // riche (par défaut) : les trois couleurs à égalité ; false = l'ancienne nébuleuse à une couleur dominante
   function nebuleuse(st, bg, src, alive, riche) { teintes(st); if (src) palette(src).then(c => { if (alive()) teintes(st, c); }); glSur(st, bg, alive, riche); }
   /* Une autre carte devant la même nébuleuse (fiche, 25/12/2026) : le dessin ne s'arrête pas, chaque nuage passe tout droit de son ancienne
-     couleur à la nouvelle (26/12/2026, Jérémie : « les changements de couleur sont pas très fluides » : les teintes faisaient le tour de la
+     couleur à la nouvelle (26/12/2026 : « les changements de couleur sont pas très fluides » : les teintes faisaient le tour de la
      roue, un bleu devenait jaune en passant par le vert). _glC : les trois couleurs du moment, le temps du passage. */
   const couleursDe = st => st._glC || (st._glH ? st._glH.map(h => ton(h, st._terne)) : null), entre = (a, b, e) => a.map((c, i) => c.map((v, k) => v + (b[i][k] - v) * e));
   function passer(st, de, alive) {

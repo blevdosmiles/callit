@@ -1,4 +1,4 @@
-/* CallIt! · « Chez un même vendeur » dans Mes envies (09/12/2026, demande de Jérémie, maquette apercus/lots-vendeurs-ebay).
+/* CallIt! · « Chez un même vendeur » dans Mes envies (demande du 09/12/2026, maquette apercus/lots-vendeurs-ebay).
    Les vendeurs eBay qui ont au moins 2 cartes de la liste d'envies, pour tout prendre chez lui et payer le port une fois.
    - Les annonces viennent des recherches que Mes envies fait déjà (loadEbayEnvies, /api/ebay/annonces) : eBay donne
      le vendeur de chaque annonce (champ « vendeurs » ajouté par cloudflare/ebay.js). Aucune recherche de plus.
@@ -68,7 +68,7 @@
     return { brut: liste(brut), grad: liste(grad) };
   }
 
-  /* Selon les goûts (25/12/2026, demande de Jérémie) : le même bloc pour un Pokémon préféré ou un illustrateur suivi, avec un budget.
+  /* Selon les goûts (demande du 25/12/2026) : le même bloc pour un Pokémon préféré ou un illustrateur suivi, avec un budget.
      Le budget prend d'abord les cartes les mieux placées par rapport à la cote, tant que le total tient dedans. Une carte
      à plus de 50 % au-dessus de la cote n'est jamais cochée d'office : elle reste proposée dans la fenêtre du vendeur. */
   const CUR_SIGNE = () => prixEn(20, userCur()).replace(/[\d\s\u00a0\u202f.,]/g, '');

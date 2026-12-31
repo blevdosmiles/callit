@@ -47,7 +47,7 @@ function ctrShare() {
   const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
   let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, blob = null, url = '', tok = 0, link = null;
   const d = document.createElement('dialog'); d.className = 'sheet ctr-share';
-  /* Mise en page du 22/12/2026 (Jérémie : « pas folle », la demande d'avis « ressemble à rien ») : l'image en grand, puis un seul bloc
+  /* Mise en page du 22/12/2026 (« pas folle », la demande d'avis « ressemble à rien ») : l'image en grand, puis un seul bloc
      (le lien et « Copier », l'avis des visiteurs, les Graders), et les deux façons de partager toujours visibles en bas.
      L'écran se dessine une fois ; maj() change seulement ce qui bouge : rien ne saute quand on change de langue ou d'avis. */
   const mini = ctrShareMini(rr ? 'recto' : 'verso'), origs = ctrOriginales();
@@ -119,7 +119,7 @@ function ctrShare() {
     // Le lien seul (beaucoup d'applis gardent l'image et jettent le texte quand on partage les deux) : menu de partage, sinon copié
     // Le même lien que sur l'image : le code d'invitation du membre est rangé avec l'analyse (ctrLink), plus dans l'adresse
     const lienP = link && link.url;
-    // 21/12/2026 (Jérémie : « on peut pas avoir le lien déjà écrit et juste le copier avec la petite touche à côté ? »)
+    // 21/12/2026 (« on peut pas avoir le lien déjà écrit et juste le copier avec la petite touche à côté ? »)
     if (b.dataset.sl === 'copier') { if (!link) return; try { await navigator.clipboard.writeText(lienP); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
     if (b.dataset.sl === 'lien') { if (!link) return; try { if (navigator.share) { window.__ciPartage = 'lien'; await navigator.share({ url: lienP }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
       try { await navigator.clipboard.writeText(lienP); toast(tr('Lien copié')); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', lienP); } return; }
@@ -155,7 +155,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   const ico = await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'icons/icon-192.png'; });
   if (ico) { g.save(); g.beginPath(); g.roundRect(P, 51, 44, 44, 10); g.clip(); g.drawImage(ico, P, 51, 44, 44); g.restore(); }
   g.font = `700 40px ${serif}`; g.textAlign = 'left'; g.fillStyle = ink; const lx = P + (ico ? 54 : 0); g.fillText('Call', lx, 88); g.fillStyle = green; g.fillText('It!', lx + g.measureText('Call').width, 88);
-  // Centrage seul (aucune face analysée) : le lien n'annonce pas une « Analyse complète » (Jérémie, 21/12/2026)
+  // Centrage seul (aucune face analysée) : le lien n'annonce pas une « Analyse complète » (21/12/2026)
   const l1 = link ? T(ctrIaFaces().length ? 'Analyse complète' : 'Détail du centrage') : T('Analyse ta carte'), l2 = link ? link.url.replace('https://', '') : 'callitcards.com';
   g.font = `700 20px ${sans}`; const w1 = g.measureText(l1).width; g.font = `600 21px ${sans}`; const w2 = g.measureText(l2).width;
   const bw = Math.max(w1, w2) + 32, bx = W - P - bw, by = 42;
@@ -171,7 +171,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   if (!nm && !info) { g.font = `700 38px ${serif}`; g.fillText(fit(T('Centrage mesuré'), cw), W / 2, 92); }
 
   // Recto et verso, avec les traits en pointillés et les mesures colorées selon les seuils
-  // Derrière les cartes, la nébuleuse de l'Analyse à leurs couleurs (demande de Jérémie, 23/12/2026) ; sans WebGL, le fond uni
+  // Derrière les cartes, la nébuleuse de l'Analyse à leurs couleurs (demande du 23/12/2026) ; sans WebGL, le fond uni
   const f0 = pics[0], neb = window.CallItAttente && CallItAttente.nebImage ? await CallItAttente.nebImage(W - 2 * P, 594, f0.img, f0.L) : null;
   if (neb) { g.save(); rr2(P, 130, W - 2 * P, 594, 18); g.clip(); g.drawImage(neb, P, 130); g.restore(); }
   const top = 146, slotW = 396, slotH = 561, gap = 24, x0 = (W - (faces.length * slotW + (faces.length - 1) * gap)) / 2;
@@ -187,7 +187,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     g.save(); g.shadowColor = 'rgba(20,20,10,.45)'; g.shadowBlur = 36; g.shadowOffsetY = 18; g.fillStyle = '#ebebe8'; rr2(dx, dy, dw, dh, 12); g.fill(); g.restore();
     g.save(); rr2(dx, dy, dw, dh, 12); g.clip(); g.drawImage(i, sx0, sy0, sx1 - sx0, sy1 - sy0, dx, dy, dw, dh);
     // Ce qui sort de la carte (fond, doigt, pochette, au-delà des traits bleus) est estompé dans la couleur de l'image
-    // (demande de Jérémie, 29/11/2026) : l'œil va sur la carte, et on voit quand même que les bords ont été trouvés.
+    // (demande du 29/11/2026) : l'œil va sur la carte, et on voit quand même que les bords ont été trouvés.
     { const bx0 = dx + (cx0 - sx0) * k2, bx1 = dx + (cx1 - sx0) * k2, by0 = dy + (cy0 - sy0) * k2, by1 = dy + (cy1 - sy0) * k2, rc = (bx1 - bx0) * 0.045;
       g.save(); g.beginPath(); g.rect(dx, dy, dw, dh); g.roundRect ? g.roundRect(bx0, by0, bx1 - bx0, by1 - by0, rc) : g.rect(bx0, by0, bx1 - bx0, by1 - by0);
       g.fillStyle = neb ? 'rgba(12,11,20,.78)' : 'rgba(235,235,232,.82)'; g.fill('evenodd'); g.restore(); }
@@ -199,7 +199,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     });
     g.restore();
     // Photo redressée toute seule par l'appli (coins trouvés, redresse.js → CTR.redr) : 4 équerres autour de la photo et une
-    // mention verticale sur le côté extérieur (demande de Jérémie, 29/11/2026). Calée à la main : rien n'est écrit.
+    // mention verticale sur le côté extérieur (demande du 29/11/2026). Calée à la main : rien n'est écrit.
     if ((CTR.redr || {})[pics[n].img] === 'auto') {
       const e = 9, a = 22; g.save(); g.strokeStyle = neb ? '#6fe0a5' : green; g.lineWidth = 2.5; g.lineCap = 'round';
       [[dx - e, dy - e, 1, 1], [dx + dw + e, dy - e, -1, 1], [dx + dw + e, dy + dh + e, -1, -1], [dx - e, dy + dh + e, 1, -1]].forEach(([x, y, sx, sy]) => { g.beginPath(); g.moveTo(x, y + sy * a); g.lineTo(x, y); g.lineTo(x + sx * a, y); g.stroke(); });
@@ -207,7 +207,7 @@ async function ctrShareImage(lang, rr, rv, link) {
       g.translate(tx, dy + dh / 2); g.rotate(gauche ? -Math.PI / 2 : Math.PI / 2); g.font = `500 17px ${sans}`; g.fillStyle = neb ? 'rgba(255,255,255,.86)' : muted; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(fit(t, dh - 2 * a - 20), 0, 0); g.restore();
     }
-    // « Recto  ↔ 49/51  ↕ 56/44 » : 16 px sous le bloc des photos (Jérémie, 30/12/2026 : « un peu proche du bloc »)
+    // « Recto  ↔ 49/51  ↕ 56/44 » : 16 px sous le bloc des photos (30/12/2026 : « un peu proche du bloc »)
     let x = left + 2; const y = top + slotH + 57; g.textAlign = 'left';
     g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Avant' : 'Arrière'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
     [['↔', r.lr], ['↕', r.tb]].forEach(([ar, v]) => {
@@ -233,7 +233,7 @@ async function ctrShareImage(lang, rr, rv, link) {
     });
   }
 
-  /* Le compte rendu de l'écran (30/12/2026, Jérémie : l'image avait gardé la présentation d'avant) : la note CallIt! et l'état, les quatre
+  /* Le compte rendu de l'écran (30/12/2026 : l'image avait gardé la présentation d'avant) : la note CallIt! et l'état, les quatre
      cases, puis les gros plans des défauts. Notes, mots et couleurs viennent de CallItAnnonceEtat, comme à l'écran, dans la langue de l'image. */
   const AE = CallItAnnonceEtat, ias = ctrIaFaces(), N = ctrNote(), partout = ias.some(x => x.j.raye_partout), faceZ = ctrFacesZ(ias);
   const TON = { ok: green, mid: amber, loss: brick, pv: muted }, virg = n => n.toLocaleString(lang);
@@ -243,12 +243,12 @@ async function ctrShareImage(lang, rr, rv, link) {
   const cases = ['ctr', 'coins', 'bords', 'surface'].map(k => { const n = n4[k], l = zs[k] || [], lab = T({ ctr: 'Centrage', coins: 'Coins', bords: 'Bords', surface: 'Surface' }[k]);
     if (n == null) return { k, lab, n: null, ton: 'pv', mot: T(k !== 'ctr' ? 'À vérifier' : 'Non compté') };
     return { k, lab, n, ton: AE.teinte(n), mot: k === 'ctr' ? AE.centre(ctrM, T).mot : n >= 9 && !l.length && !(k === 'surface' && partout) ? T('Rien de visible') : AE.mot(k, n, l, partout, T) }; });
-  /* Tous les défauts, avec les numéros de l'écran, sur la carte et en petites photos sous leur note (30/12/2026, Jérémie : « y a écrit
+  /* Tous les défauts, avec les numéros de l'écran, sur la carte et en petites photos sous leur note (30/12/2026 : « y a écrit
      13 défauts et 4 visibles », puis « plein de petites photos avec tous les défauts » dans des colonnes plus grandes). */
   const montres = ['coins', 'bords', 'surface'].filter(k => n4[k] != null).flatMap(k => zs[k]).filter(z => pics.some(p => p.img === z.img)), nbZ = montres.length, suivi = montres.every(z => z.n != null);
   const badge = (x, y, n, rad) => { g.beginPath(); g.arc(x, y, rad, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.arc(x, y, rad - 3, 0, 7); g.fillStyle = brick; g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(rad * 1.05)}px ${sans}`; g.textAlign = 'center'; g.fillText(String(n), x, y + rad * 0.37); };
   const marks = montres.map((z, i) => { const f = pics.findIndex(p => p.img === z.img), o = geo[f]; return { z, o, n: suivi ? z.n : i + 1, x: z.x / 100 * o.nw, y: z.y / 100 * o.nh, r: Math.max(4, z.t) / 100 * o.nw }; });
-  /* Carte très abîmée (30/12/2026, Jérémie : « admettons 30 défauts ») : au-delà de 16, cinq photos par critère au plus et une case « +N » ;
+  /* Carte très abîmée (30/12/2026 : « admettons 30 défauts ») : au-delà de 16, cinq photos par critère au plus et une case « +N » ;
      la carte ne porte que les numéros montrés, sinon on ne la voit plus. Les « à vérifier » laissent leur place les premiers. */
   const PLACES = nbZ > 16 ? 6 : 9, vusDe = Object.fromEntries(['coins', 'bords', 'surface'].map(k => { const l = marks.filter(m => m.z.k === k); if (l.length <= PLACES) return [k, l];
     // Rang : un vrai défaut avant un « à vérifier », un même numéro montré une seule fois, puis les deux faces à tour de rôle
@@ -258,7 +258,7 @@ async function ctrShareImage(lang, rr, rv, link) {
 
   const bas = N.corr && N.corr.reel ? 1262 : 1283, h1 = 90, sy = top + slotH + 110, yk = sy + h1 + 12, h2 = bas - yk;
   const bloc = (x, y, w, h) => { g.fillStyle = '#ffffff'; rr2(x, y, w, h, 18); g.fill(); };
-  /* La note CallIt! à gauche, l'état et le nombre de défauts au milieu, la valeur dans cet état à droite (30/12/2026, Jérémie : « un peu vide »).
+  /* La note CallIt! à gauche, l'état et le nombre de défauts au milieu, la valeur dans cet état à droite (30/12/2026 : « un peu vide »).
      La cote de partout, ajustée à l'état comme dans Ma collection, donc « estimée » (31/12/2026 : Cardmarket ne donne pas de prix par état) ; datée, car l'image reste. Prix gradé pas mis : ce sont des prix demandés. */
   const carteC = CTR.key && BYKEY.get(CTR.key), q0 = N.etat && ctrCote(carteC), enEtat = k => arrondi(q0.u * (OWN_COND_K[k] || 1));
   const cote = q0 ? '≈ ' + [...new Set([N.etat.k2, N.etat.k].map(k => ownMoney(enEtat(k))))].join(' – ') : '';
@@ -287,7 +287,7 @@ async function ctrShareImage(lang, rr, rv, link) {
       const [av, ap] = T('en état {0}, le {1}', '\u0001', new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: '2-digit' })).split('\u0001'), quand = [av, ...etatL(N.etat), ap]; fs = 22; do g.font = `500 ${fs}px ${sans}`; while (suite(quand, fs) > wc && fs-- > 16); g.fillStyle = muted; suite(quand, fs, xc, cm + 26); }
   }
   const css = getComputedStyle(document.documentElement), coul = z => css.getPropertyValue((z.face === 'verso' ? '--dos-' : '--def-') + z.type).trim() || '#fff';
-  // Un petit picto par type de défaut (30/12/2026, Jérémie : « un petit picto qui indique mieux les pb »)
+  // Un petit picto par type de défaut (30/12/2026 : « un petit picto qui indique mieux les pb »)
   const pictoDef = (ty, x, y, r) => { g.save(); g.translate(x, y); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = '#16161a'; g.fill(); g.scale(r / 12, r / 12); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 2; g.lineCap = g.lineJoin = 'round';
     if (ty === 'usure') [[-3.5, -2.5, 2.2], [3, -3.500, 1.6], [1, 3, 2.6], [-4.500, 4, 1.3]].forEach(([a, b, c]) => { g.beginPath(); g.arc(a, b, c, 0, 7); g.fill(); });
     else if (ty === 'doute') { g.font = `700 16px ${sans}`; g.textAlign = 'center'; g.fillText('?', 0, 5.8); }
@@ -301,7 +301,7 @@ async function ctrShareImage(lang, rr, rv, link) {
       g.textAlign = 'center'; g.fillStyle = TON[c.ton]; g.font = `700 54px ${serif}`; g.fillText(c.n == null ? '–' : virg(c.n), cx, yk + 90);
       let fs = 21; do g.font = `600 ${fs}px ${sans}`; while (g.measureText(c.mot).width > w - 24 && fs-- > 16); g.fillText(fit(c.mot, w - 24), cx, yk + 122);
       const l = marks.filter(m => m.z.k === c.k);
-      if (c.k === 'ctr' && ctrM.length) { /* Une petite carte par face, la part de chaque bord écrite à sa place (31/12/2026, Jérémie : les flèches et le « = »
+      if (c.k === 'ctr' && ctrM.length) { /* Une petite carte par face, la part de chaque bord écrite à sa place (31/12/2026 : les flèches et le « = »
           ne se comprenaient pas, « on comprend pas que c'est haut bas et droite gauche »). Le côté le plus large est épais et coloré selon les seuils.
           Dessin seulement : l'épaisseur ne suit pas la mesure. */
         const nb = ctrM.length, pas = (w - 12) / nb, hc = nb > 1 ? 64 : 84, wc = Math.round(hc * 63 / 88), b = Math.round(yv + 20 + (hv - 20 - hc) / 2), f = 4, F2 = 10;

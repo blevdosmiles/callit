@@ -1,5 +1,5 @@
 /* CallIt! · « Ma carte » (#/ma-carte) : le résultat unique de « Scanner une carte ».
-   Parcours carte unique validé par Jérémie le 29/11/2026 (maquette apercus/parcours-carte-simple) : une seule entrée,
+   Parcours carte unique validé le 29/11/2026 (maquette apercus/parcours-carte-simple) : une seule entrée,
    « Scanner une carte », puis un seul résultat qui répond dans l'ordre à 4 questions :
      la carte et sa cote · 1 le centrage (mesuré sur la photo calée) · 2 coins, bords et surface (Analyse complète, compte gratuit)
      · « À grader ? » (agCalc, app/a-grader.js : la plus basse des notes ; « À confirmer » tant que l'état n'est pas vu).
@@ -16,7 +16,7 @@
   const dansCol = key => typeof collection !== 'undefined' && collection.some(it => it.key === key);
   const fr = r => (r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '');
 
-  /* La cote dépend de l'état (demande de Jérémie, 29/11/2026) : une fois l'état lu par l'Analyse complète, son estimation
+  /* La cote dépend de l'état (demande du 29/11/2026) : une fois l'état lu par l'Analyse complète, son estimation
      (mêmes coefficients que « Selon l'état » de la fiche) et les offres Cardmarket filtrées sur cet état et la langue
      (ctrCmLien, comme sous l'Analyse complète). Sans état : « Voir les offres » (fenêtre langue + état, Cardmarket ou eBay). */
   const etatLu = () => { if (!ctrIaFaces().length) return null; const e = ctrNote().etat; return e && COND_RANK[e.k2] != null ? e.k2 : null; };
@@ -133,7 +133,7 @@
   ecran(function () {
     if (route() === 'ma-carte' && typeof DB !== 'undefined' && DB) {
       const key = param('carte'); if (key && !CTR.key) CTR.key = key;
-      // Analyse lancée depuis le Scanner et finie : la belle page de l'Analyse complète tout de suite (Jérémie,
+      // Analyse lancée depuis le Scanner et finie : la belle page de l'Analyse complète tout de suite (
       // 30/11/2026 : « ça m'envoie même pas sur la belle page avec analyse direct »). Le retour ramène ici. Pendant l'écran
       // d'attente, la page change en dessous : « Voir le résultat » la montre. En cas d'erreur, on reste ici (message affiché).
       const sc = SCN().SC;

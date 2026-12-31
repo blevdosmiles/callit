@@ -1,4 +1,4 @@
-// Change d'une annonce eBay dans une autre devise (18/12/2026, idée de Jérémie : montrer l'écart de taux entre une banque
+// Change d'une annonce eBay dans une autre devise (idée du 18/12/2026 : montrer l'écart de taux entre une banque
 // classique et Wise). Source : le comparatif public de Wise (api.wise.com/v4/comparisons), relevé par Wise auprès des
 // banques et services de transfert. Gardé 6 h dans le cache Cloudflare.
 //

@@ -185,7 +185,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 @media (min-width:700px){.mesa-rgs{grid-template-columns:repeat(5,1fr)}}
 .mesa-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mesa-bt .btn{padding-left:12px;padding-right:12px}
-/* « C'est bien ça : … » mis en avant pour valider le défaut tel quel ; les autres motifs dessous (01/12/2026, Jérémie) */
+/* « C'est bien ça : … » mis en avant pour valider le défaut tel quel ; les autres motifs dessous (01/12/2026) */
 .dv2-sheet .btn.dv2-iaok { width: 100%; justify-content: flex-start; text-align: left; min-height: 48px; border: 2px solid #1f8a4c; color: #1f8a4c; background: #f1faf4; font-weight: 600; }
 .dv2-sheet .btn.dv2-iaok.on { background: #1f8a4c; color: #fff; }
 .dv2-sinon { margin: 4px 0 -2px; }
@@ -197,7 +197,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dcar-t[aria-pressed="true"] { background: #fff; border-color: #fff; color: #16161a; }
 .ctr-hero-c .dcar-t { left: 24px; bottom: 28px; } /* ni sur un coin ni au milieu d'un bord : les numéros et les marges y sont */
 .ctr-vit { position: relative; }
-/* 21/12/2026 (Jérémie : « l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
+/* 21/12/2026 (« l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
    coin haut gauche du cadre, en face de la pastille de couleur */
 .ctr-vit .dcar-t { left: 14px; top: 14px; }
 .dcar-p { position: absolute; z-index: 2; display: none; width: 20px; height: 20px; margin: -10px 0 0 -10px; padding: 0; border-radius: 50%; border: 1.5px solid #fff; background: rgba(20,20,24,.82); color: #fff; font: 700 11px/17px var(--sans); text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,.5); cursor: pointer; }

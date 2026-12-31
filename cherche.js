@@ -130,7 +130,7 @@
     const cm = c.cm ? ` <a class="btn" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
     const ql = w.l.length === 1 ? w.l[0] : undefined;
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? nomVente(c, ql) + ' ' + numLabel(c) : ebayNomJeu(c))}`);
-    // eBay toujours avant Cardmarket (règle de Jérémie du 30/11/2026)
+    // eBay toujours avant Cardmarket (règle du 30/11/2026)
     return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm ;
   }
 

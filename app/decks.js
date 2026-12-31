@@ -183,7 +183,7 @@ function viewDeck(id) {
   if (!d) return `<div class="top">${backBtn()}</div>${impasse('Deck introuvable.')}${tabs('')}`;
   const k = deckCost(d), parts = deckParts();
   const row = ([n, name, set, num, key]) => { const c = key && BYKEY.get(key); const p = c && price(c); const own = c && collection.filter(it => it.key === key).reduce((a, it) => a + (it.qty || 1), 0);
-    // Sous le nom : ce qu'on en a. Le code de la série et le numéro (« bw9 111 ») ne se lisent que sur une carte non reconnue, la seule qu'on ne peut pas ouvrir (Jérémie, 29/12/2026)
+    // Sous le nom : ce qu'on en a. Le code de la série et le numéro (« bw9 111 ») ne se lisent que sur une carte non reconnue, la seule qu'on ne peut pas ouvrir (29/12/2026)
     const sous = [c ? '' : esc(`${set || ''} ${num || ''}`.trim()), own ? F('tu en as {0}', own) : ''].filter(Boolean).join(' · ');
     const inner = `<span class="mid"><b>${n} × ${esc(c ? cardName(c) : name)}</b>${sous ? `<span>${sous}</span>` : ''}</span><span class="px"><b class="num">${p ? eur(n * p) : '—'}</b><span>${p ? eur(p) + ' pièce' : 'pas de cote'}</span></span>`;
     return c ? `<a class="line" href="#/carte/${encodeURIComponent(key)}"><span class="thumb">${cimg(c)}</span>${inner}</a>` : `<div class="line"><span class="thumb"></span>${inner}</div>`; };

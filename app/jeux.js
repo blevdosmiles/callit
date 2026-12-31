@@ -34,7 +34,7 @@ const knownKey = k => BYKEY.has(k) || otherGameKey(k) || (SPORT_ON && /^sport:/.
 const SRC = () => (DB && DB.priceSource) || 'Cardmarket';
 // Source du prix d'une carte : celle du jeu, sauf les impressions Yu-Gi-Oh! pas encore reliées à Cardmarket (« pu » : prix TCGplayer)
 const SRCc = c => (c && c.pu ? 'TCGplayer' : SRC());
-// Le haut de la Recherche : le jeu à droite du titre, dans un bouton qui s'agrandit en liste (Jérémie, 25/12/2026 : « beaucoup de boutons »)
+// Le haut de la Recherche : le jeu à droite du titre, dans un bouton qui s'agrandit en liste (25/12/2026 : « beaucoup de boutons »)
 const boutonMenu = (act, nom, sur, titre, dr) => `<button type="button" class="btn small ce-menu${sur ? ' mis' : ''}" data-act="${act}" aria-haspopup="dialog" aria-label="${esc(titre + ' : ' + nom)}">${dr == null ? '' : `<i class="ce-dr">${dr}</i>`}<span>${esc(nom)}</span>${chevBas}</button>`;
 const hautRecherche = () => `<div class="top srch-top"><h1 class="title">Recherche</h1>${boutonMenu('jeumenu', GAMES[switching || GAME].name, false, tr('Jeu de cartes'))}</div>`;
 function gameChips() {
@@ -63,7 +63,7 @@ function colLigne(l, suite = '') {
   if (window.CallItOnglets) CallItOnglets.ligne();
   return jeu || suite ? `<div class="pad ce-ligne">${jeu}${suite}</div>` : '';
 }
-// Vendre (29/12/2026, Jérémie : « on les met pas en haut, à côté de Vendre, avec un petit bouton qui défile ? ») : le jeu ouvert est à droite du
+// Vendre (29/12/2026 : « on les met pas en haut, à côté de Vendre, avec un petit bouton qui défile ? ») : le jeu ouvert est à droite du
 // titre, dans le même bouton que sur Recherche. Les jeux proposés sont ceux de l'ancienne rangée : ceux où il y a de quoi vendre, et ceux de ses cartes.
 function jeuTitre(l) {
   const n = new Map(), cur = switching || GAME, miens = new Set(collection.map(it => gameOf(it.key)));
@@ -71,7 +71,7 @@ function jeuTitre(l) {
   colChoix = Object.keys(GAMES).filter(g => n.get(g) > 0 || g === cur || (miens.has(g) && g !== 'sport')).map(g => [g, n.get(g) || 0]);
   return colChoix.length > 1 ? boutonMenu('colgame', GAMES[cur].name, false, tr('Jeu de cartes')) : '';
 }
-// Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (Jérémie, 25/12/2026 : « des éléments
+// Le bouton s'agrandit et devient la liste de ses choix, puis se referme sur le nom choisi, qui le rejoint (25/12/2026 : « des éléments
 // qui se déplacent d'un endroit à l'autre, s'agrandissent, pour donner une continuité »). opts = [valeur, nom, nombre, drapeaux] ; nb : le nombre est dans le bouton
 function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
   const ok = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -125,7 +125,7 @@ function menuBouton(btn0, titre, opts, cur, choisir, pied = '') {
   });
 }
 // Changer de jeu, sans recharger la page : le jeu touché s'allume et, s'il faut le télécharger, les cartes à l'écran se tournent tout de suite, face cachée ; elles
-// montrent les nouvelles dès que le jeu est téléchargé et prêt (24/12/2026, choix de Jérémie, à la place d'un petit cercle qui tournait).
+// montrent les nouvelles dès que le jeu est téléchargé et prêt (choix du 24/12/2026, à la place d'un petit cercle qui tournait).
 // Un jeu déjà ouvert pendant la visite revient immédiatement (ses cartes sont gardées en mémoire).
 const surRecherche = () => /^#\/recherche(?=$|\?)/.test(location.hash);
 let switching = '', jeuPrepare = ''; // jeuPrepare : jeu dont la Recherche se prépare ; l'ancienne reste affichée jusqu'au bout (render)
@@ -167,7 +167,7 @@ async function switchGame(g, page) { // page : celle où l'on reste (rangée des
   prepareHay(); fzWarm(); chargerImages(b);
   if (b.g === 'pkm') loadCmExtra(b); // cartes hors base, une fois par visite
 }
-// Changer de jeu dans la Recherche (24/12/2026, Jérémie : « des à-coups ») : ce que l'écran suivant va lire est calculé d'avance par
+// Changer de jeu dans la Recherche (24/12/2026 : « des à-coups ») : ce que l'écran suivant va lire est calculé d'avance par
 // tranches de 8 ms, l'ancien restant affiché. D'un bloc, l'écran restait figé plus d'une demi-seconde. Faux : un autre jeu a été touché.
 async function rechercheAvance(g) {
   const la = () => switching === g, p = new URLSearchParams(location.hash.split('?')[1] || '');
@@ -209,7 +209,7 @@ function ouvreJeu(g) { // vrai : la page attend ses cartes
 }
 // Mes jeux (Réglages) : seuls ces jeux sont proposés (boutons de l'accueil). Le jeu affiché en fait toujours partie.
 // Par défaut, le seul jeu affiché : avec un seul jeu, les boutons de jeu n'apparaissent pas (modèle d'écran du 27/11/2026).
-// Sport caché aux nouveaux (04/12/2026, Jérémie) : pas encore de base de cartes ni de cote. Reste visible pour qui
+// Sport caché aux nouveaux (04/12/2026) : pas encore de base de cartes ni de cote. Reste visible pour qui
 // l'a déjà choisi ou y a rangé des cartes.
 const gameShown = k => k !== 'sport' || GAME === 'sport' || (Array.isArray(S.jeux) && S.jeux.includes('sport')) || collection.some(x => String(x.key || '').startsWith('sport:'));
 const shownGames = () => Object.entries(GAMES).filter(([k]) => gameShown(k));

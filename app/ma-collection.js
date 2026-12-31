@@ -12,7 +12,7 @@ const OWN_LANG_K_OLD = { en: 1.25, de: 0.75, fr: 0.7, it: 0.6, es: 0.6, pt: 0.5 
 // Pas d'écart quand la carte n'existe que dans cette langue (sa cote ne mélange rien), quand ses langues ne sont pas connues
 // (cartes hors base) ni pour les autres jeux (la règle vient du marché Pokémon)
 // Holos anciennes (avant juillet 2003) : les beaux exemplaires européens sont rares, ils ne valent pas moins que la cote
-// toutes langues (choix de Jérémie du 26/11/2026, après un Léviator Set de Base italien parti bien au-dessus de l'estimation).
+// toutes langues (choix du 26/11/2026, après un Léviator Set de Base italien parti bien au-dessus de l'estimation).
 const OWN_LANG_K_OLD_HOLO = { en: 1.25, de: 1, fr: 1, it: 1, es: 1, pt: 1 };
 const ownLangK = (c, l) => (!l || !PKM || !c.langs.length || (c.langs.length === 1 && c.langs[0] === l) ? 1 : (isVintage(c) && (c.f & 1 ? OWN_LANG_K_OLD_HOLO : OWN_LANG_K_OLD)[l]) || OWN_LANG_K[l] || 1);
 // Montant saisi par l'utilisateur dans une devise (prix payé, estimation) → euros
@@ -63,7 +63,7 @@ function recordHistory() {
   if (rule !== rule0) save(RK, rule);
   h[day] = Math.round(v * 100) / 100; save(HK, h);
 }
-// « Mes decks » seulement pour ceux qui jouent (Jérémie, 12/12/2026 : la plupart des collectionneurs ne jouent pas) :
+// « Mes decks » seulement pour ceux qui jouent (12/12/2026 : la plupart des collectionneurs ne jouent pas) :
 // case « Je joue aussi » dans le menu ⋯ de Ma collection, ou dès qu'on a un deck.
 const showDecks = () => !!S.joue || myDecks.length > 0;
 // La valeur de la collection, en haut des quatre onglets : rien ne bouge en passant de l'un à l'autre (collection-ecran.js, 25/12/2026)
@@ -155,7 +155,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   });
   d.showModal();
 }
-// Cartes d'une langue que je ne collectionne pas, sous un voile dans la recherche (Jérémie, 26/12/2026) : pourquoi, et où changer
+// Cartes d'une langue que je ne collectionne pas, sous un voile dans la recherche (26/12/2026) : pourquoi, et où changer
 function openVoileSheet() {
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Cartes grisées')}</b><div class="sub">${F('Elles sont dans une langue que tu ne collectionnes pas.')}</div><div class="btns"><button class="btn primary" value="langues">${F('Choisir mes langues')}</button><button class="btn" value="">${F('Fermer')}</button></div></form>`;

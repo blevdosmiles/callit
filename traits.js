@@ -1,4 +1,4 @@
-/* CallIt! · Traits absents de l'image officielle (13/12/2026, demandé par Jérémie : « même avec un recto et un verso, tu dois
+/* CallIt! · Traits absents de l'image officielle (13/12/2026, demandé : « même avec un recto et un verso, tu dois
    avoir des process pour avoir un grading constant »).
    Sur une photo seule, l'IA voit souvent un pli léger mais le classe « à vérifier », et la note ne baisse pas : le Gengar plié
    (vrai PSA 3-4) sortait PSA 7-9 à chaque essai, même avec des exemples de plis montrés. Ici, un programme fixe, sur l'appareil,
@@ -77,7 +77,7 @@
   }
   // Recalage : la face redressée et l'officielle ne se superposent jamais au pixel (coins posés à la main à quelques px près,
   // bords coupés différemment) : on cherche le décalage de chaque coin, d'abord en gros (1/4), puis plus finement (1/2)
-  /* 20/12/2026 (Jérémie : « y a pas eu d'animation pendant l'analyse », écran d'attente figé sur « La carte arrive », 0:00) :
+  /* 20/12/2026 (« y a pas eu d'animation pendant l'analyse », écran d'attente figé sur « La carte arrive », 0:00) :
      ce calcul tenait l'appli plusieurs secondes d'un seul bloc. Il rend la main toutes les 8 ms : l'écran continue de bouger. */
   let tSouffle = 0;
   const souffle = async () => { if (performance.now() - tSouffle < 8) return; await new Promise(r => setTimeout(r, 0)); tSouffle = performance.now(); };
@@ -120,7 +120,7 @@
     // Recalage au bout de sa course : la photo ne se superpose pas à l'officielle (autre carte, carte mal redressée) → rien
     if (p.some(v => Math.abs(v) > 60)) return { traits: [], planche: null, recalage: p, rate: true };
     // L'image officielle n'a pas de fond (coins arrondis vides) et ses bords ne tombent jamais pile sur ceux de la photo : on
-    // recopie le fond de la photo autour de la carte officielle (idée de Jérémie, 13/12/2026). Ainsi le bord et les coins
+    // recopie le fond de la photo autour de la carte officielle (idée du 13/12/2026). Ainsi le bord et les coins
     // arrondis se comparent aussi, et les plis d'un coin corné peuvent être trouvés.
     await souffle();
     const A = transforme(P.g, W, H, p, 1), Oc = O.g.slice(), rc = Math.round(0.048 * W);
@@ -159,7 +159,7 @@
       for (const i of pts) { const x = i % W - mx, y = Math.floor(i / W) - my, a = x * ux + y * uy, b = -x * uy + y * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
       const L = a1 - a0 + 1, Lg = b1 - b0 + 1, deg = Math.abs(ang * 180 / Math.PI) % 90, droit = Math.min(deg, 90 - deg) < 4 && Lg < 16;
       if (!(L >= 0.035 * W && L / Lg >= 4 && !droit)) continue;
-      // Forme (règle de Jérémie, 13/12/2026 : un pli est régulier et continu) : le long du trait, par tranches de 8 px, on
+      // Forme (règle du 13/12/2026 : un pli est régulier et continu) : le long du trait, par tranches de 8 px, on
       // relève le milieu et l'épaisseur. ond = écart moyen (px à 1 000 de large) du milieu à une courbe douce (parabole) :
       // un pli droit ou en arc reste près de 0-2, un cheveu qui ondule s'en écarte. ep = variation de l'épaisseur.
       const nb = Math.max(2, Math.ceil(L / 8)), cb = new Float32Array(nb), lo = new Float32Array(nb).fill(1e9), hi = new Float32Array(nb).fill(-1e9), nn = new Uint16Array(nb);
@@ -219,7 +219,7 @@ Regarde d'abord la forme du trait sur la photo (régulière ou ondulée, où il 
   const ONDULE = 2.5;
   // Un pli vient d'une carte pliée : il touche un bord (ou coupe un coin) ou il est long. Un trait court qui commence et
   // s'arrête au milieu de la carte est un poil ou un cheveu (Gengar du groupe Facebook : 4,4 % de la largeur, à 24 % du bord ;
-  // Jérémie, 13/12/2026 : « je pense quand même que c'est un poil »).
+  // 13/12/2026 : « je pense quand même que c'est un poil »).
   const PLI_LONG = 15, PLI_BORD = 3;
   const pliPossible = t => t.ond <= ONDULE && (t.bord < PLI_BORD || t.l >= PLI_LONG);
   // Les mesures du programme, données à l'IA avec la planche : elle n'a pas à deviner la forme ni le bord

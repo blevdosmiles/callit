@@ -1,4 +1,4 @@
-/* Vitrine « Ma collection » en rendu réaliste (18/12/2026, Jérémie : « un vrai rendu réaliste », « en vraie matière »).
+/* Vitrine « Ma collection » en rendu réaliste (18/12/2026 : « un vrai rendu réaliste », « en vraie matière »).
    Le mur, les cadres et les cartes sont calculés en 3D une seule fois (three.js), puis l'image est gardée sur l'appareil.
    Le néon reste écrit par l'appli par-dessus (ses effets bougent) ; ici il n'apporte que sa lumière colorée sur le mur.
    Matières : textures et cadres scannés de Poly Haven (CC0, polyhaven.com). Construit par outils/vitrine3d/construire.sh. */

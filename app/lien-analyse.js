@@ -92,7 +92,7 @@ function ctrLinkFaces(link) {
     }; i.src = f.img;
   });
 }
-/* « Montrer la photo originale » (23/12/2026, demande de Jérémie) : la photo entière, avant recadrage, sur la page du lien.
+/* « Montrer la photo originale » (demande du 23/12/2026) : la photo entière, avant recadrage, sur la page du lien.
    On y voit aussi ce qu'il y a autour de la carte : jamais envoyée sans que la personne coche la case, et effacée du serveur
    dès qu'elle la décoche (sur tous les liens où elle a été envoyée). Photo d'un vendeur eBay : jamais proposée. */
 function ctrOriginales() {

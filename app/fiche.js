@@ -142,7 +142,7 @@ function errBrief(c) {
   const plus = list.filter(x => x[0] === 'corrigee' || x[0] === 'variante' || x[0] === 'encre');
   const autres = n => n > 2 ? ' ' + F('(et {0} autres, voir la fiche)', n - 1) : n === 2 ? ' ' + tr('(et 1 autre, voir la fiche)') : '';
   if (!plus.length) return `<div class="small lv-bel lv-err"><b>Erreur connue, sans effet sur le prix</b> : ${esc(list[0][3])}${autres(list.length)} Toutes les cartes de ce tirage l’ont.</div>`;
-  // Version courte (05/12/2026, demande de Jérémie : trop long, Oui / Non pas beaux) : le nom de l'erreur, « peut valoir plus »,
+  // Version courte (demande du 05/12/2026 : trop long, Oui / Non pas beaux) : le nom de l'erreur, « peut valoir plus »,
   // le détail replié derrière « C'est quoi ? », puis la question avec un choix Oui | Non en un seul bouton à deux cases
   const m = /^«\s*([^»]+?)\s*»\s*:?\s*(.*)$/.exec(plus[0][3]);
   const nom = m ? m[1] : '', det = (m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : plus[0][3]) + (/^toutes/.test(plus[0][1]) ? '' : ' (' + plus[0][1] + ')');
@@ -187,7 +187,7 @@ function aSavoir(c) {
 let ficheTab = 'prix';
 // Variation affichée en haut de la fiche (ficheDelta) : la même que la courbe « 1 mois » dessous et que « Ça bouge » (evolDe).
 // Version montrée par la carte 3D (choix « Normale / Reverse », fiche-reflets.js) : la cote du haut de la fiche et du dos
-// suit cette version (15/12/2026, Jérémie : « ça ne change pas le prix si je le passe en reverse »)
+// suit cette version (15/12/2026 : « ça ne change pas le prix si je le passe en reverse »)
 let FICHE_REV = '';
 function ficheCote(c) {
   const qh = PKM && FICHE_REV === c.key ? quoteHolo(c) : null;
@@ -213,7 +213,7 @@ function fichePrice(c) {
   return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${src}</div><div class="fc-evo">${laTienne(c)}<div class="fc-ev">${pill}</div></div></div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }
 /* « La tienne 🇫🇷 NM : 133 € » : la cote mélange toutes les langues ; la mienne tient compte de sa langue et de son état, comme dans Ma collection.
-   Les deux sont écrits, sinon on ne comprend pas pourquoi les valeurs diffèrent (Jérémie, 31/12/2026). Rien si c'est la même valeur. */
+   Les deux sont écrits, sinon on ne comprend pas pourquoi les valeurs diffèrent (31/12/2026). Rien si c'est la même valeur. */
 function laTienne(c) {
   const l = collection.filter(it => it.key === c.key), v = l.map(it => ownValue(it, c)); if (!l.length || !v.every(Boolean)) return '';
   const n = l.reduce((t, it) => t + (it.qty || 1), 0), tot = `<b class="num">${ownMoney(v.reduce((t, x, i) => t + x.u * (l[i].qty || 1), 0))}</b>`, it = l[0];
@@ -221,7 +221,7 @@ function laTienne(c) {
   return v[0].how === 'cote' ? '' : `<button type="button" class="fc-tienne" data-act="edit" data-id="${esc(it.id)}">${F('La tienne {0} : {1}', exH(it), tot)}</button>`;
 }
 // Mes exemplaires de la carte : une ligne de l'onglet Infos, toujours là (« Non » tant que la carte n'est pas ajoutée), donc rien ne bouge au clic.
-// Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026, Jérémie : « moi je mettrais juste Ajoutée »).
+// Le bloc « Dans ma collection » sous le bouton est retiré (24/12/2026 : « moi je mettrais juste Ajoutée »).
 function mesExemplaires(c) {
   const l = collection.filter(it => it.key === c.key);
   return l.map(it => `<button type="button" class="fc-ex" data-act="edit" data-id="${esc(it.id)}"><b>${it.qty > 1 ? it.qty + ' × ' : ''}${langueH(it.lang)} ${it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—'}${it.paid != null ? ' · ' + money(it.paid, it.cur) : ''}</b><u>${tr('Modifier')}</u></button>`).join('') || `<b>${tr('Non')}</b>`;
@@ -230,8 +230,8 @@ function mesExemplaires(c) {
 // Un second clic retire la carte ; si on y a noté quelque chose (prix payé, photo, note…), on demande d'abord.
 const ajoutTitre = on => on ? tr('Retirer de ma collection') : tr('Ajouter à ma collection');
 const ajoutBtn = (c, on) => `<button class="btn fc-ajout${on ? ' on' : ''}" data-act="ficheajout" data-key="${esc(c.key)}" aria-pressed="${on}" title="${esc(ajoutTitre(on))}" aria-label="${esc(ajoutTitre(on))}"><span><i class="fc-long">${tr('Ajouter à ma collection')}</i><i class="fc-court">${tr('Ajouter')}</i></span><span>${icon('check', 18)}${tr('Ajoutée')}</span></button>`;
-// Les deux boutons sont dans le bloc du prix, à droite (24/12/2026, demande de Jérémie : gagner une ligne). Sur téléphone : « Ajouter » et le cœur seul.
-// Sur ordinateur (29/12/2026, demande de Jérémie : combler le creux sous la carte), ils passent sous la nébuleuse, et « Premier prix par langue » dessous.
+// Les deux boutons sont dans le bloc du prix, à droite (demande du 24/12/2026 : gagner une ligne). Sur téléphone : « Ajouter » et le cœur seul.
+// Sur ordinateur (demande du 29/12/2026 : combler le creux sous la carte), ils passent sous la nébuleuse, et « Premier prix par langue » dessous.
 const FICHE_PC = window.matchMedia ? matchMedia('(min-width: 900px)') : { matches: false };
 if (FICHE_PC.addEventListener) FICHE_PC.addEventListener('change', () => { if (/^#\/carte\//.test(location.hash)) render(); });
 // Hauteur de la colonne de gauche, pour qu'elle s'arrête sur son bas quand la page défile (.fiche-g, styles.css) : pas de creux à côté des offres
@@ -264,7 +264,7 @@ function ficheAjout(key) {
   }, 5000);
 }
 // Titre de la fiche toujours à la même hauteur : un nom long s'écrit plus petit (--nb : sa longueur, un caractère asiatique compte double),
-// un nom très long sur deux petites lignes (téléphone), pour que rien ne bouge d'une carte à la suivante (Jérémie, 25/12/2026)
+// un nom très long sur deux petites lignes (téléphone), pour que rien ne bouge d'une carte à la suivante (25/12/2026)
 // Dessous, son nom d'origine et en anglais ; à défaut, sa rareté (son symbole quand il est sûr, rarH).
 const ficheTitre = c => { const nom = cardName(c), n = [...nom].reduce((k, x) => k + (/[\u2e80-\uffef]/.test(x) ? 1.9 : 1), 0), a = autresNoms(c, nom);
   const autre = a.map(x => `<span data-noi18n${latin(x) ? '' : ' lang="' + (c.set.reg === 'ja' && /[\u3040-\u30ff]/.test(x) ? 'ja' : 'und') + '"'}>${esc(x)}</span>`).join(' · ') || rarH(c);
@@ -293,7 +293,7 @@ function viewCard(key, params) {
   if (objetsTab) T.push(['objets', tr('Objets')]);
   if (!T.some(t => t[0] === ficheTab)) ficheTab = 'prix';
   const panel = (k, html) => `<div class="fc-panel fp-${k}" role="tabpanel" id="fp-${k}" aria-labelledby="ft-${k}"${ficheTab === k ? '' : ' hidden'}>${html}</div>`;
-  // Offres eBay juste sous la cote et la courbe, avant « Détail de la cote » (demande de Jérémie, 05/12/2026 : elles arrivaient au 3e écran)
+  // Offres eBay juste sous la cote et la courbe, avant « Détail de la cote » (demande du 05/12/2026 : elles arrivaient au 3e écran)
   const ebayBloc = `  <div class="pad stack" style="margin-top:16px">
     ${evRare(c) ? '' : `<div class="panel fc-ebay" id="fc-ebay" data-q="${esc(ebayApiQuery(c))}" data-key="${esc(c.key)}" data-v="${PKM && c.set && c.set.date && c.set.date < '2021' ? 1 : 0}" hidden></div><div class="panel fc-grad" id="fc-grad"${c.f & 2 ? ' data-ed1="1"' : ''} hidden></div>`}
     <a class="extlink" href="${esc(ebay.url)}" target="_blank" rel="noopener sponsored"><b>${F('Chercher sur eBay.{0}', esc(ebayDom))}</b><span class="small">${esc(linkTag(ebay))}</span></a>

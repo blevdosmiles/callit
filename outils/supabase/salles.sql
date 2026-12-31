@@ -1,6 +1,6 @@
 -- CallIt! · « Salles », le côté social (28/11/2026, fil « Ajouter un fil social avec les salles 3D »).
 -- À coller dans Supabase → SQL Editor → Run (une seule fois ; le fichier peut être relancé sans casse).
--- Règles validées par Jérémie le 28/11/2026 :
+-- Règles validées le 28/11/2026 :
 --   · rien n'est public par défaut : on publie soi-même une carte, une analyse ou sa salle ;
 --   · le social est ouvert à 15 ans et plus (case cochée au choix du pseudo) ;
 --   · un contenu signalé par 3 personnes différentes est masqué tout seul, en attendant la décision du modérateur ;

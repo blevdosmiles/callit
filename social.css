@@ -360,7 +360,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .hsoc-pi { transform: translateY(-3px); }
 .hsoc-w .tc-h { align-items: center; }
 
-/* Photos du fil sur la nébuleuse de l'Analyse (06/12/2026, Jérémie : « le feed manque de caractère »). La scène reste sombre
+/* Photos du fil sur la nébuleuse de l'Analyse (06/12/2026 : « le feed manque de caractère »). La scène reste sombre
    en clair comme en sombre (comme l'en-tête du profil) ; fond fixe aux couleurs de la carte tant que la nébuleuse animée
    n'est pas lancée (hors écran). Les cartes penchent au doigt ou à la souris, un reflet glisse dessus. */
 .so-scene { position: relative; isolation: isolate; overflow: hidden; margin: 2px 0 0; padding: 18px 16px 20px; background: #17141f;

@@ -1,4 +1,4 @@
-/* CallIt! · Social › « Découvrir » (05/12/2026, fil « Créer un feed culture des cartes », maquette validée par Jérémie :
+/* CallIt! · Social › « Découvrir » (05/12/2026, fil « Créer un feed culture des cartes », maquette validée :
    apercus/feed-culture/). Premier onglet du Social : on fait défiler et on découvre des cartes, leur histoire, et les bonnes
    affaires eBay de ses envies.
    - En haut, deux blocs eBay calculés à partir de MES ENVIES (rien n'est envoyé à part la recherche eBay, comme sur Mes envies) :
@@ -8,7 +8,7 @@
      erreur d'impression (data/erreurs.json, textes en français seulement), caméo (data/cameos.json, RotomAmiti),
      illustrateur (DB.ills + data/artistes.json, comptes vérifiés à la main) et prochaine sortie (data/sorties.json).
      Chaque fiche cite sa source. Aucun texte inventé : tout vient de ces fichiers.
-   - Plus tard (pas dans cette version) : anecdotes relues par Jérémie, lives annoncés par les vendeurs, salles publiques.
+   - Plus tard (pas dans cette version) : anecdotes relues, lives annoncés par les vendeurs, salles publiques.
    Fichier séparé : il réutilise les fonctions de app/base.js (CARDS, BYKEY, wish, price, cimg, heartBtn, ebayLink…). */
 (function () {
   'use strict';
@@ -44,7 +44,7 @@
   const prefere = (l, k, carteDe) => { if (k % 2) return l; const f = l.filter(x => aime(carteDe(x))); return f.length ? f : l; };
 
   /* ---------- eBay : mes envies ---------- */
-  // Scellés en envie aussi (06/12/2026, Jérémie : « mettre les scellés dans les envies pour avoir les enchères »)
+  // Scellés en envie aussi (06/12/2026 : « mettre les scellés dans les envies pour avoir les enchères »)
   const scelleDe = x => x.key.startsWith('sealed:') && PKM && typeof SEALED !== 'undefined' && SEALED ? SEALED.byId.get(+x.key.slice(7)) : null;
   const objet = x => BYKEY.get(x.key) || scelleDe(x);
   const envies = () => { if ((wish.items || []).some(x => x.key.startsWith('sealed:')) && PKM && !SEALED) loadSealed(); return (wish.items || []).filter(objet).slice(0, MAX_ENVIES); };
@@ -135,7 +135,7 @@
   /* ---------- Fiches « cartel » ---------- */
   const partager = (url, titre) => `<button class="iconbtn dc-part" data-dc="partager" data-u="${esc(url)}" data-t="${esc(titre)}" aria-label="${esc(tr('Partager'))}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0-4 4m4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>`;
   const carteHref = c => '#/carte/' + encodeURIComponent(c.key);
-  // La carte sur la nébuleuse à ses couleurs, qu'on incline au doigt comme dans le fil (06/12/2026, Jérémie : « pareil pour les autres cartes »)
+  // La carte sur la nébuleuse à ses couleurs, qu'on incline au doigt comme dans le fil (06/12/2026 : « pareil pour les autres cartes »)
   const murCarte = (c, z) => {
     // Plusieurs caméos repérés (17/12/2026) : un cadre sur chacun, sans loupe
     if (Array.isArray(z) && Array.isArray(z[0])) {
@@ -143,7 +143,7 @@
       else return `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}${z.map(([x, y, w, h]) => `<i class="dc-zone" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%" aria-hidden="true"></i>`).join('')}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
     }
     if (!z) return `<a class="dc-mur" href="${carteHref(c)}"><span class="so-tilt">${cimg(c, { big: true })}<i class="so-reflet" aria-hidden="true"></i></span></a>`;
-    // Erreur d'impression (06/12/2026, Jérémie : « on ne voit pas l'erreur ») : un cadre sur l'endroit, et une loupe à côté qui l'agrandit.
+    // Erreur d'impression (06/12/2026 : « on ne voit pas l'erreur ») : un cadre sur l'endroit, et une loupe à côté qui l'agrandit.
     // La zone est élargie pour que la loupe garde une forme simple (entre carré et 5 fois plus large que haute).
     const im = cimg(c, { big: true }), src = (im.match(/src="([^"]+)"/) || [])[1] || '';
     let [x, y, w, h] = z; const a = (w * 63) / (h * 88);
@@ -165,7 +165,7 @@
   const ok = c => c && hasImg(c) && !isHidden(c);
   const urlCarte = c => location.origin + location.pathname + carteHref(c);
 
-  // Vraies photos de cartes qui ont l'erreur (06/12/2026, Jérémie : « on a pas les photos des erreurs ? », puis « copie avec
+  // Vraies photos de cartes qui ont l'erreur (06/12/2026 : « on a pas les photos des erreurs ? », puis « copie avec
   // sources » et « demander aux gens qui l'ont de nous l'envoyer ») :
   // 1) photos envoyées par les membres et publiées par l'équipe (outils/supabase/erreurs-photos.sql), avec leur pseudo, d'abord ;
   // 2) sinon, photos des guides d'erreurs de misprintjeff sur Elite Fourum (data/erreurs-photos.json, choisies et vérifiées à la
@@ -201,7 +201,7 @@
     const P = data.photos; if (!P) { lire('photos', 'data/erreurs-photos.json'); return ''; } lireMembres();
     const aPhoto = i => bon(i) && ((P.e && P.e[i]) || (membres && membres[i]));
     let l = Object.entries(E.cartes || {}).filter(([k, ix]) => ok(BYKEY.get(k)) && ix.some(bon));
-    // 2 fiches sur 3 : une erreur dont on a une vraie photo (Jérémie veut voir l'erreur sur une vraie carte)
+    // 2 fiches sur 3 : une erreur dont on a une vraie photo (pour voir l'erreur sur une vraie carte)
     const lp = l.filter(([, ix]) => ix.some(aPhoto)); if (lp.length && k % 3 !== 2) l = lp;
     l = prefere(l, k, x => BYKEY.get(x[0]));
     const t = tirer(l, 1 + 4 * k); if (!t) return '';
@@ -212,7 +212,7 @@
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
   }
   /* Caméo : un ou plusieurs Pokémon dans l'illustration d'une carte, sans en être le sujet (liste de RotomAmiti, data/cameos.json).
-     12/12/2026, Jérémie : « toujours la même phrase, ça se voit que c'est l'IA », « il se cache, mais en vrai il est au premier
+     12/12/2026 : « toujours la même phrase, ça se voit que c'est l'IA », « il se cache, mais en vrai il est au premier
      plan », « quand il y a plusieurs caméos, dire tous ceux qui se trouvent et demander si tu arrives à les voir », « reste appuyé
      pour zoomer ». On part donc de la carte (tous ses caméos), et la phrase change selon la note de la liste (silhouette, peluche,
      statue…). Sans note, on ne sait ni la taille ni la place du Pokémon : tournures neutres, jamais « se cache ». Rien de deviné. */
@@ -241,13 +241,13 @@
     [/clothing/i, '{0} sur un vêtement', 'sur un vêtement'],
   ];
   const camNote = n => n ? CAM_NOTES.find(([re]) => re.test(n)) : null;
-  // 17/12/2026, Jérémie : « les phrases sont toujours les mêmes sur le feed » → plus de tournures, choisies par la carte
+  // 17/12/2026 : « les phrases sont toujours les mêmes sur le feed » → plus de tournures, choisies par la carte
   const CAM_UN = ['{0} apparaît aussi sur cette carte', '{0} fait une apparition', '{0} s’invite sur cette carte', 'Tu avais remarqué {0} ?',
     'Tu as repéré {0} ?', 'Regarde bien : {0} est sur cette carte', 'Un invité sur cette carte : {0}', '{0} est dans l’illustration'];
   const CAM_AUTRES = [['On retrouve {0} sur une autre carte.', 'On retrouve {0} sur {1} autres cartes.'],
     ['{0} apparaît aussi sur une autre carte.', '{0} apparaît aussi sur {1} autres cartes.'],
     ['Ce n’est pas sa seule apparition : une autre carte le montre.', 'Ce n’est pas sa seule apparition : {1} autres cartes le montrent.']];
-  // Plusieurs caméos (12/12/2026, Jérémie : « Arrives-tu à voir X, Y et Z ? », « Tu les vois tous ? Il y a : ») : [titre, phrase avant les noms]
+  // Plusieurs caméos (12/12/2026 : « Arrives-tu à voir X, Y et Z ? », « Tu les vois tous ? Il y a : ») : [titre, phrase avant les noms]
   const CAM_PLUS = [['Tu arrives à tous les voir ?', 'Dans l’illustration de {1} :'], ['Tu les vois tous ?', 'Il y a :'],
     ['{0} Pokémon à retrouver sur cette carte', 'Dans l’illustration de {1} :'], ['Tu les as tous repérés ?', 'Il y a :']];
   const liste = l => { try { return new Intl.ListFormat(LOCALE, { type: 'conjunction' }).format(l); } catch (e) { return l.join(', '); } };
@@ -255,7 +255,7 @@
   const elide = t => UI === 'fr' ? t.replace(/\b([dD])e ([AEIOUYÉÈÊÂÎÔ])/g, '$1’$2') : t;
   // mélangé à la fin : sans ça, h % 3 ne dépendait que de la somme des lettres et tombait souvent pareil (17/12/2026)
   const hache = t => { let h = 0; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) >>> 0; h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); return (h ^ (h >>> 16)) >>> 0; };
-  /* 17/12/2026, Jérémie sur l'Aquali-ex d'Évolutions Prismatiques : « je vois même pas où il est ». La liste ne donne pas la place
+  /* 17/12/2026, l'Aquali-ex d'Évolutions Prismatiques : « je vois même pas où il est ». La liste ne donne pas la place
      du Pokémon dans l'illustration : tant qu'on ne peut pas la montrer, pas de fiche Caméo dans le feed (recherche et quiz gardent les caméos). */
   // Place de chaque caméo (data/cameos-pos.json) : repérée le 17/12/2026 sur l'image de la carte, puis revérifiée sur un
   // gros plan ; seuls les caméos vus les deux fois y sont. Le feed ne montre que ceux-là, avec un cadre et la loupe.
@@ -271,7 +271,7 @@
     const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '') })).filter(x => x.nom); // « Terapagos-ex », « Zéroïd GX » dans la table des espèces
     if (!cs.length) return '';
     const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
-    // La pastille « Reste appuyé pour zoomer » reste là tant que la personne n'a jamais zoomé (12/12/2026, Jérémie : « faut faire comprendre qu'ils peuvent zoomer »)
+    // La pastille « Reste appuyé pour zoomer » reste là tant que la personne n'a jamais zoomé (12/12/2026 : « faut faire comprendre qu'ils peuvent zoomer »)
     const mur = murCarte(c, cs.map(x => camPos(c.key, x.dex)));
     if (cs.length === 1) {
       const x = cs[0], n = camNote(x.note), autres = (C.d[x.dex] || []).filter(kk => kk !== c.key && ok(BYKEY.get(kk))).length;
@@ -327,7 +327,7 @@
     const mois = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
     const nom = (s.n && (s.n[UI] || s.n.en || Object.values(s.n)[0])) || '';
     const src = (s.src || [])[0];
-    // Photos des produits (06/12/2026, Jérémie : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
+    // Photos des produits (06/12/2026 : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
     const SI = data.sortiesImg; if (!SI) lire('sortiesImg', 'data/sorties-images.json');
     const ph = SI && SI[s.id], quandTxt = s.d.length > 7 ? d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : mois;
     // Vraie boîte en 3D quand la photo s'y prête (06/12/2026, « pas vraiment de profondeur ») : 6 faces, avant et côté tirés de la photo
@@ -377,7 +377,7 @@
       setTimeout(suivre, 0);
       return `<div class="dc">${fiches.length ? avecEbay(fiches) : ''}${!fiches.length ? `<div class="so-vide small">${tr('Chargement…')}</div>` : ''}${fiches.length && pages < 40 ? '<div class="dc-encore" aria-hidden="true"></div>' : ''}</div>`;
     }
-    // Défilement sans fin (06/12/2026, Jérémie : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
+    // Défilement sans fin (06/12/2026 : « il regénère d'autres news et anecdotes ? ») : arrivé en bas, une page de plus,
     // tirée autrement (autre erreur, autre caméo, autre illustrateur, sortie suivante) ; les doublons du jour sont écartés
     const vus = new Set(), fiches = [];
     for (let k = 0; k < pages; k++) {
@@ -395,7 +395,7 @@
     e.preventDefault(); const s = b.nextElementSibling; if (s) { s.hidden = false; s.replaceWith(...s.childNodes); } b.remove();
   });
 
-  /* Loupe au doigt (12/12/2026, Jérémie : « reste appuyé sur l'image pour zoomer ») : un appui long sur la carte d'une fiche
+  /* Loupe au doigt (12/12/2026 : « reste appuyé sur l'image pour zoomer ») : un appui long sur la carte d'une fiche
      ouvre une loupe ronde qui suit le doigt (au-dessus du doigt au téléphone, sous la souris à l'ordinateur). Pendant ce
      temps, la carte ne penche plus et la page ne défile plus ; en lâchant, la loupe disparaît et la fiche ne s'ouvre pas. */
   const LZ = 3, LT = 360;

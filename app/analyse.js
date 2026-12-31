@@ -4,22 +4,22 @@
 /* Deux parcours (validés le 28/11/2026, maquette apercus/mesurer-ou-analyser) : « Mesurer le centrage » (#/centrage, gratuit, sans
    compte) et « Analyser la carte » (#/analyse : les photos se prennent au Scanner, la page de l'Analyse s'affiche une fois la carte
    lue). CTR.mode est posé à l'arrivée sur l'écran. */
-/* Après la mesure (29/11/2026, Jérémie : « À grader ? » et « Plutôt analyser » côte à côte n'étaient pas clairs) :
+/* Après la mesure (29/11/2026 : « À grader ? » et « Plutôt analyser » côte à côte n'étaient pas clairs) :
    1. le verso s'il manque (le centrage se note sur les deux faces) ; 2. « Et maintenant ? » avec deux choix expliqués ;
    3. les petites actions (partager, collection, contours) en liens discrets. */
-/* « Soumettre aux Graders » (Jérémie, 29/11/2026 : une case à cocher AVANT l'Analyse complète, pas un bouton de plus) :
+/* « Soumettre aux Graders » (29/11/2026 : une case à cocher AVANT l'Analyse complète, pas un bouton de plus) :
    cochée, la publication dans Social (vote « À grader ? ») s'ouvre toute prête dès que l'analyse est finie (CallItSalles). */
 const CTR_TRIB = '<svg class="ctr-trib-i" viewBox="2 3 126 74" aria-hidden="true"><g fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 46.5c0-7.5 4.6-11.5 10-11.5s10 4 10 11.5" fill="var(--card-bg)"/><circle cx="30" cy="28" r="5.6" fill="var(--card-bg)"/><path d="M37.5 41 42.5 23"/><rect x="36.5" y="7.5" width="15" height="15.5" rx="2.4" fill="var(--gain)" stroke="var(--gain)" transform="rotate(8 44 15.2)"/><path d="M40.6 15.6l2.6 2.6 4.6-5.4" stroke="#fff" stroke-width="1.9" transform="rotate(8 44 15.2)"/><path d="M90 46.5c0-7.5 4.6-11.5 10-11.5s10 4 10 11.5" fill="var(--card-bg)"/><circle cx="100" cy="28" r="5.6" fill="var(--card-bg)"/><path d="M92.5 41 87.5 24.5"/><rect x="78.5" y="9.5" width="15" height="15.5" rx="2.4" fill="var(--card-bg)" transform="rotate(-8 86 17.2)"/><path d="M83.6 14.8l4.8 4.8M88.4 14.8l-4.8 4.8" transform="rotate(-8 86 17.2)"/><path d="M51 46.5c0-9.4 5.8-14.6 14-14.6s14 5.2 14 14.6" fill="#1d1d22"/><path d="M58.2 33.4 65 43.2l6.8-9.8" fill="var(--card-bg)"/><path d="M63.4 38.6v5.6h3.2v-5.6" fill="#fff" stroke-width="1.1"/><path d="M56.4 39.5v6.4M73.6 39.5v6.4" stroke="#fff" stroke-width="1" opacity=".55"/><circle cx="65" cy="22.5" r="6.4" fill="var(--card-bg)"/><path d="M58.6 21.1c1.6-5.8 11.2-5.8 12.8 0"/><path d="M6 46.5h118" stroke-width="2"/><path d="M9 46.5v25c0 1.6 1.3 2.9 2.9 2.9h106.2c1.6 0 2.9-1.3 2.9-2.9v-25" fill="var(--soft)"/><path d="M16 52.5h26v17H16zM52 52.5h26v17H52zM88 52.5h26v17H88z" stroke-width="1.1" opacity=".55"/><text x="29" y="65.4" text-anchor="middle" fill="var(--gain)" stroke="none" font-family="Geist,system-ui,sans-serif" font-weight="700" font-size="12" letter-spacing="-.4">10</text><text x="101" y="65.4" text-anchor="middle" fill="var(--ink)" stroke="none" font-family="Geist,system-ui,sans-serif" font-weight="700" font-size="12">8</text><g stroke-width="1.2" transform="translate(13 2)"><path d="M52 53.6v11.2M48.2 65.2h7.6"/><path d="M45.6 55.2h12.8"/><circle cx="52" cy="53.4" r="1" fill="var(--ink)"/><path d="M45.6 55.2l-2.1 5.2M45.6 55.2l2.1 5.2M58.4 55.2l-2.1 5.2M58.4 55.2l2.1 5.2"/><path d="M43.2 60.4h4.8a2.4 2.2 0 0 1-4.8 0zM56 60.4h4.8a2.4 2.2 0 0 1-4.8 0z" fill="var(--gain)" stroke="var(--gain)"/></g></g></svg>';
-// Le jury est coché d'avance pour un membre (Jérémie, 07/12/2026) ; décoché une fois, il le reste. Sans compte, il est
+// Le jury est coché d'avance pour un membre (07/12/2026) ; décoché une fois, il le reste. Sans compte, il est
 // proposé décoché : c'est en le cochant qu'on ouvre « Rejoins les Graders ».
 const juryCoche = () => S.soumettre === true || (S.soumettre !== false && !!(me || sessionGardee()));
 function ctrCaseGraders() {
   if (!window.CallItSalles) return '';
-  // Le petit tribunal des Graders (Jérémie, 04/12/2026 : « s'en remettre aux Graders », un tribunal qui fait penser au vote)
+  // Le petit tribunal des Graders (04/12/2026 : « s'en remettre aux Graders », un tribunal qui fait penser au vote)
   return `<label class="ctr-graders ctr-trib">${CTR_TRIB}<span><b>${F('Le jury des Graders')}</b><span class="small">${F('Les membres votent : à grader ou pas ?')}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-act="ctrgraders"${juryCoche() ? ' checked' : ''}></label>`;
 }
 // Fin de l'analyse. La fenêtre de publication ne s'ouvre d'elle-même que si la personne l'a demandé : jury coché de sa main,
-// ou bouton « analyse offerte » de la publication. Jury seulement coché d'avance (Jérémie, 07/12/2026 : « c'est quoi cette page
+// ou bouton « analyse offerte » de la publication. Jury seulement coché d'avance (07/12/2026 : « c'est quoi cette page
 // qui se met toute seule ? ») : un petit message avec « Publier », qui disparaît seul.
 function ctrSoumettreApres() {
   if (!window.CallItSalles || CTR.soumis === CTR.img) return;
@@ -29,7 +29,7 @@ function ctrSoumettreApres() {
   if (demande) setTimeout(() => CallItSalles.depuisAnalyse(), 700);
   else setTimeout(() => toastAction(F('Montrer cette analyse aux Graders ?'), F('Publier'), () => CallItSalles.depuisAnalyse(), 9000), 700);
 }
-// Comment le centrage est calculé (Jérémie, 30/11/2026 : l'expliquer, et le cas des e-Card / cristal quand c'en est une)
+// Comment le centrage est calculé (30/11/2026 : l'expliquer, et le cas des e-Card / cristal quand c'en est une)
 function ctrComment() {
   const ec = CTR.type === 'ecard';
   return `<details class="ctr-seuils ctr-comment"${ec ? ' open' : ''}><summary>${F('Comment le centrage est calculé')}</summary><p class="small">${F('On mesure la bordure de chaque côté, entre le bord de la carte (trait blanc) et le cadre de l’illustration (trait vert). Puis on compare gauche et droite, haut et bas : 50/50, c’est parfaitement centré ; 60/40, un côté a une bordure plus large.')}</p>${ec ? `<p class="small"><b>${F('e-Card / cristal')}</b> · ${F('Sur ces cartes, le cadre est décalé exprès : on compare le haut à la droite et la gauche au bas, comme les sociétés de gradation.')}</p>` : ''}</details>`;
@@ -157,7 +157,7 @@ async function ctrIaRun(o) {
 const ctrPliNote = (d, ouvert) => { CTR.plis = CTR.plis || new Set(); CTR.plis[ouvert ? 'add' : 'delete'](d.dataset.pli); };
 document.addEventListener('toggle', e => { const d = e.target; if (d.matches && d.matches('details.ctr-pli')) ctrPliNote(d, d.open); }, true);
 document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('details.ctr-pli > summary'); if (s) ctrPliNote(s.parentNode, !s.parentNode.open); }, true);
-/* Ouverture douce des lignes repliées (Jérémie, 16/12/2026 : « l'ouverture est brusque » sur « Où faire grader ») :
+/* Ouverture douce des lignes repliées (16/12/2026 : « l'ouverture est brusque » sur « Où faire grader ») :
    la hauteur s'ouvre ou se referme en continu, le contenu glisse un peu en apparaissant. Tout en Web Animations, pour que
    ça marche aussi là où ::details-content n'existe pas (exclu dans ecrans-relief.css pour .ctr-pli). */
 document.addEventListener('click', e => {
@@ -214,12 +214,12 @@ function ctrIa() {
   const fx = ctrIaFaces(), def = fx.map(({ j: jf, face }) => { const l = Array.isArray(jf.defauts) ? jf.defauts.map(S2).filter(Boolean) : [];
     return !l.length ? '' : fx.length > 1 ? F(face === 'recto' ? 'Avant : {0}' : 'Arrière : {0}', l.join(', ')) : l.join(', '); }).filter(Boolean);
   const N = ctrNote(), tag = t => `<span class="ctr-tag ${t}">${F({ m: 'mesuré', e: 'estimé', v: 'à vérifier', c: 'corrigé par toi' }[t])}</span>`;
-  /* Présentation validée par Jérémie le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
+  /* Présentation validée le 28/11/2026 (maquette apercus/analyse-reorganisee) : la note et l'état en haut à côté de
      la carte, un critère par ligne (le détail en touchant la ligne), les explications repliées dans « Comment c'est calculé ».
      L'image partagée et la page du lien court gardent la présentation v25. */
   const PI = ctrPsaInfo(N, fx);
   /* Les lignes, leurs mots et leurs couleurs sont celles de « Vérifier une annonce » (AE.cases, annonce-etat.js) : un seul compte rendu
-     partout (29/12/2026, Jérémie). La phrase courte et les défauts entourés sont dans le détail de la ligne. */
+     partout (29/12/2026). La phrase courte et les défauts entourés sont dans le détail de la ligne. */
   const AE = CallItAnnonceEtat, dn = ctrCentre10(agFace('recto'), agFace('verso')), partout = fx.some(x => x.j.raye_partout);
   const ctr = dn && AE.centre([['recto', agFace('recto')], ['verso', agFace('verso')]].filter(([, r]) => r).map(([face, r]) => ({ face, lr: r.lr, tb: r.tb, ec: r.ecard })));
   const rows = AE.cases(N.rows.map(([k, lab, sc, word, txt, t]) => { const zk = k === 'ctr' ? [] : AE.zones(ctrFacesZ(fx), k), rien = k !== 'ctr' && sc >= 9 && !zk.length && !(k === 'surface' && partout);
@@ -245,7 +245,7 @@ function ctrIa() {
   ${def.length ? `<div class="small"><b>${F('Défauts')}</b> ${esc(def.join(' · '))}</div>` : ''}
   <div class="small">${same}</div><details class="ctr-grids"><summary>${F('Leurs grilles en bref')}</summary><div class="ctr-grid">${CTR_GRIDS.map(([n, t, u]) => `<b>${n}</b><span>${F(t)} <a href="${u}" target="_blank" rel="noopener">${F('Grille officielle')}</a></span>`).join('')}</div><div class="small" style="color:var(--muted)">${F('Les notes au-dessus du 10 Gem Mint (Pristine, Black Label, 10+) dépendent de détails invisibles sur une photo : CallIt! ne les promet pas.')}</div></details></div></details></div>`;
 }
-/* Avis CallIt! (« Avis du grader » au départ ; Jérémie, 13/12/2026 : « en plus de la note, une réponse en tant que grader : la surface ne semble pas très
+/* Avis CallIt! (« Avis du grader » au départ ; 13/12/2026 : « en plus de la note, une réponse en tant que grader : la surface ne semble pas très
    propre, on dirait un poil ou une rayure, à confirmer avec d'autres angles et photos, et la personne peut choisir d'en
    rajouter »). Écrit à partir de la lecture déjà faite, sans nouvelle demande à l'IA : même lecture = même avis. Le bouton
    mène à l'Analyse poussée (lampe sur le côté, gros plans) seulement s'il reste quelque chose à confirmer. */
@@ -266,10 +266,10 @@ const CTR_PSA_COURT = {
   degats: { bosse: 'Une bosse', bosses: 'Plusieurs bosses', ecriture: 'Écriture ou encre', dechirure: 'Petite déchirure', trou: 'Un trou', eau: 'Dégât d’eau', dechirure_grande: 'Grande déchirure', manque: 'Morceau ou couche de papier en moins' },
 };
 const CTR_OU = [['en haut à gauche', 'en haut', 'en haut à droite'], ['à gauche', 'au centre', 'à droite'], ['en bas à gauche', 'en bas', 'en bas à droite']];
-/* Ce que la grille PSA dit de chaque critère (14/12/2026, Jérémie : « justifier la note : avec cette rayure, selon les critères
+/* Ce que la grille PSA dit de chaque critère (14/12/2026 : « justifier la note : avec cette rayure, selon les critères
    PSA, la carte ne peut pas dépasser… », puis « tout dans un seul bloc ») : une petite ligne sous chaque critère de la liste,
    et le critère qui fixe la note pour l'avis CallIt!. Limites : PSA_PLAF de live.js (CallItPSA). */
-/* Photo trop petite pour juger une face (22/12/2026, Gengar Fossile de Jérémie : « j'ai encore les défauts que sur le verso »,
+/* Photo trop petite pour juger une face (22/12/2026, Gengar Fossile : « j'ai encore les défauts que sur le verso »,
    recto de 332 × 590 px, carte large de 270 px soit 0,23 mm par pixel : aucun point blanc ni rayure fine ne s'y voit, et
    l'analyse rendait « 0 défaut au recto » sans rien dire). Sous 350 px de large pour la carte, on le dit. */
 function ctrPetite(f) {
@@ -282,7 +282,7 @@ function ctrPsaInfo(N, fx) {
   // Le plafond exact de l'analyse, tant que le niveau n'a pas été corrigé (psaCap, live.js) : sinon la ligne disait « PSA 3 au plus » sous une note de 4
   const vote = (j, k, cap) => { const v = j.plaf_vote; return v && v.caps && v.lab && v.caps[k] != null && v.lab[k] === S2(j[k]) ? +v.caps[k] : cap; };
   const pire = k => { let r = null; fx.forEach(({ j, face }) => { const lev = S2(j[k]), cap = (PL[k] || {})[lev] && vote(j, k, PL[k][lev]); if (cap && (!r || cap < r.cap)) r = { k, lev, cap, face }; }); return r; };
-  /* 21/12/2026 (Jérémie : « 7 à 8 avec 7 défauts ?! », 3 coins relevés mais « sur 1 ou 2 coins » écrit) : de minuscules points
+  /* 21/12/2026 (« 7 à 8 avec 7 défauts ?! », 3 coins relevés mais « sur 1 ou 2 coins » écrit) : de minuscules points
      blancs (0,3 mm au plus) sur 3 ou 4 coins donnent aussi 8 (zonesGroupe de live.js) ; le texte dit alors combien de coins. */
   const nbCoins = r => { if (r.k !== 'coins_niveau' || !['tres_leger', 'leger'].includes(r.lev)) return 0; const f = fx.find(x => x.face === r.face), z = f && f.j.zones_lues && f.j.zones_lues.coins;
     const v = z && typeof z === 'object' ? Object.values(z).map(S2).filter(x => x && x !== 'net' && x !== 'cache') : [];
@@ -336,7 +336,7 @@ function ctrGrader(N, fx) {
   ctrGrader.doute = doute; // « Ajouter des photos » est dans la liste des actions, sous le bouton Partager (ctrActions)
   return `<div class="ctr-grader"><p><b>${F('Avis CallIt! :')}</b> ${esc(ph.join(' '))}</p>${ctrPrixGrader(N)}</div>`;
 }
-/* Prix brut contre prix gradé, puis verdict (Jérémie, 13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
+/* Prix brut contre prix gradé, puis verdict (13/12/2026 : « en RAW vaut actuellement X sur une moyenne de 5 offres,
    contre les prix sur les notes espérées, et rendre un verdict »). Source : la recherche eBay de la fiche (/api/ebay/annonces,
    gardée 6 h). Brut = moyenne des 5 annonces non gradées les moins chères (sans les copies à moins du quart du prix du milieu) ;
    gradé = prix moyen demandé par note PSA. Ce sont des prix DEMANDÉS, pas des ventes : c'est écrit. */
@@ -368,8 +368,8 @@ function ctrPrixGrader(N) {
   const dg = agEbay(c), P = dg && dg.devise ? (ed1 ? dg.psa1 : dg.psa) || {} : {}, eg = x => enEur(+x, dg.devise);
   const gr = g => { const v = P[g] ? eg(P[g].moy) : null; return v != null ? { p: v, n: P[g].n } : null; };
   // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
-  // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 € « trop peu » pour Jérémie)
-  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => psaCo ? gradeTier(psaCo, v) : null; // sans l'envoi : groupé, il se partage entre les cartes (29/12/2026, Jérémie)
+  // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 €, « trop peu »)
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], fraisDe = v => psaCo ? gradeTier(psaCo, v) : null; // sans l'envoi : groupé, il se partage entre les cartes (29/12/2026)
   const lo = Math.max(1, Math.round(N.lo)), hi = Math.max(lo, Math.round(N.hi));
   const notes = [...new Set([lo, hi])].map(g => ({ g, o: gr(g) }));
   // Une note plus basse plus chère que la note du dessus (Dracolosse : PSA 7 à 2 853 € contre PSA 8 à 801 €) : ce ne sont pas les mêmes cartes
@@ -377,10 +377,10 @@ function ctrPrixGrader(N) {
   const vus = notes.filter(x => x.o);
   const fr = vus.length ? fraisDe(vus[vus.length - 1].o.p) : fraisDe(brut);
   const frB = vus.length > 1 ? fraisDe(vus[0].o.p) : null; // PSA facture selon la valeur : les deux tarifs s'ils diffèrent
-  // Une ligne par chiffre, en toutes lettres (29/12/2026, Jérémie : « En brut », « Frais PSA » puis « Cote sans note » « ça ne se comprend pas très bien »)
+  // Une ligne par chiffre, en toutes lettres (29/12/2026 : « En brut », « Frais PSA » puis « Cote sans note » « ça ne se comprend pas très bien »)
   const cases = [[F('Ta carte vaut aujourd’hui'), enEtat ? '≈ ' + enEtat.map(ownMoney).join(' – ') : eur(brut)], ...(fr != null ? [[F('La faire noter chez PSA coûte'), (frB != null && frB < fr ? eur(frB) + ' – ' : '') + eur(fr)]] : []), ...vus.map(x => [F('Notée PSA {0}, elle se vend', x.g), eur(x.o.p)])];
   const gain = x => { const f = x && x.o ? fraisDe(x.o.p) : null; return f != null ? x.o.p - f - brut : null; }, gLo = gain(notes[0]), gHi = gain(notes[notes.length - 1]);
-  /* Pas d'annonce gradée à cette note (28/12/2026, Jérémie : « Verdict, pas de verdict ») : le prix à partir duquel la gradation
+  /* Pas d'annonce gradée à cette note (28/12/2026 : « Verdict, pas de verdict ») : le prix à partir duquel la gradation
      vaut le coup. « Plutôt non » dans les mêmes cas que « À grader ? » (carte moins chère que les frais, récente à PSA 8 au mieux, ou PSA 7
      au mieux sauf si elle vaut 4 fois les frais) ;
      sinon la phrase seule, sans le mot Verdict. */
@@ -396,7 +396,7 @@ function ctrPrixGrader(N) {
   const pourSoi = non ? gradePourSoi(brut) : '';
   return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', etatsH(N.etat)) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
-/* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026, Jérémie) : plus de
+/* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
    d'avant ses corrections. L'image partagée et le lien court gardent « Corrigée par le propriétaire ».
    Le bouton ouvre l'écran « Vérifier les défauts » : un défaut à la fois, sur la grande carte et sa nébuleuse. */
@@ -415,7 +415,7 @@ function ctrCorrHero(N) {
   if (pt.length) app += `<div class="ctr-corr-l small">${F(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo de l’arrière trop petite pour voir les petits défauts' : 'Photo de l’avant trop petite pour voir les petits défauts')}</div>`;
   return `${app}<button type="button" class="btn ctr-dv-open" data-act="ctrdefauts">${nb ? `${F('Vérifier les défauts')} <span class="ctr-dv-nb">${nb}</span>` : F('Ajouter un défaut')}</button>`;
 }
-/* Grande carte de l'analyse, sur ordinateur seulement (28/11/2026, idée de Jérémie) : la carte de l'écran d'attente, sur sa
+/* Grande carte de l'analyse, sur ordinateur seulement (idée du 28/11/2026) : la carte de l'écran d'attente, sur sa
    nébuleuse, à faire tourner à la souris (attente-analyse.js, CallItAttente.vitrine). Sur téléphone, la petite carte reste (CSS).
    L'emplacement est vide dans le HTML : la vitrine y est posée après chaque rendu, sans être refaite. */
 const ctrFacesVues = () => { const o = {}; for (const k of ['recto', 'verso']) { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; if (f.img) o[k] = { img: f.img, L: f.L }; } return o; };
@@ -425,7 +425,7 @@ function ctr3d() {
   return `<div class="ctr-3dw"><div class="ctr-vit" aria-label="${esc(t)}"></div><div class="small">${t}</div></div>`;
 }
 /* Sur téléphone, la note et la petite carte sont posées sur la nébuleuse de l'Analyse, aux couleurs de la carte (14/12/2026,
-   Jérémie : « on met pas l'image dans la nébuleuse ? », la page lui semblait « fade et sans relief »). Rien ne bouge de place. */
+   « on met pas l'image dans la nébuleuse ? », la page semblait « fade et sans relief »). Rien ne bouge de place. */
 new MutationObserver(() => {
   const bg = document.querySelector('.ctr-hero-bg:empty'); if (!bg || !window.CallItAttente || !CallItAttente.nebuleuse || matchMedia('(min-width: 900px)').matches) return;
   bg.appendChild(document.createElement('i')); // plus « vide » : une seule nébuleuse par rendu
@@ -439,13 +439,13 @@ new MutationObserver(() => {
    l'état trouvé par l'analyse (minimum) et sur la langue de la carte. CallIt! ne lit pas les offres, et ce n'est pas un lien
    partenaire : s'il le devient, l'écrire à côté. Langue : celle choisie pour le partage, sinon celle de l'exemplaire de la
    collection, sinon celle des noms de cartes (langue de l'appli), sinon la première des langues affichées. */
-/* Les actions sous l'analyse (17/12/2026, Jérémie : « les 4 boutons posés comme ça je trouve ça moche ») : un seul bouton,
+/* Les actions sous l'analyse (17/12/2026 : « les 4 boutons posés comme ça je trouve ça moche ») : un seul bouton,
    Partager, puis une liste à fines séparations (À grader ?, offres Cardmarket, Ajouter des photos, avis des visiteurs),
    chaque ligne avec sa précision à côté, au lieu de quatre boutons de tailles et de places différentes. */
 function ctrActions(cond) {
   const L = [], ligne = (attrs, t, d, fin) => `<${attrs[0]} class="ctr-act" ${attrs[1]}><span class="ctr-act-t"><b>${t}</b>${d ? `<span class="small">${d}</span>` : ''}</span><span class="ctr-act-f" aria-hidden="true">${fin || '›'}</span></${attrs[0]}>`;
   L.push(ligne(['a', 'href="#/a-grader"'], F('À grader ?'), ''));
-  // Une seule face analysée : proposer l'autre tout de suite (Jérémie, 20/12/2026 : « il m'a pas proposé de mettre le verso »)
+  // Une seule face analysée : proposer l'autre tout de suite (20/12/2026 : « il m'a pas proposé de mettre le verso »)
   { const fa = ctrIaFaces().map(x => x.face); if (fa.length === 1) L.unshift(ligne(['a', 'href="#/scanner"'], F(fa[0] === 'recto' ? 'Ajouter l’arrière' : 'Ajouter l’avant'), F('Pour une note complète'))); }
   const cm = ctrCmInfo(cond); if (cm) L.push(ligne(['a', `href="${cm.url}" target="_blank" rel="noopener"`], F('Offres Cardmarket'), `${cm.info} · ${F('lien externe, sans commission')}`, '↗'));
   if (ctrGrader.doute) L.push(ligne(['a', 'href="#/scanner"'], F('Ajouter des photos'), F('Lampe ou gros plans, pour confirmer')));
@@ -484,7 +484,7 @@ function ctrSrc(u) {
 }
 /* Vignette zoomée d'une zone de la photo (carte redressée, rapport 63/88) : même cadrage que l'image partagée.
    La toucher l'ouvre en grand (ctrZoomView) ; z.i : sa place dans ctrNote().zooms. */
-/* 15/12/2026 (Jérémie : « entourer à chaque fois le défaut en le mettant bien centré sur le cercle, avec des codes couleurs
+/* 15/12/2026 (« entourer à chaque fois le défaut en le mettant bien centré sur le cercle, avec des codes couleurs
    selon le type ») : la vignette n'est plus recalée dans la photo, le défaut reste donc au centre même sur un bord, et un
    cercle de la couleur de son type l'entoure. Un morceau de bord usé sur sa longueur (z.large) a un ovale allongé en pointillés. */
 const ctrZoomBox = z => { const hw = z.t / 100, hh = Math.min(0.5, hw * 63 / 88); return { hw, hh, cx: z.x / 100, cy: z.y / 100 }; };
@@ -669,13 +669,13 @@ function ctrLigne(it) {
 const CTR_FIRST_K = 2.5;
 // Tampon « Edition 1 » dessiné d'après les cartes (26/12/2026) : jamais traduit (le « D » devenait « R » en allemand) ; 1 évidé dans un rond, EDITION en arc autour ; sombre ou clair selon le thème (Mode Live et Scanner)
 const ED1_LOGO = `<svg data-noi18n class="lv-ed1 lv-tampon" viewBox="0 0 44 33" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.25 21.5a10.75 10.75 0 1 0 21.5 0a10.75 10.75 0 1 0-21.5 0zM24 13.9h-1.4l-4 2.3.6 1.2 1.5-.5v10.2l-2.4.5v1.5h8v-1.5l-2.3-.5z"/><g font-size="10" font-weight="800" font-family="Arial,Helvetica,sans-serif" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"><text transform="translate(22 21.5) rotate(-81) translate(0 -13) scale(.86 1)" text-anchor="middle">E</text><text transform="translate(22 21.5) rotate(-54) translate(0 -13) scale(.86 1)" text-anchor="middle">D</text><text transform="translate(22 21.5) rotate(-26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(0) translate(0 -13) scale(.86 1)" text-anchor="middle">T</text><text transform="translate(22 21.5) rotate(26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(54) translate(0 -13) scale(.86 1)" text-anchor="middle">O</text><text transform="translate(22 21.5) rotate(81) translate(0 -13) scale(.86 1)" text-anchor="middle">N</text></g></svg>`;
-// 1re édition au Scanner (26/12/2026, Jérémie : « Illimitée / 1re édition » ne se comprenait pas) : le logo du tampon, puis Non / Oui
+// 1re édition au Scanner (26/12/2026 : « Illimitée / 1re édition » ne se comprenait pas) : le logo du tampon, puis Non / Oui
 function ctrEd1(c) {
   if (!c || !PKM || !(c.f & 2)) return '';
   const b = (v, on, t) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="first" data-v="${v}" aria-pressed="${on}">${t}</button>`;
   return `<span class="ex-ed1">${ED1_LOGO}<span>${F('1re édition')}</span></span><span class="ex-on" role="group" aria-label="${esc(tr('1re édition'))}">${b('0', !CTR.first, F('Non'))}${b('1', !!CTR.first, F('Oui'))}</span>`;
 }
-/* Haut de « Mesurer le centrage » et « Analyser la carte » (28/12/2026, Jérémie : « on devrait pas afficher l'image aussi ? ») : la carte
+/* Haut de « Mesurer le centrage » et « Analyser la carte » (28/12/2026 : « on devrait pas afficher l'image aussi ? ») : la carte
    dans la langue de l'exemplaire, son nom à droite, puis l'édition et les langues */
 // 1re édition du Set de Base : à la place de la cote, ses ventes réussies
 const ctrVentes = c => CallItVentes.sansCote(c, CTR.first) ? `<span class="ctr-tete-c">${CallItVentes.texte(c, { lang: CTR.lang, ed1: true })}</span>` : '';
@@ -687,12 +687,12 @@ function ctrTete(c) {
   const q = ctrCote(c);
   return `<div class="ctr-tete"><span class="mc-art">${im}</span><div class="ctr-tete-n"><b>${esc(cardName(c))}</b><span class="small"><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span>${CTR.recCle ? `<button type="button" class="linkbtn" data-act="ctrquinon">${F('Ce n’est pas elle ?')}</button>` : ''}</span>${q ? `<span class="ctr-tete-c">${F(q.estim ? 'Cote estimée' : 'Cote')} <b>${ownMoney(q.u)}</b> <span class="small">(${ownMoney(q.lo)} – ${ownMoney(q.hi)})</span></span>` : ctrVentes(c)}</div>${ctrEx(c)}</div>`;
 }
-// Le même partout (Scanner, Mesurer, Analyser) : logo du tampon Non / Oui, puis les drapeaux (28/12/2026, Jérémie ; avant, seulement au Scanner)
+// Le même partout (Scanner, Mesurer, Analyser) : logo du tampon Non / Oui, puis les drapeaux (28/12/2026 ; avant, seulement au Scanner)
 function ctrEx(c) {
   if (!c || !PKM) return '';
   const ed = ctrEd1(c);
   const lus = CTR.langVue && CTR.langVue.key === c.key && !c.langs.includes(CTR.langVue.l) ? [...c.langs, CTR.langVue.l] : c.langs; // langue lue sur la carte, absente de la base
-  const lg = lus.length > 1 ? lus.map(l => { const n = esc((LANG[l] || {}).name ? tr(LANG[l].name) : l.toUpperCase()), dr = langFlag(l); // drapeaux seuls, comme la fenêtre Partager (Jérémie, 22/12/2026)
+  const lg = lus.length > 1 ? lus.map(l => { const n = esc((LANG[l] || {}).name ? tr(LANG[l].name) : l.toUpperCase()), dr = langFlag(l); // drapeaux seuls, comme la fenêtre Partager (22/12/2026)
     return `<button class="chip${dr ? ' ex-lg' : CTR.lang === l ? ' on' : ''}" data-act="ctrex" data-k="lang" data-v="${l}" aria-pressed="${CTR.lang === l}" aria-label="${n}" title="${n}">${dr || esc((LANG[l] || {}).short || l.toUpperCase())}</button>`; }).join('') : '';
   if (!ed && !lg) return '';
   const vu = ed && CTR.first && CTR.ed1Vu === c.key ? `<div class="small">${F('Tampon « Edition 1 » repéré sur ta photo, à gauche sous l’illustration : vérifie qu’il est bien là.')}</div>` : '';
@@ -705,7 +705,7 @@ function ctrCote(c) {
   const k = lk * fk; // fourchette : la vente suivante y tombe 3 fois sur 4 (coteDe)
   return { u: prixAff(q.v * k), lo: roundP(toUser(q.lo * k)), hi: roundP(toUser(q.hi * k)), estim: lk !== 1 || fk !== 1 || q.conf === 0 };
 }
-/* Image de partage = modèle « verdict » validé par Jérémie le 27/11 (v24/v25, apercus/verdict-design/) :
+/* Image de partage = modèle « verdict » validé le 27/11 (v24/v25, apercus/verdict-design/) :
    logo en haut à gauche, carte au centre, lien de l'analyse en haut à droite ; recto et verso en vedette avec les traits ;
    seuils ; 4 critères notés sur 10 (Centrage mesuré ici, Coins, Bords, Surface par la lecture IA si elle a été faite) ;
    bandeau État + Note estimée ; mention « Pré-analyse approximative générée par IA ». */
@@ -733,7 +733,7 @@ function ctrEtat(js) {
 const ctrEtatNom = (e, lang, T) => e.k === e.k2 ? (lang === 'fr' ? `${CTR_COND_FR[e.k]} (${CTR_COND_NAME[e.k]})` : lang === 'en' ? CTR_COND_NAME[e.k] : `${T(CTR_COND_FR[e.k])} (${CTR_COND_NAME[e.k]})`)
   : (lang === 'en' ? `${CTR_COND_NAME[e.k]} / ${CTR_COND_NAME[e.k2]}` : `${T(CTR_COND_FR[e.k])} / ${T(CTR_COND_FR[e.k2])}`);
 const CTR_COND_FR = { MT: 'Neuve', NM: 'Proche du neuf', EX: 'Excellente', GD: 'Bonne', LP: 'Légèrement jouée', PL: 'Jouée', PO: 'Abîmée' };
-/* Les quatre notes sur 10, grille Beckett, comme « Vérifier une annonce » (27/12/2026, Jérémie : « c'est pas mieux qu'on ait le même
+/* Les quatre notes sur 10, grille Beckett, comme « Vérifier une annonce » (27/12/2026 : « c'est pas mieux qu'on ait le même
    système de notation sur le scan aussi ? »). Avant : des notes sur 5, avec une fourchette pour la surface. */
 // Centrage : la face qui donne la note la plus basse ; rien si aucune face n'est mesurée
 function ctrCentre10(rr, rv) {

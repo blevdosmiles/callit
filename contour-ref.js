@@ -1,4 +1,4 @@
-/* CallIt! · Contours de la carte retrouvés grâce à son image de référence (15/12/2026, idée de Jérémie :
+/* CallIt! · Contours de la carte retrouvés grâce à son image de référence (idée du 15/12/2026 :
    « si elle reconnaît la carte, elle peut en dessiner les contours en reprenant l'image de la carte »).
    Quand le repérage par les bords échoue (pochette, fond chargé, carte holo), on cherche le DESSIN de la carte reconnue
    dans la photo : points remarquables (coins du dessin) dans les deux images, chacun décrit par 256 comparaisons de
@@ -197,7 +197,7 @@
     try { best.rognee = rognee(ref); } catch (e) { best.rognee = false; }
     return best;
   }
-  /* 24/12/2026 (Lugia dorée italienne de Jérémie, tenue en main dans un étui, sur une nappe à carreaux : « pourquoi il ne
+  /* 24/12/2026 (Lugia dorée italienne, tenue en main dans un étui, sur une nappe à carreaux : « pourquoi il ne
      cherche pas directement les bordures correspondantes ? ») : petite photo, 8 à 11 points d'accord seulement, sous le seuil de
      12, donc cadre jeté alors qu'il était presque juste. Ici chaque piste est ajustée sur l'image de la carte (affiner) :
      une bonne piste finit à 0,7 de ressemblance, une mauvaise reste loin derrière. Autre cas gardé : beaucoup de points
@@ -218,7 +218,7 @@
     const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1);
     return Math.max(...[0, 1, 2, 3].map(t => ressemblance(P, Rg, q.map((_, i) => q[(i + t) % 4]))));
   }
-  /* 21/12/2026 (Mewtwo-ex 30 ans de Jérémie, petite photo floue sur un tissu sombre : « mal calé encore ») : trop peu de points
+  /* 21/12/2026 (Mewtwo-ex 30 ans, petite photo floue sur un tissu sombre : « mal calé encore ») : trop peu de points
      remarquables pour trouver(), et le bas de la carte, sombre sur fond sombre, échappait aux bords. Ici on part d'un contour
      approximatif q0 (celui des bords) et on le déplace par petits pas, coin par coin puis côté par côté, tant que la carte
      remise à plat ressemble davantage à l'image de référence. Renvoie { q, s, s0 } (s0 = ressemblance de départ) ou null. */
@@ -239,7 +239,7 @@
     }
     return { q, s, s0 };
   }
-  /* 28/12/2026 (Lugia 30 ans italien de Jérémie, bas de la carte dans l'ombre : « ça fait de la merde ») : les bords avaient pris la
+  /* 28/12/2026 (Lugia 30 ans italien, bas de la carte dans l'ombre : « ça fait de la merde ») : les bords avaient pris la
      carte en haut et à gauche, mais le panneau du texte à droite et en bas, et affiner() s'arrêtait en chemin, trompé par
      l'ombre. Ici chaque point est comparé à la moyenne de son voisinage (l'ombre et les reflets larges ne comptent plus), et on
      part aussi du même contour agrandi d'un ou de plusieurs côtés. Renvoie { q, s, ss (note de chaque départ) } : s autour de 0,5 pour la bonne carte,

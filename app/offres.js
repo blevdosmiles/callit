@@ -5,7 +5,7 @@
    compte développeur accepté le 04/12/2026). Ce sont des PRIX DEMANDÉS, pas des ventes : eBay ne donne les ventes
    qu'avec Marketplace Insights, sur demande. Le bloc reste caché tant que le serveur ne répond pas.
    Promo d'événement sans fiche Cardmarket (Pikachu Illustrator…) : pas de résumé des prix, les moins chères sont des
-   reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (Jérémie, 04/12/2026). */
+   reproductions (« dès 3 € » vu le 04/12/2026) ; une phrase de prudence à la place (04/12/2026). */
 const ebayQuery = (c, l) => PKM ? ebayNomPkm(c, l) : ebayNomJeu(c);
 /* Autres jeux (31/12/2026, revue des parcours) : personne n'écrit sur eBay le repère de version de la base. « Luffy OP05-119 p2 » ne donnait aucune
    annonce, et « Luffy OP05-119 », la carte à 4 €, montrait ses versions à 80 et 3 600 €. La version ordinaire se cherche sans les mots des versions
@@ -88,11 +88,11 @@ let ebayLang = load('ebayLang', ''); // langue choisie pour les annonces eBay (�
 const EBAY_EU = new Set(['fr', 'it', 'de', 'es', 'co.uk', 'befr', 'nl', 'at', 'ch', 'ie', 'pl']);
 const enEur = (v, cur) => cur === 'EUR' ? v : (rate(cur) ? v / rate(cur) : null);
 const ebayRel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
-// Avis du vendeur : « ★ 99,8 % » (part d'avis positifs), le nombre d'avis au survol (demande de Jérémie, 05/12/2026)
+// Avis du vendeur : « ★ 99,8 % » (part d'avis positifs), le nombre d'avis au survol (demande du 05/12/2026)
 const ebayAvis = v => v && v.pc > 0 ? '★\u00a0' + (Math.round(v.pc * 10) / 10).toLocaleString(LOCALE) + '\u00a0%' : '';
 const ebayAvisT = v => v ? ' · ' + F('{0} % d’avis positifs ({1} avis)', (Math.round(v.pc * 10) / 10).toLocaleString(LOCALE), v.n) : '';
 // Les enchères qui finissent le plus tôt (3 au plus) : photo, titre, prix actuel et temps restant bien visible,
-// en rouge sous 6 h (demande de Jérémie, 05/12/2026), et le prix d'achat direct si l'annonce en a un.
+// en rouge sous 6 h (demande du 05/12/2026), et le prix d'achat direct si l'annonce en a un.
 const ebayEnchere = en => { const l = ebayLink(en.url); return `<a class="fc-ench-l" href="${esc(l.url)}" ${ebayRel(l)} title="${esc(en.titre + ebayAvisT(en.vendeur))}">
       ${en.image ? `<img src="${esc(en.image)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="fc-ebay-noimg"></span>'}
       <span class="fc-ench-t"><span class="fc-ench-titre">${esc(en.titre)}</span><span class="small">${esc(F(en.encheres > 1 || (!en.encheres && UI !== 'fr') ? '{0} enchères' : '{0} enchère', en.encheres))}${en.vendeur ? ' · ' + esc(ebayAvis(en.vendeur)) : ''}</span></span>
@@ -122,7 +122,7 @@ async function loadEbay() {
   // Petits dessins : carte nue (non gradée) et carte dans son boîtier de gradation (gradée)
   const PIC_NUE = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="3" y="3" width="14" height="20" rx="1.6"/><rect x="5.5" y="6" width="9" height="7" rx=".6" class="f"/></svg>';
   const PIC_SLAB = '<svg class="fc-ebay-pic" viewBox="0 0 20 26" aria-hidden="true"><rect x="1.5" y="1" width="17" height="24" rx="1.8"/><rect x="3.5" y="3" width="13" height="4" rx=".5" class="f"/><rect x="4.5" y="9" width="11" height="14" rx="1"/></svg>';
-  // Trois offres côte à côte (demande de Jérémie, 04/12/2026) : la moins chère non gradée, gradée, et ailleurs ;
+  // Trois offres côte à côte (demande du 04/12/2026) : la moins chère non gradée, gradée, et ailleurs ;
   // chaque tuile ouvre l'annonce. Photo de l'annonce, prix, puis un repère discret (prix du milieu ou site).
   const tuile = (lib, pic, o, devise, sous) => { if (!o) return ''; const l = ebayLink(o.url); return `<a class="fc-ebay-tuile" href="${esc(l.url)}" ${ebayRel(l)} title="${esc((o.titre || '') + ebayAvisT(o.vendeur))}">
       <span class="small fc-ebay-lib">${pic || ''}<span>${esc(lib)}</span></span>
@@ -141,7 +141,7 @@ async function loadEbay() {
   gradeesBloc(d);
 }
 
-// Temps restant d'une enchère, mis à jour en direct (demande de Jérémie, 05/12/2026) : à la seconde sous 1 h, en rouge sous 10 min
+// Temps restant d'une enchère, mis à jour en direct (demande du 05/12/2026) : à la seconde sous 1 h, en rouge sous 10 min
 function ebayReste(t) {
   const s = Math.floor((Date.parse(t) - Date.now()) / 1000);
   if (!(s > 0)) return tr('terminée');
@@ -159,7 +159,7 @@ function ebayCompte() {
   maj(); ebayTic = setInterval(maj, 1000);
 }
 
-/* Bloc « Gradées » sous « Sur eBay » (demande de Jérémie, 05/12/2026) : pour Black Label (Beckett 10), PSA 10, 9 et 8, l'annonce gradée la moins
+/* Bloc « Gradées » sous « Sur eBay » (demande du 05/12/2026) : pour Black Label (Beckett 10), PSA 10, 9 et 8, l'annonce gradée la moins
    chère sur l'eBay du pays (note lue dans le titre par le serveur) et le nombre d'annonces. Prix demandés, pas des ventes.
    La population PSA n'est pas recopiée : leur contrat l'interdit sans accord écrit, d'où un simple lien vers PSA. */
 function gradeesBloc(d) {
@@ -170,10 +170,10 @@ function gradeesBloc(d) {
   const p = (ed1 ? p1 : d && d.psa) || {}, notes = ['bl', 10, 9, 8].filter(n => p[n]); // bl : Black Label (Beckett 10)
   const puces = aEd1 ? `<div class="fc-ebay-langs">${[[0, tr('Illimitée')], [1, tr('1re édition')]].map(([v, t]) => `<button class="chip${!!v === ed1 ? ' on' : ''}" data-act="graded1" data-v="${v}" aria-pressed="${!!v === ed1}">${esc(t)}</button>`).join('')}</div>` : '';
   if (!notes.length && !aEd1) { box.hidden = true; return; }
-  // Prix arrondis pour la clarté (demande de Jérémie, 12/12/2026) : à 10 € sous 1 000, à 100 € sous 10 000, puis au millier
+  // Prix arrondis pour la clarté (demande du 12/12/2026) : à 10 € sous 1 000, à 100 € sous 10 000, puis au millier
   const mR = v => v > 0 && v < 1 ? money(v, d.devise) : moneyR(v == null ? v : v < 100 ? v : v < 1000 ? Math.round(v / 10) * 10 : v < 10000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000, d.devise);
   const rel = l => `target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"`;
-  // Demande de Jérémie (09/12/2026) : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
+  // Demande du 09/12/2026 : prix moyen DEMANDÉ par note et fourchette des annonces ; une seule échelle
   // de la cote non gradée jusqu'au Black Label (un point par note, échelle logarithmique) pour voir le saut de prix d'une note à
   // l'autre ; l'annonce la moins chère est signalée quand elle est à 15 % ou plus sous la moyenne de sa note. Jamais des ventes.
   const riche = notes.some(n => p[n].moy != null);
@@ -182,7 +182,7 @@ function gradeesBloc(d) {
   const nomN = n => n === 'bl' ? 'Black Label' : 'PSA ' + n, moyN = n => p[n].moy != null ? p[n].moy : p[n].min;
   const pts = riche ? [...(coteD ? [[tr('Cote'), coteD, 0]] : []), ...[8, 9, 10, 'bl'].filter(n => p[n]).map(n => [n === 'bl' ? 'BL' : String(n), moyN(n), 1])] : [];
   const lo = pts.length ? Math.log(Math.min(...pts.map(x => x[1]))) : 0, hi = pts.length ? Math.log(Math.max(...pts.map(x => x[1]))) : 1;
-  // Prix au-dessus de chaque point (demande de Jérémie, 12/12/2026) ; points écartés d'au moins 25 % (ou à égale distance s'il y en a 5) pour que les prix ne se chevauchent pas
+  // Prix au-dessus de chaque point (demande du 12/12/2026) ; points écartés d'au moins 25 % (ou à égale distance s'il y en a 5) pour que les prix ne se chevauchent pas
   const xs = pts.map(([, v]) => (Math.log(v) - lo) / (hi - lo || 1) * 100);
   const ecart = Math.min(25, 100 / Math.max(1, xs.length - 1)); for (let i = 1; i < xs.length; i++) xs[i] = Math.max(xs[i], xs[i - 1] + ecart);
   const fin = xs.length ? xs[xs.length - 1] : 100; if (fin > 100) for (let i = 0; i < xs.length; i++) xs[i] = xs[i] * 100 / fin;
@@ -198,7 +198,7 @@ function gradeesBloc(d) {
   const lignes = riche ? notes.map(ligneRiche).join('') : notes.map(n => { const o = p[n], l = ebayLink(o.url);
     return `<a class="fc-grad-l" href="${esc(l.url)}" ${rel(l)}><b>${n === 'bl' ? 'Black Label' : 'PSA ' + n}</b><span class="fc-grad-p"><span>${esc(F('dès {0}', mR(o.min)))}</span><span class="small">${esc(F(o.n > 1 ? '{0} annonces' : '{0} annonce', o.n))}</span></span></a>`; }).join('');
   const lk = notes.length ? ebayLink(p[notes[0]].url) : { partner: false };
-  // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande de Jérémie, 12/12/2026) ; on ne les lit pas, on y renvoie
+  // Vraies ventes : lien vers les ventes terminées PSA sur eBay (demande du 12/12/2026) ; on ne les lit pas, on y renvoie
   const qv = (document.getElementById('fc-ebay') || {}).dataset; const venduC = qv && BYKEY.get(qv.key), venduL = notes.length && venduC ? CallItVentes.lien(venduC, { note: 'PSA' }) : null;
   // Boutons d'édition sur la ligne du titre, à la place de « Sur eBay » (callit design : pas de ligne en plus)
   box.innerHTML = `<div class="between"><b>${esc(tr('Gradées'))}</b>${puces || `<span class="sub">${esc(tr(!riche ? 'Sur eBay' : melange ? 'Toutes versions, prix demandé' : 'Prix moyen demandé'))}</span>`}</div>
@@ -254,10 +254,10 @@ const cmProductUrl = (c, langs, cond) => {
    Mode Live : même page que « Premier prix par langue » (cmProductUrl), filtrée sur l'état minimum choisi et sur la langue
    (celle de l'exemplaire ou du lien, sinon les langues affichées, sinon toutes). CallIt! ne lit rien sur Cardmarket et ce
    n'est pas un lien partenaire : s'il le devient, l'écrire à côté du bouton. Sans produit connu : recherche par nom. */
-// Bouton de la fiche : ouvre la fenêtre « Voir les offres » (langue + état minimum, puis eBay ou Cardmarket ; eBay toujours avant Cardmarket, demande de Jérémie du 30/11/2026)
-/* « Voir les offres » (04/12/2026, choix de Jérémie) : les annonces eBay (brute, gradée, Europe) et les offres Cardmarket sont
+// Bouton de la fiche : ouvre la fenêtre « Voir les offres » (langue + état minimum, puis eBay ou Cardmarket ; eBay toujours avant Cardmarket, demande du 30/11/2026)
+/* « Voir les offres » (choix du 04/12/2026) : les annonces eBay (brute, gradée, Europe) et les offres Cardmarket sont
    déjà dans l'onglet Prix ; le bouton y descend au lieu d'ouvrir une fenêtre. « dès … » = l'offre la moins chère sur Cardmarket. */
-/* Logo eBay officiel (14/12/2026, demande de Jérémie) : partenaire eBay Partner Network depuis le 26/11. Règles EPN lues le 14/12 :
+/* Logo eBay officiel (demande du 14/12/2026) : partenaire eBay Partner Network depuis le 26/11. Règles EPN lues le 14/12 :
    logo actuel, jamais déformé, recadré, recoloré, ni ombré ni entouré, jamais au milieu d'une phrase. Tracé repris tel quel du logo de
    ebay.fr (les 4 couleurs officielles) ; posé sur un fond blanc (.ebay-marque) pour rester lisible en thème sombre. */
 const EBAY_LOGO = '<svg class="ebay-logo" viewBox="0 0 122 48.592" role="img" aria-label="eBay"><path fill="#F02D2D" d="M24.355 22.759c-.269-5.738-4.412-7.838-8.826-7.813-4.756.026-8.544 2.459-9.183 7.915zM6.234 26.93c.364 5.553 4.208 8.814 9.476 8.785 3.648-.021 6.885-1.524 7.952-4.763l6.306-.035c-1.187 6.568-8.151 8.834-14.145 8.866C4.911 39.844.043 33.865-.002 25.759c-.05-8.927 4.917-14.822 15.765-14.884 8.628-.048 14.978 4.433 15.033 14.291l.01 1.625z"/><path fill="#0968F6" d="M46.544 35.429c5.688-.032 9.543-4.148 9.508-10.32s-3.947-10.246-9.622-10.214-9.543 4.148-9.509 10.32 3.974 10.245 9.623 10.214zM30.652.029l6.116-.034.085 15.369c2.978-3.588 7.1-4.65 11.167-4.674 6.817-.037 14.412 4.518 14.468 14.454.045 8.29-5.941 14.407-14.422 14.454-4.463.026-8.624-1.545-11.218-4.681a33.237 33.237 0 01-.19 3.731l-5.994.034c.09-1.915.185-4.364.174-6.322z"/><path fill="#FFBD14" d="M77.282 25.724c-5.548.216-8.985 1.229-8.965 4.883.013 2.365 1.94 4.919 6.7 4.891 6.415-.035 9.826-3.556 9.794-9.289v-.637c-2.252.02-5.039.054-7.529.152zm13.683 7.506c.01 1.778.071 3.538.232 5.1l-5.688.032a33.381 33.381 0 01-.225-3.825c-3.052 3.8-6.708 4.909-11.783 4.938-7.532.042-11.585-3.915-11.611-8.518-.037-6.665 5.434-9.049 14.954-9.318 2.6-.072 5.529-.1 7.945-.116v-.637c-.026-4.463-2.9-6.285-7.854-6.257-3.68.021-6.368 1.561-6.653 4.2l-6.434.035c.645-6.566 7.53-8.269 13.595-8.3 7.263-.04 13.406 2.508 13.448 10.192z"/><path fill="#92C821" d="M91.939 19.852l-4.5-8.362 7.154-.04 10.589 20.922 10.328-21.02 6.486-.048-18.707 37.251-6.85.039 5.382-10.348-9.887-18.393"/></svg>';
@@ -276,7 +276,7 @@ function cmQuick(c, lang) {
 }
 // Petit lien des résultats de recherche (la vignette entière reste le lien vers la fiche) : ouvre la même fenêtre
 const cmGo = c => `<span class="cm-go" role="button" tabindex="0" data-act="cmgo" data-key="${esc(c.key)}" aria-label="${esc(F('Voir les offres de {0} sur eBay ou Cardmarket', cardName(c)))}">${tr('Offres')} ↗</span>`;
-/* Fenêtre « Voir les offres » (28/11/2026, demande de Jérémie) : on choisit la langue parmi ses langues (Réglages > Langues)
+/* Fenêtre « Voir les offres » (demande du 28/11/2026) : on choisit la langue parmi ses langues (Réglages > Langues)
    et l'état minimum, puis on part sur Cardmarket (page déjà filtrée langue + état) ou sur eBay (recherche avec le nom de la
    carte dans la langue choisie ; eBay n'a pas de filtre d'état fiable pour les cartes, les vendeurs l'écrivent librement).
    Les choix restent pour la session (l'état est le même que les puces de l'onglet Prix). */
@@ -318,7 +318,7 @@ function cmOffers(c, langsSel) {
   const cond = COND_RANK[cmCond] != null ? cmCond : S.minCond;
   const langs = langsSel.filter(l => CM_LANG[l]);
   const condLabel = cond === 'MT' ? 'Mint' : F('{0} ou mieux', cond);
-  // L'état est déjà choisi juste au-dessus (pastilles) : pas besoin de le répéter sur chaque ligne (04/12/2026, Jérémie)
+  // L'état est déjà choisi juste au-dessus (pastilles) : pas besoin de le répéter sur chaque ligne (04/12/2026)
   const row = (label, ls) => `<a class="extlink" href="${cmProductUrl(c, ls, cond)}" target="_blank" rel="noopener" aria-label="${esc(label.replace(/<[^>]+>/g, '') + ' · ' + condLabel)}"><b>${label}</b><span class="small" aria-hidden="true">↗</span></a>`;
   return `<div class="sect between"><h2 class="h2">Premier prix par langue</h2><span class="sub">Cardmarket</span></div>
   <div class="pad"><div class="small" style="font-weight:600;margin-bottom:6px">État minimum</div></div>

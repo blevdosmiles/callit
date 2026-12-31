@@ -351,7 +351,7 @@ PICTO_ACC = {
     'scan': '<rect x="10" y="9" width="12" height="15" rx="1"/><path d="M4 9V5a1 1 0 0 1 1-1h4M23 4h4a1 1 0 0 1 1 1v4M28 23v4a1 1 0 0 1-1 1h-4M9 28H5a1 1 0 0 1-1-1v-4"/>',
     'centrage': '<rect x="8" y="4" width="16" height="24" rx="1.5"/><rect x="11" y="7" width="10" height="18" stroke-dasharray="2 2"/><path d="M3 16h4M25 16h4"/>',
     'grader': '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 9h18"/><rect x="10" y="12" width="12" height="14" rx=".5"/>',
-    # Même picto que la Galerie de l'appli (icône « frame » de app/morceaux.js : carte encadrée accrochée au mur), demande de Jérémie 09/12
+    # Même picto que la Galerie de l'appli (icône « frame » de app/morceaux.js : carte encadrée accrochée au mur), demande du 09/12
     'galerie': '<g transform="scale(1.3333)" stroke-width="1.2"><path d="M9 4.5l3-2.5 3 2.5"/><rect x="4.5" y="4.5" width="15" height="17.5" rx="1.5"/><rect x="8" y="8" width="8" height="10.5" rx="1"/></g>',
     'cameos': '<rect x="5" y="4" width="14" height="20" rx="1.5"/><circle cx="20" cy="19" r="5"/><path d="M24 23l4 4"/>',
 }
@@ -364,7 +364,7 @@ def picto(nom):
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{PICTO_ACC[nom]}</svg>')
 
 
-# Drapeaux du choix de langue (demande de Jérémie, 09/12/2026) : dessinés ici, les émojis drapeaux ne s'affichent pas sous Windows.
+# Drapeaux du choix de langue (demande du 09/12/2026) : dessinés ici, les émojis drapeaux ne s'affichent pas sous Windows.
 # L'anglais prend le Royaume-Uni (pages en anglais britannique).
 DRAPEAU = {
     'fr': '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>',
@@ -519,7 +519,7 @@ for k in cards:
     by_set[k.si].append(k)
 
 
-# Photo du produit de chaque set (09/12/2026, demande de Jérémie) : la boîte dresseur d'élite (ETB), sinon le booster.
+# Photo du produit de chaque set (demande du 09/12/2026) : la boîte dresseur d'élite (ETB), sinon le booster.
 # Mêmes photos que les boîtes de la salle 3D (salle3d/boites/, outils/boites_salle.py, décision du 04/12/2026).
 # Pour une boîte, le fichier met la face avant à gauche (largeur = rapport × hauteur), puis le côté.
 def _boites():
@@ -553,7 +553,7 @@ def _boites():
             out[si] = etb.get(k_) or boo[k_]
     out = {si: ('/salle3d/boites/' + f + '.webp', r, kd) for si, (f, r, kd) in out.items()}
     # Sets que le nom anglais ne relie à aucune boîte (sous-sets, kits du dresseur, McDonald's, galeries…) :
-    # photo choisie à la main dans pages-boites/index.json (catalogue TCGplayer, 09/12/2026, demande de Jérémie)
+    # photo choisie à la main dans pages-boites/index.json (catalogue TCGplayer, demande du 09/12/2026)
     try:
         man = json.load(open(os.path.join(ROOT, 'pages-boites/index.json'), encoding='utf-8'))
     except Exception:
@@ -704,10 +704,10 @@ def crumbs_ld(items):
 GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', 'Guides'), 'de': ('ratgeber', 'Ratgeber'), 'es': ('guias', 'Guías')}
 
 
-# Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
+# Marque (règle du 29/11/2026) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
 # Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
 LANGUE_NOM = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano'}
-# Phrase de l'en-tête (12/12/2026, choisie par Jérémie) : un picto vert devant chaque action, « gratuitement » en vert
+# Phrase de l'en-tête (12/12/2026, choisie) : un picto vert devant chaque action, « gratuitement » en vert
 PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gratuitement.'),
           'en': ('Collect,', 'track your card values and', 'measure centring', 'for free.'),
           'de': ('Sammeln,', 'Preise verfolgen und', 'Zentrierung messen,', 'alles kostenlos.'),
@@ -715,7 +715,7 @@ PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gra
           'it': ('Colleziona,', 'segui la quotazione e', 'misura la centratura', 'gratis.')}
 
 
-# Fin de chaque description Google (16/12/2026, demande de Jérémie : « le lien doit montrer qu'on est une app gratuite pour collectionneurs »)
+# Fin de chaque description Google (demande du 16/12/2026 : « le lien doit montrer qu'on est une app gratuite pour collectionneurs »)
 APPLI = {
     'fr': "CallIt!, l'appli gratuite des collectionneurs : collection, prix et centrage.",
     'en': 'CallIt!, the free app for card collectors: collection, prices and centring.',
@@ -745,7 +745,7 @@ POKE_TX = {
 
 def phrase_entete(l):
     a, b, c, d = PHRASE[l]
-    # mêmes pictos que l'accueil du site (PICTO_ACC), demande de Jérémie 12/12
+    # mêmes pictos que l'accueil du site (PICTO_ACC), demande du 12/12
     ico = lambda k: f'<svg viewBox="0 0 32 32" aria-hidden="true">{PICTO_ACC[k]}</svg>'
     return (f'<span class="gratuit g3"><span class="v">{ico("collection")}{e(a)}</span> <span class="v">{ico("cote")}{e(b)}</span> '
             f'<span class="v">{ico("centrage")}{e(c)}</span> <b>{e(d)}</b></span>')
@@ -905,9 +905,9 @@ def app_link(k):
     return '/#/carte/' + k.key.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
 
 
-# Taux de drop sur les pages des sets (16/12/2026, Jérémie : « on peut déjà le faire avec les taux de drop connus ») :
+# Taux de drop sur les pages des sets (16/12/2026 : « on peut déjà le faire avec les taux de drop connus ») :
 # taux publiés par TCGplayer (data/taux_drop.json, les mêmes que l'écran Sorties de l'appli), source et nombre de boosters cités.
-# Pas de gain moyen (choix de Jérémie : « ça pousse pas trop à l'achat »).
+# Pas de gain moyen (choix : « ça pousse pas trop à l'achat »).
 try:
     TAUX = json.load(open(os.path.join(ROOT, 'data', 'taux_drop.json'), encoding='utf-8'))['sets']
 except Exception:
@@ -1319,7 +1319,7 @@ for l in LANGS:
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
 
 # ---------- Outil de centrage ----------
-# 29/12/2026, question de Jérémie : « si quelqu'un demande à ChatGPT, Claude ou Grok un outil de centrage gratuit, comment sortir en premier ? ».
+# question du 29/12/2026 : « si quelqu'un demande à ChatGPT, Claude ou Grok un outil de centrage gratuit, comment sortir en premier ? ».
 # L'outil était à /#/centrage, sans page à lui (ce qui suit un # n'est pas une adresse pour les moteurs). La photo choisie ici
 # s'ouvre directement dans l'outil (centrage-depot.js). En anglais : « centering », le mot que tapent les collectionneurs.
 # Seuils : les mêmes que l'appli (PSA_CTR, BGS_CTR, CGC et TAG_CTR dans app/centrage-notes.js, sources officielles notées à côté).
@@ -1333,7 +1333,7 @@ def pages_outil(textes, vers, milieu, guides, autre):
     alts = {l: f"/{l}/{textes[l]['nom']}.html" for l in LANGS}
     for l in LANGS:
         x = textes[l]
-        # Nom et numéro écrits à la main, comme sur Cardmarket (30/12/2026, Jérémie) : ouvre la recherche de l'appli
+        # Nom et numéro écrits à la main, comme sur Cardmarket (30/12/2026) : ouvre la recherche de l'appli
         rech = (f'<form class="rech" action="/"><input type="search" name="q" id="ctq" placeholder="{e(x["rech"][0])}" aria-label="{e(x["rech"][1])}" autocomplete="off" enterkeyhint="search">'
                 f'<button class="cta">{e(x["rech"][2])}</button></form>') if x.get('rech') else ''
         coins = '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>'
@@ -1365,11 +1365,11 @@ def seuils_centrage(x):
 
 
 pages_outil(CTO, 'centrage', seuils_centrage, ['gradation'], SCO)
-# 30/12/2026 (Jérémie : « faut faire pareil pour les collections et tout ») : scanner une carte pour connaître son prix
+# 30/12/2026 (« faut faire pareil pour les collections et tout ») : scanner une carte pour connaître son prix
 pages_outil(SCO, 'scanner', lambda x: f'<h2>{e(x["h_liste"])}</h2><ul>{"".join(f"<li>{e(y)}</li>" for y in x["liste"])}</ul>', ['valeur-carte', 'fausse-carte'], CTO)
 
 # ---------- Pages des cartes ----------
-# 10/12/2026 (demande de Jérémie : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
+# 10/12/2026 (demande : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
 # du jour, la moyenne des ventes sur 7 jours, une phrase propre à la carte (rang dans le set, carte la plus chère du
 # même Pokémon), les autres cartes du Pokémon avec leur cote, et les offres eBay (lien partenaire) puis Cardmarket.
 # Les pages sont servies depuis R2 (outils/r2_sync.py) et refaites chaque lundi avec la cote de ce jour-là.
@@ -1490,7 +1490,7 @@ def ref_carte(k, l):
     return f'<a href="{h}">{e(n)}</a>' if h else e(n)
 
 
-# ---------- Caractère des fiches (10/12/2026, demande de Jérémie : « la page manque de caractère ») ----------
+# ---------- Caractère des fiches (demande du 10/12/2026 : « la page manque de caractère ») ----------
 # Symbole de rareté (dessiné par nous, à côté du nom de la rareté), icône du type, photo du set, petite courbe de la cote.
 _OR, _NOIR, _ARG = '#c9a227', 'currentColor', '#9aa4ad'
 RAR_SYM = {'Common': ('●', _NOIR), 'Uncommon': ('◆', _NOIR), 'Double rare': ('★★', _NOIR), 'Ultra Rare': ('★★', _ARG),
@@ -1596,7 +1596,7 @@ SX = {'fr': dict(lien='Toutes les cartes du set', n='{n} cartes', v='valeur du s
       'it': dict(lien='Tutte le carte del set', n='{n} carte', v='valore del set {v}', ill='{ill} ha illustrato {n} carte Pokémon censite su CallIt!, di cui {m} in questo set.', ill1='È l\'unica carta di {ill} censita su CallIt!.')}
 
 
-# Phrase courte du haut des fiches cotées (11/12/2026, Jérémie : « phrase longue interminable ») : le rang dans le set et la plus chère du Pokémon
+# Phrase courte du haut des fiches cotées (11/12/2026 : « phrase longue interminable ») : le rang dans le set et la plus chère du Pokémon
 FC = {'fr': dict(r2='{rang} carte la plus chère du set {set}, derrière {top} ({ctop}).', r2top='La carte la plus chère du set {set}.',
                  r3='Le {esp} le plus cher est celui de {set} ({ctop}).', r3top='C\'est le {esp} le plus cher des {n} cotés.',
                  du='Ventes depuis :', tout='Tout', j7='7 j', m1='1 mois', m3='3 mois', a1='1 an'),
@@ -1762,7 +1762,7 @@ for si, ks in by_set.items():
             dl = ''.join(f'<dt>{e(a_)}</dt><dd>{b_}</dd>' for a_, b_ in rows)
             crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
             bc = '<nav class="bc">' + ' › '.join(f'<a href="{p_}">{e(n_)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n_)}</span>' for i, (n_, p_) in enumerate(crumbs)) + '</nav>'
-            # Bandeau nébuleuse (11/12/2026, maquette validée par Jérémie) : carte en relief, nom, set, rareté, type, cote dans un cadre sombre
+            # Bandeau nébuleuse (11/12/2026, maquette validée) : carte en relief, nom, set, rareté, type, cote dans un cadre sombre
             # avec la courbe et sa durée, bouton. La nébuleuse prend les couleurs de la carte (fiche-relief.js), sinon celle du type.
             th = teinte_type(k.type) if k.type is not None else 265
             body = (f'<section class="vit" style="--h1:{th}">{bc}\n<div class="in"><div class="pic">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n'
@@ -1780,7 +1780,7 @@ for si, ks in by_set.items():
             ld = [{'@context': 'https://schema.org', '@type': 'Product', 'name': f'{name} {k.numlabel} {sn}', **({'image': big} if big else {}), 'description': desc,
                    'brand': {'@type': 'Brand', 'name': 'Pokémon'}, 'url': SITE + card_path(k, l),
                    'offers': {'@type': 'AggregateOffer', 'priceCurrency': 'EUR', 'lowPrice': f'{k.cote / 100:.2f}'}}] if cote_ok else None
-            # 24/12/2026 (accord de Jérémie) : les fiches sans prix ou à moins de 1 € sortent de Google (noindex), elles restent sur le site et liées.
+            # 24/12/2026 : les fiches sans prix ou à moins de 1 € sortent de Google (noindex), elles restent sur le site et liées.
             # Les impressions sont tombées de 95 % début décembre : 100 000 pages très proches font juger le site « peu utile ».
             dans_google = cote_ok and k.cote >= 100   # même règle que le sitemap : fiches cotées à 1 € ou plus
             NB_NOINDEX[l] += not dans_google
@@ -1789,7 +1789,7 @@ for si, ks in by_set.items():
 
 print("fiches noindex (sans prix ou < 1 €) :", NB_NOINDEX, sum(NB_NOINDEX.values()))
 
-# ---------- Gem Pack et 151C chinois (25/12/2026, demande de Jérémie : « beaucoup de recherches sur les 151c, gem pack chase card ») ----------
+# ---------- Gem Pack et 151C chinois (demande du 25/12/2026 : « beaucoup de recherches sur les 151c, gem pack chase card ») ----------
 # Cartes : data/cards.json (sets CBB1C…CBB7C et 151C, ajoutés depuis CardCorpus, CC BY 4.0), images CardCorpus (data/images.json « cc »).
 # Cote de chaque carte : même règle CallIt! (releve_prix.cotes_de) sur data/prix_plus.json (cartes hors base), via le lien Cardmarket « cm ».
 # Prix du booster et de la boîte : offre la moins chère du guide Cardmarket du jour (prix_plus, champ low).

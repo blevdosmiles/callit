@@ -103,7 +103,7 @@ function i18nApply(root) {
   const els = root.querySelectorAll ? [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')] : [];
   for (const el of els) for (const a of I18N_ATTRS) { const v0 = el.getAttribute && el.getAttribute(a); if (v0) { const v = tr(v0); if (v !== v0) el.setAttribute(a, v); } }
 }
-/* Marque (29/11/2026, règle de Jérémie) : dans « CallIt! », le « It! » est toujours en vert CallIt!, partout où le nom
+/* Marque (règle du 29/11/2026) : dans « CallIt! », le « It! » est toujours en vert CallIt!, partout où le nom
    s'affiche en texte. Plutôt que de retoucher chaque phrase (et de casser les traductions, qui cherchent la phrase entière),
    on habille le texte affiché, après la traduction : « Call » + <span class="it">It!</span>.
    Pas touché : champs de saisie, listes déroulantes, dessins (svg, canvas, images partagées) et textes posés sur un fond vert
@@ -131,7 +131,7 @@ function brandApply(root) {
     const p = n.parentElement;
     if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable]') || brandGreenBg(p)) continue;
     const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
-    // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
+    // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026)
     const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();
     // « Call » et « It! » dans une même enveloppe : dans un bouton (flex + gap), les deux moitiés restent collées
     let marque = null;

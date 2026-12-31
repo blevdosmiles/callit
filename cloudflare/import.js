@@ -1,5 +1,4 @@
-// Importer sa collection depuis une autre appli (13/12/2026, Jérémie : « faut qu'on puisse récupérer facilement les clients
-// des autres applis ») : lecture d'une page de collection PUBLIQUE de PriceCharting, collée par son propriétaire dans CallIt!.
+// Importer sa collection depuis une autre appli (13/12/2026) : lecture d'une page de collection PUBLIQUE de PriceCharting, collée par son propriétaire dans CallIt!.
 //
 // Ce qui est lu : pour chaque ligne, le nom, le numéro, le set, l'état et la quantité. Leurs PRIX ne sont jamais lus ni
 // renvoyés : leurs conditions (pricecharting.com/page/terms-of-service, « Price Data Acceptable Use », vérifiées le 13/12/2026)

@@ -2,7 +2,7 @@
 -- À coller dans Supabase → SQL Editor → Run, APRÈS lives.sql (colonne vend). On peut le relancer sans danger.
 --
 -- Un membre qui choisit « En boutique » donne le nom, la ville et le site (facultatif) de sa boutique.
--- Rien n'est montré aux autres tant que Jérémie ne l'a pas vérifiée dans #/salles/moderation :
+-- Rien n'est montré aux autres tant que l'équipe ne l'a pas vérifiée dans #/salles/moderation :
 -- alors le profil montre « ✓ Boutique », le nom, la ville et le site, et la boutique sort dans En voyage autour de sa ville.
 -- Changer le nom, la ville ou le site (ou ne plus être « En boutique ») retire la vérification (garde-fous-2.sql pour le site).
 
@@ -24,7 +24,7 @@ create policy "ma boutique" on public.sl_boutiques for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id and exists (select 1 from public.sl_profils p where p.user_id = (select auth.uid()) and p.vend = 'boutique'));
 
--- ── Boutiques vérifiées par Jérémie (avec le centre de leur ville, pour En voyage) : lisibles par tous ──
+-- ── Boutiques vérifiées par l'équipe (avec le centre de leur ville, pour En voyage) : lisibles par tous ──
 create table if not exists public.sl_boutiques_verifiees (
   user_id uuid primary key references public.sl_boutiques on delete cascade,
   nom text not null,

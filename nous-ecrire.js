@@ -1,4 +1,4 @@
-/* CallIt! · « Nous écrire » (30/12/2026, demande de Jérémie : « un chat disponible si quelqu'un veut nous écrire »).
+/* CallIt! · « Nous écrire » (demande du 30/12/2026 : « un chat disponible si quelqu'un veut nous écrire »).
    La bulle en bas à droite, « Nous écrire » dans le menu et #/signaler ouvrent une conversation, avec ou sans compte. La réponse
    arrive dans la même fenêtre : un point rouge sur la bulle, et une notification dans l'appli pour qui a un compte.
    Côté équipe : #/messages (comptes de stats_admins). Serveur : outils/supabase/nous-ecrire.sql ; tant qu'il n'est pas lancé,

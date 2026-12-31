@@ -1,4 +1,4 @@
-/* CallIt! · Sorties et « ce qu'on tire en moyenne » (30/11/2026, demande de Jérémie)
+/* CallIt! · Sorties et « ce qu'on tire en moyenne » (demande du 30/11/2026)
    1. Écran #/sorties : calendrier des sorties du JCC Pokémon (data/sorties.json, rempli à la main depuis les annonces
       officielles, avec la source de chaque date). Deux zones : Europe et États-Unis (même jour partout, The Pokémon Company
       International) et Japon.
@@ -137,7 +137,7 @@
     }
     return out.sort((a, b) => b.k.part - a.k.part);
   }
-  /* Type de produit pour le classement (6/12/2026, demande de Jérémie : « par UPC, ETB, bundle… ») : lu dans le nom,
+  /* Type de produit pour le classement (demande du 6/12/2026 : « par UPC, ETB, bundle… ») : lu dans le nom,
      comme le nombre de boosters. Displays = boîtes de 36 ou 18 boosters et caisses de 24 boosters sous blister. */
   const TYPES = [
     ['display', 'Displays', 'Displays'], ['etb', 'ETB', 'ETB'], ['bundle', 'Bundles', 'Boosters'],
@@ -164,7 +164,7 @@
   // Vignette photo : pour une boîte (mode « b »), l'image a la face puis le côté : on ne montre que la face (largeur = hauteur × ra)
   function vignette(x) {
     const P = photos(); let v = P && P[x.id];
-    // Display de 18 boosters ou caisse de 24 sans photo : celle du display de 36 du même set (même visuel), choix de Jérémie du 6/12
+    // Display de 18 boosters ou caisse de 24 sans photo : celle du display de 36 du même set (même visuel), choix du 6/12
     if (!v && P && typeDe(x) === 'display') { const nm = x.name.replace(/\s*\(\d+ Boosters?\)$/i, '').replace(/24 Sleeved Booster Case$/i, 'Booster Box'); const y = SEALED.items.find(z => z.name === nm && !z.asia); v = y && P[y.id]; }
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
     const ra = boiteRatio(v), W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = surSite('salle3d/boites/' + v[0] + '.webp');
@@ -175,7 +175,7 @@
     const t = k.e.top[0], ph = court ? vignette(x) : '';
     return `<a class="line" href="#/scelle/${x.id}" title="${esc(typeof sealNom === 'function' ? sealNom(x) : x.name)}"><span class="thumb seal${ph ? ' ev-photo' : ''}">${ph || sealPic(x, 26)}</span><span class="mid"><b>${esc(court ? nomCourt(x) : typeof sealNom === 'function' ? sealNom(x) : x.name)}</b><span>${court ? F(k.b.n > 1 ? '{0} boosters' : '{0} booster', nb(k.b.n)) + ' · ' + F('{0} de cartes rares', eur(k.total)) : F('{0} de cartes rares pour {1}', eur(k.total), eur(k.prix))}</span>${t ? `<span>${F('Carte phare : {0}, {1}', esc(cardName(t.c)), eur(t.p))}</span>` : ''}</span><span class="px"><b class="num ${k.part >= 1 ? 'gain' : ''}">${Math.round(k.part * 100)} %</b><span>${court ? F('de {0}', eur(k.prix)) : tr('de son prix')}</span></span></a>`;
   }
-  /* Liens pour acheter le produit (6/12/2026, demande de Jérémie) : eBay d'abord, puis Amazon, signalés « lien partenaire ».
+  /* Liens pour acheter le produit (demande du 6/12/2026) : eBay d'abord, puis Amazon, signalés « lien partenaire ».
      eBay : la recherche de la fiche du produit, dans la langue des cartes choisie ; Amazon : du pays du lecteur (revenus.js). */
   function achat(x) {
     const e = typeof ebayLink === 'function' ? ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(x.name + ' ' + (EBAY_WORD[S.nameLang] || ''))}`) : null;

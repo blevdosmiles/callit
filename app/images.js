@@ -73,7 +73,7 @@ function imgNue(c, plus = ' alt=""') {
 // Sets japonais dont CardCorpus n'a que les images chinoises (30 ans, vérifié à l'œil le 26/12/2026) : le Dracaufeu chinois était marqué japonais
 const CC_LANGUE = { M6a: 'zh-cn' };
 function fbLabel(fb, short, long) {
-  const l = short.toLowerCase(), dr = langFlag(l); // une langue : son drapeau (Jérémie, 26/12/2026)
+  const l = short.toLowerCase(), dr = langFlag(l); // une langue : son drapeau (26/12/2026)
   fb.classList.toggle('fl', !!dr);
   if (dr) fb.innerHTML = dr; else fb.textContent = short;
   if (long) { const t = typeof tr === 'function' ? tr(long) : long; fb.title = t; fb.setAttribute('aria-label', t); } else { fb.removeAttribute('title'); fb.removeAttribute('aria-label'); }
@@ -88,7 +88,7 @@ function markFallback(img) {
     box.classList.add('fb'); box.classList.toggle('fb-langue', !!(o && c && o.set.reg !== c.set.reg));
     // Une pastille courte sur l'image (« EN », « autre set ») ; la phrase entière au survol et pour les lecteurs d'écran
     // Collection Classique (réimpression à tampon anniversaire) : l'image prêtée est celle de la carte d'origine, sans le tampon.
-    // « autre set » laissait croire à une mauvaise version (Raikou 30ᵉ, Jérémie le 14/12/2026)
+    // « autre set » laissait croire à une mauvaise version (Raikou 30ᵉ, 14/12/2026)
     if (fb && c && c.set && TAMPON_SETS.has(c.set.id) && o && o.set.reg === c.set.reg) fbLabel(fb, 'sans tampon', 'image de la carte d’origine, sans le tampon anniversaire');
     else if (fb) fbLabel(fb, o && o.set.reg !== c.set.reg ? l.toUpperCase() : 'autre set', o && o.set.reg !== c.set.reg ? 'image de la version ' + (LANG_OF[l] || l) : 'image d’un autre set');
     return;

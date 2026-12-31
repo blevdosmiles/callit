@@ -114,7 +114,7 @@ async function sendMagicLink(email, connecter) {
   if (error) { const n = error.status || 0; return /after \d+ sec/i.test(error.message || '') ? 'attends' : !n ? 'hors' : n === 429 || n >= 500 ? 'plein' : 'rate'; }
   save('codeAttente', { e: email, t: Date.now() }); acctInconnu = ''; if (/^#\/stats/.test(location.hash)) save('retourConnexion', '#/stats'); return '';
 }
-/* Code reçu par e-mail (31/12/2026, Jérémie : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
+/* Code reçu par e-mail (31/12/2026 : « se connecter sans quitter l'écran et valider son compte également sans ») : on le tape là où on
    l'a demandé, dans Réglages ou dans la feuille posée sur la page (feuilleCompte, social.js). Le bouton de l'e-mail marche toujours.
    L'adresse est gardée une heure, comme le code : la page peut être rechargée pendant qu'on lit ses e-mails. */
 const codePour = () => { const a = me ? null : load('codeAttente', null); return a && Date.now() - a.t < 36e5 ? a.e : ''; };
@@ -146,7 +146,7 @@ async function compteValider(f) {
   const n = r.error.status || 0; b.disabled = false; if (f.isConnected) f.code.select();
   codeDit(F(n === 429 ? 'Trop d’essais. Attends quelques minutes.' : n >= 400 && n < 500 ? 'Ce code ne marche pas. Vérifie-le, ou demande un nouveau code.' : 'Pas de connexion. Réessaie.'));
 }
-/* Demander un compte sans quitter la page (31/12/2026, Jérémie : « c'est génial je valide ») : une feuille par-dessus, puis la suite repart d'elle-même.
+/* Demander un compte sans quitter la page (31/12/2026 : « c'est génial je valide ») : une feuille par-dessus, puis la suite repart d'elle-même.
    o : pour = la raison en une ligne, apres = la suite, retour = la page rouverte par le bouton de l'e-mail, cm = « connecter » si c'est ce bouton.
    La feuille est dans social.js ; pas encore chargée : Réglages, comme avant */
 function demandeCompte(o) {
@@ -164,7 +164,7 @@ document.addEventListener('click', e => {
   if (!me && el.matches('a[href^="#/reglages"]') && !location.hash.startsWith('#/reglages')) { e.preventDefault(); e.stopPropagation(); demandeCompte({ cm, pour: tr(el.dataset.pour || ''), retour: el.dataset.retour }); return; }
   acctMode = cm; acctVoir = true; acctInconnu = '';
 }, true);
-// Case « M'inscrire aussi au test de l'appli » sous l'adresse du compte (01/12/2026, Jérémie) : pas dans l'appli téléphone
+// Case « M'inscrire aussi au test de l'appli » sous l'adresse du compte (01/12/2026) : pas dans l'appli téléphone
 // (déjà installée), ni si cette adresse est déjà inscrite pour ce téléphone
 function testerCase() {
   if (window.CallItNatif || testerDoneFor(testerOsAppareil())) return '';
@@ -179,7 +179,7 @@ function accountPanel() {
     <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn small" data-act="syncnow">Synchroniser</button><button class="btn small" data-act="logout">Se déconnecter</button></div>
     <div class="small"><a href="#/confidentialite">Données personnelles</a> · <a href="#" data-act="delacct">Supprimer mon compte</a></div>
     ${statsAdmin ? `<a class="btn small" href="#/stats" style="align-self:flex-start">${icon('chart', 14)} Statistiques de CallIt!</a><a class="btn small" href="#/messages" style="align-self:flex-start">Messages reçus</a><a class="btn small" href="#/salles/moderation" style="align-self:flex-start">Signalements</a>` : ''}</div></div>`;
-  // Deux choix visibles (30/11/2026, demandé par Jérémie) : « Créer mon compte » et « Me connecter », sous la même adresse.
+  // Deux choix visibles (30/11/2026, demandé) : « Créer mon compte » et « Me connecter », sous la même adresse.
   // Le bouton vert est celui qu'on est venu chercher (« Me connecter » touché ailleurs dans l'appli = vert ici).
   const cx = acctMode === 'connecter';
   const bC = `<button class="btn${cx ? '' : ' primary'}" style="height:44px" value="creer">Créer mon compte</button>`, bX = `<button class="btn${cx ? ' primary' : ''}" style="height:44px" value="connecter">Me connecter</button>`;
@@ -195,7 +195,7 @@ function accountPanel() {
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
 
 }
-// Ce que le compte gratuit débloque (05/12/2026, Jérémie : « un truc aguicheur sur tout ce que ça permet de faire ») :
+// Ce que le compte gratuit débloque (05/12/2026 : « un truc aguicheur sur tout ce que ça permet de faire ») :
 // dans Réglages › Compte et dans la fenêtre « Rejoins les Graders » du Social. Seulement des choses vraies aujourd'hui.
 function compteAtouts() {
   const l = [['#0a7a44', 'coll', 'Ta collection sur tous tes appareils'], ['#3a6ea5', 'search', 'L’Analyse complète : coins, bords, surface'],

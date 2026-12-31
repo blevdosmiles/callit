@@ -229,7 +229,7 @@ egal('un autre pays demandé : rien de plus', (await demander('p=FR&m=fr&q=GemPa
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
 // 4) Ce qui est écrit : « à partir de » dans la langue de l'utilisateur, puis l'anglais (le japonais pour un produit asiatique), le même prix sous la photo,
-//    dans les langues et dans les annonces ; une ligne par langue dans la Boutique 3D (demandé par Jérémie le 24/12/2026)
+//    dans les langues et dans les annonces ; une ligne par langue dans la Boutique 3D (demandé le 24/12/2026)
 const SCELLES = JSON.parse(lireFichier('data/sealed.json')), NOMS = { fr: 'Français', en: 'Anglais', it: 'Italien', es: 'Espagnol', de: 'Allemand', pt: 'Portugais', ja: 'Japonais', ko: 'Coréen', 'zh-tw': 'Chinois traditionnel', 'zh-cn': 'Chinois simplifié' };
 const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => ({ id, name, added, low, trend, asia: !!jp })), parId = new Map(articles.map(x => [x.id, x]));
 const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };

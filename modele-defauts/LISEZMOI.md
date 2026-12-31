@@ -38,7 +38,7 @@ python modele-defauts/entrainer.py --donnees /tmp/exemples --sortie /tmp/modele
 
 - **Jamais d'image de quelqu'un dans le dépôt** (il est public) ni jointe à un lancement GitHub.
 - Une ligne n'est envoyée que si la case d'accord est cochée ; la version du texte d'accord est gardée.
-- Un exemple sert à **mesurer** le modèle seulement s'il est vérifié par Jérémie ou confirmé par 2 appareils ou plus.
+- Un exemple sert à **mesurer** le modèle seulement s'il est vérifié par l'équipe ou confirmé par 2 appareils ou plus.
 - Le rapport donne les chiffres bruts, avec le nombre d'exemples. Images dessinées ou trop peu d'exemples sûrs :
   le rapport dit « test seulement » et `trieur-defauts.js` refuse de s'en servir pour trier.
 - Seuil de tri : au plus 2 % des vrais défauts de la validation peuvent être pris pour une marque sans gravité.

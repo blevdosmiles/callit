@@ -163,7 +163,7 @@
     }
     return best && best.Q;
   }
-  /* Tranche d'une carte couchée (15/12/2026, Lugia 30 ans de Jérémie dans un boîtier, carte couchée et coupée par la photo) :
+  /* Tranche d'une carte couchée (15/12/2026, Lugia 30 ans dans un boîtier, carte couchée et coupée par la photo) :
      l'illustration d'une carte, couchée, a le même format qu'une carte debout, et ses deux grands côtés sont ceux de la carte.
      Si deux côtés opposés du rectangle continuent nettement au-delà de ses coins, ce n'est qu'une tranche d'un rectangle plus
      grand : la carte entière est le long de ces deux bords, au format carte, calée sur le bout où le bord s'arrête. Si l'autre
@@ -273,7 +273,7 @@
       return c.area > pick.area * 1.08 && c.area < pick.area * 1.5 && c.score >= best.score * 0.75 && da < 3 * Math.PI / 180 && Math.hypot(a[0] - b[0], a[1] - b[1]) < Math.sqrt(pick.area) * 0.06
         && (c.area < pick.area * 1.25 || bandeUnie(img, pick.P, c.P, E)); }); // au-delà, seulement si l'entre-deux est une bordure imprimée (sinon c'est une toploader)
     if (encl.length) pick = encl.sort((a, b) => b.score - a.score || b.area - a.area)[0];
-    // Carte dans une toploader (13/12/2026, photos de Jérémie : Lugia, Dracaufeu, dos en toploader dans la main) : la toploader
+    // Carte dans une toploader (13/12/2026, vraies photos : Lugia, Dracaufeu, dos en toploader dans la main) : la toploader
     // (76 × 101 mm) et la carte (63 × 88) sont deux rectangles au format carte, emboîtés, qui suivent aussi bien leurs bords ; le plus
     // grand gagnait. La carte est le rectangle de même angle, tout entier dedans, 1,3 à 1,7 fois plus petit (le cadre imprimé d'une
     // carte nue, lui, n'est que 1,2 fois plus petit) et centré en largeur (le plastique la serre des deux côtés).
@@ -474,7 +474,7 @@
     FR.c = [P.reduce((t, p) => t + p[0], 0) / 4, P.reduce((t, p) => t + p[1], 0) / 4];
     FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2;
     let wt = len(P[0], P[1]), wb = len(P[3], P[2]), hl = len(P[0], P[3]), hr = len(P[1], P[2]);
-    // Carte couchée sur la photo (06/12/2026, Méga-Dracaufeu de Jérémie) : le cadre tourne d'un quart de tour pour la prendre debout
+    // Carte couchée sur la photo (06/12/2026, Méga-Dracaufeu) : le cadre tourne d'un quart de tour pour la prendre debout
     if (wt + wb > (hl + hr) * 1.15) { P.unshift(P.pop()); FR.a = (Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) + Math.atan2(P[2][1] - P[3][1], P[2][0] - P[3][0])) / 2; wt = len(P[0], P[1]); wb = len(P[3], P[2]); hl = len(P[0], P[3]); hr = len(P[1], P[2]); }
     const cl = v => Math.max(-0.4, Math.min(0.4, v));
     FR.t = cl((wb - wt) / (wb + wt)); FR.s = cl((hl - hr) / (hl + hr));
@@ -585,7 +585,7 @@
     const c = completerFormat(RD.img, fin(), lus); if (c) frameFromQuad(c);
     return true;
   }
-  /* Cadre trop court pour une carte (16/12/2026, Dracaufeu Collection Classique 30 ans de Jérémie : la bande dorée du bas,
+  /* Cadre trop court pour une carte (16/12/2026, Dracaufeu Collection Classique 30 ans : la bande dorée du bas,
      holographique comme le reste de la bordure, n'était pas prise ; cadre arrêté sur le bas du texte, 0,746 au lieu de 0,716).
      Une carte fait toujours 63 × 88 mm : s'il manque plus de 2,5 % sur un sens, on cherche, en haut puis en bas (ou à gauche
      et à droite), un bord net à la place qui donne le bon format, et les deux côtés doivent continuer jusque-là. */
@@ -846,7 +846,7 @@
     const f = findCard(RD.img); if (!f) return false;
     const v = !formatYgo(f.q) && versCarte(f.q); if (v) pose(v); else { pose(f.q); if (!surCarte || estCarte(f.q)) refineSnap(f.q); } return liser();
   }
-  /* 26/12/2026 (Alakazam e-Card de Jérémie : « les contours présélectionnés n'ont aucun sens ») : le bon contour était remplacé
+  /* 26/12/2026 (Alakazam e-Card : « les contours présélectionnés n'ont aucun sens ») : le bon contour était remplacé
      par le cadre intérieur, pris pour une carte dans une toploader (la bordure des e-Card est très large). À travers le plastique
      d'une toploader on voit le fond ; une bordure imprimée est vive et d'une autre couleur que le fond de la photo : le grand
      rectangle est alors déjà la carte. Mesuré sur 299 images : la règle ne servait que 9 fois, toujours à tort. */
@@ -871,7 +871,7 @@
   }
   function estCarte(q) { const S = pix(RD.img), ar = coinsArrondis(S, q.map(([x, y]) => [x * S.w, y * S.h])); return ar.filter(x => x === 1).length >= 2 && !ar.includes(0); }
   /* ---------- Une forme de carte possible (13/12/2026) ----------
-     Jérémie : « tu suggères des formes de cartes qui n'ont aucun sens ». Une carte photographiée de biais reste l'image d'un
+     « tu suggères des formes de cartes qui n'ont aucun sens ». Une carte photographiée de biais reste l'image d'un
      rectangle de 63 × 88 mm vu par un appareil photo. Des 4 coins, on retrouve le vrai format du rectangle (méthode de Zhang et He,
      centre optique au milieu de la photo) : hauteur / largeur doit valoir 88 / 63 à 12 % près, la forme être convexe et ses angles
      rester entre 50° et 130°. Sinon le cadre vient d'un mélange de bords (carte, pochette, doigt) et on ne le propose pas. */
@@ -895,7 +895,7 @@
     return Math.abs(r / RATIO - 1) < 0.12;
   }
   /* ---------- Yu-Gi-Oh! : la carte nue et son liseré (29/12/2026) ----------
-     Jérémie, sur une photo cadrée serré : « le trait à droite, il est sur l'intérieur ». Mesuré sur 31 photos de vendeurs : le
+     Sur une photo cadrée serré : « le trait à droite, il est sur l'intérieur ». Mesuré sur 31 photos de vendeurs : le
      contour finissait à l'intérieur de la carte une fois sur deux, pour deux raisons.
      1. Les coins d'une carte Yu-Gi-Oh! sont arrondis sur 1 mm à peine (3 mm pour une carte Pokémon) : au test des coins, elle
         passe pour un fond aux coins carrés, et les règles des cartes sous étui cherchaient une carte « dedans ». Elles en
@@ -1060,7 +1060,7 @@
   /* Le cadre au format carte reste fixe à l'écran ; c'est la photo qui bouge, grandit et tourne dessous
      (comme le recadrage d'une photo de profil). FR décrit où tombe le cadre sur la photo d'origine. */
   const LZ = 4; // grossissement des loupes
-  /* Écran du 25/12/2026 (Jérémie : « aérer », « sobre, style Apple ») : une loupe par coin, sans rien dessus ; le coin en cours (RD.sel)
+  /* Écran du 25/12/2026 (« aérer », « sobre, style Apple ») : une loupe par coin, sans rien dessus ; le coin en cours (RD.sel)
      garde sa loupe éclairée et un peu plus grande, les trois autres s'effacent. Une seule croix de flèches, cadenas au centre, le règle. */
   const CHEV = r => `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" style="transform:rotate(${r}deg)"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   // Cadenas : un coin bien placé ne bouge plus par accident (demande du 05/12/2026)
@@ -1261,7 +1261,7 @@
     if (!RD.open || e.pointerType !== 'touch' || !vise(e.target)) return;
     if (RW && RW.id !== e.pointerId && !CD) { const w = RW; RW = null; downReel(w.ev); downReel(e); return; } // 2e doigt : on agrandit / tourne
     if (CD || PTS.size) { downReel(e); return; }
-    // Doigt posé sur le rond d'un coin ou la poignée d'un bord (13/12/2026, Jérémie : « je peux pas recaler avec les doigts si je
+    // Doigt posé sur le rond d'un coin ou la poignée d'un bord (13/12/2026 : « je peux pas recaler avec les doigts si je
     // veux aller plus vite ») : on tire tout de suite, sans attendre l'appui long qui sert à ne pas gêner le défilement
     if (e.target.closest('#rdview') && coinPres(e)) { downReel(e); return; }
     RW = { id: e.pointerId, t0: e.timeStamp, x: e.clientX, y: e.clientY, ev: { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY, target: e.target, preventDefault() {} } };
@@ -1479,7 +1479,7 @@
       if (window.CallItAttente && CallItAttente.ouvert() && !(CallItAttente.davance && CallItAttente.davance())) CallItAttente.fermer(); // pas l'écran ouvert d'avance par « Lancer l'analyse » (17/12/2026)
       if (typeof CTR !== 'undefined' && CTR.rec) CTR.rec.debut = false; // la photo est chargée : c'est le calage qui tient l'écran
       const h = view();
-      // De « C'est bien elle ? » au calage (16/12/2026, Jérémie : « Caler la carte apparaît d'un coup ») : la photo de la question
+      // De « C'est bien elle ? » au calage (16/12/2026 : « Caler la carte apparaît d'un coup ») : la photo de la question
       // vole jusqu'à sa place dans le cadre noir, le reste de l'écran arrive en même temps, puis le cadre vert se pose.
       const ph0 = h.indexOf('id="rdview"') >= 0 ? document.querySelector('.ctr-qui-grand .ctr-qui-ph') : null;
       const r0 = ph0 && ph0.getBoundingClientRect(), src0 = ph0 && ph0.src;
@@ -1601,10 +1601,10 @@
           const W = img.naturalWidth, H = img.naturalHeight; RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); if (!q0) BRUTS.set(file, brut(trouve, det, RD.q, W, H));
           // Ce que l'appli voit sur la photo (reflet, lumière, flou) et repérage des bords montré à l'ouverture du calage (13/12/2026)
           const AN = window.CallItRedresseAnim; RD.soucis = AN && AN.soucis ? AN.soucis(img, RD.q, !!det.ok) : []; RD.soucisDe = src; RD.reperage = { ok: !!det.ok };
-          // Carte coupée par le bord de la photo (15/12/2026, Lugia couché de Jérémie) : le cadre la prend entière, au-delà de la photo, et on le dit
+          // Carte coupée par le bord de la photo (15/12/2026, Lugia couché) : le cadre la prend entière, au-delà de la photo, et on le dit
           const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
           if (coupee) RD.soucis = [{ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' }, ...RD.soucis.filter(o => o.c !== 'Carte pas repérée')];
-          // Coins pas trouvés (08/12/2026, Jérémie : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
+          // Coins pas trouvés (08/12/2026 : « caler la carte et faire le centrage à la suite, sans sortir ») : la photo
           // est calée au mieux tout de suite, et « Caler la carte » s'ouvrira juste avant les traits de cette face
           apply(true, () => done({ ok: !!det.ok && trouve && !coupee, carre: coinsCarres(), aCaler: !det.ok || !trouve || coupee }));
         } catch (e) { ko(); }
@@ -1657,7 +1657,7 @@
      - le contour trouvé sur les bords, s'il entoure ce cadre de près, est gardé (seule l'orientation vient de l'image) ;
      - sinon, pour un scan rogné, le bord de la carte est le premier bord net au-delà du cadre (versDehors) ;
      - sans bord net, le cadre de l'image est posé tel quel et la carte reste « pas repérée » : à caler à la main.
-     29/12/2026 (Noctali VMAX sur fond noir, Jérémie : « comment il peut pas reprendre les contours selon l'original ? ») : un
+     29/12/2026 (Noctali VMAX sur fond noir : « comment il peut pas reprendre les contours selon l'original ? ») : un
      contour qui semblait sûr n'était jamais comparé à l'image. o.verifie : il l'est aussi, et seule une carte retrouvée pour de
      bon (trouver, sans les rattrapages) peut le remplacer ; au moindre doute, il reste tel quel. */
   // Le contour E (trouvé par les bords) et le cadre R (venu de l'image) désignent-ils la même carte ? Coins en px de la photo.
@@ -1707,7 +1707,7 @@
     if (change()) return false;
     if (verifie && (!r || !formeCarte(r.q, W, H))) return false;
     if (!r && !(o && o.bleu) && RD.auto && !RD.main && window.CallItContourRef.affiner) {
-      // 21/12/2026 (Mewtwo-ex de Jérémie, petite photo floue) : image de la carte pas retrouvée dans la photo. On part du contour
+      // 21/12/2026 (Mewtwo-ex, petite photo floue) : image de la carte pas retrouvée dans la photo. On part du contour
       // des bords et on l'ajuste sur l'image de la carte ; gardé seulement si la ressemblance monte nettement et qu'il bouge peu.
       let a = null, rg = true; try { rg = window.CallItContourRef.rognee(ref); if (!rg) a = window.CallItContourRef.affiner(img, ref, frameCorners().map(([x, y]) => [x / W, y / H])); } catch (e) { a = null; }
       if (a && a.s >= 0.55 && a.s >= a.s0 + 0.05) r = { q: a.q, n: 0, s: a.s, rognee: false, affine: true };
@@ -1760,10 +1760,10 @@
         const F0 = frameCorners(), b = bordBleu(F0), Wp = img.naturalWidth, Hp = img.naturalHeight;
         let bleuOk = false;
         if (b && formeCarte(b.map(([x, y]) => [x / Wp, y / Hp]), Wp, Hp) && b.every((p, i) => Math.hypot(p[0] - F0[i][0], p[1] - F0[i][1]) < FR.h * 0.045)) { frameFromQuad(b.map(([x, y]) => [x / Wp, y / Hp])); bleuOk = !b.deduit; }
-        // 20/12/2026 (dos du Feunard V de Jérémie, sans sleeve, « callage horrible ») : les bords nets de la photo avaient trouvé
+        // 20/12/2026 (dos d'un Feunard V, sans sleeve, « callage horrible ») : les bords nets de la photo avaient trouvé
         // la carte au pixel près, et l'image du dos posait le cadre 1 à 2 % à côté, sur le fond. L'image du dos sert à trouver la
         // carte DANS une sleeve ou un toploader : son cadre doit tenir dans le contour des bords. S'il en sort, on garde les bords.
-        // 21/12/2026 (Lugia 30 ans de Jérémie en sleeve sur fond clair : « le bord bleu est mal reconnu ») : cette règle rendait
+        // 21/12/2026 (Lugia 30 ans en sleeve sur fond clair : « le bord bleu est mal reconnu ») : cette règle rendait
         // la main aux bords de la photo, qui avaient pris la sleeve sur deux côtés. Quand la fin du bleu a été trouvée pour de bon
         // sur les 4 côtés (bleuOk), c'est elle le bord de la carte, même si elle dépasse un peu du contour des bords.
         if (E && !bleuOk && !dansQuad(frameCorners(), E, FR.h * 0.004)) { Object.assign(FR, JSON.parse(av)); UNDO.c.pop(); garde = true; }
@@ -1782,13 +1782,13 @@
     if (RD.open) { render(); saveSoon(); return garde ? 'garde' : r.souple ? 'approx' : true; }
     await new Promise(fin => apply(true, fin)); return garde ? 'garde' : r.souple ? 'approx' : true;
   }
-  /* Dos des cartes d'Europe et des États-Unis (18/12/2026, Jérémie : « même dans une sleeve, tu es incapable de t'arrêter aux
+  /* Dos des cartes d'Europe et des États-Unis (18/12/2026 : « même dans une sleeve, tu es incapable de t'arrêter aux
      contours bleus »). Le dos est toujours le même : son image (img/dos-pokemon.webp, carte entière aux coins arrondis) sert de
      référence comme le dessin d'un recto reconnu. Le bord bleu foncé du dos est le bord de la carte : le cadre s'y pose même
      quand les bords de la photo ont pris la sleeve ou la toploader. Toujours essayé sur la face du verso (Pokémon) : la recherche
      elle-même vérifie que la photo remise à plat ressemble au dos (sinon rien ne bouge). Le dos japonais (bord jaune) n'a pas encore
      d'image de référence. */
-  /* Bord bleu du dos (18/12/2026, photo de Jérémie en sleeve : le cadre donné par l'image du dos tombait 1,5 % trop haut).
+  /* Bord bleu du dos (18/12/2026, vraie photo en sleeve : le cadre donné par l'image du dos tombait 1,5 % trop haut).
      Le cadre de l'image est juste à 2-3 % près ; chaque côté est ensuite posé là où le bleu du bord s'arrête : le long de
      50 traits perpendiculaires au côté, la couleur du bord bleu est relevée juste à l'intérieur, puis on avance vers
      l'extérieur jusqu'au premier changement franc de couleur (sleeve sombre, sleeve bleue plus claire, fond) ; une droite passe
@@ -1841,7 +1841,7 @@
     if (C.some(c => !c)) return null;
     const out = C.map(([x, y]) => [x / k, y / k]); out.deduit = manque > 0; return out;
   }
-  /* Recto dans une sleeve (21/12/2026, Lugia 30 ans de Jérémie sur fond clair : « les photos ne sont plus remises droites ») :
+  /* Recto dans une sleeve (21/12/2026, Lugia 30 ans sur fond clair : « les photos ne sont plus remises droites ») :
      les bords de la photo avaient 3 coins sur la carte et le 4e sur la sleeve, et l'image de la carte, à 2 % près, donnait un
      cadre de travers. Quand 3 coins des bords (E) tombent d'accord avec l'image (R) et qu'un seul s'en écarte, le côté fautif
      est repris : depuis l'intérieur de la carte, le premier changement franc de couleur vers l'extérieur (comme bordBleu), le
