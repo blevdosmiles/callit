@@ -362,6 +362,7 @@
     const la2 = new Set(apres.tetes.map(t => t.h + Math.round(t.r.top)));
     for (const t of avant.tetes) if (!la2.has(t.h + Math.round(t.r.top))) fantome(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 200, easing: 'ease-in' });
   }
+  function ranger(fn) { const avant = calme() ? null : cases(); fn(); if (avant) range(avant); }
   // L'écran est redessiné pendant que la pastille glisse (jeu déjà en mémoire) : elle continue sur la nouvelle rangée
   function reprise() {
     const p = enCours; if (!p || p.row.isConnected) return;
@@ -643,7 +644,7 @@
     fn(); const r = document.querySelector(sel); if (!r) return;
     tiens(r, haut, y0, t0); bouge(av, false);
   }
-  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix, roule, net, envies, bouge };
+  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix, ranger, roule, net, envies, bouge };
   document.addEventListener('click', e => {
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
