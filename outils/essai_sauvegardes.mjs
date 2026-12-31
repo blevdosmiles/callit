@@ -89,7 +89,7 @@ await va('PUT', S + 'plein-x', D, corps()); await va('PUT', S + 'plein-y', D, co
 t('plus de centrage : la plus ancienne analyse laisse sa place', l.length === 50 && !la('centr-4') && !la('analy-1') && la('centr-1'), l.map(x => x.sid));
 // Gardés avant que la ligne le dise (matin du 31/12/2026) : lu une fois dans la sauvegarde, puis noté
 const E = 'eeeeeeee-5555'; await va('PUT', S + 'vieux-1', E, cen()); await va('PUT', S + 'vieux-2', E, corps()); await va('PUT', S + 'vieux-3', E, cen({ rec: { type: 'ecard', verso: { img: IMG, L }, ia: {} } }));
-const ke = [...M.keys()].find(k => k.includes(E) && !k.startsWith('sauvegardes/')), sansDire = () => M.set(ke, { v: JSON.stringify(JSON.parse(M.get(ke).v).map(({ seul, cen, def, ...x }) => x)), etag: 'v' + ++n });
+const ke = [...M.keys()].find(k => k.includes(E) && !k.startsWith('sauvegardes/')), sansDire = () => M.set(ke, { v: JSON.stringify(JSON.parse(M.get(ke).v).map(({ seul, cen, def, mesure, langue, ...x }) => x)), etag: 'v' + ++n });
 sansDire(); l = await liste(E);
 t('centrage gardé avant : reconnu, avec ses chiffres', l.map(x => x.sid + x.seul + x.cen).join() === 'vieux-3truenull,vieux-2falsenull,vieux-1true50,50' && JSON.parse(M.get(ke).v).every(x => typeof x.seul === 'boolean'), l);
 const lus = []; const get0 = env.R2.get; env.R2.get = k => { lus.push(k); return get0(k); }; await liste(E); env.R2.get = get0;
@@ -105,10 +105,26 @@ t('défauts : retirés et ajoutés par la personne', await nd('defau-5', deuxFac
 t('défauts : analyse sans défaut, puis centrage', await nd('defau-6', deuxFaces([], [])) === 0 && await nd('defau-7', cen({ def: 4 })) === null);
 const kh = [...M.keys()].find(k => k.includes(H) && !k.startsWith('sauvegardes/')); M.set(kh, { v: JSON.stringify(JSON.parse(M.get(kh).v).map(({ def, ...x }) => x)), etag: 'v' + ++n }); l = await liste(H);
 t('gardée avant que la ligne le dise : comptée une fois, le reste ne bouge pas', l.map(x => x.sid.slice(-1) + ':' + x.def).join() === '7:null,6:0,5:3,4:1,3:3,2:2,1:0' && l[0].cen.join() === '52,48' && JSON.parse(M.get(kh).v).every(x => x.def !== undefined), l.map(x => x.sid + ' ' + x.def));
+// Le centrage dit aussi pour une analyse : il relie un centrage aux défauts trouvés sur le même exemplaire (31/12/2026)
+const J = 'jjjjjjjj-8888', mes = async (sid, c) => { await va('PUT', S + sid, J, c); return ((await liste(J)).find(x => x.sid === sid).mesure || []).join(); };
+const uneF = { img: IMG, L }, deuxF = { recto: uneF, verso: uneF, lang: 'fr', ia: { recto: { j: {} } } };
+t('mesure : celle de l’appli, sinon celle des traits', await mes('mesu-1', corps({ mesure: [57, 44, null, null] })) === '57,44,,' && await mes('mesu-2', corps()) === '50,50,,' && await mes('mesu-3', corps({ mesure: ['<b>', 44, 1, 200] })) === '50,50,,');
+t('mesure de chaque face, et bordures inégales par dessin', await mes('mesu-4', cen({ rec: deuxF })) === '50,50,50,50' && await mes('mesu-5', corps({ rec: { type: 'ecard', recto: uneF, ia: { recto: { j: {} } } } })) === ',,,' && await mes('mesu-6', corps({ mesure: [null, null, 51, 47] })) === ',,51,47');
+t('langue de la carte : dite, jamais autre chose', (await liste(J)).map(x => x.langue).join() === ',,fr,,,' && (await va('PUT', S + 'mesu-6', J, corps({ rec: { ...deuxF, lang: '<b>' } }))).s === 200 && (await liste(J))[0].langue === '');
+const kj = [...M.keys()].find(k => k.includes(J) && !k.startsWith('sauvegardes/')); M.set(kj, { v: JSON.stringify(JSON.parse(M.get(kj).v).map(({ mesure, langue, def, ...x }) => ({ ...x, def: x.sid === 'mesu-1' ? 7 : def }))), etag: 'v' + ++n }); l = await liste(J);
+t('gardée avant que la ligne dise sa mesure : lue une fois, le nombre de défauts ne bouge pas', l.map(x => x.sid.slice(-1) + ':' + x.mesure + x.langue).join(' ') === '6:50,50,50,50 5:,,, 4:50,50,50,50fr 3:50,50,, 2:50,50,, 1:50,50,,' && l[5].def === 7 && JSON.parse(M.get(kj).v).every(x => x.mesure !== undefined), l.map(x => ({ ...x, mini: '' })));
+// Usure vue par le centrage lui-même (usure.js) : dite dans la liste, comme les défauts d'une analyse (31/12/2026)
+const K = 'kkkkkkkk-9999', us = async () => (await liste(K)).map(x => x.sid.slice(-1) + ':' + x.usure).join(' ');
+await va('PUT', S + 'usure-1', K, cen({ usure: 'v' })); await va('PUT', S + 'usure-2', K, cen({ usure: '' })); await va('PUT', S + 'usure-3', K, cen()); await va('PUT', S + 'usure-4', K, cen({ usure: '<b>' })); await va('PUT', S + 'usure-5', K, corps({ usure: 'rv' }));
+t('usure d’un centrage : vue, rien vu, pas regardée ; jamais pour une analyse', await us() === '5:null 4:null 3:null 2: 1:v', await us());
+const note = (u, v) => va('PUT', '/api/compte/usure', u, { vues: v });
+t('centrages gardés avant : la réponse de l’appli est notée, et rien d’autre', (await note(K, { 'usure-3': 'rv', 'usure-4': '', 'usure-5': 'v', 'usure-1': 'x', 'inconnu-1': 'v' })).s === 200 && await us() === '5:null 4: 3:rv 2: 1:v' && (await liste(K))[2].cen.join() === '52,48', await us());
+t('usure : compte obligatoire, chacun sa liste, demande illisible refusée', (await note(null, { 'usure-2': 'v' })).s === 401 && (await note(A, { 'usure-2': 'v' })).s === 200 && await us() === '5:null 4: 3:rv 2: 1:v' && (await note(K, null)).s === 400 && (await note(K, { 'usure-2': 'v'.repeat(6000) })).s === 400, await us());
+const lu = (await lien({ cseul: true, pub: false, usure: 'r', jeton: jeton(K) })).j.code; l = await liste(K); t('lien d’un centrage : l’usure suit', l[0].code === lu && l[0].usure === 'r', l[0]);
 const dl = (n, x = 10) => ({ k: 'coins', f: 'recto', x, y: 10, t: 6, n }), ld = (await lien({ marge: true, defs: [dl(1), dl(2, 90), { ...dl(1, 90), f: 'verso' }], jeton: jeton(H) })).j.code; l = await liste(H);
-t('défauts d’un lien : chaque numéro une fois', l[0].code === ld && l[0].def === 2 && !l[0].seul, l[0]);
+t('défauts d’un lien : chaque numéro une fois', l[0].code === ld && l[0].def === 2 && !l[0].seul && l[0].mesure.join() === '50,50,,' && l[0].langue === '', l[0]);
 const lv = (await lien({ seul: true, pub: true, marge: true, recto: { lr: 55, tb: 51, l: [0, 5, 95, 100, 0, 5, 95, 100] }, jeton: jeton(E) })).j.code; l = await liste(E);
-t('centrage mis au vote avant : dit comme tel', l[0].code === lv && l[0].seul === true && l[0].cen.join() === '55,51', l[0]);
-const lc = (await lien({ cseul: true, pub: false, jeton: jeton(D) })).j.code; l = await liste(D);
-t('lien d’un centrage : dit comme tel aussi', l[0].code === lc && l[0].seul === true && l[0].cen.join() === '50,50', l[0]);
+t('centrage mis au vote avant : dit comme tel', l[0].code === lv && l[0].seul === true && l[0].cen.join() === '55,51' && l[0].mesure.join() === '55,51,,', l[0]);
+const lc = (await lien({ cseul: true, pub: false, langue: 'it', verso: { lr: 47, tb: 53 }, jeton: jeton(D) })).j.code; l = await liste(D);
+t('lien d’un centrage : dit comme tel aussi, ses deux faces et sa langue', l[0].code === lc && l[0].seul === true && l[0].cen.join() === '50,50' && l[0].mesure.join() === '50,50,47,53' && l[0].langue === 'it', l[0]);
 process.exit(rates ? 1 : 0);

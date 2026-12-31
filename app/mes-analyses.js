@@ -10,7 +10,7 @@ function mesaCharger() {
   if (mesaBusy || (MESA && Date.now() - mesaT < 60e3)) return Promise.resolve(); mesaBusy = true; const v = mesaV;
   return jetonCompte().then(j => j ? fetch(SHARE_API + '/api/compte/analyses', { headers: { authorization: 'Bearer ' + j }, cache: 'no-store' }) : null)
     .then(r => r && r.ok ? r.json() : Promise.reject(r ? r.status : 0))
-    .then(o => { if (v !== mesaV) return; MESA = o; mesaT = Date.now(); mesaErr = false; }).catch(() => { mesaErr = true; })
+    .then(o => { if (v !== mesaV) return; MESA = o; mesaT = Date.now(); mesaErr = false; mesaNombre(); }).catch(() => { mesaErr = true; })
     .finally(() => { mesaBusy = false; if (location.hash.startsWith('#/analyses')) render(); else { const e = document.querySelector('.so-mc-l[href="#/analyses"] .small'); if (e) e.textContent = mesaNombre(); } });
 }
 /* Rangement (31/12/2026 : « dans le profil comment tout ça est rangé ») : une seule liste, puisqu'un centrage devient une analyse
@@ -22,7 +22,8 @@ const MESA_PIC = Object.fromEntries(Object.entries({
   a: '<path d="M19 9V4.5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h3.5"/><circle cx="15.5" cy="15" r="3.8"/><path d="M18.3 17.8l3.2 3.2"/>',
   c: '<rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="9" y="7" width="6" height="10" rx=".6"/>',
   d: '<path d="M12 3.5L2.5 20h19z"/><path d="M12 10v4M12 17v.1"/>' }).map(([k, d]) => [k, `<svg class="mesa-p ${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`]));
-const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, psa: x.psa, def: x.def, seul: x.seul != null ? !!x.seul : !!x.mes, cen: x.cen || (x.mes ? [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb] : null) }));
+const mesaCotes = (r, v) => [r, v].flatMap(f => f ? [f.lr, f.tb] : [null, null]); // le centrage de la carte en main, avant puis arrière
+const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', []).filter(lienVivant).map(x => ({ code: x.code, url: x.url, nom: x.nom, carte: x.carte, cree: x.exp - 7 * 864e5, exp: x.exp, pub: x.pub !== false, avis: null, psa: x.psa, def: x.def, langue: x.langue, seul: x.seul != null ? !!x.seul : !!x.mes, usure: x.usure, ...(x.mes ? { cen: [(x.mes.recto || x.mes.verso).lr, (x.mes.recto || x.mes.verso).tb], mesure: mesaCotes(x.mes.recto, x.mes.verso) } : { cen: x.cen || null, mesure: x.mesure }) })); // mes : ses traits, mis à jour avec le lien
 function mesaNombre() {
   const L = mesaListe(); if (L) save('mesaNb', [L.filter(x => !x.seul).length, L.filter(x => x.seul).length]); // relu sans attendre à la prochaine ouverture du profil
   const [a, c] = load('mesaNb', null) || [0, 0], n = avisNouveaux();
@@ -85,18 +86,53 @@ function avisAlerte() {
     save('avisAlerteJour', j); toast(n > 1 ? F('{0} nouveaux avis sur tes analyses · Menu ☰, Mes analyses', n) : F('Un nouvel avis sur tes analyses · Menu ☰, Mes analyses'));
   });
 }
+/* Les défauts connus d'une ligne : ceux de sa propre analyse ou, pour un centrage (demande du 31/12/2026 : « sur le centrage faut mettre
+   aussi si y a des défauts repérés »), ceux de la dernière analyse de la même carte gardée à part ; sinon l'usure que le centrage a vue
+   lui-même (usure.js). La même carte en main : même fiche, même langue, et même centrage à 3 points près sur chaque face mesurée des deux
+   côtés ; un autre exemplaire est coupé autrement. */
+function mesaMeme(x, y) {
+  if (!x.carte || x.carte !== y.carte || (x.langue && y.langue && x.langue !== y.langue)) return false;
+  const a = x.mesure || [], b = y.mesure || [], n = [0, 1, 2, 3].filter(i => a[i] != null && b[i] != null); return n.length > 0 && n.every(i => Math.abs(a[i] - b[i]) <= 3);
+}
+const mesaDefauts = (x, tous) => { const y = x.seul ? tous.find(y => !y.seul && y.def != null && mesaMeme(x, y)) : x; return y && y.def > 0 ? y : null; };
+const mesaSigne = d => MESA_PIC.d + (d.def > 1 ? F('{0} défauts', d.def) : F('1 défaut'));
+const mesaVers = x => x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
+const mesaDate = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
+// Les deux pages d'un centrage (app/centrage.js, viewResultat de centrage-verifier.js) : les défauts que l'analyse de cette même carte a déjà
+// trouvés, à la place du bloc de l'usure possible. La liste est demandée avant, pendant le réglage des traits (mesaPrete) : rien ne change sous les yeux.
+function mesaDeja() {
+  if (!CTR.key || ctrIaFaces().length) return ''; // ces photos viennent d'être analysées : la page a déjà leur verdict
+  const x = { seul: true, carte: CTR.key, langue: CTR.lang, mesure: mesaCotes(agFace('recto'), agFace('verso')) }, k = [x.carte, x.langue, ...x.mesure].join(), l = mesaListe();
+  if (l) CTR.deja = { k, y: mesaDefauts(x, l) };
+  const y = CTR.deja && CTR.deja.k === k ? CTR.deja.y : null; if (!y) return ''; const [t, at] = mesaVers(y);
+  return `<div class="panel stack vc-grader vc-usure vc-deja"><b class="mesa-df">${mesaSigne(y)}</b><div class="vc-l"><${t} class="btn primary" ${at}>${F('Voir l’analyse')}</${t}><span class="small">${[y.psa > 0 && F('PSA {0} au mieux', y.psa), mesaDate(y.cree)].filter(Boolean).join(' · ')}</span></div></div>`;
+}
+const mesaPrete = () => { if (me && !MESA && !mesaErr && (load('mesaNb', null) || [0])[0]) mesaCharger(); }; // pendant que l'on règle les traits, pour qui a déjà des analyses
+/* Centrages gardés avant que la ligne dise l'usure (31/12/2026) : leurs photos sont regardées une fois, sur l'appareil, et la réponse
+   notée. Une à la fois, avec une pause : la liste répond toujours au doigt */
+let mesaUs = false;
+async function mesaUsure() {
+  const l = me && MESA && !mesaUs && window.CallItUsure ? MESA.analyses.filter(x => x.seul && x.sid && x.usure == null && (x.carte ? gameOf(x.carte) : GAME) === 'pkm' && (!x.carte || BYKEY.has(x.carte))).slice(0, 6) : []; if (!l.length) return;
+  mesaUs = true; const vues = {};
+  try {
+    const h = { authorization: 'Bearer ' + await jetonCompte() };
+    for (const x of l) { await new Promise(r => setTimeout(r, 400)); const r = await fetch(`${SHARE_API}/api/compte/sauvegardes/${x.sid}`, { headers: h }), o = r.ok ? await r.json() : null; if (o && o.rec) vues[x.sid] = x.usure = CallItUsure.lettres(await CallItUsure.de(o.rec)); }
+    if (Object.keys(vues).length) await fetch(SHARE_API + '/api/compte/usure', { method: 'PUT', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ vues }) });
+  } catch (e) { /* à la prochaine ouverture */ } finally { mesaUs = false; }
+  if (Object.values(vues).some(Boolean) && location.hash.startsWith('#/analyses')) render();
+}
 function viewMesAnalyses() {
-  if (me) mesaCharger();
+  if (me) { mesaCharger(); mesaUsure(); }
   const tous = mesaListe(), nC = (tous || []).filter(x => x.seul).length, deux = nC && nC < tous.length, vue = deux ? mesaVue : '', L = tous && vue ? tous.filter(x => !!x.seul === (vue === 'c')) : tous;
   const vus = avisVus(), origs = new Set([...ctrOrigListe().values()].filter(l => l.orig !== false).map(l => l.code));
-  const date = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
   const row = x => { const nv = x.avis != null ? Math.max(0, x.avis - (vus[x.code] || 0)) : 0;
     const im = x.sid && /^data:image\/[a-z]+;base64,[\w+/=]+$/.test(x.mini || '') ? `url('${x.mini}')` : x.code ? `url('${SHARE_API}/a/${x.code}-recto.jpg'),url('${SHARE_API}/a/${x.code}.jpg')` : 'none';
-    const ouvre = x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
+    const ouvre = mesaVers(x), d = mesaDefauts(x, tous), la = d && d !== x ? [...mesaVers(d), ` title="${F('Voir l’analyse')}"`] : ['span', '', '']; // sur un centrage, toucher le signe ouvre l'analyse qui a vu ces défauts
+    const signe = d ? mesaSigne(d) : x.seul && x.usure ? MESA_PIC.d + F('Usure possible') : '', cen = x.seul && (x.cen || []).length === 2 ? `<span class="mesa-cen">${x.cen.map(v => `${v}/${100 - v}`).join(' · ')}</span>` : '';
     return `<div class="mesa-it"><${ouvre[0]} class="mesa-img" ${ouvre[1]} aria-label="${F('Ouvrir')}" style="background-image:${im}"></${ouvre[0]}>
     <div class="mesa-tx"><b>${esc(x.nom || F('Carte non choisie'))}</b>
     <div class="small mesa-q"><span class="mesa-ty ${x.seul ? 'c' : 'a'}">${MESA_PIC[x.seul ? 'c' : 'a']}${F(x.seul ? 'Centrage' : 'Analyse')}</span>${x.psa > 0 ? `<span>${F('PSA {0} au mieux', x.psa)}</span>` : ''}</div>
-    <div class="small">${[x.seul && (x.cen || []).length === 2 ? `<span class="mesa-cen">${x.cen.map(v => `${v}/${100 - v}`).join(' · ')}</span>` : '', !x.seul && x.def > 0 ? `<span class="mesa-df">${MESA_PIC.d}${x.def > 1 ? F('{0} défauts', x.def) : F('1 défaut')}</span>` : '', date(x.cree), !me && x.exp ? `<span class="mesa-cen">${F('jusqu’au {0}', date(x.exp))}</span>` : ''].filter(Boolean).join(' · ')}</div>
+    <div class="small">${signe && x.seul ? `<${la[0]} class="mesa-df mesa-vu" ${la[1]}${la[2]}>${signe}</${la[0]}><span class="mesa-vs"> · </span>` : ''}${[x.seul ? cen : signe && `<span class="mesa-df">${signe}</span>`, mesaDate(x.cree), !me && x.exp ? `<span class="mesa-cen">${F('jusqu’au {0}', mesaDate(x.exp))}</span>` : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
     ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>

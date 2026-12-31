@@ -66,7 +66,7 @@
   const vues = new Map(), non = new Set(); // une mesure par photo et par traits ; « Ce n'est pas de l'usure » pour ces mêmes photos
   const cle = (k, img, L) => k + '|' + img.length + '|' + img.slice(-80) + '|' + (L || []).map(v => Math.round(v * 10)).join();
   // Avant : bordure jaune unie seulement. De 2003 à 2010, elle passe au blanc à l'impression (blanc-imprimé), et sans la carte on ne sait pas
-  const permis = k => { if (typeof game !== 'undefined' && game !== 'pkm') return false; if (k === 'verso') return true; const c = CTR.key && BYKEY.get(CTR.key), d = c && c.set.date || ''; return !!d && CTR.type !== 'full' && (d < '2003-01' || d >= '2011-01'); };
+  const permis = (k, carte, type) => { if ((carte ? gameOf(carte) : GAME) !== 'pkm') return false; if (k === 'verso') return true; const c = carte && BYKEY.get(carte), d = c && c.set.date || ''; return !!d && type !== 'full' && (d < '2003-01' || d >= '2011-01'); };
   async function mesure(img, L, k) {
     const i = new Image(); i.src = img; await i.decode();
     const c = document.createElement('canvas'), w = i.naturalWidth / 100, h = i.naturalHeight / 100; c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
@@ -78,17 +78,21 @@
     return { face: k, note: r.note, vues: P.slice(0, 2).map(([, p]) => gros(...p)) };
   }
   // Les faces validées de la mesure en cours, telles qu'elles sont maintenant
-  function faces() { return ['recto', 'verso'].map(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; return { k, img: f.img, L: f.L }; }).filter(f => f.img && f.L && CTR.okd.has(f.img) && permis(f.k)); }
-  function lance() {
-    return faces().map(f => { const c = cle(f.k, f.img, f.L); if (!vues.has(c)) { if (vues.size > 40) vues.delete(vues.keys().next().value); const o = { c, r: undefined }; o.p = mesure(f.img, f.L.slice(), f.k).catch(() => null).then(r => o.r = r); vues.set(c, o); } return vues.get(c); });
+  function faces() { return ['recto', 'verso'].map(k => { const f = k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {}; return { k, img: f.img, L: f.L }; }).filter(f => f.img && f.L && CTR.okd.has(f.img) && permis(f.k, CTR.key, CTR.type)); }
+  function lance(l = faces()) {
+    return l.map(f => { const c = cle(f.k, f.img, f.L); if (!vues.has(c)) { if (vues.size > 40) vues.delete(vues.keys().next().value); const o = { c, r: undefined }; o.p = mesure(f.img, f.L.slice(), f.k).catch(() => null).then(r => o.r = r); vues.set(c, o); } return vues.get(c); });
   }
   const choix = l => l.filter(o => o.r && !non.has(o.c)).map(o => o.r);
   window.CallItUsure = {
     calcule,
     pret: () => { const l = lance(); return l.every(o => o.r !== undefined) ? choix(l) : null; }, // null : mesure en cours
     attend: () => { const l = lance(); return Promise.all(l.map(o => o.p)).then(() => choix(l)); },
+    // Une sauvegarde, sans l'ouvrir (« Mes analyses », 31/12/2026) ; pasUsure : les faces où la personne a répondu « Ce n'est pas de l'usure »
+    de: rec => Promise.all(lance(['recto', 'verso'].filter(k => rec[k] && permis(k, rec.key, rec.type) && !(rec.pasUsure || '').includes(k[0])).map(k => ({ k, img: rec[k].img, L: rec[k].L }))).map(o => o.p)).then(l => l.filter(Boolean)),
+    lettres: l => l.map(x => x.face[0]).join(''), // « r », « v », « rv », ou rien
+    refusees: () => faces().filter(f => non.has(cle(f.k, f.img, f.L))).map(f => f.k[0]).join(''),
     signe: () => faces().map(f => +non.has(cle(f.k, f.img, f.L))).join(''),
-    retirer: () => lance().forEach(o => non.add(o.c)),
+    retirer: (l = 'rv') => faces().forEach(f => { if (l.includes(f.k[0])) non.add(cle(f.k, f.img, f.L)); }),
     phrase: l => !l.length ? '' : l.length > 1 ? 'Usure possible à l’avant et à l’arrière' : l[0].face === 'recto' ? 'Usure possible à l’avant' : 'Usure possible à l’arrière',
   };
 })();
