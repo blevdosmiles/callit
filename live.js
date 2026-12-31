@@ -1598,19 +1598,23 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      morceau de bord aux 3 lectures et 25 à 31 mm de blanc continu, là où les mots donnaient « points nets » ou « usure »
      (PSA 7 ou 3). Chaque défaut de surface compté est donné avec sa position (Jérémie : « on peut lui dire d'identifier ce
      qu'il compte ») : c'est son repère sur la photo, et le Mew en toploader ne sort plus 3, 0 puis 2 rayures mais aucune aux
-     3 lectures. Le texte ci-dessous est celui qui a été mesuré : ne pas le retoucher sans remesurer en ligne. */
-  const ZONES_PROMPT = (side, nb) => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, ${nb > 2 ? 'la surface en ' + nb + ' blocs qui se recouvrent un peu' : 'les 2 moitiés'}. Tu ne donnes aucun avis : tu COMPTES et tu MESURES ce que tu vois vraiment sur les gros plans. Le décor imprimé, la texture ou le motif de l'holo (fines stries régulières), un reflet, le flou, une pochette ne comptent pas. Une zone cachée par un doigt, un reflet ou la pochette : -1.
+     3 lectures. Le texte ci-dessous est celui qui a été mesuré : ne pas le retoucher sans remesurer en ligne.
+     31/12/2026, une même carte pliée notée 4 ou 6 : photographiée de face, il ne reste du pli qu'un trait de 3 mm dans la bordure.
+     Ce trait était signalé 12 fois sur 12, mais appelé « pli » 8 fois et « rayure » 4 fois : le pli devait traverser le texte ou
+     le dessin, pas la bordure. Un trait qui part du bord de la carte est maintenant un pli, jamais une rayure : « pli » 12 fois sur
+     12, aucun sur la même photo au trait effacé (4 lectures) ni sur 4 cartes sans pli (6 lectures). */
+  const ZONES_PROMPT = (side, { nb, taille }) => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, ${nb > 2 ? 'la surface en ' + nb + ' blocs qui se recouvrent un peu' : 'les 2 moitiés'}. Tu ne donnes aucun avis : tu COMPTES et tu MESURES ce que tu vois vraiment sur les gros plans. Le décor imprimé, la texture ou le motif de l'holo (fines stries régulières), un reflet, le flou, une pochette ne comptent pas. Une zone cachée par un doigt, un reflet ou la pochette : -1.
 Coins : pour chaque coin, la longueur en mm de la zone blanche (carton à nu) à la pointe : 0 si la pointe est intacte, 0.3 pour un point minuscule, 1, 2, 3… Et la liste des coins dont la pointe est arrondie ou écrasée. Et la liste des coins vraiment abîmés : couche imprimée arrachée ou décollée, morceau manquant, coin plié ou écrasé à plat.
 Bords : pour chaque morceau, combien de points blancs distincts tu comptes sur la tranche et la bordure (0, 1, 2… ; 15 s'il y en a plus de 15), et la longueur en mm du plus long trait blanc continu (0 s'il n'y en a pas). Et la liste des morceaux où il manque de la matière : éclat, encoche, bord dentelé ou déchiré. Sur les images des bords, chaque morceau est coupé en 5 cases séparées par un blanc, numérotées de 1 à 5 (le numéro est écrit à côté de la case). Pour chaque morceau qui a un point ou un trait blanc, donne la liste de TOUTES les cases où un point ou un trait blanc se voit, dans l'ordre croissant. Dès que tu comptes au moins un point ou une longueur sur un morceau, sa liste doit contenir au moins une case ; liste vide [] si le morceau est net.
-Pour la surface, tu donnes la liste de ce que tu comptes, un élément par défaut, chacun avec sa position : x en % de la largeur et y en % de la hauteur de la PREMIÈRE image (la carte entière). Une liste vide si tu n'en vois aucun.
-Pli : une ligne régulière, droite ou à peine courbe, de largeur constante, plus claire ou plus sombre, qui traverse le texte ou le dessin sans suivre l'impression, ou un reflet qui se casse ; elle part souvent d'un bord ou d'un coin. Pour chacun, sa longueur en mm, la position de son milieu et sa place en 8 mots.
+Pour la surface, tu donnes la liste de ce que tu comptes, un élément par défaut, chacun avec sa place : "bloc", le numéro du bloc où tu le vois le mieux, et sa position en pixels dans l'image de CE bloc (${taille[0]} de large, ${taille[1]} de haut). Un défaut visible sur deux blocs compte une seule fois. Une liste vide si tu n'en vois aucun.
+Pli : une ligne régulière, droite ou à peine courbe, de largeur constante, plus claire ou plus sombre, qui traverse le texte, le dessin ou la bordure sans suivre l'impression, ou un reflet qui se casse. Un trait fin qui part du bord de la carte et y entre sur 2 mm ou plus est un pli, jamais une rayure. Pour chacun, sa longueur en mm, ses deux bouts (x1, y1 et x2, y2) et sa place en 8 mots.
 Poil ou fil : un trait très fin, ondulé ou courbe de façon irrégulière, posé sur la carte, souvent avec une petite ombre.
-Rayure : un trait fin qui coupe le motif sans en suivre les lignes.
+Rayure : un trait fin qui coupe le motif sans en suivre les lignes, sans toucher le bord de la carte. Pour chacune, ses deux bouts.
 Tache : une zone salie ou décolorée, avec sa taille en mm (un point de moins de 1 mm compte, avec sa taille).
 Gros dégâts : la liste de ceux que tu vois vraiment, un élément par dégât, avec sa position et sa taille en mm : "dechirure" (papier déchiré), "manque" (morceau de carte ou couche de papier en moins), "trou" (trou d'épingle, d'agrafe ou perforation), "ecriture" (stylo, crayon, feutre ou tampon ajouté), "bosse" (creux ou enfoncement dans le carton), "eau" (carte gondolée ou auréole d'eau). Liste vide si tu n'en vois aucun.
 Frottements : part de la surface qui a perdu son brillant ou porte des traces de frottement, en % (0 si aucune).
 Réponds uniquement avec cet objet JSON, sans texte autour :
-{"visible": true ou false, "coins_blanc_mm":{"hg":0,"hd":0,"bg":0,"bd":0},"coins_arrondis":[],"coins_abimes":[],"bords_points":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_continu_mm":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_eclats":[],"bords_case":{"gauche_haut":[],"gauche_bas":[],"droit_haut":[],"droit_bas":[],"haut":[],"bas":[]},"plis":[{"mm":0,"x":0,"y":0,"ou":""}],"poils":[{"x":0,"y":0}],"rayures":[{"x":0,"y":0}],"taches":[{"mm":0,"x":0,"y":0}],"degats":[{"quoi":"","mm":0,"x":0,"y":0}],"frottements_pct":0}`;
+{"visible": true ou false, "coins_blanc_mm":{"hg":0,"hd":0,"bg":0,"bd":0},"coins_arrondis":[],"coins_abimes":[],"bords_points":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_continu_mm":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_eclats":[],"bords_case":{"gauche_haut":[],"gauche_bas":[],"droit_haut":[],"droit_bas":[],"haut":[],"bas":[]},"plis":[{"mm":0,"bloc":0,"x1":0,"y1":0,"x2":0,"y2":0,"ou":""}],"poils":[{"bloc":0,"x":0,"y":0}],"rayures":[{"bloc":0,"x1":0,"y1":0,"x2":0,"y2":0}],"taches":[{"mm":0,"bloc":0,"x":0,"y":0}],"degats":[{"quoi":"","mm":0,"bloc":0,"x":0,"y":0}],"frottements_pct":0}`;
   /* Les comptes deviennent des codes par zone et des plafonds PSA, par une échelle fixe :
      - coin, blanc à la pointe : 0 mm = 10 ; jusqu'à 0,3 mm = 9 ; 1 mm = 8 ; 2 mm = 7 ; 3 mm = 6 ; plus = 5 ; pointe arrondie = 4 ;
      - bords, points blancs sur toute la face : 0 = 10 ; 1 = 9 ; 2 à 5 = 8 ; 6 à 15 = 7 ; plus = 6 ;
@@ -1640,7 +1644,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     z.caps = { bords: Math.min(T <= 0 ? 10 : T <= 1 ? 9 : T <= 5 ? 8 : T <= 15 ? 7 : 6, S < 2 ? 10 : S < 6 ? 6 : S < 15 ? 5 : S < 30 ? 4 : 3, E <= 0 ? 10 : E === 1 ? 5 : E <= 3 ? 4 : 3) };
     // Listes avec positions ; un simple nombre (ancienne forme de la réponse) est accepté, sans repère
     const liste = (v, garde) => Array.isArray(v) ? v.filter(p => p && typeof p === 'object' && garde(p)) : Array.from({ length: Math.max(0, Math.round(num(v))) }, () => ({}));
-    const ici = p => num(p.x) > 0 || num(p.y) > 0, plis = liste(c.plis, p => num(p.mm) > 0), poils = liste(c.poils, ici), rayures = liste(c.rayures, ici);
+    const ici = p => num(p.x) > 0 || num(p.y) > 0, vu = p => ici(p) || p.sansPlace === true, plis = liste(c.plis, p => num(p.mm) > 0), poils = liste(c.poils, vu), rayures = liste(c.rayures, vu);
     const taches = Array.isArray(c.taches) ? liste(c.taches, p => num(p.mm) > 0) : num(c.taches) > 0 && num(c.tache_mm) > 0 ? [{ mm: num(c.tache_mm) }] : [];
     const fr = num(c.frottements_pct), nt = taches.length, tm = Math.max(0, ...taches.map(t => num(t.mm))), tcode = mm => mm < 1.5 ? 'point' : mm <= 4 ? 'legere' : 'nette';
     z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : num(plis[0].mm) <= 20 ? 'leger' : 'net';
@@ -1649,7 +1653,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     z.usure = fr < 2 ? 'non' : fr < 10 ? 'traces' : fr < 25 ? 'legere' : 'nette';
     z.taches = nt <= 0 || tm <= 0 ? 'aucune' : tcode(tm);
     // Gros dégâts : chacun devient un code de la grille (PSA_PLAF.degats) ; 2 bosses ou plus = « bosses »
-    const DG = { dechirure: 1, manque: 1, trou: 1, ecriture: 1, bosse: 1, eau: 1 }, dg = (Array.isArray(c.degats) ? c.degats : []).filter(p => p && typeof p === 'object' && DG[S2(p.quoi)] && ici(p));
+    const DG = { dechirure: 1, manque: 1, trou: 1, ecriture: 1, bosse: 1, eau: 1 }, dg = (Array.isArray(c.degats) ? c.degats : []).filter(p => p && typeof p === 'object' && DG[S2(p.quoi)] && vu(p));
     const nb = dg.filter(p => S2(p.quoi) === 'bosse').length, dcode = p => { const q = S2(p.quoi); return q === 'dechirure' && num(p.mm) >= 10 ? 'dechirure_grande' : q === 'bosse' && nb >= 2 ? 'bosses' : q; };
     z.degats = dg.map(p => [dcode(p), Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     // Un repère par défaut de surface que l'IA a situé : [code du texte, x, y] en % de la carte découpée
@@ -1726,16 +1730,34 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
        1 100 px de large, 6 au-delà de 2 000, pour que l'image envoyée (1 568 px au plus) ne perde pas de détail. */
     const cols = W > 1100 ? 2 : 1, rows = W > 2000 ? 3 : 2, NC = ['gauche', 'droite'], NR = rows === 3 ? ['haut', 'milieu', 'bas'] : ['haut', 'bas'], surface = [];
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const sw = cols === 1 ? W : W * 0.55, sh = H * (rows === 3 ? 0.38 : 0.55), sx = c ? W - sw : 0, sy = r === 0 ? 0 : r === rows - 1 ? H - sh : (H - sh) / 2;
-      surface.push({ t: cols === 1 ? `Moitié ${r ? 'basse' : 'haute'} de la carte, agrandie :` : `Bloc ${NR[r]} ${NC[c]} de la carte, agrandi :`, c: fit(cut(card, sx, sy, sw, sh, Math.min(2, 1568 / Math.max(sw, sh))), 1568) });
+      const sw = cols === 1 ? W : W * 0.55, sh = H * (rows === 3 ? 0.38 : 0.55), sx = c ? W - sw : 0, sy = r === 0 ? 0 : r === rows - 1 ? H - sh : (H - sh) / 2, n = surface.length + 1;
+      surface.push({ t: cols === 1 ? `Bloc ${n}, moitié ${r ? 'basse' : 'haute'} de la carte, agrandie :` : `Bloc ${n}, ${NR[r]} ${NC[c]} de la carte, agrandi :`, place: [sx / W * 100, sy / H * 100, sw / W * 100, sh / H * 100], c: fit(cut(card, sx, sy, sw, sh, Math.min(2, 1568 / Math.max(sw, sh))), 1568) });
     }
     const u = c => c.toDataURL('image/jpeg', surface.length > 4 ? 0.88 : 0.92), bloc = (txt, c) => [{ type: 'text', text: txt }, jpegBlock(u(c))];
     return {
       url: u(fit(card, 1568)), box: [x / W0 * 100, y / H0 * 100, w / W0 * 100, h / H0 * 100],
       extra: [...bloc('Planche des 4 coins, agrandis :', coins), ...bloc('Planche des bords gauche et droit, agrandis, en 4 moitiés :', bv), ...bloc('Planche des bords du haut et du bas, agrandis :', bh),
         ...surface.flatMap(b => bloc(b.t, b.c))],
-      nb: surface.length,
+      nb: surface.length, taille: [surface[0].c.width, surface[0].c.height], blocs: surface.map(b => b.place), // tous les blocs ont la même taille
     };
+  }
+  /* Place d'un défaut de surface sur la carte (31/12/2026). Demandée en % de la carte entière, elle sortait en % du bloc agrandi où
+     l'IA voyait le défaut : un trait à 20 % du bord gauche écrit 6 % ou 54 %, donc un cercle à côté. L'IA donne maintenant le numéro
+     du bloc et des pixels dans ce bloc ; ici, x et y deviennent le milieu du défaut en % de la carte découpée. Un défaut dont le
+     bloc n'existe pas compte quand même (« sansPlace »), sans cercle. */
+  function zonesPlacer(z, p) {
+    if (!z || typeof z !== 'object') return z;
+    const num = v => isFinite(+v) ? +v : 0, part = (v, n) => Math.max(0, Math.min(1, v / n));
+    const place = d => {
+      if (!d || typeof d !== 'object') return d;
+      const b = p.blocs[Math.round(num(d.bloc)) - 1], B = ('x1' in d ? [[d.x1, d.y1], [d.x2, d.y2]] : [[d.x, d.y]]).map(q => q.map(num)).filter(q => q[0] > 0 || q[1] > 0);
+      if (!B.length) return Object.assign({}, d, { x: 0, y: 0 }); // le modèle de réponse rendu tel quel : rien n'a été vu
+      if (!b) return Object.assign({}, d, { x: 0, y: 0, sansPlace: true });
+      const C = B.map(([x, y]) => [b[0] + part(x, p.taille[0]) * b[2], b[1] + part(y, p.taille[1]) * b[3]]), fin = C[C.length - 1];
+      return Object.assign({}, d, { x: (C[0][0] + fin[0]) / 2, y: (C[0][1] + fin[1]) / 2 }, C[1] ? { bouts: C } : {});
+    };
+    const o = Object.assign({}, z); ['plis', 'poils', 'rayures', 'taches', 'degats'].forEach(k => { if (Array.isArray(z[k])) o[k] = z[k].map(place); });
+    return o;
   }
   // Plafond PSA d'un groupe de zones (coins ou bords) : la pire zone ; 3 zones touchées ou plus, pour un défaut encore léger
   // (8 ou 9), coûtent 1 point de plus (PSA 8 : « très léger effilochage sur un ou deux coins »)
@@ -1845,7 +1867,13 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (L.length < 2 || !N.length) return N[0] || (liste || []).find(c => c && !c.plisSeuls) || null;
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
     const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
-    const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
+    /* Le même défaut : le milieu de l'un est à moins de 10 % de l'autre, mesuré jusqu'au trait quand ses deux bouts sont connus
+       (31/12/2026 : pli de 25 mm éclairé de côté, dont il ne reste qu'un bout de 3 mm sur la photo de face). */
+    const vers = (p, q) => {
+      const [a, b] = Array.isArray(q.bouts) ? q.bouts : [[num(q.x), num(q.y)], [num(q.x), num(q.y)]], dx = b[0] - a[0], dy = (b[1] - a[1]) * 1.4, px = num(p.x) - a[0], py = (num(p.y) - a[1]) * 1.4;
+      const l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, (px * dx + py * dy) / l)) : 0; return Math.hypot(px - t * dx, py - t * dy);
+    };
+    const pres = (a, b) => Math.min(vers(a, b), vers(b, a)) < 10;
     const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
     return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
@@ -1931,7 +1959,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   }
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
   async function zonesLire(im, L, side, carte, lum, offP, surfP) {
-    const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
+    const lire = async img => { const p = zonesPlanches(img, L); return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
     const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
     const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
     if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
@@ -2125,7 +2153,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
      pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
      l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-23-blanc-imprime', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+  const LU_V = '2026-12-31-pli-du-bord', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
@@ -2325,7 +2353,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     // La carte est-elle mal détourée ou coupée ? Comparaison avec l'image officielle, sur l'appareil, sans lecture payante (annonce-etat.js)
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, placer: zonesPlacer, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
