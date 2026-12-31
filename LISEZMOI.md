@@ -22,28 +22,33 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 
 | Rôle | Fichiers |
 |---|---|
-| Le socle : données, prix, routes, fiche, réglages, comptes | `app.js` |
+| Départ de l'appli, et quel écran montrer | `app.js` |
+| Le socle : réglages gardés, jeux, cartes, prix, noms, raretés, images | `app/reglages.js`, `app/jeux.js`, `app/base.js`, `app/prix.js`, `app/noms.js`, `app/raretes.js`, `app/images.js` |
+| Outils de tous les écrans : morceaux d'écran, fenêtres, boutons, passage d'un écran à l'autre | `app/morceaux.js`, `app/fenetres.js`, `app/actions.js`, `app/transitions.js` |
+| Compte, réglages, pages de texte | `app/compte.js`, `app/ecran-reglages.js`, `app/pages-texte.js`, `app/statistiques.js`, `app/testeur.js`, `app/retours.js` |
 | Traductions | `i18n.js` |
 | Ouverture, mises à jour, mesures de visite | `demarrage.js`, `attente-max.js`, `logo-anime.js`, `maj.js`, `sw.js`, `stats.js` |
 | Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
-| Première visite | `depart.js`, `arrivee.js`, `gouts.js` |
-| Accueil | `accueil-portes.js`, `accueil-scan.js`, `scan-cadres.js`, `accueil-top5.js`, `alerte-prix.js` |
-| Recherche, sets, sorties | `cartes-set.js`, `courbes-sets.js`, `indices-courbes.js`, `tendances.js`, `scelles-tendance.js`, `compteur.js`, `sorties.js` |
-| Fiche d’une carte | `fiche-3d.js`, `fiche-reflets.js`, `loupe-carte.js`, `carte-suivante.js`, `scelle-suivant.js`, `ensembles.js`, `cherche.js` |
-| Reconnaître une carte ou une boîte | `empreinte.js`, `tampon.js`, `sigle-pv.js`, `dos.js`, `scelles-traits.js` |
+| Première visite | `app/bienvenue.js`, `depart.js`, `arrivee.js`, `gouts.js` |
+| Accueil | `app/accueil.js`, `app/vitrine.js`, `accueil-portes.js`, `accueil-scan.js`, `scan-cadres.js`, `accueil-top5.js`, `alerte-prix.js` |
+| Recherche, sets, sorties | `app/recherche.js`, `app/ecran-recherche.js`, `app/illustrateurs.js`, `app/indices.js`, `cartes-set.js`, `courbes-sets.js`, `indices-courbes.js`, `tendances.js`, `scelles-tendance.js`, `compteur.js`, `sorties.js` |
+| Fiche d’une carte | `app/fiche.js`, `app/courbes.js`, `app/offres.js`, `fiche-3d.js`, `fiche-reflets.js`, `loupe-carte.js`, `carte-suivante.js`, `scelle-suivant.js`, `ensembles.js`, `cherche.js` |
+| Reconnaître une carte ou une boîte | `app/scan-lecture.js`, `app/scan-trouver.js`, `app/scan-numero.js`, `app/scan-photo.js`, `app/authenticite.js`, `empreinte.js`, `tampon.js`, `sigle-pv.js`, `dos.js`, `scelles-traits.js` |
 | Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `aide-photo.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
-| Centrage | `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `reponse-express.js` |
-| Analyse de l’état | `attente-analyse.js`, `traits.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
-| Ma collection | `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
-| Mes envies, acheter, vendre | `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `vendre.js`, `revenus.js`, `voyage.js` |
+| Centrage | `app/centrage.js`, `app/centrage-notes.js`, `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `usure.js`, `reponse-express.js` |
+| Analyse de l’état | `app/analyse.js`, `app/analyses-gardees.js`, `app/mes-analyses.js`, `app/lien-analyse.js`, `app/partage-analyse.js`, `app/a-grader.js`, `attente-analyse.js`, `traits.js`, `zooms.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
+| Ma collection | `app/ma-collection.js`, `app/decks.js`, `app/scelles.js`, `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
+| Mes envies, acheter, vendre | `app/envies.js`, `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `mon-max.js`, `ventes-ebay.js`, `vendre.js`, `revenus.js`, `voyage.js` |
 | Lives | `live.js`, `lives.js`, `bulle.js` |
-| Social et jeux | `social.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` ; signalements, pour l’équipe : `signalements.js` |
+| Social et jeux | `social.js`, `signalements.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` ; signalements, pour l’équipe : `signalements.js` |
 | Page du lien court d’une analyse (`cloudflare/analyse.js`) | `lien-avis.js` |
-| Pages publiques (`outils/pages_seo.py`) | `pages.js`, `guides-vitrine.js`, `fiche-relief.js`, `amazon-pays.js`, `centrage-depot.js` |
+| Pages publiques (`outils/pages_seo.py`) | `pages.js`, `guides-vitrine.js`, `fiche-relief.js`, `amazon-pays.js`, `centrage-depot.js`, `invitation.js` |
 
 Règles pour que ça reste rangé :
-- `app.js` et `i18n.js` déclarent des noms que tous les autres lisent. Chaque autre fichier garde les siens pour lui et ne partage qu'un
+- `app/`, `app.js` et `i18n.js` déclarent des noms que tous les autres lisent : un nom n'y existe qu'une fois. Chaque autre fichier garde les siens pour lui et ne partage qu'un
   objet, `window.CallItXxx`. Chercher le nom partout avant d'en ajouter un : deux fichiers qui prennent le même s'effacent l'un l'autre.
+- Une nouvelle fonction va dans le fichier de `app/` qui traite son sujet. Un nouveau fichier de `app/` s'ajoute dans `index.html`, avant `app.js`.
+- À la mise en ligne, `outils/recoller.mjs` remet `app/` et `app.js` dans un seul fichier : le site n'a rien de plus à charger.
 - Avant de supprimer une fonction, chercher aussi son nom entre guillemets : `colExtra('nom')` appelle `CallItCollection.nom`,
   `revExtra('nom')` appelle `CallItRevenus.nom`. Un `window.CallItXxx` peut aussi servir seulement à dire « cet écran existe ».
 - `pages.js`, `pages.css` et les autres fichiers des pages publiques : leur empreinte est écrite dans chaque page. Les changer refait
@@ -70,9 +75,9 @@ L'appli s'ouvre depuis la copie gardée sur l'appareil, sans attendre le réseau
   gardée sert tout de suite, la dernière version est relue en arrière-plan (sans rien télécharger si rien n'a changé).
   Si les prix ou les taux ont changé, l'appli les applique sans recharger. Les autres données passent par le réseau d'abord.
 - Le texte de recherche des cartes (`hay`) est préparé après le premier affichage, par petits morceaux (`ensureHay()`
-  dans `app.js` le finit si une recherche arrive avant).
+  dans `app/recherche.js` le finit si une recherche arrive avant).
 - L'accueil affiché est gardé sur l'appareil (`callit.v1.apercu`) ; à l'ouverture suivante, `demarrage.js` le remet
-  aussitôt, puis `app.js` le remplace par le vrai dès que les cartes sont prêtes.
+  aussitôt, puis l'appli le remplace par le vrai dès que les cartes sont prêtes.
 - Un écran ouvert par un lien s'affiche en une fois : il attend les autres fichiers de l'appli (0,5 s au plus) et ses petits
   fichiers de données (`BESOINS` dans `app.js`, 0,7 s au plus), lus en même temps que les cartes. Sans cela il se montrait
   à moitié, puis tout descendait. L'accueil et la fiche d'une carte n'attendent pas.
@@ -100,7 +105,7 @@ gardées dans le dépôt). En local, le lancer une fois pour les voir.
 - `data/courbes/<jeu>.json` : les petites courbes de la recherche « Par collection » (`courbes-sets.js`). Sans lui, la
   liste s'affiche sans courbe.
 - `data/evol/<jeu>.json` : le « % sur 30 jours » de chaque carte et de chaque set, et les plus fortes hausses et baisses.
-  C'est la seule source de ce chiffre dans toute l'appli (`evolDe`, `evolSur` dans `app.js`) : la cote du jour contre
+  C'est la seule source de ce chiffre dans toute l'appli (`evolDe`, `evolSur` dans `app/base.js`) : la cote du jour contre
   notre premier relevé des 30 derniers jours, sans les pics, comme la courbe « 1 mois » de la fiche.
   `node outils/test_evolutions.js` vérifie que les deux disent la même chose pour toutes les cartes. Sans ce fichier,
   l'appli n'écrit aucun pourcentage. À la mise en ligne, le même contrôle passe avec `--ecarter` : ce qui ne suit pas sa
@@ -111,7 +116,7 @@ gardées dans le dépôt). En local, le lancer une fois pour les voir.
 
 ## Changer de jeu sans recharger
 Toucher un autre jeu garde l'écran affiché (petit cercle sur le jeu choisi) pendant que ses cartes arrivent, puis seule
-la page est refaite (`switchGame`, `fetchGame`, `setGame` dans `app.js`). Les deux derniers jeux ouverts restent en
+la page est refaite (`switchGame`, `fetchGame`, `setGame` dans `app/base.js`). Les deux derniers jeux ouverts restent en
 mémoire : y revenir est immédiat. Un fichier qui garde des données propres à un jeu les remet à zéro sur l'événement
 `callit:jeu` (voir `collection.js`, `live.js`, `redresse.js`, `bulle.js`, `sport.js`).
 
@@ -168,7 +173,7 @@ Sans vente récente, elle prend la tendance (sauf 0,02 €, que Cardmarket affic
 l'offre la moins chère. Chaque cote a une confiance (faible, moyenne, bonne) et une fourchette ; elle s'affiche arrondie.
 
 La règle est écrite deux fois, à l'identique : `cote_mesures()` dans `outils/releve_prix.py` (historique) et
-`coteDe()` dans `app.js`, entre les marques `<cote>` et `</cote>` (prix affichés). Après toute retouche :
+`coteDe()` dans `app/prix.js`, entre les marques `<cote>` et `</cote>` (prix affichés). Après toute retouche :
 
     python3 outils/test_cote.py                                   les deux donnent-ils les mêmes cotes ?
     python3 outils/test_cote.py --mesure AVANT.json.gz APRES.json.gz   erreur et fourchette, entre deux archives
@@ -267,7 +272,7 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Elles s
   seulement (identifiants partenaires par pays dans `SHOP_TAG`, « lien partenaire » affiché) ; plus d'Etsy depuis le 14/12/2026.
 - **Jauge d'assurance** (Ma collection, dès 1 500 € de collection ; en pause : `INS_ON` dans `revenus.js`) : plafond « objets de valeur » saisi → % couvert.
 - Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ; chaque lien partenaire est signalé.
-- Liens eBay de l'appli : `ebayLink()` dans `app.js` (lien partenaire si possible), étiquette `linkTag()`.
+- Liens eBay de l'appli : `ebayLink()` dans `app/reglages.js` (lien partenaire si possible), étiquette `linkTag()`.
 
 ## Salles : le côté social (bêta, 28/11/2026)
 

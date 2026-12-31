@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
 const L = 70, H = 86, MUR = { uni: 1, teinte: '#b9b4ab', expo: 1.9 };
 (async () => {
   const [, , image, sortie = path.join(__dirname, '../../vitrine/3d/vignettes')] = process.argv;
-  const src = fs.readFileSync(path.join(__dirname, '../../app.js'), 'utf8'), m = src.match(/const V3D_CADRES = (\{[\s\S]*?\n\});/);
+  const src = fs.readFileSync(path.join(__dirname, '../../app/vitrine.js'), 'utf8'), m = src.match(/const V3D_CADRES = (\{[\s\S]*?\n\});/);
   const cadres = new Function('return ' + m[1])(), carte = 'data:image/webp;base64,' + fs.readFileSync(image).toString('base64');
   const b = await chromium.launch(), p = await b.newPage();
   await p.route('**/vignettes-page', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><script src="/vitrine/3d/rendu.js"></script>' }));

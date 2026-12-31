@@ -1,5 +1,5 @@
 name: Vérifications
-# La règle de cote est écrite deux fois (outils/releve_prix.py et app.js) : on vérifie que les deux
+# La règle de cote est écrite deux fois (outils/releve_prix.py et app/prix.js) : on vérifie que les deux
 # donnent les mêmes résultats, sur les prix du jour et sur des cas limites.
 # La base de cartes doit rester corrigée (noms des illustrateurs, cartes mal renseignées) : on vérifie
 # que outils/corriger_base.py n'y trouve plus rien à changer.
@@ -20,6 +20,9 @@ on:
   pull_request:
     paths:
       - app.js
+      - app/**
+      - index.html
+      - outils/recoller.mjs
       - data/cards.json
       - outils/releve_prix.py
       - outils/test_cote.py
@@ -76,6 +79,20 @@ on:
 permissions:
   contents: read
 jobs:
+  morceaux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /app
+            /app.js
+            /index.html
+            outils/recoller.mjs
+          sparse-checkout-cone-mode: false
+      - name: Les fichiers de app/ se recollent en un seul app.js, comme à la mise en ligne
+        run: node outils/recoller.mjs
   cote:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -83,7 +100,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
-            app.js
+            app/prix.js
             outils
             data/prix.json
             data/prix_plus.json
@@ -122,7 +139,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
-            app.js
+            app/base.js
             outils
             data/cards.json
             data/prix.json
@@ -137,7 +154,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
-            app.js
+            app/base.js
+            app/courbes.js
             outils
             data/cards.json
             data/sealed.json
@@ -218,7 +236,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           sparse-checkout: |
-            /app.js
+            app/scelles.js
             ou-acheter.js
             cloudflare
             boutique3d

@@ -12,7 +12,7 @@ Cardmarket pour le téléchargement, price_guide_<n>.json) et lance ce script, q
 
 Prix enregistré : celui que l'appli affiche pour ces jeux, la « tendance » Cardmarket (celle de la version brillante pour
 une carte qui n'existe qu'en brillant), ou l'offre la moins chère quand il n'y a pas de tendance (mesures() dans
-outils/jeux_commun.py, price() dans app.js). En centimes. Quand cette règle change, REGLE aussi : la tâche GitHub refait
+outils/jeux_commun.py, price() dans app/prix.js). En centimes. Quand cette règle change, REGLE aussi : la tâche GitHub refait
 alors l'historique à partir des archives (--refaire).
 
 Historique : historique/<jeu>/NN.json, NN = numéro Cardmarket modulo 100, au même format que celui de Pokémon :
@@ -63,7 +63,7 @@ def ecrire(chemin, objet):
 
 
 def prix_ligne(ligne):
-    """Prix du jour d'une ligne du guide, en centimes, comme price() dans app.js : la tendance, sinon l'offre la moins chère."""
+    """Prix du jour d'une ligne du guide, en centimes, comme price() dans app/prix.js : la tendance, sinon l'offre la moins chère."""
     low, tendance, _, brillante = mesures(ligne)[:4]
     v = tendance or low or brillante
     return int(round(v * 100)) if v else None

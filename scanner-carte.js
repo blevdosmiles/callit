@@ -4,7 +4,7 @@
    carte » (#/analyse sans photo renvoie ici). Le résultat de l'analyse reste l'écran d'avant (présentation v25 verrouillée).
    - Chaque photo de face est calée toute seule (CallItRedresse.chargerAuto, redresse.js). Coins pas trouvés, ou « Recadrer » :
      l'écran du calage de #/analyse s'ouvre, puis on revient ici.
-   - Sans compte : « Scanner la carte » = la reconnaissance gratuite d'avant (runScan, app.js).
+   - Sans compte : « Scanner la carte » = la reconnaissance gratuite d'avant (runScan, app/scan-photo.js).
    - Avec un compte (recto seul aussi, depuis le 29/11/2026) : « Scanner et analyser » = l'Analyse complète (ctrIaRun), les détails partant avec leur
      face comme gros plans (CallItIA.bords, option gros). Une carte déjà analysée : l'Analyse poussée (CallItLumiere.analyser). */
 (function () {
@@ -22,7 +22,7 @@
   const tel = () => !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
   const souffle = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
   // Changer de face comme le bouton Recto / Verso de l'écran du centrage (redresse.js garde aussi le calage de chaque face)
-  function face(f) { if (typeof ctrFace === "function") ctrFace(f); } // ctrFace (app.js) pose un bouton caché si l’écran n’en a pas
+  function face(f) { if (typeof ctrFace === "function") ctrFace(f); } // ctrFace (app/analyse.js) pose un bouton caché si l’écran n’en a pas
 
   /* ---------- Nouvelle carte ---------- */
   function neuf(key) {
@@ -964,7 +964,7 @@
     if (route() !== 'scanner' || !SC.ajoutee || SC.ajoutee !== CTR.key || !(e.target.closest && e.target.closest('[data-act="ctrex"][data-k="lang"]'))) return;
     setTimeout(langueRangee, 0);
   }, true);
-  // Une carte trouvée par la recherche (#agres, app.js pose CTR.key) : elle vient de cet écran
+  // Une carte trouvée par la recherche (#agres, app/centrage.js pose CTR.key) : elle vient de cet écran
   document.addEventListener('click', e => { if (route() === 'scanner' && e.target.closest && e.target.closest('[data-act="agcard"]')) { SC.cle = true; SC.autre = false; SC.sans = false; setTimeout(retourCentrage, 0); } }, true);
   // Nouvelle photo prise ou choisie depuis le calage ouvert d'ici : c'est elle qui sera lue et gardée pour cette face
   document.addEventListener('change', e => {
@@ -1225,7 +1225,7 @@
       if (!SC.recal && !SC.lance && !(R().ouvert && R().ouvert())) {
         const lues = FACES.filter(ctrLue);
         if (!lues.length) { location.replace('#/scanner' + (key || CTR.key ? '?carte=' + encodeURIComponent(key || CTR.key) : '')); return true; }
-        // La page de l'Analyse (app.js) s'ouvre sur une face lue ; ses traits comptent dans le centrage
+        // La page de l'Analyse (app/analyse.js) s'ouvre sur une face lue ; ses traits comptent dans le centrage
         lues.forEach(f => CTR.okd.add(imgOf(f)));
         if (!lues.includes(CTR.side)) { face(lues[0]); return true; }
       }

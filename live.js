@@ -2,7 +2,7 @@
    On trouve la carte (nom tapé, photo, ou capture de l'écran partagé), on choisit l'état ou la gradation, la cote s'affiche.
    Règle : on ne lit JAMAIS le live automatiquement. Chaque lecture d'écran part d'un clic de l'utilisateur,
    l'image reste sur l'appareil (lecture du texte faite sur place, sans serveur) et rien ne se connecte à eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et inscrit son écran (ecran, app.js). */
+   Réutilise les fonctions de app/ (searchCards, matchScan, getOcr, eur, money…) et inscrit son écran (ecran, app/scan-lecture.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -30,7 +30,7 @@
   /* ---------- Estimation du prix ---------- */
   // Cardmarket donne une cote unique, surtout faite de ventes en très bon état (NM).
   // La décote par état est une RÈGLE GÉNÉRALE du marché, pas des ventes réelles : affichée comme « estimation ».
-  // La table est dans app.js (OWN_COND_K) : la même sert à la valeur de la collection.
+  // La table est dans app/ma-collection.js (OWN_COND_K) : la même sert à la valeur de la collection.
   const COND_K = OWN_COND_K;
   // Gradées : aucune vente gradée dans nos données pour l'instant. Fourchette large, présentée comme un ordre de grandeur.
   const GRADES = ['10', '9.5', '9', '8', '7', '6'];
@@ -39,11 +39,11 @@
   // Langue : la cote Cardmarket mélange toutes les langues. Écart habituel du marché européen par rapport à ce mélange :
   // l'anglais se vend plus cher, les langues moins demandées moins cher (écart plus fort sur les cartes anciennes).
   // RÈGLE APPROXIMATIVE, affichée comme estimation, en attendant les vrais prix par langue tirés des ventes eBay.
-  // Tables et règle dans app.js (OWN_LANG_K, ownLangK) : les mêmes servent à la valeur de la collection.
+  // Tables et règle dans app/ma-collection.js (OWN_LANG_K, ownLangK) : les mêmes servent à la valeur de la collection.
   const langK = ownLangK;
   const pos = v => (v != null && v > 0 ? v : null);
 
-  // Prix de référence. Pokémon : la cote CallIt! (quote() dans app.js), celle de la version reverse ou holo si elle est choisie.
+  // Prix de référence. Pokémon : la cote CallIt! (quote() dans app/prix.js), celle de la version reverse ou holo si elle est choisie.
   // Autres jeux : la MOYENNE SUR 30 JOURS (résiste à un prix gonflé sur une journée), sinon tendance, sinon prix bas.
   const QSRC = { moy: 'ventes des 7 et 30 derniers jours', tendance: 'tendance', bas: 'offre la moins chère' };
   function basePrice(c) {
@@ -94,7 +94,7 @@
   const card = () => (st.key ? BYKEY.get(st.key) : null);
   // Langues proposées pour une carte : celles de la base, plus le japonais pour une carte internationale.
   // Beaucoup de cartes japonaises anciennes (Neo, Base…) ne sont pas dans la base sous leur propre set :
-  // on garde alors la carte internationale et la cote suit la langue choisie (règle des langues d'app.js).
+  // on garde alors la carte internationale et la cote suit la langue choisie (règle des langues de app/ma-collection.js).
   // Sets anciens (Jungle, Fossile, Set de Base 2…) : la même carte existe en holo et en non holo, avec deux numéros
   const holoTwin = c => { if (!PKM || !c || !c.set || typeof isVintage !== 'function' || !isVintage(c)) return null; const nm = c.n.en || cardName(c);
     return CARDS.find(x => x !== c && x.set === c.set && (x.n.en || cardName(x)) === nm && ((x.f & 1) !== (c.f & 1))) || null; };
@@ -311,7 +311,7 @@
   FLAG.pt = FL('<rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="3.6" fill="#FFE900"/>');
   // Offres Cardmarket de la carte, déjà filtrées (langue, état choisi ou mieux, 1re édition, reverse) : simples liens, rien n'est lu
   // Tampon « Edition 1 » dessiné (cercle noir, « EDITION » en arc, gros 1), comme sur les cartes de 1999-2000
-  const ED1 = ED1_LOGO; // app.js : le même logo au Scanner
+  const ED1 = ED1_LOGO; // app/analyse.js : le même logo au Scanner
   // Sans tampon (édition illimitée) : le même rond, vide, en pointillés
   const ED0 = `<svg class="lv-ed1 lv-ed0" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3.2" opacity=".75"/></svg>`;
   function cmLinks(c) {
@@ -629,7 +629,7 @@
     const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
     cv.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv;
   }
-  /* Texte lu et dessin ensemble (fuseScan dans app.js). Carte sûre par le dessin : elle passe en tête et m.dessin = true
+  /* Texte lu et dessin ensemble (fuseScan dans app/scan-photo.js). Carte sûre par le dessin : elle passe en tête et m.dessin = true
      (elle s'affiche tout de suite, comme quand le numéro est lu). Le format de m (nums, results) ne change pas. */
   function withDrawing(m, im) {
     if (!im || typeof fuseScan !== 'function') return m;
@@ -713,7 +713,7 @@
       return [c, sc + nm];
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
-    const top = scored.length ? scored[0][1] : 0, code = cartesDuCode(text); // code imprimé des autres jeux (« OP05-119 ») : ses cartes d'abord (app.js)
+    const top = scored.length ? scored[0][1] : 0, code = cartesDuCode(text); // code imprimé des autres jeux (« OP05-119 ») : ses cartes d'abord (app/recherche.js)
     return { nums: m.nums, text, code, dits: scored.filter(x => setDit(x[0].set, mots)).map(x => x[0].key), promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: [...new Set([...code, ...scored.filter(x => x[1] >= top - 2).map(x => x[0])])].slice(0, 30) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
@@ -791,7 +791,7 @@
     const qi = root && root.querySelector('#lvq'); if (qi) { qi.value = ''; if (!r.length) qi.focus(); } draw();
   }
   function showResult(m, preview, via) {
-    st.scanRead = m.dessin || !m.text ? null : { text: m.text, nums: m.nums }; // points à vérifier (scanCheck, app.js)
+    st.scanRead = m.dessin || !m.text ? null : { text: m.text, nums: m.nums }; // points à vérifier (scanCheck, app/fiche.js)
     {
       if (!m.results.length) {
         // Rien trouvé : on bascule tout de suite sur la recherche, avec le numéro lu s'il y en a un (le plus fiable)
@@ -1284,7 +1284,7 @@ ${IA_WRITE}`;
   const loadImg = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   // Redresse la carte (coins trouvés par l'IA, remise à plat de redresse.js) puis mesure les bordures.
   // Si l'image officielle de la carte est lisible, on connaît la taille exacte de son cadre intérieur : on cherche
-  // seulement où ce cadre tombe dans la carte du live (bien plus sûr sur une petite image floue). Sinon : ctrDetect d'app.js.
+  // seulement où ce cadre tombe dans la carte du live (bien plus sûr sur une petite image floue). Sinon : ctrDetect d'app/centrage.js.
   // Renvoie null si un des outils manque ou si la carte n'est pas trouvée : la pré-gradation s'affiche alors sans mesure.
   async function straightMeasure(url, c) {
     try {
@@ -1452,7 +1452,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      le 10 reste possible, avant 9 au plus. Rend le critère touché ('coins' ou 'bords'), sinon ''. */
   const pointSeul = z => { const l = ['coins', 'bords'].flatMap(k => Object.values(z && z[k] && typeof z[k] === 'object' ? z[k] : {}).map(x => [k, S2(x)])).filter(x => x[1] && x[1] !== 'net' && x[1] !== 'cache');
     return l.length === 1 && l[0][1] === (l[0][0] === 'coins' ? 'pointe' : 'un_point') ? l[0][0] : ''; };
-  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
+  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul }; // pour l'avis CallIt! (app/analyse.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
@@ -2174,7 +2174,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ajoute('rayure');
     }
     // Un cheveu ou une poussière s'enlève : pas un défaut, mais on le dit (« essuie et reprends la photo »)
-    // Gardé aussi à part (place en % de la carte) pour l'avis du grader de l'écran (app.js, ctrGrader)
+    // Gardé aussi à part (place en % de la carte) pour l'avis du grader de l'écran (app/analyse.js, ctrGrader)
     const poils = cats.filter(c => c.cat === 'cheveu').map(c => t.traits.find(x => x.n === c.n)).filter(Boolean);
     if (poils.length) { (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).push(TRAIT_TXT.cheveu[lang]); j.traits_poil = poils.map(tr => ({ x: tr.x, y: tr.y })); }
     // Un doigt sur le bord n'est pas un défaut, mais cache cette partie : dit dans « caches » (« à vérifier » côté bords)
@@ -2248,7 +2248,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     return `Lecture précédente de cette face : coins : ${t(a.coins, 150) || '?'} ; bords : ${t(a.bords, 150) || '?'} ; surface : ${t(a.surface, 150) || '?'} ; défauts : ${d.length ? d.join(' ; ') : 'aucun'}. Niveaux donnés : ${niv}. Vérifie chacun de ces points avec les photos en plus : garde ce qu'elles ne montrent pas mieux, écarte seulement ce qu'elles prouvent être un reflet, une ombre ou une saleté, et ajoute ce qu'elles montrent de nouveau. Dis dans les constats ce qui est confirmé ou écarté.`.slice(0, 1500);
   };
   /* Même photo, mêmes bords de carte (à 1,5 % près), même mode : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
-     telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète d'app.js avant de lancer l'IA). L'IA ne lit jamais deux fois
+     telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète (app/analyse.js) avant de lancer l'IA). L'IA ne lit jamais deux fois
      une photo exactement pareil, et Sonnet 5.5 et Haiku 5.5 refusent le réglage qui enlevait ce hasard (temperature) : la même
      photo du Poussifeu donnait 8 au mieux, puis 9 au mieux, avec les traits du verso replacés à la main à peine ailleurs
      (28/11/2026). Un bord (trait blanc) déplacé de plus de 1,5 % (carte mal trouvée, corrigée) relance la lecture. Pas les traits
@@ -2918,8 +2918,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Branchement dans l'appli ---------- */
   const isLive = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'live');
-  BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app.js)
-  // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
+  BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app/scelles.js)
+  // Lu par maj.js et app/indices.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';
   ecran(function () {

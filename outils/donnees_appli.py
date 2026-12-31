@@ -14,7 +14,7 @@ Même contenu que data/cards.json (Pokémon) et data/jeux/<jeu>.json, rangé en 
     <jeu>-images-<empreinte>-tete.json et -reste.json. L'empreinte change avec le contenu : une base gardée sur un
     appareil ne peut jamais recevoir les images d'une autre version de la base (une image ne doit jamais être celle
     d'une autre carte).
-app.js (lireBase) refait les cartes exactement comme dans le fichier d'origine (mêmes champs, même ordre),
+app/base.js (lireBase) refait les cartes exactement comme dans le fichier d'origine (mêmes champs, même ordre),
 vérifié carte par carte par outils/test_donnees_appli.js.
 Si ces fichiers manquent (copie de secours sur GitHub Pages, essais en local), l'appli lit les fichiers d'origine.
 
@@ -32,7 +32,7 @@ SORTIE = 'data/appli'
 
 
 def mouvements(jeu, cards):
-    """Cartes des hausses et baisses de l'appli (movers() dans app.js) : celles de data/evol/<jeu>.json, fait juste avant par
+    """Cartes des hausses et baisses de l'appli (movers() dans app/indices.js) : celles de data/evol/<jeu>.json, fait juste avant par
     outils/courbes_sets.py (sans ce fichier, seule l'arrivée de quelques images est retardée, jamais une image fausse)."""
     try:
         with open(f'data/evol/{jeu}.json', encoding='utf-8') as f:

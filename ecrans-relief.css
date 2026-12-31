@@ -289,7 +289,7 @@
 .vx-k, .vx-k .cimg, .vx-k .cimg img { border-radius: 4.8% / 3.4%; }
 
 /* « Lecture de la carte… » : un pourcentage et une jauge qui se remplit (16/12/2026 : la barre qui allait et venait est
-   retirée). Les chiffres défilent en transform (app.js ctrLectAnime) : ils avancent même quand l'appli calcule. */
+   retirée). Les chiffres défilent en transform (app/centrage.js, lectAnime) : ils avancent même quand l'appli calcule. */
 .ctr-lect-l { display: flex; align-items: center; gap: 10px; }
 .ctr-pc { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .ctr-pc i { display: inline-block; height: 1em; line-height: 1; overflow: hidden; vertical-align: -0.1em; font-style: normal; }

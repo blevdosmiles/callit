@@ -351,7 +351,7 @@ PICTO_ACC = {
     'scan': '<rect x="10" y="9" width="12" height="15" rx="1"/><path d="M4 9V5a1 1 0 0 1 1-1h4M23 4h4a1 1 0 0 1 1 1v4M28 23v4a1 1 0 0 1-1 1h-4M9 28H5a1 1 0 0 1-1-1v-4"/>',
     'centrage': '<rect x="8" y="4" width="16" height="24" rx="1.5"/><rect x="11" y="7" width="10" height="18" stroke-dasharray="2 2"/><path d="M3 16h4M25 16h4"/>',
     'grader': '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 9h18"/><rect x="10" y="12" width="12" height="14" rx=".5"/>',
-    # Même picto que la Galerie de l'appli (icône « frame » de app.js : carte encadrée accrochée au mur), demande de Jérémie 09/12
+    # Même picto que la Galerie de l'appli (icône « frame » de app/morceaux.js : carte encadrée accrochée au mur), demande de Jérémie 09/12
     'galerie': '<g transform="scale(1.3333)" stroke-width="1.2"><path d="M9 4.5l3-2.5 3 2.5"/><rect x="4.5" y="4.5" width="15" height="17.5" rx="1.5"/><rect x="8" y="8" width="8" height="10.5" rx="1"/></g>',
     'cameos': '<rect x="5" y="4" width="14" height="20" rx="1.5"/><circle cx="20" cy="19" r="5"/><path d="M24 23l4 4"/>',
 }
@@ -399,10 +399,10 @@ IMG_LANGS = ['en', 'fr', 'es', 'it', 'pt', 'de']  # ordre des bits de data/image
 e = lambda s: html.escape(str(s), quote=True)
 
 
-# Raretés : la base les donne en anglais. Même traduction que l'appli : RAR_FR d'app.js (anglais → français),
+# Raretés : la base les donne en anglais. Même traduction que l'appli : RAR_FR d'app/raretes.js (anglais → français),
 # puis i18n/<langue>.json (français → autre langue). Une rareté sans traduction reste telle quelle.
 def _rar_fr():
-    m = re.search(r'const RAR_FR = \{(.*?)\};', open(os.path.join(ROOT, 'app.js'), encoding='utf-8').read())
+    m = re.search(r'const RAR_FR = \{(.*?)\};', open(os.path.join(ROOT, 'app', 'raretes.js'), encoding='utf-8').read())
     return {a or b: v for a, b, v in re.findall(r"(?:'([^']+)'|(\w+)):\s*'([^']*)'", m.group(1)) if v} if m else {}
 
 
@@ -460,7 +460,7 @@ class Card:
     pass
 
 
-# Numéros à lettres tels qu'imprimés : la même table que NUM_LETTRES dans app.js (« H01 » dans la base, « H1/H32 » sur la carte)
+# Numéros à lettres tels qu'imprimés : la même table que NUM_LETTRES dans app/base.js (« H01 » dans la base, « H1/H32 » sur la carte)
 NUM_LETTRES = {'ecard2': {'H': 32}, 'ecard3': {'H': 32}, 'bw11': {'RC': 25}, 'g1': {'RC': 32}, 'sma': {'SV': 94}, 'swsh4.5sv': {'SV': 122},
                'swsh9tg': {'TG': 30}, 'swsh10tg': {'TG': 30}, 'swsh11tg': {'TG': 30}, 'swsh12tg': {'TG': 30}, 'swsh12.5gg': {'GG': 70},
                'dp7': {'SH': ''}, 'pl1': {'SH': ''}, 'pl2': {'RT': ''}, 'pl3': {'SH': '', 'AR': ''}, 'pl4': {'SH': '', 'AR': ''}, 'col1': {'SL': ''},
@@ -863,7 +863,7 @@ def date_longue(d, l):
 
 
 def euros(c, l):
-    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page. Même arrondi que l'appli (arrondi dans app.js) :
+    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page. Même arrondi que l'appli (arrondi dans app/prix.js) :
     dès 10 €, à l'euro supérieur ; en dessous, les centimes."""
     v = c / 100
     txt = f'{-(-c // 100):,.0f}' if v >= 10 else f'{v:,.2f}'
@@ -1322,7 +1322,7 @@ for l in LANGS:
 # 29/12/2026, question de Jérémie : « si quelqu'un demande à ChatGPT, Claude ou Grok un outil de centrage gratuit, comment sortir en premier ? ».
 # L'outil était à /#/centrage, sans page à lui (ce qui suit un # n'est pas une adresse pour les moteurs). La photo choisie ici
 # s'ouvre directement dans l'outil (centrage-depot.js). En anglais : « centering », le mot que tapent les collectionneurs.
-# Seuils : les mêmes que l'appli (PSA_CTR, BGS_CTR, CGC et TAG_CTR dans app.js, sources officielles notées à côté).
+# Seuils : les mêmes que l'appli (PSA_CTR, BGS_CTR, CGC et TAG_CTR dans app/centrage-notes.js, sources officielles notées à côté).
 CTO_SEUILS = [('PSA', '55/45', '75/25', '60/40', '90/10'), ('BGS', '50/50', '55/45', '55/45', '70/30'),
               ('CGC', '55/45', '75/25', '60/40', '90/10'), ('TAG', '55/45', '65/35', '60/40', '75/25')]
 cto_carte = next(k for k in cards if k.set['id'] == 'base1' and k.num == '4')  # Dracaufeu du Set de Base : un cadre jaune bien visible

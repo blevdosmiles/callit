@@ -153,7 +153,7 @@
     if (moins && Array.isArray(o.psa) && o.psa.length === 2) { const hi = Math.max(1, Math.max(+o.psa[0], +o.psa[1]) - moins); o.psa = [Math.max(1, hi - 1), hi]; o.nombre = { n: nDef, moins }; if (hi < c1.cap) o.plafond = { k: 'nombre', cap: hi }; }
     // Un pli ajouté : au mieux PL, comme l'analyse.
     if (S2(o.plis) && !['aucun', 'doute'].includes(S2(o.plis)) && S2(j.plis) !== S2(o.plis) && ['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(o.etat))) o.etat = 'PL';
-    // Un défaut retiré : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app.js)
+    // Un défaut retiré : l'état lu par l'analyse ne tient plus, il se déduit des notes corrigées (ctrEtat d'app/analyse.js)
     if (Object.values(marks).some(m => m.t === 'retire')) delete o.etat;
     // Textes des lignes corrigées (écran et image partagée)
     o.courts = Object.assign({}, o.courts);
@@ -688,7 +688,7 @@
     if (b.closest('.ctr-vit')) loupe(b); else ouvrir(b.dataset.f, b.dataset.n);
   }, true);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && lz) finLoupe(); });
-  // La vitrine arrive après le rendu (app.js) : les cercles et le bouton se posent dès que la carte est là
+  // La vitrine arrive après le rendu (app/analyse.js) : les cercles et le bouton se posent dès que la carte est là
   new MutationObserver(() => {
     document.querySelectorAll('.ctr-hero-c:not([data-dc])').forEach(c => { c.dataset.dc = '1'; hero(c); });
     document.querySelectorAll('.ctr-vit:not([data-dc])').forEach(h => { if (h.querySelector('.aa-cw')) { h.dataset.dc = '1'; vitrine(h); } });

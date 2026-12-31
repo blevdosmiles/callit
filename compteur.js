@@ -5,7 +5,7 @@
    - Recherche d'un Pokémon : « Tu en as X sur N » + « Mon compteur » (ou « Collectionner ce Pokémon » s'il n'est pas préféré).
    Les préférés sont ceux de revenus.js (load('favs').pkm, type 'dex'). Les caméos viennent de la liste de RotomAmiti
    (data/cameos.json) : son accord demande que rien de ce qui s'en sert ne soit payant. Tout reste gratuit, sans compte.
-   Fichier séparé de app.js : il réutilise ses fonctions (CARDS, BYKEY, collection, CAMEOS, cimg, tile, wish…). */
+   Réutilise les fonctions de app/ (CARDS, BYKEY, collection, CAMEOS, cimg, tile, wish…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

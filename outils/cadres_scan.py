@@ -3,7 +3,7 @@
 
 Pour chaque image, on part de chaque bord et on cherche où la couleur de la bordure s'arrête, sur une soixantaine de lignes.
 Un côté n'est gardé que si au moins 60 % des lignes tombent au même endroit ; une carte n'est gardée que si ses quatre côtés le sont.
-À relancer quand on ajoute des Pokémon à SCAN_STARS (app.js) ou de nouvelles cartes.
+À relancer quand on ajoute des Pokémon à SCAN_STARS (app/accueil.js) ou de nouvelles cartes.
 
 Usage : python3 outils/cadres_scan.py liste.json > scan-cadres.js
 liste.json : [["en:base1:4", "https://assets.tcgdex.net/en/base/base1/4/high.webp"], …]

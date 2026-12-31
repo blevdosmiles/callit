@@ -2,7 +2,7 @@
    Parcours carte unique validé par Jérémie le 29/11/2026 (maquette apercus/parcours-carte-simple) : une seule entrée,
    « Scanner une carte », puis un seul résultat qui répond dans l'ordre à 4 questions :
      la carte et sa cote · 1 le centrage (mesuré sur la photo calée) · 2 coins, bords et surface (Analyse complète, compte gratuit)
-     · « À grader ? » (agCalc, app.js : la plus basse des notes ; « À confirmer » tant que l'état n'est pas vu).
+     · « À grader ? » (agCalc, app/a-grader.js : la plus basse des notes ; « À confirmer » tant que l'état n'est pas vu).
    L'Analyse complète garde sa présentation (v25 validée) : « Voir l'analyse complète » l'ouvre (#/analyse). */
 (function () {
   'use strict';
@@ -60,7 +60,7 @@
     return `<div class="panel mc-carte"><div class="mc-row">${photo}<div class="stack" style="gap:4px;min-width:0"><b class="mc-nom">${F(ed ? 'Quelle édition ?' : res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${ed ? (st.tampon ? F('Tampon anniversaire vu sur ta carte. Regarde le chiffre dans les joues du Pikachu, 25 ou 30, puis touche la bonne.') : F('Même illustration dans {0} éditions. Compare le set et le numéro imprimés sur ta carte, puis touche la bonne.', st.editions)) : F(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div></div>
       <div class="stack" style="gap:10px;margin-top:12px">${res.length ? `<div class="mc-tiles">${res.map(c => tuile(c, ed)).join('')}</div>` : ''}${chercher()}${envoi(st)}</div></div>`;
   }
-  // « Envoyer ce scan à CallIt! » (app.js) : seulement après un scan fini de cette photo
+  // « Envoyer ce scan à CallIt! » (app/retours.js) : seulement après un scan fini de cette photo
   const envoi = st => st && st.status === 'fini' && typeof scanEnvoiBtn === 'function' ? scanEnvoiBtn() : '';
 
   /* ---------- 1 · Le centrage ---------- */
@@ -110,7 +110,7 @@
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
     if (route() !== 'ma-carte') return;
-    // Une carte choisie dans la recherche (#agres, géré par app.js)
+    // Une carte choisie dans la recherche (#agres, géré par app/a-grader.js)
     const ag = e.target.closest && e.target.closest('[data-act="agcard"]');
     if (ag) { MC.autre = false; return; }
     const t = e.target.closest && e.target.closest('[data-mc]'); if (!t) return;

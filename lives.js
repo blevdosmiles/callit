@@ -9,7 +9,7 @@
    - #/lives/annoncer (?id= pour modifier) : le formulaire du vendeur. Réservé à CallIt! Pro (décision du 14/12, pas de paiement
      par live). Aucun paiement n'existe encore : aujourd'hui Pro = testeurs du test fermé et admins (outils/supabase/lives.sql).
    Pas de messagerie ni d'échange entre membres (règle du 30/11). Jamais d'e-mail pour ces alertes.
-   Fichier séparé de app.js : il réutilise ses fonctions (render, parseHash, cimg, cardName, setName, numLabel, price, eurC,
+   Réutilise les fonctions de app/ (render, parseHash, cimg, cardName, setName, numLabel, price, eurC,
    money, wished, supa, me, toast, ask, backBtn, tabs, videRiche, icon…). */
 (function () {
   'use strict';

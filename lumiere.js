@@ -5,7 +5,7 @@
    avec elles (CallItIA.bords, options lum et gros, live.js). En touchant un défaut : la zone « À plat » et « Lampe sur le côté » côte à
    côte. Bêta : on demande l'avis de ceux qui l'utilisent (table « retours », page « #/lumiere avis »).
    L'image partagée et la page du lien court ne changent pas (présentation v25 verrouillée).
-   Fichier séparé de app.js : il ajoute une ligne sous le bloc Analyse complète et montre un défaut sous la lampe (zoom, appelé par app.js). #/lumiere, son écran jusqu'au
+   Il ajoute une ligne sous le bloc Analyse complète et montre un défaut sous la lampe (zoom, appelé par app/analyse.js). #/lumiere, son écran jusqu'au
    28/11/2026, renvoie à « Scanner une carte ». */
 (function () {
   'use strict';
@@ -174,7 +174,7 @@
     let s = 0; for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) { const i = y * n + x; s += Math.abs(4 * v(i) - v(i - 1) - v(i + 1) - v(i - n) - v(i + n)); }
     return s;
   }
-  function zoom(i) { // rend faux si ce défaut n'a été vu ni sous la lampe ni en gros plan : app.js montre alors la photo à plat
+  function zoom(i) { // rend faux si ce défaut n'a été vu ni sous la lampe ni en gros plan : app/analyse.js montre alors la photo à plat
     let N, z, f, d;
     try { N = ctrNote(); z = N.zooms[i]; f = z && FACES.find(k => imgOf(k) === z.img); d = f && LUM.d[f]; } catch (e) { z = null; }
     const vu = !!(d && z && d.img === z.img && d.fait);
@@ -248,7 +248,7 @@
   ecran(function () {
     const r = route(), res = r === 'centrage' || r === 'analyse' || r === 'analysis';
     if (r !== 'lumiere' && r !== 'scanner' && !res) LUM.retour = null;
-    // Retour sur le résultat : on reste dans « Analyser la carte » (app.js repasse en « Mesurer » en revenant sur #/centrage), sauf si la
+    // Retour sur le résultat : on reste dans « Analyser la carte » (app/centrage.js repasse en « Mesurer » en revenant sur #/centrage), sauf si la
     // photo a changé entre-temps : plus rien de lu à montrer
     if (r === 'centrage' && LUM.retour) { const m = LUM.retour; LUM.retour = null; if (m !== CTR.mode && FACES.some(ctrLue)) { CTR.mode = m; render(); return true; } }
     if (r === 'lumiere') { location.replace('#/scanner'); return true; } // l'ancien écran : une adresse gardée ou un vieux lien

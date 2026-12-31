@@ -8,7 +8,7 @@
 
   function allumer() {
     if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
-    // Page encore en attente des cartes (homeSkeleton, app.js) : la nébuleuse vient avec elles, son dessin les retardait de 0,7 s (30/12/2026)
+    // Page encore en attente des cartes (homeSkeleton, app/accueil.js) : la nébuleuse vient avec elles, son dessin les retardait de 0,7 s (30/12/2026)
     document.querySelectorAll('.scd .scd-st:not([data-neb])').forEach(st => {
       if (st.closest('.sk-page')) return;
       st.dataset.neb = '1';

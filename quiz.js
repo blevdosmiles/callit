@@ -9,7 +9,7 @@
    Tout vient de la base de l'appli : rien n'est inventé. Le classement du quiz est à part du rang de grader.
    Score : 100 points par bonne réponse, 200 pour le numéro ; à égalité, le plus rapide passe devant au classement.
    On touche une réponse pour la choisir, puis « Valider » (un seul toucher validait sans le vouloir).
-   Fichier séparé de app.js : il réutilise ses fonctions (CARDS, DB, BYKEY, price, cimg, cardName, setName…). */
+   Réutilise les fonctions de app/ (CARDS, DB, BYKEY, price, cimg, cardName, setName…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;

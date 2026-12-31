@@ -1,6 +1,6 @@
 /* CallIt! · Top 5 de la semaine sur l'accueil (30/11/2026, demande de Jérémie, maquette testée sur son téléphone) :
    les 5 plus fortes hausses sur 30 jours (Pokémon : cartes à 20 € et plus) en carrousel 3D sur la nébuleuse de l'Analyse,
-   à la place gardée par top5Place() (app.js), dans le haut de l'accueil (accueil-portes.js). Un seul mouvement continu : pos suit le doigt
+   à la place gardée par top5Place() (app/accueil.js), dans le haut de l'accueil (accueil-portes.js). Un seul mouvement continu : pos suit le doigt
    puis glisse vers la carte voulue. Depuis le 26/12/2026 les cartes tournent en boucle, toutes seules et en douceur (0,9 s par carte) ;
    cartes et couleurs de la nébuleuse (celles de la carte de devant, option A) sont tous
    calculés à partir de pos. Allégé pour le téléphone : un voile noir au lieu d'un filtre, ni reflet ni ombre au sol (retirés à la demande de Jérémie, 30/11).
@@ -79,7 +79,7 @@
     for (let par = p0 === u0 ? 1 : 3; reste.length; par = 3) { const lot = reste.splice(0, par), k = (await Promise.all(lot.map(charge))).indexOf(true); if (k >= 0) return { src: lot[k] }; }
     return null;
   }
-  // Magic : les adresses des images arrivent après les cartes (app.js, chargerImages). Essayées trop tôt, aucune n'avait d'image et tout le
+  // Magic : les adresses des images arrivent après les cartes (app/base.js, chargerImages). Essayées trop tôt, aucune n'avait d'image et tout le
   // bloc était retiré : l'accueil remontait de 444 px (25/12/2026)
   const adresses = cs => new Promise(ok => { let fini = false; imagesPretes().then(() => { fini = true; }); const t = () => (fini || !cs.some(imAttente) ? ok() : setTimeout(t, 60)); t(); });
   let enCours = null, enJeu = null; // gardé une minute, pour le jeu en cours seulement (sinon le Top 5 Pokémon restait sur l'accueil d'un autre jeu)
@@ -212,7 +212,7 @@
     const fait = () => { const e = bl.lastElementChild; return e && e.classList.contains('t5') && !e.classList.contains('t5-place') && e !== attendu; };
     if (fait()) return;
     let p; try { p = choisir(); } catch (e) { return; }
-    // L'accueil garde la place du Top 5 (app.js, top5Place). Le carrousel déjà affiché la reprend aussitôt ; si un autre jeu vient d'être
+    // L'accueil garde la place du Top 5 (app/accueil.js, top5Place). Le carrousel déjà affiché la reprend aussitôt ; si un autre jeu vient d'être
     // choisi, il y reste, cartes face cachée, jusqu'à ce que celui du nouveau soit prêt : pas de bloc vide entre les deux
     const libre = bl.querySelector('.t5-place');
     if (libre && S && (S.jeu === GAME || !S.dort)) { attendu = S.sec; attendu.inert = S.jeu !== GAME; libre.replaceWith(attendu); reveille(); }
