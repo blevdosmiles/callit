@@ -27,7 +27,7 @@
     const tient = (t, max) => { t = String(t || ''); if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
     g.fillStyle = '#ebebe8'; g.fillRect(0, 0, W, H);
 
-    // En haut : le logo à gauche, la carte au milieu, le lien à droite (31/12/2026, Jérémie)
+    // En haut : le logo à gauche, la carte au milieu, le lien à droite (31/12/2026)
     g.textAlign = 'left'; g.font = `700 56px ${serif}`; g.fillStyle = encre; g.fillText('Call', P, 82); const lc = g.measureText('Call').width; g.fillStyle = vert; g.fillText('It!', P + lc, 82);
     const logo = lc + g.measureText('It!').width, url = link ? link.url.replace('https://', '') : 'callitcards.com';
     g.font = `700 24px ${sans}`; { let x = W - P - g.measureText(url).width; for (const [t, col] of [['call', encre], ['it', vert], [url.slice(6), encre]]) { g.fillStyle = col; g.fillText(t, x, 74); x += g.measureText(t).width; } } // « callitcards.com » aux couleurs du logo
