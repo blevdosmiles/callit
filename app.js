@@ -1945,7 +1945,6 @@ function vrDemo(kind, c) {
   const bulle = (cls, t, v) => `<span class="vx-bulle ${cls}"><span>${t}</span><b>${v}</b></span>`;
   const S = {
     collection: () => `${k}${viseur}${bulle('vx-b-col', nom, p)}<span class="vx-tuile"><span>${F('Ma collection')}</span><b>${p}</b><em>+1</em></span>${caps([F('Prends-la en photo'), F('Reconnue, avec sa cote'), F('Ajoutée à ta collection')])}`,
-    photo: () => `<span class="vx-tapis"></span><span class="vx-ombre"></span><span class="vx-poche"><i></i></span>${k}${viseur}<span class="vx-ok">${icon('check', 14)}</span>${caps([F('Sors-la de la pochette'), F('À plat sur un fond uni'), F('Photo bien de face')])}`,
     classeurs: () => `<span class="vx-page"><span class="vx-anneaux"><i></i><i></i><i></i></span>${'<i></i>'.repeat(9)}</span>${k}${caps([F('Choisis un format'), F('Place tes cartes'), F('Comme un vrai classeur')])}`,
     envies: () => `${k}<span class="vx-coeur">${icon('heart', 16)}</span>${doigt}${bulle('vx-b2', F('Prix max'), p)}${caps([F('Touche le cœur'), F('Fixe ton prix max'), F('On te prévient')])}`,
     grader: () => `<span class="vx-flip">${k.replace('vx-k', 'vx-k vx-face')}<span class="vx-dos"><i></i></span></span><span class="vx-reg"><i></i><i></i></span>${bulle('vx-b1', F('Avant'), '52/48')}${bulle('vx-b2', F('Arrière'), '55/45')}${caps([F('On mesure l’avant'), F('Puis l’arrière'), F('On compare les prix')])}`,
@@ -2551,14 +2550,6 @@ function ctrQui(avantCalage) {
 // La question se pose juste après la photo, avant « Caler la carte » (16/12/2026, Jérémie : « pourquoi valider c'est bien elle
 // après avoir fait les bords ? ») : redresse.js affiche cet écran à la place du calage tant qu'elle n'a pas de réponse.
 window.ctrDemandeEcran = () => { const h = ctrQui(true); return h ? `<div class="top top-start">${backBtn()}<h1 class="title">${F('Mesurer le centrage')}</h1></div><div class="pad stack">${h}</div>` : ''; };
-// « La bonne photo » : l'animation ne repart pas du début quand la page est redessinée (16/12/2026, Jérémie : « au début ça
-// saute » ; la page est redessinée environ 4 s après l'ouverture). Chaque scène reprend là où elle en était.
-let VX_T0 = 0, VX_VU = null;
-function vxCale() {
-  const el = document.querySelector('.ctr-ex .vx'); if (!el || el === VX_VU || !el.getAnimations) return;
-  const now = performance.now(); if (!VX_VU || !VX_T0 || now - VX_T0 > 6e5) VX_T0 = now;
-  VX_VU = el; const t = now - VX_T0; if (t > 50) el.getAnimations({ subtree: true }).forEach(a => { try { a.currentTime = t; } catch (e) { /* animation finie */ } });
-}
 // Carte donnée par l'adresse (#/centrage?carte=…) : la photo de la carte d'avant s'en va ; une photo encore sans carte prend celle-ci
 function ctrCarteAdresse(params) {
   const key = params.get('carte') || ''; if (!key || key === CTR.key) return;
@@ -2581,10 +2572,9 @@ function viewCentrage(params) {
   // Mesure validée : l'image du résultat d'abord, le reste à côté (30/12/2026, Jérémie : « l'image est en dessous du résultat »)
   if (okd && res && !res.bad) return ctrPage(`${ctrImageResultat(true)}<div class="stack" style="gap:12px">${nom}${faces}${window.ctrBlocUsure ? ctrBlocUsure(`<a class="btn primary" href="#/analyse${CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : ''}">${F('Analyse complète')}</a>`) : ''}
     <div class="panel stack" data-reveal="ctr-${CTR.side}" style="gap:6px">${ctrRef()}${ctrReserves()}${ctrSuite2()}${ctrComment()}<details class="ctr-seuils"><summary>${F('Seuils officiels pour un 10')}</summary><p class="small">${F('Seuils officiels pour un 10 : PSA et CGC 55/45 à l’avant et 75/25 à l’arrière ; Beckett 50/50 à l’avant et 55/45 à l’arrière ; TAG 55/45 à l’avant et 65/35 à l’arrière. Black Label : 10 partout, donc 50/50 à l’avant. Une photo se mesure à 1 ou 2 points près, et le centrage n’est qu’un critère : les coins, les bords et la surface comptent aussi.')}</p></details></div></div>`, true);
-  if (aucune) requestAnimationFrame(vxCale);
   return ctrPage(`${nom}${faces}${aucune || (CTR.rec && !CTR.rec.sans) ? '' : ctrType()}${ctrNavIntegre()}
     <div class="row ctr-actions" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" id="ctrfile"></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" id="ctrfile2"></label></div>
-    <div class="ctr-ex"><div class="ctr-ex-art">${vrDemo('photo', BYKEY.get('en:base1:58') || vrCartes(3)[1])}</div><div class="ctr-ex-tx"><b>${F('La bonne photo')}</b><ul><li>${F('Carte bien à plat, de face')}</li><li>${F('Sur un fond uni, sans reflet')}</li></ul><span class="small">${F('La photo reste sur ton appareil.')}</span></div></div>`);
+    ${window.CallItAidePhoto ? CallItAidePhoto.bloc() : ''}`);
 }
 /* Deux parcours (validés le 28/11/2026, maquette apercus/mesurer-ou-analyser) : « Mesurer le centrage » (#/centrage, gratuit, sans
    compte) et « Analyser la carte » (#/analyse : les photos se prennent au Scanner, la page de l'Analyse s'affiche une fois la carte

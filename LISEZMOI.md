@@ -31,7 +31,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Recherche, sets, sorties | `cartes-set.js`, `courbes-sets.js`, `indices-courbes.js`, `tendances.js`, `scelles-tendance.js`, `compteur.js`, `sorties.js` |
 | Fiche d’une carte | `fiche-3d.js`, `fiche-reflets.js`, `loupe-carte.js`, `carte-suivante.js`, `scelle-suivant.js`, `ensembles.js`, `cherche.js` |
 | Reconnaître une carte ou une boîte | `empreinte.js`, `tampon.js`, `sigle-pv.js`, `dos.js`, `scelles-traits.js` |
-| Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
+| Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `aide-photo.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
 | Centrage | `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `reponse-express.js` |
 | Analyse de l’état | `attente-analyse.js`, `traits.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
 | Ma collection | `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
