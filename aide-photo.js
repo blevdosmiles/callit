@@ -26,7 +26,7 @@
       `${tapis}${carte('<span class="pho-tache a"></span>')}<span class="pho-flash"><svg class="a" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 10h-6z"/></svg><i class="a"></i></span>${ok}`,
     ];
     // La première scène une 2e fois, à la fin : le tour recommence sans revenir en arrière sous les yeux
-    return `<div class="pho-car" tabindex="0" role="group" aria-label="${esc(T(TITRE))}">${[...S, S[0]].map((s, i) => `<div class="pho-s pho-${i % N + 1}" aria-hidden="true">${s}</div>`).join('')}</div>
+    return `<div class="pho-vue"><div class="pho-car" tabindex="0" role="group" aria-label="${esc(T(TITRE))}">${[...S, S[0]].map((s, i) => `<div class="pho-s pho-${i % N + 1}" aria-hidden="true">${s}</div>`).join('')}</div></div>
       <div class="pho-cap">${TEXTES.map(t => `<span>${T(t)}</span>`).join('')}</div>
       <div class="pho-traits" aria-hidden="true">${TEXTES.map((t, i) => `<button type="button" tabindex="-1" data-scene="${i}"><i></i></button>`).join('')}</div>`;
   }
@@ -104,7 +104,7 @@
 
   // « Mesurer le centrage » : la page se redessine quand les prix arrivent, les scènes reprennent là où elles en étaient. Une autre
   // page, puis retour : elles recommencent.
-  const bloc = () => `<div class="pho pho-bloc">${corps()}<div class="small">${T('La photo reste sur ton appareil.')}</div></div>`;
+  const bloc = () => `<div class="pho pho-bloc">${corps()}</div>`;
   let vu = null, etat = null, fin = null;
   ecran(() => () => {
     const d = app.querySelector('.pho-bloc'); if (d === vu) return;

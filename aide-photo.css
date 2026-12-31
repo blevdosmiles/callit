@@ -13,7 +13,6 @@
 
 /* Le bloc de « Mesurer le centrage » : sous les deux boutons sur téléphone, en grand à leur droite sur ordinateur */
 .pho-bloc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px; background: var(--surface); border-radius: var(--r-m); box-shadow: 0 1px 0 var(--line); }
-.pho-bloc .small { text-align: center; color: var(--muted2); }
 @media (min-width: 900px) {
   .pad.stack:has(> .pho-bloc) { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 28px; align-items: start; }
   .pad.stack:has(> .pho-bloc) > * { grid-column: 1; justify-self: start; min-width: 0; max-width: 100%; }
@@ -22,11 +21,13 @@
   .pho-bloc .pho-s > * { zoom: 1.28; }
 }
 
-/* Les scènes, côte à côte : elles défilent seules ou au doigt */
-.pho-car { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; border-radius: 14px; background: #8d6540; cursor: pointer; }
+/* Les scènes, côte à côte : elles défilent seules ou au doigt. Les angles arrondis sont sur le cadre, pas sur ce qui défile
+   (sinon Chrome laisse des points noirs dans les coins du bas). */
+.pho-vue { border-radius: 14px; overflow: hidden; background: #8d6540; }
+.pho-vue:has(.pho-car:focus-visible) { outline: 2px solid var(--gain); outline-offset: 2px; }
+.pho-car { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: pointer; }
 .pho-car::-webkit-scrollbar { display: none; }
 .pho-car:focus { outline: none; }
-.pho-car:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .pho-s { --d: 3.6s; --vert: #4cc98a; flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; position: relative; height: 248px; overflow: hidden; perspective: 760px; background: url(photo-table.svg) center / cover no-repeat; }
 .pho-s * { box-sizing: border-box; }
 .pho-s > * { position: absolute; left: 50%; top: 50%; }
