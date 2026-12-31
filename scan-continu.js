@@ -175,10 +175,8 @@
       const cv = grabFrame();
       if (!cv) { await wait(300); continue; }
       try {
-        V.busy = true;
         await traiter(grabFrame(true), cv, false);
       } catch (e) { V.hint = 'Lecture impossible pour l’instant. Réessaie dans un instant.'; drawHint(); await wait(1200); }
-      V.busy = false;
       await wait(150);
     }
   }
@@ -372,14 +370,13 @@
   async function traiter(src, cv, fromPhoto, ph) {
     const libre = !sansTexte && ((fromPhoto && !ph) || lecteurPret);
     const pTexte = libre && !lecture ? lireTexte(cv) : null; // le texte démarre tout de suite si le lecteur est libre
-    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); };
+    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); }; // durée de chaque étape, lue par outils/essai_scan_album.mjs
     let im = await drawing(src); pas('dessin');
     if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
     // Le code imprimé n'est attendu que s'il faut choisir l'édition pour pouvoir ajouter ; sinon il est lu après l'ajout
     let codeApres = besoinCode(im);
     if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); pas('code'); codeApres = false; }
-    tt.pret = pretSansTexte(im);
-    if (tt.pret) {
+    if (pretSansTexte(im)) {
       const n = SS.items.length, ok = onText('', fromPhoto, im, ph); pas('ajout');
       const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
       /* Le texte corrige la langue même si la carte a été ajoutée avant que le lecteur soit prêt (14/12/2026 : classeur
@@ -1048,7 +1045,7 @@
   // Le résumé (sum) reprend les définitions de l'outil de vente (vendre.js). Part de la cote Near Mint : OWN_COND_K (app.js).
   const COND_GUIDE = {
     MT: { sum: 'Parfaite, comme sortie du booster : aucun défaut, même de près.',
-      pts: [['Coins', 'Parfaitement pointus, les quatre.'], ['Bords', 'Aucun point blanc, ni au recto ni au verso.'], ['Surface', 'Aucune rayure, même en inclinant la carte sous la lampe.'], ['Plis', 'Aucun.']],
+      pts: [['Coins', 'Parfaitement pointus, les quatre.'], ['Bords', 'Aucun point blanc, ni à l’avant ni à l’arrière.'], ['Surface', 'Aucune rayure, même en inclinant la carte sous la lampe.'], ['Plis', 'Aucun.']],
       grade: 'Candidate à un 10 si le centrage est bon aussi. À faire grader seulement si la carte vaut cher ou est très rare.' },
     NM: { sum: 'Presque parfaite : au plus un ou deux défauts minuscules, comme un petit point blanc sur un bord.',
       pts: [['Coins', 'Pointus. Au plus un coin à peine touché.'], ['Bords', 'Un ou deux points blancs minuscules au maximum, souvent au dos.'], ['Surface', 'Rien à l’œil nu. Au plus une rayure très fine en inclinant.'], ['Plis', 'Aucun, rien de froissé.']],
@@ -1085,9 +1082,9 @@
   const COND_COL = { MT: '#0a7a44', NM: '#368439', EX: '#8aa833', GD: '#c99a12', LP: '#d9761f', PL: '#cc4b2e', PO: '#a8261d' };
   // Texte posé sur la couleur de l'état : blanc sur les teintes foncées, noir sur les claires (contraste 4,5:1 au moins)
   const COND_TXT = { EX: '#16161a', GD: '#16161a', LP: '#16161a' };
-  const VERDICT = { MT: ['Vise le 10', 'ok'], NM: ['Plutôt 8 ou 9', 'ok'], EX: ['Rarement rentable', 'bof'], GD: ['Pas rentable', 'bof'], LP: ['À ne pas grader', 'non'], PL: ['À ne pas grader', 'non'], PO: ['À ne pas grader', 'non'] };
+  const VERDICT = { MT: 'ok', NM: 'ok', EX: 'bof', GD: 'bof', LP: 'non', PL: 'non', PO: 'non' }; // couleur du bloc « Gradation »
   function guideHtml() {
-    const g = COND_GUIDE[GSEL], pct = pctNM(GSEL), [vt, vc] = VERDICT[GSEL];
+    const g = COND_GUIDE[GSEL], pct = pctNM(GSEL), vc = VERDICT[GSEL];
     return `<div class="sc-gbar" role="tablist">${CONDS.map(([k, n]) => `<button class="sc-gtab ${k === GSEL ? 'on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" role="tab" aria-selected="${k === GSEL}" aria-label="${esc(n)}" title="${esc(n)}" data-sc="gsel" data-v="${k}">${k}</button>`).join('')}</div>
     <div class="sc-gcard">
       <div class="sc-ghead"><div class="sc-gname"><i style="--c:${COND_COL[GSEL]};--t:${COND_TXT[GSEL] || '#fff'}">${GSEL}</i><b>${esc(condName(GSEL))}</b></div><span>${esc(tr(g.sum))}</span></div>
@@ -1095,7 +1092,7 @@
       <div class="sc-gpts">${g.pts.map(([t, d]) => `<div class="sc-gpt"><div class="sc-gpt-h">${ptIcon(t)}<b>${esc(tr(t))}</b></div><span>${esc(tr(d))}</span></div>`).join('')}</div>
       <div class="sc-gverdict ${vc}"><div class="sc-gverdict-h"><span class="small">${esc(tr('Gradation'))}</span><b>${esc(psaDe(GSEL))}</b></div><span>${esc(tr(g.grade))}</span></div>
     </div>
-    <div class="sc-ghow"><b>${esc(tr('Pour vérifier'))}</b><span>${esc(tr('Pose la carte sous une lampe, recto puis verso, et incline-la doucement : les rayures et les plis apparaissent dans le reflet.'))}</span><span>${esc(tr('En cas de doute entre deux états, choisis le moins bon.'))}</span><span>${esc(tr('Le centrage ne compte pas dans l’état sur Cardmarket, mais il compte beaucoup pour une gradation.'))} <a href="#/centrage">${esc(tr('Mesurer le centrage'))}</a></span></div>`;
+    <div class="sc-ghow"><b>${esc(tr('Pour vérifier'))}</b><span>${esc(tr('Pose la carte sous une lampe, l’avant puis l’arrière, et incline-la doucement : les rayures et les plis apparaissent dans le reflet.'))}</span><span>${esc(tr('En cas de doute entre deux états, choisis le moins bon.'))}</span><span>${esc(tr('Le centrage ne compte pas dans l’état sur Cardmarket, mais il compte beaucoup pour une gradation.'))} <a href="#/centrage">${esc(tr('Mesurer le centrage'))}</a></span></div>`;
   }
   function viewEtats() {
     return `<div class="sc"><div class="top">${backBtn()}<h1 class="title sc-gtitle">${esc(tr('L’état d’une carte'))}</h1></div><div class="pad stack" style="gap:6px"><div class="sc-guidebox stack"
@@ -1110,10 +1107,8 @@
     // Fenêtre au milieu de l'écran (ordinateur) : son haut ne bouge plus quand un état a un texte plus court, la rangée MT…PO reste sous la souris (25/12/2026)
     if (matchMedia('(min-width: 700px)').matches) { d.style.marginTop = d.offsetTop + 'px'; d.style.marginBottom = 'auto'; }
   }
-  window.CallItEtats = { guide: openGuide };
 
   /* ---------- Affichage ---------- */
-  const CAM = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const fmt = v => (v == null ? tr('cote indisponible') : ownMoney(v));
   const photoInput = (label, cls = 'btn small') => `<label class="${cls}">${esc(tr(label))}<input type="file" accept="image/*" multiple class="sr" id="sc-photos"></label>`;
@@ -1334,7 +1329,7 @@
     const el = e.target.closest && e.target.closest('[data-sc]'); if (!el) return;
     const a = el.dataset.sc;
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
-    if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) { box.innerHTML = guideHtml(); const on = box.querySelector('.sc-gtab.on'); } return; }
+    if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) box.innerHTML = guideHtml(); return; }
     if (!isScan()) return;
     if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
     else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
@@ -1498,5 +1493,5 @@
     SS.cl = null; SS.pourLive = false; nouvelleSession(); V.view = 'cam';
     if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
   }
-  window.CallItScanAlbum = { cartes, onText, add, FILE, DOUTE, bordsCadre, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, arret: stopCam, langsListe, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
+  window.CallItScanAlbum = { cartes, onText, add, FILE, DOUTE, lirePhoto, traiter, corrections, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, byCode, classeur, pourLive };
 })();

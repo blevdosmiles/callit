@@ -199,7 +199,6 @@
   function scanBar() {
     relayCheck();
     const s = st.scan;
-    const pipBtn = '';
     // Petite illustration : l'écran du live avec la fenêtre CallIt! par-dessus, dans le coin
     const PIP_ART = `<svg class="lv-pipart" viewBox="0 0 96 64" aria-hidden="true"><rect x="1" y="1" width="94" height="62" rx="8" class="scr"/><circle cx="30" cy="26" r="9" class="ppl"/><path d="M14 56c2-10 9-15 16-15s14 5 16 15" class="ppl"/><rect x="42" y="16" width="14" height="19" rx="2" class="crd"/><circle cx="10" cy="9" r="2.5" class="rec"/><rect x="58" y="30" width="33" height="28" rx="5" class="win"/><rect x="62" y="35" width="9" height="12" rx="1.5" class="crd"/><rect x="74" y="36" width="13" height="4" rx="2" class="txt"/><rect x="74" y="43" width="9" height="4" rx="2" class="eur"/></svg>`;
     const pipCall = canPip() ? `<div class="lv-pipcall">${PIP_ART}<div class="lv-piptxt"><b>Fenêtre flottante</b><span>Active-la pour garder la cote sous les yeux pendant le live, par-dessus eBay.</span></div><button type="button" class="btn small" data-lv="pip">Activer</button></div>` : '';
@@ -211,14 +210,14 @@
         <div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ». <button type="button" class="linkbtn" data-lv="share">Sans fenêtre flottante</button></div>${files}`;
     else if (canScreen() && !scr) btns = `<div class="lv-setup">
         <div><b>Connecte l’onglet du live</b><div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ».</div></div>
-        <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button>${pipBtn}</div>
+        <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button></div>
         ${files}</div>`;
     else if (canScreen() && iaMain()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, 'Lot', 'Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
-        <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button><button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else if (canScreen()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="grab" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>
-        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button><button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else btns = `<div class="lv-btns">${bulle}<label class="btn small primary" for="lvcam" role="button">${icon('camera', 16)} Scanner</label><input type="file" accept="image/*" capture="environment" id="lvcam" hidden>
         <label class="btn small" for="lvshot" role="button">Capture d'écran</label><input type="file" accept="image/*" id="lvshot" hidden></div>`;
     let msg = '';
@@ -354,8 +353,6 @@
       <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${bi(wished(c.key), '+ Mes envies', 'Dans mes envies ✓')}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
     if (id === 'prix') {
       // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
-      const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
-      const twin = holoTwin(c);
       const condChips = condChipsHtml(c);
       if (!e) return `<div class="lv-block">${condChips}<div class="note" style="margin-top:8px">${esc(c.cml ? F('Pas encore de cote {0} pour cette carte (la version la moins chère de cette carte est à {1}).', SRC(), eur(c.cml)) : F('Pas encore de cote {0} pour cette carte.', SRC()))}</div></div>`;
       const what = [L.cond !== 'NM' && L.cond !== 'MT' ? F('état {0}', tr(condName(L.cond))) : '', st.lang ? (LANG_OF[st.lang] ? tr('version ' + LANG_OF[st.lang]) : F('version {0}', st.lang)) : '', st.first && (c.f & 2) ? tr('1re édition') : ''].filter(Boolean).join(', ');
@@ -438,7 +435,6 @@
   /* ---------- Carte trouvée : même présentation que la bulle du téléphone (validée le 11/12/2026) ----------
      Carte à gauche (PC) ; à droite cote + courbe, Mon max en gros, prix annoncé, prix eBay par état (ou note), boutons. */
   const P = () => window.CallItPrix || null;
-  const ebL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
   const MARQUE = `<b class="call">Call</b><span class="it">It!</span>`;
   const NOTE_OK = ['10', '9', '8', '7'];
   // Nom de la langue sur sa pastille ; le code seul sur un petit écran ou pour un nom très long (« Chinois traditionnel »)
@@ -923,7 +919,7 @@
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
   // Libellé du bouton de pré-gradation : on guide recto puis verso
-  function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : verso' : PF && PF.verso && !PF.recto ? 'Pré-gradation : recto' : 'Pré-gradation'; }
+  function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : l’arrière' : PF && PF.verso && !PF.recto ? 'Pré-gradation : l’avant' : 'Pré-gradation'; }
   function iaMain() { return iaOn() && !!iaAuth() && !!scr && canScreen(); }
   const iaMods = () => iaFree() ? '' : `<span class="lv-iamod" role="group" aria-label="${esc(tr('Qualité de lecture'))}">${[['', 'Rapide'], ['sonnet', 'Précis'], ...(relayOn() ? [] : [['opus', 'Expert']])].map(([k, l]) => `<button type="button" class="chip${(relayOn() && iaMod() === 'opus' ? 'sonnet' : iaMod()) === k ? ' on' : ''}" data-lv="iamod" data-v="${k}" aria-pressed="${iaMod() === k}">${esc(tr(l))}</button>`).join('')}</span>`;
   function iaRow() {
@@ -982,11 +978,10 @@
     } catch (e) {}
   }
   // full : tout l'onglet du live, sans la « Zone » (l'IA trouve la carte elle-même ; une zone réglée pour l'OCR coupe souvent la carte)
-  function colorShot(full) {
-    const { src, zone } = st.shot, W = src.width, H = src.height, z = (!full && zone) || { x: 0, y: 0, w: 1, h: 1 };
-    const sw = Math.max(8, z.w * W), sh = Math.max(8, z.h * H), k = Math.min(2, 1568 / Math.max(sw, sh));
+  function colorShot() {
+    const { src } = st.shot, sw = Math.max(8, src.width), sh = Math.max(8, src.height), k = Math.min(2, 1568 / Math.max(sw, sh));
     const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
-    cv.getContext('2d').drawImage(src, z.x * W, z.y * H, sw, sh, 0, 0, cv.width, cv.height);
+    cv.getContext('2d').drawImage(src, 0, 0, sw, sh, 0, 0, cv.width, cv.height);
     return cv.toDataURL('image/jpeg', 0.85);
   }
   // Consignes de lecture d'une carte. ctx : d'où vient l'image (capture de live ou photo du collectionneur).
@@ -1040,7 +1035,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   // Un appel à Claude avec l'image de la zone lue ; renvoie le JSON de la réponse
   let fmtOff = false; // l'API a refusé un format imposé une fois : on n'en envoie plus de toute la session
   async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema, avant) {
-    const data = (dataUrl || colorShot(true)).split(',')[1];
+    const data = (dataUrl || colorShot()).split(',')[1];
     const body = fmt => ({
       model: iaModel(), max_tokens: maxTokens * 4, output_config: Object.assign({ effort: iaEffort() }, fmt ? { format: { type: 'json_schema', schema } } : {}),
       messages: [{ role: 'user', content: [...(avant ? [{ type: 'text', text: avant }] : []), { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, ...(extra || []), { type: 'text', text: prompt }] }],
@@ -1129,7 +1124,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const preview = st.scan && st.scan.preview;
     st.scan = { status: 'ia', preview }; draw();
     try {
-      const shotUrl = colorShot(true);
+      const shotUrl = colorShot();
       const j = await askClaude(key, LOT_PROMPT, 4096, shotUrl, null, LOT_SCHEMA);
       const list = Array.isArray(j.cartes) ? j.cartes.slice(0, 40) : [];
       if (!list.length) { st.scan = { status: 'rien', preview, via: 'ia' }; draw(); return; }
@@ -1184,7 +1179,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const todo = items.filter(it => it.key && it.nonum && it.cands && it.cands.length > 1).slice(0, 8);
     if (!todo.length) return;
     if (typeof imagesPretes === 'function') await imagesPretes(); // Magic : adresses des images arrivées
-    const url = colorShot(true);
+    const url = colorShot();
     todo.forEach(it => { it.cmp = true; }); draw();
     await Promise.all(todo.map(async it => {
       try {
@@ -1258,7 +1253,7 @@ ${IA_WRITE}`;
     const key = iaAuth(), c = card(); if (!key || !c || !(await freshShot())) return;
     if (!st.pgFaces || st.pgFaces.key !== c.key) st.pgFaces = { key: c.key };
     st.pregrade = { key: c.key, wait: true }; draw();
-    const url = colorShot(true);
+    const url = colorShot();
     try {
       // En même temps : l'avis de l'IA, et les 4 coins pour redresser la carte et mesurer le centrage (même outil que le Centrage)
       // Mêmes gros plans des 4 coins que l'Analyse complète (quand la carte est trouvée sur l'image)
@@ -2172,7 +2167,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
   const OU_TXT = { hg: 'le coin en haut à gauche', hd: 'le coin en haut à droite', bg: 'le coin en bas à gauche', bd: 'le coin en bas à droite', bord: 'un bord', surface: 'une zone de la surface' };
   async function grosBlocs(urls, place, imgs) {
-    const out = [], R = window.CallItRedresse; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
+    const out = []; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
     const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
     const reduit = (im, max) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
       for (let t = 0; t < 4; t++) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
@@ -2349,23 +2344,23 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : {};
     const ok = r => r && r.j && r.j.visible !== false && r.lo != null;
     // Onglets Recto / Verso (✓ = face déjà évaluée), et lien pour corriger le sens si l'IA s'est trompée
-    const tabs = `<div class="lv-pgfaces"><div class="face" role="group" aria-label="${esc(tr('Face de la carte'))}">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button type="button" data-lv="pgside" data-v="${k}" aria-pressed="${p.side === k}">${esc(tr(l))}${ok(PF[k]) ? ' ✓' : ''}</button>`).join('')}</div>${p.j ? `<button type="button" class="linkbtn" data-lv="pgflip">${esc(tr(p.side === 'verso' ? 'C’est le recto' : 'C’est le verso'))}</button>` : ''}</div>`;
-    if (p.empty) return `<div class="lv-block lv-pg">${tabs}<div class="small">${esc(tr(p.side === 'verso' ? 'Pas encore de verso : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».' : 'Pas encore de recto : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».'))}</div></div>`;
+    const tabs = `<div class="lv-pgfaces"><div class="face" role="group" aria-label="${esc(tr('Face de la carte'))}">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button type="button" data-lv="pgside" data-v="${k}" aria-pressed="${p.side === k}">${esc(tr(l))}${ok(PF[k]) ? ' ✓' : ''}</button>`).join('')}</div>${p.j ? `<button type="button" class="linkbtn" data-lv="pgflip">${esc(tr(p.side === 'verso' ? 'C’est l’avant' : 'C’est l’arrière'))}</button>` : ''}</div>`;
+    if (p.empty) return `<div class="lv-block lv-pg">${tabs}<div class="small">${esc(tr(p.side === 'verso' ? 'Pas encore de photo de l’arrière : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».' : 'Pas encore de photo de l’avant : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».'))}</div></div>`;
     const j = p.j || {};
     const todo = ok(PF.recto) && !ok(PF.verso) ? 'verso' : ok(PF.verso) && !ok(PF.recto) ? 'recto' : null;
-    const next = todo ? `<div class="lv-pgnext"><span class="small">${esc(tr(todo === 'verso' ? 'Recto fait. Quand le vendeur retourne la carte :' : 'Verso fait. Quand le vendeur montre la face :'))}</span><button type="button" class="btn small" data-lv="iapg">${icon('camera', 16)} ${esc(tr(todo === 'verso' ? 'Prendre le verso' : 'Prendre le recto'))}</button></div>` : '';
+    const next = todo ? `<div class="lv-pgnext"><span class="small">${esc(tr(todo === 'verso' ? 'L’avant est fait. Quand le vendeur retourne la carte :' : 'L’arrière est fait. Quand le vendeur montre la face :'))}</span><button type="button" class="btn small" data-lv="iapg">${icon('camera', 16)} ${esc(tr(todo === 'verso' ? 'Prendre l’arrière' : 'Prendre l’avant'))}</button></div>` : '';
     if (j.visible === false || p.lo == null) return `<div class="lv-block lv-pg">${tabs}<b>Pré-gradation impossible</b><div class="small">L’image ne montre pas assez bien la carte. Demande au vendeur de la montrer de près, bien à plat, ou prends une photo nette.</div></div>`;
     // Les deux faces évaluées : la note tient compte des deux (la plus basse l'emporte)
     const both = ok(PF.recto) && ok(PF.verso) ? [PF.recto, PF.verso] : null;
     const sum = both ? (() => { const lo2 = Math.min(...both.map(r => Math.min(r.lo, r.hi || r.lo))), hi2 = Math.min(...both.map(r => Math.max(r.lo, r.hi || r.lo))), cp = both.every(r => r.ctrPsa && !r.doubt) ? Math.min(...both.map(r => r.ctrPsa)) : null;
-      return `<div class="lv-pgboth"><span>${esc(tr('Recto + verso'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
+      return `<div class="lv-pgboth"><span>${esc(tr('Avant + arrière'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
     // Une seule face vue : PSA 8 au plus, comme dans l'Analyse complète (l'autre face peut cacher un pli ou une tache)
     const une = !both, hi = Math.min(Math.max(p.lo, p.hi || p.lo), une ? 8 : 10), lo = Math.min(Math.min(p.lo, p.hi || p.lo), hi), g = nearGrade((lo + hi) / 2);
     const def = Array.isArray(j.defauts) ? j.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
     const fig = p.straight ? `<div class="lv-pgfigw"><div class="lv-pgfig${st.pgBig ? ' big' : ''}"><img src="${p.straight}" alt="${esc(tr('Carte redressée'))}" draggable="false">${p.L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line data-i="${i}" x1="${p.L[i]}" x2="${p.L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line data-i="${i}" y1="${p.L[i]}" y2="${p.L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : ''}</div>
       <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${bi(st.pgBig, esc(tr('Agrandir')), esc(tr('Réduire')))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
     const lines = L => L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line x1="${L[i]}" x2="${L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line y1="${L[i]}" y2="${L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : '';
-    const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
+    const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
     const meas = p.lr != null ? `<div class="lv-pgm">
         <div class="lv-pgtile"><span>${esc(tr('Gauche / Droite'))}</span><b class="num">${p.lr}/${100 - p.lr}</b></div>
         <div class="lv-pgtile"><span>${esc(tr('Haut / Bas'))}</span><b class="num">${p.tb}/${100 - p.tb}</b></div>
@@ -2413,7 +2408,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     st.scan = { status: 'ia', preview }; draw();
     try {
       // La capture entière (pour le contexte) + la carte en gros plan si l'appli la trouve
-      const shotUrl = colorShot(true), zoom = await cardZoom(st.shot && st.shot.src);
+      const shotUrl = colorShot(), zoom = await cardZoom(st.shot && st.shot.src);
       st.iaZoom = zoom; st.iaVar = null;
       const j = await askClaude(key, IA_PROMPT, 1024, shotUrl, zoomBlocks(zoom), CARD_SCHEMA);
       if (j.type === 'dos') { st.scan = { status: 'erreur', text: tr(st.key ? 'C’est le dos de la carte. Pour l’évaluer, clique sur « Pré-gradation ».' : 'C’est le dos de la carte : relis quand le vendeur montre la face.'), preview }; draw(); return; }
@@ -2588,7 +2583,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'pgduo') { const PF = st.pgFaces; if (PF && PF[v]) { st.pregrade = PF[v]; st.pgBig = true; draw(); } }
       else if (a === 'pgside') { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; st.pregrade = (PF && PF[v]) || { key: st.key, side: v, empty: true }; draw(); }
       else if (a === 'pgflip') { const r = st.pregrade, PF = st.pgFaces; if (r && r.j && PF && PF.key === r.key) { const to = r.side === 'verso' ? 'recto' : 'verso', other = PF[to]; if (PF[r.side] === r) delete PF[r.side]; if (other && other !== r) { setSide(other, r.side); PF[r.side] = other; } setSide(r, to); PF[to] = r; draw(); } }
-      else if (a === 'cmp') { st.cmp = true; st.cmpScore = null; try { st.cmpImg = st.shot ? colorShot(true) : null; } catch (e) { st.cmpImg = null; } draw(); cmpRank(); }
+      else if (a === 'cmp') { st.cmp = true; st.cmpScore = null; try { st.cmpImg = st.shot ? colorShot() : null; } catch (e) { st.cmpImg = null; } draw(); cmpRank(); }
       else if (a === 'cmpbig') { st.cmpBig = !st.cmpBig; draw(); }
       else if (a === 'cmpclose') { st.cmp = false; draw(); }
       else if (a === 'first') { st.first = !!v; draw(); }

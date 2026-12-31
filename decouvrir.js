@@ -207,7 +207,6 @@
     const t = tirer(l, 1 + 4 * k); if (!t) return '';
     const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
-    const so = (typeof ERR_SORTE !== 'undefined' && ERR_SORTE[e[0]]) || [e[0]];
     return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(elide(F((l => l ? l[hache(cardName(c) + '|' + ie) % l.length] : '{0} : erreur connue')(TITRE_ERR[e[0]]), cardName(c)))),
       corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
       bouton: 'Vérifier la mienne', href: carteHref(c), part: [urlCarte(c), cardName(c)] });
@@ -401,9 +400,7 @@
      temps, la carte ne penche plus et la page ne défile plus ; en lâchant, la loupe disparaît et la fiche ne s'ouvre pas. */
   const LZ = 3, LT = 360;
   let lp = null;
-  // Après le premier zoom, la pastille s'en va partout (une fois le doigt levé, pour que la carte ne bouge pas sous le doigt)
-  const sansPastille = () => document.querySelectorAll('.dc-mur-tip').forEach(m => { m.classList.remove('dc-mur-tip'); const t = m.querySelector('.dc-ztip'); if (t) t.remove(); });
-  const lpFin = () => { if (!lp) return; clearTimeout(lp.t); if (lp.el) { setTimeout(sansPastille, 250); lp.el.remove(); lp.mur.classList.remove('dc-loupant'); lp.mur._glisse = true; const m = lp.mur; setTimeout(() => { m._glisse = false; }, 80); } lp = null; };
+  const lpFin = () => { if (!lp) return; clearTimeout(lp.t); if (lp.el) { lp.el.remove(); lp.mur.classList.remove('dc-loupant'); lp.mur._glisse = true; const m = lp.mur; setTimeout(() => { m._glisse = false; }, 80); } lp = null; };
   function lpPlace(x, y) {
     if (!lp.img.isConnected) { lpFin(); return; } // le fil s'est redessiné entre-temps
     const r = lp.img.getBoundingClientRect(), D = lp.el.offsetWidth;

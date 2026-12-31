@@ -128,7 +128,7 @@
     const deCtr = cle === undefined && typeof CTR !== 'undefined', d = DOS_IMG[dosDe(deCtr ? CTR.key : cle, deCtr ? CTR.lang : '')];
     if (d) return `<div class="aa-dos vrai"><img src="${typeof SHARE_API !== 'undefined' ? SHARE_API : ''}${d}" alt="" draggable="false"></div>`;
     const g = typeof GAME !== 'undefined' ? GAME : 'pkm', nom = typeof GAMES !== 'undefined' && GAMES[g] ? GAMES[g].name : '';
-    return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('Verso non photographié'))}</span></div></div>`;
+    return `<div class="aa-dos" style="--dos:${DOS_TEINTE[g] || '#2b2b30'}"><div class="aa-dos-in"><b>${esc(nom)}</b><span>${esc(tx('L’arrière n’est pas photographié'))}</span></div></div>`;
   }
   // Ouverte d'avance (17/12/2026, Jérémie : « j'ai cliqué sur Lancer l'analyse, il s'est rien passé ») : le Scanner ouvre
   // l'écran dès le toucher, pendant la préparation des photos ; l'analyse qui démarre ensuite le reprend tel quel.
@@ -145,7 +145,7 @@
     const faces = {}; for (const k of ['recto', 'verso']) { const d = (o.faces || {})[k]; if (d && d.img) faces[k] = { img: d.img, L: okL(d.L) ? d.L : null, lr: d.lr, tb: d.tb }; }
     const devant = faces[o.devant] ? o.devant : Object.keys(faces)[0]; if (!devant) return;
     const autre = devant === 'recto' ? 'verso' : 'recto';
-    const me = S = { pre: !!o.pre, hors: !!o.hors, cle: o.hors ? o.cle || '' : undefined, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, spin: 0, anim: null, sway: 0 };
+    const me = S = { pre: !!o.pre, hors: !!o.hors, cle: o.hors ? o.cle || '' : undefined, faces, /* hors : photos d'une annonce (annonce-etat.js), pas celles de CTR */ devant, res: {}, done: false, t0: performance.now(), ang: devant === 'recto' ? 0 : 180, anim: null, sway: 0 };
     const L0 = faces[devant].L, ctr = L0 ? partsDe(faces[devant], devant)[0] : null;
     me.parti = new Promise(ok => { me.partir = ok; });
     /* Annonce sur ordinateur (24/12/2026, Jérémie : « d'un coup, il y a un grand vide », « l'image a l'air décentrée ») : la page reste,
@@ -157,7 +157,7 @@
       <div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-status"><span class="aa-tt">${esc(tx('Analyse en cours'))}</span><b class="aa-time">0:00</b></div>
         <div class="aa-shadow" style="opacity:0"></div>
         <div class="aa-cw"><div class="aa-card">
-          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span>
+          <div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('L’arrière n’est pas photographié'))}</span>
         </div></div><div class="aa-mes"></div>
       <div class="aa-foot"><div class="aa-what" aria-live="polite">${esc(tx(o.dit || 'La carte arrive'))}</div>
       <div class="aa-steps">
@@ -310,7 +310,7 @@
   const goTo = (me, f, turns, ms) => new Promise(r => {
     const base = f === 'recto' ? 0 : 180, v = calm() ? 0 : me.vel || 0, min = me.ang + Math.max(0, v) * ms / 1000 / 3;
     const to = base + Math.ceil((min - base) / 360 + turns) * 360; if (me.anim) me.anim.r();
-    me.anim = { from: me.ang, to, t: performance.now(), ms: calm() ? 1 : ms, r, v0: Math.max(0, v) * ms / 1000 }; me.spin = 0;
+    me.anim = { from: me.ang, to, t: performance.now(), ms: calm() ? 1 : ms, r, v0: Math.max(0, v) * ms / 1000 };
   });
   function rect(me) { const r = me.el.querySelector('.aa-cw').getBoundingClientRect(), s = me.el.querySelector('.aa-stage').getBoundingClientRect(); return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height }; }
   function mk(me, cls, css) { const e = document.createElement('div'); e.className = cls; Object.assign(e.style, css); me.el.querySelector('.aa-mes').appendChild(e); return e; }
@@ -329,7 +329,7 @@
     // Après chaque attente, l'analyse a pu finir entre-temps : on n'écrit plus rien (18/12/2026 : « Marge du bas : 5,8 mm » venait
     // parfois remplacer « 3 défauts à vérifier » sous la carte, la réponse étant arrivée pendant les 40 ms d'attente d'une mesure)
     await wait(60); if (!live(me)) { frame.remove(); return; }
-    frame.classList.add('on'); say(me, tx(f === 'verso' ? 'Cadre du verso repéré' : 'Cadre du recto repéré')); await wait(650);
+    frame.classList.add('on'); say(me, tx(f === 'verso' ? 'Cadre de l’arrière repéré' : 'Cadre de l’avant repéré')); await wait(650);
     // Puis chaque marge : la bande, la cote d'un bord à l'autre et sa mesure
     const cy = R.y + R.h * .5, cx = R.x + R.w * .5, side = [
       ['Marge gauche', W * (L[1] - L[0]) / 100, 'h', X(L[0]), X(L[1]), cy - R.h * .18, { left: px(R.x - 12), top: px(cy - R.h * .18), transform: 'translate(-100%,-50%)' }],
@@ -348,7 +348,7 @@
       band.classList.remove('on');
     }
     if (!live(me)) { all.forEach(p => p.remove()); return; }
-    say(me, tx(f === 'verso' ? 'Centrage du verso : {0} et {1}' : 'Centrage du recto : {0} et {1}', `${lr}/${100 - lr}`, `${tb}/${100 - tb}`));
+    say(me, tx(f === 'verso' ? 'Centrage de l’arrière : {0} et {1}' : 'Centrage de l’avant : {0} et {1}', `${lr}/${100 - lr}`, `${tb}/${100 - tb}`));
     await wait(1300); all.forEach(p => p.classList.remove('on')); await wait(350); all.forEach(p => p.remove());
   }
   // La loupe grossit la vraie photo à l'endroit regardé
@@ -371,8 +371,8 @@
     if (!(me.vues || {})[f]) await measure(me, f); if (!live(me)) return;
     await loupe(me, f, COINS, 'coins'); if (!live(me)) return;
     await loupe(me, f, BORDS, 'bords'); if (!live(me)) return;
-    step(me, 'surface'); say(me, tx(f === 'verso' ? 'Lumière rasante sur le verso' : 'Lumière rasante sur le recto')); await rake(me, f); if (!live(me)) return;
-    say(me, tx(f === 'verso' ? 'Surface du verso, sous un autre angle' : 'Surface du recto, sous un autre angle')); await rake(me, f);
+    step(me, 'surface'); say(me, tx(f === 'verso' ? 'Lumière rasante sur l’arrière' : 'Lumière rasante sur l’avant')); await rake(me, f); if (!live(me)) return;
+    say(me, tx(f === 'verso' ? 'Surface de l’arrière, sous un autre angle' : 'Surface de l’avant, sous un autre angle')); await rake(me, f);
   }
 
   async function run(me) {
@@ -384,7 +384,6 @@
       if (me.anim) { const a = me.anim, p = Math.max(0, Math.min(1, (now - a.t) / a.ms)), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
         me.ang = a.v0 ? a.from + a.v0 * (p * p * p - 2 * p * p + p) + (a.to - a.from) * (3 * p * p - 2 * p * p * p) : a.from + (a.to - a.from) * e; // élan gardé : courbe d'Hermite
         if (p >= 1) { me.anim = null; a.r(); } }
-      else me.ang += dt * me.spin;
       if (dt > 0) me.vel = (me.ang - a0) / dt;
       // Le balancement s'installe et s'éteint en douceur (17/12/2026, Jérémie : un à-coup à la fin : il passait de 3° à 0 d'un coup)
       me.swc = (me.swc || 0) + ((calm() ? 0 : me.sway || 0) - (me.swc || 0)) * Math.min(1, dt * 2.5);
@@ -458,7 +457,7 @@
       const pd = pins(me.faces[me.devant], me.res[me.devant], true), nz = f => { const r = me.res[f]; return r && r.j && Array.isArray(r.j.zones) ? r.j.zones.length : 0; };
       // 22/12/2026 : un endroit abîmé vu des deux côtés n'est compté qu'une fois dans le total (CallItDefauts.comptes)
       const cp = (() => { try { return !me.hors && window.CallItDefauts && CallItDefauts.comptes && typeof ctrIaFaces === 'function' ? CallItDefauts.comptes(ctrIaFaces(true)) : null; } catch (er) { return null; } })(), n1 = cp && cp.doubles && cp.n + cp.doubles === n ? cp.n : n;
-      say(me, (n1 === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n1)) + (n1 < n ? ', ' : ' · ') + (n1 < n ? tx(n - n1 > 1 ? 'dont {0} visibles des deux côtés' : 'dont {0} visible des deux côtés', n - n1) : tx('{0} au recto, {1} au verso', nz('recto'), nz('verso'))) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo du verso trop petite pour voir les petits défauts' : 'Photo du recto trop petite pour voir les petits défauts') : ''));
+      say(me, (n1 === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n1)) + (n1 < n ? ', ' : ' · ') + (n1 < n ? tx(n - n1 > 1 ? 'dont {0} visibles des deux côtés' : 'dont {0} visible des deux côtés', n - n1) : tx('{0} à l’avant, {1} à l’arrière', nz('recto'), nz('verso'))) + (pt.length ? ' · ' + tx(pt.length > 1 ? 'Photos trop petites pour voir les petits défauts' : pt[0] === 'verso' ? 'Photo de l’arrière trop petite pour voir les petits défauts' : 'Photo de l’avant trop petite pour voir les petits défauts') : ''));
       await duo(me, autre, pd, pa);
     } else {
     say(me, n === 0 ? tx('Rien de visible sur ces photos') : (n === 1 ? tx('{0} défaut à vérifier', 1) : tx('{0} défauts à vérifier', n)) + (vu && vu < n ? ' · ' + tx('{0} montrés ici', vu) : ''));
@@ -518,7 +517,7 @@
     // 17/12/2026 (Jérémie : bulles par-dessus la carte, traits le long du bord, « t'as fait pire ») : seulement des cercles
     // numérotés sur la carte et, juste dessous, la liste numérotée des défauts. Rien ne cache la carte, aucun trait.
     if (!zs.length) return;
-    const el = me.el, R = rect(me);
+    const R = rect(me);
     const pts = zs.map(z => ({ x: R.x + R.w * z.x / 100, y: R.y + R.h * z.y / 100, z })).sort((a, b) => a.y - b.y || a.x - b.x);
     // deux repères presque l'un sur l'autre sont écartés juste assez pour lire leurs numéros
     /* 22/12/2026 (Jérémie : « ça devrait pas reprendre le même numéro pour le 8 et le 13 ? ») : un coin ou un morceau de bord
@@ -594,7 +593,7 @@ void main(){
   /* À l'écran, le même dessin en deux temps (26/12/2026, Jérémie : « faut qu'on gagne en fluidité ») : les nuages, tout en douceur, sur une
      petite image, puis les étoiles, nettes, à la vraie taille. Environ dix fois moins de travail pour la carte graphique, même aspect. */
   const [NUAGES, ETOILES] = (() => {
-    const i = FRAG.indexOf('  col += star('), m = FRAG.indexOf('void main(){'), fin = '\n  gl_FragColor = vec4(col, 1.);\n}';
+    const i = FRAG.indexOf('  col += star('), m = FRAG.indexOf('void main(){');
     return [FRAG.slice(0, i) + 'gl_FragColor = vec4(sqrt(clamp(col, 0., 1.)), clamp(dens, 0., 1.));\n}', // racine : les tons sombres gardent leur finesse
       FRAG.slice(0, m) + 'uniform sampler2D N;\nvoid main(){\n  vec2 uv = gl_FragCoord.xy / R.y; vec4 a = texture2D(N, gl_FragCoord.xy / R); vec3 col = a.rgb * a.rgb; float dens = a.a;\n' + FRAG.slice(i, FRAG.lastIndexOf('gl_FragColor')) + 'gl_FragColor = vec4(col, 1.);\n}'];
   })();
@@ -706,7 +705,7 @@ void main(){
     const autre = devant === 'recto' ? 'verso' : 'recto';
     const el = document.createElement('div'); el.className = 'aa-vit';
     el.innerHTML = `<div class="aa-stage"><div class="aa-bg" aria-hidden="true"></div>${NEB_BTN()}<div class="aa-shadow"></div>
-      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('Verso non photographié'))}</span></div></div></div>`;
+      <div class="aa-cw"><div class="aa-card"><div class="aa-face" data-f="recto"></div><i class="aa-edge l"></i><i class="aa-edge r"></i><i class="aa-edge t"></i><i class="aa-edge b"></i><div class="aa-face v" data-f="verso"></div><span class="aa-dos-nt">${esc(tx('L’arrière n’est pas photographié'))}</span></div></div></div>`;
     const me = { el, key, faces, devant, ang: devant === 'recto' ? -16 : 164, tilt: 4, to: null, drag: null, sleep: false };
     for (const f of [devant, autre]) {
       const d = faces[f], box = el.querySelector(`.aa-face[data-f="${f}"]`); if (!d) { if (box) box.innerHTML = dosType(); continue; }

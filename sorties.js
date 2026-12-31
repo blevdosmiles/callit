@@ -101,7 +101,7 @@
   /* ---------- Bloc de la fiche d'un scellé ---------- */
   function blocFiche(x) {
     const k = calcul(x); if (!k) return '';
-    const { b, e, total, prix, part } = k, S0 = e.S;
+    const { b, e, total, prix } = k, S0 = e.S;
     const gros = e.lignes.filter(l => /Special|Hyper|Futuristic|Mega Attack|Shiny Ultra|30th-c/.test(l.k)).reduce((s, l) => s + l.pct / 100, 0);
     const auMoins = gros ? 1 - Math.pow(1 - gros, b.n) : null;
     const ecart = prix ? total - prix : null;
@@ -271,7 +271,7 @@
     // (une annonce compte aussi le booster spécial d'un coffret : 30 annoncés = 29 + 1 spécial)
     return L.find(x => { const b = boosters(x); return n && b && (b.n === n || (b.plus && b.n + 1 === n)); }) || L.find(x => !n || !boosters(x)) || null;
   }
-  function photoProduit(s, nm, n, H) {
+  function photoProduit(s, nm, n) {
     const e = (simg() || {})[s.id], u = e && e.p && e.p[nm];
     if (u) return { h: `<img src="${esc(surSite(u))}" alt="" loading="lazy">` };
     const x = scelleDe(s, nm, n), h = x && photoScelle(x);
@@ -293,7 +293,7 @@
     if (PKM && s.set && (typeof SEALED === 'undefined' || !SEALED) && typeof loadSealed === 'function' && !got.sc) { got.sc = 1; loadSealed().then(() => { if (route() === 'sorties') render(); }).catch(() => {}); }
     const H = avenir ? 84 : 60, sous = n => n ? F(n > 1 ? '{0} boosters' : '{0} booster', n) : '';
     const avec = [], sans = [];
-    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n, H); (ph ? avec : sans).push({ nm, n, ph }); });
+    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n); (ph ? avec : sans).push({ nm, n, ph }); });
     // Sous un produit dont on connaît les taux : les cartes les plus chères du set (au taux connu) et la chance
     // d'en tirer au moins une dans ce produit (taux par booster, sur tous ses boosters). Le gain moyen reste sur
     // « Ce qu'on tire en moyenne » et sur la fiche du produit.
@@ -410,6 +410,6 @@
     const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
     return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
   });
-  window.CallItSorties = { boosters, ev, calcul };
+  window.CallItSorties = { boosters };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

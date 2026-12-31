@@ -41,7 +41,7 @@
   function bloc(dansOuverture, texteBut) {
     return `<span class="att-lent"><span class="att-logo" aria-hidden="true"><span class="att-orbe"></span><span class="att-marque"><span class="call">Call</span><span class="it">It!</span></span></span><span class="att-tx"><b>${T('C’est plus long que prévu')}</b><span>${texteBut || but(dansOuverture)} ${T('Vérifie ta connexion.')}</span></span><span class="att-acts"><button type="button" class="btn small primary" data-act="attente-reessayer">${T('Réessayer')}</button><button type="button" class="linkbtn" data-act="attente-signaler" data-but="${(texteBut || but(dansOuverture)).replace(/"/g, '&quot;')}">${T('Signaler le problème')}</button></span></span>`;
   }
-  window.CallItAttente = { bloc: t => bloc(false, t) };
+  window.CallItLent = () => bloc(false);
   function verifie() {
     const app = document.getElementById('app'); if (!app) return;
     const now = Date.now();

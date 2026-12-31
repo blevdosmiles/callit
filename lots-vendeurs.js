@@ -16,7 +16,7 @@
   if (typeof render !== 'function') return;
 
   const VERT = -0.15, ROUGE = 0.10, MONTRES = 3;
-  const L = { mode: 'brut', tout: false, groupes: { brut: [], grad: [] }, devise: null };
+  const L = { mode: 'brut', tout: false, groupes: { brut: [], grad: [] } };
   const lien = u => ebayLink(u);
   const enE = (v, cur) => (v == null ? null : enEur(v, cur));
   const pays = code => { if (!code) return ''; try { return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(code) || code; } catch (e) { return code; } };
@@ -255,7 +255,7 @@
   }
 
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('#lv-box [data-lv-mode], #lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('#lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
     e.preventDefault();
     if (t.dataset.act === 'lvquoi') { menuBouton(t, F('Quoi chercher'), sujets().map(x => [...x, '']), quoi(), v => { G2.quoi = v; L.tout = false; garde(); lire(); }, PKM ? `<div class="ch-actes"><a class="btn small" href="#/preferes">+ ${esc(F('Pokémon'))}</a><a class="btn small" href="#/illustrateurs">+ ${esc(F('Illustrateur'))}</a></div>` : ''); return; }
     if (t.dataset.act === 'lvetat') {
@@ -271,7 +271,6 @@
       d.querySelector('.ce-pop-l').prepend(f);
       f.onsubmit = e => { e.preventDefault(); const n = parseFloat(f.b.value.replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) { f.b.focus(); return; } G2.budget = n; garde(); t.querySelector('span').textContent = nomBudget(n); d.dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(() => { bloc(); completer(); }, calmMotion() ? 0 : 300); };
       return; }
-    if (t.dataset.lvMode) { L.mode = t.dataset.lvMode; L.tout = false; bloc(); return; }
     if (t.dataset.lvTout) { L.tout = !L.tout; bloc(); return; }
     const x = rangs(L.groupes[L.mode])[+t.dataset.lvV]; if (x) fenetre(x.g);
   });

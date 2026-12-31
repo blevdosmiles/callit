@@ -54,9 +54,9 @@
       LISTE = c.l.filter(x => new Date(x.debut) > Date.now() - 3 * 3600e3); LISTE.forEach(x => FICHES.set(String(x.id), x)); listeJeu = GAME; listeT = 0;
     } catch (e) { /* cache illisible */ }
   }
-  function chargerListe(force) {
+  function chargerListe() {
     depuisCache();
-    if (enCours || (!force && LISTE && listeJeu === GAME && Date.now() - listeT < 60000)) return;
+    if (enCours || (LISTE && listeJeu === GAME && Date.now() - listeT < 60000)) return;
     if (!acctReady()) { if (!LISTE) LISTE = []; return; }
     enCours = true; listeErr = false;
     client().then(c => c.from('lives').select(CHAMPS).eq('jeu', GAME).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(150))
@@ -465,7 +465,7 @@
     baseRender(keepFocus);
   };
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
-  window.CallItLives = { lienOk, ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : ''), recharger: () => { listeT = 0; miensLus = ''; } };
+  window.CallItLives = { ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : '') };
   // Liste lue en avance, quelques secondes après l'ouverture de l'appli (une petite requête) : en arrivant sur
   // « Lives à venir », elle est déjà là (sinon la dernière vue, sinon la page dans sa forme finale qui se remplit)
   setTimeout(() => { if (DB && S.face && !ici()) chargerListe(); }, 4000);

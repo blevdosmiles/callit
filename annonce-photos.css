@@ -1,13 +1,12 @@
 /* Mesurer le centrage sur les photos d'une annonce eBay (annonce-photos.js, 04/12/2026) */
 /* Fiche, bloc « Sur eBay » : une ligne par annonce (photo, prix, titre, Mesurer) */
-.ap-lignes { display: flex; flex-direction: column; margin-top: 2px; }
 .ap-ligne { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .ap-ligne img { width: 44px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--ph1); }
 .ap-l-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ap-l-t .small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 .ap-ligne .btn { flex: none; }
 /* Photos de l'annonce (Vérifier une annonce, bandeau du centrage) */
-.ap-photos, .ap-band { display: flex; flex-direction: column; gap: 10px; }
+.ap-band { display: flex; flex-direction: column; gap: 10px; }
 .ap-vigns { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 3px 2px; }
 .ap-vign { flex: none; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; opacity: .6; }
 .ap-vign img { display: block; width: 40px; height: 54px; object-fit: cover; border-radius: 6px; background: var(--ph1); }

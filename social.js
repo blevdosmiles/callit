@@ -495,7 +495,7 @@
   function nomsPhotos(ph, analyse) {
     const n = {}; return ph.map((x, i) => {
       const r = x.r || (analyse ? ['recto', 'verso'][i] : '');
-      if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso');
+      if (r === 'recto') return tr('Avant'); if (r === 'verso') return tr('Arrière');
       if (r === 'angle' || r === 'surface') { n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); }
       return F('Photo {0}', i + 1);
     });
@@ -518,14 +518,13 @@
   };
   // Analyse lancée par l'équipe sur les photos d'un membre (post Mew de Francesco, choix de Jérémie le 05/12/2026) : on l'écrit
   const parEquipe = p => p.carte && p.carte.par === 'callit' ? `<div class="so-ligne small so-par"><span class="grow">${tr('Analyse faite par l’équipe CallIt! sur ses photos')}</span></div>` : '';
-  function blocVote(p, court) {
+  function blocVote(p) {
     if (!p.a_grader) return '';
     const a = me && p.user_id === me.id, voted = p.mon_vote, n = p.oui + p.non, recu = p.grade && p.grade.etat === 'recue';
     const avis = n ? `${p.note_moy != null ? `${tr('Avis')} <b>${noteTxt(p.note_moy)}</b> · ` : ''}${F(n > 1 ? '{0} votes' : '{0} vote', n)}` : tr('Pas encore de vote');
     // Publié sans Analyse complète (05/12, Mew de France_sco_95) : la note ne vient que du centrage, on l'écrit
     const pill = p.carte && p.carte.note ? (p.carte.ctr ? `<span class="so-pill">${tr('Centrage')} <b>${esc(noteTxt(p.carte.note))}</b></span>` : `<span class="so-pill">CallIt! <b>${esc(noteTxt(p.carte.note))}</b> ${tr('max')}</span>`) : '';
     const tete = `<div class="so-q"><b>${tr('À grader ?')}</b>${voted || a || recu ? `<span class="so-pill">${avis}</span>` : pill}</div>`;
-    if (court === 'mini') return tete;
     const t1 = tete + parEquipe(p);
     if (voted || a || recu) return t1 + (n ? `<div class="so-bar-l"><span>${tr('À grader')}</span><div class="so-bar"><i style="width:${Math.round(100 * p.oui / n)}%"></i></div><span>${F('{0} % oui', Math.round(100 * p.oui / n))}</span></div>` : '');
     const b0 = br(p.id);
@@ -602,7 +601,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       corps = `<a class="so-salle" href="#/salle/v/${p.user_id}">${v ? `<img src="${v}" alt="" loading="lazy">` : '<span class="so-salle-vide"></span>'}<span class="btn small so-visiter">${tr('Visiter')}</span></a>`;
     } else if (ph.length) {
       // Les photos sur la nébuleuse de l'Analyse, aux couleurs de la carte, et qu'on incline au doigt (Jérémie, 06/12/2026 : « le feed manque de caractère »)
-      corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Recto, verso, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
+      corps = `<div class="so-scene" data-scene="${p.id}" data-src="${esc(ph[0].u)}"><div class="aa-bg" aria-hidden="true"></div><button class="so-duo n${Math.min(ph.length, 2)}" data-so="voir" data-id="${p.id}" aria-label="${tr('Voir les photos en grand')}">${ph.slice(0, 2).map(x => `<span class="so-tilt"><img src="${x.u}" alt="" loading="lazy" draggable="false"><i class="so-reflet" aria-hidden="true"></i></span>`).join('')}</button><span class="so-zoom">⤢ ${p.kind === 'analyse' && ph.length <= 2 ? tr('Avant, arrière, 4 coins') : F(ph.length > 1 ? '{0} photos' : '{0} photo', ph.length)}</span></div>`;
     }
     const txt = p.texte ? `<p class="so-txt${qDe(p) === 'histoire' ? ' so-hist' : ''}" data-noi18n>${esc(p.texte)}</p>` : '';
     const pied = `<div class="so-acts"><button class="so-act${p.j_aime ? ' on' : ''}" data-so="aime" data-id="${p.id}" aria-pressed="${!!p.j_aime}">${bi(p.j_aime, '♡', '♥')} <span class="so-nb num" style="--n:${String(p.aime + (p.j_aime ? 0 : 1)).length}">${p.aime}</span></button>${detail ? `<span class="so-act">${ICO.com} ${p.nb_com}</span>` : `<a class="so-act" href="#/salles/p/${p.id}" aria-label="${tr('Commentaires')}">${ICO.com} ${p.nb_com}</a>`}<button class="so-act so-part" data-so="partager" data-id="${p.id}" aria-label="${tr('Partager')}">${ICO.part}</button></div>`;
@@ -762,7 +761,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
      ouvre les photos en grand, comme avant. */
   const calme = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function pencher(duo, rx, ry) {
-    duo.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; t.style.setProperty('--rx', rx); t.style.setProperty('--ry', ry); });
+    duo.querySelectorAll('.so-tilt').forEach(t => { t.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; t.style.setProperty('--ry', ry); });
   }
   let geste = null; const TIENT = '.so-scene .so-duo, .so-scene .dc-mur'; // photos d'un post, carte d'une fiche Découvrir
   document.addEventListener('pointerdown', e => {
@@ -935,7 +934,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
-    if (x.err) return `<div class="so">${tete}<div class="so-vide">${window.CallItAttente ? CallItAttente.bloc() : ''}</div></div>${tabs('salles')}`;
+    if (x.err) return `<div class="so">${tete}<div class="so-vide">${window.CallItLent ? CallItLent() : ''}</div></div>${tabs('salles')}`;
     if (!x.pseudo) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Ce profil n’existe plus ou n’est pas visible.')}</p><a class="btn small primary" href="#/salles">${tr('Voir le fil')}</a></div></div>${tabs('salles')}`;
     const prefs = moi ? blocPokemon() + blocPrefs() : blocVitrineP(x) + blocGouts(x.gouts) + blocClasseurs(x) + blocPrefAutre(x.gouts);
     const salle = x.salle ? `<a class="so-blk row" href="#/salle/v/${uid}"><span class="grow"><b>${moi ? tr('Ma salle 3D') : tr('Sa salle 3D')}</b></span><span class="btn small">${tr('Visiter')}</span></a>` : '';
@@ -947,7 +946,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const x = cache.get('u' + uid);
     const fin = `${blocMesCartes()}${blocPreferes()}`;
     if (!x || x.charge) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-vide small">${tr('Chargement…')}</div>${fin}</div></div>${tabs('salles/moi')}`;
-    if (x.err) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk">${window.CallItAttente ? CallItAttente.bloc() : ''}</div>${fin}</div></div>${tabs('salles/moi')}`;
+    if (x.err) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk">${window.CallItLent ? CallItLent() : ''}</div>${fin}</div></div>${tabs('salles/moi')}`;
     // Sans pseudo : la ligne pour en choisir un, puis tout le reste de l'espace
     if (!x.pseudo) return `<div class="so">${teteMoi()}<div class="so-feed"><div class="so-blk row" style="gap:12px"><span class="grow small">${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</span><button class="btn small primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div>${fin}</div></div>${tabs('salles/moi')}`;
     const pubs = (x.posts || []).map(p => carteSure(p)).join('');
@@ -1456,7 +1455,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
   // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
   async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: GAME, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle }); // avOk/avStyle : photo de profil ailleurs (lives.js)
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });
@@ -1506,7 +1505,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${g ? F('Publier dans {0}', esc(g.nom)) : tr('Publier')}</b>
     <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
     <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
-    ${g ? '' : `<a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('recto, verso, note')}</span></a>`}
+    ${g ? '' : `<a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('avant, arrière, note')}</span></a>`}
     ${!g && window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
     <button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
     document.body.appendChild(d);
@@ -1555,7 +1554,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     document.body.appendChild(d);
     const err = m => { d.querySelector('.so-err').textContent = m; };
     const dessinePlaces = () => {
-      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Recto'); if (r === 'verso') return tr('Verso'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
+      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Avant'); if (r === 'verso') return tr('Arrière'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
       d.querySelector('.so-places').innerHTML = ph.map((x, i) => `<button type="button" class="so-place${x ? ' on' : ''}" data-pl="${i}"${x && x.fixe ? ' disabled' : ''} aria-label="${esc(noms[i])}">${x ? `<img src="${x.u}" alt="">${x.fixe ? '' : '<span class="so-pl-x">✕</span>'}` : '<span class="so-pl-plus">+</span>'}<span class="so-pl-l">${esc(noms[i])}</span></button>`).join('')
         + `<span class="small so-pl-n">${F('{0} sur {1}', ph.filter(Boolean).length, MAXPH)}${libre ? '' : ' · ' + tr('angles et surface facultatifs')}</span>`;
     };

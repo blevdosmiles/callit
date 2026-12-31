@@ -14,20 +14,11 @@
 /* Carte inclinée plus nette (Magic floue, 12/12/2026) : Chrome la lisse mieux une fois sur son propre calque */
 .scd-cw .cimg { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 .scd-cw .cimg .ph, .scd-cw .cimg .badge, .scd-cw .cimg .fallback { display: none; }
-.scd-cw i, .scs-cw i { position: absolute; width: 16px; height: 16px; border: 2.5px solid #4cc98a; z-index: 2; }
-.scd-cw .a, .scs-cw .a { left: -9px; top: -9px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
-.scd-cw .b, .scs-cw .b { right: -9px; top: -9px; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
-.scd-cw .c, .scs-cw .c { left: -9px; bottom: -9px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
-.scd-cw .d, .scs-cw .d { right: -9px; bottom: -9px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-/* Le scan : une bande de lumière qui descend sur la carte (bord net en bas, traîne douce au-dessus), puis une pause, comme un vrai scanner */
-.scs-ln { position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: 5px; pointer-events: none; }
-.scs-ln { border-radius: 7px; }
-.scs-ln::before { content: ""; position: absolute; left: 0; right: 0; height: 45%; top: 0; opacity: 0; transform: translateY(-100%); will-change: transform, opacity;
-  background: linear-gradient(to bottom, rgba(76, 201, 138, 0) 0%, rgba(76, 201, 138, .06) 55%, rgba(170, 255, 210, .28) 92%, rgba(225, 255, 238, .95) 99%, rgba(76, 201, 138, 0) 100%);
-  animation: scdln 3.2s cubic-bezier(.45, .05, .55, .95) infinite; }
-.scs-ln::after { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 60%; background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, .22) 50%, transparent 80%); transform: translateX(-120%); will-change: transform; animation: scdreflet 3.2s ease-in-out infinite; }
-@keyframes scdln { 0% { transform: translateY(-100%); opacity: 0; } 8% { opacity: 1; } 62% { transform: translateY(222%); opacity: 1; } 68%, 100% { transform: translateY(222%); opacity: 0; } }
-@keyframes scdreflet { 0%, 62% { transform: translateX(-120%); } 85%, 100% { transform: translateX(200%); } }
+.scd-cw i { position: absolute; width: 16px; height: 16px; border: 2.5px solid #4cc98a; z-index: 2; }
+.scd-cw .a { left: -9px; top: -9px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+.scd-cw .b { right: -9px; top: -9px; border-left: 0; border-bottom: 0; border-radius: 0 6px 0 0; }
+.scd-cw .c { left: -9px; bottom: -9px; border-right: 0; border-top: 0; border-radius: 0 0 0 6px; }
+.scd-cw .d { right: -9px; bottom: -9px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
 .scd-tx { position: absolute; z-index: 2; }
 .scd-tx b { display: block; font-family: var(--serif); font-weight: 600; line-height: 1.1; text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
 .scd-act { position: absolute; z-index: 2; }
@@ -54,22 +45,3 @@
 .scz.ouvert .scz-tx, .scz.ouvert .scz-act { opacity: 1; }
 .scz-back.ouvert { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .scz-img, .scz-tx, .scz-act, .scz-back { transition: none; } }
-/* Fenêtre de la première visite */
-.scs-back { position: fixed; inset: 0; z-index: 9000; background: rgba(10, 10, 12, .55); animation: scsf .25s ease; }
-.scs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9001; max-width: 520px; margin: 0 auto; background: var(--surface, #fff); color: var(--ink); border-radius: 24px 24px 0 0; overflow: hidden; padding-bottom: calc(22px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); animation: scsu .35s cubic-bezier(.2, .8, .2, 1); }
-.scs .t5-st { height: 230px; border-radius: 0; touch-action: auto; }
-.scs-grab { position: absolute; left: 50%; top: 8px; z-index: 3; width: 40px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .5); transform: translateX(-50%); }
-.scs-cw { position: absolute; left: 50%; top: 30px; width: 122px; height: 170px; transform: translateX(-50%) rotate(-3deg); }
-.scs-cw img { width: 100%; height: 100%; object-fit: cover; border-radius: 7px; box-shadow: 0 16px 30px rgba(0, 0, 0, .55); display: block; }
-.scs-cw i { width: 20px; height: 20px; border-width: 3px; }
-.scs-cw .a { left: -11px; top: -11px; } .scs-cw .b { right: -11px; top: -11px; } .scs-cw .c { left: -11px; bottom: -11px; } .scs-cw .d { right: -11px; bottom: -11px; }
-.scs-in { padding: 18px 20px 0; text-align: center; }
-.scs h2 { font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.15; margin: 0 0 6px; }
-.scs p { margin: 0 auto 16px; max-width: 320px; color: var(--muted); font-size: 15px; }
-.scs .btn.primary { width: 100%; height: 52px; font-size: 16px; gap: 8px; justify-content: center; }
-.scs .scs-later { display: block; width: 100%; height: 44px; margin-top: 4px; border: 0; background: none; color: var(--muted); font: 15px var(--sans); cursor: pointer; }
-.scs small { display: block; color: var(--muted); font-size: 13px; }
-@keyframes scsu { from { transform: translateY(100%); } to { transform: none; } }
-@keyframes scsf { from { opacity: 0; } to { opacity: 1; } }
-@media (min-width: 700px) { .scs { bottom: 50%; transform: translateY(50%); border-radius: 24px; animation: none; } .scs-grab { display: none; } }
-@media (prefers-reduced-motion: reduce) { .scs-ln::before, .scs-ln::after, .scs, .scs-back { animation: none; } }

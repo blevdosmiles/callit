@@ -308,7 +308,6 @@
       <div class="row sp"><button type="button" class="btn s" data-av="fermer">${esc(T.annuler)}</button><div class="row"><span class="small">${esc(T.unAvis)}</span><button type="button" class="btn p" data-av="cenvoyer"${m ? '' : ' disabled'}>${esc(T.envoyer)}</button></div></div>`;
   }
   const liste = l => [l.bl, l.gl, l.gr, l.br, l.bt, l.gt, l.gb, l.bb];
-  const CLE = [['bl', 'gl'], ['bt', 'gt'], ['br', 'gr'], ['bb', 'gb']];
   // Bordures inégales par dessin (e-Card…) : l'appli en tient compte dans sa mesure, le même écart s'ajoute à celle du visiteur
   function mesure(L, f) {
     const m = brute(L), a = (C.appli || {})[f], v = a && a.l, o = m && v && brute({ bl: v[0], gl: v[1], gr: v[2], br: v[3], bt: v[4], gt: v[5], gb: v[6], bb: v[7] });

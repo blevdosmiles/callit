@@ -49,11 +49,11 @@ des éraflures	scuffs	Schrammen	rozaduras	delle abrasioni
 une tache	a stain	ein Fleck	una mancha	una macchia
 des coins et des bords abîmés	damaged corners and edges	beschädigte Ecken und Kanten	esquinas y bordes dañados	angoli e bordi rovinati
 Avec {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0}, the PSA grading scale caps the card at PSA {1}.	Mit {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con {0}, según la escala PSA, la carta no puede superar PSA {1}.	Con {0}, secondo la griglia PSA, la carta non può superare PSA {1}.
-Avec {0} au verso, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0} on the back, the PSA grading scale caps the card at PSA {1}.	Mit {0} auf der Rückseite kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con {0} en el reverso, según la escala PSA, la carta no puede superar PSA {1}.	Con {0} sul retro, secondo la griglia PSA, la carta non può superare PSA {1}.
+Avec {0} à l’arrière, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0} on the back, the PSA grading scale caps the card at PSA {1}.	Mit {0} auf der Rückseite kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con {0} en el reverso, según la escala PSA, la carta no puede superar PSA {1}.	Con {0} sul retro, secondo la griglia PSA, la carta non può superare PSA {1}.
 Avec un centrage de {0}, selon la grille PSA, la carte ne peut pas dépasser PSA {1}.	With {0} centering, the PSA grading scale caps the card at PSA {1}.	Mit einer Zentrierung von {0} kann die Karte laut PSA-Skala nicht über PSA {1} kommen.	Con un centrado de {0}, según la escala PSA, la carta no puede superar PSA {1}.	Con una centratura di {0}, secondo la griglia PSA, la carta non può superare PSA {1}.
 {0}, PSA {1} au plus	{0}, PSA {1} at most	{0}, höchstens PSA {1}	{0}, PSA {1} como máximo	{0}, PSA {1} al massimo
-{0} au verso, PSA {1} au plus	{0} on the back, PSA {1} at most	{0} auf der Rückseite, höchstens PSA {1}	{0} en el reverso, PSA {1} como máximo	{0} sul retro, PSA {1} al massimo
-{0} au recto, PSA {1} au plus	{0} on the front, PSA {1} at most	{0} auf der Vorderseite, höchstens PSA {1}	{0} en el anverso, PSA {1} como máximo	{0} sul fronte, PSA {1} al massimo
+{0} à l’arrière, PSA {1} au plus	{0} on the back, PSA {1} at most	{0} auf der Rückseite, höchstens PSA {1}	{0} en el reverso, PSA {1} como máximo	{0} sul retro, PSA {1} al massimo
+{0} à l’avant, PSA {1} au plus	{0} on the front, PSA {1} at most	{0} auf der Vorderseite, höchstens PSA {1}	{0} en el anverso, PSA {1} como máximo	{0} sul fronte, PSA {1} al massimo
 rien de net vu, à confirmer sous d’autres angles	nothing clear seen, to confirm from other angles	nichts Deutliches gesehen, aus anderen Winkeln prüfen	nada claro visto, a confirmar con otros ángulos	niente di evidente, da confermare con altre angolazioni
 pas mesuré	not measured	nicht gemessen	no medido	non misurato
 bien centré ({0})	well centered ({0})	gut zentriert ({0})	bien centrada ({0})	ben centrata ({0})
@@ -77,7 +77,7 @@ Aucun défaut relevé	No flaw found	Kein Mangel festgestellt	Ningún defecto enc
 Bien centré ({0})	Well centered ({0})	Gut zentriert ({0})	Bien centrada ({0})	Ben centrata ({0})
 Note maximale espérée : PSA {0}.	Highest expected grade: PSA {0}.	Höchste erwartete Note: PSA {0}.	Nota máxima esperada: PSA {0}.	Voto massimo atteso: PSA {0}.
 {0} défauts	{0} flaws	{0} Mängel	{0} defectos	{0} difetti
-(verso)	(back)	(Rückseite)	(reverso)	(retro)
+(arrière)	(back)	(Rückseite)	(reverso)	(retro)
 PSA {0} au plus	PSA {0} at most	höchstens PSA {0}	PSA {0} como máximo	PSA {0} al massimo
 Note maximale espérée PSA {0} : comme chez PSA, la note suit le pire défaut, ici {1} ({2}).	Highest expected grade PSA {0}: as at PSA, the grade follows the worst flaw, here {1} ({2}).	Höchste erwartete Note PSA {0}: wie bei PSA richtet sie sich nach dem schlimmsten Mangel, hier {1} ({2}).	Nota máxima esperada PSA {0}: como en PSA, la nota sigue el peor defecto, aquí {1} ({2}).	Voto massimo atteso PSA {0}: come da PSA, il voto segue il difetto peggiore, qui {1} ({2}).
 En brut	Raw	Raw	En raw	Raw
@@ -106,8 +106,8 @@ Analyser avec ces photos	Analyse with these photos	Mit diesen Fotos analysieren	
 La note est revue avec tes gros plans.	The grade is checked again with your close-ups.	Die Note wird mit deinen Nahaufnahmen überprüft.	La nota se revisa con tus primeros planos.	Il voto viene rivisto con i tuoi primi piani.
 Minuscules points blancs sur {0} coins	Tiny white dots on {0} corners	Winzige weiße Punkte an {0} Ecken	Puntos blancos diminutos en {0} esquinas	Minuscoli punti bianchi su {0} angoli
 de minuscules points blancs sur {0} coins	tiny white dots on {0} corners	winzige weiße Punkte an {0} Ecken	puntos blancos diminutos en {0} esquinas	minuscoli punti bianchi su {0} angoli
-Photo du recto trop petite pour voir les petits défauts	Front photo too small to show small flaws	Foto der Vorderseite zu klein für kleine Mängel	Foto del frente demasiado pequeña para ver los defectos pequeños	Foto del fronte troppo piccola per vedere i piccoli difetti
-Photo du verso trop petite pour voir les petits défauts	Back photo too small to show small flaws	Foto der Rückseite zu klein für kleine Mängel	Foto del reverso demasiado pequeña para ver los defectos pequeños	Foto del retro troppo piccola per vedere i piccoli difetti
+Photo de l’avant trop petite pour voir les petits défauts	Front photo too small to show small flaws	Foto der Vorderseite zu klein für kleine Mängel	Foto del frente demasiado pequeña para ver los defectos pequeños	Foto del fronte troppo piccola per vedere i piccoli difetti
+Photo de l’arrière trop petite pour voir les petits défauts	Back photo too small to show small flaws	Foto der Rückseite zu klein für kleine Mängel	Foto del reverso demasiado pequeña para ver los defectos pequeños	Foto del retro troppo piccola per vedere i piccoli difetti
 Photos trop petites pour voir les petits défauts	Photos too small to show small flaws	Fotos zu klein für kleine Mängel	Fotos demasiado pequeñas para ver los defectos pequeños	Foto troppo piccole per vedere i piccoli difetti
 dont {0} visibles des deux côtés	{0} of them visible on both sides	davon {0} auf beiden Seiten sichtbar	{0} de ellos visibles por ambos lados	di cui {0} visibili su entrambi i lati
 dont {0} visible des deux côtés	{0} of them visible on both sides	davon {0} auf beiden Seiten sichtbar	{0} de ellos visible por ambos lados	di cui {0} visibile su entrambi i lati
