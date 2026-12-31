@@ -75,7 +75,7 @@ function dessineEcran(keepFocus) {
   else if (r === 'testeur') { html = viewTester(); title = 'Devenir testeur · CallIt!'; }
   else if (r === 'analyses') { if (/[?&]reprendre=/.test(location.hash)) avisReprendreLien(); if (q.get('garder')) { const c = q.get('garder'); history.replaceState(null, '', location.pathname + location.search + '#/analyses'); setTimeout(() => lienPrendre(c), 0); } html = viewMesAnalyses(); title = 'Mes analyses · CallIt!'; }
   else if (r === 'gratuit') { html = viewGratuit(); title = 'Pourquoi c’est gratuit ? · CallIt!'; }
-  else if (r === 'confidentialite') { if (!dejaLa) CONFID.vu = false; html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
+  else if (r === 'confidentialite') { if (!dejaLa) { CONFID.vu = false; if (CONFID.rate) CONFID.lg = ''; } html = viewPrivacy(); title = 'Données personnelles · CallIt!'; }
   else if (r === 'scelle') { html = viewSealed(parts[1]); title = 'Produit scellé · CallIt!'; }
   else if (r === 'centrage') {
     if (q.get('partage') && 'caches' in window) { // photo reçue par « Partager → CallIt! », ou choisie sur la page « Outil de centrage » (partage=page, centrage-depot.js)
