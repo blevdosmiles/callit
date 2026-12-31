@@ -162,7 +162,7 @@ async function runScanLecture(file, run) {
         } finally { ok(); }
       })();
     };
-    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { pousse: true, dur: () => { lireTout(); return partie; } }).catch(() => null) : Promise.resolve(null);
+    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { dur: () => { lireTout(); return partie; } }).catch(() => null) : Promise.resolve(null);
     const phP = run.phP = colorPhoto(file), im = await imP;
     if (im && im.list) run.partiel = im.list.map(x => x.c);
     if (scanState !== run) return;
@@ -243,7 +243,7 @@ async function runScanLecture(file, run) {
           const c = libre.cartes[0]; if (libre.fois >= 2) ctx.garde = libre.cartes.slice(), run.partiel = [...libre.cartes, ...(run.partiel || []).filter(x => !libre.cartes.includes(x))];
           if (libre.cartes.length === 1) {
             run.libre = libre.num + ' ' + libre.fois + (libre.code ? ' code' : ''); // pour les essais
-            if (libre.code || (await scanImageVue(file, c)) >= 0.6) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
+            if ((libre.code && !numeroDouteux(c, im)) || (await scanImageVue(file, c)) >= 0.6) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
           }
         }
       } catch (e) { libre = null; }
@@ -415,8 +415,14 @@ async function runScanLecture(file, run) {
     /* Prise pour la japonaise alors que le texte est occidental (22/12/2026, Mega-Airmure-ex italienne donnée « M3 099 » : même
        dessin, numéro de la carte voisine lu dans la pochette) : la même carte occidentale prend sa place, si une seule l'a. */
     if (PKM && m.sure && m.results[0] && m.results[0].set.reg === 'ja' && text.trim()) {
-      const c0 = m.results[0], xs = [...new Set([...m.results, ...((im && im.list) || []).map(x => x.c)])].filter(c => c.set && c.set.reg === 'en' && memeCarte(c, c0));
+      const c0 = m.results[0], ouest = l => l.filter(c => c.set && c.set.reg === 'en' && memeCarte(c, c0)); let xs = ouest([...new Set([...m.results, ...((im && im.list) || []).map(x => x.c)])]);
+      if (!xs.length) xs = ouest(scanSoeurs([c0])); // aucune parmi les dessins proches (Typhlosion Neo Genesis anglais donné japonais, 31/12/2026) : toute la base
       if (xs.length && (langueTexte(text) || xs.some(c => attaqueOuest(c, text)))) m = { ...m, results: [...xs, ...m.results.filter(x => !xs.includes(x))], sure: xs.length === 1 };
+      // Aucune occidentale rattachée à cette japonaise (illustrateur inconnu dans la base) : le même Pokémon, au dessin le plus proche, à choisir
+      else if (!xs.length && c0.dex && langueTexte(text)) {
+        const l = CARDS.filter(c => !c.x && c.dex === c0.dex && c.set.reg === 'en'), d = im && CallItEmpreinte.proche(im, l);
+        m = { ...m, results: [...(d ? [...d].sort((a, b) => a[1] - b[1]).map(x => x[0]) : l), c0].slice(0, 8), sure: false }; ctx.garde = m.results.slice();
+      }
     }
     /* Holo ou non (22/12/2026, Ectoplasma Fossile italien 5/62 donné « 20/62 ») : dans ces sets, la même carte existe en holo et en
        non holo, même illustration, même texte ; le dessin seul prenait l'une des deux au hasard. Le numéro tranche ; pas lu
