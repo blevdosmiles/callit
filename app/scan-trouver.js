@@ -116,18 +116,21 @@ async function scanCloser(file, st, base) {
   // « 200, 165 » : la barre du numéro est souvent lue comme une virgule
   const fix = x => x.replace(/\b(\d{3})\s*[,.]\s*(\d{3})\b/g, '$1/$2');
   let text = '', ja = '', m = null;
-  for (let i = 0; i < steps.length; i++) {
+  // Les bandes partent toutes d'un coup (31/12/2026) et comptent dans l'ordre ; les deux du lecteur japonais, l'une après l'autre
+  const lire = await lecteurDe(), vivant = scanVivant(); let sansJa = false;
+  await lireEnOrdre(steps.length, steps.length, async (i, utile) => {
     const [lang, psm, src] = steps[i];
     try {
-      const w = lang === 'eng' ? await getOcr() : await jaP;
-      await w.setParameters({ tessedit_pageseg_mode: psm });
-      const r = (await w.recognize(await src())).data.text || '';
-      if (lang === 'eng') text += '\n' + r; else ja += '\n' + r;
-    } catch (e) { if (lang === 'jpn') break; continue; } // lecteur japonais indisponible (hors ligne) : on garde le reste
+      if (lang === 'eng') return await lire(await src(), psm, '', () => utile() && vivant());
+      const w = await jaP; return utile() && vivant() ? await litUne(w, await src(), psm) : '';
+    } catch (e) { return null; }
+  }, (r, i) => {
+    const ang = steps[i][0] === 'eng';
+    if (r === null) { if (!ang) sansJa = true; return sansJa; } // lecteur japonais indisponible (hors ligne) : on garde le reste
+    if (ang) text += '\n' + r; else ja += '\n' + r;
     m = matchScan(base + '\n' + fix(text), ja);
-    if (m.sure) break;
-  }
-  try { if (card) await (await getOcr()).setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {}
+    return m.sure;
+  }, vivant);
   return { text: fix(text), ja, m };
 }
 /* Entonnoir, dernière étape (30/11/2026) : le dessin a trouvé la carte, mais la même illustration existe dans plusieurs éditions
@@ -161,6 +164,15 @@ function scanSoeurs(list) {
    - réimpression anniversaire : pas sans son tampon, si l'original est proposé.
    ctx.garde : cartes jamais retirées (numéro lu, éditions à départager). S'il ne restait rien, la liste est rendue telle quelle. */
 // Les cartes au dessin de la photo, d'après l'empreinte : dessin sûr, ou les 3 premières sont la même carte dans plusieurs éditions
+/* Dessin « pas sûr » seulement parce que la même carte existe dans d'autres éditions ou langues, un peu plus loin que la règle de
+   empreinte.js (31/12/2026 : Rayquaza VMAX anglaise à 26, japonaises à 26 et 36). Toutes les cartes proches sont la même (même
+   Pokémon, même illustrateur) : l'illustration est connue, il ne reste que l'édition, comme pour un dessin sûr. */
+function scanDessinSur(im) {
+  if (GAME !== 'pkm' || !im || im.sure || im.how !== 'carte' || im.best > 44 || !im.list || !im.list.length) return;
+  const c0 = im.list[0].c, k = im.list.findIndex(x => !memeCarte(x.c, c0)); if (k < 2) return;
+  const gap = im.list[k].d - im.best; if (gap < 12) return;
+  im.sure = true; im.weak = false; im.gap = gap; im.group = im.list.slice(0, k).map(x => x.c);
+}
 function scanMemeDessin(im) {
   if (!im || !im.list || !im.list.length) return [];
   if (im.sure) return im.group || [];
@@ -321,10 +333,9 @@ async function scanTamponTot(file, run, im) {
     const k = 900 / cw, c = document.createElement('canvas'); c.width = Math.round(cw * k); c.height = Math.max(8, Math.round((y1 - y0) * k));
     // toujours 900 px de large : une petite photo est agrandie, sinon rien ne se lit
     const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(src, x0, y0, cw, y1 - y0, 0, 0, c.width, c.height);
-    const [w] = await Promise.all([getOcr(), chargerAttaques()]);
-    // Réglage et lecture demandés d'un coup : une lecture précédente qui finit encore ne peut pas changer le réglage entre les deux
-    w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).catch(() => {});
-    text = (await w.recognize(c)).data.text || '';
+    const [lire] = await Promise.all([lecteurDe(), chargerAttaques()]);
+    if (run.vuDessin) run.vuDessin(SCAN_TAMPON_MS); // tampon trouvé : il ne manque que ce texte, 10 s au plus au lieu de 9
+    text = await lire(c, '6', '', scanVivant(), true);
   } catch (e) { text = ''; }
   const ouest = scanRegion(text, '') === 'en' || !!langueTexte(text) || WEST_WORDS.test(norm(text)) || eds.some(c => attaqueLue(c, text) || attaqueOuest(c, text));
   if (ouest) run.tampons = eds;
@@ -358,12 +369,23 @@ function scanRegion(text, ja) {
    et les 10 s s'écoulaient avant que le texte soit lu.) Une seule lecture, celle du texte des attaques (bas de la carte, 1 000 px),
    faite seulement quand le même dessin existe dans les deux régions. Mesuré sur 103 photos : 26 japonaises sur 26 sans un mot
    occidental, 33 VMAX occidentales lues sur 39. Renvoie { reg : 'en' ou '', text } ; '' = pas lu, pas « japonaise ». */
-async function scanRegionVite(file) {
+async function scanRegionVite(file, bandesLues) {
   const card = await carteDroite(file); if (!card) return { reg: '', text: '' };
-  const w = await getOcr(), W = card.naturalWidth, H = card.naturalHeight, c = document.createElement('canvas'); c.width = 1000; c.height = Math.round(0.5 * H * 1000 / W);
-  const g = c.getContext('2d'); g.filter = 'grayscale(1)'; g.drawImage(card, 0, 0.45 * H, W, 0.5 * H, 0, 0, c.width, c.height);
-  await w.setParameters({ tessedit_pageseg_mode: '6' });
-  const text = (await w.recognize(c)).data.text || '';
+  /* D'abord trois petites bandes (le bas : « Faiblesse », « Résistance », « Retraite »), lues bien plus vite que tout le texte d'un
+     coup, puis tout le texte (31/12/2026) : la première lecture où une langue occidentale se reconnaît suffit. Chacune est jugée
+     seule : un mot lu deux fois ne compte pas double. bandesLues() : les trois bandes sont lues, sans rien d'occidental. */
+  const lire = await lecteurDe(), vivant = scanVivant(), W = card.naturalWidth, H = card.naturalHeight, B = [[0.77, 0.95], [0.45, 0.65], [0.62, 0.8], [0.45, 0.95]], tout = B.length - 1;
+  let text = '', n = 0;
+  await lireEnOrdre(B.length, Math.max(1, lire.n - 1), (i, utile) => {
+    const [y0, y1] = B[i], c = document.createElement('canvas'); c.width = 1000; c.height = Math.round((y1 - y0) * H * 1000 / W);
+    const g = c.getContext('2d'); g.filter = 'grayscale(1)'; g.drawImage(card, 0, y0 * H, W, (y1 - y0) * H, 0, 0, c.width, c.height);
+    return lire(c, '6', '', () => utile() && vivant());
+  }, (t, i) => {
+    const ouest = langueTexte(t) || ((i === tout || (scanState && scanState.reste)) && scanRegion(t, '') === 'en'); // Scanner : la langue exacte se lit après la réponse
+    if (i === tout || ouest) text = t;
+    if (!ouest && i !== tout && ++n === tout && bandesLues) bandesLues();
+    return !!ouest;
+  }, vivant, true);
   return { reg: scanRegion(text, '') === 'en' || langueTexte(text) ? 'en' : '', text };
 }
 // Les cartes au même dessin que la première, d'après l'empreinte : [{ c, d }]

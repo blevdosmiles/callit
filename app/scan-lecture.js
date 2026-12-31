@@ -15,6 +15,68 @@ async function getOcr() {
   ocrWorker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true });
   return ocrWorker;
 }
+/* Plusieurs lecteurs de texte à la fois (31/12/2026 : « comment c'est possible que le nom, l'image et le numéro ne soient
+   pas vérifiés en 3 secondes ? »). Une carte demande souvent 5 à 10 petites lectures ; à la file sur un seul lecteur, elles
+   prenaient 5 à 10 s sur téléphone. Deux ou trois lecteurs se les partagent, selon l'appareil ; les suivants ne sont utilisés
+   qu'une fois prêts. */
+const LECTEURS = [], ATTENTE = [];
+const lecteursMax = () => { const n = navigator.hardwareConcurrency || 2, m = navigator.deviceMemory; return n < 4 || (m && m < 3) ? 1 : n >= 6 && m >= 4 ? 3 : 2; };
+let lecteursP = null;
+function lecteurs() {
+  return lecteursP || (lecteursP = getOcr().then(w => {
+    LECTEURS.push({ w });
+    const base = new URL('vendor/ocr/', location.href).href;
+    (async () => { while (LECTEURS.length < lecteursMax()) { LECTEURS.push({ w: await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', gzip: true }) }); lireSuivant(); } })().catch(() => { /* un seul lecteur suffit */ });
+  }).catch(e => { lecteursP = null; throw e; }));
+}
+// Une lecture à la fois par lecteur : réglage, lecture, réglage remis (le réglage et l'image n'arrivent au lecteur que l'un après l'autre)
+const LIT = new WeakMap();
+const litUne = (w, img, psm, wl) => {
+  const p = (LIT.get(w) || Promise.resolve()).catch(() => {}).then(async () => {
+    await w.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: wl || '' });
+    try { return (await w.recognize(img)).data.text || ''; } finally { await w.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: '' }).catch(() => {}); }
+  });
+  LIT.set(w, p); return p;
+};
+function lireSuivant() {
+  while (ATTENTE.length) {
+    const l = LECTEURS.find(x => !x.pris); if (!l) return;
+    const t = ATTENTE.shift(); if (!t.utile()) { t.ok(''); continue; }
+    l.pris = true; litUne(l.w, t.img, t.psm, t.wl).then(t.ok, t.ko).finally(() => { l.pris = false; lireSuivant(); });
+  }
+}
+/* lire(image, réglage, signes permis, utile) → le texte. worker : un lecteur à part (« Scanner mon album »), une lecture à la
+   fois. utile() faux quand son tour vient (carte déjà trouvée, scan fermé) : la lecture n'est pas faite. */
+async function lecteurDe(worker) {
+  if (worker) { const w = await worker(), f = (img, psm, wl) => litUne(w, img, psm, wl); f.n = 1; return f; }
+  await lecteurs();
+  // L'image est mise en octets avant : sinon le lecteur attend, pour l'avoir, que l'écran ait fini ses autres calculs
+  const f = async (img, psm, wl, utile, devant) => { // devant : passe avant les lectures qui attendent
+    const b = img && img.toBlob ? await new Promise(ok => img.toBlob(ok, 'image/png')) : null, x = b ? new Uint8Array(await b.arrayBuffer()) : img;
+    return new Promise((ok, ko) => { ATTENTE[devant ? 'unshift' : 'push']({ img: x, psm, wl, ok, ko, utile: utile || (() => true) }); lireSuivant(); });
+  };
+  f.n = LECTEURS.length; return f;
+}
+/* desQuePrete : voir() est appelé dès qu'une lecture finit, sans attendre les précédentes. Sinon : lectures prises dans l'ordre du tableau, mais les suivantes partent d'avance sur les lecteurs libres : même
+   résultat qu'à la file, plus vite. faire(i) lance la lecture i ; voir(texte, i) rend vrai pour s'arrêter ; encore(i) faux : fin. */
+async function lireEnOrdre(nb, avance, faire, voir, encore, desQuePrete) {
+  if (desQuePrete) {
+    let n = 0, fini = false; const utile = () => !fini;
+    const file = async () => { while (!fini && n < nb && (!encore || encore(n))) { const i = n++, t = await faire(i, utile); if (!fini && await voir(t, i)) fini = true; } };
+    const arret = new Promise(ok => { const xs = Array.from({ length: Math.min(avance, nb) }, async () => { await file(); if (fini) ok(); }); Promise.all(xs).then(ok, ok); });
+    return arret;
+  }
+  const P = [], st = { fini: false }; let i = 0;
+  try {
+    for (; i < nb; i++) {
+      while (P.length < nb && P.length < i + avance && (!encore || encore(P.length))) { const p = Promise.resolve(faire(P.length, () => !st.fini)); p.catch(() => {}); P.push(p); }
+      if (i >= P.length) return;
+      if (await voir(await P[i], i)) return;
+    }
+  } finally { st.fini = true; }
+}
+// Le scan en cours quand cette lecture commence : fini ou fermé, il n'y a plus rien à lire
+const scanVivant = () => { const r = scanState; return !r || r.status !== 'lecture' ? () => true : () => scanState === r; };
 /* Cartes japonaises. Le premier lecteur ne connaît que l'alphabet latin : sur une carte japonaise il lit le numéro (025/165),
    parfois le code du set (SV2a), jamais le nom. Un 2e lecteur, japonais (données jpn 4.0.0_best_int, 2 Mo), lit le nom ; il n'est
    chargé que si la 1re lecture ne suffit pas, puis il reste sur l'appareil. Il lit aussi les noms des cartes chinoises en kanji. */

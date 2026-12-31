@@ -275,6 +275,14 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Elles s
 - Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ; chaque lien partenaire est signalé.
 - Liens eBay de l'appli : `ebayLink()` dans `app/reglages.js` (lien partenaire si possible), étiquette `linkTag()`.
 
+## Données personnelles
+- Le texte est dans `outils/confidentialite/<langue>.md` : la ligne n dit la même chose dans les cinq langues. `python3 outils/confidentialite.py`
+  en fait les pages publiques (`confidentialite.html`, `confidentialite-en.html`…), et l'appli affiche la même page (`#/confidentialite`).
+- Un nouvel envoi, un nouveau service ou une nouvelle durée : corriger ce texte dans la même PR, et le faire valider avant la mise en ligne.
+- Ce qu'il promet d'effacer au bout d'un temps l'est chaque nuit : `outils/supabase/menage.sql` pour la base, `cloudflare/menage.js` pour les
+  listes de cadeaux. Le jour de la sortie publique de l'appli, écrire sa date dans `cloudflare/menage.js` : les adresses des testeurs
+  s'effacent 30 jours après.
+
 ## Salles : le côté social (bêta, 28/11/2026)
 
 - Écrans : `social.js` + `social.css` (#/salles, #/salles/p/<id>, #/salles/u/<id>, #/salles/moderation) ; publier sa salle et la visiter : `salle-3d.js` (#/salle?publier=1, #/salle/v/<id>).
