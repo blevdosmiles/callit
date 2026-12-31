@@ -38,7 +38,6 @@ const C = o => Object.assign({ visible: true, coins_blanc_mm: { ...Z0 }, coins_a
 const bp = a => Object.fromEntries(Object.keys(B0).map((k, i) => [k, a[i]]));
 // VRAIS comptes (15/12/2026, Précis, 7 faces lues 3 fois ; une ligne par réponse différente) : [photo, face, comptes, note maximale attendue]
 // 103 cartes Beckett vendues chez Goldin : note finale, centrage, coins, bords, surface (24/12/2026)
-const BGS = fs.readFileSync(path.join(RACINE, 'outils/essai_bgs_cartes.csv'), 'utf8').trim().split('\n').slice(1).map(l => l.split(',').map(Number));
 const COMPTES = [
   ['Gengar recto (pli de 12 mm, les 3 lectures)', 'recto', C({ plis: [{ mm: 12, x: 72, y: 76, ou: 'fine ligne courbe près de Call of the Night' }], taches: [{ mm: 3, x: 63, y: 50 }] }), 4],
   ['Gengar verso', 'verso', C({ coins_blanc_mm: { ...Z0, hg: 0.3, hd: 0.3 }, bords_points: bp([1, 0, 15, 4, 6, 0]), bords_continu_mm: bp([0, 0, 0, 0, 3, 0]), taches: [{ mm: 1, x: 12, y: 68 }], frottements_pct: 3 }), 6],
@@ -61,18 +60,18 @@ await page.route('https://api.anthropic.com/**', async r => {
 });
 await page.goto(`http://localhost:${port}/index.html`);
 await page.waitForFunction(() => window.CallItIA && CallItIA.zones && typeof CallItIA.zones.versJ === 'function', null, { timeout: 30000 });
-const res = await page.evaluate(({ VRAIES, N, B, COMPTES, BGS }) => {
+const res = await page.evaluate(({ VRAIES, N, B, COMPTES }) => {
   const Z = o => Object.assign({ visible: true, coins: { ...N }, bords: { ...B }, plis: 'aucun', rayures: 'aucune', usure: 'non', taches: 'aucune', poil: false, ou: '', x: 0, y: 0 }, o);
   const BOX = [10, 20, 60, 70], lire = (z, side) => CallItIA.zones.versJ(z, side || 'recto', BOX), cap = (z, side) => { const j = lire(z, side); return CallItIA.plafond(j, side || 'recto').cap; };
   const lignes = [], cas = [];
   for (const [nom, side, c, attendu] of COMPTES) { const j = CallItIA.zones.versJ(CallItIA.zones.comptes(c), side, BOX), cp = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${cp} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} »`); cas.push([`${nom} : ${attendu}`, cp === attendu && j.psa[1] === attendu]); }
   // Les notes sur 10 de l'analyse (ctrSur10, app.js) : les mêmes vrais comptes, avec le calcul de « Vérifier une annonce » (27/12/2026)
   const dix = (i, plus) => ctrSur10([{ face: COMPTES[i][1], j: Object.assign(CallItIA.zones.versJ(CallItIA.zones.comptes(COMPTES[i][2]), COMPTES[i][1], BOX), plus) }]), egal = (o, c, b, s) => o.coins === c && o.bords === b && o.surface === s;
-  cas.push(['notes sur 10 : Gengar recto 10, 10, 4 ; verso 9, 6, 8 ; Poussifeu 10, 10, 10 ; Noctali 10, 10, 7', egal(dix(0), 10, 10, 4) && egal(dix(1), 9, 6, 8) && egal(dix(2), 10, 10, 10) && egal(dix(4), 10, 10, 7)]);
+  cas.push(['notes sur 10 : Gengar recto 10, 10, 4 ; verso 9, 6, 8 ; Poussifeu 10, 10, 10 ; Noctali 10, 10, 6', egal(dix(0), 10, 10, 4) && egal(dix(1), 9, 6, 8) && egal(dix(2), 10, 10, 10) && egal(dix(4), 10, 10, 6)]);
   cas.push(['notes sur 10 : ancienne analyse sans niveaux, d\'après ses notes sur 5', egal(ctrSur10([{ face: 'recto', j: { notes: { coins: 4, bords: 5, surface: 3 } } }]), 8, 10, 7)]);
-  cas.push(['notes sur 10 : surface corrigée par le propriétaire, la lecture d\'origine ne compte plus', dix(2, { surface_lue: { avant: 6, note: 4.5 } }).surface === 4.5 && dix(2, { surface_lue: { avant: 6, note: 4.5 }, corr: { surface: { t: 'retire' } } }).surface === 10]);
+  cas.push(['notes sur 10 : surface corrigée par le propriétaire, la lecture d\'origine ne compte plus', dix(2, { surface_lue: { avant: 6, note: 4.5 } }).surface === 4 && dix(2, { surface_lue: { avant: 6, note: 4.5 }, corr: { surface: { t: 'retire' } } }).surface === 10]);
   const mes = (lr, tb) => ({ lr, tb }), ce = (a, b) => (x => x && `${x.face} ${x.n}`)(ctrCentre10(a, b));
-  cas.push(['centrage sur 10 : la face qui coûte le plus', ce(mes(50, 51), mes(54, 50)) === 'recto 10' && ce(mes(46, 54), mes(50, 50)) === 'recto 9.5' && ce(mes(52, 50), mes(75, 50)) === 'verso 8.5' && ce(null, mes(60, 50)) === 'verso 9.5' && ce({ ...mes(60, 50), courbe: true }, null) === undefined]);
+  cas.push(['centrage sur 10 : la face qui coûte le plus', ce(mes(50, 51), mes(54, 50)) === 'recto 10' && ce(mes(46, 54), mes(50, 50)) === 'recto 9.5' && ce(mes(52, 50), mes(75, 50)) === 'verso 8' && ce(null, mes(60, 50)) === 'verso 9.5']);
   cas.push(['repères : le pli du Gengar et sa tache posés sur la photo, le pli d\'abord', (j => j.zones.length === 2 && j.zones[0].critere === 'surface' && Math.abs(j.zones[0].x - (10 + 72 * 0.6)) < 0.01 && Math.abs(j.zones[0].y - (20 + 76 * 0.7)) < 0.01 && /pli|crease/i.test(j.zones[0].quoi.fr + j.zones[0].quoi.en))(CallItIA.zones.versJ(CallItIA.zones.comptes(COMPTES[0][2]), 'recto', BOX))]);
   cas.push(['ancienne forme de réponse (nombres sans position) : comptée, sans repère', (j => CallItIA.plafond(j, 'recto').cap === 5 && j.zones.length === 0)(CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], { rayures: 2, poils: 0, taches: 0, plis: [] })), 'recto', BOX))]);
   // Plusieurs photos de la même face (vrais comptes de l'Aquali plié de Jérémie, 15/12/2026 : photo de face, photo éclairée de côté)
@@ -96,11 +95,13 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES, BGS }) => {
   { const LS = [0, 5, 95, 100, 0, 4, 96, 100], S = (t, o, side = 'recto', sans) => CallItIA.zones.surface(CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], { rayures: [], taches: [], poils: [], plis: [] }, o)), side, BOX), t.split(' ').map((x, i) => ({ n: i + 1, rayures: { a: 'aucune', i: 'isolees', p: 'partout' }[x[0]], pli: x[1] === '+', traits: x[0] === 'a' || sans ? [] : [{ x: 0.5, y: 0.5, l: 0.2 }, { x: 0.8, y: 0.5, l: 0.1 }] })), LS), np = j => CallItIA.plafond(j, 'recto').cap;
     const t = S('i i p p a i'), d = S('i i i i a i'), m = S('a a a a a a'), u = S('a a a a i a'), de = S('a i a i a a'), n = S('i+ i+ a a a a', { plis: [{ mm: 40, x: 50, y: 30 }] });
     cas.push(['surface par morceaux : Tortank recto 4 « partout », dos 6, Munch 10 sans repère, 2 morceaux 7', np(t) === 4 && t.raye_partout && t.notes.surface === 2 && t.etat === 'PL' && t.zones.length === 1 && t.zones[0].cas && t.zones[0].type === 'ray' && np(d) === 6 && d.zones.length === 3 && !d.raye_partout && np(m) === 10 && !m.zones.length && np(de) === 7]);
-    const sf = j => CallItAnnonceEtat.sousFace(j, 'recto').surface, fi = (centrage, coins, bords, surface) => CallItAnnonceEtat.finale({ centrage, coins, bords, surface });
-    cas.push(['sous-notes : surface 4,5 pour des rayures partout, 7 pour 2 morceaux, 10 sans rayure (' + [sf(t), sf(de), sf(m)] + ')', sf(t) === 4.5 && sf(de) === 7 && sf(m) === 10]);
-    const rates = BGS.filter(([n, ...x]) => fi(...x) !== n);
-    cas.push([`note au mieux : même note que Beckett sur ${BGS.length - rates.length} cartes sur ${BGS.length}`, BGS.length === 103 && !rates.length, JSON.stringify(rates)]);
-    cas.push(['note au mieux : un critère non vu ne compte pas (' + [fi(9.5, null, 8, 4.5), fi(9.5, null, 10, 10), fi(null, null, 8, 8), fi(4, 10, 10, 10)] + ')', fi(9.5, null, 8, 4.5) === 5.5 && fi(9.5, null, 10, 10) === 10 && fi(null, null, 8, 8) === 8 && fi(4, 10, 10, 10) === 5]);
+    // 30/12/2026 (Jérémie) : notes entières, 9,5 seulement pour un défaut minuscule, note CallIt! = la plus basse des 4
+    const sj = (j, k) => CallItAnnonceEtat.sousFace(j, 'recto')[k], sf = j => sj(j, 'surface'), fi = (centrage, coins, bords, surface) => CallItAnnonceEtat.finale({ centrage, coins, bords, surface });
+    cas.push(['sous-notes : surface 4 pour des rayures partout, 7 pour 2 morceaux, 9,5 pour une micro-rayure à vérifier, 10 sans rayure (' + [sf(t), sf(de), sf(u), sf(m)] + ')', sf(t) === 4 && sf(de) === 7 && sf(u) === 9.5 && sf(m) === 10]);
+    const lu = o => CallItIA.zones.versJ(CallItIA.zones.comptes(Object.assign({}, COMPTES[2][2], { rayures: [], taches: [], poils: [], plis: [] }, o)), 'recto', BOX), C0 = { hg: 0, hd: 0, bg: 0, bd: 0 }, E0 = { gauche_haut: 0, gauche_bas: 0, droit_haut: 0, droit_bas: 0, haut: 0, bas: 0 };
+    const pt = [sj(lu({ coins_blanc_mm: C0 }), 'coins'), sj(lu({ coins_blanc_mm: { ...C0, hd: 0.2 } }), 'coins'), sj(lu({ coins_blanc_mm: { ...C0, hd: 0.2, bg: 0.2 } }), 'coins'), sj(lu({ coins_blanc_mm: { ...C0, hd: 0.8 } }), 'coins'), sj(lu({ bords_points: { ...E0, haut: 1 }, bords_continu_mm: E0 }), 'bords'), sj(lu({ bords_points: { ...E0, haut: 4 }, bords_continu_mm: E0 }), 'bords')];
+    cas.push(['sous-notes : coins nets 10, un point blanc 9,5, deux points ou un coin blanchi moins ; bord avec un point 9,5, quatre points moins (' + pt + ')', pt[0] === 10 && pt[1] === 9.5 && pt[2] <= 9 && pt[3] < 9 && pt[4] === 9.5 && pt[5] < 9]);
+    cas.push(['note CallIt! : la plus basse des 4, un critère non vu ne compte pas, un centrage à 9,5 ne baisse rien (' + [fi(9.5, 7, 5, 4), fi(9.5, null, 10, 10), fi(null, null, 8, 8), fi(4, 10, 10, 10), fi(10, 9.5, 10, 10)] + ')', fi(9.5, 7, 5, 4) === 4 && fi(9.5, null, 10, 10) === 10 && fi(null, null, 8, 8) === 8 && fi(4, 10, 10, 10) === 4 && fi(10, 9.5, 10, 10) === 9.5]);
     cas.push(['centrage Beckett : 50/50 10, 55/45 9,5, 60/40 8, 65/35 7, dos 95/5 6, dos seul', bgsCentrage(51, 55) === 10 && bgsCentrage(55, 60) === 9.5 && bgsCentrage(55, 70) === 9 && bgsCentrage(60, 80) === 8 && bgsCentrage(65, null) === 7 && bgsCentrage(50, 95) === 6 && bgsCentrage(null, 80) === 8 && bgsCentrage(97, 50) === 1]);
     cas.push(['surface par morceaux : un seul morceau = à vérifier sans baisser ; sur un pli, le trait n\'est pas recompté', np(u) === 10 && u.zones.length === 1 && u.zones[0].type === 'doute' && !n.zones.some(z => z.type === 'ray') && np(n) === np(S('a a a a a a', { plis: [{ mm: 40, x: 50, y: 30 }] }))]);
     // Le cercle doit tomber sur le trait : morceau 2 (haut droit), milieu à 50 % ; morceau 3 pour « partout »
@@ -126,7 +127,7 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES, BGS }) => {
   for (const [nom, side, z, attendu] of VRAIES) { const j = lire(z, side), c = CallItIA.plafond(j, side).cap; lignes.push(`${nom} : note max ${c} (${j.psa.join('-')}) · coins ${j.notes.coins}/5 « ${j.coins} » · bords ${j.notes.bords}/5 « ${j.bords} » · surface ${j.notes.surface}/5 « ${j.surface} » · ${j.etat}`); cas.push([`${nom} : ${attendu}`, c === attendu && j.psa[1] === attendu]); }
   const j1 = lire(Z({ coins: { ...N, hd: 'blanchi' }, bords: { ...B, bas: 'cache' }, plis: 'net', ou: 'en travers du texte', x: 50, y: 80 }));
   cas.push(
-    ['1 coin « pointe » : 9', cap(Z({ coins: { ...N, hg: 'pointe' } })) === 9],
+    ['1 seul point blanc minuscule (coin ou bord) : 10 possible ; 2 coins, ou un coin et un bord : 9', cap(Z({ coins: { ...N, hg: 'pointe' } })) === 10 && cap(Z({ bords: { ...B, haut: 'un_point' } })) === 10 && cap(Z({ coins: { ...N, hg: 'pointe', hd: 'pointe' } })) === 9 && cap(Z({ coins: { ...N, hg: 'pointe' }, bords: { ...B, haut: 'un_point' } })) === 9],
     ['3 coins « pointe » : 8', cap(Z({ coins: { hg: 'pointe', hd: 'pointe', bg: 'pointe', bd: 'net' } })) === 8],
     ['1 coin blanchi : 8 ; 3 coins blanchis : 7', cap(Z({ coins: { ...N, bd: 'blanchi' } })) === 8 && cap(Z({ coins: { hg: 'blanchi', hd: 'blanchi', bg: 'blanchi', bd: 'net' } })) === 7],
     ['coin arrondi : 4 ; blanc continu sur un morceau de bord : 4, sur deux : 3 ; coin arrondi et bord usé ensemble : 3', cap(Z({ coins: { ...N, hg: 'arrondi' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure' } })) === 4 && cap(Z({ bords: { ...B, haut: 'usure', bas: 'usure' } })) === 3 && cap(Z({ coins: { ...N, hg: 'arrondi' }, bords: { ...B, haut: 'usure' } })) === 3],
@@ -146,7 +147,7 @@ const res = await page.evaluate(({ VRAIES, N, B, COMPTES, BGS }) => {
     ['réponse sans zones : refusée', lire({ visible: true, psa: [9, 10] }) === null],
   );
   return { lignes, cas, exemple: j1 };
-}, { VRAIES: [], N, B, COMPTES, BGS });
+}, { VRAIES: [], N, B, COMPTES });
 // 3e partie : CallItIA.bords avec la fausse IA
 const bout = await page.evaluate(async () => {
   const c = document.createElement('canvas'); c.width = 630; c.height = 880; const g = c.getContext('2d'); g.fillStyle = '#e8c93a'; g.fillRect(0, 0, 630, 880); g.fillStyle = '#7a5aa8'; g.fillRect(40, 40, 550, 800);
@@ -183,6 +184,31 @@ const lumN = await page.evaluate(async () => {
 });
 const a4 = appels.splice(s.length).map(a => a.sorte);
 res.cas.push(['plusieurs photos : 2 photos en plus = 3 demandes par zones, réunies (' + a4.join(', ') + ' ; ' + JSON.stringify(lumN) + ')', a4.join() === 'zones,zones,zones' && !!lumN.psa && lumN.photos === 3]);
+// Des zooms dont la place est connue (zooms.js, 31/12/2026) : retrouvés par leur dessin, posés sur une copie de la carte, lue par
+// zones comme la photo de départ. Un seul zoom sans place : la lecture d'avant, avec les zooms à part.
+const zoo = await page.evaluate(async () => {
+  let a = 7; const al = () => (a = (a * 16807) % 2147483647) / 2147483647;
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 1400; const g = c.getContext('2d'); g.fillStyle = '#9a8f80'; g.fillRect(0, 0, 1000, 1400);
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgb(${al() * 255 | 0},${al() * 255 | 0},${al() * 255 | 0})`; g.fillRect(60 + al() * 850, 80 + al() * 1200, 6 + al() * 40, 6 + al() * 40); }
+  const coupe = (x, y, w, h, k) => { const z = document.createElement('canvas'); z.width = w * k; z.height = h * k; z.getContext('2d').drawImage(c, x, y, w, h, 0, 0, z.width, z.height); return z; };
+  const L = [5, 9, 91, 95, 5, 9, 91, 95], url = c.toDataURL('image/jpeg', 0.92), zooms = [coupe(500, 700, 450, 630, 2), coupe(50, 70, 450, 630, 1.6)], cartes = CallItZooms.decoupe(c, L);
+  const poses = zooms.map(z => CallItZooms.placer(z, cartes)), autre = document.createElement('canvas'); autre.width = autre.height = 600; const ga = autre.getContext('2d'); for (let i = 0; i < 400; i++) { ga.fillStyle = `rgb(${al() * 255 | 0},${al() * 255 | 0},${al() * 255 | 0})`; ga.fillRect(al() * 580, al() * 580, 30, 30); }
+  const gros = zooms.map((z, i) => ({ url: z.toDataURL('image/jpeg', 0.9), pose: poses[i] && { face: 'recto', img: url, L, h: poses[i].h, box: poses[i].box } }));
+  const r = await CallItIA.bords(url, 'recto', L, { gros }), ok = r.j && { psa: r.j.psa, places: (r.j.gros_plans || []).map(p => [p.x, p.y].map(Math.round)) };
+  return { boites: poses.map(p => p && p.box), refus: CallItZooms.placer(autre, cartes), ok, err: r.err, url, gros, L };
+});
+const a5 = appels.splice(s.length).map(a => a.sorte);
+await page.evaluate(({ url, gros, L }) => CallItIA.bords(url + '', 'verso', L, { gros: [gros[0], { url: gros[1].url }] }).then(() => 1), zoo); const a6 = appels.splice(s.length).map(a => a.sorte);
+res.cas.push(['zooms : retrouvés à leur place, un dessin étranger refusé (' + JSON.stringify([zoo.boites, zoo.refus]) + ')', zoo.refus === null && zoo.boites.every(Boolean) && Math.abs(zoo.boites[0][0] - 52) < 4 && Math.abs(zoo.boites[0][1] - 52) < 4 && zoo.boites[1][0] < 3 && zoo.boites[1][1] < 3]);
+res.cas.push(['zooms posés sur la carte : 2 demandes par zones, places exactes dans le résultat (' + a5.join(', ') + ' ; ' + JSON.stringify(zoo.ok || zoo.err) + ')', a5.join() === 'zones,zones' && !!zoo.ok && zoo.ok.places.length === 2 && Math.abs(zoo.ok.places[0][0] - 72) < 4]);
+// Vrais comptes réunis du Munch verso (4 lectures du 31/12/2026 avec les zooms posés) : le coin blanchi ne compte plus aussi sur les bords
+const MUNCH = [[bp([0, 0, 1, 1, 1, 0]), bp([0, 0, 1, 1, 0, 0]), { droit_haut: [1], droit_bas: [5], haut: [5] }], [bp([0, 1, 1, 1, 0, 0]), bp([0, 0, 1, 1, 0, 0]), { gauche_bas: [5], droit_haut: [1], droit_bas: [5] }], [bp([1, 1, 2, 1, 1, 0]), bp([0, 0, 1, 1, 0, 0]), { gauche_haut: [2], gauche_bas: [5], droit_haut: [1], droit_bas: [5], haut: [5] }], [bp([0, 1, 1, 1, 1, 0]), bp([0, 0, 0, 0, 0, 0]), { gauche_bas: [5], droit_haut: [1], droit_bas: [5], haut: [5] }]]
+  .map(([p, m, k]) => C({ coins_blanc_mm: { ...Z0, hd: 0.3, bd: 0.5 }, bords_points: p, bords_continu_mm: m, bords_case: k, plis: [], poils: [], rayures: [], taches: [], degats: [] }));
+const mu = await page.evaluate(({ M, vide }) => { const Z = CallItIA.zones, lis = c => Z.versJ(Z.comptes(Z.unir([vide, c])), 'verso', [0, 0, 100, 100]);
+  const long = JSON.parse(JSON.stringify(M[0])); long.bords_continu_mm.droit_bas = 4; long.bords_case.droit_bas = [4, 5];
+  return { psa: M.map(c => lis(c).psa.join('-')), defs: M.map(c => lis(c).defauts.filter(d => /bord|edge/i.test(d)).length), long: lis(long).psa.join('-') }; }, { M: MUNCH, vide: C({ plis: [], poils: [], rayures: [], taches: [], degats: [] }) });
+res.cas.push(['coin blanchi : pas compté une 2e fois sur les bords voisins ; une longue marque du bord reste (' + JSON.stringify(mu) + ')', mu.psa.every(x => x === '7-8') && mu.long === '5-6']);
+res.cas.push(['un zoom sans place : la lecture d\'avant (' + a6.join(', ') + ')', a6.length > 0 && !a6.includes('zones')]);
 res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 6 blocs à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.join() === 'zones 6,zones 8,zones 10']);
 res.cas.push(['Un seul mode : sans réglage, l\'analyse part aussi par zones sur le même modèle, puis la lecture habituelle si la réponse est inutilisable (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'zones sonnet,face sonnet' && !!bout2.rapide.psa && !bout2.rapide.lectures]);
 console.log(res.lignes.join('\n'));

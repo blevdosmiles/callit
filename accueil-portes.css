@@ -57,13 +57,16 @@
 .acx-ok svg { display: block; width: 100%; height: 100%; }
 .acx-ok circle { fill: #22a565; }
 .acx-ok path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-.acx-l { filter: drop-shadow(0 0 .8px rgba(0, 0, 0, .95)); }
-.acx-l.v { top: -8px; bottom: -8px; width: 0; margin-left: -.75px; border-left: 1.5px dashed #fff; }
-.acx-l.h { left: -8px; right: -8px; height: 0; margin-top: -.75px; border-top: 1.5px dashed #fff; }
-.acx-l.n { border-color: #22c55e; }
+/* Traits fins, les mêmes que dans « Vérifier le centrage » (29/12/2026, Jérémie : « si tu les mets tous les deux côte à côte, ils font la taille du
+   bord » : sur la carte de 84 px, la bordure fait 3 à 4 px et les deux traits de 1,5 px, avec leur liseré, la couvraient). --tw, --th : styles.css.
+   Le trait est centré par sa marge : son transform sert à l'animation (accueil-portes.js). */
+.acx-l { filter: drop-shadow(0 0 var(--th, .6px) rgba(0, 0, 0, .95)); --tl: #fff; }
+.acx-l.n { --tl: #22c55e; }
+.acx-l.v { top: -8px; bottom: -8px; width: 0; margin-left: calc(var(--tw, 1px) / -2); border-left: var(--tw, 1px) solid var(--tl); border-image: repeating-linear-gradient(to bottom, var(--tl) 0 4px, transparent 4px 7px) 0 0 0 1; }
+.acx-l.h { left: -8px; right: -8px; height: 0; margin-top: calc(var(--tw, 1px) / -2); border-top: var(--tw, 1px) solid var(--tl); border-image: repeating-linear-gradient(to right, var(--tl) 0 4px, transparent 4px 7px) 1 0 0 0; }
 .acx-m { opacity: 1; display: grid; place-items: center; place-content: center; width: 0; height: 0; }
 .acx-m b { padding: 3px 6px; border-radius: 6px; background: #fff; color: #16161a; font: 600 11px/1.2 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); opacity: 0; }
-.acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; top: -18px; } .acx-m.ba { left: 50%; top: calc(100% + 18px); }
+.acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; } .acx-m.ba { left: 50%; }
 .acx-z { left: 50%; top: 50%; z-index: 6; overflow: hidden; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
 .acx-z u { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; background-size: 100% 100%; border-radius: 4.7% / 3.4%; }
 .acx-z svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -86,12 +89,14 @@
 .acx-t > .id .p { grid-area: 1 / 2; overflow: visible; }
 .acx-t .id .p { color: #7ff0b4; }
 /* Le résultat de l'analyse, à la place de la loupe sur téléphone, à droite de la carte sur ordinateur */
-.acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 144px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: radial-gradient(circle at 50% 30%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
-.acx-r p { display: flex; align-items: baseline; gap: 6px; margin: 0 0 4px; }
-.acx-r p small { font-size: 13px; color: rgba(255, 255, 255, .8); }
+.acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 156px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: rgba(16, 14, 34, .58); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2); }
+.acx-r p { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; }
+.acx-r p small { white-space: nowrap; font-size: 13px; color: rgba(255, 255, 255, .8); }
 .acx-r p b { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1; }
-.acx-r div { display: flex; align-items: center; justify-content: space-between; height: 20px; font-size: 13px; }
-.acx-r i { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #7ff0b4; }
+.acx-r div { display: flex; align-items: center; gap: 4px; height: 20px; font-size: 13px; }
+.acx-r .ctr-pic { flex: none; width: 16px; height: 16px; color: rgba(255, 255, 255, .8); }
+.acx-r div span { flex: 1; white-space: nowrap; }
+.acx-r i { position: relative; top: -1px; font-family: var(--serif); font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; color: #4cc98a; }
 .acx-r i small { font-weight: 400; font-size: 11px; color: rgba(255, 255, 255, .7); }
 
 /* 2. En hausse (accueil-top5.js) : toute la largeur, on glisse n'importe où dans le bloc */
@@ -178,14 +183,10 @@
 .acj-pc { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: #fff; color: #16161a; font: 600 17px/1.2 var(--serif); box-shadow: 0 6px 16px rgba(0, 0, 0, .45); white-space: nowrap; }
 .acj-ca { flex: 1; position: relative; min-height: 0; margin: 16px 0 0; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
 .acj-ca .acj-g { position: absolute; left: -7%; width: 114%; top: 0; aspect-ratio: 63 / 88; transform: translateY(-13%); }
-.acj-ca .cimg, .acj-er .cimg { border-radius: 0; }
+.acj-ca .cimg { border-radius: 0; }
 .acj-o { position: absolute; aspect-ratio: 1; border-radius: 50%; border: 3px solid #4cf09d; box-shadow: 0 0 0 1.5px rgba(0, 0, 0, .5), 0 0 0 999px rgba(6, 8, 18, .55); transform: translate(-50%, -50%) scale(1.6); opacity: 0; transition: transform .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; pointer-events: none; }
 .vu .acj-o { opacity: 1; transform: translate(-50%, -50%); }
 .acj-sa { width: 100%; height: 100%; object-fit: cover; display: block; }
-.acj-er { margin: 16px auto 0; flex: 1; min-height: 0; aspect-ratio: 63 / 88; }
-.acj-er .acj-g { position: relative; height: 100%; }
-.acj-er .cimg { border-radius: 4.7% / 3.4%; }
-.acj-zo { position: absolute; border: 2px solid #4cf09d; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
 .acj-so { position: relative; flex: 1; width: 324px; max-width: 100%; margin: 0 auto; }
 .acj-so img { position: absolute; top: 12px; width: 124px; height: 174px; object-fit: cover; border-radius: 4.7% / 3.4%; box-shadow: 0 14px 28px rgba(0, 0, 0, .55); transform-origin: 20% 100%; animation: 7s ease-in-out infinite alternate paused; }
 .acj-so img:nth-child(1) { left: 142px; transform: rotate(22deg); animation-name: acje1; } .acj-so img:nth-child(2) { left: 128px; transform: rotate(11deg); animation-name: acje2; } .acj-so img:nth-child(3) { left: 112px; transform: rotate(1deg); animation-name: acje3; }
@@ -198,10 +199,10 @@
 @media (max-width: 699px) { :lang(de) .scd-tx b, :lang(it) .scd-tx b { font-size: 21px; } }
 @media (min-width: 700px) and (max-width: 899px) { .t5-ti { width: 220px; } } /* le titre passait sur la carte */
 @media (max-width: 374px) {
-  .scd-cw { right: 48px; } .acx-m.g { left: -26px; } .acx-m.d { left: calc(100% + 24px); } .acx-r { right: 20px; width: 140px; } .scd-tx, .acx-t { width: 132px; } .scd-tx b { font-size: 21px; } .scd-box .scd-heart { display: none; } /* pas la place à côté de la loupe */
+  .scd-cw { right: 48px; } .acx-m.g { left: -26px; } .acx-m.d { left: calc(100% + 24px); } .acx-r { right: 20px; width: 156px; } .scd-tx, .acx-t { width: 132px; } .scd-tx b { font-size: 21px; } .scd-box .scd-heart { display: none; } /* pas la place à côté de la loupe */
 }
 @media (max-width: 359px) {
-  .acx-r { right: 8px; width: 128px; } .acx-r p { gap: 4px; } .acx-r p b { font-size: 24px; } .acx-r p small { font-size: 11px; } .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
+  .acx-r { right: 8px; width: 148px; } .acx-r p { gap: 4px; } .acx-r p b { font-size: 24px; } .acx-r p small { font-size: 11px; } .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
   .acp-go { padding: 0 12px; font-size: 14px; } .acp-tv { font-size: 14px; }
   .acq-du { gap: 16px; } .acj-so { transform: scale(.86); }
 }
@@ -221,7 +222,7 @@
   .acx-m b { padding: 4px 8px; font-size: 12px; }
   .acx-m.g { left: -8px; } .acx-m.d { left: calc(100% + 8px); } .acx-m.ha { top: 0; } .acx-m.ba { top: 100%; }
   .acx-t { left: auto; right: 16px; width: 140px; top: 92px; height: 72px; }
-  .acx-r { right: 16px; top: 28px; width: 172px; padding: 16px; } .acx-r p { margin-bottom: 8px; } .acx-r p b { font-size: 33px; } .acx-r div { height: 24px; font-size: 14px; }
+  .acx-r { right: 16px; top: 28px; width: 180px; padding: 16px; } .acx-r p { margin-bottom: 8px; } .acx-r p b { font-size: 33px; } .acx-r div { height: 24px; font-size: 14px; }
   .acx-t > div { display: block; }
   .acx-t small, .acx-t .s1 small { display: block; font-size: 15px; }
   .acx-t b { display: block; margin-top: 4px; font-size: 33px; line-height: 1.15; }
@@ -265,7 +266,7 @@
   /* Un seul bloc (quiz déjà fait) : sur toute la largeur, le texte à gauche et l'image à droite */
   .acq-g > .acq:only-child { grid-column: 1 / -1; height: 320px; }
   .acq:only-child > .acp-h2 { max-width: 320px; }
-  .acq:only-child > .acj-ev, .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acj-er, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
+  .acq:only-child > .acj-ev, .acq:only-child > .acj-vo, .acq:only-child > .acj-ca, .acq:only-child > .acj-so, .acq:only-child > .acq-du { position: absolute; right: 60px; top: 28px; bottom: 28px; margin: 0; align-items: center; }
   .acq:only-child > .acj-vo button { width: 188px; } .acq:only-child > .acj-ca { width: 400px; right: 28px; } .acq:only-child > .acj-ev { right: 40px; }
   .acq:only-child > .acp-a { justify-content: flex-start; gap: 24px; } .acq:only-child > .acp-a > .acp-go:only-child { margin: 0; }
 }
@@ -290,7 +291,7 @@
   .tabs nav > a:not(.brand) { position: relative; font-size: 15px; font-weight: 500; }
   .tabs nav > a:not(.brand) svg { display: none; }
   .tabs nav > a[aria-current="page"]:not(.brand) { background: none; font-weight: 600; }
-  .tabs nav > a[aria-current="page"]:not(.brand)::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--gain); }
+  .tabs nav > a[aria-current="page"]:not(.brand)::after { content: ""; position: absolute; height: 2px; border-radius: 2px; background: var(--gain); }
   .tabs .tabs-moi { justify-content: center; padding: 0; border-radius: 50%; color: var(--ink); }
   .tabs .tabs-moi svg { display: block; width: 20px; height: 20px; }
 }
@@ -321,3 +322,19 @@
 }
 .acr-w .cimg { padding: 0 !important; background: none; }
 .hb-l > .sect:first-child { padding-top: 12px; }
+
+/* Le Pokémon en vogue : ses 10 cartes, à faire glisser au téléphone, sur deux rangées sur ordinateur */
+.acr-v .acp-s > b { font-size: 16px; color: var(--ink); }
+.acr-v .acv-px { display: inline-block; margin-top: 4px; font-size: 16px; } .acr-v .acv-px b { color: var(--ink); }
+.acr-v .cimg { padding: 0 !important; background: none; }
+.sk.vogue-att { height: 455px; } /* sa place à la première visite, le temps du calcul (app.js, vogueArrive) */
+@media (min-width: 540px) { .sk.vogue-att { height: 429px; } }
+@media (min-width: 700px) { .sk.vogue-att { height: 278px; } }
+@media (min-width: 900px) { .sk.vogue-att { height: 486px; } }
+@media (max-width: 699px) {
+  .acr-v .ar-cs { display: flex; gap: 12px; margin: 16px -16px 0; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
+  .acr-v .ar-cs::-webkit-scrollbar { display: none; }
+  .acr-v .ar-k { display: block; flex: none; width: 132px; scroll-snap-align: start; }
+}
+@media (min-width: 700px) { .acr-v .ar-cs { row-gap: 16px; } }
+@media (min-width: 700px) and (max-width: 899px) { .acr-v .ar-cs { display: flex; overflow-x: auto; scrollbar-width: none; } .acr-v .ar-k:nth-child(n) { display: block; flex: none; width: 132px; } }

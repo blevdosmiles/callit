@@ -30,4 +30,4 @@
 .hrow.hero .tile .cimg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgba(255,255,255,.4), transparent 55%); opacity: 0; transition: opacity .3s; }
 .hrow.hero .tile.tilt .cimg { transition: transform .08s linear; }
 .hrow.hero .tile.tilt .cimg::after { opacity: 1; }
-@media (min-width: 700px) { .t5-st { height: 440px; } .t5-cw { width: 200px; height: 280px; margin: -140px 0 0 -100px; } 
+@media (min-width: 700px) { .t5-st { height: 440px; } .t5-cw { width: 200px; height: 280px; margin: -140px 0 0 -100px; } }

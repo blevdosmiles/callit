@@ -13,6 +13,7 @@
 // 1 quater) /api/ebay/scelle?p=FR&m=fr&q=…&b=45-280&m=de&q=…&b=45-280 : « Où l'acheter » de la Boutique 3D (23/12/2026). Un produit scellé cherché
 //    sur plusieurs eBay à la fois, avec la livraison vers le pays de l'acheteur. L'appli relit les titres (ou-acheter.js).
 //    &e=1 (fiche d'un produit scellé, 24/12/2026) : en plus, ses enchères qui finissent bientôt, sur l'eBay de l'acheteur.
+// 1 sexies) /api/ebay/cadeau : les annonces d'une liste de cadeaux partagée, avec port et dates d'arrivée (26/12/2026, liste.js).
 // 1 quinquies) /api/ebay/lots?m=fr&q=…&q=… : « Chez un même vendeur » pour un Pokémon ou un illustrateur (26/12/2026). Une recherche porte sur
 //    une dizaine de cartes à la fois ; la réponse donne chaque annonce avec son titre, l'appli retrouve la carte par son numéro (lots-vendeurs.js).
 //    /api/ebay/etats?m=fr&ids=…,… : l'état déclaré par le vendeur (« Near Mint ou mieux »…), que la recherche d'eBay ne donne pas.
@@ -135,7 +136,7 @@ const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.sel
 // passaient (11 des 33 annonces non gradées du Dracaufeu Set de Base sur eBay France étaient des rééditions).
 export const REIMP_RE = /\b(c[ée]l[ée]brations?|celebrazion[ei]|cel25|classic\s*coll\w*|tcg classic|trading card classic|(?:25|30)\s*(?:th|e|°|º|[èe]me)?\s*(?:anniv\w*|ans|ann\.?|anni|jahre|a[ñn]os|aniv\w*)|(?:25|30)th|30c|anniversar\w*|anniversaire|jubil\w*|ultra[\s-]*premium|evolutions?|xy\s*evo\w*|reprint\w*|r[ée]impression|r[ée][ée]dit\w*|ristampa)\b/i;
 // 1re édition, Shadowless, erreurs d'impression : jamais mêlées aux autres annonces de la carte
-const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+const PREMIERE = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
 const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
 // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
 const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
@@ -155,11 +156,11 @@ const ASIE = MOT('japon[a-zé]*|japan[a-z]*|giappon[a-z]*|jap|jpn|jp|cor[ée]en[
 export const enAsie = t => ASIE.test(t || '') || /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t || '');
 const ETATS_ECRITS = [
   ['NM', MOT('never[\\s-]*played|jamais[\\s-]*jou[ée]e?|mai[\\s-]*giocat[ao]|nie[\\s-]*gespielt|nunca[\\s-]*jugad[ao]')],
-  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
-  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?')],
-  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|giocat[ao]|bespielt|jugad[ao]')],
-  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat')],
-  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|gut|bueno')],
+  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|mauvais[\\s-]*[ée]tat|danneggiat[ao]|besch[äa]digt|schlechter?[\\s-]*zustand|da[ñn]ad[ao]|mal[\\s-]*estado')],
+  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?|[ée]tat[\\s-]*correct')],
+  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|[ée]tat[\\s-]*moyen|giocat[ao]|bespielt|jugad[ao]')],
+  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat|ottim[eo][\\s-]*(?:stato|condizioni)|sehr[\\s-]*gute[rnm]?[\\s-]*zustand|muy[\\s-]*buen[\\s-]*estado')],
+  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|buone[\\s-]*condizioni|gut|gute[rnm]?[\\s-]*zustand|bueno|buen[\\s-]*estado')],
   ['EX', MOT('excellent|eccellente|exzellent|excelente')],
   ['NM', MOT('nm|near[\\s-]*mint|mint|neu(?:f|ve)|come[\\s-]*nuova|neuwertig|casi[\\s-]*nueva')],
 ];
@@ -176,7 +177,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   if (langue) {
     base = await lireMarche(env, ctx, part, q, marche, cat, null, vieux);
     const v = base && base.langues && base.langues.find(x => x.code === langue);
-    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, langue } : null;
+    if (!v) return base ? { ...base, liste: [], total: 0, brutes: { n: 0 }, gradees: { n: 0 }, psa: {}, psa1: {}, etats: {}, notes: {}, exemple: null, exempleGradee: null, vendeurs: [], moyPSA: {}, langue } : null; // vendeurs aussi (26/12/2026) : ceux des autres langues restaient, et l'anglais affichait le prix du japonais
     filtre = `categoryId:${cat},${base.aspectLangue}:{${v.valeur}}`;
   }
   const cle = new Request(`https://cache.callitcards.com/ebay21?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&l=${langue || ''}&v=${vieux ? 1 : 0}${cat === CAT_SCELLE ? "&s=3" : ""}`);
@@ -272,7 +273,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   for (const s of SOCIETES) {
     const l = lg;
     const o = {};
-    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) o[n] = { n: t.length, med: arrondi(mediane(t)), min: arrondi(Math.min(...t)) }; }
+    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) { const mil = mediane(t), ok = t.filter(x => x <= 3 * mil && x >= mil / 3); o[n] = { n: t.length, med: arrondi(mil), min: arrondi(Math.min(...t)), moy: arrondi(ok.reduce((a, b) => a + b, 0) / ok.length) }; } }
     if (Object.keys(o).length) notes[s] = o;
   }
   const psa1 = parNote(gradees.filter(i => PREMIERE.test(i.title || '')));
@@ -396,6 +397,72 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
+/* ---------- Prix par note PSA, de 1 à 10 (« À grader ? », Jérémie, 28/12/2026 : « même en PSA 3 ça vaut la peine ») ---------- */
+// Les 100 annonces de la recherche habituelle ne contiennent que quelques gradées : ici on ne demande que les gradées.
+const GR_AUTRE = /\b(cgc|bgs|beckett|pca|sgc|aog|gma|ccc|ap\s*grading|(tag|ace|mnt)[\s:#-]*(grading|\d))\b/i, GR_LOT = /\b(lots?|lote|lotto|bundle|set of|x\s?[2-9]|[2-9]\s?x)\b/i;
+const GR_NOTE = /\bPSA[\s:#-]*(10|[1-9])(?![.,]\d|\d|\s*\/)/gi;
+// La note écrite dans le titre ; null sans note PSA claire (deux notes, demi-note, autre société, lot, autre numéro de carte)
+export function noteTitre(t, numero) {
+  t = t || '';
+  if (GR_AUTRE.test(t) || GR_LOT.test(t) || ERREUR.test(t)) return null;
+  const nu = x => x.replace(/\s+/g, '').replace(/^0+/, '');
+  if (numero && (t.match(/\b\d+\s*\/\s*\d+\b/g) || []).some(x => nu(x) !== nu(numero))) return null;
+  const n = new Set([...t.matchAll(GR_NOTE)].map(m => +m[1]));
+  return n.size === 1 && !/\bPSA[\s:#-]*\d[.,]\d/i.test(t) ? [...n][0] : null;
+}
+// Prix moyen demandé de chaque note. l : [{ note, prix, url }]
+export function prixParNote(l) {
+  const T = [];
+  for (let n = 1; n <= 10; n++) {
+    const v = l.filter(x => x.note === n).sort((a, b) => a.prix - b.prix); if (!v.length) continue;
+    const mil = v[(v.length - 1) >> 1].prix, ok = v.filter(x => x.prix <= 3 * mil && x.prix >= mil / 3);
+    T.push({ g: n, n: ok.length, min: arrondi(ok[0].prix), med: arrondi(mediane(ok.map(x => x.prix))), moy: arrondi(ok.reduce((a, x) => a + x.prix, 0) / ok.length), max: arrondi(ok[ok.length - 1].prix), url: ok[0].url });
+  }
+  // Une note plus haute ne vaut pas moins (10 % de marge), et une ou deux annonces à plus de 10 fois la note du dessous sont un prix rêvé :
+  // on garde la suite de notes qui s'appuie sur le plus d'annonces, le reste n'est pas la même carte.
+  const suit = (a, b) => b.moy >= 0.9 * a.moy && !(b.n < 3 && b.moy > 10 * a.moy);
+  const B = T.map(x => ({ s: x.n, p: -1 }));
+  T.forEach((x, i) => { for (let j = 0; j < i; j++) if (suit(T[j], x) && B[j].s + x.n > B[i].s) B[i] = { s: B[j].s + x.n, p: j }; });
+  const o = {}; let i = B.reduce((m, x, k) => m < 0 || x.s > B[m].s ? k : m, -1);
+  for (; i >= 0; i = B[i].p) { const { g, ...r } = T[i]; o[g] = r; }
+  return o;
+}
+async function lireGradees(env, ctx, part, q, m, cat, vieux) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-notes1?q=${encodeURIComponent(q.toLowerCase())}&m=${MARCHES[m]}&c=${cat}&v=${vieux ? 1 : 0}`);
+  const cache = caches.default, deja = await cache.match(cle);
+  if (deja) return deja.json();
+  if (!(await part.prendre())) return null;
+  let d;
+  try {
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ q: q.length <= 96 ? q + ' PSA' : q, category_ids: cat, limit: '200', filter: `buyingOptions:{FIXED_PRICE},conditionIds:{${GRADEE}}` }), {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[m] },
+    });
+    if (!r.ok) return null;
+    d = await r.json();
+  } catch (e) { return null; }
+  const voulu = horsCopies(q), numero = (/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[0];
+  const it = (d.itemSummaries || []).filter(i => i.price && +i.price.value > 0 && !(voulu && voulu.test(i.title || '')) && !(vieux && REIMP_RE.test(i.title || '')));
+  const devise = it.length ? it[0].price.currency : null;
+  const l = it.filter(i => i.price.currency === devise && !SHADOWLESS.test(i.title || '')).map(i => ({ note: noteTitre(i.title, numero), prix: +i.price.value, url: i.itemWebUrl, un: PREMIERE.test(i.title || '') })).filter(x => x.note);
+  const res = { site: m, devise, psa: prixParNote(l.filter(x => !x.un)), psa1: prixParNote(l.filter(x => x.un)) };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=43200' } })));
+  return res;
+}
+// L'eBay du pays ; s'il a moins de 3 notes, eBay.com, où se vendent la plupart des vieilles cartes gradées
+async function gradees(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100), m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
+  if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX, vieux = url.searchParams.get('v') === '1', ed1 = url.searchParams.get('ed1') === '1';
+  const nb = r => r ? Object.keys(ed1 ? r.psa1 : r.psa).length : -1;
+  let r = await lireGradees(env, ctx, part, q, m, cat, vieux);
+  if (nb(r) < 3 && m !== 'com') { const c = await lireGradees(env, ctx, part, q, 'com', cat, vieux); if (nb(c) > nb(r)) r = c; }
+  part.fin();
+  if (!r) return avecPart(part.refus ? json({ erreur: 'trop' }, 429) : json({ erreur: 'eBay injoignable' }, 502), part);
+  return avecPart(json(r, 200, 'public, max-age=300'), part);
+}
+
 /* ---------- Enchères des préférés (accueil, « Pour toi ») ---------- */
 // L'accueil met ces annonces en avant : seulement avec une photo, et chez un vendeur qui a déjà fait ses preuves (10 avis, 95 % positifs)
 export const enchereSure = i => !!(i.image && i.image.imageUrl && i.itemWebUrl && i.title && vendeur(i) && vendeur(i).n >= 10 && vendeur(i).pc >= 95);
@@ -433,8 +500,11 @@ async function encheresPreferes(request, env, url, ctx, tropDEnvois) {
 }
 
 /* ---------- « Chez un même vendeur » selon les goûts ---------- */
+// Pas la carte mais un décor autour d'elle : intercalaires de classeur (« Extended Art Binder Insert », traduits par eBay en « Punta Binder »
+// ou « Binder Einsatz »), tirages A4, présentoirs. Vendus au nom et au numéro de la carte, ils passaient pour des lots à bon prix (lu le 27/12/2026)
+export const DECOR = /\b(binder|inserts?|einsatz|extended\s*art|connecting\s*art|(9|neuf)[\s-]*pocket|intercalaires?|divid(er|ers)|separator[ei]?|placeholders?|print|poster|affiche|display\s*mount)\b/i;
 async function lireLot(env, ctx, part, q, marche) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-lots1?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-lots3?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}`);
   const cache = caches.default, deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
@@ -448,7 +518,7 @@ async function lireLot(env, ctx, part, q, marche) {
   } catch (e) {
     return null;
   }
-  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && i.legacyItemId && i.seller && i.seller.username && !JUNK.test(i.title || ''));
+  const items = (d.itemSummaries || []).filter(i => i.price && i.price.value && i.legacyItemId && i.seller && i.seller.username && !JUNK.test(i.title || '') && !DECOR.test(i.title || ''));
   const devise = items.length ? items[0].price.currency : null;
   const res = { devise, annonces: items.filter(i => i.price.currency === devise).map(i => {
     const t = i.title || '', graduee = i.conditionId === GRADEE, m = /\bPSA[\s:#-]*(10|9|8)(?![.,]\d|\d)/i.exec(t), g = graduee ? (m && !horsNote(t) ? +m[1] : -1) : 0, e = g ? null : etatAnnonce(i);
@@ -501,6 +571,39 @@ async function etats(request, env, url, ctx, tropDEnvois) {
   return avecPart(json({ etats: out }, 200, 'public, max-age=300'), part);
 }
 
+// Port et dates d'arrivée d'annonces précises : la recherche ne les donne pas quand le vendeur est dans un autre pays que le proche.
+// /api/ebay/livraison?p=IT&a=fr:123456789&a=… (3 au plus, celles de la carte ouverte dans une liste de cadeaux, liste.js)
+// Le vendeur livre-t-il ce pays ? false seulement si l'annonce l'exclut ou ne cite que d'autres pays
+export const livreVers = (i, pays) => {
+  const s = i.shipToLocations || {}, inclus = s.regionIncluded || [], id = r => String(r.regionId || '').toUpperCase();
+  return !(s.regionExcluded || []).some(r => id(r) === pays) && !(inclus.length && inclus.every(r => r.regionType === 'COUNTRY' && id(r) !== pays));
+};
+export const livraisonDe = i => {
+  const o = (i.shippingOptions || []).filter(o => o.shippingCost && i.price && o.shippingCost.currency === i.price.currency && Number.isFinite(+o.shippingCost.value)).sort((a, b) => a.shippingCost.value - b.shippingCost.value)[0];
+  return o ? { port: +o.shippingCost.value, a1: o.minEstimatedDeliveryDate || null, a2: o.maxEstimatedDeliveryDate || null } : null;
+};
+async function livraison(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const pays = (url.searchParams.get('p') || '').toUpperCase(), lues = [...new Set(url.searchParams.getAll('a'))].map(x => /^([a-z.]{2,6}):(\d{9,15})$/.exec(x)).filter(x => x && MARCHES[x[1]]).slice(0, 3);
+  if (!/^[A-Z]{2}$/.test(pays) || !lues.length) return json({ erreur: 'annonce invalide' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), cache = caches.default, out = {};
+  await Promise.all(lues.map(async ([, site, id]) => {
+    const cle = new Request(`https://cache.callitcards.com/ebay-livraison2?id=${id}&m=${site}&p=${pays}`), deja = await cache.match(cle);
+    if (deja) { out[id] = await deja.json(); return; }
+    if (!(await part.prendre())) return;
+    try {
+      const r = await fetch('https://api.ebay.com/buy/browse/v1/item/get_item_by_legacy_id?legacy_item_id=' + id, { headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': MARCHES[site],
+        'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')) } });
+      if (!r.ok) return;
+      const i = await r.json(); out[id] = livraisonDe(i) || (livreVers(i, pays) ? null : { non: 1 });
+      ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(out[id]), { headers: { 'cache-control': 'public, max-age=21600' } })));
+    } catch (e) { /* délai inconnu */ }
+  }));
+  part.fin();
+  return avecPart(json({ livraison: out }, 200, 'public, max-age=300'), part);
+}
+
 /* ---------- « Où l'acheter » : un produit scellé sur plusieurs eBay ---------- */
 // Code postal d'une grande ville du pays : eBay s'en sert pour donner le prix de la livraison (jamais l'adresse de la personne)
 const POSTAL = { FR: '75001', BE: '1000', LU: '1111', CH: '8001', DE: '10115', AT: '1010', IT: '00118', ES: '28001', PT: '1100-001', NL: '1012', IE: 'D01', GB: 'SW1A 1AA',
@@ -532,9 +635,11 @@ async function chercherScelle(env, part, site, pays, achat, params, prix = '', d
     return null;
   }
 }
+const debutLivraison = i => ((i.shippingOptions || []).find(o => o.maxEstimatedDeliveryDate) || {}).minEstimatedDeliveryDate || '', offrePossible = i => ((i.buyingOptions || []).includes('BEST_OFFER') ? { of: 1 } : {}); // le vendeur accepte qu'on propose un prix
+const finLivraison = i => ((i.shippingOptions || []).find(o => o.maxEstimatedDeliveryDate) || {}).maxEstimatedDeliveryDate || '';
 // b : prix possibles de ce produit (« 45-280 »), dans la monnaie du site. Sans ça, cartes seules et boîtes en plastique remplissent la réponse.
 async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gardee) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-scelle2?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-scelle4?q=${encodeURIComponent(q.toLowerCase())}&m=${site}&p=${pays}&b=${b}${de && '&de=' + de}`);
   const cache = caches.default;
   const deja = await cache.match(cle);
   if (deja) return deja.json();
@@ -550,6 +655,8 @@ async function lireScelle(env, ctx, part, { q, m: site, b, de = '' }, pays, gard
     annonces.push({
       id: i.legacyItemId || i.itemId, t: String(i.title || '').slice(0, 120), p: +i.price.value, d: i.price.currency, l: ports.length ? Math.min(...ports) : null,
       pays: (i.itemLocation && i.itemLocation.country) || null, v: (i.seller && i.seller.username) || null, av: vendeur(i),
+      ...offrePossible(i),
+      ...(finLivraison(i) ? { a1: debutLivraison(i), a2: finLivraison(i) } : {}), // arrivée au plus tôt et au plus tard, et offre acceptée ou non, pour la liste de cadeaux (liste.js)
       ...(i.seller && i.seller.sellerAccountType === 'BUSINESS' ? { pro: 1 } : {}), u: String(i.itemWebUrl).split('?')[0],
       ...(i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}), // la photo du vendeur, affichée depuis eBay (recherche de scellés)
     });
@@ -673,16 +780,19 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
   const photos = [it.image, ...(it.additionalImages || [])].filter(x => x && x.imageUrl).map(x => grande(x.imageUrl)).slice(0, 12);
   const enchere = (it.buyingOptions || []).includes('AUCTION');
   const p = enchere && it.currentBidPrice ? it.currentBidPrice : it.price;
-  // Gardée 1 h au plus (eBay : une annonce affichée ne doit pas avoir plus de 6 h de retard)
+  // Gardée 1 h au plus (eBay : une annonce affichée ne doit pas avoir plus de 6 h de retard) ; une enchère 10 min, 2 min dans sa dernière heure (30/12/2026)
+  const garde = !enchere ? 3600 : Date.parse(it.itemEndDate) - Date.now() < 36e5 ? 120 : 600;
   const rep = json({
     id, marche, domaine: DOMAINES[marche] || 'fr',
     titre: String(it.title || '').slice(0, 120),
     prix: p && p.value ? +p.value : null, devise: p && p.currency || null, enchere,
-    fin: it.itemEndDate || null,
+    gradee: it.conditionId ? it.conditionId === GRADEE : null, // carte notée, dit par le vendeur (« Vérifier une annonce », 31/12/2026)
+    etat: it.conditionId === GRADEE ? null : etatDeclare(it), // celui de la fiche eBay, ou du titre s'il dit moins bien
+    fin: it.itemEndDate || null, encheres: enchere ? it.bidCount || 0 : null,
     photos, url: it.itemWebUrl || null, lu: new Date().toISOString(),
     // Avis du vendeur, pour « Points à vérifier » (17/12/2026) : ici 0 avis est gardé (vendeur tout neuf), contrairement aux listes
     vendeurAvis: it.seller && it.seller.feedbackScore != null ? { n: +it.seller.feedbackScore || 0, pc: +it.seller.feedbackPercentage || 0 } : null,
-  }, 200, 'public, max-age=3600');
+  }, 200, `public, max-age=${garde}`);
   ctx.waitUntil(cache.put(cle, rep.clone()));
   return rep;
 }
@@ -719,8 +829,109 @@ async function suppression(request, env, url) {
   return json({ challengeResponse: hex });
 }
 
+/* ---------- Liste de cadeaux (liste.js, 26/12/2026) ---------- */
+// /api/ebay/cadeau?m=fr&p=FR puis, pour chaque cadeau (6 au plus), t, q, l et n ensemble : des annonces « Achat immédiat » livrées dans le pays du
+// proche, port et dates d'arrivée compris. eBay laisse acheter sans compte seulement en achat immédiat : pas d'enchère ici.
+//   t=carte : non gradée, dans la langue l. Rien dans cette langue sur l'eBay du pays : on regarde sur deux autres eBay d'Europe.
+//   t=scelle : produit scellé neuf. t=funko, peluche, etb, boite, coffre : neuf, et le titre doit dire que c'est bien cet objet (n : son Pokémon).
+const OBJETS = {
+  funko: /\bfunko\b/i, peluche: /\b(peluche|plush|pl[uü]sch\w*|pok[eé] ?plush)\b/i,
+  etb: /(?=.*\b(etb|elite trainer|dresseur d.?[ée]lite|top.trainer|allenatore fuoriclasse|entrenador [ée]lite)\b)(?=.*(acr[yi]l|protect|protez|schutz|case\b|bo[iî]tier))/i,
+  boite: /(?=.*\bultimate guard\b)(?=.*\bsidewinder\b)(?=.*\b1(00|33)\b)/i, coffre: /(?=.*\bultimate guard\b)(?=.*\barkhive\b)(?=.*\b800\b)/i,
+};
+const PAS_OBJET = /\b(magic|mtg|lorcana|yu-?gi-?oh|one piece|star wars|flesh and blood|lots? de [2-9]\d*|custom|fan ?made|replica|r[ée]plique|3d ?print\w*|impression 3d|imprim[ée]e? 3d|sticker|autocollant|case only|protector only|vide|empty|occasion|used|cl[ée]|keychain|porte.cl[ée]s?|t-?shirt|d[ée]guisement)\b/i;
+const INTERCALAIRE = /\b(binder\s*insert|insert|intercalaire|divider|placeholder|proxy|orica|print|poster|magnet|sleeve only|jumbo|lots?|bundle|playset|choose|choix|au choix|pick)\b/i;
+// La langue que dit le titre : un vendeur range parfois une carte japonaise ou coréenne en « anglais »
+const TITRE_LANGUE = [['ja', /\b(jap\w*|jpn?|giapp\w*)\b/i], ['ko', /\b(kor\w*|cor[ée]en\w*)\b/i], ['zh', /\b(chin\w*|cinese|s-chinese|t-chinese)\b/i], ['de', /\b(german|deutsch|allemand\w*|tedesc\w*)\b/i], ['it', /\b(italian\w*|italien\w*|ita)\b/i],
+  ['es', /\b(spanish|espa[ñn]ol|espagnol\w*)\b/i], ['fr', /\b(french|fran[çc]ais\w*|francese|franz[öo]sisch|vf)\b/i], ['en', /\b(english|anglais\w*|inglese|englisch|eng)\b/i]];
+const autreLangue = (t, l) => { const dites = TITRE_LANGUE.filter(([, r]) => r.test(t)).map(x => x[0]); return dites.length > 0 && !dites.includes(l); };
+const sansAccent = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+async function chercherCadeau(env, part, marche, pays, params, filtre) {
+  if (!(await part.prendre())) return null;
+  try {
+    const r = await fetch('https://api.ebay.com/buy/browse/v1/item_summary/search?' + new URLSearchParams({ limit: '60', ...params, filter: `buyingOptions:{FIXED_PRICE},deliveryCountry:${pays}${filtre}` }), {
+      headers: { authorization: 'Bearer ' + await jetonApp(env), 'X-EBAY-C-MARKETPLACE-ID': marche,
+        'X-EBAY-C-ENDUSERCTX': 'contextualLocation=' + encodeURIComponent(`country=${pays}` + (POSTAL[pays] ? `,zip=${POSTAL[pays]}` : '')) },
+    });
+    return r.ok ? await r.json() : null;
+  } catch (e) { return null; }
+}
+// Le filtre deliveryCountry d'eBay laisse passer des vendeurs qui n'envoient pas chez le proche : vérifié le 28/12/2026 sur 18 annonces
+// françaises pour l'Italie, 16 sans port ni date dans la recherche, toutes les 16 sans livraison vers l'Italie. Dans le pays du proche, on garde.
+export const livrePas = (x, pays) => !!(pays && x.pays && x.pays !== pays && x.port == null && !x.a2);
+export function annoncesCadeau(d, { t, q, l, n, vieux }, pays) {
+  const num = t === 'carte' ? ((/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[1] || '').replace(/^0+/, '') : '', noms = sansAccent(n).split('|').filter(Boolean), out = [];
+  for (const i of (d && d.itemSummaries) || []) {
+    const titre = i.title || '', opts = i.buyingOptions || [];
+    if (!i.price || !(+i.price.value > 0) || !i.itemWebUrl || !i.seller || !i.seller.username || i.itemGroupType === 'SELLER_DEFINED_VARIATIONS' || opts.length && !opts.includes('FIXED_PRICE')) continue;
+    if (t === 'carte') {
+      if (i.conditionId === GRADEE || horsRegle(titre) || JUNK.test(titre) || INTERCALAIRE.test(titre) || DECOR.test(titre) || (vieux && REIMP_RE.test(titre)) || (l && autreLangue(titre, l))) continue;
+      const dits = [...titre.matchAll(/\b0*(\d+)\s*\/\s*\d+\b/g)].map(x => x[1]); if (num && dits.length && !dits.includes(num)) continue; // un autre numéro : une autre carte
+    } else if (t === 'scelle') { if (VIDE.test(titre) || autreLangue(titre, l || 'fr') && l) continue; }
+    else if (!OBJETS[t].test(titre) || PAS_OBJET.test(titre) || (noms.length && !noms.some(x => sansAccent(titre).includes(x)))) continue;
+    const envois = (i.shippingOptions || []).filter(o => o.shippingCost && o.shippingCost.currency === i.price.currency && Number.isFinite(+o.shippingCost.value)).sort((a, b) => a.shippingCost.value - b.shippingCost.value), e = envois[0] || (i.shippingOptions || [])[0] || {};
+    out.push({ u: i.seller.username, av: vendeur(i), p: +i.price.value, d: i.price.currency, port: envois.length ? +envois[0].shippingCost.value : null, pays: (i.itemLocation && i.itemLocation.country) || null,
+      a1: e.minEstimatedDeliveryDate || null, a2: e.maxEstimatedDeliveryDate || null, ...offrePossible(i), url: i.itemWebUrl, ...(t !== 'carte' && i.image && i.image.imageUrl ? { im: i.image.imageUrl } : {}) });
+  }
+  // Moins du quart du prix du milieu : souvent une copie. Un vendeur compte une fois, avec son annonce la moins chère.
+  const cout = x => x.p + (x.port || 0), tri = out.filter(x => !livrePas(x, pays)).sort((a, b) => cout(a) - cout(b)), plancher = tri.length >= 5 ? tri[tri.length >> 1].p / 4 : 0, vus = new Set();
+  return tri.filter(x => x.p >= plancher && !vus.has(x.u) && vus.add(x.u));
+}
+// Nom de chaque langue sur chaque site eBay (« Langue:{Français} »), gardé 30 jours
+const LANGUES_LUES = new Map(), cleLangue = (s, l) => new Request(`https://cache.callitcards.com/ebay-langue1?m=${s}&l=${l}`);
+async function nomLangue(s, l) {
+  const k = s + l; if (LANGUES_LUES.has(k)) return LANGUES_LUES.get(k);
+  const r = await caches.default.match(cleLangue(s, l)); if (!r) return null;
+  const v = await r.text(); LANGUES_LUES.set(k, v); return v;
+}
+function retenirLangue(ctx, s, l, v) {
+  LANGUES_LUES.set(s + l, v);
+  ctx.waitUntil(caches.default.put(cleLangue(s, l), new Response(v, { headers: { 'cache-control': 'public, max-age=2592000' } })));
+}
+async function lireCadeau(env, ctx, part, site, pays, c) {
+  const cle = new Request(`https://cache.callitcards.com/ebay-cadeau6?${new URLSearchParams({ q: c.q.toLowerCase(), t: c.t, l: c.l, n: c.n, v: c.vieux ? '1' : '', m: site, p: pays })}`), cache = caches.default;
+  const deja = await cache.match(cle); if (deja) return deja.json();
+  const marche = MARCHES[site]; let d = null;
+  if (c.t === 'carte') {
+    // Le nom que chaque site donne à la langue est lu dans la recherche sans filtre (la même que Mes envies, gardée 6 h), puis
+    // retenu : les cartes suivantes ne demandent plus qu'un appel à eBay au lieu de deux (part du jour, 26/12/2026)
+    // Une carte française se vend surtout sur eBay.fr, deux fois moins cher que sur eBay.it (lu le 26/12/2026) : le site de sa langue d'abord, livré chez le proche
+    const chez = UNION.has(pays) && ['fr', 'de', 'it', 'es'].includes(c.l) ? c.l : site;
+    for (const s of [...new Set([chez, site, ...(UNION.has(pays) ? ['de', 'it'] : [])])].slice(0, c.l ? 3 : 1)) {
+      let v = c.l ? await nomLangue(s, c.l) : null;
+      if (c.l && !v) {
+        const base = await lireMarche(env, ctx, part, c.q, MARCHES[s], CAT_JEUX, null, c.vieux), x = base && (base.langues || []).find(x => x.code === c.l);
+        if (base) d = d || {};
+        if (!x) continue;
+        v = `${base.aspectLangue}:{${x.valeur}}`; retenirLangue(ctx, s, c.l, v);
+      }
+      const lu = await chercherCadeau(env, part, MARCHES[s], pays, { q: c.q, category_ids: CAT_JEUX, ...(v ? { aspect_filter: `categoryId:${CAT_JEUX},${v}` } : {}) }, ',conditionIds:{4000}');
+      if (lu) d = lu;
+      if (!lu || (lu.itemSummaries || []).length && annoncesCadeau(lu, c, pays).length === annoncesCadeau(lu, c).length || annoncesCadeau(lu, c, pays).length) break; // tous trop loin : le site suivant
+    }
+  } else d = await chercherCadeau(env, part, marche, pays, { q: c.q, ...(c.t === 'scelle' ? { category_ids: CAT_SCELLE } : {}) }, ',conditionIds:{1000}');
+  if (!d) return null;
+  const annonces = annoncesCadeau(d, c, pays), res = { n: annonces.length, annonces: annonces.slice(0, 12) };
+  ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=21600' } })));
+  return res;
+}
+async function cadeau(request, env, url, ctx, tropDEnvois) {
+  if (!env.EBAY_CLIENT_ID || !env.EBAY_CLIENT_SECRET) return json({ erreur: 'pas encore branché' }, 503);
+  const P = url.searchParams, pays = (P.get('p') || '').toUpperCase(), site = MARCHES[P.get('m')] ? P.get('m') : 'fr', t = P.getAll('t'), l = P.getAll('l'), n = P.getAll('n'), v = P.getAll('v');
+  if (!/^[A-Z]{2}$/.test(pays)) return json({ erreur: 'pays' }, 400);
+  const demandes = P.getAll('q').slice(0, 6).map((q, i) => ({ q: q.replace(/\s+/g, ' ').trim().slice(0, 100), t: t[i] === 'carte' || t[i] === 'scelle' || Object.hasOwn(OBJETS, t[i] || '') ? t[i] : 'carte', l: /^[a-z]{2}$/.test(l[i] || '') ? l[i] : '', n: (n[i] || '').slice(0, 80), vieux: v[i] === '1' }));
+  if (!demandes.length || demandes.some(x => x.q.length < 3)) return json({ erreur: 'recherche trop courte' }, 400);
+  if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
+  const part = partDuJour(env, request, ctx), lots = await Promise.all(demandes.map(x => lireCadeau(env, ctx, part, site, pays, x)));
+  part.fin();
+  return avecPart(json({ lu: new Date().toISOString(), lots }, 200, lots.includes(null) ? 'no-store' : 'public, max-age=300'), part);
+}
+
 export function routeEbay(request, env, url, ctx, tropDEnvois) {
   if (url.pathname === '/api/ebay/annonces' && request.method === 'GET') return annonces(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/gradees' && request.method === 'GET') return gradees(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/livraison' && request.method === 'GET') return livraison(request, env, url, ctx, tropDEnvois);
+  if (url.pathname === '/api/ebay/cadeau' && request.method === 'GET') return cadeau(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/scelle' && request.method === 'GET') return scelle(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/vitrine' && request.method === 'GET') return vitrine(request, env, url, ctx, tropDEnvois);
   if (url.pathname === '/api/ebay/annonce' && request.method === 'GET') return uneAnnonce(request, env, url, ctx, tropDEnvois);

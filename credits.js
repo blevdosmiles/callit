@@ -63,9 +63,19 @@
   }
   /* Paie une Analyse complète avant de la lancer. o = { mode: 'rapide'|'precise', photos, faces }.
      Renvoie { ok, ticket?, cout?, reste?, raison? } ; ok sans ticket = ancien fonctionnement (clé de l'appareil, ou SQL pas lancé). */
+  /* Service de lecture en panne depuis plus de dix minutes (cloudflare/panne-analyses.js, /api/analyses/etat) : on le dit AVANT de
+     prendre les crédits. Du 26 au 28/12/2026 (clé expirée), chaque essai coûtait 10 ou 80 crédits pour rien, et rien n'était rendu.
+     Sans réponse en 2,5 s, on ne conclut rien : l'analyse part comme avant. */
+  async function enPanne() {
+    try {
+      const r = await fetch((typeof SHARE_API === 'string' ? SHARE_API : '') + '/api/analyses/etat', { signal: AbortSignal.timeout(2500) });
+      return r.ok && (await r.json()).panne === true;
+    } catch (e) { return false; }
+  }
   async function analyse(o) {
     if (!window.CallItIA || !CallItIA.relais || !CallItIA.relais() || absent) return { ok: true };
     const c = await client(); if (!c || !uid()) return { ok: false, raison: 'connexion' };
+    if (await enPanne()) return { ok: false, raison: 'panne' };
     const args = { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 };
     // Publication dans le Social : analyse offerte (credits_analyse_social, 3 par jour et par membre). Refusée ou SQL pas
     // encore lancé : on retombe sur l'analyse payée en crédits, comme avant.
@@ -84,6 +94,7 @@
     if (q.raison === 'jour') return T('Trop d’analyses aujourd’hui sur CallIt! : réessaie demain.');
     if (q.raison === 'solde') return T('Il te faut {0} crédits pour cette analyse, il t’en reste {1}. Ils reviennent le 1er du mois, et tu peux en gagner en invitant des amis (Réglages).', q.cout, q.reste);
     if (q.raison === 'ferme') return T('Les analyses complètes sont en pause pour le moment.');
+    if (q.raison === 'panne') return T('L’analyse est indisponible pour le moment. Réessaie plus tard.');
     return T('Analyse impossible pour le moment : réessaie dans un moment.');
   }
   // Pourquoi un membre ne peut pas lancer d'analyse, d'après son dernier solde connu ('' : rien ne l'en empêche, ou on ne sait pas)
@@ -142,5 +153,5 @@
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, raison, debloque, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
 })();

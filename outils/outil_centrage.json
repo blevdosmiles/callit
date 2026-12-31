@@ -1,0 +1,232 @@
+{
+ "fr": {
+  "nom": "outil-centrage-carte",
+  "app": "CallIt! : outil de centrage",
+  "court": "Outil de centrage",
+  "titre": "Outil de centrage gratuit pour cartes Pokémon (PSA, BGS, CGC, TAG) | CallIt!",
+  "desc": "Mesure gratuitement le centrage de ta carte Pokémon sur une photo : rapports gauche/droite et haut/bas, et note possible chez PSA, BGS, CGC et TAG. Sans compte, sans installation.",
+  "h1": "Outil de centrage gratuit pour cartes Pokémon",
+  "chapo": "Une photo de ta carte suffit pour connaître son centrage et la note qu’il permet chez PSA, BGS, CGC et TAG.",
+  "bouton": "Choisir une photo",
+  "gratuit": "Gratuit, illimité, sans compte.",
+  "h_seuils": "Centrage demandé pour 10 et 9",
+  "n10": "Note 10",
+  "n9": "Note 9",
+  "recto": "Avant",
+  "verso": "Arrière",
+  "seuils_note": "Centrage le moins bon accepté, d’après les grilles officielles lues en novembre et décembre 2026. TAG : seuils des cartes à jouer.",
+  "h_etapes": "Mesurer le centrage en 3 étapes",
+  "etapes": [
+   "Photographie la carte à plat, bien en face, sans reflet.",
+   "Valide le cadrage, puis les traits posés sur les bordures ; tu peux tout déplacer au doigt ou à la souris.",
+   "Lis les rapports et la note possible, puis fais pareil avec l'arrière."
+  ],
+  "h_faq": "Questions fréquentes",
+  "faq": [
+   [
+    "L’outil est-il vraiment gratuit ?",
+    "Oui. La mesure du centrage est gratuite et illimitée, sans compte et sans rien installer. Elle marche dans le navigateur, sur téléphone et sur ordinateur."
+   ],
+   [
+    "Comment se calcule le centrage d’une carte ?",
+    "On compare les deux bordures opposées. Avec 2,2 mm à gauche et 1,8 mm à droite, la plus large fait 2,2 ÷ 4 = 55 % du total : le centrage est de 55/45. On fait pareil en haut et en bas, et le moins bon des deux compte."
+   ],
+   [
+    "Un bon centrage garantit-il un PSA 10 ?",
+    "Non. Il rend le 10 possible, mais les coins, les bords et la surface comptent aussi. À l’inverse, un centrage hors des seuils plafonne la note, même sur une carte parfaite."
+   ],
+   [
+    "La mesure est-elle précise ?",
+    "Sur une photo bien en face, compte 1 à 2 points d’écart possible. Une photo prise de travers fausse le résultat. Seule la société de gradation donne la note officielle."
+   ],
+   [
+    "Ça marche avec d’autres cartes que Pokémon ?",
+    "Oui, avec toute carte qui a un cadre visible : Magic, Yu-Gi-Oh!, One Piece, Lorcana ou sport par exemple. Sur une carte sans bordure, le centrage est plus difficile à juger."
+   ]
+  ]
+ },
+ "en": {
+  "nom": "card-centering-tool",
+  "app": "CallIt! card centering tool",
+  "court": "Centering tool",
+  "titre": "Free Pokémon Card Centering Tool (PSA, BGS, CGC, TAG) | CallIt!",
+  "desc": "Measure your Pokémon card centering for free from a photo: left/right and top/bottom ratios, plus the grade it allows at PSA, BGS, CGC and TAG. No account, nothing to install.",
+  "h1": "Free Pokémon card centering tool",
+  "chapo": "One photo of your card is enough to get its centering and the grade it allows at PSA, BGS, CGC and TAG.",
+  "bouton": "Choose a photo",
+  "gratuit": "Free, unlimited, no account.",
+  "h_seuils": "Centering needed for a 10 or 9",
+  "n10": "Grade 10",
+  "n9": "Grade 9",
+  "recto": "Front",
+  "verso": "Back",
+  "seuils_note": "Worst centering accepted, from the official scales read in November and December 2026. TAG: limits for trading card games.",
+  "h_etapes": "Check your centering in 3 steps",
+  "etapes": [
+   "Photograph the card flat, straight on, without glare.",
+   "Confirm the crop, then the lines placed on the borders; you can move everything by finger or mouse.",
+   "Read the ratios and the possible grade, then do the same with the back."
+  ],
+  "h_faq": "Frequently asked questions",
+  "faq": [
+   [
+    "Is this centering tool really free?",
+    "Yes. Measuring centering is free and unlimited, with no account and nothing to install. It runs in your browser, on phone and computer."
+   ],
+   [
+    "How is card centering calculated?",
+    "You compare the two opposite borders. With 2.2 mm on the left and 1.8 mm on the right, the wider one is 2.2 ÷ 4 = 55% of the total, so the centering is 55/45. Do the same for top and bottom: the worse of the two counts."
+   ],
+   [
+    "Does good centering guarantee a PSA 10?",
+    "No. It makes a 10 possible, but corners, edges and surface count too. Centering outside the limits caps the grade, even on an otherwise perfect card."
+   ],
+   [
+    "How accurate is it?",
+    "With a straight-on photo, allow for 1 to 2 points of difference. A photo taken at an angle skews the result. Only the grading company gives the official grade."
+   ],
+   [
+    "Does it work with cards other than Pokémon?",
+    "Yes, with any card that has a visible frame: Magic, Yu-Gi-Oh!, One Piece, Lorcana or sports cards, for example. On a borderless card, centering is harder to judge."
+   ]
+  ]
+ },
+ "de": {
+  "nom": "karten-zentrierung",
+  "app": "CallIt! Zentrierungs-Tool",
+  "court": "Zentrierung messen",
+  "titre": "Zentrierung von Pokémon-Karten kostenlos messen (PSA, BGS, CGC, TAG) | CallIt!",
+  "desc": "Miss die Zentrierung deiner Pokémon-Karte kostenlos per Foto: Verhältnis links/rechts und oben/unten und die mögliche Note bei PSA, BGS, CGC und TAG. Ohne Konto, ohne Installation.",
+  "h1": "Zentrierung von Pokémon-Karten kostenlos messen",
+  "chapo": "Ein Foto deiner Karte genügt: Du siehst ihre Zentrierung und welche Note damit bei PSA, BGS, CGC und TAG möglich ist.",
+  "bouton": "Foto auswählen",
+  "gratuit": "Kostenlos, unbegrenzt, ohne Konto.",
+  "h_seuils": "Zentrierung für eine 10 oder 9",
+  "n10": "Note 10",
+  "n9": "Note 9",
+  "recto": "Vorne",
+  "verso": "Hinten",
+  "seuils_note": "Schlechteste noch akzeptierte Zentrierung laut den offiziellen Skalen, gelesen im November und Dezember 2026. TAG: Werte für Sammelkartenspiele.",
+  "h_etapes": "In 3 Schritten messen",
+  "etapes": [
+   "Fotografiere die Karte flach, gerade von oben und ohne Spiegelung.",
+   "Bestätige den Zuschnitt und dann die Linien an den Rändern; alles lässt sich mit Finger oder Maus verschieben.",
+   "Lies die Verhältnisse und die mögliche Note ab und wiederhole es mit der Rückseite."
+  ],
+  "h_faq": "Häufige Fragen",
+  "faq": [
+   [
+    "Ist das Tool wirklich kostenlos?",
+    "Ja. Das Messen der Zentrierung ist kostenlos und unbegrenzt, ohne Konto und ohne Installation. Es läuft im Browser, auf dem Handy und am Computer."
+   ],
+   [
+    "Wie wird die Zentrierung berechnet?",
+    "Man vergleicht die beiden gegenüberliegenden Ränder. Bei 2,2 mm links und 1,8 mm rechts macht der breitere 2,2 ÷ 4 = 55 % der Summe aus, die Zentrierung ist also 55/45. Dasselbe gilt für oben und unten: Der schlechtere Wert zählt."
+   ],
+   [
+    "Garantiert eine gute Zentrierung eine PSA 10?",
+    "Nein. Sie macht die 10 möglich, aber Ecken, Kanten und Oberfläche zählen auch. Liegt die Zentrierung außerhalb der Grenzwerte, begrenzt sie die Note, selbst bei einer sonst perfekten Karte."
+   ],
+   [
+    "Wie genau ist die Messung?",
+    "Bei einem geraden Foto sind 1 bis 2 Punkte Abweichung möglich. Ein schräges Foto verfälscht das Ergebnis. Die offizielle Note vergibt nur die Grading-Firma."
+   ],
+   [
+    "Funktioniert es auch mit anderen Karten?",
+    "Ja, mit jeder Karte mit sichtbarem Rahmen, zum Beispiel Magic, Yu-Gi-Oh!, One Piece, Lorcana oder Sportkarten. Bei Karten ohne Rand ist die Zentrierung schwerer zu beurteilen."
+   ]
+  ]
+ },
+ "es": {
+  "nom": "centrado-cartas",
+  "app": "CallIt!: herramienta de centrado",
+  "court": "Medir el centrado",
+  "titre": "Medir el centrado de cartas Pokémon gratis (PSA, BGS, CGC, TAG) | CallIt!",
+  "desc": "Mide gratis el centrado de tu carta Pokémon con una foto: proporción izquierda/derecha y arriba/abajo, y la nota posible en PSA, BGS, CGC y TAG. Sin cuenta y sin instalar nada.",
+  "h1": "Herramienta gratuita para medir el centrado de cartas Pokémon",
+  "chapo": "Una foto de tu carta basta para conocer su centrado y la nota que permite en PSA, BGS, CGC y TAG.",
+  "bouton": "Elegir una foto",
+  "gratuit": "Gratis, ilimitado, sin cuenta.",
+  "h_seuils": "Centrado necesario para 10 y 9",
+  "n10": "Nota 10",
+  "n9": "Nota 9",
+  "recto": "Frente",
+  "verso": "Reverso",
+  "seuils_note": "Peor centrado aceptado, según las escalas oficiales leídas en noviembre y diciembre de 2026. TAG: límites para juegos de cartas.",
+  "h_etapes": "Medir el centrado en 3 pasos",
+  "etapes": [
+   "Fotografía la carta plana, bien de frente y sin reflejos.",
+   "Valida el encuadre y luego las líneas colocadas en los márgenes; puedes mover todo con el dedo o el ratón.",
+   "Lee las proporciones y la nota posible, y haz lo mismo con el reverso."
+  ],
+  "h_faq": "Preguntas frecuentes",
+  "faq": [
+   [
+    "¿La herramienta es realmente gratis?",
+    "Sí. Medir el centrado es gratis e ilimitado, sin cuenta y sin instalar nada. Funciona en el navegador, en el móvil y en el ordenador."
+   ],
+   [
+    "¿Cómo se calcula el centrado de una carta?",
+    "Se comparan los dos márgenes opuestos. Con 2,2 mm a la izquierda y 1,8 mm a la derecha, el más ancho es 2,2 ÷ 4 = 55 % del total: el centrado es 55/45. Se hace lo mismo arriba y abajo, y cuenta el peor de los dos."
+   ],
+   [
+    "¿Un buen centrado garantiza un PSA 10?",
+    "No. Hace posible el 10, pero también cuentan las esquinas, los bordes y la superficie. Un centrado fuera de los límites limita la nota, aunque el resto de la carta sea perfecto."
+   ],
+   [
+    "¿Es precisa la medida?",
+    "Con una foto bien de frente, puede haber 1 o 2 puntos de diferencia. Una foto torcida falsea el resultado. Solo la empresa de gradeo da la nota oficial."
+   ],
+   [
+    "¿Funciona con otras cartas además de Pokémon?",
+    "Sí, con cualquier carta que tenga un marco visible: Magic, Yu-Gi-Oh!, One Piece, Lorcana o deportes, por ejemplo. En una carta sin bordes, el centrado es más difícil de juzgar."
+   ]
+  ]
+ },
+ "it": {
+  "nom": "centratura-carte",
+  "app": "CallIt!: strumento di centratura",
+  "court": "Misura la centratura",
+  "titre": "Centratura carte Pokémon: strumento gratis (PSA, BGS, CGC, TAG) | CallIt!",
+  "desc": "Misura gratis la centratura della tua carta Pokémon da una foto: rapporto sinistra/destra e alto/basso, e il voto possibile con PSA, BGS, CGC e TAG. Senza account e senza installare nulla.",
+  "h1": "Strumento gratuito per la centratura delle carte Pokémon",
+  "chapo": "Basta una foto della tua carta per conoscere la centratura e il voto che permette con PSA, BGS, CGC e TAG.",
+  "bouton": "Scegli una foto",
+  "gratuit": "Gratis, illimitato, senza account.",
+  "h_seuils": "Centratura richiesta per 10 e 9",
+  "n10": "Voto 10",
+  "n9": "Voto 9",
+  "recto": "Fronte",
+  "verso": "Retro",
+  "seuils_note": "Centratura peggiore accettata, secondo le scale ufficiali lette a novembre e dicembre 2026. TAG: soglie per i giochi di carte.",
+  "h_etapes": "Misurare in 3 passaggi",
+  "etapes": [
+   "Fotografa la carta in piano, ben di fronte e senza riflessi.",
+   "Conferma l’inquadratura, poi le linee poste sui bordi; puoi spostare tutto con il dito o il mouse.",
+   "Leggi i rapporti e il voto possibile, poi fai lo stesso con il retro."
+  ],
+  "h_faq": "Domande frequenti",
+  "faq": [
+   [
+    "Lo strumento è davvero gratuito?",
+    "Sì. Misurare la centratura è gratis e illimitato, senza account e senza installare nulla. Funziona nel browser, su telefono e computer."
+   ],
+   [
+    "Come si calcola la centratura di una carta?",
+    "Si confrontano i due bordi opposti. Con 2,2 mm a sinistra e 1,8 mm a destra, il più largo è 2,2 ÷ 4 = 55% del totale: la centratura è 55/45. Si fa lo stesso in alto e in basso, e conta il peggiore dei due."
+   ],
+   [
+    "Una buona centratura garantisce un PSA 10?",
+    "No. Rende possibile il 10, ma contano anche angoli, bordi e superficie. Una centratura fuori soglia limita il voto, anche se il resto della carta è perfetto."
+   ],
+   [
+    "Quanto è precisa la misura?",
+    "Con una foto ben di fronte, può esserci una differenza di 1 o 2 punti. Una foto storta falsa il risultato. Solo la società di gradazione dà il voto ufficiale."
+   ],
+   [
+    "Funziona anche con carte diverse da Pokémon?",
+    "Sì, con ogni carta che ha una cornice visibile: Magic, Yu-Gi-Oh!, One Piece, Lorcana o carte sportive, per esempio. Su una carta senza bordi, la centratura è più difficile da valutare."
+   ]
+  ]
+ }
+}

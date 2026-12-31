@@ -2,7 +2,7 @@
    On trouve la carte (nom tapé, photo, ou capture de l'écran partagé), on choisit l'état ou la gradation, la cote s'affiche.
    Règle : on ne lit JAMAIS le live automatiquement. Chaque lecture d'écran part d'un clic de l'utilisateur,
    l'image reste sur l'appareil (lecture du texte faite sur place, sans serveur) et rien ne se connecte à eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -12,7 +12,7 @@
     ['carte', 'La carte'], ['prix', 'Le prix'], ['live', 'Prix du live (comparer une enchère)'],
     ['courbe', 'La petite courbe'], ['collection', 'Dans ma collection']
   ];
-  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, maxPct: 70, compact: false,
+  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, compact: false,
     blocks: BLOCKS.map(([id]) => [id, true]) }, load('live', {}));
   for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
   L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
@@ -58,6 +58,7 @@
   }
   const FIRST_K = 2.5;
   function estimate(c) {
+    if (window.CallItVentes && CallItVentes.sansCote(c, st.first)) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
     let b = basePrice(c); if (!b) return null;
     const lk = langK(c, st.lang);
     // Langue absente de la base (ex. japonais d'une carte Neo) : même règle des langues, affichée comme estimation
@@ -175,10 +176,10 @@
     let steps, foot = '';
     if (canScreen()) {
       const go = canPip() ? 'Démarrer' : 'Connecter le live';
-      steps = step(1, 'Ouvre le live eBay dans un autre onglet', '<p>Les lives de chaque pays sont en bas de cette page.</p>')
+      steps = step(1, 'Ouvre le live eBay dans un autre onglet', '')
         + step(2, 'Connecte l’onglet du live', `<p>${esc(F('Clique sur « {0} », puis choisis l’onglet du live dans la fenêtre de Chrome.', tr(go)))}</p>
-          <div class="lv-hwhy"><b>Pourquoi choisir l’onglet ?</b> <span>Aucun site ne peut voir tes onglets sans ton accord. Chrome te demande donc lequel montrer : CallIt! ne voit que celui-là, et seulement quand tu cliques.</span></div>`)
-        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace. La cote suit l’état et la langue de la carte.</p>');
+          <div class="lv-hwhy"><span>CallIt! ne voit que cet onglet, et seulement quand tu cliques.</span></div>`)
+        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace.</p>');
     } else {
       const android = /Android/i.test(navigator.userAgent), bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
       const cas = [['Live sur un autre écran :', 'touche Photo et vise l’écran.'],
@@ -186,9 +187,9 @@
           : android ? ['Live sur ce téléphone :', 'fais une capture d’écran, touche Partager et choisis CallIt!']
           : ['Live sur ce téléphone :', 'fais une capture d’écran, reviens ici et touche « Capture d\'écran ».'],
         ['Ou', 'tape son nom ou son numéro (4/102).']];
-      steps = step(1, 'Ouvre le live', '<p>Sur ce téléphone ou sur un autre écran. Les lives de chaque pays sont en bas de cette page.</p>')
+      steps = step(1, 'Ouvre le live', '<p>Sur ce téléphone ou sur un autre écran.</p>')
         + step(2, 'Montre la carte à CallIt!', `<div class="lv-hcas">${cas.map(([a, b]) => `<div><b>${a}</b> <span>${b}</span></div>`).join('')}</div>`)
-        + step(3, 'Lis la cote', '<p>Elle suit l’état et la langue de la carte. Tape le prix de l’enchère pour savoir si c’est une bonne affaire.</p>');
+        + step(3, 'Lis la cote', '<p>Tape le prix de l’enchère pour savoir si c’est une bonne affaire.</p>');
       foot = '<small>Rien n’est lu tant que tu ne touches pas Photo.</small>';
     }
     return `<section class="lv-help" aria-label="Comment ça marche"><div class="lv-hhead"><h2>Comment ça marche</h2><button type="button" class="lv-hfold" data-lv="helpok" aria-expanded="true">Masquer <span aria-hidden="true">⌃</span></button></div>
@@ -199,7 +200,6 @@
   function scanBar() {
     relayCheck();
     const s = st.scan;
-    const pipBtn = '';
     // Petite illustration : l'écran du live avec la fenêtre CallIt! par-dessus, dans le coin
     const PIP_ART = `<svg class="lv-pipart" viewBox="0 0 96 64" aria-hidden="true"><rect x="1" y="1" width="94" height="62" rx="8" class="scr"/><circle cx="30" cy="26" r="9" class="ppl"/><path d="M14 56c2-10 9-15 16-15s14 5 16 15" class="ppl"/><rect x="42" y="16" width="14" height="19" rx="2" class="crd"/><circle cx="10" cy="9" r="2.5" class="rec"/><rect x="58" y="30" width="33" height="28" rx="5" class="win"/><rect x="62" y="35" width="9" height="12" rx="1.5" class="crd"/><rect x="74" y="36" width="13" height="4" rx="2" class="txt"/><rect x="74" y="43" width="9" height="4" rx="2" class="eur"/></svg>`;
     const pipCall = canPip() ? `<div class="lv-pipcall">${PIP_ART}<div class="lv-piptxt"><b>Fenêtre flottante</b><span>Active-la pour garder la cote sous les yeux pendant le live, par-dessus eBay.</span></div><button type="button" class="btn small" data-lv="pip">Activer</button></div>` : '';
@@ -211,14 +211,14 @@
         <div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ». <button type="button" class="linkbtn" data-lv="share">Sans fenêtre flottante</button></div>${files}`;
     else if (canScreen() && !scr) btns = `<div class="lv-setup">
         <div><b>Connecte l’onglet du live</b><div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ».</div></div>
-        <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button>${pipBtn}</div>
+        <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button></div>
         ${files}</div>`;
     else if (canScreen() && iaMain()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, 'Lot', 'Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
-        <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button><button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else if (canScreen()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="grab" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>
-        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button><button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else btns = `<div class="lv-btns">${bulle}<label class="btn small primary" for="lvcam" role="button">${icon('camera', 16)} Scanner</label><input type="file" accept="image/*" capture="environment" id="lvcam" hidden>
         <label class="btn small" for="lvshot" role="button">Capture d'écran</label><input type="file" accept="image/*" id="lvshot" hidden></div>`;
     let msg = '';
@@ -329,7 +329,7 @@
     const anyPartner = list.some(([d]) => link(d).partner);
     return `<div class="lv-ebaylive"><div class="small" style="margin:0 2px 6px;font-weight:600">Lives eBay de tous les pays</div>
       <div class="chips">${list.map(([d, n]) => `<a class="chip lv-flagchip${d === mine ? ' on' : ''}" href="${esc(link(d).url)}" target="_blank" rel="noopener" title="eBay.${esc(d)} · ${esc(tr(n))}" aria-label="Lives eBay ${esc(tr(n))}">${FLAG[d] || ''}eBay</a>`).join('')}</div>
-      <div class="small" style="margin-top:6px"><span>Chaque pays a ses propres lives : regarde aussi ailleurs, les prix et la livraison changent.</span> <span>${anyPartner ? 'Liens partenaires : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.' : 'Liens externes, sans commission.'}</span>${anyPartner ? ' <span>Ça nous aide à garder un maximum de fonctionnalités gratuites.</span>' : ''}</div></div>`;
+      <div class="small" style="margin-top:6px"><span>${anyPartner ? 'Liens partenaires : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.' : 'Liens externes, sans commission.'}</span>${anyPartner ? ' <span>Ça nous aide à garder un maximum de fonctionnalités gratuites.</span>' : ''}</div></div>`;
   }
   // Ce que l'IA a vu sur la carte et qui change la cote : version reverse choisie pour toi, tampon (prerelease, staff…)
   function iaVarNote(c) {
@@ -344,18 +344,16 @@
     return `${twin ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin)))}${B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))}</div>` : ''}${hasRev ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!L.reverse, 'norm', '', 'Normale')}${B(L.reverse, 'rev', '', 'Reverse / holo')}</div>` : ''}
         <div class="chips lv-chips"><span class="small lv-lab">Carte</span>${B(!L.graded, 'raw', '', 'Brute')}${B(L.graded, 'gradee', '', 'Gradée')}</div>
         ${L.graded ? `<div class="chips lv-chips">${GRADERS.filter(g => g !== 'Autre').map(g => B(L.grader === g, 'grader', g, esc(g))).join('')}</div><div class="chips lv-chips">${GRADES.map(g => B(L.grade === g, 'grade', g, g === '6' ? '6 et moins' : g.replace('.', ','))).join('')}</div>`
-        : `<div class="chips lv-chips">${CONDS.map(([k, n]) => B(L.cond === k, 'cond', k, k, `title="${esc(n)}"`)).join('')}</div>`}
+        : `<div class="chips lv-chips">${CONDS.map(([k, n]) => B(L.cond === k, 'cond', k, condDot(k) + k, `title="${esc(n)}"`)).join('')}</div>`}
         ${lvLangs(c).length > 1 ? `<div class="chips lv-chips lv-langs"><span class="small lv-lab">Langue</span>${B(!st.lang, 'lang', '', 'Toutes')}${lvLangs(c).map(l => B(st.lang === l, 'lang', l, FLAG[l] || esc((LANG[l] || { short: l }).short), `title="${esc((LANG[l] || { name: l }).name)}" aria-label="${esc((LANG[l] || { name: l }).name)}"`).replace('class="chip', 'class="chip lv-flagchip')).join('')}</div>` : ''}
         ${c.f & 2 ? `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr('Édition'))}</span>${B(!st.first, 'first', '', ED0, `title="${esc(tr('Illimitée (sans tampon)'))}" aria-label="${esc(tr('Illimitée (sans tampon)'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}${B(!!st.first, 'first', '1', ED1, `title="${esc(tr('1re édition'))}" aria-label="${esc(tr('1re édition'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}</div>` : ''}`;
   }
   function blockHtml(id, c) {
     const e = estimate(c);
-    if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
+    if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
       <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${bi(wished(c.key), '+ Mes envies', 'Dans mes envies ✓')}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
     if (id === 'prix') {
       // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
-      const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
-      const twin = holoTwin(c);
       const condChips = condChipsHtml(c);
       if (!e) return `<div class="lv-block">${condChips}<div class="note" style="margin-top:8px">${esc(c.cml ? F('Pas encore de cote {0} pour cette carte (la version la moins chère de cette carte est à {1}).', SRC(), eur(c.cml)) : F('Pas encore de cote {0} pour cette carte.', SRC()))}</div></div>`;
       const what = [L.cond !== 'NM' && L.cond !== 'MT' ? F('état {0}', tr(condName(L.cond))) : '', st.lang ? (LANG_OF[st.lang] ? tr('version ' + LANG_OF[st.lang]) : F('version {0}', st.lang)) : '', st.first && (c.f & 2) ? tr('1re édition') : ''].filter(Boolean).join(', ');
@@ -369,7 +367,7 @@
       const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
       const big = e.kind === "ordre" ? `<span class="lv-range">${eurR(e.lo)} – ${eurR(e.hi)}</span>` : eurC(e.mid);
       const al = alertOf(c);
-      const ebayL = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent((PKM ? nomVente(c, st.lang) + (st.lang === 'ja' && !c.n.ja ? ' japanese' : '') + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_Sold=1&LH_Complete=1`);
+      const ebayL = CallItVentes.lien(c, ventesOpt(c));
       const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
       return `<div class="lv-block">
         <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
@@ -390,7 +388,7 @@
     if (id === 'collection') {
       const own = collection.filter(it => it.key === c.key);
       const n = own.reduce((s, it) => s + (it.qty || 1), 0);
-      return `<div class="lv-block"><div class="between"><b style="font-size:var(--t-m)">Dans ma collection</b><button type="button" class="linkbtn" data-lv="add">+ Ajouter</button></div><div class="small" style="margin-top:2px">${n ? esc(F(n > 1 ? '{0} exemplaires : {1}' : '{0} exemplaire : {1}', n, own.map(it => ((LANG[it.lang] || {}).short || it.lang || '') + ' ' + (it.grader ? tr(it.grader) + ' ' + (it.grade || '') : it.cond)).join(', '))) : tr('Tu ne l’as pas encore.')}${wished(c.key) && wished(c.key).max != null ? ' · ' + esc(F('prix max de ton envie : {0}', money(wished(c.key).max))) : ''}</div></div>`;
+      return `<div class="lv-block"><div class="between"><b style="font-size:var(--t-m)">Dans ma collection</b><button type="button" class="linkbtn" data-lv="add">+ Ajouter</button></div><div class="small" style="margin-top:2px">${n ? F(n > 1 ? '{0} exemplaires : {1}' : '{0} exemplaire : {1}', n, own.map(it => langueH(it.lang) + ' ' + (it.grader ? esc(tr(it.grader) + ' ' + (it.grade || '')) : etatH(it.cond))).join(', ')) : tr('Tu ne l’as pas encore.')}${wished(c.key) && wished(c.key).max != null ? ' · ' + esc(F('prix max de ton envie : {0}', money(wished(c.key).max))) : ''}</div></div>`;
     }
     return '';
   }
@@ -433,12 +431,14 @@
     const top = Math.max(...sc.map(x => x[1]));
     return sc.filter(x => x[1] === top).map(x => x[0]).sort((a, b) => a.name.length - b.name.length).slice(0, 20);
   }
-  // Prix max d'achat : un pourcentage de la cote choisi par l'utilisateur (70 % par défaut), gardé d'une carte à l'autre
-  const maxPct = () => Math.min(200, Math.max(5, +L.maxPct || 70));
+  // Ce que l'on regarde (langue, état ou note, édition), pour ses ventes réussies sur eBay
+  const ventesOpt = c => ({ lang: st.lang, cond: L.cond, note: L.graded ? L.grader + ' ' + L.grade : '', ed1: st.first && !!(c.f & 2) });
+  // Mon max (mon-max.js) : le pourcentage choisi, ou le montant écrit pour cette carte (st.maxE, en euros) ; null tant que rien n'est choisi
+  const maxPct = () => CallItMax.pct();
+  const maxE = ref => st.maxE && st.maxE.k === st.key ? st.maxE.v : ref && maxPct() ? ref * maxPct() / 100 : null;
   /* ---------- Carte trouvée : même présentation que la bulle du téléphone (validée le 11/12/2026) ----------
      Carte à gauche (PC) ; à droite cote + courbe, Mon max en gros, prix annoncé, prix eBay par état (ou note), boutons. */
   const P = () => window.CallItPrix || null;
-  const ebL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
   const MARQUE = `<b class="call">Call</b><span class="it">It!</span>`;
   const NOTE_OK = ['10', '9', '8', '7'];
   // Nom de la langue sur sa pastille ; le code seul sur un petit écran ou pour un nom très long (« Chinois traditionnel »)
@@ -465,17 +465,19 @@
     const perL = n => { const x = HIST_PER.find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
     const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eurR(e.lo)} – ${eurR(e.hi)}` : eur(e.mid);
     const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
-    const mx = ref ? ref.v * maxPct() / 100 : null;
-    const sous = ref ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
-    const kc = `<div class="bl-k10${s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
-      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${maxPct()} % ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
+    const mx = maxE(ref && ref.v), libre = !!(st.maxE && st.maxE.k === st.key), sigle = userCur() === 'EUR' ? '€' : userCur();
+    if (st.v10p === undefined && ref && CallItMax.demande()) st.v10p = 'max'; // la question, une seule fois
+    const vend = !e && !ref && CallItVentes.sansCote(c, st.first);
+    const sous = libre ? tr('montant choisi') : ref && maxPct() ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
+    const kc = `<div class="bl-k10${!vend && s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${vend ? esc(tr('1re édition')) : lab}</span>${vend ? `<span class="lv10-ventes">${CallItVentes.texte(c, ventesOpt(c))}</span>` : `<button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>`}${s && s.av && !vend ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
+      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${libre ? esc(sigle) : maxPct() ? maxPct() + ' %' : esc(tr('Choisir'))} ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
     const pan = st.v10p === 'per' && s && s.av ? `<div class="bl-rg">${HIST_PER.map(([n, t]) => `<button type="button" class="bl-opt${s.days === n ? ' on' : ''}" data-lv="hp" data-v="${n}"${s.av.includes(n) ? '' : ' disabled'}>${esc(tr(t))}</button>`).join('')}</div>`
-      : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
+      : st.v10p === 'max' ? `<div class="bl-rg">${vend ? '' : [60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${!libre && maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}${vend ? '' : `<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${libre ? '' : maxPct() || ''}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label>`}<label class="bl-eur${vend ? ' big' : ''}"><input id="lvmax" type="number" inputmode="decimal" min="0" value="${libre ? Math.round(toUser(st.maxE.v)) : ''}" aria-label="${esc(tr('Montant maximum'))}"><span>${esc(sigle)}</span></label></div>`
       : st.v10p === 'lang' ? `<div class="bl-rg bl-wrap">${lvLangs(c).map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-lv="lang" data-v="${x}">${(Px && Px.FLAG[x]) || ''} ${esc(tr((LANG[x] || { name: x }).name))}</button>`).join('')}</div>`
       : st.v10p === 'soc' ? `<div class="bl-rg">${(Px ? Px.SOCS : ['PSA']).map(x => `<button type="button" class="bl-opt${x === L.grader ? ' on' : ''}" data-lv="grader" data-v="${x}">${x}</button>`).join('')}</div>` : '';
     const ench = `<div class="lv10-ench"><label for="lvlp">${esc(tr('Prix annoncé'))}</label><span class="lv10-in"><input id="lvlp" inputmode="decimal" placeholder="0" value="${esc(st.livePrice)}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></span><span id="lv-verdict">${v10Verdict()}</span></div>${bidCtl()}`;
     const cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
-    const cells = !Px ? '' : L.graded
+    const cells = !Px || vend && !L.graded ? '' : L.graded
       ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')
       : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
     const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
@@ -487,15 +489,15 @@
     const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], L.graded ? 'NM' : L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '')
       : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const filtre = [lg ? `${(Px && Px.FLAG[lg]) || ''} ${(LANG[lg] || { short: lg }).short}` : tr('Toutes langues'), L.graded ? '' : F('{0} ou mieux', L.cond)].filter(Boolean).join(' · ');
+    const filtre = [lg ? langueH(lg) : esc(tr('Toutes langues')), L.graded ? '' : condDot(L.cond) + esc(F('{0} ou mieux', L.cond))].filter(Boolean).join(lg ? ' ' : ' · ');
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
-    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + esc(rarFr(c)) : ''}</span></div>`;
+    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</span></div>`;
     const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${esc(tr('Mes envies'))}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
-        <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
+        ${cells ? `<div class="bl-lv-prix">${cells}</div>` : ''}<div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
         <div class="lv10-opts">${seg}${plus}</div>
         ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
         <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
@@ -503,8 +505,9 @@
   }
   // Verdict du prix annoncé, en une pastille à côté du champ
   function v10Verdict() {
-    const [ref] = st.ref || [], v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const mx = prixAff(ref * maxPct() / 100), dd = v - mx; // le max que l'on lit juste au-dessus
+    const [ref] = st.ref || [], v = parseNum(st.livePrice), m = maxE(ref); if (v == null || !ref && !m) return '';
+    if (!m) return `<span class="lv10-ok nu">${esc(F('{0} % de la cote', Math.round(v / toUser(ref) * 100)))}</span>`; // pas de max : le prix se lit par rapport à la cote
+    const mx = prixAff(m), dd = v - mx; // le max que l'on lit juste au-dessus
     if (dd <= 0) return `<span class="lv10-ok">${esc(F('Bonne affaire, {0} sous ton max', money(-dd, userCur())))}</span>`;
     return `<span class="lv10-ok ko">${esc(F('{0} au-dessus de ton max', money(dd, userCur())))}</span>`;
   }
@@ -529,14 +532,14 @@
   }
   function verdictHtml(ref, range) {
     const v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const R = toUser(ref), d = v / R - 1, mx = prixAff(ref * maxPct() / 100);
-    const [txt, cls] = v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
+    const R = toUser(ref), d = v / R - 1, m = maxE(ref), mx = m ? prixAff(m) : 0;
+    const [txt, cls] = !m && d <= 0.02 ? [d < -0.05 ? 'Sous la cote' : 'Proche de la cote', ''] : m && v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
     return `<div class="lv-verdict ${cls}"><b>${txt}</b> · ${esc(F(range ? '{0} % de la fourchette (milieu)' : '{0} % de la cote', Math.round(v / R * 100)))}${v <= mx ? ' · ' + esc(F('marge encore {0}', money(mx - v, userCur()))) : ''}</div>`;
   }
   function liveBlock(ref, range) {
     st.ref = [ref, range];
-    const mx = ref ? eur(ref * maxPct() / 100) : '—';
-    return `<div class="lv-block"><div class="lv-max"><span>Mon prix max</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct()}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
+    const mx = maxE(ref) ? eur(maxE(ref)) : '—';
+    return `<div class="lv-block"><div class="lv-max"><span>Mon prix max</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct() || ''}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
       <label class="field">${esc(F('Enchère ou prix du live ({0})', userCur()))}<input id="lvlp" inputmode="decimal" placeholder="tape le prix annoncé" value="${esc(st.livePrice)}"></label>${bidCtl()}<div id="lv-verdict">${verdictHtml(ref, range)}</div></div>`;
   }
   const sRow = x => `<button type="button" class="line lv-res" data-lv="spick" data-v="${x.id}"><span class="thumb seal">${SEAL_ICON(x.catFr)}</span><span class="mid"><b>${esc(x.name)}</b><span>${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('Asie') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</span></span><span class="px"><b class="num">${sPrice(x) ? eur(sPrice(x)) : '—'}</b></span></button>`;
@@ -648,6 +651,14 @@
      h.promo = mot PROMO ou étoile noire vus, h.edition1 = tampon « Edition 1 ». La recherche commence alors par ces cartes-là. */
   const setSkel = s => norm(s).replace(/^(pokemon|pokémon|ex) /, '').replace(/\b(set|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   const isPromoSet = c => /promo/i.test(c.set.name.en || '');
+  /* Nom du set écrit dans le texte, dans l'une de ses langues : sa longueur, 0 s'il n'y est pas. 31/12/2026, revue des parcours : seul le nom anglais
+     comptait, « Dracaufeu Set de Base » donnait celui de Skyridge à 4 271 €. Le nom le plus long l'emporte (« Set de Base 2 »). */
+  const SETS_DITS = { base1: ['Basis Set'], base4: ['Set de Base 2', 'Set Base 2', 'Basis Set 2', 'Grundset 2'] }, NOMS_SETS = new Map();
+  const enMots = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  function setDit(s, mots) {
+    let l = NOMS_SETS.get(s); if (!l) NOMS_SETS.set(s, l = [...new Set(Object.values(s.name || {}).concat(PKM && SETS_DITS[s.id] || []).map(enMots))].filter(n => n.length >= 6));
+    return l.reduce((m, n) => (n.length > m && mots.includes(n) ? n.length : m), 0);
+  }
   function liveMatch(text, h) {
     h = h || {};
     const m = matchScan(text), t = norm(text), up = ' ' + text.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
@@ -679,6 +690,7 @@
     const toks = new Set(text.split('\n').map(x => x.trim().toLowerCase().replace(/^(?:no\.?|n°|#)\s*/, '').replace(/^0+(?=\w)/, '')).filter(x => x && x.length <= 6 && /^[a-z0-9-]+$/.test(x) && !/^\d+$/.test(x)));
     const tokHit = c => toks.size > 0 && (toks.has(String(c.num).toLowerCase().replace(/^0+(?=\w)/, '')) || !!(c.imp && toks.has(c.numN)));
     const ed1 = !!h.edition1 || /\b(1st|first) edition\b|\bedition 1\b/.test(t);
+    const mots = enMots(text), dieses = [...t.matchAll(/(?:#|n°)\s?0*(\d{1,3})(?![\d/])/g)].map(x => x[1]); // « #4 », comme sur les étiquettes PSA
     const codeIn = id => id && id.length >= 3 && /\d/.test(id) && up.includes(' ' + id.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ');
     const scored = [...cand.values()].map(c => {
       let sc = 0;
@@ -687,8 +699,9 @@
       if (promos.length && promoHit(c)) sc += 6;
       if (tokHit(c)) sc += 4;
       // Nom du set lu (ou donné par l'IA, ex. « Gym Challenge ») ; les fiches Cardmarket seules (sans image) passent après
-      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : '';
-      if (setIs(c)) sc += 5; else if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      const dit = c.set ? setDit(c.set, mots) : 0;
+      if (dieses.includes(c.numN)) sc += 2;
+      if (setIs(c)) sc += 5; else if (dit) sc += 3 + dit / 100;
       // Promo vue sans numéro lisible : les cartes promo d'abord
       else if (promoSeen && !lone.length && isPromoSet(c)) sc += 2;
       // Tampon 1re édition vu : seuls les sets qui ont eu une 1re édition (Wizards) gardent la tête
@@ -700,8 +713,8 @@
       return [c, sc + nm];
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
-    const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, text, promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    const top = scored.length ? scored[0][1] : 0, code = cartesDuCode(text); // code imprimé des autres jeux (« OP05-119 ») : ses cartes d'abord (app.js)
+    return { nums: m.nums, text, code, dits: scored.filter(x => setDit(x[0].set, mots)).map(x => x[0].key), promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: [...new Set([...code, ...scored.filter(x => x[1] >= top - 2).map(x => x[0])])].slice(0, 30) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
@@ -789,7 +802,7 @@
       }
       st.scan = { status: 'fini', preview, via };
       st.q = ''; const qi = root && root.querySelector('#lvq'); if (qi) qi.value = '';
-      if (numHit(m) || m.results.length === 1 || m.dessin) {
+      if (numHit(m) || m.results.length === 1 || m.dessin || (m.code && m.code.length === 1 && m.code[0] === m.results[0])) {
         // Numéro lu : la plus probable s'affiche tout de suite ; les autres restent à un clic (« Pas celle-ci ? »)
         pick(m.results[0].key); st.alts = withSameName(m.results[0].key, m.results.slice(1, 6).map(c => c.key), 8); draw();
       } else {
@@ -803,7 +816,7 @@
         const root0 = bare(name).replace(/\s+(ex|gx|v|vmax|vstar|lv\.? ?x|prime|break)$/, '');
         const named = k => CARDS.filter(c => bare(cardName(c)) === k || bare(c.n.en || '') === k);
         if (via === 'ia' && root0 !== bare(name)) named(root0).forEach(c => same.push(c));
-        const pool = (same.length ? named(bare(name)).concat(same) : m.results);
+        const pool = m.code && m.code.length ? m.code : same.length ? named(bare(name)).concat(same) : m.results;
         const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && ([c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set) || (h.skel && setSkel(c.set.name.en || '') === h.skel)));
         // L'IA a donné l'époque (style du cadre) ou vu le δ : les versions de cette époque d'abord, sinon les plus chères d'abord
         const yr = c => +year(c.set) || 0, dl = c => /δ/.test(cardName(c)) || /δ/.test(c.n.en || '');
@@ -908,6 +921,8 @@
     const left = tk ? null : r.headers.get('X-CallIt-Reste'); if (left != null && left !== '' && relay) { relay.reste = +left; relay.reste_jour = Math.max(0, (relay.reste_jour || 1) - 1); if (relay.reste <= 0) setTimeout(draw, 0); }
     const j = await r.json().catch(() => null);
     if (!r.ok) { if (relay && j && j.erreur === 'quota') { relay.reste = 0; setTimeout(draw, 0); } else if (relay && j && j.erreur === 'solde' && isFinite(+j.reste)) relay.reste = +j.reste; throw new Error('relais:' + ((j && j.erreur) || r.status) + (j && j.erreur === 'anthropic' && j.statut ? j.statut : '')); }
+    // Réponse vide ou illisible (page d'erreur d'un serveur intermédiaire…) : ce n'est pas la photo qui est en cause, on le dit
+    if (!j || !Array.isArray(j.content)) throw new Error('relais:vide');
     return j;
   }
   // Modèle choisi : Rapide (Haiku, par défaut) ou Précis (Sonnet, environ 20 fois plus cher, lit mieux les cartes difficiles)
@@ -921,7 +936,7 @@
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
   // Libellé du bouton de pré-gradation : on guide recto puis verso
-  function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : verso' : PF && PF.verso && !PF.recto ? 'Pré-gradation : recto' : 'Pré-gradation'; }
+  function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : l’arrière' : PF && PF.verso && !PF.recto ? 'Pré-gradation : l’avant' : 'Pré-gradation'; }
   function iaMain() { return iaOn() && !!iaAuth() && !!scr && canScreen(); }
   const iaMods = () => iaFree() ? '' : `<span class="lv-iamod" role="group" aria-label="${esc(tr('Qualité de lecture'))}">${[['', 'Rapide'], ['sonnet', 'Précis'], ...(relayOn() ? [] : [['opus', 'Expert']])].map(([k, l]) => `<button type="button" class="chip${(relayOn() && iaMod() === 'opus' ? 'sonnet' : iaMod()) === k ? ' on' : ''}" data-lv="iamod" data-v="${k}" aria-pressed="${iaMod() === k}">${esc(tr(l))}</button>`).join('')}</span>`;
   function iaRow() {
@@ -951,7 +966,7 @@
   // Carte du live remise droite, aux proportions d'une carte (coins trouvés sur l'appareil, sans IA)
   async function liveCardImg(url) {
     const R = window.CallItRedresse, im = await loadImg(url); if (!R) return url;
-    try { const d = R.detectCorners(im); return d && d.ok ? R.warp(im, d.q, 0) : url; } catch (e) { return url; }
+    try { const c = await R.aPlat(im, { large: 900 }); return c ? c.url : url; } catch (e) { return url; }
   }
   // Empreinte de couleurs : la carte découpée en 8 × 11 cases, couleur moyenne de chaque case, centrée et réduite
   // par canal (une lumière de live plus chaude ou plus sombre ne compte pas, seules les différences de couleurs comptent).
@@ -980,11 +995,10 @@
     } catch (e) {}
   }
   // full : tout l'onglet du live, sans la « Zone » (l'IA trouve la carte elle-même ; une zone réglée pour l'OCR coupe souvent la carte)
-  function colorShot(full) {
-    const { src, zone } = st.shot, W = src.width, H = src.height, z = (!full && zone) || { x: 0, y: 0, w: 1, h: 1 };
-    const sw = Math.max(8, z.w * W), sh = Math.max(8, z.h * H), k = Math.min(2, 1568 / Math.max(sw, sh));
+  function colorShot() {
+    const { src } = st.shot, sw = Math.max(8, src.width), sh = Math.max(8, src.height), k = Math.min(2, 1568 / Math.max(sw, sh));
     const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
-    cv.getContext('2d').drawImage(src, z.x * W, z.y * H, sw, sh, 0, 0, cv.width, cv.height);
+    cv.getContext('2d').drawImage(src, 0, 0, sw, sh, 0, 0, cv.width, cv.height);
     return cv.toDataURL('image/jpeg', 0.85);
   }
   // Consignes de lecture d'une carte. ctx : d'où vient l'image (capture de live ou photo du collectionneur).
@@ -1010,15 +1024,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
       const im = await loadImg(cv.toDataURL('image/jpeg', 0.92));
-      // Repérage par les couleurs, sinon par les 4 bords droits (capture d'écran d'un live : la carte est petite dans la page).
-      // Les bords droits se cherchent sur une copie de 1 200 px (4 fois moins de calcul) ; la découpe se fait en grand.
-      let d = R.detectCorners(im);
-      if ((!d || !d.ok || !d.q) && R.findCard) {
-        const k2 = Math.min(1, 1200 / Math.max(cv.width, cv.height)), c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * k2); c2.height = Math.round(cv.height * k2);
-        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
-        const f = R.findCard(k2 < 1 ? await loadImg(c2.toDataURL('image/jpeg', 0.9)) : im); d = f && f.score >= 0.7 ? { ok: true, q: f.q } : null;
-      }
-      if (!d || !d.ok || !d.q) return null;
+      const d = await R.carteDe(im, { vite: true }); if (!d.ok) return null; // outil commun (redresse.js)
       const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2;
       const ar = w / h, area = w * h / (cv.width * cv.height);
@@ -1038,7 +1044,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   // Un appel à Claude avec l'image de la zone lue ; renvoie le JSON de la réponse
   let fmtOff = false; // l'API a refusé un format imposé une fois : on n'en envoie plus de toute la session
   async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema, avant) {
-    const data = (dataUrl || colorShot(true)).split(',')[1];
+    const data = (dataUrl || colorShot()).split(',')[1];
     const body = fmt => ({
       model: iaModel(), max_tokens: maxTokens * 4, output_config: Object.assign({ effort: iaEffort() }, fmt ? { format: { type: 'json_schema', schema } } : {}),
       messages: [{ role: 'user', content: [...(avant ? [{ type: 'text', text: avant }] : []), { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, ...(extra || []), { type: 'text', text: prompt }] }],
@@ -1127,7 +1133,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const preview = st.scan && st.scan.preview;
     st.scan = { status: 'ia', preview }; draw();
     try {
-      const shotUrl = colorShot(true);
+      const shotUrl = colorShot();
       const j = await askClaude(key, LOT_PROMPT, 4096, shotUrl, null, LOT_SCHEMA);
       const list = Array.isArray(j.cartes) ? j.cartes.slice(0, 40) : [];
       if (!list.length) { st.scan = { status: 'rien', preview, via: 'ia' }; draw(); return; }
@@ -1182,7 +1188,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const todo = items.filter(it => it.key && it.nonum && it.cands && it.cands.length > 1).slice(0, 8);
     if (!todo.length) return;
     if (typeof imagesPretes === 'function') await imagesPretes(); // Magic : adresses des images arrivées
-    const url = colorShot(true);
+    const url = colorShot();
     todo.forEach(it => { it.cmp = true; }); draw();
     await Promise.all(todo.map(async it => {
       try {
@@ -1256,7 +1262,7 @@ ${IA_WRITE}`;
     const key = iaAuth(), c = card(); if (!key || !c || !(await freshShot())) return;
     if (!st.pgFaces || st.pgFaces.key !== c.key) st.pgFaces = { key: c.key };
     st.pregrade = { key: c.key, wait: true }; draw();
-    const url = colorShot(true);
+    const url = colorShot();
     try {
       // En même temps : l'avis de l'IA, et les 4 coins pour redresser la carte et mesurer le centrage (même outil que le Centrage)
       // Mêmes gros plans des 4 coins que l'Analyse complète (quand la carte est trouvée sur l'image)
@@ -1442,7 +1448,11 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Une tache nette compte toujours. */
   const DOUTE_RE = /vérifier|confirmer|possible|peut-être|semble|check|maybe|possibl|verific|prüfen/i, TACHE_RE = /tache|marque|salet|spot|stain|mark|macchi|mancha|fleck/i;
   const tacheDouteuse = j => S2(j && j.taches) === 'legere' && (Array.isArray(j.defauts) ? j.defauts : []).some(d => typeof d === 'string' && TACHE_RE.test(d) && DOUTE_RE.test(d));
-  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
+  /* Un seul point blanc minuscule sur toute la face, coins et bords réunis (30/12/2026, Jérémie : « y a des PSA 10 avec des points blancs ») :
+     le 10 reste possible, avant 9 au plus. Rend le critère touché ('coins' ou 'bords'), sinon ''. */
+  const pointSeul = z => { const l = ['coins', 'bords'].flatMap(k => Object.values(z && z[k] && typeof z[k] === 'object' ? z[k] : {}).map(x => [k, S2(x)])).filter(x => x[1] && x[1] !== 'net' && x[1] !== 'cache');
+    return l.length === 1 && l[0][1] === (l[0][0] === 'coins' ? 'pointe' : 'un_point') ? l[0][0] : ''; };
+  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
@@ -1779,6 +1789,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     };
     // Les plafonds exacts (9 pour un seul point blanc : la grille des niveaux n'a pas de 9), lus par psaCap tant que le niveau n'a pas été corrigé
     j.plaf_vote = { caps: { coins_niveau: cc, bords_niveau: cb, surface_niveau: cs }, lab: { coins_niveau: j.coins_niveau, bords_niveau: j.bords_niveau, surface_niveau: j.surface_niveau } };
+    const seul = pointSeul(z); if (seul) j.plaf_vote.caps[seul + '_niveau'] = 10; // le défaut reste cité, il ne plafonne plus
     // Tache pâle au recto : 5 au plus, pas 3 (le recto du même Mew sortait 7, 7 puis 3 pour une « tache légère » lue une fois sur 3) ; une tache nette reste à 3
     if (ta === 'legere' && side !== 'verso') { j.plaf_vote.caps.taches = 5; j.plaf_vote.lab.taches = 'legere'; }
     const cap = psaCap(j, side).cap; j.psa = [Math.max(1, cap - 1), cap];
@@ -1846,15 +1857,24 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
     const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
-    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
+    const u = { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
       bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
       // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
       bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
       poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
+    /* Un coin blanchi n'est pas compté une 2e fois sur les bords qui le touchent (31/12/2026, Munch : 0,5 mm sur un coin, relu
+       « 1 mm de trait blanc » au bout du bord, faisait tomber la carte de 7-8 à 5-6). Seulement une petite marque, dans la seule
+       case du bout de ce bord ; plus longue ou ailleurs, elle reste un défaut du bord. */
+    Object.entries({ gauche_haut: { 1: 'hg' }, gauche_bas: { 5: 'bg' }, droit_haut: { 1: 'hd' }, droit_bas: { 5: 'bd' }, haut: { 1: 'hg', 5: 'hd' }, bas: { 1: 'bg', 5: 'bd' } }).forEach(([z, bout]) => {
+      const l = u.bords_case[z], coin = l.length === 1 && bout[l[0]];
+      if (coin && u.coins_blanc_mm[coin] > 0 && u.bords_points[z] >= 0 && u.bords_points[z] <= 2 && u.bords_continu_mm[z] >= 0 && u.bords_continu_mm[z] <= 1.5 && !u.bords_eclats.includes(z)) { u.bords_points[z] = 0; u.bords_continu_mm[z] = 0; u.bords_case[z] = []; }
+    });
+    return u;
   }
-  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
+  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus,
+  // et la carte avec les zooms posés à leur place (zooms.js) : 2 au plus
   /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, Jérémie sur le Tortank : « un œil humain verrait
      toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
      faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
@@ -1930,7 +1950,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
   async function zonesLire(im, L, side, carte, lum, offP, surfP) {
     const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
-    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
+    const autres = (Array.isArray(lum) ? lum.slice(0, 4) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
     const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
     if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
     const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
@@ -2152,7 +2172,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const R = window.CallItRedresse; if (!R || !R.warp) return null;
     const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
     const donne = Array.isArray(q) && q.length === 4;
-    if (!donne) { const d = R.detectCorners && R.detectCorners(im); q = d && d.ok ? d.q : null; }
+    if (!donne) { const c = await R.carteDe(im); q = c.ok && !c.coupee && !c.approx ? c.q : null; }
     const ok = q && q.length === 4 && (donne || (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })());
     if (!ok) return null;
     const st = R.warp(im, q, 0.02, 1600), sim = typeof st === 'string' ? await loadImg(st) : null;
@@ -2165,7 +2185,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
   const OU_TXT = { hg: 'le coin en haut à gauche', hd: 'le coin en haut à droite', bg: 'le coin en bas à gauche', bd: 'le coin en bas à droite', bord: 'un bord', surface: 'une zone de la surface' };
   async function grosBlocs(urls, place, imgs) {
-    const out = [], R = window.CallItRedresse; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
+    const out = []; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
     const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
     const reduit = (im, max) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
       for (let t = 0; t < 4; t++) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
@@ -2204,6 +2224,17 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ? Object.assign({}, g, { x: bx + +g.x * bw / 100, y: by + +g.y * bh / 100 }, n(g.l) ? { l: +g.l * bw / 100 } : {}, n(g.h) ? { h: +g.h * bh / 100 } : {}) : g);
     return j;
   }
+  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { copies, places, lampe }, sinon null (lecture d'avant)
+  async function zoomsPoses(im, L, o, url) {
+    const G = o && Array.isArray(o.gros) ? o.gros : [], Z = window.CallItZooms;
+    if (!Z || !zonesMode() || !G.length || !G.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesContours(g.pose.L, L))) return null;
+    try {
+      const P = await Promise.all(G.map(async g => ({ im: await loadImg(g.url), h: g.pose.h, box: g.pose.box }))), copies = [];
+      for (const c of Z.couches(P)) { copies.push(Z.poser(im, L, c).toDataURL('image/jpeg', 0.92)); await new Promise(r => setTimeout(r, 0)); }
+      const w = L[3] - L[0], h = L[7] - L[4];
+      return { copies, lampe: (o.lum || []).slice(0, 2).length, places: P.map(({ box: [x, y, l, k] }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
+    } catch (e) { return null; }
+  }
   async function cornerZooms(src, L) {
     const R = window.CallItRedresse; if (!src) return null;
     try {
@@ -2213,9 +2244,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       if (!R) return null;
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-      const im = await loadImg(cv.toDataURL('image/jpeg', 0.95)), d = R.detectCorners(im); if (!d || !d.ok || !d.q) return null;
-      const out = R.warp(im, d.q, 0.02, 1600); if (typeof out !== 'string') return null;
-      const st = await loadImg(out);
+      const c = await R.aPlat(await loadImg(cv.toDataURL('image/jpeg', 0.95)), { marge: 0.02 }); if (!c) return null;
+      const st = await loadImg(c.url);
       return cornerCrops(st, 0, 0, st.naturalWidth || st.width, st.naturalHeight || st.height);
     } catch (e) { return null; }
   }
@@ -2279,7 +2309,14 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     async bords(url, side, L, o) { enAnalyse++; try { return await this.bordsLire(url, side, L, o); } finally { enAnalyse--; } },
     async bordsLire(url, side, L, o) {
       try {
-        const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
+        const im = await loadImg(url);
+        /* Zooms retrouvés sur la carte (pose, scanner-carte.js) : posés à leur place sur une copie de la carte, lue avec la même
+           demande que la photo de départ, puis réunie avec elle (zonesUnir) : un défaut vu deux fois au même endroit compte une
+           fois. Avant (mesuré le 31/12/2026, 4 faces) : un seul zoom faisait passer toute la face à l'ancienne lecture, l'IA devinait
+           où était le zoom, et le pli du Lugia sortait deux fois (surface et bord). Un zoom sans place : lecture d'avant. */
+        const poses = await zoomsPoses(im, L, o, url);
+        if (poses) o = Object.assign({}, o, { gros: null, lum: [...(o.lum || []).slice(0, 2), ...poses.copies] });
+        const zs = await cornerZooms(im, L), f = faceJpeg(im, L);
         const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
         const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
         const lum = o && o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
@@ -2314,7 +2351,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
-        const r = { j: psaPlafond(surfacePoser(grosPhoto(j, f.box), await surfP, L), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        if (poses && j && typeof j === 'object') j.gros_plans = poses.places; // places exactes, déjà en % de la photo
+        const r = { j: psaPlafond(surfacePoser(poses ? j : grosPhoto(j, f.box), await surfP, L), side), lum: poses ? poses.lampe : lum.length / 2, gros: poses ? poses.places.length : G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
         if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
@@ -2342,23 +2380,23 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : {};
     const ok = r => r && r.j && r.j.visible !== false && r.lo != null;
     // Onglets Recto / Verso (✓ = face déjà évaluée), et lien pour corriger le sens si l'IA s'est trompée
-    const tabs = `<div class="lv-pgfaces"><div class="face" role="group" aria-label="${esc(tr('Face de la carte'))}">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button type="button" data-lv="pgside" data-v="${k}" aria-pressed="${p.side === k}">${esc(tr(l))}${ok(PF[k]) ? ' ✓' : ''}</button>`).join('')}</div>${p.j ? `<button type="button" class="linkbtn" data-lv="pgflip">${esc(tr(p.side === 'verso' ? 'C’est le recto' : 'C’est le verso'))}</button>` : ''}</div>`;
-    if (p.empty) return `<div class="lv-block lv-pg">${tabs}<div class="small">${esc(tr(p.side === 'verso' ? 'Pas encore de verso : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».' : 'Pas encore de recto : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».'))}</div></div>`;
+    const tabs = `<div class="lv-pgfaces"><div class="face" role="group" aria-label="${esc(tr('Face de la carte'))}">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button type="button" data-lv="pgside" data-v="${k}" aria-pressed="${p.side === k}">${esc(tr(l))}${ok(PF[k]) ? ' ✓' : ''}</button>`).join('')}</div>${p.j ? `<button type="button" class="linkbtn" data-lv="pgflip">${esc(tr(p.side === 'verso' ? 'C’est l’avant' : 'C’est l’arrière'))}</button>` : ''}</div>`;
+    if (p.empty) return `<div class="lv-block lv-pg">${tabs}<div class="small">${esc(tr(p.side === 'verso' ? 'Pas encore de photo de l’arrière : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».' : 'Pas encore de photo de l’avant : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».'))}</div></div>`;
     const j = p.j || {};
     const todo = ok(PF.recto) && !ok(PF.verso) ? 'verso' : ok(PF.verso) && !ok(PF.recto) ? 'recto' : null;
-    const next = todo ? `<div class="lv-pgnext"><span class="small">${esc(tr(todo === 'verso' ? 'Recto fait. Quand le vendeur retourne la carte :' : 'Verso fait. Quand le vendeur montre la face :'))}</span><button type="button" class="btn small" data-lv="iapg">${icon('camera', 16)} ${esc(tr(todo === 'verso' ? 'Prendre le verso' : 'Prendre le recto'))}</button></div>` : '';
+    const next = todo ? `<div class="lv-pgnext"><span class="small">${esc(tr(todo === 'verso' ? 'L’avant est fait. Quand le vendeur retourne la carte :' : 'L’arrière est fait. Quand le vendeur montre la face :'))}</span><button type="button" class="btn small" data-lv="iapg">${icon('camera', 16)} ${esc(tr(todo === 'verso' ? 'Prendre l’arrière' : 'Prendre l’avant'))}</button></div>` : '';
     if (j.visible === false || p.lo == null) return `<div class="lv-block lv-pg">${tabs}<b>Pré-gradation impossible</b><div class="small">L’image ne montre pas assez bien la carte. Demande au vendeur de la montrer de près, bien à plat, ou prends une photo nette.</div></div>`;
     // Les deux faces évaluées : la note tient compte des deux (la plus basse l'emporte)
     const both = ok(PF.recto) && ok(PF.verso) ? [PF.recto, PF.verso] : null;
     const sum = both ? (() => { const lo2 = Math.min(...both.map(r => Math.min(r.lo, r.hi || r.lo))), hi2 = Math.min(...both.map(r => Math.max(r.lo, r.hi || r.lo))), cp = both.every(r => r.ctrPsa && !r.doubt) ? Math.min(...both.map(r => r.ctrPsa)) : null;
-      return `<div class="lv-pgboth"><span>${esc(tr('Recto + verso'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
+      return `<div class="lv-pgboth"><span>${esc(tr('Avant + arrière'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
     // Une seule face vue : PSA 8 au plus, comme dans l'Analyse complète (l'autre face peut cacher un pli ou une tache)
     const une = !both, hi = Math.min(Math.max(p.lo, p.hi || p.lo), une ? 8 : 10), lo = Math.min(Math.min(p.lo, p.hi || p.lo), hi), g = nearGrade((lo + hi) / 2);
     const def = Array.isArray(j.defauts) ? j.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
     const fig = p.straight ? `<div class="lv-pgfigw"><div class="lv-pgfig${st.pgBig ? ' big' : ''}"><img src="${p.straight}" alt="${esc(tr('Carte redressée'))}" draggable="false">${p.L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line data-i="${i}" x1="${p.L[i]}" x2="${p.L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line data-i="${i}" y1="${p.L[i]}" y2="${p.L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : ''}</div>
       <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${bi(st.pgBig, esc(tr('Agrandir')), esc(tr('Réduire')))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
     const lines = L => L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line x1="${L[i]}" x2="${L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line y1="${L[i]}" y2="${L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : '';
-    const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
+    const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
     const meas = p.lr != null ? `<div class="lv-pgm">
         <div class="lv-pgtile"><span>${esc(tr('Gauche / Droite'))}</span><b class="num">${p.lr}/${100 - p.lr}</b></div>
         <div class="lv-pgtile"><span>${esc(tr('Haut / Bas'))}</span><b class="num">${p.tb}/${100 - p.tb}</b></div>
@@ -2406,7 +2444,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     st.scan = { status: 'ia', preview }; draw();
     try {
       // La capture entière (pour le contexte) + la carte en gros plan si l'appli la trouve
-      const shotUrl = colorShot(true), zoom = await cardZoom(st.shot && st.shot.src);
+      const shotUrl = colorShot(), zoom = await cardZoom(st.shot && st.shot.src);
       st.iaZoom = zoom; st.iaVar = null;
       const j = await askClaude(key, IA_PROMPT, 1024, shotUrl, zoomBlocks(zoom), CARD_SCHEMA);
       if (j.type === 'dos') { st.scan = { status: 'erreur', text: tr(st.key ? 'C’est le dos de la carte. Pour l’évaluer, clique sur « Pré-gradation ».' : 'C’est le dos de la carte : relis quand le vendeur montre la face.'), preview }; draw(); return; }
@@ -2581,7 +2619,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'pgduo') { const PF = st.pgFaces; if (PF && PF[v]) { st.pregrade = PF[v]; st.pgBig = true; draw(); } }
       else if (a === 'pgside') { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; st.pregrade = (PF && PF[v]) || { key: st.key, side: v, empty: true }; draw(); }
       else if (a === 'pgflip') { const r = st.pregrade, PF = st.pgFaces; if (r && r.j && PF && PF.key === r.key) { const to = r.side === 'verso' ? 'recto' : 'verso', other = PF[to]; if (PF[r.side] === r) delete PF[r.side]; if (other && other !== r) { setSide(other, r.side); PF[r.side] = other; } setSide(r, to); PF[to] = r; draw(); } }
-      else if (a === 'cmp') { st.cmp = true; st.cmpScore = null; try { st.cmpImg = st.shot ? colorShot(true) : null; } catch (e) { st.cmpImg = null; } draw(); cmpRank(); }
+      else if (a === 'cmp') { st.cmp = true; st.cmpScore = null; try { st.cmpImg = st.shot ? colorShot() : null; } catch (e) { st.cmpImg = null; } draw(); cmpRank(); }
       else if (a === 'cmpbig') { st.cmpBig = !st.cmpBig; draw(); }
       else if (a === 'cmpclose') { st.cmp = false; draw(); }
       else if (a === 'first') { st.first = !!v; draw(); }
@@ -2591,7 +2629,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'fmore') { st.flim = (st.flim || 8) + 20; draw(); }
       else if (a === 'fpromo') { st.fpromo = !st.fpromo; st.fset = null; st.fyear = null; st.flim = 0; draw(); }
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
-      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') fetch(u).then(r => r.blob()).then(b => baseShare(b)); else location.hash = '#/centrage'; }
+      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
       // Offres d'une carte du lot (30/11/2026, demande de Jérémie) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
       else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
@@ -2602,8 +2640,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'lotclose') { st.lot = null; st.lotCmp = null; st.livePrice = ''; st.scan = null; draw(); }
       else if (a === 'lotfind') { const it = st.lot.items[+v]; st.lot.fix = +v; st.q = (it && it.label) || ''; const qi = el.querySelector('#lvq'); if (qi) { qi.value = st.q; qi.focus(); } draw(); }
       else if (a === 'allver') { const qi = el.querySelector('#lvq'); if (qi) { qi.value = v; qi.dispatchEvent(new Event('input', { bubbles: true })); qi.focus(); } }
-      else if (a === 'v10p') { st.v10p = st.v10p === v ? null : v; draw(); return; }
-      else if (a === 'v10pct') { L.maxPct = +v; saveL(); st.v10p = null; draw(); return; }
+      else if (a === 'v10p') { if (st.v10p === 'max') CallItMax.vu(); st.v10p = st.v10p === v ? null : v; draw(); return; }
+      else if (a === 'v10pct') { CallItMax.garder(v); st.maxE = null; st.v10p = null; draw(); return; }
       else if (a === 'more') { st.more = !st.more; draw(); return; }
       else if (a === 'eu') { st.eu = st.key; st.paye = null; draw(); return; }
       else if (a === 'eufin') { st.eu = null; draw(); return; }
@@ -2651,10 +2689,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         st.q = ''; toast(on ? 'Lecture de test affichée sur cet appareil' : 'Lecture de test cachée et clé effacée'); draw(); return;
       }
       if (t.id === 'lvq') { st.q = t.value; st.fset = null; st.fyear = null; st.fpromo = false; st.flim = 0; st.key = null; st.sid = null; st.sres = null; st.results = []; st.scan = null; st.alts = []; clearTimeout(tq); tq = setTimeout(draw, 120); }
-      else if (t.id === 'lvlp' || t.id === 'lvpct') {
-        if (t.id === 'lvlp') st.livePrice = t.value; else { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { L.maxPct = n; saveL(); } }
+      else if (t.id === 'lvlp' || t.id === 'lvpct' || t.id === 'lvmax') {
+        if (t.id === 'lvlp') st.livePrice = t.value; else if (t.id === 'lvmax') { const n = parseNum(t.value); st.maxE = n > 0 ? { k: st.key, v: fromUserToEur(n) } : null; if (n > 0) CallItMax.vu(); } else if (CallItMax.garder(t.value)) st.maxE = null;
         const [ref, range] = st.ref || [], box = el.querySelector('#lv-verdict'), mv = el.querySelector('#lv-maxv');
-        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv && ref) mv.textContent = eur(ref * maxPct() / 100);
+        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv) mv.textContent = maxE(ref) ? eur(maxE(ref)) : '—';
       }
     });
     el.addEventListener('change', ev => {
@@ -2692,7 +2730,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Pour la bulle Android (bulle.js) : recherche et cote, sans dupliquer le calcul ---------- */
   window.CallItLiveAPI = {
-    find, liveMatch, alertOf, basePrice,
+    find, liveMatch, setDit, alertOf, basePrice,
     /* « Lire le live » de la bulle (bulle.js, 10/12/2026) : la même lecture que « Scanner » (carte repérée et redressée,
        dessin, puis nom et numéro lus si le dessin ne suffit pas), sans rien afficher. src : image ou canvas de l'écran.
        o.dessin : résultat de CallItEmpreinte.match déjà calculé sur cette image (évite de le refaire).
@@ -2744,9 +2782,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     },
     // Cote avec un état, une langue et la version reverse donnés (carte non gradée)
     estimer(c, o) {
-      const sv = [L.cond, L.graded, L.reverse, st.lang];
-      L.cond = o.cond || 'NM'; L.graded = false; L.reverse = !!o.reverse; st.lang = o.lang || null;
-      try { return estimate(c); } finally { [L.cond, L.graded, L.reverse, st.lang] = sv; }
+      const sv = [L.cond, L.graded, L.reverse, st.lang, st.first];
+      L.cond = o.cond || 'NM'; L.graded = false; L.reverse = !!o.reverse; st.lang = o.lang || null; st.first = false; // l'édition cochée dans le Live ne compte que là
+      try { return estimate(c); } finally { [L.cond, L.graded, L.reverse, st.lang, st.first] = sv; }
     },
   };
 
@@ -2771,24 +2809,23 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && isLive()) {
       try { localStorage.setItem('callit.liveAt', String(Date.now())); } catch (e) {}
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Live · CallIt!');
-      if (pipWin) { draw(); return; }
-      if (root && app.contains(root)) { draw(); return; }
+      if (pipWin) { draw(); return true; }
+      if (root && app.contains(root)) { draw(); return true; }
       mount(app); setTimeout(() => { const q = root && root.querySelector('#lvq'); if (q && !st.key && matchMedia('(pointer:fine)').matches) q.focus(); }, 0);
-      return;
+      return true;
     }
     if (root && !pipWin) root = null;
-    baseRender(keepFocus);
-    // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
-    const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-    if (DB && S.face && (r === '' || r === 'recherche')) {
-      // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
-      const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
+      const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+      if (DB && S.face && (r === '' || r === 'recherche')) {
+        // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
+        const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
+      }
+    };
+  });
 })();

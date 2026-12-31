@@ -7,12 +7,16 @@ const UI_LANGS = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español'
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT' };
 function pickUiLang() {
   try { const s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}'); if (s.ui && UI_LANGS[s.ui]) return s.ui; } catch (e) { /* stockage indisponible */ }
+  const lien = /^#\/(?:centrage|defauts)\?lien=.*&lang=([a-z]{2})/.exec(location.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => UI_LANGS[x]);
   return pref || 'en';
 }
 const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
+const DEUXP = UI === 'fr' ? ' : ' : ': '; // l'espace avant les deux-points n'existe qu'en français
 document.documentElement.lang = UI;
+// « 1er décembre » : le navigateur écrit « 1 décembre » (31/12/2026). Une seule règle, pour toutes les dates en toutes lettres de l'appli
+if (UI === 'fr') { const dit = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { const t = dit.call(this, l, o); return o && o.month === 'long' && /^fr/.test(l) ? t.replace(/(^|\s)1 (?=\D)/, (_, a) => a + '1er ') : t; }; }
 let I18N = null, I18N_SUB = [], I18N_SUB_PT = [];
 const i18nCache = new Map();
 // Montants avec leur monnaie : € $ £ ¥, et depuis le 24/12/2026 les francs suisses, couronnes, zlotys, forints et lei (« 9 envies · environ 1 270 CHF »
@@ -125,7 +129,7 @@ function brandApply(root) {
   const bodyL = lum(getComputedStyle(document.body).color);
   for (const n of nodes) {
     const p = n.parentElement;
-    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable],[data-nobrand]') || brandGreenBg(p)) continue;
+    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable]') || brandGreenBg(p)) continue;
     const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
     // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
     const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();

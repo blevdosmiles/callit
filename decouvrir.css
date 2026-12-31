@@ -122,10 +122,6 @@
 .dc-cam small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .dc-cam-plus { color: var(--muted); }
 .dc-scene .dc-mur { position: relative; }
-.dc-ztip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px;
-  background: rgba(10, 9, 14, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; transition: opacity .2s; }
-.dc-scene .dc-mur.dc-mur-tip, :root[data-theme="dark"] .dc-scene .dc-mur.dc-mur-tip { padding-bottom: 44px; }
-.dc-loupant .dc-ztip { opacity: 0; }
 .dc-lens { position: fixed; z-index: 60; width: 168px; height: 168px; border-radius: 50%; pointer-events: none; background-color: #241f2e; background-repeat: no-repeat;
   border: 3px solid #f4f2ee; box-shadow: 0 0 0 1px rgba(10, 9, 14, .5), 0 16px 34px rgba(0, 0, 0, .55); }
 @media (min-width: 900px) { .dc-lens { width: 210px; height: 210px; } }

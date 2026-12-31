@@ -6,7 +6,11 @@
    au-dessus (le front). */
 (function (root) {
   // Couleur d'un pixel : 1 jaune vif, 2 rouge, 0 autre
-  function classes(px, W, H) {
+  // teintes : [rouge jusqu'à, jaune à partir de]. ORANGE (29/12/2026, Lugia 30 ans de Jérémie) : sur une petite photo ou sous une
+  // lumière chaude, les chiffres fins se mélangent au jaune et sortent orange (29 à 38°) : aucune joue n'était vue.
+  const ROUGE = [28, 33], ORANGE = [38, 41];
+  function classes(px, W, H, teintes = ROUGE) {
+    const [rouge, jaune0] = teintes;
     const out = new Uint8Array(W * H);
     for (let i = 0, p = 0; i < W * H; i++, p += 4) {
       const r = px[p], g = px[p + 1], b = px[p + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), v = mx / 255, s = mx ? (mx - mn) / mx : 0;
@@ -15,8 +19,8 @@
       if (mx === r) h = 60 * (((g - b) / d) % 6); else if (mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4);
       if (h < 0) h += 360;
       // Joues rouges qui tirent sur l'orange sous une lumière chaude : la limite est à 28°, le jaune commence à 33°
-      if (h >= 33 && h <= 66 && s >= 0.36 && v >= 0.5) out[i] = 1; // jaune pâle compris (tampon des 30 ans sous une lampe, 16/12/2026)
-      else if ((h <= 28 || h >= 335) && s >= 0.5 && v >= 0.35) out[i] = 2;
+      if (h >= jaune0 && h <= 66 && s >= 0.36 && v >= 0.5) out[i] = 1; // jaune pâle compris (tampon des 30 ans sous une lampe, 16/12/2026)
+      else if ((h <= rouge || h >= 335) && s >= 0.5 && v >= 0.35) out[i] = 2;
     }
     return out;
   }
@@ -55,8 +59,16 @@
   }
   /* Cherche le tampon sur une carte remise droite (pixels RGBA, W × H). Renvoie { score, x, y, d } (en parts de la carte)
      ou null. score ≥ 1 : tampon vu. */
-  function cherche(px, W, H, dmin = 0.025) {
-    const cl = classes(px, W, H), T = taches(cl, W, H);
+  /* droite : px est la carte remise droite. Le tampon y est toujours à la même place (55 images officielles : centre des joues à
+     x 0,135 ou 0,862 de la largeur, joues écartées de 0,103) : avec les teintes ORANGE, plus larges, on l'exige (marge pour une
+     toploader ou un cadrage un peu grand). Sinon la gueule du Dracaufeu de 1999 passait pour un tampon (x 0,59). */
+  const PLACE = b => ((b.x > 0.08 && b.x < 0.28) || (b.x > 0.74 && b.x < 0.93)) && b.y > 0.3 && b.y < 0.9 && b.d > 0.075 && b.d < 0.125;
+  function cherche(px, W, H, dmin = 0.025, droite = false) {
+    const a = chercheAvec(px, W, H, dmin, ROUGE); if (!droite || (a && a.score >= 1)) return a;
+    const b = chercheAvec(px, W, H, dmin, ORANGE, PLACE); return b && b.score >= 1 ? b : a;
+  }
+  function chercheAvec(px, W, H, dmin, teintes, place) {
+    const cl = classes(px, W, H, teintes), T = taches(cl, W, H);
     if (T.length > 400) return null; // carte pleine de rouge : on ne cherche pas
     let best = null;
     for (let a = 0; a < T.length; a++) for (let b = 0; b < T.length; b++) {
@@ -64,7 +76,7 @@
       const dx = R.x - L.x, dy = Math.abs(R.y - L.y), sz = Math.max(L.w, L.h, R.w, R.h);
       if (dx < 2.2 * sz || dx > W * 0.13 || dx < W * dmin || dy > 0.35 * dx) continue;
       if (Math.max(L.n, R.n) > 4 * Math.min(L.n, R.n)) continue;
-      const cy = (L.y + R.y) / 2, k = dx;
+      const cy = (L.y + R.y) / 2, k = dx; if (place && !place({ x: (L.x + R.x) / 2 / W, y: cy / H, d: dx / W })) continue;
       const entre = jaune(cl, W, H, L.x1 + 1, cy - 0.18 * k, R.x0 - 1, cy + 0.18 * k); // entre les joues
       // Au-dessus : le front. Sur le tampon des 30 ans, les joues sont plus écartées et plus bas sur la tête (Dracaufeu
       // Collection Classique, 16/12/2026) : la bande haute tombait entre les oreilles, on prend aussi une bande plus basse.
@@ -75,7 +87,7 @@
       const oreilleL = sombre(px, W, H, L.x - 0.55 * k, cy - 1.45 * k, L.x + 0.1 * k, cy - 0.75 * k);
       const oreilleR = sombre(px, W, H, R.x - 0.1 * k, cy - 1.45 * k, R.x + 0.55 * k, cy - 0.75 * k);
       const score = Math.min(entre / 0.85, front / 0.72, autourL / 0.5, autourR / 0.5, (oreilleL + oreilleR) / 2 / 0.025); // une oreille peut se fondre dans le bord
-      if (!best || score > best.score) best = { score, x: (L.x + R.x) / 2 / W, y: cy / H, d: dx / W, entre, front, autourL, autourR, oreilleL, oreilleR };
+      if (!best || score > best.score) best = { score, teintes, x: (L.x + R.x) / 2 / W, y: cy / H, d: dx / W, entre, front, autourL, autourR, oreilleL, oreilleR };
     }
     return best;
   }
@@ -111,7 +123,7 @@
     return best;
   }
   const ED1_MIN = 0.9;
-  const CORE = { classes, taches, cherche, edition1, ED1_MIN };
+  const CORE = { taches, cherche, edition1, ED1_MIN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
   // Sur une photo (fichier ou image) : la carte remise droite en 600 px de large, puis le tampon. null si la carte n'est pas repérée.
@@ -123,14 +135,12 @@
     const k = Math.min(1, 1600 / Math.max(W0, H0)), cv = document.createElement('canvas'); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     const im = await ld(cv.toDataURL('image/jpeg', 0.92));
-    const d = R.detectCorners(im); let q = d && d.ok && d.q ? d.q : null;
-    if (!q && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= 0.7) q = f.q; } catch (e) { q = null; } }
-    if (q && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } } // carte dans une toploader
+    let q = null; try { const c = await R.carteDe(src); if (c.ok) q = c.q; } catch (e) { q = null; } // outil commun (redresse.js)
     // Sur la carte remise droite, puis sur toute la photo (repérage raté, carte coupée) : le meilleur des deux
-    const lire = (img, Wd, dmin) => {
+    const lire = (img, Wd, dmin, droite) => {
       const W = Wd, H = Math.round(W * ((img.naturalHeight || img.height) / (img.naturalWidth || img.width))), c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
-      return cherche(g.getImageData(0, 0, W, H).data, W, H, dmin);
+      return cherche(g.getImageData(0, 0, W, H).data, W, H, dmin, droite);
     };
     const res = [];
     if (q && opt && opt.ed1) { // tampon « Edition 1 » : sur la carte remise droite seulement (sa place sur la carte compte)
@@ -138,7 +148,7 @@
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(w, 0, 0, W, H); return edition1(g.getImageData(0, 0, W, H).data, W, H);
     }
     if (opt && opt.ed1) return null;
-    if (q) { const wq = await ld(R.warp(im, q, 0, 1200)), r0 = lire(wq, 500, 0.025); if (r0) { r0.carte = true; r0.img = wq; } res.push(r0); } // carte : mesuré sur la carte remise droite, gardée pour lire les chiffres
+    if (q) { const wq = await ld(R.warp(im, q, 0, 1200)), r0 = lire(wq, 500, 0.025, true); if (r0) { r0.carte = true; r0.img = wq; } res.push(r0); } // carte : mesuré sur la carte remise droite, gardée pour lire les chiffres
     if (!res[0] || res[0].score < 1) res.push(lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01));
     return res.filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
   }
@@ -149,7 +159,7 @@
     const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; const g = c2.getContext('2d', { willReadFrequently: true });
     g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.imageSmoothingQuality = 'high';
     g.drawImage(img, tp.x * W0 - d, tp.y * H0 - d / 2, 2 * d, d, 0, 0, w, h);
-    const cl = classes(g.getImageData(0, 0, w, h).data, w, h), out = [];
+    const cl = classes(g.getImageData(0, 0, w, h).data, w, h, tp.teintes), out = [];
     for (const cx of [K / 2, K * 1.5]) {
       // le chiffre : la plus grande tache rouge d'un seul tenant près de la joue attendue (un reflet rouge à côté ne compte pas)
       const R = K * 0.4, cy = h / 2, seen = new Uint8Array(w * h); let best = null;

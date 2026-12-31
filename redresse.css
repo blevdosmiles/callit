@@ -1,33 +1,17 @@
 /* CallIt! · Redressement de la photo (centrage) : 4 points à placer sur les coins de la carte */
-.rd-wrap { position: relative; touch-action: none; user-select: none; overflow: hidden; background: #000; border-radius: var(--r-s); }
-.rd-wrap img { display: block; width: 100%; height: auto; pointer-events: none; }
-.rd-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.rd-wrap polygon { fill: rgba(59, 130, 246, .14); stroke: #3b82f6; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.rd-pt { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid #fff; background: rgba(59, 130, 246, .85); box-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
-.rd-pt.on { background: #facc15; transform: scale(1.25); }
-
-.rd-wrap polygon { fill: rgba(59, 130, 246, .12); stroke: #facc15; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.rd-loupes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.rd-loupe { display: block; width: 100%; height: 96px; border-radius: 10px; background: #000; border: 1px solid var(--line, #8884); touch-action: none; }
+.rd-loupe { display: block; width: 100%; background: #000; border: 1px solid var(--line, #8884); touch-action: none; }
 .rd-loupe svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rd-loupe polyline { fill: none; stroke: #facc15; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.rd-fine .btn.small { min-width: 40px; padding: 0 10px; }
 
-.rd-view { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 62vh; border-radius: var(--r-m); overflow: hidden; background: #000; touch-action: none; user-select: none; }
+.rd-view { position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 62vh; border-radius: var(--r-m); overflow: hidden; background: #000; user-select: none; }
 .rd-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rd-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rd-frame .rd-fr { fill: none; stroke: #4cc98a; stroke-width: 2.5; stroke-linejoin: round; }
 .rd-dim { fill: rgba(0,0,0,.45); }
-.rd-more summary { cursor: pointer; margin-bottom: 6px; list-style: none; display: inline-flex; }
-.rd-more summary::-webkit-details-marker { display: none; }
-.rd-more .rd-slider { margin-top: 6px; }
-.rd-slider { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); font-weight: 600; }
-.rd-slider span { width: 64px; flex: none; }
+.rd-slider { display: flex; align-items: center; font-size: var(--t-s); font-weight: 600; }
+.rd-slider span { flex: none; }
 .rd-slider input { flex: 1; }
-.rd-slider b { width: 48px; text-align: right; font-size: var(--t-s); }
-
-.rd-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.rd-tips b { color: var(--ink); }
+.rd-slider b { text-align: right; font-size: var(--t-s); }
 .rd-slider input[type=range] { accent-color: var(--gain); }
 .rd-slider { color: var(--ink); }
 
@@ -37,17 +21,11 @@
 .rd-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--line); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-s); font-weight: 700; }
 .rd-dot.on { background: var(--gain); color: #fff; }
 .rd-sep { width: 22px; height: 2px; border-radius: 1px; background: var(--line); }
-.rd-tips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; background: color-mix(in srgb, var(--gain) 9%, var(--surface, #fff)); border-radius: var(--r-m); padding: 12px; font-size: var(--t-s); color: var(--ink); }
-.rd-tips p { grid-column: 1 / -1; margin: 0 0 2px; font-weight: 600; }
-.rd-tip { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; line-height: 1.3; color: var(--muted); }
-.rd-ic { width: 30px; height: 30px; border-radius: 50%; background: var(--gain); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: var(--t-m); }
 .rd-state { align-self: flex-start; font-size: var(--t-s); font-weight: 600; padding: 6px 12px; border-radius: 999px; background: var(--soft); color: var(--muted); }
 .rd-state.ok { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
-.rd-loupes { gap: 10px; }
 .rd-lp { position: relative; }
 .rd-loupe { border-radius: 16px; height: 104px; }
-.rd-lb { position: absolute; top: 6px; left: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.9); color: #16161a; font-size: var(--t-s); font-weight: 700; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.rd-slider b { width: 44px; flex: none; }
+.rd-slider b { flex: none; }
 .rd-nudge { display: grid; gap: 6px; }
 .rd-nudge > span { font-weight: 600; color: var(--ink); }
 .rd-nb { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -55,7 +33,6 @@
 .rd-nb .btn.small { min-width: 36px; padding: 0 8px; font-size: var(--t-m); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .rd-incl { display: grid; gap: 8px; background: var(--soft); border-radius: var(--r-m); padding: 12px; }
 .rd-incl-help { color: var(--muted); line-height: 1.35; }
-.rd-slider span { width: 112px; }
 .rs-pm { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: var(--t-l); font-weight: 700; line-height: 1; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; padding: 0; }
 .rd-slider { gap: 6px; }
 .rd-slider span { width: auto; min-width: 84px; white-space: nowrap; }
@@ -74,11 +51,7 @@
 .rd-pv b { color: var(--ink); min-width: 18px; text-align: right; }
 .rd-incl-help b { color: var(--ink); }
 .rd-steps { margin: 4px 0 6px; padding-left: 20px; display: grid; gap: 2px; }
-/* Écran « Caler la carte » simplifié (28/11) : 4 loupes sur une ligne, picto du coin, réglages fins repliés */
-.rd-loupes.rd-loupes4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.rd-lb { width: 24px; height: 30px; border-radius: 7px; top: 5px; left: 5px; }
-.rd-lb1, .rd-lb2 { left: auto; right: 5px; }
-.rd-lb2, .rd-lb3 { top: auto; bottom: 5px; }
+/* Réglages fins repliés (28/11) */
 .rd-fin > summary { cursor: pointer; font-weight: 600; font-size: var(--t-s); padding: 6px 0; }
 
 /* 29/11/2026 : une loupe à côté de chaque coin (deux au-dessus de la photo, deux en dessous) et un rond sur chaque coin du cadre */
@@ -95,7 +68,6 @@
 /* Téléphone : les réglages fins cachaient la photo ; les flèches des coins les remplacent */
 @media (max-width: 700px) { .rd-fin { display: none; } }
 /* Un coin verrouillé : la photo est figée, le doigt fait défiler la page */
-.rd-view.lk { touch-action: pan-y; }
 /* 06/12/2026 : poignée au milieu de chaque bord (pousse tout le bord), consigne par étape, Annuler visible en haut */
 .rd-e-o { fill: transparent; }
 .rd-e-i { fill: #fff; stroke: #4cc98a; stroke-width: 2.5; }
@@ -136,7 +108,7 @@
 .rd-h.on .rd-h-o { opacity: 1; animation: rd-souffle 1s ease-in-out infinite alternate; }
 .rd-h.on.lk .rd-h-o { animation: none; opacity: .6; }
 @keyframes rd-souffle { from { opacity: .25; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .rd-h.on .rd-h-o, .rd-mire { animation: none !important; } .rd-lp, .rd-lkb { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rd-h.on .rd-h-o, .rd-mire, .rd-msg.vient { animation: none !important; } .rd-lp, .rd-lkb { transition: none; } }
 /* La croix : quatre flèches, cadenas au centre */
 .rd-croix { display: grid; grid-template-columns: repeat(3, 40px); grid-template-rows: repeat(3, 36px); gap: 2px 4px; }
 .rd-croix button { display: grid; place-items: center; padding: 0; border: 0; border-radius: 12px; background: var(--chip); color: var(--ink); cursor: pointer; user-select: none; -webkit-user-select: none; transition: opacity .2s ease, background-color .15s ease, color .2s ease; }
@@ -150,6 +122,9 @@
 .rd-mid [data-rd="undo"] { transition: opacity .25s ease, margin .3s cubic-bezier(.3, .7, .2, 1), visibility .25s; margin-top: 4px; }
 .rd-mid [data-rd="undo"][disabled], .rd-mid:not(.main):has(.rd-msg) [data-rd="undo"] { opacity: 0; visibility: hidden; margin-top: calc(-6px - var(--h-s)); }
 .rd-msg { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* « Dos non reconnu » arrive après la photo : il pousse « Recadrer » en douceur, sans le faire sauter (31/12/2026) */
+.rd-msg.vient { animation: rd-vient .3s cubic-bezier(.3, .7, .2, 1); }
+@keyframes rd-vient { from { opacity: 0; margin-bottom: -34px; } }
 .rd-mid.main .rd-msg { display: none; }
 .rd-mid .rd-state { padding: 5px 10px; white-space: nowrap; }
 .cherche .rd-mire { display: inline-block; animation: rd-souffle .5s ease-in-out infinite alternate; }

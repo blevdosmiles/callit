@@ -132,6 +132,6 @@
     return best;
   }
 
-  const API = { traits, comparer, apparier, ajuster, NIVEAUX };
+  const API = { traits, comparer, apparier, ajuster };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CallItScellesTraits = API;
 })(typeof self !== 'undefined' ? self : this);

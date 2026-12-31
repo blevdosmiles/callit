@@ -2,8 +2,7 @@
    textes 13 / 15 / 20 / 24 (+ 32 pour un grand prix), zones à toucher de 44 px, marges 16 px. */
 
 /* Valeur de la collection */
-.ce-val { margin-top: 8px; background: var(--surface); border-radius: 18px; padding: 16px; }
-body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
+.ce-val { margin-top: 8px; background: var(--surface); border-radius: 18px; }
 .ce-lab { font-size: 15px; color: var(--muted); }
 .ce-val { padding: 12px 12px 12px 16px; }
 .ce-vh { display: flex; align-items: center; gap: 12px; }
@@ -15,6 +14,12 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-mv b { font-size: 15px; } .ce-mv b.gain { color: var(--gain); } .ce-mv b.loss { color: var(--loss); }
 .ce-mv.ce-wait { font-weight: 600; }
 .ce-ct, .court .ce-lg { display: none; } .court .ce-ct { display: inline; }
+/* Le pourcentage du mouvement, en pastille à droite du titre ; en « court » (pas de montant à écrire, ou pas la place), elle descend devant la période */
+.ce-lt { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+#ce-pv, #ce-pv > .og-r { display: flex; } /* la pastille (18 px) ne grandit pas la ligne du titre : l'en-tête garde sa hauteur avec ou sans elle, et pendant qu'elle change (.og-r, onglets.js) */
+.court #ce-pv { display: none; }
+.ce-mv .ce-pc { margin-right: 4px; }
+.court .ce-mv .ce-pc { display: inline-block; }
 .ce-val .cp-pl svg { transition: transform .15s ease-out; }
 .ce-val.open .cp-pl svg { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) { .ce-val .cp-pl svg { transition: none; } }
@@ -30,11 +35,26 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-two b.gain { color: var(--gain); }
 .ce-two b.loss { color: var(--loss); }
 .ce-two .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
+/* Le pourcentage en pastille (comme .vd-pc sur Vendre, en plus petit), de la hauteur d'une ligne de texte : à droite du titre de la case, le montant
+   seul sur sa ligne dessous. Si elle ne tient pas à côté du titre dans l'une des deux cases (titre long d'une autre langue, « +1 250 % »), les deux
+   cases la mettent à droite du montant (.ce-gbas, posé par pastilles() dans collection-ecran.js), et sous le montant en dernier recours. */
+.ce-two .ce-bx { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; gap: 2px 8px; } /* rangées serrées en haut, même si la case voisine est plus haute */
+.ce-bx > b, .ce-bx > .ce-gs { flex: 1 0 100%; min-width: 0; }
+.ce-gbas .ce-bx > .ce-gt { flex: 1 0 100%; }
+.ce-gbas .ce-bx > b:not(.ce-wait) { flex: 0 1 auto; order: 1; }
+.ce-gbas .ce-bx > .ce-pc { order: 2; }
+.ce-gbas .ce-bx > .ce-gs { order: 3; }
+.ce-pc { flex: none; font-size: 13px; font-weight: 700; font-style: normal; line-height: 18px; padding: 0 8px; border-radius: var(--r-pill); white-space: nowrap; }
+.ce-pc.gain { color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, transparent); }
+.ce-pc.loss { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }
+/* Petit téléphone (cases de 122 px de large à 360 px) : pastille plus serrée, pour qu'elle tienne à droite du titre comme à droite du montant */
+@media (max-width: 374px) { .ce-pc { padding: 0 4px; } }
 .ce-sold { position: relative; display: flex; margin-top: 8px; background: var(--soft2); border-radius: 12px; padding: 8px 12px; text-decoration: none; color: inherit; }
 .ce-sold > div { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .ce-sold span { font-size: 13px; color: var(--muted); } .ce-sold b { font-size: 15px; }
 .ce-sold b.gain { color: var(--gain); } .ce-sold b.loss { color: var(--loss); } .ce-sold .ce-wait { font-weight: 600; color: var(--muted); font-size: 13px; }
-.ce-sold svg { position: absolute; top: 10px; right: 8px; color: var(--muted); } /* en haut à droite : le montant garde toute la largeur */
+.ce-sold svg { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); color: var(--muted); } /* à la hauteur du montant, seul sur sa ligne */
+.ce-gbas .ce-sold svg { top: 10px; transform: none; } /* la pastille est à droite du montant : en haut à droite, le montant garde toute la largeur */
 .ce-day { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .ce-dh { font-size: 15px; font-weight: 600; margin-bottom: 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; }
 .ce-dh span { font-size: 13px; font-weight: 400; color: var(--muted); margin-left: auto; }
@@ -44,24 +64,12 @@ body[data-face="marche"] .ce-val { border: 1px solid var(--line); }
 .ce-dn { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ce-foot { font-size: 13px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
 
-/* Jeux où j'ai des cartes */
-.ce-games { display: flex; gap: 8px; padding-top: 12px; overflow-x: auto; scrollbar-width: none; }
-.ce-games::-webkit-scrollbar { display: none; }
-.ce-game { flex: none; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; cursor: pointer; }
-body[data-face="galerie"] .ce-game { border-color: transparent; }
-.ce-game span { font-size: 13px; color: var(--muted); font-weight: 600; }
-.ce-game.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
-.ce-game.on span { color: inherit; opacity: .8; }
-.ce-game .bi { justify-items: start; }
-.ce-game.on .bi > span { opacity: 1; }
-
 /* Mes cartes / Mes envies */
 .ce-seg { margin-top: 12px; display: flex; background: var(--chip); border-radius: 999px; padding: 3px; }
-.ce-seg a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; color: inherit; }
+.ce-seg a { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 999px; font-weight: 600; font-size: 15px; text-decoration: none; color: inherit; }
 .ce-seg a.on { background: var(--ink); color: var(--on-ink); }
 
 /* Chercher, trier, filtrer */
-.ce-tools { display: flex; gap: 8px; align-items: center; padding-top: 12px; }
 .ce-q { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; height: 44px; border-radius: 12px; border: 1px solid var(--field-line); background: var(--field); color: var(--muted); padding: 0 4px 0 12px; gap: 8px; }
 body[data-face="galerie"] .ce-q { border-color: transparent; }
 .ce-q svg { flex: none; }
@@ -70,23 +78,16 @@ body[data-face="galerie"] .ce-q { border-color: transparent; }
 .ce-q:focus-within { outline: 2px solid var(--gain); outline-offset: 1px; }
 .ce-clear { flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .ce-clear[hidden] { display: none; }
-.ce-sort { position: relative; flex: none; padding: 0 12px; gap: 4px; }
-.ce-sort select { border: 0; background: transparent; font: inherit; font-weight: 600; font-size: 13px; color: inherit; padding: 0; cursor: pointer; appearance: none; -webkit-appearance: none; max-width: 104px; }
 .ce-fbtn { flex: none; padding: 0 12px; }
 .ce-fbtn.on { background: var(--ink); color: var(--on-ink); }
-.ce-tools .btn.small, .ce-add .btn.small, .ce-more .btn.small { position: relative; }
-.ce-tools .btn.small::after, .ce-add .btn.small::after, .ce-more .btn.small::after { content: ''; position: absolute; inset: -4px 0; } /* zone à toucher de 44 px */
+.ce-add .btn.small, .ce-more .btn.small { position: relative; }
+.ce-add .btn.small::after, .ce-more .btn.small::after { content: ''; position: absolute; inset: -4px 0; } /* zone à toucher de 44 px */
 
 /* Ajouter */
 .ce-add { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; }
 .ce-add .btn svg { flex: none; }
 
 /* Ranger par, et grille / liste */
-.ce-grp { display: flex; align-items: center; gap: 8px; padding-top: 16px; }
-.ce-grp .chips { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.ce-grp .chips::-webkit-scrollbar { display: none; }
-.ce-grp .chip { position: relative; }
-.ce-grp .chip::after { content: ''; position: absolute; inset: -4px 0; }
 .ce-count { padding-top: 12px; font-size: 13px; }
 
 /* Un groupe : son nom, sa valeur, l'avancement du set */
@@ -131,13 +132,17 @@ body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
   .ce-spark svg { display: block; width: 100%; flex: 1; min-height: 80px; transform-origin: bottom; }
   .ce-sx { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 4px; }
   .ce-s0 path { fill: none; stroke: var(--line); stroke-width: 2; }
+  /* 29/12/2026 (Jérémie : « un espace très vide inutile à droite de la courbe ») : sans « Mes Pokémon préférés » à côté, le bloc prend
+     toute la largeur, les chiffres à gauche et la courbe à droite */
+  .ce-top:not(.duo) .ce-val { max-width: none; min-height: 0; display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); column-gap: 24px; align-items: start; }
+  .ce-top:not(.duo) .ce-val > .ce-vh { grid-column: 1; grid-row: 1; }
+  .ce-top:not(.duo) .ce-val:not(.open) > .ce-vh { grid-row: 1 / span 2; align-self: center; }
+  .ce-top:not(.duo) .ce-val > #ce-det { grid-column: 1; grid-row: 2; }
+  .ce-top:not(.duo) .ce-val > .ce-spark { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; margin-top: 0; min-height: 112px; }
+  /* « Ranger par » dans la rangée des outils, le nombre de cartes au bout */
+  .ce-ligne > .ce-rang-l { flex: 1 1 auto; min-width: 0; padding-top: 0; margin-left: 8px; }
 }
-/* La liste a la largeur de son choix le plus long : le bouton garde sa taille quel que soit le tri */
-.ce-sort select { max-width: 96px; text-align: center; text-align-last: center; }
-@media (max-width: 379px) { .ce-sort svg { display: none; } } /* sinon « Chercher… » est coupé */
-@media (max-width: 339px) { .ce-fbtn svg { display: none; } .ce-sort, .ce-fbtn { padding: 0 10px; } }
-.ce-sort { max-width: 132px; }
-.ce-grp .chips { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); padding-right: 16px; }
+@media (max-width: 339px) { .ce-fbtn { padding: 0 10px; } }
 .ce-src { padding-top: 24px; font-size: 13px; color: var(--muted); }
 .ce-links { display: flex; gap: 18px; flex-wrap: wrap; }
 .ce-bl a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -201,3 +206,22 @@ dialog.ce-pop::backdrop { background: none; animation: none !important; }
 .og-vc { position: absolute; will-change: transform; } .og-vc > div { position: absolute; inset: 0; }
 .og-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; } .og-face > * { position: absolute; }
 .og-face > img { left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; box-sizing: border-box; }
+
+/* 29/12/2026 (Jérémie : « encore beaucoup de boutons ») : une seule rangée de boutons sous les onglets, le jeu, la recherche et « Filtres » ;
+   dessous, une ligne de texte dit comment c'est rangé et combien de cartes il y a. Le tri et l'affichage sont dans la feuille des filtres. */
+.ce-ligne > .ce-q { flex: 1 1 96px; }
+@media (min-width: 900px) { .ce-ligne > .ce-q { flex: 0 1 420px; } } /* ordinateur : la recherche garde une largeur de champ, « Filtres » reste à côté */
+.ce-ligne > .ce-menu[data-act="colgame"] { flex: 0 1 auto; max-width: 42%; }
+.ce-ligne > .ce-fbtn { position: relative; }
+.ce-ligne > .ce-fbtn::after { content: ''; position: absolute; inset: -4px 0; }
+@media (max-width: 379px) { .ce-ligne > .ce-q ~ .ce-fbtn > span:not(.num) { display: none; } } /* petit téléphone : le picto seul, « Chercher… » reste entier */
+.ce-rang { display: flex; align-items: center; gap: 4px; padding-top: 12px; }
+.ce-rang > .sub { flex: none; }
+.ce-menu.ce-nu { min-height: 28px; padding: 0 2px 0 4px; gap: 2px; border-color: transparent; background: none; font-size: inherit; }
+.ce-menu.ce-nu::after { top: -8px; bottom: -8px; }
+.ce-bloc { display: flex; flex-direction: column; gap: 8px; font-size: var(--t-s); font-weight: 600; }
+.ce-rads { display: flex; flex-wrap: wrap; gap: 8px; }
+.ce-rad { cursor: pointer; }
+.ce-rad .chip { font-weight: 600; }
+.ce-rad input:checked + .chip { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+.ce-rad input:focus-visible + .chip { outline: 2px solid var(--gain); outline-offset: 2px; }

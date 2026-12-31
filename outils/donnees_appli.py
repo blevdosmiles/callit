@@ -5,7 +5,8 @@ Même contenu que data/cards.json (Pokémon) et data/jeux/<jeu>.json, rangé en 
   - « cols » : une colonne par champ des cartes (n, num, s, i, r, t, cm, p, im…), dans l'ordre des champs d'origine.
     Une colonne est « pleine » (une valeur par carte, null = champ absent) ou « clairsemée » quand moins de la moitié
     des cartes ont ce champ : {"d": écarts entre les numéros de cartes, "v": valeurs} ;
-  - prix (p) en centimes ;
+  - prix (p) en centimes ; Pokémon : seulement ceux que data/prix.json (relevé du jour, lu en même temps) n'a pas, soit
+    0,3 Mo de moins à télécharger. « prixAPart » le dit à l'appli, qui prend le fichier d'origine si le relevé manque ;
   - images de Magic (im) : à part, lues par l'appli après le premier affichage, en deux fichiers : « tete » (les
     TETE cartes les plus chères et les hausses et baisses du Marché : toutes celles de l'accueil, petit fichier) puis
     « reste ». Dans la base, im
@@ -110,9 +111,26 @@ def centimes(p):
     return out
 
 
+def releve_du_jour(d):
+    """(date, numéros Cardmarket) du relevé que l'appli posera sur les cartes, ou None s'il manque ou date d'avant la base."""
+    try:
+        with open('data/prix.json', encoding='utf-8') as f:
+            j = json.load(f)
+        if j['guide'][:19] >= (d.get('generated') or '')[:19]:
+            return j['guide'], set(j['ids'])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return None
+
+
 def convertir(jeu, chemin):
     d = json.load(open(chemin, encoding='utf-8'))
     cards = d.get('cards') or []
+    releve = releve_du_jour(d) if jeu == 'pkm' else None
+    if releve:
+        for c in cards:
+            if c.get('cm') in releve[1]:
+                c.pop('p', None)
     for c in cards:
         for k, v in c.items():
             if v is None:
@@ -142,6 +160,8 @@ def convertir(jeu, chemin):
     out = {k: v for k, v in d.items() if k != 'cards'}
     out.update({'format': 2, 'formatSource': d.get('format'), 'source': chemin, 'nCartes': len(cards),
                 'champs': champs, 'prixCentimes': True, 'noms': noms, 'cols': cols})
+    if releve:
+        out['prixAPart'] = releve[0]
     fichiers = {}
     if images is not None:
         # Magic : « 8/0/80ade554-… » → « 80ade554-… » (les deux premiers dossiers se déduisent de l'identifiant)

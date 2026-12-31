@@ -32,9 +32,9 @@
     if (budget > 0) for (const x of priced) { if (run + x.u > budget + 1e-9) break; run += x.u; fit++; }
     return { priced, noPrice, total, fit, spent: run };
   }
-  window.CallItManque = { plan };
+  window.CallItManque = true; // l'écran existe : Ma collection propose « Compléter le set » (collection-ecran.js)
 
-  const line = (x, inB) => `<a class="line mq-l${inB ? ' in' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}"><span class="thumb">${cimg(x.c)}</span><span class="mid"><b>${esc(cardName(x.c))}</b><span>${esc([x.c.num, RAR_FR[rar(x.c)] != null ? RAR_FR[rar(x.c)] : rar(x.c)].filter(Boolean).join(' · '))}</span></span><span class="px"><b class="num">${x.p > 0 ? eurC(x.p) : '—'}</b>${cmGo(x.c)}</span></a>`;
+  const line = (x, inB) => `<a class="line mq-l${inB ? ' in' : ''}" href="#/carte/${encodeURIComponent(x.c.key)}"><span class="thumb">${cimg(x.c)}</span><span class="mid"><b>${esc(cardName(x.c))}</b>${rarSymbole(x.c) ? `<span class="rs">${rarH(x.c)}${esc(x.c.num || '')}</span>` : `<span>${esc([x.c.num, RAR_FR[rar(x.c)] != null ? RAR_FR[rar(x.c)] : rar(x.c)].filter(Boolean).join(' · '))}</span>`}</span><span class="px"><b class="num">${x.p > 0 ? eurC(x.p) : '—'}</b>${cmGo(x.c)}</span></a>`;
 
   function view(si) {
     const st = DB.sets[si];
@@ -51,7 +51,7 @@
       ? (P.fit
         ? `<div class="mq-res"><span>${esc(F(P.fit > 1 ? '{0} cartes rentrent dedans' : '{0} carte rentre dedans', P.fit))} <span class="sub">(${moneyR(P.spent)})</span><br><span class="small">${esc(F('Le set passerait à {0} sur {1}.', m.have + P.fit, n))}</span></span><button class="btn small" data-mq="wish" data-si="${si}">${icon('heart', 16)} ${esc(F('Dans mes envies'))}</button></div>`
         : `<div class="mq-res small">${esc(F('Aucune carte ne rentre dans ce budget : la moins chère coûte {0}.', eurC(P.priced[0] ? P.priced[0].p : 0)))}</div>`)
-      : `<div class="mq-res small">${esc(F('Indique un budget pour voir les cartes qui rentrent dedans, les moins chères d’abord.'))}</div>`;
+      : `<div class="mq-res small">${esc(F('Les cartes qui rentrent dans ton budget, les moins chères d’abord.'))}</div>`;
     window.CallItListe = { page: location.hash, cles: () => P.priced.map(x => x.c.key) }; // d'une carte à la suivante (carte-suivante.js)
     const shown = more ? P.priced : P.priced.slice(0, Math.max(SHOW, P.fit + 5));
     const rows = shown.map((x, i) => (i === P.fit && P.fit && budget > 0 ? `<div class="mq-cut small">${esc(F('Au-delà de ton budget'))}</div>` : '') + line(x, i < P.fit)).join('');
@@ -111,10 +111,8 @@
     tIn = setTimeout(() => { setBudget(si, el.value); const pos = el.selectionStart; draw(); const n = document.getElementById('mq-b'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) { /* champ nombre */ } } }, 350);
   });
 
-  const baseRender = render;
-  render = function (keepFocus) {
-    if (DB && S.face && here()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
-    baseRender(keepFocus);
-  };
+  ecran(function () {
+    if (DB && S.face && here()) { draw(); return true; }
+  });
   if (DB && S.face && here()) render();
 })();

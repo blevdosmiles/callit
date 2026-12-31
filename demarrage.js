@@ -8,9 +8,12 @@
       les cartes soient prêtes ; app.js le remplace par le vrai dès qu'elles le sont. Les liens marchent tout de suite,
       les boutons attendent ce moment (une seconde environ). */
 (function () {
-  const SITE = 'd5bdc44ce'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
+  const SITE = 'baa43820e'; // numéro de version du site, écrit automatiquement à chaque mise en ligne (.github/workflows/version.yml)
   let s = {};
   try { s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}') || {}; } catch (e) { /* stockage indisponible */ }
+  // Liste de cadeaux ouverte par son lien court (callitcards.com/liste-xxxxxx, liste.js) : la même page que #/liste/xxxxxx
+  const liste = /^\/liste-([a-z0-9]{6})\/?$/.exec(location.pathname);
+  if (liste) history.replaceState(null, '', '/#/liste/' + liste[1]);
   // Mêmes fichiers que GAMES dans app.js, même langue que pickUiLang dans i18n.js
   const FICHIERS = { pkm: 'data/cards.json', mtg: 'data/jeux/mtg.json', ygo: 'data/jeux/ygo.json', op: 'data/jeux/op.json',
     lor: 'data/jeux/lor.json', fab: 'data/jeux/fab.json', rb: 'data/jeux/rb.json', gun: 'data/jeux/gun.json', dg: 'data/jeux/dg.json', sport: 'data/jeux/sport.json' };
@@ -44,7 +47,7 @@
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   } catch (e) { /* rien */ }
 
-  // Accueil de la dernière visite, pour ce jeu, cette langue et ce visage. Jusqu'au 26/12/2026 il était jeté à chaque mise en ligne
+  // Accueil de la dernière visite, pour ce jeu et cette langue. Jusqu'au 26/12/2026 il était jeté à chaque mise en ligne
   // (plusieurs par jour) : on revoyait alors les blocs gris pendant 5 secondes. Il est maintenant gardé d'une version à l'autre.
   // Changer ACCUEIL jette l'accueil gardé de tout le monde : la première ouverture après la mise à jour redevient lente (28/12/2026,
   // « un chargement super long »). Préférer une règle CSS qui fait aller l'ancien HTML avec les nouvelles feuilles (voir .acp-nb,
@@ -60,7 +63,6 @@
       const el = document.getElementById('app');
       if (!el || !el.nextSibling) return false;
       el.innerHTML = a.html; el.dataset.apercu = '1'; P.apercuT = performance.now(); // le néon de la vitrine s'allume à partir d'ici (app.js le reprend)
-      if (document.body && a.corps) document.body.dataset.face = a.corps;
       return true;
     };
     if (!poser()) { const mo = new MutationObserver(() => { if (poser()) mo.disconnect(); }); mo.observe(document.documentElement, { childList: true, subtree: true }); }

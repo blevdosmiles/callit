@@ -12,7 +12,6 @@
   const LARGEUR = 640, HAUTEUR = 870, MARGE = 0.07; // une carte découpée, avec un peu de tour (la reconnaissance recale les bords)
   const E = { ecran: 'cam', page: null, liste: null, i: 0, apres: 'cam', stream: null, err: '', veille: 0, tour: 0, prise: false, cherche: false, agite: new Set() };
   let root = null;
-  const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Photos gardées dans le téléphone ---------- */
   let base = null; const urls = new Map(), vifs = new Map(); // vifs : la photo reste lisible même si la base est refusée (navigation privée)
@@ -38,7 +37,7 @@
   const restes = () => pages().flatMap(reste);
   const enLecture = () => pages().reduce((n, p) => n + p.cases.filter(x => x.e === 'l').length, 0);
   // Une page sans question : ses photos s'en vont. Celle qu'on regarde les garde jusqu'à ce qu'on la quitte.
-  function menage(tout) { for (const p of pages()) if (!p.net && !p.cherche && (tout || p !== E.page) && p.cases.length && !p.cases.some(x => x.e === 'l') && !reste(p).length) { p.net = 1; jettePage(p); } S().saveS(); }
+  function menage() { for (const p of pages()) if (!p.net && !p.cherche && p.cases.length && !p.cases.some(x => x.e === 'l') && !reste(p).length) { p.net = 1; jettePage(p); } S().saveS(); }
 
   /* ---------- Reflets : une tache brûlée d'un seul tenant sur une carte ---------- */
   // d : pixels RGBA d'une petite image ; quads : cartes en fractions. Rend [{ k, x, y, r }] (centre et rayon en fractions de la largeur)
@@ -292,10 +291,10 @@
   }
   function finQuestions() {
     E.liste = null; E.verif = false;
-    if (E.apres === 'fin') { menage(true); couper(); S().V.view = 'fin'; S().draw(); return; }
-    E.ecran = E.apres === 'page' && pages().includes(E.page) && !E.page.net ? 'page' : 'cam'; if (E.ecran === 'cam') menage(true); dessine();
+    if (E.apres === 'fin') { menage(); couper(); S().V.view = 'fin'; S().draw(); return; }
+    E.ecran = E.apres === 'page' && pages().includes(E.page) && !E.page.net ? 'page' : 'cam'; if (E.ecran === 'cam') menage(); dessine();
   }
-  function terminer() { if (!questions(restes(), 'fin')) { menage(true); couper(); S().V.view = 'fin'; S().draw(); } }
+  function terminer() { if (!questions(restes(), 'fin')) { menage(); couper(); S().V.view = 'fin'; S().draw(); } }
   const cour = () => E.liste && E.liste[E.i];
   function choisir(key) {
     const { p, k, x } = cour(), c = BYKEY.get(key), it = c && S().caseChoisie(c, x.t || '', caseNo(p, k)); if (!it) return;
@@ -328,8 +327,8 @@
     else if (a === 'fin') terminer();
     else if (a === 'retour') {
       if (E.ecran === 'quest') { if (E.apres === 'fin') E.apres = 'cam'; finQuestions(); }
-      else { couper(); if (E.ecran === 'page') menage(true); E.ecran = 'cam'; E.repris = false; S().V.view = 'setup'; S().draw(); }
-    } else if (a === 'suivante') { E.ecran = 'cam'; E.reprise = null; menage(true); dessine(); }
+      else { couper(); if (E.ecran === 'page') menage(); E.ecran = 'cam'; E.repris = false; S().V.view = 'setup'; S().draw(); }
+    } else if (a === 'suivante') { E.ecran = 'cam'; E.reprise = null; menage(); dessine(); }
     else if (a === 'reprendre') { const p = E.page; E.reprise = p.n; oublie(p); E.page = null; E.ecran = 'cam'; dessine(); }
     else if (a === 'voir') { const ici = reste(E.page); questions([...ici, ...restes().filter(z => z.p !== E.page)], 'page'); }
     else if (a === 'case') { const p = E.page, k = +el.dataset.k, x = p.cases[k], s = statut(x); if (s === 'x') { x.e = 'n'; delete x.it; } questions([{ p, k, x }], 'page'); if (s === 'v') { E.verif = true; dessine(); } }
@@ -361,5 +360,5 @@
   }
   // Session finie ou recommencée : plus rien ne reste dans le téléphone
   function vider() { if (SS().cl) SS().cl.pages = []; couper(); Object.assign(E, { ecran: 'cam', page: null, liste: null, reprise: null, repris: false, err: '' }); vifs.clear(); for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); faire('readwrite', st => st.clear()).catch(() => {}); }
-  window.CallItPages = { vue, couper, vider, resteHtml, enLecture, terminer: () => { S().V.view = 'page'; terminer(); }, nouvellePage, reflets, decoupe, E };
+  window.CallItPages = { vue, couper, vider, resteHtml, enLecture, terminer: () => { S().V.view = 'page'; terminer(); } };
 })();

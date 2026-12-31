@@ -5,11 +5,13 @@
 
 import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
+import { verifierAnalyses, routeAnalysesEtat } from './panne-analyses.js';
 import { modererTout, routeModeration } from './moderation.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
 import { routeSport } from './sport.js';
+import { routeListe, pageListe, LISTE } from './listes.js';
 import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
 import { menage } from './limites.js';
@@ -111,6 +113,12 @@ function proteger(r) {
   return o;
 }
 
+// Pages de l'outil de centrage (mêmes adresses que CTO dans outils/pages_seo.py)
+const OUTIL_CENTRAGE = {
+  centering: '/en/card-centering-tool.html', centring: '/en/card-centering-tool.html', centrage: '/fr/outil-centrage-carte.html',
+  centratura: '/it/centratura-carte.html', centrado: '/es/centrado-cartas.html', zentrierung: '/de/karten-zentrierung.html',
+};
+
 const coeur = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -138,9 +146,17 @@ const coeur = {
       return Response.redirect(url.origin + '/#/testeur', 302);
     }
 
+    // Adresse courte de l'outil de centrage, facile à dire et à écrire : callitcards.com/centering, /centrage
+    const oc = url.pathname.toLowerCase().match(/^\/(centering|centring|centrage|centratura|centrado|zentrierung)\/?$/);
+    if (oc) return Response.redirect(url.origin + OUTIL_CENTRAGE[oc[1]], 301);
+
     // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
+
+    // Les analyses sont-elles en panne ? L'appli le demande avant de prendre des crédits (cloudflare/panne-analyses.js)
+    const pa = await routeAnalysesEtat(request, env, url);
+    if (pa) return pa;
 
     // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
     const mo = routeModeration(request, env, url, tropDEnvois);
@@ -170,11 +186,22 @@ const coeur = {
     const spo = routeSport(request, env, url, ctx, tropDEnvois);
     if (spo) return spo;
 
+    // Liste de cadeaux partagée : données (/api/liste) et lien callitcards.com/liste-ab3cd4 (cloudflare/listes.js)
+    const li = await routeListe(request, env, url);
+    if (li) return li;
+    if (LISTE.test(url.pathname) && request.method === 'GET') return pageListe(env, url, await env.ASSETS.fetch(new Request(new URL('/index.html', url))));
+
     const a = await analyse(request, env, url);
     if (a) return a;
 
     const l = url.searchParams.get('l');
     if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
+      // Applis des stores (chargeur.js : « index.html?t=… ») : leur page, avec les fichiers regroupés et appli-ouvre.js en premier
+      // (outils/regrouper.mjs). Le site, lui, reçoit index.html.
+      if (url.pathname === '/index.html' && url.searchParams.has('t')) {
+        const complete = await env.ASSETS.fetch(new Request(new URL('/index-appli.html', url), request));
+        if (complete.ok) return ouvert(complete);
+      }
       const r = await servirFichier(request, env, url);
       const choisie = (APERCU[l] || l === 'fr') ? l : null;
       return ouvert(r.ok ? apercuLangue(r, choisie || 'en', !choisie) : r);
@@ -234,6 +261,7 @@ export default {
   async scheduled(event, env, ctx) {
     if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
     ctx.waitUntil(verifierAlertes(env));
+    if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : Jérémie est prévenu (cloudflare/panne-analyses.js)
     ctx.waitUntil(verifierLives(env).catch(() => {})); // lives des vendeurs : « Ta carte passe en live » et rappel du début (cloudflare/lives.js)
     ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },

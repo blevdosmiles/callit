@@ -18,3 +18,14 @@
   Cache-Control: public, max-age=31536000, immutable
 /boutique3d/boutique.js
   Cache-Control: public, max-age=31536000, immutable
+# Code de l'appli des stores (30/12/2026) : chargeur.js le demande avec « ?v= » et un nombre qui change toutes les 5 minutes, et le
+# téléphone reprenait tout (plus de 1 Mo) presque à chaque ouverture. Cette ligne lui dit que « ?v= » ne change pas le fichier : il
+# demande seulement s'il a changé (ETag) et garde le sien sinon. Seulement ces fichiers : pour boutique3d/, « ?v= » est la vraie version.
+/app.js
+  No-Vary-Search: params=("v")
+/i18n.js
+  No-Vary-Search: params=("v")
+/appli-ouvre.js
+  No-Vary-Search: params=("v")
+/paquet-*
+  No-Vary-Search: params=("v")

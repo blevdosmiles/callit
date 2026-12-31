@@ -33,7 +33,7 @@
     const max0 = wi && wi.max ? String(wishMax(wi)).replace('.', ',') : '';
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in cw-sheet" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(F('Je cherche cette carte'))}</b><span class="sub">${esc(cardName(c))} · ${esc(numLabel(c))}</span></div>
-      <div class="field"><span>${esc(F('État minimum'))}</span><div class="chips cw-chips">${CONDS.map(([k, n]) => `<button type="button" class="chip${k === pre.e ? ' on' : ''}" data-cw="e" data-v="${k}" aria-pressed="${k === pre.e}">${k} <span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div></div>
+      <div class="field"><span>${esc(F('État minimum'))}</span><div class="chips cw-chips">${CONDS.map(([k, n]) => `<button type="button" class="chip${k === pre.e ? ' on' : ''}" data-cw="e" data-v="${k}" aria-pressed="${k === pre.e}">${condDot(k)}${k} <span class="cnd-n">${esc(tr(n))}</span></button>`).join('')}</div></div>
       <div class="field"><span>${esc(F('Langues acceptées'))}</span><div class="chips cw-chips"><button type="button" class="chip${pre.l.length ? '' : ' on'}" data-cw="all" aria-pressed="${!pre.l.length}">${esc(F('Toutes'))}</button>${langs.map(l => `<button type="button" class="chip${pre.l.includes(l) ? ' on' : ''}" data-cw="l" data-v="${l}" aria-pressed="${pre.l.includes(l)}">${esc(langName(l))}</button>`).join('')}</div></div>
       <label class="field">${esc(F('Prix maximum ({0}, facultatif)', userCur()))}<input name="max" inputmode="decimal" placeholder="${price(c) ? esc(F('cote {0}', eurC(price(c)))) : 'ex. 40'}" value="${esc(max0)}"></label>
       <div class="cw-prev"><canvas width="540" height="600" aria-label="${esc(F('Aperçu de l’image'))}"></canvas></div>
@@ -72,7 +72,7 @@
     const W = 1080 * k, H = 1200 * k; cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.save(); g.scale(k, k);
     const SER = 'Fraunces, Georgia, serif', SAN = 'Geist, system-ui, sans-serif';
-    g.fillStyle = '#ebebe8'; g.fillRect(0, 0, 1080, 1200); // couleurs de l'appli (visage Galerie), vert CallIt! en touches
+    g.fillStyle = '#ebebe8'; g.fillRect(0, 0, 1080, 1200); // couleurs de l'appli, vert CallIt! en touches
     g.fillStyle = '#16161a'; g.fillRect(0, 0, 1080, 150);
     g.fillStyle = '#ffffff'; g.font = `700 64px ${SER}`; g.textBaseline = 'middle'; g.fillText(tr('Je cherche'), 64, 78);
     g.font = `700 40px ${SER}`; { const a = 'Call', b = 'It!', wb = g.measureText(b).width, wa = g.measureText(a).width; g.fillStyle = '#ffffff'; g.fillText(a, 1016 - wb - wa, 80); g.fillStyle = '#4cc98a'; g.fillText(b, 1016 - wb, 80); } // logo comme dans l'appli : « Call » clair, « It! » vert
@@ -125,7 +125,7 @@
   function offers(c, w) {
     const cm = c.cm ? ` <a class="btn" href="${esc(cmProductUrl(c, w.l, w.e))}" target="_blank" rel="noopener">${esc(F('Offres Cardmarket'))} ↗</a>` : '';
     const ql = w.l.length === 1 ? w.l[0] : undefined;
-    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? nomVente(c, ql) + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num)}`);
+    const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(PKM ? nomVente(c, ql) + ' ' + numLabel(c) : ebayNomJeu(c))}`);
     // eBay toujours avant Cardmarket (règle de Jérémie du 30/11/2026)
     return `<a class="btn primary" href="${esc(eb.url)}" target="_blank" rel="noopener sponsored">${esc(F('Offres eBay'))} ↗</a>` + cm ;
   }
@@ -147,12 +147,10 @@
 
   /* ---------- Branchement ---------- */
   window.CallItCherche = { open: openWant, image: async (key, w) => { const c = BYKEY.get(key), cv = document.createElement('canvas'); drawWant(cv, c, w, await cardImage(c), 1); return cv.toDataURL('image/jpeg', 0.9); } }; // image : pour les essais
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const h = parseHash();
     if (DB && h.parts[0] === 'cherche') // sans visage choisi aussi : la personne qui ouvre le lien ne connaît pas encore CallIt!
-      { document.body.dataset.face = G() ? 'galerie' : 'marche'; if (ouvreJeu(jeuDeCle(h.parts[1]))) return; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
-    baseRender(keepFocus);
-  };
+      { if (ouvreJeu(jeuDeCle(h.parts[1]))) return true; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return true; }
+  });
   if (DB && /^#\/cherche\//.test(location.hash)) render();
 })();

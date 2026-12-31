@@ -1,15 +1,13 @@
 /* CallIt! · Arrivée vers Ma collection (14/12/2026, demande de Jérémie : « il faut guider un nouvel utilisateur vers sa collection, effet waouh »).
    Maquettes validées : apercus/arrivee-collection/.
    1. Ma collection vide : « Tu les as peut-être » (un toucher sur + ajoute la carte) et « Ajoute un set d'un coup ».
-   2. Dernier écran de la première ouverture : « Ta collection est déjà dans une autre appli ? » → l'import, ou « Me le rappeler plus tard »
-      (jamais bloquant : « Passer » reste en haut). Le rappel s'affiche ensuite dans Ma collection (Transférer, Plus tard = 3 jours, × = plus jamais).
+   2. Rappel de l'import dans Ma collection (Transférer, Plus tard = 3 jours, × = plus jamais), pour qui l'avait demandé à la première ouverture.
    3. Juste après un import : « Tes plus belles cartes » (les 3 plus chères, en éventail) avec « Mesurer » vers le scanner.
    Rien ne quitte l'appareil : clés locales arrRappel et arrHits. */
 (() => {
   'use strict';
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
   const etape = n => { if (window.CallItEtape) CallItEtape(n); }; // compté dans GoatCounter
-  const APPS = ['Collectr', 'Dex', 'PriceCharting', 'Cardmarket', 'TCGplayer', 'ManaBox'];
   const auj = () => new Date().toISOString().slice(0, 10);
   const prix = c => (typeof price === 'function' ? price(c) || 0 : 0);
 
@@ -62,18 +60,7 @@
     toast(T('Ajoutée à ta collection')); etape('parcours/arrivee-plus');
   }
 
-  /* ---------- 2. Première ouverture + rappel ---------- */
-  let choixApp = '';
-  function etapeIntro() {
-    return `<h1 class="in-h">${esc(T('Ta collection est déjà dans une autre appli ?')).replace(/ ([?!:])/g, '&nbsp;$1')}</h1>
-      <p class="in-sub">${esc(T('Fais-la venir ici en une minute.'))}</p>
-      <div class="in-jeux arr-apps">${APPS.map(a => `<button type="button" class="in-jeu${choixApp === a ? ' on' : ''}" data-arr-app="${esc(a)}"><span class="in-coche">${icon('check', 12)}</span>${esc(a)}</button>`).join('')}
-      <button type="button" class="in-jeu arr-large${choixApp === 'tableur' ? ' on' : ''}" data-arr-app="tableur"><span class="in-coche">${icon('check', 12)}</span>${esc(T('Un tableur Excel ou CSV'))}</button></div>`;
-  }
-  function boutonsIntro() {
-    return `<button class="btn primary in-btn" data-act="wdone" data-arr-go="importer">${esc(T('Transférer ma collection'))}</button>
-      <button type="button" class="in-plus-tard" data-act="wdone" data-arr-go="plus-tard">${esc(T('Me le rappeler plus tard'))}</button>`;
-  }
+  /* ---------- 2. Rappel de l'import (« Me le rappeler plus tard » n'est plus proposé depuis le 17/12 : il sert encore à qui l'avait demandé) ---------- */
   const rappelEtat = () => (typeof load === 'function' ? load('arrRappel', null) : null);
   function rappel() {
     const r = rappelEtat(); if (!r || r.ferme || (r.snooze || 0) > Date.now() || (typeof collection !== 'undefined' && collection.length >= 20)) return '';
@@ -160,7 +147,6 @@
     }).join('')}</section>`;
   }
   // La fenêtre : étape 1 (comment) puis, pour les sets, étape 2 (lesquels)
-  let F1 = null;
   function fenetre(etape2) {
     if (document.querySelector('dialog.fa-sheet')) return;
     const f = facon() || {}; let ch = new Set(f.ch || []), sets = new Set(f.sets || []), q = '';
@@ -211,30 +197,14 @@
     dessine(); document.body.appendChild(d); d.showModal(); const b0 = d.querySelector('[data-fa]'); if (b0) b0.blur();
     if (!etape2) etape('parcours/facon-question');
   }
-  // Première ouverture de Ma collection (ou retour après « Plus tard ») : la question, une seule fois
-  function peutDemander() {
-    if (!/^#\/collection\/?$/.test(location.hash) || typeof DB === 'undefined' || !DB || !DB.sets || typeof CARDS === 'undefined' || !CARDS.length) return false;
-    // Plus de fenêtre qui s'ouvre toute seule (17/12/2026, test avec 6 profils) : la question est une ligne en bas de Ma collection, dès 10 cartes (ligneFacon)
-    return false;
-  }
-  let minuteur = 0;
-  function guetter(n = 0) { clearTimeout(minuteur); minuteur = setTimeout(() => { if (peutDemander()) fenetre(false); else if (n < 12 && /^#\/collection\/?$/.test(location.hash) && !facon()) guetter(n + 1); }, n ? 1000 : 900); }
-  window.addEventListener('hashchange', () => guetter());
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => guetter()); else guetter();
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="modifier"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(true); } });
   // Pour le profil (social.js) et les idées de classeurs (classeurs.js)
   const resume = () => { const f = facon(); if (!f || !Array.isArray(f.ch)) return []; const m = new Map(CHOIX()); return f.ch.filter(k => m.has(k) && k !== 'tout').map(k => T(m.get(k))); };
 
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('[data-arr-ajout],[data-arr-app],[data-arr-go],[data-arr-rap],[data-arr-hit]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-arr-ajout],[data-arr-rap],[data-arr-hit]'); if (!t) return;
     if (t.dataset.arrAjout) { e.preventDefault(); ajoute(t); return; }
-    if (t.dataset.arrApp) { choixApp = choixApp === t.dataset.arrApp ? '' : t.dataset.arrApp; document.querySelectorAll('[data-arr-app]').forEach(b => b.classList.toggle('on', b.dataset.arrApp === choixApp)); return; }
-    if (t.dataset.arrGo) { // avant le « wdone » d'app.js : la page demandée est gardée après la bienvenue
-      if (t.dataset.arrGo === 'importer') { etape('parcours/arrivee-transferer'); location.hash = '#/importer'; }
-      else { save('arrRappel', { app: choixApp, t: Date.now() }); etape('parcours/arrivee-plus-tard'); }
-      return;
-    }
     if (t.dataset.arrRap) {
       const r = rappelEtat() || {};
       if (t.dataset.arrRap === 'tard') { r.snooze = Date.now() + 3 * 864e5; save('arrRappel', r); }
@@ -258,5 +228,5 @@
     return `<div class="pad small fa-ligne">${esc(T('Tu collectionnes comment ?'))} <button type="button" class="linkbtn" data-fa="repondre">${esc(T('Répondre'))}</button></div>`;
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-fa="repondre"]'); if (b && !b.closest('dialog')) { e.preventDefault(); fenetre(false); } });
-  window.CallItArrivee = { vide, sansLogo, rappel, etapeIntro, boutonsIntro, blocSets, aime, resume, ligneFacon };
+  window.CallItArrivee = { vide, sansLogo, rappel, blocSets, aime, resume, ligneFacon };
 })();

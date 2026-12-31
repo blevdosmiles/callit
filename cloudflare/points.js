@@ -93,6 +93,15 @@ export async function recalculer(env, code, a, avis, defauts) {
   });
 }
 
+/* Première participation (29/12/2026, idée de Jérémie, chiffres validés le même soir) : 10 points, une seule fois par compte, au
+   premier avis donné sur la carte de quelqu'un d'autre. Hors classement du mois (ses 3 premiers gagnent des crédits). */
+export const PREMIERE = 10;
+export async function premiereFois(env, uid) {
+  if (!UUID.test(uid)) return 0;
+  let gain = 0;
+  try { const v = await modifier(env, PTS + uid + '.json', p => { gain = 0; if (p && p.pr) return undefined; gain = PREMIERE; const x = p || { t: 0, m: {}, ok: 0, ko: 0 }; x.t = (x.t || 0) + PREMIERE; x.pr = 1; return x; }); return v ? gain : 0; } catch (e) { return 0; }
+}
+
 // Où chaque compte a laissé un avis (avis-de/<compte>.json : les 1 000 derniers fichiers), pour pouvoir les effacer
 // avec le compte sans parcourir toutes les analyses.
 const AVIS_DE = 'avis-de/';

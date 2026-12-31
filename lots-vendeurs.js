@@ -16,7 +16,7 @@
   if (typeof render !== 'function') return;
 
   const VERT = -0.15, ROUGE = 0.10, MONTRES = 3;
-  const L = { mode: 'brut', tout: false, groupes: { brut: [], grad: [] }, devise: null };
+  const L = { mode: 'brut', tout: false, groupes: { brut: [], grad: [] } };
   const lien = u => ebayLink(u);
   const enE = (v, cur) => (v == null ? null : enEur(v, cur));
   const pays = code => { if (!code) return ''; try { return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(code) || code; } catch (e) { return code; } };
@@ -96,9 +96,9 @@
      eBay lit 100 caractères au plus : « (Psyduck, Psykokwak) (53/62, 65/82…) », ou les numéros seuls pour un illustrateur. Six recherches au plus. */
   const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c));
-  const nomsDe = c => { const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
-  function demandes(k) {
-    const have = new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
+  const nomsDe = c => { if (!PKM) return [simple(c.n.en || cardName(c))]; const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
+  function demandes(k, siennes) { // siennes : les cartes de quelqu'un d'autre (liste de cadeaux, liste.js)
+    const have = siennes || new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
     const cs = CARDS.filter(c => (dex ? String(c.dex) === v : illKey(ill(c) || '') === illKey(v)) && !have.has(c.key) && price(c) >= 1 && price(c) <= 100 && /\/|[a-z]/i.test(numero(c))).sort((a, b) => price(b) - price(a));
     let debut = 'pokemon';
     if (dex) { const n = new Map(); for (const c of cs) { const m = /^\(([^)]*)\)/.exec(ebayApiQuery(c)), x = m ? m[1] : ''; if (x && x.length < 45) n.set(x, (n.get(x) || 0) + 1); } const t = [...n].sort((a, b) => b[1] - a[1])[0]; debut = t ? `(${t[0]})` : speciesName(v); }
@@ -255,7 +255,7 @@
   }
 
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('#lv-box [data-lv-mode], #lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('#lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
     e.preventDefault();
     if (t.dataset.act === 'lvquoi') { menuBouton(t, F('Quoi chercher'), sujets().map(x => [...x, '']), quoi(), v => { G2.quoi = v; L.tout = false; garde(); lire(); }, PKM ? `<div class="ch-actes"><a class="btn small" href="#/preferes">+ ${esc(F('Pokémon'))}</a><a class="btn small" href="#/illustrateurs">+ ${esc(F('Illustrateur'))}</a></div>` : ''); return; }
     if (t.dataset.act === 'lvetat') {
@@ -271,7 +271,6 @@
       d.querySelector('.ce-pop-l').prepend(f);
       f.onsubmit = e => { e.preventDefault(); const n = parseFloat(f.b.value.replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) { f.b.focus(); return; } G2.budget = n; garde(); t.querySelector('span').textContent = nomBudget(n); d.dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(() => { bloc(); completer(); }, calmMotion() ? 0 : 300); };
       return; }
-    if (t.dataset.lvMode) { L.mode = t.dataset.lvMode; L.tout = false; bloc(); return; }
     if (t.dataset.lvTout) { L.tout = !L.tout; bloc(); return; }
     const x = rangs(L.groupes[L.mode])[+t.dataset.lvV]; if (x) fenetre(x.g);
   });

@@ -1,0 +1,15 @@
+name: Un seul outil pour redresser les photos
+# Un écran qui lit, mesure ou montre une carte prise en photo passe par CallItRedresse.carteDe ou aPlat (redresse.js) :
+# outils/test_un_seul_redresseur.mjs refuse un fichier qui cherche les bords de la carte à sa façon (sans réseau).
+on:
+  pull_request:
+    paths: ['*.js', 'app/**', 'outils/test_un_seul_redresseur.mjs', '.github/workflows/un-seul-redresseur.yml']
+permissions:
+  contents: read
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - run: node outils/test_un_seul_redresseur.mjs

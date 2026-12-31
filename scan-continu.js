@@ -6,7 +6,7 @@
    puis on ajoute tout à sa collection en un geste. Rien n'est ajouté à la collection sans ce dernier geste.
    La lecture se fait dans le téléphone (même lecteur de texte que le scan d'une photo) : aucune image n'est envoyée.
    Sans caméra (ordinateur, autorisation refusée), on peut choisir plusieurs photos d'un coup : même session, même total.
-   Fichier séparé de app.js : il réutilise ses fonctions (getOcr, matchScan, ownValue, cimg, collection…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (getOcr, matchScan, ownValue, cimg, collection…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof matchScan !== 'function') return;
@@ -175,10 +175,8 @@
       const cv = grabFrame();
       if (!cv) { await wait(300); continue; }
       try {
-        V.busy = true;
         await traiter(grabFrame(true), cv, false);
       } catch (e) { V.hint = 'Lecture impossible pour l’instant. Réessaie dans un instant.'; drawHint(); await wait(1200); }
-      V.busy = false;
       await wait(150);
     }
   }
@@ -372,14 +370,13 @@
   async function traiter(src, cv, fromPhoto, ph) {
     const libre = !sansTexte && ((fromPhoto && !ph) || lecteurPret);
     const pTexte = libre && !lecture ? lireTexte(cv) : null; // le texte démarre tout de suite si le lecteur est libre
-    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); };
+    const t0 = performance.now(), tt = V.tt = {}, pas = k => { tt[k] = Math.round(performance.now() - t0); }; // durée de chaque étape, lue par outils/essai_scan_album.mjs
     let im = await drawing(src); pas('dessin');
     if (!fromPhoto && (!V.on || !isScan())) return { im, ok: false };
     // Le code imprimé n'est attendu que s'il faut choisir l'édition pour pouvoir ajouter ; sinon il est lu après l'ajout
     let codeApres = besoinCode(im);
     if (codeApres && !pretSansTexte(im)) { im = await codeBorne(src, im); pas('code'); codeApres = false; }
-    tt.pret = pretSansTexte(im);
-    if (tt.pret) {
+    if (pretSansTexte(im)) {
       const n = SS.items.length, ok = onText('', fromPhoto, im, ph); pas('ajout');
       const it = SS.items.length > n ? SS.items[SS.items.length - 1] : null;
       /* Le texte corrige la langue même si la carte a été ajoutée avant que le lecteur soit prêt (14/12/2026 : classeur
@@ -1048,20 +1045,20 @@
   // Le résumé (sum) reprend les définitions de l'outil de vente (vendre.js). Part de la cote Near Mint : OWN_COND_K (app.js).
   const COND_GUIDE = {
     MT: { sum: 'Parfaite, comme sortie du booster : aucun défaut, même de près.',
-      pts: [['Coins', 'Parfaitement pointus, les quatre.'], ['Bords', 'Aucun point blanc, ni au recto ni au verso.'], ['Surface', 'Aucune rayure, même en inclinant la carte sous la lampe.'], ['Plis', 'Aucun.']],
+      pts: [['Coins', 'Parfaitement pointus, les quatre.'], ['Bords', 'Aucun point blanc, ni à l’avant ni à l’arrière.'], ['Surface', 'Aucune rayure, même en inclinant la carte sous la lampe.'], ['Plis', 'Aucun.']],
       grade: 'Candidate à un 10 si le centrage est bon aussi. À faire grader seulement si la carte vaut cher ou est très rare.' },
     NM: { sum: 'Presque parfaite : au plus un ou deux défauts minuscules, comme un petit point blanc sur un bord.',
       pts: [['Coins', 'Pointus. Au plus un coin à peine touché.'], ['Bords', 'Un ou deux points blancs minuscules au maximum, souvent au dos.'], ['Surface', 'Rien à l’œil nu. Au plus une rayure très fine en inclinant.'], ['Plis', 'Aucun, rien de froissé.']],
-      grade: 'Plutôt un 8 ou un 9 : dès qu’il y a un point blanc, le 10 devient rare. À faire grader seulement si la carte vaut cher ou est très rare.' },
+      grade: 'Le 10 est possible si elle est parfaite : dès qu’il y a un point blanc, il devient rare. À faire grader seulement si la carte vaut cher ou est très rare.' },
     EX: { sum: 'Petits défauts visibles : bords ou coins un peu blanchis, légères rayures. Aucun pli.',
       pts: [['Coins', 'Un ou plusieurs coins un peu blanchis ou émoussés.'], ['Bords', 'Plusieurs points blancs, visibles sans chercher.'], ['Surface', 'Quelques rayures légères qui se voient en inclinant.'], ['Plis', 'Aucun.']],
-      grade: 'Plutôt un 6 ou un 7. Grader coûte au moins 35 à 40 € : seulement pour une carte très chère ou très rare.' },
+      grade: 'Grader coûte au moins 35 à 40 € : seulement pour une carte très chère ou très rare.' },
     GD: { sum: 'Usure nette : coins et bords blanchis, rayures sur la surface. Aucun pli.',
       pts: [['Coins', 'Blanchis et un peu arrondis.'], ['Bords', 'Des points blancs sur presque tout le tour.'], ['Surface', 'Rayures visibles à l’œil nu, la carte brille moins.'], ['Plis', 'Aucun.']],
-      grade: 'Autour de 4 ou 5. Pas rentable, sauf pour une carte très chère ou très rare.' },
+      grade: 'Pas rentable, sauf pour une carte très chère ou très rare.' },
     LP: { sum: 'Bien jouée : forte usure, petit pli ou marque possibles.',
       pts: [['Coins', 'Usés, parfois un peu abîmés.'], ['Bords', 'Usure tout le tour, petites éraflures.'], ['Surface', 'Rayures et petites marques.'], ['Plis', 'Un petit pli ou une petite marque possible.']],
-      grade: 'Autour de 2 à 4. À ne pas faire grader, sauf pour une carte très chère ou très rare, comme une ancienne carte recherchée.' },
+      grade: 'À ne pas faire grader, sauf pour une carte très chère ou très rare, comme une ancienne carte recherchée.' },
     PL: { sum: 'Très jouée : plis, marques, salissures. La carte reste entière.',
       pts: [['Coins', 'Très usés.'], ['Bords', 'Très usés, parfois abîmés.'], ['Surface', 'Salissures, traces de doigts, rayures marquées.'], ['Plis', 'Un ou plusieurs plis bien visibles.']],
       grade: 'À ne pas faire grader.' },
@@ -1085,17 +1082,17 @@
   const COND_COL = { MT: '#0a7a44', NM: '#368439', EX: '#8aa833', GD: '#c99a12', LP: '#d9761f', PL: '#cc4b2e', PO: '#a8261d' };
   // Texte posé sur la couleur de l'état : blanc sur les teintes foncées, noir sur les claires (contraste 4,5:1 au moins)
   const COND_TXT = { EX: '#16161a', GD: '#16161a', LP: '#16161a' };
-  const VERDICT = { MT: ['Vise le 10', 'ok'], NM: ['Plutôt 8 ou 9', 'ok'], EX: ['Rarement rentable', 'bof'], GD: ['Pas rentable', 'bof'], LP: ['À ne pas grader', 'non'], PL: ['À ne pas grader', 'non'], PO: ['À ne pas grader', 'non'] };
+  const VERDICT = { MT: 'ok', NM: 'ok', EX: 'bof', GD: 'bof', LP: 'non', PL: 'non', PO: 'non' }; // couleur du bloc « Gradation »
   function guideHtml() {
-    const g = COND_GUIDE[GSEL], pct = pctNM(GSEL), [vt, vc] = VERDICT[GSEL];
+    const g = COND_GUIDE[GSEL], pct = pctNM(GSEL), vc = VERDICT[GSEL];
     return `<div class="sc-gbar" role="tablist">${CONDS.map(([k, n]) => `<button class="sc-gtab ${k === GSEL ? 'on' : ''}" style="--c:${COND_COL[k]};--t:${COND_TXT[k] || '#fff'}" role="tab" aria-selected="${k === GSEL}" aria-label="${esc(n)}" title="${esc(n)}" data-sc="gsel" data-v="${k}">${k}</button>`).join('')}</div>
     <div class="sc-gcard">
       <div class="sc-ghead"><div class="sc-gname"><i style="--c:${COND_COL[GSEL]};--t:${COND_TXT[GSEL] || '#fff'}">${GSEL}</i><b>${esc(condName(GSEL))}</b></div><span>${esc(tr(g.sum))}</span></div>
       <div class="sc-gval"><div class="between small"><span>${esc(tr('Valeur'))}</span><b>${esc(pct >= 100 ? tr('La cote de référence') : F('≈ {0} % de la cote Near Mint', pct))}</b></div><div class="sc-meter"><span style="width:${pct}%;background:${COND_COL[GSEL]}"></span></div></div>
       <div class="sc-gpts">${g.pts.map(([t, d]) => `<div class="sc-gpt"><div class="sc-gpt-h">${ptIcon(t)}<b>${esc(tr(t))}</b></div><span>${esc(tr(d))}</span></div>`).join('')}</div>
-      <div class="sc-gverdict ${vc}"><div class="sc-gverdict-h"><span class="small">${esc(tr('Gradation'))}</span><b>${esc(tr(vt))}</b></div><span>${esc(tr(g.grade))}</span></div>
+      <div class="sc-gverdict ${vc}"><div class="sc-gverdict-h"><span class="small">${esc(tr('Gradation'))}</span><b>${esc(psaDe(GSEL))}</b></div><span>${esc(tr(g.grade))}</span></div>
     </div>
-    <div class="sc-ghow"><b>${esc(tr('Pour vérifier'))}</b><span>${esc(tr('Pose la carte sous une lampe, recto puis verso, et incline-la doucement : les rayures et les plis apparaissent dans le reflet.'))}</span><span>${esc(tr('En cas de doute entre deux états, choisis le moins bon.'))}</span><span>${esc(tr('Le centrage ne compte pas dans l’état sur Cardmarket, mais il compte beaucoup pour une gradation.'))} <a href="#/centrage">${esc(tr('Mesurer le centrage'))}</a></span></div>`;
+    <div class="sc-ghow"><b>${esc(tr('Pour vérifier'))}</b><span>${esc(tr('Pose la carte sous une lampe, l’avant puis l’arrière, et incline-la doucement : les rayures et les plis apparaissent dans le reflet.'))}</span><span>${esc(tr('En cas de doute entre deux états, choisis le moins bon.'))}</span><span>${esc(tr('Le centrage ne compte pas dans l’état sur Cardmarket, mais il compte beaucoup pour une gradation.'))} <a href="#/centrage">${esc(tr('Mesurer le centrage'))}</a></span></div>`;
   }
   function viewEtats() {
     return `<div class="sc"><div class="top">${backBtn()}<h1 class="title sc-gtitle">${esc(tr('L’état d’une carte'))}</h1></div><div class="pad stack" style="gap:6px"><div class="sc-guidebox stack"
@@ -1110,10 +1107,8 @@
     // Fenêtre au milieu de l'écran (ordinateur) : son haut ne bouge plus quand un état a un texte plus court, la rangée MT…PO reste sous la souris (25/12/2026)
     if (matchMedia('(min-width: 700px)').matches) { d.style.marginTop = d.offsetTop + 'px'; d.style.marginBottom = 'auto'; }
   }
-  window.CallItEtats = { guide: openGuide };
 
   /* ---------- Affichage ---------- */
-  const CAM = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
   const X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
   const fmt = v => (v == null ? tr('cote indisponible') : ownMoney(v));
   const photoInput = (label, cls = 'btn small') => `<label class="${cls}">${esc(tr(label))}<input type="file" accept="image/*" multiple class="sr" id="sc-photos"></label>`;
@@ -1171,7 +1166,7 @@
     const head = `<div class="between"><b>${esc(cardName(c))}</b><b class="num">${fmt(v)}</b></div>`;
     if (V.ask.step === 'lang') return `${head}<div class="small">${esc(tr('Quelle langue ?'))}</div><div class="sc-chips">${[...[...c.langs].sort((a, b) => SS.langs.includes(b) - SS.langs.includes(a)), ...(it.ld && it.sg === SIGLES.HP && !c.langs.includes('ja') && jumelle(c, 'ja') ? ['ja'] : [])].map(l => `<button class="chip ${l === it.lang ? 'on' : ''}" data-sc="setlang" data-v="${l}">${esc(langName(l))}</button>`).join('')}</div><div class="row" style="gap:10px"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', langName(it.lang)))}</button></div>`;
     const cur = it.cond || SS.cond;
-    return `${head}<div class="small">${esc(tr('Quel état ?'))}</div><div class="sc-chips">${CONDS.map(([k, n]) => `<button class="chip ${k === cur ? 'on' : ''}" data-sc="setcond" data-v="${k}">${esc(n)}</button>`).join('')}</div><div class="small sc-def">${esc(tr(COND_GUIDE[cur].sum))}</div><div class="row" style="gap:10px;flex-wrap:wrap"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', condName(cur)))}</button>${guideLink()}</div>`;
+    return `${head}<div class="small">${esc(tr('Quel état ?'))}</div><div class="sc-chips">${CONDS.map(([k, n]) => `<button class="chip ${k === cur ? 'on' : ''}" data-sc="setcond" data-v="${k}">${condDot(k)}${esc(n)}</button>`).join('')}</div><div class="small sc-def">${esc(tr(COND_GUIDE[cur].sum))}</div><div class="row" style="gap:10px;flex-wrap:wrap"><button class="linkbtn small" data-sc="skip">${esc(F('Garder : {0}', condName(cur)))}</button>${guideLink()}</div>`;
   }
   function camBody() {
     if (V.err) {
@@ -1224,11 +1219,11 @@
      cartes à 5 € ou plus restent en haut, les autres sont rangées par rareté, la plus rare d'abord, dans des groupes à ouvrir. */
   const rangRar = c => { const r = rar(c); return !r || r === 'None' ? -1 : r === 'Common' ? 0 : r === 'Uncommon' ? 1 : r === 'Rare' ? 2 : r === 'Promo' ? 3 : /holo/i.test(r) ? 4 : r === 'Double rare' ? 5 : /special|hyper|rgb|black white|mega attack|futuristic/i.test(r) ? 9 : /illustration|character/i.test(r) ? 8 : /secret/i.test(r) ? 7 : 6; };
   function parRarete(xs, row) {
-    const G = new Map(); for (const it of xs) { const c = BYKEY.get(it.key), n = rangRar(c) < 0 ? tr('Sans rareté') : tr(rarFr(c)); if (!G.has(n)) G.set(n, { n, k: rangRar(c), xs: [] }); G.get(n).xs.push(it); }
+    const G = new Map(); for (const it of xs) { const c = BYKEY.get(it.key), n = rangRar(c) < 0 ? tr('Sans rareté') : tr(rarFr(c)); if (!G.has(n)) G.set(n, { n, k: rangRar(c), s: rangRar(c) < 0 ? '' : rarSymbole(c), xs: [] }); G.get(n).xs.push(it); }
     return [...G.values()].sort((a, b) => b.k - a.k).map(g => {
       const sum = g.xs.reduce((s, it) => s + (valOf(it) || 0), 0), off = g.xs.filter(it => it.off).length;
       g.xs.sort((a, b) => (valOf(b) || 0) - (valOf(a) || 0));
-      return `<details class="sc-rar" data-rar="${esc(g.n)}"${V.rarOuv && V.rarOuv.has(g.n) ? ' open' : ''}><summary><b>${esc(g.n)}</b><span class="small">${esc(nCards(g.xs.length - off))} · ${ownMoney(sum)}</span><i aria-hidden="true">›</i></summary><div class="list">${g.xs.map(row).join('')}</div></details>`;
+      return `<details class="sc-rar" data-rar="${esc(g.n)}"${V.rarOuv && V.rarOuv.has(g.n) ? ' open' : ''}><summary><b${g.s ? ' class="sc-rs"' : ''}>${g.s ? `<span class="rs-s" role="img" title="${esc(g.n)}" aria-label="${esc(g.n)}">${g.s}</span>` : esc(g.n)}</b><span class="small">${esc(nCards(g.xs.length - off))} · ${ownMoney(sum)}</span><i aria-hidden="true">›</i></summary><div class="list">${g.xs.map(row).join('')}</div></details>`;
     }).join('');
   }
   document.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('details.sc-rar')) return; V.rarOuv = V.rarOuv || new Set(); if (d.open) V.rarOuv.add(d.dataset.rar); else V.rarOuv.delete(d.dataset.rar); }, true);
@@ -1334,7 +1329,7 @@
     const el = e.target.closest && e.target.closest('[data-sc]'); if (!el) return;
     const a = el.dataset.sc;
     if (a === 'guide') { e.preventDefault(); openGuide(); return; }
-    if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) { box.innerHTML = guideHtml(); const on = box.querySelector('.sc-gtab.on'); } return; }
+    if (a === 'gsel') { GSEL = el.dataset.v; const box = el.closest('.sc-guidebox'); if (box) box.innerHTML = guideHtml(); return; }
     if (!isScan()) return;
     if (a === 'close') { stopCam(); V.view = 'setup'; if (SS.cl && !live().length) { SS.cl = null; saveS(); } if (SS.pourLive) { SS.pourLive = false; saveS(); } if (navDepth > 0) { goingBack = true; history.back(); } else location.hash = '#/'; }
     else if (a === 'clvide' && SS.cl) { SS.cl.vides = (SS.cl.vides || []).concat(caseCourante()); SS.cl.force = null; saveS(); drawCam(); }
@@ -1461,22 +1456,19 @@
   }, true);
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = route();
-    if (DB && S.face && r === 'etats') { document.body.dataset.face = G() ? 'galerie' : 'marche'; document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return; }
+    if (DB && S.face && r === 'etats') { document.title = tr('Comment estimer l’état d’une carte') + ' · CallIt!'; if (root) { stopCam(); root = null; } app.innerHTML = viewEtats() + tabs(''); return true; }
     if (DB && S.face && isScan()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Ajouter des cartes') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return; }
-      if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return; }
+      if (!PKM) { location.hash = '#/'; return true; }
+      if (root && app.contains(root)) { if (V.view === 'cam') drawCam(); else draw(); return true; }
       if ((V.view === 'cam' && !SS.pourLive && !V.direct) || V.view === 'page') V.view = 'setup'; V.direct = false; // en revenant sur l'écran : d'abord les réglages (la liste « fin » reste ouverte)
       mount();
-      return;
+      return true;
     }
     if (root) { stopCam(); root = null; }
-    baseRender(keepFocus);
-  };
+  });
   if (DB && S.face && (isScan() || route() === 'etats')) render();
   // Pour les essais automatiques (outils/test_scan_album_region.mjs) : rien d'autre ne s'en sert
   // Scanner un classeur (classeurs.js) : nouvelle session tournée vers ce classeur
@@ -1498,5 +1490,5 @@
     SS.cl = null; SS.pourLive = false; nouvelleSession(); V.view = 'cam';
     if (isScan()) draw(); else { V.direct = true; location.hash = '#/scan'; }
   }
-  window.CallItScanAlbum = { cartes, onText, add, FILE, DOUTE, bordsCadre, lirePhoto, traiter, corrections, langLue, regLue, avecSigle, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, arret: stopCam, langsListe, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, regSession, byCode, classeur, caseCourante, pourLive };
+  window.CallItScanAlbum = { cartes, onText, add, FILE, DOUTE, lirePhoto, traiter, corrections, SIGLES, demandeLangue, answer, caseLue, caseChoisie, langueADemander, langueDite, langName, saveS, draw, jumelle, permises, prepare: () => getOcr().then(() => { lecteurPret = true; }), SS, V, byCode, classeur, pourLive };
 })();

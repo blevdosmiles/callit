@@ -7,10 +7,19 @@
 // Secret à mettre dans Supabase (Edge Functions → Secrets) : FIREBASE_COMPTE_SERVICE = le fichier JSON du compte de
 // service Firebase (Paramètres du projet → Comptes de service → Générer une clé). Il ne va jamais dans le dépôt.
 // Déploiement : supabase functions deploy notifier
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0'; // version figée : cette fonction a la clé du serveur
 
 const URL_SB = Deno.env.get('SUPABASE_URL')!;
-const CLE_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+// Clé de service, fournie d'office aux fonctions : une liste JSON rangée par nom (« default »). L'ancienne variable, que Supabase
+// retire début 2027, ne sert que si la liste manque. Même fonction dans ia-relais/index.ts.
+export function cleSupabase(liste: string, ancienne: string): string {
+  try {
+    const cle = JSON.parse(Deno.env.get(liste) || '{}').default;
+    if (typeof cle === 'string' && cle.trim()) return cle.trim();
+  } catch { /* liste illisible : l'ancienne variable */ }
+  return (Deno.env.get(ancienne) || '').trim();
+}
+const CLE_SERVICE = cleSupabase('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const sb = createClient(URL_SB, CLE_SERVICE);
 
 // Jeton d'accès Google (valable 1 h) signé avec la clé du compte de service
@@ -44,9 +53,22 @@ export function jetonMort(statut: number, corps: string): boolean {
   return /UNREGISTERED|registration token|message\.token/i.test(corps);
 }
 
+// La clé reçue est-elle celle du serveur ? Deux écritures existent (« service_role », puis « secret ») : la fonction n'en connaît
+// qu'une, le Worker peut avoir l'autre. Supabase tranche : cette page ne s'ouvre qu'avec une vraie clé du serveur, jamais avec
+// le jeton d'un membre ni la clé publique (28/12/2026). Même fonction dans ia-relais/index.ts.
+async function cleServeur(cle: string): Promise<boolean> {
+  if (!cle) return false;
+  if (cle === CLE_SERVICE) return true;
+  try {
+    const r = await fetch(`${URL_SB}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: cle, Authorization: `Bearer ${cle}` } });
+    await r.body?.cancel();
+    return r.ok;
+  } catch { return false; }
+}
+
 Deno.serve(async req => {
   if (req.method !== 'POST') return new Response('POST seulement', { status: 405 });
-  if ((req.headers.get('Authorization') || '') !== `Bearer ${CLE_SERVICE}`) return new Response('Réservé au serveur', { status: 401 });
+  if (!(await cleServeur((req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()))) return new Response('Réservé au serveur', { status: 401 });
   const brut = Deno.env.get('FIREBASE_COMPTE_SERVICE');
   if (!brut) return new Response('Firebase pas encore configuré', { status: 503 });
   const sa = JSON.parse(brut);

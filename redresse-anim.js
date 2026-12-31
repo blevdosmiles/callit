@@ -6,7 +6,6 @@
 (function () {
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
-  const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
   // Homographie qui envoie les 4 points a sur les 4 points b (8 inconnues, pivot de Gauss)
   function homog(a, b) {
     const M = [], v = [];
@@ -35,7 +34,6 @@
     const a = A.a + da * t, c = [A.c[0] + (B.c[0] - A.c[0]) * t, A.c[1] + (B.c[1] - A.c[1]) * t], ca = Math.cos(a), sa = Math.sin(a);
     return A.L.map((p, i) => { const x = p[0] + (B.L[i][0] - p[0]) * t, y = p[1] + (B.L[i][1] - p[1]) * t; return [c[0] + ca * x - sa * y, c[1] + sa * x + ca * y]; });
   }
-  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const reduit = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
   /* jouer({ el, src, w, h, q, S0, ratio, pendant, cible }) : el = le cadre noir du calage, q = 4 coins de 0 à 1 dans la photo,
@@ -44,19 +42,17 @@
      3. la carte quitte le calage, se met à plat et va se poser à sa place sur l'écran suivant (cible() donne ce rectangle).
      Une seule image continue d'un écran à l'autre (13/12/2026, Jérémie : « un effet waouh, mais une continuité »). */
   // enVol : la carte bouge (du départ du vol à sa pose). Avant le vol, l'écran est immobile : c'est là que les
-  // calculs lourds se font (remise à plat, puis « carte courbée ? »), jamais entre la pose de la carte et le tracé des traits
+  // calculs lourds se font (remise à plat), jamais entre la pose de la carte et le tracé des traits
   // (16/12/2026, Jérémie : « quand on arrive au centrage il y a un petit à-coup », 200 à 350 ms mesurés).
   let enVol = false;
   // Attend que l'écran du centrage ne soit plus reconstruit (150 ms sans nouveau #ctrwrap, 1,5 s au plus)
   function stable(f) {
-    let wr = document.getElementById('ctrwrap'), t = 0, fait = false; const t0 = performance.now();
+    let wr = document.getElementById('ctrwrap'), t = 0, fait = false;
     const go = () => { if (fait) return; fait = true; mo.disconnect(); f(); };
-    const mo = new MutationObserver(() => { const w = document.getElementById('ctrwrap'); if (w !== wr) { wr = w; clearTimeout(t); t = setTimeout(pret, 150); } });
+    const mo = new MutationObserver(() => { const w = document.getElementById('ctrwrap'); if (w !== wr) { wr = w; clearTimeout(t); t = setTimeout(go, 150); } });
     mo.observe(document.body, { childList: true, subtree: true });
-    const calcul = () => typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours;
-    const pret = () => { if (calcul() && performance.now() - t0 < 1500) { t = setTimeout(pret, 60); return; } go(); };
     // Les calculs sont finis avant le vol (16/12/2026) : les traits partent presque aussitôt la carte posée
-    t = setTimeout(pret, 40); setTimeout(go, 1500);
+    t = setTimeout(go, 40); setTimeout(go, 1500);
   }
   function jouer(o) {
     return new Promise(fin0 => {
@@ -127,8 +123,7 @@
           // La carte doit se poser là où on la voit : si elle tombe hors de l'écran (on avait défilé jusqu'à « Valider »),
           // la page remonte tout de suite, pendant le fondu des deux écrans
           if (T && (T.top < 8 || T.top + T.height > innerHeight - 8)) { window.scrollBy(0, T.top - Math.max(8, (innerHeight - T.height) / 3)); T = o.cible(); }
-          const calcul = typeof CTR !== 'undefined' && CTR && CTR.courbeEnCours && performance.now() - ta < 2000;
-          if (T && src && !calcul && performance.now() - t0 >= D0) return preparer(T, src);
+          if (T && src && performance.now() - t0 >= D0) return preparer(T, src);
           if (performance.now() - ta > 2500) return finir();
           requestAnimationFrame(go);
         };
@@ -173,7 +168,6 @@
     });
   }
   // Courbes de vitesse : départ franc et arrivée très douce (comme les applis du téléphone), sans à-coup
-  const lisse = t => t * t * (3 - 2 * t);
   const bezier = (x1, y1, x2, y2) => t => { // courbe CSS cubic-bezier, résolue par dichotomie
     const f = (a, b, u) => 3 * a * u * (1 - u) * (1 - u) + 3 * b * u * u * (1 - u) + u * u * u;
     let lo = 0, hi = 1, u = t; for (let i = 0; i < 22; i++) { u = (lo + hi) / 2; if (f(x1, x2, u) < t) lo = u; else hi = u; } return f(y1, y2, u); };

@@ -20,13 +20,13 @@
   function recevoir(blob) {
     if (!blob) return;
     const file = blob instanceof File ? blob : new File([blob], 'photo.jpg', { type: blob.type || 'image/jpeg' });
-    if (!R() || !R().chargerAuto) { ctrLoad(file); return; } // calage indisponible : l'écran du centrage habituel
+    if (!R() || !R().chargerDroit) { ctrLoad(file); return; } // calage indisponible : l'écran du centrage habituel
     if (location.hash.split('?')[0] !== '#/centrage') location.hash = '#/centrage';
     if (typeof ctrRepart === 'function') ctrRepart(); // une autre carte : pas le verso ni la carte d'avant
     CTR.key = ''; CTR.link = null;
     attente = false; // pas avant la fin du calage automatique : son affichage passe déjà par render()
     if (window.CallItEtape) CallItEtape('partage/express/photo');
-    setTimeout(() => R().chargerAuto(file).then(r => {
+    setTimeout(() => R().chargerDroit(file).then(x => x.res).then(r => {
       if (!r || r.err) return;
       attente = true;
       if (r.aCaler && R().recaler()) { render(); window.scrollTo(0, 0); return; } // calage à la main, la fenêtre viendra après
@@ -36,8 +36,7 @@
   window.CallItExpress = recevoir;
 
   // Après chaque affichage : la photo partagée est mesurée et le calage fermé → la fenêtre s'ouvre
-  const baseRender = render;
-  render = function () { const r = baseRender.apply(this, arguments); verifier(); return r; };
+  ecran(() => () => { verifier(); });
   function verifier() {
     if (!attente || !surCentrage() || (R() && R().ouvert()) || !CTR.img || !CTR.L) return;
     attente = false;
@@ -58,14 +57,14 @@
     const psa = ctrGrades(rr, null).psa;
     let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : (SHARE_LANGS.includes(UI) ? UI : 'fr'), link = null, D = {}, tok = 0, prete = false;
     const T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
-    const texte = () => T('Hello ! D’après CallIt! : {0}', link ? link.url : 'https://callitcards.com') + '\n' + T('Centrage {0} au recto : PSA {1} au mieux pour le centrage.', ratios(rr), psa);
+    const texte = () => T('Hello ! D’après CallIt! : {0}', link ? link.url : 'https://callitcards.com') + '\n' + T('Centrage {0} à l’avant : PSA {1} au mieux pour le centrage.', ratios(rr), psa);
     const html = () => esc(texte()).replace(/CallIt!/, 'Call<i class="it">It!</i>').replace(/(https:\/\/\S+)/, '<span class="rx-url">$1</span>').replace('\n', '<br>');
     const d = document.createElement('dialog'); d.className = 'sheet rx';
     const draw = () => {
       d.innerHTML = `<form class="sheet-in" method="dialog">
       <div class="rx-hd"><b class="rx-t">${F('Réponse pour le groupe')}</b><button class="rx-x" value="cancel" aria-label="${F('Fermer')}">✕</button></div>
       <div class="row rx-langs"><div class="chips" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" class="chip${l === lang ? ' on' : ''}" data-rx="${l}" aria-pressed="${l === lang}">${l.toUpperCase()}</button>`).join('')}</div></div>
-      <div class="rx-vd"><div><div class="small">${F('Centrage du recto')}</div><b class="num">${ratios(rr)}</b></div><span class="rx-pas">${F('PSA {0} au mieux', psa)}</span></div>
+      <div class="rx-vd"><div><div class="small">${F('Centrage de l’avant')}</div><b class="num">${ratios(rr)}</b></div><span class="rx-pas">${F('PSA {0} au mieux', psa)}</span></div>
       <div class="rx-txt" data-noi18n>${prete ? html() : `<span class="small">${F('Préparation du lien…')}</span>`}</div>
       <div class="row rx-go"><button class="btn primary" type="button" data-rx="copier"${prete ? '' : ' disabled'}>${F('Copier la réponse')}</button><span class="small">${F('Puis colle-la sous le post.')}</span></div>
       <div class="rx-sep"></div>

@@ -1,4 +1,4 @@
-/* CallIt! · carte 3D de la fiche (30/11/2026, idée de Jérémie, maquette validée) : sur la fiche d'une carte (visage Galerie),
+/* CallIt! · carte 3D de la fiche (30/11/2026, idée de Jérémie, maquette validée) : sur la fiche d'une carte,
    la grande image devient la carte elle-même, devant la nébuleuse de l'Analyse (CallItAttente.nebuleuse). Glisser la fait
    tourner, la toucher la retourne. Au dos : la cote (Cardmarket, même valeur et même variation que le haut de la fiche) et
    mes exemplaires (état, prix payé, valeur, plus-value), calculés par l'appli comme dans Ma collection.
@@ -30,16 +30,16 @@
     const lignes = [
       pr > 0 ? ligne(esc(tr('Cote')), `${evo ? `<small>${evo}</small>` : ''}<span class="num">${eurC(pr)}</span>`, 'cote', 'prix')
         : ligne(esc(tr('Cote')), esc(tr('Pas encore de cote')), 'sans', 'prix'), // une phrase, pas un prix : taille normale (24/12/2026, elle dépassait du cadre)
-      rarFr(c) ? ligne(esc(tr('Rareté')), esc(rarFr(c))) : '',
+      rarFr(c) ? ligne(esc(tr('Rareté')), rarH(c, true)) : '',
       ill(c) ? ligne(esc(tr('Illustrateur')), esc(ill(c)), '', 'ill') : ''
     ].join('');
     const col = !owned.length ? `<div class="f3d-l vide go" data-go="ajout"><span>${tr('Pas encore dans ta collection')}</span><i class="chev" aria-hidden="true"></i></div>` : owned.slice(0, 2).map(it => {
       const e = ownValue(it, c), paid = ownPaid(it), q = it.qty || 1;
       const pv = e && paid != null ? e.u * q - toUser(paid) * q : null;
-      const etat = it.grader ? esc(it.grader + ' ' + (it.grade || '')) : esc(tr((CONDS.find(x => x[0] === it.cond) || ['', '—'])[1]));
-      const lang = esc(tr(LANG[it.lang] ? LANG[it.lang].name : it.lang || ''));
+      const etat = it.grader ? esc(it.grader + ' ' + (it.grade || '')) : COND_COL[it.cond] ? etatH(it.cond, true) : '—';
+      const lang = langueH(it.lang);
       const val = pv != null && Math.round(pv) !== 0 ? `<span class="${pv > 0 ? 'up' : 'down'}">${pv > 0 ? '+' : ''}${ownMoney(pv)}</span>` : e ? ownMoney(e.u) : '';
-      return ligne(`${q > 1 ? q + ' × ' : ''}${lang} · ${etat}`, val, 'moi');
+      return ligne(`${q > 1 ? q + ' × ' : ''}${lang} ${etat}`, val, 'moi');
     }).join('') + (owned.length > 2 ? `<div class="f3d-l vide"><span>${F('et {0} de plus', owned.length - 2)}</span></div>` : '');
     return `<div class="f3d-dos"><div class="f3d-cadre">
       <div class="f3d-tete"><div class="t">${esc(cardName(c))}</div><div class="s"><u data-go="set">${esc(setName(c.set))}</u> · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}</div></div>
@@ -110,7 +110,7 @@
       im.onerror = () => ok(null); im.src = src;
     });
   }
-  const parCallit = src => /^https:/.test(src) && location.protocol === 'https:' ? '/api/image?u=' + encodeURIComponent(src) : null;
+  const parCallit = src => /^https:/.test(src) && (SHARE_API || location.protocol === 'https:') ? SHARE_API + '/api/image?u=' + encodeURIComponent(src) : null;
   function couleurs(src) { return copie(src).then(u => u || (parCallit(src) ? copie(parCallit(src)) : null)); }
   window.CallItCouleursImage = couleurs;
 
@@ -193,7 +193,8 @@
       requestAnimationFrame(loop);
       // La nébuleuse démarre une fois la carte posée : son premier dessin est lourd et figeait la carte en plein vol (14/12/2026)
       const apresVol = () => new Promise(ok => { const t = () => document.documentElement.classList.contains('vt-fiche') ? setTimeout(t, 50) : ok(); t(); });
-      couleurs(me.src).then(u => apresVol().then(() => { if (vivant()) window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), u, vivant, true); }));
+      const k = me.key, meme = () => vivant() && me.key === k; // les couleurs peuvent arriver après le passage à une autre carte (Magmar sur fond bleu, 29/12/2026) : elles sont alors ignorées
+      couleurs(me.src).then(u => apresVol().then(() => { if (!vivant()) return; window.CallItAttente.nebuleuse(el, el.querySelector('.aa-bg'), null, vivant, true); if (u && meme()) CallItAttente.reteinter(el, u, meme); }));
     };
     return me;
   }
@@ -262,7 +263,7 @@
     }
     entourer(me);
     const vivant = () => K === me && me.key === c.key && me.el.isConnected;
-    couleurs(src).then(u => { if (vivant() && CallItAttente.reteinter) CallItAttente.reteinter(me.el, u, vivant); });
+    couleurs(src).then(u => { if (vivant() && CallItAttente.reteinter) CallItAttente.reteinter(me.el, u || [], vivant); }); // image illisible : teintes par défaut, jamais celles de la carte d'avant
   }
   // Première ou dernière carte de la liste : elle avance un peu et revient
   function bute(sens) {
@@ -300,7 +301,7 @@
     const h = document.querySelector('.fiche-img:not([data-f3d])'); if (!h) return;
     h.dataset.f3d = '1';
     if (K && K.passe && document.documentElement.classList.contains('vt-fiche')) K = null; // passage resté en route, fiche rouverte depuis une liste
-    if (!window.CallItAttente || !CallItAttente.nebuleuse) return; // 11/12/2026 : aussi en visage Marché (Jérémie : « Y a pas la nébuleuse quand on cherche les cartes ? »)
+    if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
     const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector(':scope > .cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
     // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait

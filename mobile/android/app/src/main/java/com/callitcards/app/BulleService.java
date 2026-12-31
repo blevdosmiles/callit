@@ -282,13 +282,19 @@ public class BulleService extends Service {
         @JavascriptInterface public boolean estNatif() { return true; }
         // « Mesurer la carte à l'écran » : une image de l'écran, sans la bulle, renvoyée à la page (CallItBulle.capture)
         @JavascriptInterface public void capturer() { ui.post(BulleService.this::capturer); }
-        @JavascriptInterface public boolean peutCapturer() { return Build.VERSION.SDK_INT >= 26; }
+        @JavascriptInterface public boolean peutCapturer() { return lectureEcran(); }
         // « Lire le live » : images de l'écran en continu vers CallItBulle.image(…) ; la page répond pret() après chacune
         @JavascriptInterface public void suivre(boolean on) { ui.post(() -> suivreLive(on)); }
         @JavascriptInterface public void pret() { ui.post(() -> pageOccupee = false); }
         // « Nouvelle carte » : la prochaine image part même si l'écran n'a pas bougé (vendeur immobile)
         @JavascriptInterface public void encore() { ui.post(() -> signature = null); }
-        @JavascriptInterface public boolean peutSuivre() { return Build.VERSION.SDK_INT >= 26; }
+        @JavascriptInterface public boolean peutSuivre() { return lectureEcran(); }
+    }
+
+    // Faux dans la version construite sans partage d'écran (LECTURE_ECRAN=non dans build.gradle) : la page cache les boutons
+    private boolean lectureEcran() {
+        return Build.VERSION.SDK_INT >= 26
+            && new Intent(this, CaptureActivity.class).resolveActivityInfo(getPackageManager(), 0) != null;
     }
 
     /* ---------- Mesurer la carte à l'écran ---------- */

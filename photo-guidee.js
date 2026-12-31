@@ -1,7 +1,8 @@
-/* CallIt! · Photo guidée (24/12/2026, Jérémie : la photo se prend toute seule quand la carte est bien placée, recto puis verso).
+/* CallIt! · Photo guidée (24/12/2026, Jérémie : la photo se prend toute seule quand la carte est bien placée).
    Caméra plein écran ouverte par « Photo » de « Analyser une carte » (scanner-carte.js) et par « Analyser une carte » de la fenêtre
    du scan (voyage.js). Le contour suit la carte (detectCorners, redresse.js) ; carte entière, assez grande, téléphone à plat et
-   immobile : le contour se remplit, la photo part. Rien n'est envoyé. Le déclencheur et la galerie restent toujours là.
+   immobile : le contour se remplit, la photo part. Une seule face à la fois (29/12/2026, Jérémie : « quand tu mets le recto, ça
+   devrait juste charger directement la carte, et après, tu ajoutes le verso si tu veux »). Rien n'est envoyé. Le déclencheur et la galerie restent toujours là.
    Netteté : vraie photo de l'appareil quand le navigateur sait la prendre (ImageCapture : Chrome Android) ; sinon (iPhone)
    l'image de la vidéo, demandée dans la plus grande taille possible. */
 (function () {
@@ -23,6 +24,7 @@
   const FLECHE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
   const IMAGE = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg>';
   let ouverte = null;
+  const VUES = new WeakMap(); // photo du recto prise ici → son empreinte : au verso, on attend que la carte soit retournée
 
   // Petite empreinte de la carte (12 × 16 gris, lumière égalisée), pour savoir si elle a été retournée
   function empreinte(cv, q) {
@@ -36,29 +38,22 @@
   }
   const ecart = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[i]; return 1 - s / a.length; };
 
-  /* o.face : 'recto' ou 'verso' ; o.deux : le verso suit le recto ; o.fini({ recto, verso }) : fichiers pris ; o.reste() : faux si l'écran a changé */
+  /* o.face : 'recto' ou 'verso' ; o.recto : la photo du recto déjà prise (au verso) ; o.fini(fichier) ; o.reste() : faux si l'écran a changé */
   function ouvrir(o) {
     if (ouverte) return;
     const d = document.createElement('dialog'); d.className = 'pg'; ouverte = d;
-    const deux = !!o.deux, faces = deux ? ['recto', 'verso'] : [o.face === 'verso' ? 'verso' : 'recto'], pris = {};
+    const face = o.face === 'verso' ? 'verso' : 'recto', recto = face === 'verso' && VUES.get(o.recto) || null;
     d.setAttribute('aria-label', T('Prendre la photo'));
     d.innerHTML = `<video playsinline muted autoplay></video><svg class="pg-c" aria-hidden="true"><path class="a"/><path class="b" pathLength="100"/></svg>
-      <div class="pg-h"><button type="button" class="pg-r" data-pg="fermer" aria-label="${E(T('Retour'))}">${FLECHE}</button><h1></h1>${deux ? '<div class="pg-v" aria-hidden="true"><i></i><i></i></div>' : ''}</div>
+      <div class="pg-h"><button type="button" class="pg-r" data-pg="fermer" aria-label="${E(T('Retour'))}">${FLECHE}</button><h1>${E(T(face === 'recto' ? 'Avant' : 'Arrière'))}</h1></div>
       <div class="pg-m" role="status" aria-live="polite"><span></span></div>
-      <div class="pg-b"><label class="pg-r" aria-label="${E(T('Choisir une photo'))}">${IMAGE}<input type="file" accept="image/*" class="sr"></label><button type="button" class="pg-d" data-pg="photo" aria-label="${E(T('Prendre la photo'))}" disabled></button><button type="button" class="pg-t" data-pg="fin" hidden>${E(T('Terminer'))}</button></div>`;
+      <div class="pg-b"><label class="pg-r" aria-label="${E(T('Choisir une photo'))}">${IMAGE}<input type="file" accept="image/*" class="sr"></label><button type="button" class="pg-d" data-pg="photo" aria-label="${E(T('Prendre la photo'))}" disabled></button></div>`;
     document.body.appendChild(d); d.showModal();
     const vid = d.querySelector('video'), svg = d.querySelector('svg.pg-c'), A = svg.querySelector('.a'), B = svg.querySelector('.b'), bt = d.querySelector('.pg-d'), msg = d.querySelector('.pg-m span');
-    let flux = null, face = '', vu = null, repere = null, debut = 0, occupe = false, fini = false, trace = null, prog = 0, recto = null, tour = 0, raf = 0, minuteur = 0;
+    let flux = null, vu = null, repere = null, debut = 0, occupe = false, fini = false, trace = null, prog = 0, tour = !!recto, raf = 0, minuteur = 0;
     const petit = document.createElement('canvas');
 
     const dit = m => { if (msg.dataset.m === m) return; msg.dataset.m = m; msg.textContent = m ? T(m) : ''; msg.classList.toggle('on', !!m); };
-    function vers(f) {
-      face = f; vu = repere = null; debut = 0; prog = 0;
-      d.querySelector('h1').textContent = T(f === 'recto' ? 'Recto' : 'Verso');
-      d.querySelectorAll('.pg-v i').forEach((x, i) => x.classList.toggle('on', faces[i] === f));
-      d.querySelector('.pg-t').hidden = !(deux && f === 'verso');
-      dit(f === 'verso' && recto ? 'Retourne la carte' : 'Place la carte dans le cadre');
-    }
     const guide = (W, H) => { const w = 0.76 * W, h = w * 88 / 63, y = Math.max(70, Math.min(0.2 * H, H - 230 - h)) / H; return GUIDE.map(([x], i) => [x, i < 2 ? y : y + h / H]); };
     // Partie de la vidéo visible à l'écran (object-fit: cover)
     function visible() {
@@ -98,10 +93,10 @@
       petit.getContext('2d', { willReadFrequently: true }).drawImage(vid, v.x, v.y, v.w, v.h, 0, 0, W, H);
       petit.naturalWidth = W; petit.naturalHeight = H; // detectCorners attend une image
       const r = CallItRedresse.detectCorners(petit), L = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H);
-      if (!r || !r.ok) { vu = null; repere = null; debut = 0; if (!(recto && face === 'verso' && tour)) dit('Place la carte dans le cadre'); return; }
+      if (!r || !r.ok) { vu = null; repere = null; debut = 0; if (!tour) dit('Place la carte dans le cadre'); return; }
       const q = r.q, haut = L(q[0], q[1]), bas = L(q[3], q[2]), ga = L(q[0], q[3]), dr = L(q[1], q[2]);
       // Le verso attend que la carte soit vraiment retournée : même image que le recto = pas encore
-      if (recto && face === 'verso' && tour) { if (ecart(recto, empreinte(petit, q)) < R.autre) { vu = null; return; } tour = 0; }
+      if (tour) { if (ecart(recto, empreinte(petit, q)) < R.autre) { vu = null; return; } tour = false; }
       vu = q;
       if (Math.min(haut, bas) < R.largeur * W) { repere = null; debut = 0; dit('Approche le téléphone'); return; }
       if (Math.max(Math.abs(haut / bas - 1), Math.abs(ga / dr - 1)) > (debut ? R.biais * 1.4 : R.biais)) { repere = null; debut = 0; dit('Mets le téléphone à plat'); return; }
@@ -130,29 +125,15 @@
     }
     async function prendre(seule) {
       if (occupe || fini || !flux || !vid.videoWidth) return;
-      occupe = true; bt.disabled = true; prog = 1; const q = vu, f = face; dit(seule ? 'Ne bouge plus' : '');
-      const emp = q ? empreinte(petit, q) : null;
+      occupe = true; bt.disabled = true; prog = 1; const emp = vu && face === 'recto' ? empreinte(petit, vu) : null; dit(seule ? 'Ne bouge plus' : '');
       const r = await declic(); if (fini) return;
       if (!r.blob) { occupe = false; bt.disabled = false; return; }
       if (navigator.vibrate) try { navigator.vibrate(30); } catch (e) { /* sans vibreur */ }
-      garde(f, new File([r.blob], f + '.jpg', { type: r.blob.type || 'image/jpeg' }), r.cv, q, emp);
+      const file = new File([r.blob], face + '.jpg', { type: r.blob.type || 'image/jpeg' });
+      if (emp) VUES.set(file, emp);
+      rend(file);
     }
-    function garde(f, file, cv, q, emp) {
-      pris[f] = file; dit('');
-      if (!deux || f === 'verso') { rend(); return; }
-      if (cv) vignette(f, cv, q);
-      recto = emp; tour = emp ? 1 : 0; vers('verso'); occupe = false; bt.disabled = !flux;
-    }
-    // La photo rejoint sa petite case en haut
-    function vignette(f, cv, q) {
-      const c = d.querySelectorAll('.pg-v i')[faces.indexOf(f)]; if (!c) return;
-      const Q = q || guide(d.clientWidth, d.clientHeight), xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
-      const m = document.createElement('canvas'); m.width = 252; m.height = 352; m.getContext('2d').drawImage(cv, x * cv.width, y * cv.height, w * cv.width, h * cv.height, 0, 0, 252, 352); c.appendChild(m);
-      if (!m.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-      const b = c.getBoundingClientRect(), W = d.clientWidth, H = d.clientHeight;
-      m.animate([{ transform: `translate(${x * W - b.x}px,${y * H - b.y}px) scale(${w * W / b.width},${h * H / b.height})` }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,.7,.2,1)' });
-    }
-    function rend() { const ok = pris.recto || pris.verso; ferme(); if (ok) o.fini(pris); }
+    function rend(file) { ferme(); o.fini(file); }
     function ferme() { if (fini) return; fini = true; coupe(); cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', cache); window.removeEventListener('hashchange', change); ouverte = null; if (d.open) d.close(); d.remove(); }
 
     /* ---------- Le contour ---------- */
@@ -171,12 +152,11 @@
     const cache = () => { if (document.hidden) coupe(); else if (!flux && !d.classList.contains('sans')) demarre(); };
     const change = () => { if (o.reste && !o.reste()) ferme(); };
     document.addEventListener('visibilitychange', cache); window.addEventListener('hashchange', change);
-    // Retour du téléphone au verso : le recto déjà pris est gardé
-    d.addEventListener('cancel', e => { if (e.target === d) { e.preventDefault(); rend(); } });
+    d.addEventListener('cancel', e => { if (e.target === d) { e.preventDefault(); ferme(); } });
     d.addEventListener('close', e => { if (e.target === d) ferme(); });
-    d.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (!b) return; if (b.dataset.pg === 'photo') prendre(false); else rend(); });
-    d.addEventListener('change', e => { const i = e.target, f = i.files && i.files[0]; if (!f || occupe) return; i.value = ''; e.stopPropagation(); garde(face, f, null, null, null); });
-    vers(faces[0]); raf = requestAnimationFrame(dessine); demarre(); etape('photo-guidee/ouverte');
+    d.addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (!b) return; if (b.dataset.pg === 'photo') prendre(false); else ferme(); });
+    d.addEventListener('change', e => { const i = e.target, f = i.files && i.files[0]; if (!f || occupe) return; i.value = ''; e.stopPropagation(); rend(f); });
+    dit(tour ? 'Retourne la carte' : 'Place la carte dans le cadre'); raf = requestAnimationFrame(dessine); demarre(); etape('photo-guidee/ouverte');
   }
-  window.CallItPhotoGuidee = { dispo, ouvrir, REGLES: R };
+  window.CallItPhotoGuidee = { dispo, ouvrir };
 })();

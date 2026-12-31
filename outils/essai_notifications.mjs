@@ -2,17 +2,21 @@
 // « téléphone à retirer » de la fonction notifier. Supabase est remplacé par un faux : aucune demande ne sort.
 // Usage : node outils/essai_notifications.mjs
 import { readFileSync } from 'node:fs';
+import { verifierAnalyses, routeAnalysesEtat } from '../cloudflare/panne-analyses.js';
 import { envoyerRappels, annoncerSorties, lireTout, texteRappel } from '../cloudflare/rappels.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const J = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json' } });
 const uid = i => '00000000-0000-4000-8000-' + String(i).padStart(12, '0');
-let tables = {}, appels = [], rangementOk = true;
+let tables = {}, appels = [], rangementOk = true, relais = null, brevo = 201, cleRefusee = 0;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url); const u = new URL(url), methode = o.method || 'GET';
   appels.push({ url, methode, corps: o.body ? JSON.parse(o.body) : null });
   if (url.length > 8000) return J({ message: 'URI too long' }, 414); // comme la vraie passerelle
+  if (u.hostname === 'api.brevo.com') return J({}, brevo);
+  if (cleRefusee) return J({ message: 'Invalid API key' }, cleRefusee); // toute la passerelle de Supabase, notifications comprises
   if (u.pathname === '/functions/v1/notifier') return J({ envoyees: 1 });
+  if (u.pathname === '/functions/v1/ia-relais') return relais();
   const table = u.pathname.replace('/rest/v1/', '');
   if (methode === 'GET') {
     let l = tables[table] || [];
@@ -67,6 +71,86 @@ v('jeton qui n’en est pas un (400) : retiré', jetonMort(400, '{"error":{"code
 v('message refusé pour sa taille (400) : le téléphone reste', jetonMort(400, '{"error":{"code":400,"message":"Android message is too big","status":"INVALID_ARGUMENT"}}') === false);
 v('champ mal écrit (400) : le téléphone reste', jetonMort(400, '{"error":{"code":400,"message":"Invalid value at \'message.data[0].value\' (TYPE_STRING), 12","status":"INVALID_ARGUMENT"}}') === false);
 v('Firebase en panne (500, 503) ou trop de demandes (429) : le téléphone reste', !jetonMort(500, '') && !jetonMort(503, '') && !jetonMort(429, ''));
+
+console.log('— Clés de Supabase (anciennes retirées début 2027) —');
+for (const f of ['notifier', 'ia-relais']) {
+  const code = readFileSync(new URL(`../supabase/functions/${f}/index.ts`, import.meta.url), 'utf8'), k = code.match(/function cleSupabase\(liste: string, ancienne: string\): string \{([\s\S]*?)\n\}/);
+  const lue = env2 => new Function('liste', 'ancienne', 'Deno', k[1])('NEUVES', 'ANCIENNE', { env: { get: n => env2[n] } });
+  v(f + ' : la nouvelle clé passe avant l’ancienne', lue({ NEUVES: '{"autre":"sb_secret_b","default":" sb_secret_a "}', ANCIENNE: 'eyJ' }) === 'sb_secret_a');
+  v(f + ' : liste absente, vide, illisible ou sans « default » : l’ancienne', [undefined, '', '{', 'null', '[]', '{}', '{"default":""}', '{"default":3}', '{"autre":"x"}'].every(x => lue({ NEUVES: x, ANCIENNE: 'eyJ' }) === 'eyJ'));
+  v(f + ' : ni l’une ni l’autre : vide', lue({}) === '');
+  v(f + ' : les anciennes variables ne sont plus lues ailleurs', [...code.replace(/^\s*\/\/.*$/gm, '').matchAll(/SUPABASE_(ANON|SERVICE_ROLE)_KEY/g)].length === (f === 'notifier' ? 1 : 2));
+}
+
+console.log('— Analyses en panne —');
+{
+  const range = new Map(), R2 = { get: async k => range.has(k) ? { json: async () => JSON.parse(range.get(k)) } : null, put: async (k, x) => { range.set(k, x); } };
+  tables = { stats_admins: [{ user_id: uid(1) }] };
+  const e2 = { ...env, R2 }, MIN = 60e3; let t = Date.parse('2026-12-28T10:00:00Z');
+  const passe = async (n, rep) => { relais = rep; appels = []; let essais = 0; for (let i = 0; i < n; i++) { const a = appels.length; await verifierAnalyses(e2, t); if (appels.length > a) essais++; t += 5 * MIN; } return { titres: notifs().map(a => a.corps.titre), textes: notifs().map(a => a.corps.texte), essais }; };
+  const ok = () => J({ sonde: true }), ko = s => () => J({ erreur: 'anthropic', statut: s }, 502);
+  // Ce que l'appli demande avant de faire payer une analyse (/api/analyses/etat, 29/12/2026)
+  const ETAT_URL = 'https://callitcards.com/api/analyses/etat', etat = async (e = e2, m = 'GET') => { const x = await routeAnalysesEtat(new Request(ETAT_URL, { method: m }), e, new URL(ETAT_URL)); return [x.status, (await x.json()).panne]; };
+  let r = await passe(12, ok); v('tout va bien : un essai par quart d’heure, aucune notification', r.essais === 4 && !r.titres.length, r);
+  v('état public : pas de panne', (await etat())[1] === false, await etat());
+  r = await passe(2, ko(529)); v('état public : deux essais ratés ne font pas une panne', (await etat())[1] === false, await etat());
+  const r2 = await passe(3, ok); v('surcharge de 5 à 10 minutes : aucune notification', !r.titres.length && !r2.titres.length, [r, r2]);
+  t += 15 * MIN; r = await passe(12, ko(401)); v('clé expirée : une seule notification en une heure, qui parle de la clé', r.titres.length === 1 && /en panne/.test(r.titres[0]) && /clé/.test(r.textes[0]), r);
+  v('état public : en panne, et rien d’autre n’est dit', JSON.stringify(await etat()) === '[200,true]' && Object.keys(await (await routeAnalysesEtat(new Request(ETAT_URL), e2, new URL(ETAT_URL))).json()).join() === 'panne', await etat());
+  r = await passe(288, ko(401)); v('toujours en panne : un rappel par jour', r.titres.length === 1, r.titres);
+  r = await passe(6, ok); v('réparé : une notification, puis plus rien', r.titres.length === 1 && /remarchent/.test(r.titres[0]), r);
+  v('état public : réparé', (await etat())[1] === false, await etat());
+  v('état public : sans mémoire ou mémoire illisible, pas de panne', (await etat({ ...env }))[1] === false && (await etat({ ...env, R2: { get: async () => { throw new Error('coupé'); } } }))[1] === false);
+  v('état public : lecture seule, et aucune autre adresse', (await etat(e2, 'POST'))[0] === 405 && await routeAnalysesEtat(new Request('https://callitcards.com/api/pays'), e2, new URL('https://callitcards.com/api/pays')) === null);
+  t += 15 * MIN; r = await passe(3, ko(400)); v('crédit épuisé : notification qui parle du crédit', r.titres.length === 1 && /crédit/.test(r.textes[0]), r);
+  await passe(1, ok); t += 15 * MIN; r = await passe(4, () => { throw new Error('coupé'); }); v('relais muet : notification', r.titres.length === 1 && /ne répond plus/.test(r.textes[0]), r);
+  await passe(1, ok); t += 15 * MIN; r = await passe(6, () => J({ erreur: 'demande' }, 400)); v('ancien relais, sans la sonde : aucune fausse alerte', !r.titres.length, r);
+}
+
+// « Nous écrire » (30/12/2026) : message reçu → l'équipe ; réponse → la personne, seulement si elle a un compte
+{
+  const { verifierAlertes } = await import('../cloudflare/alertes.js');
+  let r2 = null; const e3 = { ...env, R2: { get: async () => r2 && { json: async () => JSON.parse(r2) }, put: async (k, x) => { r2 = x; } } };
+  const m = (id, de_nous, texte, user_id, langue = 'it') => ({ id, de_nous, texte, aide_fils: { user_id, langue } });
+  const passe = async () => { appels = []; await verifierAlertes(e3); return appels.filter(a => /notifier/.test(a.url)).map(a => a.corps); };
+  tables = { testeurs: [], stats_admins: [{ user_id: uid(1) }], aide_messages: [m(1, false, 'ancien', null)] };
+  v('nous écrire : premier passage, rien pour les anciens messages', !(await passe()).length);
+  tables.aide_messages.unshift(m(2, false, 'Écris à moi@exemple.it  merci', null));
+  let r = await passe(); v('nous écrire : message reçu, équipe prévenue, sans adresse e-mail', r.length === 1 && r[0].comptes[0] === uid(1) && r[0].texte === 'Écris à … merci' && r[0].lien === '#/messages', r);
+  v('nous écrire : pas deux fois', !(await passe()).length);
+  tables.aide_messages.unshift(m(4, true, 'Corrigé !', uid(7)), m(3, true, 'Réponse', null));
+  r = await passe(); v('nous écrire : réponse, seul le compte est prévenu, dans sa langue', r.length === 1 && r[0].comptes[0] === uid(7) && r[0].titre === 'CallIt! ti ha risposto', r);
+
+  // Le mail à l'équipe
+  const mails = () => appels.filter(a => /api\.brevo\.com/.test(a.url)).map(a => a.corps);
+  const compte = {}; e3.BREVO_API_KEY = 'cle-d-essai';
+  const r2get = e3.R2.get, r2put = e3.R2.put;
+  e3.R2.get = async k => !k.startsWith('limites/') ? r2get(k) : k in compte ? { etag: 'e', text: async () => compte[k] } : null;
+  e3.R2.put = async (k, x) => { if (!k.startsWith('limites/')) return r2put(k, x); compte[k] = x; return {}; };
+  let id = 5; const recu = async t => { tables.aide_messages.unshift(m(id++, false, t, null)); return passe(); };
+  await recu('Bonjour, écris à moi@exemple.it');
+  let c = mails(); v('mail : un seul, à request@, sans l’adresse du visiteur, avec le lien', c.length === 1 && c[0].to[0].email === 'request@callitcards.com' && c[0].subject === 'Nouveau message sur CallIt!' && c[0].textContent.startsWith('Bonjour, écris à …') && c[0].textContent.includes('https://callitcards.com/#/messages') && !JSON.stringify(c).includes('moi@'), c);
+  await passe(); v('mail : pas deux fois', !mails().length);
+  tables.aide_messages.unshift(m(id++, true, 'Réponse', uid(7))); await passe(); v('mail : aucun pour nos réponses', !mails().length);
+  brevo = 500; r = await recu('Brevo en panne'); v('mail refusé : la notification part quand même', r.length === 1 && mails().length === 1); brevo = 201;
+  let partis = 0, dernier = ''; for (let i = 0; i < 40; i++) { await recu('rafale ' + i); for (const x of mails()) { partis++; dernier = x.textContent; } }
+  v('mail : 30 par jour au plus, le dernier le dit', partis === 28 && dernier.includes('dernier mail de la journée'), partis);
+  v('mail : compteur à part de celui des testeurs', !Object.keys(compte).some(k => k.endsWith('mails/total')), Object.keys(compte));
+
+  // Supabase refuse la clé du serveur : plus aucune notification possible, il reste le mail
+  const refus = async (n, code) => { cleRefusee = code; let l = []; for (let i = 0; i < n; i++) { await passe(); l = l.concat(mails()); } cleRefusee = 0; return l; };
+  v('clé du serveur refusée deux fois : on attend', !(await refus(2, 401)).length);
+  c = await refus(1, 401); v('… au 3e passage de suite : un mail à request@, avec les deux pages à ouvrir', c.length === 1 && c[0].to[0].email === 'request@callitcards.com' && /clé/.test(c[0].subject) && /supabase\.com\/dashboard\/project\/[a-z]+\/settings\/api-keys/.test(c[0].htmlContent) && /dash\.cloudflare\.com\/[0-9a-f]{32}\/workers/.test(c[0].htmlContent) && !JSON.stringify(c[0]).includes('cle-d-essai'), c);
+  v('… puis plus rien ce jour-là', !(await refus(20, 401)).length);
+  const heure = Date.now; Date.now = () => heure() + 864e5;
+  v('… et un seul le lendemain si ça dure', !(await refus(3, 503)).length && (await refus(20, 401)).length === 1); Date.now = heure;
+  await passe(); v('clé remise : on repart de zéro', !('refus' in JSON.parse(r2)) && !(await refus(2, 401)).length, r2);
+  await passe(); v('Supabase en panne (503) : pas de mail sur la clé', !(await refus(10, 503)).length);
+}
+v('la clé du serveur part dans les deux en-têtes vers les fonctions (seule écriture acceptée avec les nouvelles clés)', ['alertes', 'avis', 'lives', 'rappels', 'panne-analyses'].every(f => {
+  const code = readFileSync(new URL(`../cloudflare/${f}.js`, import.meta.url), 'utf8');
+  return !/headers: \{ authorization: 'Bearer ' \+ env\.SUPABASE_SERVICE_KEY/.test(code) && /apikey: env\.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' \+ env\.SUPABASE_SERVICE_KEY/.test(code);
+}));
 
 console.log(`\n${bilan.filter(Boolean).length} points bons sur ${bilan.length}` + (bilan.every(Boolean) ? '' : ' — DES ÉCHECS'));
 process.exit(bilan.every(Boolean) ? 0 : 1);

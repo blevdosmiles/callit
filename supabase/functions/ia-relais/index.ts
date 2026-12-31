@@ -19,6 +19,7 @@
 //   vers l'appli : en cas d'erreur d'Anthropic, l'appli reçoit seulement un code.
 //
 // Demandes acceptées (POST, JSON) :
+//   { "sonde": true } (clé de service seulement) → { sonde: true } si une lecture passe, sinon le code de l'erreur
 //   { "statut": true }                        → { acces, testeur, offre, reste, quota, reste_jour, renouvelle? }
 //   { model, max_tokens, messages, system?, output_config? (effort, format json_schema), ticket? } → la réponse d'Anthropic, telle quelle
 
@@ -47,8 +48,21 @@ const MAX_REPONSE = 8192;      // jetons de réponse au plus
 const MODELES = ["claude-haiku-5-5", "claude-sonnet-5-5"];
 const MAX_OCTETS = 6_000_000; // une capture d'écran en JPEG fait bien moins
 
-// Clé publique de l'appli (déjà dans app.js), au cas où Supabase ne fournirait pas SUPABASE_ANON_KEY
+// Clé publique de l'appli (déjà dans app.js), au cas où Supabase ne la fournirait pas
 const CLE_PUBLIQUE = "sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc";
+
+// Clés de Supabase, fournies d'office aux fonctions : deux listes JSON rangées par nom (« default »). Les anciennes variables
+// (SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY), que Supabase retire début 2027, ne servent que si la liste manque.
+// Même fonction dans notifier/index.ts.
+function cleSupabase(liste: string, ancienne: string): string {
+  try {
+    const cle = JSON.parse(Deno.env.get(liste) || "{}").default;
+    if (typeof cle === "string" && cle.trim()) return cle.trim();
+  } catch { /* liste illisible : l'ancienne variable */ }
+  return (Deno.env.get(ancienne) || "").trim();
+}
+const clePublique = () => cleSupabase("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY") || CLE_PUBLIQUE;
+const cleService = () => cleSupabase("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
 
 function entetes(origine: string | null): Record<string, string> {
   const ok = !!origine && ORIGINES.includes(origine);
@@ -67,10 +81,9 @@ const reponse = (h: Record<string, string>, statut: number, corps: unknown) =>
 // Appel d'une fonction de la base AU NOM du compte connecté (son jeton), comme le ferait l'appli
 async function appel(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<{ ok: boolean; statut: number; corps: any }> {
   const url = Deno.env.get("SUPABASE_URL")!;
-  const cle = Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE;
   const r = await fetch(`${url}/rest/v1/rpc/${nom}`, {
     method: "POST",
-    headers: { apikey: cle, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+    headers: { apikey: clePublique(), Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
     body: JSON.stringify(args),
   });
   return { ok: r.ok, statut: r.status, corps: await r.json().catch(() => null) };
@@ -86,9 +99,9 @@ async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {
 // Sans la clé ou sans la fonction dans la base : rien n'est rendu, comme avant.
 async function rendre(jeton: string, cout: number): Promise<boolean> {
   try {
-    const url = Deno.env.get("SUPABASE_URL")!, service = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+    const url = Deno.env.get("SUPABASE_URL")!, service = cleService();
     if (!service) return false;
-    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE, Authorization: `Bearer ${jeton}` } });
+    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: clePublique(), Authorization: `Bearer ${jeton}` } });
     const compte = u.ok ? (await u.json())?.id : null;
     if (typeof compte !== "string" || !/^[0-9a-f-]{36}$/i.test(compte)) return false;
     const r = await fetch(`${url}/rest/v1/rpc/ia_rendre`, {
@@ -172,6 +185,24 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
   return { corps: out, photos, versions };
 }
 
+// La clé reçue est-elle celle du serveur ? Supabase a deux écritures de cette clé (l'ancienne « service_role » et la nouvelle
+// « secret ») : la fonction n'en connaît qu'une, le Worker peut avoir l'autre (refusé pour cette raison le 28/12/2026). On
+// demande donc à Supabase une page réservée au serveur : elle ne s'ouvre qu'avec une vraie clé du serveur, jamais avec le
+// jeton d'un membre ni la clé publique. Même fonction dans notifier/index.ts.
+async function cleServeur(cle: string): Promise<boolean> {
+  if (!cle) return false;
+  if (cle === cleService()) return true;
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: cle, Authorization: `Bearer ${cle}` } });
+    await r.body?.cancel();
+    return r.ok;
+  } catch { return false; }
+}
+
+// La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
+// été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
+const cleAnthropic = () => (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
+
 Deno.serve(async (req) => {
   const h = entetes(req.headers.get("Origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
@@ -188,6 +219,22 @@ Deno.serve(async (req) => {
   let d: any;
   try { d = JSON.parse(brut); } catch { return reponse(h, 400, { erreur: "json" }); }
 
+  // Contrôle du serveur du site (cloudflare/panne-analyses.js) : une vraie lecture d'un seul jeton, pour savoir si la clé et le
+  // crédit marchent. Réservé à la clé de service, comme la fonction « notifier » ; rien n'est compté à personne.
+  if (d && d.sonde === true) {
+    if (!(await cleServeur(jeton))) return reponse(h, 401, { erreur: "connexion" });
+    const cle = cleAnthropic(); if (!cle) return reponse(h, 503, { erreur: "pas_de_cle" });
+    try {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": cle, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODELES[0], max_tokens: 1, messages: [{ role: "user", content: "ok" }] }),
+      });
+      await r.body?.cancel();
+      return r.ok ? reponse(h, 200, { sonde: true }) : reponse(h, 502, { erreur: "anthropic", statut: r.status });
+    } catch { return reponse(h, 502, { erreur: "anthropic", statut: 0 }); }
+  }
+
   if (d && d.statut === true) {
     const s = await rpc("ia_statut", jeton);
     return reponse(h, s ? 200 : 401, s || { testeur: false });
@@ -197,9 +244,7 @@ Deno.serve(async (req) => {
   if (!demande) return reponse(h, 400, { erreur: "demande" });
   const corps = demande.corps;
 
-  // La clé d'Anthropic est un secret de Supabase. Un nom de secret tient compte des majuscules, et celui de ce projet a
-  // été enregistré en minuscules : les deux écritures sont lues, et les espaces collés autour de la clé sont retirés.
-  const cleIA = (Deno.env.get("ANTHROPIC_API_KEY") || Deno.env.get("anthropic_api_key") || "").trim();
+  const cleIA = cleAnthropic();
   if (!cleIA) return reponse(h, 503, { erreur: "pas_de_cle" });
 
   // Analyse complète déjà payée : son ticket donne le modèle payé (Rapide = Haiku, Précise = Sonnet)
