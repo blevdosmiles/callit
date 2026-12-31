@@ -657,6 +657,7 @@
      gauche), même si elle est couchée ou à l'envers sur la photo : c'est son dessin qui dit le sens (empreinte.js sens).
      - reconnu : le contour montre bien une carte connue, debout ;
      - approx : carte retrouvée par son dessin seulement, contour juste à quelques % près : bon pour lire, pas pour mesurer ;
+     - coupee : la carte sort de la photo, ou un côté est posé sur son bord sans que le dessin soit reconnu ;
      - contour couché sur la photo que le dessin ne reconnaît pas : refusé (ok false), c'est souvent un morceau d'une carte debout
        (31/12/2026, bas d'un Dracaufeu : 14/86 et « Note possible PSA 3 »).
      La forme seule décide, jamais les bordures : une moitié de LÉGENDE ou un quart de V-UNION est une carte entière.
@@ -674,8 +675,11 @@
     const x = await Promise.race([E.sens(im, c.ok ? c.q : null, { cherche: o.vite ? '' : c.sur && !couche(c.q, im) ? 'debout' : 'tout' }).catch(() => undefined), new Promise(r => setTimeout(r, 6000))]);
     if (x) return { q: x.q, ok: true, sur: !x.approx, coupee: x.approx ? false : c.coupee, reconnu: true, approx: x.approx };
     if (x === null && c.ok && couche(c.q, im)) c.ok = c.sur = false;
+    if (x === null && c.ok && auBord(c.q)) c.coupee = true;
     return c;
   }
+  // Dessin pas reconnu et un côté posé sur le bord de la photo : la carte continue sans doute au-delà (les 4 côtés : un scan, carte entière)
+  const auBord = q => { const n = [[1, 0], [0, 1], [1, 1], [0, 0]].filter(([k, v]) => q.filter(p => Math.abs(p[k] - v) < 0.02).length >= 2).length; return n > 0 && n < 4; };
   const couche = (q, im) => Math.abs((q[1][1] - q[0][1]) * im.naturalHeight) > Math.abs((q[1][0] - q[0][0]) * im.naturalWidth);
   // La carte seule, à plat et debout : carteDe plus url (image JPEG), ou null si elle n'est pas trouvée. o.marge : fond gardé autour
   // (part de la largeur) ; o.large : largeur au plus ; o.sur : seulement un contour sûr.
@@ -1620,6 +1624,7 @@
         const n = o.texte ? await o.texte(file) : null, t = n ? await E.quart(file, n) : null; if (!ici()) return rend(res, file);
         if (n === 0) return rend(res, file, true);
         if (t) { const r2 = await chargerAuto(t); if (!r2.err) return rend(r2, t, true); await chargerAuto(file); }
+        else if (res.ok && auBord(RD.q)) { RD.soucis = [{ c: 'Carte coupée', l: 'Carte coupée : prends-la en entier dans la photo' }]; return rend({ ...res, ok: false, aCaler: true }, file); }
       } else return rend(res, file, true);
     } catch (e) { /* photo d'origine gardée */ }
     return rend(res, file);
