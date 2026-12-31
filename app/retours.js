@@ -63,22 +63,28 @@ function photoEnFile(src) {
 }
 function shrinkShot(file) {
   return new Promise((ok, ko) => {
-    const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou une image data:
+    const txt = typeof file === 'string', im = new Image(), u = txt ? file : URL.createObjectURL(file); // file : un fichier, ou l'adresse d'une photo de l'écran (« data: », « blob: »)
     im.onload = () => {
       if (!txt) URL.revokeObjectURL(u);
       let out = '';
-      for (const [max, q] of [[1400, .75], [1000, .65], [700, .6]]) {
-        const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
-        const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
-        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-        out = cv.toDataURL('image/jpeg', q); if (out.length < 450000) break;
-      }
+      try {
+        for (const [max, q] of [[1400, .75], [1000, .65], [700, .6]]) {
+          const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
+          const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          out = cv.toDataURL('image/jpeg', q); if (out.length < 450000) break;
+        }
+      } catch (e) { return ko(e); } // photo d'un autre site, illisible : l'avis part sans elle au lieu d'attendre sans fin
       ok(out.length < 580000 ? out : '');
     };
     im.onerror = () => { if (!txt) URL.revokeObjectURL(u); ko(new Error('image')); };
     im.src = u;
   });
 }
+/* La photo jointe à un avis (Analyse, Analyse poussée, salle 3D) : on la voit avant d'envoyer, et on peut la retirer.
+   31/12/2026 : dans les deux Analyses elle ne partait jamais (fetch n'a pas le droit de relire une photo de l'écran) et rien
+   ne disait qu'elle était prévue. */
+const joindreH = (img, phrase, carte) => `<label class="row joindre${carte ? ' carte' : ''}"><input type="checkbox" name="photo" checked><img src="${esc(img)}" alt=""><span>${esc(tr(phrase))}</span></label>`;
 /* « Envoyer ce scan à CallIt! » (30/11/2026, demandé) : quand le scan ne reconnaît pas la carte (ou pas la bonne),
    la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
    reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
@@ -118,27 +124,27 @@ function openEnvoiScan() {
    n'a pas vu alors que ça se voit sur la photo. Envoyé dans « retours » (kind « bug », texte commençant par « Avis analyse »),
    avec la photo de la face affichée et le résultat, pour corriger l'IA. */
 function ctrAvis() {
-  const d = document.createElement('dialog'); d.className = 'sheet';
-  let juge = '', text = '';
-  const draw = () => {
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton avis sur l’analyse')}</b>
-    <div class="face" role="group" style="align-self:flex-start;flex-wrap:wrap">${[['juste', 'Juste'], ['severe', 'Trop sévère'], ['gentille', 'Pas assez sévère']].map(([k, l]) => `<button type="button" data-av="${k}" aria-pressed="${juge === k}">${tr(l)}</button>`).join('')}</div>
+  const d = document.createElement('dialog'), img = CTR.img; d.className = 'sheet';
+  let juge = '';
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Ton avis sur l’analyse')}</b>
+    <div class="face" role="group" style="align-self:flex-start;flex-wrap:wrap">${[['juste', 'Juste'], ['severe', 'Trop sévère'], ['gentille', 'Pas assez sévère']].map(([k, l]) => `<button type="button" data-av="${k}" aria-pressed="false">${tr(l)}</button>`).join('')}</div>
     <label class="stack" style="gap:6px"><b style="font-size:var(--t-m)">${tr('Ce que l’analyse n’a pas vu')}</b><textarea name="t" class="fld" rows="4" maxlength="2000" placeholder="${esc(tr('Un pli, un point blanc, une tache… et où sur la carte'))}"></textarea></label>
+    ${img ? joindreH(ctrSrc(img), 'Joindre cette photo de la carte', true) : ''}
     <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Envoyer')}</button></div></form>`;
-    d.querySelector('textarea').value = text;
-  };
-  draw(); document.body.appendChild(d);
-  d.addEventListener('input', e => { if (e.target.name === 't') text = e.target.value; });
-  d.addEventListener('click', e => { const b = e.target.closest('button[data-av]'); if (b) { juge = b.dataset.av; draw(); } });
+  document.body.appendChild(d);
+  const f = d.querySelector('form');
+  d.addEventListener('click', e => { const b = e.target.closest('button[data-av]'); if (!b) return; juge = juge === b.dataset.av ? '' : b.dataset.av; f.querySelectorAll('button[data-av]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.av === juge))); });
+  // rien d'écrit ni de choisi : on reste sur la feuille
+  d.addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'ok' && !f.t.value.trim() && !juge) { e.preventDefault(); f.t.focus(); } });
   d.addEventListener('close', async () => {
-    const t = text.trim(); d.remove();
+    const t = f.t.value.trim(), joint = f.photo && f.photo.checked; d.remove();
     if (d.returnValue !== 'ok' || (!t && !juge)) return;
     const N = ctrNote(), c0 = CTR.key && BYKEY.get(CTR.key);
     const res = [`Avis analyse : ${{ juste: 'juste', severe: 'trop sévère', gentille: 'pas assez sévère' }[juge] || '-'}`, t,
       `Carte : ${c0 ? `${cardName(c0, 'fr')} (${CTR.key})` : CTR.key || '?'}${CTR.link ? ' · ' + CTR.link.url : ''}`,
       `Résultat : PSA ${N.lo}-${N.hi}, ${N.cond || '?'}, ${N.rows.map(r => `${r[1]} ${r[2] ?? '-'}`).join(', ')}${N.corr ? ` · corrigée par la personne, appli : PSA ${N.corr.lo}-${N.corr.hi}` : ''}`].filter(Boolean).join('\n');
     let shot = '';
-    try { if (CTR.img) shot = await shrinkShot(await (await fetch(CTR.img)).blob()); } catch (er) { shot = ''; }
+    try { if (joint) shot = await shrinkShot(img); } catch (er) { shot = ''; }
     try {
       const c = await supa(); if (!c) throw new Error('hors ligne');
       const { error } = await c.from('retours').insert({ kind: 'bug', texte: res.slice(0, 3000), capture: shot || null, page: '#/centrage avis', langue: UI, appareil: navigator.userAgent.slice(0, 300) });
