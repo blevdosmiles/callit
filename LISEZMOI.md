@@ -37,7 +37,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Ma collection | `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
 | Mes envies, acheter, vendre | `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `vendre.js`, `revenus.js`, `voyage.js` |
 | Lives | `live.js`, `lives.js`, `bulle.js` |
-| Social et jeux | `social.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` |
+| Social et jeux | `social.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` ; signalements, pour l’équipe : `signalements.js` |
 | Page du lien court d’une analyse (`cloudflare/analyse.js`) | `lien-avis.js` |
 | Pages publiques (`outils/pages_seo.py`) | `pages.js`, `guides-vitrine.js`, `fiche-relief.js`, `amazon-pays.js`, `centrage-depot.js` |
 

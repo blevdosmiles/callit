@@ -1,6 +1,6 @@
 // Pour l'équipe, les comptes de public.stats_admins (31/12/2026) :
 //   - ce qui l'attend la prévient sur son téléphone : signalements, publications à valider, liens d'analyse signalés ;
-//   - les liens signalés se traitent dans la même liste que le reste (#/salles/moderation, social.js), et n'importe quel lien
+//   - les liens signalés se traitent dans la même liste que le reste (#/salles/moderation, signalements.js), et n'importe quel lien
 //     d'analyse peut y être retiré.
 // Un lien signalé laisse une marque dans R2, signales/<code> (cloudflare/avis.js) ; elle part avec la décision, ou avec le lien.
 import { compteDe, jetonDe, retirerLien, SIGNALES } from './comptes.js';
@@ -62,7 +62,7 @@ async function fiche(env, code) {
 }
 async function signales(env) {
   const l = (await marques(env)).sort((a, b) => b.t - a.t).slice(0, 50);
-  const f = await Promise.all(l.map(async m => { const x = await fiche(env, m.code); if (!x) await env.R2.delete(SIGNALES + m.code).catch(() => {}); return x; })); // lien expiré ou effacé par son propriétaire
+  const f = await Promise.all(l.map(async m => { const x = await fiche(env, m.code); if (!x) await env.R2.delete(SIGNALES + m.code).catch(() => {}); return x && { ...x, signale: m.t }; })); // sinon : lien expiré ou effacé par son propriétaire
   return f.filter(Boolean);
 }
 async function avecPseudos(l) { const n = await pseudos(l.map(x => x.uid).filter(Boolean)); return l.map(({ uid, ...x }) => ({ ...x, compte: !!uid, pseudo: n.get(uid) || '' })); }

@@ -4,7 +4,7 @@
    - #/salles/p/<id> : une publication, ses commentaires, le vote « À grader ? » et le suivi de la carte chez PSA, CGC…
    - #/salles/u/<id> : un collectionneur (pseudo, « Bon œil », ses publications, suivre, bloquer, signaler).
    - #/salles/g/<id> : un groupe de fans (13/12/2026, groupes.sql) ; la puce « Groupes » du fil liste mes groupes et ceux à rejoindre.
-   - #/salles/moderation : les signalements (comptes de stats_admins seulement).
+   - #/salles/moderation : les signalements, écran de l'équipe (signalements.js).
    Ce qu'on publie : une analyse CallIt! (photos recto/verso recadrées), des photos d'une carte ou d'un classeur (sans la 3D),
    ou sa salle 3D (salle-3d.js, #/salle?publier=1). Rien n'est public par défaut.
    Règles (validées le 28/11/2026) : 15 ans et plus ; masqué tout seul au 3e signalement ; pas d'e-mail, de téléphone ni de lien
@@ -15,7 +15,7 @@
   if (typeof render !== 'function') return;
 
   const parts = () => location.hash.replace(/^#\/?/, '').split('?')[0].split('/');
-  const isHere = () => DB && S.face && parts()[0] === 'salles';
+  const isHere = () => DB && S.face && parts()[0] === 'salles' && parts()[1] !== 'moderation';
   const PHOTO_URL = p => typeof p === 'string' && /^[0-9a-f-]{36}\/[a-z0-9-]{6,60}\.jpg$/.test(p) ? `${SUPA.url}/storage/v1/object/public/social/${p}` : '';
   const COORD = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|https?:\/\/|www\./i;
   const aCoord = t => COORD.test(t) || /\+?\d{8,}/.test(String(t).replace(/[\s.\-()/]/g, ''));
@@ -254,19 +254,17 @@
     const { data, error } = await c.rpc('sl_fil', arg);
     if (error) throw error;
     const l = (Array.isArray(data) ? data : []).map(propre).filter(Boolean);
-    await repartition(c, l);
+    repartition(l);
     await marquerAttente(c, l);
     return l;
   }
   // « Quel état ? » : combien de membres ont choisi chaque état (11/12/2026, Jérémie : « que sur chaque état il y ait le % »).
-  // Les votes sont publics (règle « votes visibles ») : on les lit pour les publications de la page qui en ont.
-  async function repartition(c, l) {
-    const ids = l.filter(p => qDe(p) === 'etat' && p.nb_notes > 0).map(p => p.id); if (!ids.length) return;
-    try {
-      const { data, error } = await c.from('sl_votes').select('post_id,note').in('post_id', ids).not('note', 'is', null); if (error) return;
-      const R = {}; for (const v of data || []) { const k = condDe(v.note); if (k) { const r = R[v.post_id] = R[v.post_id] || {}; r[k] = (r[k] || 0) + 1; } }
-      for (const p of l) if (R[p.id]) p._rep = R[p.id];
-    } catch (e) { /* sans la répartition, l'état moyen reste affiché */ }
+  // Le nombre de votes par état arrive avec la page (rep de sl_fil) : qui a voté quoi n'est lisible que par les membres.
+  function repartition(l) {
+    for (const p of l) {
+      const r = {}; for (const [note, n] of Object.entries(qDe(p) === 'etat' && objet(p.rep) || {})) { const k = condDe(note); if (k) r[k] = (r[k] || 0) + n; }
+      if (Object.keys(r).length) p._rep = r;
+    }
   }
   // Mes publications encore retenues (contrôle automatique, puis l'équipe en cas de doute) : la mention « En vérification » n'est
   // montrée qu'à leur auteur (Jérémie, 11/12/2026). Une lecture en plus seulement quand la page contient mes publications.
@@ -974,26 +972,6 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       <div class="row" style="gap:14px"><a class="btn primary" href="#/reglages?compte=creer">${tr('Créer mon compte')}</a><a class="linkbtn" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
     return `<div class="so">${teteMoi()}<div class="so-feed">${invite}${window.CallItDepart ? CallItDepart.bloc({ cls: 'dp-so' }) : ''}${blocMesCartes()}${blocPreferes()}</div></div>${tabs('salles/moi')}`;
   }
-  function ecranModeration() {
-    const x = cache.get('mod');
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Modération')}</h1></div>`;
-    if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
-    if (x.err) return `<div class="so">${tete}<div class="so-vide"><p>${esc(x.err)}</p></div></div>`;
-    const MOTIF = { insulte: 'Insulte', choquant: 'Contenu choquant', arnaque: 'Arnaque', perso: 'Données personnelles', autre: 'Autre' };
-    const l = x.liste.map(s => { const c = s.contenu || {}, ph = c.carte ? tab(c.carte.photos).map(PHOTO_URL).filter(Boolean) : c.vignette ? [PHOTO_URL(c.vignette)].filter(Boolean) : AV_OK(c.image) ? [c.image] : [];
-      return `<div class="so-blk"><div class="row"><b class="grow">${s.attente ? tr('À valider') + (s.suspect ? ' · ' + tr('photo douteuse') : '') : esc(s.cible) + ' · ' + F(s.nb > 1 ? '{0} signalements' : '{0} signalement', s.nb)}</b>${c.cache ? `<span class="so-pill">${tr('masqué')}</span>` : ''}</div>
-      <div class="small">${tr('Auteur')} : ${esc(c.pseudo || '?')} · ${(s.motifs || []).map(m => esc(tr(MOTIF[m.motif] || m.motif)) + (m.texte ? ' « ' + esc(m.texte) + ' »' : '')).join(' · ')}</div>
-      ${c.texte ? `<p class="so-txt" data-noi18n>${esc(c.texte)}</p>` : ''}${ph.length ? `<div class="so-mod-ph">${ph.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}
-      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="garder">${s.attente ? tr('Publier') : tr('Garder')}</button><button class="btn small" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="retirer">${tr('Retirer')}</button><button class="btn small primary ink" data-so="moderer" data-t="${esc(s.cible)}" data-c="${esc(s.cible_id)}" data-a="suspendre">${tr('Retirer et suspendre')}</button></div></div>`; }).join('');
-    const lep = (x.eps || []).map(p => `<div class="so-blk"><div class="row"><b class="grow">${tr('Photo d’erreur à valider')}</b></div>
-      <div class="small">${tr('Auteur')} : ${esc(p.pseudo || '?')}${p.carte ? ' · ' + esc(p.carte) : ''}</div>${p.texte ? `<p class="so-txt small">${esc(p.texte)}</p>` : ''}
-      <div class="so-mod-ph"><img src="${SUPA.url}/storage/v1/object/public/erreurs/${esc(p.chemin)}" alt=""></div>
-      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="publier">${tr('Publier')}</button><button class="btn small" data-so="epmod" data-id="${p.id}" data-a="retirer">${tr('Retirer')}</button></div></div>`).join('');
-    const lbq = (x.bqs || []).map(b => `<div class="so-blk"><div class="row"><b class="grow">${tr('Boutique à vérifier')}</b></div>
-      <div class="small">${tr('Auteur')} : <a href="#/salles/u/${esc(b.user_id)}">${esc(b.pseudo || '?')}</a></div><p class="so-txt" data-noi18n><b>${esc(b.nom)}</b> · ${esc(b.ville)}${b.site ? ` · <a href="${esc(b.site)}" target="_blank" rel="noopener nofollow">${esc(b.site)}</a>` : ''}</p>
-      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn small primary" data-so="bqmod" data-id="${esc(b.user_id)}" data-v="${esc(b.ville)}" data-a="1">${tr('Vérifiée')}</button><button class="btn small" data-so="bqmod" data-id="${esc(b.user_id)}" data-a="0">${tr('Refuser')}</button></div></div>`).join('');
-    return `<div class="so">${tete}<div class="so-feed">${lbq}${lep}${l || (lep || lbq ? '' : `<div class="so-vide small">${tr('Rien à valider ni à traiter.')}</div>`)}<p class="small">${tr('Au retrait, l’auteur doit pouvoir savoir pourquoi : réponds-lui depuis request@callitcards.com s’il écrit.')}</p></div></div>`;
-  }
 
   /* ---------- Profil enrichi (13/12/2026, Jérémie : « voir qui on suit, quels Pokémon on aime, quels sets, ce qu'on collectionne ») ----------
      Les goûts sont tirés de l'appareil du joueur (collection, préférés, illustrateurs suivis, préférées) et écrits dans sl_profils.gouts
@@ -1244,7 +1222,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const y = scrollY, rep = a ? null : repere();
     // #/salles/moi (04/12/2026) : « Mon profil » du menu et des Réglages ; connecté, on passe à son profil
     if (a === 'moi' && me) { location.replace('#/salles/u/' + me.id); return; }
-    const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'moderation' ? ecranModeration() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
+    const html = a === 'p' ? ecranPost(b) : a === 'u' ? ecranProfil(b) : a === 'moi' ? ecranMoi() : a === 'messages' ? ecranMessages() : a === 'm' ? ecranConv(b) : a === 'g' ? ecranGroupe(b) : ecranFil();
     poser(app, /class="tabs"/.test(html) ? html : html + barreOrdi(), (a || '') + '/' + (b || ''));
     if (typeof i18nApply === 'function') i18nApply(app);
     scrollTo(0, hautDe(rep, y)); lireAvatars(); nebuleuses(); scenes(); ajusterNoms();
@@ -1256,14 +1234,13 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const k = 'p' + id; cache.set(k, { charge: true }); dessiner();
     try {
       const c = await client();
-      const [l, coms] = await Promise.all([page('pour', null, null, +id), c.from('sl_commentaires').select('id,user_id,texte,cree,reponse_a').eq('post_id', id).order('cree').limit(200).then(r => r.error ? c.from('sl_commentaires').select('id,user_id,texte,cree').eq('post_id', id).order('cree').limit(200) : r)]);
+      const [l, aimes, coms] = await Promise.all([page('pour', null, null, +id), c.rpc('sl_aime_coms', { post: +id }), c.from('sl_commentaires').select('id,user_id,texte,cree,reponse_a').eq('post_id', id).order('cree').limit(200).then(r => r.error ? c.from('sl_commentaires').select('id,user_id,texte,cree').eq('post_id', id).order('cree').limit(200) : r)]);
       const post = l[0] || null, cl = coms.data || [];
       const ids = [...new Set(cl.map(x => x.user_id))];
-      const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids)]) : [{ data: [] }, { data: [] }];
+      const [pr, vo] = ids.length ? await Promise.all([c.from('sl_profils').select('user_id,pseudo').in('user_id', ids), me ? c.from('sl_votes').select('user_id,oui,note').eq('post_id', id).in('user_id', ids) : { data: [] }]) : [{ data: [] }, { data: [] }];
       const ps = new Map((pr.data || []).map(x => [x.user_id, x.pseudo])), vs = new Map((vo.data || []).map(x => [x.user_id, x]));
-      // j'aime des commentaires (une ligne par j'aime) : nombre + le mien ; les plus aimés passent en haut
-      const cids = cl.map(x => x.id), ai = cids.length ? ((await c.from('sl_aime_com').select('com_id,user_id').in('com_id', cids)).data || []) : [];
-      cl.forEach(x => { const l = ai.filter(a => a.com_id === x.id); x.aime = l.length; x.j_aime = !!(me && l.some(a => a.user_id === me.id)); });
+      // j'aime des commentaires : nombre + le mien ; les plus aimés passent en haut
+      const ai = new Map((aimes.data || []).map(x => [x.com_id, x])); cl.forEach(x => { const a = ai.get(x.id); x.aime = a ? a.n : 0; x.j_aime = !!a && a.moi; });
       cl.sort((a, b) => (b.aime - a.aime) || String(a.cree).localeCompare(String(b.cree)));
       // l'avis des autres reste caché tant que je n'ai pas voté (sauf l'auteur et une fois la carte revenue)
       const montre = post && (post.mon_vote || (me && post.user_id === me.id) || (post.grade && post.grade.etat === 'recue'));
@@ -1275,10 +1252,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const k = 'u' + uid; cache.set(k, { charge: true }); dessiner();
     try {
       const c = await client();
-      const [pr0, posts, oeil, ab, sa, rang, sm] = await Promise.all([
+      const [pr0, posts, oeil, ab, sa, rang] = await Promise.all([
         c.from('sl_profils').select('pseudo,gouts,vend,reseaux').eq('user_id', uid).maybeSingle().then(r => r.error ? c.from('sl_profils').select('pseudo,gouts').eq('user_id', uid).maybeSingle() : r), page('profil', null, uid), c.rpc('sl_bon_oeil', { qui: uid }),
-        c.from('sl_abonnements').select('suiveur').eq('suivi', uid), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid),
-        me && me.id !== uid ? c.from('sl_abonnements').select('suivi').eq('suiveur', uid).eq('suivi', me.id).maybeSingle() : { data: null }]);
+        c.rpc('sl_abonnes', { qui: uid }), c.from('sl_salles').select('user_id').eq('user_id', uid).maybeSingle(), lireRang(uid)]);
       // boutique vérifiée (tous) et, sur son propre profil, ce qu'il a écrit ; tables absentes tant que boutiques-profil.sql n'est pas lancé
       const [bq, bqm] = pr0.data && pr0.data.vend === 'boutique' ? await Promise.all([c.from('sl_boutiques_verifiees').select('nom,ville,site').eq('user_id', uid).maybeSingle(),
         me && me.id === uid ? c.from('sl_boutiques').select('nom,ville,site').eq('user_id', uid).maybeSingle() : { data: null }]).catch(() => [{}, {}]) : [{}, {}];
@@ -1286,34 +1262,16 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const pr = pr0.error ? await c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle() : pr0;
       // Réseau coupé ou trop lent (13/12/2026) : le dire, au lieu de « Ce profil n'existe plus »
       if (pr.error && !pr.data) { cache.set(k, { err: true }); dessiner(); return; }
-      const abos = ab.data || [];
-      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, bq: (bq && bq.data) || null, bqMoi: (bqm && bqm.data) || null, posts, oeil: oeil.data, nb: abos.length, suivi: !!(me && abos.some(x => x.suiveur === me.id)), suitMoi: !!(sm && sm.data), salle: !!sa.data, rang });
+      const abo = (ab.data || [])[0] || { nb: 0 };
+      cache.set(k, { pseudo: pr.data && pr.data.pseudo, gouts: pr.data && pr.data.gouts, vend: pr.data && pr.data.vend, reseaux: pr.data && pr.data.reseaux, bq: (bq && bq.data) || null, bqMoi: (bqm && bqm.data) || null, posts, oeil: oeil.data, nb: abo.nb, suivi: !!abo.suivi, suitMoi: !!abo.suit_moi, salle: !!sa.data, rang });
       if (me && me.id === uid) { publierGouts(); lireNonLus(); }
     } catch (e) { cache.set(k, { err: true }); }
-    dessiner();
-  }
-  async function chargerModeration() {
-    cache.set('mod', { charge: true }); dessiner();
-    try { const c = await client(); const { data, error } = await c.rpc('sl_moderation'); if (error) throw error;
-      // photos en attente de validation (pas encore visibles des autres) : en tête de la liste
-      const v = await c.rpc('sl_a_valider'); const att = (v.data || []).map(x => Object.assign({ nb: 0, motifs: [], attente: true }, x));
-      // photos d'erreurs envoyées par les membres (« J'ai cette erreur »), avec la carte et l'erreur pour vérifier
-      const ep = await c.rpc('ep_a_valider'); let E = null;
-      const bqv = await c.rpc('sl_boutiques_a_verifier'); // boutiques des membres, à vérifier avant d'être montrées
-
-      if (!ep.error && (ep.data || []).length) E = await fetch('data/erreurs.json').then(r => r.ok ? r.json() : null).catch(() => null);
-      const inv = {}; if (E) for (const [kk, l] of Object.entries(E.cartes || {})) for (const i of l) if (!inv[i]) inv[i] = kk;
-      const eps = (ep.error ? [] : ep.data || []).map(x => { const c2 = inv[x.erreur] && BYKEY.get(inv[x.erreur]), e2 = E && E.e[x.erreur];
-        return Object.assign({ carte: c2 ? cardName(c2) + ' · ' + setName(c2.set) : '', texte: e2 ? e2[3] : '' }, x); });
-      cache.set('mod', { eps, bqs: bqv.error ? [] : bqv.data || [], liste: att.concat((data || []).filter(s => !att.some(a => a.cible === s.cible && a.cible_id === s.cible_id))) }); }
-    catch (e) { cache.set('mod', { err: tr('Réservé à l’équipe CallIt!.') }); }
     dessiner();
   }
   function charger() {
     const [, a, b] = parts();
     if (a === 'p' && b) chargerPost(b);
     else if (a === 'u' && b) chargerProfil(b);
-    else if (a === 'moderation') chargerModeration();
     else if (a === 'messages') chargerMessages();
     else if (a === 'm' && b) chargerConv(b);
     else if (a === 'g' && b) { chargerGroupe(b); chargerGroupes(); }
@@ -2045,21 +2003,6 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       } else if (k === 'suppcom') {
         const { error } = await c.from('sl_commentaires').delete().eq('id', b.dataset.c); if (error) throw error;
         const [, , pid] = parts(); rafraichir(pid);
-      } else if (k === 'bqmod') {
-        let pos = {};
-        if (b.dataset.a === '1') { // centre de la ville, pour En voyage (Nominatim, comme En voyage)
-          const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=fr&q=' + encodeURIComponent(b.dataset.v)).then(r => r.json());
-          if (!r || !r[0]) { toast(tr('Ville introuvable.')); return; }
-          pos = { p_lat: +r[0].lat, p_lon: +r[0].lon };
-        }
-        const { error } = await c.rpc('sl_boutique_verifier', Object.assign({ uid: id, ok: b.dataset.a === '1' }, pos)); if (error) throw error;
-        cache.delete('u' + id); toast(tr('C’est fait.')); chargerModeration();
-      } else if (k === 'epmod') {
-        const { error } = await c.rpc('ep_moderer', { pid: +id, action: b.dataset.a }); if (error) throw error;
-        toast(tr('C’est fait.')); chargerModeration();
-      } else if (k === 'moderer') {
-        const { error } = await c.rpc('sl_moderer', { c: b.dataset.t, cid: b.dataset.c, action: b.dataset.a }); if (error) throw error;
-        toast(tr('C’est fait.')); chargerModeration();
       }
     } catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
     finally { occupe.delete(k + id + b.dataset.u); }
@@ -2118,7 +2061,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     else b.disabled = false;
   });
 
-  window.CallItSalles = { depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, aCoord, vend: () => profil ? profil.vend : undefined };
+  window.CallItSalles = { quand, depuisAnalyse, pret, envoyerPhoto, redessiner, client, PHOTO_URL, moiMenu, accueil, ecrireVend, aCoord, vend: () => profil ? profil.vend : undefined };
   // social.js arrive après le premier dessin de l'accueil : on y ajoute le bloc
   if (/^#?\/?$/.test(location.hash) && !document.getElementById('hsoc')) { const t = document.querySelector('.home-head .pad'); if (t) t.insertAdjacentHTML('beforeend', accueil()); }
   let derniere = '';

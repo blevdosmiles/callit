@@ -71,8 +71,6 @@
 .so-tri button:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
 .so-prof { display: flex; align-items: center; gap: 12px; }
 .so-prof .grow { flex: 1; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-.so-mod-ph { display: flex; gap: 6px; margin: 8px 0; }
-.so-mod-ph img { width: 72px; border-radius: 6px; }
 .so-check { display: flex; align-items: center; gap: 10px; }
 .so-err:empty { display: none; }
 .so-err { color: var(--loss); }
