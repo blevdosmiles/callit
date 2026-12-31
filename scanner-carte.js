@@ -185,6 +185,9 @@
      idée de Jérémie du 15/12/2026). L'image affichée pour la carte (même dessin, parfois une autre langue) sert de référence. */
   const refImage = c => { try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; return l ? imgUrl(c, l, 'high') : null; } catch (e) { return null; } };
   async function calerParRef() {
+    // Ce calcul prend jusqu'à plus d'une seconde et figeait l'animation (tapis, retournement, descente des boutons) : il attend que plus
+    // rien ne bouge (31/12/2026). La personne est partie mesurer entre-temps : la comparaison se fait là-bas.
+    await null; await ECART.finie(); if (route() === 'centrage') return contourMesure();
     /* 22/12/2026 (Jérémie, Lugia en toploader : « il a du mal à trouver le cadre avec le toploader encore ») : tant que la carte
        n'était pas validée (« Laquelle est-ce ? »), le contour restait celui des bords, donc le toploader. La carte la plus
        probable prête déjà son dessin ; si une autre est choisie ensuite, on recommence avec la sienne. */
@@ -198,7 +201,7 @@
     const ici = () => route() === 'scanner'; // la personne est partie caler ou mesurer : sa photo ne bouge plus toute seule
     if (!ici()) { SC.refFait = ''; return false; }
     const L = CTR.key || verifie ? [c] : [...new Set([c, ...((st0 && st0.results) || []).slice(0, 3)])]; let ok = false, cle = k0;
-    for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: ici, verifie }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
+    for (let i = 0; i < L.length && !ok; i++) { if (i && (!ici() || SC.files.recto !== file || CTR.key || CTR.side !== 'recto')) break; ok = await R().parReference(refImage(L[i]), { suite: i < L.length - 1, si: () => ici() && (!CTR.key || CTR.key === L[i].key), verifie, doux: true }); if (ok) cle = L[i].key; await new Promise(r => setTimeout(r, 0)); }
     if (!ok && !ici()) { SC.refFait = ''; return contourMesure(); } // « Centrage » touché pendant la comparaison : elle se finit là-bas
     // 'garde' (18/12/2026) : le contour trouvé sur les bords est confirmé par l'image de la carte et gardé tel quel
     if (ok && SC.files.recto === file && R().trouvee) { (SC.calOk = SC.calOk || {}).recto = ok !== 'approx' && R().trouvee(); SC.approx = ok === 'approx'; } // retrouvée de justesse : « Cadrer la carte » s'ouvrira avant les traits
@@ -915,7 +918,7 @@
     // tout de suite (Analyse poussée). Avant, « Mesurer le centrage » ramenait à l'ancien résultat sans lire les nouvelles photos.
     if (relance()) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button><span class="small">${T('La note est revue avec tes gros plans.')}</span></div>`;
     if (CTR.key && analysee()) return ''; // « Voir le résultat » est sous la carte reconnue (actions)
-    const reste = (CTR.key || enLecture() ? '' : pousse()) + (deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : '');
+    const reste = (CTR.key || enLecture() || SC.busy === 'recto' || SC.lireApres ? '' : pousse()) + (deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : '');
     return reste ? `<div class="scn-go">${reste}</div>` : '';
   }
   function view() {
@@ -1052,25 +1055,39 @@
     const cl = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a))), L = (a, b, k) => a + (b - a) * k;
     const ord = () => matchMedia('(min-width: 900px)').matches;
     const calme = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let A = null; // l'animation en cours
+    let A = null, G = null; // l'animation en cours ; le dernier glissement (glisse)
+    const fins = [], finie = () => A ? new Promise(r => fins.push(r)) : G || Promise.resolve(); // tenue quand plus rien ne bouge
     const q = s => app.querySelector(s), rect = el => el.getBoundingClientRect();
     const mode = () => { const f = q('.scn-faces'); return !f ? '' : f.querySelector(':scope > .scn-carte') ? 'trio' : 'paire'; };
     function avant() {
       if (route() !== 'scanner') return null;
       const r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]');
-      return { mode: mode(), r: r && rect(r), v: v && rect(v), fichier: SC.files.recto };
+      return { mode: mode(), r: r && rect(r), v: v && rect(v), centre: !!(r && acts(r)), fichier: SC.files.recto, hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
+    }
+    const acts = c => c.querySelector(':scope > .scn-acts'); // « Centrage », sous la photo
+    /* Ce qui suit les photos (gros plans, boutons du bas) reste collé dessous ; dès que quelque chose arrive au-dessus, ça descend en
+       douceur et ce qui arrive se déplie derrière (demande du 31/12/2026 : « que ce soit coller et que ça se déplace en transition si il
+       y a quelque chose après »). Ici, hors de l'animation : lecture longue, « Ce n'est pas elle ? », gros plans ajoutés. */
+    const suivants = () => { const f = q('.scn-faces'), l = f ? [...f.parentNode.children] : []; return l.slice(l.indexOf(f) + 1); };
+    function glisse(av) {
+      if (A || !SC.files.recto || av.fichier !== SC.files.recto || route() !== 'scanner') return;
+      const h = new Map(av.hauts), l = suivants().filter(e => h.has(e.classList[0])).map(e => [e, h.get(e.classList[0]) - rect(e).top]), o = { duration: DT, easing: DOUX };
+      l.forEach(([e, d], i) => {
+        const pris = i ? l[i - 1][1] : 0; if (Math.abs(d) > 1) { const g = G = e.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], o).finished.catch(() => {}).then(() => { if (G === g) G = null; }); }
+        if (d < pris - 1) e.previousElementSibling.animate([{ clipPath: `inset(-8px -8px ${pris - d}px)` }, { clipPath: 'inset(-8px -8px 0px)' }], o);
+      });
     }
     function apres(av) {
       if (!av || calme()) return;
-      if (A) return; // déjà en cours : l'image suivante reprend les nouveaux éléments
-      if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) return;
+      if (A) { pose(performance.now()); return; } // déjà en cours : les nouveaux éléments sont posés tout de suite, sans passer par leur place finale
+      if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) { Promise.resolve().then(() => glisse(av)); return; }
       const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), v = q('.scn-faces [data-scdrop="verso"]');
       if (!f || !r || !m || !v) return;
       // géométrie finale (mise en page normale), puis départ : les deux cases comme avant, le milieu fermé
       const rr = rect(r), mr = ord() ? rect(m) : rect(q('.scn-faces > .scn-mid') || m), vr = rect(v);
       A = { t0: performance.now(), fichier: SC.files.recto, w0: av.r.width, g0: Math.max(0, av.v.left - av.r.right), w1: rr.width, m1: mr.width, g1: (vr.left - rr.right - mr.width) / 2, h0: av.r.height,
-        lecture: enLecture(), tR: null, cartes: null, calque: null, fin: false };
-      calque(); requestAnimationFrame(image);
+        centre: av.centre, lecture: enLecture(), tR: null, cartes: null, calque: null, fin: false };
+      calque(); image(performance.now());
     }
     function calque() {
       const c = document.createElement('div'); c.className = 'scn-calque'; c.setAttribute('aria-hidden', 'true');
@@ -1080,20 +1097,21 @@
       document.body.appendChild(c); A.calque = c;
     }
     function stop() {
-      if (!A) return; const c = A.calque; A = null; if (c) c.remove();
+      if (!A) return; const c = A.calque; A = null; if (c) c.remove(); fins.splice(0).forEach(f => f());
       const f = q('.scn-faces'); if (f) { f.removeAttribute('style'); f.querySelectorAll('[style*="--scn"], .scn-anim-cache, [data-scn-b]').forEach(e => { e.classList.remove('scn-anim-cache'); e.removeAttribute('data-scn-b'); e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.contain = ''; e.style.overflow = ''; }); }
-      app.querySelectorAll('.scn-carte, .scn-mid, .scn-mid-nom > *, .scn-leg > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
+      app.querySelectorAll('.scn-face, .scn-face > .scn-acts, .scn-go, .scn-go > *, .scn-det, .scn-bas, .scn-carte, .scn-mid, .scn-mid-non, .scn-mid-art, .scn-mid-nom > *, .scn-leg > *, .scn-coche, .mc-art, .mc-row > .stack > *, .scn-ex > .stack > *, .scn-ajout > *, .scn-lect > *, .mc-tiles, .scn-carte > *').forEach(e => { e.style.transform = ''; e.style.visibility = ''; e.style.transformOrigin = ''; e.style.transition = ''; e.style.marginBottom = ''; e.style.height = ''; e.style.paddingTop = ''; e.style.paddingBottom = ''; e.style.overflow = ''; e.style.minHeight = ''; e.style.contain = ''; e.style.clipPath = ''; });
     }
     const montre = (el, k, origine) => { if (!el) return; const s = ressort(k), b = el.offsetHeight > 90 ? 0.88 : 0.3; el.style.transition = 'none'; el.style.transformOrigin = origine || '0% 50%'; el.style.visibility = k > 0 ? '' : 'hidden'; el.style.transform = k >= 1 ? '' : `translateY(${((1 - Math.min(1, s)) * 10).toFixed(1)}px) scale(${(b + (1 - b) * s).toFixed(3)})`; };
-    function image(now) {
-      if (!A) return;
-      if (route() !== 'scanner' || SC.files.recto !== A.fichier) { stop(); return; }
+    function image(now) { if (pose(now)) requestAnimationFrame(image); }
+    function pose(now) { // faux : l'animation est finie
+      if (!A) return false;
+      if (route() !== 'scanner' || SC.files.recto !== A.fichier) { stop(); return false; }
       const t = (now - A.t0) / 1000, o = ord();
-      const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), mid = q('.scn-faces > .scn-mid');
-      if (!f || !r || !m) { stop(); return; }
+      const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]'), m = q('.scn-faces > .scn-carte'), mid = q('.scn-faces > .scn-mid'), go = q('.scn-go');
+      if (!f || !r || !v || !m) { stop(); return false; }
       const lit = enLecture(), c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
       if (lit) A.lecture = true;
-      const luFini = !lit && typeof scanFile !== 'undefined' && scanFile === A.fichier && !!stLu();
+      const luFini = !lit && SC.luFichier === A.fichier && typeof scanFile !== 'undefined' && scanFile === A.fichier && !!stLu(); // luFichier : posé en même temps que la carte reconnue (lireCarte0)
       if (A.tR == null && (c || luFini) && !lit && t > 0.2) { A.tR = t; const st = stLu(); A.cartes = c && st && st.results ? st.results.filter(x => x && x.key).slice(0, 6) : []; A.trouve = !!c; }
       // 1. l'écart (0 → 0,9 s) : colonnes recalculées à chaque image, le milieu ne pèse rien tant qu'il s'ouvre
       const kS = E.io(cl(t, 0, 0.9));
@@ -1103,6 +1121,8 @@
         f.style.columnGap = L(A.g0 / 2, A.g1, kS).toFixed(1) + 'px';
         (o ? m : mid || m).style.contain = 'size'; (o ? m : mid || m).style.overflow = 'hidden';
       } else { f.style.justifyContent = ''; f.style.gridTemplateColumns = ''; f.style.columnGap = ''; m.style.contain = ''; if (mid) mid.style.contain = ''; }
+      const ca = A.centre ? null : acts(r); // « Centrage » sort de sous la photo pendant que la case rétrécit : son bas ne saute pas
+      if (ca) { r.style.overflow = kS < 1 ? 'hidden' : ''; ca.style.marginBottom = kS < 1 ? (-(ca.offsetHeight + 10) * (1 - kS)).toFixed(1) + 'px' : ''; }
       // 2. la copie de la carte quitte la case du recto pour le centre (0,4 → 1,3 s)
       const slot = r.querySelector('.scn-slot'), sr = rect(slot), sw = sr.width * 0.84, sh = sw * 88 / 63;
       const dep = { x: sr.left + (sr.width - sw) / 2, y: sr.top + (sr.height - sh) / 2, w: sw, h: sh };
@@ -1131,11 +1151,12 @@
       const t4 = lecture ? tSortie + 0.25 : 1.3;
       const trouve = A.tR != null ? A.trouve : !lit && !!c;
       const nTap = trouve && A.cartes && A.cartes.length > 1 ? A.cartes.length : 0, dTap = nTap ? 0.95 : 0;
+      const mw = o ? 46 : 30, bh = mw * 88 / 63 + 8, by = cen.y + cen.h + (o ? 22 : 12); // le tapis : cartes de mw de large, bande de by à by + bh
       if (nTap && t >= t4 - 0.1 && t < t4 + dTap + 0.5) {
         const inn = tap.querySelector('.scn-tapis-in');
         if (!inn.childElementCount) { const bon = A.cartes.findIndex(x => x.key === CTR.key); const L2 = A.cartes.slice(); if (bon > 0) L2.push(L2.splice(bon, 1)[0]); else if (bon === 0) L2.push(L2.shift()); A.bon = L2.length - 1; inn.innerHTML = L2.map(x => { try { const l = imgOrder(x, PKM ? prefLang(x) : 'x')[0]; return `<img src="${l ? imgUrl(x, l, 'low') : ''}" alt="">`; } catch (e) { return '<img alt="">'; } }).join(''); }
-        const mw = o ? 46 : 30, mg = o ? 10 : 6, bh = mw * 88 / 63 + 8, bw = o ? Math.min(rect(m).width - 40, 420) : rect(mid || m).width + 8;
-        const bx = cen.x + cen.w / 2 - bw / 2, by = cen.y + cen.h + (o ? 22 : 12);
+        const mg = o ? 10 : 6, bw = o ? Math.min(rect(m).width - 40, 420) : rect(mid || m).width + 8;
+        const bx = cen.x + cen.w / 2 - bw / 2;
         const kIn = cl(t, t4 - 0.1, t4 + dTap), kOut = E.io(cl(t, t4 + dTap + 0.05, t4 + dTap + 0.45));
         Object.assign(tap.style, { display: 'block', left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px' });
         inn.querySelectorAll('img').forEach(i => { i.style.width = mw + 'px'; i.style.height = (mw * 88 / 63) + 'px'; }); inn.style.gap = mg + 'px';
@@ -1162,25 +1183,30 @@
       if (trouve && kDot > 0 && t < tPose) { Object.assign(coche.style, { display: 'block', left: (R.x + R.w - sz * .7) + 'px', top: (R.y + R.h - sz * .7) + 'px', width: sz + 'px', height: sz + 'px' }); coche.querySelector('circle').setAttribute('r', (kDot * 3 + kGrow * 9).toFixed(2)); coche.querySelector('path').setAttribute('stroke-dashoffset', 100 * (1 - kDraw)); } else coche.style.display = 'none';
       // 5. les vrais éléments : cachés sous la copie, puis en bulles l'une après l'autre
       const cacheTant = (el, cond) => { if (el) el.style.visibility = cond ? 'hidden' : ''; };
-      cacheTant(th, trouve && t < tPose); cacheTant(mid && mid.querySelector('.scn-mid-art'), t < tPose || (pasSure && t < t4 + 0.3));
+      cacheTant(th, trouve && t < tPose); const milieu = mid && mid.querySelector('.scn-mid-art'); if (pasSure) montre(milieu, cl(t, t4 + 0.25, t4 + 0.8), '50% 50%'); else cacheTant(milieu, t < tPose);
       app.querySelectorAll('.scn-coche').forEach(e => cacheTant(e, t < tPose));
       app.querySelectorAll('.scn-lect > *').forEach(e => cacheTant(e, true));
       const t0b = trouve ? (o ? tRange + 0.6 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
       const items = [];
       if (o) items.push(...m.querySelectorAll('.mc-row > .stack > *')); // pas la ligne entière : la place de la vignette se mesure (th), la carte s'y range d'un seul mouvement
-      else if (mid) items.push(...mid.querySelectorAll('.scn-mid-nom > *'), ...app.querySelectorAll('.scn-faces > .scn-leg > *'));
+      else if (mid) items.push(...mid.querySelectorAll('.scn-mid-non, .scn-mid-nom > *'), ...app.querySelectorAll('.scn-faces > .scn-leg > *'));
       items.push(...m.querySelectorAll('.scn-ex > .stack > *'), ...m.querySelectorAll('.scn-ajout > *'));
       if (!trouve) items.push(...[...m.children].filter(e => !e.classList.contains('mc-row')));
+      if (go) items.splice(o ? items.length : 0, 0, ...go.children); // « Analyse poussée », carte pas reconnue
       items.forEach((el, i) => montre(el, cl(t, t0b + d0 + i * 0.11, t0b + d0 + 0.55 + i * 0.11), o && el.matches('.scn-ajout > *') ? '50% 50%' : !o && el.closest('.scn-mid') ? '50% 50%' : '0% 50%'));
-      if (!o) { // téléphone : le bloc du dessous grandit avant ses lignes
-        const kq = cl(t, t0b, t0b + 0.5), s = kq <= 0 ? 0 : E.out(kq), sy = kq > 0 ? 0.3 + 0.7 * s : 0, h = m.offsetHeight;
-        m.style.transformOrigin = '50% 0'; m.style.visibility = kq > 0 ? '' : 'hidden'; m.style.transform = kq >= 1 ? '' : `scale(${(0.6 + 0.4 * s).toFixed(3)}, ${sy.toFixed(3)})`; m.style.marginBottom = kq >= 1 ? '' : ((sy - 1) * h) + 'px';
-      }
+      /* Les boutons du bas restent collés aux photos tant que rien ne se voit dessous. La place des infos est déjà réservée (cache) : ils
+         descendent un peu pour le tapis des cartes proches, puis jusqu'à leur place juste avant les premières lignes ; sur téléphone,
+         le bloc du dessous se déplie derrière eux. y : le chemin parcouru sous les photos. */
+      const bas = Math.max(rect(r).bottom, rect(v).bottom), cache = o ? (go ? rect(go).height + 12 : 0) : rect(f).bottom - bas;
+      const tT = Math.max(t4 - 0.4, A.tR || 0), tB = Math.max(t0b - 0.35, A.tR || 0);
+      const y = L(!o && nTap ? Math.max(0, by + bh - bas) * E.io(cl(t, tT, tT + 0.35)) : 0, cache, E.io(cl(t, tB, tB + 0.75)));
+      suivants().filter(e => e !== go).forEach(e => { e.style.transform = cache - y > .4 ? `translateY(${(y - cache).toFixed(1)}px)` : ''; });
+      if (!o && m.offsetHeight) { const b = rect(m), vu = y - (b.top - bas); m.style.visibility = vu > 0 ? '' : 'hidden'; m.style.clipPath = b.height - vu > .4 ? `inset(0 0 ${(b.height - vu).toFixed(1)}px round var(--radius))` : ''; }
       const tFin = Math.max(t0b + d0 + 0.6 + items.length * 0.11, tPose) + 0.1;
-      if (t > 15 || (A.tR != null && t > tFin && t > 1.4)) { stop(); return; }
-      requestAnimationFrame(image);
+      if (A.tR == null ? t > 15 : t > tFin && t > 1.4) { stop(); return false; }
+      return true;
     }
-    return { avant, apres, stop };
+    return { avant, apres, stop, finie };
   })();
 
   /* ---------- Branchement dans l'appli ---------- */
