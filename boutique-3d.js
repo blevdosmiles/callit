@@ -122,16 +122,15 @@
   addEventListener('resize', () => { if (root) cadrer(); });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render; let versPokemon = '';
-  render = function (keepFocus) {
+  let versPokemon = '';
+  ecran(function () {
     if (isHere()) {
-      document.body.dataset.face = 'galerie'; document.title = tr('Boutique 3D') + ' · CallIt!';
-      if (!PKM) { if (!versPokemon) { versPokemon = location.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) location.hash = h; }); } return; }
-      if (root && app.contains(root)) { const d = demande(); if (d !== pid) { if (!d) fermer(true); else if (ouverte) dire('choisir', { pid: d }); } return; }
-      monter(); return;
+      document.title = tr('Boutique 3D') + ' · CallIt!';
+      if (!PKM) { if (!versPokemon) { versPokemon = location.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) location.hash = h; }); } return true; }
+      if (root && app.contains(root)) { const d = demande(); if (d !== pid) { if (!d) fermer(true); else if (ouverte) dire('choisir', { pid: d }); } return true; }
+      monter(); return true;
     }
     if (root) quitter();
-    baseRender(keepFocus);
-  };
+  });
   if (isHere()) render();
 })();

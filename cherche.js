@@ -72,7 +72,7 @@
     const W = 1080 * k, H = 1200 * k; cv.width = W; cv.height = H;
     const g = cv.getContext('2d'); g.save(); g.scale(k, k);
     const SER = 'Fraunces, Georgia, serif', SAN = 'Geist, system-ui, sans-serif';
-    g.fillStyle = '#ebebe8'; g.fillRect(0, 0, 1080, 1200); // couleurs de l'appli (visage Galerie), vert CallIt! en touches
+    g.fillStyle = '#ebebe8'; g.fillRect(0, 0, 1080, 1200); // couleurs de l'appli, vert CallIt! en touches
     g.fillStyle = '#16161a'; g.fillRect(0, 0, 1080, 150);
     g.fillStyle = '#ffffff'; g.font = `700 64px ${SER}`; g.textBaseline = 'middle'; g.fillText(tr('Je cherche'), 64, 78);
     g.font = `700 40px ${SER}`; { const a = 'Call', b = 'It!', wb = g.measureText(b).width, wa = g.measureText(a).width; g.fillStyle = '#ffffff'; g.fillText(a, 1016 - wb - wa, 80); g.fillStyle = '#4cc98a'; g.fillText(b, 1016 - wb, 80); } // logo comme dans l'appli : « Call » clair, « It! » vert
@@ -147,12 +147,10 @@
 
   /* ---------- Branchement ---------- */
   window.CallItCherche = { open: openWant, image: async (key, w) => { const c = BYKEY.get(key), cv = document.createElement('canvas'); drawWant(cv, c, w, await cardImage(c), 1); return cv.toDataURL('image/jpeg', 0.9); } }; // image : pour les essais
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const h = parseHash();
     if (DB && h.parts[0] === 'cherche') // sans visage choisi aussi : la personne qui ouvre le lien ne connaît pas encore CallIt!
-      { document.body.dataset.face = G() ? 'galerie' : 'marche'; if (ouvreJeu(jeuDeCle(h.parts[1]))) return; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return; }
-    baseRender(keepFocus);
-  };
+      { if (ouvreJeu(jeuDeCle(h.parts[1]))) return true; app.innerHTML = viewWant(h.parts[1] || '', h.q); document.title = tr('Carte recherchée') + ' · CallIt!'; return true; }
+  });
   if (DB && /^#\/cherche\//.test(location.hash)) render();
 })();

@@ -8,14 +8,14 @@
       On suppose, comme TCGplayer, que chaque carte d'une rareté sort aussi souvent que les autres. Seules les raretés
       mesurées comptent : communes, peu communes, rares et reverses ne sont jamais ajoutées (la moyenne est donc un plancher).
       Plus le top 3 des cartes les plus chères du set, avec leur chance par booster.
-   3. Accueil Marché : les scellés qui rendent la plus grande part de leur prix en moyenne, et le classement complet (#/rendement).
+   3. Le classement (#/rendement) : les scellés qui rendent la plus grande part de leur prix en moyenne.
    Nombre de boosters : seulement les formats sûrs (annonces officielles : présentoir 36, coffret Dresseur d'élite 9,
    lot de boosters 6, Stratégies et Combats 4, blisters « N-Pack », « (N Boosters) » dans le nom) et quelques coffrets
    relevés un par un. Les autres produits (coffrets Pokémon Center, collections, tins…) n'ont pas de calcul.
    Fichier séparé de app.js : il réutilise ses fonctions (DB, CARDS, SEALED, loadSealed, sealSet, sPrice, price, eur, cimg…). */
 (function () {
   'use strict';
-  if (typeof render !== 'function' || typeof viewSealed !== 'function') return;
+  if (typeof render !== 'function') return;
 
   let TAUX = null, SORTIES = null;
   const got = {};
@@ -101,7 +101,7 @@
   /* ---------- Bloc de la fiche d'un scellé ---------- */
   function blocFiche(x) {
     const k = calcul(x); if (!k) return '';
-    const { b, e, total, prix, part } = k, S0 = e.S;
+    const { b, e, total, prix } = k, S0 = e.S;
     const gros = e.lignes.filter(l => /Special|Hyper|Futuristic|Mega Attack|Shiny Ultra|30th-c/.test(l.k)).reduce((s, l) => s + l.pct / 100, 0);
     const auMoins = gros ? 1 - Math.pow(1 - gros, b.n) : null;
     const ecart = prix ? total - prix : null;
@@ -125,17 +125,6 @@
     ${b.plus ? F('Le coffret contient aussi {0}, non compté.', esc(tr(b.plus))) : ''}
     ${S0.note === 'petit échantillon' ? tr('Échantillon petit : ces taux sont approximatifs.') : ''}</p></details></div>`;
   }
-
-  const baseSealed = viewSealed;
-  viewSealed = function (id) {
-    const html = baseSealed(id);
-    if (!SEALED || !PKM) return html;
-    const x = SEALED.byId.get(+id); if (!x) return html;
-    const bloc = blocFiche(x); if (!bloc) return html;
-    const repere = '<div class="sect between"><h2 class="h2">Historique des prix</h2>';
-    const i = html.indexOf(repere);
-    return i < 0 ? html.replace(/(<nav class="tabs|$)/, bloc + '$1') : html.slice(0, i) + bloc + html.slice(i);
-  };
 
   /* ---------- Classement : les scellés qui rendent le plus en moyenne ---------- */
   function classement() {
@@ -197,22 +186,6 @@
     return `<div class="ev-achat"><span class="ev-ach-lab">${tr('Acheter sur')}</span>${L.join('')}<span class="ev-ach-tag">${esc(part ? tr('liens partenaires') : tr('liens externes'))}</span></div>`;
   }
   const ligneAchat = r => `<div class="ev-item">${ligne(r, 1)}${achat(r.x)}</div>`;
-  function blocMarche() {
-    if (!PKM) return '';
-    const L = classement(); if (!L || !L.length) return '';
-    return `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">${tr('Scellés : ce qu’on tire en moyenne')}</h2><span class="sub">${tr('part du prix récupérée')}</span></div>
-  <div class="list">${L.slice(0, 5).map(ligne).join('')}</div>
-  <div class="pad" style="margin-top:8px"><a class="btn small" href="#/rendement">${tr('Tout le classement')}</a></div>`;
-  }
-  if (typeof viewMarcheHome === 'function') {
-    const baseMarche = viewMarcheHome;
-    viewMarcheHome = function () {
-      const html = baseMarche(), bloc = blocMarche();
-      if (!bloc) return html;
-      const i = html.indexOf('<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">Par Pokémon</h2>');
-      return i < 0 ? html : html.slice(0, i) + bloc + html.slice(i);
-    };
-  }
   let typeVu = 'tout';
   function vueRendement() {
     const L = classement(); photos();
@@ -271,7 +244,7 @@
     // (une annonce compte aussi le booster spécial d'un coffret : 30 annoncés = 29 + 1 spécial)
     return L.find(x => { const b = boosters(x); return n && b && (b.n === n || (b.plus && b.n + 1 === n)); }) || L.find(x => !n || !boosters(x)) || null;
   }
-  function photoProduit(s, nm, n, H) {
+  function photoProduit(s, nm, n) {
     const e = (simg() || {})[s.id], u = e && e.p && e.p[nm];
     if (u) return { h: `<img src="${esc(surSite(u))}" alt="" loading="lazy">` };
     const x = scelleDe(s, nm, n), h = x && photoScelle(x);
@@ -293,7 +266,7 @@
     if (PKM && s.set && (typeof SEALED === 'undefined' || !SEALED) && typeof loadSealed === 'function' && !got.sc) { got.sc = 1; loadSealed().then(() => { if (route() === 'sorties') render(); }).catch(() => {}); }
     const H = avenir ? 84 : 60, sous = n => n ? F(n > 1 ? '{0} boosters' : '{0} booster', n) : '';
     const avec = [], sans = [];
-    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n, H); (ph ? avec : sans).push({ nm, n, ph }); });
+    s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n); (ph ? avec : sans).push({ nm, n, ph }); });
     // Sous un produit dont on connaît les taux : les cartes les plus chères du set (au taux connu) et la chance
     // d'en tirer au moins une dans ce produit (taux par booster, sur tous ses boosters). Le gain moyen reste sur
     // « Ce qu'on tire en moyenne » et sur la fiche du produit.
@@ -391,25 +364,22 @@
     const b = e.target.closest('[data-rappel]'); if (!b || route() !== 'sorties') return;
     e.preventDefault(); basculer(b.dataset.rappel);
   });
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = DB && S.face ? route() : null;
     if (r === 'sorties' || r === 'rendement') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = r === 'sorties' ? vueSorties() : vueRendement();
       app.dataset.r = r;
       document.title = (r === 'sorties' ? tr('Sorties') : tr('Ce qu’on tire en moyenne')) + ' · CallIt!';
-      return;
+      return true;
     }
     if (r === 'scelle' || r === '') taux(); // les taux arrivent, la fiche ou l'accueil se redessine
-    baseRender(keepFocus);
-  };
+  });
   // Dates, photos, taux et prix arrivaient l'un après l'autre : l'écran se dessinait en quatre fois et la liste descendait à chaque fois (25/12/2026)
   BESOINS.push(h => {
     const r = (h.match(/^#\/(sorties|rendement|scelle)\b/) || [])[1]; if (!r) return null;
     const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
     return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
   });
-  window.CallItSorties = { boosters, ev, calcul };
+  window.CallItSorties = { boosters, fiche: x => (PKM ? blocFiche(x) : '') };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

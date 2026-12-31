@@ -66,7 +66,7 @@
 .acx-l.h { left: -8px; right: -8px; height: 0; margin-top: calc(var(--tw, 1px) / -2); border-top: var(--tw, 1px) solid var(--tl); border-image: repeating-linear-gradient(to right, var(--tl) 0 4px, transparent 4px 7px) 1 0 0 0; }
 .acx-m { opacity: 1; display: grid; place-items: center; place-content: center; width: 0; height: 0; }
 .acx-m b { padding: 3px 6px; border-radius: 6px; background: #fff; color: #16161a; font: 600 11px/1.2 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); opacity: 0; }
-.acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; top: -18px; } .acx-m.ba { left: 50%; top: calc(100% + 18px); }
+.acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; } .acx-m.ba { left: 50%; }
 .acx-z { left: 50%; top: 50%; z-index: 6; overflow: hidden; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
 .acx-z u { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; background-size: 100% 100%; border-radius: 4.7% / 3.4%; }
 .acx-z svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -291,7 +291,7 @@
   .tabs nav > a:not(.brand) { position: relative; font-size: 15px; font-weight: 500; }
   .tabs nav > a:not(.brand) svg { display: none; }
   .tabs nav > a[aria-current="page"]:not(.brand) { background: none; font-weight: 600; }
-  .tabs nav > a[aria-current="page"]:not(.brand)::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--gain); }
+  .tabs nav > a[aria-current="page"]:not(.brand)::after { content: ""; position: absolute; height: 2px; border-radius: 2px; background: var(--gain); }
   .tabs .tabs-moi { justify-content: center; padding: 0; border-radius: 50%; color: var(--ink); }
   .tabs .tabs-moi svg { display: block; width: 20px; height: 20px; }
 }
@@ -327,6 +327,10 @@
 .acr-v .acp-s > b { font-size: 16px; color: var(--ink); }
 .acr-v .acv-px { display: inline-block; margin-top: 4px; font-size: 16px; } .acr-v .acv-px b { color: var(--ink); }
 .acr-v .cimg { padding: 0 !important; background: none; }
+.sk.vogue-att { height: 455px; } /* sa place à la première visite, le temps du calcul (app.js, vogueArrive) */
+@media (min-width: 540px) { .sk.vogue-att { height: 429px; } }
+@media (min-width: 700px) { .sk.vogue-att { height: 278px; } }
+@media (min-width: 900px) { .sk.vogue-att { height: 486px; } }
 @media (max-width: 699px) {
   .acr-v .ar-cs { display: flex; gap: 12px; margin: 16px -16px 0; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
   .acr-v .ar-cs::-webkit-scrollbar { display: none; }

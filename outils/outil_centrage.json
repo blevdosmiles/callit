@@ -12,14 +12,14 @@
   "h_seuils": "Centrage demandé pour 10 et 9",
   "n10": "Note 10",
   "n9": "Note 9",
-  "recto": "Recto",
-  "verso": "Verso",
+  "recto": "Avant",
+  "verso": "Arrière",
   "seuils_note": "Centrage le moins bon accepté, d’après les grilles officielles lues en novembre et décembre 2026. TAG : seuils des cartes à jouer.",
   "h_etapes": "Mesurer le centrage en 3 étapes",
   "etapes": [
    "Photographie la carte à plat, bien en face, sans reflet.",
    "Valide le cadrage, puis les traits posés sur les bordures ; tu peux tout déplacer au doigt ou à la souris.",
-   "Lis les rapports et la note possible, puis fais pareil avec le verso."
+   "Lis les rapports et la note possible, puis fais pareil avec l'arrière."
   ],
   "h_faq": "Questions fréquentes",
   "faq": [

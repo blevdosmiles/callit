@@ -4,7 +4,7 @@
    Étape 2 (préparée) : placer l'enchère de dernière seconde via l'API officielle d'eBay (Buy Offer, accès sur dossier).
    Règles : jamais d'enchère sans validation de l'utilisateur, une validation PAR annonce, montant validé figé ;
    rien ne se connecte au compte eBay de l'utilisateur, aucun mot de passe. Tout reste sur l'appareil.
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, userCur, backBtn, toast, F…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, userCur, backBtn, toast, F…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -52,7 +52,6 @@
     if (!title || /^ebay$/i.test(title)) title = clean(text);
     return { url, title: title.slice(0, 120) };
   }
-  window.CallItEnchereLien = (lien, titre) => { location.hash = '#/encheres?lien=' + encodeURIComponent(lien || '') + (titre ? '&titre=' + encodeURIComponent(titre) : ''); };
   const parseNum = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isNaN(v) ? null : v; };
   const pad2 = n => String(n).padStart(2, '0');
   function left(ms) {
@@ -249,8 +248,8 @@
     const R = chk.ctr && chk.ctr !== 'wait' ? chk.ctr : null, img = i => `<img src="${esc(ANN().moyenne(a.photos[i]))}" alt="">`;
     if (!R) return `<div class="av-ctr"><div class="av-ctr-img av-wait" data-v="p0">${img(0)}</div><div class="av-ctr-info"><span class="small">${F('Mesure du centrage sur la photo du vendeur…')}</span></div></div>`;
     const face = R[chk.face] ? chk.face : 'recto', f = R[face] || { ok: false, i: 0 };
-    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Recto' : 'Dos')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
-    const tag = `<span class="av-count">${F(face === 'recto' ? 'Recto' : 'Dos')} · ${f.i + 1}/${a.photos.length}</span>`;
+    const faces = R.verso ? `<div class="av-faces" role="group" aria-label="${F('Face')}">${['recto', 'verso'].map(k => `<button type="button" class="av-face${k === face ? ' on' : ''}" data-av-face="${k}" aria-pressed="${k === face}">${F(k === 'recto' ? 'Avant' : 'Arrière')}${R[k] && R[k].ok ? '' : '<span class="av-dot" aria-hidden="true"></span>'}</button>`).join('')}</div>` : '';
+    const tag = `<span class="av-count">${F(face === 'recto' ? 'Avant' : 'Arrière')} · ${f.i + 1}/${a.photos.length}</span>`;
     if (!f.ok) return `<div class="av-ctr"><div class="av-ctr-img" data-v="p${f.i}">${img(f.i)}${tag}</div>
       <div class="av-ctr-info">${faces}<span class="small av-ctr-txt">${F('Les coins de la carte ne sont pas trouvés sur cette photo. Recadre-la pour mesurer le centrage.')}</span>
       <button type="button" class="btn small av-adj" data-av-ajuster="${face}">${F('Cadrer la carte')}</button></div></div>`;
@@ -319,7 +318,7 @@
     if (g <= 7) return ligne('Plutôt non', 'loss', F('PSA {0} au mieux.', g));
     const p = parseNum(chk.price), r = rate(userCur()) || 1, gv = n && n.med != null && n.n >= 3 ? enEur(+n.med, m.devise) : null, fr = gv != null ? gradeTier(GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv) : null;
     if (!p || gv == null || fr == null) return ligne('À voir', 'mid', chk.m === 'wait' ? '' : F('Pas assez d’annonces PSA {0} pour comparer.', g));
-    const cout = p / r + fr, oui = gv > cout, e = v => prixEn(v * r);
+    const cout = p / r + fr, oui = gradeVaut(gv - cout, cout), e = v => prixEn(v * r);
     return ligne(oui ? 'Oui, ça peut valoir le coup' : 'Plutôt non', oui ? 'ok' : 'loss', F('PSA {0} demandée {1} sur eBay. Achat et gradation : {2}, hors envoi.', g, e(gv), e(cout)));
   }
   // La règle des prix : la photo de l'annonce posée là où tombe son prix, à côté du maximum conseillé, de la cote et des prix demandés sur eBay
@@ -466,7 +465,6 @@
     const alts = (ref.alts || []).map(cardOf).filter(Boolean);
     const pick = alts.length > 1 || (!c && alts.length) ? `<label class="en-pick small">${F('Autre carte ?')}<select data-en-sel="card" data-v="check"><option value="">${F('Aucune de ces cartes')}</option>${alts.map(a => `<option value="${esc(a.key)}" ${a === c ? 'selected' : ''}>${esc(cardName(a))} · ${esc(setName(a.set))} · ${esc(numCode(a))}</option>`).join('')}</select></label>` : '';
     if (!c) return `${top}<div class="pad stack" style="gap:14px">${src}<div class="panel stack" style="gap:10px"><span class="small">${alts.length ? F('Carte non choisie.') : esc(F('Carte pas reconnue dans le titre : ajoute son nom et son numéro (ex. {0}) pour voir sa cote.', carteExemple()))}</span>${pick}</div></div>`;
-    const est = API() && API().estimer(c, { cond: ref.cc || 'NM', lang: ref.cl || null }), cote = est && est.mid ? est.mid : null;
     const lg = ref.cl && CM_LANG[ref.cl] ? ref.cl : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], ref.cc || 'NM') : null;
     const langOpts = ['', ...LANGS.map(l => l[0]).filter(l => !c.langs || c.langs.includes(l) || l === ref.cl)];
@@ -531,7 +529,6 @@
   }
 
   /* ---------- Vue ---------- */
-  const GAVEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-5 5 6 6 5-5M10.5 13.5L4 20"/><path d="M13 21h8"/></svg>';
   /* ---------- Mes enchères, refait le 29/12/2026 (demande de Jérémie) ----------
      Des enchères de ses préférés proposées d'office, le centrage gardé avec l'enchère, tout effacé 48 h après la fin. */
   const GARDE = 48 * 36e5;
@@ -731,13 +728,11 @@
   document.addEventListener('submit', ev => { if (ev.target.dataset && ev.target.dataset.enLien && isHere()) { ev.preventDefault(); const g = fromShare(String(new FormData(ev.target).get('q') || ''), ''); suivreEnchere(g.url, g.title); } });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     // Un lien partagé arrive dans « Vérifier une annonce » (ancienne adresse #/encheres?texte=… comprise)
     if (DB && S.face && route() === 'encheres' && /[?&](lien|texte)=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search + location.hash.replace('#/encheres', '#/annonce'));
     if (isCheck()) {
       if (/[?&](lien|texte)=/.test(location.hash)) { takeCheck(); window.scrollTo(0, 0); }
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       charger(null); // l'annonce se lit avant le premier dessin : la page arrive tout de suite dans sa forme
       CallItPage.poser(app, checkView() + tabs('')); document.title = tr('Vérifier une annonce eBay') + ' · CallIt!';
       // Les petites cartes de la règle vont par tranches de 16 px : sa vraie largeur n'est connue qu'une fois affichée
@@ -745,14 +740,12 @@
       const c = chk.ref && cardOf(chk.ref.card); charger(c && !chk.editing ? c : null);
       const sv = c && chk.a && chk.a.id && chk.ctr && chk.ctr !== 'wait' && suivie(chk.a.id); if (sv) garderFiche(sv, chk.a, c, chk.ctr);
       if (c && !chk.editing) retenir(c, chk.ref);
-      return;
+      return true;
     }
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = view() + tabs(''); document.title = tr('Mes enchères') + ' · CallIt!';
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   if (isHere() || isCheck()) render();
 })();

@@ -106,7 +106,7 @@
     if (ST.dex !== dex) { ST.dex = dex; ST.vue = 'tout'; ST.filtre = 'toutes'; ST.plus = false; ST.tri = 'date'; }
     ensureCameos();
     const nm = speciesName(dex), K = compte(dex), have = K.have, P = plis();
-    const nOwn = K.all.filter(x => !x.cam).length, nCam = K.cam;
+    const nCam = K.cam;
     const hv = l => l.filter(x => have.has(x.c.key)).length;
     const liste = ST.vue === 'cartes' ? K.all.filter(x => !x.cam) : ST.vue === 'cameos' ? K.all.filter(x => x.cam) : K.all;
     const n = hv(liste), tot = liste.length;
@@ -223,10 +223,8 @@
   });
 
   window.CallItCompteur = { bloc, lienRecherche, compte };
-  const baseRender = render;
-  render = function (keepFocus) {
-    if (DB && S.face && here()) { document.body.dataset.face = G() ? 'galerie' : 'marche'; draw(); return; }
-    baseRender(keepFocus);
-  };
+  ecran(function () {
+    if (DB && S.face && here()) { draw(); return true; }
+  });
   if (DB && S.face && here()) render();
 })();

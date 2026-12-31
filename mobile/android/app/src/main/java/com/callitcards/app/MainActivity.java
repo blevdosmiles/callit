@@ -9,5 +9,6 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PartagePlugin.class); // photo reçue depuis « Partager » de la Galerie
         registerPlugin(BullePlugin.class); // bulle flottante du Mode Live
         super.onCreate(savedInstanceState);
+        getBridge().getWebView().setWebChromeClient(new GalerieChrome(getBridge())); // « Choisir une photo » : la galerie, pas les fichiers
     }
 }

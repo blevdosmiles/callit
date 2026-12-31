@@ -15,7 +15,7 @@
     const src = k => k === CTR.side ? { img: CTR.img, L: CTR.L } : CTR.faces[k] || {};
     const f = [['recto', rr], ['verso', rv]].filter(x => x[1]).map(([k, r]) => ({ k, r, img: src(k).img, L: (src(k).L || []).slice() }));
     if (!f.length) return null;
-    const G = ctrGrades(rr, rv), cle = CTR.key, premiere = CTR.first, lg = CTR.lang, sansBord = CTR.type === 'full';
+    const G = ctrGrades(rr, rv), cle = CTR.key, premiere = CTR.first, sansBord = CTR.type === 'full';
     const D = await shareDict(lang), T = (k, ...a) => (D[k] || k).replace(/\{(\d)\}/g, (m, i) => a[+i] == null ? '' : a[+i]);
     const pics = await Promise.all(f.map(x => charge(x.img))); if (pics.some(x => !x)) return null;
     try { await document.fonts.ready; } catch (e) {}
@@ -28,9 +28,9 @@
     // En haut : le logo, puis la carte
     g.textAlign = 'left'; g.font = `700 56px ${serif}`; g.fillStyle = encre; g.fillText('Call', P, 82); const lc = g.measureText('Call').width; g.fillStyle = vert; g.fillText('It!', P + lc, 82);
     const reste = W - 2 * P - lc - g.measureText('It!').width - 40;
-    const c = cle && BYKEY.get(cle), sc = !c && window.CallItSport ? CallItSport.agInfo(cle) : null, nl = lg || lang;
-    const nom = c ? cardName(c, nl) : sc && sc.name || T('Centrage mesuré');
-    const info = c ? [c.set.name[nl] || setName(c.set), numLabel(c), premiere && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
+    const c = cle && BYKEY.get(cle), sc = !c && window.CallItSport ? CallItSport.agInfo(cle) : null;
+    const nom = c ? nomPartage(c, lang) : sc && sc.name || T('Centrage mesuré');
+    const info = c ? [setPartage(c.set, lang), numLabel(c), premiere && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
     g.textAlign = 'right'; g.fillStyle = encre; g.font = `700 38px ${serif}`; g.fillText(tient(nom, reste), W - P, info ? 62 : 78);
     if (info) { g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(tient(info, reste), W - P, 98); }
 
@@ -45,7 +45,7 @@
       const i = pics[n], nw = i.naturalWidth, nh = i.naturalHeight, cx = deux ? (n ? W - 44 - cw / 2 : 44 + cw / 2) : W / 2;
       const a = [L[0] / 100 * nw, L[3] / 100 * nw, L[4] / 100 * nh, L[7] / 100 * nh], e = Math.min(cw / (a[1] - a[0]), ch / (a[3] - a[2])), w = (a[1] - a[0]) * e, h = (a[3] - a[2]) * e;
       const X = cx - w / 2, yc = y0 + 16 + 48, Yc = yc + (ch - h) / 2, px = j => X + (L[j] / 100 * nw - a[0]) * e, py = j => Yc + (L[j] / 100 * nh - a[2]) * e;
-      g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 34px ${serif}`; g.fillText(T(k === 'recto' ? 'Recto' : 'Verso'), cx, y0);
+      g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 34px ${serif}`; g.fillText(T(k === 'recto' ? 'Avant' : 'Arrière'), cx, y0);
       // La carte seule, un filet de photo autour pour voir que le trait est bien sur son bord
       const m = 8, sx0 = Math.max(0, a[0] - m / e), sy0 = Math.max(0, a[2] - m / e), sx1 = Math.min(nw, a[1] + m / e), sy1 = Math.min(nh, a[3] + m / e);
       const bx = X - (a[0] - sx0) * e, by = Yc - (a[2] - sy0) * e, bw = (sx1 - sx0) * e, bh = (sy1 - sy0) * e;
@@ -86,11 +86,10 @@
         if (q) { g.fillStyle = '#e6e6e2'; g.fillRect(u - pas / 2, yn + 76, 2, 140); }
         g.fillStyle = encre; g.font = `700 44px ${sans}`; g.fillText(t, u, yn + 118);
         let c = 92; do { g.font = `700 ${c}px ${sans}`; c -= 4; } while (c > 40 && g.measureText(String(v)).width > pas - 28); g.fillStyle = col; g.fillText(String(v), u, yn + 212); });
-    } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(T('Recto pas mesuré.'), W / 2, yn + hn / 2 + 9); }
+    } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 26px ${sans}`; g.fillText(T('L’avant n’est pas mesuré.'), W / 2, yn + hn / 2 + 9); }
 
     // En bas : l'adresse, et ce qu'il faut savoir de la mesure
-    const courbe = [rr, rv].some(r => r && (r.approx || r.courbe));
-    const note = [courbe ? T('Carte courbée : centrage approximatif') + '.' : '', sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && !rv ? T('Verso pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.')].filter(Boolean).join(' ');
+    const note = [sansBord && rr ? T('Carte sans bordure : simple indication.') : '', rr && window.CallItOr && CallItOr.deduit() ? T(CallItOr.deduit()) : '', rr && !rv ? T('L’arrière n’est pas mesuré.') : '', T('Avis sur photo, à 1 ou 2 points près.')].filter(Boolean).join(' ');
     const yb = H - 32; g.textAlign = 'right'; g.fillStyle = vert; g.font = `700 28px ${sans}`; const url = link ? link.url.replace('https://', '') : 'callitcards.com'; g.fillText(url, W - P, yb);
     const lu = g.measureText(url).width; g.textAlign = 'left'; g.fillStyle = gris; g.font = `500 20px ${sans}`; g.fillText(tient(note, W - 2 * P - lu - 24), P, yb);
     return await new Promise(ok => cv.toBlob(ok, type || 'image/jpeg', .92));

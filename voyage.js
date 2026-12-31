@@ -5,7 +5,7 @@
    On n'enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais d'adresse de particulier.
    « Autour de moi » : la position est arrondie (~1 km) avant de servir à retrouver le nom de la ville (Nominatim), et n'est pas gardée.
    Les étiquettes (profil) et le passeport restent sur l'appareil.
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et s'ajoute au routeur. */
+   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, norm, money, rate, userCur, F, tr…) et inscrit son écran (ecran, app.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -93,8 +93,8 @@
   const openSunday = h => !!(h && h[6]);
 
   /* ---------- Recherche ---------- */
-  async function getJSON(url, opts) {
-    const r = await fetch(url, Object.assign({ headers: { Accept: 'application/json' } }, opts || {}));
+  async function getJSON(url) {
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!r.ok) throw new Error('http ' + r.status);
     return r.json();
   }
@@ -373,7 +373,6 @@
   function cleanMark(id) { const m = marks[id]; if (m && !m.visited && !(m.tags || []).length && m.cartes == null) delete marks[id]; }
 
   /* ---------- Affichage ---------- */
-  let root = null;
   const draw = () => { if (isVoyage()) render(); };
   const PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   // Petite Terre qui tourne (05/12/2026, Jérémie : « une petite terre qui tourne en continu ») : logo d’« En voyage » dans le menu et les tuiles.
@@ -585,8 +584,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   /* ---------- Menu latéral : les outils et « mon espace », ouvert par ☰ ou en glissant depuis le bord gauche ---------- */
   const LIVE_DOT = '<span class="lv-dot"></span>';
   const GAVEL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4l6 6M11 7l6 6M12.5 5.5l-5 5 6 6 5-5M10.5 13.5L4 20"/><path d="M13 21h8"/></svg>';
-  // Mes envies : cœur rouge plein, contour blanc ; Illustrateurs : un petit tableau fait de blocs aux couleurs de CallIt!
-  const HEART_RED = '<svg class="nofix" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+  // Illustrateurs : un petit tableau fait de blocs aux couleurs de CallIt!
   const PAINTING = '<svg class="nofix" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="3" fill="#fff" stroke="#16161a" stroke-width="1.6"/><rect x="5" y="6" width="7.5" height="6.5" rx="1.2" fill="#0a7a44"/><rect x="13.5" y="6" width="5.5" height="4" rx="1.2" fill="#d9a23a"/><rect x="13.5" y="11" width="5.5" height="7" rx="1.2" fill="#b4232a"/><rect x="5" y="13.5" width="7.5" height="4.5" rx="1.2" fill="#3b6fb6"/></svg>';
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
@@ -599,7 +597,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     const rond = m ? m.av : `<span class="dw-moi-av">${icon('user', 22)}</span>`;
     const ouvert = moiOuvert(), wl = typeof wish !== 'undefined' && wish.items ? wish.items.length : 0, n = typeof collection !== 'undefined' ? collection.length : 0;
     const sous_ = [
-      ['#/collection', G() ? 'Ma collection' : 'Portefeuille', icon('coll', 16), n || '', '#0a7a44'],
+      ['#/collection', 'Ma collection', icon('coll', 16), n || '', '#0a7a44'],
       ['#/envies', 'Mes envies', '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/></svg>', wl || '', '#b4232a'],
       ['#/analyses', 'Mes analyses', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M9 12.5l2 2 4-4.5"/></svg>', window.CallItAvisNouveaux && CallItAvisNouveaux() ? '●' : '', '#3a6ea5'],
       ...(window.CallItSalle && window.CallItSalle.dispo() ? [['#/salle', 'Ma salle 3D', CUBE.replace(/width="18" height="18"/, 'width="16" height="16"'), '', '#7a3a44']] : []),
@@ -636,7 +634,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     ];
     const mine = [
       // Guides du collectionneur (30/11/2026) : avant, seulement tout en bas des Réglages
-      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [['/' + (GUIDES_DIR[UI] || 'fr/guides') + '/', 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
+      ...(PKM && typeof GUIDES_DIR !== 'undefined' ? [[guideHref(), 'Guides du collectionneur', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>', 'calme:var(--ink)']] : []),
       // Drapeau rempli de rouge (Jérémie, 05/12/2026), sur fond clair comme le cœur de Mes envies
       ['#/gratuit', 'Pourquoi c’est gratuit ?', '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v8H4v-8M2 7h20v5H2zM12 20V7M12 7H8a2 2 0 1 1 0-4c3 0 4 4 4 4zM12 7h4a2 2 0 1 0 0-4c-3 0-4 4-4 4z"/></svg>', 'green'],
       ['#/signaler', 'Nous écrire', '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a7.5 7.5 0 0 1-7.5 7.5H4l1.9-3.2A7.5 7.5 0 1 1 20.5 11.5z"/><path d="M9.5 11.5h7M9.5 14.5h4"/></svg>', 'soft'],
@@ -703,16 +701,10 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     }
   });
   document.addEventListener('click', e => {
-    // « Affichage » du menu ouvre le choix Galerie, Marché, Joueur (géré par app.js) : on referme le menu
-    if (e.target.closest('.dw [data-act="facemenu"]')) { closeMenu(); return; }
     const el = e.target.closest('[data-act^="vy"]'); if (!el) return;
 
     const a = el.dataset.act;
     if (a === 'vymenu') openMenu();
-    else if (a === 'vydark') {
-      S.theme = el.dataset.v; saveS(); applyTheme();
-      if (drawer) drawer.querySelector('.dw').innerHTML = menuItems();
-    }
     else if (a === 'vymoi') {
       const o = !moiOuvert(); try { localStorage.setItem('callit-menu-moi', o ? '1' : '0'); } catch (e) {}
       const c = el.closest('.dw-moi'); if (c) { c.classList.toggle('open', o); el.setAttribute('aria-expanded', o); }
@@ -759,24 +751,22 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     top.insertAdjacentHTML(menuRight() ? 'beforeend' : 'afterbegin', MENU_BTN);
   }
   window.CallItMenuBtn = addMenuBtn; // pour les écrans dessinés sans passer par ici (sport.js)
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isVoyage()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       const r = route();
       if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }
       else { if (!CURATED && V.trip) loadCurated().then(draw); app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
-      root = app; addMenuBtn();
-      return;
+      addMenuBtn();
+      return true;
     }
-    root = null;
-    baseRender(keepFocus);
-    addMenuBtn();
-    // Les outils (En voyage, Centrage…) sont dans le menu latéral : on les retire de l'accueil.
-    // Restent : le raccourci « Mode Live » (demande de Jérémie du 26/11) et « Installer l'appli » (téléphone seulement).
-    if (DB && S.face && route() === '') app.querySelectorAll('.home-head .ctr-homelink:not([data-act="install"])').forEach(x => x.remove());
-  };
+    return () => { // une fois l'écran dessiné
+      addMenuBtn();
+      // Les outils (En voyage, Centrage…) sont dans le menu latéral : on les retire de l'accueil.
+      // Restent : le raccourci « Mode Live » (demande de Jérémie du 26/11) et « Installer l'appli » (téléphone seulement).
+      if (DB && S.face && route() === '') app.querySelectorAll('.home-head .ctr-homelink:not([data-act="install"])').forEach(x => x.remove());
+    };
+  });
   // Les cartes ont pu finir de charger avant ce fichier : on refait l'affichage pour ajouter le lien ou la page
   if (DB && S.face) render();
 })();

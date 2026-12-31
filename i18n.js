@@ -7,6 +7,7 @@ const UI_LANGS = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español'
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT' };
 function pickUiLang() {
   try { const s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}'); if (s.ui && UI_LANGS[s.ui]) return s.ui; } catch (e) { /* stockage indisponible */ }
+  const lien = /^#\/(?:centrage|defauts)\?lien=.*&lang=([a-z]{2})/.exec(location.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => UI_LANGS[x]);
   return pref || 'en';
 }
@@ -125,7 +126,7 @@ function brandApply(root) {
   const bodyL = lum(getComputedStyle(document.body).color);
   for (const n of nodes) {
     const p = n.parentElement;
-    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable],[data-nobrand]') || brandGreenBg(p)) continue;
+    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable]') || brandGreenBg(p)) continue;
     const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
     // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
     const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();

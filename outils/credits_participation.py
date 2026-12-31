@@ -10,7 +10,7 @@ et donne, pour le mois précédent :
 Une seule fois par mois : un reçu credits-verses/<AAAA-MM>.json est écrit dans R2, et le script s'arrête s'il existe.
 
 Variables : R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (callit-site),
-SUPABASE_URL, SUPABASE_SERVICE_KEY (clé « service_role », en secret du dépôt). Option --essai : calcule sans rien verser.
+SUPABASE_URL, SUPABASE_SERVICE_KEY (clé secrète « sb_secret_… », en secret du dépôt). Option --essai : calcule sans rien verser.
 """
 import datetime, json, os, sys, urllib.request
 

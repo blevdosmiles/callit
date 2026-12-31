@@ -103,5 +103,5 @@
     return { c: c0, mur, n, a, g, sets };
   }
 
-  window.CallItEnsembles = { charger, pret, groupesDe, bloc, idees, fiche, sorte, grille };
+  window.CallItEnsembles = { charger, pret, bloc, idees, fiche, sorte, grille };
 })();

@@ -4,16 +4,58 @@ Appli web (PWA) pour collectionneurs de cartes Pokémon, pensée pour l'Europe.
 Aucune installation : ce sont des fichiers statiques, hébergés sur Cloudflare (Worker + R2, voir `wrangler.jsonc`).
 
 ## Ce qu'il y a dedans
-- `index.html`, `styles.css`, `app.js` : l'appli (sans bibliothèque externe).
+- `index.html`, `styles.css`, les `*.js` et `*.css` de la racine : l'appli (voir « Plan du code »).
 - `sw.js`, `manifest.webmanifest`, `icons/` : installation sur le téléphone et mode hors connexion.
 - `demarrage.js` : premier script de la page ; lance tout de suite le téléchargement des cartes, met le thème et remet
   l'accueil de la dernière visite le temps que les cartes soient prêtes (voir « Ouverture rapide »).
 - `polices/` : les polices Fraunces et Geist (licence SIL OFL), servies par le site lui-même (`outils/polices.py`).
-- `data/cards.json` : 40 201 cartes (TCGdex + guide de prix public Cardmarket). Ses prix datent du jour où la base a été faite.
+- `data/cards.json` : environ 50 000 cartes (TCGdex + guide de prix public Cardmarket). Ses prix datent du jour où la base a été faite.
 - `data/prix.json`, `data/prix_plus.json` : les prix du jour, lus par l'appli par-dessus ceux de la base (voir « Relevé quotidien des prix »).
 - `historique/` : la cote de chaque carte, jour après jour (voir « Cote CallIt! »).
 - `data/rates.json` : taux de change, mis à jour chaque jour ouvré par `.github/workflows/taux.yml` (taux BCE).
-- `outils/` : scripts pour régénérer les données et les icônes.
+- `outils/` : scripts pour régénérer les données et les icônes, et essais (`test_*`, `essai_*`).
+- `cloudflare/` : le serveur du site ; `supabase/`, `outils/supabase/` : les comptes et la base ; `mobile/` : les applis Android et
+  iPhone ; `extension/` : l'extension Chrome ; `.github/workflows/` : les tâches automatiques.
+
+## Plan du code
+Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l'ouverture de l'écran). Une feuille de style porte le nom de son script.
+
+| Rôle | Fichiers |
+|---|---|
+| Le socle : données, prix, routes, fiche, réglages, comptes | `app.js` |
+| Traductions | `i18n.js` |
+| Ouverture, mises à jour, mesures de visite | `demarrage.js`, `attente-max.js`, `logo-anime.js`, `maj.js`, `sw.js`, `stats.js` |
+| Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
+| Première visite | `depart.js`, `arrivee.js`, `gouts.js` |
+| Accueil | `accueil-portes.js`, `accueil-scan.js`, `scan-cadres.js`, `accueil-top5.js`, `alerte-prix.js` |
+| Recherche, sets, sorties | `cartes-set.js`, `courbes-sets.js`, `indices-courbes.js`, `tendances.js`, `scelles-tendance.js`, `compteur.js`, `sorties.js` |
+| Fiche d’une carte | `fiche-3d.js`, `fiche-reflets.js`, `loupe-carte.js`, `carte-suivante.js`, `scelle-suivant.js`, `ensembles.js`, `cherche.js` |
+| Reconnaître une carte ou une boîte | `empreinte.js`, `tampon.js`, `sigle-pv.js`, `dos.js`, `scelles-traits.js` |
+| Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
+| Centrage | `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `reponse-express.js` |
+| Analyse de l’état | `attente-analyse.js`, `traits.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
+| Ma collection | `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
+| Mes envies, acheter, vendre | `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `vendre.js`, `revenus.js`, `voyage.js` |
+| Lives | `live.js`, `lives.js`, `bulle.js` |
+| Social et jeux | `social.js`, `decouvrir.js`, `controle-images.js`, `controle-travail.js`, `quiz.js` |
+| Page du lien court d’une analyse (`cloudflare/analyse.js`) | `lien-avis.js` |
+| Pages publiques (`outils/pages_seo.py`) | `pages.js`, `guides-vitrine.js`, `fiche-relief.js`, `amazon-pays.js`, `centrage-depot.js` |
+
+Règles pour que ça reste rangé :
+- `app.js` et `i18n.js` déclarent des noms que tous les autres lisent. Chaque autre fichier garde les siens pour lui et ne partage qu'un
+  objet, `window.CallItXxx`. Chercher le nom partout avant d'en ajouter un : deux fichiers qui prennent le même s'effacent l'un l'autre.
+- Avant de supprimer une fonction, chercher aussi son nom entre guillemets : `colExtra('nom')` appelle `CallItCollection.nom`,
+  `revExtra('nom')` appelle `CallItRevenus.nom`. Un `window.CallItXxx` peut aussi servir seulement à dire « cet écran existe ».
+- `pages.js`, `pages.css` et les autres fichiers des pages publiques : leur empreinte est écrite dans chaque page. Les changer refait
+  des milliers de pages.
+- L'appli téléphone n'a que `index.html`, ses scripts, ses feuilles de style et `data/`, `historique/`, `i18n/`, `icons/`, `polices/`,
+  `vendor/`. Le reste (une image de `img/`, une page, un script chargé au besoin) se demande par `surSite('…')` : sinon il manque
+  seulement là-bas, et rien ne le montre sur le site.
+- Un fichier qui a son écran l'inscrit par `ecran(f)` (`app.js`, « Rendu ») ; `f` rend `true` quand l'écran affiché est le sien. Ne jamais
+  remplacer `render()`, ni aucune fonction d'un autre fichier.
+- Un seul outil par usage, le même partout : trouver, redresser et cadrer une carte, régler le centrage, scanner. Un écran l'appelle avec
+  ses réglages et n'en fait jamais une copie : une correction vaut alors partout à la fois (Jérémie, 31/12/2026).
+- Un texte affiché s'écrit en français dans le code, sa traduction va dans `i18n/textes-*.tsv`, puis `python3 outils/i18n_build.py`.
 
 ## Ouverture rapide
 L'appli s'ouvre depuis la copie gardée sur l'appareil, sans attendre le réseau :
@@ -44,7 +86,7 @@ hausses et baisses du Marché, donc toutes celles de l'accueil) puis `-reste.jso
   (`python3 outils/donnees_appli.py`) et vérifie avant que l'appli refait exactement les cartes d'origine
   (`node outils/test_donnees_appli.js`, aussi lancé par `tests.yml`). On continue donc à modifier seulement les
   fichiers d'origine.
-- Sans eux (copie de secours sur GitHub Pages, essai sur son ordinateur), l'appli lit les fichiers d'origine.
+- Sans eux (essai sur son ordinateur), l'appli lit les fichiers d'origine.
   Pour les essayer en local : `python3 outils/donnees_appli.py` (à refaire après chaque changement de la base).
 - Applis des stores : format de l'appli à partir de la version de `mobile/natif/natif.js` qui annonce `donnees: 2` ;
   les applis déjà installées continuent de lire les fichiers d'origine.
@@ -84,7 +126,7 @@ jamais deux. Ailleurs, une vraie carte Pokémon à petit prix en sort 2,5 s apr�
 
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
-- **60 % de fond neutre** : gris clair (Galerie), blanc (Marché), gris très foncé en mode sombre.
+- **60 % de fond neutre** : gris clair, gris très foncé en mode sombre.
 - **30 % de blocs et de texte** : cartes blanches, panneaux, barres, texte foncé, filtres choisis en noir.
 - **10 % au plus de vert CallIt!** (`--gain`), réservé aux accents : la cote et les gains, le bouton principal
   de l'écran, les liens « tout voir », les petits titres (`.eyebrow`), l'onglet actif, les logos des réseaux.
@@ -188,9 +230,13 @@ dont les énergies, qui n'en ont pas, et 133 promos Épée et Bouclier) : TCGdex
     python3 outils/preparer_donnees.py chemin/vers/donnees/cards.json data/cards.json
 Il applique les corrections ci-dessus. Puis vérifier les liens : une base refaite reprend les liens de TCGdex.
 
-## Mettre en ligne (une seule fois)
-Sur GitHub : dépôt `callit` → Settings → Pages → « Deploy from a branch » → `main` / `(root)`.
-L'adresse sera `https://blevdosmiles.github.io/callit/`. Chaque envoi sur `main` met l'appli à jour.
+## Mettre en ligne
+Chaque fusion dans `main` met le site à jour toute seule, en une dizaine de minutes :
+1. `.github/workflows/cloudflare.yml` envoie les pages et les images dans R2, fait les bases au format de l'appli, rend le code difficile
+   à relire (`outils/rendre_illisible.sh`), le regroupe (`outils/regrouper.mjs`) et met en ligne le Worker (`wrangler.jsonc`) ;
+2. si l'appli a changé, `version.yml` écrit le nouveau numéro de version, ce qui relance une mise en ligne.
+
+Pour essayer une PR avant de la fusionner : lui mettre l'étiquette « copie-de-test » (`cloudflare-test.yml` répond avec l'adresse).
 
 Code « tous droits réservés » : pas de licence libre dans ce dépôt.
 
@@ -207,7 +253,7 @@ L'appli est une page unique : ses adresses `#/…` ne sont pas lues par les mote
 avec titres, descriptions, liens entre langues (hreflang) et `sitemap.xml`. Elles renvoient vers l'appli pour la cote du jour.
 Deux écritures d'un illustrateur qui donnent la même adresse sont réunies sur une seule page.
 Le workflow `.github/workflows/pages_seo.yml` les refait chaque lundi ; seules les pages modifiées changent.
-Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Taille : environ 370 Mo (limite GitHub Pages : 1 Go pour tout le site).
+Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Elles sont rangées dans R2 (`outils/r2_sync.py`).
 
 ## Revenus : préférés, soin des cartes, assurance (`revenus.js`)
 - **Tes préférés** (`#/preferes`, bloc « Pour toi » sur l'accueil) : Pokémon, couleurs et commandants (Magic),
@@ -216,10 +262,9 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Taille 
 - **Prendre soin de tes cartes** (`#/soin`, bouton dans Ma collection) : Protéger, Classer, Embellir, calculés
   sur la collection (nombre de cartes, cartes à plus de 20 € et 100 €, gradées, scellés). Liens Amazon
   seulement (identifiants partenaires par pays dans `SHOP_TAG`, « lien partenaire » affiché) ; plus d'Etsy depuis le 14/12/2026.
-- **Jauge d'assurance** (Portefeuille, dès 1 500 € de collection) : plafond « objets de valeur » saisi → % couvert.
+- **Jauge d'assurance** (Ma collection, dès 1 500 € de collection ; en pause : `INS_ON` dans `revenus.js`) : plafond « objets de valeur » saisi → % couvert.
 - Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ; chaque lien partenaire est signalé.
 - Liens eBay de l'appli : `ebayLink()` dans `app.js` (lien partenaire si possible), étiquette `linkTag()`.
-- Textes : `python3 outils/textes_revenus.py && python3 outils/i18n_build.py`.
 
 ## Salles : le côté social (bêta, 28/11/2026)
 
@@ -227,5 +272,4 @@ Les prix n'y sont pas, pour que le dépôt ne grossisse pas chaque jour. Taille 
 - Base : `outils/supabase/salles.sql` (tables `sl_*`, fonctions `sl_fil`, `sl_bon_oeil`, `sl_moderation`, `sl_moderer`, stockage `social`). À coller dans Supabase → SQL Editor → Run.
 - Règles : rien de public par défaut, 15 ans et plus, masqué au 3e signalement, pas d'e-mail/téléphone/lien dans les textes, photos redessinées (sans GPS), aucun prix dans une salle publiée. Modérateurs = comptes de `stats_admins`.
 - Visite 3D : la salle (salle3d/) doit répondre à `callit-salle-etat` et accepter `callit-salle-visite` (sans rien écrire dans le localStorage) et dire `{ visite: true }` dans `callit-salle-pret`. Sans ça, la visite montre la vignette.
-- Textes en français seulement pour l'instant (traductions à ajouter avec `outils/i18n_build.py`).
 - Photos : stockage Supabase (1 Go gratuit). Si le trafic grossit, passer les images sur Cloudflare R2.

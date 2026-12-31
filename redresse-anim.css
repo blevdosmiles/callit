@@ -8,14 +8,12 @@
 .rda canvas.rda-plat { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; border-radius: 3%; }
 /* Traits du centrage : cachés pendant que la carte arrive, puis ils se tracent (blancs d'abord, verts ensuite) */
 /* État posé sur <html> : il survit à l'écran reconstruit pendant le vol (audit des animations, 13/12/2026) */
-.rda-traits-attente #ctrwrap .ctr-line, .rda-traits-attente #ctrwrap .vc-cp { opacity: 0; }
+.rda-traits-attente #ctrwrap .ctr-line { opacity: 0; }
 .rda-traits-in #ctrwrap .ctr-line.v { animation: trV .5s cubic-bezier(.22, 1, .36, 1) both; }
 .rda-traits-in #ctrwrap .ctr-line.h { animation: trH .5s cubic-bezier(.22, 1, .36, 1) both; }
 .rda-traits-in #ctrwrap .ctr-line.in { animation-delay: .14s; }
-.rda-traits-in #ctrwrap .vc-cp { animation: trF .35s ease .38s both; }
 @keyframes trV { from { scale: 1 0; opacity: 0; } to { scale: 1 1; opacity: 1; } }
 @keyframes trH { from { scale: 0 1; opacity: 0; } to { scale: 1 1; opacity: 1; } }
-@keyframes trF { from { opacity: 0; } to { opacity: 1; } }
 /* Photo qui arrive : le voile autour de la carte et les poignées suivent le cadre qui se resserre (--rd-a de 0 à 1) */
 .rd-frame .rd-dim { opacity: var(--rd-a, 1); }
 .rd-frame .rd-hs, .rd-frame .rd-es { opacity: calc(var(--rd-a, 1) * 1.6 - .6); }

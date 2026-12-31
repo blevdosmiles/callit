@@ -1,5 +1,6 @@
 // Alertes pour Jérémie sur son téléphone (29/11/2026) : chaque nouvelle demande « Devenir testeur » (#/testeur)
-// et, en option, chaque nouveau compte. Jamais d'e-mail pour ces alertes courantes (règle du projet).
+// et, en option, chaque nouveau compte. Pas d'e-mail pour ces alertes courantes (règle du projet), sauf pour les messages
+// « Nous écrire » : Jérémie veut aussi un mail (30/12/2026).
 // Qui est prévenu : les comptes de public.stats_admins (ceux qui ouvrent #/stats), sur les téléphones où
 // l'appli a les notifications (table appareils), par la fonction Supabase « notifier » (sans type : jamais filtrée).
 // Quand : tout de suite (l'appli appelle POST /api/alerte juste après l'inscription) et, en secours,
@@ -9,8 +10,8 @@
 // Mémoire (R2, alertes/etat.json) : le dernier numéro de demande et la date du dernier compte déjà signalés.
 // Au tout premier passage, on note où on en est sans rien envoyer (pas de rafale pour les anciennes demandes).
 
-import { inviterTesteurs, MAILS_PAR_JOUR } from './invitations.js';
-import { jour } from './limites.js';
+import { inviterTesteurs, envoyer, MAILS_PAR_JOUR } from './invitations.js';
+import { jour, ajouter } from './limites.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const ETAT = 'alertes/etat.json';
@@ -51,7 +52,7 @@ export function texteComptes(n) {
 // l'une d'elles est remplie à 80 %. Une vraie affluence ne se retrouve pas refusée sans qu'il le sache.
 const SEUIL_LIMITE = 0.8;
 const NOM_LIMITE = { testeurs: 'Inscriptions des testeurs', retours: 'Retours envoyés', aide_messages: 'Messages « Nous écrire »', exemples_defauts: 'Exemples de défauts', boutiques_avis: 'Avis des boutiques',
-  boutiques_commentaires: 'Commentaires des boutiques', boutiques_signalements: 'Signalements des boutiques', photos: 'Photos du Social' };
+  boutiques_commentaires: 'Commentaires des boutiques', boutiques_signalements: 'Signalements des boutiques', photos: 'Photos du Social', analyses: 'Crédits d’analyse' };
 const MO = 1048576;
 // e = réponse de la fonction gf_etat. Renvoie les limites proches : [{ nom, texte }] (exporté pour les essais)
 export function limitesProches(e) {
@@ -86,17 +87,41 @@ export function texteMessages(l) {
   return { titre: l.length === 1 ? 'Nouveau message' : l.length + ' nouveaux messages', texte: court(l[l.length - 1].texte) || 'Capture d’écran' };
 }
 
+// Mail à l'équipe pour un message reçu, avec le même début de texte que la notification. Compteur à part de celui des testeurs :
+// une rafale de messages ne prive personne de son invitation. Au-delà, les messages restent dans #/messages.
+export const MAILS_MESSAGES_PAR_JOUR = 30;
+async function mailMessages(env, t) {
+  const cle = env.BREVO_API_KEY || env.brevo_api_key;
+  if (!cle) return;
+  const n = await ajouter(env, 'mails', 'messages').catch(() => 0); // compteur en panne : le mail part quand même
+  if (n == null || n > MAILS_MESSAGES_PAR_JOUR) return;
+  const fin = n === MAILS_MESSAGES_PAR_JOUR ? '\n\nC’est le dernier mail de la journée : les messages suivants sont dans l’appli.' : '';
+  await envoyer(cle, { email: 'request@callitcards.com' }, { sujet: t.titre + ' sur CallIt!', texte: t.texte + '\n\nLire et répondre : https://callitcards.com/#/messages' + fin }, 'message');
+}
+
+// Supabase refuse la clé du serveur (401 ; ses anciennes clés « service_role » s'arrêtent début 2027) : la base n'est plus lue, le
+// Social n'est plus contrôlé, et aucune notification ne part puisqu'elles passent par cette clé. Reste le mail : au 3e passage
+// refusé de suite, puis un par jour tant que ça dure (31/12/2026).
+const REFUS = 3;
+const MAIL_CLE = { sujet: 'CallIt! : Supabase refuse la clé du site', texte: `Le site ne lit plus sa base : les publications du Social attendent leur contrôle, et plus aucune notification ne part.
+
+1. Copier la clé secrète « default » (Supabase, API Keys, Secret keys) : https://supabase.com/dashboard/project/gumeodpxjyjtkihynnsu/settings/api-keys
+
+2. La coller dans SUPABASE_SERVICE_KEY (Cloudflare, Worker callit, Settings, Variables and Secrets) : https://dash.cloudflare.com/49e9d03173cee583d4128f2f3021fcd9/workers/services/view/callit/production/settings` };
+
 export async function verifierAlertes(env) {
   if (!env.SUPABASE_SERVICE_KEY || !env.R2) return;
   const o = await env.R2.get(ETAT).catch(() => null);
   const etat = (o && await o.json().catch(() => null)) || {};
   const avant = JSON.stringify(etat);
   const envois = [];
+  let mail = null, mailCle = false;
 
   // Demandes testeur
   try {
     const r = await lire(env, '/rest/v1/testeurs?select=id,plateforme,langue,pays&order=id.desc&limit=50', { prefer: 'count=exact' });
     const lignes = await r.json();
+    delete etat.refus;
     const total = Number((r.headers.get('content-range') || '').split('/')[1]) || lignes.length;
     const max = lignes.length ? lignes[0].id : 0;
     if (typeof etat.testeur !== 'number') etat.testeur = max; // premier passage : rien d'envoyé
@@ -104,7 +129,12 @@ export async function verifierAlertes(env) {
       const nouvelles = lignes.filter(x => x.id > etat.testeur).reverse();
       if (nouvelles.length) { etat.testeur = max; const t = texteTesteurs(nouvelles, total); envois.push([t.titre, t.texte, '#/stats']); }
     }
-  } catch (e) { /* on réessaie au prochain passage */ }
+  } catch (e) { // on réessaie au prochain passage
+    if (e.message === 'Supabase 401') {
+      etat.refus = Math.min(REFUS, (etat.refus || 0) + 1);
+      if (etat.refus === REFUS && etat.mailCle !== jour()) { etat.mailCle = jour(); mailCle = true; }
+    }
+  }
 
   // Nouveaux comptes (option)
   if (ALERTE_COMPTES) {
@@ -127,7 +157,7 @@ export async function verifierAlertes(env) {
     if (typeof etat.aide !== 'number') etat.aide = max;
     else if (max > etat.aide) {
       const neufs = l.filter(x => x.id > etat.aide).reverse(), recus = neufs.filter(x => !x.de_nous); etat.aide = max;
-      if (recus.length) { const t = texteMessages(recus); envois.push([t.titre, t.texte, '#/messages']); }
+      if (recus.length) { const t = mail = texteMessages(recus); envois.push([t.titre, t.texte, '#/messages']); }
       for (const f of new Map(neufs.filter(x => x.de_nous && x.aide_fils && x.aide_fils.user_id).map(x => [x.aide_fils.user_id, x])).values()) {
         envois.push([REPONSE[f.aide_fils.langue] || REPONSE.en, court(f.texte), '#/signaler', [f.aide_fils.user_id]]);
       }
@@ -149,6 +179,9 @@ export async function verifierAlertes(env) {
   for (const [titre, texte, lien, comptes] of envois) {
     try { await (comptes ? notifier(env, comptes, titre, texte, lien) : prevenirAdmins(env, titre, texte, lien)); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
   }
+  const brevo = env.BREVO_API_KEY || env.brevo_api_key;
+  if (mailCle && brevo) await envoyer(brevo, { email: 'request@callitcards.com' }, MAIL_CLE, 'cle').catch(() => {});
+  if (mail) await mailMessages(env, mail).catch(e => console.log('message: pas de mail cette fois', String(e)));
   // Mail d'invitation aux testeurs, dans leur langue (cloudflare/invitations.js)
   try {
     const r = await inviterTesteurs(env);

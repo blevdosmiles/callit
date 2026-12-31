@@ -58,5 +58,7 @@
     } catch (e) { /* rien */ }
   };
   // Premier écran : un peu après le chargement, une fois le lien de connexion éventuel effacé de l'adresse
-  window.addEventListener('load', () => setTimeout(count, 1500));
+  // (dans l'appli téléphone, les scripts arrivent après « load » : il n'y était jamais compté)
+  const premier = () => setTimeout(count, 1500);
+  if (document.readyState === 'complete') premier(); else window.addEventListener('load', premier);
 })();

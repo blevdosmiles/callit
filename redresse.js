@@ -2,12 +2,12 @@
    Une carte prise de biais forme un trapèze : la mesure gauche/droite serait faussée. On repère les 4 coins
    (automatiquement, puis ajustables au doigt), on remet la carte à plat en rectangle (perspective), et seulement
    ensuite l'outil de centrage (ctrDetect, traits) travaille sur l'image redressée. Tout se fait sur l'appareil.
-   Fichier séparé de app.js : il remplace ctrLoad() et s'ajoute au rendu de #/centrage. */
+   Fichier séparé de app.js : ctrLoad(), qui ouvre une photo, est ici, et le calage s'ajoute au rendu de #/centrage. */
 (function () {
   'use strict';
-  if (typeof ctrLoad !== 'function' || typeof render !== 'function') return;
+  if (typeof ctrDetect !== 'function' || typeof render !== 'function') return;
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s);
-  const RD = { open: false, src: null, img: null, q: null, drag: -1, lock: new Set(), sel: 0 };
+  const RD = { open: false, src: null, img: null, q: null, lock: new Set(), sel: 0 };
   let RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63; // format de la carte (hauteur / largeur)
   window.addEventListener('callit:jeu', () => { RATIO = GAME === 'ygo' ? 86 / 59 : 88 / 63; }); // changement de jeu sans recharger
   const MARGIN = 0.06;     // fond gardé autour de la carte redressée, pour que l'outil voie les bords
@@ -379,6 +379,7 @@
     const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], n = p => p.map(v => +v.toFixed(2)).join(' '), L = 0.05, H = 0.036;
     return P.map((p, i) => { const h = i % 2; return `${i ? 'L' : 'M'}${n(at(p, P[(i + 3) % 4], h ? L : H))}Q${n(p)} ${n(at(p, P[(i + 1) % 4], h ? H : L))}`; }).join('') + 'Z';
   }
+  // dansBoitier, lisere et avantLisere : pour les bancs d'essai
   window.CallItRedresse = { traceCarte, entreQuestion: () => entreQuestion(), detectCorners, warp, findCard, frameCover, dansBoitier: (img, q, dbg) => dansBoitier(img, q, dbg), versCarte: (q, dbg, im) => versCarte(q, dbg, im), lisere: (q, dbg) => lisereYgo(q || RD.avLis, dbg), avantLisere: () => RD.avLis || null, recadrer: () => snapAnywhere() };
 
   /* ---------- Chargement de la photo : on passe d'abord par les coins ---------- */
@@ -407,7 +408,7 @@
     if (!/[?&]carte=/.test(location.hash)) CTR.key = '';
     try { idbDo('readwrite', st => st.delete('work')).catch(() => {}); } catch (e) { /* stockage indisponible */ }
   }
-  ctrLoad = function (file) {
+  window.ctrLoad = function (file) { // appelée par app.js, annonce-photos.js, reponse-express.js et les applis des stores
     const r = new FileReader();
     r.onerror = loadFail;
     r.onload = () => { const img0 = new Image(); img0.onerror = loadFail; img0.onload = () => shrink(img0, r.result, (img, src) => { try {
@@ -989,7 +990,7 @@
   // Message au-dessus de « Recadrer » seulement s'il y a quelque chose à savoir ; il laisse sa place à « Annuler » au premier réglage
   function etatPhoto() {
     if (RD.soucis && RD.soucis.length && RD.soucisDe === RD.src) return `<div class="rd-state warn" title="${T(RD.soucis[0].l)}">⚠ ${T(RD.soucis[0].c)}</div>`;
-    if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('Verso reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est le recto')}</button></div>`;
+    if (dosIci()) return `<div class="rd-msg"><span class="rd-state">${T('L’arrière est reconnu')}</span><button class="linkbtn rd-dos" data-rd="recto">${T('C’est l’avant')}</button></div>`;
     return RD.auto ? '' : `<div class="rd-msg"><span class="rd-state">${T('Carte pas trouvée')}</span></div>`;
   }
   // Fenêtre du bas de l'écran (la même que dans toute l'appli), touchée à côté : elle se ferme
@@ -1026,7 +1027,7 @@
     const d = feuille('rd-photo-f', `${fichier('btn primary', '', `${icon('camera', 18)} ${T('Reprendre la photo')}`, 'ctrfile', true)}${fichier('btn soft', '', T('Choisir une photo'), 'ctrfile2')}`);
     d.addEventListener('change', () => d.close());
   }
-  function view() { const q = !scanEnCours() && typeof window.ctrDemandeEcran === 'function' ? window.ctrDemandeEcran() : ''; return q || pmSliders(view0()); }
+  function view() { const q = !scanEnCours() && typeof window.ctrDemandeEcran === 'function' ? window.ctrDemandeEcran() : ''; if (!q) setTimeout(parCarte, 60); return q || pmSliders(view0()); }
   // Calage ouvert depuis « Scanner une carte » (scanner-carte.js) : pas d'étape « Mesurer », on revient au scan (29/11/2026)
   const scanEnCours = () => !!(window.CallItScanner && window.CallItScanner.SC && window.CallItScanner.SC.recal);
   // Chaque curseur a un − à gauche et un + à droite pour avancer d'un cran
@@ -1252,8 +1253,6 @@
   const nudge = k => {
     const G = geo(); if (!G) return; const s = 0.5;
     if (k === 'l') movePhoto(-s, 0, G.k); else if (k === 'r') movePhoto(s, 0, G.k); else if (k === 'u') movePhoto(0, -s, G.k); else if (k === 'd') movePhoto(0, s, G.k);
-    else if (k === 'ccw') FR.a += Math.PI / 1800; else if (k === 'cw') FR.a -= Math.PI / 1800;
-    else if (k === 'in') FR.h /= 1.004; else if (k === 'out') FR.h *= 1.004;
     refresh();
   };
   let rnT = null, hlT = null; const rnStop = () => { clearTimeout(rnT); clearInterval(rnT); rnT = null; };
@@ -1320,19 +1319,10 @@
       if (A && v && G) A.jouer({ el: v, src: RD.src, w: W, h: H, q: RD.q, S0: coinsEcran(G), pendant: () => apply(true), cible, plat: () => CTR.img, marge: MARGIN }); else pause().then(() => apply(true)); }
     else if (a === 'aide') aideOuvre();
     else if (a === 'photo') photoOuvre();
-    else if (a === 'tourne') retourner();
     else if (a === 'skip') apply(false);
     else if (a === 'back') { RD.open = false; RD.back = false; render(); window.scrollTo(0, 0); }
     else if (a === 'again' && RD.src) { RD.back = !!CTR.img; RD.qBack = RD.q && RD.q.map(p => p.slice()); RD.open = true; render(); window.scrollTo(0, 0); }
     else if (a === 'undo') undo();
-    else if (a === 'ia' && window.CallItIA && !RD.iaWait) {
-      const src = RD.src; RD.iaWait = true; RD.iaErr = ''; render();
-      CallItIA.coins(src).then(r => {
-        RD.iaWait = false; if (RD.src !== src) return;
-        if (r.err) RD.iaErr = r.err; else { push('c'); frameFromQuad(r.q); RD.auto = true; RD.main = false; }
-        render(); saveSoon();
-      });
-    }
     else if (a === 'flat') { push('c'); FR.t = 0; FR.s = 0; FR.q = 1; FR.w = 1; FR.d = null; render(); saveSoon(); }
     else if (a === 'snap') {
       // « Recadrer tout seul » : les bords dans toute la photo ; si rien, l'IA quand elle est disponible
@@ -1385,8 +1375,7 @@
   /* ---------- Branchement dans le rendu de #/centrage ---------- */
   // #/analyse et #/analysis sont l'écran du centrage (app.js réécrit l'adresse, mais on ne dépend pas de l'ordre)
   const route = () => { const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0]; return r === 'analyse' || r === 'analysis' ? 'centrage' : r; };
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && route() === 'centrage' && RD.open && RD.src) {
       // « Analyse terminée » restait par-dessus le calage quand on touchait Recaler (29/11/2026) : on le referme
       if (window.CallItAttente && CallItAttente.ouvert() && !(CallItAttente.davance && CallItAttente.davance())) CallItAttente.fermer(); // pas l'écran ouvert d'avance par « Lancer l'analyse » (17/12/2026)
@@ -1397,31 +1386,32 @@
       const ph0 = h.indexOf('id="rdview"') >= 0 ? document.querySelector('.ctr-qui-grand .ctr-qui-ph') : null;
       const r0 = ph0 && ph0.getBoundingClientRect(), src0 = ph0 && ph0.src;
       app.innerHTML = h; document.title = 'Centrage · CallIt!';
-      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
+      if (h.indexOf('id="rdview"') < 0) { entreQuestion(); return true; } // « C'est bien elle ? » d'abord : le calage s'ouvre à la réponse
       refresh(); aideUneFois();
-      if (r0 && r0.width && volPhoto(r0, src0)) return;
+      if (r0 && r0.width && volPhoto(r0, src0)) return true;
       // Photo qui arrive : le cadre vert se pose en douceur sur la carte (13/12/2026)
       if (RD.reperage) { RD.reperage = null; if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { RD.arrive = performance.now() + 120; refresh(); } }
-      return;
+      return true;
     }
     if (route() !== 'centrage') RD.open = false;
-    baseRender(keepFocus);
-    if (route() !== 'centrage') return;
-    if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
-    // Après la mesure : annuler, ou revenir au calage sans perdre les traits
-    if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
-    if (RD.src && CTR.img) {
-      const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
-    } else if (CTR.img) {
-      const w = app.querySelector('#ctrscroll');
-      if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
-    } else if (RD.src && !RD.open) {
-      // Photo chargée mais calage quitté : on la reprend là où on en était
-      const t = app.querySelector('.face');
-      if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      if (route() !== 'centrage') return;
+      if (!restored) { restored = true; if (!CTR.img && !RD.src) restore(); }
+      // Après la mesure : annuler, ou revenir au calage sans perdre les traits
+      if (CTR.img && app.querySelector('.vg')) return; // téléphone : annuler est à côté des côtés, « Recadrer » sous la photo du Scanner (30/12/2026)
+      if (RD.src && CTR.img) {
+        const w = app.querySelector('#ctrscroll');
+        if (w && !app.querySelector('[data-rd="again"]')) w.insertAdjacentHTML('afterend', `<div class="row" style="gap:8px;flex-wrap:wrap">${undoBtn('m')}<button class="btn small" data-rd="again">${T('Revenir au cadrage')}</button></div>`);
+      } else if (CTR.img) {
+        const w = app.querySelector('#ctrscroll');
+        if (w && !app.querySelector('[data-rd="undo"]')) w.insertAdjacentHTML('afterend', `<div class="row">${undoBtn('m')}</div>`);
+      } else if (RD.src && !RD.open) {
+        // Photo chargée mais calage quitté : on la reprend là où on en était
+        const t = app.querySelector('.face');
+        if (t && !app.querySelector('[data-rd="again"]')) t.insertAdjacentHTML('afterend', `<button class="btn small primary" data-rd="again" style="align-self:flex-start">${T('Reprendre ma photo')}</button>`);
+      }
+    };
+  });
 
   /* ---------- Annuler (retour en arrière) et sauvegarde automatique du travail en cours ----------
      Chaque geste (trait déplacé, cadre bougé, petit bouton, curseur) garde d'abord l'état d'avant :
@@ -1658,7 +1648,7 @@
           let b = null; if (r.cale) try { b = bordQuad(Rpx); } catch (e) { b = null; }
           if (b && formeCarte(frac(b), W, H) && b.every((p, i) => Math.hypot(p[0] - Rpx[i][0], p[1] - Rpx[i][1]) < FR.h * 0.02)) frameFromQuad(frac(b)); else refineSnap(r.q, o && o.serre); } }
     }
-    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false; RD.parRef = src;
+    RD.q = frameCorners().map(([x, y]) => [x / W, y / H]); RD.auto = sur; RD.main = false;
     const coupee = RD.q.some(([x, y]) => x < -0.015 || y < -0.015 || x > 1.015 || y > 1.015);
     RD.soucis = (RD.soucis || []).filter(o => (o.c !== 'Carte pas repérée' || !sur) && o.c !== 'Carte coupée');
     if (!sur && !RD.soucis.length) RD.soucis.push({ c: 'Carte pas repérée', l: 'Carte pas repérée : pose-la sur un fond uni, sans motif' });
@@ -1797,6 +1787,18 @@
     const img = RD.img; if (!img || !window.CallItContourRef) return false;
     if (typeof GAME !== 'undefined' && GAME && GAME !== 'pkm') return false;
     return parReference(typeof surSite === 'function' ? surSite(DOS_REF) : DOS_REF, { bleu: true }); // surSite : img/ n'est pas dans l'appli téléphone (24/12/2026)
+  }
+  /* « Cadrer la carte » hors du Scanner, carte connue (30/12/2026, Ectoplasma VMAX de Florian : le cadre suivait l'ombre à gauche,
+     44/56 au lieu de 46/54) : même contrôle avec l'image de la carte qu'au Scanner, une fois par photo et par carte. Rien ne bouge
+     si le contour est bon, au moindre doute, ou dès que la personne a touché au cadre. */
+  let carteVue = '', carteSrc = null;
+  function parCarte() {
+    const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), src = RD.src;
+    const libre = () => RD.open && RD.src === src && !RD.main && !RD.back && CTR.side === 'recto' && !CTR.scan;
+    if (!c || !src || !libre() || (carteSrc === src && carteVue === c.key)) return;
+    carteSrc = src; carteVue = c.key; let url = null;
+    try { const l = imgOrder(c, PKM ? prefLang(c) : 'x')[0]; url = l && imgUrl(c, l, 'high'); } catch (e) { url = null; }
+    if (url) parReference(url, { verifie: !!RD.auto, si: () => libre() && CTR.key === c.key }).catch(() => {});
   }
   // Mettre la carte à l'endroit : le cadre tourne d'un demi-tour et la carte est redressée à nouveau
   function retourner(fin) {
