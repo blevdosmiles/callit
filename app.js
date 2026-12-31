@@ -1574,11 +1574,15 @@ function cartesDuCode(text) {
   const t = norm(text), mots = t.split(/[^a-z0-9/-]+/).filter(Boolean).slice(0, 60), plat = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', tp = plat(t);
   const num = m => /^\d{1,4}[a-z]?(\/\d+)?$/.test(m || ''), codes = mots.map(m => motifNum(m)).filter(x => x && x.pre);
   const duos = mots.flatMap((m, i) => (/^[a-z0-9]{2,6}$/.test(m) && !num(m) ? [mots[i + 1], mots[i - 1]].filter(num).map(n => motifNum(m, n)) : [])).filter(Boolean);
-  if (!codes.length && !duos.length) return [];
+  // Magic, Lorcana, Riftbound : un numéro sans lettres (« Elsa 42/204 »), le sigle ou le surnom du set (« CMM », « Beta ») ne comptent qu'avec le nom.
+  // « PSA 9 », « lot de 40 » et « 4x » ne sont pas des numéros
+  const seuls = mots.filter((m, i) => num(m) && !/^(psa|bgs|cgc|sgc|pca|ccc|de|x)$/.test(mots[i - 1] || '') && !/^(x|cartes?|cards?)$/.test(mots[i + 1] || '')).map(m => m.replace(/\/.*/, '').replace(/^0+(?=\d)/, ''));
+  const sets = GAME === 'mtg' ? mots.map(m => ({ alpha: 'lea', beta: 'leb', unlimited: '2ed', revised: '3ed' }[m] || m)).filter(m => m.length > 2) : [];
+  if (!codes.length && !duos.length && !seuls.length && !sets.length) return [];
   const pts = (c, x) => { const p = Math.round(memeCode(c, x)); // 6,5 → 7 : la version se choisit plus bas
     return p === 8 || (p && x.re.exec(c.num)[0].length === c.num.split(/[ _]/)[0].length) ? p : 0; }; // « ST-01 » seul : un set, pas une carte
   const nomme = c => Object.values(c.n).some(n => n && tp.includes(plat(n))), out = [];
-  for (const c of CARDS) { let p = 0; for (const x of codes) p = Math.max(p, pts(c, x)); if (!p && duos.some(x => pts(c, x)) && nomme(c)) p = 6; if (p) out.push([c, p]); }
+  for (const c of CARDS) { let p = 0; for (const x of codes) p = Math.max(p, pts(c, x)); if (!p && (p = duos.some(x => pts(c, x)) ? 6 : (seuls.includes(c.numN) ? 5 : 0) || (sets.includes(c.set.id) ? 4 : 0)) && !nomme(c)) p = 0; if (p) out.push([c, p]); }
   const spe = VERSION_SPE.test(t), autre = c => /[ _]/.test(c.num) === spe, prix = c => (price(c) == null ? 1e9 : price(c));
   const rar = c => { const r = (DB.rars || [])[c.r], v = /[ (]([a-z0-9]+)\)?$/.exec(c.num.toLowerCase()); return r && tp.includes(plat(r)) ? r.length : v && mots.includes(v[1]) ? 1 : 0; }; // « Secret Rare », « p1 »
   return out.sort(([a, p], [b, q]) => q - p || rar(b) - rar(a) || autre(b) - autre(a) || (price(b) != null) - (price(a) != null) || (!spe ? prix(a) - prix(b) : /\bmanga\b/.test(t) ? prix(b) - prix(a) : 0)).map(x => x[0]);
