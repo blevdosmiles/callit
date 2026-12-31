@@ -134,6 +134,10 @@
 .scn-cote { font-size: 13px; color: var(--muted); } .scn-cote b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink, inherit); } .scn-cote.att b { opacity: 0; } /* langue en train d'être lue */
 .scn-coche { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; z-index: 1; }
 .scn-coche svg { width: 100%; height: 100%; display: block; }
+/* L'édition se vérifie : un rond qui tourne à la place du ✓ (31/12/2026) */
+.scn-verif { border-radius: 50%; background: var(--card, var(--bg)); border: 3px solid var(--field-line); }
+.scn-verif::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--gain); border-right-color: var(--gain); animation: scn-tourne .9s linear infinite; }
+@keyframes scn-tourne { to { transform: rotate(360deg); } }
 .scn-coche circle, .scn-cp-coche circle { fill: var(--gain); }
 .scn-coche path, .scn-cp-coche path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .scn-carte .mc-row > .mc-art { position: relative; overflow: visible; }
@@ -144,7 +148,7 @@
   .scn-faces:has(> .scn-carte) { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; }
   .scn-faces:has(> .scn-carte) > .scn-carte { grid-area: i; }
   .scn-faces:has(> .scn-carte) > .scn-mid { grid-area: c; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 40px; min-width: 0; text-align: center; }
-  .scn-faces:has(> .scn-carte) > .scn-carte.scn-lect { display: none; }
+  .scn-faces:has(> .scn-carte) > .scn-carte:is(.scn-lect, .scn-ap) { display: none; }
   .scn-faces:has(> .scn-carte) > .scn-carte .mc-row { display: none; }
   .scn-faces:has(> .scn-carte) > .scn-swap { display: none; }
   .scn-faces:has(> .scn-carte) .scn-face { padding: 10px; }
@@ -222,6 +226,7 @@
 @media (max-width: 899px) {
   .scn-faces:not(:has(> .scn-carte)) { grid-template-areas: "r v"; }
   .scn-faces:has(> .scn-lect):not(:has(> .scn-go)) { grid-template-areas: "r c v"; }
+  .scn-faces:has(> .scn-ap):not(:has(> .scn-go)) { grid-template-areas: "r c v" "n n n"; }
 }
 /* Allemand, italien, espagnol : « Auswählen » était coupé dans sa case, « À cadrer » coupé ou sur deux lignes (31/12/2026) */
 @media (max-width: 899px) {

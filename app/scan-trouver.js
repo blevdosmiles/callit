@@ -159,7 +159,6 @@ function scanSoeurs(list) {
    artiste (Tempête 103, EX Dragon 100).
    - photo reconnue (scanMemeDessin) : seulement cette carte dans ses éditions, sans celles dont l'image officielle montre un
      autre dessin (ctx.autres, voir scanAutresDessins) ;
-   - ctx.vus : images officielles vraiment retrouvées dans la photo ; ctx.nonVus : cherchées, pas retrouvées, donc retirées ;
    - texte lu dans une langue occidentale : pas les japonaises, et l'inverse ;
    - réimpression anniversaire : pas sans son tampon, si l'original est proposé.
    ctx.garde : cartes jamais retirées (numéro lu, éditions à départager). S'il ne restait rien, la liste est rendue telle quelle. */
@@ -181,11 +180,10 @@ function scanMemeDessin(im) {
 }
 function scanPlausibles(list, im, ctx) {
   if (GAME !== 'pkm' || !list || list.length < 2) return list;
-  const garde = new Set(ctx.garde || []), vus = ctx.vus || [], nonVus = new Set(ctx.nonVus || []), autres = ctx.autres || new Set();
+  const garde = new Set(ctx.garde || []), autres = ctx.autres || new Set();
   const tri = (xs, f) => { const ys = xs.filter(c => garde.has(c) || f(c)); return ys.length ? ys : xs; };
   let out = list; const g = ctx.memes || scanMemeDessin(im); // ctx.memes : relevé au départ, im.group s'allonge ensuite
-  if (g.length) out = tri(out, c => g.includes(c) || vus.includes(c) || (!autres.has(c) && g.some(x => memeCarte(c, x))));
-  if (vus.length) out = tri(out, c => vus.includes(c) || (!nonVus.has(c) && vus.some(v => memeCarte(c, v))));
+  if (g.length) out = tri(out, c => g.includes(c) || (!autres.has(c) && g.some(x => memeCarte(c, x))));
   if (ctx.reg) out = tri(out, c => !c.set || c.set.reg === ctx.reg);
   if (ctx.sansTampon && out.some(c => c.set && !TAMPON_SETS.has(c.set.id))) out = tri(out, c => !c.set || !TAMPON_SETS.has(c.set.id));
   return out;
