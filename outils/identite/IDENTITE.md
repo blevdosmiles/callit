@@ -107,6 +107,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Textes d'aide évidents (« touche + pour l'ajouter »), sous-titres gris sous les titres, étiquettes en majuscules, mots techniques ou « IA ».
 - Listes et sélecteurs du téléphone laissés bruts ; boutons ovales ou à coins carrés ; menus en plus alors qu'une ligne suffit.
 - Dessins plats ou géométriques, halos et dégradés « néon » gratuits, badges brillants : vrai volume, vraies cartes, courbes travaillées.
+- Trois cartes en éventail pour représenter une collection (01/01/2027 : « on le voit partout ») ; plus largement, l'illustration toute faite vue dans toutes les applis.
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Le prix à droite d'un gros bouton aligné à gauche.
