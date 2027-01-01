@@ -22,7 +22,7 @@
 .rs-m { fill: #f0c03c; stroke: #17171c; stroke-width: 2.4; paint-order: stroke; } .rs-r { fill: #e8559d; } .rs-v { fill: #7cc98f; }
 /* 29/12/2026 : étoiles en contour (chromatiques, 2e étoile de Foudre Noire / Flamme Blanche), anneau des Mew RGB, étoiles des rares futuristes */
 .rs-oc { fill: #fff3c4; stroke: #d9a514; stroke-width: 1.5; } .rs-nc { fill: none; stroke: var(--ink); stroke-width: 1.3; }
-.rs-rgb-r { stroke: #e5332a; } .rs-rgb-v { stroke: #2fae4e; } .rs-rgb-b { stroke: #2f6fd6; }
+.rs-h { fill: url(#rsHolo); stroke: var(--ink); stroke-width: 1.1; } .rs-rgb-r { stroke: #e5332a; } .rs-rgb-v { stroke: #2fae4e; } .rs-rgb-b { stroke: #2f6fd6; }
 .rs-fv { fill: #1fae8e; } .rs-fp { fill: #7a3fb8; }
 @media (min-width: 700px) { .st-rar { flex-wrap: wrap; } }
 /* 29/12/2026 : le symbole remplace le mot aussi dans les boutons de rareté, les titres de groupes (page d'un set, scan d'album), sous le nom

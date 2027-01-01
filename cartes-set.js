@@ -13,7 +13,7 @@
   /* Raretés du set, les plus rares d'abord : hors des communes, peu communes et rares, l'ordre des numéros suit celui des raretés.
      Autres jeux : le numéro n'en dit rien, la cote du milieu de chaque rareté fait l'ordre */
   const nomRar = c => { const r = rar(c); return !r || r === 'None' ? tr('Autres') : rarFr(c) || tr('Autres'); };
-  const cle = c => { const r = rar(c); return !r || r === 'None' || !rarFr(c) ? '-' : rarFr(c); };
+  const cle = c => { const r = rar(c); if (r === 'Mega Hyper Rare' && c.set.reg === 'ja' && c.set.serie === 'SV') return RAR_FR['Secret Rare']; return !r || r === 'None' || !rarFr(c) ? '-' : rarFr(c); };
   const BASE = { Common: 0, Uncommon: 1, Rare: 2, 'Rare Holo': 3, 'Holo Rare': 3 };
   let memo = null;
   function raretes(si) {
@@ -49,7 +49,7 @@
   /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (26/12/2026 : « plutôt que écrit SIR, mettre les logos de
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
-  const symbole = c => rarSymbole(c); // app/raretes.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
+  const symbole = c => rarLogo(c); // app/raretes.js : le symbole imprimé, sinon un signe à nous (01/01/2027)
   function ligneNum(c) {
     const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
     return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;
@@ -64,7 +64,7 @@
   /* Sous l'image (01/01/2027) : le nom et le symbole de rareté, puis le prix et le numéro entier (« 4/102 ») sur une seule ligne, le total en plus petit. Le
      symbole passe à droite du nom : avec lui, prix et numéro ne tenaient plus sur la largeur d'une carte au téléphone */
   const prixNum = (c, p = prix(c)) => `<span>${p}</span><span>${esc(numImprime(c)).replace(/\/.*$/, '<small>$&</small>')}</span>`;
-  const signe = c => { const s = symbole(c); return s ? `<span class="rs-s" role="img" title="${esc(tr(rarFr(c)))}" aria-label="${esc(tr(rarFr(c)))}">${s}</span>` : ''; };
+  const signe = c => { const s = symbole(c), t = (s.match(/>([A-Z.]+)<\/b>$/) || [])[1]; return s && !(t && cardName(c).endsWith(t)) ? `<span class="rs-s" role="img" title="${esc(tr(rarFr(c)))}" aria-label="${esc(tr(rarFr(c)))}">${s}</span>` : ''; };
 
   /* Sets d'Asie (25/12/2026 : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
      set devant les produits chinois (« CSV3C: … ») et le nom anglais seul pour les japonais, que la base n'a pas : le voici. */
