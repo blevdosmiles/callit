@@ -117,8 +117,8 @@ body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 /* Carte posée sur un décor (Indices, bandeaux, quiz, illustrateurs), grilles de la recherche et de Ma collection : ni marge ni fond autour, et les coins d'une vraie carte (3 mm sur 63).
    La marge ci-dessus y faisait un cadre blanc ; l'image entière, un peu plus large que sa place, perdait l'arrondi de ses coins (01/01/2027) */
-body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .re-grid .cimg, body .ce-t .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
-body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .re-grid .cimg img, body .ce-t .cimg img { object-fit: cover; border-radius: inherit; display: block; }
+body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .ih-row .cimg, body .re-grid .cimg, body .ce-t .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
+body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .ih-row .cimg img, body .re-grid .cimg img, body .ce-t .cimg img { object-fit: cover; border-radius: inherit; display: block; }
 body .re-grid .cimg, body .ce-t .cimg { background: var(--soft); } /* la place de la carte, le temps que l'image arrive */
 body .re-grid .cimg .ph, body .ce-t .cimg .ph { inset: 0; border-radius: inherit; }
 html[data-jeu="ygo"] .re-grid .cimg, html[data-jeu="ygo"] .ce-t .cimg { aspect-ratio: 59 / 86; } /* ces cartes sont plus étroites : sans cela, le haut et le bas seraient coupés */
@@ -1840,44 +1840,47 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 
 /* Illustrateurs : le n° 1 en vitrine (12/12/2026) */
 .ill-tri { margin: 4px 0 10px; }
-.ill-hero { margin: 2px 0 22px; }
+.ill-hero { margin: 0 0 24px; }
 .ill-hero + .list { position: relative; }
-.ill-hero + .list > .letter:first-child { position: absolute; top: -19px; padding: 0 4px !important; line-height: 16px; } /* la 1re lettre tient dans l'espace : la liste ne descend pas */
+.ill-hero + .list > .letter:first-child { position: absolute; top: -20px; padding: 0 4px !important; line-height: 16px; } /* la 1re lettre tient dans l'espace : la liste ne descend pas */
 .ih-in, .ih-txt { position: relative; } /* les textes d'avant s'effacent à leur place (onglets.js) */
-.ih-in { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 14px 16px; align-items: start; background: var(--surface); border-radius: var(--r-m); padding: 14px; }
-.ih-st { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 12px; }
-.ih-st .ih-big { position: relative; z-index: 1; }
+.ih-in { display: grid; grid-template-columns: 132px minmax(0, 1fr); gap: 16px; align-items: start; border-radius: var(--r-m); padding: 16px; isolation: isolate; overflow: hidden; background: #0d0b1a; color: #f4f2ee; } /* une seule nébuleuse derrière tout le bloc (01/01/2027) */
+.ih-in > .aa-bg { position: absolute; inset: 0; z-index: -1; }
+.ih-in > .aa-bg::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(10,8,22,.34), rgba(10,8,22,.5)); } /* voile : les textes restent lisibles */
+.ih-st { padding: 4px; }
 .ih-big { display: block; transform: rotate(-2deg); transform-origin: 50% 60%; }
-.ih-big .cimg { box-shadow: 0 14px 28px -14px rgba(0,0,0,.55); }
-.ih-txt { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ih-big .cimg, .ih-row .cimg { box-shadow: 0 10px 20px -10px rgba(0,0,0,.7); }
+.ih-txt { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .ih-name { font-family: var(--serif); font-size: var(--t-xl); line-height: 1.15; margin: 0; }
-.ih-name a { color: var(--ink); text-decoration: none; }
-.ih-sub { margin: 0; font-size: var(--t-s); color: var(--muted); }
-.ih-max { margin: 0; font-size: var(--t-m); display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; }
-.ih-max a { color: var(--ink); font-weight: 600; text-decoration: none; }
-.ih-max span { font-size: var(--t-s); color: var(--muted); }
+.ih-name a { color: inherit; text-decoration: none; }
+.ih-sub { margin: 0; font-size: var(--t-s); color: rgba(244,242,238,.84); }
+.ih-max { margin: 0; font-size: var(--t-m); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.ih-max a { color: inherit; font-weight: 600; text-decoration: none; }
+.ih-max span { font-size: var(--t-s); color: rgba(244,242,238,.84); }
 .ih-max b { margin-left: 4px; }
-.ih-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.ih-row a { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
-.ih-row .cimg { border-radius: 6px; padding: 0; }
+.ih-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ih-row a { min-width: 0; text-decoration: none; color: inherit; display: flex; flex-direction: column; font-size: var(--t-s); line-height: 1.3; }
 .ih-row .badge, .ih-row .cimg .fallback { display: none; }
-.ih-row .num { font-size: var(--t-s); font-weight: 600; text-align: center; }
+.ih-row .num { padding: 8px 0 4px; font-weight: 600; } /* padding et non margin : l'ancien prix s'efface à sa place (onglets.js) */
+.ih-n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ih-s { display: block; color: rgba(244,242,238,.84); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ih-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ih-btns .followbtn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.34); color: #fff; } /* en verre : la nébuleuse se voit à travers */
+.line.artist .mid span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 699px) {
   .ih-txt { display: contents; }
   .ih-in { grid-template-columns: 128px minmax(0, 1fr); }
   .ih-name, .ih-sub, .ih-max { grid-column: 2; }
-  .ih-in > .ih-st { grid-row: 1 / span 3; min-height: 180px; display: grid; align-content: center; } /* la place d'un nom sur deux lignes : même hauteur dans les trois tris */
+  .ih-in > .ih-st { grid-row: 1 / span 3; min-height: 184px; display: grid; align-content: center; } /* la place d'un nom sur deux lignes : même hauteur dans les trois tris */
   .ih-txt .ih-btns { grid-column: 1 / -1; order: 2; }
   .ih-max { flex-direction: column; gap: 0; } .ih-max b { margin-left: 0; }
-  .ih-row { order: 1; margin-top: 4px; }
+  .ih-row { order: 1; } .ih-t { min-height: 3.9em; } /* un nom sur deux lignes ou non : la liste ne bouge pas d'un tri à l'autre */
 }
 @media (max-width: 359px) { .ih-in > .ih-st { min-height: 230px; } }
 @media (min-width: 700px) {
-  .ih-in { grid-template-columns: 236px minmax(0, 1fr); gap: 24px; padding: 20px 24px; }
-  .ih-st { padding: 22px 22px; }
+  .ih-in { grid-template-columns: 236px minmax(0, 1fr); gap: 24px; padding: 24px; }
   .ih-name { font-size: 30px; }
-  .ih-row { grid-column: auto; max-width: 600px; margin-top: 6px; gap: 14px; }
+  .ih-row { grid-column: auto; max-width: 600px; margin-top: 8px; gap: 16px; }
   .ih-btns { margin-top: 8px; }
 }
 .in-mot { display: inline-block; }
