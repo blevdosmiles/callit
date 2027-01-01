@@ -196,6 +196,7 @@ body[data-face="galerie"] .fiche-img .cimg { box-shadow: 0 30px 50px -28px rgba(
 .tabs nav { max-width: 560px; margin: 0 auto 0 max(0px, calc(50vw - 280px)); display: flex; justify-content: space-around; padding: 6px 8px max(8px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
 .tabs a { text-decoration: none; font-size: var(--t-s); font-weight: 600; color: var(--muted2); display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 70px; padding: 6px 8px; border-radius: var(--r-m); }
 .tabs a[aria-current="page"] { color: var(--ink); background: var(--chip); }
+.tabs .tb-past { position: absolute; background: var(--chip); border-radius: var(--r-m); } .tabs .tb-gl { position: relative; } .tabs .tb-gl > a { position: relative; background: none; } /* le fond de l'onglet choisi, en route (app/transitions.js) */
 .tabs svg { width: 22px; height: 22px; }
 .tabs .brand, .tabs .tabs-end { display: none; }
 /* 5 onglets (avec Social) : chacun prend la même largeur, les noms restent entiers */
@@ -633,7 +634,7 @@ a.seal-coll { text-decoration: none; }
   #app.enter > :not(.tabs) { animation: ci-glisse .26s cubic-bezier(.2, .8, .25, 1); }
   /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app/transitions.js, sensPage) */
   .vt-fondu::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-  .vt-fondu::view-transition-new(root) { animation: ci-fade .26s ease-in-out both; mix-blend-mode: normal; }
+  .vt-fondu::view-transition-new(root) { animation: ci-fade .2s ease-in-out both; mix-blend-mode: normal; }
   .vt-menu :is(.dw-wrap, .dw, .dw-ov) { transition: none; }
   .vt-glisse .tabs { view-transition-name: barre-bas; }
   .vt-glisse .fb-fab { view-transition-name: bulle; } /* « Signaler » traversait l'écran et revenait à chaque page (24/12/2026) */
@@ -645,6 +646,19 @@ a.seal-coll { text-decoration: none; }
   .vt-glisse[data-vt-sens="d"]::view-transition-new(root) { animation-name: vg-arrive-d; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
   .vt-glisse[data-vt-sens="g"]::view-transition-old(root) { animation-name: vg-part-d; z-index: 2; box-shadow: -10px 0 30px rgba(0, 0, 0, .14); }
   .vt-glisse[data-vt-sens="g"]::view-transition-new(root) { animation-name: vg-revient-g; }
+  /* Onglets de la barre du bas (01/01/2027) : le nouvel écran se fond sur l'ancien, qui reste opaque dessous ; la barre ne bouge pas */
+  .vt-onglet .tabs { view-transition-name: barre-bas; }
+  .vt-onglet .fb-fab { view-transition-name: bulle; }
+  .vt-onglet::view-transition-group(barre-bas), .vt-onglet::view-transition-group(bulle) { animation: none; z-index: 3; }
+  .vt-onglet::view-transition-old(barre-bas), .vt-onglet::view-transition-old(bulle) { animation: none; opacity: 0; }
+  .vt-onglet::view-transition-new(barre-bas), .vt-onglet::view-transition-new(bulle) { animation: none; }
+  @media (min-width: 700px) { .vt-onglet .srch-form { view-transition-name: barre-champ; } } /* ordinateur : le champ posé sur la barre du haut ne se fond pas (barre-haut.css) */
+  .vt-type .srch-ligne { view-transition-name: srch-ligne; }
+  .vt-type::view-transition-group(srch-ligne) { animation: none; }
+  .vt-type::view-transition-old(srch-ligne) { animation: none; opacity: 0; }
+  .vt-type::view-transition-new(srch-ligne) { animation: none; }
+  .vt-onglet::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  .vt-onglet::view-transition-new(root) { animation: ci-fade .2s ease-in-out both; mix-blend-mode: normal; }
   .reveal { animation: ci-reveal .25s ease-out both; }
   .tile .cimg { transition: transform .18s ease-out; }
   .btn, .chip, .iconbtn, .heart, .line { transition: transform .15s ease-out, opacity .15s; }
@@ -1702,7 +1716,7 @@ div.rg-row { cursor: default; }
 .srch-filt { gap: 6px; }
 /* Les filtres, puis « Cartes / Scellés » au bout de la ligne : toujours à la même place, dans tous les jeux */
 .srch-ligne { display: flex; align-items: center; gap: 8px; padding-top: 10px; height: calc(var(--h-s) + 10px); box-sizing: border-box; }
-.srch-ligne > .srch-filt { flex: 1 1 0; min-width: 0; }
+.srch-ligne > .srch-filt { position: relative; flex: 1 1 0; min-width: 0; }
 .srch-ligne > .face { padding: 3px; }
 .srch-ligne > .face a { font-size: var(--t-s); padding: 0 12px; min-height: calc(var(--h-s) - 6px); }
 .srch-ligne > .srch-filt:not(.scroll) { flex-wrap: nowrap; }
