@@ -268,9 +268,9 @@
   /* La première question est posée sur l'accueil (02/01/2027 : « ça donne pas trop envie de jouer ») : y répondre, c'est déjà jouer.
      La partie préparée ici est celle qui s'ouvre ; la première carte est une belle illustration et sa réponse tient en deux mots. */
   let PRET = null, tours = 0; // { cle, n, qs, jeton }
-  function premiere(type, id) {
+  function premiere(type, id, autre) { // autre : l'image de la première carte n'arrive pas, en préparer une autre
     const n = Math.min(NIV_S, reussis(type, id) + 1), cle = [GAME, type, id, n, UI].join('|');
-    if (!PRET || PRET.cle !== cle) {
+    if (autre || !PRET || PRET.cle !== cle) {
       const qs = questionsSujet(type, String(id), n), i = qs.findIndex(q => /^(annee|ill|num)$/.test(q.t)); if (i < 0) return null;
       qs.unshift(...qs.splice(i, 1)); PRET = { cle, n, qs, jeton: cle + '|' + signature(qs) };
     }

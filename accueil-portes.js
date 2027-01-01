@@ -232,7 +232,7 @@
   }
   async function quizSujet(type, nomBloc) {
     const s = window.CallItQuiz && sujetDuJour(type); if (!s) return '';
-    const n = CallItQuiz.niveau(type, s.id), q = CallItQuiz.premiere(type, s.id); if (!q || !(await visible(q.c))) return '';
+    const n = CallItQuiz.niveau(type, s.id), vue = async k => { const q = CallItQuiz.premiere(type, s.id, k > 0); return !q || await visible(q.c) ? q : k < 3 ? vue(k + 1) : null; }, q = await vue(0); if (!q) return '';
     const joue = `data-acpa="sujet" data-sujet="${type}" data-id="${esc(String(s.id))}" data-j="${esc(q.jeton)}"`;
     return bloc(nomBloc, F('Tu connais bien {0} ?', s.nom), q.txt, `<button type="button" class="acj-il" ${joue} style="${tuileStyle(q.c)}" aria-label="${esc(cardName(q.c))}">${imgNue(q.c, undefined, 'high', 'en')}</button>
       <div class="acj-rs">${q.reps.map((r, i) => `<button type="button" ${joue} data-r="${i}">${esc(r)}</button>`).join('')}</div>
