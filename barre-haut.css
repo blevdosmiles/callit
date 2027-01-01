@@ -47,7 +47,7 @@
 }
 /* Changement d'écran : le champ reste posé sur la barre, comme elle */
 @media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
-  .vt-glisse .srch-form, .vt-fiche .srch-form { view-transition-name: barre-champ; }
+  .vt-fiche .srch-form { view-transition-name: barre-champ; }
   ::view-transition-group(barre-champ) { animation: none; z-index: 4; }
   ::view-transition-old(barre-champ) { animation: none; opacity: 0; }
   ::view-transition-new(barre-champ) { animation: none; }

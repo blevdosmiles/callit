@@ -53,12 +53,15 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 ## Mouvements
 Le principe : tout se suit, rien n'apparaît ni ne disparaît d'un coup. **Seul ce qui change bouge.** Une durée et une courbe pour tout un mouvement.
 Du mouvement sur les petites choses (un picto, un bouton touché, une courbe qui s'affiche) ; entre deux écrans, très discret (01/01/2027 : « trop de mouvements dans l'app »). Un seul geste à la fois.
+Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n'est pas le même geste, donc pas le même mouvement (01/01/2027).
 
 | Quand | Mouvement | Où |
 |---|---|---|
-| Ouvrir un écran, revenir | le nouveau glisse par-dessus, 0,34 s ; le retour repart dans l'autre sens | `.vt-glisse`, app/transitions.js |
+| Toucher quelque chose dans la page qui ouvre un écran | l'écran s'avance depuis le doigt, 0,26 s ; « Retour » le renvoie au même endroit, la page d'avant n'a pas bougé | `.vt-ouvre`, app/transitions.js |
+| Toucher une page du menu ☰ | le menu se referme, la page est déjà dessous, 0,24 s | `.vt-menu` |
 | Toucher une carte | l'image vole jusqu'à la fiche, 0,64 s, puis tourne | `.vt-fiche` |
-| Onglet qui change tout l'écran (barre du bas, Cartes / Scellés) | fondu du nouveau **sur** l'ancien resté opaque, 0,26 s, barre du bas immobile | `.vt-onglet` (PR 765) |
+| Barre du bas | fondu du nouveau **sur** l'ancien resté opaque, 0,2 s, barre immobile | `.vt-onglet` |
+| Cartes / Scellés | le même fondu, seulement sous la rangée des boutons | `.vt-type` |
 | Onglets dans une page | la pastille glisse, les cartes se retournent sur place ; rien ne part sur le côté | `onglets.js`, rien à écrire |
 | Onglets de la fiche | même bloc, une vague de haut en bas | `ficheTabGlisse()` |
 | Mes cartes, envies, classeurs | ce qui est commun reste ou voyage, le reste se replie ou s'ouvre, 0,48 s | `passage()`, onglets.js |
