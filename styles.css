@@ -29,6 +29,9 @@
 }
 body[data-face="galerie"] { --bg: #f0ece3; --surface: #fcf7ee; --chip: #e5dccf; --chip-on: #16161a; }
 :root { --on-ink: #ffffff; --field: #fefbf5; --field-line: #ddd3c4; --soft2: #f7f1e6; --text2: #45453f; --muted2: #5f5f59; --line-soft: #f0e8db; --card-bg: #fefbf5; --ph1: #e6dccf; --ph2: #efe6da; --glass: rgba(252,247,238,.92); }
+/* Un onglet ou un filtre choisi (01/01/2027) : vert pâle et fin contour en clair, plus de noir ; en sombre, clair sur foncé comme avant */
+:root { --choix: #d3dfc5; --choix-t: #0b4f2d; --choix-b: #8fae7d; }
+:root[data-theme="dark"] { --choix: #ececea; --choix-t: #16161a; --choix-b: #ececea; }
 /* Mode sombre : réglage « Sombre », ou « Automatique » quand le téléphone est en sombre */
 :root[data-theme="dark"] { color-scheme: dark; --ink: #ececea; --on-ink: #16161a; --muted: #a3a39b; --muted2: #9a9a92; --line: #303035; --soft: #232327; --soft2: #232327; --text2: #c9c9c2; --line-soft: #2c2c31; --field: #26262b; --field-line: #3a3a40; --card-bg: #2a2a2f; --ph1: #2c2c31; --ph2: #333338; --glass: rgba(22,22,26,.85); --gain: #4cc98a; --loss: #ff8a80; }
 :root[data-theme="dark"] body[data-face="galerie"] { --bg: #18181b; --surface: #232327; --chip: #303035; --chip-on: #ececea; }
@@ -77,7 +80,7 @@ img { display: block; }
 /* Bascule Galerie / Marché */
 .face { display: flex; background: var(--chip); border-radius: var(--r-s); padding: 4px; flex: none; }
 .face button, .face a { position: relative; min-height: var(--h-s); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: var(--t-m); white-space: nowrap; text-decoration: none; color: var(--ink); cursor: pointer; }
-.face button[aria-pressed="true"], .face a.on, .face [aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+.face button[aria-pressed="true"], .face a.on, .face [aria-selected="true"] { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 
 .iconbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--chip); border: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; text-decoration: none; }
 
@@ -87,7 +90,8 @@ img { display: block; }
 .chips.scroll::-webkit-scrollbar { display: none; }
 .chip { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-s); font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 body[data-face="galerie"] .chip { border-color: transparent; }
-.chip.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+body .chip.on { border-color: var(--choix-b); }
+.chip.on { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 
 /* Champs (16 px dans les champs : en dessous, l'iPhone agrandit la page quand on touche le champ) */
 .search { width: 100%; height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--soft2); padding: 0 14px; font-size: 16px; }
@@ -191,7 +195,7 @@ body[data-face="galerie"] .line { border-color: transparent; }
 .lg { font-size: var(--t-s); font-weight: 700; background: var(--chip); border-radius: var(--r-pill); padding: 0 7px; line-height: 18px; }
 .lg.off { color: var(--muted); font-weight: 500; background: transparent; box-shadow: inset 0 0 0 1px var(--line); text-decoration: line-through; }
 .fc-langs .lg { border: 0; font-family: inherit; color: var(--ink); cursor: pointer; }
-.fc-langs .lg.on { background: var(--chip-on); color: var(--on-ink); box-shadow: none; }
+.fc-langs .lg.on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .fc-langs { gap: 6px; }
 .fc-langs .lg { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 28px; padding: 0 8px; }
 .fc-langs .lg .lg-flag { width: 21px; height: 14px; margin: 0; }
@@ -1080,10 +1084,10 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 .fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-s); overflow-x: auto; scrollbar-width: none; }
 .fc-tabs::-webkit-scrollbar { display: none; }
 .fc-tabs button { flex: 1 0 auto; min-height: var(--h-s); padding: 0 16px; background: none; border: 0; border-radius: 8px; font-size: var(--t-m); font-weight: 600; color: var(--text2); cursor: pointer; }
-.fc-tabs button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
+.fc-tabs button[aria-selected="true"] { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .fc-tabs-5 { gap: 2px; } .fc-tabs-5 button { padding: 0 8px; } /* 5 onglets (Objets) : tout tient sur un téléphone de 360 px */
 .fc-tabs { position: relative; } .fc-tabs button { transition: color .2s; }
-.fc-past { position: absolute; background: var(--ink); border-radius: var(--r-pill); transform-origin: left; pointer-events: none; }
+.fc-past { position: absolute; background: var(--choix); border-radius: var(--r-pill); transform-origin: left; pointer-events: none; box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .fc-gl button { position: relative; z-index: 1; } .fc-gl button[aria-selected="true"] { background: none; }
 .fc-bloc { margin-top: 12px; display: grid; position: relative; padding: 6px 16px; }
 .fc-panel, .fc-part { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; }
@@ -1387,7 +1391,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 /* ---------- Modèle d'écran (27/11/2026) : Réglages ---------- */
 .mj { display: flex; flex-wrap: wrap; gap: 8px; }
 .mj .chip { gap: 6px; background: var(--surface); border-color: var(--line); color: var(--ink); }
-.mj .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.mj .chip.on { background: var(--choix); border-color: var(--choix-b); color: var(--choix-t); }
 /* Mes jeux : les jeux pas encore choisis s'ouvrent sous « Ajouter un jeu » (29/12/2026) */
 
 /* Page Centrage après l'Analyse complète : lignes repliées (viewCentrageCourt) */
@@ -1626,6 +1630,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 
 /* « Voir les offres » sous la cote (choix du 04/12/2026) : une barre pleine largeur qui descend aux annonces */
 .fc-offres { width: 100%; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 14px 8px 16px; border: 0; border-radius: 14px; background: var(--ink); color: var(--bg); font: inherit; font-weight: 600; font-size: var(--t-m); text-align: left; cursor: pointer; }
+:root:not([data-theme="dark"]) .fc-offres { background: var(--choix); color: var(--ink); } :root:not([data-theme="dark"]) .fc-offres .p { color: color-mix(in srgb, var(--gain) 85%, var(--ink)); } /* vert pâle, le prix en vert (01/01/2027) : « Ajouter » reste le seul bouton plein */
 .fc-offres small { display: block; font-size: var(--t-s); font-weight: 500; opacity: .7; margin-top: 2px; }
 .fc-offres .p { display: inline-flex; align-items: center; gap: 4px; font-family: var(--serif); font-size: 19px; font-weight: 700; white-space: nowrap; }
 .fc-offres:focus-visible { outline: 2px solid var(--green, #0a7a44); outline-offset: 2px; }
@@ -1743,7 +1748,7 @@ div.rg-row { cursor: default; }
 @media (prefers-reduced-motion: reduce) { .rg-suite, .rg-chev.bas { transition: none; } }
 .rg .face button { padding: 0 12px; font-size: var(--t-s); }
 .rg .mj .chip { border: 1px solid var(--line); background: transparent; }
-.rg .mj .chip.on { border-color: var(--ink); background: var(--ink); }
+.rg .mj .chip.on { border-color: var(--choix-b); background: var(--choix); }
 @media (max-width: 340px) { .rg .face button { padding: 0 8px; } } /* « Thème » finissait sous « Auto » */
 @media (min-width: 900px) { .rg-cols { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } }
 .rg-compte { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 12px; }
@@ -1827,7 +1832,7 @@ div.rg-row { cursor: default; }
 /* Grille ou liste dans la recherche (11/12/2026) */
 .vue-sw { display: inline-flex; background: var(--chip); border-radius: var(--r-s); padding: 3px; }
 .vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 9px; display: flex; cursor: pointer; }
-.vue-sw button.on { background: var(--ink); color: var(--on-ink); }
+.vue-sw button.on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 /* Téléphones de 320 px (24/12/2026) : le tri rétrécit, il ne pousse plus le bouton Grille ou Liste hors de l'écran */
 @media (max-width: 359px) {
   .sect.between > .row { min-width: 0; }
@@ -2178,7 +2183,7 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 /* Haut de la Recherche */
 .srch-top > .ce-menu { flex: none; max-width: 48%; }
 .srch-ligne .ce-menu { height: var(--h-s); min-height: 0; }
-.ce-menu.mis, .ce-pop-t .ce-menu.mis { background: var(--ink); color: var(--on-ink); border-color: transparent; } .ce-menu.mis svg { color: inherit; }
+.ce-menu.mis, .ce-pop-t .ce-menu.mis { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); } .ce-menu.mis svg { color: inherit; }
 .srch-filt:not(.scroll) { flex-wrap: nowrap; }
 .srch-filt .ce-menu:not(.mis) { flex-shrink: 0; }
 /* Scellés trouvés et caméos sur une ligne ; un mot long se coupe, rien ne passe dessous */

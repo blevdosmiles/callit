@@ -12,7 +12,7 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 .ctr-dv-mk.no { background: #8a8a83; opacity: .8; }
 .ctr-dv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ctr-dv-chips .chip, body[data-face="galerie"] .ctr-dv-chips .chip { border: 1px solid var(--line); background: var(--chip); }
-.ctr-dv-chips .chip.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+.ctr-dv-chips .chip.on { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 .ctr-dv-envoi { align-items: flex-start; gap: 8px; }
 .ctr-dv-envoi input { margin-top: 2px; width: 18px; height: 18px; flex: none; accent-color: var(--gain); }
 /* Bloc de l'Analyse : « Corrigée par toi » et la note de l'appli */
