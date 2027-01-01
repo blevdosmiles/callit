@@ -268,6 +268,12 @@ async function runScanLecture(file, run) {
       if (autreRegion.length) im.group = [...im.group, ...autreRegion];
       try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group).filter(x => !scanAutreDessin(im, x))], { total: true }); if (c) { m = avecCode(c); ctx.garde = [c]; run.lu = c; } } catch (e) { /* lecture du texte ensuite */ }
     }
+    /* Le numéro du petit modèle (numeroVu, 01/01/2027) confirme la carte de l'image, ou désigne la seule des ressemblantes à le porter :
+       plus rien à lire. */
+    if (!m && !codeVu && scanState === run && PKM && im && im.list) {
+      const vu = im.sure ? await numeroVu(file) : null, xs = vu ? im.group.filter(c => aNumero(c, vu)) : [], c = xs.length === 1 ? xs[0] : numSig && numSig.net && !im.sure ? numSig.carte : null;
+      if (c) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
+    }
     /* Dessin qui hésite : le numéro d'abord, dans toute la base (scanNumLibre). Sûre si le code du set est lu aussi, ou si
        l'image officielle se retrouve dans la photo ; sinon la lecture du texte continue, et cette carte reste devant. */
     let libre = null;
