@@ -168,7 +168,8 @@ const GUIDE_SLUG = {
 };
 function guideHref(id) {
   const s = GUIDE_SLUG[id] || {}, l = s[UI] ? UI : s.en ? 'en' : 'fr';
-  return surSite(s[l] ? `/${GUIDES_DIR[l]}/${s[l]}.html` : `/${GUIDES_DIR[UI] || 'fr/guides'}/`); // surSite : page vide dans l'appli téléphone (31/12/2026)
+  // Appli du téléphone : dans l'écran #/guide/… (guide.js), le lien vers le site faisait sortir de l'appli (01/01/2027)
+  return (NATIF ? '#/guide/' : '/') + (s[l] ? `${GUIDES_DIR[l]}/${s[l]}.html` : `${GUIDES_DIR[UI] || 'fr/guides'}/`);
 }
 // Une ligne « Guides » avec un ou plusieurs liens [id, titre] (Pokémon seulement : les guides parlent de Pokémon)
 function guideLinks(list) {
