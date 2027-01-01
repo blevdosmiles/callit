@@ -501,6 +501,19 @@
     'Ton tableur': { sous: 'Excel, Google Sheets, CSV', etapes: ['Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.', 'Choisis le fichier, ou copie les lignes et colle-les ici.'], action: 'tableur' }
   };
   const ORDRE = ['PriceCharting', 'Collectr', 'Dex', 'PokéCardex', 'Cardmarket', 'TCGplayer', 'ManaBox', 'Ton tableur'];
+  /* Les étapes en images (01/01/2027 : « des petites animations pour faciliter la compréhension ») : une seule scène qui se suit. On touche
+     les deux boutons du site, le fichier (ou le lien) passe dans CallIt!, les cartes arrivent ; le numéro de l'étape en cours s'entoure.
+     Dessin simplifié, pas une copie des autres sites. Les mouvements sont dans import-collection.css ; sans animation, on voit la fin. */
+  const FILM = { PriceCharting: ['Ma collection', 'Publique'], Collectr: ['Profil', 'Exporter'], Dex: ['Données', 'Exporter'], 'PokéCardex': ['Profil', 'Exporter'], Cardmarket: ['Stock', 'Exporter'], TCGplayer: ['Ma collection', 'Exporter'], ManaBox: ['Ma collection', 'Exporter'], 'Ton tableur': ['Mes cartes', 'Enregistrer'] };
+  function film(a) {
+    const [b1, b2] = FILM[a], lien = GUIDE[a].action === 'lien', doigt = '<i class="ic-doigt"></i>';
+    const ks = PKM ? ['en:base1:58', 'en:base1:4', 'en:base1:2'].map(k => BYKEY.get(k)).filter(Boolean) : typeof vrCartes === 'function' ? vrCartes(3).filter(Boolean) : [];
+    return `<div class="ic-film" aria-hidden="true">
+      <div class="ic-fen"><b>${e(T(a))}</b><span class="ic-b ic-b1">${e(T(b1))}${doigt}</span><span class="ic-b ic-b2">${e(T(b2))}${doigt}</span></div>
+      <div class="ic-fen"><b data-noi18n>Call<u>It!</u></b><div class="ic-trois">${ks.slice(0, 3).map((c, i) => `<span style="--k:${i}">${cimg(c, { eager: true })}</span>`).join('')}</div></div>
+      <div class="ic-vol"><span>${lien ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg>' : 'CSV'}</span></div>
+    </div>`;
+  }
   const CHEV = '<svg class="ic-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   const marque = a => `<span class="ic-marque" aria-hidden="true">${a === 'Ton tableur' ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>' : e(a[0])}</span>`;
   const btnFichier = (cl) => `<label class="btn ${cl || 'primary'} ic-fich">${e(T('Choisir le fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label>`;
@@ -519,7 +532,8 @@
       ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
       <div class="ic-bloc ic-guide">
         <div class="ic-guide-tete">${marque(E.appli)}<span class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(g.sous))}</span></span><button type="button" class="lien" data-ic="autre-appli">${e(T('Changer'))}</button></div>
-        <ol class="ic-etapes">${g.etapes.map(t => `<li>${e(T(t))}</li>`).join('')}</ol>
+        ${film(E.appli)}
+        <ol class="ic-etapes ic-e${g.etapes.length}">${g.etapes.map(t => `<li>${e(T(t))}</li>`).join('')}</ol>
         <div class="ic-action">${action}</div>
       </div>
     </div>`;
