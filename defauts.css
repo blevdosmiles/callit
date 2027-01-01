@@ -70,7 +70,8 @@ input.sw:checked::after { transform: translateX(18px); }
 .chip .mesa-p{margin-right:4px}.chip.on .mesa-p{color:inherit}
 .mesa-ac{flex:none;display:flex;align-items:center;gap:12px}.mesa-ac .btn{padding-left:12px;padding-right:12px}
 @media (max-width:479px){.mesa-ac{flex-direction:column;gap:8px}.mesa-vu{display:block;width:fit-content}.mesa-vs{display:none}} /* téléphone : la place va au texte */
-@media (max-width:379px){.mesa-f{gap:4px}.mesa-f .chip{padding:0 12px}.mesa-f .mesa-p{width:14px;height:14px}} /* petit téléphone : les trois filtres sur une ligne */
+.mesa-f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mesa-f::-webkit-scrollbar{display:none}.mesa-f .chip{flex:none}
+@media (max-width:479px){.mesa-f{gap:4px}.mesa-f .chip{padding:0 8px}.mesa-f .mesa-p{width:14px;height:14px}} /* téléphone : les quatre filtres (avec « Avis », 01/01/2027) sur une ligne ; plus étroit, ils glissent */
 .mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
 .mesa-bt{flex:none;align-items:center}
 .dw-item[href="#/analyses"] .dw-tag{background:var(--av-blue,#2563eb);color:#fff}

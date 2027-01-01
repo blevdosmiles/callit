@@ -38,8 +38,10 @@
   const chargerPts = async () => { if (!(await jeton())) return; try { const r = await fetch('/api/points/moi', await avecJeton()); if (r.ok) { pts = await r.json(); dessine(); } } catch (e) { /* sans points */ } };
   const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), Math.max(2600, t.length * 55)); };
 
+  // Le propriétaire a touché « Remercier » : dit une fois, à la visite suivante
+  const remercie = () => { const k = 'callit.merci.' + C.code; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; } toast(T.mercP); };
   async function charger() {
-    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0, e: r.moi.e || {}, et: r.moi.et || {} }; } } } catch (e) { /* on garde ce que la page a reçu */ }
+    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; if (r.moi.merci) remercie(); moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0, e: r.moi.e || {}, et: r.moi.et || {} }; } } } catch (e) { /* on garde ce que la page a reçu */ }
     dessine();
   }
   // Les défauts gardent leur place (leur numéro sert aux votes des autres) : un défaut retiré laisse un trou
