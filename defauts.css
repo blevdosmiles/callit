@@ -47,12 +47,15 @@ input.sw:checked::after { transform: translateX(18px); }
 .ctr-avl { display: flex; flex-direction: column; }
 .ctr-avr { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .ctr-avr:last-child { border-bottom: 0; }
-.ctr-avr.off { opacity: .6; }
+.ctr-avr.off > :not(.ctr-avz) { opacity: .6; }
 .ctr-avr b { font-size: var(--t-m); font-weight: 600; }
 .ctr-avnum { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--av-blue); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 .ctr-avnum.k { background: #9a9a92; }
 .ctr-avd { background: #fdf1de; }
 :root[data-theme="dark"] .ctr-avd { background: #3a2e1c; }
+/* Gros plan d'un défaut pointé par un visiteur, à toucher pour l'ouvrir en grand (01/01/2027) */
+.ctr-avz { appearance: none; position: relative; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: #111 no-repeat; cursor: zoom-in; }
+.ctr-avz .ctr-avnum { position: absolute; left: 4px; top: 4px; }
 /* « Mes analyses » (app/mes-analyses.js, viewMesAnalyses) */
 .mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:2px 12px}
 .mesa-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
@@ -110,9 +113,10 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-zz button { width: 40px; height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 500 22px/1 var(--sans); cursor: pointer; }
 .dv2-zz button + button { border-left: 1px solid rgba(255,255,255,.2); }
 .dv2-zz button:disabled { color: rgba(255,255,255,.35); cursor: default; }
-@media (prefers-reduced-motion: no-preference) { .dv2-scene.doux .dv2-card, .dv2-scene.doux .dv2-mk { transition: transform .2s ease-out; } .dv2-scene.doux .ctr-dv-clip { transition: clip-path .2s ease-out; } }
+@media (prefers-reduced-motion: no-preference) { .dv2-scene.doux .ctr-dv-clip { transition: clip-path .2s ease-out; } }
 .dv2-mk { background: rgba(20,20,24,.78); }
-.dv2-mk.cur { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: transparent; border: 3px solid #fff; color: transparent; box-shadow: 0 0 0 3px rgba(210,69,58,.95), 0 0 18px rgba(255,255,255,.55); }
+/* Le cercle grossit avec la carte (01/01/2027), son trait garde la même épaisseur */
+.dv2-mk.cur { width: calc(52px * var(--z, 1)); height: calc(52px * var(--z, 1)); margin: calc(-26px * var(--z, 1)) 0 0 calc(-26px * var(--z, 1)); background: transparent; border: 3px solid #fff; color: transparent; box-shadow: 0 0 0 3px rgba(210,69,58,.95), 0 0 18px rgba(255,255,255,.55); }
 .dv2-mk.cur.add { color: #fff; background: rgba(37,99,235,.35); }
 .dv2-mk.no { background: #6b6b66; border-color: #b9b3a8; color: #d9d3c8; opacity: 1; text-decoration: line-through; } /* retiré : gris, jamais vert (29/12/2026) */
 .dv2-note { text-align: center; font-size: 13px; color: #d9d3c8; padding: 0 16px 8px; }

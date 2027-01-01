@@ -39,6 +39,14 @@ const tot = async u => { const o = await env.R2.get('points/' + u + '.json'); re
 const pts = async u => { const p = await tot(u); return p.t - (p.pr ? PREMIERE : 0); };
 const cla = async () => { const k = [...env.R2.M.keys()].find(k => k.startsWith('classement/')); return k ? JSON.parse(env.R2.M.get(k).v) : {}; };
 
+console.log('La notification ouvre le défaut pointé');
+{ const f0 = globalThis.fetch, liens = [], e2 = { R2: fauxR2(), SUPABASE_SERVICE_KEY: 'x' }; let r; globalThis.fetch = async (u, o) => { if (/notifier/.test(u)) liens.push(JSON.parse(o.body).lien); return f0(u, o); };
+  for (const [c, d] of [['mnpqr', [def(10)]], ['mnpqs', []]]) { await e2.R2.put('analyses/' + c + '.json', JSON.stringify({ pub: true, marge: true, exp, cree: Date.now(), uid: 'proprio' }));
+    r = await (await routesAvis(new Request('https://x/api/analyse/' + c + '/avis', { method: 'POST', body: JSON.stringify({ app: app('z'), d, n: 7 }), headers: { 'cf-connecting-ip': '10.9.9.9' } }), e2, new URL('https://x/api/analyse/' + c + '/avis'), async s => s, null, null, uidDe)).json(); if (c === 'mnpqr') liens.id = r.id; }
+  globalThis.fetch = f0; 
+  point('un défaut pointé : le lien porte l’analyse et ce défaut', liens[0] === '#/analyses?avis=mnpqr&d=' + liens.id + '0', JSON.stringify(liens));
+  point('une note seule : le lien porte l’analyse', liens[1] === '#/analyses?avis=mnpqs', JSON.stringify(liens)); }
+
 console.log('Un défaut retenu rapporte un point, une seule fois');
 const r1 = await va('avis', { app: app('a'), d: [def(10)] }, 'bon:' + A);
 const id = r1.id + '0';
