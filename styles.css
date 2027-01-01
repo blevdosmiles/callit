@@ -123,6 +123,13 @@ body[data-face="galerie"] .note { background: var(--soft2); }
 .cimg { position: relative; aspect-ratio: 245 / 342; border-radius: var(--r-s); background: var(--card-bg); overflow: hidden; }
 body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+/* Carte posée sur un décor (Indices, bandeaux, quiz, illustrateurs), grilles de la recherche et de Ma collection : ni marge ni fond autour, et les coins d'une vraie carte (3 mm sur 63).
+   La marge ci-dessus y faisait un cadre blanc ; l'image entière, un peu plus large que sa place, perdait l'arrondi de ses coins (01/01/2027) */
+body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .re-grid .cimg, body .ce-t .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
+body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .re-grid .cimg img, body .ce-t .cimg img { object-fit: cover; border-radius: inherit; display: block; }
+body .re-grid .cimg, body .ce-t .cimg { background: var(--soft); } /* la place de la carte, le temps que l'image arrive */
+body .re-grid .cimg .ph, body .ce-t .cimg .ph { inset: 0; border-radius: inherit; }
+html[data-jeu="ygo"] .re-grid .cimg, html[data-jeu="ygo"] .ce-t .cimg { aspect-ratio: 59 / 86; } /* ces cartes sont plus étroites : sans cela, le haut et le bas seraient coupés */
 .img-attend { visibility: hidden; } /* image redemandée après une coupure : jamais le pictogramme d'image cassée */
 .cimg .ph { position: absolute; inset: 4px; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--ph1) 0 8px, var(--ph2) 8px 16px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: var(--t-s); font-weight: 600; color: var(--muted2); }
 .cimg img ~ .ph { display: none; }
@@ -1850,7 +1857,7 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .ih-st { position: relative; isolation: isolate; overflow: hidden; border-radius: var(--r-s); background: #0d0b1a; padding: 14px 12px; }
 .ih-st .ih-big { position: relative; z-index: 1; }
 .ih-big { display: block; transform: rotate(-2deg); transform-origin: 50% 60%; }
-.ih-big .cimg { border-radius: 8px; box-shadow: 0 14px 28px -14px rgba(0,0,0,.55); }
+.ih-big .cimg { box-shadow: 0 14px 28px -14px rgba(0,0,0,.55); }
 .ih-txt { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .ih-name { font-family: var(--serif); font-size: var(--t-xl); line-height: 1.15; margin: 0; }
 .ih-name a { color: var(--ink); text-decoration: none; }
@@ -1882,7 +1889,6 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
   .ih-row { grid-column: auto; max-width: 600px; margin-top: 6px; gap: 14px; }
   .ih-btns { margin-top: 8px; }
 }
-.ih-st .cimg { background: transparent; padding: 0; }
 .in-mot { display: inline-block; }
 .in-l { display: inline-block; white-space: pre; }
 
@@ -1961,7 +1967,6 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 .ixp-col { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-decoration: none; color: #fff; text-align: center; }
 .ixp-carte { display: block; width: 62%; aspect-ratio: 63 / 88; margin-bottom: 4px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.5)); }
 .ixp-r1 .ixp-carte { width: 74%; }
-.ixp-carte img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; display: block; }
 .ixp-nom { font-size: var(--t-s, 13px); font-weight: 600; line-height: 1.2; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ixp-ch { font-size: var(--t-s, 13px); }
 .ixp-marche { width: 100%; margin-top: 6px; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; border-radius: 8px 8px 0 0; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
@@ -1978,7 +1983,6 @@ body:has(#ixhist .ix-attente) .ix-line .ix-spark:empty::before { content: ''; po
 /* Carte qui vole d'un bandeau des Indices à l'autre (ixBandeauVers, 13/12/2026) */
 .ix-vol { position: fixed; z-index: 50; pointer-events: none; transform-origin: 50% 50%; will-change: transform; }
 .ix-vol > * { width: 100% !important; height: 100% !important; margin: 0 !important; display: block; }
-.ix-vol img { width: 100%; height: 100%; object-fit: contain; border-radius: 5px; }
 
 /* Logo eBay officiel sur les boutons eBay (14/12/2026) : jamais déformé ni recoloré, toujours sur fond blanc avec un peu d'espace autour */
 .ebay-logo { display: block; height: 18px; width: auto; flex: none; }
