@@ -963,11 +963,14 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 /* Fiche carte (27/11) : image, prix et décision en haut, le reste en onglets */
 .fiche .fiche-img { max-width: 250px; }
 /* Set, numéro et année sous la carte, chacun avec son étiquette (25/12/2026 : « on dirait une petite légende ») */
-.fc-id { display: flex; gap: 20px; margin-top: 12px; }
-.fc-id > * { flex: none; max-width: 42%; color: inherit; text-decoration: none; }
-.fc-id > a { flex: 1 1 0; min-width: 0; max-width: none; }
-.fc-id span, .fc-id b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fc-id i { font-style: normal; }
+/* 01/01/2027 : « tu peux écrire à droite Base Set » : set, numéro et année sur une seule ligne */
+.fc-id { display: flex; align-items: baseline; gap: 16px; margin-top: 12px; }
+.fc-id > * { flex: none; max-width: 42%; display: flex; align-items: baseline; gap: 8px; color: inherit; text-decoration: none; }
+.fc-id > a { flex: 1 1 0; min-width: 0; max-width: none; padding: 8px 0; margin: -8px 0; }
+.fc-id > a > span, .fc-id > a > i { flex: none; }
+.fc-id > a > b { min-width: 0; }
+.fc-id span, .fc-id b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-id i { font-style: normal; color: var(--muted); }
 .fc-id .fc-set { text-align: left; } /* cartes-set.css l'aligne à droite dans l'onglet Infos */
 .fc-id span { font-size: var(--t-s); line-height: 18px; color: var(--muted); font-weight: 600; }
 .fc-id b { font-size: 16px; line-height: 24px; font-weight: 700; color: var(--ink); }
@@ -991,7 +994,8 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 .cpt-p { position: absolute; left: 10px; top: 4px; white-space: nowrap; }
 .fc-vide { font-family: var(--serif); font-weight: 700; font-size: var(--t-prix); line-height: 1.1; color: var(--muted); }
 .fc-tete > :first-child { min-width: 0; }
-.fc-sous { width: 100%; height: 58px; overflow: hidden; }
+.fc-sous { width: 100%; height: 36px; overflow: hidden; }
+@media (max-width: 899px) { .fc-sous:has(> .small) { height: 58px; } } /* la ligne en plus seulement quand elle existe (01/01/2027) */
 @media (max-width: 374px) { .fc-tete { position: relative; padding-top: 20px; } .fc-tete .fc-lab { position: absolute; top: 0; left: 0; right: 0; } .fc-price .fc-v { font-size: min(var(--t-prix), calc((100vw - 238px) / (var(--nb, 6) * .6))); line-height: 38px; white-space: nowrap; } }
 .fc-top { margin-top: 14px; }
 .fc-price { border-radius: var(--r-m); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
