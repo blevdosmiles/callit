@@ -150,7 +150,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Sur une illustration (01/01/2027) : un nom posé sur un fond flou ou teinté, une bande de couleur dessous, les textes de la carte qui passent derrière. Cadrer le dessin seul, sous le nom et
-  au-dessus de la première attaque, sans la bordure ; le nom et le prix dessous, sans fond. Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».
+  au-dessus de la première attaque, sans la bordure ; dessous, sans fond et toujours sur une seule ligne, le nom à gauche et le prix à droite (01/01/2027). Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».
 - Une boîte inclinée par le navigateur (bords crénelés) ou redressée (elle paraît aplatie) : une image de trois quarts, `outils/boites_trois_quarts.py`.
 - Le prix à droite d'un gros bouton aligné à gauche.
 - Une limite de prix en gris fin sous la carte (« très laid, sans relief, on comprend pas ») ; des displays aplaties ; plusieurs sets à la suite sans séparation.
