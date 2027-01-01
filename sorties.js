@@ -276,17 +276,31 @@
     const tags = sans.filter(({ nm }) => !new RegExp('\\b' + nm.split(' ')[0] + '\\b', 'i').test(nomSortie(s)))
       .map(({ nm, n }) => `<span class="so-tag" title="${esc(tr(nm))}">${esc(court(nm))}${n > 1 ? ' ×' + n : ''}</span>`).join('');
     // Sans lien dedans, l'étagère qui défile doit pouvoir être atteinte au clavier (Tab puis flèches)
-    return (avec.length ? `<div class="so-etagere"${avec.some(x => x.ph.x) ? '' : ' tabindex="0"'} style="--ht:${avenir ? 84 : 72}px"><div class="so-rayon">${avec.map(item).join('')}</div></div>` + chances(avec) : '') + (tags ? `<div class="so-tags">${tags}</div>` : '');
+    return (avec.length ? `<div class="so-etagere"${avec.some(x => x.ph.x) ? '' : ' tabindex="0"'} style="--ht:${avenir ? 84 : 72}px"><div class="so-rayon">${avec.map(item).join('')}</div></div>` + phares(s, avec) : '') + (tags ? `<div class="so-tags">${tags}</div>` : '');
   }
-  /* Les cartes les plus chères du set (au taux connu) et la chance d'en tirer au moins une dans chaque produit (taux par
-     booster, sur tous ses boosters). Les cartes sont les mêmes pour tout le set : montrées une seule fois, à part des photos
-     des produits. Le gain moyen reste sur « Ce qu'on tire en moyenne » et sur la fiche du produit. */
-  function chances(avec) {
-    if (!taux()) return '';
-    let tops = null;
-    const L = avec.map(({ nm, ph }) => { const k = ph.x && calcul(ph.x), T = (k && k.e.topTaux) || []; if (!T.length) return ''; tops = tops || T;
-      return `<span class="so-pct"><span>${esc(court(nm))}</span><b class="num">${pct((1 - Math.pow(1 - Math.min(1, T.reduce((s, t) => s + t.chance, 0)), k.b.n)) * 100)}</b></span>`; }).join('');
-    return tops ? `<div class="so-chances"><span class="so-ch">${tops.map(t => imgNue(t.c, ` alt="${esc(cardName(t.c))}" title="${esc(cardName(t.c))}"`)).join('')}</span><div class="so-ct"><b>${tr(tops.length > 1 ? 'Chance d’en tirer une' : 'Chance de la tirer')}</b>${L}</div></div>` : '';
+  /* Les cartes phares de la sortie, une seule fois, à part des photos des produits (à droite sur ordinateur). Selon ce qu'on sait :
+     - taux de tirage mesurés : les plus chères au taux connu et la chance d'en tirer au moins une dans chaque produit
+       (taux par booster, sur tous ses boosters) ;
+     - pas encore de taux : les plus chères et leur cote. Aucune chance estimée d'après d'autres sets ;
+     - pas encore sortie : les images déjà montrées (champ « cartes », versions japonaises).
+     Le gain moyen reste sur « Ce qu'on tire en moyenne » et sur la fiche du produit. */
+  function phares(s, avec) {
+    if (!PKM) return '';
+    const bloc = (titre, imgs, lignes, cl = '') => `<div class="so-phares${cl}"><span class="so-ch">${imgs}</span><div class="so-ct"><b>${tr(titre)}</b>${lignes}</div></div>`;
+    const ligne = (nom, v) => `<span class="so-pct"><span>${esc(nom)}</span><b class="num">${v}</b></span>`;
+    const image = c => `<a href="#/carte/${encodeURIComponent(c.key)}" title="${esc(cardName(c))}">${imgNue(c, ` alt="${esc(cardName(c))}"`)}</a>`;
+    if (taux()) {
+      let tops = null;
+      const L = avec.map(({ nm, ph }) => { const k = ph.x && calcul(ph.x), T = (k && k.e.topTaux) || []; if (!T.length) return ''; tops = tops || T;
+        return ligne(court(nm), pct((1 - Math.pow(1 - Math.min(1, T.reduce((s, t) => s + t.chance, 0)), k.b.n)) * 100)); }).join('');
+      if (tops) return bloc(tops.length > 1 ? 'Chance d’en tirer une' : 'Chance de la tirer', tops.map(t => image(t.c)).join(''), L);
+    }
+    const si = s.set ? setIdx(s.set) : -1;
+    if (si >= 0) {
+      const T = CARDS.filter(c => c.s === si && !c.x).map(c => ({ c, p: price(c) })).filter(t => t.p > 0).sort((a, b) => b.p - a.p).slice(0, 3);
+      return T.length === 3 ? bloc('Cartes phares', T.map(t => image(t.c)).join(''), T.map(t => ligne(cardName(t.c), eur(t.p))).join('')) : '';
+    }
+    return (s.cartes || []).length ? bloc('Cartes phares', s.cartes.map(u => `<img src="${esc(surSite(u))}" alt="" loading="lazy">`).join(''), `<span class="so-pct">${tr('Versions japonaises')}</span>`, ' vues') : '';
   }
   function carteSortie(s) {
     const jour = s.d.length === 10, avenir = estAVenir(s), prods = etagere(s, avenir), ray = prods.startsWith('<div class="so-etagere');

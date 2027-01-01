@@ -64,13 +64,16 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-x svg { color: var(--gain); }
 .so-pn { margin-top: 8px; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
 .so-prod img.ko { display: none; }
-/* Cartes phares du set et chance d'en tirer une, produit par produit : un bloc à part, sous les photos */
-.so-chances { display: flex; align-items: center; gap: 12px; margin: 16px 0 0 -64px; padding: 12px; border-radius: var(--r-s); background: color-mix(in srgb, var(--ink) 5%, transparent); }
+/* Cartes phares : un bloc à part, sous les photos des produits ; à leur droite sur ordinateur */
+.so-phares { display: flex; align-items: center; gap: 12px; margin: 16px 0 0 -64px; padding: 12px; border-radius: var(--r-s); background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .so-ch { display: flex; gap: 4px; flex: none; }
+.so-ch a { display: block; }
 .so-ch img { width: 36px; height: 50px; object-fit: cover; flex: none; border-radius: 3px; display: block; }
+.so-phares.vues .so-ch img { width: 52px; height: 73px; }
 .so-ct { flex: 1; min-width: 0; font-size: 13px; }
 .so-ct > b { display: block; font-weight: 600; margin-bottom: 4px; }
 .so-pct { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); line-height: 1.4; }
+.so-pct > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .so-pct b { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .so-btns, .so-etagere ~ .so-tags { margin-left: -64px; }
 .so-etagere ~ .so-tags { margin-top: 12px; }
@@ -81,17 +84,16 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-trio .so-face { width: calc(var(--h) * var(--ra, 1)); }
 .so-moy-t { flex: 1; min-width: 0; } .so-moy-t b { display: block; font-weight: 600; } .so-moy-t .sub { display: block; margin-top: 2px; }
 /* Ordinateur : toutes les sorties sur la même grille. Titre à gauche, boutiques puis cloche à droite sur la première ligne,
-   puis l'étagère : photos de même hauteur, cases de même largeur ; sans doigt pour faire défiler, les produits passent à la ligne. */
+   puis l'étagère à gauche et les cartes phares à droite, pour remplir la largeur ; sans doigt pour faire défiler, les produits passent à la ligne. */
 @media (min-width: 760px) {
   .so-card { gap: 16px; }
-  .so-mid { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
+  .so-mid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 24px; align-items: center; }
   .so-mid > * { grid-column: 1 / -1; }
   .so-mid > .so-tete { grid-column: 1; grid-row: 1; }
   .so-mid > .so-btns { grid-column: 2; grid-row: 1; margin-top: 0; flex-wrap: nowrap; }
+  .so-mid > .so-etagere { grid-column: 1; }
   .so-etagere { --h: 84px; margin: 12px 0 0; padding: 0; overflow: visible; }
-  .so-rayon { display: flex; flex-wrap: wrap; gap: 16px 0; }
-  .so-prod { width: 168px; }
-  .so-chances { margin-left: 0; justify-self: start; gap: 16px; }
-  .so-pct { gap: 24px; }
+  .so-rayon { display: flex; flex-wrap: wrap; gap: 16px 24px; }
+  .so-mid > .so-phares { grid-column: 2; margin: 12px 0 0; }
   .so-btns, .so-etagere ~ .so-tags { margin-left: 0; }
 }
