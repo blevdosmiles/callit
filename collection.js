@@ -84,7 +84,7 @@
   }
   function viewSets() {
     const hasJa = PKM && setList().some(si => DB.sets[si].reg === 'ja');
-    return `<div class="top">${backBtn()}<h1 class="title">Ajouter un set</h1></div>
+    return `<div class="top">${backBtn()}<h1 class="title">Cocher un set</h1></div>
     <div class="pad" style="padding-top:12px"><label for="colq" class="sr">Chercher un set</label><input id="colq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom du set…" value="${esc(SET.q)}"></div>
     ${hasJa ? `<div class="pad chips" style="padding-top:10px"><button class="chip ${SET.zone ? '' : 'on'}" data-col="zone" data-v="">International</button><button class="chip ${SET.zone ? 'on' : ''}" data-col="zone" data-v="ja">Asie</button></div>` : ''}
     <div id="col-sets">${setsBody()}</div>${tabs('collection')}`;
@@ -183,7 +183,7 @@
     }
     const si = p[1] != null && /^\d+$/.test(p[1]) ? +p[1] : null, m = si != null ? model(si) : null;
     app.innerHTML = si == null ? viewSets() : viewSet(si);
-    document.title = (m ? setName(m.st) : tr('Ajouter un set')) + ' · CallIt!';
+    document.title = (m ? setName(m.st) : tr('Cocher un set')) + ' · CallIt!';
   }
   // Refait la page en gardant sous le doigt l'élément qu'on vient de toucher
   function redraw(sel) {

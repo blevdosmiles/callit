@@ -1484,6 +1484,13 @@
     Object.assign(V, { ask: null, again: null, seen: null, unsure: 0, gone: 0, hint: '', pop: null, ref: null, lastSig: null, garde: 0 }); V.view = 'cam';
     if (isScan()) draw(); else location.hash = '#/scan';
   }
+  /* Hors de la fenêtre du scan, les mêmes mots mènent au même endroit (01/01/2027) : data-cartes ouvre la caméra pour ajouter des
+     cartes, data-classeur une photo par page. La fenêtre du scan (voyage.js) s'occupe de ses propres liens. */
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[data-cartes], a[data-classeur]'); if (!a || a.closest('dialog')) return;
+    if (a.hasAttribute('data-cartes')) { e.preventDefault(); cartes(); }
+    else if (window.CallItClasseurs && CallItClasseurs.choisirScan) { e.preventDefault(); CallItClasseurs.choisirScan(); }
+  });
   // « Des cartes » de la fenêtre du scan (24/12/2026) : la caméra tout de suite ; des cartes pas encore validées : « Reprendre » d'abord
   function cartes() {
     if (live().length) { V.view = 'setup'; if (isScan()) draw(); else location.hash = '#/scan'; return; }
