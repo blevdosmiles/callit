@@ -207,9 +207,9 @@
     const cle = cleQuiz();
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
     const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><span><i style="${tuileStyle(c)}">${imgNue(c, undefined, 'high', 'en')}</i></span></button>`;
-    // Les deux dessins face à face, celui de droite déchiré (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
+    // Les deux dessins face à face, comme à l'entrée d'un combat (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
     return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || F('Défi du jour'))}</span></div>
-      <div class="acq-vs">${q.map(k).join('')}</div>
+      <div class="acq-vs">${q.map(k).join('')}<b aria-hidden="true">VS</b></div>
       <div class="acj-rs">${q.map(c => `<button type="button" data-acpa="quiz" data-k="${esc(c.key)}">${esc(cardName(c))}</button>`).join('')}</div>
       <div class="acq-pg" role="img" aria-label="${tr('Défi du jour : 10 questions')}">${'<u></u>'.repeat(10)}</div></section>`;
   }
@@ -352,17 +352,24 @@
 
   /* ---------- Ce qui suit l'affichage : l'animation du scan, les images qui bougent seulement à l'écran, les blocs vus ---------- */
   const comptesVus = new Set();
+  let duelVu = ''; // l'entrée en duel ne se joue qu'une fois, dès que les deux dessins sont là (1,2 s au plus)
+  function duelEntre(v) {
+    if (!v || v._la) return; v._la = 1;
+    Promise.race([Promise.all([...v.querySelectorAll('img')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1200))]).then(() => { v.classList.add('va'); if (v.isConnected) duelVu = cleQuiz(); });
+  }
   const regard = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     e.target.classList.toggle('acp-la', e.isIntersecting); // les mouvements en CSS ne tournent qu'avec cette classe
     // Calés sur l'horloge de la page : si l'accueil se redessine (des prix arrivent), le duel et « Jouer » continuent où ils en étaient
     if (e.isIntersecting && e.target.getAnimations) for (const an of e.target.getAnimations({ subtree: true })) if (/^ac[qj]/.test(an.animationName || '')) an.startTime = 0;
     if (e.intersectionRatio < .5 || !DB) return;
+    duelEntre(e.target.querySelector('.acq-vs'));
     const t = e.target.dataset.acp || 'hausse', k = jourN() + t; if (comptesVus.has(k)) return; comptesVus.add(k); etape('accueil/vu-' + t);
     if (t === 'ar') { const pret = () => (VAG ? setTimeout(pret, 400) : arPrepare()); setTimeout(pret, 600); } // le prochain tirage est prêt quand on touche le bouton
   }), { threshold: [0, .5] }) : null;
   function suivre() {
     const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début
     g.querySelectorAll('.scd-cw').forEach(animerScan);
+    const v = g.querySelector('.acq-vs'); if (v && !v._la && (!regard || duelVu === cleQuiz())) { v._la = 1; v.classList.add('vu'); }
     if (regard) g.querySelectorAll('[data-acp], .t5:not(.t5-place)').forEach(x => { if (!x._vu) { x._vu = 1; regard.observe(x); } });
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
