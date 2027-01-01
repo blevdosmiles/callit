@@ -4,7 +4,7 @@
 -- Un vendeur annonce son live (eBay Live, Whatnot, TikTok ou autre) : titre, date et heure, lien, cartes au programme.
 -- Chaque membre qui a une de ces cartes dans ses envies reçoit « Ta carte passe en live » sur son téléphone, puis un
 -- rappel au début. Les notifications partent du Worker (cloudflare/lives.js), jamais de l'appli.
--- Annoncer un live est réservé à CallIt! Pro (décision de Jérémie du 14/12) : aucun paiement n'existe encore, donc
+-- Annoncer un live est réservé à CallIt! Pro (décision du 14/12) : aucun paiement n'existe encore, donc
 -- aujourd'hui seuls les comptes Pro de credits_est_pro (testeurs du test fermé) et les admins de #/stats peuvent annoncer.
 -- Pas de messagerie ni d'échange : le membre ouvre le live sur la plateforme du vendeur.
 
@@ -47,7 +47,7 @@ create table if not exists public.lives (
   cartes jsonb not null default '[]' check (jsonb_typeof(cartes) = 'array' and jsonb_array_length(cartes) <= 40 and octet_length(cartes::text) <= 20000),
   rappel boolean not null default true,
   annule boolean not null default false,
-  masque boolean not null default false,       -- caché après 3 signalements (ou par Jérémie)
+  masque boolean not null default false,       -- caché après 3 signalements (ou par l'équipe)
   annonce_envoyee boolean not null default false,
   debut_envoye boolean not null default false,
   cree timestamptz not null default now(),
@@ -66,6 +66,7 @@ grant delete on public.lives to authenticated;
 drop policy if exists "lives visibles" on public.lives;
 create policy "lives visibles" on public.lives for select to anon, authenticated
   using ((not annule and not masque and debut > now() - interval '6 hours') or (select auth.uid()) = user_id);
+-- (version en service : garde-fous-3.sql)
 drop policy if exists "annoncer mon live" on public.lives;
 create policy "annoncer mon live" on public.lives for insert to authenticated
   with check ((select auth.uid()) = user_id and public.lives_peut((select auth.uid())));
@@ -112,7 +113,7 @@ drop policy if exists "mes rappels de lives" on public.lives_rappels;
 create policy "mes rappels de lives" on public.lives_rappels for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
--- ── « Signaler ce live » : caché tout seul au 3e signalement ────────────────────────────────────────────────────
+-- ── « Signaler ce live » : caché tout seul au 3e signalement (version en service de lives_signale : garde-fous-3.sql) ──
 create table if not exists public.lives_signalements (
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   live_id bigint not null references public.lives on delete cascade,

@@ -5,7 +5,7 @@
 -- (surcharge, demande refusée). Anthropic ne facture pas ces demandes : le membre perdait un crédit pour rien.
 -- Maintenant le relais (supabase/functions/ia-relais) appelle ia_rendre dans ce seul cas.
 --
--- Garde-fous (question de Jérémie : « quelqu'un pourrait vider des crédits comme ça ? ») :
+-- Garde-fous (question : « quelqu'un pourrait vider des crédits comme ça ? ») :
 --   - la fonction n'est ouverte qu'à la clé de service : ni un visiteur ni un compte connecté ne peut l'appeler ;
 --   - elle ne rend que si une lecture de ce prix a été comptée à ce compte dans les 10 dernières minutes,
 --     et jamais plus de lectures qu'il n'en a été compté sur cette durée ;

@@ -1,4 +1,4 @@
-/* CallIt! · Cartes qui se suivent (15/12/2026, fil « Afficher les cartes qui se raccordent », « yes ok pour tout » de Jérémie).
+/* CallIt! · Cartes qui se suivent (15/12/2026, fil « Afficher les cartes qui se raccordent »).
    Cartes officielles dont les illustrations se raccordent quand on les pose côte à côte, ou racontent une histoire :
    data/ensembles.json (outils/ensembles.py, d'après Bulbapedia « Combined illustration » et « Narrative illustration »),
    chaque groupe avec ses lignes dans l'ordre de la page (ex. starters de 151 en 3×3).
@@ -6,7 +6,7 @@
    1) la fiche d'une carte : bloc « Va avec » (mes cartes en couleur, les autres pâlies, un toucher ouvre leur fiche) ;
    2) Mes classeurs : idée « Compléter le panorama » (classeurs.js appelle CallItEnsembles.idees) ;
    3) Découvrir : une fiche « Ces cartes se suivent » de temps en temps (decouvrir.js appelle CallItEnsembles.fiche).
-   Pokémon seulement. Réutilise les fonctions de app.js (BYKEY, collection, wish, cimg, cardName, setName…). */
+   Pokémon seulement. Réutilise les fonctions de app/base.js (BYKEY, collection, wish, cimg, cardName, setName…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -103,5 +103,5 @@
     return { c: c0, mur, n, a, g, sets };
   }
 
-  window.CallItEnsembles = { charger, pret, groupesDe, bloc, idees, fiche, sorte, grille };
+  window.CallItEnsembles = { charger, pret, bloc, idees, fiche, sorte, grille };
 })();

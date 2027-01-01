@@ -86,6 +86,19 @@
     if (site && actuelle && site !== actuelle) proposerSite(site);
   }
 
+  // Appli du téléphone, connecté, alertes jamais activées : on le propose sur l'accueil (30/12/2026 : aucun
+  // téléphone n'était inscrit, le réglage était trop caché). Refermé ou refusé : pas avant 30 jours.
+  function proposerAlertes() {
+    if (!natif || montre || document.hidden || occupe() || !/^(#\/?)?$/.test(location.hash)) return;
+    if (typeof pushOk !== 'function' || !pushOk() || !me || !S.face || memo().alertesFermee > Date.now() - 30 * 864e5) return;
+    try { if (localStorage.getItem('callit.push')) return; } catch (e) { return; }
+    const plusTard = () => garder({ alertesFermee: Date.now() });
+    bandeau('alertes', 'Recevoir les alertes sur ce téléphone ?', 'Activer', () => {
+      document.getElementById('maj').remove(); montre = '';
+      pushActiver().then(ok => { if (!ok) plusTard(); });
+    }, plusTard);
+  }
+
   async function demarrer() {
     // Appli qui tourne sur sa copie intégrée : sa version est celle livrée avec l'appli
     if (natif && !enLigne) { const loc = await lire('version.json'); actuelle = loc && loc.site ? loc.site : ''; }
@@ -93,6 +106,10 @@
     document.addEventListener('visibilitychange', verifier);
     window.addEventListener('hashchange', verifier);
     setInterval(verifier, 30 * 60e3);
+    if (natif) {
+      [2, 6, 15].forEach(s => setTimeout(proposerAlertes, s * 1000)); // le compte peut mettre un moment à être retrouvé
+      window.addEventListener('hashchange', () => setTimeout(proposerAlertes, 1000));
+    }
   }
   // Pour voir le bandeau tout de suite (essais) : CallItMaj.montrer("site") ou CallItMaj.montrer("appli")
   window.CallItMaj = { nouvelleCopie, montrer: t => t === 'appli' ? bandeau('appli', 'Nouvelle version de l’appli disponible.', 'Mettre à jour', 'https://play.google.com/apps/testing/com.callitcards.app', () => {}) : bandeau('site', 'Nouvelle version de CallIt! disponible.', 'Mettre à jour', () => location.reload(), () => {}) };

@@ -1,9 +1,9 @@
-/* CallIt! · loupe sur la carte, partout où une carte est montrée en grand (13/12/2026, Jérémie : « faut mettre cette
+/* CallIt! · loupe sur la carte, partout où une carte est montrée en grand (13/12/2026 : « faut mettre cette
    feature partout de pouvoir zoomer », « reste appuyé pour zoomer et inspecter »). Même geste et même loupe que les fiches
    de Découvrir (decouvrir.js, 12/12) : un appui long (360 ms) sur la carte ouvre une loupe ronde ×3 qui suit le doigt
    (au-dessus du doigt au téléphone, sous la souris à l'ordinateur). Pendant ce temps la page ne défile plus ; en lâchant,
    la loupe disparaît et la carte ne se retourne pas.
-   Fichier autonome (aucune fonction de app.js) : il sert aussi à la page du lien court de l'analyse (cloudflare/analyse.js).
+   Fichier autonome (aucune fonction de app/) : il sert aussi à la page du lien court de l'analyse (cloudflare/analyse.js).
    Une carte qui tourne (fiche 3D, vitrine de l'Analyse, lien court) reçoit l'événement « callit:loupe » ({ on: true/false })
    pour se remettre à plat le temps du zoom, et demande CallItLoupe.vient() en lâchant pour ne pas se retourner.
    L'image grossie est celle de la face visible sous le doigt (une <img> ou un fond en url()). */
@@ -22,12 +22,14 @@
     '.ph-view-in',             // photos montrées en grand (détails du Scanner, photos de ma carte…)
     '.scn-gq',                 // gros plan d'un détail du Scanner
     '.c3c',                    // page du lien court de l'analyse
-    '.c3o'                     // … et sa photo originale
+    '.c3o',                    // … et sa photo originale
+    '.vt-p:not(.ajout)',       // page du lien d'un centrage seul (sauf quand on désigne un défaut)
+    '.vz-c.pl'                 // … et la même photo en plein écran, tant qu'elle est entière
   ].join(',');
   let lp = null, vientT = 0;
   // Même loupe que Découvrir (.dc-lens) ; le style est ici pour servir aussi au lien court
   const css = document.createElement('style');
-  css.textContent = `.lz-lens{position:fixed;z-index:2147483000;width:168px;height:168px;border-radius:50%;pointer-events:none;background-color:#241f2e;background-repeat:no-repeat;border:3px solid #f4f2ee;box-shadow:0 0 0 1px rgba(10,9,14,.5),0 16px 34px rgba(0,0,0,.55)}
+  css.textContent = `.lz-lens{position:fixed;z-index:2147483000;width:168px;height:168px;border-radius:50%;overflow:hidden;pointer-events:none;background-color:#241f2e;background-repeat:no-repeat;border:3px solid #f4f2ee;box-shadow:0 0 0 1px rgba(10,9,14,.5),0 16px 34px rgba(0,0,0,.55)}
 @media (min-width:900px){.lz-lens{width:210px;height:210px}}
 ${ZONES}{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`;
   (document.head || document.documentElement).appendChild(css);
@@ -54,6 +56,7 @@ ${ZONES}{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`;
     // Image en « cover » (fond) ou entière : on grossit le rectangle affiché, comme la loupe de Découvrir
     lp.el.style.backgroundSize = (r.width * LZ) + 'px ' + (r.height * LZ) + 'px';
     lp.el.style.backgroundPosition = (D / 2 - (cx - r.left) * LZ) + 'px ' + (D / 2 - (cy - r.top) * LZ) + 'px';
+    if (lp.traits) lp.traits.style.cssText = `position:absolute;width:${r.width * LZ}px;height:${r.height * LZ}px;left:${D / 2 - (cx - r.left) * LZ}px;top:${D / 2 - (cy - r.top) * LZ}px`;
   }
   // La carte se remet à plat pendant le zoom : on suit son rectangle à chaque image
   const suivre = () => { if (!lp || !lp.el) return; place(); lp.raf = requestAnimationFrame(suivre); };
@@ -72,7 +75,10 @@ ${ZONES}{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}`;
       const el = document.createElement('div'); el.className = 'lz-lens'; el.setAttribute('aria-hidden', 'true');
       el.style.backgroundImage = `url("${s.src.replace(/"/g, '%22')}")`;
       // dans une fenêtre ouverte (dialog), la loupe doit être dedans pour passer devant
-      (zone.closest('dialog[open]') || document.body).appendChild(el); lp.el = el; lp.cible = s.el; zone.classList.add('lz-on');
+      (zone.closest('dialog[open]') || document.body).appendChild(el); lp.el = el; lp.cible = s.el;
+      // Les traits du centrage posés sur la photo (svg[data-lz]) grossissent avec elle
+      const tr = zone.querySelector(':scope > svg[data-lz]'); if (tr) { lp.traits = tr.cloneNode(true); el.appendChild(lp.traits); }
+      zone.classList.add('lz-on');
       zone.dispatchEvent(new CustomEvent('callit:loupe', { bubbles: true, detail: { on: true } }));
       suivre();
       try { localStorage.setItem('callit.v1.loupeVue', 'true'); } catch (er) { /* rien */ }

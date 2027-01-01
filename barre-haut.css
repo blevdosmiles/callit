@@ -1,6 +1,10 @@
-/* Barre du haut sur ordinateur (28/12/2026, Jérémie) : le champ « Chercher » prend la place de l'onglet Recherche, le profil et le menu
-   n'ont plus de rond gris. De temps en temps, une vraie carte sort du champ (barre-haut.js). Au téléphone, rien ne change. */
+/* Barre du haut sur ordinateur (28/12/2026) : le champ « Chercher » prend la place de l'onglet Recherche, le profil et le menu
+   n'ont plus de rond gris. De temps en temps, une vraie carte sort du champ (barre-haut.js). Au téléphone : la petite barre « Chercher » de l'accueil (.ht-ch). */
 .bh-ch { display: none; }
+.ht-ch { flex: 1 1 0; min-width: 0; height: 44px; box-sizing: border-box; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-radius: var(--r-pill); background: var(--chip); color: var(--muted); font: 400 15px/20px var(--sans); text-decoration: none; }
+.ht-ch > svg { flex: none; }
+.ht-ch > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 340px) { .ht-ch { justify-content: center; } .ht-ch > span { display: none; } } /* trop étroit pour le mot entier : la loupe seule */
 @media (min-width: 700px) {
   #app { padding-top: 58px; }
   .tabs nav { padding: 12px 16px; gap: 4px; }
@@ -36,6 +40,7 @@
   .bh-pret .srch-form { position: fixed; z-index: 11; top: 12px; left: var(--bh-x); width: var(--bh-w); height: 44px; padding: 0 !important; }
   .bh-pret .srch-form .search { height: 44px; padding-left: 46px; border: 0; background: transparent; font-size: 15px; border-radius: var(--r-s); text-overflow: ellipsis; }
   .bh-pret .srch-form .srch-cam { right: 4px; bottom: 2px; }
+  .bh-pret .srch-form .srch-etoile { right: 44px; bottom: 2px; }
   .bh-pret #app:has(> .srch-form) .bh-tx, .bh-pret #app:has(> .srch-form) .bh-l { visibility: hidden; }
   .bh-pret #app.enter > .srch-form { animation: none; }
 }
@@ -47,7 +52,7 @@
 }
 /* Changement d'écran : le champ reste posé sur la barre, comme elle */
 @media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
-  .vt-glisse .srch-form, .vt-fiche .srch-form { view-transition-name: barre-champ; }
+  .vt-fiche .srch-form { view-transition-name: barre-champ; }
   ::view-transition-group(barre-champ) { animation: none; z-index: 4; }
   ::view-transition-old(barre-champ) { animation: none; opacity: 0; }
   ::view-transition-new(barre-champ) { animation: none; }

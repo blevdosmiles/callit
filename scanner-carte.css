@@ -1,5 +1,5 @@
 /* CallIt! · « Scanner une carte » (#/scanner, scanner-carte.js) : recto et verso côte à côte, 6 détails, un seul bouton vert */
-.scn-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.scn-faces { display: grid; gap: 10px; }
 .scn-face, .scn-det { background: var(--surface); border-radius: var(--r-m); padding: 12px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .scn-det { padding: 14px; }
 .scn-h { display: flex; align-items: baseline; gap: 8px; }
@@ -8,22 +8,27 @@
 .scn-slot { width: 100%; aspect-ratio: 63 / 88; border-radius: 10px; border: 1.5px dashed var(--field-line); background: var(--soft2); display: grid; place-items: center; overflow: hidden; position: relative; }
 .scn-slot.plein { border: 0; background: var(--ph1); }
 .scn-slot img, .scn-slot .scn-cont { width: 100%; height: 100%; object-fit: cover; display: block; }
-.scn-tourne { position: absolute; right: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(10,10,12,.62); color: #fff; font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; }
-.scn-tourne:disabled { opacity: .5; }
-.scn-ok { position: absolute; right: 8px; bottom: 8px; width: 24px; height: 24px; border-radius: 50%; background: var(--gain); color: #fff; font-size: 13px; display: grid; place-items: center; }
 .scn-vide { display: flex; flex-direction: column; align-items: center; gap: 10px; color: var(--muted); }
 .scn-vide > svg { opacity: .5; }
 .scn-acts { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .scn-acts.row2 { flex-direction: row; }
-.scn-acts.row2 .scn-b { flex: 1; justify-content: center; padding: 0 8px; }
-.scn-b { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.scn-acts.row2 .scn-b { flex: 1; }
+.scn-b { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .scn-b.soft { border: 0; background: var(--chip); }
 .scn-b:has(input:disabled), .scn-b:disabled { opacity: .5; cursor: default; }
 .scn-ths { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .scn-th { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 0; padding: 0; background: var(--soft2); display: grid; place-items: center; cursor: pointer; }
 .scn-th img { width: 100%; height: 100%; object-fit: cover; }
 .scn-th small { position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: rgba(10,10,12,.7); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
-.scn-lampe { position: absolute; right: 4px; bottom: 4px; width: 20px; height: 20px; border-radius: 50%; background: rgba(10,10,12,.7); color: #ffd66b; display: grid; place-items: center; }
+/* Photos de détails à lire : leur prix, et « Analyser » ou « Lancer l'analyse », dans leur bloc (1/1/2027) */
+.scn-det-go { display: flex; align-items: center; gap: 16px; margin-top: 2px; scroll-margin-bottom: 96px; }
+.scn-det-go b { font-size: var(--t-m); font-weight: 600; }
+.scn-det-go .btn { margin-left: auto; }
+@media (min-width: 900px) {
+  .scn-det:has(> .scn-det-go) { display: grid; grid-template-columns: auto 1fr; }
+  .scn-det:has(> .scn-det-go) > .between { grid-column: 1 / -1; }
+  .scn-det-go { justify-content: flex-end; margin-top: 0; scroll-margin-bottom: 24px; } .scn-det-go .btn { margin-left: 0; }
+}
 .scn-plus { border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 22px; }
 .scn-libre { border: 1.5px dashed var(--field-line); cursor: default; }
 .scn-go { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
@@ -38,41 +43,23 @@
 @media (min-width: 900px) {
   .scn-slot { max-width: 200px; margin: 0 auto; }
   .scn-acts.row2 { justify-content: center; }
-  .scn-acts.row2 .scn-b { flex: none; padding: 0 18px; }
+  .scn-acts.row2 .scn-b { flex: none; }
   .scn-ths { grid-template-columns: repeat(6, 88px); }
 }
-/* Après le scan : Ma collection / Analyse / Les deux (29/11/2026) */
-.scn-but { display: flex; }
-.scn-but .face { max-width: 100%; overflow-x: auto; }
 /* Trois boutons sous la photo : Recaler et Traits côte à côte, Changer dessous (téléphone de 360 px compris) */
 .scn-acts.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
 .scn-acts.row2 .scn-b { justify-content: center; padding: 0 6px; min-width: 0; }
 .scn-acts.row2 > :nth-child(3) { grid-column: 1 / -1; }
 @media (min-width: 700px) { .scn-acts.row2 { display: flex; justify-content: center; width: auto; } .scn-acts.row2 .scn-b { flex: none; padding: 0 16px; } }
-
-/* Parcours carte unique (29/11/2026) : « Tu vas obtenir » et la case de la collection, à la place du choix Ma collection / Analyse / Les deux */
-.scn-quoi { background: var(--surface); border-radius: var(--r-m); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
-.scn-quoi ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-s); color: var(--muted); }
-.scn-quoi li { display: flex; gap: 8px; }
-.scn-quoi li > span:first-child { color: var(--gain); font-weight: 700; }
-.scn-quoi li b { color: var(--ink); font-weight: 600; }
-.scn-case { display: flex; align-items: center; gap: 10px; padding: 2px; font-size: var(--t-m); cursor: pointer; }
-.scn-case input { width: 22px; height: 22px; accent-color: var(--gain); margin: 0; }
-/* En bas : repartir sur une autre carte, retrouver ses analyses (26/12/2026, Jérémie) */
+/* En bas : repartir sur une autre carte, retrouver ses analyses (26/12/2026) */
 .scn-bas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 0 8px; }
 .scn-bas .scn-b { text-decoration: none; }
 @media (max-width: 899px) { :lang(de) .scn-faces:has(> .scn-carte) .scn-h b { font-size: 16px; } }
-.scn-carte .mc-row > .mc-art { width: 64px; }
+@media (max-width: 379px) { .scn-faces .scn-h { gap: 4px; } .scn-faces .scn-h b { font-size: 18px; } }
 .scn-face.scn-over { outline: 2px dashed var(--gain); outline-offset: 2px; }
 .scn-prog { display: flex; flex-direction: column; gap: 6px; }
-.scn-prog-bar { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; }
-.scn-prog-bar span { display: block; height: 100%; width: 100%; background: var(--gain); border-radius: 3px; transform: scaleX(0); transform-origin: left center; transition: transform .35s ease; }
 .scn-prog .small b { color: var(--ink); }
 .scn-prog-pad { padding-top: 0; padding-bottom: 8px; }
-/* Sans compte : ce qu'apporte le compte gratuit (01/12/2026), séparé par un trait fin */
-.scn-compte { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); font-size: var(--t-s); color: var(--muted); }
-.scn-compte span { flex: 1 1 200px; }
-.scn-compte .linkbtn { flex: none; color: var(--gain); }
 /* Détail « Zoom » : le contour de la carte trouvé sur la photo (à corriger au doigt) et les 4 coins qui partent à l'analyse (01/12/2026) */
 .scn-gq { position: relative; display: block; line-height: 0; touch-action: none; }
 .scn-gq .lum-gros-img { display: block; max-width: min(92vw, 900px); max-height: 58vh; width: auto; height: auto; border-radius: 14px; }
@@ -86,7 +73,7 @@
 .scn-dv .ctr-zv-cap { background: rgba(10,10,12,.94); }
 .scn-ou { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .scn-ou .chip { background: rgba(255,255,255,.12); color: #fff; border-color: transparent; }
-.scn-ou .chip.on { background: #fff; color: #16161a; }
+.scn-ou .chip.on { background: #fff; color: #16161a; border-color: transparent; }
 /* Trois étapes nommées (Photos, Centrage, Résultat), 04/12/2026 */
 .scn-etapes { gap: 6px; }
 .scn-et { display: flex; gap: 6px; }
@@ -98,12 +85,7 @@
 .scn-ex { margin-top: 10px; }
 .scn-acaler { position: absolute; right: 8px; bottom: 8px; padding: 3px 9px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 600; }
 
-/* 11/12/2026 : reprendre la photo avec l'appareil, en haut à gauche de la vignette (le ↻ est à droite) */
-.scn-reprise { position: absolute; left: 8px; top: 8px; width: 34px; height: 34px; border-radius: 50%; background: rgba(10,10,12,.62); color: #fff; display: grid; place-items: center; cursor: pointer; }
-button.scn-reprise { border: 0; padding: 0; }
-.scn-reprise svg { width: 17px; height: 17px; }
-
-/* « Échanger recto et verso » : bouton rond posé entre les deux faces (17/12/2026, Jérémie) */
+/* « Échanger recto et verso » : bouton rond posé entre les deux faces (17/12/2026) */
 .scn-faces { position: relative; }
 .scn-swap { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 18px; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0, 0, 0, .12); z-index: 2; }
 .scn-swap:disabled { opacity: .5; }
@@ -117,7 +99,7 @@ button.scn-reprise { border: 0; padding: 0; }
 .scn-pousse { height: 44px; gap: 8px; }
 .scn-pousse .scn-plus-ic { color: var(--gain); }
 
-/* La carte entre le recto et le verso, compacte (17/12/2026, Jérémie : « en bas, ça prend beaucoup de place pour rien »,
+/* La carte entre le recto et le verso, compacte (17/12/2026 : « en bas, ça prend beaucoup de place pour rien »,
    « en haut c'est un peu vide ») : téléphone = recto | verso puis la carte dessous ; ordinateur = recto | carte | verso */
 .scn-faces { grid-template-columns: 1fr 1fr; grid-template-areas: "r v" "c c"; }
 .scn-faces > .scn-face[data-scdrop="recto"] { grid-area: r; }
@@ -132,7 +114,7 @@ button.scn-reprise { border: 0; padding: 0; }
 /* 18/12/2026 : sur téléphone le bloc n'est pas en colonne souple, son « gap » ne joue pas : sans cette marge, les puces
    « Illimitée / 1re édition » touchaient le bouton vert (0 px au lieu des 10 px de l'ordinateur) */
 .scn-carte .scn-ajout { margin-top: 10px; gap: 8px 6px; container-type: inline-size; }
-/* 22/12/2026 (Jérémie) : les deux boutons sur une ligne ; le second sur fond vert pâle, pour qu'on voie qu'il se touche */
+/* 22/12/2026 : les deux boutons sur une ligne ; le second sur fond vert pâle, pour qu'on voie qu'il se touche */
 .scn-ajout .btn { padding: 0 11px; gap: 6px; font-size: 14px; white-space: nowrap; }
 .scn-ajout .scn-second { background: color-mix(in srgb, var(--gain) 16%, transparent); border-color: transparent; color: var(--gain); }
 :root[data-theme="dark"] .scn-ajout .scn-second { background: color-mix(in srgb, var(--gain) 32%, transparent); color: var(--ink); }
@@ -145,7 +127,7 @@ button.scn-reprise { border: 0; padding: 0; }
 @container (max-width: 325px) { .scn-ajout .btn { padding: 0 9px; gap: 4px; font-size: 13px; } }
 @media (min-width: 900px) {
   .scn-faces { grid-template-columns: 1fr minmax(300px, 1.15fr) 1fr; grid-template-areas: "r c v"; align-items: stretch; }
-  .scn-faces > .scn-carte { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .scn-faces > .scn-carte { align-self: stretch; display: flex; flex-direction: column; }
   .scn-faces > .scn-carte .scn-ajout { justify-content: center; margin-top: 0; }
   .scn-faces > .scn-carte .scn-dedans { text-align: center; }
   .scn-faces > .scn-swap { display: none; } /* la carte est au milieu ; « C'est le recto » reste sous le verso */
@@ -154,13 +136,17 @@ button.scn-reprise { border: 0; padding: 0; }
 /* « Ajouter le verso » sur Ton centrage : la photo se met en place */
 .scn-pose { display: inline-block; width: 14px; height: 14px; border-width: 2px; vertical-align: -2px; }
 
-/* 21/12/2026 (idée de Jérémie, maquette v4 validée) : recto et verso collés tant que le recto manque ; la photo posée, ils s'écartent
+/* 21/12/2026 (maquette v4 validée) : recto et verso collés tant que le recto manque ; la photo posée, ils s'écartent
    et la carte reconnue s'installe entre les deux (animation : ECART dans scanner-carte.js) */
 .scn-mid, .scn-leg { display: none; }
 .scn-num { white-space: nowrap; } /* ordinateur : le nom du set sur sa ligne, puis « 125/197 · Cote 3,13 € » sans coupure (29/12/2026) */
-.scn-cote { font-size: 13px; color: var(--muted); } .scn-cote b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink, inherit); }
+.scn-cote { font-size: 13px; color: var(--muted); } .scn-cote b { font-size: 15px; font-variant-numeric: tabular-nums; color: var(--ink, inherit); } .scn-cote.att b { opacity: 0; } /* langue en train d'être lue */
 .scn-coche { position: absolute; right: -5px; bottom: -5px; width: 20px; height: 20px; z-index: 1; }
 .scn-coche svg { width: 100%; height: 100%; display: block; }
+/* L'édition se vérifie : un rond qui tourne à la place du ✓ (31/12/2026) */
+.scn-verif { border-radius: 50%; background: var(--card, var(--bg)); border: 3px solid var(--field-line); }
+.scn-verif::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 3px solid transparent; border-top-color: var(--gain); border-right-color: var(--gain); animation: scn-tourne .9s linear infinite; }
+@keyframes scn-tourne { to { transform: rotate(360deg); } }
 .scn-coche circle, .scn-cp-coche circle { fill: var(--gain); }
 .scn-coche path, .scn-cp-coche path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .scn-carte .mc-row > .mc-art { position: relative; overflow: visible; }
@@ -168,10 +154,10 @@ button.scn-reprise { border: 0; padding: 0; }
   .scn-faces:not(:has(> .scn-carte)) { grid-template-columns: repeat(2, minmax(0, 295px)); grid-template-areas: "r v"; justify-content: center; }
 }
 @media (max-width: 899px) {
-  .scn-faces:has(> .scn-carte) { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "r c v" "i i i"; column-gap: 8px; }
+  .scn-faces:has(> .scn-carte) { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; }
   .scn-faces:has(> .scn-carte) > .scn-carte { grid-area: i; }
   .scn-faces:has(> .scn-carte) > .scn-mid { grid-area: c; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 40px; min-width: 0; text-align: center; }
-  .scn-faces:has(> .scn-carte) > .scn-carte.scn-lect { display: none; }
+  .scn-faces:has(> .scn-carte) > .scn-carte:is(.scn-lect, .scn-ap) { display: none; }
   .scn-faces:has(> .scn-carte) > .scn-carte .mc-row { display: none; }
   .scn-faces:has(> .scn-carte) > .scn-swap { display: none; }
   .scn-faces:has(> .scn-carte) .scn-face { padding: 10px; }
@@ -183,7 +169,7 @@ button.scn-reprise { border: 0; padding: 0; }
   .scn-faces:has(> .scn-carte) .scn-vide > svg { display: none; }
   .scn-faces:has(> .scn-carte) .scn-vide .scn-b { height: 32px; font-size: 12px; padding: 0 8px; }
   .scn-faces:has(> .scn-carte) .scn-carte .scn-ex { margin-top: 0; }
-  .scn-mid-art { position: relative; width: 86%; aspect-ratio: 63 / 88; display: block; }
+  .scn-mid-art { position: relative; aspect-ratio: 63 / 88; display: block; }
   .scn-mid-art .cimg { width: 100%; height: 100%; border-radius: 6px; overflow: hidden; }
   .scn-mid-art .cimg img { width: 100%; height: 100%; object-fit: cover; }
   .scn-mid-vide { border-radius: 8px; border: 1.5px dashed var(--field-line); }
@@ -242,8 +228,23 @@ button.scn-reprise { border: 0; padding: 0; }
   .scn-faces:has(> .scn-carte) > .scn-leg { grid-area: n; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
   .scn-leg-l { display: flex; align-items: baseline; justify-content: center; max-width: 100%; min-width: 0; font-size: 13px; line-height: 20px; color: var(--muted); white-space: nowrap; }
   .scn-leg-l > * { flex: none; } .scn-leg-l > .scn-leg-set { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .scn-leg .scn-mid-ed { margin-top: 0; }
   .scn-mid-art { width: 100%; }
+}
+/* Photos seules, ou carte en cours de lecture : pas de rangée vide dessous, les boutons du bas restent collés aux photos (31/12/2026) */
+@media (max-width: 899px) {
+  .scn-faces:not(:has(> .scn-carte)) { grid-template-areas: "r v"; }
+  .scn-faces:has(> .scn-lect):not(:has(> .scn-go)) { grid-template-areas: "r c v"; }
+  .scn-faces:has(> .scn-ap):not(:has(> .scn-go)) { grid-template-areas: "r c v" "n n n"; }
+}
+/* Allemand, italien, espagnol : « Auswählen » était coupé dans sa case, « À cadrer » coupé ou sur deux lignes (31/12/2026) */
+@media (max-width: 899px) {
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-vide .scn-b { padding: 0 4px; gap: 4px; }
+  :is(:lang(de), :lang(it), :lang(es)) .scn-faces:has(> .scn-carte) .scn-acaler { right: 4px; padding: 3px 6px; white-space: nowrap; }
+}
+@media (max-width: 379px) {
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-h b { font-size: 14px; }
+  :lang(de) .scn-faces:has(> .scn-carte) .scn-vide .scn-b svg { display: none; }
+  :is(:lang(de), :lang(it), :lang(es)) .scn-faces:has(> .scn-carte) .scn-acaler { font-size: 11px; }
 }
 /* L'étiquette de langue était coupée (« E… ») sur la petite vignette ; la langue se choisit juste à côté */
 .scn-carte .mc-row > .mc-art .fallback { display: none !important; }
@@ -251,6 +252,7 @@ button.scn-reprise { border: 0; padding: 0; }
 /* Ordinateur : la case du milieu garde la hauteur des photos (la liste défile dedans si elle est plus longue), le bouton ne descend pas */
 @media (min-width: 900px) {
   .scn-faces > .scn-carte { height: 0; min-height: 100%; overflow-y: auto; scrollbar-width: thin; justify-content: safe center; }
+  .scn-faces > .scn-carte:has(.ex-on) { height: auto; } /* 1re édition ou Normale / Reverse : une ligne de plus, les boutons du bas restent entiers */
   .scn-prop .mc-art { width: 32px; }
   .scn-prop-b { padding: 4px 0; }
 }
@@ -258,19 +260,21 @@ button.scn-reprise { border: 0; padding: 0; }
    Centrage prend sa ligne, Recaler et le picto partagent l'autre */
 .scn-b.scn-centrer { border: 0; background: var(--gain); color: #ffffff; font-weight: 600; }
 :root[data-theme="dark"] .scn-b.scn-centrer { color: #0d1f15; }
-.scn-changer svg { flex: none; }
-@media (min-width: 900px) { .scn-acts.row2 { gap: 8px; } .scn-acts.row2 .scn-changer { width: var(--h-s); padding: 0; } }
+/* Touché pendant que l'appli compare la photo à l'image de la carte : une roue à la place du mot, sans changer de taille (31/12/2026) */
+.scn-b.scn-centrer[aria-busy="true"], :root[data-theme="dark"] .scn-b.scn-centrer[aria-busy="true"] { position: relative; color: transparent; pointer-events: none; }
+.scn-centrer[aria-busy="true"]::after { content: ""; position: absolute; inset: 0; margin: auto; width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .4); border-top-color: #ffffff; animation: lum-tourne .8s linear infinite; }
+:root[data-theme="dark"] .scn-centrer[aria-busy="true"]::after { border-color: rgba(13, 31, 21, .3); border-top-color: #0d1f15; }
+@media (min-width: 900px) { .scn-acts.row2 { gap: 8px; } }
 @media (max-width: 899px) {
   .scn-acts.row2 { display: flex; flex-flow: row wrap; gap: 8px 4px; }
   .scn-faces:has(> .scn-carte) .scn-acts.row2 .scn-b { flex: 100 0 auto; padding: 0 4px; }
   .scn-faces:has(> .scn-carte) .scn-acts.row2 [data-sc="recaler"] { font-size: 12px; padding: 0 2px; } /* « Recadrer » et le picto sur une ligne */
   .scn-acts.row2 .scn-centrer { order: -1; flex-basis: 100% !important; }
-  .scn-faces .scn-acts.row2 .scn-changer { flex: 1 0 32px !important; padding: 0 !important; }
   :lang(de) .scn-faces:has(> .scn-carte) .scn-acts.row2 .scn-b { font-size: 12px; }
 }
-/* 26/12/2026 (Jérémie) : « 1re édition » avec le logo du tampon, Non ou Oui */
+/* 26/12/2026 : « 1re édition » avec le logo du tampon, Non ou Oui */
 .scn-carte .ex-ed { flex-wrap: nowrap; align-items: center; gap: 12px; width: 100%; }
-/* 28/12/2026 (Jérémie) : le même bloc sur « Mesurer le centrage » et « Analyser la carte » ; l'édition et les langues côte à côte s'il y a la place */
+/* 28/12/2026 : le même bloc sur « Mesurer le centrage » et « Analyser la carte » ; l'édition et les langues côte à côte s'il y a la place */
 .ctr-tete .ex-bloc { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
 .ctr-tete { display: grid; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 8px 12px; align-items: start; }
 .ctr-tete > .mc-art { grid-row: 1 / 3; width: 96px; aspect-ratio: 63 / 88; display: block; }
@@ -294,9 +298,10 @@ button.scn-reprise { border: 0; padding: 0; }
 .ctr-tete .ex-bloc .ex-on .chip:not(.on) { background: none; }
 .ex-ed1 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ex-ed1 .lv-ed1 { width: 40px; height: 30px; flex: none; display: block; }
-.ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-pill); background: var(--chip); }
-.scn-carte .scn-ex .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
-.scn-carte .ex-on .chip:not(.on) { background: none; }
+.ex-ed > .ex-on:first-child { margin-left: 0 !important; }
+.ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-s); background: var(--chip); }
+.ctr-prix3 .ex-on .chip, .scn-carte .scn-ex .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
+.ctr-prix3 .ex-on .chip:not(.on), .scn-carte .ex-on .chip:not(.on) { background: none; }
 /* Ordinateur : la carte trouvée en grand, son nom à droite, le reste dessous (« trop vide ») */
 @media (min-width: 900px) {
   .scn-faces > .scn-carte:has(> .mc-row) { padding: 16px; gap: 16px; }
@@ -307,12 +312,13 @@ button.scn-reprise { border: 0; padding: 0; }
   .scn-carte .mc-row .scn-coche { width: 28px; height: 28px; right: -8px; bottom: -8px; }
   .scn-carte .scn-ex { margin-top: 0; }
 }
-/* 26/12/2026 : téléphone, « Ce n'est pas elle ? » dans la bande des titres Recto / Verso, 1re édition sous le nom de la carte */
+/* 26/12/2026 : téléphone, « Ce n'est pas elle ? » dans la bande des titres Recto / Verso, 1re édition sous le nom de la carte ;
+   la question et sa réponse côte à côte, sur une ligne (1/1/2027) */
 @media (max-width: 899px) {
   .scn-mid { position: relative; }
   .scn-mid-non.linkbtn { position: absolute; top: 0; left: 0; right: 0; height: 40px; padding: 0; font-size: 12px; text-align: center; white-space: nowrap; }
-  .scn-mid-ed { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
-  .scn-mid-ed .ex-ed1 { gap: 4px; font-size: 12px; }
+  .scn-mid-ed { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .scn-mid-ed .ex-ed1 { gap: 4px; font-size: var(--t-s); }
   .scn-mid-ed .ex-ed1 .lv-ed1 { width: 32px; height: 24px; }
   .scn-mid-ed .ex-on { margin: 0; }
   .scn-mid-ed .ex-on .chip { min-height: 28px; height: 28px; padding: 0 12px; border: 0; font-size: 13px; }
@@ -321,11 +327,11 @@ button.scn-reprise { border: 0; padding: 0; }
   .scn-faces > .scn-carte .scn-ex:not(:has(.ex-lgs, .ex-ed + .small)) { display: none; }
   .scn-faces > .scn-carte .scn-ex:not(:has(.ex-lgs, .ex-ed + .small)) + .scn-ajout { margin-top: 0; }
 }
-/* « Analyse poussée » à côté de « Ma collection » (26/12/2026, Jérémie) */
+/* « Analyse poussée » à côté de « Ma collection » (26/12/2026) */
 .scn-ajout .scn-pousse { padding: 0 12px; gap: 6px; }
 @container (max-width: 325px) { .scn-ajout .scn-pousse { font-size: 13px; padding: 0 10px; gap: 4px; } }
 
-/* 29/12/2026 (Jérémie : « je mettrai pas trop de boutons ») : la photo se touche pour être reprise, changée, recadrée ou tournée ; plus de
+/* 29/12/2026 (« je mettrai pas trop de boutons ») : la photo se touche pour être reprise, changée, recadrée ou tournée ; plus de
    pictos ni de coche posés dessus, et « Centrage » seul dessous. « À cadrer » se touche aussi : il mène droit au cadrage. */
 .scn-photo { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
 .scn-photo:disabled { cursor: default; }

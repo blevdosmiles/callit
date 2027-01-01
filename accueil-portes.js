@@ -1,11 +1,11 @@
-/* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12 vues avec Jérémie, fil « Donner envie de cliquer sur l'accueil »).
+/* CallIt! · Le haut de l'accueil (26/12/2026, maquettes v1 à v12, fil « Donner envie de cliquer sur l'accueil »).
    Plus de barre de recherche ni de tuiles : on vient pour scanner, regarder des cartes ou jouer. Dans l'ordre :
    - téléphone : le scan peu haut, les cartes en hausse en grand, puis les IR et SIR à saisir, le quiz et le bloc du jour ;
    - ordinateur : le scan et « Une enchère en vue ? », les IR et SIR, les cartes en hausse, puis le quiz et le bloc du jour côte à côte.
    Règles : les titres sont DANS les blocs ; rien d'inventé (le scan montre une démonstration, jamais une note ni un défaut ; le taux de
    réussite du quiz ne s'affiche qu'avec assez de vraies réponses) ; le plus important est que ce soit fluide : une seule nébuleuse
    animée par bloc du haut, ailleurs une image qui glisse ; tout ce qui bouge s'arrête hors de l'écran.
-   Lu AVANT app.js : ses fonctions ne servent qu'une fois l'appli prête (homeTop dans app.js appelle CallItPortes.haut).
+   Lu AVANT les fichiers de app/ : ses fonctions ne servent qu'une fois l'appli prête (homeTop dans app/accueil.js appelle CallItPortes.haut).
    Les clics et les blocs vus sont comptés (GoatCounter, accueil/vu-… et accueil/clic-…) : dans quelques semaines, on garde ce qui plaît. */
 (() => {
   'use strict';
@@ -42,19 +42,19 @@
     if (!CADRES) { CADRES = new Map(); for (const [s, l] of Object.entries(window.CALLIT_CADRES)) for (const x of l.split('|')) { const [n, ...v] = x.split(' '); CADRES.set('en:' + s + ':' + n, v.map(y => y / 100)); } }
     return CADRES.get(c.key) || null;
   }
-  function scan() {
-    const c = scanDayCard();
+  function scan(attente) {
+    const c = attente ? null : scanDayCard();
     const coeur = c ? heartBtn(c.key).replace('class="heart', 'class="heart scd-heart') : '';
     return `<div class="scd-box"><a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
-      ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}" data-px="${esc(eurC(price(c)))}">${carte(c)}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>` : ''}
+      ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}" data-px="${esc(eurC(price(c)))}">${cimg(c, { big: true, eager: true, force: isVintage(c) ? 'en' : undefined })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>` : ''}
       <div class="scd-tx"><b>${tr('Scanne ta carte')}</b></div><span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></span></div></a>${coeur}</div>`;
   }
 
-  /* L'animation du scan, 19 s en boucle, copiée sur le vrai Scanner (Jérémie, 26/12 : « c'est pas vraiment ça le scan ») : une petite loupe lit
+  /* L'animation du scan, 19 s en boucle, copiée sur le vrai Scanner (26/12 : « c'est pas vraiment ça le scan ») : une petite loupe lit
      le nom, l'illustration et le numéro, la carte se retourne, une coche la valide, son nom, sa série et sa cote arrivent. Ensuite ses bords
      et son cadre sont mesurés, une loupe suit le tour, une lumière rasante passe sur la surface et le résultat de l'analyse se pose : le
-     centrage est mesuré sur l'image, le reste est celui d'une carte sans défaut (« Exemple » écrit à côté, retiré à sa demande le 27/12). */
-  const D = 18950, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (Jérémie, 26/12 : « le scan a l'air de commencer trop tôt »)
+     centrage est mesuré sur l'image, le reste est celui d'une carte sans défaut (« Exemple » écrit à côté, retiré le 27/12). */
+  const D = 18950, CALME = 1200; // la carte reste d'abord immobile, puis le scan commence toujours par le début (26/12 : « le scan a l'air de commencer trop tôt »)
   let repere = null; // une animation en cours : si l'accueil se redessine, la suivante reprend au même endroit
   const vus = new Map(); // élément suivi → ses animations, en pause hors de l'écran
   const oeil = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
@@ -64,7 +64,7 @@
   function animerScan(cw) {
     if (cw.dataset.anim || calme() || !cw.animate || app.dataset.apercu) return;
     const im = cw.querySelector('.cimg img'); if (!im) return;
-    // Magic, One Piece… : l'image vide d'attente (1 px, app.js IMG_VIDE) n'est pas la carte. La loupe et le gros plan restaient vides (29/12/2026)
+    // Magic, One Piece… : l'image vide d'attente (1 px, app/images.js IMG_VIDE) n'est pas la carte. La loupe et le gros plan restaient vides (29/12/2026)
     if (!im.complete || im.naturalWidth < 8) { if (!cw.dataset.attend) { cw.dataset.attend = '1'; const f = () => { if (im.naturalWidth < 8) return; im.removeEventListener('load', f); animerScan(cw); }; im.addEventListener('load', f); } return; }
     if (!cw.offsetWidth) return;
     cw.dataset.anim = '1';
@@ -112,9 +112,10 @@
     const etat = [[3800, 5700], [8400, 9650, centrage ? 'Centrage' : '', centrage || tr('Bords de la carte'), centrage ? '' : 'n'], [9950, 13100, 'État', tr('Coins et bords'), 'n s1'], [13400, 14200, 'État', tr('Surface'), 'n s1']];
     // d'abord la carte reconnue : son nom, sa série et son numéro, sa cote, l'un après l'autre comme au Scanner
     tx.innerHTML = `<div class="id"><b>${esc(cw.dataset.nm)}</b><small>${esc(cw.dataset.set)}</small><b class="p">${esc(cw.dataset.px)}</b></div>` + etat.slice(1).map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
-    st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
+    st.append(tx); if (tx.firstChild.firstChild.offsetHeight > 24) tx.firstChild.classList.add('nom-2'); // nom sur deux lignes : la série sur une seule, au-dessus du bouton
+    etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     [...tx.firstChild.children].forEach((e, i) => vis(e, 3850 + i * 160, 6200, 'translateY(8px) scale(.9)'));
-    // le résultat : la note CallIt! (29/12/2026, Jérémie : plutôt que « PSA »), puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
+    // le résultat : la note CallIt! (29/12/2026 : plutôt que « PSA »), puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
     if (note) {
       const re = document.createElement('div'); re.className = 'acx-r'; re.setAttribute('aria-hidden', 'true');
@@ -131,18 +132,18 @@
     vus.set(st, liste); if (oeil) oeil.observe(st);
   }
 
-  /* ---------- 2. Une enchère en vue ? (ordinateur seulement : sur téléphone, « les gens iront pas naturellement », Jérémie, 26/12) ---------- */
+  /* ---------- 2. Une enchère en vue ? (ordinateur seulement : sur téléphone, « les gens iront pas naturellement », 26/12) ---------- */
   function enchere() {
     const c = (PKM && BYKEY.get('en:ecard3:H09')) || (typeof vrCartes === 'function' && vrCartes(3)[1]) || null;
     return `<section class="acp-e" data-acp="enchere">${neb('enchere')}<b class="acp-t">${tr('Une enchère en vue ?')}</b>${c ? `<div class="acp-ec" aria-hidden="true">${carte(c)}</div>` : ''}
       <div class="acp-a"><a class="acp-go" href="#/annonce">${tr('Vérifier')}</a><a class="acp-lv" href="#/live"><i aria-hidden="true"></i>Mode Live</a></div></section>`;
   }
 
-  /* ---------- 3. IR et SIR à saisir : « pousser à la chasse » (Jérémie, 26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
+  /* ---------- 3. IR et SIR à saisir : « pousser à la chasse » (26/12). Un nouveau tirage à chaque visite et à la demande. ---------- */
   const N_AR = 5, estSar = c => rar(c) === 'Special illustration rare';
   let AR = null, melee = 0; // { sig, ordre: les cartes mélangées, at }
   // Retour sur l'accueil : les cartes déjà à l'écran (accueil gardé, demarrage.js) sont le tirage de cette visite. Un autre tirage les
-  // remplaçait deux secondes plus tard par des places vides, le temps de charger ses images (30/12/2026, Jérémie : « l'affichage un peu long »).
+  // remplaçait deux secondes plus tard par des places vides, le temps de charger ses images (30/12/2026 : « l'affichage un peu long »).
   const arGardees = () => [...document.querySelectorAll('#app .acr[data-acp="ar"] .ar-k')].map(k => { try { return BYKEY.get(decodeURIComponent(k.getAttribute('href').replace('#/carte/', ''))); } catch (e) { return null; } }).filter(Boolean);
   function arLot() {
     if (!PKM) return null;
@@ -151,7 +152,7 @@
       const l = CARDS.filter(c => !c.x && PRESETS.petitprix.test(c) && !isHidden(c) && hasImg(c)), garde = AR ? AR.vues : arGardees(); if (!melee) melee = 1 + Math.floor(Math.random() * 1e9);
       const a = l.map(c => [h32(melee + '|' + c.key), c]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
       const encore = (garde || []).filter(c => l.includes(c)); // des données viennent d'arriver : les cartes affichées restent les mêmes
-      // Deux SIR par tirage de cinq (Jérémie, 26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
+      // Deux SIR par tirage de cinq (26/12 : « y a des SIR pas cher aussi »), la première au milieu des trois cartes du téléphone
       const reste = a.filter(c => !encore.includes(c)), sar = reste.filter(estSar), simple = reste.filter(c => !estSar(c)), ordre = encore.slice(0, N_AR);
       while (sar.length >= 2 && simple.length >= 3) ordre.push(simple.pop(), sar.pop(), simple.pop(), simple.pop(), sar.pop());
       AR = { sig, ordre, at: 0, vues: null };
@@ -203,7 +204,7 @@
   function quiz() {
     const Q = window.CallItQuiz; if (!Q || !Q.question || Q.fait()) return '';
     const q = Q.question(); if (!q) return '';
-    const cle = cleQuiz(), sous = tr('Touche une carte pour jouer');
+    const cle = cleQuiz(), sous = '';
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
     const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
     return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
@@ -286,12 +287,6 @@
       <div class="ar-cs">${ART.l.slice(0, 5).map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${carte(c)}</span></span><span class="ar-lg"><em>${esc(cardName(c))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
       <div class="acp-a"><a class="acp-go" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a></div></section>`;
   }
-  /* ---------- 7. Le Pokémon en vogue : ses 10 cartes les plus cotées, celles de sa moyenne (28/12/2026, Jérémie : « on voit rien », « son top 10 ») ---------- */
-  function vogue(x) {
-    return `<section class="acr acr-v"><div class="acp-h2"><b class="acp-t">${tr('Le Pokémon en vogue ce mois-ci')}</b><span class="acp-s"><b>${esc(x.name)}</b><br>${esc(F('Top {0} : cote moyenne', x.n))}<br><span class="acv-px"><b class="num">${eurC(x.avg)}</b> ${pct(x.ch)}</span></span></div>
-      <div class="ar-cs">${x.cards.map(c => `<a class="ar-k" href="${lienCarte(c)}"><span class="ar-ro"><span class="ar-fa">${cimg(c, { big: true })}</span></span><span class="ar-lg"><em>${esc(setName(c.set))}</em><b>${price(c) ? eurC(price(c)) : ''}</b></span></a>`).join('')}</div>
-      <div class="acp-a"><a class="acp-go" href="#/recherche?dex=${x.dex}">${tr('Voir ses cartes')}</a></div></section>`;
-  }
   // Les quiz et les votes d'abord, un type différent chaque jour ; si un type n'a rien à montrer, le suivant prend sa place
   const TOUR = ['quizpokemon', 'cache', 'vote', 'quizillustrateur', 'quizserie', 'salle'];
   let J = null; // { sig, html, vieux }
@@ -305,7 +300,7 @@
   }
   function jour() {
     const sig = jourSig();
-    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = h; suivre(); majVote(); } else e.remove(); } }), 0); }
+    if (!J || J.sig !== sig) { const moi = J = { sig, html: null, vieux: J ? '' : jourGarde() }; setTimeout(() => choisirJour().then(h => { if (J !== moi) return; moi.html = h; const e = document.querySelector('.acq-att'); if (e) { if (h) { e.outerHTML = vagTenir(h); suivre(); majVote(); } else e.remove(); } }), 0); }
     setTimeout(majVote, 0);
     return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
@@ -318,14 +313,16 @@
   }
 
   /* ---------- L'ensemble ---------- */
+  const ATT_BAS = () => `${PKM ? `<section class="sk acr"><div class="acp-h2"><b class="acp-t">${tr('IR et SIR à saisir')}</b></div></section>` : ''}<div class="acq-g">${GRIS('acq', 2)}</div>`;
+  // Avant les cartes : ce qui n'en a pas besoin est déjà là, à sa place (30/12/2026 : « on commence déjà par le haut ? »)
   function haut() {
-    if (!CARDS.length) return `<div class="acp">${GRIS('scd-box')}${GRIS('acp-e')}<div class="acp-h">${GRIS('t5')}</div>${PKM ? GRIS('acr') : ''}<div class="acq-g">${GRIS('acq', 2)}</div></div>`;
+    if (!CARDS.length) return `<div class="acp">${scan(true)}${GRIS('acp-e')}<div class="acp-h">${top5Forme()}</div>${ATT_BAS()}</div>`;
     return `<div class="acp">${scan()}${enchere()}<div class="acp-h">${top5Place()}</div>${ar()}<div class="acq-g">${quiz()}${jour()}</div></div>`;
   }
 
   /* ---------- Gestes ---------- */
   document.addEventListener('click', e => {
-    if (e.target.closest && e.target.closest('.tst-acc')) etape('accueil/clic-testeur'); // le bandeau des testeurs (app.js)
+    if (e.target.closest && e.target.closest('.tst-acc')) etape('accueil/clic-testeur'); // le bandeau des testeurs (app/testeur.js)
     const s = e.target.closest && e.target.closest('.acp [data-acp], .acp .t5'); if (!s) return;
     const b = e.target.closest('a, button'); if (b) etape('accueil/clic-' + (s.dataset.acp || 'hausse'));
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();
@@ -349,7 +346,7 @@
     if (e.isIntersecting && e.target.getAnimations) for (const an of e.target.getAnimations({ subtree: true })) if (/^ac[qj]/.test(an.animationName || '')) an.startTime = 0;
     if (e.intersectionRatio < .5 || !DB) return;
     const t = e.target.dataset.acp || 'hausse', k = jourN() + t; if (comptesVus.has(k)) return; comptesVus.add(k); etape('accueil/vu-' + t);
-    if (t === 'ar') setTimeout(arPrepare, 600); // le prochain tirage est prêt quand on touche le bouton
+    if (t === 'ar') { const pret = () => (VAG ? setTimeout(pret, 400) : arPrepare()); setTimeout(pret, 600); } // le prochain tirage est prêt quand on touche le bouton
   }), { threshold: [0, .5] }) : null;
   function suivre() {
     const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début
@@ -358,5 +355,5 @@
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, garde, artiste, vogue, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
+  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
 })();

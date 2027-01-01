@@ -1,5 +1,5 @@
 'use strict';
-/* Indices de prix : courbe de l'indice et petit graphique par carte (12/12/2026, demande de Jérémie).
+/* Indices de prix : courbe de l'indice et petit graphique par carte (demande du 12/12/2026).
    Les deux viennent des relevés du matin (historique/NN.json, les mêmes que la courbe d'une fiche carte).
    Indice d'un jour = la somme des cotes relevées ce matin-là pour ses cartes. Une carte pas relevée un matin garde
    sa dernière cote connue (ou la première, avant son premier relevé) : un trou dans le relevé ne fait pas une chute.
@@ -48,8 +48,9 @@
     return { series, idx };
   }
 
+  const montreCh = () => { const V = indices().vint, e = document.getElementById('ixch'); V.lu = true; if (e) { e.firstElementChild.outerHTML = pct(V.ch); e.style.visibility = ''; } };
   function dessineIndice(box, pts) {
-    if (pts.length < 2) { box.innerHTML = `<div class="small">${tr('La courbe de l’indice apparaîtra après quelques relevés.')}</div>`; return; }
+    if (pts.length < 2) { montreCh(); box.innerHTML = `<div class="small">${tr('La courbe de l’indice apparaîtra après quelques relevés.')}</div>`; return; }
     const av = histAvail(pts.map(p => [new Date(p[0]), p[1]]));
     const p = av.includes(per) ? per : av.filter(n => n <= per).pop() || av[0];
     const tn = pts[pts.length - 1][0], vis = pts.filter(x => x[0] >= tn - p * 864e5 - 36e5);
@@ -61,8 +62,10 @@
     if (y0 < 0) { y1 -= y0; y0 = 0; }
     const grads = []; for (let v = y1; v >= y0 - step / 2; v -= step) grads.push(v);
     const t0 = vis[0][0], X = t => (tn === t0 ? 1 : (t - t0) / (tn - t0)) * 1000, Y = v => (1 - (v - y0) / (y1 - y0)) * 100;
-    let ch = vs[vs.length - 1] / vs[0] - 1; const haut = indices().vint.ch;
-    if (p === 30 && haut != null && Math.abs(ch - haut) < 0.003) ch = haut; // le même chiffre qu'au-dessus : 100 évolutions arrondies puis additionnées s'écartent parfois de 0,1 point
+    const ch = vs[vs.length - 1] / vs[0] - 1;
+    // Le chiffre du haut, « sur 30 jours », est celui de la courbe (01/01/2027 : +0,2 % au-dessus d'une courbe à -1,2 %). L'addition des évolutions
+    // laissait de côté les cartes sans évolution connue ; il attend donc la courbe, caché, à sa place.
+    const mois = pts.filter(x => x[0] >= tn - 30 * 864e5 - 36e5), V = indices().vint; V.ch = mois[mois.length - 1][1] / mois[0][1] - 1; montreCh();
     const col = couleur(ch), d = lisse(vis.map(x => [X(x[0]), Y(x[1])]));
     const tip = esc(JSON.stringify(vis.map(x => [fd(x[0]), eur(x[1]), X(x[0]) / 10, Y(x[1])])));
     box.innerHTML = `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${p === n ? ' on' : ''}" data-act="ixper" data-v="${n}" ${av.includes(n) ? '' : `disabled title="${esc(tr('Pas encore assez de jours relevés'))}"`}>${tr(l)}</button>`).join('')}</div>
@@ -75,14 +78,14 @@
         <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>
       </div>
       <div class="ix-x ix-x-axe"><span>${fd(t0)}</span><span>${fd(tn)}</span></div>
-      <div class="small ix-cle">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(ch), fd(t0, true))}</div>`;
+      <div class="small ix-cle">${F('{0} depuis le {1}', pct(ch), fd(t0, true))}</div>`;
     const P = vis.map(x => [X(x[0]), Y(x[1])]), R = echantillons(P);
     if (morph && avant && !calme()) transforme(box, avant, R, col, d);
     morph = false; avant = { R, col };
     return t0;
   }
 
-  // Changement de période (12/12/2026, demande de Jérémie) : l'ancienne courbe se transforme en la nouvelle,
+  // Changement de période (demande du 12/12/2026) : l'ancienne courbe se transforme en la nouvelle,
   // et sa couleur passe de l'une à l'autre (rouge ↔ vert). Les deux courbes sont ramenées à 61 points pour le passage.
   const N = 60;
   function echantillons(P) {
@@ -121,7 +124,7 @@
       const rg = Math.max(mx - mn, (mx + mn) / 2 * 0.06), base = (mx + mn) / 2 - rg / 2;
       const a = sr[0][0], b = sr[sr.length - 1][0];
       const P = sr.map(([t, v]) => [(t - a) / (b - a || 1) * W, flat ? H * 0.55 : 4 + (1 - (v - base) / rg) * (H - 10)]);
-      // Un petit point à chaque relevé où la cote a changé (13/12/2026, demande de Jérémie) ; le gros point = aujourd'hui
+      // Un petit point à chaque relevé où la cote a changé (demande du 13/12/2026) ; le gros point = aujourd'hui
       const ch = vs[vs.length - 1] / vs[0] - 1, col = couleur(ch), d = lisse(P), g = 'ixs' + el.dataset.i, z = P[P.length - 1];
       el.innerHTML = `<svg viewBox="-3 -3 ${W + 6} ${H + 6}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
         <line x1="0" x2="${W}" y1="${P[0][1].toFixed(2)}" y2="${P[0][1].toFixed(2)}" class="ix-dep" vector-effect="non-scaling-stroke"/>
@@ -134,7 +137,7 @@
     const h = document.querySelector('#ixhead .ix-spark'); if (h) h.textContent = F('Depuis le {0}', fd(t0));
   }
 
-  // Tracé animé (12/12/2026, demande de Jérémie, sobre) : seulement après un geste (arrivée sur la page,
+  // Tracé animé (demande du 12/12/2026, sobre) : seulement après un geste (arrivée sur la page,
   // onglet, période). Si l'écran se redessine pendant le tracé, il reprend là où il en était (délai négatif) ;
   // les petites courbes se tracent une seule fois, en arrivant à l'écran.
   const DUREE = 900;
@@ -162,7 +165,7 @@
   // Le temps de lire les relevés : les mêmes lignes que la courbe (périodes, courbe, dates, légende), pour que la liste des 100 cartes
   // ne descende pas de 60 px à son arrivée (25/12/2026)
   const attente = () => `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${n === per ? ' on' : ''}" disabled>${tr(l)}</button>`).join('')}</div><div class="ix-attente"></div><div class="ix-x ix-x-axe">&nbsp;</div>
-      <div class="small ix-cle" style="visibility:hidden">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(indices().vint.ch), fd(Date.now() - per * 864e5, true))}</div>`;
+      <div class="small ix-cle" style="visibility:hidden">${F('{0} depuis le {1}', pct(indices().vint.ch), fd(Date.now() - per * 864e5, true))}</div>`;
 
   // Bandeau sombre (12/12/2026, maquette validée) : la nébuleuse derrière tout le bloc, aux couleurs de la carte n° 1
   function nebuleuse() {

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Textures du jeu (06/12/2026, choix de Jérémie) : pour les cartes Écarlate et Violet et Méga-Évolution, récupère dans
+"""Textures du jeu (choix du 06/12/2026) : pour les cartes Écarlate et Violet et Méga-Évolution, récupère dans
 les exports de malie.io (fichiers du jeu Pokémon TCG Live) le masque du foil (où la carte brille, et combien) et la
 gravure (relief des cartes texturées), carte par carte. La carte 3D de la fiche s'en sert pour ses reflets
 (fiche-reflets.js) ; les autres cartes gardent les reflets dessinés par CallIt! selon la rareté.
 
 Sortie : textures/<set>/<num>.<v>.webp (blanc + transparence = force du foil), v = h (holo normal), e (gravure),
 r (version reverse), et textures/index.json { clé de carte: "eh|en/sv1/sv1_en_001_std.etch.png", "r"… }
-(après « | » : la gravure en pleine définition chez malie.io).
+puis, après un « | » chacun, le motif du foil et son adresse chez malie.io : h ou r, une lettre (MOTIF), le chemin sans « .foil.png »
+(après le 1er « | » : la gravure en pleine définition chez malie.io).
 Les masques sont réduits (foil 128 px, gravure 320 px de large) : le site les sert comme fichiers de l'appli.
 
 Usage : python3 outils/textures_jeu.py [set malie…]   (sans argument : tous les sets reliés)
@@ -22,6 +23,9 @@ SORTIE = os.path.join(RACINE, 'textures')
 LARGEUR = {'h': 128, 'r': 128, 'e': 320}
 # Sets de malie.io → nos sets (le reste est relié par le nom anglais)
 FIXES = {'me5-5m': '30th', 'mebsp': 'mep', 'svbsp': 'svp', 'sve': 'sve', 'mee': 'mee'}
+# Motif du foil dans le jeu → sa lettre (lue par fiche-reflets.js, MOTIF_JEU)
+MOTIF = {'SV_HOLO': 'b', 'SUN_PILLAR': 'p', 'PIKACHU': 'p', 'RAINBOW': 'p', 'SV_ULTRA': 'g', 'SV_ULTRA_SCODIX': 'g', 'ACE_FOIL': 'g', 'FLAT_SILVER': 'm',
+         'COSMOS': 'c', 'TINSEL': 't', 'CRACKED_ICE': 'i', 'ULTRA_GOLD_RAINBOW': 'o', 'RGB': 'v'}
 RGB = {'001': 'R', '002': 'G', '003': 'B'}  # Mew RGB (30th Celebration)
 
 
@@ -65,7 +69,7 @@ def main():
     chemin_index = os.path.join(SORTIE, 'index.json')
     res = json.load(open(chemin_index)) if os.path.exists(chemin_index) else {}
     travaux = []
-    hd = {}
+    hd, motifs = {}, {}
     for k in voulus:
         v = en[k]
         nom = re.sub('<.*?>', '', v.get('name', '')).split('—')[-1].strip().lower()
@@ -83,6 +87,7 @@ def main():
                 continue
             var = 'r' if f.get('mask') == 'REVERSE' else 'h'
             travaux.append((cle, sid, n, var, png['foil']))
+            motifs.setdefault(cle, {})[var] = var + MOTIF.get(f.get('type'), 'p') + png['foil'].split('/cards/png/', 1)[1][:-len('.foil.png')]
             if var == 'h' and png.get('etch'):
                 travaux.append((cle, sid, n, 'e', png['etch']))
                 # gravure en pleine définition, lue par la fiche chez malie.io (via callitcards.com/api/image) : ses traits
@@ -108,9 +113,9 @@ def main():
                 cle, var = r
                 res[cle] = ''.join(sorted(set(res.get(cle, '').split('|')[0] + var)))
     os.makedirs(SORTIE, exist_ok=True)
-    for cle, chemin in hd.items():
+    for cle, m in motifs.items():
         if cle in res:
-            res[cle] = res[cle].split('|')[0] + '|' + chemin
+            res[cle] = '|'.join([res[cle].split('|')[0], hd.get(cle, '')] + [m[v] for v in 'hr' if v in m])
     json.dump(dict(sorted(res.items())), open(chemin_index, 'w'), separators=(',', ':'))
     print(len(res), 'cartes avec textures')
 

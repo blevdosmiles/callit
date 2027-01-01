@@ -1,4 +1,4 @@
-"""Crédits de participation du mois écoulé (choix de Jérémie du 29/11/2026, outils/supabase/credits.sql).
+"""Crédits de participation du mois écoulé (choix du 29/11/2026, outils/supabase/credits.sql).
 
 Lit dans R2 (bucket callit-site) ce que tient le fil « avis des visiteurs » :
   points/<uid>.json          {t, m: {AAAA-MM: points}, c: {AAAA-MM: défauts confirmés par au moins un autre compte}, ok, ko}
@@ -10,7 +10,7 @@ et donne, pour le mois précédent :
 Une seule fois par mois : un reçu credits-verses/<AAAA-MM>.json est écrit dans R2, et le script s'arrête s'il existe.
 
 Variables : R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (callit-site),
-SUPABASE_URL, SUPABASE_SERVICE_KEY (clé « service_role », en secret du dépôt). Option --essai : calcule sans rien verser.
+SUPABASE_URL, SUPABASE_SERVICE_KEY (clé secrète « sb_secret_… », en secret du dépôt). Option --essai : calcule sans rien verser.
 """
 import datetime, json, os, sys, urllib.request
 

@@ -124,6 +124,7 @@ end $$;
 -- Où en sont les compteurs du jour : select public.gf_etat(); dans le SQL Editor. Aussi pour les comptes de stats_admins
 -- et pour le serveur du site, qui prévient avant qu'une limite soit atteinte.
 -- Seulement des nombres : aucune marque, aucune adresse. Fait aussi le ménage des compteurs de plus de 2 jours.
+-- Version en service : garde-fous-2.sql (avec les crédits d'analyse du jour).
 create or replace function public.gf_etat() returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare j date := (now() at time zone 'utc')::date; ph jsonb;
@@ -321,7 +322,7 @@ drop policy if exists "profil suspendu garde" on public.sl_profils;
 create policy "profil suspendu garde" on public.sl_profils as restrictive for delete to authenticated using (not suspendu);
 
 -- ── Signalements ────────────────────────────────────────────────────────────────────────────────────────────────
--- 20 signalements par jour et par compte
+-- 20 signalements par jour et par compte (version en service : garde-fous-3.sql)
 create or replace function public.gf_signalements() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -354,7 +355,7 @@ create trigger sl_signalement_juge before update on public.sl_signalements for e
 
 -- Masquage automatique à 3 personnes différentes (règle du 28/11/2026), précisé : un signalement compte si son auteur a
 -- un compte de 3 jours ou plus et moins de 3 signalements rejetés par l'équipe en 90 jours. Les autres signalements
--- arrivent quand même à l'équipe (#/salles/moderation).
+-- arrivent quand même à l'équipe (#/salles/moderation). (version en service : garde-fous-3.sql)
 create or replace function public.sl_signaleur_fiable(u uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from auth.users a where a.id = u and a.created_at < now() - interval '3 days')

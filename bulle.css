@@ -1,5 +1,6 @@
 /* CallIt! · Bulle (#/bulle) : panneau étroit affiché par-dessus un live, lisible d'un coup d'œil */
 body.bulle-mode { background: var(--bg); }
+html:has(> body.bulle-mode)::before { display: none; } /* la bulle garde son fond uni */
 body.bulle-mode > :not(#app) { display: none !important; }
 .bulle { padding: 8px 10px 14px; font-size: var(--t-m); }
 .bl-top { display: flex; gap: 6px; align-items: center; position: sticky; top: 0; background: var(--bg); padding-bottom: 6px; z-index: 2; }
@@ -23,8 +24,7 @@ body.bulle-mode > :not(#app) { display: none !important; }
 .bl-row > span b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bl-hint { margin-top: 8px; line-height: 1.45; }
 .bl-fiche { margin-top: 10px; display: inline-block; }
-.bl-seg { display: inline-flex; flex-wrap: wrap; }
-.bl-seg button { padding: 6px 10px; }
+.bl-seg { flex-wrap: wrap; }
 .bl-check { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
 .bl-cfg #blpct { width: 70px; height: var(--h-s); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); text-align: center; font-size: 16px; }
 
@@ -71,7 +71,6 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-k10-v { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; justify-content: space-between; }
 .bl-k10-v b { font-family: var(--sans); font-size: 17px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .bl-k10-v b.g { color: var(--gain); font-family: var(--serif); font-size: 24px; letter-spacing: 0; }
-.bl-k10-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .bl-per { padding: 0 7px; font-size: 10.5px; cursor: pointer; color: var(--muted); }
 .bl-k10-f { all: unset; cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; min-width: 0; } /* prix long ou petit écran : la courbe passe dessous, jamais sur « Mon max » */
 .bl-k10-f:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; border-radius: 6px; }
@@ -118,9 +117,9 @@ button.bl-lv-p { all: unset; display: flex; flex-direction: column; align-items:
 .bl-src { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted); }
 .bl-src-t { flex: 1; min-width: 0; line-height: 1.25; }
 .bl-v10 > .bl-src:has(.bl-src-t) { min-height: 29px; margin: -3px 0; } /* la place de deux lignes, prise sur les marges : gradée ou non, rien ne bouge */
-.bl-seg { display: flex; flex: 1; min-width: 0; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 999px; padding: 2px; white-space: nowrap; }
-.bl-seg button { flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; border-radius: 999px; padding: 3px 6px; cursor: pointer; }
-.bl-seg button.on { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.bl-seg { display: flex; flex: 1; min-width: 0; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: var(--r-s); padding: 2px; white-space: nowrap; }
+.bl-seg button { flex: 1; border: 0; background: none; color: var(--muted); font: inherit; font-size: 11.5px; border-radius: 9px; padding: 3px 6px; cursor: pointer; }
+.bl-seg button.on { background: var(--choix); color: var(--choix-t); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .bl-seg button[data-t]::after { content: attr(data-t); display: block; height: 0; overflow: hidden; visibility: hidden; font-weight: 600; } /* la place du texte en gras, choisi ou non */
 .bl-b10 { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; }
 .bulle .bl-b10 .btn { width: 100%; min-width: 0; height: 38px; font-size: 14px; padding: 0 8px; flex: none; }
@@ -131,9 +130,6 @@ button.bl-lv-p { all: unset; display: flex; flex-direction: column; align-items:
 :root[data-theme="dark"] .bl-add .it { color: #0a7a44; }
 .bl-cndb { border: 1.5px solid var(--c); background: none; color: var(--ink); border-radius: 999px; font: inherit; font-size: 12px; font-weight: 700; padding: 3px 9px; cursor: pointer; }
 .bl-cndb.on { background: var(--c); color: var(--t); }
-.bl-liens { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--muted); font-size: 11px; margin-top: -4px; }
-.bl-liens a { color: var(--ink); text-decoration: none; font-weight: 600; }
-.bl-liens span { margin-right: 6px; }
 .bl-feu { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .bl-ok { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); white-space: nowrap; background: var(--surface, var(--bg)); border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; box-shadow: 0 6px 24px rgba(0, 0, 0, .25); font-size: 15px; }
 .bl-filtre { margin: 2px 0 6px; }

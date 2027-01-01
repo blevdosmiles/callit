@@ -43,8 +43,8 @@ const REP = [{ coins_niveau: 'parfaits', psa: [9, 10], notes: { coins: 5, bords:
 await page.route('https://api.anthropic.com/**', async r => {
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-  const b = JSON.parse(r.request().postData() || '{}'), tri = b.max_tokens <= 4096; appels.push((tri ? 'tri ' : 'face ') + b.model);
-  const j = tri ? { zones: [] } : Object.assign({ visible: true, plis: 'aucun', taches: 'aucune', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'moyenne', etat: 'NM', zones: [] }, REP[appels.filter(a => a.startsWith('face')).length % 3]);
+  const b = JSON.parse(r.request().postData() || '{}'), bords = JSON.stringify(b.messages).includes('en 30 cases numérotées'), tri = b.max_tokens <= 4096; appels.push((bords ? 'bords ' : tri ? 'tri ' : 'face ') + b.model);
+  const j = bords ? Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, 'net'])) : tri ? { zones: [] } : Object.assign({ visible: true, plis: 'aucun', taches: 'aucune', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'moyenne', etat: 'NM', zones: [] }, REP[appels.filter(a => a.startsWith('face')).length % 3]);
   return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: 'msg_essai', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: JSON.stringify(j) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
 });
 await page.goto(`http://localhost:${port}/index.html`);

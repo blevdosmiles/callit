@@ -1,5 +1,5 @@
 // Points de participation, rangs et classement du mois (29/11/2026, étape 2c de l'avis des visiteurs).
-// Règles validées par Jérémie : seuls les comptes gagnent des points (les visiteurs sans compte votent quand même) ;
+// Règles validées : seuls les comptes gagnent des points (les visiteurs sans compte votent quand même) ;
 // +1 par défaut pointé puis retenu par les autres, −1 s'il est jugé faux par la majorité, 0 pour un simple vote ;
 // le propriétaire de l'analyse ne gagne rien sur sa propre carte. Plus le rang est haut, plus le vote pèse.
 // 10 rangs (ordre choisi le 29/11, 15 h 21 UTC) ; Dark Grader demande en plus 90 % de justesse et 20 notes confirmées
@@ -18,7 +18,7 @@ export const moisDe = t => new Date(t).toISOString().slice(0, 7);
 // Lire, changer, écrire sans perdre le changement d'un autre arrivé en même temps : l'écriture ne passe que si le
 // fichier n'a pas bougé depuis sa lecture, sinon on relit et on recommence (même principe que cloudflare/limites.js).
 // change(valeur ou null) rend la nouvelle valeur, ou undefined pour ne rien écrire. Rend ce que change a rendu.
-async function modifier(env, k, change, exp) {
+export async function modifier(env, k, change, exp) {
   for (let essai = 0; essai < 8; essai++) {
     if (essai) await new Promise(r => setTimeout(r, Math.random() * 20 * essai));
     const o = await env.R2.get(k).catch(() => null);
@@ -93,7 +93,7 @@ export async function recalculer(env, code, a, avis, defauts) {
   });
 }
 
-/* Première participation (29/12/2026, idée de Jérémie, chiffres validés le même soir) : 10 points, une seule fois par compte, au
+/* Première participation (idée du 29/12/2026, chiffres validés le même soir) : 10 points, une seule fois par compte, au
    premier avis donné sur la carte de quelqu'un d'autre. Hors classement du mois (ses 3 premiers gagnent des crédits). */
 export const PREMIERE = 10;
 export async function premiereFois(env, uid) {
@@ -123,11 +123,11 @@ export async function effacerPoints(env, uid) {
   await env.R2.delete(AVIS_DE + uid + '.json').catch(() => {});
 }
 
-// ---------- Quiz : niveaux de connaissance et points de grader (13/12/2026, demande de Jérémie) ----------
+// ---------- Quiz : niveaux de connaissance et points de grader (demande du 13/12/2026) ----------
 // 5 niveaux par jeu ; 7/10 = 1 étoile (le niveau suivant s'ouvre), 9/10 = 2, 10/10 = 3. Chaque étoile gagnée la 1re fois
 // rapporte 2 × n° du niveau. Défi du jour : +1 dès 7 bonnes, +2 pour un sans-faute, 2 points par jour au plus (tous jeux).
 // Le quiz rapporte 250 points au plus en tout (Loupe d'or) : au-delà, seuls les défauts confirmés font monter, et il ne
-// donne jamais de crédits de scan (compteur c[mois] inchangé). Contrôle léger (Jérémie : « qui a envie de tricher à des
+// donne jamais de crédits de scan (compteur c[mois] inchangé). Contrôle léger (« qui a envie de tricher à des
 // choses comme ça ») : il faut un compte et être en ligne au début et à la fin (ticket du serveur, à usage unique),
 // au moins 15 s pour 10 questions, 3 parties comptées par niveau et par jour.
 // Rangement : quiz/<compte>.json = { j: { pkm: [étoiles des 5 niveaux] }, q: points gagnés au quiz, d: { jour: points du défi,

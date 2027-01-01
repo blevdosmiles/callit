@@ -1,4 +1,4 @@
-/* CallIt! · « Boutique 3D » (#/boutique-3d, 23/12/2026, Jérémie : « la salle 3D pour faire les ventes des produits un peu
+/* CallIt! · « Boutique 3D » (#/boutique-3d, 23/12/2026 : « la salle 3D pour faire les ventes des produits un peu
    comparatif market place »). Une boutique où l'on regarde les produits scellés en rayon, avec leur vraie photo et leur cote ;
    on en prend un en main, et la fiche dit où l'acheter (ou-acheter.js). CallIt! ne vend rien : chaque ligne mène chez le vendeur.
    - La pièce est dans boutique3d/ (sources et outils dans outils/boutique-3d/). Elle tourne dans un cadre, qui ne se charge qu'à
@@ -51,7 +51,7 @@
   const zoneSure = c => { const d = document.createElement('div'); d.style.cssText = `position:fixed;visibility:hidden;height:var(--safe-area-inset-${c}, env(safe-area-inset-${c}, 0px))`; root.appendChild(d); const h = d.offsetHeight; d.remove(); return h; };
   // La place prise par l'en-tête et par la fiche : le produit en main se tient au milieu de ce qui reste
   function cadrer() { if (!root) return; const h = root.querySelector('.top'); dire('cadre', { haut: h.offsetHeight - 30, sous: zoneSure('bottom'), bas: fiche && !large() ? fiche.offsetHeight : 0, droite: fiche && large() ? fiche.offsetWidth + 20 : 0 }); }
-  // Deux boîtes presque pareilles côte à côte, mais pas le même prix : l'étiquette dit laquelle est laquelle (Jérémie, 23/12/2026)
+  // Deux boîtes presque pareilles côte à côte, mais pas le même prix : l'étiquette dit laquelle est laquelle (23/12/2026)
   const JUMELLES = { 895577: 196, 895578: 197 }; // les deux Ultra-Premium des 30 ans : Mentali et Noctali
   const mention = x => (/pok[eé]mon center/i.test(x.name) ? 'Pokémon Center' : JUMELLES[x.id] ? speciesName(JUMELLES[x.id]) : '');
   // Trois boîtes en avant sur la table, un thème par jour, choisi par la pièce (outils/boutique-3d/rayons.mjs)
@@ -122,16 +122,15 @@
   addEventListener('resize', () => { if (root) cadrer(); });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render; let versPokemon = '';
-  render = function (keepFocus) {
+  let versPokemon = '';
+  ecran(function () {
     if (isHere()) {
-      document.body.dataset.face = 'galerie'; document.title = tr('Boutique 3D') + ' · CallIt!';
-      if (!PKM) { if (!versPokemon) { versPokemon = location.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) location.hash = h; }); } return; }
-      if (root && app.contains(root)) { const d = demande(); if (d !== pid) { if (!d) fermer(true); else if (ouverte) dire('choisir', { pid: d }); } return; }
-      monter(); return;
+      document.title = tr('Boutique 3D') + ' · CallIt!';
+      if (!PKM) { if (!versPokemon) { versPokemon = location.hash; switchGame('pkm').then(() => { const h = versPokemon; versPokemon = ''; if (PKM) location.hash = h; }); } return true; }
+      if (root && app.contains(root)) { const d = demande(); if (d !== pid) { if (!d) fermer(true); else if (ouverte) dire('choisir', { pid: d }); } return true; }
+      monter(); return true;
     }
     if (root) quitter();
-    baseRender(keepFocus);
-  };
+  });
   if (isHere()) render();
 })();

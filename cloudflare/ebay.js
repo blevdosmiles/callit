@@ -136,7 +136,7 @@ const vendeur = i => i && i.seller && +i.seller.feedbackPercentage > 0 && +i.sel
 // passaient (11 des 33 annonces non gradées du Dracaufeu Set de Base sur eBay France étaient des rééditions).
 export const REIMP_RE = /\b(c[ée]l[ée]brations?|celebrazion[ei]|cel25|classic\s*coll\w*|tcg classic|trading card classic|(?:25|30)\s*(?:th|e|°|º|[èe]me)?\s*(?:anniv\w*|ans|ann\.?|anni|jahre|a[ñn]os|aniv\w*)|(?:25|30)th|30c|anniversar\w*|anniversaire|jubil\w*|ultra[\s-]*premium|evolutions?|xy\s*evo\w*|reprint\w*|r[ée]impression|r[ée][ée]dit\w*|ristampa)\b/i;
 // 1re édition, Shadowless, erreurs d'impression : jamais mêlées aux autres annonces de la carte
-const PREMIERE = /\b(1st|first)[\s-]*ed|\b1\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
+const PREMIERE = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
 const SHADOWLESS = /shadow[\s-]*less|sans\s*ombre/i;
 // Erreurs d'impression (« misprint », « error », « erreur », « Fehldruck »…) : vendues bien plus cher, jamais mêlées aux autres (05/12/2026)
 const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|\bcrimp|off[\s-]*center|miscut|ink\s*(error|smear)|no\s*symbol|sans\s*symbole/i;
@@ -144,7 +144,7 @@ const ERREUR = /mis[\s-]*print|mis[\s-]*cut|\berror\b|\berreur|fehldruck|errore|
 const NOTE_TITRE = /\b(psa|bgs|cgc|pca|beckett)\s*[:#-]?\s*\d/i;
 // Pas la même carte que celle qu'on vérifie : gardée dans la liste, mais hors de la règle des prix de « Vérifier une annonce »
 export const horsRegle = t => PREMIERE.test(t || '') || SHADOWLESS.test(t || '') || ERREUR.test(t || '') || NOTE_TITRE.test(t || '');
-// État écrit par le vendeur (18/12/2026, Jérémie : « mettre les états renseignés sur la règle, en petit, quand on l'a ») :
+// État écrit par le vendeur (18/12/2026 : « mettre les états renseignés sur la règle, en petit, quand on l'a ») :
 // lu dans le champ « état de la carte » d'eBay quand la recherche le donne, sinon dans le titre. RIEN quand il n'est pas
 // écrit (jamais NM par défaut, contrairement aux prix par état de la bulle). Du pire au meilleur : « NM/EX » donne EX.
 // MP (moderately played) compte en LP, HP (heavily played) en PL, comme dans les tableaux d'équivalence TCGplayer → Cardmarket.
@@ -156,11 +156,11 @@ const ASIE = MOT('japon[a-zé]*|japan[a-z]*|giappon[a-z]*|jap|jpn|jp|cor[ée]en[
 export const enAsie = t => ASIE.test(t || '') || /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(t || '');
 const ETATS_ECRITS = [
   ['NM', MOT('never[\\s-]*played|jamais[\\s-]*jou[ée]e?|mai[\\s-]*giocat[ao]|nie[\\s-]*gespielt|nunca[\\s-]*jugad[ao]')],
-  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|danneggiat[ao]|besch[äa]digt|da[ñn]ad[ao]')],
-  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?')],
-  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|giocat[ao]|bespielt|jugad[ao]')],
-  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat')],
-  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|gut|bueno')],
+  ['PO', MOT('poor|pauvre|damaged|dmg|ab[iî]m[ée]e?|mauvais[\\s-]*[ée]tat|danneggiat[ao]|besch[äa]digt|schlechter?[\\s-]*zustand|da[ñn]ad[ao]|mal[\\s-]*estado')],
+  ['LP', MOT('lp|light(?:ly)?[\\s-]*play(?:ed)?|mp|moderate(?:ly)?[\\s-]*play(?:ed)?|[ée]tat[\\s-]*correct')],
+  ['PL', MOT('heav(?:y|ily)[\\s-]*play(?:ed)?|(?<!\\d\\s?)hp(?!\\s?\\d)|played|jou[ée]e?|[ée]tat[\\s-]*moyen|giocat[ao]|bespielt|jugad[ao]')],
+  ['EX', MOT('tbe|tr[èe]s[\\s-]*bon[\\s-]*[ée]tat|ottim[eo][\\s-]*(?:stato|condizioni)|sehr[\\s-]*gute[rnm]?[\\s-]*zustand|muy[\\s-]*buen[\\s-]*estado')],
+  ['GD', MOT('good|gd|vg|bon[\\s-]*[ée]tat|buono|buone[\\s-]*condizioni|gut|gute[rnm]?[\\s-]*zustand|bueno|buen[\\s-]*estado')],
   ['EX', MOT('excellent|eccellente|exzellent|excelente')],
   ['NM', MOT('nm|near[\\s-]*mint|mint|neu(?:f|ve)|come[\\s-]*nuova|neuwertig|casi[\\s-]*nueva')],
 ];
@@ -246,7 +246,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
     for (const [n, dessous] of [[10, 9], [9, 8]]) if (o[n] && o[dessous] && o[n].min > 30 * o[dessous].min) delete o[n];
     // Note plus haute nettement moins chère que la note du dessous : ce ne sont pas les mêmes cartes, la note du dessus ne compte pas
     for (const [n, dessous] of [[9, 8], [10, 9], [10, 8]]) if (o[n] && o[dessous] && o[n].moy < 0.9 * o[dessous].moy) delete o[n];
-    // Black Label (Beckett 10 Pristine, demande de Jérémie du 05/12/2026) : « Black Label » dans le titre
+    // Black Label (Beckett 10 Pristine, demande du 05/12/2026) : « Black Label » dans le titre
     const bl = liste.filter(i => /black[\s-]*label/i.test(i.title || ''));
     if (bl.length) { const v = bl.map(i => +i.price.value); o.bl = { n: bl.length, min: arrondi(v[0]), moy: arrondi(v.reduce((a, b) => a + b, 0) / v.length), max: arrondi(v[v.length - 1]), url: bl[0].itemWebUrl }; }
     return o;
@@ -273,7 +273,7 @@ async function lireMarche(env, ctx, part, q, marche, cat, langue, vieux) {
   for (const s of SOCIETES) {
     const l = lg;
     const o = {};
-    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) o[n] = { n: t.length, med: arrondi(mediane(t)), min: arrondi(Math.min(...t)) }; }
+    for (const n of [10, 9, 8, 7]) { const t = l.filter(i => noteDe(i.title, s) === n).map(i => +i.price.value); if (t.length) { const mil = mediane(t), ok = t.filter(x => x <= 3 * mil && x >= mil / 3); o[n] = { n: t.length, med: arrondi(mil), min: arrondi(Math.min(...t)), moy: arrondi(ok.reduce((a, b) => a + b, 0) / ok.length) }; } }
     if (Object.keys(o).length) notes[s] = o;
   }
   const psa1 = parNote(gradees.filter(i => PREMIERE.test(i.title || '')));
@@ -342,7 +342,7 @@ const enchereDe = i => {
     image: ((i.thumbnailImages || [])[0] || i.image || {}).imageUrl || null };
 };
 
-// L'enchère qui se termine le plus tôt (demande de Jérémie, 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
+// L'enchère qui se termine le plus tôt (demande du 04/12/2026) : prix actuel, nombre d'enchères, date de fin.
 // Gardée 10 minutes seulement (le prix bouge) ; le temps restant est calculé par l'appli à partir de la date de fin.
 async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
   const cle = new Request(`https://cache.callitcards.com/ebay-enchere5?q=${encodeURIComponent(q.toLowerCase())}&m=${marche}&c=${cat}&a=${encodeURIComponent(aspect || '')}${cat === CAT_SCELLE ? "&s=3" : ""}`);
@@ -363,14 +363,14 @@ async function lireEnchere(env, ctx, part, q, marche, cat, aspect) {
     return null;
   }
   const voulu = cat === CAT_SCELLE ? null : horsCopies(q);
-  // Les 3 enchères qui finissent le plus tôt (demande de Jérémie, 05/12 : temps restant visible sur chacune)
+  // Les 3 enchères qui finissent le plus tôt (demande du 05/12 : temps restant visible sur chacune)
   const liste = (d.itemSummaries || []).filter(x => enCours(x) && !(voulu && voulu.test(x.title || '')) && !(cat === CAT_SCELLE && VIDE.test(x.title || ''))).slice(0, 3).map(enchereDe);
   const res = liste.length ? { ...liste[0], liste, total: d.total || 0 } : { total: d.total || 0 };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=600' } })));
   return res;
 }
 
-// Les grands eBay d'Europe, pour « Moins cher ailleurs en Europe » (demande de Jérémie, 04/12/2026).
+// Les grands eBay d'Europe, pour « Moins cher ailleurs en Europe » (demande du 04/12/2026).
 const EUROPE = ['fr', 'it', 'de', 'es', 'co.uk'];
 // Amérique du Nord (et Australie) : eBay.com, .ca et .co.uk, pour « Moins cher ailleurs »
 const AMERIQUE = ['com', 'ca', 'co.uk'];
@@ -397,7 +397,7 @@ async function annonces(request, env, url, ctx, tropDEnvois) {
   return avecPart(json({ ...ici, ailleurs, enchere }, 200, part.refus ? 'no-store' : 'public, max-age=300'), part);
 }
 
-/* ---------- Prix par note PSA, de 1 à 10 (« À grader ? », Jérémie, 28/12/2026 : « même en PSA 3 ça vaut la peine ») ---------- */
+/* ---------- Prix par note PSA, de 1 à 10 (« À grader ? », 28/12/2026 : « même en PSA 3 ça vaut la peine ») ---------- */
 // Les 100 annonces de la recherche habituelle ne contiennent que quelques gradées : ici on ne demande que les gradées.
 const GR_AUTRE = /\b(cgc|bgs|beckett|pca|sgc|aog|gma|ccc|ap\s*grading|(tag|ace|mnt)[\s:#-]*(grading|\d))\b/i, GR_LOT = /\b(lots?|lote|lotto|bundle|set of|x\s?[2-9]|[2-9]\s?x)\b/i;
 const GR_NOTE = /\bPSA[\s:#-]*(10|[1-9])(?![.,]\d|\d|\s*\/)/gi;
@@ -427,8 +427,10 @@ export function prixParNote(l) {
   for (; i >= 0; i = B[i].p) { const { g, ...r } = T[i]; o[g] = r; }
   return o;
 }
+// Reverse, comme le vendeur l'écrit : une autre carte, souvent à un tout autre prix (Ectoplasma 11/110 : 134 € ou 1 530 €). Même règle : REV_TITRE, app/analyse.js
+export const REVERSE = /\breverse|\brev\.?\s*holo|\br\/?h\b|\bmirror/i;
 async function lireGradees(env, ctx, part, q, m, cat, vieux) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-notes1?q=${encodeURIComponent(q.toLowerCase())}&m=${MARCHES[m]}&c=${cat}&v=${vieux ? 1 : 0}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-notes2?q=${encodeURIComponent(q.toLowerCase())}&m=${MARCHES[m]}&c=${cat}&v=${vieux ? 1 : 0}`);
   const cache = caches.default, deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
@@ -443,8 +445,8 @@ async function lireGradees(env, ctx, part, q, m, cat, vieux) {
   const voulu = horsCopies(q), numero = (/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[0];
   const it = (d.itemSummaries || []).filter(i => i.price && +i.price.value > 0 && !(voulu && voulu.test(i.title || '')) && !(vieux && REIMP_RE.test(i.title || '')));
   const devise = it.length ? it[0].price.currency : null;
-  const l = it.filter(i => i.price.currency === devise && !SHADOWLESS.test(i.title || '')).map(i => ({ note: noteTitre(i.title, numero), prix: +i.price.value, url: i.itemWebUrl, un: PREMIERE.test(i.title || '') })).filter(x => x.note);
-  const res = { site: m, devise, psa: prixParNote(l.filter(x => !x.un)), psa1: prixParNote(l.filter(x => x.un)) };
+  const l = it.filter(i => i.price.currency === devise && !SHADOWLESS.test(i.title || '')).map(i => ({ note: noteTitre(i.title, numero), prix: +i.price.value, url: i.itemWebUrl, un: PREMIERE.test(i.title || ''), rev: REVERSE.test(i.title || '') })).filter(x => x.note);
+  const res = { site: m, devise, psa: prixParNote(l.filter(x => !x.un && !x.rev)), psaR: prixParNote(l.filter(x => !x.un && x.rev)), psa1: prixParNote(l.filter(x => x.un)) };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=43200' } })));
   return res;
 }
@@ -454,8 +456,8 @@ async function gradees(request, env, url, ctx, tropDEnvois) {
   const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100), m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
   if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-  const part = partDuJour(env, request, ctx), cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX, vieux = url.searchParams.get('v') === '1', ed1 = url.searchParams.get('ed1') === '1';
-  const nb = r => r ? Object.keys(ed1 ? r.psa1 : r.psa).length : -1;
+  const part = partDuJour(env, request, ctx), cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX, vieux = url.searchParams.get('v') === '1', ed1 = url.searchParams.get('ed1') === '1', rev = url.searchParams.get('rev') === '1';
+  const nb = r => r ? Object.keys(ed1 ? r.psa1 : rev ? r.psaR : r.psa).length : -1;
   let r = await lireGradees(env, ctx, part, q, m, cat, vieux);
   if (nb(r) < 3 && m !== 'com') { const c = await lireGradees(env, ctx, part, q, 'com', cat, vieux); if (nb(c) > nb(r)) r = c; }
   part.fin();
@@ -613,7 +615,7 @@ const MONNAIES = { 'co.uk': 'GBP', com: 'USD', ca: 'CAD', 'com.au': 'AUD', ch: '
 // le Canada). Sans ce filtre, eBay.es et eBay.it répondent surtout avec des vendeurs américains et anglais (1 041 annonces, aucune utile, le 23/12).
 const UNION = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT MC NL PL PT RO SK SI ES SE'.split(' '));
 const lieu = pays => (UNION.has(pays) ? 'itemLocationRegion:EUROPEAN_UNION' : pays === 'CA' ? 'itemLocationRegion:NORTH_AMERICA' : `itemLocationCountry:${pays}`);
-// Une boîte chinoise est souvent moins chère chez les vendeurs de Chine, port et douane compris (25/12/2026, Jérémie) : lus à part, sur l'eBay du lecteur
+// Une boîte chinoise est souvent moins chère chez les vendeurs de Chine, port et douane compris (25/12/2026) : lus à part, sur l'eBay du lecteur
 const DE_LOIN = new Set(['CN']);
 const sansLieu = new Set(); // sites où eBay refuse ce filtre (erreur 12517) : redemandé sans lui, l'appli écarte alors les autres pays
 // Produits neufs, livrés chez l'acheteur. null : eBay n'a pas répondu, ou la part du jour est prise
@@ -786,6 +788,8 @@ async function uneAnnonce(request, env, url, ctx, tropDEnvois) {
     id, marche, domaine: DOMAINES[marche] || 'fr',
     titre: String(it.title || '').slice(0, 120),
     prix: p && p.value ? +p.value : null, devise: p && p.currency || null, enchere,
+    gradee: it.conditionId ? it.conditionId === GRADEE : null, // carte notée, dit par le vendeur (« Vérifier une annonce », 31/12/2026)
+    etat: it.conditionId === GRADEE ? null : etatDeclare(it), // celui de la fiche eBay, ou du titre s'il dit moins bien
     fin: it.itemEndDate || null, encheres: enchere ? it.bidCount || 0 : null,
     photos, url: it.itemWebUrl || null, lu: new Date().toISOString(),
     // Avis du vendeur, pour « Points à vérifier » (17/12/2026) : ici 0 avis est gardé (vendeur tout neuf), contrairement aux listes

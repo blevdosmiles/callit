@@ -1,4 +1,4 @@
-/* CallIt! · « Vérifier une annonce eBay » sans à-coup (24/12/2026, Jérémie : « la manière dont ça s'affiche quand on rentre
+/* CallIt! · « Vérifier une annonce eBay » sans à-coup (24/12/2026 : « la manière dont ça s'affiche quand on rentre
    l'annonce est très brusque », « à chaque fois avec alt tab la carte se recharge toujours vers la droite sur la courbe de
    prix », « pas de changement d'écran et fluidité toujours »).
    Avant, chaque réponse (annonce, centrage, annonces eBay, évolution) refaisait toute la page : elle sautait 4 ou 5 fois et
@@ -6,7 +6,7 @@
    - poser(el, html) : la page garde ses éléments et ne change que ce qui a changé. Ce qui se décale glisse à sa nouvelle place,
      un texte nouveau arrive en fondu, un bloc qui contient des images s'ouvre vers le bas. Même html : rien ne bouge.
    - la photo (.av-ctr-img, data-v = ce qu'elle montre) : la photo du vendeur se redresse sur place quand le centrage est posé,
-     et se retourne quand on change de face. Jamais d'image en fondu (règle de Jérémie, 13/12/2026).
+     et se retourne quand on change de face. Jamais d'image en fondu (règle du 13/12/2026).
    - reglage(…) : traits ou coins déplacés au doigt sur la photo, avec une loupe.
    Tout en transform, clip-path et opacity ; rien si la personne a coupé les animations. */
 (function () {
@@ -47,6 +47,8 @@
   function bouger(el, avant, neufs) {
     const apres = mesures(el), d = new Map();
     for (const [n, r] of apres) { const v = avant.get(n); d.set(n, v ? { x: v.left - r.left, y: v.top - r.top } : null); }
+    // Ordinateur : la photo se place dans le grand cadre de gauche, pas dans .av-ctr (encheres.css) ; faire glisser .av-ctr la posait une demi-seconde sur le texte (31/12/2026)
+    const ctr = el.querySelector('.av-ctr'); if (ctr && getComputedStyle(ctr).position === 'static') d.set(ctr, null);
     for (const [n, m] of d) {
       if (n.classList.contains('av-ctr-img')) continue;
       let p = n.parentElement, pm = null; while (p && p !== el && !(pm = d.get(p))) p = p.parentElement; // le parent glisse déjà : on ne compte que l'écart en plus
@@ -56,7 +58,7 @@
     }
     for (const n of neufs) {
       if (!n.isConnected || n.closest('.av-ctr-img, .av-ruler, svg, select')) continue;
-      if (n.matches('.panel, .videriche') || n.querySelector('img, .panel') && !n.closest('.av-hero')) n.animate([{ clipPath: 'inset(0 0 100% 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }], { duration: 480, easing: EZ });
+      if (n.matches('.panel') || n.querySelector('img, .panel') && !n.closest('.av-hero')) n.animate([{ clipPath: 'inset(0 0 100% 0 round 14px)' }, { clipPath: 'inset(0 0 0 0 round 14px)' }], { duration: 480, easing: EZ });
       else n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320, delay: 90, easing: 'ease', fill: 'backwards' });
     }
   }

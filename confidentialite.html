@@ -1,82 +1,249 @@
 <!doctype html>
 <html lang="fr">
+<!-- Page faite par outils/confidentialite.py à partir de outils/confidentialite/fr.md : ne pas la corriger à la main. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Politique de confidentialité · CallIt!</title>
-<meta name="description" content="Politique de confidentialité de CallIt! (site et applis iPhone et Android).">
+<meta name="description" content="Politique de confidentialité de CallIt! : le site web et les applis iPhone et Android.">
+<link rel="canonical" href="https://callitcards.com/confidentialite.html">
+<link rel="alternate" hreflang="fr" href="https://callitcards.com/confidentialite.html">
+<link rel="alternate" hreflang="en" href="https://callitcards.com/confidentialite-en.html">
+<link rel="alternate" hreflang="de" href="https://callitcards.com/confidentialite-de.html">
+<link rel="alternate" hreflang="es" href="https://callitcards.com/confidentialite-es.html">
+<link rel="alternate" hreflang="it" href="https://callitcards.com/confidentialite-it.html">
+<link rel="alternate" hreflang="x-default" href="https://callitcards.com/confidentialite-en.html">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <style>
   :root { --bg: #ebebe8; --surface: #ffffff; --ink: #16161a; --muted: #5c5c56; --line: #d6d6d1; --gain: #0a7a44; color-scheme: light; }
   @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --surface: #232327; --ink: #ececea; --muted: #a3a39b; --line: #303035; --gain: #4cc98a; color-scheme: dark; } }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { max-width: 720px; margin: 0 auto; padding: 32px 16px 64px; }
-  .carte { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 20px 8px; }
-  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; }
-  h2 { font-size: 18px; margin: 28px 0 6px; }
-  p, li { margin: 0 0 10px; }
-  .muted { color: var(--muted); font-size: 14px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-wrap: break-word; }
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 32px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 18px; line-height: 1.3; margin: 0; }
+  p, ul, dl, dd { margin: 0; }
   a { color: var(--gain); }
   .it { color: var(--gain); }
-  hr { border: 0; border-top: 1px solid var(--line); margin: 40px 0 24px; }
+  .cf-langues { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 16px; font-size: 14px; }
+  .cf-langues a { color: var(--muted); }
+  .cf-note, .cf-som summary { color: var(--muted); font-size: 14px; }
+  .cf-som { margin-top: 12px; }
+  .cf-som summary { cursor: pointer; }
+  .cf-som ul { list-style: none; padding: 0; margin-top: 8px; columns: 2 260px; column-gap: 24px; }
+  .cf-som li { padding: 4px 0; break-inside: avoid; }
+  section { margin-top: 24px; scroll-margin-top: 16px; }
+  section > * + * { margin-top: 12px; }
+  section > h2 + *, section li + li { margin-top: 8px; }
+  section ul { padding-left: 24px; }
+  .cf-bloc { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .cf-bloc > div + div { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  dt { font-weight: 600; }
+  .cf-serv dt { display: flex; justify-content: space-between; gap: 16px; }
+  .cf-serv dt span { color: var(--muted); font-weight: 400; font-size: 14px; text-align: right; }
+  dd { margin-top: 4px; }
+  dd i { font-style: normal; color: var(--muted); }
+  @media (min-width: 600px) { .cf-dur > div { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .cf-dur dd { margin-top: 0; } }
+  .cf-note.cf-fin { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 16px; }
 </style>
 </head>
 <body>
 <main>
+<nav class="cf-langues">
+<b lang="fr">Français</b>
+<a href="confidentialite-en.html" lang="en" hreflang="en">English</a>
+<a href="confidentialite-de.html" lang="de" hreflang="de">Deutsch</a>
+<a href="confidentialite-es.html" lang="es" hreflang="es">Español</a>
+<a href="confidentialite-it.html" lang="it" hreflang="it">Italiano</a>
+</nav>
 <h1>Politique de confidentialité</h1>
-<p class="muted">Call<span class="it">It!</span> : site web et applis iPhone et Android. Mise à jour : 23 décembre 2026.</p>
-
-<div class="carte">
-<p><b>En bref :</b> sans compte, tout reste sur ton appareil. Avec un compte, on garde ton adresse e-mail et ta collection, uniquement pour te les rendre sur tes appareils. On ne vend aucune donnée, il n'y a pas de publicité ciblée et pas de traceur publicitaire (seulement un compteur de visites anonyme, sans cookie).</p>
+<div data-texte>
+<p class="cf-note">Call<span class="it">It!</span> : site web et applis iPhone et Android. Mise à jour : 1er janvier 2027.</p>
+<details class="cf-som"><summary>Sommaire</summary>
+<ul>
+<li><a href="#en-bref">En bref</a></li>
+<li><a href="#responsable">Qui s’occupe de tes données</a></li>
+<li><a href="#sans-compte">Sans compte</a></li>
+<li><a href="#compte">Avec un compte gratuit</a></li>
+<li><a href="#ia">Analyse complète et lectures par l’IA</a></li>
+<li><a href="#sauvegarder">Sauvegarder une analyse</a></li>
+<li><a href="#partager">Partager une analyse</a></li>
+<li><a href="#cadeaux">Partager ta liste de cadeaux</a></li>
+<li><a href="#social">Social : ton profil et tes publications</a></li>
+<li><a href="#messages">Social : messages privés, groupes, lives</a></li>
+<li><a href="#regles">Social : contrôle et règles</a></li>
+<li><a href="#quiz">Quiz et question du jour</a></li>
+<li><a href="#notifications">Notifications</a></li>
+<li><a href="#testeur">Devenir testeur de l’appli</a></li>
+<li><a href="#ecrire">Nous écrire, envoyer un scan ou un gros plan</a></li>
+<li><a href="#voyage">En voyage (boutiques de cartes)</a></li>
+<li><a href="#statistiques">Statistiques de visite</a></li>
+<li><a href="#limites">Limites contre les abus</a></li>
+<li><a href="#services">Les services qui nous aident</a></li>
+<li><a href="#bases">Sur quelles bases</a></li>
+<li><a href="#durees">Combien de temps</a></li>
+<li><a href="#enfants">Enfants</a></li>
+<li><a href="#droits">Tes droits</a></li>
+<li><a href="#changement">Si ce texte change</a></li>
+<li><a href="#contact">Contact</a></li>
+</ul></details>
+<section id="en-bref" class="cf-bloc"><h2>En bref</h2>
+<p>Sans compte, ta collection et tes réglages restent sur ton appareil. Avec un compte, on garde ton adresse e-mail et ce que tu ranges dans Call<span class="it">It!</span>, pour te le rendre sur tous tes appareils.</p>
+<p>Certaines fonctions envoient quelque chose hors de ton appareil, seulement quand tu les utilises. L’Analyse complète et les lectures par l’IA envoient les photos de ta carte à un service d’IA. Le Social montre ton profil et ce que tu publies. Un partage crée un lien public. Ce texte dit, fonction par fonction, ce qui part, chez qui, et pour combien de temps.</p>
+<p>On ne vend aucune donnée. Il n’y a ni publicité ciblée, ni traceur publicitaire.</p>
+</section>
+<section id="responsable"><h2>Qui s’occupe de tes données</h2>
+<p>Call<span class="it">It!</span> est édité par Jérémie Blevin, responsable du traitement de tes données. Pour toute question ou toute demande : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+</section>
+<section id="sans-compte"><h2>Sans compte</h2>
+<p>Ta collection, tes envies, tes decks, tes classeurs, tes analyses et tes réglages sont enregistrés sur ton appareil. Rien de tout cela n’est envoyé à Call<span class="it">It!</span>. Désinstaller l’appli, effacer les données du site ou toucher « Tout effacer » dans les Réglages les supprime.</p>
+<p>Le scan gratuit d’une carte ou d’un album et la mesure du centrage se font sur ton appareil : la photo n’est envoyée nulle part.</p>
+<p>Même sans compte, quelques fonctions envoient quelque chose quand tu t’en sers : partager une analyse ou une liste de cadeaux, chercher des boutiques, donner un avis, répondre à la question du jour, t’inscrire comme testeur. Chacune est décrite plus bas.</p>
+</section>
+<section id="compte"><h2>Avec un compte gratuit</h2>
+<p>Ce qu’on garde :</p>
+<ul>
+<li>Ton adresse e-mail, pour te connecter avec le code ou le lien reçu par mail. Il n’y a pas de mot de passe.</li>
+<li>Ce que tu ranges dans Call<span class="it">It!</span> : ta collection (cartes, produits scellés, langue, état, prix payé, date, note), tes envies et leurs dossiers, tes decks. Ils servent seulement à les retrouver sur tes appareils.</li>
+<li>Les analyses et les centrages que tu sauvegardes ou partages, tes points de participation, ton rang et tes résultats au quiz.</li>
+<li>Tes crédits et tes lectures par l’IA : combien tu en as utilisé, quand et dans quel mode. Jamais les photos.</li>
+<li>Tes rappels de sorties et tes alertes, si tu en demandes.</li>
+<li>Si tu viens par une invitation, ou si tu invites quelqu’un : le code d’invitation, et un numéro tiré au hasard sur ton appareil, qui sert seulement à refuser une invitation de soi-même.</li>
+<li>Ce que tu fais dans le Social : ton profil, tes publications, tes messages. Voir plus bas.</li>
+</ul>
+<p>L’historique du Mode Live reste sur ton appareil. Tes classeurs et ta salle 3D aussi, tant que tu ne les publies pas.</p>
+<p><b>Où.</b> Tout est chez Supabase, sur des serveurs situés en Irlande, dans l’Union européenne, sauf les analyses, les points et les étoiles du quiz, gardés chez Cloudflare, qui héberge le site. Les échanges sont chiffrés (HTTPS). Ta collection, tes envies et tes decks ne peuvent être lus qu’avec ton compte. Le mail de connexion est envoyé par Brevo, une société française, qui reçoit donc ton adresse e-mail. Brevo note aussi si le lien du mail a été touché.</p>
+<p><b>Combien de temps.</b> Tant que ton compte existe. Le bouton « Supprimer mon compte », dans les Réglages, efface tout de suite ton compte et ce qui y est rattaché : collection, envies, decks, analyses, points, quiz, crédits, rappels, conversations avec nous, et ce que tu as fait dans le Social.</p>
+<p>Quatre choses restent, sans plus aucun lien avec toi : un avis donné sur une boutique, un scan ou un avis sur l’appli que tu nous as envoyé (un an au plus), le début d’un message que tu nous as écrit, dans notre boîte mail (un an au plus), et la copie d’une analyse partagée si un visiteur l’a sauvegardée dans son compte. Ta liste de cadeaux partagée n’est pas rattachée à ton compte : touche « Arrêter » avant de le supprimer, sinon elle s’efface un an après sa dernière mise à jour. L’adresse donnée pour devenir testeur a aussi sa propre durée : voir <a href="#testeur">Devenir testeur de l’appli</a>.</p>
+</section>
+<section id="ia"><h2>Analyse complète et lectures par l’IA</h2>
+<p>Ces fonctions demandent un compte : l’Analyse complète, les questions sur ta carte, « Lire la carte » après un scan, « Recadrer » quand l’appli ne trouve pas la carte, « Analyser l’état » d’une annonce eBay, et les lectures du Mode Live et de la bulle Android.</p>
+<p>Quand tu en lances une, les photos partent au service de lecture de Call<span class="it">It!</span>, hébergé par Supabase, qui les transmet à Anthropic, la société américaine qui fournit l’IA. Elles peuvent donc être traitées aux États-Unis.</p>
+<p>Call<span class="it">It!</span> n’en garde pas de copie, sauf si tu choisis de sauvegarder ou de partager ton analyse. D’après les règles d’Anthropic, ce qu’elle reçoit est effacé au bout de 30 jours au plus, sauf en cas d’abus signalé, et ne sert pas à entraîner ses modèles.</p>
+<p>En Mode Live, tu choisis l’onglet ou la fenêtre que Call<span class="it">It!</span> peut regarder. À chaque lecture que tu demandes, l’image de cet onglet part à l’IA avec tout ce qui s’y voit : la carte, mais aussi le vendeur à l’image ou les messages affichés. Ne montre que l’onglet du live. La bulle Android lit d’abord l’écran sur ton téléphone : une image part seulement si tu demandes une lecture, ou si tu as coché « Carte pas reconnue : utiliser une lecture ».</p>
+<p>Un conseil : ne photographie que ta carte. Évite qu’un visage, une adresse ou un document apparaisse sur la photo.</p>
+</section>
+<section id="sauvegarder"><h2>Sauvegarder une analyse</h2>
+<p>Si tu touches « Sauvegarder », les photos de la carte, les mesures, l’analyse et tes corrections sont gardées dans ton compte. Un centrage seul se garde de la même façon. Le compte en garde 50 en tout, avec ceux que tu partages ; au-delà, les plus anciens sont effacés, en commençant par les centrages seuls. Toi seul peux les ouvrir : il n’y a pas de lien public. Sans compte, ils attendent sur ton appareil et partent quand tu te connectes. Tu peux en effacer un à tout moment, et tout est effacé quand tu supprimes ton compte.</p>
+</section>
+<section id="partager"><h2>Partager une analyse</h2>
+<p>Si tu touches « Partager mon analyse » ou « Partager mon centrage », ou si tu en copies l’image ou le lien, l’image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à Call<span class="it">It!</span> pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l’image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Avec un compte, le lien y est rattaché et gardé dans « Mes analyses », dans la même limite de 50. Ton nom et ton e-mail n’apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p>
+<p><b>Copie par un visiteur.</b> Toute personne qui a le lien peut sauvegarder une copie de l’analyse dans son compte (photos recadrées sur la carte, mesures, défauts et corrections). Cette copie y reste, même si tu effaces ton lien.</p>
+<p><b>Photo originale,</b> seulement si tu coches « Montrer la photo originale ». La photo entière, avec ce qu’il y a autour de la carte, est ajoutée à la page du lien, sans le lieu ni la date de la prise de vue. Elle est effacée dès que tu décoches la case ou que tu touches « Retirer la photo originale », et dans tous les cas avec le lien.</p>
+<p><b>Avis des visiteurs,</b> si tu le demandes. Les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l’authenticité, que toi seul vois. Pour qu’une personne ne donne qu’un avis, son appareil garde un nombre tiré au hasard ; Call<span class="it">It!</span> n’en garde qu’une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Un avis donné avec un compte y est rattaché : le pseudo du Social (s’il y en a un) et le rang apparaissent à côté des votes, et les défauts confirmés rapportent des points de participation (classement du mois).</p>
+<p><b>Signaler un lien.</b> Call<span class="it">It!</span> garde avec ce lien deux marques de quelques signes, pour ne compter qu’un signalement par personne : l’une est calculée à partir de l’adresse IP, l’autre à partir du nombre tiré au hasard que garde l’appareil. Des milliers d’adresses donnent la même marque, qui ne permet donc pas de retrouver l’adresse. Ces marques sont effacées avec le lien. Notre équipe regarde les liens signalés et peut les retirer.</p>
+</section>
+<section id="cadeaux"><h2>Partager ta liste de cadeaux</h2>
+<p>Si tu partages tes envies, on garde le prénom que tu écris, le nom du dossier, les cartes que tu veux, tes Pokémon préférés, les illustrateurs que tu suis et les cartes que tu possèdes déjà parmi celles-là. Toute personne qui a le lien peut les voir. Le lien suit ta liste, s’efface avec « Arrêter », et au plus tard un an après sa dernière mise à jour.</p>
+<p>Tes proches n’ont pas de compte à créer : un numéro au hasard, gardé sur leur appareil, retient seulement ce qu’ils offrent. S’ils écrivent leur prénom, les autres proches le voient, pas toi. Leur code postal est envoyé à OpenStreetMap pour trouver les boutiques, et jamais gardé par Call<span class="it">It!</span>.</p>
+</section>
+<section id="social"><h2>Social : ton profil et tes publications</h2>
+<p>Pour participer, tu choisis un pseudo, le seul nom que les autres voient, et tu confirmes avoir 15 ans ou plus (16 ans en Allemagne, aux Pays-Bas, en Irlande, au Luxembourg, en Slovaquie, en Hongrie, en Roumanie, en Croatie et en Pologne, comme le veut leur loi). Avant cela, rien de toi n’apparaît dans le Social.</p>
+<p><b>Ton profil</b> est visible par tous, même sans compte : ton pseudo, ton image de profil (l’image d’une carte, jamais une photo de toi), ton rang, ton score « Bon œil » et tes goûts. Tes goûts viennent de ta collection : tes jeux et tes langues, tes Pokémon préférés, les sets où tu as le plus de cartes, les illustrateurs que tu suis, tes cartes préférées et ta façon de collectionner. Le bouton « Masquer » les retire. Si tu vends, tu peux ajouter tes liens de vente ou de live, et ta boutique (nom, ville, site) : elle s’affiche après une vérification de notre équipe, sur ton profil et dans « En voyage ».</p>
+<p><b>Ce que tu publies</b> est visible par tous, même sans compte : photos de cartes ou de classeurs, analyses, ta salle 3D sans aucun prix, textes et commentaires. Pour les abonnements, les « j’aime », les votes et les prix proposés, une personne sans compte ne voit que des nombres ; un membre connecté peut aussi voir de qui ils viennent.</p>
+<p><b>Ce qui reste privé :</b> tes blocages et tes signalements. La personne signalée ne sait pas qui l’a signalée.</p>
+<p><b>Tes photos</b> sont redessinées sur ton appareil avant l’envoi : leur position GPS et leurs autres informations cachées sont retirées.</p>
+<p><b>Combien de temps.</b> Tant que la publication ou ton compte existe. Supprimer une publication efface ses photos, ses votes et ses commentaires ; supprimer ton compte efface tout.</p>
+</section>
+<section id="messages"><h2>Social : messages privés, groupes, lives</h2>
+<p><b>Messages privés.</b> Ils sont possibles seulement entre deux membres qui se suivent l’un l’autre. On garde le texte, la carte jointe, la date et le moment où il est lu. Vous seuls pouvez les lire. Si l’un de vous signale un message, notre équipe lit ce message, et lui seul. Ils sont effacés quand l’un des deux comptes est supprimé.</p>
+<p><b>Groupes.</b> Ils sont publics : on y voit le nom, la description, le pseudo de la personne qui a créé le groupe et le nombre de membres, jamais leur liste. Ce que tu publies dans un groupe est une publication comme les autres.</p>
+<p><b>Lives.</b> Si tu annonces un live, la plateforme, le titre, la date, le lien, les cartes et ton pseudo sont visibles par tous jusqu’à 6 heures après le début. Ensuite toi seul peux voir l’annonce, effacée 30 jours après le live. Notre serveur compare ces cartes aux envies des membres pour les prévenir : tu sais combien de membres les cherchent, jamais qui.</p>
+<p><b>Photos d’erreurs d’impression.</b> Si tu envoies la photo d’une erreur d’impression dans Découvrir, elle est redessinée de la même façon, puis montrée à tous avec ton pseudo une fois validée par notre équipe. Elle est effacée avec ton compte.</p>
+</section>
+<section id="regles"><h2>Social : contrôle et règles</h2>
+<p><b>Contrôle automatique.</b> Un premier contrôle des photos se fait sur ton appareil. Ensuite, chaque publication, commentaire et groupe est vérifié par Sightengine, une société française spécialisée. Elle reçoit l’adresse de la photo et le texte, sans ton pseudo ni ton e-mail, et répond si le contenu pose problème. Un contenu refusé est masqué en attendant notre décision. Les messages privés ne passent pas par ce contrôle.</p>
+<p><b>Règles.</b> Pas d’insulte, de harcèlement, de contenu choquant, d’arnaque, ni d’adresse, de téléphone, d’e-mail ou de lien (refusés automatiquement). Chacun peut signaler une publication, un commentaire, une salle, un profil, un groupe, un live ou un message. Après 3 signalements, une publication, un commentaire, une salle, un groupe ou un live est masqué en attendant notre décision ; nous pouvons le retirer et suspendre un compte. Si ton contenu est retiré, écris-nous pour en connaître la raison ou la contester : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+</section>
+<section id="quiz"><h2>Quiz et question du jour</h2>
+<p>Avec un compte, ton score au défi du jour, tes bonnes réponses, ton temps et tes étoiles sont gardés, puis effacés avec ton compte. Si tu as un pseudo, le classement du jour montre ton pseudo et ton score à tous. Sans compte, tout reste sur ton appareil.</p>
+<p>La question et le vote du jour, sur l’accueil, ne gardent que des totaux, effacés après 2 jours.</p>
+</section>
+<section id="notifications"><h2>Notifications</h2>
+<p>Si tu actives les notifications (cartes recherchées, avis sur tes analyses, messages, sorties, lives, nouveautés), ton téléphone reçoit un identifiant. On le garde avec ton compte, le type de téléphone, la langue de l’appli et les alertes choisies, uniquement pour t’envoyer ces alertes. Elles passent par le service de notifications de Google (Firebase), qui reçoit cet identifiant et le texte de l’alerte. Pour un message privé, l’alerte donne seulement le pseudo de la personne, jamais le message. Tu peux les couper à tout moment, une par une dans les Réglages de Call<span class="it">It!</span>, ou toutes dans ceux de ton téléphone.</p>
+</section>
+<section id="testeur"><h2>Devenir testeur de l’appli</h2>
+<p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone), ton pays et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli, à t’ouvrir les crédits offerts aux testeurs et à te prévenir. Elle est donc transmise à Google, pour le test sur Google Play (ou à Apple, pour le test sur iPhone), et à Brevo, qui envoie le mail d’invitation. Elle est effacée 30 jours après la sortie publique de l’appli, ou plus tôt sur simple demande à <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+</section>
+<section id="ecrire"><h2>Nous écrire, envoyer un scan ou un gros plan</h2>
+<p>Rien ne part sans un geste de ta part.</p>
+<p><b>Nous écrire.</b> On reçoit ton texte, ta capture d’écran si tu en ajoutes une, la page ouverte, la langue de l’appli et le type d’appareil et ton compte : il en faut un pour nous écrire dans l’appli, sinon écris-nous par e-mail. Notre équipe voit aussi ton profil public et depuis quand tu es membre. Ton pseudo et le début du message, sans les adresses e-mail qu’il contient, arrivent aussi dans notre boîte mail (par Brevo) et sur le téléphone de notre équipe (par Google). Si tu n’as pas lu notre réponse au bout d’une heure, on te l’envoie par e-mail (par Brevo), avec le début de ton message. Ces messages servent seulement à te répondre et à améliorer Call<span class="it">It!</span>. Une conversation commencée sans compte avant janvier 2027 se retrouve avec une clé tirée au hasard, gardée sur ton appareil. Les messages sont effacés au plus tard au bout d’un an, ou avec ton compte ; la copie dans notre boîte mail, au plus tard au bout d’un an.</p>
+<p><b>Envoyer un scan ou un avis.</b> Quand le scan ne reconnaît pas ta carte, tu peux toucher « Aide-nous à comprendre pourquoi : envoie ce scan à Call<span class="it">It!</span> » : on reçoit alors la photo de l’avant, ce que l’appli a lu, les cartes proposées et ce que tu écris. Tu peux aussi donner ton avis sur une analyse, sur la salle 3D ou sur le style d’une carte, ou nous envoyer un import qui n’a pas marché : on reçoit ce que tu écris ou choisis, et ce que l’appli avait trouvé (l’image à l’écran pour une analyse ou la salle, le début du fichier et les lignes pas reconnues pour un import). Ton compte y est joint, si tu en utilises un. Ces envois servent seulement à corriger Call<span class="it">It!</span> et sont effacés au plus tard au bout d’un an.</p>
+<p><b>Envoyer un gros plan.</b> Dans l’Analyse, tu peux valider, retirer ou ajouter un défaut (« c’est un cheveu », « c’est une rayure »…). Ces corrections restent sur ton appareil, ou dans l’analyse que tu sauvegardes ou partages. Si tu coches « Envoyer ce gros plan à Call<span class="it">It!</span> », on reçoit seulement le petit gros plan de la carte, le mot choisi, l’endroit sur la carte, ce que l’Analyse avait relevé, la carte concernée, la langue de l’appli et un numéro d’appareil tiré au hasard, qui ne dit rien de toi et sert seulement à compter un avis par appareil. Avec un compte, l’envoi y est rattaché et supprimer ton compte l’efface. Ces exemples sont effacés au plus tard au bout d’un an ; tu peux demander leur effacement à <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+<p>Ces gros plans servent à apprendre à mieux reconnaître les défauts. Cet apprentissage tourne de temps en temps sur des serveurs de GitHub, une société américaine : il reçoit le gros plan, le mot choisi et le numéro d’appareil tiré au hasard, jamais ton compte, et efface tout à la fin du calcul.</p>
+<p><b>Partager tes scans.</b> Si tu réponds « Oui » à « Aider à améliorer le scan ? », Call<span class="it">It!</span> reçoit ensuite, jusqu’à ce que tu fermes l’appli, ou à chaque fois si tu coches « Ne plus me demander », pour chaque carte que tu confirmes (scan d’une carte, album, classeur ou Live), et pour celles confirmées depuis l’ouverture de l’appli : l’image de la carte seule, remise droite, jamais la photo entière ni l’écran du live, la carte confirmée, d’où vient le scan, la langue de l’appli et le même numéro d’appareil tiré au hasard. Si les bords de la carte ne sont pas trouvés, rien ne part. Avec un compte, l’envoi y est rattaché et supprimer ton compte l’efface. Ces images servent à développer notre propre outil de lecture des cartes, pour réduire les coûts. Cet apprentissage peut tourner sur des serveurs de GitHub, sans ton compte. Tu peux changer d’avis à tout moment dans Réglages, « Partager mes scans » ; les images déjà envoyées sont effacées au plus tard au bout d’un an, ou plus tôt sur demande à <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+</section>
+<section id="voyage"><h2>En voyage (boutiques de cartes)</h2>
+<p>Pour trouver les boutiques autour d’une ville, seul le nom de la ville que tu tapes est envoyé à OpenStreetMap (service Nominatim), qui voit ton adresse IP, comme pour toute page web. La liste des boutiques, elle, est servie par Call<span class="it">It!</span>. Si tu choisis « Autour de moi », ta position est d’abord arrondie à environ 1 km, envoyée à ce même service seulement pour retrouver le nom de la ville, et jamais gardée par Call<span class="it">It!</span>. Les boutiques trouvées, tes étiquettes et ton passeport restent sur ton appareil.</p>
+<p>Si tu donnes ton avis sur une boutique (« Il y a des cartes ? », étiquettes ou avis écrit), il est envoyé à Call<span class="it">It!</span> avec un numéro tiré au hasard sur ton appareil, pour ne compter qu’un avis par appareil, sans ton nom ni ta position. Avec un compte, l’avis y est aussi rattaché, sans que les autres le voient. Les autres voient les totaux et les avis écrits, sans savoir qui les a donnés. Un avis écrit ne doit contenir ni lien, ni e-mail, ni numéro de téléphone ; un avis signalé plusieurs fois est masqué. Si tu supprimes ton compte, l’avis reste, sans plus aucun lien avec toi. Call<span class="it">It!</span> n’enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais l’adresse d’un particulier.</p>
+</section>
+<section id="statistiques"><h2>Statistiques de visite</h2>
+<p>Pour savoir combien de personnes utilisent Call<span class="it">It!</span> et quels écrans servent, on compte les visites avec GoatCounter, un outil libre et européen, sans cookie et sans profil. Il reçoit l’écran vu (sans le texte que tu tapes dans la recherche ; pour une fiche de carte ou d’illustrateur, laquelle), le site d’où tu viens, la taille de l’écran, le navigateur, la langue et le pays. Ton adresse IP n’est pas gardée.</p>
+<p>On compte aussi, sans savoir qui, certains gestes : les partages, les clics vers les sites partenaires (eBay, Amazon…), les sortes de publications regardées dans le Social, et les étapes du scan (photo prise, carte reconnue, analyse finie), sans la photo. Pour améliorer la reconnaissance, on compte ce que le scan a trouvé : reconnue ou non, les cartes proposées et celle que tu choisis. Pour savoir ce qui est le plus recherché, on compte le nom du Pokémon ou de la carte que la recherche a trouvé, jamais le texte tapé. Aucune donnée de ta collection ni de ton compte n’est envoyée.</p>
+<p>De notre côté, on regarde des totaux (nombre de comptes, d’analyses, de lectures) pour suivre l’usage de l’appli, jamais le détail d’une collection.</p>
+</section>
+<section id="limites"><h2>Limites contre les abus</h2>
+<p>Pour qu’une seule connexion ne puisse pas remplir Call<span class="it">It!</span> de faux envois, ni épuiser les demandes que Call<span class="it">It!</span> peut faire à d’autres services, certaines actions sont comptées par jour et par connexion : les messages, scans et gros plans envoyés, les inscriptions de testeur, les avis sur les boutiques, les avis donnés sans compte sur une analyse, la question du jour, et les recherches d’offres eBay ou de cartes de sport. Le compteur porte une marque de quelques signes, calculée à partir de l’adresse IP et qui change chaque jour : des milliers d’adresses donnent la même marque, l’adresse elle-même n’est pas gardée, et ces compteurs sont effacés après 2 jours.</p>
+<p>Comme tout site, nos hébergeurs tiennent aussi un journal technique des demandes reçues : heure, page ou fonction demandée, pays, type d’appareil et, selon le cas, adresse IP. Il sert à faire marcher le service et à repérer les pannes et les abus. Il est effacé au bout de 7 jours au plus.</p>
+</section>
+<section id="services"><h2>Les services qui nous aident</h2>
+<p>Call<span class="it">It!</span> s’appuie sur ces services. Chacun ne reçoit que ce qu’il lui faut pour faire son travail.</p>
+<dl class="cf-bloc cf-serv">
+<div><dt>Supabase <span>Irlande (Union européenne)</span></dt><dd>Comptes, base de données, photos du Social, service de lecture</dd><dd><i>Reçoit :</i> ton e-mail et ce qui est rattaché à ton compte, tes envois</dd></div>
+<div><dt>Cloudflare <span>Réseau mondial</span></dt><dd>Hébergement du site, analyses et listes de cadeaux, limites contre les abus</dd><dd><i>Reçoit :</i> les pages demandées, comme tout hébergeur, les analyses sauvegardées ou partagées, les listes de cadeaux, tes points</dd></div>
+<div><dt>Anthropic <span>États-Unis</span></dt><dd>IA de l’Analyse complète et des lectures</dd><dd><i>Reçoit :</i> les photos envoyées pour une lecture</dd></div>
+<div><dt>Brevo <span>France</span></dt><dd>Envoi des e-mails</dd><dd><i>Reçoit :</i> ton adresse e-mail (connexion, invitation de testeur), le début des messages que tu nous écris, nos réponses</dd></div>
+<div><dt>Google <span>États-Unis et Europe</span></dt><dd>Notifications (Firebase), test Android (Google Play), boîte de contact</dd><dd><i>Reçoit :</i> l’identifiant de notification et le texte de l’alerte, l’adresse des testeurs, les e-mails que tu nous écris</dd></div>
+<div><dt>Apple <span>États-Unis et Europe</span></dt><dd>Test de l’appli iPhone, notifications sur iPhone</dd><dd><i>Reçoit :</i> l’adresse des testeurs iPhone, l’identifiant de notification et le texte de l’alerte</dd></div>
+<div><dt>Sightengine <span>France, avec des hébergeurs allemands et américains</span></dt><dd>Contrôle automatique du Social</dd><dd><i>Reçoit :</i> l’adresse des photos et le texte des publications, des commentaires et des groupes</dd></div>
+<div><dt>GoatCounter <span>Allemagne et Finlande</span></dt><dd>Compteur de visites</dd><dd><i>Reçoit :</i> l’écran vu, le site d’origine, la taille de l’écran, le navigateur, la langue, le pays</dd></div>
+<div><dt>OpenStreetMap <span>Royaume-Uni et Pays-Bas</span></dt><dd>Recherche d’une ville</dd><dd><i>Reçoit :</i> la ville ou le code postal tapé, ou ta position arrondie, et ton adresse IP</dd></div>
+<div><dt>GitHub <span>États-Unis</span></dt><dd>Apprentissage sur les gros plans et les cartes partagées, copie de secours du site</dd><dd><i>Reçoit :</i> les gros plans envoyés et les cartes partagées, sans ton compte</dd></div>
+</dl>
+<p><b>Images et prix des cartes.</b> Images : TCGdex, pokemontcg.io, CardCorpus (cardcorpus.com, licence CC BY 4.0), Scryfall, les sites officiels des jeux, et eBay pour les photos de ses annonces. Ton appareil les charge directement, ce qui leur transmet ton adresse IP, comme pour toute page web. Prix : fichiers publics de Cardmarket. Taux de change : ceux de la Banque centrale européenne, repris par notre serveur.</p>
+<p><b>Ce que notre serveur demande à ta place.</b> Pour les offres eBay, le change (Wise), les cartes de sport (CardSight) et l’import d’une collection PriceCharting, c’est notre serveur qui pose la question, pas ton appareil. Dans cette question, ils reçoivent la carte cherchée et le pays, le montant à changer, ou l’adresse de la page que tu colles, jamais ton nom, ton compte ni ton adresse IP.</p>
+<p><b>Annonces eBay.</b> Pour mesurer le centrage d’une annonce (dans l’appli ou avec l’extension Chrome Call<span class="it">It!</span>), l’adresse de l’annonce est envoyée à Call<span class="it">It!</span>, qui demande ses photos à eBay par son service officiel. Les photos ne servent qu’à la mesure sur ton appareil ; ni la photo, ni l’annonce, ni le résultat ne sont gardés. L’extension ne lit pas le contenu des pages eBay : seulement leur adresse, gardée le temps de la session du navigateur pour afficher le panneau.</p>
+<p><b>Liens.</b> Les liens vers eBay, Cardmarket, Amazon ou d’autres boutiques ouvrent leur site, avec leurs propres règles de confidentialité. Tout lien partenaire, qui peut rapporter une commission à Call<span class="it">It!</span>, est signalé comme tel. Pour t’envoyer vers la boutique Amazon ou eBay de ton pays, notre serveur regarde de quel pays vient ta demande, sans rien garder. Call<span class="it">It!</span> n’achète et n’enchérit jamais à ta place sans ta validation.</p>
+<p><b>Hors d’Europe.</b> Anthropic, Cloudflare, Google, Apple, GitHub et Supabase sont des sociétés américaines. D’après leurs conditions, les données envoyées hors de l’Union européenne sont encadrées par les clauses types de la Commission européenne, ou par l’accord entre l’Union européenne et les États-Unis sur la protection des données (Data Privacy Framework).</p>
+</section>
+<section id="bases"><h2>Sur quelles bases</h2>
+<ul>
+<li>Le service que tu demandes : ton compte, la synchronisation, l’Analyse complète et les lectures par l’IA, la sauvegarde ou le partage d’une analyse ou d’une liste, le Social et ses messages, le quiz, tes rappels, nos réponses à tes messages.</li>
+<li>Ton accord, que tu peux retirer à tout moment : les notifications, ta position pour « Autour de moi », l’appareil photo, les envois et le partage de scans, d’avis et de gros plan, l’inscription comme testeur.</li>
+<li>Notre intérêt à faire marcher Call<span class="it">It!</span> et à le protéger : compter les visites sans te suivre, limiter les abus, contrôler ce qui est publié dans le Social, tenir les journaux techniques.</li>
+</ul>
+<p>Rien ne t’oblige à donner ces données. Sans elles, seule la fonction concernée ne marche pas.</p>
+</section>
+<section id="durees"><h2>Combien de temps</h2>
+<dl class="cf-bloc cf-dur">
+<div><dt>Ton compte et ce qui y est rattaché</dt><dd>Jusqu’à la suppression du compte, effective tout de suite</dd></div>
+<div><dt>Photos envoyées pour une lecture par l’IA</dt><dd>Pas gardées par Call<span class="it">It!</span> ; 30 jours au plus chez Anthropic</dd></div>
+<div><dt>Analyses et centrages sauvegardés ou partagés</dt><dd>Avec un compte, 50 au plus, jusqu’à ce que tu les effaces ; sans compte, 7 jours pour un lien partagé</dd></div>
+<div><dt>Liste de cadeaux partagée</dt><dd>Jusqu’à « Arrêter », au plus tard 1 an après sa dernière mise à jour</dd></div>
+<div><dt>Publications et commentaires du Social</dt><dd>Jusqu’à leur suppression, ou celle du compte</dd></div>
+<div><dt>Messages privés</dt><dd>Jusqu’à la suppression d’un des deux comptes</dd></div>
+<div><dt>Lives annoncés</dt><dd>30 jours après le live</dd></div>
+<div><dt>Messages, scans, avis et gros plans envoyés, cartes partagées</dt><dd>1 an au plus</dd></div>
+<div><dt>Adresse e-mail de testeur</dt><dd>30 jours après la sortie publique de l’appli</dd></div>
+<div><dt>Avis sur une boutique</dt><dd>Tant que la fiche de la boutique existe, sans ton nom</dd></div>
+<div><dt>Compteurs contre les abus, question du jour</dt><dd>2 jours</dd></div>
+<div><dt>Journaux techniques</dt><dd>7 jours au plus</dd></div>
+</dl>
+</section>
+<section id="enfants"><h2>Enfants</h2>
+<p>Call<span class="it">It!</span> ne s’adresse pas aux enfants de moins de 14 ans et ne collecte pas sciemment leurs données. Le Social demande d’avoir 15 ans ou plus (16 ans dans les pays cités plus haut).</p>
+</section>
+<section id="droits"><h2>Tes droits</h2>
+<p>Tu peux à tout moment consulter tes données, les corriger, les exporter (« Sauvegarder », dans les Réglages), les supprimer, demander qu’on en limite l’usage, t’y opposer, ou retirer un accord donné. La plupart de ces gestes se font dans l’appli ; pour le reste, écris à <a href="mailto:request@callitcards.com">request@callitcards.com</a> : on te répond sous un mois.</p>
+<p>Tu peux aussi saisir l’autorité de protection des données : le Garante per la protezione dei dati personali en Italie (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>), dont dépend Call<span class="it">It!</span>, ou celle de ton pays, par exemple la CNIL en France.</p>
+</section>
+<section id="changement"><h2>Si ce texte change</h2>
+<p>La date en haut de la page indique la dernière mise à jour. Si un changement est important, par exemple un nouveau service qui reçoit des données, on te prévient dans l’appli.</p>
+</section>
+<section id="contact"><h2>Contact</h2>
+<p>Pour toute question sur tes données : <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
+</section>
+<p class="cf-note cf-fin">Call<span class="it">It!</span> n’est affilié ni à Nintendo, The Pokémon Company, Wizards of the Coast, Konami, Bandai, ni à Cardmarket ou eBay.</p>
 </div>
-
-<h2>Sans compte</h2>
-<p>Ta collection, ta liste d'envies, tes réglages et tes langues sont enregistrés sur ton appareil (stockage local). Rien n'est envoyé à Call<span class="it">It!</span>. Désinstaller l'appli ou effacer les données du site les supprime.</p>
-
-<h2>Avec un compte gratuit</h2>
-<p>Données gardées : ton adresse e-mail (pour te connecter par lien) et ta collection (cartes, produits scellés, langue, état, prix payé, date, note). Elles servent seulement à synchroniser ta collection entre tes appareils.</p>
-<p>Hébergement : Supabase, sur des serveurs situés dans l'Union européenne. Les échanges sont chiffrés (HTTPS) et chaque compte ne peut lire que ses propres données.</p>
-<p>Durée : tant que ton compte existe. Le bouton « Supprimer mon compte » (Réglages) efface immédiatement ton compte et toute ta collection en ligne.</p>
-
-<h2>Appareil photo et photos</h2>
-<p>Le scan d'une carte utilise l'appareil photo ou une photo que tu choisis. Le texte (nom, numéro) est lu directement sur ton appareil : la photo n'est envoyée nulle part et n'est pas conservée.</p>
-
-<h2>Partager une analyse</h2><p>Si tu touches « Partager mon analyse », l'image préparée (photos de la carte, mesures et verdict) et le nom de la carte sont envoyés à Call<span class="it">It!</span> pour créer un lien court (callitcards.com/xxxxx). Sans compte, le lien, l'image et les avis restent en ligne 7 jours, puis sont effacés automatiquement. Si tu es connecté à ton compte Call<span class="it">It!</span>, le lien y est rattaché et gardé (tes 50 dernières analyses partagées, dans « Mes analyses ») ; ton nom et ton e-mail n'apparaissent jamais sur la page. Tu peux effacer une analyse à tout moment, et tout est effacé quand tu supprimes ton compte.</p><p>Photo originale (seulement si tu coches « Montrer la photo originale ») : la photo entière, avec ce qu'il y a autour de la carte, est ajoutée à la page du lien, sans le lieu ni la date de la prise de vue. Elle est effacée dès que tu décoches la case ou que tu touches « Retirer la photo originale », et dans tous les cas avec le lien.</p><p>Avis des visiteurs (si tu le demandes) : les visiteurs du lien peuvent pointer des défauts sur les photos, voter, donner une note, ajuster le centrage ou dire un doute sur l'authenticité (que toi seul vois). Pour qu'une personne ne donne qu'un avis, son appareil garde un nombre tiré au hasard ; Call<span class="it">It!</span> n'en garde qu'une empreinte, sans nom, sans e-mail ni adresse IP. Ces avis sont effacés avec le lien. Si un visiteur signale un lien, Call<span class="it">It!</span> garde avec ce lien deux marques de quelques signes, pour ne compter qu'un signalement par personne : l'une est calculée à partir de son adresse IP, l'autre à partir du nombre tiré au hasard que garde son appareil. Des milliers d'adresses donnent la même marque, qui ne permet donc pas de retrouver l'adresse. Ces marques sont effacées avec le lien. Si tu es connecté à ton compte Call<span class="it">It!</span> en donnant un avis, il est rattaché à ton compte : ton pseudo des Salles (si tu en as un) et ton rang apparaissent à côté de tes votes, et les défauts confirmés te rapportent des points de participation (classement du mois). Tes points et ta place au classement sont effacés avec ton compte.</p>
-
-<h2>Notifications</h2>
-<p>Si tu actives les alertes (prix, sorties, illustrateurs suivis), ton appareil reçoit un identifiant de notification, utilisé uniquement pour t'envoyer les alertes que tu as choisies. Tu peux les couper à tout moment dans les réglages de ton téléphone.</p>
-
-<h2>Statistiques de visite</h2>
-<p>Pour savoir combien de personnes utilisent Call<span class="it">It!</span> et quels écrans servent, on compte les visites avec GoatCounter, un outil européen libre, sans cookie et sans profil. Il reçoit l'adresse de la page vue (sans le texte que tu tapes dans la recherche), le site d'où tu viens, la taille de l'écran et le pays ; ton adresse IP n'est pas conservée. On compte aussi, sans savoir qui, le nombre de partages faits depuis l'appli, de clics vers les sites partenaires (eBay, Amazon…) et de passages par chaque étape du scan (photo prise, carte reconnue, analyse finie), sans la photo. Pour améliorer la reconnaissance, on compte aussi ce que le scan a trouvé : reconnue ou non, les cartes proposées et celle que tu choisis, sans savoir qui a scanné. Pour savoir quels Pokémon et quelles cartes sont les plus recherchés, on compte le nom de ce que la recherche a trouvé, jamais le texte tapé, sans savoir qui a cherché. Aucune donnée de ta collection ni de ton compte n'est envoyée.</p>
-<h2>En voyage (boutiques de cartes)</h2>
-<p>Pour trouver les boutiques autour d'une ville, le nom de la ville que tu tapes est envoyé à OpenStreetMap (services Nominatim et Overpass). Si tu choisis « Autour de moi », ta position est d'abord arrondie à environ 1 km, envoyée seulement pour cette recherche et jamais conservée. Les boutiques trouvées, tes étiquettes et ton passeport restent sur ton appareil. Si tu donnes ton avis sur une boutique (« Il y a des cartes ? », étiquettes ou avis écrit), il est envoyé à Call<span class="it">It!</span> avec un numéro tiré au hasard sur ton appareil (pour ne compter qu'un avis par appareil), sans ton nom ni ta position. Les autres voient les totaux et les avis écrits, sans savoir qui les a donnés. Un avis écrit ne doit contenir ni lien, ni e-mail, ni numéro de téléphone ; un avis signalé plusieurs fois est masqué. Call<span class="it">It!</span> n'enregistre que des commerces (nom, adresse de la boutique, horaires publics), jamais l'adresse d'un particulier.</p>
-
-<h2>Devenir testeur de l’appli</h2>
-<p>Si tu t’inscris comme testeur, on garde l’adresse e-mail que tu donnes, ton téléphone (Android ou iPhone), ton pays et la langue de l’appli. L’adresse sert seulement à t’ajouter au test de l’appli sur Google Play (ou sur l’App Store) et à te prévenir. Elle est effacée à la fin des tests, ou plus tôt sur simple demande à request@callitcards.com.</p>
-
-<h2>Nous écrire</h2>
-<p>Si tu nous écris depuis l’appli, on reçoit ton texte, ta capture d’écran si tu en ajoutes une, la page ouverte, la langue de l’appli et le type d’appareil (et ton compte si tu es connecté). Ces messages servent seulement à te répondre et à améliorer Call<span class="it">It!</span>. Sans compte, une clé tirée au hasard sur ton appareil permet de retrouver ta conversation. Les messages sont effacés au plus tard au bout d’un an, ou avec ton compte.</p>
-<p>Quand le scan ne reconnaît pas ta carte, tu peux toucher « Aide-nous à comprendre pourquoi : envoie ce scan à Call<span class="it">It!</span> » : on reçoit alors la photo du recto, ce que l’appli a lu, les cartes proposées et ce que tu écris (et ton compte si tu es connecté). Rien ne part sans ce geste. Ces envois servent seulement à corriger le scanner et sont effacés au plus tard au bout d’un an.</p>
-<p>Dans l’Analyse, tu peux valider, retirer ou ajouter un défaut (« c’est un cheveu », « c’est une rayure »…). Ces corrections restent sur ton appareil. Si tu coches « Envoyer ce gros plan à Call<span class="it">It!</span> », on reçoit seulement le petit gros plan de la carte, le mot choisi, l’endroit sur la carte, ce que l’Analyse avait relevé, la carte concernée, la langue de l’appli et un numéro d’appareil tiré au hasard (il ne dit rien de toi, il sert seulement à compter un avis par appareil). Si tu es connecté, l’envoi est rattaché à ton compte et supprimer ton compte l’efface. Ces exemples servent à apprendre à mieux reconnaître les défauts, et sont effacés au plus tard au bout d’un an ; tu peux demander leur effacement à request@callitcards.com.</p>
-<p>Pour qu’une seule connexion ne puisse pas remplir Call<span class="it">It!</span> de faux envois, ces envois, comme les inscriptions de testeur et les avis sur les boutiques, sont comptés par jour et par connexion. Le compteur porte une marque de quelques signes, calculée à partir de l’adresse IP et qui change chaque jour : des milliers d’adresses donnent la même marque, l’adresse elle-même n’est pas gardée, et ces compteurs sont effacés après 2 jours.</p>
-
-<h2>Services tiers</h2>
-<p>Images des cartes : TCGdex, pokemontcg.io, CardCorpus (cardcorpus.com, licence CC BY 4.0), Scryfall et les sites officiels des jeux (ton appareil les charge directement, ce qui leur transmet ton adresse IP comme pour toute page web). Prix : fichiers publics de Cardmarket. Taux de change : Banque centrale européenne. Polices de caractères : Google Fonts.</p>
-<p>Les liens vers eBay, Cardmarket ou d'autres boutiques ouvrent leur site, avec leurs propres règles de confidentialité. Tout lien partenaire (qui peut rapporter une commission à Call<span class="it">It!</span>) est signalé comme tel. Call<span class="it">It!</span> n'achète et n'enchérit jamais à ta place sans ta validation.</p>
-<p>Mesurer le centrage d'une annonce eBay (dans l'appli ou avec l'extension Chrome Call<span class="it">It!</span>) : l'adresse de l'annonce est envoyée à Call<span class="it">It!</span>, qui demande ses photos à eBay par son service officiel. Les photos ne servent qu'à la mesure sur ton appareil ; ni la photo, ni l'annonce, ni le résultat ne sont gardés. L'extension ne lit pas le contenu des pages eBay : seulement leur adresse, gardée le temps de la session du navigateur pour afficher le panneau.</p>
-<p>Offres eBay affichées dans l'appli : pour qu'une seule connexion n'épuise pas les demandes que Call<span class="it">It!</span> peut faire à eBay chaque jour, on compte les demandes de la journée par connexion. Le compteur porte une marque de quelques signes, calculée à partir de l'adresse IP et qui change chaque jour : des milliers d'adresses donnent la même marque, l'adresse elle-même n'est pas gardée, et ces compteurs sont effacés après 2 jours.</p>
-
-<h2>Enfants</h2>
-<p>Call<span class="it">It!</span> ne s'adresse pas aux enfants de moins de 13 ans et ne collecte pas sciemment leurs données.</p>
-
-<h2>Tes droits (RGPD)</h2>
-<p>Tu peux consulter, corriger, exporter (bouton « Exporter ma collection ») ou supprimer tes données à tout moment, et t'opposer à leur traitement. Tu peux aussi saisir l'autorité de protection des données de ton pays (par exemple le Garante en Italie ou la CNIL en France).</p>
-
-<h2>Contact</h2>
-<p>Pour toute question sur tes données : écris à <a href="mailto:request@callitcards.com">request@callitcards.com</a>.</p>
-
-<hr>
-<p class="muted">Call<span class="it">It!</span> n'est affilié ni à Nintendo, The Pokémon Company, Wizards of the Coast, Konami, Bandai, ni à Cardmarket ou eBay.</p>
 </main>
 </body>
 </html>

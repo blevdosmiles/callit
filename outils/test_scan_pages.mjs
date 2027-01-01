@@ -37,7 +37,9 @@ const attend = n => page.waitForFunction(n => { const q = CallItScanAlbum.SS.cl.
 const cles = () => page.evaluate(() => new Promise(o => { const r = indexedDB.open('callit-pages', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => { const q = r.result.transaction('p').objectStore('p').getAllKeys(); q.onsuccess = () => o(q.result.length); }; }));
 
 await page.click('[data-sc=pages]'); ok('« Page entière » choisie d’avance, réglage des cases caché', await page.evaluate(() => document.querySelector('dialog [name=mode]:checked').value === 'page' && document.querySelector('.mc-parcarte').hidden));
-await page.fill('dialog [name=nom]', 'Essai'); await page.click('dialog [value=ok]'); await page.click('[data-sc=nouveau]'); await page.waitForFunction(() => document.querySelector('#pc-photos') && !document.querySelector('#pc-video')); // sans caméra ici
+await page.fill('dialog [name=nom]', 'Essai'); await page.click('dialog [value=ok]'); await page.waitForFunction(() => document.querySelector('#pc-photos') && !document.querySelector('#pc-video')); // sans caméra ici
+ok('caméra tout de suite, sans passer par les réglages', true);
+await page.click('[data-pc=regler]'); ok('langue et état : bouton du haut', !!(await page.$('.sc-defs select'))); await page.click('[data-sc=nouveau]'); await page.waitForSelector('#pc-photos', { state: 'attached' });
 await lecture(); await photo(); await attend(1);
 let e = await etat(); ok('6 validées, 1 poche vide, 1 à confirmer, 1 pas trouvée', e[0].e === 'vvvvvxvwn' && !e[0].flou, e);
 ok('chaque carte dans sa case', e[0].cases.join() === '0,1,2,3,4,,6,,', e);
@@ -48,11 +50,14 @@ ok('2e page : cases 9 à 17', e[1].cases.filter(x => x != null).join() === '9,10
 await page.reload(); await pret(); await page.click('[data-sc=start]'); e = await etat(); ok('appli fermée puis rouverte : les deux pages sont là', e.length === 2 && e[0].e === 'vvvvvxvwn', e);
 ok('photos gardées tant qu’il reste des questions', (await cles()) > 0);
 await page.click('[data-pc=fin]'); await page.waitForSelector('.pc-q');
+// « Aucune des deux » (01/01/2027) : la recherche par nom s'ouvre tout de suite, sans « Poche vide »
+await page.waitForSelector('[data-pc=choix]'); await page.click('[data-pc=aucune]');
+ok('« Aucune des deux » : chercher par son nom, tout de suite', await page.evaluate(() => document.activeElement.id === 'pc-nom' && !document.querySelector('[data-pc=vide]') && !!document.querySelector('#pc-une')));
 let tours = 0; const vues = [];
 while (await page.$('.pc-q') && tours++ < 20) {
   vues.push(await page.$eval('.pc-q', x => (x.querySelector('.pc-qq') || x.querySelector('h2')).textContent));
   if (await page.$('[data-pc=choix]')) await page.click('[data-pc=choix]'); else if (await page.$('[data-pc=langue]')) await page.click('[data-pc=langue][data-v=it]'); else if (await page.$('[data-pc=ed]')) await page.click('[data-pc=ed]');
-  else { await page.click('[data-pc=cherche]'); await page.fill('#pc-nom', 'Mew'); await page.waitForSelector('#pc-res [data-pc=choix]'); await page.click('#pc-res [data-pc=choix]'); }
+  else { if (await page.$('[data-pc=cherche]')) await page.click('[data-pc=cherche]'); await page.fill('#pc-nom', 'Mew'); await page.waitForSelector('#pc-res [data-pc=choix]'); await page.click('#pc-res [data-pc=choix]'); }
   await page.waitForTimeout(60);
 }
 ok('questions : choisir, puis chercher par son nom', vues.includes('Laquelle est-ce ?') && vues.includes('Carte pas trouvée'), vues);

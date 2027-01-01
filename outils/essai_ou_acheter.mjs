@@ -229,7 +229,7 @@ egal('un autre pays demandé : rien de plus', (await demander('p=FR&m=fr&q=GemPa
 egal('pays manquant', (await demander('m=fr&q=Prismatic'))[0], 400); egal('recherche manquante', (await demander('p=FR&m=fr&q='))[0], 400); egal('site inconnu', (await demander('p=FR&m=xx&q=Prismatic'))[0], 400);
 
 // 4) Ce qui est écrit : « à partir de » dans la langue de l'utilisateur, puis l'anglais (le japonais pour un produit asiatique), le même prix sous la photo,
-//    dans les langues et dans les annonces ; une ligne par langue dans la Boutique 3D (demandé par Jérémie le 24/12/2026)
+//    dans les langues et dans les annonces ; une ligne par langue dans la Boutique 3D (demandé le 24/12/2026)
 const SCELLES = JSON.parse(lireFichier('data/sealed.json')), NOMS = { fr: 'Français', en: 'Anglais', it: 'Italien', es: 'Espagnol', de: 'Allemand', pt: 'Portugais', ja: 'Japonais', ko: 'Coréen', 'zh-tw': 'Chinois traditionnel', 'zh-cn': 'Chinois simplifié' };
 const articles = SCELLES.items.map(([id, name, , added, low, trend, , , jp]) => ({ id, name, added, low, trend, asia: !!jp })), parId = new Map(articles.map(x => [x.id, x]));
 const EU = ['fr', 'en', 'it', 'es', 'de', 'pt'], bon = { pc: 100, n: 900 };
@@ -245,7 +245,7 @@ const appli = vm.createContext({
 appli.window = appli; vm.runInContext(lireFichier('ou-acheter.js'), appli, { filename: 'ou-acheter.js (appli)' });
 const mots = h => h.replace(/<\/(b|small|span|p|div)>/g, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(), blocs = (h, re) => [...h.matchAll(re)].map(m => mots(m[0]));
 let numero = 0; const ann = (t, p, plus) => ({ id: String(++numero), t, p, d: 'EUR', l: 0, pays: 'FR', v: 'v' + numero, av: bon, u: 'https://www.ebay.fr/itm/' + numero, ...plus });
-// La fiche d'un scellé puis la boutique, comme app.js et boutique-3d.js les demandent ; un pays de plus à chaque fois : rien ne vient de la lecture d'avant
+// La fiche d'un scellé puis la boutique, comme app/scelles.js et boutique-3d.js les demandent ; un pays de plus à chaque fois : rien ne vient de la lecture d'avant
 async function ecrans(id, langue, sites, langs = EU, pays = 'FR') {
   const x = { ...parId.get(id), id: id + 1e7 * ++numero }; parId.set(x.id, x); reponse = sites && { sites }; Object.assign(appli.S, { country: pays, nameLang: langue });
   const cases = langs.map(l => ({ dataset: { v: l }, lastChild: { textContent: '' }, classList: { toggle() {} }, setAttribute() {} })), lignes = { innerHTML: '' }, d = { outerHTML: '' }, r = { innerHTML: '', removeAttribute() {} };
@@ -261,7 +261,7 @@ const sites = [{ site: 'fr', annonces: [ann('Pokémon ETB Évolutions Prismatiqu
 let e = await ecrans(PRISMA, 'fr', sites);
 egal('sous la photo : ma langue', e.photo, `À partir de ${p(1.1)} € eBay`);
 egal('les langues : la mienne, l’anglais, puis celles qui ont un prix', e.langues, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`, `de dès ${p(.9)} €`, 'es —', 'pt —']);
-egal('les annonces : seulement ma langue, le prix écrit le plus bas d’abord', e.lignes, [`eBay ★ 100 % ${p(1.1)} € + ${p(.2)} € de port Lien partenaire`, `eBay ★ 100 % ${p(1.2)} € port offert Lien partenaire`, 'Cardmarket Voir les offres Lien sans commission']);
+egal('les annonces : seulement ma langue, le prix écrit le plus bas d’abord', e.lignes, [`eBay ★ 100 % ${p(1.1)} € + ${p(.2)} € de port Lien partenaire`, `eBay ★ 100 % ${p(1.2)} € port offert Lien partenaire`, 'Cardmarket Voir les offres']);
 egal('dans la boutique : une ligne par langue', e.boutique.map(l => l.replace(/ (port offert|\+).*/, '')), [`Français eBay, ★ 100 % dès ${p(1.1)} €`, `Anglais eBay, ★ 100 % dès ${p(1)} €`, `Italien eBay.it, ★ 100 % dès ${p(.8)} €`, `Toutes langues Cardmarket dès ${Math.ceil(parId.get(PRISMA).low)} €`]);
 e = await ecrans(PRISMA, 'it', sites, ['it', 'en', 'fr', 'es', 'de', 'pt'], 'IT');
 egal('un Italien', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${p(.8)} € eBay`, `it dès ${p(.8)} €`, `eBay ★ 100 % ${p(.8)} € + port Lien partenaire`]);
@@ -285,8 +285,8 @@ egal('titre mal traduit par eBay : celui d’origine est lu', [e.photo, e.lignes
 
 // 5) Dans la recherche de scellés : une annonce par produit, jamais celle d'un vendeur presque sans avis, et un seul eBay lu
 appli.document.querySelectorAll = () => []; appli.clearTimeout = clearTimeout; appli.sealPic = () => '<i>';
-// La langue d'un produit asiatique : les vraies règles d'app.js
-vm.runInContext(['SEAL_CHINE', 'sealedLangDite', 'origineScelle'].map(n => lireFichier('app.js').match(new RegExp(`^const ${n} = .*$`, 'm'))[0].replace('const', 'var')).join('\n'), appli);
+// La langue d'un produit asiatique : les vraies règles de app/scelles.js
+vm.runInContext(['SEAL_CHINE', 'sealedLangDite', 'origineScelle'].map(n => lireFichier('app/scelles.js').match(new RegExp(`^const ${n} = .*$`, 'm'))[0].replace('const', 'var')).join('\n'), appli);
 const rang = noms => noms.map(name => { const x = { ...articles.find(y => y.name === name), id: 9e8 + ++numero, catFr: /Case/.test(name) ? 'Displays' : /Booster Box$/.test(name) ? 'Displays' : 'Boosters' }; parId.set(x.id, x); return x; });
 async function recherche(l, sites) {
   reponse = sites && { sites }; lus = []; Object.assign(appli.S, { country: 'FR', nameLang: 'fr' });

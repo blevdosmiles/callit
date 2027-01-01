@@ -1,14 +1,14 @@
-/* CallIt! · « Où l'acheter » (demandé par Jérémie le 04/12/2026, codé le 23/12/2026) : pour un produit scellé, les prix demandés
+/* CallIt! · « Où l'acheter » (demandé le 04/12/2026, codé le 23/12/2026) : pour un produit scellé, les prix demandés
    en ce moment par plusieurs vendeurs, côte à côte. Montré sur la fiche produit de la Boutique 3D (boutique-3d.js) et, depuis le
-   24/12/2026, sur la fiche d'un produit scellé (app.js), à la place des boutons eBay et Cardmarket, dans la langue choisie.
+   24/12/2026, sur la fiche d'un produit scellé (app/scelles.js), à la place des boutons eBay et Cardmarket, dans la langue choisie.
    - Tous les prix sont écrits de la même façon, comme sur le site du vendeur et comme la cote : le prix de la boîte, puis le port
-     à côté (Jérémie, 23/12/2026 : « Je comprends pas tes prix », le port était compris chez certains et pas chez d'autres).
+     à côté (23/12/2026 : « Je comprends pas tes prix », le port était compris chez certains et pas chez d'autres).
    - eBay : plusieurs pays à la fois (cloudflare/ebay.js, /api/ebay/scelle). Le nom du produit ne suffit pas : boîtes en plastique, displays de 18, cartons de 6, autre extension
      sortent dans la même recherche. Chaque titre est donc relu ici, et une annonce douteuse n'est pas montrée.
    - Cardmarket : son guide de prix public (prix le plus bas, sinon prix moyen), sans livraison.
-   - En dessous, une ligne discrète : la recherche Amazon et Google du même produit. Jérémie, 23/12/2026 : « On met juste les
+   - En dessous, une ligne discrète : la recherche Amazon et Google du même produit. 23/12/2026 : « On met juste les
      boutiques qui partagent leur prix » ; celles qui ne le donnent pas ne sont donc pas dans le comparatif.
-   Règles de Jérémie : l'ordre ne dépend jamais d'une commission ; un lien partenaire est signalé ; les vendeurs eBay mis en avant
+   Règles : l'ordre ne dépend jamais d'une commission ; un lien partenaire est signalé ; les vendeurs eBay mis en avant
    ont 98 % d'avis positifs et 50 avis au moins (26/11/2026). Aucun prix inventé : sans prix, c'est écrit.
    Le haut du fichier (lecture des titres) marche sans l'appli : outils/essai_ou_acheter.mjs le vérifie sur de vrais titres. */
 (function (G) {
@@ -161,7 +161,6 @@
   const VIDES = /^(?:box|booster|display|tin|blister|pack|bundle|case|collection|collect|set|vol|volume|part|deck|pokemon|card|checklane|version|eu|international|ex|v|vmax|vstar|gx|\d\d?|.|(?:cs|cbb|csv)\w*c)$/;
   // « Mewtwo V », « Mewtwo GX » et « Mewtwo ex » : trois coffrets différents
   const SUFFIXES = [['vmax', /\bv ?max\b/], ['vstar', /\bv ?(?:star|astro)\b/], ['vunion', /\bv ?union\b/], ['gx', /\bgx\b/], ['break', /\bbreak\b/], ['lvx', /\b(?:lv|niv|liv|nv) ?x\b/], ['ex', /\bex\b/], ['v', /\bv\b(?! ?(?:max|star|astro|union)\b)/]];
-  const nombreDe = (n, mot) => { const m = new RegExp('(\\d+) (?:' + mot + ')').exec(n); return m ? +m[1] : 0; };
 
   // Extensions qui donnent aussi leur nom à toute la série (« Écarlate et Violet : Flammes Obsidiennes ») : ce nom seul ne dit rien
   const SERIES = new Set(['sv01', 'swsh1', 'sm1', 'xy1', 'bw1', 'me01', 'dp1', 'pl1', 'hgss1', 'ex1']);
@@ -534,7 +533,7 @@
     for (const o of tri) prendre(o, 1.3); return pris;
   }
 
-  /* Booster vintage vendu à l'unité (26/12/2026, Jérémie : jamais de booster à l'unité, on peut le peser avant de le vendre ; sauf un vintage cher
+  /* Booster vintage vendu à l'unité (26/12/2026 : jamais de booster à l'unité, on peut le peser avant de le vendre ; sauf un vintage cher
      dont l'annonce dit le poids). Renvoie null, ou { poids: 'lourd' | 'leger' | '', g, note } : ce que le titre affirme. « Lourd ? », « non
      pesé », « possible heavy » n'affirment rien. */
   const LOURD = /\b(heavy|lourde?|schwer\w*|pesante|pesado)\b/g, LEGER = /\b(light|leger|leicht\w*|leggero?|leggera|ligero)\b/g, PESE = /\b(pesee?|weighed|gewogen|pesat[ao])\b/g;
@@ -555,7 +554,7 @@
   // Dans l'Union européenne, on regarde les vendeurs des autres pays (ni douane ni taxe en plus) ; ailleurs, ceux du pays
   const UE = new Set('AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT MC NL PL PT RO SK SI ES SE'.split(' '));
   const marches = () => { const c = S.country, ici = (COUNTRY[c] || COUNTRY.FR).ebay; return [...new Set([ici, ...(UE.has(c) ? ['fr', 'de', 'it', 'es'] : c === 'CA' ? ['com'] : [])])].slice(0, 5); };
-  /* Une boîte chinoise vendue depuis la Chine, quand elle revient moins cher tout compris (Jérémie, 25/12/2026). eBay met déjà la TVA dans le
+  /* Une boîte chinoise vendue depuis la Chine, quand elle revient moins cher tout compris (25/12/2026). eBay met déjà la TVA dans le
      prix. L'Union ajoute depuis 2026 une taxe de 3 € (juillet) et des frais de 2 € (novembre) par produit, que le vendeur paie parfois : on les
      compte toujours, et on l'écrit. Au-dessus de 150 €, TVA et douane se paient à la livraison, sans qu'on sache combien : rien n'est montré. */
   const PRECOMMANDE = /pr[eé][\s-]?(?:order|commande|ordine|venta)|vorbestell/i; // depuis la Chine, des semaines de plus à attendre
@@ -573,7 +572,7 @@
     BASE = preparer(DB.sets.filter(s => s.reg === 'en'), pokemon); await souffler();
   })());
   const setDe = id => (id && DB.sets.find(s => s.id === id)) || null;
-  // « 151 » : nom trop court pour sealSet() (app.js), qui le laisse sans extension
+  // « 151 » : nom trop court pour sealSet() (app/scelles.js), qui le laisse sans extension
   const range = x => (/^151\b/.test(x.name) ? { ...x, set: setDe('sv03.5') } : x), nom = x => (UI === 'fr' ? sealNom(range(x)).replace(/(\S): /g, '$1\u00a0: ') : sealNom(range(x)));
   const maj = s => (/^eBay/.test(s) ? s : s.replace(/^./, c => c.toUpperCase()));
 
@@ -655,12 +654,12 @@
     if (lang) return { nom: 'Cardmarket', sous: [], voir, lien };
     const bas = basSur(x); return { nom: tr('Toutes langues'), sous: ['Cardmarket', !bas && sCote(x) ? tr('prix moyen') : ''], prix: bas || sCote(x), des: !!bas, voir, lien };
   }
-  // Le prix tel qu'il s'écrit, sans centimes à partir de 10 (prixAff, app.js) : le port qui suit aussi
+  // Le prix tel qu'il s'écrit, sans centimes à partir de 10 (prixAff, app/prix.js) : le port qui suit aussi
   const ecrit = o => (o.prix ? prixAff(o.prix) : 1e9);
   const port = o => (o.port == null ? tr('+ port') : !o.port ? tr('port offert') : F('+ {0} de port', ecrit(o) >= 10 ? money(Math.ceil(toUser(o.port) - 1e-9), userCur(), 0) : eur(o.port)));
   // Le drapeau devant le nom de la langue (boutique : une ligne par langue), ou à sa place quand elle n'est qu'une précision sous « eBay »
   const ligne = (o, x) => { const d = drapeau(o.lg, x), n = d && nomLangue(o.lg), sous = o.sous.filter(Boolean), dit = d && o.nom !== n && sous[0] === n; return `<a class="oa-l" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><span class="oa-q"><b>${d && o.nom === n ? d + ' ' : ''}${esc(o.nom)}</b><span>${dit ? d + ' ' + esc(maj(sous.slice(1).join(', '))) : esc(maj(sous.join(', ')))}</span></span>
-    <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}<span>${esc(tr(o.lien.partner ? 'Lien partenaire' : 'Lien sans commission'))}</span></span></a>`; };
+    <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}${o.lien.partner ? `<span>${esc(tr('Lien partenaire'))}</span>` : ''}</span></a>`; };
   const vide = n => Array.from({ length: n }, () => '<div class="oa-l oa-vide" aria-hidden="true"><span class="oa-q"><b></b><span></span></span><span class="oa-p"><b></b><span></span></span></div>').join('');
 
   /* Chercher ailleurs : le nom du produit et le pays sont déjà remplis. De simples liens, rien n'est lu ni recopié chez eux.
@@ -679,7 +678,7 @@
   // Du moins cher au plus cher, douane comprise ; à prix écrit égal, le moins de port d'abord, et eBay devant Cardmarket
   const parPrix = (a, b) => ecrit(a) + (a.taxe || 0) - ecrit(b) - (b.taxe || 0) || (a.total || 1e9) - (b.total || 1e9);
   /* Une boîte française et une boîte italienne n'ont pas le même prix : « à partir de » se dit langue par langue, la mienne d'office, puis
-     l'anglais, ou le japonais pour un produit asiatique (Jérémie, 24/12/2026 : « à partir de ... dans la langue, et dans la langue du mec
+     l'anglais, ou le japonais pour un produit asiatique (24/12/2026 : « à partir de ... dans la langue, et dans la langue du mec
      directement aussi ou anglais ou jap »). C'est toujours la première des annonces qu'on montrerait dans cette langue. */
   const codeDe = l => DITE[l] || l, deuxieme = x => (x.asia ? 'ja' : 'en');
   // Trois vendeurs de Chine : le dernier laisse sa place au moins cher d'Europe, sans douane et plus vite livré
@@ -741,7 +740,7 @@
   const rang = (lu, l) => (!lu || lu.muet || enLangueDe(lu.offres, codeDe(l)).length ? 0 : aLire(lu, l) ? 1 : 2);
   const ordre = (lu, langs) => [langs[0], ...langs.slice(1).sort((a, b) => rang(lu, a) - rang(lu, b))];
   // Sous la photo : le prix de départ dans la langue choisie, la première des annonces d'en bas. Aucune ne dit sa langue : la moins chère
-  // d'eBay ou de Cardmarket. Dessous, une seule ligne : le site, ou la langue du produit si ce n'est pas celle choisie (26/12/2026, Jérémie :
+  // d'eBay ou de Cardmarket. Dessous, une seule ligne : le site, ou la langue du produit si ce n'est pas celle choisie (26/12/2026 :
   // « toutes langues, sur Cardmarket, c'est pas de trop ? »)
   function depart(x, lu, lang) {
     if (!lu) return ['', ''];
@@ -753,10 +752,10 @@
 
   /* Le bloc : bloc(x) rend tout de suite la place des lignes, remplir(el, x, faire) y met les prix dès qu'eBay a répondu.
      faire(f) : laisse l'écran accompagner le changement de hauteur s'il y en a un.
-     Sur la fiche d'un scellé (app.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
+     Sur la fiche d'un scellé (app/scelles.js, viewSealed), depart(x, langue) et bloc(x, langue, langues), puis fiche() une fois la page affichée. */
   // Ce qu'on peut montrer tout de suite dans cette langue ; rien tant que son eBay n'a pas été lu : fiche() le demande
   const pret = (x, l) => { const lu = dejaLu(x, true); return lu && !aLire(lu, l) ? lu : null; };
-  /* Dans la recherche de scellés (25/12/2026, Jérémie : « mettre des annonces de vendeur bien référencé, surtout sur du chinois ») : une annonce
+  /* Dans la recherche de scellés (25/12/2026 : « mettre des annonces de vendeur bien référencé, surtout sur du chinois ») : une annonce
      par produit, chez un vendeur bien noté, au-dessus de la liste. Quatre produits au plus et un seul eBay, celui du lecteur : une
      recherche coûte quatre appels, contre cinq pour une seule fiche. La place est prise dès le départ, rien ne bouge ensuite. */
   const EN_TETE = 4, RANG_TYPE = ['Displays', 'ETB', 'Coffrets'];
@@ -822,7 +821,7 @@
     },
     preparer: preparerTout, // à appeler à l'ouverture de l'écran, pour que la première fiche ne l'attende pas
     // Fiche d'un scellé : la case « À partir de », sous la photo. La toucher descend aux annonces
-    // En attendant eBay (vite), le prix Cardmarket, déjà connu : le chiffre roule ensuite jusqu'au prix de l'annonce (Jérémie, 26/12/2026)
+    // En attendant eBay (vite), le prix Cardmarket, déjà connu : le chiffre roule ensuite jusqu'au prix de l'annonce (26/12/2026)
     depart(x, lang, lu = pret(x, lang), vite = false) {
       const [prix, ou] = !lu && vite && basSur(x) ? [eur(basSur(x)), 'Cardmarket'] : depart(x, lu, lang);
       return `<button type="button" class="oa-depart" data-act="versachat"${prix ? '' : ' aria-busy="true"'}><span class="lab">${esc(tr('À partir de'))}</span><span class="val num">${prix}</span><span class="lab">${esc(ou)}</span></button>`;

@@ -5,7 +5,7 @@ l'évolution sur 30 jours de chaque carte.
 Pour chaque set, la somme des cotes de ses cartes à chaque relevé, sur les 30 derniers jours ; pour Pokémon, aussi la cote
 des displays et des ETB (onglet Scellés).
 
-Les cartes comptées sont celles de l'indice du set dans l'appli (idxM et idxUniq dans app.js) : le dernier point est
+Les cartes comptées sont celles de l'indice du set dans l'appli (idxM et idxUniq dans app/indices.js) : le dernier point est
 donc le « Set complet » affiché. Une carte pas relevée un matin garde sa dernière cote connue (ou la première, avant
 son premier relevé), comme dans indices-courbes.js : un trou dans le relevé ne fait pas une chute.
 
@@ -13,7 +13,7 @@ Format : {"start": jour, "j": [écarts en jours], "sets": {"<région>:<id du set
 
 2) data/evol/<jeu>.json : le « % sur 30 jours », le même partout dans l'appli (25/12/2026)
 La cote du jour contre notre premier relevé des 30 derniers jours, pics écartés : exactement ce que dit la courbe « 1 mois » de
-la fiche (cleanSeries dans app.js ; outils/test_evolutions.js vérifie les deux carte par carte). Avant, l'appli comparait à la
+la fiche (cleanSeries dans app/courbes.js ; outils/test_evolutions.js vérifie les deux carte par carte). Avant, l'appli comparait à la
 moyenne 30 jours de Cardmarket, qui ne dit pas ce que la carte valait il y a un mois : Wheel of Fortune (Magic) affichait
 « +212 % » sans avoir bougé, Dracaufeu Set de Base « 0 % » en ayant perdu 15 %.
 
@@ -59,7 +59,7 @@ LISTE, LISTE_MIN, LISTE_PRIX = 150, 500, 5  # hausses et baisses : longueur des 
 SCELLES = re.compile(r'(?:Booster Box|Elite Trainer Box)$')
 HAUT_MIN, HAUT_SAUT, HAUT_FOIS = 2000, 1.25, 2  # scellés en hausse : prix minimal (centimes), plus grand saut d'un relevé à l'autre, plus grand mouvement sur la période
 HAUT_SANS = {'Pokémon Booster', 'Pokémon Blisters'}
-GEM_PACK = re.compile(r'^CBB[1-7]C: .*Booster Box$')  # photo : le sachet du volume (sealPhoto dans app.js)
+GEM_PACK = re.compile(r'^CBB[1-7]C: .*Booster Box$')  # photo : le sachet du volume (sealPhoto dans app/scelles.js)
 
 
 def historique(dossier):
@@ -76,7 +76,7 @@ def historique(dossier):
 
 
 def cotes_du_jour():
-    """(numéro Cardmarket, cote, mesures retenues) de chaque carte Pokémon, comme quote() dans app.js."""
+    """(numéro Cardmarket, cote, mesures retenues) de chaque carte Pokémon, comme quote() dans app/prix.js."""
     d = R.lire('data/prix.json')
     v, vide = d['v'], [None] * len(d['ids'])
     e = lambda c, k: None if v.get(c, vide)[k] is None else v[c][k] / 100
@@ -88,7 +88,7 @@ def cotes_du_jour():
 
 
 def comptees_pokemon():
-    """Produits dont la cote vient de ventes à 7 et à 30 jours (idxM dans app.js)."""
+    """Produits dont la cote vient de ventes à 7 et à 30 jours (idxM dans app/indices.js)."""
     return {i for i, q, m in cotes_du_jour() if q and q['src'] == 'moy' and (m[3] or 0) > 0 and (m[4] or 0) > 0}
 
 
@@ -101,7 +101,7 @@ def comptees_jeu(base):
 
 def sans_pics(pts):
     """Relevés [(jour, prix)] sans les valeurs isolées : plus de 50 % d'écart avec la médiane des 7 relevés voisins. Le dernier
-    reste toujours, c'est le prix affiché. La même règle que cleanSeries dans app.js, et le même calcul : en euros (centimes / 100),
+    reste toujours, c'est le prix affiché. La même règle que cleanSeries dans app/courbes.js, et le même calcul : en euros (centimes / 100),
     comme la fiche. En centimes, un relevé à 50 % pile de la médiane restait (45 et 30 : 15 ≤ 15) alors que l'appli l'écarte
     (0,45 − 0,30 = 0,15000000000000002) : le 30/12/2026, une seule carte Yu-Gi-Oh! (921317) faisait échouer le contrôle, et la mise
     en ligne retirait alors toutes les courbes et tous les « % sur 30 jours »."""
@@ -152,7 +152,7 @@ def ecarts(l):
 
 
 def prix_affiches(base):
-    """{numéro Cardmarket: centimes} des cartes d'un autre jeu, comme price() dans app.js."""
+    """{numéro Cardmarket: centimes} des cartes d'un autre jeu, comme price() dans app/prix.js."""
     it = [base['priceFields'].index(f) for f in ('trend', 'low', 'trendFoil')]
     return {c['cm']: round(100 * next((c['p'][i] for i in it if c['p'][i] is not None), 0)) for c in base['cards'] if c.get('cm') and c.get('p')}
 
@@ -249,7 +249,7 @@ def scelles_haut(debut, hist, k):
 
 def sures_pokemon(base):
     """Cartes admises dans les hausses et baisses de Pokémon : version occidentale, cote tirée de ventes, confiance moyenne ou
-    bonne, et un lien Cardmarket qui ne sert pas à plusieurs cartes (cote à confirmer, DUP_CM dans app.js)."""
+    bonne, et un lien Cardmarket qui ne sert pas à plusieurs cartes (cote à confirmer, DUP_CM dans app/prix.js)."""
     fois = Counter(c['cm'] for c in base['cards'] if c.get('cm'))
     ouest = {c['cm'] for c in base['cards'] if c.get('cm') and fois[c['cm']] == 1 and base['sets'][c['s']]['reg'] != 'ja'}
     return {i for i, q, _ in cotes_du_jour() if i in ouest and q and q['src'] == 'moy' and q['conf'] > 0}

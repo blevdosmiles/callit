@@ -1,4 +1,4 @@
-/* CallIt! · Le style de la personne (28/12/2026, idée de Jérémie) : un petit test, un avis sur 15 cartes (pas pour moi, j'aime bien, j'adore), puis des cartes dans son style.
+/* CallIt! · Le style de la personne (idée du 28/12/2026) : un petit test, un avis sur 15 cartes (pas pour moi, j'aime bien, j'adore), puis des cartes dans son style.
    - data/styles.json : le style de chaque illustration, relevé à l'œil. Une lettre pour le style principal, parfois une deuxième.
    - Une seule carte ne juge pas un style : il faut 3 cartes différentes. Le test montre donc 10 cartes variées, puis 5 autres pour vérifier ce qui a plu.
    - Un style surtout présent dans la collection et les envies remonte un peu.
@@ -102,17 +102,11 @@
 
   const tuiles = l => l.map(c => `<a class="gou-t" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}<span>${esc(cardName(c))}</span><b class="num">${price(c) ? eurC(price(c)) : ''}</b></a>`).join('');
 
-  /* ---------- Accueil ---------- */
-  function bloc() {
+  /* ---------- Mon profil : une ligne vers le test ou son résultat (01/01/2027 ; c'était un grand bloc de l'accueil) ---------- */
+  function ligneProfil() {
     if (!PKM) return '';
-    if (!testFait()) {
-      const cs = [1, 4, 3, 2, 0].map(i => BYKEY.get(TEST[i])).filter(Boolean); if (cs.length < 5) return '';
-      const debut = Object.keys(notes).length;
-      return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Quel est ton style ?')).replace(/ \?/, '&nbsp;?')}</h2><p>${esc(tr('15 cartes pour le découvrir.'))}</p><a class="btn primary" href="#/style/test">${esc(tr(debut ? 'Continuer le test' : 'Faire le test'))}</a></div>
-      <a class="gou-ev" href="#/style/test" tabindex="-1" aria-hidden="true">${cs.map(c => cimg(c)).join('')}</a></div>`;
-    }
-    if (!DATA) { charge(); return '<div class="panel gou-b gou-att"></div>'; }
-    return `<div class="panel gou-b"><div class="gou-x"><h2 class="h2">${esc(tr('Dans ton style'))}</h2><p><a href="#/style">${esc(titre(gouts()))}</a></p><a class="btn" href="#/style/test">${esc(tr('Affiner mon style'))}</a></div><div class="gou-l">${tuiles(idees(8))}</div></div>`;
+    const fait = testFait(); if (fait && !DATA) charge();
+    return `<a class="so-blk row${fait && !DATA ? ' gou-att' : ''}" href="${fait ? '#/style' : '#/style/test'}"><span class="grow"><b>${esc(tr(fait ? 'Ton style' : 'Quel est ton style ?')).replace(/ \?/, '&nbsp;?')}</b><span class="small" style="display:block">${fait ? (DATA ? esc(titre(gouts())) : '&nbsp;') : esc(tr('15 cartes pour le découvrir.'))}</span></span><span class="btn small">${esc(tr(fait ? 'Voir' : Object.keys(notes).length ? 'Continuer le test' : 'Faire le test'))}</span></a>`;
   }
 
   /* ---------- Écrans #/style (résultat) et #/style/test ---------- */
@@ -169,7 +163,8 @@
     const k = serie.find(x => !notes[x]); if (!k) return;
     pose = true; b.classList.add('on');
     // La note se voit un instant, puis la carte suivante arrive
-    setTimeout(() => { pose = false; notes[k] = +b.dataset.gouNote; save('style', notes); if (app.dataset.r === 'style') render(true); }, 180);
+    setTimeout(() => { pose = false; notes[k] = +b.dataset.gouNote; save('style', notes); if (app.dataset.r !== 'style') return;
+      const O = window.CallItOnglets, avant = O && O.photo(); render(true); if (O) O.retourne(avant); }, 180); // la carte se tourne vers la suivante
   });
 
   document.addEventListener('change', e => {
@@ -223,5 +218,5 @@
     return k ? liens(DATA.artistes[k]) : '';
   }
 
-  window.CallItStyle = { bloc, vue, artiste, fiche, titre: s => { const k = Object.keys(NOMS).find(x => slug(x) === s); return k ? nom(k) : tr('Ton style'); } };
+  window.CallItStyle = { ligneProfil, vue, artiste, fiche, titre: s => { const k = Object.keys(NOMS).find(x => slug(x) === s); return k ? nom(k) : tr('Ton style'); } };
 })();

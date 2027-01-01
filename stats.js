@@ -8,6 +8,7 @@
     if (!parts.length) return '/app';
     // Les pages de cartes et d'illustrateurs sont publiques : on garde lesquelles sont vues
     if ((parts[0] === 'carte' || parts[0] === 'illustrateur') && parts[1]) return '/app/' + parts[0] + '/' + parts[1];
+    if (parts[0] === 'guide' && parts[2]) return '/' + parts.slice(1).join('/') + (/\.html$/.test(location.hash) ? '' : '/'); // guide lu dans l'appli : compté comme sa page du site
     return '/app/' + parts[0];
   }
   let last = null;
@@ -48,7 +49,7 @@
     wrapped.__callit = true;
     try { navigator.share = wrapped; } catch (e) { /* navigateur qui refuse : on ne compte pas */ }
   }
-  /* Étapes du parcours (29/11/2026, demandé par Jérémie) : un compteur anonyme par étape, sans cookie ni donnée sur la personne
+  /* Étapes du parcours (29/11/2026, demandé) : un compteur anonyme par étape, sans cookie ni donnée sur la personne
      ni sur la carte. Scanner ouvert → photo → « Scanner la carte » → carte reconnue → analyse finie, et les partages
      (lien ou image, par le menu du téléphone, copié ou enregistré). GoatCounter → onglet des événements (« parcours/… », « partage/… »). */
   window.CallItEtape = function (nom) {
@@ -58,5 +59,7 @@
     } catch (e) { /* rien */ }
   };
   // Premier écran : un peu après le chargement, une fois le lien de connexion éventuel effacé de l'adresse
-  window.addEventListener('load', () => setTimeout(count, 1500));
+  // (dans l'appli téléphone, les scripts arrivent après « load » : il n'y était jamais compté)
+  const premier = () => setTimeout(count, 1500);
+  if (document.readyState === 'complete') premier(); else window.addEventListener('load', premier);
 })();

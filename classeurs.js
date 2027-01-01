@@ -1,4 +1,4 @@
-/* CallIt! · « Mes classeurs » dans Ma collection (12/12/2026, demande de Jérémie : « mes classeurs là où il y avait mes decks »).
+/* CallIt! · « Mes classeurs » dans Ma collection (demande du 12/12/2026 : « mes classeurs là où il y avait mes decks »).
    Les classeurs que l'on se fait soi-même (nom, couleur, format 2×2, 3×3 ou 4×3, cartes de sa collection) existaient
    seulement dans la salle 3D. Ici, ils s'ouvrent à plat, page par page, sans passer par la salle :
    - #/classeurs : la liste, « + Nouveau classeur » (une feuille demande : un classeur qu'on a déjà, ou un nouveau) ;
@@ -7,7 +7,7 @@
    Les classeurs restent au même endroit que ceux de la salle (clé locale callit-salle-3d-appli[-jeu], champ mesClasseurs) :
    un classeur fait ici est dans la salle, et inversement. Mêmes limites que la salle : 21 classeurs, 1 000 cartes, nom de 28 lettres.
    Les cartes « k:<clé> » sont des cartes qu'on n'a pas encore (« à trouver ») : pâlies avec « Tu l'as ? », et rangées dans
-   Mes envies (13/12/2026, choix de Jérémie « liés à la collection » : « Je l'ai » ajoute la carte à Ma collection,
+   Mes envies (choix du 13/12/2026, « liés à la collection » : « Je l'ai » ajoute la carte à Ma collection,
    « Je ne l'ai pas » la met dans Mes envies). Une poche vide est notée « - » (scan d'un vrai classeur, case sautée).
    « Idées » : 3 idées au plus, faites avec ses cartes (gros hits, reprints, couleur…), pages dédiées gardées (voir plus bas).
    En haut de la liste : une seule idée tirée de toute la collection, « Pas maintenant » la retire pour de bon. */
@@ -54,7 +54,7 @@
   const nbCartes = cs => cs.filter(Boolean).length;
   const nbTrouver = cs => cs.filter(x => x && x.envie).length;
   const today = () => new Date().toISOString().slice(0, 10);
-  // Ma collection et Mes envies (fonctions et listes d'app.js)
+  // Ma collection et Mes envies (fonctions et listes de app/)
   function nouvelExemplaire(c) {
     const it = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: prefLang(c), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today(), note: '' };
     collection.push(it); return it;
@@ -166,7 +166,7 @@
     const a = id && /^[kn]:/.test(id) ? id[0] : id ? 'moi' : (collection.some(x => x.key === c.key) ? 'moi' : '');
     const tog = id && /^[kn]:/.test(id) ? `<button type="button" class="mc-tog${a === 'n' ? ' on' : ''}" data-mct="${esc(c.key)}" aria-pressed="${a === 'n'}">${bi(a === 'n', esc(T('À trouver')), esc(T('Je l’ai')))}</button>` : '';
     const etat = !id && a === 'moi' ? `<span class="small mc-amoi">${esc(T('dans ta collection'))}</span>` : '';
-    return `<div class="mc-ch-w"><button type="button" class="mc-choix${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
+    return `<div class="mc-ch-w"><button type="button" class="mc-dess${n ? ' on' : ''}" data-mck="${esc(c.key)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(c)}</span><span class="mc-txt"><b>${esc(cardName(c))}</b><span class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</span>${etat}</span><span class="mc-num">${n || ''}</span></button>${tog}</div>`;
   }
   function choixHtml() {
     const q = norm(edQ.trim());
@@ -185,10 +185,10 @@
     const pos = new Map(); let k = 0; ed.cartes.forEach(id => { if (id !== '-') pos.set(id, ++k); });
     const l = items.filter(x => !q || norm(cardName(x.c) + ' ' + setName(x.c.set) + ' ' + x.c.num + ' ' + numCode(x.c)).includes(q)).slice(0, 300);
     if (!l.length) return `<p class="small mc-note">${esc(items.length ? T('Aucune carte de ta collection ne correspond.') : T('Ta collection est vide : choisis dans « Mes envies » ou « Toutes ».'))}</p>`;
-    return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-choix${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
+    return l.map(x => { const id = String(x.it.id), n = pos.get(id); return `<button type="button" class="mc-dess${n ? ' on' : ''}" data-mcid="${esc(id)}" aria-pressed="${!!n}"><span class="mc-vign">${cimg(x.c, { it: x.it })}</span><span class="mc-txt"><b>${esc(cardName(x.c))}</b><span class="small">${esc(setName(x.c.set))} · ${esc(numCode(x.c))}</span></span><span class="mc-num">${n || ''}</span></button>`; }).join('')
       + (l.length === 300 ? `<p class="small mc-note">${esc(T('Cherche une carte pour voir les autres.'))}</p>` : '');
   }
-  /* Suggestions pendant qu'on remplit (15/12/2026, demande de Jérémie : « faire des suggestions au fur et à mesure ») :
+  /* Suggestions pendant qu'on remplit (demande du 15/12/2026 : « faire des suggestions au fur et à mesure ») :
      d'après les cartes déjà choisies, ce qui les relie le plus (même set, même Pokémon, même illustrateur) ; d'abord ses
      cartes à lui, puis des cartes à trouver (pâles). « Autre idée » passe au lien suivant. Rien tant qu'aucune carte n'est choisie. */
   let suggN = 0;
@@ -269,7 +269,7 @@
         <div class="face mc-src" role="group" aria-label="${esc(T('Choisir dans'))}">${SOURCES.map(([k, l]) => `<button type="button" data-mcs="${k}" aria-pressed="${edSrc === k}">${esc(T(l))}</button>`).join('')}</div>
         <label class="ce-q mc-q"><span class="sr">${esc(T('Chercher une carte'))}</span>${typeof icon === 'function' ? icon('search', 18) : ''}<input id="mc-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T(edSrc === 'toutes' ? 'Chercher une carte du jeu…' : 'Chercher…'))}" value="${esc(edQ)}"></label>
         <div id="mc-sugg">${suggHtml()}</div>
-        <div class="mc-choix-liste" id="mc-choix">${choixHtml()}</div>
+        <div class="mc-dess-liste" id="mc-dess">${choixHtml()}</div>
         ${suppr}
       </div>
       <div class="mc-pied"><span id="mc-pied-txt">${esc(piedTxt())}</span><button type="button" class="btn primary" data-mc="ok">${esc(T(id ? 'Enregistrer' : 'Créer le classeur'))}</button></div>`;
@@ -301,9 +301,9 @@
       const l = (typeof imgOrder === 'function' ? imgOrder(it.c, it.it ? it.it.lang || prefLang(it.c) : prefLang(it.c)) : [])[0];
       const im = l ? await CallItDessin.lireImage(imgUrl(it.c, l, par > 4 ? 'low' : 'high')) : null;
       if (im) { x.save(); x.beginPath(); x.roundRect(X, Y, cw, chh, 10); x.clip(); x.globalAlpha = it.envie ? .5 : 1; x.drawImage(im, X, Y, cw, chh); x.restore(); }
-      else { x.fillStyle = '#5c5c56'; x.font = '500 22px Geist, sans-serif'; x.textAlign = 'center'; x.fillText(cardName(it.c).slice(0, 18), X + cw / 2, Y + chh / 2, cw - 12); }
+      else { x.fillStyle = '#5c5c56'; x.font = '500 22px Fraunces, Georgia, serif'; x.textAlign = 'center'; x.fillText(cardName(it.c).slice(0, 18), X + cw / 2, Y + chh / 2, cw - 12); }
     }));
-    x.textAlign = 'center'; x.fillStyle = '#a3a39b'; x.font = '500 30px Geist, sans-serif';
+    x.textAlign = 'center'; x.fillStyle = '#a3a39b'; x.font = '500 30px Fraunces, Georgia, serif';
     x.fillText(T('{0} · page {1}', cl.nom || T('Mon classeur'), n + 1), 540, 1320, 980);
     return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
   }
@@ -330,7 +330,6 @@
     d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'social') publierSocial(cl); else if (v === 'image') CallItDessin.partager(dessinDe(cl), cl.nom || T('Mon classeur'), cl.couleur); });
     d.showModal();
   }
-  window.CallItClasseurs.imagePage = imagePage;
 
   /* ---------- Une carte à trouver : « Tu l'as ? » ---------- */
   function jeLai(clId, i) {
@@ -364,7 +363,7 @@
     d.showModal();
   }
 
-  /* ---------- Idées pour une page (refaites le 14/12/2026, retours de Jérémie sur son classeur importé) ----------
+  /* ---------- Idées pour une page (refaites le 14/12/2026, retours sur un vrai classeur importé) ----------
      1. D'abord des idées faites avec SES cartes de ce classeur, chacune avec sa raison chiffrée : ses plus gros hits, une page
         d'un même set (« Tes reprints du 30ᵉ anniversaire »), une couleur dominante (« 6 cartes à dominante violette », lue sur
         les images), un même Pokémon, un même illustrateur. Les cartes viennent sur la page ; celles qui y étaient prennent
@@ -374,8 +373,6 @@
      3. Des cartes à trouver (que l'on n'a pas) seulement s'il y a des cases vides sur la page, dites « à trouver », jamais
         ajoutées à la fin du classeur (avant, « Remplir » sur une page pleine posait 4 cartes inconnues à la fin et dans Mes envies).
      4. Un même dessin ne revient qu'une fois (le Miaouss d'Alola montrait 4 fois la même illustration, ses impressions d'Asie). */
-  const TYPES = { Grass: 'Plante', Fire: 'Feu', Psychic: 'Psy', Water: 'Eau', Colorless: 'Incolore', Lightning: 'Électrique', Fighting: 'Combat', Metal: 'Métal', Dragon: 'Dragon', Darkness: 'Obscurité', Fairy: 'Fée' };
-  const PLEINES = /illustration|special art|alternate|full art|secret|hyper|ultra/i;
   const dessin = c => (c.dex || norm(cardName(c, 'en'))) + '|' + (c.i != null ? c.i : c.key); // même Pokémon, même illustrateur : même dessin
   const valeurDe = x => (x.it ? (ownValue(x.it, x.c) || {}).u : 0) || toUser(venteP(x.c)) || 0;
 
@@ -421,7 +418,7 @@
       im.src = /^https?:/.test(u) ? u + (u.includes('?') ? '&' : '?') + 'cors=1' : u;
     });
     const p = !src || /^data:/.test(src) ? Promise.resolve(null)
-      : lire1(src).then(f => f || (/^https:/.test(src) && location.protocol === 'https:' ? lire1('/api/image?u=' + encodeURIComponent(src)) : null))
+      : lire1(src).then(f => f || (/^https:/.test(src) && (SHARE_API || location.protocol === 'https:') ? lire1(SHARE_API + '/api/image?u=' + encodeURIComponent(src)) : null))
         .then(f => { enLecture.delete(c.key); if (f) { teintes[c.key] = f; const ks = Object.keys(teintes); if (ks.length > 4000) delete teintes[ks[0]]; try { localStorage.setItem(CLE_T, JSON.stringify(teintes)); } catch (e) { /* rien */ } } return f; });
     enLecture.set(c.key, p); return p;
   }
@@ -617,15 +614,19 @@
 
   /* ---------- Scanner un vrai classeur, case par case (scan-continu.js) ---------- */
   // page : une photo par page (page-classeur.js), proposée d'abord ; sinon carte par carte
+  // Chaque choix est dessiné (01/01/2027) : les cases de la page, une seule allumée pour « Carte par carte », et le chemin des cartes
+  const grille = (co, ra, une) => `<svg viewBox="0 0 ${co * 12 - 3} ${ra * 15 - 3}" aria-hidden="true">${Array.from({ length: co * ra }, (_, i) => `<rect x="${i % co * 12}" y="${Math.floor(i / co) * 15}" width="9" height="12" rx="1.5" fill="currentColor"${une && i ? ' opacity=".35"' : ''}/>`).join('')}</svg>`;
+  const CHEMIN = '<svg viewBox="0 0 33 42" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h27v15H3v15h24M22 31l5 5-5 5"/></svg>';
+  const DOIGT = '<svg viewBox="0 0 33 42" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="12" height="16" rx="2"/><rect x="19" y="24" width="12" height="16" rx="2" fill="currentColor"/><rect x="19" y="2" width="12" height="16" rx="2" opacity=".35"/><rect x="2" y="24" width="12" height="16" rx="2" opacity=".35"/></svg>';
+  const choixScan = (nom, titre, xs, pris) => `<div class="mc-dess" role="radiogroup" aria-label="${esc(T(titre))}">${xs.map(([v, t, im]) => `<label><input type="radio" name="${nom}" value="${v}"${v === pris ? ' checked' : ''}><span>${im}${esc(t)}</span></label>`).join('')}</div>`;
   function feuilleScan(page = 'page') {
     const pages = !!window.CallItPages;
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in mc-form" method="dialog"><b style="font-size:var(--t-l)">${esc(T('Scanner un classeur'))}</b>
-      <label class="field">${esc(T('Nom du classeur'))}<input name="nom" class="fld" maxlength="28" autocomplete="off" placeholder="${esc(T('Mon classeur'))}"></label>
-      <div class="mc-rang"><span class="mc-lab">${esc(T('Format'))}</span><div class="face mc-fmt" role="group">${Object.keys(FORMATS).map(f => `<label><input type="radio" name="fmt" value="${f}"${f === '3x3' ? ' checked' : ''}><span>${fmtLabel(f)}</span></label>`).join('')}</div></div>
-      ${pages ? `<div class="mc-rang"><span class="mc-lab">${esc(T('Photos'))}</span><div class="face mc-fmt" role="group"><label><input type="radio" name="mode" value="page"${page === 'page' ? ' checked' : ''}><span>${esc(T('Page entière'))}</span></label><label><input type="radio" name="mode" value="carte"${page === 'page' ? '' : ' checked'}><span>${esc(T('Carte par carte'))}</span></label></div></div>` : ''}
-      <div class="mc-parcarte"${pages && page === 'page' ? ' hidden' : ''}><div class="mc-rang"><span class="mc-lab">${esc(T('Cases'))}</span><div class="face mc-fmt" role="group"><label><input type="radio" name="ordre" value="S" checked><span>${esc(T('Automatique'))}</span></label><label><input type="radio" name="ordre" value="main"><span>${esc(T('Je choisis'))}</span></label></div></div>
-      <span class="small">${esc(T('Automatique : en S, vers la droite puis vers la gauche à la rangée suivante. Les cartes arrivent à leur place.'))}</span></div>
+    d.innerHTML = `<form class="sheet-in mc-form mc-scan" method="dialog"><b style="font-size:var(--t-l)">${esc(T('Scanner un classeur'))}</b>
+      <input name="nom" class="fld" maxlength="28" autocomplete="off" aria-label="${esc(T('Nom du classeur'))}" placeholder="${esc(T('Nom du classeur'))}">
+      ${choixScan('fmt', 'Format', Object.keys(FORMATS).map(f => [f, fmtLabel(f), grille(...FORMATS[f])]), '3x3')}
+      ${pages ? choixScan('mode', 'Photos', [['page', T('Page entière'), grille(3, 3)], ['carte', T('Carte par carte'), grille(3, 3, true)]], page === 'page' ? 'page' : 'carte') : ''}
+      <div class="mc-parcarte"${pages && page === 'page' ? ' hidden' : ''}>${choixScan('ordre', 'Cases', [['S', T('Dans cet ordre'), CHEMIN], ['main', T('Je choisis'), DOIGT]], 'S')}</div>
       <div class="btns"><button class="btn" value="cancel">${esc(T('Annuler'))}</button><button class="btn primary" value="ok">${esc(T('Commencer'))}</button></div></form>`;
     document.body.appendChild(d);
     d.addEventListener('change', e => { if (e.target.name === 'mode') d.querySelector('.mc-parcarte').hidden = e.target.value === 'page'; });
@@ -757,7 +758,7 @@
     if (!ici()) return;
     const t = e.target.closest('[data-mc],[data-mcf],[data-mcc],[data-mcid],[data-mck],[data-mct],[data-mcs],[data-mcsug]'); if (!t || !app.contains(t)) return;
     const majListe = () => {
-      const box = document.getElementById('mc-choix'), y = box ? box.scrollTop : 0;
+      const box = document.getElementById('mc-dess'), y = box ? box.scrollTop : 0;
       if (box) { box.innerHTML = choixHtml(); box.scrollTop = y; }
       const p = document.getElementById('mc-pied-txt'); if (p) p.textContent = piedTxt();
       const sg = document.getElementById('mc-sugg'); if (sg) sg.innerHTML = suggHtml();
@@ -847,7 +848,7 @@
   document.addEventListener('input', e => {
     if (!ici() || !ed) return;
     if (e.target.id === 'mc-nom') { ed.nom = e.target.value; return; }
-    if (e.target.id === 'mc-q') { edQ = e.target.value; const box = document.getElementById('mc-choix'); if (box) { box.innerHTML = choixHtml(); box.scrollTop = 0; } }
+    if (e.target.id === 'mc-q') { edQ = e.target.value; const box = document.getElementById('mc-dess'); if (box) { box.innerHTML = choixHtml(); box.scrollTop = 0; } }
   });
   document.addEventListener('change', e => {
     if (!ici() || !ed || !e.target.matches('[data-mc-photo]') || !e.target.files[0]) return;

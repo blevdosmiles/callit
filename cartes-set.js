@@ -1,5 +1,5 @@
 'use strict';
-/* Les cartes d'un set, et le passage scellé ↔ cartes (25/12/2026, demande de Jérémie : « regarder tous les singles comme sur Cardmarket
+/* Les cartes d'un set, et le passage scellé ↔ cartes (demande du 25/12/2026 : « regarder tous les singles comme sur Cardmarket
    et pouvoir trier selon le prix », « naviguer d'un scellé à une carte facilement »).
    Page d'un set (#/recherche?set=…) : ses cartes dès le premier écran, les plus chères d'abord, à trier et à filtrer par rareté (&r=…).
    « Cartes / Scellés » y garde le set ; la fiche d'un scellé et la liste des Scellés mènent aux cartes de son set. */
@@ -13,7 +13,7 @@
   /* Raretés du set, les plus rares d'abord : hors des communes, peu communes et rares, l'ordre des numéros suit celui des raretés.
      Autres jeux : le numéro n'en dit rien, la cote du milieu de chaque rareté fait l'ordre */
   const nomRar = c => { const r = rar(c); return !r || r === 'None' ? tr('Autres') : rarFr(c) || tr('Autres'); };
-  const cle = c => { const r = rar(c); return !r || r === 'None' || !rarFr(c) ? '-' : rarFr(c); };
+  const cle = c => { const r = rar(c); if (r === 'Mega Hyper Rare' && c.set.reg === 'ja' && c.set.serie === 'SV') return RAR_FR['Secret Rare']; return !r || r === 'None' || !rarFr(c) ? '-' : rarFr(c); };
   const BASE = { Common: 0, Uncommon: 1, Rare: 2, 'Rare Holo': 3, 'Holo Rare': 3 };
   let memo = null;
   function raretes(si) {
@@ -38,31 +38,36 @@
   /* Au-dessus des cartes : la valeur du set, ses raretés, puis le nombre de cartes et le tri */
   function haut(params) {
     const si = +params.get('set'), ix = setIndex(si), cocher = !DB.sets[si].x && window.CallItCollection, l = raretes(si), r = params.get('r');
-    const k = codesSet(DB.sets[si]) ? `<span data-noi18n>${esc(codesSet(DB.sets[si]))}</span>` : '';
-    const v = ix.full.n >= 3 ? `<span class="st-val">${k}<span>${F('Set complet ≈ {0}', `<b class="num">${eur(ix.full.v)}</b>`)}</span></span>` : `<span>${k}</span>`;
+    const v = `<span class="st-val">${ix.full.n >= 3 ? F('Prix du set : {0}', `<b class="num">${eur(ix.full.v)}</b>`) : ''}</span>`; // sans le code du set (01/01/2027)
     return `<div class="pad between st-haut">${v}${cocher ? `<a class="linkbtn small" href="#/set/${si}">${tr('Cocher les cartes que j’ai')}</a>` : ''}</div>
     ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}"${g.sym ? ` aria-label="${esc(g.nom + ' : ' + g.n)}" title="${esc(g.nom)}"` : ''}>${g.sym ? `<span class="rs-s" aria-hidden="true">${g.sym}</span>` : esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
   }
   const choix = () => `<select data-st-tri style="border:0;background:transparent;font-weight:600">${TRIS.filter(([k]) => k !== 'hausse' || EVOL || k === tri).map(([k, t]) => `<option value="${k}" ${k === tri ? 'selected' : ''}>${tr(t)}</option>`).join('')}</select>`;
   // Dans un set, son nom ne se répète pas sous chaque carte : le numéro et la rareté à la place, et la cote qui sert au tri
   const sous = c => ({ html: ligneNum(c) }); // en liste aussi, le symbole à gauche du numéro (29/12/2026)
-  /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (Jérémie, 26/12/2026 : « plutôt que écrit SIR, mettre les logos de
+  /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (26/12/2026 : « plutôt que écrit SIR, mettre les logos de
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
-  const symbole = c => rarSymbole(c); // app.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
+  const symbole = c => rarLogo(c); // app/raretes.js : le symbole imprimé, sinon un signe à nous (01/01/2027)
   function ligneNum(c) {
     const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
     return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;
   }
   // Le nom d'une carte tient sur une ligne : un peu plus petit s'il le faut (« Méga-Amphinobi-ex » passait sur deux)
   function noms() {
+    const f = document.querySelector('#app .srch-filt.scroll > .chip.on:first-child'), lg = f && f.parentNode.querySelector('.ce-menu[href="#/langues"]'), fn = f && f.querySelector('.srch-fn');
+    if (lg && fn) { f.parentNode.style.setProperty('--lgw', lg.offsetWidth + 6 + 'px'); fn.classList.toggle('long', fn.scrollWidth > fn.clientWidth + 1); }
     const grille = parseHash().q.get('set') != null, l = [...document.querySelectorAll(grille ? '#app .grid .tile .nm' : '#app .st-bande .nm')]; if (!l.length) return;
     l.forEach(e => { e.style.whiteSpace = 'nowrap'; e.style.display = 'block'; }); const k = l.map(e => e.scrollWidth / e.clientWidth);
     l.forEach((e, i) => { if (grille && k[i] > 1.22) e.style.whiteSpace = e.style.display = ''; else if (k[i] > 1) e.style.fontSize = Math.max(10.5, 13 / k[i] - .2).toFixed(1) + 'px'; }); // page du set : un nom vraiment long garde ses deux lignes
   }
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
+  /* Sous l'image (01/01/2027) : le nom et le symbole de rareté, puis le prix et le numéro entier (« 4/102 ») sur une seule ligne. Le
+     symbole passe à droite du nom : avec lui, prix et numéro ne tenaient plus sur la largeur d'une carte au téléphone */
+  const prixNum = (c, p = prix(c)) => `<span>${p}</span><span>${esc(numImprime(c))}</span>`;
+  const signe = c => { const s = symbole(c), t = (s.match(/>([A-Z.]+)<\/b>$/) || [])[1]; return s && !(t && cardName(c).endsWith(t)) ? `<span class="rs-s" role="img" title="${esc(tr(rarFr(c)))}" aria-label="${esc(tr(rarFr(c)))}">${s}</span>` : ''; };
 
-  /* Sets d'Asie (25/12/2026, Jérémie : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
+  /* Sets d'Asie (25/12/2026 : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
      set devant les produits chinois (« CSV3C: … ») et le nom anglais seul pour les japonais, que la base n'a pas : le voici. */
   const ANGLAIS = Object.fromEntries(`PMCG1 Expansion Pack|PMCG3 Mystery of the Fossils|PMCG4 Rocket Gang|PMCG5 Leaders' Stadium|PMCG6 Challenge from the Darkness
 neo1 Gold, Silver, to a New World...|neo2 Crossing the Ruins...|neo3 Awakening Legends|neo4 Darkness, and to Light...|VS1 Pokémon Card VS|E1 Base Expansion Pack|E2 The Town on No Map|E3 Wind from the Sea|E4 Split Earth|E5 Mysterious Mountains
@@ -135,7 +140,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     return l.length ? `<div class="pad st-trouves">${l.map(([, i]) => ligne(i)).join('')}</div>` : '';
   }
   const chev = '<svg class="st-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
-  // Gem Pack : le vrai sachet, pas la carte la plus chère (Jérémie, 25/12/2026). Images officielles de pokemon.cn, les mêmes que les boosters scellés
+  // Gem Pack : le vrai sachet, pas la carte la plus chère (25/12/2026). Images officielles de pokemon.cn, les mêmes que les boosters scellés
   const image = (st, t) => { const v = /^CBB([1-7])C$/.exec(st.id); return v ? `<img class="st-sachet" src="${surSite('salle3d/boites/900000' + v[1] + '.webp')}" alt="" loading="lazy">` : cimg(t.ci); };
   function ligne(i) {
     const st = DB.sets[i], t = setTops().get(i);
@@ -163,15 +168,15 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const i = rang(sealSet(x)); if (i < 0) return '';
     const l = cheres(i); if (l.length < 3) return '';
     return `<div class="sect between"><h2 class="h2">${tr('Les cartes du set')}</h2><a class="sub" href="#/recherche?set=${i}">${F('Voir les {0}', setTops().get(i).n)}</a></div>
-    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: ligneNum(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
+    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: '', signe: signe(c), cote: prixNum(c, `<b>${eur(price(c))}</b>`) })).join('')}</div>`;
   }
 
-  /* Chercher un scellé dans les cartes, ou une carte dans les scellés (Jérémie, 25/12/2026) : un lien vers l'autre liste, avec le même texte */
+  /* Chercher un scellé dans les cartes, ou une carte dans les scellés (25/12/2026) : un lien vers l'autre liste, avec le même texte */
   const TYPES = /^(etbs?|displays?|boosters?|coffrets?|box(?:es)?|tins?|bundles?|blisters?|decks?|elite|trainer|scelles?)$/;
   const mines = q => mots(norm((q || '').trim()).split(/\s+/).filter(Boolean)).l;
   const versAutre = (q, t, n) => {
-    const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? 'Voir les {0} produits scellés' : 'Voir les {0} cartes trouvées';
-    return `<a class="st-lien" href="#/recherche?${p}">${icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
+    const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? '{0} scellés' : 'Voir les {0} cartes trouvées';
+    return `<a class="st-lien" href="#/recherche?${p}">${t ? '' : icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
   };
   // Autant de produits que la liste des Scellés en montrera : toutes les langues, sauf celles exclues
   function nbScelles(q) {
@@ -194,7 +199,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   let vuesQ = '', vuesN = 0;
   function versCartes(q) {
     if (!assez(q) || mines(q).some(m => TYPES.test(m))) return '';
-    const k = q.trim() + '|' + S.excluded.join(); if (k !== vuesQ) { vuesQ = k; vuesN = (searchCards(new URLSearchParams({ q: q.trim() })) || []).filter(c => !isHidden(c)).length; }
+    const k = [q.trim(), S.excluded.join(), CARDS.length].join('|'); if (k !== vuesQ) { vuesQ = k; vuesN = (searchCards(new URLSearchParams({ q: q.trim() })) || []).filter(c => !isHidden(c)).length; }
     return vuesN ? `<div class="pad st-autre">${versAutre(q.trim(), '', vuesN)}</div>` : '';
   }
 
@@ -214,7 +219,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     tri = e.target.value; save('setTri', tri); refaire(parseHash().q);
   });
 
-  /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (Jérémie, 25/12/2026), comme la carte sur sa fiche. La page se
+  /* Fiche d'un scellé : le produit devant une nébuleuse à ses couleurs (25/12/2026), comme la carte sur sa fiche. La page se
      redessine quand les prix arrivent : le même fond est remis à sa place, sinon il repasserait par le noir. */
   let N = null;
   function scene() {
@@ -232,7 +237,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     (src && window.CallItCouleursImage ? CallItCouleursImage(src) : Promise.resolve(null)).then(u => { if (vivant()) CallItAttente.nebuleuse(el, bg, u, vivant, true); });
   }
 
-  window.CallItSet = { ligne: ligneNum, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  window.CallItSet = { ligne: ligneNum, prixNum, signe, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();

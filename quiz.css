@@ -4,18 +4,11 @@
 /* Choix du jeu sur une seule ligne qui défile (sur l'accueil c'est une grille) */
 .qz-gc .gamechips.chips { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-top: 0; gap: 6px; scrollbar-width: none; margin-right: -16px; padding-right: 16px; }
 .qz-gc .gamechips.chips::-webkit-scrollbar { display: none; }
-.qz-gc .gamechips .chip, .qz-gc .gamechips .chip:nth-child(4):nth-last-child(2) { grid-column: auto; flex: none; height: 36px; border-radius: var(--r-pill); padding: 0 14px; }
+.qz-gc .gamechips .chip, .qz-gc .gamechips .chip:nth-child(4):nth-last-child(2) { grid-column: auto; flex: none; height: 36px; border-radius: var(--r-s); padding: 0 14px; }
 .qz-corps { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
 .qz-bloc { padding: 16px; }
 .qz-ligne-btn { display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap; }
 .qz-ligne-btn > .small:not(.btn) { flex: 1; min-width: 140px; margin: 0; } /* le texte à côté du bouton ; sans :not, un petit bouton (.btn.small) s'étirait sur la moitié de la ligne */
-.qz-defi { display: flex; gap: 14px; align-items: center; }
-.qz-dos { width: 62px; height: 86px; border-radius: 7px; flex: none; display: flex; align-items: center; justify-content: center;
-  background: radial-gradient(120% 90% at 30% 20%, #3a3f8f 0%, #1d1f3d 55%, #111226 100%); color: #fff; box-shadow: inset 0 0 0 3px rgba(255,255,255,.12); }
-.qz-dos b { font-family: var(--serif); font-size: 28px; }
-.qz-dos.fait { background: var(--gain); }
-.qz-dos.fait b { font-size: 17px; font-family: var(--sans); }
-:root[data-theme="dark"] .qz-dos.fait { color: #0d1f15; }
 .qz-rang { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; align-items: center; padding: 8px 0; }
 .qz-rang + .qz-rang { border-top: 1px solid var(--line); }
 .qz-rang .k { font-size: var(--t-s); color: var(--muted); }
@@ -41,7 +34,7 @@
 .qz-tete { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .qz-question { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.2; margin: 6px 0 0; text-align: center; }
 .qz-scene { display: flex; justify-content: center; align-items: flex-start; }
-/* Nébuleuse derrière la carte de la question (13/12/2026, Jérémie : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
+/* Nébuleuse derrière la carte de la question (13/12/2026 : « y a pas la nébuleuse sur le quiz ? ») : image fixe,
    pas de WebGL (l'écran est redessiné à chaque toucher) */
 .qz-q .qz-scene { margin: 0 -16px; padding: 18px 0; background-color: #0d0b1e;
   /* la texture de l'image garde ses étoiles et ses nuages (luminosité), les couleurs viennent de la carte */
@@ -62,7 +55,7 @@
 @media (prefers-reduced-motion: reduce) { .qz-scene .qz-carte .cimg img { transition: none; } }
 /* Bas de la carte caché (illustrateur, numéro, année y sont écrits) */
 .qz-bande { position: absolute; left: 0; right: 0; bottom: 0; height: 13.5%; display: flex; align-items: center; justify-content: center;
-  /* 13/12/2026 (Jérémie : bande grise « laide ») : nébuleuse noire et grise, étoiles et petits points d'interrogation */
+  /* 13/12/2026 (la bande grise était « laide ») : nébuleuse noire et grise, étoiles et petits points d'interrogation */
   background: url(quiz-bande-motif.svg) 0 50% / auto 100% repeat-x, linear-gradient(rgba(0, 0, 0, .2), rgba(0, 0, 0, .4)), url(pages-nebuleuse.webp) center / 260% auto, linear-gradient(#2a2a2f, #141416);
   background-blend-mode: normal, normal, luminosity, normal; border-top: 1px solid rgba(255, 255, 255, .28);
   color: #fff; font-family: var(--serif); font-weight: 700; font-size: 16px; text-shadow: 0 0 8px rgba(0, 0, 0, .9), 0 0 2px rgba(0, 0, 0, .9); }
@@ -109,9 +102,6 @@ p.qz-apres { justify-content: center; }
 .qz-grille { display: flex; gap: 5px; margin: 12px 0 2px; }
 .qz-grille i { width: 22px; height: 22px; border-radius: 6px; background: var(--gain); }
 .qz-grille i.ko { background: var(--loss); }
-.qz-faits { display: flex; gap: 22px; margin-top: 10px; font-variant-numeric: tabular-nums; }
-.qz-faits div { font-size: var(--t-s); color: var(--muted); }
-.qz-faits b { display: block; font-size: var(--t-m); color: var(--ink); }
 .qz-recap { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
 .qz-bloc .h2 + .qz-recap { margin-top: 4px; }
 .qz-recap + .qz-recap { border-top: 1px solid var(--line); }
@@ -123,6 +113,7 @@ p.qz-apres { justify-content: center; }
 
 /* Ordinateur : la carte à gauche, la question et les réponses à droite */
 @media (min-width: 900px) {
+  #app > .top:has(~ .qz-corps) { max-width: 640px; margin-left: auto; margin-right: auto; }
   .qz-corps, .qz-gc, .qz-etapes { max-width: 640px; margin-left: auto; margin-right: auto; width: 100%; }
   .qz-q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "scene tete" "scene bas"; align-content: center; column-gap: 56px; row-gap: 18px; max-width: 1040px; margin: 24px auto 0; }
   .qz-tete { grid-area: tete; justify-content: flex-start; align-self: end; }
@@ -210,7 +201,7 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @media (min-width: 900px) { .qz-rc { width: 200px; } .qz-rc figcaption { font-size: 12px; } }
 .qz-tps { margin-left: auto; }
 
-/* Question anecdote (15/12/2026, Jérémie : cadre vide « étrange », puis carte « très moche ») : le hibou seul sur la nébuleuse,
+/* Question anecdote (15/12/2026 : cadre vide « étrange », puis carte « très moche ») : le hibou seul sur la nébuleuse,
    en grand, sans carte ni cadre, « Le savais-tu ? » dessous */
 .qz-anec { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; cursor: default; }
 .qz-anec img { width: 82%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 10px 18px rgba(0,0,0,.45)); }
@@ -229,7 +220,6 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 @media (max-width: 600px) { #app.qz-in { overflow-x: clip; } }
 /* La nébuleuse reste en place : seules la question, la carte et les réponses glissent */
 #app.qz-in .qz-q .qz-tete, #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo, #app.qz-in .qz-q .qz-bas { animation: qz-glisse .34s cubic-bezier(.2, .8, .2, 1) both; }
-#app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation-delay: .03s; }
 /* Audit des animations (13/12/2026) : la carte de la question ne glisse plus en fondu, elle se retourne (jamais en transparence) */
 #app.qz-in .qz-q .qz-cadre, #app.qz-in .qz-q .qz-duo { animation: qz-tourne .34s cubic-bezier(.2, .8, .2, 1) both; }
 #app.qz-in .qz-q .qz-bas { animation-delay: .07s; }
@@ -276,9 +266,8 @@ details.qz-recap .qz-fiche { background: var(--soft); margin: 0 0 12px; }
 .qz-defi-tx { padding: 14px 16px 16px; }
 .qz-ban { position: relative; height: 150px; background: #0d0b1e url(pages-nebuleuse.webp) center / cover; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .qz-ban-b { display: flex; align-items: center; gap: 18px; }
-.qz-bc { position: relative; width: 86px; aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; transform: rotate(-6deg); box-shadow: 0 14px 26px -10px rgba(0,0,0,.7); }
-.qz-bc .cimg { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
-.qz-bc .cimg img { width: 100%; height: 100%; object-fit: cover; }
+.qz-bc { position: relative; width: 86px; aspect-ratio: 63 / 88; border-radius: 4.7% / 3.4%; overflow: hidden; transform: rotate(-6deg); box-shadow: 0 14px 26px -10px rgba(0,0,0,.7); }
+.qz-bc .cimg { width: 100%; height: 100%; aspect-ratio: auto; }
 .qz-bc .qz-bande { font-size: 13px; }
 .qz-bopts { display: block; width: 168px; background: var(--surface); border-radius: 10px; overflow: hidden; box-shadow: 0 14px 26px -12px rgba(0,0,0,.6); }
 .qz-bopts i { font-style: normal; display: flex; align-items: center; gap: 7px; height: 27px; padding: 0 9px; font: 600 11px var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden; }

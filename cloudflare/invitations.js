@@ -1,12 +1,12 @@
-// Mails d'invitation des testeurs (29/11/2026, demande de Jérémie : « envoyer l'invitation direct au testeur, dans sa langue »).
+// Mails d'invitation des testeurs (demande du 29/11/2026 : « envoyer l'invitation direct au testeur, dans sa langue »).
 // Envoyés par Brevo (domaine callitcards.com déjà authentifié), depuis request@callitcards.com, dans la langue de l'appli
 // au moment de l'inscription (fr, en, it, es, de ; sinon anglais). Clé : secret BREVO_API_KEY du Worker (jamais dans le dépôt).
 //
 // Quand :
 //  - iPhone : tout de suite, avec le lien public TestFlight (30/12/2026 : le test est ouvert à tous depuis le 10/12) ;
 //  - Android, MODE 'liste' (aujourd'hui) : dès que la demande est cochée « ajoute » dans Supabase, c'est-à-dire une fois
-//    l'adresse ajoutée à la liste Google Play. Avant, le lien Play affiche une erreur (vu avec le père de Jérémie le 29/11) ;
-//  - Android, MODE 'groupe' (après la fin des 14 jours du test fermé, si Jérémie bascule sur un groupe Google) : tout de suite,
+//    l'adresse ajoutée à la liste Google Play. Avant, le lien Play affiche une erreur (vu chez un testeur le 29/11) ;
+//  - Android, MODE 'groupe' (après la fin des 14 jours du test fermé, si on bascule sur un groupe Google) : tout de suite,
 //    avec le lien pour rejoindre le groupe.
 // Une seule fois par demande : colonne testeurs.invite_le, posée AVANT l'envoi (PATCH … invite_le=is.null : atomique).
 
@@ -16,11 +16,11 @@ const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 export const MODE = 'liste';
 // Au plus 50 mails automatiques par jour (06/12/2026), bien au-dessus d'une journée normale d'inscriptions.
 // Au-delà, les demandes restent dans la table et reçoivent leur mail le lendemain, les plus anciennes d'abord ;
-// Jérémie est prévenu sur son téléphone (cloudflare/alertes.js).
+// l'équipe est prévenue sur son téléphone (cloudflare/alertes.js).
 export const MAILS_PAR_JOUR = 50;
 // Lien d'inscription au TEST FERMÉ (« Alpha ») : seul ce test compte pour la règle Google des 12 testeurs × 14 jours.
 const LIEN_TEST = 'https://play.google.com/apps/testing/com.callitcards.app';
-// Le même que TESTFLIGHT_LIEN dans app.js
+// Le même que TESTFLIGHT_LIEN dans app/testeur.js
 const LIEN_IPHONE = 'https://testflight.apple.com/join/TZBhsryK';
 const LIEN_GROUPE = ''; // à remplir au passage en MODE 'groupe'
 
@@ -109,7 +109,7 @@ const T = {
 
 const f = (s, v) => s.replace('{0}', v);
 
-// Sujet et texte du mail (exporté pour les essais et pour montrer les textes à Jérémie)
+// Sujet et texte du mail (exporté pour les essais et pour relire les textes)
 export function mailTesteur(t, mode = MODE, recu = false) {
   const L = T[t.langue] || T.en, sig = 'Jérémie, CallIt!';
   // « Bien reçu » : Android pas encore ajouté à la liste Play (ex. la nuit), pour qu'il n'attende pas sans nouvelles
@@ -123,17 +123,17 @@ export function mailTesteur(t, mode = MODE, recu = false) {
 }
 
 const html = s => '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1a1a1a">'
-  + s.split('\n\n').map(p => '<p>' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') + '</p>').join('') + '</div>';
+  + s.split('\n\n').map(p => '<p>' + p.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').replace(/\n/g, '<br>') + '</p>').join('') + '</div>';
 
 const entetes = env => ({ apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY });
 
-async function envoyer(cle, t, m) {
+export async function envoyer(cle, t, m, tag = 'testeur') {
   const e = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST',
     headers: { 'api-key': cle, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({ sender: { name: 'Jérémie · CallIt!', email: 'request@callitcards.com' }, replyTo: { email: 'request@callitcards.com' },
-      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: html(m.texte), tags: ['testeur'] }) }).catch(err => { console.log('invitation: Brevo injoignable', String(err)); return null; });
+      to: [{ email: t.email }], subject: m.sujet, textContent: m.texte, htmlContent: m.html || html(m.texte), tags: [tag] }) }).catch(err => { console.log(tag + ': Brevo injoignable', String(err)); return null; });
   // Journal (Workers > Observability) : statut et message d'erreur de Brevo, jamais la clé ni l'adresse
-  if (e && !e.ok) console.log('invitation: Brevo a refusé', e.status, (await e.text().catch(() => '')).slice(0, 300));
+  if (e && !e.ok) console.log(tag + ': Brevo a refusé', e.status, (await e.text().catch(() => '')).slice(0, 300));
   return !!(e && e.ok);
 }
 

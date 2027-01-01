@@ -8,16 +8,16 @@
 /* Tête : compteur + mur */
 .cp-tc { display: flex; align-items: baseline; gap: 8px; font-size: var(--t-m); font-weight: 500; color: var(--ink); }
 .cp-n { font: 600 var(--t-prix)/1 var(--serif); }
-.cp-ong { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: var(--r-pill); margin-top: 14px; }
-.cp-ong button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 500 var(--t-s) var(--sans); padding: 8px 4px; border-radius: var(--r-pill); white-space: nowrap; cursor: pointer; }
+.cp-ong { display: flex; gap: 4px; background: var(--chip); padding: 4px; border-radius: var(--r-s); margin-top: 14px; }
+.cp-ong button { flex: 1; border: 0; background: transparent; color: var(--ink); font: 500 var(--t-s) var(--sans); padding: 8px 4px; border-radius: 8px; white-space: nowrap; cursor: pointer; }
 .cp-ong button.on { background: var(--surface); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .cp-ong { position: relative; }
 @media (max-width: 340px) { .cp-ong { gap: 0; } .cp-ong button { padding: 8px 2px; font-size: 12px; } }
 .cp-ong button { position: relative; z-index: 1; }
-.cp-pastille { position: absolute; left: 0; border-radius: var(--r-pill); background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); pointer-events: none; }
+.cp-pastille { position: absolute; left: 0; border-radius: 8px; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.08); pointer-events: none; }
 .cp-ong.glisse button.on { background: transparent; box-shadow: none; }
 .cp-mur { --slot: #e9e9e5; --slotl: rgba(0,0,0,.06); display: grid; grid-template-columns: repeat(var(--cols, 10), minmax(0, 1fr)); gap: 4px; margin-top: 14px; }
-:root[data-theme="dark"] .cp-mur { --slot: #161619; --slotl: rgba(255,255,255,.07); }
+:root[data-theme="dark"] .cp-mur { --slot: #141615; --slotl: rgba(255,255,255,.07); }
 .cp-s { position: relative; display: block; aspect-ratio: 63 / 88; border-radius: 4px; background: var(--slot); box-shadow: inset 0 1px 3px rgba(0,0,0,.14), inset 0 0 0 1px var(--slotl); }
 .cp-s.cam { background: transparent; box-shadow: none; outline: 1.5px dashed var(--slotl); outline-offset: -1.5px; }
 :root:not([data-theme="dark"]) .cp-s.cam { outline-color: rgba(0,0,0,.16); }
@@ -26,7 +26,7 @@
 .cp-s .cimg { position: absolute; inset: 0; aspect-ratio: auto; border-radius: 3px; background: none; }
 .cp-s .cimg img { object-fit: cover; border-radius: 3px; }
 .cp-s .cimg .ph, .cp-s .cimg .badge { display: none; }
-/* Carte manquante : son image pâlie, comme dans « Les cartes » (11/12, Jérémie : « on devrait pas les voir ? ») */
+/* Carte manquante : son image pâlie, comme dans « Les cartes » (11/12 : « on devrait pas les voir ? ») */
 .cp-s:not(.on) .cimg img { filter: grayscale(1); opacity: .4; }
 /* Caméo manquant : les pointillés passent au-dessus de l'image pâlie, sinon on ne le distingue plus */
 .cp-s.cam:not(.on)::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: 4px; pointer-events: none; border: 1.5px dashed rgba(0,0,0,.5); }
@@ -65,7 +65,7 @@
 .cp-cartes .grid { padding: 0; }
 .cp-tile .cimg { overflow: visible; background: none; }
 .cp-tile .cimg img { box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 8px 18px rgba(0,0,0,.18); }
-.cp-ai .cimg::after { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(125deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 35%, rgba(255,255,255,0) 65%, rgba(255,255,255,.12) 100%); }
+.cp-ai .cimg::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(125deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 35%, rgba(255,255,255,0) 65%, rgba(255,255,255,.12) 100%); }
 .cp-manque .cimg img { filter: grayscale(1); opacity: .45; box-shadow: inset 0 0 0 1px var(--line); }
 .cp-tile .mt, .cp-tile .nm { color: var(--ink); }
 .cp-cam { align-self: flex-start; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--r-pill); background: var(--chip); color: var(--ink); }
@@ -98,9 +98,7 @@
 .sect + .cp-prefs { margin: 0 16px 12px; }
 
 /* Recherche : « Tu en as X sur N » */
-.cp-lien { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: var(--t-s); color: var(--ink); }
 .cp-lien b { font-weight: 700; }
-.cp-go { flex: none; border: 0; background: none; padding: 6px 0; color: var(--gain); font: 600 var(--t-s) var(--sans); text-decoration: none; cursor: pointer; white-space: nowrap; }
 /* Petites images (mur, éventail) : sans le cadre blanc de la Galerie ni le badge de langue */
 body .cp-s .cimg, body .cp-k .cimg { padding: 0; }
 .cp-s .fallback, .cp-k .fallback, .cp-k .badge { display: none !important; }

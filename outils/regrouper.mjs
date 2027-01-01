@@ -1,13 +1,16 @@
 // Regroupe les feuilles de style et les scripts de l'appli en quelques fichiers, pour ouvrir plus vite (29/12/2026).
 // Fait seulement sur la copie de la mise en ligne, après rendre_illisible.sh, jamais enregistré dans le dépôt : on continue
-// d'écrire dans styles.css, app.js, quiz.js… comme avant, et d'ajouter un fichier par une ligne dans index.html.
+// d'écrire dans styles.css, app/fiche.js, quiz.js… comme avant, et d'ajouter un fichier par une ligne dans index.html.
 // - Même ordre que dans index.html. Chaque script garde son propre espace : une erreur dans l'un n'arrête pas les suivants.
 // - Un script qui partage ses noms avec les autres (app.js, i18n.js) reste un fichier à part.
-// - Les fichiers d'origine restent en ligne. index-appli.html garde la liste complète : c'est elle que lisent les applis des
-//   stores (mobile/natif/chargeur.js, qui cherche app.js et a sa copie de secours fichier par fichier), voir cloudflare/worker.js.
+// - Les fichiers d'origine restent en ligne. index-appli.html est la page que lisent les applis des stores (mobile/natif/chargeur.js),
+//   voir cloudflare/worker.js : les mêmes fichiers regroupés (30/12/2026, « l'appli est longue à s'ouvrir »), avec appli-ouvre.js en
+//   premier, qui fait ce que chargeur.js ne sait faire que fichier par fichier : retirer les feuilles de style livrées avec l'appli
+//   quand la nouvelle est là, et reprendre les scripts livrés si un paquet n'arrive pas. L'appli garde ces fichiers d'une ouverture
+//   à l'autre tant qu'ils n'ont pas changé (_headers, No-Vary-Search).
 // Rien n'est écrit avant la fin : en cas d'erreur, le site part avec ses fichiers séparés.
 // Usage : node outils/regrouper.mjs [dossier du site]
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
@@ -27,14 +30,17 @@ const local = '(?!https?:|\\/|vendor\\/)([^"?]+';
 const reC = new RegExp(`<link rel="stylesheet" href="${local}\\.css)">\\n?`, 'g');
 const feuilles = [...html.matchAll(reC)].map(m => m[1]);
 if (feuilles.length < 2) throw new Error('index.html : feuilles de style introuvables');
+const net = src => esbuild.transformSync(src, { loader: 'css', minifyWhitespace: true, legalComments: 'none', charset: 'utf8', logLevel: 'silent' });
 const css = feuilles.map(f => {
   const src = lire(f);
   if (/@import|@charset|@namespace/.test(src)) throw new Error(f + ' : @import, @charset et @namespace ne se regroupent pas');
-  const r = esbuild.transformSync(src, { loader: 'css', minifyWhitespace: true, legalComments: 'none', charset: 'utf8', logLevel: 'silent' });
+  const r = net(src);
   for (const w of r.warnings) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : ''}${f}:${w.location && w.location.line} : ${w.text}`);
   return r.code.trim();
 }).join('\n');
-sortie.set('paquet-styles.css', css);
+sortie.set('paquet-styles.css', css + '\n:root{--paquet:1}'); // repère lu par appli-ouvre.js : la feuille est bien arrivée
+// Les feuilles d'origine restent en ligne sous leur nom (guides et pages des cartes, applis des stores), sans leurs notes elles non plus
+const seules = readdirSync(site).filter(f => f.endsWith('.css')).map(f => [f, net(lire(f)).code]);
 let n = 0, page = html.replace(reC, () => n++ ? '' : '<link rel="stylesheet" href="paquet-styles.css">\n');
 
 // Scripts : ceux qui se suivent et ne déclarent rien pour les autres vont dans le même fichier.
@@ -69,7 +75,20 @@ for (const s of scripts) {
 }
 page = page.replace(reS, (balise, f) => place.get(f) ?? balise);
 for (const [f, code] of sortie) if (f.endsWith('.js')) acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script' });
-sortie.set('index-appli.html', html);
+// Applis des stores : appli-ouvre.js, puis les mêmes fichiers que le site
+const contenu = {}; // paquet → scripts d'origine qu'il contient
+{ let p = null; for (const s of scripts) { const b = place.get(s.f); if (b === null) p = null; else { if (b) p = b.match(/"([^"]+)"/)[1]; (contenu[p] ||= []).push(s.f); } } }
+const ouvre = `(function(){var L=window.CALLIT_LOCAL,P=${JSON.stringify(contenu)};if(!L)return;
+addEventListener('error',function(e){var t=e.target,m=t&&t.tagName==='SCRIPT'&&/\\/(paquet-\\d+\\.js)\\?/.exec(t.src);if(!m||!P[m[1]])return;P[m[1]].forEach(function(f){if(L.scripts.indexOf(f)<0)return;var s=document.createElement('script');s.async=false;s.src=f;document.body.appendChild(s)})},true);
+var c=document.querySelector('link[href*="/paquet-styles.css?"]');if(!c)return;
+function fini(){if(getComputedStyle(document.documentElement).getPropertyValue('--paquet').trim()!=='1')return;L.styles.forEach(function(h){var v=document.querySelector('link[rel="stylesheet"][href="'+h+'"]');if(v)v.remove()})}
+c.addEventListener('load',fini);fini()})();
+`;
+sortie.set('appli-ouvre.js', ouvre);
+acorn.parse(ouvre, { ecmaVersion: 'latest', sourceType: 'script' });
+const appli = page.replace('<script src="', '<script src="appli-ouvre.js"></script>\n<script src="');
+if (!/<script src="app\.js"/.test(appli)) throw new Error('index-appli.html : app.js introuvable'); // chargeur.js l'exige
+sortie.set('index-appli.html', appli);
 sortie.set('index.html', page);
-for (const [f, code] of sortie) writeFileSync(join(site, f), code);
+for (const [f, code] of [...seules, ...sortie]) writeFileSync(join(site, f), code);
 console.log(`${feuilles.length} feuilles de style → 1, ${scripts.length} scripts → ${(page.match(reS) || []).length} : ${[...sortie.keys()].join(', ')}`);

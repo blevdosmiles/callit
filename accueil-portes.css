@@ -1,6 +1,6 @@
 /* CallIt! · Le haut de l'accueil (accueil-portes.js, 26/12/2026). Une grille : sur téléphone, un bloc par ligne, le scan peu haut puis les cartes en hausse en grand
-   (26/12 au soir, Jérémie : « on voit pas assez les cartes en hausse », « très petit pour swiper ») ; sur ordinateur, scan et enchères, Art Rares, cartes en hausse, quiz et bloc du jour.
-   La nébuleuse reste sur le scan, les cartes en hausse et les enchères ; les autres blocs ont le fond des panneaux (28/12, Jérémie, version 2 sur 10).
+   (26/12 au soir : « on voit pas assez les cartes en hausse », « très petit pour swiper ») ; sur ordinateur, scan et enchères, Art Rares, cartes en hausse, quiz et bloc du jour.
+   La nébuleuse reste sur le scan, les cartes en hausse et les enchères ; les autres blocs ont le fond des panneaux (28/12, version 2 sur 10).
    Écarts en multiples de 4 : 12 entre les blocs sur téléphone, 16 sur ordinateur. Seuls transform et opacity bougent. */
 .acp { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 4px 0 12px; }
 .acp > * { min-width: 0; margin: 0; }
@@ -21,8 +21,8 @@
 .acp-t { display: block; font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.15; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); text-wrap: balance; }
 .acp-s { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: rgba(255, 255, 255, .85); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); }
 .acp-a { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
-.acp-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #16161a; font: 600 15px/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer; }
-.acp-go:hover { background: #f1f1f4; }
+.acp-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-s); background: rgba(255, 255, 255, .14); color: #f4f2ee; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font: 600 15px/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer; }
+.acp-go:hover { background: rgba(255, 255, 255, .22); }
 .acp-go svg, .acp-tv svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .acp-tv, .acp-lv { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 600 15px/1.2 var(--sans); text-decoration: none; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); cursor: pointer; }
 .acp-lv i { width: 8px; height: 8px; border-radius: 50%; background: #ff4d57; }
@@ -33,7 +33,7 @@
 .acr, .acq { color: var(--ink); background: var(--surface); }
 :is(.acr, .acq) :is(.acp-t, .acp-tv) { color: inherit; text-shadow: none; }
 :is(.acr, .acq) .acp-s { color: var(--text2); text-shadow: none; }
-:is(.acr, .acq) .acp-go { background: color-mix(in srgb, var(--ink) 12%, transparent); color: inherit; }
+:is(.acr, .acq) .acp-go { background: color-mix(in srgb, var(--ink) 12%, transparent); color: inherit; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 :is(.acr, .acq) .acp-go:hover { background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .acp-nb { position: absolute; z-index: -2; left: -9%; top: -9%; width: 118%; height: 118%; max-width: none; object-fit: cover; animation: acpneb 24s ease-in-out infinite alternate paused; }
 .acp-e::before { content: ""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(to bottom, rgba(6, 8, 18, .45), rgba(6, 8, 18, .05) 42%, rgba(6, 8, 18, .5)); }
@@ -57,7 +57,7 @@
 .acx-ok svg { display: block; width: 100%; height: 100%; }
 .acx-ok circle { fill: #22a565; }
 .acx-ok path { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-/* Traits fins, les mêmes que dans « Vérifier le centrage » (29/12/2026, Jérémie : « si tu les mets tous les deux côte à côte, ils font la taille du
+/* Traits fins, les mêmes que dans « Vérifier le centrage » (29/12/2026 : « si tu les mets tous les deux côte à côte, ils font la taille du
    bord » : sur la carte de 84 px, la bordure fait 3 à 4 px et les deux traits de 1,5 px, avec leur liseré, la couvraient). --tw, --th : styles.css.
    Le trait est centré par sa marge : son transform sert à l'animation (accueil-portes.js). */
 .acx-l { filter: drop-shadow(0 0 var(--th, .6px) rgba(0, 0, 0, .95)); --tl: #fff; }
@@ -66,7 +66,7 @@
 .acx-l.h { left: -8px; right: -8px; height: 0; margin-top: calc(var(--tw, 1px) / -2); border-top: var(--tw, 1px) solid var(--tl); border-image: repeating-linear-gradient(to right, var(--tl) 0 4px, transparent 4px 7px) 1 0 0 0; }
 .acx-m { opacity: 1; display: grid; place-items: center; place-content: center; width: 0; height: 0; }
 .acx-m b { padding: 3px 6px; border-radius: 6px; background: #fff; color: #16161a; font: 600 11px/1.2 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); opacity: 0; }
-.acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; top: -18px; } .acx-m.ba { left: 50%; top: calc(100% + 18px); }
+.acx-m.g { left: -34px; top: 50%; } .acx-m.d { left: calc(100% + 34px); top: 50%; } .acx-m.ha { left: 50%; } .acx-m.ba { left: 50%; }
 .acx-z { left: 50%; top: 50%; z-index: 6; overflow: hidden; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #26222f, #121017); box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), 0 14px 34px rgba(0, 0, 0, .55); }
 .acx-z u { position: absolute; left: 0; top: 0; display: block; transform-origin: 0 0; background-size: 100% 100%; border-radius: 4.7% / 3.4%; }
 .acx-z svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -83,10 +83,11 @@
 .acx-t small { font-size: 13px; color: rgba(255, 255, 255, .85); }
 .acx-t .s1 small { display: none; }
 .acx-t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--serif); font-weight: 600; font-size: 15px; line-height: 1.4; }
-.acx-t > .id { right: -28px; bottom: auto; top: -4px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; }
+.acx-t > .id { right: -28px; bottom: auto; top: -4px; display: grid; grid-template-columns: minmax(0, max-content) max-content minmax(0, 1fr); column-gap: 8px; } /* nom long (01/01/2027) : il passe sur deux lignes, la cote reste à côté, jamais sur la carte */
 .acx-t > .id > * { opacity: 0; min-width: 0; line-height: 18px; }
-.acx-t > .id small { grid-area: 2 / 1 / 3 / 3; font-size: 12px; line-height: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.acx-t > .id small { grid-area: 2 / 1 / 3 / 4; font-size: 12px; line-height: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .acx-t > .id .p { grid-area: 1 / 2; overflow: visible; }
+@media (max-width: 699px) { .acx-t > .id b:first-child { white-space: normal; text-wrap: balance; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } .acx-t > .id.nom-2 small { -webkit-line-clamp: 1; } }
 .acx-t .id .p { color: #7ff0b4; }
 /* Le résultat de l'analyse, à la place de la loupe sur téléphone, à droite de la carte sur ordinateur */
 .acx-r { position: absolute; z-index: 7; right: 44px; top: 24px; width: 156px; padding: 12px; border-radius: 14px; opacity: 0; pointer-events: none; will-change: transform, opacity; color: #fff; background: rgba(16, 14, 34, .58); box-shadow: 0 0 0 1px rgba(255, 255, 255, .2); }
@@ -141,7 +142,7 @@
 .acq-du button { position: relative; width: 128px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transform-origin: 50% 45%; animation: 7s cubic-bezier(.45, .05, .25, 1) infinite paused; }
 .acq-du .cimg { width: 128px; height: 179px; box-shadow: 0 14px 26px rgba(0, 0, 0, .5); }
 .acq-du em { display: block; margin-top: 8px; font-style: normal; font-weight: 600; font-size: 14px; line-height: 1.25; text-wrap: balance; }
-/* Chaque carte passe devant à son tour, en grand, avec « ? € » ; l'autre recule dans l'ombre (Jérémie, 26/12/2026) */
+/* Chaque carte passe devant à son tour, en grand, avec « ? € » ; l'autre recule dans l'ombre (26/12/2026) */
 .acq-du .g { transform: rotate(-3deg); animation-name: acqg; } .acq-du .d { transform: rotate(3deg); animation-name: acqd; }
 @keyframes acqg { 0%, 5%, 97%, 100% { transform: rotate(-3deg); z-index: 1; } 14%, 46% { transform: translate(20px, -2px) rotate(0) scale(1.17); z-index: 2; } 51% { z-index: 1; } 56%, 88% { transform: translate(6px, 0) rotate(-7deg) scale(.8); z-index: 1; } }
 @keyframes acqd { 0%, 5%, 97%, 100% { transform: rotate(3deg); z-index: 1; } 14%, 46% { transform: translate(-6px, 0) rotate(7deg) scale(.8); z-index: 1; } 51% { z-index: 2; } 56%, 88% { transform: translate(-20px, -2px) rotate(0) scale(1.17); z-index: 2; } }
@@ -202,7 +203,7 @@
   .scd-cw { right: 48px; } .acx-m.g { left: -26px; } .acx-m.d { left: calc(100% + 24px); } .acx-r { right: 20px; width: 156px; } .scd-tx, .acx-t { width: 132px; } .scd-tx b { font-size: 21px; } .scd-box .scd-heart { display: none; } /* pas la place à côté de la loupe */
 }
 @media (max-width: 359px) {
-  .acx-r { right: 8px; width: 148px; } .acx-r p { gap: 4px; } .acx-r p b { font-size: 24px; } .acx-r p small { font-size: 11px; } .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; }
+  .acx-r { right: 8px; width: 148px; } .acx-r p { gap: 4px; } .acx-r p b { font-size: 24px; } .acx-r p small { font-size: 11px; } .scd-cw { right: 34px; } .acx-m.g, .acx-m.d { display: none; } .scd-tx b { font-size: 19px !important; } .acx-t b { font-size: 14px; } .acx-t > .id { right: -8px; }
   .acp-go { padding: 0 12px; font-size: 14px; } .acp-tv { font-size: 14px; }
   .acq-du { gap: 16px; } .acj-so { transform: scale(.86); }
 }
@@ -212,7 +213,7 @@
   .acp-t { font-size: 27px; }
   .acp-s { font-size: 15px; }
   .acr, .acq, .acp-e { padding: 24px 28px; }
-  /* Scanner : la carte à 154 px (Jérémie, 26/12/2026 : « pas en bonne qualité » à 110), ce qui est lu à sa droite */
+  /* Scanner : la carte à 154 px (26/12/2026 : « pas en bonne qualité » à 110), ce qui est lu à sa droite */
   .scd .scd-st, .acp > .sk.scd-box { height: 270px; }
   .scd-tx { left: 28px; top: 40px; right: auto; width: 150px; }
   .scd-tx b { font-size: 33px; letter-spacing: -.01em; text-wrap: balance; }
@@ -228,7 +229,7 @@
   .acx-t b { display: block; margin-top: 4px; font-size: 33px; line-height: 1.15; }
   .acx-t .n b { font-size: 18px; white-space: normal; }
   .acx-t > .id { right: 0; top: -16px; display: block; } .acx-t > .id b { margin: 0; font-size: 20px; line-height: 1.25; white-space: normal; } .acx-t > .id small { margin: 4px 0 12px; font-size: 14px; line-height: 1.3; -webkit-line-clamp: 3; } .acx-t > .id .p { font-size: 30px; }
-  /* En hausse : titre, nom et prix à gauche, les cartes défilent à droite (Jérémie, 25/12/2026 : « gros vide à gauche ») */
+  /* En hausse : titre, nom et prix à gauche, les cartes défilent à droite (25/12/2026 : « gros vide à gauche ») */
   .acp-h .t5-st, .acp-h > .sk { height: 392px; perspective: 1100px; perspective-origin: 44% 45%; }
   .t5-ti { left: 28px; right: auto; top: 36px; font-size: 27px; }
   .t5-ti > :first-child { display: inline; } .t5-ti > :last-child { display: none; }
@@ -247,7 +248,7 @@
   .t5-fl button:hover { background: rgba(255, 255, 255, .26); }
   .t5-fl svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   .acp-h .t5-dots { left: 140px; right: auto; bottom: 53px; }
-  /* Art Rares : titre et boutons à gauche, cinq cartes à droite. Les cartes donnent la hauteur du bloc (28/12/2026, Jérémie : « une bande
+  /* Art Rares : titre et boutons à gauche, cinq cartes à droite. Les cartes donnent la hauteur du bloc (28/12/2026 : « une bande
      noire en dessous ») ; avant qu'elles arrivent, la place gardée a déjà cette hauteur, calculée sur la largeur */
   .acp > .sk.acr { height: 0; padding: 0 0 calc(27.94% - 6px); }
   .acr .acp-h2 { position: absolute; left: 28px; top: 24px; width: 220px; }
@@ -287,11 +288,11 @@
 
 /* Barre du haut sur ordinateur (26/12/2026) : ni icônes ni fond, un trait vert sous la page ouverte, le profil en rond à côté du ☰ */
 @media (min-width: 700px) {
-  .tabs { background: var(--bg); border-bottom-color: transparent; box-shadow: none; }
+  .tabs { background: var(--bg); background-image: var(--ciel, none); background-size: 100vw 100vh; background-repeat: no-repeat; border-bottom-color: transparent; box-shadow: none; }
   .tabs nav > a:not(.brand) { position: relative; font-size: 15px; font-weight: 500; }
   .tabs nav > a:not(.brand) svg { display: none; }
   .tabs nav > a[aria-current="page"]:not(.brand) { background: none; font-weight: 600; }
-  .tabs nav > a[aria-current="page"]:not(.brand)::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--gain); }
+  .tabs nav > a[aria-current="page"]:not(.brand)::after { content: ""; position: absolute; height: 2px; border-radius: 2px; background: var(--gain); }
   .tabs .tabs-moi { justify-content: center; padding: 0; border-radius: 50%; color: var(--ink); }
   .tabs .tabs-moi svg { display: block; width: 20px; height: 20px; }
 }
@@ -323,18 +324,3 @@
 .acr-w .cimg { padding: 0 !important; background: none; }
 .hb-l > .sect:first-child { padding-top: 12px; }
 
-/* Le Pokémon en vogue : ses 10 cartes, à faire glisser au téléphone, sur deux rangées sur ordinateur */
-.acr-v .acp-s > b { font-size: 16px; color: var(--ink); }
-.acr-v .acv-px { display: inline-block; margin-top: 4px; font-size: 16px; } .acr-v .acv-px b { color: var(--ink); }
-.acr-v .cimg { padding: 0 !important; background: none; }
-.sk.vogue-att { height: 455px; } /* sa place à la première visite, le temps du calcul (app.js, vogueArrive) */
-@media (min-width: 540px) { .sk.vogue-att { height: 429px; } }
-@media (min-width: 700px) { .sk.vogue-att { height: 278px; } }
-@media (min-width: 900px) { .sk.vogue-att { height: 486px; } }
-@media (max-width: 699px) {
-  .acr-v .ar-cs { display: flex; gap: 12px; margin: 16px -16px 0; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
-  .acr-v .ar-cs::-webkit-scrollbar { display: none; }
-  .acr-v .ar-k { display: block; flex: none; width: 132px; scroll-snap-align: start; }
-}
-@media (min-width: 700px) { .acr-v .ar-cs { row-gap: 16px; } }
-@media (min-width: 700px) and (max-width: 899px) { .acr-v .ar-cs { display: flex; overflow-x: auto; scrollbar-width: none; } .acr-v .ar-k:nth-child(n) { display: block; flex: none; width: 132px; } }

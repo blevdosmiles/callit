@@ -7,6 +7,7 @@
 /.wrangler/
 # Dépendances et fichiers de travail locaux
 node_modules/
+__pycache__/
 .env
 .env.*
 .dev.vars

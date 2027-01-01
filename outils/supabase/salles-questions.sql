@@ -1,4 +1,4 @@
--- CallIt! · Social : une question par publication (Jérémie, 05/12/2026, après le 1er post du Social : « distinguer les cartes
+-- CallIt! · Social : une question par publication (05/12/2026, après le 1er post du Social : « distinguer les cartes
 -- à grader de cartes qu'on veut juste partager ou raconter une histoire », puis « le prix, la note, l'état »).
 -- question : 'grader' (vote oui/non, comme a_grader), 'prix' (« Ton prix ? » : chacun donne son prix, gardé en euros, affiché
 -- dans la devise de celui qui regarde ; avec carte.propose = prix proposé en euros : « Bonne affaire ? », vote oui/non), 'etat' (chacun donne une note), 'histoire' (texte jusqu'à 1 500 signes, sans vote), 'montrer'.
@@ -30,6 +30,7 @@ create table if not exists public.sl_prix (
 alter table public.sl_prix enable row level security;
 grant select on public.sl_prix to anon, authenticated;
 grant insert, update, delete on public.sl_prix to authenticated;
+-- (version en service, réservée aux membres : garde-fous-3.sql)
 drop policy if exists "prix visibles" on public.sl_prix;
 create policy "prix visibles" on public.sl_prix for select to anon, authenticated using (true);
 drop policy if exists "donner un prix" on public.sl_prix;
@@ -84,7 +85,7 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 grant execute on function public.sl_fil(text, text, bigint, uuid, bigint) to anon, authenticated;
 
--- Répondre à un commentaire (Jérémie, 05/12/2026) : un seul niveau, la réponse s'affiche en retrait sous le commentaire.
+-- Répondre à un commentaire (05/12/2026) : un seul niveau, la réponse s'affiche en retrait sous le commentaire.
 alter table public.sl_commentaires add column if not exists reponse_a bigint references public.sl_commentaires on delete cascade;
 create index if not exists sl_commentaires_reponse on public.sl_commentaires (reponse_a) where reponse_a is not null;
 grant select (reponse_a) on public.sl_commentaires to anon, authenticated;

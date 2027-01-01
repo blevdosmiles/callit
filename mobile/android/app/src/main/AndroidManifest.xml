@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -58,6 +58,21 @@
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:exported="false" />
+
+        <!-- Sélecteur de photos (GalerieChrome) : ajouté par les services Google sur les téléphones avant Android 11 -->
+        <service
+            android:name="com.google.android.gms.metadata.ModuleDependencies"
+            android:enabled="false"
+            android:exported="false"
+            tools:ignore="MissingClass">
+            <intent-filter>
+                <action android:name="com.google.android.gms.metadata.MODULE_DEPENDENCIES" />
+            </intent-filter>
+            <meta-data android:name="photopicker_activity:0:required" android:value="" />
+        </service>
+
+        <!-- Pas d'identifiant Firebase avant l'accord de la personne : il est créé quand elle active les alertes (PushNotifications.register) -->
+        <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

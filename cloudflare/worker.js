@@ -7,6 +7,7 @@ import { analyse, nettoyer, tropDEnvois } from './analyse.js';
 import { routeAlerte, verifierAlertes } from './alertes.js';
 import { verifierAnalyses, routeAnalysesEtat } from './panne-analyses.js';
 import { modererTout, routeModeration } from './moderation.js';
+import { routeEquipe } from './equipe.js';
 import { envoyerRappels, annoncerSorties } from './rappels.js';
 import { verifierLives } from './lives.js';
 import { routeEbay } from './ebay.js';
@@ -14,9 +15,12 @@ import { routeSport } from './sport.js';
 import { routeListe, pageListe, LISTE } from './listes.js';
 import { routeWise } from './wise.js';
 import { routeImport } from './import.js';
+import { envoyerReponses } from './reponses.js';
 import { menage } from './limites.js';
+import { menageDeNuit } from './menage.js';
 import { routeJour } from './compte-jour.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
+import { TESTEUR, pageTesteur } from './apercu-testeur.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -137,20 +141,22 @@ const coeur = {
     // « Paris » en Italie (même heure), vu le 04/12/2026.
     if (url.pathname === '/api/pays') {
       return new Response(JSON.stringify({ pays: (request.cf && request.cf.country) || null }), {
-        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' },
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', 'access-control-allow-origin': '*' }, // lu aussi par l'appli du téléphone (guide.js)
       });
     }
 
     // Adresse courte à partager : callitcards.com/testeur → écran « Devenir testeur » de l'appli.
-    if (/^\/(testeur|tester|testers?)\/?$/i.test(url.pathname)) {
-      return Response.redirect(url.origin + '/#/testeur', 302);
+    // Servie comme une page (et non plus un renvoi) pour avoir son propre aperçu, dans sa langue (cloudflare/apercu-testeur.js)
+    if (TESTEUR.test(url.pathname)) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/index.html', url)));
+      return ouvert(r.ok ? pageTesteur(url, r) : r);
     }
 
     // Adresse courte de l'outil de centrage, facile à dire et à écrire : callitcards.com/centering, /centrage
     const oc = url.pathname.toLowerCase().match(/^\/(centering|centring|centrage|centratura|centrado|zentrierung)\/?$/);
     if (oc) return Response.redirect(url.origin + OUTIL_CENTRAGE[oc[1]], 301);
 
-    // Alerte téléphone de Jérémie après une demande testeur (cloudflare/alertes.js)
+    // Alerte sur le téléphone de l'équipe après une demande testeur (cloudflare/alertes.js)
     const al = routeAlerte(request, env, url, ctx, tropDEnvois);
     if (al) return al;
 
@@ -161,6 +167,10 @@ const coeur = {
     // L'équipe vérifie que le contrôle automatique du Social répond (cloudflare/moderation.js)
     const mo = routeModeration(request, env, url, tropDEnvois);
     if (mo) return mo;
+
+    // L'équipe : liens d'analyse signalés, et retirer un lien (cloudflare/equipe.js)
+    const eq = routeEquipe(request, env, url);
+    if (eq) return eq;
 
     // Copie d'une image de carte pour lire ses couleurs (nébuleuse de la fiche et du Top 5) : certains hébergeurs d'images
     // (CardCorpus) ne permettent pas à la page de lire les pixels ; seulement les hébergeurs d'images de cartes déjà utilisés.
@@ -196,8 +206,8 @@ const coeur = {
 
     const l = url.searchParams.get('l');
     if ((url.pathname === '/' || url.pathname === '/index.html') && request.method === 'GET') {
-      // Applis des stores (chargeur.js : « index.html?t=… ») : la page avec la liste complète des scripts, elles cherchent app.js et ont
-      // leur copie de secours fichier par fichier. Le site, lui, reçoit la page aux fichiers regroupés (outils/regrouper.mjs, 29/12/2026).
+      // Applis des stores (chargeur.js : « index.html?t=… ») : leur page, avec les fichiers regroupés et appli-ouvre.js en premier
+      // (outils/regrouper.mjs). Le site, lui, reçoit index.html.
       if (url.pathname === '/index.html' && url.searchParams.has('t')) {
         const complete = await env.ASSETS.fetch(new Request(new URL('/index-appli.html', url), request));
         if (complete.ok) return ouvert(complete);
@@ -259,9 +269,10 @@ export default {
   // chaque heure aussi, les rappels « Me prévenir » des sorties (cloudflare/rappels.js, envoi à 18 h) ;
   // toutes les 5 minutes, regarde s'il y a de nouvelles demandes testeur à signaler (cloudflare/alertes.js).
   async scheduled(event, env, ctx) {
-    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris)
+    if (event.cron === '23 * * * *') { ctx.waitUntil(nettoyer(env)); ctx.waitUntil(envoyerRappels(env)); ctx.waitUntil(annoncerSorties(env)); ctx.waitUntil(menage(env).catch(() => {})); ctx.waitUntil(menageDeNuit(env).catch(() => {})); } // rappels « Me prévenir » : seulement à 18 h (Paris) ; ménage de nuit : une fois par jour
     ctx.waitUntil(verifierAlertes(env));
-    if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : Jérémie est prévenu (cloudflare/panne-analyses.js)
+    ctx.waitUntil(envoyerReponses(env).catch(e => console.log('reponse: erreur', String(e)))); // « CallIt! t'a répondu », par mail
+    if (event.cron === '*/5 * * * *') ctx.waitUntil(verifierAnalyses(env).catch(() => {})); // analyses en panne : l'équipe est prévenue (cloudflare/panne-analyses.js)
     ctx.waitUntil(verifierLives(env).catch(() => {})); // lives des vendeurs : « Ta carte passe en live » et rappel du début (cloudflare/lives.js)
     ctx.waitUntil(modererTout(env, event.scheduledTime).catch(() => {})); // photos et textes du Social (cloudflare/moderation.js), sans les secrets : ne fait rien
   },

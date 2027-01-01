@@ -1,12 +1,6 @@
 /* Valider ou retirer les défauts de l'Analyse (defauts.js, 29/11/2026, maquette apercus/defauts-valider) */
 dialog.ctr-dv { border: 0; padding: 0; margin: 0; width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; background: var(--bg); color: var(--ink); overflow: auto; overscroll-behavior: contain; }
 dialog.ctr-dv::backdrop { background: var(--bg); }
-.ctr-dv-in { max-width: 560px; margin: 0 auto; padding-bottom: max(24px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); }
-.ctr-dv-in .top { padding-top: max(16px, var(--safe-area-inset-top, env(safe-area-inset-top, 0px))); min-height: 60px; }
-.ctr-dv-in .face { align-self: flex-start; }
-.ctr-dv-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; background: var(--surface); border-radius: var(--r-m); padding: 10px 14px; }
-.ctr-dv-note > b { font-family: var(--serif); font-size: var(--t-l); }
-.ctr-dv-app { flex-basis: 100%; }
 .ctr-dv-card { position: relative; width: min(100%, 300px, 52dvh); margin: 0 auto; overflow: visible; border-radius: 12px; box-shadow: 0 8px 22px rgba(0,0,0,.25); background: var(--ph1); }
 .ctr-dv-clip { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; }
 .ctr-dv-card img { position: absolute; max-width: none; pointer-events: none; user-select: none; -webkit-user-select: none; }
@@ -16,44 +10,21 @@ dialog.ctr-dv::backdrop { background: var(--bg); }
 .ctr-dv-mk.ok { background: var(--loss); }
 .ctr-dv-mk.add { background: #2563eb; }
 .ctr-dv-mk.no { background: #8a8a83; opacity: .8; }
-.ctr-dv-bar { justify-content: space-between; }
-.ctr-dv-bar .btn.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-.ctr-dv-list { background: var(--surface); border-radius: var(--r-m); padding: 2px 12px; }
-.ctr-dv-it { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.ctr-dv-it:last-child { border-bottom: 0; }
-.ctr-dv-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #16161a; color: #fff; font: 700 12px var(--sans); display: grid; place-items: center; }
-:root[data-theme="dark"] .ctr-dv-n:not(.ok):not(.add):not(.no) { background: #ececea; color: #16161a; }
-.ctr-dv-n.ok { background: var(--loss); } .ctr-dv-n.add { background: #2563eb; } .ctr-dv-n.no { background: #8a8a83; }
-.ctr-dv-txt { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }
-.ctr-dv-txt > span:last-child { min-width: 0; display: flex; flex-direction: column; }
-.ctr-dv-txt b { font-weight: 600; font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ctr-dv-txt small { font-size: var(--t-s); color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ctr-dv-it.no .ctr-dv-txt b { text-decoration: line-through; color: var(--muted); }
-.ctr-dv-th { flex: none; width: 46px; height: 46px; border-radius: 10px; background-repeat: no-repeat; background-color: var(--ph1); }
-.ctr-dv-yn { display: flex; gap: 6px; flex: none; }
-.ctr-dv-y { position: relative; width: 40px; height: 40px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; }
-.ctr-dv-it .linkbtn { flex: none; font-size: var(--t-s); }
-.ctr-dv-sh { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: flex-end; justify-content: center; z-index: 2; }
-.ctr-dv-sheet { width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; background: var(--surface); border-radius: 22px 22px 0 0; padding: 16px 16px max(18px, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); display: flex; flex-direction: column; gap: 10px; }
-.ctr-dv-zoom { width: 100%; height: auto; max-height: 34dvh; object-fit: contain; border-radius: 14px; background: #111; }
 .ctr-dv-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ctr-dv-chips .chip, body[data-face="galerie"] .ctr-dv-chips .chip { border: 1px solid var(--line); background: var(--chip); }
-.ctr-dv-chips .chip.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+.ctr-dv-chips .chip.on { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 .ctr-dv-envoi { align-items: flex-start; gap: 8px; }
 .ctr-dv-envoi input { margin-top: 2px; width: 18px; height: 18px; flex: none; accent-color: var(--gain); }
-.ctr-dv-sheet .btn[disabled] { opacity: .45; }
 /* Bloc de l'Analyse : « Corrigée par toi » et la note de l'appli */
-.ctr-corr { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: var(--r-pill); color: #a15c00; background: #fdf1de; white-space: nowrap; }
-:root[data-theme="dark"] .ctr-corr { color: #f0b45a; background: #3a2e1c; }
 .ctr-corr-l { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; }
 .ctr-dv-open { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; }
 .ctr-dv-nb { min-width: 22px; height: 22px; padding: 0 6px; border-radius: var(--r-pill); background: var(--loss); color: #fff; font: 700 12px var(--sans); display: inline-grid; place-items: center; }
 .ctr-tag.c { color: #a15c00; border-color: #f0c98a; }
 :root[data-theme="dark"] .ctr-tag.c { color: #f0b45a; border-color: #6b5228; }
 
-/* Avis des visiteurs du lien (29/11/2026) : interrupteur (partage : styles.css .ctr-sh), bouton et écran du propriétaire (app.js ctrAvisVisiteurs) */
-:root { --av-blue: #2563eb; --av-blue-bg: #e6eefe; }
-:root[data-theme="dark"] { --av-blue: #7aa2ff; --av-blue-bg: #1f2a44; }
+/* Avis des visiteurs du lien (29/11/2026) : interrupteur (partage : styles.css .ctr-sh), bouton et écran du propriétaire (app/lien-analyse.js ctrAvisVisiteurs) */
+:root { --av-blue: #2563eb; }
+:root[data-theme="dark"] { --av-blue: #7aa2ff; }
 /* « Copié » : le bouton passe au vert, la coche se dessine (21/12/2026) */
 .btn { transition: background-color .25s ease, border-color .25s ease, color .25s ease; }
 .btn.copie-faite { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0; white-space: nowrap; box-sizing: border-box; background: var(--gain); border-color: var(--gain); color: #ffffff; }
@@ -69,26 +40,45 @@ input.sw:checked { background: var(--gain); }
 input.sw:checked::after { transform: translateX(18px); }
 .ctr-avn { display: inline-flex; align-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12.5px; font-weight: 600; margin-left: 4px; }
 .ctr-avn.on { background: var(--av-blue); color: #fff; }
-.ctr-av2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
-.ctr-av2 > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
-.ctr-avbig { font: 700 26px/1.1 Fraunces, Georgia, serif; }
-.ctr-avbig.v { color: var(--av-blue); }
-.ctr-avl { display: flex; flex-direction: column; }
-.ctr-avr { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.ctr-avr:last-child { border-bottom: 0; }
-.ctr-avr.off { opacity: .6; }
-.ctr-avr b { font-size: var(--t-m); font-weight: 600; }
-.ctr-avnum { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--av-blue); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
-.ctr-avnum.k { background: #9a9a92; }
+:root[data-theme="dark"] :is(.ctr-avn.on, .dw-item[href="#/analyses"] .dw-tag) { color: #101014; } /* blanc sur ce bleu clair : illisible */
+/* « Avis des visiteurs » et « Remplacer la photo » (remis en page le 01/01/2027) : écarts de 4, 8, 12 et 16 ; une personne, et dessous ce qu'elle a pointé */
+.ctr-avs { gap: 16px; }
+.ctr-avs > b:first-child { margin-bottom: -8px; }
+.ctr-av2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+.ctr-av2 b { font-size: var(--t-l); }
+.ctr-av2 b.v { color: var(--av-blue); }
+.ctr-avl { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.ctr-avl > :last-child { padding-bottom: 0; }
+.ctr-avg { display: grid; gap: 12px; padding: 12px 0; }
+.ctr-avg + .ctr-avg { border-top: 1px solid var(--line); }
+.ctr-avr { display: flex; align-items: center; gap: 12px; }
+.ctr-avr b { font-size: var(--t-m); font-weight: 600; overflow-wrap: anywhere; }
+.ctr-avs > .btns { align-items: center; gap: 24px; }
+.ctr-avr .linkbtn { position: relative; }
+.ctr-avr .linkbtn::after { content: ''; position: absolute; inset: -13px 0 -13px -6px; } /* assez grand pour le doigt */
 .ctr-avd { background: #fdf1de; }
 :root[data-theme="dark"] .ctr-avd { background: #3a2e1c; }
-/* « Mes analyses » (app.js, viewMesAnalyses) */
-.mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:2px 12px}
-.mesa-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
-.mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}
+/* Gros plan d'un défaut pointé par un visiteur, à toucher pour l'ouvrir en grand (01/01/2027) */
+.ctr-avz { appearance: none; position: relative; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: #111 no-repeat; cursor: zoom-in; }
+/* « Mes analyses » (app/mes-analyses.js, viewMesAnalyses) */
+.mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:0 12px}
+.mesa-it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
+.mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}.mesa-img.mg{background-size:110%,cover} /* 4 % de table de chaque côté, et un rien du bord de la carte */
 .mesa-tx{flex:1;min-width:0}.mesa-tx b{display:block;font-size:var(--t-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
-.mesa-bt{flex:none;display:flex;align-items:center;gap:10px}
+.mesa-cen,.mesa-df{white-space:nowrap}.mesa-n{margin-left:4px;font-weight:500;opacity:.65}
+/* Analyse ou centrage (31/12/2026) : une étiquette teintée avec son symbole, vert pour une analyse, bleu pour un centrage ; défauts repérés : un petit signe rouge */
+.mesa-p{flex:none;width:16px;height:16px;vertical-align:-3px;color:var(--t)}.mesa-p.a{--t:var(--gain)}.mesa-p.c{--t:var(--av-blue)}.mesa-p.d{--t:var(--loss);margin-right:4px}
+.mesa-q{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:2px 0}
+.mesa-ty{--t:var(--gain);display:inline-flex;align-items:center;gap:4px;padding:1px 8px 1px 6px;border-radius:999px;font-size:13px;line-height:18px;font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--t) 12%,transparent)}.mesa-ty.c{--t:var(--av-blue)}
+:is(button,a).mesa-vu{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:none;cursor:pointer;position:relative}:is(button,a).mesa-vu::after{content:"";position:absolute;inset:-8px} /* sur un centrage : ouvre l'analyse qui a vu ces défauts */
+.chip .mesa-p{margin-right:4px}.chip.on .mesa-p{color:inherit}
+.mesa-ac{flex:none;display:flex;align-items:center;gap:12px}.mesa-ac .btn{padding-left:12px;padding-right:12px}
+@media (max-width:479px){.mesa-ac{flex-direction:column;gap:8px}.mesa-vu{display:block;width:fit-content}.mesa-vs{display:none}} /* téléphone : la place va au texte */
+.mesa-f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mesa-f::-webkit-scrollbar{display:none}.mesa-f .chip{flex:none}
+@media (max-width:479px){.mesa-f{gap:4px}.mesa-f .chip{padding:0 8px}.mesa-f .mesa-p{width:14px;height:14px}} /* téléphone : les quatre filtres (avec « Avis », 01/01/2027) sur une ligne ; plus étroit, ils glissent */
+.mesa-av{appearance:none;background:none;border:0;padding:4px 0 0;position:relative;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
+.mesa-av::after{content:"";position:absolute;inset:-4px -8px -12px} /* assez grand pour le doigt */
+.mesa-bt{flex:none;align-items:center}
 .dw-item[href="#/analyses"] .dw-tag{background:var(--av-blue,#2563eb);color:#fff}
 .mesa-oeil{display:flex;align-items:center;gap:8px}
 .mesa-oeil b{font:700 18px Fraunces,Georgia,serif}
@@ -129,9 +119,10 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-zz button { width: 40px; height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 500 22px/1 var(--sans); cursor: pointer; }
 .dv2-zz button + button { border-left: 1px solid rgba(255,255,255,.2); }
 .dv2-zz button:disabled { color: rgba(255,255,255,.35); cursor: default; }
-@media (prefers-reduced-motion: no-preference) { .dv2-scene.doux .dv2-card, .dv2-scene.doux .dv2-mk { transition: transform .2s ease-out; } .dv2-scene.doux .ctr-dv-clip { transition: clip-path .2s ease-out; } }
+@media (prefers-reduced-motion: no-preference) { .dv2-scene.doux .ctr-dv-clip { transition: clip-path .2s ease-out; } }
 .dv2-mk { background: rgba(20,20,24,.78); }
-.dv2-mk.cur { width: 52px; height: 52px; margin: -26px 0 0 -26px; background: transparent; border: 3px solid #fff; color: transparent; box-shadow: 0 0 0 3px rgba(210,69,58,.95), 0 0 18px rgba(255,255,255,.55); }
+/* Le cercle grossit avec la carte (01/01/2027), son trait garde la même épaisseur */
+.dv2-mk.cur { width: calc(52px * var(--z, 1)); height: calc(52px * var(--z, 1)); margin: calc(-26px * var(--z, 1)) 0 0 calc(-26px * var(--z, 1)); background: transparent; border: 3px solid #fff; color: transparent; box-shadow: 0 0 0 3px rgba(210,69,58,.95), 0 0 18px rgba(255,255,255,.55); }
 .dv2-mk.cur.add { color: #fff; background: rgba(37,99,235,.35); }
 .dv2-mk.no { background: #6b6b66; border-color: #b9b3a8; color: #d9d3c8; opacity: 1; text-decoration: line-through; } /* retiré : gris, jamais vert (29/12/2026) */
 .dv2-note { text-align: center; font-size: 13px; color: #d9d3c8; padding: 0 16px 8px; }
@@ -159,10 +150,6 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-sheet .ctr-dv-chips .chip.on, body[data-face] .dv2-sheet .ctr-dv-chips .chip.on { background: #16161a; color: #fff; border-color: #16161a; }
 .dv2-sheet .fld { background: #fff; color: #16161a; }
 .dv2-next { width: 100%; }
-.dv2-list { background: #fff; max-height: 30dvh; overflow: auto; }
-.dv2-list .ctr-dv-it { border-bottom-color: #e6e6e0; }
-.dv2-list .ctr-dv-txt small { color: #5c5c56; }
-.dv2-list .ctr-dv-n.no { background: #4fc28a; }
 .dv2-face { align-self: center; }
 @media (min-width: 900px) { .dv2-sheet { border-radius: 22px; margin-bottom: 16px; } }
 .dv2-mk.cur.no, .dv2-mk.cur.ok { background: transparent; border-color: #fff; color: transparent; }
@@ -190,12 +177,19 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-t.no .dv2-tb i { background: #6b6b66; border-color: #6b6b66; }
 .dv2-t.no b { text-decoration: line-through; color: #b9b3a8; font-weight: 500; }
 .dv2-t.add .dv2-tb { box-shadow: 0 0 0 2px #7aa2ff; cursor: default; }
+/* Défaut vu des deux côtés : un seul numéro, l'avant et l'arrière collés ; une face retirée à part est grisée */
+.dv2-t.deux .dv2-tw { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.dv2-t.deux .dv2-tb:first-of-type { border-radius: 12px 0 0 12px; } .dv2-t.deux .dv2-tb:nth-of-type(2) { border-radius: 0 12px 12px 0; }
+.dv2-grille.d2 .dv2-t:not(.deux) .dv2-tb { aspect-ratio: 2; }
+.dv2-tb.no canvas { opacity: .45; filter: grayscale(1); }
+.dv2-t small span { display: block; } .dv2-t small span + span { margin-top: 4px; }
 .dv2-liens { display: flex; justify-content: center; gap: 24px; }
 .dv2-fin .btn { min-height: 44px; }
 .dv2-sheet:has(.dv2-fin) { gap: 12px; padding-top: 16px; }
 .dv2-sheet:has(.dv2-fin) .dv2-q { margin-top: 0; }
-.dv2-grille.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 600px) { .dv2-grille, .dv2-grille.g2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dv2-grille.g2, .dv2-grille.d2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dv2-grille.d1 { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .dv2-grille, .dv2-grille.g2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dv2-grille.d2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Badges des rangs (rangs-badges.js, 29/11/2026) */
 .mesa-bdg{flex:none;display:inline-grid;place-items:center;line-height:0}
@@ -209,7 +203,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 @media (min-width:700px){.mesa-rgs{grid-template-columns:repeat(5,1fr)}}
 .mesa-bt{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .mesa-bt .btn{padding-left:12px;padding-right:12px}
-/* « C'est bien ça : … » mis en avant pour valider le défaut tel quel ; les autres motifs dessous (01/12/2026, Jérémie) */
+/* « C'est bien ça : … » mis en avant pour valider le défaut tel quel ; les autres motifs dessous (01/12/2026) */
 .dv2-sheet .btn.dv2-iaok { width: 100%; justify-content: flex-start; text-align: left; min-height: 48px; border: 2px solid #1f8a4c; color: #1f8a4c; background: #f1faf4; font-weight: 600; }
 .dv2-sheet .btn.dv2-iaok.on { background: #1f8a4c; color: #fff; }
 .dv2-sinon { margin: 4px 0 -2px; }
@@ -221,7 +215,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dcar-t[aria-pressed="true"] { background: #fff; border-color: #fff; color: #16161a; }
 .ctr-hero-c .dcar-t { left: 24px; bottom: 28px; } /* ni sur un coin ni au milieu d'un bord : les numéros et les marges y sont */
 .ctr-vit { position: relative; }
-/* 21/12/2026 (Jérémie : « l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
+/* 21/12/2026 (« l'œil avec les défauts devrait être mis autre part ») : il cachait le bas de la carte ; il va dans le
    coin haut gauche du cadre, en face de la pastille de couleur */
 .ctr-vit .dcar-t { left: 14px; top: 14px; }
 .dcar-p { position: absolute; z-index: 2; display: none; width: 20px; height: 20px; margin: -10px 0 0 -10px; padding: 0; border-radius: 50%; border: 1.5px solid #fff; background: rgba(20,20,24,.82); color: #fff; font: 700 11px/17px var(--sans); text-align: center; box-shadow: 0 0 0 1px rgba(0,0,0,.5); cursor: pointer; }
@@ -241,3 +235,5 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dcar-f { display: none; position: absolute; z-index: 3; right: 24px; bottom: 28px; height: 32px; min-height: 0; margin: 0; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: rgba(20,20,24,.7); color: #fff; font: 600 12px/1 var(--sans); cursor: pointer; }
 .dcar-on .dcar-f { display: block; }
 @media (min-width: 900px) { .ctr-hero-c .dcar-f { display: none; } }
+/* « Remplacer la photo » (app/photo-nette.js, 01/01/2027) : le même endroit, avant et après */
+.nette{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nette figure{margin:0;display:grid;gap:4px}.nette canvas{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:#111}

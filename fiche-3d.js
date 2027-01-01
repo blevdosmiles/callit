@@ -1,4 +1,4 @@
-/* CallIt! · carte 3D de la fiche (30/11/2026, idée de Jérémie, maquette validée) : sur la fiche d'une carte (visage Galerie),
+/* CallIt! · carte 3D de la fiche (idée du 30/11/2026, maquette validée) : sur la fiche d'une carte,
    la grande image devient la carte elle-même, devant la nébuleuse de l'Analyse (CallItAttente.nebuleuse). Glisser la fait
    tourner, la toucher la retourne. Au dos : la cote (Cardmarket, même valeur et même variation que le haut de la fiche) et
    mes exemplaires (état, prix payé, valeur, plus-value), calculés par l'appli comme dans Ma collection.
@@ -7,17 +7,17 @@
    place, seul le dos est réécrit (la collection a pu changer). */
 (() => {
   let K = null; // la scène en cours : { key, el, ... }
-  // 13/12/2026 : la loupe (loupe-carte.js) est dite dans l'astuce, avec les mots de Jérémie
+  // 13/12/2026 : la loupe (loupe-carte.js) est dite dans l'astuce
   const astuceVue = () => { try { return !!localStorage.getItem('callit.v1.astuceFiche'); } catch (e) { return true; } };
   const astuce = () => window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches ? tr('Clique ou fais glisser pour la retourner, reste appuyé pour zoomer et inspecter') : tr('Touche pour la retourner, glisse vite pour passer à la suivante, reste appuyé pour zoomer');
   const reduit = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  /* 05/12/2026 (Jérémie : « trop fade… en uni », il veut un dos en harmonie avec les couleurs de la carte et de la nébuleuse,
+  /* 05/12/2026 (« trop fade… en uni » : un dos en harmonie avec les couleurs de la carte et de la nébuleuse,
      et qui aide à aller plus vite sur la page) : après plusieurs essais (fond uni, dégradés), il préférait la nébuleuse peinte
      sur le dos ; pour qu'elle ne semble pas transparente, elle est posée dans un fin bord nacré comme l'illustration d'une
      vraie carte (motif(), aux teintes --aa-h1..3), un reflet passe quand la carte tourne, et la cote, l'illustrateur,
      « Ma collection » et le set mènent à leur partie de la fiche (aller()). */
-  /* Dos de la carte (30/11/2026 soir, Jérémie : « pas très sexy ») : un vrai dos de carte, teinté par la couleur principale
+  /* Dos de la carte (30/11/2026 soir : « pas très sexy ») : un vrai dos de carte, teinté par la couleur principale
      de la carte (--aa-h1, la même que la nébuleuse), cadre fin intérieur. Les infos en lignes « nom à gauche, valeur à
      droite » séparées par de fins traits, sans étiquette en majuscules, chiffres en taille normale. */
   function dos(c) {
@@ -25,7 +25,7 @@
     const n = owned.reduce((s, it) => s + (it.qty || 1), 0);
     const pd = priceDate(), date = pd ? new Date(pd.slice(0, 10) + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }) : '';
     const src = PKM ? (date ? F('Cardmarket, {0}', date) : 'Cardmarket') : esc(SRCc(c));
-    const evo = dl && pr > 0 ? `<span class="${dl.weak || !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} %</span>` : '';
+    const evo = dl && pr > 0 ? `<span class="${!dl.d ? '' : dl.d > 0 ? 'up' : 'down'}">${dl.d > 0 ? '+' : ''}${dl.d} %</span>` : '';
     const ligne = (k, v, cl, go) => `<div class="f3d-l${cl ? ' ' + cl : ''}${go ? ' go' : ''}"${go ? ` data-go="${go}"` : ''}><span>${k}</span><b>${v}</b>${go ? '<i class="chev" aria-hidden="true"></i>' : ''}</div>`;
     const lignes = [
       pr > 0 ? ligne(esc(tr('Cote')), `${evo ? `<small>${evo}</small>` : ''}<span class="num">${eurC(pr)}</span>`, 'cote', 'prix')
@@ -74,7 +74,7 @@
     const cur = d.querySelector(':scope > .f3d-motif'); if (cur && me.motif === k) return;
     if (cur) cur.remove(); d.prepend(motif(h[0], h[1], h[2])); me.motif = k;
   }
-  /* Le dos a une taille fixe (24/12/2026, capture de Jérémie : la cote dépassait du cadre). Quand un texte ne tient pas, et seulement
+  /* Le dos a une taille fixe (24/12/2026, vu sur une capture : la cote dépassait du cadre). Quand un texte ne tient pas, et seulement
      là, il est écrit un peu plus petit (jusqu'à 80 %, 70 % pour un prix, puis « … ») ; si l'ensemble est trop haut, le dos se resserre par
      paliers (classes serre-1 à serre-3) pour que le bas reste visible. */
   function ajuster(me) {
@@ -110,7 +110,7 @@
       im.onerror = () => ok(null); im.src = src;
     });
   }
-  const parCallit = src => /^https:/.test(src) && location.protocol === 'https:' ? '/api/image?u=' + encodeURIComponent(src) : null;
+  const parCallit = src => /^https:/.test(src) && (SHARE_API || location.protocol === 'https:') ? SHARE_API + '/api/image?u=' + encodeURIComponent(src) : null;
   function couleurs(src) { return copie(src).then(u => u || (parCallit(src) ? copie(parCallit(src)) : null)); }
   window.CallItCouleursImage = couleurs;
 
@@ -132,7 +132,7 @@
     };
     const vivant = () => K === me && el.isConnected;
     me.monter(c, src);
-    // Zoom à deux doigts (06/12/2026, demande de Jérémie pour voir la matière de près) : pendant le pincement la carte ne tourne pas
+    // Zoom à deux doigts (demande du 06/12/2026 : voir la matière de près) : pendant le pincement la carte ne tourne pas
     // et ne se retourne pas ; le milieu des doigts déplace la carte agrandie. Sur ordinateur, pincement du pavé tactile (ctrl + molette).
     const doigts = new Map();
     const zoomer = () => { const cw = me.cw; if (!cw) return; if (me.z < 1.03) { me.z = 1; me.px = me.py = 0; } cw.style.transform = me.z === 1 ? '' : `translate3d(${me.px}px,${me.py}px,0) scale(${me.z})`; el.classList.toggle('f3d-zoom', me.z > 1); };
@@ -205,7 +205,7 @@
   // Une autre langue de la même carte : la scène reste, seule l'image change, une fois prête
   function changer(me, src) {
     me.src = src; const face = () => me.el.querySelector('.f3d-f:not(.v) img'), n = face().cloneNode(); n.src = src;
-    n.decode().then(() => { if (me.src === src) face().replaceWith(n); }, () => {});
+    n.decode().then(() => { if (me.src !== src) return; face().replaceWith(n); if (me.fx && me.fx.image) me.fx.image(); }, () => {});
   }
 
   /* D'une carte à la suivante (carte-suivante.js, 25/12/2026) : la carte d'avant et celle d'après dépassent sur les bords, à plat et un peu
@@ -291,7 +291,7 @@
     K.el.querySelector('.f3d-cible').replaceChildren(); // jamais d'image à plat restée d'un vol précédent sous la carte 3D
     K.el.querySelector('.f3d-cw .f3d-f.v').innerHTML = dos(c); K.motif = ''; if (!document.documentElement.classList.contains('vt-fiche')) habiller(K); // sinon le dos se dessine après le vol
     h.appendChild(K.el); h.classList.add('f3d-on'); ajuster(K);
-    // Arrivée depuis une liste (carte qui vole, app.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
+    // Arrivée depuis une liste (carte qui vole, app/transitions.js) : elle se pose à plat puis prend doucement sa pose de 3/4, sans saut
     if (document.documentElement.classList.contains('vt-fiche')) { K.ang = 0; K.tilt = 0; K.to = null; K.flip = false; K.pose = { t: 0 }; }
     if (K.dort) { K.dort = false; K.boucle(); }
     entourer(K);
@@ -301,7 +301,7 @@
     const h = document.querySelector('.fiche-img:not([data-f3d])'); if (!h) return;
     h.dataset.f3d = '1';
     if (K && K.passe && document.documentElement.classList.contains('vt-fiche')) K = null; // passage resté en route, fiche rouverte depuis une liste
-    if (!window.CallItAttente || !CallItAttente.nebuleuse) return; // 11/12/2026 : aussi en visage Marché (Jérémie : « Y a pas la nébuleuse quand on cherche les cartes ? »)
+    if (!window.CallItAttente || !CallItAttente.nebuleuse) return;
     const m = location.hash.match(/^#\/carte\/([^?]+)/), c = m && BYKEY.get(decodeURIComponent(m[1])); if (!c) return;
     const img = h.querySelector(':scope > .cimg img'); if (!img) { if (K && K.passe) K = null; return; } // pas d'image : la fiche garde son cadre « image indisponible »
     // La même carte, écran redessiné (langue, état, tri, cœur, données qui arrivent) : sa scène revient tout de suite. Avant, on attendait

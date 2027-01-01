@@ -29,7 +29,7 @@
 .mc-sous { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; min-height: 44px; color: var(--muted); font-size: var(--t-s); }
 .mc-classeur { background: var(--cl); border-radius: 14px; padding: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); touch-action: pan-y; }
 .mc-page { display: grid; gap: 8px; background: rgba(255, 255, 255, .94); border-radius: 8px; padding: 10px; }
-body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background: rgba(22, 22, 26, .9); }
+body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background: rgba(14, 16, 15, .9); }
 .mc-page.f2x2 { grid-template-columns: repeat(2, 1fr); max-width: 420px; margin: 0 auto; }
 .mc-page.f3x3 { grid-template-columns: repeat(3, 1fr); }
 .mc-page.f4x3 { grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -37,9 +37,7 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 .mc-poche.vide { background: transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .1); }
 .mc-poche .cimg { width: 100%; height: 100%; border-radius: 0; aspect-ratio: auto; background: none; }
 .mc-poche img { width: 100%; height: 100%; object-fit: cover; }
-.mc-poche.envie .cimg { opacity: .55; }
 .mc-poche .mc-nom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 6px; font-size: 11px; text-align: center; color: var(--muted); }
-.mc-star { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; }
 .mc-nav { display: flex; align-items: center; gap: 4px; font-size: var(--t-s); color: var(--muted); white-space: nowrap; }
 .mc-nav .iconbtn { font-size: 24px; line-height: 1; }
 .mc-nav .iconbtn[disabled] { opacity: .3; }
@@ -84,7 +82,6 @@ body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background
 }
 
 /* Couverture dessinée (classeurs-dessin.js) */
-.mc-cover.a-dessin { overflow: hidden; }
 .mc-cover-px { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
 .mc-cover.a-dessin::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 5px 0 0 rgba(0, 0, 0, .28); pointer-events: none; }
 .mc-tete-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -100,11 +97,11 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 .px-bas { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 14px; border-top: 1px solid var(--line); background: var(--surface, #fff); }
 .px-outils { display: flex; align-items: center; gap: 6px; }
 .px-outil { width: 44px; height: 44px; border-radius: 12px; border: 0; background: var(--chip); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.px-outil[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.px-outil[aria-pressed="true"] { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .px-sep { flex: 1; }
 .px-pals { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.px-pals button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: var(--t-s); font-weight: 600; cursor: pointer; }
-.px-pals button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.px-pals button { flex: none; min-height: 36px; padding: 0 14px; border-radius: var(--r-s); border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+.px-pals button[aria-pressed="true"] { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .px-couleurs { display: flex; flex-wrap: wrap; gap: 7px; }
 .px-c { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
 .px-c[aria-pressed="true"] { outline: 2.5px solid var(--gain); outline-offset: 2px; }
@@ -126,10 +123,6 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 @media (min-width: 860px) { .px-pals { flex-wrap: wrap; overflow: visible; } }
 
 /* Outils simplifiés et « Partir d'une image » (12/12/2026) */
-.px-remplir { display: inline-flex; align-items: center; gap: 6px; }
-.px-remplir[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
-.px-vide { background: repeating-conic-gradient(#d9d9d4 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
-.px-vide::after { content: ''; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; background: var(--loss); transform: rotate(45deg); }
 .px-import { gap: 8px; }
 .px-import .px-lab { margin-right: 2px; }
 .px-photo { position: relative; overflow: hidden; cursor: pointer; }
@@ -154,7 +147,7 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-tu { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); background: #fff; color: #16161a; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, .25); }
 .f4x3 .mc-tu { font-size: 11px; padding: 2px 7px; }
 .mc-bas { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 12px; }
-.mc-lien { border: 0; background: none; color: var(--text2, var(--muted)); font: inherit; font-size: var(--t-s); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 2px; }
+.mc-lien { font: inherit; text-underline-offset: 3px; }
 .mc-src { margin: 4px 0 8px; display: flex; }
 .mc-q { flex: none; } /* dans une colonne, le champ s'écrasait à 26 px de haut (24/12/2026) */
 .mc-src button { flex: 1; }
@@ -196,13 +189,8 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-eventail img { width: 100%; display: block; }
 .mc-prop .mc-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mc-prop-b { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
-.mc-fmt label { display: inline-flex; }
-.mc-fmt label input { position: absolute; opacity: 0; pointer-events: none; }
-.mc-fmt label span { min-height: var(--h-s); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-pill); font-weight: 600; cursor: pointer; }
-.mc-fmt label input:checked + span { background: var(--ink); color: var(--on-ink); }
 .tile .mt.pour { color: var(--gain); font-weight: 600; }
 /* couverture : photo telle quelle, le pixel art posé dessus (13/12) */
-.mc-cover-ph { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .mc-cover.a-dessin .mc-cover-px { position: relative; }
 .mc-photo { position: relative; overflow: hidden; cursor: pointer; }
 .mc-photo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -262,7 +250,7 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .px-dispo { width: 44px; height: 44px; border: 0; border-radius: 12px; background: var(--chip); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; font: inherit; font-size: var(--t-s); font-weight: 600; padding: 0; cursor: pointer; }
 .px-dispo svg { opacity: .75; }
 .px-dispo.libre { width: auto; padding: 0 12px; }
-.px-dispo[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.px-dispo[aria-pressed="true"] { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .px-dispo[aria-pressed="true"] svg { opacity: 1; }
 @media (max-width: 859px) { .px-atelier > .px-bas { max-height: 52%; overflow-y: auto; flex: none; } }
 .pr-zone { flex: 1; min-height: 0; background: #111113; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
@@ -276,3 +264,13 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .pr-cadre i:nth-child(3) { left: -16px; bottom: -16px; cursor: nesw-resize; }
 .pr-cadre i:nth-child(4) { right: -16px; bottom: -16px; cursor: nwse-resize; }
 .pr-recadre input[type="range"] { flex: 1; max-width: 420px; accent-color: var(--gain); min-height: 32px; }
+/* Scanner un classeur (01/01/2027) : des choix dessinés */
+.mc-scan { gap: 16px; padding-bottom: 16px; }
+.mc-scan .btns { margin-top: 0; }
+.mc-dess { display: flex; gap: 8px; }
+.mc-dess label { position: relative; flex: 1; min-width: 0; cursor: pointer; }
+.mc-dess input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.mc-dess span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 8px; border-radius: 12px; background: var(--chip); font-size: var(--t-s); font-weight: 600; text-align: center; }
+.mc-dess svg { height: 40px; width: auto; }
+.mc-dess input:checked + span { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
+.mc-dess input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }

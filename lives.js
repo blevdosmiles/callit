@@ -9,7 +9,7 @@
    - #/lives/annoncer (?id= pour modifier) : le formulaire du vendeur. Réservé à CallIt! Pro (décision du 14/12, pas de paiement
      par live). Aucun paiement n'existe encore : aujourd'hui Pro = testeurs du test fermé et admins (outils/supabase/lives.sql).
    Pas de messagerie ni d'échange entre membres (règle du 30/11). Jamais d'e-mail pour ces alertes.
-   Fichier séparé de app.js : il réutilise ses fonctions (render, parseHash, cimg, cardName, setName, numLabel, price, eurC,
+   Réutilise les fonctions de app/ (render, parseHash, cimg, cardName, setName, numLabel, price, eurC,
    money, wished, supa, me, toast, ask, backBtn, tabs, videRiche, icon…). */
 (function () {
   'use strict';
@@ -54,9 +54,9 @@
       LISTE = c.l.filter(x => new Date(x.debut) > Date.now() - 3 * 3600e3); LISTE.forEach(x => FICHES.set(String(x.id), x)); listeJeu = GAME; listeT = 0;
     } catch (e) { /* cache illisible */ }
   }
-  function chargerListe(force) {
+  function chargerListe() {
     depuisCache();
-    if (enCours || (!force && LISTE && listeJeu === GAME && Date.now() - listeT < 60000)) return;
+    if (enCours || (LISTE && listeJeu === GAME && Date.now() - listeT < 60000)) return;
     if (!acctReady()) { if (!LISTE) LISTE = []; return; }
     enCours = true; listeErr = false;
     client().then(c => c.from('lives').select(CHAMPS).eq('jeu', GAME).eq('annule', false).gt('debut', new Date(Date.now() - 3 * 3600e3).toISOString()).order('debut').limit(150))
@@ -113,7 +113,8 @@
     if (s < 86400) return { t: F('dans {0} h', Math.round(s / 3600)) };
     return { t: F('dans {0} j', Math.round(s / 86400)) };
   }
-  const lienLive = live => { const pl = live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(live.lien) : { url: live.lien, partner: false }; return pl; };
+  // La base n'accepte que les plateformes connues (lives_lien_ok) ; l'écran ne montre lui aussi qu'une adresse https
+  const lienLive = live => { const l = /^https:\/\//i.test(live.lien) ? live.lien : ''; return live.plateforme === 'ebay' && window.callitPartnerLink ? callitPartnerLink(l) : { url: l, partner: false }; };
   const ouvrirTxt = p => p === 'autre' ? T('Ouvrir le live') : F('Ouvrir sur {0}', NOM_P[p]);
   const vignette = (c, extra = '') => `<a class="lv-v" href="#/carte/${encodeURIComponent(c.key)}" aria-label="${esc(cardName(c))}"${extra}>${cimg(c)}</a>`;
 
@@ -168,7 +169,7 @@
   function vueListe() {
     chargerListe(); chargerMiens();
     const top = `<div class="top top-start">${backBtn()}<h1 class="title">${T('Lives à venir')}</h1></div>`;
-    /* 29/12/2026 (Jérémie : « préviens tes acheteurs, on peut le mettre à la ligne ? », « Annoncer mon live, on met un petit picto à côté ? ») :
+    /* 29/12/2026 (« préviens tes acheteurs, on peut le mettre à la ligne ? », « Annoncer mon live, on met un petit picto à côté ? ») :
        la question sur une ligne, la réponse dessous, et un porte-voix dans le bouton. */
     const annoncer = `<div class="pad"><div class="panel lv-annonce"><span class="grow lv-an-t"><b>${T('Tu vends en live ?')}</b><span class="small">${T('Préviens tes acheteurs.')}</span></span><a class="btn small" href="#/lives/annoncer">${PORTE_VOIX}<span class="lv-an-long">${T('Annoncer mon live')}</span><span class="lv-an-court">${T('Annoncer')}</span></a></div></div>`;
     const miens = MIENS.filter(x => !x.annule && new Date(x.debut) > Date.now() - 3 * 3600e3);
@@ -260,12 +261,12 @@
     if (a) { a.hidden = !attente; a.querySelector('span').textContent = attente ? F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente) : ''; }
     if (p) p.textContent = piedTxt();
   }
-  const piedTxt = () => attente ? F(attente > 1 ? 'Les {0} membres sont prévenus dès la publication.' : 'Le membre est prévenu dès la publication.', attente) : T('Les membres qui cherchent tes cartes sont prévenus dès la publication.');
+  const piedTxt = () => attente ? F(attente > 1 ? '{0} membres seront prévenus' : '{0} membre sera prévenu', attente) : T('Ceux qui cherchent tes cartes seront prévenus');
   function vueAnnoncer() {
     const id = parseHash().q.get('id');
     const top = `<div class="top top-start">${backBtn('#/lives')}<h1 class="title">${id ? T('Modifier mon live') : T('Annoncer mon live')}</h1></div>`;
     if (!acctReady()) return `${top}${impasse(T('Bientôt disponible.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
-    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('On prévient les membres qui cherchent une de tes cartes.'), points: [T('eBay Live, Whatnot, TikTok…'), T('Tes cartes scannées en quelques secondes')], actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
+    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('On prévient les membres qui cherchent une de tes cartes.'), actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
     lireDroit(); chargerMiens();
     if (DROIT === null) return `${top}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
     if (DROIT === false) return `${top}${videRiche({ titre: F('Inclus dans {0} Pro', MARQUE), texte: T('Annoncer tes lives sera inclus dans l’abonnement Pro, sans frais par live. Il ouvre bientôt ; les testeurs y ont déjà accès.'), points: [T('Les membres qui cherchent tes cartes sont prévenus'), T('Un rappel au début du live')], actions: [['#/testeur', T('Devenir testeur'), true], ['#/lives', T('Voir les lives à venir'), false]] })}${tabs('')}`;
@@ -348,6 +349,7 @@
     lireFormulaire(f);
     const err = m => { const e = f.querySelector('.lv-err'); if (e) e.textContent = m; };
     if (B.titre.length < 3) return err(T('Donne un titre à ton live.'));
+    if (window.CallItSalles && CallItSalles.aCoord && CallItSalles.aCoord(B.titre)) return err(T('Pas d’e-mail, de téléphone ni de lien, pour ta sécurité.'));
     const d = new Date(B.quand);
     if (!B.quand || isNaN(d)) return err(T('Choisis le jour et l’heure du live.'));
     if (d < Date.now() - 15 * 60e3 || d > Date.now() + 30 * 864e5) return err(T('Le live doit avoir lieu dans les 30 prochains jours.'));
@@ -382,7 +384,7 @@
 
   /* ---------- Actions ---------- */
   async function basculerRappel(id, on) {
-    if (!me) { save('retourConnexion', location.hash); toast(T('Crée ton compte gratuit pour recevoir une alerte')); try { acctVoir = true; } catch (e) { /* ancienne version */ } location.hash = '#/reglages'; return; }
+    if (!me) { demandeCompte({ pour: T('Pour recevoir une alerte.'), apres: () => basculerRappel(id, on) }); return; }
     if (on) RAPPELS.add(id); else RAPPELS.delete(id); garderRappels();
     try {
       const c = await client();
@@ -421,7 +423,7 @@
     else if (a === 'ajouter') { e.preventDefault(); if (f) lireFormulaire(f); feuilleCartes(null, ''); }
     else if (a === 'signaler') { e.preventDefault(); signaler(b.dataset.id); }
     else if (a === 'annuler') { e.preventDefault(); annuler(b.dataset.id); }
-    else if (a === 'compte') { e.preventDefault(); save('retourConnexion', '#/lives/annoncer'); try { acctMode = 'creer'; acctVoir = true; } catch (er) { /* ancienne version */ } location.hash = '#/reglages'; }
+    else if (a === 'compte') { e.preventDefault(); demandeCompte({ pour: T('Pour annoncer ton live.'), retour: '#/lives/annoncer' }); }
   });
   document.addEventListener('change', e => {
     if (!ici()) return;
@@ -435,7 +437,7 @@
   });
 
   // « Annoncer mon live » reste à droite des deux lignes de texte. S'il n'y tient pas (allemand, espagnol, petit téléphone),
-  // le bouton prend son nom court au lieu de passer dessous (29/12/2026, Jérémie : « rester sur deux lignes seulement »).
+  // le bouton prend son nom court au lieu de passer dessous (29/12/2026 : « rester sur deux lignes seulement »).
   function annonceTient() {
     const b = document.querySelector('.lv-annonce'), t = b && b.querySelector('.lv-an-t'), a = b && b.querySelector('.btn'); if (!t || !a) return;
     const dessous = () => a.getBoundingClientRect().top >= t.getBoundingClientRect().bottom - 1;
@@ -447,23 +449,20 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(annonceTient);
 
   /* ---------- Routeur ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const p = DB && S.face ? route() : [];
     if (p[0] === 'lives') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       const sous = p[1] || '';
       app.innerHTML = sous === 'annoncer' ? vueAnnoncer() : sous ? vueFiche(sous) : vueListe();
       app.dataset.r = 'lives';
       nebuleuse();
       if (!sous) requestAnimationFrame(annonceTient); // après la traduction de la page, qui change la largeur des textes
       document.title = (sous === 'annoncer' ? T('Annoncer mon live') : T('Lives à venir')) + ' · CallIt!';
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   window.addEventListener('callit:jeu', () => { LISTE = null; listeT = 0; });
-  window.CallItLives = { lienOk, ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : ''), recharger: () => { listeT = 0; miensLus = ''; } };
+  window.CallItLives = { ajouterCartes, blocProfil, adresse: () => '#/lives/annoncer' + (B.id ? '?id=' + B.id : '') };
   // Liste lue en avance, quelques secondes après l'ouverture de l'appli (une petite requête) : en arrivant sur
   // « Lives à venir », elle est déjà là (sinon la dernière vue, sinon la page dans sa forme finale qui se remplit)
   setTimeout(() => { if (DB && S.face && !ici()) chargerListe(); }, 4000);

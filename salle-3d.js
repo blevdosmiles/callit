@@ -336,7 +336,7 @@
     photoSalle().then(m => {
       photo = m; const z = d.open && d.querySelector('.sl-joindre-zone');
       if (!z || !m || !m.img || !/^data:image\/jpeg;base64,/.test(m.img)) return;
-      z.innerHTML = `<label class="row sl-joindre"><input type="checkbox" name="photo" checked><img src="${m.img}" alt="" class="sl-mini"><span>${esc(tr('Joindre cette image de la salle'))}</span></label>`;
+      z.innerHTML = joindreH(m.img, 'Joindre cette image de la salle');
     });
   }
   // la flèche ← de l'en-tête quitte la salle d'un coup, même si la salle a une étape d'historique à elle (fiche ouverte…)
@@ -352,20 +352,17 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
   let jeuMonte = '';
-  render = function (keepFocus) {
+  ecran(function () {
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = (visiteDe() ? tr('Salle 3D') : tr('Ma salle 3D')) + ' · CallIt!';
       // déjà ouverte (un autre écran a demandé à se redessiner) ; un autre jeu choisi ou une autre salle visitée : on remonte
-      if (root && app.contains(root) && jeuMonte === GAME && montee === visiteDe()) return;
+      if (root && app.contains(root) && jeuMonte === GAME && montee === visiteDe()) return true;
       jeuMonte = GAME; montee = visiteDe();
       monter();
-      return;
+      return true;
     }
     if (root) quitter();
-    baseRender(keepFocus);
-  };
+  });
   if (isHere()) render();
 })();

@@ -99,7 +99,7 @@
      Chaque point de la photo cherche son pareil sur la face (test du rapport dans cette seule boîte), puis on garde les paires
      qui suivent une même mise en place (déplacement + taille + légère inclinaison, tirages au hasard). Les textes (langue,
      avertissements) ne retrouvent pas leur pareil et ne comptent donc pas : seul le dessin compte.
-     Photo de Jérémie du 08/12 (ETB italien Dominio Delta) : la bonne boîte 111 paires, la suivante d'un autre dessin 21. */
+     Vraie photo du 08/12 (ETB italien Dominio Delta) : la bonne boîte 111 paires, la suivante d'un autre dessin 21. */
   function apparier(f, q, Wf, Hf, Wq, Hq) {
     const fw = new Uint32Array(f.d.buffer, f.d.byteOffset, f.n * 8), qw = new Uint32Array(q.d.buffer, q.d.byteOffset, q.n * 8), M = [];
     for (let i = 0; i < q.n; i++) {
@@ -132,6 +132,6 @@
     return best;
   }
 
-  const API = { traits, comparer, apparier, ajuster, NIVEAUX };
+  const API = { traits, comparer, apparier, ajuster };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.CallItScellesTraits = API;
 })(typeof self !== 'undefined' ? self : this);

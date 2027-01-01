@@ -4,7 +4,7 @@
    Centrage et « À grader ? » marchent comme pour les autres jeux. Les liens eBay sont des liens partenaires, toujours signalés.
    Les cartes vont dans la même collection que les autres jeux (clé « sport:<id> ») : elles sont sauvegardées et
    synchronisées avec le compte comme les autres. Les photos restent sur l'appareil (base locale « callit-sport »).
-   Fichier séparé de app.js : il réutilise ses fonctions (load, save, esc, money, F, tr, tabs, CTR…) et s'ajoute au routeur. */
+   Réutilise les fonctions de app/ (load, save, esc, money, F, tr, tabs, CTR…) et inscrit son écran (ecran, app/centrage.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -61,7 +61,7 @@
     return window.callitPartnerLink ? window.callitPartnerLink(u) : { url: u, partner: false };
   }
   const linkNote = l => l.partner ? F('Lien partenaire : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.') + ' ' + F('Ça nous aide à garder un maximum de fonctionnalités gratuites.') : F('Lien eBay direct, sans commission.');
-  const extA = (l, label, sub) => `<a class="extlink" href="${esc(l.url)}" target="_blank" rel="${l.partner ? 'sponsored ' : ''}noopener"><b>${label}</b><span class="small">${esc(sub || (l.partner ? F('lien partenaire') : F('lien externe, sans commission')))}</span></a>`;
+  const extA = (l, label) => `<a class="extlink" href="${esc(l.url)}" target="_blank" rel="${l.partner ? 'sponsored ' : ''}noopener"><b>${label}</b><span class="small">${esc(l.partner ? F('lien partenaire') : F('lien externe, sans commission'))}</span></a>`;
 
   /* ---------- Valeur ---------- */
   // Ma valeur (notée par moi), sinon le prix payé ; en euros
@@ -128,11 +128,11 @@
     const R = window.CallItRedresse; let card = null;
     if (R) {
       try {
-        const im = await loadImg(work.toDataURL('image/jpeg', 0.92)), det = R.detectCorners(im);
-        if (det && det.ok) {
-          const P = det.q.map(([x, y]) => [x * work.width, y * work.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+        const c = await R.aPlat(work, { sur: true, large: 900 }); // outil commun (redresse.js) ; pas d'index de dessins pour le sport : le sens n'est pas cherché
+        if (c && !c.coupee) {
+          const P = c.q.map(([x, y]) => [x * work.width, y * work.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
           const k = ((len(P[0], P[3]) + len(P[1], P[2])) / (len(P[0], P[1]) + len(P[3], P[2]))) / CARD_R;
-          if (k > 0.88 && k < 1.12) card = await loadImg(R.warp(im, det.q, 0));
+          if (k > 0.88 && k < 1.12) card = await loadImg(c.url);
         }
       } catch (e) { card = null; }
     }
@@ -196,10 +196,10 @@
     if (!gs.length) return `<div class="pad small" style="margin-top:12px">${F(st.by === 'name' ? 'Aucun joueur noté sur tes cartes.' : st.by === 'set' ? 'Aucune série notée sur tes cartes.' : 'Aucun club noté sur tes cartes : ajoute-le dans la fiche de la carte.')}</div>${cardsBlock(sortCards(list))}`;
     return `<div class="list" style="margin-top:12px">${gs.map(grpRow).join('')}</div>${rest.length ? `<div class="pad small" style="margin-top:14px">${esc(F(st.by === 'name' ? 'Sans joueur noté : {0}' : st.by === 'set' ? 'Sans série notée : {0}' : w === 'écurie' ? 'Sans écurie notée : {0}' : 'Sans club noté : {0}', pl(rest.reduce((n, it) => n + (it.qty || 1), 0), tr('carte'), tr('cartes'))))}</div>${cardsBlock(sortCards(rest))}` : ''}`;
   }
-  const sortCards = list => list.slice().sort((a, b) => (G() ? String(b.added || b.id).localeCompare(String(a.added || a.id)) : ((value(b) || { v: 0 }).v * (b.qty || 1)) - ((value(a) || { v: 0 }).v * (a.qty || 1))));
+  const sortCards = list => list.slice().sort((a, b) => String(b.added || b.id).localeCompare(String(a.added || a.id)));
   function cardsBlock(list) {
     if (!list.length) return '';
-    return G() ? `<div class="grid" style="margin-top:12px">${list.map(tileOf).join('')}</div>` : `<div class="list" style="margin-top:12px">${list.map(rowOf).join('')}</div>`;
+    return `<div class="grid" style="margin-top:12px">${list.map(tileOf).join('')}</div>`;
   }
   function ebaySearchBox(v) {
     return `<form class="panel stack" style="gap:8px" data-sp-form="ebay" autocomplete="off"><b style="font-size:var(--t-m)">${F('Chercher sur eBay')}</b>
@@ -212,8 +212,8 @@
   function viewHome(asCol) {
     const all = mine(), list = sortCards(all.filter(it => !st.sport || it.sp === st.sport)), t = totals(all);
     const head = asCol
-      ? `<div class="top"><h1 class="title">${F(G() ? 'Ma collection' : 'Portefeuille')}</h1>${faceSwitch()}</div>${colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
-      : `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a><div class="row" style="gap:8px">${faceSwitch()}<a class="iconbtn" href="#/reglages" aria-label="${esc(F('Mon profil et réglages'))}">${icon('user')}</a></div></div>${(() => { const g = myGames(); return g.length > 1 ? `<div class="pad" style="padding-top:10px"><div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>` : ''; })()}</div>`; // les jeux choisis seulement, comme sur les autres accueils (17/12/2026 : la grille des 10 jeux prenait 4 lignes)
+      ? `<div class="top"><h1 class="title">${F('Ma collection')}</h1></div>${colLigne(collection.map(it => [gameOf(it.key), it.qty || 1]))}` // la rangée des jeux : sans elle, on ne revenait pas à ses autres cartes (24/12/2026)
+      : `<div class="home-head"><div class="top home-top"><a class="title" href="#/" style="text-decoration:none;color:inherit" aria-label="CallIt!, accueil">${logo(32)}</a>${champAccueil()}<div class="row" style="gap:8px"><a class="iconbtn" href="#/reglages" aria-label="${esc(F('Mon profil et réglages'))}">${icon('user')}</a></div></div>${(() => { const g = myGames(); return g.length > 1 ? `<div class="pad" style="padding-top:10px"><div class="face home-games" role="group" aria-label="Mes jeux">${g.map(k => `<button data-act="gamechip" data-v="${k}" aria-pressed="${k === GAME}">${esc(GAMES[k].name)}</button>`).join('')}</div></div>` : ''; })()}</div>`; // les jeux choisis seulement, comme sur les autres accueils (17/12/2026 : la grille des 10 jeux prenait 4 lignes)
     const intro = asCol ? '' : `<div class="pad stack" style="gap:6px;margin-top:14px"><h1 class="h1">${F('Cartes de sport')}</h1><div class="sub">${F('Foot, F1, basket, tennis et les autres : ajoute tes cartes, mesure leur centrage et suis leur valeur.')}</div></div>`;
     const actions = `<div class="pad row sp-actions" style="gap:8px;flex-wrap:wrap;margin-top:14px"><a class="btn primary" href="#/sport/ajout">${F('Ajouter une carte')}</a><a class="btn" href="#/centrage">${icon('ruler', 18)} ${F('Mesurer le centrage')}</a></div>`;
     const money0 = `<div class="pad" style="margin-top:14px"><div class="panel stack" style="gap:4px"><div class="small">${esc(all.length ? F('{0} · ma valeur', pl(t.n, tr('carte'), tr('cartes'))) : F('Ma valeur'))}</div><div class="num" style="font-weight:700;font-size:var(--t-prix);letter-spacing:-.02em">${money(t.v)}</div>
@@ -221,7 +221,7 @@
       ${t.noVal ? `<div class="small">${esc(t.noVal > 1 ? F('{0} cartes sans valeur notée : elles comptent au prix payé.', t.noVal) : F('1 carte sans valeur notée : elle compte au prix payé.'))}</div>` : ''}</div></div>`;
     const empty = `<div class="pad" style="margin-top:14px"><div class="panel stack" style="gap:8px"><b>${F('Aucune carte de sport pour l’instant')}</b><div class="sub">${F('Photographie ta carte ou remplis sa fiche : joueur, année, marque, numéro. CallIt! s’occupe du reste.')}</div><a class="btn primary" href="#/sport/ajout" style="align-self:flex-start">${F('Ajouter ma première carte')}</a></div></div>`;
     const how = asCol ? '' : `<div class="sect"><h2 class="h2">${F('Le prix d’une carte de sport')}</h2></div><div class="pad"><div class="note">${F('Pas de cote officielle pour le sport : le meilleur repère, ce sont les ventes réussies sur eBay. Ouvre-les depuis la fiche de ta carte, puis note ta valeur.')}</div></div>`;
-    return `${head}${intro}${actions}${asCol || typeof revExtra !== 'function' ? '' : revExtra('home')}${!G() || asCol ? (all.length ? money0 : '') : ''}${all.length ? `<div class="sect between"><h2 class="h2">${F(asCol ? 'Mes cartes' : 'Mes cartes de sport')}</h2><span class="sub">${esc(pl(t.n, tr('carte'), tr('cartes')))}</span></div>${sportChips(all)}${all.length > 1 ? byBar(list) : ''}${st.by && all.length > 1 ? grouped(list) : cardsBlock(list)}` : empty}
+    return `${head}${intro}${actions}${asCol || typeof revExtra !== 'function' ? '' : revExtra('home')}${asCol && all.length ? money0 : ''}${all.length ? `<div class="sect between"><h2 class="h2">${F(asCol ? 'Mes cartes' : 'Mes cartes de sport')}</h2><span class="sub">${esc(pl(t.n, tr('carte'), tr('cartes')))}</span></div>${sportChips(all)}${all.length > 1 ? byBar(list) : ''}${st.by && all.length > 1 ? grouped(list) : cardsBlock(list)}` : empty}
       ${asCol ? '' : `<form class="pad row" style="gap:8px;margin-top:18px" data-sp-form="base" autocomplete="off"><input class="fld" name="q" placeholder="${esc(F('Joueur, carte, série…'))}" enterkeyhint="search" maxlength="80" aria-label="${esc(F('Chercher une carte de sport'))}" style="flex:1"><button class="btn primary" type="submit">${F('Chercher')}</button></form>`}${how}<div style="height:20px"></div>${tabs(asCol ? 'collection' : '')}`;
   }
   function viewSearch() {
@@ -261,11 +261,11 @@
     if (!it) return `<div class="top">${backBtn()}</div>${impasse(F('Carte introuvable.'))}${tabs('')}`;
     const e = value(it), q = it.qty || 1, hasV = PH.urls.has(it.id + ':v'), side = st.side === 'v' && hasV ? 'v' : 'r';
     const sold = ebayLink(ebayQuery(it), true), live = ebayLink(ebayQuery(it), false);
-    const facts = [[F('Sport'), tr(SPORT[it.sp] || '')], [LAB(it.sp).team, s(it.team)], [LAB(it.sp).year, s(it.year)], [F('Marque'), s(it.brand)], [F('Série'), s(it.set)], [F('Numéro'), s(it.num)], [F('Parallèle'), s(it.par)], [F('Numérotée'), s(it.ser)], [F('État'), stateTxt(it)], [F('Quantité'), q > 1 ? String(q) : ''], [F('Payée'), it.paid != null ? money(it.paid, it.cur) : ''], [F('Date'), s(it.date)], [F('Note'), s(it.note, 300)]].filter(x => x[1]);
+    const facts = [[F('Sport'), tr(SPORT[it.sp] || '')], [LAB(it.sp).team, s(it.team)], [LAB(it.sp).year, s(it.year)], [F('Marque'), s(it.brand)], [F('Série'), s(it.set)], [F('Numéro'), s(it.num)], [F('Parallèle'), s(it.par)], [F('Numérotée'), s(it.ser)], [F('État'), stateTxt(it), it.grader ? '' : etatH(it.cond, true)], [F('Quantité'), q > 1 ? String(q) : ''], [F('Payée'), it.paid != null ? money(it.paid, it.cur) : ''], [F('Date'), s(it.date)], [F('Note'), s(it.note, 300)]].filter(x => x[1]); // [titre, texte, le même déjà en HTML]
     const measured = CTR.key === PFX + it.id && (agFace('recto') || agFace('verso'));
-    return `<div class="top">${backBtn()}${faceSwitch()}</div>
+    return `<div class="top">${backBtn()}</div>
     <div class="fiche"><div class="fiche-a pad"><div class="fiche-img">${pic(it, side, true)}</div>
-      ${hasV ? `<div class="face" role="group" aria-label="${esc(F('Face de la carte'))}" style="margin:10px auto 0;width:max-content">${[['r', 'Recto'], ['v', 'Verso']].map(([k, l]) => `<button data-sp="side" data-v="${k}" aria-pressed="${side === k}">${F(l)}</button>`).join('')}</div>` : ''}</div>
+      ${hasV ? `<div class="face" role="group" aria-label="${esc(F('Face de la carte'))}" style="margin:10px auto 0;width:max-content">${[['r', 'Avant'], ['v', 'Arrière']].map(([k, l]) => `<button data-sp="side" data-v="${k}" aria-pressed="${side === k}">${F(l)}</button>`).join('')}</div>` : ''}</div>
     <div class="fiche-b"><div class="pad"><div class="fiche-title"><h1 class="h1">${esc(title(it))}</h1>
       <div class="sub" style="margin-top:4px">${esc(line(it) || tr(SPORT[it.sp] || ''))}</div>
       ${tags(it).length ? `<div class="chips wrap" style="margin-top:8px">${tags(it).map(t => `<span class="chip sp-tag">${esc(t)}</span>`).join('')}</div>` : ''}</div></div>
@@ -274,7 +274,7 @@
     ${measured ? `<div class="pad" style="margin-top:8px"><a class="btn full" href="#/a-grader">${F('À grader ?')}</a></div>` : ''}
     <div class="sect"><h2 class="h2">${F('Prix sur eBay')}</h2></div>
     <div class="pad stack">${extA(sold, F('Ventes réussies'))}${extA(live, F('Annonces en cours'))}</div>
-    ${facts.length ? `<div class="sect"><h2 class="h2">${F('Détails')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${facts.map(([k, v]) => `<div class="setrow" style="min-height:40px"><span style="font-weight:600;font-size:var(--t-m)">${esc(k)}</span><span style="font-size:var(--t-m);text-align:right">${esc(v)}</span></div>`).join('')}</div></div>` : ''}
+    ${facts.length ? `<div class="sect"><h2 class="h2">${F('Détails')}</h2></div><div class="pad"><div class="panel" style="padding-top:4px;padding-bottom:4px">${facts.map(([k, v, h]) => `<div class="setrow" style="min-height:40px"><span style="font-weight:600;font-size:var(--t-m)">${esc(k)}</span><span style="font-size:var(--t-m);text-align:right">${h || esc(v)}</span></div>`).join('')}</div></div>` : ''}
     </div></div><div style="height:20px"></div>${tabs('')}`;
   }
 
@@ -282,7 +282,7 @@
   const fld = (name, label, v, ph, extra = '') => `<label class="stack sp-f" style="gap:4px"><span class="small" style="font-weight:600" data-sp-lab="${name}">${label}</span><input class="fld" name="${name}" value="${esc(v || '')}"${ph ? ` placeholder="${esc(ph)}"` : ''} maxlength="80" ${extra}></label>`;
   const box = (name, label, on) => `<label class="chip sp-box"><input type="checkbox" name="${name}" ${on ? 'checked' : ''}> ${label}</label>`;
   function photoSlot(side) {
-    const d = PH.draft[side], u = d ? d.url : PH.draft.id && PH.urls.get(PH.draft.id + ':' + side), lab = side === 'r' ? F('Recto') : F('Verso');
+    const d = PH.draft[side], u = d ? d.url : PH.draft.id && PH.urls.get(PH.draft.id + ':' + side), lab = side === 'r' ? F('Avant') : F('Arrière');
     const pick = (label, cam) => `<label class="btn small">${cam ? icon('camera', 16) + ' ' : ''}${label}<input type="file" accept="image/*"${cam ? ' capture="environment"' : ''} class="sr" data-sp-photo="${side}"></label>`;
     if (PH.busy === side) return `<div class="sp-slot"><span class="sp-thumb"><span class="cimg noimg"><span class="ph">…</span></span></span><div class="stack" style="gap:6px"><b>${lab}</b><div class="small" role="status">${F('Préparation de la photo…')}</div></div></div>`;
     return `<div class="sp-slot"><span class="sp-thumb">${u ? `<span class="cimg own"><img src="${esc(u)}" alt=""></span>` : `<span class="cimg noimg"><span class="ph sp-ph">${SP_ICON}</span></span>`}</span>
@@ -405,7 +405,7 @@
     if (g.wait) return `<div class="pad small" role="status" style="margin-top:10px">${F('Recherche…')}</div>`;
     if (g.err) return `<div class="pad small" style="margin-top:10px">${esc(g.err)}</div>`;
     if (!g.list.length) return `<div class="pad small" style="margin-top:10px">${F('Aucune carte trouvée. Essaie avec moins de mots.')}</div><div class="pad" style="margin-top:14px">${ebaySearchBox(g.q)}</div>`;
-    // Les cartes avec image d'abord, en tuiles ; les autres repliées dessous (choix de Jérémie, 12/12)
+    // Les cartes avec image d'abord, en tuiles ; les autres repliées dessous (choix du 12/12)
     const avec = g.list.filter(c => HASIMG.get(c.id)), sans = g.list.filter(c => !HASIMG.get(c.id));
     const liste = `<div class="list sp-found sp-base">${sans.map(baseRow).join('')}</div>`;
     return `<div class="sect between"><h2 class="h2">${F('Toutes les cartes')}</h2><span class="sub">${esc(pl(g.total, tr('carte'), tr('cartes')))}</span></div>
@@ -422,7 +422,7 @@
   // Pas d'image dans la base : photo d'une annonce eBay en cours pour cette carte, affichée en direct (jamais gardée),
   // avec le lien vers l'annonce. Un seul appel par fiche ouverte, gardé 6 h par le serveur (/api/ebay/vitrine).
   const EBPH = new Map();
-  async function ebayPhoto(c, r) {
+  async function ebayPhoto(c) {
     const ok = await new Promise(res => { const i = new Image(); i.onload = () => res(i.naturalWidth > 0); i.onerror = () => res(false); i.src = csImg(c.id); });
     if (ok) return;
     let a = EBPH.get(c.id);
@@ -453,10 +453,10 @@
     const c = SEEN.get(id);
     if (!c) return `<div class="top">${backBtn()}</div>${impasse(F('Refais la recherche pour ouvrir cette carte.'))}${tabs('recherche')}`;
     const r = cardToRec(c), q = ebayQuery(r), sold = ebayLink(q, true), live = ebayLink(q, false);
-    setTimeout(() => ebayPhoto(c, r), 0);
+    setTimeout(() => ebayPhoto(c), 0);
     const have = mine().filter(it => it.cs === c.id).reduce((n, it) => n + (it.qty || 1), 0);
     const facts = [[F('Saison'), c.annee], [F('Marque'), c.marque], [F('Série'), c.serie], [F('Sous-série'), c.sous && !/^base( set)?$/i.test(c.sous) ? c.sous : ''], [F('Numéro'), c.num], [F('Parallèle'), c.par], [F('Numérotée'), c.tirage ? '/' + c.tirage : '']].filter(x => x[1]);
-    return `<div class="top">${backBtn()}${faceSwitch()}</div>
+    return `<div class="top">${backBtn()}</div>
     <div class="fiche"><div class="fiche-a pad"><div class="fiche-img"><div class="cimg sp-img sp-cs" id="spbimg"><img src="${esc(csImg(c.id))}" alt="${esc(c.nom)}" data-sp-noimg><div class="ph sp-ph">${SP_ICON}<span>${esc(c.nom)}</span></div></div><div class="small sp-ebph" id="spebph"></div></div></div>
     <div class="fiche-b"><div class="pad"><div class="fiche-title"><h1 class="h1">${esc(c.nom)}</h1><div class="sub" style="margin-top:4px">${esc(findLine(c))}</div></div></div>
     <div class="pad row" style="gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap"><button class="btn primary" data-sp="addbase" data-v="${esc(c.id)}">${F('Ajouter à ma collection')}</button>${have ? `<span class="small">${esc(F('Déjà {0} dans ta collection', have))}</span>` : ''}</div>
@@ -560,14 +560,14 @@
       if (!PH.urls.has(id + ':' + side)) continue;
       try { const b = await phGet('f', id + ':' + side), url = await blobUrl(b), im = await loadImg(url); let L; try { L = ctrDetect(im); } catch (e) { L = [3, 8, 92, 97, 3, 8, 92, 97]; } faces[side] = { img: url, L, sel: 0, asp: im.naturalWidth / im.naturalHeight }; } catch (e) {}
     }
-    CTR.key = PFX + id; CTR.ref = null; CTR.pick = false; CTR.faces = {}; CTR.side = 'recto'; CTR.zoom = 1; CTR.sx = CTR.sy = 0; CTR.ia = null; CTR.type = 'cls';
+    CTR.key = PFX + id; CTR.ref = null; CTR.pick = false; CTR.faces = {}; CTR.side = 'recto'; CTR.ia = null; CTR.type = 'cls';
     // Le recto d'abord ; sans recto, le verso
     if (faces.r) { CTR.img = faces.r.img; CTR.L = faces.r.L; CTR.asp = faces.r.asp; CTR.sel = 0; if (faces.v) CTR.faces.verso = { img: faces.v.img, L: faces.v.L, sel: 0 }; }
     else if (faces.v) { CTR.side = 'verso'; CTR.img = faces.v.img; CTR.L = faces.v.L; CTR.asp = faces.v.asp; CTR.sel = 0; }
     else { CTR.img = null; CTR.L = null; }
     location.hash = '#/centrage';
   }
-  // Pour app.js : la carte de sport choisie pour le centrage et « À grader ? »
+  // Pour app/ : la carte de sport choisie pour le centrage et « À grader ? »
   function agInfo(key) {
     const id = idOfKey(key), it = id && byId(id); if (!it) return null;
     const e = value(it);
@@ -655,15 +655,13 @@
   });
 
   /* ---------- Branchement dans l'appli ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function (keepFocus) {
     if (isHere()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       const { parts } = route(), r = parts[0] || '';
       const typing = keepFocus && document.activeElement && document.activeElement.id === 'spq';
-      if (typing) return; // la recherche se met à jour sur place
+      if (typing) return true; // la recherche se met à jour sur place
       let html, t = F('Cartes de sport');
-      if (r === 'collection') { html = viewHome(true); t = F(G() ? 'Ma collection' : 'Portefeuille'); }
+      if (r === 'collection') { html = viewHome(true); t = F('Ma collection'); }
       else if (r === 'recherche') { html = viewSearch(); t = F('Recherche'); }
       else if (r === 'sport' && parts[1] === 'ajout') { html = viewForm(null); t = F('Ajouter une carte'); }
       else if (r === 'sport' && parts[1] === 'modifier') { html = viewForm(decodeURIComponent(parts[2] || '')); t = F('Modifier la carte'); }
@@ -672,10 +670,9 @@
       else html = viewHome(false);
       app.innerHTML = html; document.title = t + ' · CallIt!';
       if (window.CallItMenuBtn) window.CallItMenuBtn(); // le bouton ☰, comme sur les autres jeux : il manquait à l'accueil, à la recherche et à la collection du sport (24/12/2026)
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   // Une nouvelle fiche ou une autre carte : la face recto et les suggestions repartent de zéro
   window.addEventListener('hashchange', () => { const p = route().parts; if (p[0] !== 'sport' || p[1] === 'carte') { st.sugg = null; st.find = null; } if (p[1] !== 'carte') st.side = 'r'; st.editVal = false; });
   // Photos des cartes : ouvertes seulement quand on est sur les cartes de sport (au démarrage ou en changeant de jeu)

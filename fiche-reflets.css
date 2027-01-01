@@ -10,7 +10,7 @@
 
 /* Les trois couches de base (tailles en % de la couche, qui fait deux fois la carte) */
 .fx-arc { mix-blend-mode: color-dodge; background-size: 180% 180%;
-  /* Sans arc-en-ciel (demande de Jérémie, 09/12) : une lumière blanc argenté qui glisse, les couleurs restent celles de la carte */
+  /* Sans arc-en-ciel (demande du 09/12) : une lumière blanc argenté qui glisse, les couleurs restent celles de la carte */
   background-image: repeating-linear-gradient(112deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 6%, rgba(232,236,244,.55) 10%, #fff 12.5%, rgba(232,236,244,.55) 15%, rgba(255,255,255,0) 19%, rgba(255,255,255,0) 25%); }
 .fx-tex { mix-blend-mode: overlay; -webkit-mask-image: none; mask-image: none;
   background-image: repeating-radial-gradient(circle at 40% 80%, rgba(255,255,255,.95) 0 1px, transparent 1.3px 3.4px),
@@ -29,7 +29,7 @@
 .f3d-f[data-fx="reverse"] .fx-pail { display: block; opacity: 1; }
 .f3d-f[data-fx="reverse"] .fx-tex { display: block; opacity: calc(var(--li) * .6); }
 
-/* Reverse dessinée (15/12/2026, retour de Jérémie sur la reverse Psykokwak Aquapolis) : une vraie reverse est une feuille
+/* Reverse dessinée (15/12/2026, la reverse Psykokwak Aquapolis) : une vraie reverse est une feuille
    miroir lisse, aux reflets arc-en-ciel doux (cyan, bleu, rose, or) et à l'éclat blanc qui glisse, sans grain ni
    paillettes (vérifié sur des photos d'annonces). Bandes larges ; l'encre noire reste noire.
    Réglé ensuite par époque (data-rv). Les cartes Écarlate et Violet
@@ -98,7 +98,7 @@
 .f3d-f[data-vrai][data-fx] .f3d-fx { inset: 0; left: 0; top: 0; width: auto; height: auto;
   -webkit-mask: var(--m) 0 0 / 100% 100% no-repeat; -webkit-mask-composite: source-over;
           mask: var(--m) 0 0 / 100% 100% no-repeat add; }
-.f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .55) !important; mix-blend-mode: overlay; } /* overlay et non color-dodge : les couleurs gardent leur contraste (retour de Jérémie, 06/12) */
+.f3d-f[data-vrai] .fx-arc { opacity: calc(var(--li) * .55) !important; mix-blend-mode: overlay; } /* overlay et non color-dodge : les couleurs gardent leur contraste (retour du 06/12) */
 /* Foil des cartes Écarlate et Violet / Méga-Évolution : argenté, sans liseré de couleur (09/12) */
 .f3d-f[data-vrai] .fx-arc { background-image: repeating-linear-gradient(112deg, transparent 0%, transparent 5%, #e8ecf4 8%, #fff 10%, #f4f6fa 12%, #e8ecf4 14%, transparent 17%, transparent 25%); }
 .f3d-f[data-vrai] .fx-pail { opacity: calc(var(--li) * .2) !important; }
@@ -122,3 +122,11 @@
 .f3d-f[data-etch="hd"] .fx-etch-ombre { background: rgba(0,0,0,.3); }
 .f3d-f[data-etch="hd"] .fx-etch-lum { mix-blend-mode: overlay; background: rgba(255,255,255,calc(.06 + var(--li) * .3)); } /* overlay : le noir du texte reste noir */
 .f3d-f[data-etch="hd"] .fx-etch { mix-blend-mode: overlay; }
+
+
+/* La carte repeinte avec son foil (carte-foil.js, 01/01/2027) : elle remplace toutes les couches du dessus */
+.f3d-f[data-foil] .f3d-fx:not(.f3d-foil), .f3d-f[data-foil] .fx-etch, .f3d-f[data-foil] .fx-etch-ombre, .f3d-f[data-foil] .fx-etch-lum { display: none !important; }
+.f3d-f[data-fx] .f3d-foil, .f3d-foil { display: block !important; left: 0; top: 0; width: 100% !important; height: 100% !important; -webkit-mask: none !important; mask: none !important; }
+.f3d .f3d-foil { opacity: 0; transition: opacity .3s; }
+.f3d .f3d-foil.la { opacity: var(--f3d-lum, 1); }
+.f3d-foil.la ~ .f3d-spec { display: none; }

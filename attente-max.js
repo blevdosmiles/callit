@@ -1,7 +1,7 @@
 'use strict';
-/* CallIt! · Jamais de chargement sans fin (13/12/2026, demande de Jérémie).
+/* CallIt! · Jamais de chargement sans fin (demande du 13/12/2026).
    1) Temps maximum pour les appels réseau qui n'en ont pas déjà un : base de données et compte (Supabase) 15 s,
-      serveur du site (/api/) 15 s, analyse par l'IA 90 s, fichiers de cartes et de prix 60 s, taux de change 8 s.
+      serveur du site (/api/) 15 s, analyse par l'IA 90 s, fichiers de cartes, de prix et de taux 60 s.
       Passé ce temps, l'appel échoue proprement et l'écran montre son message d'erreur habituel.
    2) Filet de sécurité : un « Chargement… » encore affiché après 20 s est remplacé par
       « C'est plus long que prévu » + « Réessayer » (recharge la page ; la collection et les réglages restent sur l'appareil).
@@ -12,7 +12,6 @@
     const m = (init && init.method || 'GET').toUpperCase();
     if (/supabase\.co\/functions\//.test(url) || /\/api\/analyse/.test(url) && m !== 'GET') return 90e3;
     if (/supabase\.co\//.test(url) || /^\/api\/|\/\/[^/]*callitcards\.com\/api\//.test(url)) return 15e3;
-    if (/frankfurter/.test(url)) return 8e3;
     if (/^(\.?\/)?(data|historique|i18n)\//.test(url)) return 60e3;
     return 0;
   }
@@ -26,7 +25,7 @@
   // Filet de sécurité sur les « Chargement… » qui restent
   const vus = new WeakMap();
   const T = t => (window.tr ? tr(t) : t);
-  // Ce qu'on essayait de faire, selon l'écran (Jérémie : « indiquer ce qu'on essaie de faire, pour qu'on comprenne mieux »)
+  // Ce qu'on essayait de faire, selon l'écran (« indiquer ce qu'on essaie de faire, pour qu'on comprenne mieux »)
   function but(dansOuverture) {
     if (dansOuverture) return T('On télécharge les cartes et leurs cotes. Ensuite elles restent sur ton appareil.');
     const h = (location.hash || '#/').slice(2).split(/[/?]/);
@@ -41,7 +40,7 @@
   function bloc(dansOuverture, texteBut) {
     return `<span class="att-lent"><span class="att-logo" aria-hidden="true"><span class="att-orbe"></span><span class="att-marque"><span class="call">Call</span><span class="it">It!</span></span></span><span class="att-tx"><b>${T('C’est plus long que prévu')}</b><span>${texteBut || but(dansOuverture)} ${T('Vérifie ta connexion.')}</span></span><span class="att-acts"><button type="button" class="btn small primary" data-act="attente-reessayer">${T('Réessayer')}</button><button type="button" class="linkbtn" data-act="attente-signaler" data-but="${(texteBut || but(dansOuverture)).replace(/"/g, '&quot;')}">${T('Signaler le problème')}</button></span></span>`;
   }
-  window.CallItAttente = { bloc: t => bloc(false, t) };
+  window.CallItLent = () => bloc(false);
   function verifie() {
     const app = document.getElementById('app'); if (!app) return;
     const now = Date.now();

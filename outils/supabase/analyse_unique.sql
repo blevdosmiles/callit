@@ -1,4 +1,4 @@
--- CallIt! · Un seul mode d'Analyse complète (choix de Jérémie, 15/12/2026 : « il ne doit pas y avoir de mode précis,
+-- CallIt! · Un seul mode d'Analyse complète (choix du 15/12/2026 : « il ne doit pas y avoir de mode précis,
 -- juste un mode », puis « 1 analyse par jour, Pro 10 » sur la carte de décision).
 -- Toute analyse payée ou offerte donne maintenant le même ticket : la lecture qui compte et mesure, au prix unique
 -- cout_rapide (10 crédits). Avec 300 crédits offerts par mois, un compte gratuit a 30 analyses par mois, soit 1 par jour
@@ -36,6 +36,7 @@ $$;
 revoke all on function public.credits_analyse(text, integer, integer) from public, anon;
 grant execute on function public.credits_analyse(text, integer, integer) to authenticated;
 
+-- version en service de credits_analyse_social : garde-fous-2.sql
 create or replace function public.credits_analyse_social(mode text, photos integer default 0, faces integer default 1) returns json
 language plpgsql volatile security definer set search_path = '' as $$
 declare uid uuid := (select auth.uid()); g public.credits_reglages; cout integer; jour_total integer; deja integer; t uuid;

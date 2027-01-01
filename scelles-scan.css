@@ -1,4 +1,4 @@
-/* CallIt! · Scanner un scellé (#/scanner-scelle, 08/12/2026) : maquette validée par Jérémie (apercus/scan-scelles/planche.png) */
+/* CallIt! · Scanner un scellé (#/scanner-scelle, 08/12/2026) : maquette validée (apercus/scan-scelles/planche.png) */
 .ss-cam { position: fixed; inset: 0; z-index: 40; background: #000; color: #fff; }
 .ss-cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .ss-top { position: absolute; top: 0; left: 0; right: 0; color: #fff; }
@@ -33,20 +33,20 @@
 .ss-prix b { font-family: var(--serif); font-size: 21px; }
 .ss-langs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 2px 0 14px; }
 .ss-langs .chip { height: 30px; padding: 0 12px; font-size: var(--t-s); background: var(--chip); border-color: transparent; }
-.ss-langs .chip.on { background: var(--chip-on); border-color: var(--chip-on); }
+.ss-langs .chip.on { background: var(--choix); border-color: var(--choix-b); }
 .ss-liens { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 .ss-alt { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
 .ss-alts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
 .ss-alts button { background: var(--soft); border: 0; border-radius: var(--r-s); padding: 6px; text-align: center; font-size: 11.5px; line-height: 1.25; color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .ss-alts img { width: 100%; height: 58px; object-fit: contain; margin-bottom: 2px; }
 .ss-alt-nom { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--ink); }
-/* Tuile « Un scellé » de « Scanner… » : boîte ambre sur fond ambre pâle (choix de Jérémie, 06/12/2026) */
+/* Tuile « Un scellé » de « Scanner… » : boîte ambre sur fond ambre pâle (choix du 06/12/2026) */
 .hl-sw.sw-ambre { background: color-mix(in srgb, #c58a12 18%, #fff); }
 .hl-sw.sw-ambre svg:not(.nofix) { color: #b07a0c !important; stroke: #b07a0c; }
 :root[data-theme="dark"] .hl-sw.sw-ambre { background: color-mix(in srgb, #c58a12 32%, transparent); }
 :root[data-theme="dark"] .hl-sw.sw-ambre svg:not(.nofix) { color: color-mix(in srgb, #c58a12 60%, #fff) !important; stroke: color-mix(in srgb, #c58a12 60%, #fff); }
 /* « Un album » noir : un fin contour en mode sombre pour qu'on le voie sur le fond foncé (06/12/2026) */
-:root[data-theme="dark"] .dw-tile .hl-sw.sw-noir { box-shadow: inset 0 0 0 1px #4a4a52; background: #0e0e10 !important; }
+:root[data-theme="dark"] .dw-tile .hl-sw.sw-noir { box-shadow: inset 0 0 0 1px #454a47; background: #0e0f0e !important; }
 .dw-scan.trois { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .dw-scan.trois .dw-tile { padding: 14px 12px; }
 .dw-scan.trois .dw-tile b { font-size: 17px; }

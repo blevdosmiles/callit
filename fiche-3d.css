@@ -10,13 +10,13 @@ body[data-face] .fiche-img.f3d-att > .cimg { position: absolute; left: 50%; top:
 .f3d .aa-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .f3d-sh { position: absolute; left: 50%; top: 88%; width: 190px; height: 24px; margin: -12px 0 0 -95px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.55), transparent); filter: blur(3px); }
 .f3d-cw { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; transform-style: preserve-3d; }
-/* La carte d'avant et celle d'après, à moitié cachées par les bords (Jérémie, 25/12/2026) : à plat, plus petites, un peu dans l'ombre */
+/* La carte d'avant et celle d'après, à moitié cachées par les bords (25/12/2026) : à plat, plus petites, un peu dans l'ombre */
 .f3d-vois { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; border-radius: 11px; overflow: hidden; box-shadow: 0 18px 40px -16px rgba(0,0,0,.7); cursor: pointer; }
 .f3d-vois > .cimg, body[data-face] .f3d-vois > .cimg { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; box-shadow: none; aspect-ratio: auto; background: #1b2240; }
 .f3d-vois > .cimg img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; pointer-events: none; }
 .f3d-vois .fallback, .f3d-vois .badge { display: none; }
 .f3d-vois::after, .f3d-ombre { content: ''; position: absolute; inset: 0; background: rgba(8,11,24,.42); pointer-events: none; }
-/* Place à plat de la carte, sans 3D : c'est là que la carte touchée dans une liste vient se poser (app.js, vt-fiche) */
+/* Place à plat de la carte, sans 3D : c'est là que la carte touchée dans une liste vient se poser (app/transitions.js, vt-fiche) */
 .f3d-cible { position: absolute; left: 50%; top: 46%; width: 232px; height: 324px; margin: -162px 0 0 -116px; pointer-events: none; }
 .vt-fiche .f3d-cw, .vt-fiche .f3d-sh { visibility: hidden; }
 .f3d-card { position: absolute; inset: 0; transform-style: preserve-3d; }

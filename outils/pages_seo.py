@@ -351,7 +351,7 @@ PICTO_ACC = {
     'scan': '<rect x="10" y="9" width="12" height="15" rx="1"/><path d="M4 9V5a1 1 0 0 1 1-1h4M23 4h4a1 1 0 0 1 1 1v4M28 23v4a1 1 0 0 1-1 1h-4M9 28H5a1 1 0 0 1-1-1v-4"/>',
     'centrage': '<rect x="8" y="4" width="16" height="24" rx="1.5"/><rect x="11" y="7" width="10" height="18" stroke-dasharray="2 2"/><path d="M3 16h4M25 16h4"/>',
     'grader': '<rect x="7" y="3" width="18" height="26" rx="2"/><path d="M7 9h18"/><rect x="10" y="12" width="12" height="14" rx=".5"/>',
-    # Même picto que la Galerie de l'appli (icône « frame » de app.js : carte encadrée accrochée au mur), demande de Jérémie 09/12
+    # Même picto que la Galerie de l'appli (icône « frame » de app/morceaux.js : carte encadrée accrochée au mur), demande du 09/12
     'galerie': '<g transform="scale(1.3333)" stroke-width="1.2"><path d="M9 4.5l3-2.5 3 2.5"/><rect x="4.5" y="4.5" width="15" height="17.5" rx="1.5"/><rect x="8" y="8" width="8" height="10.5" rx="1"/></g>',
     'cameos': '<rect x="5" y="4" width="14" height="20" rx="1.5"/><circle cx="20" cy="19" r="5"/><path d="M24 23l4 4"/>',
 }
@@ -364,7 +364,7 @@ def picto(nom):
             f'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{PICTO_ACC[nom]}</svg>')
 
 
-# Drapeaux du choix de langue (demande de Jérémie, 09/12/2026) : dessinés ici, les émojis drapeaux ne s'affichent pas sous Windows.
+# Drapeaux du choix de langue (demande du 09/12/2026) : dessinés ici, les émojis drapeaux ne s'affichent pas sous Windows.
 # L'anglais prend le Royaume-Uni (pages en anglais britannique).
 DRAPEAU = {
     'fr': '<rect width="20" height="40" fill="#0055A4"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#EF4135"/>',
@@ -399,10 +399,10 @@ IMG_LANGS = ['en', 'fr', 'es', 'it', 'pt', 'de']  # ordre des bits de data/image
 e = lambda s: html.escape(str(s), quote=True)
 
 
-# Raretés : la base les donne en anglais. Même traduction que l'appli : RAR_FR d'app.js (anglais → français),
+# Raretés : la base les donne en anglais. Même traduction que l'appli : RAR_FR d'app/raretes.js (anglais → français),
 # puis i18n/<langue>.json (français → autre langue). Une rareté sans traduction reste telle quelle.
 def _rar_fr():
-    m = re.search(r'const RAR_FR = \{(.*?)\};', open(os.path.join(ROOT, 'app.js'), encoding='utf-8').read())
+    m = re.search(r'const RAR_FR = \{(.*?)\};', open(os.path.join(ROOT, 'app', 'raretes.js'), encoding='utf-8').read())
     return {a or b: v for a, b, v in re.findall(r"(?:'([^']+)'|(\w+)):\s*'([^']*)'", m.group(1)) if v} if m else {}
 
 
@@ -460,7 +460,7 @@ class Card:
     pass
 
 
-# Numéros à lettres tels qu'imprimés : la même table que NUM_LETTRES dans app.js (« H01 » dans la base, « H1/H32 » sur la carte)
+# Numéros à lettres tels qu'imprimés : la même table que NUM_LETTRES dans app/base.js (« H01 » dans la base, « H1/H32 » sur la carte)
 NUM_LETTRES = {'ecard2': {'H': 32}, 'ecard3': {'H': 32}, 'bw11': {'RC': 25}, 'g1': {'RC': 32}, 'sma': {'SV': 94}, 'swsh4.5sv': {'SV': 122},
                'swsh9tg': {'TG': 30}, 'swsh10tg': {'TG': 30}, 'swsh11tg': {'TG': 30}, 'swsh12tg': {'TG': 30}, 'swsh12.5gg': {'GG': 70},
                'dp7': {'SH': ''}, 'pl1': {'SH': ''}, 'pl2': {'RT': ''}, 'pl3': {'SH': '', 'AR': ''}, 'pl4': {'SH': '', 'AR': ''}, 'col1': {'SL': ''},
@@ -519,7 +519,7 @@ for k in cards:
     by_set[k.si].append(k)
 
 
-# Photo du produit de chaque set (09/12/2026, demande de Jérémie) : la boîte dresseur d'élite (ETB), sinon le booster.
+# Photo du produit de chaque set (demande du 09/12/2026) : la boîte dresseur d'élite (ETB), sinon le booster.
 # Mêmes photos que les boîtes de la salle 3D (salle3d/boites/, outils/boites_salle.py, décision du 04/12/2026).
 # Pour une boîte, le fichier met la face avant à gauche (largeur = rapport × hauteur), puis le côté.
 def _boites():
@@ -553,7 +553,7 @@ def _boites():
             out[si] = etb.get(k_) or boo[k_]
     out = {si: ('/salle3d/boites/' + f + '.webp', r, kd) for si, (f, r, kd) in out.items()}
     # Sets que le nom anglais ne relie à aucune boîte (sous-sets, kits du dresseur, McDonald's, galeries…) :
-    # photo choisie à la main dans pages-boites/index.json (catalogue TCGplayer, 09/12/2026, demande de Jérémie)
+    # photo choisie à la main dans pages-boites/index.json (catalogue TCGplayer, demande du 09/12/2026)
     try:
         man = json.load(open(os.path.join(ROOT, 'pages-boites/index.json'), encoding='utf-8'))
     except Exception:
@@ -704,10 +704,10 @@ def crumbs_ld(items):
 GDIR = {'fr': ('guides', 'Guides'), 'it': ('guide', 'Guide'), 'en': ('guides', 'Guides'), 'de': ('ratgeber', 'Ratgeber'), 'es': ('guias', 'Guías')}
 
 
-# Marque (29/11/2026, règle de Jérémie) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
+# Marque (règle du 29/11/2026) : dans « CallIt! » affiché sur la page, le « It! » est toujours en vert (.it, pages.css).
 # Seul le texte visible du <body> est touché : titres, descriptions et données pour Google gardent « CallIt! » tel quel.
 LANGUE_NOM = {'fr': 'Français', 'en': 'English', 'de': 'Deutsch', 'es': 'Español', 'it': 'Italiano'}
-# Phrase de l'en-tête (12/12/2026, choisie par Jérémie) : un picto vert devant chaque action, « gratuitement » en vert
+# Phrase de l'en-tête (12/12/2026, choisie) : un picto vert devant chaque action, « gratuitement » en vert
 PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gratuitement.'),
           'en': ('Collect,', 'track your card values and', 'measure centring', 'for free.'),
           'de': ('Sammeln,', 'Preise verfolgen und', 'Zentrierung messen,', 'alles kostenlos.'),
@@ -715,7 +715,7 @@ PHRASE = {'fr': ('Collectionne,', 'suis ta cote et', 'mesure ton centrage', 'gra
           'it': ('Colleziona,', 'segui la quotazione e', 'misura la centratura', 'gratis.')}
 
 
-# Fin de chaque description Google (16/12/2026, demande de Jérémie : « le lien doit montrer qu'on est une app gratuite pour collectionneurs »)
+# Fin de chaque description Google (demande du 16/12/2026 : « le lien doit montrer qu'on est une app gratuite pour collectionneurs »)
 APPLI = {
     'fr': "CallIt!, l'appli gratuite des collectionneurs : collection, prix et centrage.",
     'en': 'CallIt!, the free app for card collectors: collection, prices and centring.',
@@ -745,7 +745,7 @@ POKE_TX = {
 
 def phrase_entete(l):
     a, b, c, d = PHRASE[l]
-    # mêmes pictos que l'accueil du site (PICTO_ACC), demande de Jérémie 12/12
+    # mêmes pictos que l'accueil du site (PICTO_ACC), demande du 12/12
     ico = lambda k: f'<svg viewBox="0 0 32 32" aria-hidden="true">{PICTO_ACC[k]}</svg>'
     return (f'<span class="gratuit g3"><span class="v">{ico("collection")}{e(a)}</span> <span class="v">{ico("cote")}{e(b)}</span> '
             f'<span class="v">{ico("centrage")}{e(c)}</span> <b>{e(d)}</b></span>')
@@ -794,6 +794,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/pages.css?v={ver("pages.css")}">
 <script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>
+<script src="/invitation.js?v={ver("invitation.js")}" defer></script>
 {ldtxt}
 </head>
 <body>
@@ -862,7 +863,7 @@ def date_longue(d, l):
 
 
 def euros(c, l):
-    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page. Même arrondi que l'appli (arrondi dans app.js) :
+    """Cote en euros (centimes en entrée), écrite comme dans la langue de la page. Même arrondi que l'appli (arrondi dans app/prix.js) :
     dès 10 €, à l'euro supérieur ; en dessous, les centimes."""
     v = c / 100
     txt = f'{-(-c // 100):,.0f}' if v >= 10 else f'{v:,.2f}'
@@ -904,9 +905,9 @@ def app_link(k):
     return '/#/carte/' + k.key.replace('%', '%25').replace('?', '%3F').replace('#', '%23')
 
 
-# Taux de drop sur les pages des sets (16/12/2026, Jérémie : « on peut déjà le faire avec les taux de drop connus ») :
+# Taux de drop sur les pages des sets (16/12/2026 : « on peut déjà le faire avec les taux de drop connus ») :
 # taux publiés par TCGplayer (data/taux_drop.json, les mêmes que l'écran Sorties de l'appli), source et nombre de boosters cités.
-# Pas de gain moyen (choix de Jérémie : « ça pousse pas trop à l'achat »).
+# Pas de gain moyen (choix : « ça pousse pas trop à l'achat »).
 try:
     TAUX = json.load(open(os.path.join(ROOT, 'data', 'taux_drop.json'), encoding='utf-8'))['sets']
 except Exception:
@@ -1094,6 +1095,44 @@ GT = {
     'es': dict(dir='guias', name='Guías', t_index='Guías para coleccionistas de cartas | CallIt!', d_index='Consejos sencillos para empezar, proteger, comprobar y valorar tu colección de cartas.',
                home='Guías para coleccionar', all='Más guías', upd='Actualizada el {0}'),
 }
+# Liste des guides (01/01/2027, retour de Jérémie : « ça donne vraiment pas envie de cliquer »). Quatre parties ; par guide, un titre court et une
+# image : img/guides/<id>.webp (liste) et <id>-l.webp (haut de l'article), faites par outils/images_guides/. Un nouveau guide s'ajoute ici.
+GPARTIES = [
+    (dict(fr='Prix et vente', it='Prezzi e vendita', en='Prices and selling', de='Preise und Verkauf', es='Precios y venta'), {
+        'valeur-carte': dict(fr='Combien vaut ma carte ?', it='Quanto vale la mia carta?', en='How much is my card worth?', de='Was ist meine Karte wert?', es='¿Cuánto vale mi carta?'),
+        'cote-cours-cartes': dict(fr='Trouver le vrai prix', it='Trovare il prezzo vero', en='Finding the real price'),
+        'vendre': dict(fr='Vendre ses cartes', it='Vendere le carte', en='Selling your cards', de='Karten verkaufen', es='Vender tus cartas'),
+        'plus-cheres': dict(fr='Les cartes les plus chères', it='Le carte più costose', en='The most expensive cards', de='Die teuersten Karten', es='Las cartas más caras')}),
+    (dict(fr='Vérifier et faire grader', it='Verificare e gradare', en='Checking and grading', de='Prüfen und graden', es='Comprobar y gradear'), {
+        'fausse-carte': dict(fr='Reconnaître une fausse carte', it='Riconoscere una carta falsa', en='Spotting a fake card', de='Gefälschte Karten erkennen', es='Detectar una carta falsa'),
+        'carte-rare': dict(fr='Savoir si une carte est rare', it='Capire se una carta è rara', en='Telling if a card is rare', de='Seltene Karten erkennen', es='Saber si una carta es rara'),
+        'gradation': dict(fr='Faire grader une carte', it='Gradare una carta', en='Getting a card graded', de='Karten graden lassen', es='Gradear una carta'),
+        'estimer-note-psa': dict(fr='Estimer sa note PSA', it='Stimare il voto PSA', en='Estimating the PSA grade')}),
+    (dict(fr='Collectionner', it='Collezionare', en='Collecting', de='Sammeln', es='Coleccionar'), {
+        'commencer-collection-pokemon': dict(fr='Commencer une collection', it='Iniziare una collezione', en='Starting a collection', de='Eine Sammlung starten', es='Empezar una colección'),
+        'application-collection': dict(fr='Choisir une appli', it="Scegliere un'app", en='Choosing an app'),
+        'suivre-set': dict(fr='Compléter un set', it='Completare un set', en='Completing a set'),
+        'proteger-ranger': dict(fr='Protéger et ranger', it='Conservare e ordinare', en='Protecting and storing', de='Schützen und aufbewahren', es='Proteger y guardar'),
+        'selection-accessoires': dict(fr='Le matériel', it='Gli accessori', en='The gear', de='Das Zubehör', es='El material'),
+        'japonaise-ou-francaise': dict(fr='Japonaise ou française ?', it='Giapponese o italiana?', en='Japanese or English?', de='Japanisch oder deutsch?', es='¿Japonesa o española?')}),
+    (dict(fr='Séries et autres jeux', it='Serie e altri giochi', en='Sets and other games', de='Serien und andere Spiele', es='Series y otros juegos'), {
+        '30-ans': dict(fr='Les 30 ans de Pokémon', it='I 30 anni dei Pokémon', en='30 years of Pokémon', de='30 Jahre Pokémon', es='30 años de Pokémon'),
+        'one-piece': dict.fromkeys(LANGS, 'One Piece'),
+        'magic-yugioh': dict(fr='Magic et Yu-Gi-Oh!', it='Magic e Yu-Gi-Oh!', en='Magic and Yu-Gi-Oh!', de='Magic und Yu-Gi-Oh!', es='Magic y Yu-Gi-Oh!'),
+        'sport': dict(fr='Foot et F1', it='Calcio e F1', en='Football and F1', de='Fußball und F1', es='Fútbol y F1')}),
+]
+GCACHES = {'sport'}  # hors de la liste (Jérémie, 01/01/2027 : le sport est caché dans l'appli) ; la page garde son adresse pour Google
+GCOURT = {i: t for _, gp in GPARTIES for i, t in gp.items()}
+
+
+def lignes_guides(gs, l):
+    """Lignes « image, titre court, flèche », comme celles des Réglages de l'appli."""
+    return '<ul class="gl">' + ''.join(
+        f'<li><a href="{g["path"]}"><img src="/img/guides/{g["id"]}.webp" width="96" height="72" loading="lazy" alt=""><span>{e(GCOURT[g["id"]][l])}</span>'
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M9 6l6 6-6 6"/></svg></a></li>' for g in gs) + '</ul>'
+
+
 # Liens partenaires dans les guides : on écrit <a data-amazon="recherche">texte</a> ou <a data-ebay="recherche">texte</a>,
 # le générateur met le bon site du pays de la langue, l'identifiant partenaire, rel="sponsored" et la mention.
 AMZ = {'fr': ('fr', 'callitcards0b-21'), 'it': ('it', 'callitcards-21'), 'de': ('de', 'callitcards04-21'), 'es': ('es', 'callitcards06-21'), 'en': ('co.uk', 'callitcards0c-21')}
@@ -1171,81 +1210,158 @@ def bloc_equipement(l):
             + f'<p class="small">{e(AMZ_MENTION[l])}</p></section>')
 
 
-# Page « Notre sélection » (guide id selection-accessoires) : objets choisis à la main, vérifiés le 04/12/2026
-# sur Amazon.fr, .it et .co.uk (même ASIN). Lien direct vers la fiche, sans photo ni prix (règle Amazon : seulement via la
-# Creators API, après 10 ventes en 30 jours). Marqueur <!--selection--> dans le corps du guide.
+# Page « Le matériel » (guide id selection-accessoires, 31/12/2026 ; avant : « Notre sélection »). Chaque objet a un lien eBay
+# (une recherche) et un lien Amazon ; le pays du lecteur est reconnu et se change en haut (amazon-pays.js). Fiches Amazon (ASIN)
+# vérifiées le 04/12/2026 sur Amazon.fr, .it et .co.uk seulement : ailleurs, ou sans ASIN, une recherche. Sans photo ni prix
+# (règle Amazon : seulement via la Creators API, après 10 ventes en 30 jours). Marqueur <!--materiel--> dans le corps du guide.
 P_SEL = {
     'perfect': '<rect x="10" y="7" width="12" height="18" rx="1"/><rect x="8.5" y="5.5" width="15" height="21" rx="1.5" stroke-dasharray="2 2"/>',
     'saver': '<path d="M8 6h16v22H8z"/><path d="M8 9h16"/><rect x="11" y="12" width="10" height="13" rx=".5"/>',
     'loupe': '<circle cx="13" cy="13" r="7"/><path d="M18 18l8 8"/><path d="M10 11a3 3 0 0 1 3-3"/>',
     'gradee': '<rect x="4" y="9" width="24" height="17" rx="2"/><path d="M4 14h24M10 14v12M16 14v12M22 14v12"/><path d="M12 9V6h8v3"/>',
     'deck': '<rect x="8" y="7" width="16" height="21" rx="2"/><path d="M8 12h16"/><path d="M13 4h6v3h-6z"/>',
+    'silice': '<rect x="7" y="6" width="18" height="21" rx="2"/><path d="M7 10h18"/><path d="M16 14c2.4 2.8 3.4 4.2 3.4 5.6a3.4 3.4 0 0 1-6.8 0c0-1.4 1-2.8 3.4-5.6z"/>',
+    'hygro': '<circle cx="16" cy="16" r="11"/><path d="M16 16l4.5-5"/><path d="M8.5 18.5h2M21.5 18.5h2M16 8v2"/><path d="M13 22h6"/>',
     'jeu': '<rect x="7" y="8" width="13" height="18" rx="1.5"/><rect x="12" y="5" width="13" height="18" rx="1.5"/>',
 }
 SEL_PICTO = {'pochettes': PICTO[0], 'toploaders': PICTO[1], 'aimantes': PICTO[2], 'classeur': PICTO[3], 'boite': PICTO[4], **P_SEL}
-# (groupe, ASIN, pictogramme, {langue: (nom, pourquoi)})
-SELECTION = [
-    ('proteger', 'B0002TT3N4', 'pochettes', {'fr': ('Pochettes souples Ultra Pro (100)', 'La base pour chaque carte qui compte, dès l\'ouverture du booster.'),
-                                            'it': ('Bustine protettive Ultra Pro (100)', 'La base per ogni carta che conta, appena aperta la bustina.'),
-                                            'en': ('Ultra Pro penny sleeves (100)', 'The basic layer for every card that matters, straight out of the pack.')}),
-    ('proteger', 'B00NU5F7U0', 'perfect', {'fr': ('Pochettes ajustées KMC Perfect Size (300)', 'Sous la pochette : double protection pour les cartes chères.'),
-                                           'it': ('Bustine aderenti KMC Perfect Size (300)', 'Sotto la bustina: doppia protezione per le carte di valore.'),
-                                           'en': ('KMC Perfect Size inner sleeves (300)', 'Under the sleeve: double protection for valuable cards.')}),
-    ('proteger', 'B004KHV24W', 'toploaders', {'fr': ('Toploaders Ultra Pro (25)', 'Étui rigide pour les cartes de valeur et pour les envois.'),
-                                              'it': ('Toploader Ultra Pro (25)', 'Porta carte rigido per le carte di valore e le spedizioni.'),
-                                              'en': ('Ultra Pro toploaders (25)', 'Rigid holder for valuable cards and for posting.')}),
-    ('proteger', 'B073G9MZSZ', 'aimantes', {'fr': ('Étuis aimantés Ultra Pro One-Touch 35pt (5)', 'Pour exposer tes plus belles cartes, avec filtre UV.'),
-                                            'it': ('Porta carte magnetici Ultra Pro One-Touch 35pt (5)', 'Per esporre le carte più belle, con filtro UV.'),
-                                            'en': ('Ultra Pro One-Touch magnetic holders 35pt (5)', 'To display your best cards, with UV protection.')}),
-    ('ranger', 'B071V91LGC', 'classeur', {'fr': ('Classeur Vault X 9 cases zippé (360 cartes)', 'Le classeur le plus utilisé pour suivre un set.'),
-                                          'it': ('Raccoglitore Vault X 9 tasche con zip (360 carte)', 'Il raccoglitore più usato per seguire un set.'),
-                                          'en': ('Vault X 9-pocket zip binder (360 cards)', 'The go-to binder for working through a set.')}),
-    ('ranger', 'B07S95HXP1', 'classeur', {'fr': ('Classeur Vault X 4 cases zippé (160 cartes)', 'Plus petit, pour une sélection ou un classeur à emporter.'),
-                                          'it': ('Raccoglitore Vault X 4 tasche con zip (160 carte)', 'Più piccolo, per una selezione o da portare con sé.'),
-                                          'en': ('Vault X 4-pocket zip binder (160 cards)', 'Smaller, for a selection or a binder on the go.')}),
-    ('ranger', 'B09JHGXCWH', 'boite', {'fr': ('Boîtes en carton BCW 800 cartes', 'Pour les centaines de cartes en vrac et les doubles.'),
-                                       'it': ('Scatole in cartone BCW da 800 carte', 'Per le centinaia di carte sfuse e i doppioni.'),
-                                       'en': ('BCW 800-count card boxes', 'For the hundreds of bulk cards and duplicates.')}),
-    ('ranger', 'B0D5QSN1QR', 'gradee', {'fr': ('Boîte pour cartes gradées (PSA, CGC, BGS)', 'Range les boîtiers debout, à l\'abri des rayures.'),
-                                        'it': ('Valigetta per carte gradate (PSA, CGC, BGS)', 'Tiene gli slab in piedi, al riparo dai graffi.'),
-                                        'en': ('Graded card storage box (PSA, CGC, BGS)', 'Keeps slabs upright and safe from scratches.')}),
-    ('grader', 'B078SDLMQK', 'saver', {'fr': ('Card Saver 1 semi-rigides (50)', 'Le format demandé par PSA et la plupart des sociétés de gradation.'),
-                                       'it': ('Card Saver 1 semirigidi (50)', 'Il formato richiesto da PSA e dalla maggior parte delle società di gradazione.'),
-                                       'en': ('Card Saver 1 semi-rigid holders (50)', 'The format PSA and most grading companies ask for.')}),
-    ('grader', 'B01GZZWQYG', 'loupe', {'fr': ('Loupe 10x avec lampe LED', 'Pour regarder les coins, les bords et la surface avant d\'envoyer.'),
-                                       'it': ('Lente 10x con luce LED', 'Per controllare angoli, bordi e superficie prima di spedire.'),
-                                       'en': ('10x loupe with LED light', 'To check corners, edges and surface before you send a card off.')}),
-    ('jouer', 'B0BX21VDRV', 'jeu', {'fr': ('Sleeves de jeu Dragon Shield mates (100)', 'Les plus solides pour un deck qu\'on mélange souvent.'),
-                                    'it': ('Bustine da gioco Dragon Shield opache (100)', 'Le più resistenti per un mazzo che si mescola spesso.'),
-                                    'en': ('Dragon Shield matte sleeves (100)', 'The toughest choice for a deck you shuffle a lot.')}),
-    ('jouer', 'B08GXYK1MH', 'deck', {'fr': ('Deck box Ultimate Guard Boulder 60+', 'Une boîte solide pour un deck sous pochettes.'),
-                                     'it': ('Deck box Ultimate Guard Boulder 60+', 'Una scatola robusta per un mazzo imbustato.'),
-                                     'en': ('Ultimate Guard Boulder 60+ deck box', 'A sturdy box for a sleeved deck.')}),
+# (groupe, ASIN ou None, pictogramme, recherche (en : aussi pour les pays sans langue à nous), {langue: (nom, précision)})
+MATERIEL = [
+    ('proteger', 'B0002TT3N4', 'pochettes', {'en': 'ultra pro penny sleeves 100', 'fr': 'ultra pro pochettes souples cartes 100', 'it': 'ultra pro bustine protettive carte 100', 'de': 'ultra pro soft sleeves kartenhüllen 100', 'es': 'ultra pro fundas cartas 100'},
+     {'fr': ('Pochettes souples', 'Ultra Pro, 100'), 'it': ('Bustine morbide', 'Ultra Pro, 100'), 'en': ('Penny sleeves', 'Ultra Pro, 100'), 'de': ('Weiche Hüllen', 'Ultra Pro, 100'), 'es': ('Fundas blandas', 'Ultra Pro, 100')}),
+    ('proteger', 'B00NU5F7U0', 'perfect', {'en': 'kmc perfect size sleeves'},
+     {'fr': ('Pochettes ajustées', 'KMC, 300'), 'it': ('Bustine aderenti', 'KMC, 300'), 'en': ('Inner sleeves', 'KMC, 300'), 'de': ('Innenhüllen', 'KMC, 300'), 'es': ('Fundas ajustadas', 'KMC, 300')}),
+    ('proteger', 'B004KHV24W', 'toploaders', {'en': 'ultra pro toploader 25'},
+     {'fr': ('Toploaders', 'Ultra Pro, 25'), 'it': ('Toploader', 'Ultra Pro, 25'), 'en': ('Toploaders', 'Ultra Pro, 25'), 'de': ('Toploader', 'Ultra Pro, 25'), 'es': ('Toploaders', 'Ultra Pro, 25')}),
+    ('proteger', 'B073G9MZSZ', 'aimantes', {'en': 'ultra pro one touch 35pt'},
+     {'fr': ('Étuis aimantés', 'Ultra Pro 35pt, 5'), 'it': ('Custodie magnetiche', 'Ultra Pro 35pt, 5'), 'en': ('Magnetic holders', 'Ultra Pro 35pt, 5'), 'de': ('Magnethalter', 'Ultra Pro 35pt, 5'), 'es': ('Fundas magnéticas', 'Ultra Pro 35pt, 5')}),
+    ('humidite', None, 'silice', {'en': 'silica gel sachets', 'fr': 'sachets gel de silice', 'it': 'bustine gel di silice', 'de': 'silicagel beutel', 'es': 'bolsitas gel de sílice'},
+     {'fr': ('Sachets de silice', 'Air trop humide'), 'it': ('Bustine di silice', 'Aria troppo umida'), 'en': ('Silica gel sachets', 'Air too humid'), 'de': ('Silicagel-Beutel', 'Zu feuchte Luft'), 'es': ('Bolsitas de sílice', 'Aire muy húmedo')}),
+    ('humidite', None, 'hygro', {'en': 'mini digital hygrometer', 'fr': 'mini hygromètre numérique', 'it': 'mini igrometro digitale', 'de': 'mini hygrometer digital', 'es': 'mini higrómetro digital'},
+     {'fr': ('Hygromètre', "Mesure l'humidité"), 'it': ('Igrometro', "Misura l'umidità"), 'en': ('Hygrometer', 'Measures humidity'), 'de': ('Hygrometer', 'Misst die Feuchte'), 'es': ('Higrómetro', 'Mide la humedad')}),
+    ('ranger', 'B071V91LGC', 'classeur', {'en': 'vault x binder 9 pocket', 'fr': 'vault x classeur 9 cases', 'it': 'vault x raccoglitore 9 tasche', 'de': 'vault x sammelalbum 9 fächer', 'es': 'vault x carpeta 9 bolsillos'},
+     {'fr': ('Classeur 9 cases', 'Vault X, 360 cartes'), 'it': ('Album 9 tasche', 'Vault X, 360 carte'), 'en': ('9-pocket binder', 'Vault X, 360 cards'), 'de': ('Album, 9 Fächer', 'Vault X, 360 Karten'), 'es': ('Álbum 9 bolsillos', 'Vault X, 360 cartas')}),
+    ('ranger', 'B07S95HXP1', 'classeur', {'en': 'vault x binder 4 pocket', 'fr': 'vault x classeur 4 cases', 'it': 'vault x raccoglitore 4 tasche', 'de': 'vault x sammelalbum 4 fächer', 'es': 'vault x carpeta 4 bolsillos'},
+     {'fr': ('Classeur 4 cases', 'Vault X, 160 cartes'), 'it': ('Album 4 tasche', 'Vault X, 160 carte'), 'en': ('4-pocket binder', 'Vault X, 160 cards'), 'de': ('Album, 4 Fächer', 'Vault X, 160 Karten'), 'es': ('Álbum 4 bolsillos', 'Vault X, 160 cartas')}),
+    ('ranger', 'B09JHGXCWH', 'boite', {'en': 'bcw 800 count card box'},
+     {'fr': ('Boîtes en carton', 'BCW, 800 cartes'), 'it': ('Scatole di cartone', 'BCW, 800 carte'), 'en': ('Cardboard boxes', 'BCW, 800 cards'), 'de': ('Kartons', 'BCW, 800 Karten'), 'es': ('Cajas de cartón', 'BCW, 800 cartas')}),
+    ('ranger', 'B0D5QSN1QR', 'gradee', {'en': 'graded card storage box', 'fr': 'boite rangement cartes gradées', 'it': 'valigetta carte gradate', 'de': 'graded karten box', 'es': 'caja cartas gradeadas'},
+     {'fr': ('Boîte pour gradées', 'PSA, CGC, BGS'), 'it': ('Box per gradate', 'PSA, CGC, BGS'), 'en': ('Graded card box', 'PSA, CGC, BGS'), 'de': ('Box für Slabs', 'PSA, CGC, BGS'), 'es': ('Caja para gradeadas', 'PSA, CGC, BGS')}),
+    ('grader', 'B078SDLMQK', 'saver', {'en': 'card saver 1 semi rigid'},
+     {'fr': ('Card Saver 1', 'Semi-rigides, 50'), 'it': ('Card Saver 1', 'Semirigidi, 50'), 'en': ('Card Saver 1', 'Semi-rigid, 50'), 'de': ('Card Saver 1', 'Halbstarr, 50'), 'es': ('Card Saver 1', 'Semirrígidos, 50')}),
+    ('grader', 'B01GZZWQYG', 'loupe', {'en': '10x loupe led', 'fr': 'loupe 10x led', 'it': 'lente ingrandimento 10x led', 'de': 'lupe 10x led', 'es': 'lupa 10x led'},
+     {'fr': ('Loupe 10x', 'Avec lampe'), 'it': ('Lente 10x', 'Con luce'), 'en': ('10x loupe', 'With light'), 'de': ('Lupe 10x', 'Mit Licht'), 'es': ('Lupa 10x', 'Con luz')}),
+    ('jouer', 'B0BX21VDRV', 'jeu', {'en': 'dragon shield matte sleeves 100'},
+     {'fr': ('Sleeves de jeu', 'Dragon Shield, 100'), 'it': ('Bustine da gioco', 'Dragon Shield, 100'), 'en': ('Deck sleeves', 'Dragon Shield, 100'), 'de': ('Spielhüllen', 'Dragon Shield, 100'), 'es': ('Fundas de juego', 'Dragon Shield, 100')}),
+    ('jouer', 'B08GXYK1MH', 'deck', {'en': 'ultimate guard boulder deck box'},
+     {'fr': ('Deck box', 'Ultimate Guard, 60+'), 'it': ('Deck box', 'Ultimate Guard, 60+'), 'en': ('Deck box', 'Ultimate Guard, 60+'), 'de': ('Deckbox', 'Ultimate Guard, 60+'), 'es': ('Deck box', 'Ultimate Guard, 60+')}),
 ]
-SEL_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect'}, 'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store'},
-               'grader': {'fr': 'Préparer une gradation', 'it': 'Preparare una gradazione', 'en': 'Get ready for grading'},
-               'jouer': {'fr': 'Jouer', 'it': 'Giocare', 'en': 'Play'}}
+# À quoi sert chaque objet (Jérémie, 01/01/2027) : la phrase qui s'ouvre quand on touche l'objet, dans l'ordre de MATERIEL
+MAT_USAGE = [
+    {'fr': "La première protection contre les rayures, pour toutes tes cartes.",
+     'it': "La prima protezione contro i graffi, per tutte le tue carte.",
+     'en': "The first protection against scratches, for all your cards.",
+     'de': "Der erste Schutz vor Kratzern, für alle deine Karten.",
+     'es': "La primera protección contra los arañazos, para todas tus cartas."},
+    {'fr': "Très serrées, elles se glissent sous une deuxième pochette et gardent la poussière dehors.",
+     'it': "Molto aderenti, si infilano sotto una seconda bustina e tengono fuori la polvere.",
+     'en': "A tight fit that goes under a second sleeve and keeps dust out.",
+     'de': "Sitzen eng, kommen unter eine zweite Hülle und halten Staub fern.",
+     'es': "Muy ajustadas, van debajo de una segunda funda y no dejan entrar el polvo."},
+    {'fr': "Un étui rigide pour envoyer ou ranger une carte de valeur. Mets-la d'abord dans une pochette souple.",
+     'it': "Una custodia rigida per spedire o conservare una carta di valore. Prima mettila in una bustina morbida.",
+     'en': "A rigid holder to ship or store a valuable card. Put it in a soft sleeve first.",
+     'de': "Eine feste Hülle, um eine wertvolle Karte zu verschicken oder aufzubewahren. Steck sie zuerst in eine weiche Hülle.",
+     'es': "Una funda rígida para enviar o guardar una carta de valor. Métela antes en una funda blanda."},
+    {'fr': "Pour exposer tes plus belles cartes. 35pt convient à une carte d'épaisseur normale.",
+     'it': "Per esporre le tue carte più belle. 35pt va bene per una carta di spessore normale.",
+     'en': "To display your best cards. 35pt fits a card of standard thickness.",
+     'de': "Um deine schönsten Karten auszustellen. 35pt passt für Karten in normaler Dicke.",
+     'es': "Para exponer tus mejores cartas. 35pt sirve para una carta de grosor normal."},
+    {'fr': "À glisser dans une boîte fermée : ils absorbent l'humidité, qui fait gondoler les cartes.",
+     'it': "Da mettere in una scatola chiusa: assorbono l'umidità, che fa incurvare le carte.",
+     'en': "Put them in a closed box: they absorb humidity, which makes cards warp.",
+     'de': "Für geschlossene Boxen: Sie nehmen Feuchtigkeit auf, durch die sich Karten wellen.",
+     'es': "Para meter en una caja cerrada: absorben la humedad, que curva las cartas."},
+    {'fr': "Posé près de tes cartes, il te dit si l'air est trop humide ou trop sec.",
+     'it': "Vicino alle tue carte, ti dice se l'aria è troppo umida o troppo secca.",
+     'en': "Keep it near your cards: it tells you if the air is too humid or too dry.",
+     'de': "Neben deinen Karten zeigt es dir, ob die Luft zu feucht oder zu trocken ist.",
+     'es': "Cerca de tus cartas, te dice si el aire está demasiado húmedo o seco."},
+    {'fr': "Pour ranger un set dans l'ordre et voir neuf cartes par page.",
+     'it': "Per ordinare un set e vedere nove carte per pagina.",
+     'en': "To keep a set in order and see nine cards per page.",
+     'de': "Um ein Set zu sortieren und neun Karten pro Seite zu sehen.",
+     'es': "Para ordenar un set y ver nueve cartas por página."},
+    {'fr': "Plus petit, pour tes cartes préférées ou celles que tu emportes.",
+     'it': "Più piccolo, per le tue carte preferite o quelle da portare con te.",
+     'en': "Smaller, for your favorite cards or the ones you take with you.",
+     'de': "Kleiner, für deine Lieblingskarten oder zum Mitnehmen.",
+     'es': "Más pequeño, para tus cartas favoritas o las que te llevas."},
+    {'fr': "Pour ranger beaucoup de cartes courantes sans prendre de place.",
+     'it': "Per conservare tante carte comuni in poco spazio.",
+     'en': "To store lots of common cards without taking up space.",
+     'de': "Um viele einfache Karten platzsparend aufzubewahren.",
+     'es': "Para guardar muchas cartas comunes en poco espacio."},
+    {'fr': "Garde tes cartes gradées debout, à l'abri des chocs et des rayures.",
+     'it': "Tiene le tue carte gradate in piedi, al riparo da urti e graffi.",
+     'en': "Keeps your graded cards upright, safe from knocks and scratches.",
+     'de': "Hält deine gegradeten Karten aufrecht, geschützt vor Stößen und Kratzern.",
+     'es': "Mantiene tus cartas gradeadas de pie, a salvo de golpes y arañazos."},
+    {'fr': "Un étui semi-rigide, comme PSA le demande pour lui envoyer tes cartes.",
+     'it': "Una custodia semirigida, come richiesto da PSA per inviarle le tue carte.",
+     'en': "A semi-rigid holder, the type PSA asks for when you send in your cards.",
+     'de': "Eine halbstarre Hülle, wie PSA sie für das Einsenden von Karten verlangt.",
+     'es': "Una funda semirrígida, como pide PSA para enviarle tus cartas."},
+    {'fr': "Pour voir les petites rayures et les coins blanchis avant de faire grader.",
+     'it': "Per vedere i piccoli graffi e gli angoli sbiancati prima di far gradare.",
+     'en': "To spot small scratches and whitened corners before grading.",
+     'de': "Um vor dem Graden kleine Kratzer und weiße Ecken zu sehen.",
+     'es': "Para ver pequeños arañazos y esquinas blanqueadas antes de gradear."},
+    {'fr': "Plus solides, pour mélanger ton deck sans abîmer les cartes.",
+     'it': "Più resistenti, per mescolare il mazzo senza rovinare le carte.",
+     'en': "Sturdier, so you can shuffle your deck without damaging the cards.",
+     'de': "Stabiler, damit du dein Deck mischen kannst, ohne die Karten zu beschädigen.",
+     'es': "Más resistentes, para barajar tu mazo sin dañar las cartas."},
+    {'fr': "Pour transporter un deck de 60 cartes avec leurs sleeves.",
+     'it': "Per trasportare un mazzo da 60 carte con le bustine.",
+     'en': "To carry a 60-card deck with its sleeves on.",
+     'de': "Um ein Deck mit 60 Karten samt Hüllen zu transportieren.",
+     'es': "Para llevar un mazo de 60 cartas con sus fundas."},
+]
+assert len(MAT_USAGE) == len(MATERIEL)
+MAT_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect', 'de': 'Schützen', 'es': 'Proteger'},
+               'humidite': {'fr': "Contre l'humidité", 'it': "Contro l'umidità", 'en': 'Against humidity', 'de': 'Gegen Feuchtigkeit', 'es': 'Contra la humedad'},
+               'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store', 'de': 'Aufbewahren', 'es': 'Guardar'},
+               'grader': {'fr': 'Faire grader', 'it': 'Far gradare', 'en': 'Get graded', 'de': 'Graden lassen', 'es': 'Gradear'},
+               'jouer': {'fr': 'Jouer', 'it': 'Giocare', 'en': 'Play', 'de': 'Spielen', 'es': 'Jugar'}}
+MAT_PAYS = {'fr': 'Pays', 'it': 'Paese', 'en': 'Country', 'de': 'Land', 'es': 'País'}
+PARTS = {'fr': 'liens partenaires', 'it': 'link partner', 'en': 'affiliate links', 'de': 'Partnerlinks', 'es': 'enlaces de afiliado'}
+ASIN_OK = ('fr', 'it', 'co.uk')  # sites où les fiches ont été vérifiées (même liste dans amazon-pays.js)
 
 
-def bloc_selection(l):
+def bloc_materiel(l, h1):
     out, groupe = [], None
-    for g, asin, pic, txt in SELECTION:
-        if l not in txt:
-            continue
+    for (g, asin, pic, qs, txt), usage in zip(MATERIEL, MAT_USAGE):
         if g != groupe:
-            out.append(('</ul>' if groupe else '') + f'<div class="tete"><h2>{e(SEL_GROUPES[g][l])}</h2><span class="part">{e(PART[l])}</span></div><ul class="selection">')
+            out.append(('</ul></section>' if groupe else '') + f'<section><h2>{e(MAT_GROUPES[g][l])}</h2><ul>')
             groupe = g
-        nom, pq = txt[l]
-        d, tag = AMZ[l]
-        out.append(f'<li><a href="https://www.amazon.{d}/dp/{asin}?tag={tag}" data-asin="{asin}" rel="sponsored nofollow noopener" target="_blank">'
-                   f'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
-                   f'<span><b>{e(nom)}</b><small>{e(pq)}</small></span><em>{VOIR_AMZ}</em></a></li>')
-    return ''.join(out) + '</ul>' + f'<p class="small"><span class="part">{e(PART[l])}</span> {e(AMZ_MENTION[l])}</p>'
+        (nom, det), q, (d, tag) = txt[l], qs.get(l, qs['en']), AMZ[l]
+        amz = f'https://www.amazon.{d}/dp/{asin}?tag={tag}' if asin and d in ASIN_OK else amz_url(l, q)
+        rel = 'rel="sponsored nofollow noopener" target="_blank"'
+        out.append(f'<li{amz_q(qs)}{f""" data-asin="{asin}\"""" if asin else ""}><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
+                   f'<details name="mat"><summary><b>{e(nom)}</b><small>{e(det)}</small></summary><p>{e(usage[l])}</p></details>'
+                   f'<div class="ach"><a data-ou="ebay" href="{e(ebay_url(l, q))}" aria-label="{e(nom)}, eBay" {rel}>eBay<i> ↗</i></a>'
+                   f'<a data-ou="amazon" href="{e(amz)}" aria-label="{e(nom)}, Amazon" {rel}>Amazon<i> ↗</i></a></div></li>')
+    return (f'<article class="guide mat"><div class="haut"><h1>{e(h1)}</h1><span class="part">{e(PARTS[l])}</span><select id="matpays" aria-label="{e(MAT_PAYS[l])}" hidden></select></div>'
+            f'<div class="gr">{"".join(out)}</ul></section></div><p class="small">{e(AMZ_MENTION[l])}</p></article>')
 
 
-SEL_LIEN = {'fr': ('Voir notre sélection complète', '/fr/guides/selection-accessoires-cartes.html'),
-            'it': ('Vedi la nostra selezione completa', '/it/guide/selezione-accessori-carte.html'),
-            'en': ('See our full selection', '/en/guides/card-accessories-selection.html')}
+SEL_LIEN = {'fr': ('Voir tout le matériel', '/fr/guides/selection-accessoires-cartes.html'),
+            'it': ('Vedi tutti gli accessori', '/it/guide/selezione-accessori-carte.html'),
+            'en': ('See all the gear', '/en/guides/card-accessories-selection.html'),
+            'de': ('Alles Zubehör ansehen', '/de/ratgeber/sammelkarten-zubehoer.html'),
+            'es': ('Ver todo el material', '/es/guias/material-cartas-coleccionables.html')}
 
 
 # Vitrine eBay (photo, prix, lien partenaire) placée après le paragraphe ou la liste du premier lien eBay du guide.
@@ -1298,30 +1414,37 @@ for l in LANGS:
     gs, gt = GUIDES[l], GT[l]
     if not gs:
         continue
+    oubli = [g['id'] for g in gs if g['id'] not in GCOURT or not os.path.exists(os.path.join(ROOT, f'img/guides/{g["id"]}.webp'))]
+    if oubli:
+        raise SystemExit(f'Guides sans titre court (GPARTIES) ou sans image (img/guides/) : {oubli}')
     for g in gs:
         crumbs = [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/"), (g['h1'], g['path'])]
         ld = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': g['h1'], 'description': g['description'], 'inLanguage': l,
                'datePublished': g['date'], 'dateModified': g.get('maj', g['date']), 'mainEntityOfPage': SITE + g['path'],
                'author': {'@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/'},
                'publisher': {'@type': 'Organization', 'name': 'CallIt!', 'logo': {'@type': 'ImageObject', 'url': SITE + '/icons/icon-512.png'}}}]
-        autres = [x for x in gs if x is not g][:6]
-        plus = (f'<h2>{e(gt["all"])}</h2><ul class="cards">' + ''.join(f'<li><a href="{x["path"]}">{e(x["h1"])}</a></li>' for x in autres) + '</ul>') if autres else ''
-        body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
-                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l).replace("<!--selection-->", bloc_selection(l))}\n'
-                f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
-                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
+        ici = next(gp for _, gp in GPARTIES if g['id'] in gp)
+        autres = sorted((x for x in gs if x is not g and x['id'] not in GCACHES), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
+        plus = f'<section class="gs ga"><h2>{e(gt["all"])}</h2>{lignes_guides(autres, l)}</section>\n' if autres else ''
+        body = (f'<article class="guide ga"><div class="tetea"><img style="background:#0d0b1e url(/img/guides/{g["id"]}.webp) center/cover" fetchpriority="high" src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
+                f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
+                f'{bloc_equipement(l) if g.get("accessoires", True) else ""}<p class="small maj">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p></article>\n{plus}'
+                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script><script src="/guide-geste.js?v={ver("guide-geste.js")}" defer></script>')
+        if g['body'] == '<!--materiel-->':
+            body = bloc_materiel(l, g['h1']) + f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script>'
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
-    li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)
-    write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<h1>{e(gt["name"])}</h1><p class="sub">{e(gt["d_index"])}</p><ul class="cards">{li}</ul>',
+    par_id = {g['id']: g for g in gs}
+    parties = ''.join(f'<section class="gs"><h2>{e(nom[l])}</h2>{lignes_guides([par_id[i] for i in gp if i in par_id and i not in GCACHES], l)}</section>' for nom, gp in GPARTIES)
+    write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<div class="guides"><h1>{e(gt["name"])}</h1>{parties}</div>',
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
 
 # ---------- Outil de centrage ----------
-# 29/12/2026, question de Jérémie : « si quelqu'un demande à ChatGPT, Claude ou Grok un outil de centrage gratuit, comment sortir en premier ? ».
+# question du 29/12/2026 : « si quelqu'un demande à ChatGPT, Claude ou Grok un outil de centrage gratuit, comment sortir en premier ? ».
 # L'outil était à /#/centrage, sans page à lui (ce qui suit un # n'est pas une adresse pour les moteurs). La photo choisie ici
 # s'ouvre directement dans l'outil (centrage-depot.js). En anglais : « centering », le mot que tapent les collectionneurs.
-# Seuils : les mêmes que l'appli (PSA_CTR, BGS_CTR, CGC et TAG_CTR dans app.js, sources officielles notées à côté).
+# Seuils : les mêmes que l'appli (PSA_CTR, BGS_CTR, CGC et TAG_CTR dans app/centrage-notes.js, sources officielles notées à côté).
 CTO_SEUILS = [('PSA', '55/45', '75/25', '60/40', '90/10'), ('BGS', '50/50', '55/45', '55/45', '70/30'),
               ('CGC', '55/45', '75/25', '60/40', '90/10'), ('TAG', '55/45', '65/35', '60/40', '75/25')]
 cto_carte = next(k for k in cards if k.set['id'] == 'base1' and k.num == '4')  # Dracaufeu du Set de Base : un cadre jaune bien visible
@@ -1332,7 +1455,7 @@ def pages_outil(textes, vers, milieu, guides, autre):
     alts = {l: f"/{l}/{textes[l]['nom']}.html" for l in LANGS}
     for l in LANGS:
         x = textes[l]
-        # Nom et numéro écrits à la main, comme sur Cardmarket (30/12/2026, Jérémie) : ouvre la recherche de l'appli
+        # Nom et numéro écrits à la main, comme sur Cardmarket (30/12/2026) : ouvre la recherche de l'appli
         rech = (f'<form class="rech" action="/"><input type="search" name="q" id="ctq" placeholder="{e(x["rech"][0])}" aria-label="{e(x["rech"][1])}" autocomplete="off" enterkeyhint="search">'
                 f'<button class="cta">{e(x["rech"][2])}</button></form>') if x.get('rech') else ''
         coins = '<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i>'
@@ -1364,11 +1487,11 @@ def seuils_centrage(x):
 
 
 pages_outil(CTO, 'centrage', seuils_centrage, ['gradation'], SCO)
-# 30/12/2026 (Jérémie : « faut faire pareil pour les collections et tout ») : scanner une carte pour connaître son prix
+# 30/12/2026 (« faut faire pareil pour les collections et tout ») : scanner une carte pour connaître son prix
 pages_outil(SCO, 'scanner', lambda x: f'<h2>{e(x["h_liste"])}</h2><ul>{"".join(f"<li>{e(y)}</li>" for y in x["liste"])}</ul>', ['valeur-carte', 'fausse-carte'], CTO)
 
 # ---------- Pages des cartes ----------
-# 10/12/2026 (demande de Jérémie : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
+# 10/12/2026 (demande : « être en top résultat quand quelqu'un cherche une carte ») : chaque fiche a sa cote
 # du jour, la moyenne des ventes sur 7 jours, une phrase propre à la carte (rang dans le set, carte la plus chère du
 # même Pokémon), les autres cartes du Pokémon avec leur cote, et les offres eBay (lien partenaire) puis Cardmarket.
 # Les pages sont servies depuis R2 (outils/r2_sync.py) et refaites chaque lundi avec la cote de ce jour-là.
@@ -1489,7 +1612,7 @@ def ref_carte(k, l):
     return f'<a href="{h}">{e(n)}</a>' if h else e(n)
 
 
-# ---------- Caractère des fiches (10/12/2026, demande de Jérémie : « la page manque de caractère ») ----------
+# ---------- Caractère des fiches (demande du 10/12/2026 : « la page manque de caractère ») ----------
 # Symbole de rareté (dessiné par nous, à côté du nom de la rareté), icône du type, photo du set, petite courbe de la cote.
 _OR, _NOIR, _ARG = '#c9a227', 'currentColor', '#9aa4ad'
 RAR_SYM = {'Common': ('●', _NOIR), 'Uncommon': ('◆', _NOIR), 'Double rare': ('★★', _NOIR), 'Ultra Rare': ('★★', _ARG),
@@ -1595,7 +1718,7 @@ SX = {'fr': dict(lien='Toutes les cartes du set', n='{n} cartes', v='valeur du s
       'it': dict(lien='Tutte le carte del set', n='{n} carte', v='valore del set {v}', ill='{ill} ha illustrato {n} carte Pokémon censite su CallIt!, di cui {m} in questo set.', ill1='È l\'unica carta di {ill} censita su CallIt!.')}
 
 
-# Phrase courte du haut des fiches cotées (11/12/2026, Jérémie : « phrase longue interminable ») : le rang dans le set et la plus chère du Pokémon
+# Phrase courte du haut des fiches cotées (11/12/2026 : « phrase longue interminable ») : le rang dans le set et la plus chère du Pokémon
 FC = {'fr': dict(r2='{rang} carte la plus chère du set {set}, derrière {top} ({ctop}).', r2top='La carte la plus chère du set {set}.',
                  r3='Le {esp} le plus cher est celui de {set} ({ctop}).', r3top='C\'est le {esp} le plus cher des {n} cotés.',
                  du='Ventes depuis :', tout='Tout', j7='7 j', m1='1 mois', m3='3 mois', a1='1 an'),
@@ -1761,7 +1884,7 @@ for si, ks in by_set.items():
             dl = ''.join(f'<dt>{e(a_)}</dt><dd>{b_}</dd>' for a_, b_ in rows)
             crumbs = [('CallIt!', f'/{l}/'), (t['sets'], f'/{l}/set/'), (sn, set_path(si, l)), (f'{name} {k.numlabel}', card_path(k, l))]
             bc = '<nav class="bc">' + ' › '.join(f'<a href="{p_}">{e(n_)}</a>' if i < len(crumbs) - 1 else f'<span>{e(n_)}</span>' for i, (n_, p_) in enumerate(crumbs)) + '</nav>'
-            # Bandeau nébuleuse (11/12/2026, maquette validée par Jérémie) : carte en relief, nom, set, rareté, type, cote dans un cadre sombre
+            # Bandeau nébuleuse (11/12/2026, maquette validée) : carte en relief, nom, set, rareté, type, cote dans un cadre sombre
             # avec la courbe et sa durée, bouton. La nébuleuse prend les couleurs de la carte (fiche-relief.js), sinon celle du type.
             th = teinte_type(k.type) if k.type is not None else 265
             body = (f'<section class="vit" style="--h1:{th}">{bc}\n<div class="in"><div class="pic">{f'<span class="rel">{fig}<i class="gl"></i></span>' if fig else ''}</div>\n'
@@ -1779,7 +1902,7 @@ for si, ks in by_set.items():
             ld = [{'@context': 'https://schema.org', '@type': 'Product', 'name': f'{name} {k.numlabel} {sn}', **({'image': big} if big else {}), 'description': desc,
                    'brand': {'@type': 'Brand', 'name': 'Pokémon'}, 'url': SITE + card_path(k, l),
                    'offers': {'@type': 'AggregateOffer', 'priceCurrency': 'EUR', 'lowPrice': f'{k.cote / 100:.2f}'}}] if cote_ok else None
-            # 24/12/2026 (accord de Jérémie) : les fiches sans prix ou à moins de 1 € sortent de Google (noindex), elles restent sur le site et liées.
+            # 24/12/2026 : les fiches sans prix ou à moins de 1 € sortent de Google (noindex), elles restent sur le site et liées.
             # Les impressions sont tombées de 95 % début décembre : 100 000 pages très proches font juger le site « peu utile ».
             dans_google = cote_ok and k.cote >= 100   # même règle que le sitemap : fiches cotées à 1 € ou plus
             NB_NOINDEX[l] += not dans_google
@@ -1788,7 +1911,7 @@ for si, ks in by_set.items():
 
 print("fiches noindex (sans prix ou < 1 €) :", NB_NOINDEX, sum(NB_NOINDEX.values()))
 
-# ---------- Gem Pack et 151C chinois (25/12/2026, demande de Jérémie : « beaucoup de recherches sur les 151c, gem pack chase card ») ----------
+# ---------- Gem Pack et 151C chinois (demande du 25/12/2026 : « beaucoup de recherches sur les 151c, gem pack chase card ») ----------
 # Cartes : data/cards.json (sets CBB1C…CBB7C et 151C, ajoutés depuis CardCorpus, CC BY 4.0), images CardCorpus (data/images.json « cc »).
 # Cote de chaque carte : même règle CallIt! (releve_prix.cotes_de) sur data/prix_plus.json (cartes hors base), via le lien Cardmarket « cm ».
 # Prix du booster et de la boîte : offre la moins chère du guide Cardmarket du jour (prix_plus, champ low).

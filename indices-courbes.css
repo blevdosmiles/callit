@@ -12,14 +12,14 @@
 @media (max-width: 480px) { .ix-val.ix-long { font-size: var(--t-xl); } } /* 15 535 588 Ft : la fin passait sous les cartes (24/12/2026) */
 .ix-sombre .lc-grid { stroke: rgba(255,255,255,.18); }
 .ix-sombre .hp .chip { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); border-color: transparent; }
-.ix-sombre .hp .chip.on { background: #fff; color: #111; }
+.ix-sombre .hp .chip.on { background: #fff; color: #111; border-color: transparent; }
 .ix-sombre .hp .chip:disabled { color: rgba(255,255,255,.5) !important; background: transparent; opacity: 1; }
 .ix-sombre .ix-spark i { box-shadow: none; }
 .ix-sombre .ix-attente { background: rgba(255,255,255,.08); }
 .ix-top { grid-area: top; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #fff; align-self: start; width: 100%; }
 .ix-fan { position: relative; display: block; height: 132px; }
 .ix-f { position: absolute; top: 8px; width: 58%; left: 21%; transform-origin: 50% 90%; }
-.ix-f .cimg { padding: 0; background: transparent; border-radius: 6px; box-shadow: 0 14px 26px -12px rgba(0,0,0,.75); }
+.ix-f .cimg { box-shadow: 0 14px 26px -12px rgba(0,0,0,.75); }
 .ix-f .cimg .badge, .ix-f .cimg .fallback { display: none; }
 .ix-f1 { transform: translateX(-30%) rotate(-12deg) scale(.86); opacity: .9; }
 .ix-f2 { transform: translateX(30%) rotate(12deg) scale(.86); opacity: .9; }

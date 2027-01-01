@@ -1,4 +1,4 @@
-/* CallIt! · Contours de la carte retrouvés grâce à son image de référence (15/12/2026, idée de Jérémie :
+/* CallIt! · Contours de la carte retrouvés grâce à son image de référence (idée du 15/12/2026 :
    « si elle reconnaît la carte, elle peut en dessiner les contours en reprenant l'image de la carte »).
    Quand le repérage par les bords échoue (pochette, fond chargé, carte holo), on cherche le DESSIN de la carte reconnue
    dans la photo : points remarquables (coins du dessin) dans les deux images, chacun décrit par 256 comparaisons de
@@ -17,6 +17,10 @@
     return out;
   })();
   const R = 18; // marge : un point trop près du bord n'a pas tout son voisinage
+  /* Les longs calculs (trouver, caler) avancent par morceaux : d'un trait, ou en laissant l'écran répondre entre deux (trouverDoux,
+     calerDoux, 31/12/2026). Le résultat est le même. */
+  const dUnTrait = g => { for (;;) { const r = g.next(); if (r.done) return r.value; } };
+  const enDouceur = async g => { for (;;) { const r = g.next(); if (r.done) return r.value; await new Promise(ok => setTimeout(ok, 0)); } };
 
   // Image en niveaux de gris (Float32), plus grand côté = maxSide
   function gris(img, maxSide) {
@@ -123,11 +127,12 @@
   }
   // Une recherche à une taille de photo donnée : les cadres possibles (un par taille de la référence), coins en fractions de la photo
   // pistes (facultatif) : reçoit aussi les cadres trop peu sûrs pour être gardés tels quels, que souple() vérifiera
-  function essai(photo, ref, base, pistes) {
+  function* essai(photo, ref, base, pistes) {
     const P0 = gris(photo, base), W = P0.w, H = P0.h, PS = flou(P0, 1), P1 = flou(P0, 2), DP = decrire(P1, PS, points(P1, 2000)), out = [];
     if (DP.length < 20) return out;
     // La carte peut occuper peu ou toute la photo : la référence est essayée à plusieurs tailles
     for (const f of [0.95, 0.75, 0.58, 0.45, 0.35]) {
+      yield;
       const side = Math.round(Math.max(W, H) * f); if (side < 120) continue;
       const R0 = gris(ref, side), RS = flou(R0, 1), R1 = flou(R0, 2), DR = decrire(R1, RS, points(R1, 1000));
       const r = ransac(associer(DR, DP), Math.max(4, Math.max(W, H) * 0.008), W, H, R0.w, R0.h, pistes ? 7 : 10);
@@ -183,24 +188,25 @@
     return pareil >= 3;
   }
   // o.souple : la carte est déjà connue, on cherche seulement où elle est (parReference) ; jamais pour la reconnaître
-  function trouver(photo, ref, o) {
-    const pistes = o && o.souple ? [] : null, cands = []; for (const base of [400, 560, 720]) cands.push(...essai(photo, ref, base, pistes));
+  function* trouver(photo, ref, o) {
+    const pistes = o && o.souple ? [] : null, cands = []; for (const base of [400, 560, 720]) { cands.push(...(yield* essai(photo, ref, base, pistes))); yield; }
     const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1);
     let best = null; for (const c of cands) { c.s = ressemblance(P, Rg, c.q); if (!best || c.s > best.s) best = c; }
-    if (!best || best.s < 0.5) best = pistes ? souple(photo, ref, pistes) : null; // cartes justes : 0,6 à 0,9 (essais du 15/12)
+    if (!best || best.s < 0.5) best = pistes ? yield* souple(photo, ref, pistes) : null; // cartes justes : 0,6 à 0,9 (essais du 15/12)
     if (!best) return null;
     try { best.rognee = rognee(ref); } catch (e) { best.rognee = false; }
     return best;
   }
-  /* 24/12/2026 (Lugia dorée italienne de Jérémie, tenue en main dans un étui, sur une nappe à carreaux : « pourquoi il ne
+  /* 24/12/2026 (Lugia dorée italienne, tenue en main dans un étui, sur une nappe à carreaux : « pourquoi il ne
      cherche pas directement les bordures correspondantes ? ») : petite photo, 8 à 11 points d'accord seulement, sous le seuil de
      12, donc cadre jeté alors qu'il était presque juste. Ici chaque piste est ajustée sur l'image de la carte (affiner) :
      une bonne piste finit à 0,7 de ressemblance, une mauvaise reste loin derrière. Autre cas gardé : beaucoup de points
      d'accord mais une carte voilée par un reflet, dont la ressemblance reste basse. */
-  function souple(photo, ref, pistes) {
+  function* souple(photo, ref, pistes) {
     let best = null;
     const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1), L = pistes.map(c => ({ ...c, s: ressemblance(P, Rg, c.q) })).sort((a, b) => b.s - a.s);
     for (const c of L.slice(0, 3)) {
+      yield;
       const a = affiner(photo, ref, c.q); if (a && (!best || a.s > best.s)) best = { q: a.q, n: c.n, s: a.s, souple: true };
       if (best && best.s >= 0.7) break;
     }
@@ -212,7 +218,7 @@
     const P = flou(gris(photo, 400), 1), Rg = flou(gris(ref, 40), 1);
     return Math.max(...[0, 1, 2, 3].map(t => ressemblance(P, Rg, q.map((_, i) => q[(i + t) % 4]))));
   }
-  /* 21/12/2026 (Mewtwo-ex 30 ans de Jérémie, petite photo floue sur un tissu sombre : « mal calé encore ») : trop peu de points
+  /* 21/12/2026 (Mewtwo-ex 30 ans, petite photo floue sur un tissu sombre : « mal calé encore ») : trop peu de points
      remarquables pour trouver(), et le bas de la carte, sombre sur fond sombre, échappait aux bords. Ici on part d'un contour
      approximatif q0 (celui des bords) et on le déplace par petits pas, coin par coin puis côté par côté, tant que la carte
      remise à plat ressemble davantage à l'image de référence. Renvoie { q, s, s0 } (s0 = ressemblance de départ) ou null. */
@@ -233,7 +239,7 @@
     }
     return { q, s, s0 };
   }
-  /* 28/12/2026 (Lugia 30 ans italien de Jérémie, bas de la carte dans l'ombre : « ça fait de la merde ») : les bords avaient pris la
+  /* 28/12/2026 (Lugia 30 ans italien, bas de la carte dans l'ombre : « ça fait de la merde ») : les bords avaient pris la
      carte en haut et à gauche, mais le panneau du texte à droite et en bas, et affiner() s'arrêtait en chemin, trompé par
      l'ombre. Ici chaque point est comparé à la moyenne de son voisinage (l'ombre et les reflets larges ne comptent plus), et on
      part aussi du même contour agrandi d'un ou de plusieurs côtés. Renvoie { q, s, ss (note de chaque départ) } : s autour de 0,5 pour la bonne carte,
@@ -243,7 +249,7 @@
     const m2 = flou({ w: G.w, h: G.h, L: C }, r).L, L = new Float32Array(n); for (let i = 0; i < n; i++) L[i] = (G.L[i] - m[i]) / (Math.sqrt(Math.max(0, m2[i] - m[i] * m[i])) + 6);
     return { w: G.w, h: G.h, L };
   }
-  function caler(photo, ref, departs) { const q0 = departs[0];
+  function* caler(photo, ref, departs) { const q0 = departs[0];
     const P0 = flou(gris(photo, 700), 1), asp = P0.w / P0.h, lg = (q, a, b) => Math.hypot((q[a][0] - q[b][0]) * asp, q[a][1] - q[b][1]), haut = q => (lg(q, 0, 3) + lg(q, 1, 2)) / 2;
     const hc = haut(q0), P = local(P0, Math.max(4, Math.round(hc * P0.h * 0.05)));
     const refs = [56, 120].map(n => { const R0 = gris(ref, n * 4), R1 = local(flou(R0, 1), Math.round(n * 4 * 0.05)), w = Math.round(R1.w / 4), h = Math.round(R1.h / 4), L = new Float32Array(w * h);
@@ -264,10 +270,11 @@
     // départs : chaque contour connu, dans les 4 sens, chaque côté laissé en place ou poussé de 7 % vers l'extérieur
     const pousse = (q, m) => { const o = q.map(p => p.slice()), u = (a, b) => [(q[a][0] - q[b][0]) * 0.07, (q[a][1] - q[b][1]) * 0.07];
       [[0, 3], [1, 0], [2, 1], [3, 2]].forEach(([a, b], k) => { if (!(m >> k & 1)) return; const c = (k + 1) % 4, d = (b + 3) % 4, v1 = u(a, b), v2 = u(c, d); o[a][0] += v1[0]; o[a][1] += v1[1]; o[c][0] += v2[0]; o[c][1] += v2[1]; }); return o; };
-    const D = []; for (const q1 of departs) for (let t = 0; t < 4; t++) { const c = q1.map((_, i) => q1[(i + t) % 4].slice()); for (let m = 0; m < 16; m++) { const q = pousse(c, m); D.push({ q, v: val(q, 0) }); } }
+    yield; const D = []; for (const q1 of departs) for (let t = 0; t < 4; t++) { const c = q1.map((_, i) => q1[(i + t) % 4].slice()); for (let m = 0; m < 16; m++) { const q = pousse(c, m); D.push({ q, v: val(q, 0) }); } }
     D.sort((a, b) => b.v - a.v); let best = null;
-    for (const d of D.slice(0, 6)) { const r = monte(d.q, 0, [0.02, 0.01, 0.005]); if (!best || r.s > best.s) best = r; }
+    for (const d of D.slice(0, 6)) { yield; const r = monte(d.q, 0, [0.02, 0.01, 0.005]); if (!best || r.s > best.s) best = r; }
     return { ...monte(best.q, 1, [0.008, 0.004, 0.002, 0.001]), ss: departs.map(q => Math.max(...[0, 1, 2, 3].map(t => val(q.map((_, i) => q[(i + t) % 4]), 1)))) };
   }
-  window.CallItContourRef = { trouver, rognee, affiner, caler, note };
+  const d1 = f => (...a) => dUnTrait(f(...a)), dx = f => (...a) => enDouceur(f(...a));
+  window.CallItContourRef = { trouver: d1(trouver), trouverDoux: dx(trouver), rognee, affiner, caler: d1(caler), calerDoux: dx(caler), note, outils: { gris, flou, points, decrire, associer, homographie, appl, local } }; // outils : zooms.js
 })();

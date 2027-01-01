@@ -1,18 +1,25 @@
 'use strict';
 /* Traduction de l'interface.
-   Le texte de l'appli est écrit en français dans app.js. Ce fichier le traduit à l'affichage, avec les
+   Le texte de l'appli est écrit en français dans app/ et les autres fichiers. Ce fichier le traduit à l'affichage, avec les
    dictionnaires i18n/<langue>.json (clé = texte français, valeur = traduction).
    Les nombres et les prix sont remplacés par {#} dans les clés, puis remis à leur place dans la traduction. */
 const UI_LANGS = { en: 'English', fr: 'Français', de: 'Deutsch', es: 'Español', it: 'Italiano' };
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', it: 'it-IT' };
 function pickUiLang() {
   try { const s = JSON.parse(localStorage.getItem('callit.v1.settings') || '{}'); if (s.ui && UI_LANGS[s.ui]) return s.ui; } catch (e) { /* stockage indisponible */ }
+  const lien = /^#\/(?:centrage|defauts)\?lien=.*&lang=([a-z]{2})/.exec(location.hash); if (lien && UI_LANGS[lien[1]]) return lien[1]; // venu de la page d'un lien : la même langue
   const pref = (navigator.languages || [navigator.language || 'en']).map(x => String(x).slice(0, 2).toLowerCase()).find(x => UI_LANGS[x]);
   return pref || 'en';
 }
 const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
+// Lien de l'appli à partager : « ?l= » met l'aperçu (Facebook, WhatsApp…) dans la langue de celui qui partage ; sans lui, il est
+// en anglais. Celui qui l'ouvre garde l'appli dans sa langue à lui (APERCU dans cloudflare/worker.js).
+const lienLangue = url => { try { const u = new URL(url); u.searchParams.set('l', UI); return u.href; } catch (e) { return url; } };
+const DEUXP = UI === 'fr' ? ' : ' : ': '; // l'espace avant les deux-points n'existe qu'en français
 document.documentElement.lang = UI;
+// « 1er décembre » : le navigateur écrit « 1 décembre » (31/12/2026). Une seule règle, pour toutes les dates en toutes lettres de l'appli
+if (UI === 'fr') { const dit = Date.prototype.toLocaleDateString; Date.prototype.toLocaleDateString = function (l, o) { const t = dit.call(this, l, o); return o && o.month === 'long' && /^fr/.test(l) ? t.replace(/(^|\s)1 (?=\D)/, (_, a) => a + '1er ') : t; }; }
 let I18N = null, I18N_SUB = [], I18N_SUB_PT = [];
 const i18nCache = new Map();
 // Montants avec leur monnaie : € $ £ ¥, et depuis le 24/12/2026 les francs suisses, couronnes, zlotys, forints et lei (« 9 envies · environ 1 270 CHF »
@@ -99,7 +106,7 @@ function i18nApply(root) {
   const els = root.querySelectorAll ? [root, ...root.querySelectorAll('[placeholder],[aria-label],[title]')] : [];
   for (const el of els) for (const a of I18N_ATTRS) { const v0 = el.getAttribute && el.getAttribute(a); if (v0) { const v = tr(v0); if (v !== v0) el.setAttribute(a, v); } }
 }
-/* Marque (29/11/2026, règle de Jérémie) : dans « CallIt! », le « It! » est toujours en vert CallIt!, partout où le nom
+/* Marque (règle du 29/11/2026) : dans « CallIt! », le « It! » est toujours en vert CallIt!, partout où le nom
    s'affiche en texte. Plutôt que de retoucher chaque phrase (et de casser les traductions, qui cherchent la phrase entière),
    on habille le texte affiché, après la traduction : « Call » + <span class="it">It!</span>.
    Pas touché : champs de saisie, listes déroulantes, dessins (svg, canvas, images partagées) et textes posés sur un fond vert
@@ -125,9 +132,9 @@ function brandApply(root) {
   const bodyL = lum(getComputedStyle(document.body).color);
   for (const n of nodes) {
     const p = n.parentElement;
-    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable],[data-nobrand]') || brandGreenBg(p)) continue;
+    if (!p || p.closest('script,style,textarea,title,option,select,svg,noscript,.it,.call,[contenteditable]') || brandGreenBg(p)) continue;
     const L = lum(getComputedStyle(p).color), inv = L != null && bodyL != null && (L > 0.5) !== (bodyL > 0.5);
-    // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026, Jérémie)
+    // « Call » en noir gras (blanc en mode sombre), jamais gris, même dans une petite phrase grise (30/11/2026)
     const parts = n.nodeValue.split(/(Call)(?=It!)|(?<=Call)(It!)/).filter(t => t != null), frag = document.createDocumentFragment();
     // « Call » et « It! » dans une même enveloppe : dans un bouton (flex + gap), les deux moitiés restent collées
     let marque = null;

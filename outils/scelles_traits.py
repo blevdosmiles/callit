@@ -17,7 +17,7 @@ POINTS = 60  # points par face : essai du 08/12, 60 = 93 % en 1re place et 3,4 M
 def face_grise(chemin, ra=None):
     im = Image.open(chemin)
     # Boîtes vues de 3/4 (mode « b ») : l'image = face avant redressée (largeur ra × hauteur) + le côté collé à droite.
-    # Le côté ne se voit pas sur une photo de face : on le retire (08/12, ETB Règne Delta raté sur la photo de Jérémie).
+    # Le côté ne se voit pas sur une photo de face : on le retire (08/12, ETB Règne Delta raté sur une vraie photo).
     if ra and im.width > round(im.height * ra) + 2: im = im.crop((0, 0, round(im.height * ra), im.height))
     if im.mode == 'RGBA':  # découpe (displays, tins) : posée sur du blanc, recadrée sur la boîte
         fond = Image.new('RGB', im.size, (255, 255, 255)); fond.paste(im, mask=im.split()[3])

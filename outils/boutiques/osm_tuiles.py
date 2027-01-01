@@ -67,7 +67,7 @@ def regles(chemin=None):
 
 
 def norm(s):
-    """Comme norm() dans app.js : sans accents, apostrophes droites, minuscules."""
+    """Comme norm() dans app/base.js : sans accents, apostrophes droites, minuscules."""
     s = unicodedata.normalize('NFD', s or '')
     s = ''.join(c for c in s if not '̀' <= c <= 'ͯ')
     return s.replace('’', "'").replace('`', "'").lower()

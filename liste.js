@@ -1,11 +1,11 @@
-/* CallIt! · Liste de cadeaux (26/12/2026, idée de Jérémie : « une sorte de wishlist qu'on pourrait envoyer quand les gens cherchent des cadeaux à nous faire »).
+/* CallIt! · Liste de cadeaux (idée du 26/12/2026 : « une sorte de wishlist qu'on pourrait envoyer quand les gens cherchent des cadeaux à nous faire »).
    - Mes envies : « Partager » ouvre un panneau sur place. Le lien envoie le dossier ouvert, ses Pokémon préférés et les illustrateurs qu'il suit.
      Figurines et peluches ne sont proposées aux proches que s'il les a cochées : un cadeau qui ne plaît pas déçoit tout le monde.
    - #/liste/<code> (callitcards.com/liste-<code>) : la page des proches, sans compte. La date et le budget sont demandés une fois, en haut, et trient tout.
      « Je l'offre » réserve en secret ; de retour d'eBay, on demande si c'est acheté. Sans réponse, le cadeau redevient libre après 3 jours.
    - Le lien suit la liste : envie ajoutée ou retirée, carte entrée dans la collection. Une envie sort des envies quand la carte entre dans la collection.
    Prix : annonces eBay en achat immédiat (/api/ebay/cadeau). Pas de lien Cardmarket ici (la cote en vient, citée en bas), pas de prix Amazon (leur règlement l'interdit).
-   Fichier séparé de app.js : il réutilise ses fonctions. */
+   Réutilise les fonctions de app/. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
@@ -157,8 +157,6 @@
     }, 5000), 60);
     if (/^#\/envies/.test(location.hash)) render(true);
   }
-  const baseSync = syncSoon;
-  syncSoon = function () { arrivees(); baseSync(); suivre(); };
 
   /* ---------- La page des proches ---------- */
   const DOUX = 'cubic-bezier(.32,.08,.16,1)', DUREE = 420;
@@ -172,7 +170,7 @@
   const langSite = () => ({ fr: 'fr', befr: 'fr', it: 'it', es: 'es', de: 'de', at: 'de', ch: 'de' }[siteEbay()] || 'en');
   const court = l => String(l || '').slice(0, 2);
   const MOTS = { etb: { fr: 'protection ETB Pokémon', en: 'acrylic case ETB Pokémon', de: 'Acryl Schutz ETB Pokémon', it: 'protezione ETB Pokémon', es: 'protector ETB Pokémon' },
-    // Pas de carton (Jérémie, 28/12/2026 : « c'est très laid ») : des boîtes aimantées, gainées et doublées, d'une marque connue
+    // Pas de carton (28/12/2026 : « c'est très laid ») : des boîtes aimantées, gainées et doublées, d'une marque connue
     boite: Object.fromEntries(['fr', 'en', 'de', 'it', 'es'].map(l => [l, 'Ultimate Guard Sidewinder 100'])), coffre: Object.fromEntries(['fr', 'en', 'de', 'it', 'es'].map(l => [l, 'Ultimate Guard Arkhive 800'])), peluche: { fr: 'peluche Pokémon', en: 'Pokémon plush', de: 'Pokémon Plüsch', it: 'peluche Pokémon', es: 'peluche Pokémon' } };
   const scelle = k => (SEALED && k.startsWith('sealed:') ? SEALED.byId.get(+k.slice(7)) : null), objet = k => (k.startsWith('objet:') ? k.split(':') : null);
   const par = k => (P.par2[k] ? F('Offert par {0}', P.par2[k]) : F('Déjà pris')), prenom = () => load('listePrenom', '') || '';
@@ -319,7 +317,7 @@
     if (memo.size > 40) memo.clear(); memo.set(cle, r); return r;
   }
   // Les cartes proposées : celles qu'on a gardées, puis les plus proches du budget d'après leur cote. Elles s'affichent tout de suite, le prix
-  // eBay les rejoint (Jérémie, 28/12/2026 : « le chargement des cartes est toujours très long »). Pour un même choix (onglet, budget, délai,
+  // eBay les rejoint (28/12/2026 : « le chargement des cartes est toujours très long »). Pour un même choix (onglet, budget, délai,
   // « D'autres cartes »), ce sont toujours les mêmes : une carte affichée ne change jamais toute seule. Sans annonce ou trop chère, elle
   // laisse sa place au choix suivant.
   const gardees = () => load('listeGardees', {})[P.code] || [];
@@ -423,7 +421,7 @@
   const budgetTxt = () => (budget() === Infinity ? F('Sans limite') : prixEn(budget(), userCur()));
 
   function vue() {
-    if (P.etat === 'perdue') return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
+    if (P.etat === 'perdue' || !P.code) return `<div class="lk-haut">${logo(22)}</div>${videRiche({ titre: esc(F('Cette liste n’est plus partagée')), texte: esc(F('Demande un nouveau lien à la personne qui te l’a envoyé.')), actions: [['#/', esc(F('Découvrir CallIt!')), true]] })}`;
     if (P.etat === 'panne') return `<div class="lk-haut">${logo(22)}</div><div class="loading"><div class="sub">${esc(F('La liste ne se charge pas. Vérifie ta connexion.'))}</div><button class="btn" data-act="reload">${esc(F('Recharger'))}</button></div>`;
     if (!P.d) return `<div class="loading"><div class="title"><span class="cl-mix" style="font-size:30px"></span></div><div class="sub">${esc(F('Chargement de la liste…'))}</div></div>`;
     const n = ENVIES().length + OBJETS().length;
@@ -450,7 +448,7 @@
       const c = q.querySelector('.lk-ch'), c2 = q2.querySelector('.lk-ch'); if (c.innerHTML !== c2.innerHTML) c.replaceWith(c2);
       [...p.childNodes].forEach(x => { if (x !== q) x.remove(); }); q.before(...suite.slice(0, i)); q.after(...suite.slice(i + 1));
     } else app.replaceChildren(t.content);
-    app.dataset.r = 'liste'; document.body.dataset.face = G() ? 'galerie' : 'marche';
+    app.dataset.r = 'liste';
     document.title = (nomDe() ? F('La liste de {0}', nomDe()) : F('Liste de cadeaux')) + ' · CallIt!';
     if (saisie != null) { const c = app.querySelector('.lk-mg input'); if (c) { c.value = saisie; c.focus({ preventScroll: true }); } }
     window.CallItLogoAnime?.scan(app);
@@ -601,20 +599,18 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden && ici()) { figer(); } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && P.achat && !P.achat.revenu && ici() && P.offres[P.achat.k] === 'moi') { P.achat.revenu = true; bouge(dessiner); } });
 
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && ici()) {
       if (!S.face) { presetLangs(); S.face = 'galerie'; S.langsSet = true; saveS(); applyTheme(); } // ouvert par un lien : droit à la liste, sans l'écran Bienvenue
       const code = String(parseHash().parts[1] || '');
       if (P.code !== code) { ouvrir(code); dessiner(); } else if (P.d && P.pret !== GAME) suite(); else if (!app.querySelector('.lk-page')) dessiner();
-      return;
+      return true;
     }
     if (P.code) { P.code = ''; P.d = null; }
-    baseRender(keepFocus);
-  };
+  });
   // 29/12/2026 : ce nom-là, pas « CallItListe » : Mes cartes, la recherche et quatre autres écrans y rangent déjà leur liste de cartes
   // (carte-suivante.js). L'un effaçait l'autre, et « Mes envies » ne s'ouvrait plus en venant de « Mes cartes » (LC.bouton is not a function).
-  window.CallItListeEnvies = { bouton, panneau };
+  window.CallItListeEnvies = { bouton, panneau, arrivees, suivre }; // les deux derniers : syncSoon (app/compte.js)
   if (DB && (ici() || /^#\/envies/.test(location.hash))) render();
   setTimeout(suivre, 8000);
 })();

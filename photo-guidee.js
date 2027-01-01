@@ -1,7 +1,7 @@
-/* CallIt! · Photo guidée (24/12/2026, Jérémie : la photo se prend toute seule quand la carte est bien placée).
+/* CallIt! · Photo guidée (24/12/2026 : la photo se prend toute seule quand la carte est bien placée).
    Caméra plein écran ouverte par « Photo » de « Analyser une carte » (scanner-carte.js) et par « Analyser une carte » de la fenêtre
    du scan (voyage.js). Le contour suit la carte (detectCorners, redresse.js) ; carte entière, assez grande, téléphone à plat et
-   immobile : le contour se remplit, la photo part. Une seule face à la fois (29/12/2026, Jérémie : « quand tu mets le recto, ça
+   immobile : le contour se remplit, la photo part. Une seule face à la fois (29/12/2026 : « quand tu mets le recto, ça
    devrait juste charger directement la carte, et après, tu ajoutes le verso si tu veux »). Rien n'est envoyé. Le déclencheur et la galerie restent toujours là.
    Netteté : vraie photo de l'appareil quand le navigateur sait la prendre (ImageCapture : Chrome Android) ; sinon (iPhone)
    l'image de la vidéo, demandée dans la plus grande taille possible. */
@@ -45,7 +45,7 @@
     const face = o.face === 'verso' ? 'verso' : 'recto', recto = face === 'verso' && VUES.get(o.recto) || null;
     d.setAttribute('aria-label', T('Prendre la photo'));
     d.innerHTML = `<video playsinline muted autoplay></video><svg class="pg-c" aria-hidden="true"><path class="a"/><path class="b" pathLength="100"/></svg>
-      <div class="pg-h"><button type="button" class="pg-r" data-pg="fermer" aria-label="${E(T('Retour'))}">${FLECHE}</button><h1>${E(T(face === 'recto' ? 'Recto' : 'Verso'))}</h1></div>
+      <div class="pg-h"><button type="button" class="pg-r" data-pg="fermer" aria-label="${E(T('Retour'))}">${FLECHE}</button><h1>${E(T(face === 'recto' ? 'Avant' : 'Arrière'))}</h1></div>
       <div class="pg-m" role="status" aria-live="polite"><span></span></div>
       <div class="pg-b"><label class="pg-r" aria-label="${E(T('Choisir une photo'))}">${IMAGE}<input type="file" accept="image/*" class="sr"></label><button type="button" class="pg-d" data-pg="photo" aria-label="${E(T('Prendre la photo'))}" disabled></button></div>`;
     document.body.appendChild(d); d.showModal();
@@ -158,5 +158,5 @@
     d.addEventListener('change', e => { const i = e.target, f = i.files && i.files[0]; if (!f || occupe) return; i.value = ''; e.stopPropagation(); rend(f); });
     dit(tour ? 'Retourne la carte' : 'Place la carte dans le cadre'); raf = requestAnimationFrame(dessine); demarre(); etape('photo-guidee/ouverte');
   }
-  window.CallItPhotoGuidee = { dispo, ouvrir, REGLES: R };
+  window.CallItPhotoGuidee = { dispo, ouvrir };
 })();

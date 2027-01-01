@@ -1,5 +1,5 @@
 // Choisit ce qui est posé dans les rayons de la Boutique CallIt! : les produits scellés les plus récents qui ont une photo et une
-// cote, un par extension, puis les anciens en vitrine. Jamais de booster à l'unité (Jérémie, 25/12/2026 : « les gens les pèsent ») :
+// cote, un par extension, puis les anciens en vitrine. Jamais de booster à l'unité (25/12/2026 : « les gens les pèsent ») :
 // seulement des produits que l'on peut garder scellés. Écrit boutique3d/rayons.json. À relancer quand une extension sort :
 //   node outils/boutique-3d/rayons.mjs && python3 outils/boutique-3d/planches.py
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -15,7 +15,7 @@ const ASIE = /\b(japanese|jp|chinese|korean|thai|indonesian|simplified|tradition
 const NON = /\bcase\b|costco|sam's club|us version|\bpallet\b|\bset of\b|\blot\b|promos?\b|\bempty\b|\bdisplay \(|half booster|enhanced|\bjumbo\b|bundle display|mini tins? display|sleeved booster/i;
 const base = T.preparer(db.sets.filter(x => x.reg === 'en'), T.especes(db.cards));
 const noms = db.sets.filter(s => s.reg === 'en' && !s.x && s.name && s.name.en && s.name.en.length > 3 && !/promo/i.test(s.name.en)).map(s => [s.name.en.toLowerCase(), s]).sort((a, b) => b[0].length - a[0].length);
-function extension(nom) { // la même règle que sealSet() dans app.js
+function extension(nom) { // la même règle que sealSet() dans app/scelles.js
   const n = ' ' + nom.toLowerCase().replace(/[’']/g, "'") + ' '; if (/^ 151\b/.test(n)) return db.sets.find(s => s.id === 'sv03.5');
   const f = t => noms.find(([k]) => { const i = t.indexOf(k); return i === 1 && !/[a-z0-9]/.test(t[i + k.length]); }), m = f(n) || f(n.replace(/^ (ex|pokémon tcg|pokémon|pokemon) /, ' ')); return m ? m[1] : null;
 }
@@ -55,7 +55,7 @@ const LISTES = {
 // sous la table des nouveautés : les autres sorties de l'année, prises dans les rayons (aucune photo de plus à charger)
 { const de1an = l => l.filter(x => x.date >= an && (x.st || {}).id !== nouveau), L = LISTES; L.ilot = [...de1an(L.upc), ...de1an(L.coffrets)].slice(0, 4); }
 const p = {}; for (const l of Object.values(LISTES)) for (const x of l) p[x.id] ||= { f: x.f, ra: x.ra, rc: x.rc, m: x.mode, pli: x.pli, t: x.type };
-// Le coin Japon et Chine (Jérémie, 26/12/2026) : cinq planches chacun, de haut en bas, choisies à la main. Un produit sans photo ou sans cote est sauté
+// Le coin Japon et Chine (26/12/2026) : cinq planches chacun, de haut en bas, choisies à la main. Un produit sans photo ou sans cote est sauté
 const PAR = new Map(S.items.map(x => [x[0], x])), manque = id => { console.log('SAUTÉ', id, (PAR.get(id) || [])[1]); return false; };
 const garder = (l, t) => l.filter(id => { const x = PAR.get(id), f = PHOTOS[id]; if (!x || !f || !(x[5] || x[4]) || x[2] === 0) return manque(id); p[id] ||= { f: f[0], ra: Math.round(f[1] * 1000) / 1000, rc: f[2], m: f[3], pli: f[4] || 0, t: t || { 1: 'display', 2: 'deck', 4: 'tin', 5: 'etb' }[x[2]] || 'coffret' }; return true; });
 const JAPON = [garder([895668, 891464, 845910], 'djp'), garder([718514, 564175, 719790], 'djp'), garder([891473, 821705, 570887], 'cjp'), garder([823793, 823792, 789976], 'djp'), garder([551791, 550356, 551821], 'djp')];

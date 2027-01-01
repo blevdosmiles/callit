@@ -7,7 +7,7 @@ async function dos(plus) {
   const env = { R2: { get: async k => k.endsWith(code + '.json') ? { json: async () => structuredClone(a) } : null, head: async () => null } };
   const h = await (await analyse(new Request('https://callitcards.com/' + code), env, new URL('https://callitcards.com/' + code))).text();
   const m = /<div class="c3f c3b[^>]*>/.exec(h)[0], img = /url\('([^']+)'\)/.exec(m);
-  return { quoi: img ? img[1] : 'dessiné', dit: h.includes('Verso non photographié') };
+  return { quoi: img ? img[1] : 'dessiné', dit: h.includes('L’arrière n’est pas photographié') };
 }
 async function t(nom, plus, voulu, dit = true) { const r = await dos(plus), ok = r.quoi === voulu && r.dit === dit; if (!ok) rate++; console.log((ok ? 'OK   ' : 'RATÉ ') + nom + (ok ? '' : ` : ${JSON.stringify(r)} au lieu de ${voulu}`)); }
 await t('Dracaufeu Set de Base, lien d’avant', { carte: 'en:base1:4' }, INTL);

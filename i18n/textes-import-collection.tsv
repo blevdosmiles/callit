@@ -1,5 +1,4 @@
 fr	en	de	es	it
-, ton tableur…	, your spreadsheet…	, deine Tabelle…	, tu hoja de cálculo…	, il tuo foglio di calcolo…
 Annuler l’import	Undo the import	Import rückgängig machen	Deshacer la importación	Annulla l’importazione
 Aucune carte lue. Vérifie la colonne du nom.	No cards read. Check the name column.	Keine Karte gelesen. Prüfe die Namensspalte.	No se ha leído ninguna carta. Revisa la columna del nombre.	Nessuna carta letta. Controlla la colonna del nome.
 Autres sets	Other sets	Andere Sets	Otras expansiones	Altri set
@@ -9,49 +8,35 @@ Ce nom te sert à retrouver ces cartes, ou à annuler l’import.	This name help
 Ce qu’on a compris du fichier	What we understood from the file	Was wir aus der Datei verstanden haben	Lo que hemos entendido del archivo	Cosa abbiamo capito dal file
 Cette collection est vide.	This collection is empty.	Diese Sammlung ist leer.	Esta colección está vacía.	Questa collezione è vuota.
 Charger les cartes	Load the cards	Karten laden	Cargar las cartas	Carica le carte
-Choisir un fichier	Choose a file	Datei auswählen	Elegir un archivo	Scegli un file
 Colle d’abord tes lignes.	Paste your rows first.	Füge zuerst deine Zeilen ein.	Pega primero tus filas.	Incolla prima le tue righe.
 Colle le lien de ta collection PriceCharting (pricecharting.com/offers?…seller=…).	Paste the link to your PriceCharting collection (pricecharting.com/offers?…seller=…).	Füge den Link zu deiner PriceCharting-Sammlung ein (pricecharting.com/offers?…seller=…).	Pega el enlace de tu colección de PriceCharting (pricecharting.com/offers?…seller=…).	Incolla il link della tua collezione PriceCharting (pricecharting.com/offers?…seller=…).
 Collection PriceCharting	PriceCharting collection	PriceCharting-Sammlung	Colección de PriceCharting	Collezione PriceCharting
 Colonne {0}	Column {0}	Spalte {0}	Columna {0}	Colonna {0}
-Comment récupérer ma collection ?	How do I get my collection?	Wie bekomme ich meine Sammlung?	¿Cómo recupero mi colección?	Come recupero la mia collezione?
 Comment veux-tu appeler cet import ?	What do you want to call this import?	Wie soll dieser Import heißen?	¿Cómo quieres llamar esta importación?	Come vuoi chiamare questa importazione?
-Copie les lignes dans Excel ou Google Sheets, puis colle-les ici.	Copy the rows in Excel or Google Sheets, then paste them here.	Kopiere die Zeilen in Excel oder Google Sheets und füge sie hier ein.	Copia las filas en Excel o Google Sheets y pégalas aquí.	Copia le righe in Excel o Google Sheets, poi incollale qui.
 Corriger	Fix	Korrigieren	Corregir	Correggi
 Donne un nom à cet import.	Give this import a name.	Gib diesem Import einen Namen.	Ponle un nombre a esta importación.	Dai un nome a questa importazione.
-Elle doit être publique. On lit tes cartes, pas leurs prix.	It must be public. We read your cards, not their prices.	Sie muss öffentlich sein. Wir lesen deine Karten, nicht ihre Preise.	Debe ser pública. Leemos tus cartas, no sus precios.	Deve essere pubblica. Leggiamo le tue carte, non i loro prezzi.
 Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.	Save this file as .xlsx or .csv, then try again.	Speichere die Datei als .xlsx oder .csv und versuche es erneut.	Guarda este archivo en .xlsx o .csv y vuelve a intentarlo.	Salva questo file in .xlsx o .csv, poi riprova.
 Import du {0}	Import of {0}	Import vom {0}	Importación del {0}	Importazione del {0}
 Import « {0} » annulé	Import “{0}” undone	Import „{0}“ rückgängig gemacht	Importación «{0}» deshecha	Importazione «{0}» annullata
 Importer	Import	Importieren	Importar	Importa
 Laquelle as-tu ?	Which one do you have?	Welche hast du?	¿Cuál tienes?	Quale hai?
-Le lien de ta collection PriceCharting	The link to your PriceCharting collection	Der Link zu deiner PriceCharting-Sammlung	El enlace de tu colección de PriceCharting	Il link della tua collezione PriceCharting
-Lire le tableau	Read the table	Tabelle lesen	Leer la tabla	Leggi la tabella
 Lire	Read	Lesen	Leer	Leggi
 Lecture…	Reading…	Wird gelesen…	Leyendo…	Lettura…
 Ma collection {0}	My {0} collection	Meine {0}-Sammlung	Mi colección {0}	La mia collezione {0}
 Mon import	My import	Mein Import	Mi importación	La mia importazione
-Nom ⇥ Set ⇥ Numéro ⇥ Quantité	Name ⇥ Set ⇥ Number ⇥ Quantity	Name ⇥ Set ⇥ Nummer ⇥ Anzahl	Nombre ⇥ Expansión ⇥ Número ⇥ Cantidad	Nome ⇥ Set ⇥ Numero ⇥ Quantità
 N° Cardmarket	Cardmarket ID	Cardmarket-Nr.	N.º Cardmarket	N° Cardmarket
-Ouvre ta collection, mets-la en public, puis copie l’adresse de la page et colle-la ici.	Open your collection, make it public, then copy the page address and paste it here.	Öffne deine Sammlung, mach sie öffentlich, kopiere dann die Seitenadresse und füge sie hier ein.	Abre tu colección, hazla pública, copia la dirección de la página y pégala aquí.	Apri la tua collezione, rendila pubblica, poi copia l’indirizzo della pagina e incollalo qui.
 Pas ajoutées	Not added	Nicht hinzugefügt	No añadidas	Non aggiunte
 Pas de connexion. Réessaie.	No connection. Try again.	Keine Verbindung. Versuche es erneut.	Sin conexión. Vuelve a intentarlo.	Nessuna connessione. Riprova.
-Profil, puis Exporter la collection (Collectr Pro) : tu reçois un fichier CSV.	Profile, then Export collection (Collectr Pro): you get a CSV file.	Profil, dann Sammlung exportieren (Collectr Pro): du erhältst eine CSV-Datei.	Perfil y luego Exportar colección (Collectr Pro): recibes un archivo CSV.	Profilo, poi Esporta collezione (Collectr Pro): ricevi un file CSV.
 Ranger tes {0} cartes	Sort your {0} cards	Deine {0} Karten einordnen	Ordenar tus {0} cartas	Sistema le tue {0} carte
 Retirer les {0} cartes de « {1} » de ta collection ?	Remove the {0} cards of “{1}” from your collection?	Die {0} Karten von „{1}“ aus deiner Sammlung entfernen?	¿Quitar las {0} cartas de «{1}» de tu colección?	Togliere le {0} carte di «{1}» dalla tua collezione?
 Reverse	Reverse	Reverse	Reverse	Reverse
 Rien n’est encore ajouté : tu choisis où ranger ces cartes juste après.	Nothing is added yet: you choose where to put these cards next.	Noch nichts hinzugefügt: Gleich wählst du, wohin die Karten kommen.	Aún no se ha añadido nada: justo después eliges dónde guardar estas cartas.	Non è ancora stato aggiunto nulla: subito dopo scegli dove sistemare queste carte.
 Rien à lire dans ce fichier.	Nothing to read in this file.	In dieser Datei gibt es nichts zu lesen.	No hay nada que leer en este archivo.	Niente da leggere in questo file.
-Récupère ta collection d’une autre appli ou de ton tableur, en une fois.	Bring your collection over from another app or your spreadsheet, in one go.	Hol deine Sammlung aus einer anderen App oder deiner Tabelle, in einem Rutsch.	Recupera tu colección de otra app o de tu hoja de cálculo, de una vez.	Recupera la tua collezione da un’altra app o dal tuo foglio di calcolo, in una volta.
-Réglages, Données, puis Exporter la collection (Dex+) : un fichier CSV.	Settings, Data, then Export collection (Dex+): a CSV file.	Einstellungen, Daten, dann Sammlung exportieren (Dex+): eine CSV-Datei.	Ajustes, Datos y luego Exportar colección (Dex+): un archivo CSV.	Impostazioni, Dati, poi Esporta collezione (Dex+): un file CSV.
 Sans classeur. Tu pourras en faire plus tard.	No binder. You can make one later.	Ohne Ordner. Du kannst später einen anlegen.	Sin carpeta. Podrás crear una más tarde.	Senza raccoglitore. Potrai crearne uno più tardi.
-Stock, puis Exporter : un fichier CSV avec le numéro Cardmarket de chaque carte.	Stock, then Export: a CSV file with each card’s Cardmarket ID.	Bestand, dann Exportieren: eine CSV-Datei mit der Cardmarket-Nr. jeder Karte.	Stock y luego Exportar: un archivo CSV con el número de Cardmarket de cada carta.	Stock, poi Esporta: un file CSV con il numero Cardmarket di ogni carta.
 Tableau collé	Pasted table	Eingefügte Tabelle	Tabla pegada	Tabella incollata
 Tout est clair.	All clear.	Alles klar.	Todo claro.	Tutto chiaro.
 Tu peux annuler cet import en entier depuis le menu ⋯ de Ma collection.	You can undo this whole import from the ⋯ menu in My collection.	Du kannst den ganzen Import im Menü ⋯ von Meine Sammlung rückgängig machen.	Puedes deshacer toda esta importación desde el menú ⋯ de Mi colección.	Puoi annullare tutta l’importazione dal menu ⋯ di La mia collezione.
 Un classeur « {0} », dans l’ordre du fichier.	A binder “{0}”, in the file’s order.	Ein Ordner „{0}“, in der Reihenfolge der Datei.	Una carpeta «{0}», en el orden del archivo.	Un raccoglitore «{0}», nell’ordine del file.
-Un fichier Excel ou CSV	An Excel or CSV file	Eine Excel- oder CSV-Datei	Un archivo Excel o CSV	Un file Excel o CSV
-Un tableau copié	A copied table	Eine kopierte Tabelle	Una tabla copiada	Una tabella copiata
 Une colonne mal comprise ?	A column misread?	Eine Spalte falsch erkannt?	¿Una columna mal entendida?	Una colonna capita male?
 Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.	One row per card, with at least the name, and if possible the set and number.	Eine Zeile pro Karte, mindestens mit dem Namen, wenn möglich mit Set und Nummer.	Una fila por carta, con al menos el nombre y, si es posible, la expansión y el número.	Una riga per carta, con almeno il nome e, se possibile, il set e il numero.
 Voir les {0} cartes à vérifier	See the {0} cards to check	Die {0} zu prüfenden Karten ansehen	Ver las {0} cartas por revisar	Vedi le {0} carte da controllare
@@ -65,7 +50,6 @@ valeur {0}	value {0}	Wert {0}	valor {0}	valore {0}
 {0} cartes · le {1}	{0} cards · on {1}	{0} Karten · am {1}	{0} cartas · el {1}	{0} carte · il {1}
 {0} lignes sur {1}	{0} rows out of {1}	{0} von {1} Zeilen	{0} filas de {1}	{0} righe su {1}
 {0} à vérifier	{0} to check	{0} zu prüfen	{0} por revisar	{0} da controllare
-à ajouter dans Mes scellés	to add in My sealed	in Meine versiegelten Produkte hinzufügen	para añadir en Mis sellados	da aggiungere in I miei sigillati
 1 ligne	1 row	1 Zeile	1 fila	1 riga
 {0} lignes	{0} rows	{0} Zeilen	{0} filas	{0} righe
 1 ligne à lire	1 row to read	1 Zeile zu lesen	1 fila por leer	1 riga da leggere
@@ -104,7 +88,6 @@ Les {0} produits scellés vont dans Mes scellés.	The {0} sealed products go to 
 {0} cartes et {1} produits scellés importés dans « {2} »	{0} cards and {1} sealed products imported into “{2}”	{0} Karten und {1} versiegelte Produkte in „{2}“ importiert	{0} cartas y {1} productos sellados importados en «{2}»	{0} carte e {1} prodotti sigillati importati in «{2}»
 Retirer les {0} cartes et {1} produits scellés de « {2} » de ta collection ?	Remove the {0} cards and {1} sealed products of “{2}” from your collection?	Die {0} Karten und {1} versiegelten Produkte von „{2}“ aus deiner Sammlung entfernen?	¿Quitar las {0} cartas y {1} productos sellados de «{2}» de tu colección?	Togliere le {0} carte e {1} prodotti sigillati di «{2}» dalla tua collezione?
 Envoie-nous le problème	Send us the problem	Schick uns das Problem	Envíanos el problema	Inviaci il problema
-L’import ne marche pas ?	Import not working?	Import klappt nicht?	¿La importación no funciona?	L’importazione non funziona?
 Des cartes manquent ou sont mal reconnues ?	Cards missing or wrongly recognised?	Fehlen Karten oder wurden falsch erkannt?	¿Faltan cartas o están mal reconocidas?	Mancano carte o sono riconosciute male?
 Un souci avec cet import ?	A problem with this import?	Ein Problem mit diesem Import?	¿Algún problema con esta importación?	Un problema con questa importazione?
 On regardera pourquoi l’import n’a pas marché, pour le corriger. On reçoit les titres des colonnes, les premières lignes du fichier et les lignes pas reconnues, jamais le reste de ta collection.	We’ll look at why the import didn’t work, to fix it. We receive the column titles, the first lines of the file and the lines that weren’t recognised, never the rest of your collection.	Wir schauen, warum der Import nicht geklappt hat, um ihn zu verbessern. Wir erhalten die Spaltentitel, die ersten Zeilen der Datei und die nicht erkannten Zeilen, nie den Rest deiner Sammlung.	Veremos por qué no funcionó la importación para corregirla. Recibimos los títulos de las columnas, las primeras líneas del archivo y las líneas no reconocidas, nunca el resto de tu colección.	Vedremo perché l’importazione non ha funzionato, per correggerla. Riceviamo i titoli delle colonne, le prime righe del file e le righe non riconosciute, mai il resto della tua collezione.
@@ -113,8 +96,11 @@ L’appli d’où vient le fichier, la carte qui manque…	The app the file come
 Pas envoyé : vérifie ta connexion et réessaie.	Not sent: check your connection and try again.	Nicht gesendet: Prüfe deine Verbindung und versuche es erneut.	No enviado: comprueba tu conexión e inténtalo de nuevo.	Non inviato: controlla la connessione e riprova.
 Ce fichier nous résiste	This file is putting up a fight	Diese Datei wehrt sich	Este archivo se nos resiste	Questo file ci resiste
 On regarde pourquoi si tu nous l’envoies.	We’ll look into it if you send it to us.	Wir sehen nach, wenn du sie uns schickst.	Lo miramos si nos lo envías.	Vediamo perché se ce lo invii.
-Exporte ta collection en fichier CSV depuis TCGplayer, puis choisis ce fichier ici.	Export your collection as a CSV file from TCGplayer, then choose that file here.	Exportiere deine Sammlung als CSV-Datei aus TCGplayer und wähle diese Datei hier aus.	Exporta tu colección en un archivo CSV desde TCGplayer y elige ese archivo aquí.	Esporta la tua collezione in un file CSV da TCGplayer, poi scegli quel file qui.
-Exporte ta collection en fichier CSV depuis ManaBox, puis choisis ce fichier ici.	Export your collection as a CSV file from ManaBox, then choose that file here.	Exportiere deine Sammlung als CSV-Datei aus ManaBox und wähle diese Datei hier aus.	Exporta tu colección en un archivo CSV desde ManaBox y elige ese archivo aquí.	Esporta la tua collezione in un file CSV da ManaBox, poi scegli quel file qui.
 Depuis {0}	From {0}	Aus {0}	Desde {0}	Da {0}
 Depuis ton tableur	From your spreadsheet	Aus deiner Tabelle	Desde tu hoja de cálculo	Dal tuo foglio di calcolo
 Lecture arrêtée avant la fin : {0} cartes lues. Vérifie qu’il n’en manque pas.	Reading stopped before the end: {0} cards read. Check that none are missing.	Lesen vor dem Ende abgebrochen: {0} Karten gelesen. Prüfe, ob welche fehlen.	Lectura detenida antes del final: {0} cartas leídas. Comprueba que no falte ninguna.	Lettura interrotta prima della fine: {0} carte lette. Controlla che non ne manchi nessuna.
+Sur pokecardex.com, connecte-toi et ouvre ton Profil.	On pokecardex.com, sign in and open your Profile.	Melde dich auf pokecardex.com an und öffne dein Profil.	En pokecardex.com, inicia sesión y abre tu Perfil.	Su pokecardex.com, accedi e apri il tuo Profilo.
+Touche le bouton d’export de ta collection : tu reçois un fichier CSV.	Tap the button that exports your collection: you get a CSV file.	Tippe auf die Schaltfläche zum Exportieren deiner Sammlung: Du erhältst eine CSV-Datei.	Toca el botón para exportar tu colección: recibes un archivo CSV.	Tocca il pulsante per esportare la tua collezione: ricevi un file CSV.
+Données	Data	Daten	Datos	Dati
+Stock	Stock	Bestand	Stock	Stock
+Publique	Public	Öffentlich	Pública	Pubblica

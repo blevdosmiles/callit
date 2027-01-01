@@ -6,7 +6,7 @@
    au-dessus (le front). */
 (function (root) {
   // Couleur d'un pixel : 1 jaune vif, 2 rouge, 0 autre
-  // teintes : [rouge jusqu'à, jaune à partir de]. ORANGE (29/12/2026, Lugia 30 ans de Jérémie) : sur une petite photo ou sous une
+  // teintes : [rouge jusqu'à, jaune à partir de]. ORANGE (29/12/2026, Lugia 30 ans) : sur une petite photo ou sous une
   // lumière chaude, les chiffres fins se mélangent au jaune et sortent orange (29 à 38°) : aucune joue n'était vue.
   const ROUGE = [28, 33], ORANGE = [38, 41];
   function classes(px, W, H, teintes = ROUGE) {
@@ -123,9 +123,11 @@
     return best;
   }
   const ED1_MIN = 0.9;
-  const CORE = { classes, taches, cherche, edition1, ED1_MIN };
+  const CORE = { taches, cherche, edition1, ED1_MIN };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
   const ld = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
+  const TOUTES = new WeakMap(); // photo → tampon cherché sur toute la photo
+  const BRUTS = new WeakMap(); // photo → tampon cherché sur le contour des bords
   // Sur une photo (fichier ou image) : la carte remise droite en 600 px de large, puis le tampon. null si la carte n'est pas repérée.
   async function vu(src, opt) {
     const R = root.CallItRedresse; if (!R) return null;
@@ -135,23 +137,49 @@
     const k = Math.min(1, 1600 / Math.max(W0, H0)), cv = document.createElement('canvas'); cv.width = Math.round(W0 * k); cv.height = Math.round(H0 * k);
     cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
     const im = await ld(cv.toDataURL('image/jpeg', 0.92));
-    const d = R.detectCorners(im); let q = d && d.ok && d.q ? d.q : null;
-    if (!q && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= 0.7) q = f.q; } catch (e) { q = null; } }
-    if (q && R.versCarte) { try { const v = R.versCarte(q, false, im); if (v) q = v; } catch (e) { /* q gardé */ } } // carte dans une toploader
     // Sur la carte remise droite, puis sur toute la photo (repérage raté, carte coupée) : le meilleur des deux
     const lire = (img, Wd, dmin, droite) => {
       const W = Wd, H = Math.round(W * ((img.naturalHeight || img.height) / (img.naturalWidth || img.width))), c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
       return cherche(g.getImageData(0, 0, W, H).data, W, H, dmin, droite);
     };
+    // Tampon sur la carte à plat (r.carte), mesuré sur la carte remise droite, gardée pour lire les chiffres
+    const sur = async q => { const wq = await ld(R.warp(im, q, 0, 1200)), r = lire(wq, 500, 0.025, true); if (r) { r.carte = true; r.img = wq; } return r; };
+    /* Tampon vu sur toute la photo : il donne la carte autour de lui. Ses joues sont toujours écartées de 0,1035 de la largeur, à 0,135
+       du bord gauche ou 0,862, vers 0,48 de la hauteur (images officielles). Gardé si le tampon s'y revoit à sa place. (31/12/2026) */
+    const partout = async () => { if (!(src instanceof Blob)) return toute(); if (!TOUTES.has(src)) TOUTES.set(src, toute()); return TOUTES.get(src); };
+    const toute = async () => {
+      const r = lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01); if (!r || !(r.score >= 1)) return r;
+      const w = r.d / 0.1035, h = w * 88 / 63 * im.naturalWidth / im.naturalHeight;
+      for (const x of [0.135, 0.862]) {
+        const x0 = r.x - x * w, y0 = r.y - 0.48 * h; if (x0 < -0.1 || y0 < -0.1 || x0 + w > 1.1 || y0 + h > 1.1) continue;
+        const c = await sur([[x0, y0], [x0 + w, y0], [x0 + w, y0 + h], [x0, y0 + h]]); if (c && c.score >= 1 && PLACE(c)) return c;
+      }
+      return r;
+    };
+    /* Le contour déjà trouvé sur les bords d'abord : le tampon à sa place, debout, suffit à le confirmer. La vérification du sens par le
+       dessin (carteDe) prenait 3 s de plus sur une photo difficile (31/12/2026). opt.sens : tout de suite avec elle. */
+    // Coins déjà trouvés par la signature de l'image (signature.js) : rien à chercher sur les bords
+    const coins = window.CallItSignature && !(opt && opt.sens) ? await CallItSignature.coins(src) : null;
+    let q0 = null, r0 = null;
+    if (!(opt && (opt.ed1 || opt.sens)) && R.contourBrut && typeof Blob !== 'undefined' && src instanceof Blob && !src.callitQ) {
+      try {
+        let e = BRUTS.get(src); if (!e) { const c = coins ? { ok: true, q: coins } : await R.contourBrut(src); e = c && c.ok ? { q: c.q, r: await sur(c.q) } : {}; BRUTS.set(src, e); }
+        q0 = e.q || null; r0 = e.r || null; if (r0 && r0.score >= 1 && PLACE(r0)) { r0.brut = true; return r0; }
+      } catch (e) { q0 = null; }
+    }
+    // Seulement ce premier regard ; contour raté (Lugia 30 ans tenue en main, 31/12/2026) : le tampon sur toute la photo
+    if (opt && opt.vite) return partout();
+    let q = coins; if (!q) try { const c = await R.carteDe(src); if (c.ok) q = c.q; } catch (e) { q = null; } // outil commun (redresse.js)
     const res = [];
     if (q && opt && opt.ed1) { // tampon « Edition 1 » : sur la carte remise droite seulement (sa place sur la carte compte)
       const w = await ld(R.warp(im, q, 0, 600)), W = 500, H = Math.round(W * w.naturalHeight / w.naturalWidth), c2 = document.createElement('canvas'); c2.width = W; c2.height = H;
       const g = c2.getContext('2d', { willReadFrequently: true }); g.drawImage(w, 0, 0, W, H); return edition1(g.getImageData(0, 0, W, H).data, W, H);
     }
     if (opt && opt.ed1) return null;
-    if (q) { const wq = await ld(R.warp(im, q, 0, 1200)), r0 = lire(wq, 500, 0.025, true); if (r0) { r0.carte = true; r0.img = wq; } res.push(r0); } // carte : mesuré sur la carte remise droite, gardée pour lire les chiffres
-    if (!res[0] || res[0].score < 1) res.push(lire(im, Math.min(900, Math.max(500, im.naturalWidth)), 0.01));
+    // Coins de la signature : un « tampon » ailleurs qu'à sa place n'en est pas un (ventre d'un Dracaufeu de base, 01/01/2027)
+    if (q) { const r = q0 && String(q0) === String(q) ? r0 : await sur(q); if (!coins || (r && PLACE(r))) res.push(r); }
+    if (!res[0] || res[0].score < 1) res.push(await partout());
     return res.filter(Boolean).sort((a, b) => b.score - a.score)[0] || null;
   }
   /* Les deux chiffres des joues, chacun ramené à un dessin de 20 × 20 cases (rouge ou non), cadré sur le chiffre.
@@ -182,11 +210,11 @@
     }
     return out;
   }
-  /* 25 ou 30 ans ? (21/12/2026, Dracaufeu « 30 » de Jérémie lu comme celui des 25 ans.) Le tampon est à la même place et de la
+  /* 25 ou 30 ans ? (21/12/2026, Dracaufeu « 30 » lu comme celui des 25 ans.) Le tampon est à la même place et de la
      même taille sur les deux réimpressions (mesuré : écart 1 %), seuls les chiffres changent. Chaque chiffre de la photo est comparé
      aux 4 chiffres relevés sur les images officielles (Dracaufeu Célébrations pour « 2 » et « 5 », Dracaufeu 30ᵉ Anniversaire pour
      « 3 » et « 0 ») : part de cases communes. On ne tranche que si l'écart est net (0,08) ; sinon 0, et l'appli propose les deux.
-     Essais : photo de Jérémie 0,67 / 0,86 ; images officielles floutées et réduites (carte de 1 000, 650, 420 px de large) :
+     Essais : vraie photo 0,67 / 0,86 ; images officielles floutées et réduites (carte de 1 000, 650, 420 px de large) :
      25 ans 0,84-0,90 / 0,71-0,73, 30 ans 0,71-0,75 / 0,79-0,91 ; photos trop petites (chiffres en pâté) : 0,78 / 0,79, pas tranché. */
   const GABARITS = { 0: '0000000111111100000000000011111111110000000001111111111111000000111111111111111000111111111111111110001111111111111111110111111110000111111101111111100001111111011111110000001111111111111000000011111111111110000000111111111111100000001111111111111000000111111111111111000011111110011111111111111111100111111111111111110000111111111111111000001111111111111100000000111111111100000000000111111110000000', 2: '0000001111111000000000001111111111100000000111111111111110000011111111111111110001111111111111111100011111111111111111101111111111111111111011111111001111111110111111110001111111001111111000111111110001111100011111111000000000001111111100000000111111111110001100011111111111101111000111111111111111110001111111111111111100011111111111111110000011111111111111000000000111111111100000000000111111100000', 3: '0000001111111100000000011111111111110000001111111111111110001111111111111111100011111111111111111000111111100000111110001111100000011111000001100000011111110000000001111111111110000000111111111111110000000111111001111110000000111000001111110000000000000011111100111000000011111111001111111111111111110011111111111111111000111111111111111100000111111111111111000000111111111111000000000011111111000000', 5: '0000000111111111100000001111111111111110000111111111111111110001111111111111111100011111111111111111000111111110111111110001111111000011111000111111110000000000001111111111111110000111111111111111111011111111111111111110011111111001111111101000111000011111111111110000011111111110111111111111111111000111111111111111110001111111111111111000000111111111111100000001111111111100000000000111111110000000' };
   function quelAn(tp) {

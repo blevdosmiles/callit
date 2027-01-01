@@ -30,12 +30,37 @@ const code = 'abcde', exp = Date.now() + 864e5;
 await env.R2.put('analyses/' + code + '.json', JSON.stringify({ pub: true, exp, cree: Date.now(), uid: 'proprio' }));
 // Jeton « bon:<compte> » : connecté ; tout autre jeton : connexion expirée
 const uidDe = async r => { const m = (r.headers.get('authorization') || '').match(/^Bearer bon:(.+)$/); return m ? m[1] : null; };
-const va = (quoi, corps, jeton, q = '') => routesAvis(new Request('https://x/api/analyse/' + code + '/' + quoi + q, corps ? { method: 'POST', body: JSON.stringify(corps), headers: jeton ? { authorization: 'Bearer ' + jeton } : {} } : {}), env, new URL('https://x/api/analyse/' + code + '/' + quoi + q), async x => createHash('sha256').update(x).digest('hex'), null, null, uidDe).then(r => r.json());
+// Chaque appareil d'essai a sa connexion (une adresse tirée de son numéro), sauf si « ip » est donnée ; « lien » : un autre lien
+const ipDe = c => '10.' + [...createHash('sha256').update(String((c && c.app) || '')).digest().subarray(0, 3)].join('.');
+const va = (quoi, corps, jeton, q = '', ip = ipDe(corps), lien = code) => routesAvis(new Request('https://x/api/analyse/' + lien + '/' + quoi + q, corps ? { method: 'POST', body: JSON.stringify(corps), headers: { 'cf-connecting-ip': ip, ...(jeton ? { authorization: 'Bearer ' + jeton } : {}) } } : {}), env, new URL('https://x/api/analyse/' + lien + '/' + quoi + q), async x => createHash('sha256').update(x).digest('hex'), null, null, uidDe).then(r => r.json());
 const app = l => l.repeat(20), def = (x, t = 'rayure') => ({ f: 'recto', x, y: 50, t });
 // Points hors première participation (10 points, une seule fois), contrôlée à part
 const tot = async u => { const o = await env.R2.get('points/' + u + '.json'); return o ? await o.json() : { t: 0 }; };
 const pts = async u => { const p = await tot(u); return p.t - (p.pr ? PREMIERE : 0); };
 const cla = async () => { const k = [...env.R2.M.keys()].find(k => k.startsWith('classement/')); return k ? JSON.parse(env.R2.M.get(k).v) : {}; };
+
+console.log('La notification ouvre le défaut pointé');
+{ const f0 = globalThis.fetch, liens = [], e2 = { R2: fauxR2(), SUPABASE_SERVICE_KEY: 'x' }; let r; globalThis.fetch = async (u, o) => { if (/notifier/.test(u)) liens.push(JSON.parse(o.body).lien); return f0(u, o); };
+  for (const [c, d] of [['mnpqr', [def(10)]], ['mnpqs', []]]) { await e2.R2.put('analyses/' + c + '.json', JSON.stringify({ pub: true, marge: true, exp, cree: Date.now(), uid: 'proprio' }));
+    r = await (await routesAvis(new Request('https://x/api/analyse/' + c + '/avis', { method: 'POST', body: JSON.stringify({ app: app('z'), d, n: 7 }), headers: { 'cf-connecting-ip': '10.9.9.9' } }), e2, new URL('https://x/api/analyse/' + c + '/avis'), async s => s, null, null, uidDe)).json(); if (c === 'mnpqr') liens.id = r.id; }
+  globalThis.fetch = f0; 
+  point('un défaut pointé : le lien porte l’analyse et ce défaut', liens[0] === '#/analyses?avis=mnpqr&d=' + liens.id + '0', JSON.stringify(liens));
+  point('une note seule : le lien porte l’analyse', liens[1] === '#/analyses?avis=mnpqs', JSON.stringify(liens)); }
+
+console.log('Remercier');
+{ const f0 = globalThis.fetch, envois = [], e3 = { R2: fauxR2(), SUPABASE_SERVICE_KEY: 'x' }, c = 'mnpqt'; globalThis.fetch = async (u, o) => { if (/notifier/.test(u)) envois.push(JSON.parse(o.body)); return f0(u, o); };
+  await e3.R2.put('analyses/' + c + '.json', JSON.stringify({ pub: true, exp, cree: Date.now(), uid: C, nom: 'Lugia V' }));
+  const ici = async (quoi, corps, jeton, q = '') => { const url = 'https://x/api/analyse/' + c + '/' + quoi + q, r = await routesAvis(new Request(url, { method: corps ? 'POST' : 'GET', ...(corps ? { body: JSON.stringify(corps) } : {}), headers: { 'cf-connecting-ip': '10.8.8.8', ...(jeton ? { authorization: 'Bearer ' + jeton } : {}) } }), e3, new URL(url), async x => x, null, async x => jeton === 'bon:' + x.uid, uidDe); return { s: r.status, j: await r.json() }; };
+  const avA = (await ici('avis', { app: app('f'), d: [def(20)] }, 'bon:' + A)).j; await ici('avis', { app: app('g'), n: 8 }); await ici('avis', { app: app('h'), n: 9 }, 'bon:' + C); envois.length = 0;
+  const gens = (await ici('avis', null, 'bon:' + C)).j.gens, gA = gens.find(g => g.compte && !g.moi), gS = gens.find(g => !g.compte), moi = gens.find(g => g.moi);
+  point('le propriétaire voit qui a un compte, et son propre avis à part', gens.length === 3 && gA.d === 1 && gS && moi, JSON.stringify(gens));
+  point('les visiteurs ne reçoivent pas cette liste', !('gens' in (await ici('avis')).j));
+  point('un visiteur ne peut pas remercier, ni le propriétaire se remercier', (await ici('merci', { par: gA.par }, 'bon:' + B)).s === 404 && (await ici('merci', { par: moi.par }, 'bon:' + C)).s === 404 && !envois.length);
+  await ici('merci', { par: gA.par }, 'bon:' + C); await ici('merci', { par: gA.par }, 'bon:' + C);
+  point('avec un compte : une seule notification, qui ouvre son défaut', envois.length === 1 && envois[0].comptes[0] === A && envois[0].lien === `#/defauts?lien=${c}&vis=${avA.id}0` && envois[0].texte.includes('Lugia V'), JSON.stringify(envois));
+  await ici('merci', { par: gS.par }, 'bon:' + C);
+  point('sans compte : rien n’est envoyé, la page du lien le lui dira', envois.length === 1 && (await ici('avis', null, null, '?app=' + app('g'))).j.moi.merci === 1 && !(await ici('avis', null, null, '?app=' + app('k'))).j.moi.merci);
+  globalThis.fetch = f0; }
 
 console.log('Un défaut retenu rapporte un point, une seule fois');
 const r1 = await va('avis', { app: app('a'), d: [def(10)] }, 'bon:' + A);
@@ -110,6 +135,35 @@ const apres = [...env.R2.M.keys()].filter(k => k.includes('-avis/'));
 point('son avis est effacé, ceux des autres restent', apres.length === avant - 1 && !apres.some(k => env.R2.M.get(k).v.includes(A)), avant + ' → ' + apres.length);
 point('plus de points ni de place au classement', !env.R2.M.has('points/' + A + '.json') && !(A in await cla()) && !env.R2.M.has('avis-de/' + A + '.json'));
 point('le compte C garde sa liste d’avis', env.R2.M.has('avis-de/' + C + '.json'));
+
+console.log('Défauts de l’analyse contestés (31/12/2026)');
+await va('avis', { app: app('m'), e: { 0: 1, 1: -1, 99: 1, x: 1, 2: 5 }, et: { 0: 'pli', 1: 'pli' } });
+await va('avis', { app: app('n'), e: { 0: 1, 1: 1 }, et: { 0: 'pli', 1: 'nimporte' } });
+const J = await va('avis', null, '', '?app=' + app('m'));
+point('oui et non comptés par défaut', J.juges[0].oui === 2 && J.juges[1].oui === 1 && J.juges[1].non === 1 && J.nJ === 2, JSON.stringify(J.juges));
+point('le type n’est compté qu’avec un oui, et s’il existe', J.juges[0].t.pli === 2 && !Object.keys(J.juges[1].t).length, JSON.stringify(J.juges));
+point('numéros et valeurs inconnus ignorés, ma réponse relue', Object.keys(J.moi.e).join() === '0,1', JSON.stringify(J.moi.e));
+await va('avis', { app: app('m') });
+point('réponse vidée : elle ne compte plus', (await va('avis')).nJ === 1);
+
+console.log('Avis sans compte : 5 par connexion, par lien et par jour (31/12/2026)');
+for (const l of ['fghjk', 'mnpqr']) await env.R2.put('analyses/' + l + '.json', JSON.stringify({ pub: true, exp, cree: Date.now() }));
+const box = i => '2001:db8:12:34:' + (i + 1).toString(16) + '::1', nv = i => 'n' + ch(i); // une même box : 4 premiers groupes identiques
+const L1 = (i, corps = { n: 5 }, jeton, ip = box(i), lien = 'fghjk') => va('avis', { app: nv(i), ...corps }, jeton, '', ip, lien);
+const vague = await Promise.all(Array.from({ length: 12 }, (_, i) => L1(i)));
+const pris = vague.map((x, i) => x.ok ? i : -1).filter(i => i >= 0), non = vague.map((x, i) => x.erreur === 'connexion' ? i : -1).filter(i => i >= 0);
+point('douze appareils ensemble sur une connexion : 5 avis', pris.length === 5 && non.length === 7 && (await va('avis', null, '', '', '', 'fghjk')).personnes === 5, JSON.stringify([pris, non]));
+point('un avis déjà donné se change', (await L1(pris[0], { n: 9 })).ok === true);
+point('… et se redonne après avoir été retiré', (await L1(pris[0], {})).ok === true && (await L1(pris[0], { n: 8 })).ok === true);
+point('avec un compte : accepté', (await L1(non[0], { n: 5 }, 'bon:' + B)).ok === true);
+point('une autre connexion : acceptée', (await L1(non[1], { n: 5 }, '', '10.9.8.7')).ok === true);
+point('un autre lien : accepté', (await L1(non[2], { n: 5 }, '', box(0), 'mnpqr')).ok === true);
+// Une connexion qui passe de photo en photo (01/01/2027) : 30 avis par jour, tous liens réunis
+let passes = 0, refus = 0; for (let k = 0; k < 8; k++) { const l = 'qqqq' + 'abcdefgh'[k]; await env.R2.put('analyses/' + l + '.json', JSON.stringify({ pub: true, exp, cree: Date.now() })); for (let i = 0; i < 5; i++) { const x = await L1(i, { n: 5 }, '', '10.1.1.1', l); if (x.ok) passes++; else if (x.erreur === 'connexion') refus++; } }
+point('40 avis sur 8 photos depuis une connexion : 30 passent', passes === 30 && refus === 10, [passes, refus].join());
+point('… avec un compte, toujours accepté', (await L1(4, { n: 5 }, 'bon:' + B, '10.1.1.1', 'qqqqh')).ok === true);
+const lim = [...env.R2.M.keys()].filter(k => k.startsWith('limites/'));
+point('rien ne garde l’adresse ni le numéro de l’appareil', lim.length > 0 && !lim.some(k => /2001|10\.9/.test(k + env.R2.M.get(k).v) || env.R2.M.get(k).v.split(' ').some(x => !/^[0-9a-f]{5}$/.test(x))), lim.slice(0, 2).join());
 
 console.log(`\n${bons} points bons sur ${total}`);
 process.exit(bons === total ? 0 : 1);

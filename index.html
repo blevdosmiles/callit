@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- Sécurité : le navigateur n'exécute que les scripts de CallIt! et ne parle qu'aux serveurs listés ici (protège les comptes si une faille se glissait dans l'affichage). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'self' https://callitcards.com https://www.callitcards.com; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://callit.goatcounter.com https://blevdosmiles.github.io https://callitcards.com https://www.callitcards.com https://gumeodpxjyjtkihynnsu.supabase.co wss://gumeodpxjyjtkihynnsu.supabase.co https://api.frankfurter.app https://api.anthropic.com https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'self' https://callitcards.com https://www.callitcards.com; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; connect-src 'self' https://callit.goatcounter.com https://blevdosmiles.github.io https://callitcards.com https://www.callitcards.com https://gumeodpxjyjtkihynnsu.supabase.co wss://gumeodpxjyjtkihynnsu.supabase.co https://api.anthropic.com https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- Premier script : lance tout de suite le téléchargement des cartes, met le thème et remet l'accueil de la dernière visite (demarrage.js) -->
@@ -22,7 +22,7 @@
 <meta property="og:image" content="https://callitcards.com/icons/icon-512.png?v=2"><meta property="og:image:width" content="512"><meta property="og:image:height" content="512">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">[{"@context":"https://schema.org","@type":"WebSite","name":"CallIt!","alternateName":["CallIt! Cards","CallIt Cards","Call It Cards","callitcards","callitcards.com"],"url":"https://callitcards.com/"},{"@context":"https://schema.org","@type":"Organization","name":"CallIt!","alternateName":["CallIt! Cards","callitcards"],"url":"https://callitcards.com/","logo":"https://callitcards.com/icons/icon-512.png","email":"request@callitcards.com"},{"@context":"https://schema.org","@type":"WebApplication","name":"CallIt!","alternateName":"callitcards","url":"https://callitcards.com/","applicationCategory":"LifestyleApplication","operatingSystem":"Web","description":"Collection et cote du jour des cartes Pokémon, Magic, Yu-Gi-Oh! et One Piece, pensée pour l'Europe.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}]</script>
-<meta name="theme-color" content="#ebebe8">
+<meta name="theme-color" content="#eeede2">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
@@ -31,7 +31,6 @@
 <!-- Images des cartes : la connexion est ouverte tout de suite, elle est prête quand l'accueil les demande -->
 <link rel="preconnect" href="https://assets.tcgdex.net">
 <!-- Polices servies par CallIt! (polices/, outils/polices.py) : rien à demander à un autre serveur avant l'affichage -->
-<link rel="preload" href="polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="polices/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="collection.css">
@@ -81,11 +80,14 @@
 <link rel="stylesheet" href="defauts.css">
 <link rel="stylesheet" href="scanner-carte.css">
 <link rel="stylesheet" href="photo-guidee.css">
+<link rel="stylesheet" href="aide-photo.css">
 <link rel="stylesheet" href="centrage-verifier.css">
 <link rel="stylesheet" href="ma-carte.css">
 <link rel="stylesheet" href="salle-3d.css">
 <link rel="stylesheet" href="boutique-3d.css">
+<link rel="stylesheet" href="guide.css">
 <link rel="stylesheet" href="social.css">
+<link rel="stylesheet" href="signalements.css">
 <link rel="stylesheet" href="decouvrir.css">
 <link rel="stylesheet" href="choix.css">
 <link rel="stylesheet" href="ecrans-relief.css">
@@ -125,6 +127,52 @@
 <script src="alerte-prix.js" defer></script>
 <script src="scan-cadres.js" defer></script>
 <script src="accueil-portes.js" defer></script>
+<script src="app/reglages.js" defer></script>
+<script src="app/jeux.js" defer></script>
+<script src="app/base.js" defer></script>
+<script src="app/prix.js" defer></script>
+<script src="app/noms.js" defer></script>
+<script src="app/raretes.js" defer></script>
+<script src="app/images.js" defer></script>
+<script src="app/recherche.js" defer></script>
+<script src="app/morceaux.js" defer></script>
+<script src="app/authenticite.js" defer></script>
+<script src="app/centrage.js" defer></script>
+<script src="app/centrage-notes.js" defer></script>
+<script src="app/analyse.js" defer></script>
+<script src="app/analyses-gardees.js" defer></script>
+<script src="app/lien-analyse.js" defer></script>
+<script src="app/partage-analyse.js" defer></script>
+<script src="app/a-grader.js" defer></script>
+<script src="app/bienvenue.js" defer></script>
+<script src="app/vitrine.js" defer></script>
+<script src="app/accueil.js" defer></script>
+<script src="app/ma-collection.js" defer></script>
+<script src="app/decks.js" defer></script>
+<script src="app/tuiles-set.js" defer></script>
+<script src="app/ecran-recherche.js" defer></script>
+<script src="app/scan-lecture.js" defer></script>
+<script src="app/scan-trouver.js" defer></script>
+<script src="app/scan-numero.js" defer></script>
+<script src="app/scan-photo.js" defer></script>
+<script src="app/scelles.js" defer></script>
+<script src="app/compte.js" defer></script>
+<script src="app/statistiques.js" defer></script>
+<script src="app/pages-texte.js" defer></script>
+<script src="app/envies.js" defer></script>
+<script src="app/illustrateurs.js" defer></script>
+<script src="app/offres.js" defer></script>
+<script src="app/courbes.js" defer></script>
+<script src="app/indices.js" defer></script>
+<script src="app/fiche.js" defer></script>
+<script src="app/ecran-reglages.js" defer></script>
+<script src="app/retours.js" defer></script>
+<script src="app/mes-analyses.js" defer></script>
+<script src="app/photo-nette.js" defer></script>
+<script src="app/testeur.js" defer></script>
+<script src="app/fenetres.js" defer></script>
+<script src="app/actions.js" defer></script>
+<script src="app/transitions.js" defer></script>
 <script src="app.js" defer></script>
 <script src="collection.js" defer></script>
 <script src="collection-ecran.js" defer></script>
@@ -149,13 +197,18 @@
 <script src="revenus.js" defer></script>
 <script src="gouts.js" defer></script>
 <script src="traits.js" defer></script>
+<script src="mon-max.js" defer></script>
+<script src="ventes-ebay.js" defer></script>
 <script src="live.js" defer></script>
 <script src="redresse-anim.js" defer></script>
 <script src="dos.js" defer></script>
 <script src="redresse.js" defer></script>
 <script src="contour-ref.js" defer></script>
+<script src="zooms.js" defer></script>
+<script src="gros-plans.js" defer></script>
 <script src="centrage-or.js" defer></script>
 <script src="reponse-express.js" defer></script>
+<script src="signature.js" defer></script>
 <script src="empreinte.js" defer></script>
 <script src="tampon.js" defer></script>
 <script src="voyage.js" defer></script>
@@ -168,7 +221,9 @@
 <script src="sport.js" defer></script>
 <script src="bulle.js" defer></script>
 <script src="maj.js" defer></script>
+<script src="partage-fichiers.js" defer></script>
 <script src="attente-analyse.js" defer></script>
+<script src="carte-foil.js" defer></script>
 <script src="fiche-reflets.js" defer></script>
 <script src="loupe-carte.js" defer></script>
 <script src="fiche-3d.js" defer></script>
@@ -178,24 +233,31 @@
 <script src="accueil-scan.js" defer></script>
 <script src="lumiere.js" defer></script>
 <script src="defauts.js" defer></script>
+<script src="partage-scans.js" defer></script>
 <script src="rangs-badges.js" defer></script>
 <script src="photo-guidee.js" defer></script>
+<script src="aide-photo.js" defer></script>
 <script src="scanner-carte.js" defer></script>
+<script src="usure.js" defer></script>
 <script src="centrage-image.js" defer></script>
 <script src="centrage-verifier.js" defer></script>
 <script src="ma-carte.js" defer></script>
 <script src="salle-3d.js" defer></script>
 <script src="ou-acheter.js" defer></script>
 <script src="boutique-3d.js" defer></script>
+<script src="guide.js" defer></script>
+<script src="lien-appli.js" defer></script>
 <script src="controle-images.js" defer></script>
 <script src="decouvrir.js" defer></script>
 <script src="social.js" defer></script>
+<script src="signalements.js" defer></script>
 <script src="credits.js" defer></script>
 <script src="choix.js" defer></script>
 <script src="depart.js" defer></script>
 <script src="arrivee.js" defer></script>
 <script src="cartes-set.js" defer></script>
 <script src="onglets.js" defer></script>
+<script src="gestes-pictos.js" defer></script>
 <script src="barre-haut.js" defer></script>
 <script src="vendor/goatcounter/count.js" data-goatcounter="https://callit.goatcounter.com/count" data-goatcounter-settings='{"no_onload":true}' defer></script>
 <script src="liste.js" defer></script>

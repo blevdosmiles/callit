@@ -1,4 +1,4 @@
-/* CallIt! · « Chez un même vendeur » dans Mes envies (09/12/2026, demande de Jérémie, maquette apercus/lots-vendeurs-ebay).
+/* CallIt! · « Chez un même vendeur » dans Mes envies (demande du 09/12/2026, maquette apercus/lots-vendeurs-ebay).
    Les vendeurs eBay qui ont au moins 2 cartes de la liste d'envies, pour tout prendre chez lui et payer le port une fois.
    - Les annonces viennent des recherches que Mes envies fait déjà (loadEbayEnvies, /api/ebay/annonces) : eBay donne
      le vendeur de chaque annonce (champ « vendeurs » ajouté par cloudflare/ebay.js). Aucune recherche de plus.
@@ -10,13 +10,13 @@
    - Selon les goûts (26/12/2026) : le même bloc pour un Pokémon préféré ou un illustrateur suivi (/api/ebay/lots), avec un budget et un état minimum.
      L'état déclaré par le vendeur n'est lu (/api/ebay/etats) que pour les cartes montrées : une demande à eBay par annonce.
    - Liens eBay partenaires (EPN), signalés. Aucun achat : l'appli ouvre seulement eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
+   Réutilise les fonctions de app/ (F, esc, eur, eurC, price, quote, cardName, setName, imgUrl…). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
 
   const VERT = -0.15, ROUGE = 0.10, MONTRES = 3;
-  const L = { mode: 'brut', tout: false, groupes: { brut: [], grad: [] }, devise: null };
+  const L = { mode: 'brut', tout: false, groupes: { brut: [], grad: [] } };
   const lien = u => ebayLink(u);
   const enE = (v, cur) => (v == null ? null : enEur(v, cur));
   const pays = code => { if (!code) return ''; try { return new Intl.DisplayNames([LOCALE], { type: 'region' }).of(code) || code; } catch (e) { return code; } };
@@ -68,7 +68,7 @@
     return { brut: liste(brut), grad: liste(grad) };
   }
 
-  /* Selon les goûts (25/12/2026, demande de Jérémie) : le même bloc pour un Pokémon préféré ou un illustrateur suivi, avec un budget.
+  /* Selon les goûts (demande du 25/12/2026) : le même bloc pour un Pokémon préféré ou un illustrateur suivi, avec un budget.
      Le budget prend d'abord les cartes les mieux placées par rapport à la cote, tant que le total tient dedans. Une carte
      à plus de 50 % au-dessus de la cote n'est jamais cochée d'office : elle reste proposée dans la fenêtre du vendeur. */
   const CUR_SIGNE = () => prixEn(20, userCur()).replace(/[\d\s\u00a0\u202f.,]/g, '');
@@ -96,7 +96,7 @@
      eBay lit 100 caractères au plus : « (Psyduck, Psykokwak) (53/62, 65/82…) », ou les numéros seuls pour un illustrateur. Six recherches au plus. */
   const simple = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const numero = c => (/[a-z]/i.test(c.num || '') && !c.np && !c.x ? (c.imp || c.num).split('/')[0] : numLabel(c));
-  const nomsDe = c => { const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
+  const nomsDe = c => { if (!PKM) return [simple(c.n.en || cardName(c))]; const q = ebayApiQuery(c), m = /^\(([^)]*)\)/.exec(q); return (m ? m[1].split(', ') : [q.slice(0, Math.max(0, q.length - numero(c).length))]).map(simple).filter(Boolean); };
   function demandes(k, siennes) { // siennes : les cartes de quelqu'un d'autre (liste de cadeaux, liste.js)
     const have = siennes || new Set(collection.map(it => (BYKEY.get(it.key) || it).key)), v = k.slice(4), dex = k.startsWith('dex:');
     const cs = CARDS.filter(c => (dex ? String(c.dex) === v : illKey(ill(c) || '') === illKey(v)) && !have.has(c.key) && price(c) >= 1 && price(c) <= 100 && /\/|[a-z]/i.test(numero(c))).sort((a, b) => price(b) - price(a));
@@ -186,8 +186,7 @@
     const vide = gs.length ? '' : `<div class="small lv-vide" role="status">${esc(F(cherche && cherche === cleLu() ? 'Recherche des annonces…' : rate ? 'eBay ne répond pas. Réessaie dans un moment.' : quoi() !== 'envies' ? 'Aucun vendeur n’a plusieurs de ces cartes avec ces choix.' : grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
     const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${bi(L.tout, esc(F('Voir les {0} vendeurs', gs.length)), esc(F('Voir moins')))}</button>` : '';
     const lk = lien(ebayHome() + '/');
-    return `<div class="lvd-h"><div class="ce-ligne lv-titre"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div><div class="ce-ligne lv-choix"><button type="button" class="btn small ce-menu" data-act="lvquoi" aria-haspopup="dialog"><span>${esc(nomSujet())}</span>${chevBas}</button><button type="button" class="btn small ce-menu" data-act="lvbudget" aria-haspopup="dialog"><span>${esc(nomBudget(G2.budget))}</span>${chevBas}</button></div></div>${lignes}${vide}${plus}
-      <div class="lvd-pied">${esc(F(grad ? 'En vert : au moins 15 % sous le prix moyen demandé pour la même note.' : 'En vert : au moins 15 % sous la cote pour cet état.'))} ${esc(F('Annonces en cours.'))}${lk.partner ? ' ' + esc(F('Liens partenaires.')) : ''}</div>`;
+    return `<div class="lvd-h"><div class="between lv-titre"><b>${esc(F('Chez un même vendeur'))}</b>${lk.partner ? `<span class="small">${esc(F('Liens partenaires'))}</span>` : ''}</div><div class="ce-ligne lv-choix">${seg}<button type="button" class="btn small ce-menu" data-act="lvquoi" aria-haspopup="dialog"><span>${esc(nomSujet())}</span>${chevBas}</button><button type="button" class="btn small ce-menu" data-act="lvbudget" aria-haspopup="dialog"><span>${esc(nomBudget(G2.budget))}</span>${chevBas}</button></div></div>${lignes}${vide}${plus}`;
   }
 
   /* Lire les annonces prend plusieurs secondes : en arrivant, le bloc poussait toutes les cartes de 200 px, à chaque visite (25/12/2026).
@@ -231,7 +230,7 @@
     d.innerHTML = `<div class="sheet-in"><div><div class="between lvd-tete"><b class="lvd-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
       <div class="lv-cartes"></div>
       <div class="lv-act"><a class="btn primary" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${esc(F('Voir ses annonces sur eBay'))} ↗</a><span class="small">${esc(linkTag(lk).replace(/^./, m => m.toUpperCase()))}</span></div>
-      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen demandé sur eBay pour la même note.' : '% : par rapport à la cote pour cet état. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.'))}</div></div>`;
+      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen sur eBay pour la même note' : '% : par rapport à la cote. ↗ ↘ : la cote sur un mois'))}</div></div>`;
     const boite = d.querySelector('.lv-cartes'), dessine = () => { range(); boite.innerHTML = lignes(); if (typeof i18nApply === 'function') i18nApply(boite); };
     dessine(); document.body.appendChild(d);
     d.addEventListener('close', () => setTimeout(() => d.remove(), 0));
@@ -255,7 +254,7 @@
   }
 
   document.addEventListener('click', e => {
-    const t = e.target.closest && e.target.closest('#lv-box [data-lv-mode], #lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('#lv-box [data-lv-v], #lv-box [data-lv-tout], #lv-box [data-act]'); if (!t) return;
     e.preventDefault();
     if (t.dataset.act === 'lvquoi') { menuBouton(t, F('Quoi chercher'), sujets().map(x => [...x, '']), quoi(), v => { G2.quoi = v; L.tout = false; garde(); lire(); }, PKM ? `<div class="ch-actes"><a class="btn small" href="#/preferes">+ ${esc(F('Pokémon'))}</a><a class="btn small" href="#/illustrateurs">+ ${esc(F('Illustrateur'))}</a></div>` : ''); return; }
     if (t.dataset.act === 'lvetat') {
@@ -271,13 +270,12 @@
       d.querySelector('.ce-pop-l').prepend(f);
       f.onsubmit = e => { e.preventDefault(); const n = parseFloat(f.b.value.replace(/\s/g, '').replace(',', '.')); if (!(n > 0)) { f.b.focus(); return; } G2.budget = n; garde(); t.querySelector('span').textContent = nomBudget(n); d.dispatchEvent(new Event('cancel', { cancelable: true })); setTimeout(() => { bloc(); completer(); }, calmMotion() ? 0 : 300); };
       return; }
-    if (t.dataset.lvMode) { L.mode = t.dataset.lvMode; L.tout = false; bloc(); return; }
     if (t.dataset.lvTout) { L.tout = !L.tout; bloc(); return; }
     const x = rangs(L.groupes[L.mode])[+t.dataset.lvV]; if (x) fenetre(x.g);
   });
 
   window.CallItLots = {
-    place,
+    place, pret: () => L.groupes.brut.length + L.groupes.grad.length > 0, // des vendeurs à montrer tout de suite
     remplir(lues) {
       lues0 = lues; const G = grouper(lues), noms = new Set([...G.brut, ...G.grad].map(g => g.u));
       relu.add(GAME);

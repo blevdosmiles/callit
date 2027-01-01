@@ -2,23 +2,17 @@
    On trouve la carte (nom tapé, photo, ou capture de l'écran partagé), on choisit l'état ou la gradation, la cote s'affiche.
    Règle : on ne lit JAMAIS le live automatiquement. Chaque lecture d'écran part d'un clic de l'utilisateur,
    l'image reste sur l'appareil (lecture du texte faite sur place, sans serveur) et rien ne se connecte à eBay.
-   Fichier séparé de app.js : il réutilise ses fonctions (searchCards, matchScan, getOcr, eur, money…) et s'ajoute au routeur. */
+   Réutilise les fonctions de app/ (searchCards, matchScan, getOcr, eur, money…) et inscrit son écran (ecran, app/scan-lecture.js). */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
 
   /* ---------- Réglages propres au Live (gardés sur l'appareil) ---------- */
-  const BLOCKS = [
-    ['carte', 'La carte'], ['prix', 'Le prix'], ['live', 'Prix du live (comparer une enchère)'],
-    ['courbe', 'La petite courbe'], ['collection', 'Dans ma collection']
-  ];
-  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, maxPct: 70, compact: false,
-    blocks: BLOCKS.map(([id]) => [id, true]) }, load('live', {}));
-  for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
-  L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
+  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, compact: false }, load('live', {}));
+  delete L.blocks; L.compact = false; // l'écran ne se règle plus : une seule présentation (01/01/2027)
   const saveL = () => save('live', L);
-  /* Cartes vues (15/12/2026, Jérémie : « un historique de 14 jours par compte ») : [{key, lang, t}]
-     gardées 14 jours (les cartes en envie tant qu'elles y sont : le cœur = mes envies partout, son choix), rangées à part pour chaque compte connecté sur cet appareil. */
+  /* Cartes vues (15/12/2026 : « un historique de 14 jours par compte ») : [{key, lang, t}]
+     gardées 14 jours (les cartes en envie tant qu'elles y sont : le cœur = mes envies partout), rangées à part pour chaque compte connecté sur cet appareil. */
   const VU_JOURS = 14, VU_MAX = 60;
   const vuCle = () => 'liveRecent' + (typeof me !== 'undefined' && me && me.id ? ':' + me.id : '');
   const vuPropre = l => { const lim = Date.now() - VU_JOURS * 864e5; return (Array.isArray(l) ? l : []).filter(r => r && r.key && ((typeof wished === 'function' && wished(r.key)) || (r.t || 0) >= lim)).slice(0, VU_MAX); };
@@ -30,7 +24,7 @@
   /* ---------- Estimation du prix ---------- */
   // Cardmarket donne une cote unique, surtout faite de ventes en très bon état (NM).
   // La décote par état est une RÈGLE GÉNÉRALE du marché, pas des ventes réelles : affichée comme « estimation ».
-  // La table est dans app.js (OWN_COND_K) : la même sert à la valeur de la collection.
+  // La table est dans app/ma-collection.js (OWN_COND_K) : la même sert à la valeur de la collection.
   const COND_K = OWN_COND_K;
   // Gradées : aucune vente gradée dans nos données pour l'instant. Fourchette large, présentée comme un ordre de grandeur.
   const GRADES = ['10', '9.5', '9', '8', '7', '6'];
@@ -39,11 +33,11 @@
   // Langue : la cote Cardmarket mélange toutes les langues. Écart habituel du marché européen par rapport à ce mélange :
   // l'anglais se vend plus cher, les langues moins demandées moins cher (écart plus fort sur les cartes anciennes).
   // RÈGLE APPROXIMATIVE, affichée comme estimation, en attendant les vrais prix par langue tirés des ventes eBay.
-  // Tables et règle dans app.js (OWN_LANG_K, ownLangK) : les mêmes servent à la valeur de la collection.
+  // Tables et règle dans app/ma-collection.js (OWN_LANG_K, ownLangK) : les mêmes servent à la valeur de la collection.
   const langK = ownLangK;
   const pos = v => (v != null && v > 0 ? v : null);
 
-  // Prix de référence. Pokémon : la cote CallIt! (quote() dans app.js), celle de la version reverse ou holo si elle est choisie.
+  // Prix de référence. Pokémon : la cote CallIt! (quote() dans app/prix.js), celle de la version reverse ou holo si elle est choisie.
   // Autres jeux : la MOYENNE SUR 30 JOURS (résiste à un prix gonflé sur une journée), sinon tendance, sinon prix bas.
   const QSRC = { moy: 'ventes des 7 et 30 derniers jours', tendance: 'tendance', bas: 'offre la moins chère' };
   function basePrice(c) {
@@ -58,6 +52,7 @@
   }
   const FIRST_K = 2.5;
   function estimate(c) {
+    if (window.CallItVentes && CallItVentes.sansCote(c, st.first)) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
     let b = basePrice(c); if (!b) return null;
     const lk = langK(c, st.lang);
     // Langue absente de la base (ex. japonais d'une carte Neo) : même règle des langues, affichée comme estimation
@@ -93,7 +88,7 @@
   const card = () => (st.key ? BYKEY.get(st.key) : null);
   // Langues proposées pour une carte : celles de la base, plus le japonais pour une carte internationale.
   // Beaucoup de cartes japonaises anciennes (Neo, Base…) ne sont pas dans la base sous leur propre set :
-  // on garde alors la carte internationale et la cote suit la langue choisie (règle des langues d'app.js).
+  // on garde alors la carte internationale et la cote suit la langue choisie (règle des langues de app/ma-collection.js).
   // Sets anciens (Jungle, Fossile, Set de Base 2…) : la même carte existe en holo et en non holo, avec deux numéros
   const holoTwin = c => { if (!PKM || !c || !c.set || typeof isVintage !== 'function' || !isVintage(c)) return null; const nm = c.n.en || cardName(c);
     return CARDS.find(x => x !== c && x.set === c.set && (x.n.en || cardName(x)) === nm && ((x.f & 1) !== (c.f & 1))) || null; };
@@ -158,7 +153,7 @@
     return `<div class="live${L.compact ? ' compact' : ''}" id="live-root">
       <div class="lv-top"><button type="button" class="iconbtn" data-lv="close" aria-label="Quitter le mode Live">${icon('back')}</button>
         <b class="lv-title"><span class="lv-dot"></span>Live</b>
-        <div class="row" style="gap:6px"><button type="button" class="iconbtn lv-helpbtn" data-lv="help" aria-label="Comment ça marche" title="Comment ça marche">?</button><button type="button" class="iconbtn" data-lv="custom" aria-label="Choisir les blocs affichés" title="Personnaliser">${icon('set')}</button></div></div>
+        <span id="lv-reste" class="small num lv-reste"></span><div class="row"><button type="button" class="iconbtn lv-helpbtn" data-lv="help" aria-label="Comment ça marche" title="Comment ça marche">?</button></div></div>
       ${PKM ? `<div class="face lv-kind" role="group" aria-label="Type de produit">${[['cartes', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => `<button type="button" data-lv="kind" data-v="${k}" aria-pressed="${sealedMode() === (k === 'scelles')}">${l}</button>`).join('')}</div>` : ''}
       <div id="lv-help"></div>
       <form class="lv-search" data-lv-form="1" autocomplete="off"><input id="lvq" type="search" enterkeyhint="search" placeholder="${sealedMode() ? 'Set et produit (ex. 151 display, ETB Évolutions Prismatiques)' : esc(F('Nom ou numéro (ex. {0})', carteExemple()))}" aria-label="Chercher ce qui est montré dans le live" value="${esc(st.q)}"></form>
@@ -168,38 +163,28 @@
   }
   /* ---------- Aide « Comment ça marche » : 3 étapes, ouverte la 1re fois, repliable, rouvrable avec « ? » ----------
      Le texte suit l'appareil : ordinateur (on connecte l'onglet du live) ou téléphone (photo, capture d'écran). */
-  const helpOpen = () => !st.custom && (st.help != null ? st.help : (!L.helpSeen && !L.compact));
+  const helpOpen = () => st.help != null ? st.help : !L.helpSeen;
   function helpHtml() {
     if (!helpOpen()) return '';
-    const step = (n, title, inner) => `<li><span class="lv-hn">${n}</span><div><b>${title}</b>${inner}</div></li>`;
-    let steps, foot = '';
+    const step = (n, t) => `<li><span class="lv-hn">${n}</span><b>${t}</b></li>`, scan = tr('Scanner');
+    let steps;
     if (canScreen()) {
-      const go = canPip() ? 'Démarrer' : 'Connecter le live';
-      steps = step(1, 'Ouvre le live eBay dans un autre onglet', '')
-        + step(2, 'Connecte l’onglet du live', `<p>${esc(F('Clique sur « {0} », puis choisis l’onglet du live dans la fenêtre de Chrome.', tr(go)))}</p>
-          <div class="lv-hwhy"><span>CallIt! ne voit que cet onglet, et seulement quand tu cliques.</span></div>`)
-        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace.</p>');
+      const go = tr(canPip() ? 'Démarrer' : 'Connecter le live');
+      steps = [F('Ouvre le live eBay dans un autre onglet'), F('Clique sur « {0} », puis choisis cet onglet', go), F('Carte à l’écran : clique sur « {0} » ou appuie sur Espace', scan)];
     } else {
-      const android = /Android/i.test(navigator.userAgent), bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
-      const cas = [['Live sur un autre écran :', 'touche Photo et vise l’écran.'],
-        bulle ? ['Live sur ce téléphone :', 'touche « Bulle par-dessus eBay », la cote reste au-dessus du live.']
-          : android ? ['Live sur ce téléphone :', 'fais une capture d’écran, touche Partager et choisis CallIt!']
-          : ['Live sur ce téléphone :', 'fais une capture d’écran, reviens ici et touche « Capture d\'écran ».'],
-        ['Ou', 'tape son nom ou son numéro (4/102).']];
-      steps = step(1, 'Ouvre le live', '<p>Sur ce téléphone ou sur un autre écran.</p>')
-        + step(2, 'Montre la carte à CallIt!', `<div class="lv-hcas">${cas.map(([a, b]) => `<div><b>${a}</b> <span>${b}</span></div>`).join('')}</div>`)
-        + step(3, 'Lis la cote', '<p>Tape le prix de l’enchère pour savoir si c’est une bonne affaire.</p>');
-      foot = '<small>Rien n’est lu tant que tu ne touches pas Photo.</small>';
+      const bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
+      steps = [F('Live sur un autre écran : touche « {0} » et vise la carte', scan),
+        bulle ? F('Live sur ce téléphone : touche « Bulle par-dessus eBay »')
+          : /Android/i.test(navigator.userAgent) ? F('Live sur ce téléphone : fais une capture d’écran, puis Partager vers CallIt!') : F('Live sur ce téléphone : fais une capture d’écran, puis touche « {0} »', tr('Capture d\'écran')),
+        F('Tape le prix annoncé : tu vois s’il dépasse ton max')];
     }
-    return `<section class="lv-help" aria-label="Comment ça marche"><div class="lv-hhead"><h2>Comment ça marche</h2><button type="button" class="lv-hfold" data-lv="helpok" aria-expanded="true">Masquer <span aria-hidden="true">⌃</span></button></div>
-      <ol class="lv-hsteps">${steps}</ol><div class="lv-hfoot">${foot}<button type="button" class="btn small" data-lv="helpok">J’ai compris</button></div></section>`;
+    return `<section class="lv-help" aria-label="Comment ça marche"><div class="lv-hhead"><h2>Comment ça marche</h2><button type="button" class="lv-hfold" data-lv="helpok" aria-expanded="true">${esc(F('J’ai compris'))}</button></div>
+      <ol class="lv-hsteps">${steps.map((t, i) => step(i + 1, esc(t.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')))).join('')}</ol></section>`;
   }
-  const helpRow = () => `<button type="button" class="lv-hrow" data-lv="help" aria-expanded="false"><span class="lv-hq" aria-hidden="true">?</span><span>Comment ça marche</span><span class="lv-hchev" aria-hidden="true">⌄</span></button>`;
 
   function scanBar() {
     relayCheck();
     const s = st.scan;
-    const pipBtn = '';
     // Petite illustration : l'écran du live avec la fenêtre CallIt! par-dessus, dans le coin
     const PIP_ART = `<svg class="lv-pipart" viewBox="0 0 96 64" aria-hidden="true"><rect x="1" y="1" width="94" height="62" rx="8" class="scr"/><circle cx="30" cy="26" r="9" class="ppl"/><path d="M14 56c2-10 9-15 16-15s14 5 16 15" class="ppl"/><rect x="42" y="16" width="14" height="19" rx="2" class="crd"/><circle cx="10" cy="9" r="2.5" class="rec"/><rect x="58" y="30" width="33" height="28" rx="5" class="win"/><rect x="62" y="35" width="9" height="12" rx="1.5" class="crd"/><rect x="74" y="36" width="13" height="4" rx="2" class="txt"/><rect x="74" y="43" width="9" height="4" rx="2" class="eur"/></svg>`;
     const pipCall = canPip() ? `<div class="lv-pipcall">${PIP_ART}<div class="lv-piptxt"><b>Fenêtre flottante</b><span>Active-la pour garder la cote sous les yeux pendant le live, par-dessus eBay.</span></div><button type="button" class="btn small" data-lv="pip">Activer</button></div>` : '';
@@ -207,18 +192,18 @@
     const bulle = typeof window.CallItBulleBouton === 'function' ? window.CallItBulleBouton() : '';
     let btns;
     // Un seul clic pour tout lancer : fenêtre flottante, puis choix de l'onglet du live (Chrome demande toujours ce choix)
-    if (canScreen() && !scr && canPip()) btns = `<div class="lv-pipcall lv-start">${PIP_ART}<div class="lv-piptxt"><b>Démarrer le live</b><span>La cote s’ouvre dans une fenêtre flottante, par-dessus eBay. Choisis ensuite l’onglet du live.</span></div><button type="button" class="btn small primary" data-lv="start">Démarrer</button></div>
+    if (canScreen() && !scr && canPip()) btns = `<div class="lv-pipcall lv-start">${PIP_ART}<div class="lv-piptxt"><b>Démarrer le live</b><span>La cote s’affiche par-dessus eBay.</span></div><button type="button" class="btn small primary" data-lv="start">Démarrer</button></div>
         <div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ». <button type="button" class="linkbtn" data-lv="share">Sans fenêtre flottante</button></div>${files}`;
     else if (canScreen() && !scr) btns = `<div class="lv-setup">
         <div><b>Connecte l’onglet du live</b><div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ».</div></div>
-        <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button>${pipBtn}</div>
+        <div class="lv-btns"><button type="button" class="btn small primary" data-lv="share">${icon('camera', 16)} Connecter le live</button></div>
         ${files}</div>`;
     else if (canScreen() && iaMain()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="ia" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, 'Lot', 'Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${esc(tr(pgLabel()))}</button>` : ''}
-        <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small lv-gear${st.iaSet ? ' on' : ''}" data-lv="iaset" aria-expanded="${!!st.iaSet}" title="${esc(tr('Réglages'))}" aria-label="${esc(tr('Réglages'))}">⚙</button><button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else if (canScreen()) btns = `${pipCall}<div class="lv-btns">
         <button type="button" class="btn small primary" data-lv="grab" title="Raccourci : touche Espace">${icon('camera', 16)} Scanner</button>
-        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button>${pipWin ? '' : pipBtn}<button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
+        <button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone', 'Zone')}</button><button type="button" class="linkbtn" data-lv="stop">Déconnecter</button></div>`;
     else btns = `<div class="lv-btns">${bulle}<label class="btn small primary" for="lvcam" role="button">${icon('camera', 16)} Scanner</label><input type="file" accept="image/*" capture="environment" id="lvcam" hidden>
         <label class="btn small" for="lvshot" role="button">Capture d'écran</label><input type="file" accept="image/*" id="lvshot" hidden></div>`;
     let msg = '';
@@ -239,14 +224,13 @@
       msg = `<div class="small lv-iainfo">${esc(relay.offre === 'gratuit' && quand ? F('Lectures du mois utilisées. Elles reviennent le {0}.', quand) : tr('Lectures offertes toutes utilisées.'))}</div>`
         + (proOk ? `<div class="lv-pro"><span><b>${esc(tr('CallIt! Pro'))}</b> <span>${esc(tr('Lectures sans limite pendant tes lives.'))}</span></span><button type="button" class="btn small primary" data-lv="pro">${esc(F('Passer à Pro · {0}', '5 € / ' + tr('mois')))}</button></div>` : '');
     } else if (!msg && !iaKey() && !relay && !(typeof me === 'object' && me) && typeof acctReady === 'function' && acctReady() && !sealedMode() && !st.key && !st.lot)
-      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr('pour mieux lire les cartes : 30 lectures offertes chaque mois.'))}</span></div>`;
+      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr(': 30 lectures offertes par mois'))}</span></div>`;
     if (s && s.status === 'lot') msg = `<div class="small">Lot lu : vérifie chaque carte ci-dessous.</div>`;
     else if (s && s.via === 'ia' && s.status === 'fini') msg = `<div class="small"><span>${s.unsure && !st.altOk ? 'Carte trouvée, version à vérifier (« Pas celle-ci ? »).' : 'Carte trouvée.'}</span> ${msg.replace(/^<div class="small">|<\/div>$/g, '')}</div>`;
     if (s && s.status === 'ia') msg = `<div class="small">Lecture de la carte…</div>`;
     return btns + msg + iaRow() + pgHtml() + (st.picking ? zonePicker() : '') + (s && s.preview && !st.picking && !st.altOk ? `<img class="lv-prev" src="${s.preview}" alt="Zone lue">` : '');
   }
   function body() {
-    if (st.custom) return customPanel();
     if (sealedMode()) return sealedBody();
     const q = st.q.trim();
     let out = '';
@@ -280,10 +264,10 @@
     if (c && !list.length && st.alts && st.alts.length && st.cmp) out += cmpHtml(c);
     else if (c && !list.length && st.alts && st.alts.length && !(st.altOpen || (st.scan && st.scan.unsure && !st.altOk))) out += `<div class="lv-alts"><button type="button" class="chip" data-lv="altopen" aria-expanded="false">${esc(tr('Pas celle-ci ?'))}</button></div>`;
     else if (c && !list.length && st.alts && st.alts.length) out += `<div class="lv-alts">${st.altOk || st.altOpen ? `<span class="small">Pas celle-ci ?</span>` : `<button type="button" class="chip lv-altok" data-lv="altok">✓ ${esc(tr('C’est elle'))}</button><span class="small">${esc(tr('ou'))}</span>`}${st.shot ? `<button type="button" class="chip lv-cmpbtn" data-lv="cmp">${esc(tr('Agrandir et comparer'))}</button>` : ''}${st.alts.map(k => { const x = BYKEY.get(k); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(k)}">${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numCode(x))}</button>` : ''; }).join('')}<button type="button" class="chip lv-cmpbtn" data-lv="allver" data-v="${esc(cardName(c))}">${esc(F('Toutes les versions de {0}', cardName(c)))}</button></div>`;
-    if (c && !list.length) out += v10Html(c) + L.blocks.filter(b => b[1] && !['carte', 'prix', 'live'].includes(b[0])).map(([id]) => blockHtml(id, c)).join('');
+    if (c && !list.length && window.CallItPartageScans) out += CallItPartageScans.question();
+    if (c && !list.length) out += v10Html(c) + (st.eu === c.key ? '' : dejaLa(c));
     if (!c && !list.length && !q) out += vus().length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">${esc(tr('Vues récemment'))}</div><div class="chips lv-recent">${[...recent.filter(r => wished(r.key)), ...recent.filter(r => !wished(r.key))].map(r => { const x = BYKEY.get(r.key), w = wished(r.key); return x ? `<button type="button" class="chip${w ? ' lv-envie' : ''}" data-lv="pick" data-v="${esc(r.key)}">${w ? `<span class="lv-coeur on" aria-label="${esc(tr('Dans mes envies'))}">${icon('heart', 13)}</span>` : ''}${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
       : '';
-    if (!c && !list.length && !q && !helpOpen()) out += helpRow();
     if (!c && !list.length && !q) out += ebayLives();
     return out;
   }
@@ -311,25 +295,17 @@
   FLAG.pt = FL('<rect width="30" height="20" fill="#DA291C"/><rect width="12" height="20" fill="#046A38"/><circle cx="12" cy="10" r="3.6" fill="#FFE900"/>');
   // Offres Cardmarket de la carte, déjà filtrées (langue, état choisi ou mieux, 1re édition, reverse) : simples liens, rien n'est lu
   // Tampon « Edition 1 » dessiné (cercle noir, « EDITION » en arc, gros 1), comme sur les cartes de 1999-2000
-  const ED1 = ED1_LOGO; // app.js : le même logo au Scanner
+  const ED1 = ED1_LOGO; // app/analyse.js : le même logo au Scanner
   // Sans tampon (édition illimitée) : le même rond, vide, en pointillés
   const ED0 = `<svg class="lv-ed1 lv-ed0" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3.2" opacity=".75"/></svg>`;
-  function cmLinks(c) {
-    if (!c || !c.cm || typeof cmProductUrl !== 'function' || L.graded) return '';
-    const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
-    const url = cmProductUrl(c, lg ? [lg] : [], L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '');
-    const what = [lg ? (LANG[lg] || { short: lg }).short : tr('Toutes langues'), F('{0} ou mieux', L.cond), L.reverse ? 'Reverse' : ''].filter(Boolean).join(' · ');
-    return `<a class="btn small lv-cmbtn" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(tr('Choisis la langue et l’état au-dessus : la page Cardmarket s’ouvre déjà filtrée, la première offre est le premier prix. Lien externe, sans commission.'))}">${lg ? FLAG[lg] || '' : ''}${esc(tr('Offres Cardmarket'))}<span class="lv-cmwhat">${esc(what)}</span>${st.first && (c.f & 2) ? ED1 : ''}</a>`;
-  }
   function ebayLives() {
     const mine = (COUNTRY[S.country] || COUNTRY.FR).ebay;
     const list = EBAY_LIVE.slice().sort((a, b) => (b[0] === mine) - (a[0] === mine));
     const chan = d => (EBAY_LIVE.find(x => x[0] === d) || [])[2];
     const link = d => { const u = `https://www.ebay.${d}/ebaylive` + (chan(d) ? '?channel=' + chan(d) : ''); return window.callitPartnerLink ? window.callitPartnerLink(u) : { url: u, partner: false }; };
     const anyPartner = list.some(([d]) => link(d).partner);
-    return `<div class="lv-ebaylive"><div class="small" style="margin:0 2px 6px;font-weight:600">Lives eBay de tous les pays</div>
-      <div class="chips">${list.map(([d, n]) => `<a class="chip lv-flagchip${d === mine ? ' on' : ''}" href="${esc(link(d).url)}" target="_blank" rel="noopener" title="eBay.${esc(d)} · ${esc(tr(n))}" aria-label="Lives eBay ${esc(tr(n))}">${FLAG[d] || ''}eBay</a>`).join('')}</div>
-      <div class="small" style="margin-top:6px"><span>${anyPartner ? 'Liens partenaires : CallIt! touche une petite commission d’eBay si tu achètes, sans frais pour toi.' : 'Liens externes, sans commission.'}</span>${anyPartner ? ' <span>Ça nous aide à garder un maximum de fonctionnalités gratuites.</span>' : ''}</div></div>`;
+    return `<div class="lv-ebaylive"><div class="between"><b>${esc(F('Lives eBay'))}</b>${anyPartner ? `<span class="small">${esc(F('Liens partenaires'))}</span>` : ''}</div>
+      <div class="chips scroll">${list.map(([d, n]) => `<a class="chip lv-flagchip${d === mine ? ' on' : ''}" href="${esc(link(d).url)}" target="_blank" rel="noopener" title="eBay.${esc(d)} · ${esc(tr(n))}" aria-label="${esc(F('Lives eBay'))} ${esc(tr(n))}">${FLAG[d] || ''}</a>`).join('')}</div></div>`;
   }
   // Ce que l'IA a vu sur la carte et qui change la cote : version reverse choisie pour toi, tampon (prerelease, staff…)
   function iaVarNote(c) {
@@ -337,67 +313,22 @@
     const t = [v.rev ? tr('Version reverse choisie d’après l’image : change-la plus bas si besoin.') : '', v.tampon ? F('Tampon vu sur la carte : {0}. La cote affichée est celle de la carte sans tampon : vérifie les ventes de cette version.', v.tampon) : ''].filter(Boolean);
     return t.length ? `<div class="small lv-iavar">${t.map(esc).join('<br>')}</div>` : '';
   }
-  // Choix détaillés de la carte (version, brute ou gradée, état, langue, édition) : bloc Prix et « Plus de choix »
-  function condChipsHtml(c) {
-    const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
-    const twin = holoTwin(c);
-    return `${twin ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin)))}${B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))}</div>` : ''}${hasRev ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!L.reverse, 'norm', '', 'Normale')}${B(L.reverse, 'rev', '', 'Reverse / holo')}</div>` : ''}
-        <div class="chips lv-chips"><span class="small lv-lab">Carte</span>${B(!L.graded, 'raw', '', 'Brute')}${B(L.graded, 'gradee', '', 'Gradée')}</div>
-        ${L.graded ? `<div class="chips lv-chips">${GRADERS.filter(g => g !== 'Autre').map(g => B(L.grader === g, 'grader', g, esc(g))).join('')}</div><div class="chips lv-chips">${GRADES.map(g => B(L.grade === g, 'grade', g, g === '6' ? '6 et moins' : g.replace('.', ','))).join('')}</div>`
-        : `<div class="chips lv-chips">${CONDS.map(([k, n]) => B(L.cond === k, 'cond', k, condDot(k) + k, `title="${esc(n)}"`)).join('')}</div>`}
-        ${lvLangs(c).length > 1 ? `<div class="chips lv-chips lv-langs"><span class="small lv-lab">Langue</span>${B(!st.lang, 'lang', '', 'Toutes')}${lvLangs(c).map(l => B(st.lang === l, 'lang', l, FLAG[l] || esc((LANG[l] || { short: l }).short), `title="${esc((LANG[l] || { name: l }).name)}" aria-label="${esc((LANG[l] || { name: l }).name)}"`).replace('class="chip', 'class="chip lv-flagchip')).join('')}</div>` : ''}
-        ${c.f & 2 ? `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr('Édition'))}</span>${B(!st.first, 'first', '', ED0, `title="${esc(tr('Illimitée (sans tampon)'))}" aria-label="${esc(tr('Illimitée (sans tampon)'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}${B(!!st.first, 'first', '1', ED1, `title="${esc(tr('1re édition'))}" aria-label="${esc(tr('1re édition'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}</div>` : ''}`;
+  // « Plus de choix » : seulement ce que l'écran ne montre pas déjà (01/01/2027 ; avant, états, langues et Brute / Gradée y étaient une 2e fois)
+  function plusDeChoix(c) {
+    const twin = holoTwin(c), hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo')), ligne = (lab, h) => `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr(lab))}</span>${h}</div>`, vus = etatsVus(c);
+    const autres = L.graded ? GRADES.filter(g => !NOTE_OK.includes(g)).map(g => B(L.grade === g, 'grade', g, g === '6' ? esc(tr('6 et moins')) : g.replace('.', ',')))
+      : CONDS.filter(([k]) => !vus.includes(k)).map(([k, n]) => B(L.cond === k, 'cond', k, condDot(k) + k, `title="${esc(n)}"`));
+    const ed = (on, v, txt, pic) => B(on, 'first', v, pic, `title="${esc(tr(txt))}" aria-label="${esc(tr(txt))}"`).replace('class="chip', 'class="chip lv-ed1chip');
+    return (twin ? ligne('Version', B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin))) + B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))) : '')
+      + (hasRev ? ligne('Version', B(!L.reverse, 'norm', '', 'Normale') + B(L.reverse, 'rev', '', 'Reverse / holo')) : '')
+      + (c.f & 2 ? ligne('Édition', ed(!st.first, '', 'Illimitée (sans tampon)', ED0) + ed(!!st.first, '1', '1re édition', ED1)) : '')
+      + (autres.length ? ligne(L.graded ? 'Autres notes' : 'Autres états', autres.join('')) : '');
   }
-  function blockHtml(id, c) {
-    const e = estimate(c);
-    if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
-      <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${bi(wished(c.key), '+ Mes envies', 'Dans mes envies ✓')}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
-    if (id === 'prix') {
-      // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
-      const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
-      const twin = holoTwin(c);
-      const condChips = condChipsHtml(c);
-      if (!e) return `<div class="lv-block">${condChips}<div class="note" style="margin-top:8px">${esc(c.cml ? F('Pas encore de cote {0} pour cette carte (la version la moins chère de cette carte est à {1}).', SRC(), eur(c.cml)) : F('Pas encore de cote {0} pour cette carte.', SRC()))}</div></div>`;
-      const what = [L.cond !== 'NM' && L.cond !== 'MT' ? F('état {0}', tr(condName(L.cond))) : '', st.lang ? (LANG_OF[st.lang] ? tr('version ' + LANG_OF[st.lang]) : F('version {0}', st.lang)) : '', st.first && (c.f & 2) ? tr('1re édition') : ''].filter(Boolean).join(', ');
-      const q = e.base.q, m = q ? q.m : null; // Pokémon : la cote, ses mesures (bas, tendance, hier, 7 j, 30 j), sa fourchette et sa confiance
-      const k = q && e.kind !== 'ordre' && q.src === 'moy' && q.v >= 1 ? e.mid / q.v : 0; // la fourchette suit l'état et la langue choisis
-      const conf = k ? `<div class="small" style="margin-top:3px">${confDot(q)}${F(['Confiance faible · de {0} à {1}', 'Confiance moyenne · de {0} à {1}', 'Confiance bonne · de {0} à {1}'][q.conf], eurR(q.lo * k), eurR(q.hi * k))}</div>` : '';
-      // Holo ancienne à la cote peu sûre, en très bon état : la moyenne mélange tous les états, un bel exemplaire part bien plus haut
-      const firstNote = (st.first && (c.f & 2) ? `<div class="small lv-bel">${st.ed1Vu === c.key ? esc(tr('Tampon « Edition 1 » repéré sur ta carte : vérifie qu’il est bien là.')) + ' ' : ''}${esc(tr('1re édition : souvent 2 à 5 fois la cote illimitée selon la carte et l’état. Repère prudent, vérifie les ventes eBay.'))}</div>` : '') + (st.tpVu === c.key ? `<div class="small lv-bel">${esc(tr('Tampon anniversaire repéré sur ta carte (Pikachu 25 ou 30 ans) : c’est la réimpression.'))}</div>` : '');
-      const bel = !firstNote && q && q.conf === 0 && !L.graded && (L.cond === 'NM' || L.cond === 'MT') && typeof isVintage === 'function' && isVintage(c) && (c.f & 1) && e.mid >= 3
-        ? `<div class="small lv-bel">${esc(F('Bel exemplaire : souvent {0} à {1}. Indication : la moyenne mélange tous les états, et les très beaux exemplaires anciens sont rares.', eurR(e.mid * 2), eurR(e.mid * 3)))}</div>` : '';
-      const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
-      const big = e.kind === "ordre" ? `<span class="lv-range">${eurR(e.lo)} – ${eurR(e.hi)}</span>` : eurC(e.mid);
-      const al = alertOf(c);
-      const ebayL = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent((PKM ? nomVente(c, st.lang) + (st.lang === 'ja' && !c.n.ja ? ' japanese' : '') + ' ' + numLabel(c) : (c.n.en || cardName(c)) + ' ' + c.num) + (st.first && (c.f & 2) ? ' 1st edition' : '') + (L.graded ? ' ' + L.grader + ' ' + L.grade : ''))}&LH_Sold=1&LH_Complete=1`);
-      const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
-      return `<div class="lv-block">
-        <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
-        <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : moy30(c)))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
-        ${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}
-        <div class="lv-opts">${condChips}</div>
-        <div class="lv-links"><span class="small">${allLang ? esc(allLang) + ' · ' : ''}<a href="${esc(ebayL.url)}" target="_blank" rel="noopener sponsored" title="${esc(linkTag(ebayL))}">${esc(tr('Ventes eBay'))}</a>${ebayL.partner ? ' · ' + esc(F('lien partenaire')) : ''}</span>${cmLinks(c)}</div>
-      </div>`;
-    }
-    if (id === 'live') {
-      return liveBlock(e && e.mid, e && e.kind === 'ordre');
-    }
-    if (id === 'courbe') {
-      const { pts, label, pc, days, av } = curvePts(c);
-      if (pts.length < 2) return '';
-      return `<div class="lv-block lv-curve">${av ? `<div class="hp" style="margin-bottom:6px">${HIST_PER.map(([n, l]) => B(days === n, 'hp', n, tr(l), av.includes(n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`)).join('')}</div>` : ''}<div class="between"><span class="small">${esc(label)}</span>${pc != null ? `<b class="num small ${!pc ? '' : pc > 0 ? 'gain' : 'loss'}">${pc > 0 ? '▲ +' : pc < 0 ? '▼ ' : ''}${pc} %</b>` : ''}</div>${lineChart(pts, 'Courbe des prix', { labels: pts.some(p => p[3]) })}${pts.some(p => p[3]) && typeof histCles === 'function' ? histCles(pts) : ''}</div>`;
-    }
-    if (id === 'collection') {
-      const own = collection.filter(it => it.key === c.key);
-      const n = own.reduce((s, it) => s + (it.qty || 1), 0);
-      return `<div class="lv-block"><div class="between"><b style="font-size:var(--t-m)">Dans ma collection</b><button type="button" class="linkbtn" data-lv="add">+ Ajouter</button></div><div class="small" style="margin-top:2px">${n ? F(n > 1 ? '{0} exemplaires : {1}' : '{0} exemplaire : {1}', n, own.map(it => langueH(it.lang) + ' ' + (it.grader ? esc(tr(it.grader) + ' ' + (it.grade || '')) : etatH(it.cond))).join(', ')) : tr('Tu ne l’as pas encore.')}${wished(c.key) && wished(c.key).max != null ? ' · ' + esc(F('prix max de ton envie : {0}', money(wished(c.key).max))) : ''}</div></div>`;
-    }
-    return '';
-  }
-  function customPanel() {
-    return `<div class="lv-block"><div class="between"><b>Ce que la fenêtre affiche</b><button type="button" class="btn small primary" data-lv="custom">OK</button></div>
-      <div class="lv-list" style="margin-top:8px">${L.blocks.map(([id, on], i) => `<div class="line"><label class="mid row" style="gap:8px"><input type="checkbox" data-lv-block="${id}" ${on ? 'checked' : ''}> ${esc(BLOCKS.find(b => b[0] === id)[1])}</label><button type="button" class="iconbtn sm" data-lv="up" data-v="${i}" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button type="button" class="iconbtn sm" data-lv="down" data-v="${i}" aria-label="Descendre" ${i < L.blocks.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('')}</div>
-      <label class="row small" style="gap:8px;margin-top:10px"><input type="checkbox" data-lv-compact="1" ${L.compact ? 'checked' : ''}> Affichage serré (petite fenêtre)</label></div>`;
+  const etatsVus = c => { const Px = P(), { l, d } = v10Data(c); return Px && !CallItVentes.sansCote(c, st.first) ? Px.prixEtats(c, l, d).map(p => p.k) : []; };
+  // Déjà dans la collection : une ligne, et rien quand on ne l'a pas (« Je l'ai eu ! » est juste au-dessus)
+  function dejaLa(c) {
+    const own = collection.filter(it => it.key === c.key); if (!own.length) return '';
+    return `<div class="lv-block lv-deja"><b>${esc(tr('Dans ma collection'))}</b><span class="small">${own.map(it => langueH(it.lang) + ' ' + (it.grader ? esc(tr(it.grader) + ' ' + (it.grade || '')) : etatH(it.cond)) + (it.qty > 1 ? ' × ' + it.qty : '')).join(', ')}</span></div>`;
   }
 
   /* ---------- Produits scellés (boosters, displays, ETB…) : data/sealed.json, cotes Cardmarket ---------- */
@@ -433,12 +364,14 @@
     const top = Math.max(...sc.map(x => x[1]));
     return sc.filter(x => x[1] === top).map(x => x[0]).sort((a, b) => a.name.length - b.name.length).slice(0, 20);
   }
-  // Prix max d'achat : un pourcentage de la cote choisi par l'utilisateur (70 % par défaut), gardé d'une carte à l'autre
-  const maxPct = () => Math.min(200, Math.max(5, +L.maxPct || 70));
+  // Ce que l'on regarde (langue, état ou note, édition), pour ses ventes réussies sur eBay
+  const ventesOpt = c => ({ lang: st.lang, cond: L.cond, note: L.graded ? L.grader + ' ' + L.grade : '', ed1: st.first && !!(c.f & 2) });
+  // Mon max (mon-max.js) : le pourcentage choisi, ou le montant écrit pour cette carte (st.maxE, en euros) ; null tant que rien n'est choisi
+  const maxPct = () => CallItMax.pct();
+  const maxE = ref => st.maxE && st.maxE.k === st.key ? st.maxE.v : ref && maxPct() ? ref * maxPct() / 100 : null;
   /* ---------- Carte trouvée : même présentation que la bulle du téléphone (validée le 11/12/2026) ----------
      Carte à gauche (PC) ; à droite cote + courbe, Mon max en gros, prix annoncé, prix eBay par état (ou note), boutons. */
   const P = () => window.CallItPrix || null;
-  const ebL = l => (l === 'zh-tw' || l === 'zh-cn' ? 'zh' : l);
   const MARQUE = `<b class="call">Call</b><span class="it">It!</span>`;
   const NOTE_OK = ['10', '9', '8', '7'];
   // Nom de la langue sur sa pastille ; le code seul sur un petit écran ou pour un nom très long (« Chinois traditionnel »)
@@ -465,21 +398,23 @@
     const perL = n => { const x = HIST_PER.find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
     const coteTxt = ref && ref.ebay ? eur(ref.v) : !e ? '—' : e.kind === 'ordre' ? `${eurR(e.lo)} – ${eurR(e.hi)}` : eur(e.mid);
     const lab = !e || !L.graded ? F('Cote {0}', MARQUE) : ref && ref.ebay ? esc(F('Prix {0}', L.grader + ' ' + L.grade.replace('.', ','))) : esc(tr('Estimation'));
-    const mx = ref ? ref.v * maxPct() / 100 : null;
-    const sous = ref ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
-    const kc = `<div class="bl-k10${s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${lab}</span><button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>${s && s.av ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
-      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${maxPct()} % ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
+    const mx = maxE(ref && ref.v), libre = !!(st.maxE && st.maxE.k === st.key), sigle = userCur() === 'EUR' ? '€' : userCur();
+    if (st.v10p === undefined && ref && CallItMax.demande()) st.v10p = 'max'; // la question, une seule fois
+    const vend = !e && !ref && CallItVentes.sansCote(c, st.first);
+    const sous = libre ? tr('montant choisi') : ref && maxPct() ? (L.graded ? F('{0} % du prix {1}', maxPct(), L.grader + ' ' + L.grade.replace('.', ',')) : F('{0} % de la cote', maxPct())) : '';
+    const kc = `<div class="bl-k10${!vend && s && s.av && s.pts.length > 1 && s.pc != null ? ' lv10-courbe' : ''}"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${vend ? esc(tr('1re édition')) : lab}</span>${vend ? `<span class="lv10-ventes">${CallItVentes.texte(c, ventesOpt(c))}</span>` : `<button type="button" class="bl-k10-f" data-lv="fiche"><b class="num">${coteTxt}</b>${sp}</button>`}${s && s.av && !vend ? `<span><button type="button" class="bl-pill bl-per" data-lv="v10p" data-v="per">${perL(s.days)} ▾</button></span>` : ''}</div>
+      <button type="button" class="bl-k10-c" data-b="maxp" data-lv="v10p" data-v="max"><span class="bl-k10-l">${esc(tr('Mon max'))}</span><span class="bl-k10-v"><b class="num g" id="lv-maxv">${mx != null ? eur(mx) : '—'}</b><span class="bl-pc">${libre ? esc(sigle) : maxPct() ? maxPct() + ' %' : esc(tr('Choisir'))} ▾</span></span><span class="bl-k10-s">${sous}</span></button></div>`;
     const pan = st.v10p === 'per' && s && s.av ? `<div class="bl-rg">${HIST_PER.map(([n, t]) => `<button type="button" class="bl-opt${s.days === n ? ' on' : ''}" data-lv="hp" data-v="${n}"${s.av.includes(n) ? '' : ' disabled'}>${esc(tr(t))}</button>`).join('')}</div>`
-      : st.v10p === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${maxPct()}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label></div>`
+      : st.v10p === 'max' ? `<div class="bl-rg">${vend ? '' : [60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${!libre && maxPct() === v ? ' on' : ''}" data-lv="v10pct" data-v="${v}">${v} %</button>`).join('')}${vend ? '' : `<label class="bl-eur"><input id="lvpct" type="number" inputmode="numeric" min="5" max="200" value="${libre ? '' : maxPct() || ''}" aria-label="${esc(tr('Pourcentage de la cote'))}"><span>%</span></label>`}<label class="bl-eur${vend ? ' big' : ''}"><input id="lvmax" type="number" inputmode="decimal" min="0" value="${libre ? Math.round(toUser(st.maxE.v)) : ''}" aria-label="${esc(tr('Montant maximum'))}"><span>${esc(sigle)}</span></label></div>`
       : st.v10p === 'lang' ? `<div class="bl-rg bl-wrap">${lvLangs(c).map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-lv="lang" data-v="${x}">${(Px && Px.FLAG[x]) || ''} ${esc(tr((LANG[x] || { name: x }).name))}</button>`).join('')}</div>`
       : st.v10p === 'soc' ? `<div class="bl-rg">${(Px ? Px.SOCS : ['PSA']).map(x => `<button type="button" class="bl-opt${x === L.grader ? ' on' : ''}" data-lv="grader" data-v="${x}">${x}</button>`).join('')}</div>` : '';
     const ench = `<div class="lv10-ench"><label for="lvlp">${esc(tr('Prix annoncé'))}</label><span class="lv10-in"><input id="lvlp" inputmode="decimal" placeholder="0" value="${esc(st.livePrice)}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></span><span id="lv-verdict">${v10Verdict()}</span></div>${bidCtl()}`;
     const cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
-    const cells = !Px ? '' : L.graded
+    const cells = !Px || vend && !L.graded ? '' : L.graded
       ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')
       : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
     const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
-    const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
+    const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
     const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${nomLang(l)} ▾</button>`;
     const segB = (on, lv, t) => `<button type="button" class="${on ? 'on' : ''}" data-lv="${lv}" data-t="${esc(tr(t))}">${esc(tr(t))}</button>`;
     const seg = `<span class="bl-seg">${segB(!L.graded, 'raw', 'Non gradée')}${segB(L.graded, 'gradee', 'Gradée')}</span>`;
@@ -487,24 +422,25 @@
     const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, lg ? [lg] : [], L.graded ? 'NM' : L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '')
       : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const filtre = [lg ? langueH(lg) : esc(tr('Toutes langues')), L.graded ? '' : condDot(L.cond) + esc(F('{0} ou mieux', L.cond))].filter(Boolean).join(lg ? ' ' : ' · ');
+    const filtre = L.graded ? (lg ? langueH(lg) : esc(tr('Toutes langues'))) : filtreH(lg, L.cond, tr('Toutes langues'));
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
-    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</span></div>`;
+    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${rarFr(c) ? ' · ' + rarH(c) : ''}</span></div>`;
     const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${esc(tr('Mes envies'))}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
-        <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
+        ${cells ? `<div class="bl-lv-prix">${cells}</div>` : ''}<div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
         <div class="lv10-opts">${seg}${plus}</div>
-        ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
+        ${st.more ? `<div class="lv10-more">${plusDeChoix(c)}</div>` : ''}
         <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
         ${Px ? Px.boutonsAchat(eb, cm, filtre) : ''}</div></div>`;
   }
   // Verdict du prix annoncé, en une pastille à côté du champ
   function v10Verdict() {
-    const [ref] = st.ref || [], v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const mx = prixAff(ref * maxPct() / 100), dd = v - mx; // le max que l'on lit juste au-dessus
+    const [ref] = st.ref || [], v = parseNum(st.livePrice), m = maxE(ref); if (v == null || !ref && !m) return '';
+    if (!m) return `<span class="lv10-ok nu">${esc(F('{0} % de la cote', Math.round(v / toUser(ref) * 100)))}</span>`; // pas de max : le prix se lit par rapport à la cote
+    const mx = prixAff(m), dd = v - mx; // le max que l'on lit juste au-dessus
     if (dd <= 0) return `<span class="lv10-ok">${esc(F('Bonne affaire, {0} sous ton max', money(-dd, userCur())))}</span>`;
     return `<span class="lv10-ok ko">${esc(F('{0} au-dessus de ton max', money(dd, userCur())))}</span>`;
   }
@@ -515,10 +451,9 @@
     const Px = P(), cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
     const choix = L.graded ? NOTE_OK.map(n => `<button type="button" class="bl-opt${L.grade === n ? ' on' : ''}" data-lv="grade" data-v="${n}">${esc(L.grader)} ${n}</button>`).join('')
       : ['NM', 'EX', 'GD', 'LP'].map(k => `<button type="button" class="bl-cndb${L.cond === k ? ' on' : ''}" style="${cond(k)}" data-lv="cond" data-v="${k}">${k}</button>`).join('');
-    return `<div class="small">${esc(tr('Je l’ai eu ! Ajoute-la à ta collection.'))}</div>
-      <div class="lv10-ench"><label for="lvpaye">${esc(tr('Payé'))}</label><span class="lv10-in"><input id="lvpaye" inputmode="decimal" value="${esc(String(paye))}"><span>${esc(cur)}</span></span></div>
+    return `<div class="lv10-ench"><label for="lvpaye">${esc(tr('Payé'))}</label><span class="lv10-in"><input id="lvpaye" inputmode="decimal" value="${esc(String(paye))}"><span>${esc(cur)}</span></span></div>
       <div class="bl-rg bl-wrap">${choix}</div>
-      <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eufin">${esc(tr('Annuler'))}</button><button type="button" class="btn small bl-add" data-lv="euok"><span>${esc(tr('Ajouter à'))} ${MARQUE}</span></button></div>`;
+      <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eufin">${esc(tr('Annuler'))}</button><button type="button" class="btn small primary" data-lv="euok">${esc(tr('Ajouter'))}</button></div>`;
   }
   function v10Ajouter(c) {
     const inp = root && root.querySelector('#lvpaye'), p = inp ? parseNum(inp.value) : null;
@@ -529,15 +464,15 @@
   }
   function verdictHtml(ref, range) {
     const v = parseNum(st.livePrice); if (v == null || !ref) return '';
-    const R = toUser(ref), d = v / R - 1, mx = prixAff(ref * maxPct() / 100);
-    const [txt, cls] = v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
+    const R = toUser(ref), d = v / R - 1, m = maxE(ref), mx = m ? prixAff(m) : 0;
+    const [txt, cls] = !m && d <= 0.02 ? [d < -0.05 ? 'Sous la cote' : 'Proche de la cote', ''] : m && v <= mx ? ['Sous ton prix max', 'gain'] : d <= 0.02 ? ['Au-dessus de ton max', ''] : d <= 0.15 ? ['Un peu cher', 'loss'] : ['Cher', 'loss'];
     return `<div class="lv-verdict ${cls}"><b>${txt}</b> · ${esc(F(range ? '{0} % de la fourchette (milieu)' : '{0} % de la cote', Math.round(v / R * 100)))}${v <= mx ? ' · ' + esc(F('marge encore {0}', money(mx - v, userCur()))) : ''}</div>`;
   }
   function liveBlock(ref, range) {
     st.ref = [ref, range];
-    const mx = ref ? eur(ref * maxPct() / 100) : '—';
-    return `<div class="lv-block"><div class="lv-max"><span>Mon prix max</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct()}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
-      <label class="field">${esc(F('Enchère ou prix du live ({0})', userCur()))}<input id="lvlp" inputmode="decimal" placeholder="tape le prix annoncé" value="${esc(st.livePrice)}"></label>${bidCtl()}<div id="lv-verdict">${verdictHtml(ref, range)}</div></div>`;
+    const mx = maxE(ref) ? eur(maxE(ref)) : '—';
+    return `<div class="lv-block"><div class="lv-max"><span>${esc(tr('Mon max'))}</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct() || ''}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
+      <label class="field fl"><span>${esc(tr('Prix annoncé'))}</span><input id="lvlp" inputmode="decimal" placeholder="${esc(userCur())}" value="${esc(st.livePrice)}"></label>${bidCtl()}<div id="lv-verdict">${verdictHtml(ref, range)}</div></div>`;
   }
   const sRow = x => `<button type="button" class="line lv-res" data-lv="spick" data-v="${x.id}"><span class="thumb seal">${SEAL_ICON(x.catFr)}</span><span class="mid"><b>${esc(x.name)}</b><span>${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('Asie') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</span></span><span class="px"><b class="num">${sPrice(x) ? eur(sPrice(x)) : '—'}</b></span></button>`;
   function sealedBody() {
@@ -547,15 +482,14 @@
       const p = sPrice(x);
       return `<div class="lv-block" style="margin-top:10px"><div class="row" style="gap:12px;align-items:flex-start"><span class="lv-seal">${SEAL_ICON(x.catFr)}</span><div style="flex:1;min-width:0"><b class="lv-name">${esc(x.name)}</b><div class="small">${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('version asiatique') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</div>
         <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="sfiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="sclear">Autre produit</button></div></div></div>
-        <div class="lv-price" style="margin-top:8px"><div class="lv-big num">${p ? eur(p) : '—'}</div><div class="small">${p ? 'Cote Cardmarket (tendance), produit scellé, toutes langues' : 'Pas encore de cote Cardmarket pour ce produit'}</div></div>
-        <div class="lv-mini"><span>Prix bas <b class="num">${eur(x.low)}</b></span></div>
+        <div class="lv-price" style="margin-top:8px"><div class="lv-big num">${p ? eur(p) : '—'}</div><div class="small">${p ? esc(tr('Cote Cardmarket')) + (x.low > 0 ? ' · ' + esc(F('dès {0}', eur(x.low))) : '') : esc(tr('Pas encore de cote Cardmarket pour ce produit'))}</div></div>
         ${x.asia ? `<div class="small" style="margin-top:6px">${esc(tr(ASIA_NOTE))}.</div>` : ''}</div>
         ${liveBlock(p, false)}`;
     }
     const list = st.sres && st.sres.length ? st.sres : (q.length >= 2 ? sealedFind(q) : []);
     if (list.length) return `<div class="lv-list">${list.map(sRow).join('')}</div>`;
     if (q.length >= 2) return `<div class="note">${esc(F('Aucun produit trouvé pour « {0} ». Essaie le nom anglais du set ou un autre mot (booster, display, ETB, coffret, tin).', q))}</div>`;
-    return `<div class="note">Tape le set et le type de produit (ex. « 151 display », « ETB Évolutions Prismatiques ») ou prends la boîte en photo : la cote Cardmarket du produit s’affiche tout de suite.</div>`;
+    return `<div class="note">Tape le set et le produit, ou scanne la boîte.</div>`;
   }
 
   /* ---------- Dessin (sans toucher au champ de recherche, pour ne pas perdre la saisie) ---------- */
@@ -575,6 +509,7 @@
     const sc = root.querySelector('#lv-scan'), bd = root.querySelector('#lv-body');
     const hp = root.querySelector('#lv-help'); if (hp) hp.innerHTML = helpHtml();
     if (sc) sc.innerHTML = scanBar();
+    const re = root.querySelector('#lv-reste'); if (re) re.textContent = relayReste();
     if (sealedMode() && SEALED && !SH) sealedHay();
     if (bd) { bd.innerHTML = body(); courbeDessous(bd); }
     if (st.picking) setupPicker();
@@ -626,7 +561,7 @@
     const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
     cv.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, cv.width, cv.height); return cv;
   }
-  /* Texte lu et dessin ensemble (fuseScan dans app.js). Carte sûre par le dessin : elle passe en tête et m.dessin = true
+  /* Texte lu et dessin ensemble (fuseScan dans app/scan-photo.js). Carte sûre par le dessin : elle passe en tête et m.dessin = true
      (elle s'affiche tout de suite, comme quand le numéro est lu). Le format de m (nums, results) ne change pas. */
   function withDrawing(m, im) {
     if (!im || typeof fuseScan !== 'function') return m;
@@ -648,6 +583,14 @@
      h.promo = mot PROMO ou étoile noire vus, h.edition1 = tampon « Edition 1 ». La recherche commence alors par ces cartes-là. */
   const setSkel = s => norm(s).replace(/^(pokemon|pokémon|ex) /, '').replace(/\b(set|the)\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
   const isPromoSet = c => /promo/i.test(c.set.name.en || '');
+  /* Nom du set écrit dans le texte, dans l'une de ses langues : sa longueur, 0 s'il n'y est pas. 31/12/2026, revue des parcours : seul le nom anglais
+     comptait, « Dracaufeu Set de Base » donnait celui de Skyridge à 4 271 €. Le nom le plus long l'emporte (« Set de Base 2 »). */
+  const SETS_DITS = { base1: ['Basis Set'], base4: ['Set de Base 2', 'Set Base 2', 'Basis Set 2', 'Grundset 2'] }, NOMS_SETS = new Map();
+  const enMots = s => ' ' + norm(s).replace(/[^a-z0-9]+/g, ' ').trim() + ' ';
+  function setDit(s, mots) {
+    let l = NOMS_SETS.get(s); if (!l) NOMS_SETS.set(s, l = [...new Set(Object.values(s.name || {}).concat(PKM && SETS_DITS[s.id] || []).map(enMots))].filter(n => n.length >= 6));
+    return l.reduce((m, n) => (n.length > m && mots.includes(n) ? n.length : m), 0);
+  }
   function liveMatch(text, h) {
     h = h || {};
     const m = matchScan(text), t = norm(text), up = ' ' + text.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ';
@@ -679,6 +622,7 @@
     const toks = new Set(text.split('\n').map(x => x.trim().toLowerCase().replace(/^(?:no\.?|n°|#)\s*/, '').replace(/^0+(?=\w)/, '')).filter(x => x && x.length <= 6 && /^[a-z0-9-]+$/.test(x) && !/^\d+$/.test(x)));
     const tokHit = c => toks.size > 0 && (toks.has(String(c.num).toLowerCase().replace(/^0+(?=\w)/, '')) || !!(c.imp && toks.has(c.numN)));
     const ed1 = !!h.edition1 || /\b(1st|first) edition\b|\bedition 1\b/.test(t);
+    const mots = enMots(text), dieses = [...t.matchAll(/(?:#|n°)\s?0*(\d{1,3})(?![\d/])/g)].map(x => x[1]); // « #4 », comme sur les étiquettes PSA
     const codeIn = id => id && id.length >= 3 && /\d/.test(id) && up.includes(' ' + id.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ');
     const scored = [...cand.values()].map(c => {
       let sc = 0;
@@ -687,8 +631,9 @@
       if (promos.length && promoHit(c)) sc += 6;
       if (tokHit(c)) sc += 4;
       // Nom du set lu (ou donné par l'IA, ex. « Gym Challenge ») ; les fiches Cardmarket seules (sans image) passent après
-      const sn = c.set && c.set.name && c.set.name.en ? norm(c.set.name.en) : '';
-      if (setIs(c)) sc += 5; else if (sn.length >= 4 && t.includes(sn)) sc += 3;
+      const dit = c.set ? setDit(c.set, mots) : 0;
+      if (dieses.includes(c.numN)) sc += 2;
+      if (setIs(c)) sc += 5; else if (dit) sc += 3 + dit / 100;
       // Promo vue sans numéro lisible : les cartes promo d'abord
       else if (promoSeen && !lone.length && isPromoSet(c)) sc += 2;
       // Tampon 1re édition vu : seuls les sets qui ont eu une 1re édition (Wizards) gardent la tête
@@ -700,8 +645,8 @@
       return [c, sc + nm];
     }).filter(x => x[1] >= 3);
     scored.sort((a, b) => b[1] - a[1] || ((basePrice(b[0]) || {}).v || 0) - ((basePrice(a[0]) || {}).v || 0));
-    const top = scored.length ? scored[0][1] : 0;
-    return { nums: m.nums, text, promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: scored.filter(x => x[1] >= top - 2).slice(0, 30).map(x => x[0]) };
+    const top = scored.length ? scored[0][1] : 0, code = cartesDuCode(text); // code imprimé des autres jeux (« OP05-119 ») : ses cartes d'abord (app/recherche.js)
+    return { nums: m.nums, text, code, dits: scored.filter(x => setDit(x[0].set, mots)).map(x => x[0].key), promo: !!(scored[0] && ((promos.length && promoHit(scored[0][0])) || tokHit(scored[0][0]))), results: [...new Set([...code, ...scored.filter(x => x[1] >= top - 2).map(x => x[0])])].slice(0, 30) };
   }
   // Le numéro lu correspond-il à la carte proposée en premier ?
   const numHit = m => !!(m.results[0] && (m.promo || m.nums && m.nums.some(([a]) => a === m.results[0].numN)));
@@ -711,15 +656,18 @@
     const b = document.createElement('canvas'); b.width = Math.round(cv.width * k); b.height = Math.round(h * k);
     const g = b.getContext('2d'); g.filter = 'contrast(1.8)'; g.drawImage(cv, 0, y, cv.width, h, 0, 0, b.width, b.height); return b;
   }
+  // « Aider à améliorer le scan ? » (partage-scans.js) : la carte découpée, jamais l'écran du live ; rien si elle n'est pas trouvée
+  const garder = (u, via) => { st.part = !!u && !sealedMode(); if (st.part && window.CallItPartageScans) CallItPartageScans.garder('live', u, 'live', via || 'live'); };
+  const confirmer = (key, geste) => { if (st.part && key && window.CallItPartageScans) { st.part = false; CallItPartageScans.valider('live', key, geste); } };
   async function readImage(src, zone) {
-    st.scan = { status: 'lecture', first: !ocrReady }; st.results = []; st.iaVar = null; st.iaZoom = null; draw();
+    st.scan = { status: 'lecture', first: !ocrReady }; st.results = []; st.iaVar = null; st.iaZoom = null; st.part = false; draw();
     await waitOcr(); ocrBusy = true;
     try {
       st.shot = { src, zone };
-      /* 30/11/2026 (retour de Jérémie : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
+      /* 30/11/2026 (retour : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
          dans la capture et on ne lit qu'elle, remise droite ; puis le dessin seul, et le texte seulement s'il ne suffit pas. */
       let lu = src, z = zone;
-      if (!zone && !sealedMode()) { const u = await cardZoom(src); if (u) { lu = await loadImg(u); z = null; } }
+      if (!zone && !sealedMode()) { const u = await cardZoom(src); garder(u); if (u) { lu = await loadImg(u); z = null; } }
       st.tampImg = z ? null : lu; st.tampFor = ''; // photo gardée pour chercher les tampons de la carte choisie (zone choisie à la main : non)
       const cv = prep(lu, z);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
@@ -778,7 +726,7 @@
     const qi = root && root.querySelector('#lvq'); if (qi) { qi.value = ''; if (!r.length) qi.focus(); } draw();
   }
   function showResult(m, preview, via) {
-    st.scanRead = m.dessin || !m.text ? null : { text: m.text, nums: m.nums }; // points à vérifier (scanCheck, app.js)
+    st.scanRead = m.dessin || !m.text ? null : { text: m.text, nums: m.nums }; // points à vérifier (scanCheck, app/fiche.js)
     {
       if (!m.results.length) {
         // Rien trouvé : on bascule tout de suite sur la recherche, avec le numéro lu s'il y en a un (le plus fiable)
@@ -789,7 +737,7 @@
       }
       st.scan = { status: 'fini', preview, via };
       st.q = ''; const qi = root && root.querySelector('#lvq'); if (qi) qi.value = '';
-      if (numHit(m) || m.results.length === 1 || m.dessin) {
+      if (numHit(m) || m.results.length === 1 || m.dessin || (m.code && m.code.length === 1 && m.code[0] === m.results[0])) {
         // Numéro lu : la plus probable s'affiche tout de suite ; les autres restent à un clic (« Pas celle-ci ? »)
         pick(m.results[0].key); st.alts = withSameName(m.results[0].key, m.results.slice(1, 6).map(c => c.key), 8); draw();
       } else {
@@ -803,7 +751,7 @@
         const root0 = bare(name).replace(/\s+(ex|gx|v|vmax|vstar|lv\.? ?x|prime|break)$/, '');
         const named = k => CARDS.filter(c => bare(cardName(c)) === k || bare(c.n.en || '') === k);
         if (via === 'ia' && root0 !== bare(name)) named(root0).forEach(c => same.push(c));
-        const pool = (same.length ? named(bare(name)).concat(same) : m.results);
+        const pool = m.code && m.code.length ? m.code : same.length ? named(bare(name)).concat(same) : m.results;
         const setHit = c => !!(h.set && h.set.length >= 4 && c.set && c.set.name && ([c.set.name.en, setName(c.set)].some(n => n && norm(n).replace(/^ex /, '') === h.set) || (h.skel && setSkel(c.set.name.en || '') === h.skel)));
         // L'IA a donné l'époque (style du cadre) ou vu le δ : les versions de cette époque d'abord, sinon les plus chères d'abord
         const yr = c => +year(c.set) || 0, dl = c => /δ/.test(cardName(c)) || /δ/.test(c.n.en || '');
@@ -834,7 +782,7 @@
      La version publique (CallIt! Pro) passera par un relais Supabase, clé rangée côté serveur. */
   const IA_FLAG = 'callit.liveIA', IA_KEY = 'callit.anthropicKey';
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-  /* Clé de l'appareil refusée (28/12/2026 : celle de Jérémie avait expiré, son analyse s'arrêtait là alors que son compte
+  /* Clé de l'appareil refusée (28/12/2026 : une clé avait expiré, l'analyse s'arrêtait là alors que le compte
      pouvait la faire) : mise de côté jusqu'au prochain chargement, l'appli passe par le compte. Elle n'est pas effacée. */
   let cleKo = null;
   const iaKey = v => { if (v !== undefined) { cleKo = null; return ls(IA_KEY, v); } const k = ls(IA_KEY); return k && k !== cleKo ? k : null; };
@@ -860,6 +808,8 @@
   // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
   const relayNote = () => !relay ? '' : relay.credits ? F('Crédits : {0}', relay.reste) : relay.offre === 'gratuit'
     ? F('Lectures restantes : {0} sur {1}', relay.reste, relay.quota) : F('Lectures offertes : {0} restantes', relay.reste);
+  // Ce qu'il reste, en haut de l'écran à côté de « ? » (sa question du 01/01/2027 : « où ils voient leurs crédits restants ? »)
+  const relayReste = () => iaKey() || !relay || !relay.testeur || relay.reste == null ? '' : F(relay.credits ? '{0} crédits' : '{0} lectures', Math.max(0, relay.reste));
   // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
   let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
@@ -915,23 +865,23 @@
   // Modèle choisi : Rapide (Haiku, par défaut) ou Précis (Sonnet, environ 20 fois plus cher, lit mieux les cartes difficiles)
   // Expert (Opus, environ 40 fois Haiku) pour les cartes vraiment difficiles.
   const IA_MODEL_K = 'callit.iaModel', iaMod = () => ({ sonnet: 'sonnet', opus: 'opus' })[ls(IA_MODEL_K)] || '';
-  // Analyse complète : un seul mode pour tout le monde (choix de Jérémie, 15/12/2026), la lecture qui compte et mesure,
+  // Analyse complète : un seul mode pour tout le monde (choix du 15/12/2026), la lecture qui compte et mesure,
   // toujours avec le même modèle. Le choix Rapide / Précis / Expert ne règle plus que la lecture des cartes du Mode Live.
-  let enAnalyse = 0;
-  const iaModel = () => enAnalyse ? 'claude-sonnet-5-5' : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
-  const iaEffort = () => 'medium'; // effort normal partout (choix de Jérémie, 26/11) : l'IA prend le temps de bien regarder
+  const IA_ANALYSE = 'claude-sonnet-5-5'; let enAnalyse = 0;
+  const iaModel = () => enAnalyse ? IA_ANALYSE : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
+  const iaEffort = () => 'medium'; // effort normal partout (choix du 26/11) : l'IA prend le temps de bien regarder
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
   // Libellé du bouton de pré-gradation : on guide recto puis verso
-  function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : verso' : PF && PF.verso && !PF.recto ? 'Pré-gradation : recto' : 'Pré-gradation'; }
+  function pgLabel() { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; return PF && PF.recto && !PF.verso ? 'Pré-gradation : l’arrière' : PF && PF.verso && !PF.recto ? 'Pré-gradation : l’avant' : 'Pré-gradation'; }
   function iaMain() { return iaOn() && !!iaAuth() && !!scr && canScreen(); }
   const iaMods = () => iaFree() ? '' : `<span class="lv-iamod" role="group" aria-label="${esc(tr('Qualité de lecture'))}">${[['', 'Rapide'], ['sonnet', 'Précis'], ...(relayOn() ? [] : [['opus', 'Expert']])].map(([k, l]) => `<button type="button" class="chip${(relayOn() && iaMod() === 'opus' ? 'sonnet' : iaMod()) === k ? ' on' : ''}" data-lv="iamod" data-v="${k}" aria-pressed="${iaMod() === k}">${esc(tr(l))}</button>`).join('')}</span>`;
   function iaRow() {
     if (!iaOn()) return '';
     // Mode « Scanner » : seulement les réglages, ouverts par la roue
-    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
+    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div></div>` : '';
     if (!iaAuth()) return `<form class="lv-ia" data-lv-form="ia" autocomplete="off"><input id="lviakey" type="password" autocomplete="off" placeholder="Ma clé API Anthropic (test)" aria-label="Clé API Anthropic, gardée sur cet appareil"><button type="button" class="btn small" data-lv="iasave">Garder</button></form>`;
-    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
+    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>`;
   }
   let sdkLoading = null;
   function loadSdk() {
@@ -953,7 +903,7 @@
   // Carte du live remise droite, aux proportions d'une carte (coins trouvés sur l'appareil, sans IA)
   async function liveCardImg(url) {
     const R = window.CallItRedresse, im = await loadImg(url); if (!R) return url;
-    try { const d = R.detectCorners(im); return d && d.ok ? R.warp(im, d.q, 0) : url; } catch (e) { return url; }
+    try { const c = await R.aPlat(im, { large: 900 }); return c ? c.url : url; } catch (e) { return url; }
   }
   // Empreinte de couleurs : la carte découpée en 8 × 11 cases, couleur moyenne de chaque case, centrée et réduite
   // par canal (une lumière de live plus chaude ou plus sombre ne compte pas, seules les différences de couleurs comptent).
@@ -982,11 +932,10 @@
     } catch (e) {}
   }
   // full : tout l'onglet du live, sans la « Zone » (l'IA trouve la carte elle-même ; une zone réglée pour l'OCR coupe souvent la carte)
-  function colorShot(full) {
-    const { src, zone } = st.shot, W = src.width, H = src.height, z = (!full && zone) || { x: 0, y: 0, w: 1, h: 1 };
-    const sw = Math.max(8, z.w * W), sh = Math.max(8, z.h * H), k = Math.min(2, 1568 / Math.max(sw, sh));
+  function colorShot() {
+    const { src } = st.shot, sw = Math.max(8, src.width), sh = Math.max(8, src.height), k = Math.min(2, 1568 / Math.max(sw, sh));
     const cv = document.createElement('canvas'); cv.width = Math.round(sw * k); cv.height = Math.round(sh * k);
-    cv.getContext('2d').drawImage(src, z.x * W, z.y * H, sw, sh, 0, 0, cv.width, cv.height);
+    cv.getContext('2d').drawImage(src, 0, 0, sw, sh, 0, 0, cv.width, cv.height);
     return cv.toDataURL('image/jpeg', 0.85);
   }
   // Consignes de lecture d'une carte. ctx : d'où vient l'image (capture de live ou photo du collectionneur).
@@ -1012,15 +961,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
       const im = await loadImg(cv.toDataURL('image/jpeg', 0.92));
-      // Repérage par les couleurs, sinon par les 4 bords droits (capture d'écran d'un live : la carte est petite dans la page).
-      // Les bords droits se cherchent sur une copie de 1 200 px (4 fois moins de calcul) ; la découpe se fait en grand.
-      let d = R.detectCorners(im);
-      if ((!d || !d.ok || !d.q) && R.findCard) {
-        const k2 = Math.min(1, 1200 / Math.max(cv.width, cv.height)), c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * k2); c2.height = Math.round(cv.height * k2);
-        c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height);
-        const f = R.findCard(k2 < 1 ? await loadImg(c2.toDataURL('image/jpeg', 0.9)) : im); d = f && f.score >= 0.7 ? { ok: true, q: f.q } : null;
-      }
-      if (!d || !d.ok || !d.q) return null;
+      const d = await R.carteDe(im, { vite: true }); if (!d.ok) return null; // outil commun (redresse.js)
       const P = d.q.map(([x, y]) => [x * cv.width, y * cv.height]), len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
       const w = (len(P[0], P[1]) + len(P[3], P[2])) / 2, h = (len(P[0], P[3]) + len(P[1], P[2])) / 2;
       const ar = w / h, area = w * h / (cv.width * cv.height);
@@ -1040,7 +981,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
   // Un appel à Claude avec l'image de la zone lue ; renvoie le JSON de la réponse
   let fmtOff = false; // l'API a refusé un format imposé une fois : on n'en envoie plus de toute la session
   async function askClaude(key, prompt, maxTokens, dataUrl, extra, schema, avant) {
-    const data = (dataUrl || colorShot(true)).split(',')[1];
+    const data = (dataUrl || colorShot()).split(',')[1];
     const body = fmt => ({
       model: iaModel(), max_tokens: maxTokens * 4, output_config: Object.assign({ effort: iaEffort() }, fmt ? { format: { type: 'json_schema', schema } } : {}),
       messages: [{ role: 'user', content: [...(avant ? [{ type: 'text', text: avant }] : []), { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, ...(extra || []), { type: 'text', text: prompt }] }],
@@ -1129,7 +1070,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const preview = st.scan && st.scan.preview;
     st.scan = { status: 'ia', preview }; draw();
     try {
-      const shotUrl = colorShot(true);
+      const shotUrl = colorShot();
       const j = await askClaude(key, LOT_PROMPT, 4096, shotUrl, null, LOT_SCHEMA);
       const list = Array.isArray(j.cartes) ? j.cartes.slice(0, 40) : [];
       if (!list.length) { st.scan = { status: 'rien', preview, via: 'ia' }; draw(); return; }
@@ -1184,7 +1125,7 @@ Laisse une chaîne vide pour ce que tu ne lis pas avec certitude. N'invente pas 
     const todo = items.filter(it => it.key && it.nonum && it.cands && it.cands.length > 1).slice(0, 8);
     if (!todo.length) return;
     if (typeof imagesPretes === 'function') await imagesPretes(); // Magic : adresses des images arrivées
-    const url = colorShot(true);
+    const url = colorShot();
     todo.forEach(it => { it.cmp = true; }); draw();
     await Promise.all(todo.map(async it => {
       try {
@@ -1258,7 +1199,7 @@ ${IA_WRITE}`;
     const key = iaAuth(), c = card(); if (!key || !c || !(await freshShot())) return;
     if (!st.pgFaces || st.pgFaces.key !== c.key) st.pgFaces = { key: c.key };
     st.pregrade = { key: c.key, wait: true }; draw();
-    const url = colorShot(true);
+    const url = colorShot();
     try {
       // En même temps : l'avis de l'IA, et les 4 coins pour redresser la carte et mesurer le centrage (même outil que le Centrage)
       // Mêmes gros plans des 4 coins que l'Analyse complète (quand la carte est trouvée sur l'image)
@@ -1280,7 +1221,7 @@ ${IA_WRITE}`;
   const loadImg = src => new Promise((ok, ko) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ko; im.src = src; });
   // Redresse la carte (coins trouvés par l'IA, remise à plat de redresse.js) puis mesure les bordures.
   // Si l'image officielle de la carte est lisible, on connaît la taille exacte de son cadre intérieur : on cherche
-  // seulement où ce cadre tombe dans la carte du live (bien plus sûr sur une petite image floue). Sinon : ctrDetect d'app.js.
+  // seulement où ce cadre tombe dans la carte du live (bien plus sûr sur une petite image floue). Sinon : ctrDetect d'app/centrage.js.
   // Renvoie null si un des outils manque ou si la carte n'est pas trouvée : la pré-gradation s'affiche alors sans mesure.
   async function straightMeasure(url, c) {
     try {
@@ -1367,7 +1308,7 @@ ${IA_WRITE}`;
   function smallJpeg(url) {
     return new Promise((ok, ko) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1568 / Math.max(im.width, im.height)); const cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = ko; im.src = url; });
   }
-  /* Les photos d'une annonce, triées en une seule demande (23/12/2026, Jérémie : « faut qu'on reconnaisse si c'est le front, le back
+  /* Les photos d'une annonce, triées en une seule demande (23/12/2026 : « faut qu'on reconnaisse si c'est le front, le back
      et des angles, pour la surface, etc. ») : une planche numérotée, et pour chaque photo la face, ce qu'elle montre et sa lumière. */
   // « montre » d'abord : chaque case est décrite avant d'être classée
   const PHOTOS_OU = ['', 'hg', 'hd', 'bg', 'bd', 'bord', 'surface'];
@@ -1429,7 +1370,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     coins_niveau: { tres_leger: 8, leger: 7, effiloches: 6, debut_arrondi: 5, leg_arrondis: 4, arrondis: 3, tres_abimes: 2 },
     bords_niveau: { points: 8, points_nets: 7, encoches: 6, eclats: 5, usure_nette: 3 },
     surface_niveau: { usure_legere: 7, une_rayure: 6, rayures: 5, eraflures: 4 },
-    /* Gros dégâts (20/12/2026, Jérémie : « on compte les défauts et on donne des notes en fonction », « inspire-toi le plus
+    /* Gros dégâts (20/12/2026 : « on compte les défauts et on donne des notes en fonction », « inspire-toi le plus
        possible des grilles ») : rien ne les demandait, une carte déchirée sans pli ni tache pouvait sortir trop haut.
        Grille PSA : PSA 1 = morceau manquant ou carte très décolorée ; PSA 1,5 exige une carte entière (ni grande déchirure,
        ni couche de papier arrachée, ni coin manquant) ; PSA 2 = usure évidente. CGC : Fair 1,5 = un défaut majeur (trou
@@ -1444,11 +1385,29 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Une tache nette compte toujours. */
   const DOUTE_RE = /vérifier|confirmer|possible|peut-être|semble|check|maybe|possibl|verific|prüfen/i, TACHE_RE = /tache|marque|salet|spot|stain|mark|macchi|mancha|fleck/i;
   const tacheDouteuse = j => S2(j && j.taches) === 'legere' && (Array.isArray(j.defauts) ? j.defauts : []).some(d => typeof d === 'string' && TACHE_RE.test(d) && DOUTE_RE.test(d));
-  /* Un seul point blanc minuscule sur toute la face, coins et bords réunis (30/12/2026, Jérémie : « y a des PSA 10 avec des points blancs ») :
+  /* Un seul point blanc minuscule sur toute la face, coins et bords réunis (30/12/2026 : « y a des PSA 10 avec des points blancs ») :
      le 10 reste possible, avant 9 au plus. Rend le critère touché ('coins' ou 'bords'), sinon ''. */
   const pointSeul = z => { const l = ['coins', 'bords'].flatMap(k => Object.values(z && z[k] && typeof z[k] === 'object' ? z[k] : {}).map(x => [k, S2(x)])).filter(x => x[1] && x[1] !== 'net' && x[1] !== 'cache');
     return l.length === 1 && l[0][1] === (l[0][0] === 'coins' ? 'pointe' : 'un_point') ? l[0][0] : ''; };
-  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul }; // pour l'avis CallIt! (app.js, ctrGrader) : la limite PSA de chaque critère
+  /* Un seul petit point blanc sur un bord du dos, rien d'autre sur ses bords ni ses coins (31/12/2026, Lugia V : « pourquoi on a
+     perdu 2 points PSA avec juste ce point blanc ? ») : « 8 à 9 », avant 8 au mieux. La lecture par zones compte déjà les points
+     (pointSeul, plus haut) ; ici, la lecture habituelle, et les deux lectures une fois les autres défauts retirés par le propriétaire.
+     La place vient des repères : un seul, et sa phrase dit UN point (« points », « blanchi », « net »… restent à 8).
+     corr : lecture corrigée (defauts.js), dont le constat d'origine parle encore des défauts retirés. */
+  const UN_POINT = /\bpoint\b/i, PAS_UN_POINT = /points|plusieurs|quelques|blanchi|trait|ligne|continu|usure|usé|éclat|encoche|gros|large|\bnets?\b/i;
+  function unPointDos(j, side, corr) {
+    if (!j || typeof j !== 'object') return false;
+    const Z = (Array.isArray(j.zones) ? j.zones : []).filter(z => z && (z.critere === 'bords' || z.critere === 'coins')), z = Z[0], t = z && S2((z.quoi && z.quoi.fr) || z.quoi), avant = Z.some(x => x.un);
+    Z.forEach(x => { delete x.un; });
+    const un = side === 'verso' && S2(j.bords_niveau) === 'points' && S2(j.coins_niveau) === 'parfaits' && Z.length === 1 && z.critere === 'bords' && UN_POINT.test(t) && !PAS_UN_POINT.test(t) && (corr ? corr.ok !== false : !/points/i.test(S2(j.bords)));
+    if (!un && !avant) return false;
+    const v = j.plaf_vote || {}, lu = v.lab && v.lab.bords_niveau === 'points' ? +v.caps.bords_niveau : 0;
+    j.plaf_vote = { caps: { ...v.caps, bords_niveau: un ? Math.max(9, lu) : 8 }, lab: { ...v.lab, bords_niveau: 'points' } };
+    if (un) z.un = true;
+    const p = psaCap(j, side); if (p.cap === (un ? 9 : 8)) { j.psa = [p.cap - 1, p.cap]; j.plafond = p; }
+    return un;
+  }
+  window.CallItPSA = { PLAF: PSA_PLAF, tacheDouteuse, pointSeul, unPointDos }; // pour l'avis CallIt! (app/analyse.js, ctrGrader) : la limite PSA de chaque critère
   // Plafond PSA d'une face : { cap, k } (k = ce qui limite : plis, taches, coins_niveau…), ou cap 10 si rien
   function psaCap(j, side) {
     let cap = 10, k = '';
@@ -1462,8 +1421,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     const ta = S2(j && j.taches);
     if (vote('taches') != null) t(vote('taches'), ta === 'legere' || ta === 'nette' ? 'taches' : '');
     else if ((ta === 'legere' && !tacheDouteuse(j)) || ta === 'nette') t(side === 'verso' ? (ta === 'nette' ? 4 : 7) : 3, 'taches');
-    // Coins ET bords abîmés sur la même face (06/12/2026, Mew de Francesco : 4 coins blanchis et des bords blancs partout, 5 donné,
-    // Jérémie : « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
+    // Coins ET bords abîmés sur la même face (06/12/2026, Mew blanchi : 4 coins blanchis et des bords blancs partout, 5 donné,
+    // « j'aurais dit 4 ») : un cran de moins, PSA juge la carte dans son ensemble.
     const cc = vote('coins_niveau') != null ? vote('coins_niveau') : PSA_PLAF.coins_niveau[S2(j && j.coins_niveau)] || 10, cb = vote('bords_niveau') != null ? vote('bords_niveau') : PSA_PLAF.bords_niveau[S2(j && j.bords_niveau)] || 10;
     if (cc <= 5 && cb <= 5) t(Math.max(1, Math.min(cc, cb) - 1), cc <= cb ? 'coins_niveau' : 'bords_niveau');
     // Écriture ou encre (20/12/2026) : PSA ne plafonne pas, il note la carte puis ajoute « MK » ; sans mention, environ 2 notes de moins
@@ -1481,9 +1440,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       if (j.notes) j.notes.surface = Math.min(+j.notes.surface || 2, 2);
       if (['MT', 'NM', 'EX', 'GD', 'LP'].includes(S2(j.etat))) j.etat = 'PL';
     }
-    j.plafond = { cap, k }; return j;
+    j.plafond = { cap, k }; unPointDos(j, side); return j;
   }
-  /* Plusieurs lectures de la même face (15/12/2026, Jérémie : « on devrait toujours retomber sur les mêmes résultats à chaque
+  /* Plusieurs lectures de la même face (15/12/2026 : « on devrait toujours retomber sur les mêmes résultats à chaque
      scan »). Mesuré le 15/12 sur 5 photos lues 8 fois chacune sans rien changer : en Rapide, la même photo donne les coins
      « parfaits » ou « très léger défaut » au hasard, donc PSA 10 ou 8 selon l'essai (la grille n'a pas de 9). Une seule lecture
      ne peut pas être constante : l'IA ne lit jamais deux fois pareil, et aucun réglage ne l'y oblige.
@@ -1545,7 +1504,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   }
   /* Combien de lectures par face. Précis (Sonnet) et Expert : une seule, la même photo y donne la même note à 1 point près
      (mesuré le 15/12/2026). Rapide (Haiku, environ 12 fois moins cher) : 3 avec la clé de l'appareil ; 2 par le relais de
-     CallIt!, dont le ticket d'une analyse permet 2 appels par face (credits.sql). Sans ticket, chaque appel au relais
+     CallIt!, dont le ticket d'une analyse permet 3 appels par face (analyse_bords.sql), bords compris. Sans ticket, chaque appel au relais
      compterait comme une lecture de plus : une seule. */
   const nLectures = () => iaModel() !== 'claude-haiku-5-5' ? 1 : iaKey() ? 3 : anaTicket ? 2 : 1;
   /* Le tri des traits trouvés en comparant avec l'image officielle (traits.js) ne compte qu'en Précis ou Expert. En Rapide,
@@ -1553,15 +1512,15 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
      Poussifeu, carte propre, sortait « plié » ou « rayé » une fois sur deux (PSA 3–4 ou 5–6 au lieu de 9–10). Plusieurs
      lectures n'y changent rien : la majorité disait « pli » sur un trait que le Précis dit 4 fois sur 4 ne pas en être un. */
   const traitsTries = () => iaModel() !== 'claude-haiku-5-5';
-  /* Lecture par zones (15/12/2026, Jérémie : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
-     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 à 6 blocs selon la taille de la photo) ; l'IA tranche
+  /* Lecture par zones (15/12/2026 : « des analyses qualitatives et le plus proche de la réalité »). En Précis et en
+     Expert, le programme découpe lui-même la carte en gros plans (4 coins, bords en 6 morceaux, surface en 2 moitiés ou en 4 blocs selon la taille de la photo) ; l'IA tranche
      chaque zone avec un code fermé, sans note, sans fourchette et sans texte à rédiger ; la note sort de la grille PSA et les
      textes des 5 langues viennent de l'appli. Mesuré le 15/12 sur 5 photos lues 3 fois : la même note 15 fois sur 15 (avec
      l'ancienne demande, 1 point d'écart), réponse 3 fois plus courte, environ 35 % moins cher. En Rapide, ces mêmes questions
      donnent encore des notes au hasard (Gengar 10, 4 puis 6) : le Rapide garde les lectures réunies ci-dessus.
      Essais : outils/essai_zones.mjs. */
   const zonesMode = () => iaModel() !== 'claude-haiku-5-5';
-  /* 20/12/2026 (Feunard V de Jérémie : coin bas droit arraché, papier à nu, écrit « légèrement arrondi, PSA 4 au plus ») : les
+  /* 20/12/2026 (Feunard V : coin bas droit arraché, papier à nu, écrit « légèrement arrondi, PSA 4 au plus ») : les
      comptes ne pouvaient pas descendre sous « arrondi » (4). Deux échelons de plus : arrondi_net (3) = pointe arrondie avec
      au moins 3 mm de carton à nu, ou 6 mm de carton à nu ; abime (2) = coin que la lecture cite comme abîmé (couche
      arrachée, morceau manquant, coin plié ou écrasé à plat). 4 mm de carton à nu sans arrondi : « arrondi » (4). */
@@ -1597,25 +1556,34 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     coin: ['coin', 'corner', 'angolo', 'esquina', 'Ecke'],
   };
   const Z_LG = ['fr', 'en', 'it', 'es', 'de'];
-  /* L'IA compte et mesure, elle ne choisit plus un mot (Jérémie, 15/12/2026 : « est-ce qu'on devrait pas plutôt lui demander
+  /* L'IA compte et mesure, elle ne choisit plus un mot (15/12/2026 : « est-ce qu'on devrait pas plutôt lui demander
      combien il compte de points blancs ? […] faut donner des échelles pour pas qu'il y ait de place à l'interprétation »).
-     Mesuré le même jour sur 7 faces lues 3 fois : le verso du Mew de Francesco donne 6, 3, 4, 4, 15 et 10 points blancs par
+     Mesuré le même jour sur 7 faces lues 3 fois : le verso du Mew blanchi donne 6, 3, 4, 4, 15 et 10 points blancs par
      morceau de bord aux 3 lectures et 25 à 31 mm de blanc continu, là où les mots donnaient « points nets » ou « usure »
-     (PSA 7 ou 3). Chaque défaut de surface compté est donné avec sa position (Jérémie : « on peut lui dire d'identifier ce
+     (PSA 7 ou 3). Chaque défaut de surface compté est donné avec sa position (« on peut lui dire d'identifier ce
      qu'il compte ») : c'est son repère sur la photo, et le Mew en toploader ne sort plus 3, 0 puis 2 rayures mais aucune aux
-     3 lectures. Le texte ci-dessous est celui qui a été mesuré : ne pas le retoucher sans remesurer en ligne. */
-  const ZONES_PROMPT = (side, nb) => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, ${nb > 2 ? 'la surface en ' + nb + ' blocs qui se recouvrent un peu' : 'les 2 moitiés'}. Tu ne donnes aucun avis : tu COMPTES et tu MESURES ce que tu vois vraiment sur les gros plans. Le décor imprimé, la texture ou le motif de l'holo (fines stries régulières), un reflet, le flou, une pochette ne comptent pas. Une zone cachée par un doigt, un reflet ou la pochette : -1.
+     3 lectures. Le texte ci-dessous est celui qui a été mesuré : ne pas le retoucher sans remesurer en ligne.
+     31/12/2026, une même carte pliée notée 4 ou 6 : photographiée de face, il ne reste du pli qu'un trait de 3 mm dans la bordure.
+     Ce trait était signalé 12 fois sur 12, mais appelé « pli » 8 fois et « rayure » 4 fois : le pli devait traverser le texte ou
+     le dessin, pas la bordure. Un trait qui part du bord de la carte est maintenant un pli, jamais une rayure : « pli » 12 fois sur
+     12, aucun sur la même photo au trait effacé (4 lectures) ni sur 4 cartes sans pli (6 lectures).
+     Le même soir, la tranche blanche de la carte, éclairée sur tout un bord et coupée par endroits, était comptée 3 points ou rien
+     (PSA 7-8 ou 9-10 sur la même photo). La relever à part (« bords_ligne ») suffit : 5 lectures sur 5 sans point. Lui dire de ne pas
+     la compter ne sert à rien (4 sur 5 avec les 3 points). L'appli n'en déduit rien : cette ligne suit aussi des bords vraiment
+     usés, dont les points doivent rester comptés (14 autres photos, 2 lectures chacune : usure toujours relevée ; un seul écart,
+     un dos très usé sort un cran plus bas, 1-2 au lieu de 2-3). */
+  const ZONES_PROMPT = (side, { nb, taille }) => `Tu es un correcteur PSA. Voici le ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), puis des gros plans découpés par un programme : les 4 coins, les bords en 6 morceaux, ${nb > 2 ? 'la surface en ' + nb + ' blocs qui se recouvrent un peu' : 'les 2 moitiés'}. Tu ne donnes aucun avis : tu COMPTES et tu MESURES ce que tu vois vraiment sur les gros plans. Le décor imprimé, la texture ou le motif de l'holo (fines stries régulières), un reflet, le flou, une pochette ne comptent pas. Une zone cachée par un doigt, un reflet ou la pochette : -1.
 Coins : pour chaque coin, la longueur en mm de la zone blanche (carton à nu) à la pointe : 0 si la pointe est intacte, 0.3 pour un point minuscule, 1, 2, 3… Et la liste des coins dont la pointe est arrondie ou écrasée. Et la liste des coins vraiment abîmés : couche imprimée arrachée ou décollée, morceau manquant, coin plié ou écrasé à plat.
-Bords : pour chaque morceau, combien de points blancs distincts tu comptes sur la tranche et la bordure (0, 1, 2… ; 15 s'il y en a plus de 15), et la longueur en mm du plus long trait blanc continu (0 s'il n'y en a pas). Et la liste des morceaux où il manque de la matière : éclat, encoche, bord dentelé ou déchiré. Sur les images des bords, chaque morceau est coupé en 5 cases séparées par un blanc, numérotées de 1 à 5 (le numéro est écrit à côté de la case). Pour chaque morceau qui a un point ou un trait blanc, donne la liste de TOUTES les cases où un point ou un trait blanc se voit, dans l'ordre croissant. Dès que tu comptes au moins un point ou une longueur sur un morceau, sa liste doit contenir au moins une case ; liste vide [] si le morceau est net.
-Pour la surface, tu donnes la liste de ce que tu comptes, un élément par défaut, chacun avec sa position : x en % de la largeur et y en % de la hauteur de la PREMIÈRE image (la carte entière). Une liste vide si tu n'en vois aucun.
-Pli : une ligne régulière, droite ou à peine courbe, de largeur constante, plus claire ou plus sombre, qui traverse le texte ou le dessin sans suivre l'impression, ou un reflet qui se casse ; elle part souvent d'un bord ou d'un coin. Pour chacun, sa longueur en mm, la position de son milieu et sa place en 8 mots.
+Bords : pour chaque morceau, combien de points blancs distincts tu comptes sur la tranche et la bordure (0, 1, 2… ; 15 s'il y en a plus de 15), et la longueur en mm du plus long trait blanc continu (0 s'il n'y en a pas). La liste des morceaux où une fine ligne blanche régulière suit tout le bord, même coupée. Et la liste des morceaux où il manque de la matière : éclat, encoche, bord dentelé ou déchiré. Sur les images des bords, chaque morceau est coupé en 5 cases séparées par un blanc, numérotées de 1 à 5 (le numéro est écrit à côté de la case). Pour chaque morceau qui a un point ou un trait blanc, donne la liste de TOUTES les cases où un point ou un trait blanc se voit, dans l'ordre croissant. Dès que tu comptes au moins un point ou une longueur sur un morceau, sa liste doit contenir au moins une case ; liste vide [] si le morceau est net.
+Pour la surface, tu donnes la liste de ce que tu comptes, un élément par défaut, chacun avec sa place : "bloc", le numéro du bloc où tu le vois le mieux, et sa position en pixels dans l'image de CE bloc (${taille[0]} de large, ${taille[1]} de haut). Un défaut visible sur deux blocs compte une seule fois. Une liste vide si tu n'en vois aucun.
+Pli : une ligne régulière, droite ou à peine courbe, de largeur constante, plus claire ou plus sombre, qui traverse le texte, le dessin ou la bordure sans suivre l'impression, ou un reflet qui se casse. Un trait fin qui part du bord de la carte et y entre sur 2 mm ou plus est un pli, jamais une rayure. Pour chacun, sa longueur en mm, ses deux bouts (x1, y1 et x2, y2) et sa place en 8 mots.
 Poil ou fil : un trait très fin, ondulé ou courbe de façon irrégulière, posé sur la carte, souvent avec une petite ombre.
-Rayure : un trait fin qui coupe le motif sans en suivre les lignes.
+Rayure : un trait fin qui coupe le motif sans en suivre les lignes, sans toucher le bord de la carte. Pour chacune, ses deux bouts.
 Tache : une zone salie ou décolorée, avec sa taille en mm (un point de moins de 1 mm compte, avec sa taille).
 Gros dégâts : la liste de ceux que tu vois vraiment, un élément par dégât, avec sa position et sa taille en mm : "dechirure" (papier déchiré), "manque" (morceau de carte ou couche de papier en moins), "trou" (trou d'épingle, d'agrafe ou perforation), "ecriture" (stylo, crayon, feutre ou tampon ajouté), "bosse" (creux ou enfoncement dans le carton), "eau" (carte gondolée ou auréole d'eau). Liste vide si tu n'en vois aucun.
 Frottements : part de la surface qui a perdu son brillant ou porte des traces de frottement, en % (0 si aucune).
 Réponds uniquement avec cet objet JSON, sans texte autour :
-{"visible": true ou false, "coins_blanc_mm":{"hg":0,"hd":0,"bg":0,"bd":0},"coins_arrondis":[],"coins_abimes":[],"bords_points":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_continu_mm":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_eclats":[],"bords_case":{"gauche_haut":[],"gauche_bas":[],"droit_haut":[],"droit_bas":[],"haut":[],"bas":[]},"plis":[{"mm":0,"x":0,"y":0,"ou":""}],"poils":[{"x":0,"y":0}],"rayures":[{"x":0,"y":0}],"taches":[{"mm":0,"x":0,"y":0}],"degats":[{"quoi":"","mm":0,"x":0,"y":0}],"frottements_pct":0}`;
+{"visible": true ou false, "coins_blanc_mm":{"hg":0,"hd":0,"bg":0,"bd":0},"coins_arrondis":[],"coins_abimes":[],"bords_points":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_continu_mm":{"gauche_haut":0,"gauche_bas":0,"droit_haut":0,"droit_bas":0,"haut":0,"bas":0},"bords_ligne":[],"bords_eclats":[],"bords_case":{"gauche_haut":[],"gauche_bas":[],"droit_haut":[],"droit_bas":[],"haut":[],"bas":[]},"plis":[{"mm":0,"bloc":0,"x1":0,"y1":0,"x2":0,"y2":0,"ou":""}],"poils":[{"bloc":0,"x":0,"y":0}],"rayures":[{"bloc":0,"x1":0,"y1":0,"x2":0,"y2":0}],"taches":[{"mm":0,"bloc":0,"x":0,"y":0}],"degats":[{"quoi":"","mm":0,"bloc":0,"x":0,"y":0}],"frottements_pct":0}`;
   /* Les comptes deviennent des codes par zone et des plafonds PSA, par une échelle fixe :
      - coin, blanc à la pointe : 0 mm = 10 ; jusqu'à 0,3 mm = 9 ; 1 mm = 8 ; 2 mm = 7 ; 3 mm = 6 ; plus = 5 ; pointe arrondie = 4 ;
      - bords, points blancs sur toute la face : 0 = 10 ; 1 = 9 ; 2 à 5 = 8 ; 6 à 15 = 7 ; plus = 6 ;
@@ -1625,6 +1593,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      - tache : moins de 1,5 mm = point à vérifier, jusqu'à 4 mm = pâle, au-delà = nette. */
   // cases d'un morceau de bord où le défaut se voit : liste de 1 à 5 (un nombre seul = ancienne forme de réponse)
   const casesDe = v => [...new Set((Array.isArray(v) ? v : [v]).map(x => Math.round(+x)).filter(x => x >= 1 && x <= 5))].sort((a, b) => a - b);
+  const pliNet = mm => mm > 20;
   function zonesComptes(c) {
     if (!c || typeof c !== 'object' || !c.coins_blanc_mm || typeof c.coins_blanc_mm !== 'object' || !c.bords_points || typeof c.bords_points !== 'object') return null;
     if (c.visible === false) return { visible: false, coins: {}, bords: {} };
@@ -1633,28 +1602,28 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     ['hg', 'hd', 'bg', 'bd'].forEach(k => { const mm = num(c.coins_blanc_mm[k]); z.coins[k] = mm < 0 ? 'cache' : abi.includes(k) ? 'abime' : (arr.includes(k) && mm >= 3) || mm >= 6 ? 'arrondi_net' : arr.includes(k) || mm >= 4 ? 'arrondi' : mm <= 0 ? 'net' : mm <= 0.3 ? 'pointe' : mm <= 1 ? 'blanchi' : mm <= 2 ? 'blanc_net' : mm <= 3 ? 'effiloche' : 'arrondi_debut'; });
     let T = 0, S = 0;
     Object.keys(Z_OU).filter(k => k.length > 2).forEach(k => { const n = num(c.bords_points[k]), mm = num(cont[k]); if (n < 0 || mm < 0) { z.bords[k] = 'cache'; return; } T += n; S += mm; z.bords[k] = mm >= 2 ? 'usure' : ecl.includes(k) ? 'eclats' : n <= 0 ? 'net' : n === 1 ? 'un_point' : n <= 5 ? 'points' : 'points_nets'; });
-    /* Place du défaut le long de chaque morceau de bord (15/12/2026, Jérémie : « entourer le défaut, bien centré sur le cercle »,
+    /* Place du défaut le long de chaque morceau de bord (15/12/2026 : « entourer le défaut, bien centré sur le cercle »,
        puis « elle peut pas cartographier chacune des pièces ? »). Chaque morceau est envoyé en 5 cases numérotées, séparées par
        un blanc, rien n'est dessiné sur la carte ; l'IA donne la case. Essais du même jour : un % demandé à l'IA était faux (Munch :
        10 % au lieu de 55 %), des cases dessinées SUR l'image changeaient les comptes ; les cases séparées donnent la même case
        3 fois sur 3 (Gengar verso, 5 morceaux) et les mêmes notes sur 7 faces sur 8. */
-    const bc = c.bords_case && typeof c.bords_case === 'object' ? c.bords_case : {}; z.bordsOu = {}; Object.keys(z.bords).forEach(k => { const l = casesDe(bc[k]); /* 1 ou 2 cases voisines : cercle au milieu ; défaut étalé sur 3 cases ou plus : pas de cercle */ if (l.length && l[l.length - 1] - l[0] <= 1 && z.bords[k] !== 'net' && z.bords[k] !== 'cache') z.bordsOu[k] = (l[0] + l[l.length - 1]) * 10 - 10; });
+    const bc = c.bords_case && typeof c.bords_case === 'object' ? c.bords_case : {}, ou = c.bords_ou || {}; z.bordsOu = {}; Object.keys(z.bords).forEach(k => { const l = casesDe(bc[k]); /* 1 ou 2 cases voisines : cercle au milieu ; défaut étalé sur 3 cases ou plus : pas de cercle */ if (l.length && l[l.length - 1] - l[0] <= 1 && z.bords[k] !== 'net' && z.bords[k] !== 'cache') z.bordsOu[k] = ou[k] || (l[0] + l[l.length - 1]) * 10 - 10; }); // bords lus à part : la place exacte, [x, y] (bords30Comptes)
     /* Éclats (20/12/2026, bords ébréchés du Feunard V écrits « trait blanc continu ») : de la matière en moins sur un morceau = 5
        au plus (« Éclats »), sur 2 ou 3 morceaux = 4, sur 4 ou plus = 3. Un morceau qui a aussi un trait continu garde « usure ». */
     const E = ecl.filter(k => z.bords[k] !== 'cache').length;
     z.caps = { bords: Math.min(T <= 0 ? 10 : T <= 1 ? 9 : T <= 5 ? 8 : T <= 15 ? 7 : 6, S < 2 ? 10 : S < 6 ? 6 : S < 15 ? 5 : S < 30 ? 4 : 3, E <= 0 ? 10 : E === 1 ? 5 : E <= 3 ? 4 : 3) };
     // Listes avec positions ; un simple nombre (ancienne forme de la réponse) est accepté, sans repère
     const liste = (v, garde) => Array.isArray(v) ? v.filter(p => p && typeof p === 'object' && garde(p)) : Array.from({ length: Math.max(0, Math.round(num(v))) }, () => ({}));
-    const ici = p => num(p.x) > 0 || num(p.y) > 0, plis = liste(c.plis, p => num(p.mm) > 0), poils = liste(c.poils, ici), rayures = liste(c.rayures, ici);
+    const ici = p => num(p.x) > 0 || num(p.y) > 0, vu = p => ici(p) || p.sansPlace === true, plis = liste(c.plis, p => num(p.mm) > 0), poils = liste(c.poils, vu), rayures = liste(c.rayures, vu);
     const taches = Array.isArray(c.taches) ? liste(c.taches, p => num(p.mm) > 0) : num(c.taches) > 0 && num(c.tache_mm) > 0 ? [{ mm: num(c.tache_mm) }] : [];
     const fr = num(c.frottements_pct), nt = taches.length, tm = Math.max(0, ...taches.map(t => num(t.mm))), tcode = mm => mm < 1.5 ? 'point' : mm <= 4 ? 'legere' : 'nette';
-    z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : num(plis[0].mm) <= 20 ? 'leger' : 'net';
+    z.plis = !plis.length ? 'aucun' : plis.length > 1 ? 'plusieurs' : pliNet(num(plis[0].mm)) ? 'net' : 'leger';
     z.ou = plis.length ? S2(plis[0].ou) : '';
     z.poil = poils.length > 0; z.rayures = !rayures.length ? 'aucune' : rayures.length === 1 ? 'une' : rayures.length <= 3 ? 'plusieurs' : 'eraflures'; // 4 rayures ou plus : « éraflures » (4), niveau que rien n'atteignait avant le 20/12/2026
     z.usure = fr < 2 ? 'non' : fr < 10 ? 'traces' : fr < 25 ? 'legere' : 'nette';
     z.taches = nt <= 0 || tm <= 0 ? 'aucune' : tcode(tm);
     // Gros dégâts : chacun devient un code de la grille (PSA_PLAF.degats) ; 2 bosses ou plus = « bosses »
-    const DG = { dechirure: 1, manque: 1, trou: 1, ecriture: 1, bosse: 1, eau: 1 }, dg = (Array.isArray(c.degats) ? c.degats : []).filter(p => p && typeof p === 'object' && DG[S2(p.quoi)] && ici(p));
+    const DG = { dechirure: 1, manque: 1, trou: 1, ecriture: 1, bosse: 1, eau: 1 }, dg = (Array.isArray(c.degats) ? c.degats : []).filter(p => p && typeof p === 'object' && DG[S2(p.quoi)] && vu(p));
     const nb = dg.filter(p => S2(p.quoi) === 'bosse').length, dcode = p => { const q = S2(p.quoi); return q === 'dechirure' && num(p.mm) >= 10 ? 'dechirure_grande' : q === 'bosse' && nb >= 2 ? 'bosses' : q; };
     z.degats = dg.map(p => [dcode(p), Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     // Un repère par défaut de surface que l'IA a situé : [code du texte, x, y] en % de la carte découpée
@@ -1662,13 +1631,13 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       .filter(([, p]) => ici(p)).map(([code, p]) => [code, Math.min(100, num(p.x)), Math.min(100, num(p.y))]);
     return z;
   }
-  /* Blanc déjà imprimé (23/12/2026, Dracaufeu 103/100 de Jérémie : « j'ai l'impression que le blanc est sur la page de base »).
+  /* Blanc déjà imprimé (23/12/2026, Dracaufeu 103/100 : « j'ai l'impression que le blanc est sur la page de base »).
      Sa bordure jaune passe au blanc en haut et en bas des deux côtés, sur toutes les cartes de ce set : « trait blanc continu »
      tombait sur cette impression. Calcul simple sur l'image officielle, sans IA : le long de chaque bord, là où l'officielle est
      blanche alors que le reste de sa bordure est en couleur, un blanc compté sur la photo n'est pas un défaut.
      Une bordure de couleur égale partout (jaune, grise, blanche) ne change donc rien. Les coins, les éclats et le verso ne sont
      pas touchés. Renvoie, par morceau de bord, les cases (1 à 5) imprimées en blanc, ou null si l'image ne se lit pas. */
-  function bordsImprimes(off) {
+  function bordsImprimes(off, marge = 0) { // marge : où commence la première case, en mm depuis le coin (0 : tout le côté)
     try {
       const W = 300, H = Math.round(W * 88 / 63), c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(off, 0, 0, W, H);
@@ -1683,7 +1652,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       [['g', H], ['d', H], ['h', W], ['b', W]].forEach(([k, n]) => { const m = Math.round(0.05 * W); L[k] = Array.from({ length: n }, (_, i) => i < m || i >= n - m ? null : ligne(k, i)); L[k].forEach(v => { if (v) sats.push(v[0]); }); });
       if (!sats.length) return null; const ref = med(sats), blanc = v => v[1] > 190 && v[0] < 0.45 && ref - v[0] > 0.3;
       const cases = (l, a, b) => [1, 2, 3, 4, 5].filter(q => { const t = l.slice(Math.round(a + (b - a) * (q - 1) / 5), Math.round(a + (b - a) * q / 5)).filter(Boolean); return t.length > 3 && t.filter(blanc).length >= 0.3 * t.length; });
-      return { gauche_haut: cases(L.g, 0, H / 2), gauche_bas: cases(L.g, H / 2, H), droit_haut: cases(L.d, 0, H / 2), droit_bas: cases(L.d, H / 2, H), haut: cases(L.h, 0, W), bas: cases(L.b, 0, W) };
+      const h = marge / 88 * H, w = marge / 63 * W;
+      return { gauche_haut: cases(L.g, h, H / 2), gauche_bas: cases(L.g, H / 2, H - h), droit_haut: cases(L.d, h, H / 2), droit_bas: cases(L.d, H / 2, H - h), haut: cases(L.h, w, W - w), bas: cases(L.b, w, W - w) };
     } catch (e) { return null; } // image illisible (CORS…) : la lecture reste telle quelle
   }
   // Les comptes d'une face sans le blanc déjà imprimé. Ce qui est écarté reste écrit dans la réponse (« imprime »), rien n'est caché.
@@ -1698,49 +1668,99 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     });
     return Object.keys(ote).length ? Object.assign(o, { imprime: ote }) : c;
   }
-  // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus
-  function zonesPlanches(im, L) {
-    const W0 = im.naturalWidth || im.width, H0 = im.naturalHeight || im.height;
-    let x = 0, y = 0, w = W0, h = H0;
-    if (Array.isArray(L) && L.length === 8 && L.every(v => isFinite(v)) && L[3] - L[0] > 20 && L[7] - L[4] > 20) {
-      x = Math.max(0, (L[0] / 100 - 0.012) * W0); y = Math.max(0, (L[4] / 100 - 0.012) * H0);
-      w = Math.min(W0, (L[3] / 100 + 0.012) * W0) - x; h = Math.min(H0, (L[7] / 100 + 0.012) * H0) - y;
-    }
-    const cut = (src, sx, sy, sw, sh, k) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k)); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height); return c; };
-    const fit = (c, max) => { const k = Math.min(1, max / Math.max(c.width, c.height)); return k < 1 ? cut(c, 0, 0, c.width, c.height, k) : c; };
-    const planche = (items, cols) => {
-      const gap = 14, band = 44, cw = Math.max(...items.map(i => i.c.width)), rows = Math.ceil(items.length / cols), rh = [];
-      for (let r = 0; r < rows; r++) rh.push(Math.max(...items.slice(r * cols, r * cols + cols).map(i => i.c.height)) + band);
-      const c = document.createElement('canvas'); c.width = cols * cw + (cols + 1) * gap; c.height = rh.reduce((a, b) => a + b, 0) + (rows + 1) * gap;
-      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); let yy = gap;
-      items.forEach((it, i) => { const col = i % cols, row = Math.floor(i / cols); if (col === 0 && i) yy += rh[row - 1] + gap; const xx = gap + col * (cw + gap); g.fillStyle = '#000'; g.font = 'bold 28px sans-serif'; g.fillText(it.t, xx, yy + 32); g.drawImage(it.c, xx, yy + band); });
-      return c;
+  /* Les bords, lus à part (1/1/2027). La question des zones montre les bords parmi 6 à 8 images et attend 14 réponses : l'agent y rate de
+     petits blancs. Une deuxième question, envoyée en même temps, lui montre les bords seuls, 2 fois plus gros, en 30 cases
+     numérotées (gros-plans.js, casesBords) ; il écrit ce qu'il voit dans chaque case, l'appli compte et conclut. Mesuré sur 30 photos
+     (47 lectures, Sonnet 5.5) : un trait de 4 mm vu à chaque fois (0 sur 4 avant), 12 petits blancs là où la question des zones en
+     voyait 0 à 3, environ 30 blancs sur 35 sur 10 photos jamais montrées ; relue, la même note des bords 9 fois sur 10. Le texte et les
+     images sont ceux qui ont été mesurés (un mot changé donnait de moins bonnes réponses) : ne pas les retoucher sans remesurer en
+     ligne. Essais : outils/essai_bords.mjs. */
+  const BORDS30_PROMPT = side => `Tu es un correcteur PSA. Voici les bords du ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), agrandis et découpés par un programme en 30 cases numérotées. Chaque case montre un bout du bord, couché : le fond de la photo est en haut, la carte est en bas. Les cases 1 à 20 montrent 8 mm de bord, les cases 21 à 30 en montrent 11.
+Tu ne donnes aucun avis. Pour chaque case, tu écris ce que tu vois au bord de la carte :
+"net" : rien.
+"marque" et sa longueur en mm : un point ou un trait blanc dont tu vois le début et la fin. "marque 0.3" pour un point minuscule, "marque 4" pour un trait de 4 mm. Écris-en autant que tu en vois.
+"ligne" : une ligne claire suit le bord d'un bout à l'autre de la case.
+"eclat" : il manque de la matière, encoche ou bord dentelé.
+"reflet" : de la lumière couvre la bordure de la carte.
+"cache" : le bord de la carte ne se voit pas.
+Plusieurs réponses pour une case si besoin, séparées par une virgule : "ligne, marque 0.5".
+Réponds uniquement avec cet objet JSON, sans texte autour :
+{${Array.from({ length: 30 }, (_, i) => `"${i + 1}":"net"`).join(',')}}`;
+  const BORDS30_MM = 3.5; // la première case commence à 3,5 mm du coin
+  // La réponse, case par case : ses mots (dit), la longueur de chaque marque (mm), et s'il y a une ligne, un éclat, un bord caché. Une case
+  // sans réponse : lecture ratée, comme toute réponse illisible
+  function bords30Cases(j) {
+    return Array.from({ length: 30 }, (_, i) => {
+      const dit = [].concat(j && j[i + 1]).join(', '), m = dit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').split(',').map(x => /^\s*(net|marque|ligne|eclat|reflet|cache)[a-z]{0,2}\s*([\d.]*)/.exec(x)).filter(Boolean);
+      if (!m.length) throw new Error('bords : case ' + (i + 1) + ' illisible');
+      const a = k => m.some(x => x[1] === k); return { dit, mm: m.filter(x => x[1] === 'marque').map(x => parseFloat(x[2]) || 0), ligne: a('ligne'), eclat: a('eclat'), cache: a('cache') };
+    });
+  }
+  /* Des 30 cases aux comptes des 6 morceaux de bord, par des règles fixes (l'agent ne juge rien) :
+     - chaque marque est un point blanc ; la plus longue du morceau, à partir de 1 mm, est son trait blanc ;
+     - une ligne qui suit toute la case ne compte pas : c'est la lampe ou la tranche de la carte ;
+     - un éclat compte si la même case montre aussi du blanc, et si elle n'est pas délavée par la lampe (mesuré dans gros-plans.js) ;
+       sans blanc, il vaut un seul point pour le morceau ; sous la lampe, rien ;
+     - les 5 cases cachées, sans marque : morceau caché.
+     Le blanc déjà imprimé (imp, voir bordsImprimes) ne compte pas. Ce que l'agent a écrit reste dans la réponse (« bords_vus »). */
+  function bords30Comptes(vu, b, imp) {
+    const o = { bords_points: {}, bords_continu_mm: {}, bords_eclats: [], bords_case: {}, bords_ou: {}, bords_vus: { lampe: b.lampe } }, ote = {};
+    vu.forEach((c, i) => { if (c.dit !== 'net') o.bords_vus[i + 1] = c.dit; });
+    Object.keys(Z_OU).filter(k => k.length > 2).forEach((k, i) => {
+      const l = vu.slice(i * 5, i * 5 + 5).map((c, q) => Object.assign({ q: q + 1, n: i * 5 + q + 1 }, c)), deja = c => !!imp && imp[k].includes(c.q);
+      const nb = t => t.reduce((n, c) => n + c.mm.length, 0), trait = t => { const mm = Math.max(0, ...t.flatMap(c => c.mm)); return mm >= 1 ? mm : 0; };
+      const marques = l.filter(c => c.mm.length), vraies = marques.filter(c => !deja(c)), eclats = l.filter(c => c.eclat && !b.lampe.includes(c.n)), sur = eclats.some(c => !deja(c) && (c.mm.length || c.ligne));
+      if (vraies.length < marques.length) ote[k] = { cases: marques.filter(deja).map(c => c.q), points: nb(marques), mm: trait(marques) };
+      const cache = !marques.length && l.every(c => c.cache), ici = l.filter(c => vraies.includes(c) || eclats.includes(c));
+      o.bords_points[k] = cache ? -1 : Math.min(15, nb(vraies) + (eclats.length && !sur ? 1 : 0)); o.bords_continu_mm[k] = cache ? -1 : trait(vraies); if (sur) o.bords_eclats.push(k);
+      o.bords_case[k] = ici.map(c => c.q); if (ici.length) { const [p, r] = [ici[0], ici[ici.length - 1]].map(c => b.places[c.n - 1]); o.bords_ou[k] = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2]; } // au milieu, entre la première et la dernière case
+    });
+    return Object.keys(ote).length ? Object.assign(o, { imprime: ote }) : o;
+  }
+  // Les bords d'une face, lus et comptés ; null sans contours de la carte. plP : ses images (zonesPlanches), offP : l'image officielle
+  async function bords30Lire(side, plP, offP) {
+    const { bords: b } = await plP; if (!b) return null;
+    const [j, off] = await Promise.all([askClaude(iaAuth(), BORDS30_PROMPT(side), 1024, b.images[0], [{ type: 'text', text: 'Cases 21 à 30, le haut puis le bas :' }, jpegBlock(b.images[1])], null, 'Cases 1 à 20, les deux grands côtés :'), side === 'recto' ? offP : null]);
+    return bords30Comptes(bords30Cases(j), b, off ? bordsImprimes(off, BORDS30_MM) : null);
+  }
+  // Les bords à part (b) pour une lecture j de la même face : rien si la carte ne s'y voit pas ; si leur question a raté, la face est à refaire
+  function bordsVus(b, j) { if (!b || !j || typeof j !== 'object' || j.visible === false) return null; if (b.rate) throw b.rate; return b; }
+  /* Les mêmes comptes posés sur une lecture habituelle (un zoom n'a pas trouvé sa place) : le pire des deux avis reste, comme pour la
+     surface par morceaux (surfacePoser) ; à égalité, celui des bords à part, qui dit où. */
+  function bordsPoser(j, c, side, box) {
+    const n = 'bords_niveau', b = zonesVersJ(zonesComptes(Object.assign({ visible: true, coins_blanc_mm: {} }, c)), side, box), v = j.plaf_vote || {}, cap = b.plaf_vote.caps[n], avant = v.caps && v.lab && v.lab[n] === S2(j[n]) ? +v.caps[n] : PSA_PLAF[n][S2(j[n])] || 10;
+    if (b[n] === 'parfaits' || cap > avant) return j;
+    const autres = l => (Array.isArray(l) ? l : []).filter(z => z && z.critere !== 'bords'), E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'];
+    Object.assign(j, { [n]: b[n], bords: b.bords, plaf_vote: { caps: { ...v.caps, [n]: cap }, lab: { ...v.lab, [n]: b[n] } }, zones: [...b.zones, ...autres(j.zones)], defauts: [...b.defauts, ...(Array.isArray(j.defauts) ? j.defauts : [])], notes: { ...j.notes, bords: Math.min(+(j.notes || {}).bords || 5, b.notes.bords) } });
+    j.courts = Object.fromEntries(Z_LG.map(l => [l, { ...(j.courts || {})[l], bords: b.courts[l].bords }])); if (E.indexOf(S2(j.etat)) < E.indexOf(b.etat)) j.etat = b.etat;
+    return j;
+  }
+  // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus :
+  // gros-plans.js les fait depuis la photo d'origine. o : { url : adresse de im, zooms : à poser dessus, bords : aussi les bords à part }
+  async function zonesPlanches(im, L, o) {
+    const p = await CallItGrosPlans.planches(im, L, o), [url, ...l] = p.images, NC = ['gauche', 'droite'], NR = ['haut', 'bas'];
+    const textes = ['Planche des 4 coins, agrandis :', 'Planche des bords gauche et droit, agrandis, en 4 moitiés :', 'Planche des bords du haut et du bas, agrandis :',
+      ...p.blocs.map((_, i) => p.cols > 1 ? `Bloc ${i + 1}, ${NR[i >> 1]} ${NC[i % 2]} de la carte, agrandi :` : `Bloc ${i + 1}, moitié ${i ? 'basse' : 'haute'} de la carte, agrandie :`)];
+    return { url, box: p.box, extra: l.flatMap((u, i) => [{ type: 'text', text: textes[i] }, jpegBlock(u)]), nb: p.blocs.length, taille: p.taille, blocs: p.blocs, bords: p.bords }; // tous les blocs ont la même taille
+  }
+  /* Place d'un défaut de surface sur la carte (31/12/2026). Demandée en % de la carte entière, elle sortait en % du bloc agrandi où
+     l'IA voyait le défaut : un trait à 20 % du bord gauche écrit 6 % ou 54 %, donc un cercle à côté. L'IA donne maintenant le numéro
+     du bloc et des pixels dans ce bloc ; ici, x et y deviennent le milieu du défaut en % de la carte découpée. Un défaut dont le
+     bloc n'existe pas compte quand même (« sansPlace »), sans cercle. */
+  function zonesPlacer(z, p) {
+    if (!z || typeof z !== 'object') return z;
+    const num = v => isFinite(+v) ? +v : 0, part = (v, n) => Math.max(0, Math.min(1, v / n));
+    const place = d => {
+      if (!d || typeof d !== 'object') return d;
+      const b = p.blocs[Math.round(num(d.bloc)) - 1], B = ('x1' in d ? [[d.x1, d.y1], [d.x2, d.y2]] : [[d.x, d.y]]).map(q => q.map(num)).filter(q => q[0] > 0 || q[1] > 0);
+      if (!B.length) return Object.assign({}, d, { x: 0, y: 0 }); // le modèle de réponse rendu tel quel : rien n'a été vu
+      if (!b) return Object.assign({}, d, { x: 0, y: 0, sansPlace: true });
+      const C = B.map(([x, y]) => [b[0] + part(x, p.taille[0]) * b[2], b[1] + part(y, p.taille[1]) * b[3]]), fin = C[C.length - 1];
+      return Object.assign({}, d, { x: (C[0][0] + fin[0]) / 2, y: (C[0][1] + fin[1]) / 2 }, C[1] ? { bouts: C } : {});
     };
-    // Un morceau de bord coupé en 5 cases séparées par un blanc, le numéro à côté (à gauche pour un bord debout, au-dessus pour un bord couché)
-    const cases = (c, debout) => { const G = 14, M = debout ? 60 : 44, o = document.createElement('canvas'), n = 5, a = (debout ? c.height : c.width) / n;
-      o.width = debout ? M + c.width : c.width + (n - 1) * G; o.height = debout ? c.height + (n - 1) * G : M + c.height; const g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, o.height);
-      g.fillStyle = '#000'; g.font = 'bold ' + (debout ? 40 : 36) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      for (let q = 0; q < n; q++) { if (debout) { g.drawImage(c, 0, q * a, c.width, a, M, q * (a + G), c.width, a); g.fillText(String(q + 1), M / 2, q * (a + G) + a / 2); } else { g.drawImage(c, q * a, 0, a, c.height, q * (a + G), M, a, c.height); g.fillText(String(q + 1), q * (a + G) + a / 2, M / 2); } }
-      return o; };
-    const card = cut(im, x, y, w, h, 1), W = card.width, H = card.height, s = Math.round(W * 0.22), t = Math.round(W * 0.12), kc = 640 / s, kv = 300 / t, kh = 1400 / W;
-    const coins = planche([{ t: 'COIN HAUT GAUCHE', c: cut(card, 0, 0, s, s, kc) }, { t: 'COIN HAUT DROIT', c: cut(card, W - s, 0, s, s, kc) }, { t: 'COIN BAS GAUCHE', c: cut(card, 0, H - s, s, s, kc) }, { t: 'COIN BAS DROIT', c: cut(card, W - s, H - s, s, s, kc) }], 2);
-    const bv = fit(planche([{ t: 'GAUCHE, haut', c: cases(cut(card, 0, 0, t, H / 2, kv), true) }, { t: 'GAUCHE, bas', c: cases(cut(card, 0, H / 2, t, H / 2, kv), true) }, { t: 'DROIT, haut', c: cases(cut(card, W - t, 0, t, H / 2, kv), true) }, { t: 'DROIT, bas', c: cases(cut(card, W - t, H / 2, t, H / 2, kv), true) }], 4), 1568);
-    const bh = fit(planche([{ t: 'BORD DU HAUT', c: cases(cut(card, 0, 0, W, t, kh), false) }, { t: 'BORD DU BAS', c: cases(cut(card, 0, H - t, W, t, kh), false) }], 1), 1568);
-    /* La surface. Photo d'environ 1 000 px de large : 2 moitiés agrandies montrent déjà chaque pixel. Photo plus grande
-       (Jérémie, 15/12/2026 : « il me semblait qu'avant c'était découpé en plein de petits blocs ») : 4 blocs au-delà de
-       1 100 px de large, 6 au-delà de 2 000, pour que l'image envoyée (1 568 px au plus) ne perde pas de détail. */
-    const cols = W > 1100 ? 2 : 1, rows = W > 2000 ? 3 : 2, NC = ['gauche', 'droite'], NR = rows === 3 ? ['haut', 'milieu', 'bas'] : ['haut', 'bas'], surface = [];
-    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const sw = cols === 1 ? W : W * 0.55, sh = H * (rows === 3 ? 0.38 : 0.55), sx = c ? W - sw : 0, sy = r === 0 ? 0 : r === rows - 1 ? H - sh : (H - sh) / 2;
-      surface.push({ t: cols === 1 ? `Moitié ${r ? 'basse' : 'haute'} de la carte, agrandie :` : `Bloc ${NR[r]} ${NC[c]} de la carte, agrandi :`, c: fit(cut(card, sx, sy, sw, sh, Math.min(2, 1568 / Math.max(sw, sh))), 1568) });
-    }
-    const u = c => c.toDataURL('image/jpeg', surface.length > 4 ? 0.88 : 0.92), bloc = (txt, c) => [{ type: 'text', text: txt }, jpegBlock(u(c))];
-    return {
-      url: u(fit(card, 1568)), box: [x / W0 * 100, y / H0 * 100, w / W0 * 100, h / H0 * 100],
-      extra: [...bloc('Planche des 4 coins, agrandis :', coins), ...bloc('Planche des bords gauche et droit, agrandis, en 4 moitiés :', bv), ...bloc('Planche des bords du haut et du bas, agrandis :', bh),
-        ...surface.flatMap(b => bloc(b.t, b.c))],
-      nb: surface.length,
-    };
+    const o = Object.assign({}, z); ['plis', 'poils', 'rayures', 'taches', 'degats'].forEach(k => { if (Array.isArray(z[k])) o[k] = z[k].map(place); });
+    if (o.plis) o.plis = plisUneFois(o.plis);
+    return o;
   }
   // Plafond PSA d'un groupe de zones (coins ou bords) : la pire zone ; 3 zones touchées ou plus, pour un défaut encore léger
   // (8 ou 9), coûtent 1 point de plus (PSA 8 : « très léger effilochage sur un ou deux coins »)
@@ -1748,11 +1768,11 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const v = Object.values(o || {}).map(x => M[S2(x)]).filter(Boolean); if (!v.length) return 10;
     const m = Math.min(...v); return m >= 10 ? 10 : Math.max(1, m - (m >= 8 && v.filter(x => x < 10).length >= 3 ? 1 : 0));
   }
-  /* Bords : pas de saut de 4 points pour un seul mot (15/12/2026, verso du Mew de Francesco lu 6 fois : toujours les 4 coins
+  /* Bords : pas de saut de 4 points pour un seul mot (15/12/2026, verso du Mew blanchi lu 6 fois : toujours les 4 coins
      blanchis et des points blancs nets sur 4 morceaux, mais le bord du haut dit « points nets » ou « usure » selon la lecture,
      donc 7 ou 3). Règles fixes : du blanc continu sur un seul morceau = 4 (3 dès deux morceaux) ; des points nets ou pire sur
      3 morceaux ou plus = 5 au plus ; et, avec des bords à 5 ou moins, les 4 coins tous touchés coûtent 1 point de plus.
-     Ce Mew sort alors 3 ou 4 (Jérémie : « j'aurais dit 4 », puis « 3 c'est très bien »). */
+     Ce Mew sort alors 3 ou 4 (« j'aurais dit 4 », puis « 3 c'est très bien »). */
   function zonesBords(z) {
     const v = Object.values(z.bords || {}).map(x => Z_BORDS[S2(x)]).filter(Boolean); let cb = zonesGroupe(z.bords, Z_BORDS);
     if (cb === 3 && v.filter(x => x <= 3).length === 1) cb = 4;
@@ -1766,7 +1786,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (!z || typeof z !== 'object' || !z.coins || typeof z.coins !== 'object' || !z.bords || typeof z.bords !== 'object') return null;
     if (z.visible === false) return { visible: false };
     const li = Math.max(0, Z_LG.indexOf(typeof UI === 'string' ? UI : 'fr')), [bx, by, bw, bh] = box, maj = s => s.charAt(0).toUpperCase() + s.slice(1);
-    /* 21/12/2026 (Jérémie, Ectoplasma DP : « 7 à 8 avec 7 défauts ?! », puis « oui corrige ») : PSA 8 = un très léger blanc sur
+    /* 21/12/2026 (Ectoplasma DP : « 7 à 8 avec 7 défauts ?! », puis « oui corrige ») : PSA 8 = un très léger blanc sur
        UN OU DEUX coins ; « plusieurs coins » = 7. Trois coins touchés ou plus, même par un point minuscule, avec des points blancs
        sur les bords de la même face : 7 au plus (avant : 8). */
     const cb = z.caps && isFinite(+z.caps.bords) ? +z.caps.bords : zonesBords(z), nct = Object.values(z.coins || {}).map(x => Z_COINS[S2(x)]).filter(x => x && x < 10).length;
@@ -1777,7 +1797,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const DGC = d => d === 'ecriture' ? 8 : PSA_PLAF.degats[d]; // l'écriture ne plafonne pas (2 notes de moins, psaCap) : 8 sert au rang et à la note de surface
     const dgs = [...new Set((Array.isArray(z.degats) ? z.degats : []).map(d => S2(d[0])).filter(d => DGC(d)))].sort((a, b) => DGC(a) - DGC(b)), dcap = dgs.length ? DGC(dgs[0]) : 10;
     const j = {
-      visible: true, zones_lues: { coins: z.coins, bords: z.bords, plis: S2(z.plis), rayures: ray, usure: us, taches: ta, poil, ...(z.comptes ? { comptes: z.comptes } : {}) },
+      visible: true, zones_lues: { coins: z.coins, bords: z.bords, plis: S2(z.plis), rayures: ray, usure: us, taches: ta, poil, ...(z.comptes ? { comptes: z.comptes, box } : {}) },
       plis: pl, taches: ta === 'legere' || ta === 'nette' ? ta : 'aucune', degats: dgs[0] || 'aucun', ...(dgs.includes('ecriture') ? { mk: true } : {}),
       coins_niveau: niv(cc, [[10, 'parfaits'], [8, 'tres_leger'], [7, 'leger'], [6, 'effiloches'], [5, 'debut_arrondi'], [4, 'leg_arrondis'], [3, 'arrondis'], [0, 'tres_abimes']]),
       bords_niveau: niv(cb, [[10, 'parfaits'], [8, 'points'], [7, 'points_nets'], [6, 'encoches'], [5, 'eclats'], [0, 'usure_nette']]),
@@ -1825,7 +1845,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     /* Chaque défaut porte son type (couleur du cercle à l'écran) : usure blanche, pli, rayure, tache, ou « doute » (poil, point
        à vérifier). Un morceau de bord dont l'IA a donné la case est centré sur cette case (« cas » : le cercle fait la taille de la case,
        le défaut est dedans) ; sinon le repère reste au milieu du morceau et « large » le dit : pas de cercle. */
-    const BO = z.bordsOu || {}, ouB = k => { const o = +BO[k]; if (!(o > 0)) return null; return k === 'haut' ? [o, 2.5] : k === 'bas' ? [o, 97.5] : [k.indexOf('gauche') === 0 ? 3 : 97, (/_bas$/.test(k) ? 50 : 0) + o / 2]; };
+    const BO = z.bordsOu || {}, ouB = k => { if (Array.isArray(BO[k])) return BO[k]; const o = +BO[k]; if (!(o > 0)) return null; return k === 'haut' ? [o, 2.5] : k === 'bas' ? [o, 97.5] : [k.indexOf('gauche') === 0 ? 3 : 97, (/_bas$/.test(k) ? 50 : 0) + o / 2]; };
     const typeDe = code => /^degat/.test(code) ? 'degat' : /^pli/.test(code) ? 'pli' : /^ray/.test(code) ? 'ray' : code === 'poil' || code === 'tache_point' ? 'doute' : /^tache/.test(code) ? 'tache' : 'usure';
     j.zones = [...vus.map(x => { const o = x[0] === 'bords' ? ouB(x[2]) : null, p = o || P[x[2]]; return Object.assign({ critere: x[0], type: 'usure', taille: (o ? 9 : 5) * bw / 100, quoi: quoi(l => nomZone(x[0], x[2], l) + dp(l) + Z_QUOI[x[3]][l]), cap: x[1] }, x[0] === 'bords' ? (o ? { cas: true } : { large: true }) : {}, pos(p[0], p[1])); }),
       ...(Array.isArray(z.reperes) ? z.reperes.map(([code, px, py]) => Object.assign({ critere: 'surface', type: typeDe(code), taille: 7 * bw / 100, quoi: quoi(l => Z_QUOI[code][l]), cap: (surf.find(s => s[1] === code || (code === 'ray_une' && /^ray_/.test(s[1]))) || [10])[0] }, pos(px, py))) : []),
@@ -1833,16 +1853,46 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       .sort((a, b) => a.cap - b.cap).slice(0, 8).map(({ cap: _c, ...r }) => r);
     return j;
   }
+  // Le point du trait [a, b] le plus près de p : sa part le long du trait (k, de 0 à 1) et sa distance (d)
+  const versTrait = (p, [a, b]) => { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, k = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return { k, d: Math.hypot(p[0] - a[0] - k * x, p[1] - a[1] - k * y) }; };
+  /* Écart entre deux défauts d'une face, en % de la largeur : du milieu de l'un jusqu'au trait de l'autre quand ses deux bouts sont
+     connus (31/12/2026 : pli de 25 mm éclairé de côté, dont il ne reste qu'un bout de 3 mm sur la photo de face). Moins de 10 % :
+     le même défaut. */
+  const zonesEcart = (a, b) => { const P = ([x, y]) => [+x || 0, (+y || 0) * 1.4], m = d => P([d.x, d.y]), T = d => Array.isArray(d.bouts) ? d.bouts.map(P) : [m(d), m(d)]; return Math.min(versTrait(m(a), T(b)).d, versTrait(m(b), T(a)).d); };
+  const zonesPres = (a, b) => zonesEcart(a, b) < 10;
+  // Deux traits { t : ses deux bouts, m : son milieu, long } au même endroit : le milieu du plus court est sur l'autre trait, et ses
+  // deux bouts sur la même ligne, à « max » près
+  const memeTrait = (s, t, max) => { const [c, l] = s.long <= t.long ? [s, t] : [t, s], [a, z] = l.t, ligne = p => Math.abs((z[0] - a[0]) * (p[1] - a[1]) - (z[1] - a[1]) * (p[0] - a[0])) / (l.long || 1); return Math.max(versTrait(c.m, l.t).d, ...c.t.map(ligne)) <= max; };
+  // Un pli écrit deux fois sur la même photo, la ligne entière puis un de ses morceaux (31/12/2026, 22 et 9 mm : « plusieurs plis ») :
+  // le plus long compte, une fois. Deux plis qui se croisent ou se touchent restent deux plis. 0,63 mm = 1 % de la largeur
+  function plisUneFois(l) {
+    const P = ([x, y]) => [x, y * 1.4], T = l.map(d => { if (!d || !Array.isArray(d.bouts)) return null; const t = d.bouts.map(P); return { mm: +d.mm || 0, t, m: P([d.x, d.y]), long: Math.hypot(t[1][0] - t[0][0], t[1][1] - t[0][1]) }; });
+    return l.filter((d, i) => !T[i] || !T.some((o, k) => o && k !== i && (o.mm > T[i].mm || (o.mm === T[i].mm && k < i)) && memeTrait(T[i], o, DEUX_MM / 0.63)));
+  }
   /* Chaque image est annoncée AVANT d'être montrée, la carte entière comprise (15/12/2026, mesuré en ligne après la mise en
      service : avec la carte entière envoyée d'abord puis nommée après, le pli léger du Gengar n'était plus vu, 0 fois sur 3 ;
      nommée avant, 6 fois sur 6, sans faux pli sur les 6 autres photos). */
   // La face lue par zones : null si la réponse n'a pas la forme attendue (la lecture habituelle prend alors le relais)
-  /* Plusieurs photos de la même face (15/12/2026, Jérémie : « dans l'idéal une personne est censée fournir plusieurs photos
+  /* Plusieurs photos de la même face (15/12/2026 : « dans l'idéal une personne est censée fournir plusieurs photos
      pour une vraie analyse »). Chaque photo est comptée seule, avec la même demande, puis les comptes sont réunis par une
      règle fixe : ce qui est vu sur une photo existe (un pli ne se voit souvent que sous une lumière de côté), donc on garde
      le pire de chaque zone. Deux défauts de surface à moins de 10 % l'un de l'autre sont le même défaut : on garde le plus
      grand. Une zone cachée sur une photo (-1) prend la valeur d'une photo où elle se voit.
-     Mesuré sur l'Aquali plié de Jérémie : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
+     Mesuré sur un vrai Aquali plié : photo de face seule 6, photo éclairée de côté seule 3, les deux réunies 2 (deux plis). */
+  /* Les plis de plusieurs photos (31/12/2026, Lugia plié : 2 plis, 6 comptés). Un long pli est pointé tantôt en haut, tantôt au
+     milieu : sa place est donc mesurée d'un trait à l'autre (zonesEcart). Sans les deux bouts, c'est le même pli si les deux
+     longueurs mises bout à bout peuvent se toucher. Sur UNE photo, deux plis écrits sont deux plis. D'une photo à l'autre, chaque
+     pli n'en rejoint qu'un, le plus proche d'abord. */
+  function plisUnir(listes) {
+    const n = v => isFinite(+v) ? +v : 0, out = [];
+    for (const l of listes) {
+      const N = (Array.isArray(l) ? l : []).filter(d => d && typeof d === 'object' && n(d.mm) > 0), P = [], a = new Set(), b = new Set();
+      N.forEach((d, i) => out.forEach((o, k) => { const e = zonesEcart(d, o); if (e < (d.bouts && o.bouts ? 10 : Math.max(10, (n(d.mm) + n(o.mm)) / 1.26))) P.push([e, i, k]); })); // 1,26 : 2 fois 0,63 mm, soit 1 % de la largeur
+      P.sort((x, y) => x[0] - y[0]).forEach(([, i, k]) => { if (a.has(i) || b.has(k)) return; a.add(i); b.add(k); if (n(N[i].mm) > n(out[k].mm)) out[k] = N[i]; });
+      N.forEach((d, i) => { if (!a.has(i)) out.push(d); });
+    }
+    return out;
+  }
   function zonesUnir(liste) {
     const L = (liste || []).filter(c => c && typeof c === 'object' && c.visible !== false && c.coins_blanc_mm && c.bords_points);
     // plisSeuls : photo floue à côté d'une nette (annonce-etat.js) : elle montre un pli, elle ne juge ni coins, ni bords, ni surface
@@ -1850,19 +1900,32 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     if (L.length < 2 || !N.length) return N[0] || (liste || []).find(c => c && !c.plisSeuls) || null;
     const num = v => isFinite(+v) ? +v : 0, pire = vs => { const v = vs.map(num), ok = v.filter(x => x >= 0); return ok.length ? Math.max(...ok) : -1; };
     const obj = (k, cles) => { const o = {}; cles.forEach(z => { o[z] = pire(N.map(c => (c[k] || {})[z])); }); return o; };
-    const pres = (a, b) => Math.hypot(num(a.x) - num(b.x), (num(a.y) - num(b.y)) * 1.4) < 10;
-    const uns = k => { const out = []; (k === 'plis' ? L : N).forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
-    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = uns('plis').filter(d => num(d.mm) > 0);
-    return { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
+    const pres = zonesPres;
+    const uns = k => { const out = []; N.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
+    const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = plisUnir(L.map(c => c.plis));
+    // pour chaque morceau de bord, la photo qui y compte le plus : elle donne la place du défaut
+    const P = Object.fromEntries(B.map(z => [z, N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0] || {}]));
+    const dits = k => { const o = Object.assign({}, ...N.map(c => c[k])); return Object.keys(o).length ? { [k]: o } : {}; }; // ce qui a été écarté ou écrit, gardé tel quel
+    const u = { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
       bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
-      // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
-      bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
+      bords_case: Object.fromEntries(B.map(z => [z, casesDe((P[z].bords_case || {})[z] || [])])), bords_ou: Object.fromEntries(B.filter(z => (P[z].bords_ou || {})[z]).map(z => [z, P[z].bords_ou[z]])), ...dits('bords_vus'), ...dits('imprime'),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
-      poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), taches: uns('taches'),
+      poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), vues: uns('vues'), taches: uns('taches'),
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
+    /* Un coin blanchi n'est pas compté une 2e fois sur les bords qui le touchent (31/12/2026, Munch : 0,5 mm sur un coin, relu
+       « 1 mm de trait blanc » au bout du bord, faisait tomber la carte de 7-8 à 5-6). Seulement une petite marque, dans la seule
+       case du bout de ce bord ; plus longue ou ailleurs, elle reste un défaut du bord. Les bords lus à part commencent après le coin :
+       rien à enlever, et ce qu'ils ont compté sur ce bord reste (r). */
+    const r = N.find(c => c.bords_ou);
+    Object.entries({ gauche_haut: { 1: 'hg' }, gauche_bas: { 5: 'bg' }, droit_haut: { 1: 'hd' }, droit_bas: { 5: 'bd' }, haut: { 1: 'hg', 5: 'hd' }, bas: { 1: 'bg', 5: 'bd' } }).forEach(([z, bout]) => {
+      const l = u.bords_case[z], coin = !P[z].bords_ou && l.length === 1 && bout[l[0]];
+      if (coin && u.coins_blanc_mm[coin] > 0 && u.bords_points[z] >= 0 && u.bords_points[z] <= 2 && u.bords_continu_mm[z] >= 0 && u.bords_continu_mm[z] <= 1.5 && !u.bords_eclats.includes(z)) {
+        const de = k => ((r || {})[k] || {})[z], ou = de('bords_ou'); u.bords_points[z] = Math.max(0, num(de('bords_points'))); u.bords_continu_mm[z] = Math.max(0, num(de('bords_continu_mm'))); u.bords_case[z] = casesDe(de('bords_case') || []); if (ou) u.bords_ou[z] = ou;
+      }
+    });
+    return u;
   }
-  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus
-  /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, Jérémie sur le Tortank : « un œil humain verrait
+  /* Rayures d'une annonce eBay, surface agrandie par morceaux (24/12/2026, le Tortank : « un œil humain verrait
      toujours si c'est une rayure ? », puis « c'est full rayure partout »). La surface partait sans agrandissement et la demande
      faisait compter : sur un holo couvert de rayures, 2 ou 3 au hasard, donc une note qui bougeait. Ici, 6 morceaux agrandis et
      trois réponses possibles par morceau. Mesuré avec ce texte sur 8 photos lues 3 fois : 47 morceaux sur 48 identiques, Tortank
@@ -1902,8 +1965,11 @@ Réponds uniquement avec un objet JSON, sans texte autour :
      « partout » sur 2 morceaux ou plus = 4, sur un seul = 5 ; rayures isolées sur 4 morceaux ou plus = 6, sur 2 ou 3 = 7 ; sur un seul
      morceau, « à vérifier » sans baisser la note (un dessin imprimé pris pour une rayure, Noctali). Sur un morceau plié, le trait
      est le pli, déjà compté. Ne remonte jamais une note : le pire des deux avis reste. */
+  // Les rayures du morceau i, en % de la photo : milieu (x, y) et longueur (l, en % de sa largeur)
+  const surfPlace = (m, i, L) => { const w = L[3] - L[0], h = L[7] - L[4]; return (m[i].traits || []).map(q => ({ x: L[0] + w * ((i % 2) * (1 - SURF_L) + q.x * SURF_L), y: L[4] + h * ((i >> 1) * (1 - SURF_H) / 2 + q.y * SURF_H), l: q.l * SURF_L * w })); };
   function surfacePoser(j, m, L) {
     if (!j || j.visible === false || !m) return j;
+    if (j.zones_lues) j.zones_lues.morceaux = m; // relue si la comparaison des deux faces change un pli (deuxFaces)
     const plie = S2(j.plis) && S2(j.plis) !== 'aucun', T = m.map((t, i) => ({ i, r: t.rayures })).filter((t, k) => t.r !== 'aucune' && !(t.r === 'isolees' && plie && m[k].pli));
     if (!T.length) return j;
     const nP = T.filter(t => t.r === 'partout').length, cap = nP > 1 ? 4 : nP ? 5 : T.length >= 4 ? 6 : T.length > 1 ? 7 : 10;
@@ -1919,7 +1985,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     /* Les repères, à la place des rayures pointées au jugé par la première lecture : chacun entoure une vraie rayure. Rayures isolées :
        la plus visible de chaque morceau, 3 au plus. Partout : une seule zone, la plus rayée. Endroit non donné : aucun repère. */
     const w = L[3] - L[0], h = L[7] - L[4], ray = z => z && z.critere === 'surface' && (z.type === 'ray' || !z.type && /ray|griff|trait/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')) && !/\bpli/i.test(String(z.quoi && z.quoi.fr || z.quoi || '')));
-    const place = i => (m[i].traits || []).map(q => ({ x: L[0] + w * ((i % 2) * (1 - SURF_L) + q.x * SURF_L), y: L[4] + h * ((i >> 1) * (1 - SURF_H) / 2 + q.y * SURF_H), l: q.l * SURF_L * w }));
+    const place = i => surfPlace(m, i, L);
     const long = l => l.reduce((t, q) => t + q.l, 0), loin = (q, l) => l.reduce((t, p) => t + Math.hypot(p.x - q.x, p.y - q.y), 0);
     let vus;
     if (nP) {
@@ -1934,14 +2000,109 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     j.zones = [...reperes, ...(Array.isArray(j.zones) ? j.zones : []).filter(z => !ray(z))];
     return j;
   }
+  // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus, et { zooms } : la
+  // même carte avec ses zooms posés dessus (zooms.js couches), 2 au plus.
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
-  async function zonesLire(im, L, side, carte, lum, offP, surfP) {
-    const lire = async img => { const p = zonesPlanches(img, L); return { p, z: await askClaude(iaAuth(), ZONES_PROMPT(side, p.nb) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :') }; };
-    const autres = (Array.isArray(lum) ? lum.slice(0, 2) : []).map(u => loadImg(u.url || u).then(lire).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
-    const [[un, ...plus], surf] = await Promise.all([Promise.all([lire(im), ...autres]), surfP]);
-    if (surf && un.z && typeof un.z === 'object') un.z.rayures = [];
-    const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
-    return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
+  // plP : les images de la première photo ; bP : ses bords lus à part (bords30Lire), à la place de ceux comptés ici
+  // base : la première lecture de cette face, gardée (ses comptes et son cadre, 1/1/2027) : seules les photos en plus sont lues. L'une
+  // d'elles pas lue est alors une erreur : la personne l'a payée, et son résultat d'avant reste.
+  async function zonesLire(im, url, L, side, carte, lum, offP, surfP, plP, bP, base) {
+    const lire = async pl => { const p = await pl; return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
+    const autres = lum.slice(0, 4).map(u => (u.zooms ? lire(zonesPlanches(im, L, { url, zooms: u.zooms })) : loadImg(u.url || u).then(i => lire(zonesPlanches(i, L, { url: u.url || u })))).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z));
+    const imprime = async () => { const off = side === 'recto' && offP ? await offP : null; return off ? bordsImprimes(off) : null; };
+    if (base) {
+      const plus = await Promise.all(autres), imp = await imprime(); if (!plus.every(c => c && c.visible !== false && zonesComptes(c))) throw new Error('json');
+      return zonesVersJ(zonesComptes(zonesUnir([base.comptes, ...plus.map(c => zonesSansImprime(c, imp))])), side, base.box);
+    }
+    const [[un, ...plus], surf, b] = await Promise.all([Promise.all([lire(plP), ...autres.map(p => p.catch(() => null))]), surfP, bP]), bords = bordsVus(b, un.z);
+    if (surf && un.z && typeof un.z === 'object') { un.z.vues = un.z.rayures; un.z.rayures = []; } // « vues » : elles ne comptent plus, mais servent encore à comparer les deux faces (deuxFaces)
+    const imp = await imprime();
+    // le blanc déjà imprimé s'enlève photo par photo, avant de les réunir : les bords lus à part n'ont pas les mêmes cases
+    const z = bords ? Object.assign({}, un.z, bords) : zonesSansImprime(un.z, imp);
+    return zonesVersJ(zonesComptes(zonesUnir([z, ...plus.map(c => zonesSansImprime(c, imp))])), side, un.p.box);
+  }
+  /* Un pli se voit des deux côtés de la carte, une rayure d'un seul (31/12/2026). L'appli compare les deux faces, sans question de
+     plus : un pli et un trait de l'autre face au même endroit, une fois la carte retournée, sont le même pli, même si la lecture a
+     dit « rayure » de l'autre côté. Mesuré sur 28 cartes lues des deux côtés : deux « rayures » au même endroit ne font pas un pli
+     (sur une carte très rayée, deux usures sans rapport se superposent), et un pli vu d'un seul côté reste un pli (4 cartes, l'autre
+     photo ne le montre pas). Seulement les traits dont la lecture a donné les deux bouts. Le pli est entouré au même endroit sur
+     les deux faces : il garde un seul numéro. l : [{ face, j, L }] ; renvoie la même liste, avec un nouveau j pour une face qui
+     change (la réponse d'origine reste telle quelle : une nouvelle photo de l'autre face refait la comparaison). */
+  const DEUX_MM = 2.5, DEUX = new WeakMap(); // écart permis entre les deux traits (25 traits lus deux fois sur la même photo : 21 à moins de 1 mm)
+  function deuxFaces(l) {
+    const R = (l || []).find(x => x && x.face === 'recto'), V = (l || []).find(x => x && x.face === 'verso'); if (!R || !V || !R.j || !V.j) return l;
+    const L = String(R.L) + '|' + String(V.L); let d = DEUX.get(R.j);
+    if (!d || d.v !== V.j || d.L !== L) DEUX.set(R.j, d = { v: V.j, L, j: deuxCompare(R, V) });
+    return l.map(x => x === R && d.j[0] ? Object.assign({}, x, { j: d.j[0] }) : x === V && d.j[1] ? Object.assign({}, x, { j: d.j[1] }) : x);
+  }
+  const carteMm = (L, [x, y]) => [(x - L[0]) / (L[3] - L[0]) * 63, (y - L[4]) / (L[7] - L[4]) * 88]; // place en % de la photo -> mm sur la carte
+  // Les traits d'une face, en mm sur la carte vue de l'avant (l'arrière est retourné)
+  function deuxTraits({ face, j, L }) {
+    const q = j.visible === false ? null : j.zones_lues, c = q && q.comptes, b = q && q.box; if (!c || !Array.isArray(b) || !Array.isArray(L) || L.length !== 8 || !(L[3] > L[0] && L[7] > L[4])) return [];
+    const mm = p => { const [x, y] = carteMm(L, [b[0] + p[0] * b[2] / 100, b[1] + p[1] * b[3] / 100]); return [face === 'verso' ? 63 - x : x, y]; };
+    return ['plis', 'rayures', 'vues'].flatMap(k => (Array.isArray(c[k]) ? c[k] : []).filter(d => d && Array.isArray(d.bouts) && (k !== 'plis' || +d.mm > 0)).map(d => {
+      const t = d.bouts.map(mm), [a, z] = t; return { face, d, pli: k === 'plis', t, m: [(a[0] + z[0]) / 2, (a[1] + z[1]) / 2], long: Math.hypot(z[0] - a[0], z[1] - a[1]) };
+    }));
+  }
+  function deuxCompare(R, V) {
+    const B = deuxTraits(V), G = []; // G : un groupe de traits par pli
+    deuxTraits(R).forEach(s => B.forEach(t => {
+      if ((!s.pli && !t.pli) || !memeTrait(s, t, DEUX_MM)) return;
+      const g = G.filter(x => x.includes(s) || x.includes(t)); g.forEach(x => G.splice(G.indexOf(x), 1)); G.push([...new Set([s, t, ...g.flat()])]);
+    }));
+    return [R, V].map(F => {
+      const plis = G.map(g => {
+        const l = g.slice().sort((s, t) => t.long - s.long), ici = l.filter(t => t.face === F.face), t = ici[0], autre = l.find(t => t.face !== F.face), k = versTrait((t.long <= autre.long ? t : autre).m, t.t).k, [a, z] = t.d.bouts;
+        const mm = Math.round(Math.max(...l.map(s => Math.max(s.long, s.pli ? +s.d.mm : 0))) * 10) / 10; // un seul pli : la même longueur des deux côtés, la plus grande vue
+        // Déjà un pli, entouré au même endroit sur les deux faces (à 15 % près, comme les numéros de defauts.js) : rien à changer
+        if (ici.length === 1 && t.pli && pliNet(+t.d.mm) === pliNet(mm) && Math.abs(t.m[0] - autre.m[0]) <= 0.15 * 63 && Math.abs(t.m[1] - autre.m[1]) <= 0.15 * 88) return null;
+        return { ici: ici.map(s => s.d), pli: Object.assign({}, t.d, { mm, x: a[0] + k * (z[0] - a[0]), y: a[1] + k * (z[1] - a[1]), deux: true }) };
+      }).filter(Boolean);
+      return plis.length ? deuxRefaire(F, plis) : null;
+    });
+  }
+  // La face refaite avec ses plis reconnus : la même suite que sa lecture, des comptes à la note
+  function deuxRefaire({ face, j, L }, plis) {
+    const q = j.zones_lues, b = q.box, c = Object.assign({}, q.comptes), pris = plis.flatMap(p => p.ici), photo = ([x, y]) => [b[0] + x * b[2] / 100, b[1] + y * b[3] / 100];
+    ['plis', 'rayures', 'vues'].forEach(k => { if (Array.isArray(c[k])) c[k] = c[k].filter(d => !pris.includes(d)); });
+    c.plis = (c.plis || []).slice();
+    plis.forEach(({ pli }) => { const i = c.plis.findIndex(o => zonesPres(o, pli)); if (i < 0) c.plis.push(pli); else if (pli.mm > +c.plis[i].mm) c.plis[i] = pli; }); // une ligne et ses branches : un seul pli
+    // Annonce : la rayure isolée d'un morceau agrandi, posée sur ce pli, est ce pli (surfacePoser)
+    const sur = d => plis.some(p => versTrait(carteMm(L, [d.x, d.y]), p.pli.bouts.map(e => carteMm(L, photo(e)))).d <= DEUX_MM), m = q.morceaux && q.morceaux.map((t, i) => surfPlace(q.morceaux, i, L).some(sur) ? Object.assign({}, t, { pli: true }) : t);
+    const n = psaPlafond(surfacePoser(zonesVersJ(zonesComptes(c), face, b), m, L), face); if (j.gros_plans) n.gros_plans = j.gros_plans;
+    // Les défauts gardent leur rang : les corrections de la personne y sont attachées (defauts.js)
+    const reste = n.zones, place = z => { const p = plis.find(p => p.ici.some(d => { const [x, y] = photo([d.x, d.y]); return z.critere === 'surface' && Math.hypot(x - z.x, y - z.y) < 0.01; })); return p ? photo([p.pli.x, p.pli.y]) : [z.x, z.y]; };
+    const rang = (Array.isArray(j.zones) ? j.zones : []).map(z => { const [x, y] = place(z), i = reste.findIndex(o => o.critere === z.critere && Math.hypot(o.x - x, o.y - y) < 0.01); return i < 0 ? null : reste.splice(i, 1)[0]; }).filter(Boolean);
+    n.zones = [...rang, ...reste]; return n;
+  }
+  /* La face relue sans les défauts retirés par le propriétaire (31/12/2026, Pikachu Star : le coin « très abîmé » retiré, la note
+     restait celle de ce coin, parce qu'il restait un point blanc sur un autre). Les défauts retirés (« ote », pris dans j.zones) sont
+     enlevés des comptes, puis la même suite que la lecture, des comptes à la note. null : lecture sans comptes, ou dont les comptes
+     ne redonnent pas les niveaux (règles changées depuis) ; defauts.js garde alors son calcul par partie entière. */
+  function sansDefauts(j, face, ote) {
+    const q = j && j.zones_lues, b = q && q.box, c0 = q && q.comptes; if (!c0 || !Array.isArray(b) || q.morceaux || !Array.isArray(j.zones)) return null;
+    const refaire = c => { const z = zonesComptes(c), n = z && zonesVersJ(z, face, b); return n && n.visible !== false ? psaPlafond(n, face) : null; };
+    const NIV = ['coins_niveau', 'bords_niveau', 'surface_niveau', 'plis', 'taches', 'degats'], avant = refaire(c0);
+    if (!avant || NIV.some(k => S2(avant[k]) !== S2(j[k]))) return null;
+    const c = JSON.parse(JSON.stringify(c0)), sauf = (k, v) => { if (Array.isArray(c[k])) c[k] = c[k].filter(x => S2(x) !== v); };
+    const coin = k => { c.coins_blanc_mm[k] = 0; sauf('coins_arrondis', k); sauf('coins_abimes', k); };
+    const bord = k => { c.bords_points[k] = 0; if (c.bords_continu_mm) c.bords_continu_mm[k] = 0; if (c.bords_case) c.bords_case[k] = []; if (c.bords_ou) delete c.bords_ou[k]; sauf('bords_eclats', k); };
+    const SURF = { degat: ['degats'], pli: ['plis'], ray: ['rayures'], tache: ['taches'], doute: ['taches', 'poils'] }, vu = v => +v > 0;
+    for (const z of ote) {
+      const x = (z.x - b[0]) / b[2] * 100, y = (z.y - b[1]) / b[3] * 100; // place sur la carte découpée, comme dans les comptes
+      if (z.critere === 'coins') coin((y < 50 ? 'h' : 'b') + (x < 50 ? 'g' : 'd'));
+      else if (z.critere === 'bords') { const h = Math.min(y, 100 - y), v = Math.min(x, 100 - x); bord(h < v ? (y < 50 ? 'haut' : 'bas') : (x < 50 ? 'gauche' : 'droit') + (y < 50 ? '_haut' : '_bas')); }
+      else { // le plus proche de la même sorte, à 0,5 % près
+        const l = (SURF[z.type] || []).flatMap(k => (Array.isArray(c[k]) ? c[k] : []).map(d => ({ k, d, e: Math.hypot(d.x - x, d.y - y) }))).filter(o => o.e < 0.5).sort((m, n) => m.e - n.e)[0];
+        if (!l) return null; c[l.k] = c[l.k].filter(d => d !== l.d);
+      }
+    }
+    // Tous les défauts montrés d'une partie sont retirés : la partie entière est nette (8 repères au plus sont montrés)
+    const vide = k => { const l = j.zones.filter(z => z && z.critere === k); return l.length > 0 && l.every(z => ote.includes(z)); };
+    if (vide('coins')) Object.keys(c.coins_blanc_mm).forEach(k => { if (vu(c.coins_blanc_mm[k]) || (c.coins_arrondis || []).includes(k) || (c.coins_abimes || []).includes(k)) coin(k); });
+    if (vide('bords')) Object.keys(c.bords_points).forEach(k => { if (+c.bords_points[k] >= 0) bord(k); });
+    if (vide('surface')) { ['degats', 'plis', 'rayures', 'taches', 'poils'].forEach(k => { c[k] = []; }); c.frottements_pct = 0; }
+    return refaire(c);
   }
   // Gros plans des 4 coins (carte trouvée et remise droite sur l'appareil, en pleine résolution) : l'IA voit les petits plis
   // L : contours validés sur la page Centrage (en % de l'image, comme CTR.L). Ils servent quand la carte n'est pas trouvée
@@ -2031,7 +2192,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   function traitsAppliquer(j, L, res) {
     if (!res || !j || typeof j !== 'object') return null;
     const { t, cats } = res, lang = (typeof UI === 'string' && TRAIT_TXT.pli[UI]) ? UI : 'fr', vus = { pli: [], rayure: [] };
-    // Règles fixes (Jérémie, 13/12/2026 : « un pli a une forme régulière ou du moins continue », puis « c'est un poil ») : un
+    // Règles fixes (13/12/2026 : « un pli a une forme régulière ou du moins continue », puis « c'est un poil ») : un
     // « pli » qui ondule, ou court et loin de tout bord, d'après les mesures du programme, compte comme un cheveu ou un poil
     for (const c of cats) { const tr = t.traits.find(x => x.n === c.n); if (c.cat === 'pli' && tr && CallItTraits.pliPossible && !CallItTraits.pliPossible(tr)) c.cat = 'cheveu'; if (tr && vus[c.cat]) vus[c.cat].push(tr); }
     const place = tr => ({ x: L[0] + tr.x * (L[3] - L[0]) / 100, y: L[4] + tr.y * (L[7] - L[4]) / 100, taille: Math.max(2, tr.l * (L[3] - L[0]) / 200) });
@@ -2050,7 +2211,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ajoute('rayure');
     }
     // Un cheveu ou une poussière s'enlève : pas un défaut, mais on le dit (« essuie et reprends la photo »)
-    // Gardé aussi à part (place en % de la carte) pour l'avis du grader de l'écran (app.js, ctrGrader)
+    // Gardé aussi à part (place en % de la carte) pour l'avis du grader de l'écran (app/analyse.js, ctrGrader)
     const poils = cats.filter(c => c.cat === 'cheveu').map(c => t.traits.find(x => x.n === c.n)).filter(Boolean);
     if (poils.length) { (j.defauts = Array.isArray(j.defauts) ? j.defauts : []).push(TRAIT_TXT.cheveu[lang]); j.traits_poil = poils.map(tr => ({ x: tr.x, y: tr.y })); }
     // Un doigt sur le bord n'est pas un défaut, mais cache cette partie : dit dans « caches » (« à vérifier » côté bords)
@@ -2123,27 +2284,29 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const niv = [['plis', 'plis'], ['taches', 'taches'], ['coins', 'coins_niveau'], ['bords', 'bords_niveau'], ['surface', 'surface_niveau']].map(([l, k]) => `${l} ${t(a[k], 20) || '?'}`).join(', ');
     return `Lecture précédente de cette face : coins : ${t(a.coins, 150) || '?'} ; bords : ${t(a.bords, 150) || '?'} ; surface : ${t(a.surface, 150) || '?'} ; défauts : ${d.length ? d.join(' ; ') : 'aucun'}. Niveaux donnés : ${niv}. Vérifie chacun de ces points avec les photos en plus : garde ce qu'elles ne montrent pas mieux, écarte seulement ce qu'elles prouvent être un reflet, une ombre ou une saleté, et ajoute ce qu'elles montrent de nouveau. Dis dans les constats ce qui est confirmé ou écarté.`.slice(0, 1500);
   };
-  /* Même photo, mêmes contours (à 1,5 % près), même mode : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
-     telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète d'app.js avant de lancer l'IA). L'IA ne lit jamais deux fois
+  /* Même photo, mêmes bords de carte (à 1,5 % près) : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
+     telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète (app/analyse.js) avant de lancer l'IA). L'IA ne lit jamais deux fois
      une photo exactement pareil, et Sonnet 5.5 et Haiku 5.5 refusent le réglage qui enlevait ce hasard (temperature) : la même
      photo du Poussifeu donnait 8 au mieux, puis 9 au mieux, avec les traits du verso replacés à la main à peine ailleurs
-     (28/11/2026). Des contours déplacés de plus de 1,5 % (carte mal trouvée, corrigée) relancent la lecture. La langue n'entre
-     pas dans la clé : les constats courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de
-     l'analyse : les anciennes réponses ne reviennent plus. */
-  const LU_V = '2026-12-23-blanc-imprime', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+     (28/11/2026). Un bord (trait blanc) déplacé de plus de 1,5 % (carte mal trouvée, corrigée) relance la lecture. Pas les traits
+     verts : elle se fait sur la carte recadrée par les blancs (31/12/2026). La langue n'entre pas dans la clé : les constats
+     courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de l'analyse : les anciennes réponses ne
+     reviennent plus. Le modèle est celui de l'analyse, pas le réglage du Mode Live : du 15/12/2026 au 1/1/2027, la réponse était rangée
+     avec l'un et cherchée avec l'autre, donc jamais retrouvée, et la même photo était relue et repayée. */
+  const LU_V = '2027-01-01-bords-a-part', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
       // la carte reconnue (sa finition) fait partie de la question : même photo + même carte = même résultat
       const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(carte ? url + '|' + carte : url)));
-      return [LU_V, iaModel(), side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
+      return [LU_V, IA_ANALYSE, side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
     } catch (e) { return null; }
   }
   const luTout = () => { try { const o = JSON.parse(localStorage.getItem(LU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
-  const memesContours = (a, b) => Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((v, i) => Math.abs(+v - +b[i]) <= LU_ECART);
+  const memesBords = (a, b) => Array.isArray(a) && Array.isArray(b) && [0, 3, 4, 7].every(i => Math.abs(+a[i] - +b[i]) <= LU_ECART);
   async function dejaLu(url, side, L, carte) {
     const k = await cleLu(url, side, carte), e = k && luTout()[k];
-    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesContours(e.L, L) ? JSON.parse(JSON.stringify(e.r)) : null;
+    return e && e.r && e.r.j && Date.now() - e.t < LU_DUREE && memesBords(e.L, L) ? (r => { unPointDos(r.j, side); return r; })(JSON.parse(JSON.stringify(e.r))) : null; // lecture gardée d'avant la règle : même note qu'une neuve
   }
   async function garderLu(url, side, L, r, carte) {
     // Seulement une vraie lecture (notes données) : une réponse vide ou illisible ne doit pas revenir pendant 30 jours
@@ -2159,20 +2322,21 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const R = window.CallItRedresse; if (!R || !R.warp) return null;
     const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, dist = (a, b) => Math.hypot((a[0] - b[0]) * W, (a[1] - b[1]) * H); // q en fractions de la photo
     const donne = Array.isArray(q) && q.length === 4;
-    if (!donne) { const d = R.detectCorners && R.detectCorners(im); q = d && d.ok ? d.q : null; }
+    if (!donne) { const c = await R.carteDe(im); q = c.ok && !c.coupee && !c.approx ? c.q : null; }
     const ok = q && q.length === 4 && (donne || (() => { const l = (dist(q[0], q[1]) + dist(q[3], q[2])) / 2, h = (dist(q[0], q[3]) + dist(q[1], q[2])) / 2, r = Math.min(l, h) / Math.max(l, h); return r > 0.62 && r < 0.82 && l * h > 0.2 * W * H; })());
     if (!ok) return null;
     const st = R.warp(im, q, 0.02, 1600), sim = typeof st === 'string' ? await loadImg(st) : null;
     const cz = sim ? cornerCrops(sim, 0, 0, sim.naturalWidth || sim.width, sim.naturalHeight || sim.height) : null;
     return cz ? { q, sim, carte: st, cz } : null;
   }
-  /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », Jérémie, 01/12/2026) partait
+  /* Gros plans de la face. Une photo où la carte est en entier (« les coins sur une autre photo », 01/12/2026) partait
      réduite à 1 400 px, carte comprise : ses coins n'étaient pas plus nets que sur la première photo et l'IA n'en tirait rien.
      Maintenant la carte y est retrouvée et redressée, et ses 4 coins partent de près (comme ceux de la première photo), avec
      la carte entière si la place le permet. imgs : nombre d'images encore permises par le relais. Renvoie { blocs, n }. */
   const OU_TXT = { hg: 'le coin en haut à gauche', hd: 'le coin en haut à droite', bg: 'le coin en bas à gauche', bd: 'le coin en bas à droite', bord: 'un bord', surface: 'une zone de la surface' };
+  const pleine = async u => { const F = await CallItRedresse.finesse(u).catch(() => null); return F ? F.im : loadImg(u); }; // la photo d'un détail, pas sa réduction à 2 000 px pour l'écran
   async function grosBlocs(urls, place, imgs) {
-    const out = [], R = window.CallItRedresse; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
+    const out = []; let n = 0; if (!Array.isArray(urls) || !urls.length) return { blocs: out, n };
     const max = Math.min(900000, place / urls.length); if (max < 120000) return { blocs: out, n };
     const reduit = (im, max) => { const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height; let k = Math.min(1, 1400 / Math.max(W, H)), url = '';
       for (let t = 0; t < 4; t++) { const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
@@ -2180,7 +2344,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       return url.length <= max ? url : ''; };
     for (let i = 0; i < urls.length; i++) {
       try {
-        const im = await loadImg(urls[i] && typeof urls[i] === 'object' ? urls[i].url : urls[i]), reste = urls.length - i - 1; let fait = false;
+        const im = await pleine(urls[i] && typeof urls[i] === 'object' ? urls[i].url : urls[i]), reste = urls.length - i - 1; let fait = false;
         // La carte entière sur ce gros plan ? (coins trouvés, rectangle aux proportions d'une carte, assez grand)
         // u : l'adresse de la photo, ou { url, q } : q = contour posé dans « Scanner une carte » (fractions de la photo), null = la
         // personne a dit « pas la carte entière » (la photo part telle quelle)
@@ -2211,6 +2375,12 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ? Object.assign({}, g, { x: bx + +g.x * bw / 100, y: by + +g.y * bh / 100 }, n(g.l) ? { l: +g.l * bw / 100 } : {}, n(g.h) ? { h: +g.h * bh / 100 } : {}) : g);
     return j;
   }
+  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { couches : ceux à lire (neuf) ; places : tous }, sinon null (lecture habituelle)
+  function zoomsPoses(L, gros, url, neuf) {
+    const Z = window.CallItZooms; if (!Z || !zonesMode() || !gros.length || !gros.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesBords(g.pose.L, L))) return null;
+    const w = L[3] - L[0], h = L[7] - L[4];
+    return { couches: Z.couches(gros.filter(neuf).map(g => ({ url: g.url, h: g.pose.h, box: g.pose.box }))), places: gros.map(({ pose: { box: [x, y, l, k] } }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
+  }
   async function cornerZooms(src, L) {
     const R = window.CallItRedresse; if (!src) return null;
     try {
@@ -2220,11 +2390,32 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       if (!R) return null;
       const k = Math.min(1, 2400 / Math.max(W, H)), cv = document.createElement('canvas'); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
-      const im = await loadImg(cv.toDataURL('image/jpeg', 0.95)), d = R.detectCorners(im); if (!d || !d.ok || !d.q) return null;
-      const out = R.warp(im, d.q, 0.02, 1600); if (typeof out !== 'string') return null;
-      const st = await loadImg(out);
+      const c = await R.aPlat(await loadImg(cv.toDataURL('image/jpeg', 0.95)), { marge: 0.02 }); if (!c) return null;
+      const st = await loadImg(c.url);
       return cornerCrops(st, 0, 0, st.naturalWidth || st.width, st.naturalHeight || st.height);
     } catch (e) { return null; }
+  }
+  /* La lecture habituelle (avant celle par zones) : la face, ses 4 coins, ses photos sous la lampe, ses gros plans et ses deux moitiés
+     agrandies dans une demande. Elle sert quand un zoom n'a pas trouvé sa place, ou si la réponse par zones n'a pas la bonne forme. */
+  async function lectureHabituelle(url, side, L, o, plat) {
+    const im = await CallItGrosPlans.entiere(plat, url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
+    const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
+    const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
+    const lum = o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
+    // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
+    // moitiés agrandies passent en dernier, s'il reste de la place
+    const nImg = l => l.filter(b => b.type === 'image').length;
+    const G = o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
+    const extra = [...lum, ...gros, ...coins];
+    if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
+    const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT, avant = (lum.length || gros.length) && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+    // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
+    const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o.carte ? '\n' + o.carte : '') + avant;
+    const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
+    const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
+    if (!faites.length) throw lues[0].reason;
+    const pleines = faites.filter(v => v && typeof v === 'object' && (v.notes || v.visible === false));
+    return { j: grosPhoto(zonesPhoto(pleines.length > 1 ? fusion(pleines, side) : pleines[0] || faites[0], f.box), f.box), lum: lum.length / 2, gros: G.n };
   }
   // Aujourd'hui : clé de test sur l'appareil. Plus tard : réservé à l'abonnement (même porte d'entrée, ready()).
   window.CallItIA = {
@@ -2282,47 +2473,41 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     },
     // side : « recto » ou « verso » (une tache au recto pèse bien plus lourd chez PSA)
     // o.lum : les deux photos « sous la lumière » de cette face (lumiere.js), à la même échelle que url
-    // o.gros : gros plans de la face ; o.avant : sa lecture précédente (j), que l'IA vérifie avec ces photos en plus
+    // o.gros : gros plans de la face ; o.avant : sa lecture précédente (j), gardée si elle est par zones, sinon vérifiée par l'IA avec ces
+    // photos en plus. Une photo déjà lue la fois d'avant porte « lu » ({ url, lu }) : elle n'est pas relue si la lecture est gardée
     async bords(url, side, L, o) { enAnalyse++; try { return await this.bordsLire(url, side, L, o); } finally { enAnalyse--; } },
     async bordsLire(url, side, L, o) {
       try {
-        const im = await loadImg(url), zs = await cornerZooms(im, L), f = faceJpeg(im, L);
-        const coins = zs ? zs.flatMap((z, i) => [{ type: 'text', text: `Gros plan du coin ${['haut gauche', 'haut droit', 'bas droit', 'bas gauche'][i]} :` }, jpegBlock(z)]) : [];
-        const poids = l => l.reduce((a, b) => a + (b.source ? b.source.data.length : 0), 0);
-        const lum = o && o.lum ? await lumBlocs(o.lum.map(u => u.url || u), L, 5500000 - f.url.length - poids(coins)) : [];
-        // Le relais prend 18 images au plus : la face, ses 4 coins, les photos sous la lampe, puis les gros plans ; les deux
-        // moitiés agrandies passent en dernier, s'il reste de la place
-        const nImg = l => l.filter(b => b.type === 'image').length;
-        const G = o && o.gros ? await grosBlocs(o.gros, 5500000 - f.url.length - poids(coins) - poids(lum) - 700000, 18 - 1 - nImg(coins) - nImg(lum)) : { blocs: [], n: 0 }, gros = G.blocs;
-        const extra = [...lum, ...gros, ...coins];
-        if (1 + nImg(extra) + 2 <= 18) extra.push(...halfZooms(im, L, side, 5500000 - f.url.length - poids(extra), f.k));
-        const modele = gros.length ? BORDS_PROMPT.replace('"caches": [', GROS_CHAMP + '"caches": [') : BORDS_PROMPT;
-        const plus = lum.length || gros.length, avant = plus && o && o.avant && typeof o.avant === 'object' ? '\n' + BORDS_AVANT(o.avant) : '';
+        o = o || {}; const im = await loadImg(url), lampes = o.lum || [], gros = o.gros || [];
+        /* Zooms retrouvés sur la carte (pose, scanner-carte.js) : posés à leur place sur une copie de la carte, lue avec la même
+           demande que la photo de départ, puis réunie avec elle (zonesUnir) : un défaut vu deux fois au même endroit compte une
+           fois. Avant (mesuré le 31/12/2026, 4 faces) : un seul zoom faisait passer toute la face à l'ancienne lecture, l'IA devinait
+           où était le zoom, et le pli du Lugia sortait deux fois (surface et bord). Un zoom sans place : lecture habituelle. */
+        /* Photo de détail ajoutée après coup (1/1/2027) : même photo, mêmes contours, la première lecture est gardée (base) et réunie avec
+           celle des photos nouvelles seulement. La note ne bouge donc que si l'une d'elles montre quelque chose. */
+        const zm = zonesMode(), lu = zm && o.avant && o.avant.bords_lus, deja = lu && memesBords(lu.L, L) ? lu.c : null, z0 = deja && o.avant.zones_lues;
+        const garde = z0 && z0.comptes && Array.isArray(z0.box) ? z0 : null, neuf = u => !(garde && u && u.lu);
+        const poses = zoomsPoses(L, gros, url, neuf), parZones = zm && (!gros.length || !!poses), base = parZones ? garde : null;
         // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
-        const offP = o && o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o && o.ref ? traitsChercher(im, L, offP) : Promise.resolve(null);
-        // Lecture par zones : sans gros plan pris de près (eux gardent la lecture habituelle) ; les photos « sous la lumière » y passent aussi
-        const parZones = zonesMode() && !gros.length;
+        const offP = o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o.ref && !base ? traitsChercher(im, L, offP) : Promise.resolve(null);
         const tp = tcP.then(tc => traitsTries() && !parZones && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
-        // La même demande, lue une ou plusieurs fois en même temps (nLectures), puis réunie par une règle fixe (fusion)
-        const consigne = modele + '\n' + BORDS_FACE(side) + '\n' + BORDS_CACHES + (lum.length ? '\n' + BORDS_LUM(lum.length / 2) : '') + (G.n ? '\n' + BORDS_GROS(G.n) : '') + (o && o.carte ? '\n' + o.carte : '') + avant;
-        // Précis et Expert, sans photo en plus : lecture par zones (une seule demande, codes fermés). Sinon, ou si sa réponse
-        // n'a pas la bonne forme, la lecture habituelle.
-        const surfP = o && o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
-        let j = parZones ? await zonesLire(im, L, side, o && o.carte, lum.length ? o.lum : null, offP, surfP) : null;
-        if (!j) {
-          const lues = await Promise.allSettled(Array.from({ length: nLectures() }, () => askClaude(iaAuth(), consigne, 4096, f.url, extra)));
-          const faites = lues.filter(x => x.status === 'fulfilled').map(x => x.value);
-          if (!faites.length) throw lues[0].reason;
-          const pleines = faites.filter(v => v && typeof v === 'object' && (v.notes || v.visible === false));
-          j = pleines.length > 1 ? fusion(pleines, side) : pleines[0] || faites[0];
-          zonesPhoto(j, f.box);
-        }
+        // Précis et Expert : lecture par zones (une demande par photo, codes fermés). Sinon, ou si sa réponse n'a pas la bonne forme,
+        // la lecture habituelle.
+        const surfP = o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
+        /* Les images de la face, et ses bords lus à part : les mêmes pour les deux sortes de lecture. Un détail ajouté après coup : les bords
+           déjà lus servent encore. Sans ticket, le relais compte chaque demande en plus : cette question ne part pas. */
+        const aPart = zm && !deja && !!(iaKey() || anaTicket), plP = zm && !base ? zonesPlanches(im, L, { url, bords: aPart }) : null, bP = deja || (aPart ? bords30Lire(side, plP, offP).catch(rate => ({ rate })) : null); // ratée : voir bordsVus
+        let j = parZones ? await zonesLire(im, url, L, side, o.carte, [...(poses ? lampes.slice(0, 2) : lampes).filter(neuf), ...(poses ? poses.couches.map(zooms => ({ zooms })) : [])], offP, surfP, plP, bP, base) : null, H = null;
+        if (!j) { const [h, b] = await Promise.all([lectureHabituelle(url, side, L, o, im), bP]), c = bordsVus(b, h.j); H = h; j = c ? bordsPoser(h.j, c, side, (await plP).box) : h.j; }
+        const vus = bordsVus(await bP, j);
         // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : pas de note, on demande la carte entière
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
-        const r = { j: psaPlafond(surfacePoser(grosPhoto(j, f.box), await surfP, L), side), lum: lum.length / 2, gros: G.n, carte: o && o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
-        if (!plus && !(o && o.passage)) await garderLu(url, side, L, r, o && o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
+        if (poses && j && typeof j === 'object') j.gros_plans = poses.places; // places exactes, déjà en % de la photo
+        const r = { j: psaPlafond(surfacePoser(j, await surfP, L), side), lum: H ? H.lum : Math.min(2, lampes.length), gros: poses ? poses.places.length : H ? H.gros : 0, carte: o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}), ...(base ? { L: lu.L } : {}) }; // L : les contours de la lecture gardée
+        if (vus) r.j.bords_lus = deja ? lu : { L: L.map(v => Math.round(v * 100) / 100), c: vus };
+        if (!lampes.length && !gros.length && !o.passage) await garderLu(url, side, L, r, o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
     },
@@ -2330,16 +2515,18 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     // La carte est-elle mal détourée ou coupée ? Comparaison avec l'image officielle, sur l'appareil, sans lecture payante (annonce-etat.js)
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, placer: zonesPlacer, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire, bords30: { question: BORDS30_PROMPT, cases: bords30Cases, comptes: bords30Comptes, poser: bordsPoser } }, // lecture par zones (essais : outils/essai_zones.mjs, essai_bords.mjs)
+    sansDefauts, // la face relue sans les défauts retirés (defauts.js)
+    deuxFaces, // l'avant et l'arrière comparés : un trait au même endroit des deux côtés est un pli (app.js, annonce-etat.js, attente-analyse.js)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)
     // Crédits (credits.js) : les analyses passent-elles par le relais de CallIt! (crédits comptés) ? Quel mode sera payé ?
     relais: () => !iaKey() && relayOn(),
     mode: () => 'rapide', // un seul mode : l'analyse est payée au prix unique (cout_rapide, outils/supabase/analyse_unique.sql)
     ticket: t => { anaTicket = t || null; },
     rafraichir: () => relayCheck(true),
-    dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null),
+    dejaLu: (url, side, L, carte) => dejaLu(url, side, L, carte).catch(() => null), memesBords,
     // « Scanner une carte » : ce qui partira d'une photo en plus (contour, carte redressée, 4 coins), pour le montrer
-    carteGros: async (url, q) => { try { const C = await carteGros(await loadImg(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
+    carteGros: async (url, q) => { try { const C = await carteGros(await pleine(url), q); return C ? { q: C.q, carte: C.carte, coins: C.cz } : null; } catch (e) { return null; } },
   };
   const nearGrade = g => (g >= 9.75 ? '10' : g >= 9.25 ? '9.5' : g >= 8.5 ? '9' : g >= 7.5 ? '8' : g >= 6.5 ? '7' : '6');
   function pgHtml() {
@@ -2349,30 +2536,30 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : {};
     const ok = r => r && r.j && r.j.visible !== false && r.lo != null;
     // Onglets Recto / Verso (✓ = face déjà évaluée), et lien pour corriger le sens si l'IA s'est trompée
-    const tabs = `<div class="lv-pgfaces"><div class="face" role="group" aria-label="${esc(tr('Face de la carte'))}">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => `<button type="button" data-lv="pgside" data-v="${k}" aria-pressed="${p.side === k}">${esc(tr(l))}${ok(PF[k]) ? ' ✓' : ''}</button>`).join('')}</div>${p.j ? `<button type="button" class="linkbtn" data-lv="pgflip">${esc(tr(p.side === 'verso' ? 'C’est le recto' : 'C’est le verso'))}</button>` : ''}</div>`;
-    if (p.empty) return `<div class="lv-block lv-pg">${tabs}<div class="small">${esc(tr(p.side === 'verso' ? 'Pas encore de verso : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».' : 'Pas encore de recto : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».'))}</div></div>`;
+    const tabs = `<div class="lv-pgfaces"><div class="face" role="group" aria-label="${esc(tr('Face de la carte'))}">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => `<button type="button" data-lv="pgside" data-v="${k}" aria-pressed="${p.side === k}">${esc(tr(l))}${ok(PF[k]) ? ' ✓' : ''}</button>`).join('')}</div>${p.j ? `<button type="button" class="linkbtn" data-lv="pgflip">${esc(tr(p.side === 'verso' ? 'C’est l’avant' : 'C’est l’arrière'))}</button>` : ''}</div>`;
+    if (p.empty) return `<div class="lv-block lv-pg">${tabs}<div class="small">${esc(tr(p.side === 'verso' ? 'Pas encore de photo de l’arrière : quand le vendeur montre le dos de la carte, clique sur « Pré-gradation ».' : 'Pas encore de photo de l’avant : quand le vendeur montre la face de la carte, clique sur « Pré-gradation ».'))}</div></div>`;
     const j = p.j || {};
     const todo = ok(PF.recto) && !ok(PF.verso) ? 'verso' : ok(PF.verso) && !ok(PF.recto) ? 'recto' : null;
-    const next = todo ? `<div class="lv-pgnext"><span class="small">${esc(tr(todo === 'verso' ? 'Recto fait. Quand le vendeur retourne la carte :' : 'Verso fait. Quand le vendeur montre la face :'))}</span><button type="button" class="btn small" data-lv="iapg">${icon('camera', 16)} ${esc(tr(todo === 'verso' ? 'Prendre le verso' : 'Prendre le recto'))}</button></div>` : '';
+    const next = todo ? `<div class="lv-pgnext"><span class="small">${esc(tr(todo === 'verso' ? 'L’avant est fait. Quand le vendeur retourne la carte :' : 'L’arrière est fait. Quand le vendeur montre la face :'))}</span><button type="button" class="btn small" data-lv="iapg">${icon('camera', 16)} ${esc(tr(todo === 'verso' ? 'Prendre l’arrière' : 'Prendre l’avant'))}</button></div>` : '';
     if (j.visible === false || p.lo == null) return `<div class="lv-block lv-pg">${tabs}<b>Pré-gradation impossible</b><div class="small">L’image ne montre pas assez bien la carte. Demande au vendeur de la montrer de près, bien à plat, ou prends une photo nette.</div></div>`;
     // Les deux faces évaluées : la note tient compte des deux (la plus basse l'emporte)
     const both = ok(PF.recto) && ok(PF.verso) ? [PF.recto, PF.verso] : null;
     const sum = both ? (() => { const lo2 = Math.min(...both.map(r => Math.min(r.lo, r.hi || r.lo))), hi2 = Math.min(...both.map(r => Math.max(r.lo, r.hi || r.lo))), cp = both.every(r => r.ctrPsa && !r.doubt) ? Math.min(...both.map(r => r.ctrPsa)) : null;
-      return `<div class="lv-pgboth"><span>${esc(tr('Recto + verso'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
+      return `<div class="lv-pgboth"><span>${esc(tr('Avant + arrière'))}</span><b class="num">${lo2 === hi2 ? 'PSA ' + lo2 : esc(F('PSA {0} à {1}', lo2, Math.max(lo2, hi2)))}</b>${cp ? `<span>${esc(F('centrage au mieux PSA {0}', cp))}</span>` : ''}</div>`; })() : '';
     // Une seule face vue : PSA 8 au plus, comme dans l'Analyse complète (l'autre face peut cacher un pli ou une tache)
     const une = !both, hi = Math.min(Math.max(p.lo, p.hi || p.lo), une ? 8 : 10), lo = Math.min(Math.min(p.lo, p.hi || p.lo), hi), g = nearGrade((lo + hi) / 2);
     const def = Array.isArray(j.defauts) ? j.defauts.map(S2).filter(Boolean).slice(0, 6) : [];
     const fig = p.straight ? `<div class="lv-pgfigw"><div class="lv-pgfig${st.pgBig ? ' big' : ''}"><img src="${p.straight}" alt="${esc(tr('Carte redressée'))}" draggable="false">${p.L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line data-i="${i}" x1="${p.L[i]}" x2="${p.L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line data-i="${i}" y1="${p.L[i]}" y2="${p.L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : ''}</div>
       <div class="lv-pgfigbar"><button type="button" class="btn small" data-lv="pgzoom">${bi(st.pgBig, esc(tr('Agrandir')), esc(tr('Réduire')))}</button>${p.L ? `<span class="small">${esc(tr('Fais glisser un trait pour l’ajuster.'))}</span>` : ''}</div></div>` : '';
     const lines = L => L ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[0, 1, 2, 3].map(i => `<line x1="${L[i]}" x2="${L[i]}" y1="0" y2="100" class="${i === 0 || i === 3 ? 'o' : 'i'}"/>`).join('')}${[4, 5, 6, 7].map(i => `<line y1="${L[i]}" y2="${L[i]}" x1="0" x2="100" class="${i === 4 || i === 7 ? 'o' : 'i'}"/>`).join('')}</svg>` : '';
-    const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Recto'], ['verso', 'Verso']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
+    const duo = both && !st.pgBig && both.every(r => r.straight) ? `<div class="lv-pgduo">${[['recto', 'Avant'], ['verso', 'Arrière']].map(([k, l]) => { const r = PF[k]; return `<button type="button" class="lv-pgduoc" data-lv="pgduo" data-v="${k}" title="${esc(tr('Agrandir pour ajuster les traits'))}"><span class="lv-pgfig"><img src="${r.straight}" alt="${esc(tr(l))}" draggable="false">${lines(r.L)}</span><b>${esc(tr(l))}</b>${r.lr != null ? `<span class="num">${esc(tr('G/D'))} ${r.lr}/${100 - r.lr}</span><span class="num">${esc(tr('H/B'))} ${r.tb}/${100 - r.tb}</span>${r.ctrPsa && !r.doubt ? `<span class="small">${esc(F('centrage au mieux PSA {0}', r.ctrPsa))}</span>` : ''}` : `<span class="small">${esc(tr('Bordures pas assez nettes'))}</span>`}</button>`; }).join('')}</div>` : '';
     const meas = p.lr != null ? `<div class="lv-pgm">
         <div class="lv-pgtile"><span>${esc(tr('Gauche / Droite'))}</span><b class="num">${p.lr}/${100 - p.lr}</b></div>
         <div class="lv-pgtile"><span>${esc(tr('Haut / Bas'))}</span><b class="num">${p.tb}/${100 - p.tb}</b></div>
         <div class="lv-pgcap">${esc(p.doubt ? tr('Mesure peu probable : un trait est sans doute mal placé. Fais-le glisser sur la bordure.') : F('Au mieux PSA {0} pour le centrage', p.ctrPsa))}</div>${p.adjusted ? `<div class="small">${esc(tr('Traits ajustés à la main.'))}</div>` : p.guided ? `<div class="small">${esc(tr('Bordures placées grâce à l’image officielle de la carte.'))}</div>` : ''}</div>`
       : p.straight ? `<div class="lv-pgm"><div class="small">${esc(tr('Carte redressée, mais les bordures ne sont pas assez nettes pour être mesurées.'))}</div></div>` : '';
     // Une tuile par critère : pictogramme, niveau en 3 barres (bon / moyen / abîmé) et le constat de l'IA
-    const PIC = { Coins: '<path d="M6 19V10a4 4 0 0 1 4-4h9"/><circle cx="10" cy="10" r="1.6" class="f"/>', Bords: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M5 8v8" class="w"/>', Surface: '<path d="M12 4l1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7z"/><path d="M18 16l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>', Centrage: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><rect x="8" y="7.5" width="8" height="9" rx="1"/>' };
+    const PIC = { Coins: '<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M5 8V6a2.5 2.5 0 0 1 2.5-2.5h2"/><path d="M14.5 3.5h2A2.5 2.5 0 0 1 19 6v2"/><path d="M19 16v2a2.5 2.5 0 0 1-2.5 2.5h-2"/><path d="M9.5 20.5h-2A2.5 2.5 0 0 1 5 18v-2"/>', Bords: '<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M7.8 3.5h8.4"/><path d="M19 6.5v11"/><path d="M16.2 20.5H7.8"/><path d="M5 17.5v-11"/>', Surface: '<path d="M12 4l1.7 4.3L18 10l-4.3 1.7L12 16l-1.7-4.3L6 10l4.3-1.7z"/><path d="M18 16l.7 1.6 1.6.7-1.6.7-.7 1.6-.7-1.6-1.6-.7 1.6-.7z"/>', Centrage: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><rect x="8" y="7.5" width="8" height="9" rx="1"/>' };
     const NIV = { bon: [3, 'Bon'], moyen: [2, 'Moyen'], abime: [1, 'Abîmé'] };
     const row = (t, v, lv) => { if (!S2(v)) return ''; const n = NIV[S2(lv).toLowerCase().replace('î', 'i')];
       return `<div class="lv-pgc"><div class="lv-pgch"><span class="lv-pgic"><svg viewBox="0 0 24 24" aria-hidden="true">${PIC[t] || ''}</svg></span><span class="lv-pgct">${esc(tr(t))}</span>${n ? `<span class="lv-pglv l${n[0]}" title="${esc(tr(n[1]))}"><i></i><i></i><i></i><em>${esc(tr(n[1]))}</em></span>` : ''}</div><b>${esc(S2(v))}</b></div>`; };
@@ -2413,7 +2600,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     st.scan = { status: 'ia', preview }; draw();
     try {
       // La capture entière (pour le contexte) + la carte en gros plan si l'appli la trouve
-      const shotUrl = colorShot(true), zoom = await cardZoom(st.shot && st.shot.src);
+      const shotUrl = colorShot(), zoom = await cardZoom(st.shot && st.shot.src);
+      garder(zoom, 'ia');
       st.iaZoom = zoom; st.iaVar = null;
       const j = await askClaude(key, IA_PROMPT, 1024, shotUrl, zoomBlocks(zoom), CARD_SCHEMA);
       if (j.type === 'dos') { st.scan = { status: 'erreur', text: tr(st.key ? 'C’est le dos de la carte. Pour l’évaluer, clique sur « Pré-gradation ».' : 'C’est le dos de la carte : relis quand le vendeur montre la face.'), preview }; draw(); return; }
@@ -2566,6 +2754,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       f.addEventListener('pointermove', move); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
     });
     el.addEventListener('click', ev => {
+      if (el.ownerDocument !== document && window.CallItPartageScans && CallItPartageScans.clic(ev)) return; // fenêtre flottante : un autre document
       const b = ev.target.closest('[data-lv]'); if (!b || !el.contains(b)) return;
       const a = b.dataset.lv, v = b.dataset.v;
       if (a === 'close') { if (pipWin) pipWin.close(); stopShare(); location.hash = '#/'; }
@@ -2580,15 +2769,15 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'sclear') { stopFollow(); st.sid = null; st.sres = null; st.scan = null; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'sfiche') { window.focus(); location.hash = '#/scelle/' + st.sid; }
       else if (a === 'pick' && st.lot) { const x = BYKEY.get(v); if (x) { const f = st.lot.fix; if (f != null && st.lot.items[f]) Object.assign(st.lot.items[f], { key: v, alts: [], touched: true }); else st.lot.items.push({ id: ++lotId, key: v, alts: [], lang: null, cond: L.cond || 'NM' }); st.lot.fix = null; st.q = ''; const qi = el.querySelector('#lvq'); if (qi) qi.value = ''; draw(); } }
-      else if (a === 'pick') { const x = BYKEY.get(v); if (x) { pick(v); st.altOk = true; draw(); } }
-      else if (a === 'altok') { st.altOk = true; st.altOpen = false; draw(); }
+      else if (a === 'pick') { const x = BYKEY.get(v); if (x) { if ((st.alts || []).includes(v) || st.results.some(r => (r.key || r) === v)) confirmer(v, 'touchee'); else st.part = false; pick(v); st.altOk = true; draw(); } }
+      else if (a === 'altok') { confirmer(st.key, 'gardee'); st.altOk = true; st.altOpen = false; draw(); }
       else if (a === 'altopen') { st.altOpen = !st.altOpen; draw(); }
       else if (a === 'ialot') aiLot();
       else if (a === 'iapg') aiPregrade();
       else if (a === 'pgduo') { const PF = st.pgFaces; if (PF && PF[v]) { st.pregrade = PF[v]; st.pgBig = true; draw(); } }
       else if (a === 'pgside') { const PF = st.pgFaces && st.pgFaces.key === st.key ? st.pgFaces : null; st.pregrade = (PF && PF[v]) || { key: st.key, side: v, empty: true }; draw(); }
       else if (a === 'pgflip') { const r = st.pregrade, PF = st.pgFaces; if (r && r.j && PF && PF.key === r.key) { const to = r.side === 'verso' ? 'recto' : 'verso', other = PF[to]; if (PF[r.side] === r) delete PF[r.side]; if (other && other !== r) { setSide(other, r.side); PF[r.side] = other; } setSide(r, to); PF[to] = r; draw(); } }
-      else if (a === 'cmp') { st.cmp = true; st.cmpScore = null; try { st.cmpImg = st.shot ? colorShot(true) : null; } catch (e) { st.cmpImg = null; } draw(); cmpRank(); }
+      else if (a === 'cmp') { st.cmp = true; st.cmpScore = null; try { st.cmpImg = st.shot ? colorShot() : null; } catch (e) { st.cmpImg = null; } draw(); cmpRank(); }
       else if (a === 'cmpbig') { st.cmpBig = !st.cmpBig; draw(); }
       else if (a === 'cmpclose') { st.cmp = false; draw(); }
       else if (a === 'first') { st.first = !!v; draw(); }
@@ -2598,9 +2787,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'fmore') { st.flim = (st.flim || 8) + 20; draw(); }
       else if (a === 'fpromo') { st.fpromo = !st.fpromo; st.fset = null; st.fyear = null; st.flim = 0; draw(); }
       else if (a === 'pgzoom') { st.pgBig = !st.pgBig; draw(); }
-      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') fetch(u).then(r => r.blob()).then(b => baseShare(b)); else location.hash = '#/centrage'; }
+      else if (a === 'pgctr') { const u = st.pregrade && st.pregrade.url; if (u && typeof baseShare === 'function') baseShare(photoEnFile(u)); else location.hash = '#/centrage'; }
       else if (a === 'pgapply') { L.graded = true; L.grader = 'PSA'; L.grade = v; saveL(); draw(); }
-      // Offres d'une carte du lot (30/11/2026, demande de Jérémie) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
+      // Offres d'une carte du lot (demande du 30/11/2026) : fenêtre « Voir les offres » de la fiche, déjà réglée sur l'état et la langue de la carte
       else if (a === 'lotoffres' && st.lot) { const it = st.lot.items[+v]; if (it && it.key && typeof openCmSheet === 'function') openCmSheet(it.key, it.lang, { cond: it.cond, keep: true, doc: el.ownerDocument }); }
       else if (a === 'lotdel') { st.lot.items.splice(+v, 1); st.lotCmp = null; draw(); }
       else if (a === 'lotcmp' && st.lot) { const it = st.lot.items[+v]; if (it) { st.lotCmp = +v; draw(); lotCrop(it).then(u => { it.crop = u; draw(); const el = root && root.querySelector('#lvlotcmp'); if (el) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }).catch(() => {}); } }
@@ -2609,13 +2798,13 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'lotclose') { st.lot = null; st.lotCmp = null; st.livePrice = ''; st.scan = null; draw(); }
       else if (a === 'lotfind') { const it = st.lot.items[+v]; st.lot.fix = +v; st.q = (it && it.label) || ''; const qi = el.querySelector('#lvq'); if (qi) { qi.value = st.q; qi.focus(); } draw(); }
       else if (a === 'allver') { const qi = el.querySelector('#lvq'); if (qi) { qi.value = v; qi.dispatchEvent(new Event('input', { bubbles: true })); qi.focus(); } }
-      else if (a === 'v10p') { st.v10p = st.v10p === v ? null : v; draw(); return; }
-      else if (a === 'v10pct') { L.maxPct = +v; saveL(); st.v10p = null; draw(); return; }
+      else if (a === 'v10p') { if (st.v10p === 'max') CallItMax.vu(); st.v10p = st.v10p === v ? null : v; draw(); return; }
+      else if (a === 'v10pct') { CallItMax.garder(v); st.maxE = null; st.v10p = null; draw(); return; }
       else if (a === 'more') { st.more = !st.more; draw(); return; }
       else if (a === 'eu') { st.eu = st.key; st.paye = null; draw(); return; }
       else if (a === 'eufin') { st.eu = null; draw(); return; }
-      else if (a === 'euok') { const c = card(); if (c) { v10Ajouter(c); st.eu = null; draw(); const box = root && root.querySelector('.lv10'); if (box && P()) P().feu(box); toast(tr('Ajoutée à ta collection')); } return; }
-      else if (a === 'clear') { st.eu = null; st.v10p = null; st.livePrice = ''; st.key = null; st.scan = null; st.alts = []; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
+      else if (a === 'euok') { const c = card(); if (c) { confirmer(c.key, 'gardee'); v10Ajouter(c); st.eu = null; draw(); const box = root && root.querySelector('.lv10'); if (box && P()) P().feu(box); toast(tr('Ajoutée à ta collection')); } return; }
+      else if (a === 'clear') { confirmer(st.key, 'suite'); st.eu = null; st.v10p = null; st.livePrice = ''; st.key = null; st.scan = null; st.alts = []; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'raw') { L.graded = false; saveL(); draw(); }
       else if (a === 'gradee') { L.graded = true; saveL(); draw(); }
       else if (a === 'rev') { L.reverse = true; saveL(); draw(); }
@@ -2624,11 +2813,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'grader') { L.grader = v; saveL(); if (st.v10p === 'soc') st.v10p = null; draw(); }
       else if (a === 'grade') { L.grade = v; saveL(); draw(); }
       else if (a === 'lang') { st.lang = v; if (st.v10p === 'lang') st.v10p = null; draw(); }
-      else if (a === 'custom') { st.custom = !st.custom; draw(); }
-      else if (a === 'help') { st.custom = false; st.help = !helpOpen(); draw(); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+      else if (a === 'help') { st.help = !helpOpen(); enDouceur('#lv-scan, #lv-body, .lv-help', draw); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
       else if (a === 'pro') { if (typeof pro === 'object' && pro && pro.payer) pro.payer().then(r => { if (r && !r.ok) toast(r.raison === 'connexion' ? 'Connecte-toi d’abord à ton compte.' : 'Paiement indisponible pour le moment : réessaie dans un moment.'); }); }
-      else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } draw(); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
-      else if (a === 'up' || a === 'down') { const i = +v, j = a === 'up' ? i - 1 : i + 1; if (L.blocks[j]) { [L.blocks[i], L.blocks[j]] = [L.blocks[j], L.blocks[i]]; saveL(); draw(); } }
+      else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } enDouceur('#lv-scan, #lv-body', draw); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
       else if (a === 'wish') { const c = card(); if (c) { toggleWish(c.key); draw(); } }
       else if (a === 'add') { const c = card(); if (c) { if (pipWin) toast('Ajout depuis la fenêtre principale'); window.focus(); openItemSheet(c.key); } }
       else if (a === 'fiche') { const c = card(); if (c) { if (pipWin) { window.focus(); location.hash = '#/carte/' + encodeURIComponent(c.key); } else location.hash = '#/carte/' + encodeURIComponent(c.key); } }
@@ -2658,10 +2845,10 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
         st.q = ''; toast(on ? 'Lecture de test affichée sur cet appareil' : 'Lecture de test cachée et clé effacée'); draw(); return;
       }
       if (t.id === 'lvq') { st.q = t.value; st.fset = null; st.fyear = null; st.fpromo = false; st.flim = 0; st.key = null; st.sid = null; st.sres = null; st.results = []; st.scan = null; st.alts = []; clearTimeout(tq); tq = setTimeout(draw, 120); }
-      else if (t.id === 'lvlp' || t.id === 'lvpct') {
-        if (t.id === 'lvlp') st.livePrice = t.value; else { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { L.maxPct = n; saveL(); } }
+      else if (t.id === 'lvlp' || t.id === 'lvpct' || t.id === 'lvmax') {
+        if (t.id === 'lvlp') st.livePrice = t.value; else if (t.id === 'lvmax') { const n = parseNum(t.value); st.maxE = n > 0 ? { k: st.key, v: fromUserToEur(n) } : null; if (n > 0) CallItMax.vu(); } else if (CallItMax.garder(t.value)) st.maxE = null;
         const [ref, range] = st.ref || [], box = el.querySelector('#lv-verdict'), mv = el.querySelector('#lv-maxv');
-        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv && ref) mv.textContent = eur(ref * maxPct() / 100);
+        if (box) box.innerHTML = el.querySelector('.lv10') ? v10Verdict() : verdictHtml(ref, range); if (mv) mv.textContent = maxE(ref) ? eur(maxE(ref)) : '—';
       }
     });
     el.addEventListener('change', ev => {
@@ -2670,8 +2857,6 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (t.dataset.lvf === 'fyear') { st.fyear = t.value || null; st.fset = null; st.flim = 0; draw(); }
       else if (t.dataset.lvf === 'fset') { st.fset = t.value || null; st.flim = 0; draw(); }
       else if (t.dataset.lvsel && st.lot) { const it = st.lot.items[+t.dataset.i]; if (it) { const k = t.dataset.lvsel; it.touched = true; if (k === 'ver') { it.key = t.value; const c = BYKEY.get(t.value); if (it.lang && !(c && lvLangs(c).includes(it.lang))) it.lang = null; } else if (k === 'cond') { it.cond = t.value; it.iaCond = false; } else if (k === 'lang') it.lang = t.value || null; draw(); } }
-      else if (t.dataset.lvBlock) { const b = L.blocks.find(x => x[0] === t.dataset.lvBlock); if (b) { b[1] = t.checked; saveL(); } }
-      else if (t.dataset.lvCompact) { L.compact = t.checked; saveL(); draw(); }
     });
     el.addEventListener('submit', ev => {
       if (!ev.target.dataset.lvForm) return; ev.preventDefault();
@@ -2699,7 +2884,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Pour la bulle Android (bulle.js) : recherche et cote, sans dupliquer le calcul ---------- */
   window.CallItLiveAPI = {
-    find, liveMatch, alertOf, basePrice,
+    find, liveMatch, setDit, alertOf, basePrice,
     /* « Lire le live » de la bulle (bulle.js, 10/12/2026) : la même lecture que « Scanner » (carte repérée et redressée,
        dessin, puis nom et numéro lus si le dessin ne suffit pas), sans rien afficher. src : image ou canvas de l'écran.
        o.dessin : résultat de CallItEmpreinte.match déjà calculé sur cette image (évite de le refaire).
@@ -2751,9 +2936,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     },
     // Cote avec un état, une langue et la version reverse donnés (carte non gradée)
     estimer(c, o) {
-      const sv = [L.cond, L.graded, L.reverse, st.lang];
-      L.cond = o.cond || 'NM'; L.graded = false; L.reverse = !!o.reverse; st.lang = o.lang || null;
-      try { return estimate(c); } finally { [L.cond, L.graded, L.reverse, st.lang] = sv; }
+      const sv = [L.cond, L.graded, L.reverse, st.lang, st.first];
+      L.cond = o.cond || 'NM'; L.graded = false; L.reverse = !!o.reverse; st.lang = o.lang || null; st.first = false; // l'édition cochée dans le Live ne compte que là
+      try { return estimate(c); } finally { [L.cond, L.graded, L.reverse, st.lang, st.first] = sv; }
     },
   };
 
@@ -2774,28 +2959,27 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
 
   /* ---------- Branchement dans l'appli ---------- */
   const isLive = () => (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'live');
-  BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app.js)
-  // Lu par app.js : pas de rechargement automatique (nouvelle version du site) pendant un live
+  BESOINS.push(h => /^#\/live\b/.test(h) && sealedMode() && !SEALED && loadSealed()); // ouvert sur « Scellés » : tout arrive ensemble (app/scelles.js)
+  // Lu par maj.js et app/indices.js : pas de rechargement automatique (nouvelle version du site) pendant un live
   window.callitBusy = () => !!(pipWin || scr || isLive());
   const LIVE_ICON = '<span class="lv-dot"></span>';
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && isLive()) {
       try { localStorage.setItem('callit.liveAt', String(Date.now())); } catch (e) {}
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Live · CallIt!');
-      if (pipWin) { draw(); return; }
-      if (root && app.contains(root)) { draw(); return; }
+      if (pipWin) { draw(); return true; }
+      if (root && app.contains(root)) { draw(); return true; }
       mount(app); setTimeout(() => { const q = root && root.querySelector('#lvq'); if (q && !st.key && matchMedia('(pointer:fine)').matches) q.focus(); }, 0);
-      return;
+      return true;
     }
     if (root && !pipWin) root = null;
-    baseRender(keepFocus);
-    // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
-    const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
-    if (DB && S.face && (r === '' || r === 'recherche')) {
-      // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
-      const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
-    }
-  };
+    return () => { // une fois l'écran dessiné
+      // Accès au mode Live : un bouton « Live » dans l'en-tête de l'accueil et de la recherche
+      const r = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+      if (DB && S.face && (r === '' || r === 'recherche')) {
+        // Sur l'accueil, le Mode Live est dans le menu (17/12/2026, test avec 6 profils)
+        const bar = r === 'recherche' && app.querySelector('.top .row'); if (bar && !bar.querySelector('.lv-entry')) bar.insertAdjacentHTML('afterbegin', `<a class="chip lv-entry" href="#/live" title="Mode Live : la cote en une seconde pendant un live">${LIVE_ICON}Live</a>`);
+      }
+    };
+  });
 })();

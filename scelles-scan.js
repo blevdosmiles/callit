@@ -5,7 +5,7 @@
    - code-barres : lu par le navigateur quand il sait le faire (BarcodeDetector : Chrome Android, pas l'iPhone), comparé aux UPC
      américains donnés par TCGplayer (data/scelles-traits.json). Les éditions européennes ont d'autres codes : la face avant compte d'abord.
    Une boîte du même dessin existe en plusieurs langues : la personne choisit la langue de la sienne.
-   Fichier séparé de app.js : il réutilise ses fonctions (SEALED, loadSealed, sPrice, eur, sealedLangs, openSealedSheet, scanReleve…). */
+   Réutilise les fonctions de app/ (SEALED, loadSealed, sPrice, eur, sealedLangs, openSealedSheet, scanReleve…). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof loadSealed !== 'function') return;
@@ -23,7 +23,7 @@
     if (CAT || catCharge) return catCharge;
     setTimeout(() => lecteurPret(), 1500); // lecteur de texte pour la langue de la boîte, préparé pendant que l'on vise
     catCharge = Promise.all([
-      script('vendor/jsfeat/jsfeat.min.js').then(() => script('scelles-traits.js')),
+      script('vendor/jsfeat/jsfeat.min.js').then(() => script(surSite('scelles-traits.js'))), // surSite : pas livré dans l'appli téléphone, le catalogue n'y chargeait jamais (31/12/2026)
       fetch('data/scelles-traits.bin').then(r => { if (!r.ok) throw new Error('bin'); return r.arrayBuffer(); }),
       fetch('data/scelles-traits.json').then(r => r.json()),
       SEALED ? null : loadSealed()
@@ -107,7 +107,7 @@
     // 1re étape : les points de la photo votent dans tout le catalogue (rapide, mais peu sûr) → une trentaine de boîtes candidates.
     // La boîte n'a pas la même taille selon la photo : on lit le cadre et la photo entière à plusieurs tailles.
     const votes = new Map();
-    // Boîte tenue de près (elle remplit le cadre) : c'est en petit qu'elle se retrouve le mieux (essai caméra de Jérémie, 08/12)
+    // Boîte tenue de près (elle remplit le cadre) : c'est en petit qu'elle se retrouve le mieux (essai à la caméra, 08/12)
     const passes = [[images.cadre, 200], [images.cadre, 240], [images.cadre, 300], [images.tout, 300], [images.tout, 600], [images.tout, 800]].filter(x => x[0]);
     for (const [src, h] of passes) {
       const p = gris(src, Math.min(h, src.height * 1.5)), q = T.traits(p.g, p.W, p.H, 300);
@@ -166,13 +166,11 @@
   async function lancer(images, apercu) {
     if (V.occupe) return;
     V.occupe = true; V.photo = apercu || ''; dessiner();
-    const t0 = performance.now();
     try {
       const r = await reconnaitre(images);
       V.res = r; V.choix = 0; V.lang = ''; V.toutesLangs = false; V.langLue = false; V.langChoisie = false;
       V.vue = r.liste.length ? 'res' : 'rien';
       scanReleve(r.liste.length ? (r.sur ? 'sure' : 'propose') : 'rien', r.liste.slice(0, 3).map(x => 'scelle:' + x.id), r.via === 'code' ? 'code' : 'scelle');
-      V.duree = Math.round(performance.now() - t0);
       if (r.via === 'face' && r.cadre && r.cadre.A) lireLangue(r.cadre).then(l => {
         if (!l || V.res !== r || V.langChoisie) return;
         V.lang = l; V.langLue = true; if (V.vue === 'res') dessiner();
@@ -194,7 +192,7 @@
     en: /TRADING CARD|ELITE TRAINER|WARNING|CHOKING|BOOSTER PACKS/
   };
   // Le lecteur de texte (≈ 5 Mo la 1re fois) est préparé dès l'ouverture de l'écran : sur téléphone, le charger après la photo
-  // prenait plus que le temps laissé et la langue n'était jamais lue (essai de Jérémie, 08/12)
+  // prenait plus que le temps laissé et la langue n'était jamais lue (essai du 08/12)
   let lecteurP = null;
   const lecteurPret = () => lecteurP || (typeof getOcr === 'function' ? (lecteurP = getOcr().catch(e => { lecteurP = null; return null; })) : Promise.resolve(null));
   async function lireLangue(c) {
@@ -234,10 +232,9 @@
   }
 
   /* ---------- Écrans ---------- */
-  const BOITE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5l9-4 9 4v8.5l-9 4-9-4z"/><path d="M3 9.5l9 4 9-4M12 13.5V22"/><path d="M7.5 7.5l9 4" stroke-width="2.2"/><path d="M5 2.5l1 1.6M12 1.5v2M19 2.5l-1 1.6" stroke-linecap="round"/></svg>';
   // Boîte vue de 3/4 : on ne montre que la face avant (le côté est collé à droite dans l'image)
   const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && boiteFace(v) ? v[1] : 0; };
-  const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? surSite('salle3d/boites/' + v[0] + '.webp') : ''; };
+  const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? boiteSrc(v) : ''; };
   const langsVues = x => { const l = sealedLangs(x), pref = [S.nameLang, 'fr', 'en', 'it', 'de'].filter((v, i, a) => v && a.indexOf(v) === i && l.includes(v)); return x.asia ? l.slice(0, 4) : pref.slice(0, 4); };
 
   function vueCam() {
@@ -321,20 +318,17 @@
     dessiner();
   }
 
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (DB && S.face && ici()) {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       document.title = tr('Scanner un scellé') + ' · CallIt!';
-      if (!PKM) { location.hash = '#/'; return; } // le catalogue des scellés est celui de Pokémon
-      if (root && app.contains(root)) { dessiner(); return; }
+      if (!PKM) { location.hash = '#/'; return true; } // le catalogue des scellés est celui de Pokémon
+      if (root && app.contains(root)) { dessiner(); return true; }
       V.vue = 'cam'; V.res = null; V.err = '';
       monter();
-      return;
+      return true;
     }
     if (root) { couperCam(); root = null; document.body.classList.remove('ss-plein'); }
-    baseRender(keepFocus);
-  };
+  });
   window.CallItScanScelle = { reconnaitre, chargerCatalogue, lireLangue, VERIF }; // pour les essais automatiques
   if (DB && S.face && ici()) render();
 })();

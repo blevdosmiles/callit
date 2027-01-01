@@ -1,12 +1,12 @@
 'use strict';
-/* CallIt! · crédits de scan et parrainage (choix de Jérémie du 29/11/2026, outils/supabase/credits.sql)
+/* CallIt! · crédits de scan et parrainage (choix du 29/11/2026, outils/supabase/credits.sql)
    - Un seul solde pour toute l'IA : 300 crédits offerts par mois (4 000 en Pro), plus les crédits gagnés.
      Lecture de carte 1, Analyse Rapide 10, Précise 80, photo en plus 10 (les coûts viennent du serveur).
      Lecture en mode Précis : son prix s'affiche dès que le serveur l'annonce plus cher (outils/supabase/credits_lecture.sql).
    - Parrainage : le code du membre est ajouté à ses liens partagés (?p=…). Un nouveau compte arrivé par ce lien est relié
      à son parrain ; 200 crédits chacun après la 1re vraie analyse du filleul (10 filleuls par mois au plus).
    - Tant que credits.sql n'est pas lancé dans Supabase, rien ne change : l'analyse part comme avant.
-   Utilise les globales d'app.js : supa(), me, F(), esc(), toast(), render(). */
+   Utilise les fonctions de app/ : supa(), me, F(), esc(), toast(), render(). */
 (() => {
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
   const T = (s, ...a) => (typeof F === 'function' ? F(s, ...a) : s.replace(/\{(\d)\}/g, (m, i) => a[i]));
@@ -26,10 +26,11 @@
     const u = uid(); if (!u || absent) return etat = null;
     if (!force && etat && etatUid === u && Date.now() - etatAt < 120000) return etat;
     const c = await client(); if (!c) return null;
-    const { data, error } = await c.rpc('credits_statut', { appareil: appareil() });
+    const [{ data, error }, o] = await Promise.all([c.rpc('credits_statut', { appareil: appareil() }), c.rpc('credits_offertes')]);
     if (manque(error)) { absent = true; return etat = null; }
     if (error || !data) return etat;
     etat = data; etatAt = Date.now(); etatUid = u;
+    etat.offertes = o && !o.error && Number.isInteger(o.data) ? o.data : null; // analyses offertes qui restent aujourd'hui (null : on ne sait pas)
     // Code d'invitation créé tout de suite : il s'ajoute aux liens partagés
     if (!etat.code) { const r = await c.rpc('parrain_mon_code'); if (r && r.data) etat.code = r.data; }
     lier();
@@ -79,16 +80,30 @@
     const args = { mode: o.mode === 'precise' ? 'precise' : 'rapide', photos: o.photos || 0, faces: o.faces || 1 };
     // Publication dans le Social : analyse offerte (credits_analyse_social, 3 par jour et par membre). Refusée ou SQL pas
     // encore lancé : on retombe sur l'analyse payée en crédits, comme avant.
-    if (o.social) { const s = await c.rpc('credits_analyse_social', args); if (!s.error && s.data && s.data.ok) { CallItIA.ticket(s.data.ticket); return s.data; } }
+    if (o.social) {
+      const s = await c.rpc('credits_analyse_social', args), ok = !s.error && s.data && s.data.ok;
+      if (etat && etat.offertes) etat.offertes = ok ? etat.offertes - 1 : 0;
+      if (ok) { CallItIA.ticket(s.data.ticket); return s.data; }
+    }
     const { data, error } = await c.rpc('credits_analyse', args);
     if (manque(error)) { absent = true; return { ok: true }; }
     if (error || !data) return { ok: false, raison: 'reseau' };
     if (data.ok) { if (etat) { etat.reste = data.reste; etatAt = 0; } CallItIA.ticket(data.ticket); setTimeout(() => CallItIA.rafraichir && CallItIA.rafraichir(), 4000); }
     return data;
   }
+  /* n photos ajoutées à une carte déjà analysée (1/1/2027) : 10 crédits chacune, comme avant l'analyse. Le ticket d'une analyse avec
+     n - 1 photos a ce prix, et 2 faces lui laissent assez de lectures pour refaire une face entière si la première ne peut pas servir. */
+  const details = n => ({ mode: 'rapide', photos: n - 1, faces: 2 });
   const couts = () => (etat && etat.couts) || { live: 1, rapide: 10, precise: 80, photo: 10 };
   // Coût d'une analyse, pour l'écrire à côté du bouton
   const cout = (mode, photos) => (mode === 'precise' ? couts().precise : couts().rapide) + (photos || 0) * couts().photo;
+  /* Le prix écrit à gauche du bouton (1/1/2027). offrable : le jury est coché, l'analyse sera donc « Offerte » s'il en reste aujourd'hui
+     (outils/supabase/credits_offertes.sql), et rien n'est écrit tant qu'on ne le sait pas. Rien non plus avec la clé de l'appareil. */
+  const prix = (photos, offrable) => {
+    if (!window.CallItIA || !CallItIA.relais()) return '';
+    const n = offrable ? etat && etatUid === uid() ? etat.offertes : null : 0;
+    return n === null ? '' : n ? T('Offerte') : T('{0} crédits', cout('rapide', photos));
+  };
   // Message quand une analyse est refusée faute de crédits
   function refus(q) {
     if (q.raison === 'jour') return T('Trop d’analyses aujourd’hui sur CallIt! : réessaie demain.');
@@ -123,26 +138,18 @@
     if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
     const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
-    return `<div class="pad" id="credits" style="margin-top:10px"><div class="panel stack" style="gap:14px">
-      <div class="stack" style="gap:2px"><div style="font-size:var(--t-m)"><b class="num" style="font-size:var(--t-l);color:var(--gain)">${e.reste}</b> <b>${T('crédits')}</b></div>
-        <div class="small">${sous}</div></div>
-      <div class="stack" style="gap:6px">
-        <b>${T('Coût des fonctionnalités')}</b>
-        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse complète'), k.rapide)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
-      </div>
-      <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
-        <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>
-        <div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa première analyse.', e.gain_parrain, e.gain_filleul)}</div>
-        ${url ? `<div class="row" style="gap:8px;align-items:center"><input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" style="flex:1;min-width:0;font-size:15px;padding-inline:10px"><button class="btn primary" data-act="crlien" style="flex:none">${T('Copier')}</button></div>` : `<button class="btn primary" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
-        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${(e.filleuls_mois > 1 ? T('Ce mois-ci : {0} amis invités sur {1} possibles.', e.filleuls_mois, e.parrain_max_mois) : T(e.filleuls_mois ? 'Ce mois-ci : 1 ami invité sur {0} possibles.' : 'Ce mois-ci : 0 ami invité sur {0} possibles.', e.parrain_max_mois))}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami doit encore faire sa première analyse.') : T('{0} amis doivent encore faire leur première analyse.', e.filleuls_attente)) : ''}</div>` : ''}
-      </div></div></div>`;
+    return rgPli('credits', RG.eclair, '#a87412', T('Mes crédits'), `<b class="num">${e.reste}</b>`, `<div class="small">${sous}</div>
+        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse complète'), k.rapide)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}`)
+      + rgPli('amis', RG.amis, '#6b4fa3', T('Inviter des amis'), e.gain_parrain ? '+' + e.gain_parrain : '', `<div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa première analyse.', e.gain_parrain, e.gain_filleul)}</div>
+        ${url ? `<div class="row" id="credits" style="gap:8px;align-items:center"><input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" style="flex:1;min-width:0;font-size:13px;height:44px;padding-inline:8px"><button class="btn primary" data-act="crlien" style="flex:none">${T('Copier')}</button></div>` : `<button class="btn primary" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
+        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${(e.filleuls_mois > 1 ? T('Ce mois-ci : {0} amis invités sur {1} possibles.', e.filleuls_mois, e.parrain_max_mois) : T(e.filleuls_mois ? 'Ce mois-ci : 1 ami invité sur {0} possibles.' : 'Ce mois-ci : 0 ami invité sur {0} possibles.', e.parrain_max_mois))}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami doit encore faire sa première analyse.') : T('{0} amis doivent encore faire leur première analyse.', e.filleuls_attente)) : ''}</div>` : ''}`);
   }
   document.addEventListener('focusin', ev => { const i = ev.target; if (i.matches && i.matches('#credits input[readonly]')) i.select(); }); // le lien se sélectionne d'un toucher
   document.addEventListener('click', async ev => {
     const b = ev.target.closest && ev.target.closest('[data-act="crlien"],[data-act="crcode"]'); if (!b) return;
     const code = await monCode(); if (!code) { toast(T('Lien impossible pour le moment : réessaie.')); return; }
     if (b.dataset.act === 'crcode') { render(); return; }
-    const url = 'https://callitcards.com/?p=' + code;
+    const url = lienLangue('https://callitcards.com/?p=' + code);
     try { if (navigator.share) { await navigator.share({ url }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast(T('Lien copié')); } catch (er) { prompt('', url); }
   });
@@ -153,5 +160,5 @@
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, lien, code, monCode, cout, refus, raison, debloque, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, details, lien, code, cout, prix, refus, raison, debloque, bloc, etat: () => etat };
 })();

@@ -1,6 +1,6 @@
 // Vérifie que le « % sur 30 jours » des cartes (data/evol/, fait par outils/courbes_sets.py) est exactement celui de la courbe
 // « 1 mois » de leur fiche, carte par carte, et que celui d'un set est celui de sa petite courbe (data/courbes/).
-// Le code testé est celui d'app.js lui-même : lireEvol() (entre /* <evol> et </evol> */) et cleanSeries().
+// Le code testé est celui d'app/base.js lui-même : lireEvol() (entre /* <evol> et </evol> */) et cleanSeries().
 // Usage (depuis la racine du dépôt) : python3 outils/courbes_sets.py && node outils/test_evolutions.js
 //
 // Sans option (contrôle des PR) : la moindre différence est une erreur.
@@ -16,9 +16,9 @@ const path = require('path');
 
 const racine = path.join(__dirname, '..');
 const ECARTER = process.argv.includes('--ecarter');
-const app = fs.readFileSync(path.join(racine, 'app.js'), 'utf8');
-const m = app.match(/\/\* <evol>[\s\S]*?\/\* <\/evol> \*\//), n = app.match(/\nfunction cleanSeries\(pts\) \{[\s\S]*?\n\}/);
-if (!m || !n) { console.error('app.js : bloc <evol> ou cleanSeries introuvable'); process.exit(1); }
+const morceau = f => fs.readFileSync(path.join(racine, 'app', f), 'utf8');
+const m = morceau('base.js').match(/\/\* <evol>[\s\S]*?\/\* <\/evol> \*\//), n = morceau('courbes.js').match(/\nfunction cleanSeries\(pts\) \{[\s\S]*?\n\}/);
+if (!m || !n) { console.error('app/ : bloc <evol> (base.js) ou cleanSeries (courbes.js) introuvable'); process.exit(1); }
 const { lireEvol, cleanSeries } = new Function(m[0] + n[0] + '\nreturn { lireEvol, cleanSeries };')();
 const lire = f => (fs.existsSync(path.join(racine, f)) ? JSON.parse(fs.readFileSync(path.join(racine, f), 'utf8')) : null);
 const JOUR = 864e5;
@@ -48,7 +48,7 @@ function controle(jeu) {
     const h = lire(dossier + String(k).padStart(2, '0') + '.json'); if (!h) continue;
     const t0 = new Date(h.start + 'T12:00:00').getTime();
     for (const id of Object.keys(h.p)) {
-      // La courbe « 1 mois » de la fiche (histPts puis drawHist dans app.js)
+      // La courbe « 1 mois » de la fiche (histPts puis drawHist dans app/courbes.js)
       const pts = h.p[id].map((v, i) => (v == null || t0 + i * JOUR > fin + 36e5 ? null : [t0 + i * JOUR, v / 100])).filter(Boolean);
       const e = E.de.get(+id), der = pts[pts.length - 1];
       if (!der) { if (e != null) faute(jeu + ' ' + id + ' : variation sans relevé', 'carte', +id); continue; }
@@ -62,7 +62,7 @@ function controle(jeu) {
     }
   }
   if (vues !== E.de.size) { const sans = [...E.de.keys()].filter(id => !vus.has(id)); faute(jeu + ' : ' + (E.de.size - vues) + ' variations sans historique', sans.length ? '' : 'jeu'); for (const id of sans) r.cartes.add(id); }
-  // Autres jeux : le relevé du jour de la base est le prix affiché (price() dans app.js). 9 443 cartes Magic qui n'existent qu'en brillant suivaient une
+  // Autres jeux : le relevé du jour de la base est le prix affiché (price() dans app/prix.js). 9 443 cartes Magic qui n'existent qu'en brillant suivaient une
   // autre mesure (25/12/2026). Pas de contrôle tant que l'historique est celui de l'ancienne règle : la tâche GitHub le refait.
   if (REGLES[jeu] && !ancienne(jeu)) {
     const b = lire('data/jeux/' + jeu + '.json'), jour = b.generated.slice(0, 10), H = [...Array(100).keys()].map(k => lire(dossier + String(k).padStart(2, '0') + '.json'));
@@ -133,7 +133,7 @@ function miseEnLigne() {
           if (r.entier || faux()) { r.entier = true; raison = 'encore faux après avoir écarté ' + nb(avant.cartes.size, 'carte') + ' : ' + r.fautes[0]; }
           else {
             const k = avant.cartes.size;
-            if (k) dire(jeu + ' : ' + nb(k, 'carte') + ' sans « % sur 30 jours » (' + liste(avant.cartes) + '), ' + (k > 1 ? 'leur pourcentage ne suivait pas leur courbe' : 'son pourcentage ne suivait pas sa courbe') + '. Le reste du jeu est en ligne. À corriger : outils/courbes_sets.py ou app.js.');
+            if (k) dire(jeu + ' : ' + nb(k, 'carte') + ' sans « % sur 30 jours » (' + liste(avant.cartes) + '), ' + (k > 1 ? 'leur pourcentage ne suivait pas leur courbe' : 'son pourcentage ne suivait pas sa courbe') + '. Le reste du jeu est en ligne. À corriger : outils/courbes_sets.py ou app/base.js.');
             if (avant.listes.size) dire(jeu + ' : ' + nb(avant.listes.size, 'carte') + (avant.listes.size > 1 ? ' retirées' : ' retirée') + ' des hausses et baisses (' + liste(avant.listes) + ').');
             if (avant.sets.size) dire(jeu + ' : ' + nb(avant.sets.size, 'set') + ' sans courbe ni pourcentage (' + liste(avant.sets) + '), les deux ne disaient pas la même chose.');
           }

@@ -23,7 +23,7 @@
 .dc-murw .heart { top: 10px; right: 10px; }
 .dc-mur { display: flex; justify-content: center; align-items: center; padding: 22px 16px 20px; color: inherit; text-decoration: none;
   background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .75), transparent 70%), #e1e1dc; }
-:root[data-theme="dark"] .dc-mur { background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .07), transparent 70%), #1d1d20; }
+:root[data-theme="dark"] .dc-mur { background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .07), transparent 70%), var(--surface); }
 .dc-mur .cimg { width: 163px; flex: none; border-radius: 8px; box-shadow: 0 14px 22px -12px rgba(20, 20, 10, .35), 0 2px 4px rgba(0, 0, 0, .12); }
 .dc-mur .cimg img { border-radius: 8px; }
 .dc-date { flex-direction: column; font-family: var(--serif); line-height: 1; padding: 30px 16px; }
@@ -80,7 +80,7 @@
 .dc-loupe { --lh: min(104px, calc(150px / var(--ar))); position: absolute; right: 16px; height: var(--lh); width: calc(var(--lh) * var(--ar)); top: clamp(calc(var(--lh) / 2 + 12px), calc(26px + (100% - 50px) * var(--zy) / 100), calc(100% - var(--lh) / 2 - 12px)); transform: translateY(-50%);
   border-radius: 10px; border: 2px solid #f4f2ee; background-color: #241f2e; background-repeat: no-repeat; box-shadow: 0 12px 24px rgba(0, 0, 0, .5); }
 @media (min-width: 900px) { .dc-scene .dc-mur-loupe { justify-content: center; } .dc-loupe { right: calc(50% - 95px - 190px); } }
-/* Le produit de la sortie bouge doucement tout seul (06/12/2026, Jérémie : « il se bouge un peu ? ») ; au doigt, l'inclinaison prend le relais */
+/* Le produit de la sortie bouge doucement tout seul (06/12/2026 : « il se bouge un peu ? ») ; au doigt, l'inclinaison prend le relais */
 @keyframes dc-flotte { 0%, 100% { translate: 0 0; rotate: y -7deg; } 50% { translate: 0 -6px; rotate: y 7deg; } }
 .dc-scene .so-tilt.obj img { animation: dc-flotte 6s ease-in-out infinite; }
 .dc-mur.tient .so-tilt.obj img, .dc-mur.survol .so-tilt.obj img { animation-play-state: paused; }
@@ -122,10 +122,6 @@
 .dc-cam small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .dc-cam-plus { color: var(--muted); }
 .dc-scene .dc-mur { position: relative; }
-.dc-ztip { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px;
-  background: rgba(10, 9, 14, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #f4f2ee; font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; transition: opacity .2s; }
-.dc-scene .dc-mur.dc-mur-tip, :root[data-theme="dark"] .dc-scene .dc-mur.dc-mur-tip { padding-bottom: 44px; }
-.dc-loupant .dc-ztip { opacity: 0; }
 .dc-lens { position: fixed; z-index: 60; width: 168px; height: 168px; border-radius: 50%; pointer-events: none; background-color: #241f2e; background-repeat: no-repeat;
   border: 3px solid #f4f2ee; box-shadow: 0 0 0 1px rgba(10, 9, 14, .5), 0 16px 34px rgba(0, 0, 0, .55); }
 @media (min-width: 900px) { .dc-lens { width: 210px; height: 210px; } }

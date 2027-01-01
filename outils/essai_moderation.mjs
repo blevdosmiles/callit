@@ -162,6 +162,28 @@ point('rien dans le journal quand tout va bien', journal.length === 0, journal.j
 const vus = se.demandes.length; await passage(T + 5 * MIN);
 point('passage suivant : plus rien à contrôler, aucune demande de plus', se.demandes.length === vus, vus + ' → ' + se.demandes.length);
 
+/* ====================== 2 bis. Nom tapé à la main : carte sans fiche, classeur (31/12/2026) ====================== */
+console.info('\n2 bis. Noms tapés à la main');
+remise([
+  post(1, { carte: { photos: [ph('a')], nom: 'Une insulte ici' } }),
+  post(2, { carte: { photos: [ph('b')], nom: 'Dracaufeu', info: 'une insulte là' }, texte: 'Ma carte' }),
+  post(3, { kind: 'classeur', carte: { photos: [ph('c')], cle: 'swsh3-136', nom: 'Classeur insulte' } }),
+  post(4, { kind: 'analyse', carte: { photos: [ph('d')], cle: 'mtg-1', nom: 'Nom officiel (insulte)', info: 'Son set' } }),
+  post(5, { carte: { photos: [ph('e')], nom: { pas: 'un texte' }, info: 12 } }),
+  post(6, { carte: { photos: [ph('f')], nom: 'x'.repeat(2000), info: 'y'.repeat(1500) }, texte: 'z'.repeat(1490) + ' insulte' }),
+  post(7, { carte: { photos: [ph('g')], nom: 'Dracaufeu', info: 'Set de base' }, texte: 'Trouvée au grenier' }),
+  post(8, { carte: { photos: [ph('h')], cle: 'sport:abc123', nom: 'Joueur insulte', info: 'Topps · 2024' } }),
+]);
+await passage();
+point('nom douteux d’une carte sans fiche : masquée, à valider', etatDe(1) === 'refuse masquée à valider', etatDe(1));
+point('précision douteuse : pareil', etatDe(2) === 'refuse masquée à valider', etatDe(2));
+point('nom douteux d’un classeur : pareil', etatDe(3) === 'refuse masquée à valider', etatDe(3));
+point('nom d’une carte de la base : pas envoyé au contrôle', etatDe(4) === 'ok visible' && !se.demandes.some(d => (d.texte || '').includes('officiel')), etatDe(4));
+point('carte de sport (nom tapé par le membre) : contrôlée comme une carte sans fiche', etatDe(8) === 'refuse masquée à valider', etatDe(8));
+point('nom qui n’est pas un texte : ignoré, la publication est contrôlée', etatDe(5) === 'ok visible', etatDe(5));
+point('un nom très long ne pousse pas le message hors du contrôle', etatDe(6) === 'refuse masquée à valider', etatDe(6));
+point('message, nom et précision partent ensemble, en une demande', se.demandes.filter(d => (d.texte || '').startsWith('Trouvée')).map(d => d.texte).join('|') === 'Trouvée au grenier\nDracaufeu\nSet de base' && etatDe(7) === 'ok visible', se.demandes.map(d => (d.texte || '').slice(0, 60)).join(' | '));
+
 /* ====================== 3. Quand le contrôle ne peut pas se faire ====================== */
 console.info('\n3. Sightengine ne répond pas, ou refuse');
 remise([retenu(1, { texte: 'Ma carte' }), retenu(2, { texte: 'Autre carte' })], [{ id: 1, texte: 'Un mot', controle: null, cree: il_y_a(1) }]);

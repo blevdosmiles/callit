@@ -19,7 +19,7 @@
   const chemin = a => (a.getAttribute('href') || '').split('?')[0];
   const memeSorte = (a, b, row) => a.tagName === b.tagName && a.dataset.act === b.dataset.act && (!row.matches('.chips') || chemin(a) === chemin(b));
   const DOUX = 'cubic-bezier(.2,.8,.2,1)', LENT = 'cubic-bezier(.45,.05,.25,1)';
-  // Une carte qui se tourne : elle part et arrive en douceur (24/12/2026, Jérémie : « trop brusque » à 260 ms)
+  // Une carte qui se tourne : elle part et arrive en douceur (24/12/2026 : « trop brusque » à 260 ms)
   const TOUR = [{ transform: 'perspective(900px) rotateY(0)', easing: 'cubic-bezier(.45,.05,.75,.7)' }, { transform: 'perspective(900px) rotateY(90deg)', offset: .5 }, { transform: 'perspective(900px) rotateY(-90deg)', offset: .5, easing: 'cubic-bezier(.25,.3,.35,1)' }, { transform: 'perspective(900px) rotateY(0)' }], TOUR_MS = 640, SUITE_MS = 45;
   /* Une rangée qui défile reste où elle est (25/12/2026) : l'écran est redessiné à chaque choix, elle repartait du début et le bouton
      touché sortait de l'écran. Sa place est notée quand elle défile, puis rendue à la rangée qui la remplace avant que rien ne soit peint.
@@ -90,7 +90,7 @@
     const fin = () => { if (enCours === moi) enCours = null; g.remove(); vers.classList.remove('og-attend'); row.classList.remove('og-row'); };
     a.onfinish = fin; a.oncancel = fin;
   }
-  // Le contenu change sur place (24/12/2026, Jérémie n'aime pas le glissement) : rien ne part sur le côté. Les cartes visibles se
+  // Le contenu change sur place (24/12/2026, plus de glissement) : rien ne part sur le côté. Les cartes visibles se
   // retournent à leur place, de l'ancienne vers la nouvelle, et les nouvelles lignes remontent de 14 px l'une après l'autre (même règle sur la fiche). Une image pas encore arrivée garde
   // l'ancienne carte devant elle (0,9 s au plus) : on ne voit jamais de case vide.
   const MAX = 24;
@@ -110,7 +110,7 @@
   const suivants = el => { const l = []; while ((el = el.nextElementSibling)) if (!el.matches('.tabs, .barre-ordi, script, dialog')) l.push(el); return l; };
   const ecart = (avant, apres) => (Math.abs(avant - apres) < 200 ? avant - apres : 0);
   const blocDe = el => { const app = document.getElementById('app'); while (el && el.parentElement !== app) el = el.parentElement; return el; };
-  /* Seul ce qui change bouge (25/12/2026, Jérémie : « un effet un peu inutile sur eBay etc »). Dans « Vendre », toucher une langue faisait
+  /* Seul ce qui change bouge (25/12/2026 : « un effet un peu inutile sur eBay etc »). Dans « Vendre », toucher une langue faisait
      remonter « Sur : eBay… », « Je vends en… » et « Continuer », où rien n'avait changé. On note donc avant l'appui ce que montre chaque
      morceau (textes, images, à défaut dessin) et sa place. Pareil au même endroit : il reste immobile. Pareil mais poussé par ce qui est
      apparu ou parti au-dessus : il glisse jusqu'à sa nouvelle place. Nouveau : il remonte, ou se découvre derrière ce qui lui laisse la place. */
@@ -204,7 +204,7 @@
   }
   // Un autre jeu est touché : les cartes à l'écran se tournent tout de suite, l'une après l'autre, face cachée. Elles montrent les nouvelles
   // quand elles sont prêtes (retourne). Si ça dure, elles ondulent un peu : on voit que ça travaille, sans rond qui tourne.
-  const DOS = 'img/dos-callit.webp', dosPret = new Image(); dosPret.src = DOS;
+  const DOS = surSite('img/dos-callit.webp'), dosPret = new Image(); dosPret.src = DOS;
   function tourne() {
     if (calme()) return Promise.resolve();
     const fins = []; let k = 0;
@@ -219,10 +219,10 @@
     }
     return Promise.all(fins);
   }
-  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc, #app .ih-name, #app .ih-sub, #app .ih-max, #app .ih-row .num';
+  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc, #app .ih-name, #app .ih-sub, #app .ih-max, #app .ih-row .num, #app .ih-n, #app .ih-s';
   const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
   const RANGEES = ['#app .srch-ligne > .face', '#app > .set-tete > .chips'];
-  const liste = () => { const y = document.querySelector('#app > .seal-year'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
+  const liste = () => { const y = document.querySelector('#app > :is(.seal-year, .set-an)'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
   // Un nom laisse la place au suivant pendant que sa carte tourne : l'ancien s'efface en montant, le nouveau arrive derrière lui
   function relaie(avant, jeu) {
     const rang = new Map();
@@ -299,7 +299,7 @@
     relaie(avant, jeu);
     if (jeu) rangees(avant);
     tourneBoites(avant.boites);
-    if (jeu) monte([...document.querySelectorAll('#app .seal-coll .mid')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
+    if (jeu) monte([...document.querySelectorAll('#app :is(.seal-coll .mid, .set-nom)')].filter(el => el.getBoundingClientRect().top < innerHeight).slice(0, 20));
     const rang = new Map(), l = [];
     for (const c of vues()) { const g = genre(c), i = rang.get(g) || 0; rang.set(g, i + 1); if (![...pareils].some(el => el.contains(c))) l.push([c, (avant.m.get(g) || [])[i] || (jeu ? DOS : '')]); } // plus de cartes qu'avant : elles sortent aussi du dos
     releve(l);
@@ -322,7 +322,7 @@
       });
     }
   }
-  // Ma collection, « Ranger par » (24/12/2026, Jérémie : « une sorte de clignotement ») : ce sont les mêmes cartes, rangées autrement.
+  // Ma collection, « Ranger par » (24/12/2026 : « une sorte de clignotement ») : ce sont les mêmes cartes, rangées autrement.
   // Chacune glisse de son ancienne place à la nouvelle, avec son image déjà affichée (une image recréée reste vide un instant) ; les
   // titres des groupes laissent la place aux suivants. Une carte qui vient de plus loin que l'écran entre par son bord.
   const RANGE_MS = 560, corps = () => document.querySelector('#app #ce-body');
@@ -362,6 +362,7 @@
     const la2 = new Set(apres.tetes.map(t => t.h + Math.round(t.r.top)));
     for (const t of avant.tetes) if (!la2.has(t.h + Math.round(t.r.top))) fantome(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-9px)' }], { duration: 200, easing: 'ease-in' });
   }
+  function ranger(fn) { const avant = calme() ? null : cases(); fn(); if (avant) range(avant); }
   // L'écran est redessiné pendant que la pastille glisse (jeu déjà en mémoire) : elle continue sur la nouvelle rangée
   function reprise() {
     const p = enCours; if (!p || p.row.isConnected) return;
@@ -369,13 +370,13 @@
     if (v && actif(v)) glisse(r, p.de, v, p.ancienL, p.i, p.k, p.a.currentTime);
   }
   /* Ma collection (25/12/2026) : la valeur, puis la ligne du jeu, du dossier et du total. L'écran est redessiné à chaque choix ; ce qui n'a pas
-     changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (Jérémie : « un peu clignotant »). */
-  /* Une seule durée et une seule courbe pour tout ce qui bouge ensemble (Jérémie, 26/12/2026 : « des petits à-coups », « un petit ralenti ») : avec des
+     changé ne bouge pas. Un texte tourne comme un compteur : le nouveau pousse l'ancien, sans fondu (« un peu clignotant »). */
+  /* Une seule durée et une seule courbe pour tout ce qui bouge ensemble (26/12/2026 : « des petits à-coups », « un petit ralenti ») : avec des
      durées de 340, 400, 480 et 560 ms, chaque morceau s'arrêtait à son tour, et la longue fin de courbe se voyait comme un ralenti. */
   const PASSE_MS = 480, FLUIDE = 'cubic-bezier(.4,0,.5,1)', FLUIDE_INV = 'cubic-bezier(.5,0,.6,1)';
   const LIGNE_MS = PASSE_MS, LIGNE = '#app .pad.ce-ligne' /* la ligne de l'écran, pas celles du bloc « Chez un même vendeur », dont les boutons traversaient la rangée en quittant Mes envies (29/12/2026) */, VALEURS = ['#app .ce-big', '#app #ce-chg', '#app #ce-pv'];
   const net = el => { const c = el.cloneNode(true); c.querySelectorAll('.og-rg').forEach(x => x.remove()); c.querySelectorAll('.og-r').forEach(x => x.replaceWith(...x.childNodes)); c.querySelectorAll('[style]').forEach(x => x.removeAttribute('style')); return c; };
-  // Le « rideau » (choix de Jérémie, 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
+  // Le « rideau » (choix du 25/12/2026, parmi quatre) : un même bord passe de gauche à droite, le nouveau texte derrière lui, l'ancien devant
   const TEXTE_MS = PASSE_MS;
   function rideau(n, g) {
     const a = n.getBoundingClientRect(), b = g.getBoundingClientRect(), L = Math.min(a.left, b.left), R = Math.max(a.right, b.right), o = { duration: TEXTE_MS, easing: FLUIDE, fill: 'both' };
@@ -495,7 +496,7 @@
     }
     return faites;
   }
-  /* D'un onglet de Ma collection à l'autre (25/12/2026). Règles de Jérémie : la vague est pour une valeur qui change, jamais pour un écran entier ;
+  /* D'un onglet de Ma collection à l'autre (25/12/2026). Règles : la vague est pour une valeur qui change, jamais pour un écran entier ;
      quand l'affichage change, les éléments se réorganisent. Chaque bloc a une place avant et une place après : ce qui reste glisse, ce qui part se
      replie, ce qui arrive s'ouvre, tous ensemble et sans jamais se recouvrir. Une image qu'on suit ne devient pas une autre en route : la même carte
      voyage, les autres se tournent à leur place. Vers « Mes classeurs », le classeur s'ouvre, les cartes s'y posent, il se referme. */
@@ -503,7 +504,7 @@
   // cœur, langue, nombre : ils voyagent avec leur carte (copiés avec leur style, qui dépend de l'endroit)
   const PORTE = ['display', 'width', 'height', 'padding', 'color', 'backgroundColor', 'border', 'borderRadius', 'font', 'letterSpacing', 'boxShadow', 'alignItems', 'justifyContent', 'zIndex', 'boxSizing'];
   const autour = c => [...c.querySelectorAll('.badge'), ...[...(c.closest('.tile, .ce-t') || c).children].filter(e => e.matches('.heart, .ce-qty, .badge'))].map(e => { const s = getComputedStyle(e); return { e, r: e.getBoundingClientRect(), s: Object.fromEntries(PORTE.map(p => [p, s[p]])) }; }).filter(b => b.r.width);
-  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol, .og-rideau')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, parseFloat(s.borderTopLeftRadius) || 0, s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12).map(x => ({ ...x, a: x.k ? [] : autour(x.c) }));
+  const cible = () => [...document.querySelectorAll('#app .cimg')].filter(c => !c.closest('#lv-box, .og-vol')).map(c => ({ c, k: c.closest('.mc-cover'), r: (c.closest('.mc-cover') || c).getBoundingClientRect(), im: c.querySelector('img'), m: (s => [parseFloat(s.paddingTop) || 0, (parseFloat(s.borderTopLeftRadius) || 0) * (/^[\d.]+%/.test(s.borderTopLeftRadius) ? c.offsetWidth / 100 : 1), s.backgroundColor])(getComputedStyle(c)) })).filter(x => x.r.width > 20 && x.r.bottom > 0 && x.r.top < innerHeight - 40).slice(0, 12).map(x => ({ ...x, a: x.k ? [] : autour(x.c) }));
   // les blocs visibles, de haut en bas : on descend dans ce qui est haut, jusqu'à une rangée, une ligne ou un cadre
   const blocs = l => {
     const out = [], met = (els, top) => out.push({ els, y: Math.min(...els.map(e => e.getBoundingClientRect().top)), b: Math.max(...els.map(e => e.getBoundingClientRect().bottom)), hauts: [top], g: els.some(e => [...e.querySelectorAll('.cimg')].some(c => !c.closest('.thumb, .mc-cover, #lv-box'))) });
@@ -555,7 +556,7 @@
     const seules = (l, pris) => l.filter(x => !x.k && !pris.includes(x) && !x.c.closest('.thumb')), partent = seules(O0, O), arrivent = seules(N0, N), cache = [...O, ...N, ...partent, ...arrivent].flatMap(x => [x.c, ...x.a.map(b => b.e)]);
     if (cl && O.length) cache.push(cl.k); if (cl0 && N.length) cache.push(cl0.k);
     cache.forEach(e => { e.style.visibility = 'hidden'; });
-    const scene = document.createElement('div'); scene.className = 'og-scene'; scene.setAttribute('aria-hidden', 'true'); scene.inert = true; scene.style.cssText = `top:${y}px;height:${H}px`;
+    const scene = document.createElement('div'); scene.className = 'og-scene'; scene.setAttribute('aria-hidden', 'true'); scene.inert = true; scene.style.cssText = `top:${y}px;height:${H}px;background-position:0 ${-y}px`;
     // une fenêtre sur un bloc : son haut va de y0 à y1, sa hauteur de h0 à h1
     const fenetre = (x, dedans, cote, z) => {
       const h = Math.max(x.h0, x.h1), w = document.createElement('div'), d = document.createElement('div'); w.className = 'og-fen'; w.style.cssText = `height:${h}px;z-index:${z || 0}`; d.append(dedans); w.append(d); scene.append(w);
@@ -636,6 +637,16 @@
     else if (cl0 && N.length) { classeur(cl0, true); N.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); setTimeout(() => document.querySelectorAll('.og-devant').forEach(w => w.remove()), FIN + 20); }
     else N.forEach((x, i) => vole(P(O[i]), P(x), i, arrive(x)));
   }
+  // « Cartes / Scellés » : « Langue » reste là, le bouton d'à côté se retourne, « État » d'un côté, « Type » de l'autre (01/01/2027)
+  const DEUXIEME = '#app .srch-filt > :is([data-act="cond"], [data-act="typemenu"])';
+  const avantVolte = () => { const el = document.querySelector(DEUXIEME); return el && { c: el.cloneNode(true), x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth }; };
+  function volte(v) {
+    const el = document.querySelector(DEUXIEME); if (!v || !el || el.dataset.act === v.c.dataset.act) return;
+    const g = v.c, o = { duration: 190, fill: 'both' }; g.inert = true; g.setAttribute('aria-hidden', 'true'); g.removeAttribute('data-act');
+    Object.assign(g.style, { position: 'absolute', left: v.x + 'px', top: v.y + 'px', width: v.l + 'px', zIndex: 1, pointerEvents: 'none' }); el.parentElement.appendChild(g);
+    const a = g.animate([{ transform: 'perspective(400px) rotateX(0)' }, { transform: 'perspective(400px) rotateX(-90deg)' }], { ...o, easing: 'cubic-bezier(.5,0,.8,.6)' }); a.onfinish = a.oncancel = () => g.remove();
+    el.animate([{ transform: 'perspective(400px) rotateX(90deg)' }, { transform: 'none' }], { ...o, fill: 'backwards', delay: 190, easing: 'cubic-bezier(.2,.4,.3,1)' });
+  }
   // Un choix fait dans une feuille (un dossier de « Mes envies ») : même règle que pour un onglet, seul ce qui change bouge
   function choix(sel, fn) {
     const row = document.querySelector(sel); if (!row || calme()) return fn();
@@ -643,17 +654,18 @@
     fn(); const r = document.querySelector(sel); if (!r) return;
     tiens(r, haut, y0, t0); bouge(av, false);
   }
-  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix, roule, net, envies, bouge };
+  window.CallItOnglets = { photo, tourne, retourne, releve, reprise, apres, tiens, ligne, nomme, choix, ranger, roule, net, envies, bouge };
   document.addEventListener('click', e => {
     for (const [el, x] of LONGS) if (el.contains(e.target)) x.c = performance.now(); // l'onglet touché mène peut-être à une autre page, avec la même rangée
     if (calme()) return;
     const it = e.target.closest && e.target.closest('a, button'); if (!it || it.dataset.ogRelance) return;
-    const row = it.parentElement; if (!row || !row.matches(ROW)) return;
+    const row = it.parentElement; if (!row || !row.matches(ROW) || row.matches('[data-og-non]')) return; // data-og-non : ces boutons ouvrent un autre écran
     const l = items(row), i = l.indexOf(it), olds = l.filter(actif);
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;
-    // Un autre jeu : ses cartes arrivent plus tard, switchGame (app.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
-    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), rang = row.closest('.ce-grp') ? cases() : null, colle = row.matches('.ce-seg'), avant = seul || rang || colle ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage();
+    // Un autre jeu : ses cartes arrivent plus tard, switchGame (app/jeux.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
+    // « Cartes / Scellés » : tout le contenu change, il se fond (app/transitions.js) ; ici, seulement la rangée
+    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), colle = row.matches('.ce-seg'), fondu = !!document.startViewTransition && row.matches('.srch-ligne > .face'), avant = seul || colle || fondu ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage(), dos = row.matches('.srch-ligne > .face') ? avantVolte() : null;
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
@@ -664,7 +676,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (rang) range(rang); if (passe) passage(passe); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (passe) passage(passe); volte(dos); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };

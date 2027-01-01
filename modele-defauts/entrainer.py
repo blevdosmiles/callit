@@ -45,7 +45,7 @@ def lire(dossier, min_par_classe):
 
 
 def separer(lignes, classes, part_val, graine):
-    """Validation = exemples vérifiés par Jérémie ou confirmés par 2 personnes ou plus, s'il y en a assez.
+    """Validation = exemples vérifiés par l'équipe ou confirmés par 2 personnes ou plus, s'il y en a assez.
     Sinon, 1 photo sur 5 au hasard. Toutes les zones d'une même photo vont du même côté (sinon le modèle
     « reconnaît la photo » et le résultat est trop beau)."""
     sures = [l for l in lignes if l['verifie'] in ('1', 'True', 'true') or int(l['accord'] or 1) >= 2]

@@ -4,16 +4,16 @@
       Les préférés restent sur l'appareil. Ils ne sont jamais vendus.
    2. « Prendre soin de tes cartes » (Protéger, Classer, Embellir) : des accessoires adaptés à SA collection.
    3. La jauge d'assurance : à partir de 1 500 € de collection, « ta collection est couverte à X % ».
-   Règles de Jérémie : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ;
+   Règles : tout montrer, partenaire ou non ; l'ordre ne dépend jamais de la commission ;
    chaque lien partenaire est signalé ; tout marche pour tous les jeux.
-   Fichier séparé de app.js : il réutilise ses fonctions et lui fournit des morceaux de page par window.CallItRevenus. */
+   Réutilise les fonctions de app/ et leur fournit des morceaux de page par window.CallItRevenus. */
 (function () {
   'use strict';
   if (typeof render !== 'function') return;
 
   /* ---------- Liens vers les boutiques ----------
      Amazon : identifiants partenaires par pays dans SHOP_TAG (lien partenaire signalé). Sans identifiant pour le pays, le lien
-     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026, Jérémie) : aucun partenariat Etsy. */
+     reste normal et signalé « lien externe ». Plus aucun lien Etsy (14/12/2026) : aucun partenariat Etsy. */
   const AMAZON = { FR: 'fr', MC: 'fr', LU: 'fr', BE: 'fr', IT: 'it', DE: 'de', AT: 'de', CH: 'de', ES: 'es', PT: 'es', NL: 'nl',
     GB: 'co.uk', IE: 'co.uk', MT: 'co.uk', CY: 'co.uk', IS: 'co.uk', PL: 'pl', SE: 'se', US: 'com', CA: 'ca', JP: 'co.jp', AU: 'com.au' };
   // Identifiants Amazon Partenaires, créés le 26/11/2026 (un programme par pays ; la Belgique n'en a pas : amazon.fr)
@@ -36,7 +36,6 @@
     }
     return null;
   }
-  const out = (l, label, cls = 'btn small') => `<a class="${cls}" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${label}</a>`;
 
   /* ---------- 1. Tes préférés ---------- */
   // Un préféré : { t: 'dex' (Pokémon), 'type' (couleur Magic) ou 'q' (nom ou morceau de nom), v, l (nom affiché) }
@@ -150,10 +149,9 @@
     cyclisme: ['Pogačar', 'Vingegaard', 'Evenepoel', 'Alaphilippe', 'Van der Poel']
   };
   const favSports = () => myFavs().filter(f => f.t === 'sport').map(f => f.v);
-  // Bouton d'un nom : la coche a toujours sa place (le bouton ne change pas de largeur) et l'ordre ne bouge pas (12/12, Jérémie)
+  // Bouton d'un nom : la coche a toujours sa place (le bouton ne change pas de largeur) et l'ordre ne bouge pas (12/12)
   const fxOk = () => `<span class="fx-ok" aria-hidden="true">${icon('check', 10)}</span>`;
-  const chipFx = (f, on, rev, extra = '') => `<button class="chip fx${on ? ' on' : ''}" data-rev="${rev}" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${esc(f.sp)}"` : ''}${extra} aria-pressed="${on}">${fxOk()}${esc(favLabel(f))}</button>`;
-  const chip = f => chipFx(f, isFav(f), 'fav');
+  const chip = (f, go) => { const on = isFav(f); return `<button class="chip fx${on ? ' on' : ''}" data-rev="fav" data-t="${f.t}" data-v="${esc(f.v)}" data-l="${esc(f.l)}"${f.sp ? ` data-sp="${esc(f.sp)}"` : ''}${go ? ' data-go="1"' : ''} aria-pressed="${on}">${fxOk()}${esc(favLabel(f))}</button>`; };
   function sportChips() {
     const sps = favSports(), its = mineHere(), mineSp = top(its.map(it => it.sp));
     const pick = sps.length ? sps : mineSp.slice(0, 1);
@@ -165,7 +163,7 @@
     return `<div class="small" style="font-weight:600;margin-bottom:8px">${esc(tr('Tes sports'))}</div>
     <div class="chips wrap rv-favs">${Object.keys(SPORT_NAME).map(k => chip({ t: 'sport', v: k, l: SPORT_NAME[k] })).join('')}</div>
     <div class="small" style="font-weight:600;margin:16px 0 8px">${esc(tr('Tes équipes, pilotes, coureurs ou joueurs'))}</div>
-    ${list.length ? `<div class="chips wrap rv-favs">${list.map(chip).join('')}</div>` : `<div class="small">${esc(tr('Choisis d’abord un sport, ou ajoute un nom.'))}</div>`}`;
+    ${list.length ? `<div class="chips wrap rv-favs">${list.map(f => chip(f)).join('')}</div>` : `<div class="small">${esc(tr('Choisis d’abord un sport, ou ajoute un nom.'))}</div>`}`;
   }
 
   const catChip = ([k, l], go) => { const on = mtgCats().includes(k); return `<button class="chip fx${on ? ' on' : ''}" data-rev="mtgcat" data-v="${k}"${go ? ' data-go="1"' : ''} aria-pressed="${on}">${fxOk()}${esc(tr(l))}</button>`; };
@@ -176,7 +174,7 @@
     const seen = new Set(), uniq = list.filter(f => !seen.has(favId(f)) && seen.add(favId(f)));
     return `<div class="chips wrap rv-favs">${MTG_CAT.map(c => catChip(c)).join('')}</div>
     <div class="small" style="font-weight:600;margin:16px 0 8px">${esc(tr('Tes univers, sets et cartes'))}</div>
-    ${uniq.length ? `<div class="chips wrap rv-favs">${uniq.map(chip).join('')}</div>` : `<div class="small">${esc(tr('Choisis d’abord ce que tu collectionnes, ou ajoute un nom.'))}</div>`}`;
+    ${uniq.length ? `<div class="chips wrap rv-favs">${uniq.map(f => chip(f)).join('')}</div>` : `<div class="small">${esc(tr('Choisis d’abord ce que tu collectionnes, ou ajoute un nom.'))}</div>`}`;
   }
 
   const FAV = { add: false, err: '' };
@@ -184,7 +182,7 @@
     if (GAME === 'sport') return sportChips() + favAddBox();
     if (GAME === 'mtg') return mtgChips() + favAddBox();
     const list = suggestions(); for (const f of myFavs()) if (!list.some(x => favId(x) === favId(f))) list.push(f);
-    return `<div class="chips wrap rv-favs">${list.map(chip).join('')}
+    return `<div class="chips wrap rv-favs">${list.map(f => chip(f)).join('')}
     ${FAV.add ? '' : `<button class="chip" data-rev="favadd">+ ${esc(tr('Autre'))}</button>`}</div>${favAddForm()}`;
   }
   const favAddBox = () => (FAV.add ? '' : `<div class="chips wrap" style="margin-top:8px"><button class="chip" data-rev="favadd">+ ${esc(tr('Autre'))}</button></div>`) + favAddForm();
@@ -196,7 +194,7 @@
   function favCards(fs, n) {
     if (GAME === 'sport') return [];
     const tests = fs.map(favTest), mine = new Set(collection.map(it => it.key));
-    // 17/12/2026, Jérémie : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
+    // 17/12/2026 : « j'ai plein de Psykokwak », 8 variantes chinoises du même set à la suite. Désormais :
     // une seule carte par set et par préféré (la plus cotée), les cartes sorties dans ma langue d'abord, puis les autres
     // langues d'ici, l'Asie en dernier ; dans chaque groupe les plus récentes d'abord ; les préférés à tour de rôle ; le choix change chaque jour.
     const moi = S.nameLang || UI, asie = typeof ASIA !== 'undefined' ? ASIA : new Set();
@@ -218,7 +216,7 @@
   const favEbayRows = fs => fs.slice(0, 3).map(f => { const l = favEbay(f);
     return `<a class="rv-row" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(favLabel(f))}</b></span><span class="btn small">${esc(tr('Voir'))}</span></a>`; }).join('');
 
-  /* Les vraies annonces (28/12/2026, Jérémie : « on voit pas les annonces ? ») : photo, prix et temps restant des enchères de ses préférés,
+  /* Les vraies annonces (28/12/2026 : « on voit pas les annonces ? ») : photo, prix et temps restant des enchères de ses préférés,
      lues par le serveur (cloudflare/ebay.js). Si eBay ne répond pas ou n'a rien, un lien par préféré, comme avant. */
   const ENCH = new Map(), ENCH_MAX = 8, ENCH_AGE = 10 * 60000;
   // Tous les noms du Pokémon : sur eBay France, une même carte est vendue sous « Psykokwak » ou « Psyduck »
@@ -282,14 +280,14 @@
     const fs = myFavs(), f = fs.find(x => favId(x) === VIT.cur) || fs[fs.length - 1], c = f && favTopCard(f), p = c && price(c);
     return `<div class="rv-vit">${c ? `<a class="rv-vit-carte" href="#/carte/${encodeURIComponent(c.key)}">${cimg(c)}</a>` : `<div class="rv-vit-carte vide"></div>`}
     <div class="rv-vit-info">${f ? `<b class="rv-vit-nom">${esc(favLabel(f))}</b>${c ? `<span class="rv-vit-set">${esc(setName(c.set))}${p ? ' · ' + eurC(p) : ''}</span><span class="rv-vit-quoi">${esc(tr('Sa carte la plus cotée'))}</span>
-      <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Voir ses cartes'))}</a>` : ''}`
+      <a class="btn primary small rv-vit-btn" href="#/preferes?voir=${encodeURIComponent(favId(f))}">${esc(tr('Ce qui me manque'))}</a>` : ''}`
       : `<span class="rv-vit-astuce">${esc(tr(GAME === 'sport' ? 'Touche un nom pour l’ajouter.' : 'Touche un nom pour voir sa carte.'))}</span>`}</div></div>`;
   }
 
   function viewFavs(q) {
     const fs = myFavs(), [title] = ASK[GAME] || ASK.pkm;
     const voir = q.get('voir'), one = voir && fs.find(f => favId(f) === voir);
-    if (one) { // « Voir ses cartes » : les cartes de ce nom que je n'ai pas encore
+    if (one) { // « Ce qui me manque » : les cartes de ce nom que je n'ai pas encore
       const cards = favCards([one], 60);
       return `<div class="top">${backBtn()}<h1 class="title">${esc(favLabel(one))}</h1></div>
       ${cards.length ? `<div class="sect between"><h2 class="h2">${esc(tr('Ses cartes'))}</h2><span class="sub">${esc(tr('que tu n’as pas encore'))}</span></div><div class="grid">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : `<div class="pad small">${esc(tr('Tu as déjà toutes ses cartes.'))}</div>`}
@@ -298,8 +296,7 @@
     const n = fs.length;
     return `<div class="top">${backBtn()}<h1 class="title">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1></div>
     <div class="pad" style="margin-top:6px">${vitrine()}<div class="rv-choix">${favChips()}</div>
-    <div class="rv-bas"><a class="btn primary" href="#/">${esc(tr('Terminé'))}</a><span class="small">${n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : esc(tr('Facultatif : tu peux passer.'))}</span></div>
-    <div class="small" style="margin-top:10px">${esc(tr('Tes préférés restent sur cet appareil. Ils ne sont jamais vendus.'))}</div></div>
+    <div class="rv-bas"><button type="button" class="btn primary" data-act="back">${esc(tr('Terminé'))}</button>${n ? '' : `<span class="small">${esc(tr('Facultatif : tu peux passer.'))}</span>`}</div></div>
     <div style="height:20px"></div>${tabs('')}`;
   }
 
@@ -310,13 +307,13 @@
       if (!fs.length && load('favs-later', {})[GAME]) return '';
       const [title, sub] = ASK[GAME] || ASK.pkm;
       return `<div class="pad" style="margin-top:16px"><div class="panel stack rv-ask"><b style="font-size:var(--t-l)">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</b><span class="sub">${esc(tr(sub))}</span>
-      <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chipFx(f, isFav(f), 'fav', ' data-go="1"')).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
+      <div class="chips wrap">${GAME === 'mtg' ? MTG_CAT.map(c => catChip(c, true)).join('') : (GAME === 'sport' ? Object.keys(SPORT_NAME).slice(0, 6).map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] })) : suggestions().slice(0, 6)).map(f => chip(f, true)).join('')}<a class="chip" href="#/preferes">+ ${esc(tr('Autre'))}</a></div>
       <div class="row" style="gap:8px"><a class="btn primary small" href="#/preferes">${esc(tr('Choisir'))}</a><button class="btn small" data-rev="later">${esc(tr('Plus tard'))}</button></div></div></div>`;
     }
-    // Pokémon (28/12/2026, Jérémie) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
+    // Pokémon (28/12/2026) : ni compteurs (Ma collection et le profil les montrent) ni cartes des préférés, « on sait déjà ce qu'il collectionne » ;
     // les enchères, puis le bloc « Dans ton style » (gouts.js)
     const cards = PKM ? [] : favCards(fs, 8); // 8 au lieu de 12 : une ligne sur ordinateur, le reste de l'accueil (artiste de la semaine, Petits prix) reste à portée
-    return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(fs.map(favLabel).slice(0, 3).join(', ') + (fs.length > 3 ? '…' : ''))}</a></div>
+    return `<div class="sect between"><h2 class="h2">${esc(tr('Pour toi'))}</h2><a class="sub" href="#/preferes">${esc(tr('Mes préférés'))}</a></div>
     ${cards.length ? `<div class="hrow">${cards.map(c => tile(c, { meta: setName(c.set) + (price(c) ? ' · ' + eurC(price(c)) : '') })).join('')}</div>` : ''}
     <div class="pad"${cards.length ? ' style="margin-top:8px"' : ''}><div class="panel">${encheres(fs)}</div></div>`;
   }
@@ -334,7 +331,7 @@
   function univ() {
     if (GAME !== 'sport') {
       const U = { pkm: ['pokemon', 'Pokémon'], mtg: ['magic the gathering', 'Magic'], ygo: ['yugioh', 'Yu-Gi-Oh!'], op: ['one piece card game', 'One Piece'], lor: ['disney lorcana', 'Lorcana'], fab: ['flesh and blood tcg', 'Flesh and Blood'], rb: ['riftbound', 'Riftbound'], gun: ['gundam card game', 'Gundam'], dg: ['digimon card game', 'Digimon'] }[GAME] || ['trading card', ''];
-      return { w: U[0], label: U[1], player: !PKM || J() };
+      return { w: U[0], label: U[1], player: !PKM };
     }
     const its = mineHere(), sp = top(its.map(it => it.sp))[0] || favSports()[0] || 'foot';
     return { w: (SPORT_WORD[sp] || 'sports') + ' cards', label: tr(SPORT_NAME[sp] || 'Sport'), sport: sp, player: false,
@@ -406,14 +403,13 @@
     <div class="pad rv-tabs" role="tablist">${tabs_.map(([k, l, ic]) => `<button class="rv-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-rev="soin" data-v="${k}"><span class="rv-ic rv-ic-${k}">${icon(ic, 16)}</span>${esc(tr(l))}</button>`).join('')}</div>
     <div class="pad" style="margin-top:14px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(st.n ? F('Pour tes {0} cartes', st.n) : tr('Pour tes cartes'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires') : tr('Liens externes'))}</span></div>
     ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
-    <div class="small" style="margin-top:8px">${esc(anyP ? tr('Liens partenaires : CallIt! touche une petite commission si tu achètes, sans frais pour toi.') + ' ' + tr('Ça nous aide à garder un maximum de fonctionnalités gratuites.') : tr('Liens externes, sans commission.'))}</div>
     ${items.some(x => x.l.partner && x.l.name === 'Amazon') ? `<div class="small" style="margin-top:6px">${esc(tr('En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.'))}</div>` : ''}
     ${tab === 'embellir' ? `<div class="note" style="margin-top:12px">${esc(tr('Évite le soleil direct : les couleurs passent.'))}</div>` : ''}
     ${tab === 'coeur' && !myFavs().length && GAME !== 'sport' ? `<div class="small" style="margin-top:10px"><a href="#/preferes">${esc(tr('Choisis tes préférés'))}</a> ${esc(tr('pour des objets à leur image.'))}</div>` : ''}</div>
     <div style="height:20px"></div>${tabs('collection')}`;
   }
   /* ---------- Objets à l'image de la carte (onglet « Objets » de la fiche, 29/11/2026) ----------
-     Demande de Jérémie : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
+     Demande : seulement quand des objets à l'image du Pokémon existent vraiment, rien de générique,
      pour que l'appli ne ressemble pas à un site de vente. Liste tenue à la main (gammes officielles connues :
      classeurs et tapis Ultra PRO, pochettes Pokémon Center, figurines Funko) ; CallIt! ne lit rien sur Amazon.
      Lettres : c = classeur, p = pochettes, t = tapis de jeu, f = figurine. Le nom anglais sert aux recherches. */
@@ -434,8 +430,8 @@
     if (o[1].includes('p')) add('amazon', `pokemon ${en} card sleeves`, F('Pochettes {0}', nm), tr('Pour protéger cette carte'));
     if (o[1].includes('t')) add('amazon', `pokemon ${en} playmat`, F('Tapis de jeu {0}', nm), tr('Pour poser tes cartes'));
     if (o[1].includes('f')) add('amazon', `funko pop ${en}`, F('Figurine {0}', nm), tr('Pour ton étagère'));
-    return `<div class="pad" style="margin-top:16px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(F('À l’image de {0}', nm))}</b></div>
-    ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)} · ${esc(linkTag(x.l))}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
+    return `<div class="pad" style="margin-top:16px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(F('À l’image de {0}', nm))}</b>${items.every(x => x.l.name === items[0].l.name) ? `<span class="small">${esc(items[0].l.name)} · ${esc(linkTag(items[0].l))}</span>` : ''}</div>
+    ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)}${items.every(y => y.l.name === items[0].l.name) ? '' : ` · ${esc(x.l.name)} · ${esc(linkTag(x.l))}`}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
     ${items.some(x => x.l.partner && x.l.name === 'Amazon') ? `<div class="small" style="margin-top:8px">${esc(tr('En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.'))}</div>` : ''}</div>`;
   }
 
@@ -443,7 +439,7 @@
 
   /* ---------- 3. Jauge d'assurance ---------- */
   // À partir de 1 500 € de collection. Proposée une fois en grand, puis sur une ligne ; « Déjà bien assurée » la masque.
-  const INS_ON = false; // 26/11/2026 : Jérémie ne veut pas encore proposer l'assurance. Mettre true pour l'afficher.
+  const INS_ON = false; // 26/11/2026 : l'assurance n'est pas encore proposée. Mettre true pour l'afficher.
   const INS_MIN = 1500;
   let ins = load('assurance', {}); // { cap (dans la devise affichée), cur, done, later }
   const saveIns = () => save('assurance', ins);
@@ -452,8 +448,9 @@
     ES: [['Hiscox', 'https://www.hiscox.es/']], BE: [['Hiscox', 'https://www.hiscox.be/']], NL: [['Hiscox', 'https://www.hiscox.nl/']],
     GB: [['Assetsure', 'https://www.assetsure.co.uk/'], ['Hiscox', 'https://www.hiscox.co.uk/']]
   };
-  function insurance(p) {
-    if (!INS_ON || !p || ins.done || !(p.value >= toUser(INS_MIN))) return '';
+  function insurance() {
+    if (!INS_ON || ins.done) return '';
+    const p = portfolio(); if (!(p.value >= toUser(INS_MIN))) return '';
     const cur = userCur(), cap = ins.cap > 0 && ins.cur === cur ? ins.cap : null;
     if (ins.later && !INS.open && cap == null) return `<div class="pad" style="margin-top:12px"><button class="linkbtn small" data-rev="insopen">${icon('shield', 14)} ${esc(tr('Ta collection est-elle bien assurée ?'))}</button></div>`;
     const pc = cap != null ? Math.min(100, Math.round(cap / p.value * 100)) : null, miss = cap != null ? p.value - cap : 0;
@@ -471,62 +468,7 @@
   }
   const INS = { open: false };
 
-  // Profil : la liste de ses préférés du jeu affiché, modifiable à tout moment
-  const prefsRow = () => { const fs = myFavs(); return `<a class="setrow" href="#/preferes" style="text-decoration:none"><span><b style="font-size:var(--t-m)">${esc(tr('Mes préférés'))}</b><div class="small">${esc(fs.length ? fs.map(favLabel).slice(0, 4).join(', ') + (fs.length > 4 ? '…' : '') : tr('Univers, sets, personnages ou joueurs que tu suis'))}</div></span>${icon('heart')}</a>`; };
-  window.CallItRevenus = { encheresFavs, intro: introHtml, introReset: () => { INTRO.q = ''; }, home: homeFavs, careBtn, insurance, prefsRow, shopLink, objets: ficheObjets };
-
-  /* ---------- Première ouverture : « Tes préférés » de chaque jeu choisi (12/12/2026, Jérémie) ----------
-     Un écran par jeu coché sur « Tes jeux ». Les cartes des autres jeux ne sont pas encore chargées : on propose la
-     liste des noms connus (SUGG, univers Magic, Pokémon les plus demandés) et on garde ce qui est choisi dans favs[jeu]. */
-  const INTRO = { q: '' };
-  const introSugg = g => {
-    if (g === 'pkm') return POKE_TOP.slice(0, 18).map(d => ({ t: 'dex', v: String(d), l: speciesName(d) || pokeName(d) }));
-    if (g === 'mtg') return UNIV_ALL.slice(0, 12).map(f => ({ t: 'u', v: f.v, l: f.l }));
-    if (g === 'sport') return Object.keys(SPORT_NAME).filter(k => k !== 'autre').map(k => ({ t: 'sport', v: k, l: SPORT_NAME[k] }))
-      .concat(['foot', 'f1', 'basket', 'tennis'].flatMap(k => (SPORT_KNOWN[k] || []).slice(0, 3).map(x => ({ t: 'q', v: x, l: x, sp: k }))));
-    return (SUGG[g] || []).map(x => ({ t: 'q', v: x, l: x }));
-  };
-  const introFavs = g => (Array.isArray(favs[g]) ? favs[g] : []);
-  function introFind(g, q) {
-    const t = norm(q).trim(); if (!t) return [];
-    if (g === 'pkm') return Object.keys(DB.species || {}).map(d => ({ t: 'dex', v: String(d), l: speciesName(d) || DB.species[d] }))
-      .filter(f => norm(f.l).startsWith(t)).slice(0, 8);
-    return introSugg(g).filter(f => norm(tr(f.l)).includes(t));
-  }
-  function introChips(g) {
-    const on = introFavs(g), q = INTRO.q, found = q ? introFind(g, q) : [];
-    const list = (q ? found : introSugg(g)).slice();
-    if (!q) for (const f of on) if (!list.some(x => favId(x) === favId(f))) list.push(f);
-    const chip = f => chipFx(f, on.some(x => favId(x) === favId(f)), 'ifav', ` data-g="${g}"`);
-    const libre = q && g !== 'pkm' && !found.some(f => norm(f.l) === norm(q)) ? `<button class="chip" data-rev="ifav" data-g="${g}" data-t="q" data-v="${esc(q.trim())}" data-l="${esc(q.trim())}">+ ${esc(F('Ajouter « {0} »', q.trim()))}</button>` : '';
-    return `<div class="chips wrap in-chips">${list.map(chip).join('')}${libre}</div>${q && !list.length && !libre ? `<div class="small in-vide">${esc(tr('Aucun nom trouvé.'))}</div>` : ''}`;
-  }
-  const introCompte = n => n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : '';
-  function introHtml(g) {
-    const [title] = ASK[g] || ASK.pkm, n = introFavs(g).length;
-    return `<h1 class="in-h">${esc(tr(title)).replace(/ ([?!:])/g, '&nbsp;$1')}</h1>
-    <p class="in-sub">${esc(tr('On te montrera d’abord leurs cartes. Choisis-en autant que tu veux.'))}</p>
-    <label class="in-search">${icon('search', 18)}<input type="search" data-rev="ifind" data-g="${g}" value="${esc(INTRO.q)}" autocomplete="off" enterkeyhint="search" placeholder="${esc(g === 'pkm' ? tr('Chercher un Pokémon') : tr('Chercher ou ajouter un nom'))}" aria-label="${esc(tr('Chercher'))}"></label>
-    <div id="in-chips">${introChips(g)}</div>
-    <p class="in-compte" id="in-compte">${introCompte(n)}</p>`;
-  }
-  function introToggle(el) {
-    const g = el.dataset.g, f = { t: el.dataset.t, v: el.dataset.v, l: el.dataset.l }; if (el.dataset.sp) f.sp = el.dataset.sp;
-    const list = introFavs(g).slice(), i = list.findIndex(x => favId(x) === favId(f));
-    if (i >= 0) list.splice(i, 1); else list.push(f);
-    favs[g] = list; saveFavs(); INTRO.q = '';
-    const inp = document.querySelector('[data-rev="ifind"]'); if (inp) inp.value = '';
-    const box = document.getElementById('in-chips'); if (box) box.innerHTML = introChips(g);
-    const c = document.getElementById('in-compte'); if (c) c.innerHTML = introCompte(list.length);
-  }
-  document.addEventListener('input', e => {
-    const el = e.target; if (!el.dataset || el.dataset.rev !== 'ifind') return;
-    INTRO.q = el.value; const box = document.getElementById('in-chips'); if (box) box.innerHTML = introChips(el.dataset.g);
-  });
-  document.addEventListener('keydown', e => {
-    const el = e.target; if (e.key !== 'Enter' || !el.dataset || el.dataset.rev !== 'ifind') return;
-    e.preventDefault(); const b = document.querySelector('#in-chips [data-rev="ifav"]:not(.on)'); if (b && INTRO.q.trim()) introToggle(b);
-  });
+  window.CallItRevenus = { encheresFavs, home: homeFavs, careBtn, insurance, shopLink, objets: ficheObjets };
 
   /* ---------- Actions ---------- */
   function toggleFav(el) {
@@ -565,7 +507,6 @@
     const el = e.target.closest && e.target.closest('[data-rev]'); if (!el || el.tagName === 'INPUT' || el.tagName === 'FORM') return;
     const a = el.dataset.rev;
     if (a === 'fav') toggleFav(el);
-    else if (a === 'ifav') introToggle(el);
     else if (a === 'mtgcat') { const c = mtgCats().slice(), i = c.indexOf(el.dataset.v); if (i >= 0) c.splice(i, 1); else c.push(el.dataset.v); save('mtgcat', c); if (el.dataset.go) INV.keep = GAME; sansSaut(render); }
     else if (a === 'favadd') { FAV.add = true; FAV.err = ''; render(); const i = document.getElementById('rvq'); if (i) i.focus(); }
     else if (a === 'later') { const l = load('favs-later', {}); l[GAME] = 1; save('favs-later', l); render(); }
@@ -586,18 +527,15 @@
 
   /* ---------- Branchement dans l'appli ---------- */
   const route = () => parseHash().parts[0];
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     const r = DB && S.face ? route() : '';
     if (r === 'preferes' || r === 'soin') {
-      document.body.dataset.face = G() ? 'galerie' : 'marche';
       app.innerHTML = r === 'preferes' ? viewFavs(parseHash().q) : viewSoin();
       document.title = tr(r === 'preferes' ? 'Tes préférés' : 'Prendre soin de tes cartes') + ' · CallIt!';
       const on = app.querySelector('.rv-tab.on'), bar = on && on.parentNode;
       if (on && on.offsetLeft + on.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = on.offsetLeft - 16;
-      return;
+      return true;
     }
-    baseRender(keepFocus);
-  };
+  });
   if (DB && S.face && /^(preferes|soin)$/.test(route())) render();
 })();

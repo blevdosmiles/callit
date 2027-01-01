@@ -8,7 +8,7 @@ les télécharge une seule fois et les range dans img/ygo/.
 
 Une entrée par impression (code de set + rareté), comme les collectionneurs
 les distinguent. Prix par impression : TCGplayer (États-Unis, en dollars,
-converti en euros au taux BCE du jour). Depuis le 01/12/2026 (choix de Jérémie) : prix Cardmarket (guide de prix
+converti en euros au taux BCE du jour). Depuis le 01/12/2026 : prix Cardmarket (guide de prix
 public, price_guide_3.json) pour chaque impression reliée à Cardmarket ; les autres gardent le prix TCGplayer,
 marqué « pu » (l'appli écrit alors « TCGplayer, États-Unis »). Cote Cardmarket la moins chère de toutes les
 impressions d'une carte : champ « cml ».

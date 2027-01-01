@@ -1,4 +1,4 @@
-/* CallIt! · Couverture de classeur en pixel art (12/12/2026, idée de Jérémie : « le joueur choisit la grille, la palette,
+/* CallIt! · Couverture de classeur en pixel art (idée du 12/12/2026 : « le joueur choisit la grille, la palette,
    et après il peut zoomer dedans »).
    - Grille 16×20, 24×30, 32×40, 48×60 ou 64×80 (la forme de la couverture) ; changer de grille garde le dessin (agrandi ou réduit).
    - Palettes au choix (Classique, Énergies, Pastel, Rétro, Néon) + une couleur à soi. Outils simplifiés (son retour du 12/12) :
@@ -14,9 +14,9 @@
    Le dessin est gardé sur l'appareil, à part des classeurs (la salle 3D réécrit la liste des classeurs sans connaître
    ce champ) : clé callit-classeurs-dessins[-jeu], { <id du classeur>: { w, h, cols: [couleurs], p: 'cases' } },
    chaque case = un caractère (0 = vide, 1-9a-z = n° de couleur dans cols).
-   13/12/2026 (Jérémie : « on avait dit qu'on laissait aussi la possibilité de rajouter une photo ») : une photo telle quelle
+   13/12/2026 (« on avait dit qu'on laissait aussi la possibilité de rajouter une photo ») : une photo telle quelle
    peut faire la couverture ; le pixel art se dessine par-dessus (case vide = la photo).
-   23/12/2026 (Jérémie : « le dessin reste par-dessus, il faudrait donner plus de liberté ») : jusqu'à 6 photos (classeurs-photos.js),
+   23/12/2026 (« le dessin reste par-dessus, il faudrait donner plus de liberté ») : jusqu'à 6 photos (classeurs-photos.js),
    champs photos, disp ('libre' ou le n° de la disposition) et pos (le dessin 'devant', 'derriere' ou 'masque'). L'ancien champ
    photo (une seule, 480×600) est encore lu. */
 (function () {
@@ -133,14 +133,13 @@
       const ico = {
         crayon: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/>',
         gomme: '<path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/>',
-        remplir: '<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15c0 1.5 1 2.5 1 3.5a1 1 0 0 1-2 0c0-1 1-2 1-3.5z"/>',
+        remplir: '<path d="M10.5 3.5L3 11a1.8 1.8 0 0 0 0 2.6l5.4 5.4a1.8 1.8 0 0 0 2.6 0l7-7"/><path d="M9.2 2.2L18 11l3 .3"/><path d="M4 12.6h12.6l-5.9 5.9a1.4 1.4 0 0 1-2 0z" fill="currentColor" stroke="none"/><path d="M21 15c0 1.3 1.1 2.2 1.1 3.3a1.1 1.1 0 0 1-2.2 0c0-1.1 1.1-2 1.1-3.3z" stroke-width="1.4"/>',
         annuler: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
         vider: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
         moins: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>',
         plus: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M20 20l-4-4"/>'
       };
       const svg = k => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ico[k]}</svg>`;
-      const outilBtn = (k, l) => `<button type="button" class="px-outil" data-px="${k}" aria-label="${e(T(l))}" title="${e(T(l))}" aria-pressed="${outil === k}">${svg(k)}</button>`;
       box.innerHTML = `<div class="px-tete"><button type="button" class="btn small" data-px="annuler-tout">${e(T('Annuler'))}</button><b>${e(T('Couverture'))}</b><button type="button" class="btn small primary" data-px="ok">${e(T('Valider'))}</button></div>
         <div class="px-zone"><canvas></canvas><div class="px-motif" hidden><button type="button" class="btn small primary" data-px="poser">${e(T('Poser'))}</button><button type="button" class="btn small" data-px="motif-non">${e(T('Retirer'))}</button></div><div class="px-zoom"><button type="button" class="px-outil" data-px="moins" aria-label="${e(T('Dézoomer'))}">${svg('moins')}</button><button type="button" class="px-outil" data-px="plus" aria-label="${e(T('Zoomer'))}">${svg('plus')}</button></div></div>
         <div class="px-bas">
@@ -528,7 +527,7 @@
   async function imagePartage(d, nom, fond) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
     x.fillStyle = '#18181b'; x.fillRect(0, 0, 1080, 1350);
-    try { await document.fonts.load('600 64px Fraunces'); await document.fonts.load('500 30px Geist'); } catch (er) {}
+    try { await document.fonts.load('600 64px Fraunces'); await document.fonts.load('500 30px Fraunces'); } catch (er) {}
     // la couverture : couleur du classeur, tranche plus sombre, dessin net (pas de flou entre les cases)
     const ch = 960, cw = Math.round(ch * d.w / d.h), cx = (1080 - cw) / 2, cy = 90;
     x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(cx + 14, cy + 18, cw, ch);

@@ -1,12 +1,12 @@
-/* Pages statiques pour le référencement (générées par outils/pages_seo.py). Sobre, sans police externe : chargement immédiat. */
+/* Pages statiques pour le référencement (générées par outils/pages_seo.py). Sobre, dans la police de l'appli (Fraunces, 01/01/2027). */
 :root { --bg: #ebebe8; --surface: #fff; --ink: #16161a; --muted: #6b6b66; --line: #dcdcd8; --gain: #0a7a44; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --surface: #232327; --ink: #ececea; --muted: #a3a39b; --line: #303035; --gain: #4cc98a; color-scheme: dark; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 Fraunces, Georgia, serif; }
 a { color: inherit; text-underline-offset: 2px; }
 header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; max-width: 960px; margin: 0 auto; }
-/* Logo : même police que l'appli (Fraunces), chargée seulement pour le logo */
-@font-face { font-family: Fraunces; font-weight: 500 700; font-display: swap; src: url(/polices/fraunces-latin.woff2) format("woff2"); }
+/* Logo : même police que l'appli (Fraunces), pour toute la page */
+@font-face { font-family: Fraunces; font-weight: 400 700; font-display: swap; src: url(/polices/fraunces-latin.woff2) format("woff2"); }
 .logo { font: 700 22px/1 Fraunces, Georgia, "Times New Roman", serif; text-decoration: none; letter-spacing: -.02em; display: inline-flex; align-items: center; }
 .logo span { color: var(--gain); }
 /* Pastille « C! » retirée de l'en-tête (12/12/2026) : cachée sur les pages déjà générées, plus écrite à la prochaine génération */
@@ -23,7 +23,7 @@ header .logo + .cta { margin-left: auto; }
 main { max-width: 960px; margin: 0 auto; padding: 0 16px 24px; }
 .bc { font-size: 13px; color: var(--muted); margin: 4px 0 14px; overflow-wrap: anywhere; }
 .bc a { text-decoration: none; }
-h1 { font: 700 28px/1.15 Georgia, "Times New Roman", serif; margin: 0 0 6px; overflow-wrap: anywhere; }
+h1 { font: 700 28px/1.15 Fraunces, Georgia, serif; margin: 0 0 6px; overflow-wrap: anywhere; }
 h2 { font-size: 17px; margin: 22px 0 8px; }
 .num { color: var(--muted); font-weight: 500; font-size: .7em; }
 .sub { color: var(--muted); margin: 0 0 14px; }
@@ -91,17 +91,38 @@ footer { max-width: 960px; margin: 0 auto; padding: 16px 16px 32px; border-top: 
 .guide .equip ul.pictos small { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
 @media (max-width: 620px) { .guide .vitrine ul { grid-template-columns: repeat(2, 1fr); } .guide .equip ul.pictos { grid-template-columns: 1fr; } }
 .guide .equip p.voirsel { margin: 0 0 6px; font-size: 14px; }
-.guide ul.selection { list-style: none; padding: 0; margin: 8px 0 4px; background: var(--surface); border-radius: 12px; }
-.guide ul.selection li { margin: 0; border-bottom: 1px solid var(--line); }
-.guide ul.selection li:last-child { border-bottom: 0; }
-.guide ul.selection a { display: flex; align-items: center; gap: 12px; padding: 10px 14px; text-decoration: none; color: inherit; }
-.guide ul.selection svg { flex: none; width: 30px; height: 30px; color: var(--gain); }
-.guide ul.selection b { display: block; font-weight: 600; font-size: 15px; }
-.guide ul.selection small { display: block; color: var(--muted); font-size: 13px; line-height: 1.4; }
-.guide ul.selection em { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; white-space: nowrap; }
-.guide ul.selection a:hover b { text-decoration: underline; }
-.guide .tete:has(+ ul.selection) { display: flex; align-items: baseline; gap: 10px; }
-.guide .tete:has(+ ul.selection) h2 { margin-bottom: 8px; }
+/* Page « Le matériel » (31/12/2026) : objets par usage, liens eBay et Amazon du pays choisi */
+.mat .haut { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.mat .haut h1 { margin: 0; white-space: nowrap; }
+.mat select { margin-left: auto; min-width: 0; max-width: 200px; font: inherit; font-size: 15px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+.mat section { padding: 24px 0 0; break-inside: avoid; }
+.mat h2 { margin: 0 0 8px; font-size: 18px; }
+.mat ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 12px; }
+.mat li { position: relative; display: flex; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+.mat li:last-child { border-bottom: 0; }
+.mat svg { flex: none; width: 28px; height: 28px; color: var(--gain); }
+/* Toucher l'objet ouvre à quoi il sert (01/01/2027), un seul à la fois ; la phrase passe sous les boutons, sur toute la largeur */
+.mat li svg { position: absolute; left: 12px; top: 12px; }
+.mat details { flex: 1; min-width: 0; interpolate-size: allow-keywords; }
+.mat summary { padding: 8px 144px 8px 48px; cursor: pointer; list-style: none; }
+.mat summary::-webkit-details-marker { display: none; }
+.mat summary small::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .22s; }
+.mat details[open] summary small::after { transform: translateY(3px) rotate(225deg); }
+.mat details p { margin: 0; padding: 0 12px 12px 48px; font-size: 15px; line-height: 1.4; }
+.mat details::details-content { height: 0; overflow: clip; transition: height .22s, content-visibility .22s allow-discrete; } /* identité : une seule phrase, le reste de la liste glisse avec elle */
+.mat details[open]::details-content { height: auto; }
+.mat .ach { position: absolute; right: 12px; top: 8px; display: flex; gap: 8px; }
+@media (min-width: 481px) { .mat summary { padding-right: 176px; } }
+@media (prefers-reduced-motion: reduce) { .mat summary small::after, .mat details::details-content { transition: none; } }
+.mat li b { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.mat li small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.mat li a { color: inherit; text-decoration: none; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.mat li a i { font-style: normal; }
+.mat li a:hover { border-color: var(--gain); }
+.mat p.small { margin: 24px 0 0; }
+@media (max-width: 480px) { .mat select { max-width: 104px; } .mat li a i { display: none; } }
+@media (max-width: 385px) { .mat .haut { flex-wrap: wrap; } .mat .haut .part { order: 3; } .mat .haut select { max-width: 45%; } }
+@media (min-width: 800px) { .guide.mat { max-width: none; } .mat .gr { columns: 2; column-gap: 24px; } }
 /* Cote, tri, images des listes, mention « gratuit » (09/12/2026) */
 .gratuit { margin-left: auto; font-size: 13px; color: var(--muted); white-space: nowrap; }
 header .logo + .gratuit + .cta { margin-left: 12px; }
@@ -270,7 +291,7 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .vit .rel { position: relative; display: block; border-radius: 4.5%/3.2%; overflow: hidden; transform: perspective(800px) rotateY(-12deg) rotateX(4deg); box-shadow: 0 26px 40px rgba(0,0,0,.6); }
 .vit .rel img { width: 100%; height: auto; display: block; }
 .vit h1 { font: 600 44px/1.05 Fraunces, Georgia, serif; letter-spacing: -.02em; margin: 0; color: #fff; }
-.vit .num { color: rgba(243,241,255,.6); font: 500 20px/1 system-ui, sans-serif; letter-spacing: 0; margin-left: 6px; }
+.vit .num { color: rgba(243,241,255,.6); font: 500 20px/1 Fraunces, Georgia, serif; letter-spacing: 0; margin-left: 6px; }
 .vit .sub { color: rgba(243,241,255,.75); margin: 6px 0 14px; }
 .vit .sub a { color: inherit; }
 .vit .chips { margin: 0 0 20px; }
@@ -343,7 +364,7 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .vit .gr { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 8px 10px 6px; min-width: 0; }
 .vit .gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: rgba(243,241,255,.75); }
 .vit .du { display: inline-flex; gap: 2px; background: rgba(0,0,0,.25); border-radius: 999px; padding: 2px; }
-.vit .du button { font: 600 11px/1 system-ui, sans-serif; color: rgba(243,241,255,.75); background: none; border: 0; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+.vit .du button { font: 600 11px/1 Fraunces, Georgia, serif; color: rgba(243,241,255,.75); background: none; border: 0; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
 .vit .du button[aria-pressed="true"] { background: rgba(255,255,255,.16); color: #fff; }
 .vit .gr svg { display: block; width: 100%; height: 64px; margin: 6px 0 2px; overflow: visible; }
 .vit .gp { font-size: 12px; text-align: right; color: #6fe0a4; }
@@ -446,3 +467,55 @@ main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: cente
 /* Guide « Reconnaître une carte rare » : symbole à gauche, rareté et description à droite (30/12/2026) */
 .raretes td:first-child, .raretes th:first-child { width: 88px; white-space: nowrap; }
 .raretes td + td, .raretes th + th { width: auto; }
+/* Invitation à ouvrir CallIt!, en bas de l'écran (31/12/2026, invitation.js) */
+.inv { position: fixed; z-index: 20; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); margin: 0 auto; max-width: 480px; display: flex; align-items: center; gap: 8px; padding: 12px 8px 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.18); transform: translateY(calc(100% + 32px)); visibility: hidden; transition: transform .25s ease-out, visibility .25s; }
+.inv.la { transform: none; visibility: visible; }
+.inv p { flex: 1; min-width: 0; margin: 0; font-size: 15px; line-height: 1.3; font-weight: 600; text-wrap: balance; }
+.inv small { display: block; margin-top: 4px; font-size: 13px; font-weight: 400; color: var(--muted); text-wrap: balance; }
+.inv .cta { flex: none; white-space: nowrap; border-radius: 10px; }
+.inv button { flex: none; width: 32px; height: 32px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.inv button svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+@media (max-width: 400px) { .inv { padding-right: 4px; padding-left: 12px; } .inv .cta { padding: 8px 12px; } }
+@media (prefers-reduced-motion: reduce) { .inv { transition: none; } }
+/* Guides aux couleurs de l'appli (01/01/2027) : la liste reprend les lignes des Réglages (.rg-h, .rg-row), l'article le bloc « image puis titre » du Quiz.
+   Images sur la nébuleuse : outils/images_guides/. Écran de l'appli : guide.js lit ces pages. Arrondi des boutons : --bt. */
+body:has(.guide, .guides) { --bt: 12px; }
+.guides h1, .ga h1, .mat .haut h1 { font: 700 24px/1.15 Fraunces, Georgia, serif; margin: 0; }
+.gs { margin-top: 24px; }
+.guides > .gs:first-child { margin-top: 8px; } /* dans l’appli, le titre « Guides » est monté dans l’en-tête */
+.gs h2 { font: 500 20px/1.3 Fraunces, Georgia, serif; margin: 0 0 8px 2px; }
+.gl { list-style: none; margin: 0; padding: 0 12px; background: var(--surface); border-radius: 18px; }
+.gl li + li { border-top: 1px solid var(--line); }
+.gl a { display: flex; align-items: center; gap: 12px; padding: 12px 0; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.gl a span { flex: 1; min-width: 0; text-wrap: balance; }
+.gl a svg { flex: none; color: var(--muted); }
+.gl a:hover span { color: var(--gain); }
+.gl img { flex: none; width: 96px; height: 72px; border-radius: 12px; object-fit: cover; background: #0d0b1e; }
+.ga { max-width: 720px; margin-left: auto; margin-right: auto; }
+.tetea { position: relative; background: var(--surface); border-radius: 18px; overflow: hidden; }
+.tetea > img { display: block; width: 100%; height: auto; object-fit: cover; background: #0d0b1e; }
+.tetea > video { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1068 / 600; object-fit: cover; visibility: hidden; } /* guide-geste.js */
+.tetea > video.la { visibility: visible; }
+.tetea > div { padding: 16px; }
+.guide.ga .chapo { font-size: 15px; line-height: 1.45; color: var(--muted); margin: 8px 0 0; }
+.tetea .chapo:first-child { margin-top: 0; }
+.guide.ga h2 { font: 700 20px/1.3 Fraunces, Georgia, serif; margin: 24px 0 4px; }
+.guide.ga h3 { font-size: 15px; margin: 16px 0 4px; }
+.guide.ga p { margin: 0 0 8px; }
+.guide.ga .encart { border-left: 0; border-radius: 18px; padding: 16px; margin: 12px 0 0; }
+.guide.ga .encart p { margin: 0; }
+.guide.ga .encart p + p { margin-top: 12px; }
+.guide.ga .encart .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: var(--bt); background: #0a7a44; color: #fff; font-size: 15px; white-space: pre-wrap; }
+.guide.ga .encart .cta .it { color: inherit; }
+.guide.ga :is(.vitrine, .equip) { border-radius: 18px; padding: 16px; margin: 24px 0 0; }
+.guide.ga .vitrine .tete h3, .guide.ga .equip .tete h2 { font: 500 20px/1.3 Fraunces, Georgia, serif; margin: 0; }
+.guide.ga .equip a { border-radius: var(--bt); }
+.guide.ga .part { border: 0; padding: 0; }
+.guide.ga .maj { margin: 24px 0 0; font-size: 13px; }
+@media (min-width: 760px) {
+  .guides .gl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0; background: none; }
+  .guides .gl li + li { border: 0; }
+  .guides .gl li { background: var(--surface); border-radius: 18px; padding: 0 16px 0 12px; }
+  .guides .gl img { width: 128px; height: 96px; }
+  .tetea > :is(img, video) { height: 360px; aspect-ratio: auto; }
+}

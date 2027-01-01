@@ -1,9 +1,9 @@
-/* CallIt! · Top 5 de la semaine sur l'accueil (30/11/2026, demande de Jérémie, maquette testée sur son téléphone) :
+/* CallIt! · Top 5 de la semaine sur l'accueil (demande du 30/11/2026, maquette testée sur un vrai téléphone) :
    les 5 plus fortes hausses sur 30 jours (Pokémon : cartes à 20 € et plus) en carrousel 3D sur la nébuleuse de l'Analyse,
-   à la place gardée par top5Place() (app.js), dans le haut de l'accueil (accueil-portes.js). Un seul mouvement continu : pos suit le doigt
+   à la place gardée par top5Place() (app/accueil.js), dans le haut de l'accueil (accueil-portes.js). Un seul mouvement continu : pos suit le doigt
    puis glisse vers la carte voulue. Depuis le 26/12/2026 les cartes tournent en boucle, toutes seules et en douceur (0,9 s par carte) ;
    cartes et couleurs de la nébuleuse (celles de la carte de devant, option A) sont tous
-   calculés à partir de pos. Allégé pour le téléphone : un voile noir au lieu d'un filtre, ni reflet ni ombre au sol (retirés à la demande de Jérémie, 30/11).
+   calculés à partir de pos. Allégé pour le téléphone : un voile noir au lieu d'un filtre, ni reflet ni ombre au sol (retirés le 30/11).
    En bas, les grandes cartes s'inclinent sous le doigt (seulement pendant le toucher). Sans WebGL, le fond reste un dégradé. */
 (() => {
   const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
@@ -36,7 +36,7 @@
     return res.length ? res : null;
   }
   // Teintes d'une carte : Pokémon, la zone de l'illustration ; autres jeux, le bandeau du nom (la couleur de la carte)
-  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && location.protocol === 'https:' ? hueDe('/api/image?u=' + encodeURIComponent(src)) : null)); // illisible : null, la carte prend alors repli(i)
+  const hueOf = src => hueDe(src).then(h => h || (/^https:/.test(src) && (SHARE_API || location.protocol === 'https:') ? hueDe(SHARE_API + '/api/image?u=' + encodeURIComponent(src)) : null)); // illisible : null, la carte prend alors repli(i)
   // les couleurs sont lues sur 48 × 68 points : la petite image suffit (15 Ko au lieu de 90, une demande à part à cause de ?cors=1)
   const petite = src => src.replace(/^(https:\/\/assets\.tcgdex\.net\/.+)\/high\.webp$/, '$1/low.webp');
   // Teintes déjà lues, gardées sur l'appareil (les 40 dernières cartes) : la nébuleuse a tout de suite ses couleurs au retour (30/12/2026)
@@ -56,7 +56,7 @@
     } catch (e) { ok(null); } };
     im.onerror = () => ok(null);
     // adresse marquée (?cors=1) : sur téléphone, l'image déjà affichée sans « crossOrigin » était resservie depuis le cache
-    // et refusée ; toutes les cartes prenaient alors les mêmes teintes et la nébuleuse ne changeait plus (Jérémie, 30/11/2026)
+    // et refusée ; toutes les cartes prenaient alors les mêmes teintes et la nébuleuse ne changeait plus (30/11/2026)
     im.src = /^https?:/.test(src) ? src + (src.includes('?') ? '&' : '?') + 'cors=1' : src;
   });
   // carte dont on n'a pas pu lire les couleurs : des teintes de l'accueil décalées selon sa place, pour que la nébuleuse change quand même
@@ -79,7 +79,7 @@
     for (let par = p0 === u0 ? 1 : 3; reste.length; par = 3) { const lot = reste.splice(0, par), k = (await Promise.all(lot.map(charge))).indexOf(true); if (k >= 0) return { src: lot[k] }; }
     return null;
   }
-  // Magic : les adresses des images arrivent après les cartes (app.js, chargerImages). Essayées trop tôt, aucune n'avait d'image et tout le
+  // Magic : les adresses des images arrivent après les cartes (app/base.js, chargerImages). Essayées trop tôt, aucune n'avait d'image et tout le
   // bloc était retiré : l'accueil remontait de 444 px (25/12/2026)
   const adresses = cs => new Promise(ok => { let fini = false; imagesPretes().then(() => { fini = true; }); const t = () => (fini || !cs.some(imAttente) ? ok() : setTimeout(t, 60)); t(); });
   let enCours = null, enJeu = null; // gardé une minute, pour le jeu en cours seulement (sinon le Top 5 Pokémon restait sur l'accueil d'un autre jeu)
@@ -87,11 +87,11 @@
     const jeu = typeof GAME === 'string' ? GAME : '';
     if (enCours && enJeu === jeu) return enCours;
     enJeu = jeu;
-    // 18/12/2026 (Jérémie : « toujours les mêmes, c'est redondant ») : la hausse est mesurée sur 30 jours, les 5 premières ne bougeaient
+    // 18/12/2026 (« toujours les mêmes, c'est redondant ») : la hausse est mesurée sur 30 jours, les 5 premières ne bougeaient
     // presque pas d'une semaine à l'autre. Maintenant : toutes les hausses fiables (Pokémon : dès 10 €), une carte par Pokémon,
     // 5 par jour à tour de rôle (le même choix pour tout le monde, jamais les mêmes deux jours de suite), de la plus forte hausse à la plus faible.
     const vus = new Set(), tous = movers().up.filter(([c]) => (!PKM || c.dex) && price(c) >= (PKM ? 10 : 20) && !(PKM && vus.has(c.dex)) && vus.add(PKM ? c.dex : c.key));
-    // 26/12/2026 (Jérémie : « c'est très long ») : les grandes images de TOUTES les hausses (17, 1,6 Mo) étaient chargées pour n'en montrer que 5.
+    // 26/12/2026 (« c'est très long ») : les grandes images de TOUTES les hausses (17, 1,6 Mo) étaient chargées pour n'en montrer que 5.
     // Maintenant seulement les 5 du jour ; une carte sans image est remplacée par la suivante de la liste.
     const n = tous.length, d0 = n > 5 ? (Math.floor(Date.now() / 864e5) % Math.ceil(n / 5)) * 5 : 0;
     const prendre = async () => {
@@ -127,14 +127,14 @@
     top.forEach((x, i) => { if (x.grande) x.grande.then(u => { if (u) cards[i].el.querySelector('img').src = u; }); });
     Promise.all(top.map(x => hueOf(petite(x.src)))).then(hs => { hues = hs.map((h, i) => h || repli(i)); if (performance.now() - t0 < 60) arrive = 1; }); // déjà connues : pas de fondu
     st._aaW = [.7, .5]; st._aaH = DEF.slice();
-    // Un style n'est réécrit que s'il change : sinon le téléphone repeint tout le bloc à chaque image (26/12/2026, Jérémie : « pas l'air très fluide »)
+    // Un style n'est réécrit que s'il change : sinon le téléphone repeint tout le bloc à chaque image (26/12/2026 : « pas l'air très fluide »)
     const pose = (el, k, v) => { const m = el._p || (el._p = {}); if (m[k] !== v) { m[k] = v; el.style[k] = v; } };
     // La carte de devant reste sous le doigt : px = où elle est pour un écart o, pxDe = le chemin du doigt, posDe = l'inverse
     const px = o => large ? (o < 0 ? o * 50 + 24 * Math.tanh(o * 2.2) : o * 118 + 78 * Math.tanh(o * 2.2)) : o * 78 + 42 * Math.tanh(o * 2.2);
     const PAS = 2 * (.5 * 78 + 42 * Math.tanh(1.1)), pxDe = p => { const c = Math.round(p); return c * PAS + (p - c) * 78 + 42 * Math.tanh((p - c) * 2.2); };
     const posDe = d => { const c = Math.round(d / PAS), v = d - c * PAS; let a = -.5, b = .5; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (m * 78 + 42 * Math.tanh(m * 2.2) < v) a = m; else b = m; } return c + (a + b) / 2; };
     // Nom et prix défilent avec les cartes, comme un compteur : l'ancien monte pendant que le nouveau arrive d'en dessous, au même rythme.
-    // Ils s'éteignaient puis se rallumaient avec le nouveau prix (28/12/2026, Jérémie : « y a un flash avec un nouveau prix »).
+    // Ils s'éteignaient puis se rallumaient avec le nouveau prix (28/12/2026 : « y a un flash avec un nouveau prix »).
     inf.innerHTML = ['', 'px'].map(c => `<div class="t5-w ${c}">${top.map(() => '<div class="t5-l"></div>').join('')}</div>`).join('');
     const lig = [...inf.children].map(w => [...w.children]);
     const info = i => { shown = i; top.forEach((x, q) => [`<b>${esc(cardName(x.c))}</b><span class="s">${esc(setName(x.c.set))}</span>`,
@@ -202,7 +202,7 @@
   // Au chargement, l'accueil peut déjà être dessiné avant ce fichier : on regarde tout de suite, puis à chaque changement
   let attendu = null; // le carrousel laissé en place en attendant le suivant
   // Retour sur l'accueil (demarrage.js) : le carrousel gardé, sans mouvement, reste à l'écran jusqu'à ce que le vrai soit prêt. Avant le
-  // 30/12/2026 il laissait la place à un bloc noir pendant près d'une seconde (Jérémie : « l'affichage un peu long »).
+  // 30/12/2026 il laissait la place à un bloc noir pendant près d'une seconde (« l'affichage un peu long »).
   let garde = (window.CALLIT_PRE || {}).t5 || null; // mis de côté par app.js
   const jeuGarde = GAME;
   const devant = sec => { let m = null; sec.querySelectorAll('.t5-c').forEach(a => { if (!m || +a.style.zIndex > +m.style.zIndex) m = a; }); return m ? m.getAttribute('href') : ''; };
@@ -212,7 +212,7 @@
     const fait = () => { const e = bl.lastElementChild; return e && e.classList.contains('t5') && !e.classList.contains('t5-place') && e !== attendu; };
     if (fait()) return;
     let p; try { p = choisir(); } catch (e) { return; }
-    // L'accueil garde la place du Top 5 (app.js, top5Place). Le carrousel déjà affiché la reprend aussitôt ; si un autre jeu vient d'être
+    // L'accueil garde la place du Top 5 (app/accueil.js, top5Place). Le carrousel déjà affiché la reprend aussitôt ; si un autre jeu vient d'être
     // choisi, il y reste, cartes face cachée, jusqu'à ce que celui du nouveau soit prêt : pas de bloc vide entre les deux
     const libre = bl.querySelector('.t5-place');
     if (libre && S && (S.jeu === GAME || !S.dort)) { attendu = S.sec; attendu.inert = S.jeu !== GAME; libre.replaceWith(attendu); reveille(); }

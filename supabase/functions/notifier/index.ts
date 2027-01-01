@@ -7,10 +7,19 @@
 // Secret à mettre dans Supabase (Edge Functions → Secrets) : FIREBASE_COMPTE_SERVICE = le fichier JSON du compte de
 // service Firebase (Paramètres du projet → Comptes de service → Générer une clé). Il ne va jamais dans le dépôt.
 // Déploiement : supabase functions deploy notifier
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0'; // version figée : cette fonction a la clé du serveur
 
 const URL_SB = Deno.env.get('SUPABASE_URL')!;
-const CLE_SERVICE = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+// Clé de service, fournie d'office aux fonctions : une liste JSON rangée par nom (« default »). L'ancienne variable, que Supabase
+// retire début 2027, ne sert que si la liste manque. Même fonction dans ia-relais/index.ts.
+export function cleSupabase(liste: string, ancienne: string): string {
+  try {
+    const cle = JSON.parse(Deno.env.get(liste) || '{}').default;
+    if (typeof cle === 'string' && cle.trim()) return cle.trim();
+  } catch { /* liste illisible : l'ancienne variable */ }
+  return (Deno.env.get(ancienne) || '').trim();
+}
+const CLE_SERVICE = cleSupabase('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY');
 const sb = createClient(URL_SB, CLE_SERVICE);
 
 // Jeton d'accès Google (valable 1 h) signé avec la clé du compte de service

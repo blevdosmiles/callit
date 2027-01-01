@@ -1,5 +1,5 @@
 'use strict';
-/* CallIt! · d'une carte à la suivante (25/12/2026, demande de Jérémie : « si je swipe right ou left voir avant ou après selon le
+/* CallIt! · d'une carte à la suivante (demande du 25/12/2026 : « si je swipe right ou left voir avant ou après selon le
    classement que j'avais choisi »).
    Toucher une carte dans une liste retient cette liste, dans son ordre (tri et filtres compris). Sur la fiche, un geste vif vers la
    gauche ouvre la suivante, vers la droite la précédente ; un geste lent continue de tourner la carte 3D. Ordinateur : flèches du
@@ -63,7 +63,7 @@
     passe = { sens }; if (scene) scene.part(sens);
     location.replace(adresse(c));
   }
-  /* Les textes passent d'une carte à l'autre comme un compteur (Jérémie, 25/12/2026) : chaque chiffre des prix roule jusqu'au nouveau,
+  /* Les textes passent d'une carte à l'autre comme un compteur (25/12/2026) : chaque chiffre des prix roule jusqu'au nouveau,
      les lignes de texte tournent sur place, vers le haut pour la suivante, vers le bas pour la précédente. Rien ne sort de sa ligne. */
   const LIGNES = ['.fc-titre', '.fc-autre', '.fc-set', '.fc-num', '.fc-an', '.fc-lab', '.fc-sous > .small', '.fc-pill'], PRIX = ['.fc-v, .fc-vide', '.fc-offres .p'];
   const TEMPS = 480, ROULE = 'cubic-bezier(.25,.8,.3,1)', el1 = s => document.querySelector('#app .fiche ' + s) || document.querySelector('#app .top ' + s);
@@ -116,7 +116,7 @@
     });
     Promise.all(fait).then(() => { if (!h.isConnected) return; h.replaceWith(...vrai.childNodes); delete e.dataset.cpt; }, () => {});
   }
-  /* Appelé par app.js au changement de page. L'écran reste à sa hauteur, la nébuleuse reste en place (fiche-3d.js) ; seuls les textes
+  /* Appelé par app/transitions.js au changement de page. L'écran reste à sa hauteur, la nébuleuse reste en place (fiche-3d.js) ; seuls les textes
      du haut changent, sur place. */
   function suivre(dessiner) {
     if (!passe) return false; const { sens } = passe; passe = null; const y = window.scrollY;

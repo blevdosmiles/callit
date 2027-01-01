@@ -1,13 +1,13 @@
 /* CallIt! · Mesurer le centrage sur les photos d'une annonce eBay (04/12/2026, maquette apercus/centrage-annonce-ebay).
    - Fiche d'une carte, bloc « Sur eBay » : les annonces les moins chères avec leur photo et « Mesurer ».
-   - « Vérifier une annonce eBay » (#/annonce, ouverte par Partager depuis l'appli eBay) : les photos de l'annonce
-     et « Mesurer le centrage ».
+   - « Vérifier une annonce eBay » (#/annonce, ouverte par Partager depuis l'appli eBay ; écran dans encheres.js) : les traits se
+     posent tout seuls sur les photos du vendeur, mesurées ici.
    - La photo choisie s'ouvre dans « Mesurer le centrage » (#/centrage) : même calage, mêmes traits, même réglage.
    Les photos viennent de l'API officielle d'eBay (cloudflare/ebay.js). Licence eBay (lue le 04/12/2026) : on peut s'en servir
    le temps de la mesure, pas les garder ni les diffuser. Donc : pas de sauvegarde sur l'appareil (redresse.js), pas d'image
    partagée ni de publication dans Social avec la photo d'un vendeur ; seuls les chiffres s'affichent. Les défauts se lisent dans
    « Vérifier une annonce », sans rien garder non plus (annonce-etat.js, 23/12/2026).
-   Fichier séparé de app.js : il réutilise ses fonctions (render, F, esc, money, ctrLoad, ctrRepart…). */
+   Réutilise les fonctions de app/ (render, F, esc, money, ctrLoad, ctrRepart…). */
 (function () {
   'use strict';
   if (typeof render !== 'function' || typeof ctrLoad !== 'function') return;
@@ -33,7 +33,7 @@
 
   /* ---------- L'annonce en cours de mesure ----------
      AP.on : la photo affichée dans #/centrage est celle d'un vendeur. idx : photo choisie pour chaque face. */
-  const AP = { on: false, a: null, key: '', idx: {}, img: null };
+  const AP = { on: false, a: null, key: '', idx: {} };
   const actif = () => AP.on && ROUTE() === 'centrage';
 
   async function mesurer(a, i, key, side) {
@@ -69,10 +69,10 @@
     </div>`;
   }
   // Ce qui ne va pas avec la photo d'un vendeur : la partager, l'ajouter à sa collection, l'analyser ou la publier
-  const RETIRER = ['[data-act="ctrshare"]', '[data-act="ctradd"]', '[data-act="ctrscanana"]', '[data-act="ctrcompte"]', '.ctr-graders', 'a.ctr-choix[href^="#/analyse"]', 'a.btn[href^="#/analyse"]'];
+  const RETIRER = ['[data-act="ctrshare"]', '[data-act="ctrsauve"]', '[data-act="ctradd"]', '[data-act="ctrscanana"]', '[data-act="ctrcompte"]', '.ctr-graders', 'a.ctr-choix[href^="#/analyse"]', 'a.btn[href^="#/analyse"]'];
   function decorer() {
     const root = document.getElementById('app'), top = root && root.querySelector('.top'); if (!top) return;
-    root.querySelectorAll(RETIRER.join(',')).forEach(n => { const p = n.closest('.ctr-fin-l, .stack'); (p && p !== root && !p.classList.contains('pad') && p.children.length <= 2 ? p : n).remove(); });
+    root.querySelectorAll(RETIRER.join(',')).forEach(n => { const p = n.closest('.stack'); (p && p !== root && !p.classList.contains('pad') && p.children.length <= 2 ? p : n).remove(); });
     // Les boutons photo de l'appareil restent cachés : la photo vient de l'annonce
     // (seulement le bouton photo : la même ligne peut porter « Valider » du calage, vu le 05/12/2026)
     root.querySelectorAll('#ctrfile, #ctrfile2').forEach(i => {
@@ -81,8 +81,7 @@
     });
     if (!root.querySelector('.ap-band')) top.insertAdjacentHTML('afterend', `<div class="pad">${bandeau()}</div>`);
   }
-  const render0 = render;
-  render = function () { const r = render0.apply(this, arguments); if (actif()) decorer(); return r; };
+  ecran(() => () => { if (actif()) decorer(); });
 
   // Une photo prise ou choisie sur l'appareil, ou un autre écran : on n'est plus sur l'annonce
   document.addEventListener('change', e => { if (AP.on && e.target && (e.target.id === 'ctrfile' || e.target.id === 'ctrfile2')) AP.on = false; }, true);
@@ -94,7 +93,7 @@
   const TC = { tri: 'prix', res: new Map() };
   const grande = u => String(u || '').replace(/\/s-l\d+\./, '/s-l1600.');
   const rCls = w => w <= 55 ? 'ok' : w <= 65 ? 'mid' : 'loss';
-  function ligneTC(x, devise, key, fa) {
+  function ligneTC(x, devise, key) {
     const r = TC.res.get(x.id), l = lien(x.url), fini = r && r.ok, c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key);
     const ec = fini ? r.ec : !!(c && typeof finitionCarte === 'function' && (finitionCarte(c) || {}).ecard), [u, v] = ec ? F('haut/droite · gauche/bas').split(' · ') : ['↔', '↕'];
     const pastille = (s, n) => `<span class="av-pill ${rCls(Math.max(n, 100 - n))}">${s} ${n}/${100 - n}</span>`;
@@ -119,8 +118,8 @@
     const l = TC.tri === 'centre' ? liste.slice().sort((a, b) => { const ra = TC.res.get(a.id), rb = TC.res.get(b.id); return (ra && ra.ok ? ra.worst : 999) - (rb && rb.ok ? rb.worst : 999) || a.prix - b.prix; }) : liste;
     return `<div class="between tc-top"><span class="tc-tt"><b>${F('Non gradées')}</b><span class="sub tc-sub">${F('les moins chères')}</span></span>
       <div class="tc-tri" role="group"><button type="button" class="${TC.tri === 'prix' ? 'on' : ''}" data-tc-tri="prix">${F('Prix')}</button><button type="button" class="${TC.tri === 'centre' ? 'on' : ''}" data-tc-tri="centre">${F('Centrage')}</button></div></div>
-      ${l.map(x => ligneTC(x, devise, key, fa)).join('')}
-      <div class="small tc-pied">${F(fa ? 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage du recto, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
+      ${l.map(x => ligneTC(x, devise, key)).join('')}
+      <div class="small tc-pied">${F(fa ? 'Centrage de l’avant, mesuré sur la photo du vendeur : à vérifier, surtout sur une carte full art.' : 'Centrage de l’avant, mesuré sur la photo du vendeur : à vérifier.')} ${F('Liens partenaires eBay.')}</div>`;
   }
   // Les photos (1 600 px) ne se téléchargent que quand le bloc arrive à l'écran, une à la fois
   function mesurerTC(id, liste, devise, key, fa) {
@@ -144,42 +143,14 @@
     TC.tri = t.dataset.tcTri; const b = t.closest('.tc'); if (b && b._tc) b.innerHTML = corpsTC(...b._tc);
   });
 
-  /* ---------- « Vérifier une annonce eBay » : les photos de l'annonce ---------- */
-  const SEL = new Map(); // numéro d'annonce → photo choisie
-  function blocAnnonce(url, key) {
-    const id = numeroDe(url); if (!id) return '';
-    return `<div class="panel ap-photos" data-ap-id="${id}" data-ap-dom="${esc(domaineDe(url) || '')}" data-ap-key="${esc(key || '')}"><div class="small">${F('Photos de l’annonce…')}</div></div>`;
-  }
-  async function remplir(box) {
-    if (box.dataset.ok) return; box.dataset.ok = '1';
-    const a = await lire(box.dataset.apId, box.dataset.apDom);
-    if (!document.body.contains(box)) return;
-    if (!a || a.erreur || !a.photos || !a.photos.length) {
-      box.innerHTML = `<div class="small">${F(a && a.erreur === 'variantes' ? 'Annonce à plusieurs modèles : ses photos ne se lisent pas ici. Ouvre l’annonce et mesure une capture d’écran.' : 'Les photos de cette annonce ne sont pas disponibles pour le moment.')}</div>`;
-      return;
-    }
-    const s = SEL.get(a.id) || 0;
-    box.innerHTML = `<div class="between"><b>${F('Photos de l’annonce')}</b><span class="sub">${esc(F(a.photos.length > 1 ? '{0} photos' : '{0} photo', a.photos.length))}</span></div>
-      <div class="ap-vigns grand">${a.photos.map((u, i) => `<button type="button" class="ap-vign${i === s ? ' on' : ''}" data-ap-pick="${i}" aria-label="${esc(F('Photo {0} de l’annonce', i + 1))}"><img src="${esc(petite(u))}" alt="" loading="lazy"></button>`).join('')}</div>
-      <div class="ap-act"><button type="button" class="btn primary" data-ap-go="1">${F('Mesurer le centrage')}</button><span class="small">${F('Sur la photo du vendeur. Rien n’est gardé.')}</span></div>`;
-  }
-  // Après chaque rendu de #/annonce, les blocs photos se remplissent
-  const render1 = render;
-  render = function () { const r = render1.apply(this, arguments); document.querySelectorAll('.ap-photos').forEach(remplir); return r; };
-
+  /* ---------- Une photo d'annonce touchée s'ouvre dans « Mesurer le centrage » ---------- */
   document.addEventListener('click', async e => {
-    const t = e.target.closest && e.target.closest('[data-ap-photo], [data-ap-item], [data-ap-pick], [data-ap-go]'); if (!t) return;
+    const t = e.target.closest && e.target.closest('[data-ap-photo], [data-ap-item]'); if (!t) return;
     e.preventDefault();
     if (t.dataset.apPhoto != null) { if (AP.a) mesurer(AP.a, +t.dataset.apPhoto, AP.key); return; }
-    if (t.dataset.apItem) {
-      t.disabled = true; const a = await lire(t.dataset.apItem); t.disabled = false;
-      if (!a || a.erreur || !a.photos || !a.photos.length) { toast(F('Les photos de cette annonce ne sont pas disponibles pour le moment.')); return; }
-      mesurer(a, 0, t.dataset.apKey); return;
-    }
-    const box = t.closest('.ap-photos'); if (!box) return;
-    const a = await lire(box.dataset.apId, box.dataset.apDom); if (!a || !a.photos) return;
-    if (t.dataset.apPick != null) { SEL.set(a.id, +t.dataset.apPick); box.querySelectorAll('[data-ap-pick]').forEach(b => b.classList.toggle('on', b === t)); return; }
-    mesurer(a, SEL.get(a.id) || 0, box.dataset.apKey);
+    t.disabled = true; const a = await lire(t.dataset.apItem); t.disabled = false;
+    if (!a || a.erreur || !a.photos || !a.photos.length) { toast(F('Les photos de cette annonce ne sont pas disponibles pour le moment.')); return; }
+    mesurer(a, 0, t.dataset.apKey);
   });
 
   /* ---------- Bulle Android : image de l'écran (annonce dans l'appli eBay) ----------
@@ -226,21 +197,23 @@
   }
   // Une pause avant chaque étape de la mesure (24/12/2026) : enchaînées, elles bloquaient la fiche et le défilement par à-coups.
   // L'étape suivante attend que l'écran soit tranquille (0,6 s au plus).
-  // Pendant l'analyse, la nébuleuse anime l'écran sans arrêt : les temps morts n'arrivent plus (comme dans app.js), une courte pause suffit
-  const souffle = () => new Promise(ok => window.requestIdleCallback && !(window.CallItAttente && CallItAttente.ouvert()) ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 24));
+  // Pendant l'analyse, la nébuleuse anime l'écran sans arrêt : les temps morts n'arrivent plus (comme dans app/indices.js), une courte pause suffit
+  // Et jamais pendant un geste (01/01/2027) : une étape attend 0,7 s sans toucher ni défiler, sinon une fenêtre qui s'ouvrait se figeait
+  let geste = 0; for (const t of ['pointerdown', 'click', 'scroll', 'wheel', 'touchmove']) addEventListener(t, () => { geste = performance.now(); }, { capture: true, passive: true });
+  const calme = async () => { const t = performance.now(); while (performance.now() - geste < 700 && performance.now() - t < 3000) await new Promise(ok => setTimeout(ok, 120)); };
+  const souffle = async () => { const fond = !(window.CallItAttente && CallItAttente.ouvert()); if (fond) await calme(); return new Promise(ok => window.requestIdleCallback && fond ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 24)); };
   // q0 : coins déjà connus (hg, hd, bd, bg en part de la photo), quand le contour n'est pas trouvé tout seul (annonce-etat.js)
   async function mesureFace(u, side, key, q0) {
     const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };
     let src;
     try {
-      src = URL.createObjectURL(await blobDe(u)); const img = await imgDe(src); await souffle();
-      const det = q0 ? { q: q0, ok: true } : R.detectCorners(img); let q = det.q, ok = det.ok;
-      const cov = q0 ? 1 : ok ? R.frameCover(img, q) : 0;
-      if (cov < 0.6) { await souffle(); const f = R.findCard(img); if (f && f.score > Math.max(cov, 0.75)) { q = f.q; ok = true; } }
-      if (!ok || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
+      const b = await blobDe(u); src = URL.createObjectURL(b); const img = await imgDe(src); await souffle();
+      // Contour et sens de la carte : outil commun (redresse.js carteDe). Coupée par le bord de la photo, ou contour approché : pas de mesure
+      const ct = q0 ? { q: side === 'verso' ? R.dosDebout(img, q0) : q0, ok: true } : await R.carteDe(b, { sens: side === 'recto' }), q = ct.q;
+      if (!ct.ok || ct.approx || ct.coupee || !q0 && !ct.sur && !ct.reconnu || q.some(([x, y]) => x < -0.005 || x > 1.005 || y < -0.005 || y > 1.005)) return { ok: false, asp: img.naturalWidth / img.naturalHeight };
       const cote = (p, r) => Math.hypot((p[0] - r[0]) * img.naturalWidth, (p[1] - r[1]) * img.naturalHeight), px = Math.round(Math.min(cote(q[0], q[1]), cote(q[1], q[2]))); // largeur de la carte sur la photo
       await souffle();
-      const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.warp(img, q, M, 1600), im2 = await imgDe(url);
+      const M = 0.06, RATIO = typeof GAME !== 'undefined' && GAME === 'ygo' ? 86 / 59 : 88 / 63, url = R.aPlatFace(img, q, null, b), im2 = await imgDe(url);
       const c = key && typeof BYKEY !== 'undefined' && BYKEY.get(key), fin = side === 'recto' && typeof finitionCarte === 'function' ? finitionCarte(c) : null;
       const ec = !!(fin && fin.ecard), w = im2.naturalWidth, h = im2.naturalHeight; // e-Card (Expedition…) : le haut se compare à la droite, la gauche au bas
       await souffle();
@@ -253,7 +226,7 @@
       return Object.assign({ ok: true, url, px, net: nettete(im2, L), L, w, h, ec, q, sur, asp: img.naturalWidth / img.naturalHeight }, c2);
     } catch (e) { return { ok: false }; } finally { if (src) URL.revokeObjectURL(src); }
   }
-  // Les deux rapports et la note PSA de centrage de 8 traits (mêmes calculs que ctrResult, app.js) ; asp : largeur / hauteur de la photo redressée
+  // Les deux rapports et la note PSA de centrage de 8 traits (mêmes calculs que ctrResult, app/centrage.js) ; asp : largeur / hauteur de la photo redressée
   function chiffres(L, side, ec, asp) {
     const l = (L[1] - L[0]) * asp, r = (L[3] - L[2]) * asp, t = L[5] - L[4], b = L[7] - L[6]; if (!(l > 0 && r > 0 && t > 0 && b > 0)) return null;
     const lr = Math.round(ec ? t / (t + r) * 100 : l / (l + r) * 100), tb = Math.round(ec ? l / (l + b) * 100 : t / (t + b) * 100), worst = Math.max(lr, 100 - lr, tb, 100 - tb);
@@ -285,8 +258,7 @@
   window.CallItAnnonce = {
     depuisEcran,    // bulle Android (bulle.js)
     actif,          // redresse.js : pas de sauvegarde sur l'appareil pendant la mesure d'une photo de vendeur
-    lignes,         // fiche (app.js, loadEbay)
-    blocAnnonce,    // « Vérifier une annonce eBay » (encheres.js)
+    lignes,         // fiche (app/offres.js, loadEbay)
     lire, numeroDe, domaineDe, petite, moyenne,
     mesureFace, blobDe, // annonce-etat.js : les autres photos de l'annonce
     centreAuto, chiffres, // « Vérifier une annonce eBay » : traits posés tout seuls, réglés sur la page même (annonce-page.js)

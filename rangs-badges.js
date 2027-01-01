@@ -1,4 +1,4 @@
-/* Badges des 10 rangs (« Mon œil de grader »), validés par Jérémie le 29/11/2026 (« ok oui go ») : maquette
+/* Badges des 10 rangs (« Mon œil de grader »), validés le 29/11/2026 (« ok oui go ») : maquette
    apercus/profil-rangs/badges.js, recopiée telle quelle. Pin's en métal émaillé, dessins originaux, aucun logo de jeu.
    CallItBadge.svg(rang 0-9, taille en px, couleur du sceptre du Dark Grader, photo de la carte préférée) */
 (function () {
@@ -26,7 +26,7 @@ const FORMES = {
 // (facettes en 4 tons de la couleur choisie), petites perles sur les côtés.
 const teinte = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = n >> 8 & 255, b = n & 255;
   const f = v => Math.round(k >= 0 ? v + (255 - v) * k : v * (1 + k)); return '#' + [f(r), f(g), f(b)].map(v => v.toString(16).padStart(2, '0')).join(''); };
-function sceptreSVG(g, M, met, id) {
+function sceptreSVG(g, M, met) {
   const fonce = M[2], clair = M[0];
   const torsade = Array.from({ length: 6 }, (_, k) => `<path d="M-2.6 ${-2 + k * 6}q2.6 -2.6 5.2 -1.2" fill="none" stroke="${fonce}" stroke-width="1" opacity=".8"/>`).join('');
   const bague = (y, w) => `<rect x="${-w}" y="${y}" width="${2 * w}" height="3.2" rx="1.6" fill="${met}" stroke="${fonce}" stroke-width=".7"/>`;
@@ -53,7 +53,7 @@ function sceptreSVG(g, M, met, id) {
       ${perle(0, -35.5, 1.8)}
     </g></g>`;
 }
-// Diadème en filigrane (inspiré de la 2e photo de Jérémie) : repère 0..200 en x, bandeau en bas à y 100..110
+// Diadème en filigrane (d'après une photo) : repère 0..200 en x, bandeau en bas à y 100..110
 const tiaraSVG = function (M, met, ruby) {
   const R = ruby || ['#ff7a8a', '#d01c35', '#6e0716'];
   const L = (d, w = 2.2) => `<path d="${d}" fill="none" stroke="${M[2]}" stroke-width="${w + 1.3}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${met}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${M[0]}" stroke-width="${w * .3}" stroke-linecap="round" opacity=".7" transform="translate(-.3 -.4)"/>`;
@@ -125,7 +125,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
   const ruban = () => { if (nom === false) return ''; const y = r.f === 'rond' || r.f === 'hexa' ? 124 : 122; const n = (typeof F === 'function' ? F(r.n) : r.n).toUpperCase();
     return `<path d="M14 ${y - 9}h14l-5 9l5 9h-14z" fill="${M[2]}"/><path d="M146 ${y - 9}h-14l5 9l-5 9h14z" fill="${M[2]}"/>
     <rect x="24" y="${y - 11}" width="112" height="22" rx="2" fill="${dark ? '#26060c' : E}"/>${relief(`M24 ${y - 11}h112v22h-112z`, 1.8)}
-    <text x="80" y="${y + 4}" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-weight="700" font-size="${n.length > 14 ? 8.6 : 10}" letter-spacing=".8" fill="${M[0]}">${n}</text>`; };
+    <text x="80" y="${y + 4}" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="${n.length > 14 ? 8.6 : 10}" letter-spacing=".8" fill="${M[0]}">${n}</text>`; };
   const etoiles = (n, y, emaux) => Array.from({ length: n }, (_, k) => { const x = 80 + (k - (n - 1) / 2) * 13; return `<path transform="translate(${x} ${y})" d="M0-5.5l1.6 3.5 3.8.4-2.9 2.6.8 3.8-3.3-1.9-3.3 1.9.8-3.8-2.9-2.6 3.8-.4z" fill="${emaux ? E : met}" stroke="${emaux ? met : M[2]}" stroke-width="${emaux ? 1.3 : .8}" stroke-linejoin="round"/>`; }).join('');
   // Lauriers : tige courbe, feuilles en amande avec nervure, baies
   const feuilleL = (x, y, a, t) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${t})"><path d="M0 0C3.6-3 4-9.5 0-15C-4-9.5-3.6-3 0 0z" fill="${met}" stroke="${M[2]}" stroke-width=".7"/><path d="M0-1.5Q.7-7.5 0-13" stroke="${M[2]}" stroke-width=".5" fill="none" opacity=".8"/></g>`;
@@ -138,7 +138,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
     return `<g transform="translate(20 -51.5) scale(.6)">${tiaraSVG(M, met, [teinte(c, .45), c, teinte(c, -.55)])}</g>`; };
   // Fond émaillé : couleur + fines rayures guillochées
   const fond = `<path d="${forme}" fill="${E}"/><g clip-path="url(#${id}c)" opacity="${dark ? .5 : .16}">${Array.from({ length: 24 }, (_, k) => `<path d="M${-20 + k * 9} 160L${60 + k * 9} 0" stroke="${dark ? '#3a2a12' : '#ffffff'}" stroke-width="1"/>`).join('')}</g>`;
-  let ic = '', dessus = '', sertis = '';
+  let ic = '', dessus = '';
   const loupe = (x, y, s2) => `<g transform="translate(${x} ${y}) rotate(-35) scale(${s2})">
     <rect x="-3.4" y="15" width="6.8" height="26" rx="3" fill="#5a3418" stroke="#2e1a0b" stroke-width=".9"/>
     <path d="M-3.4 22h6.8M-3.4 28h6.8M-3.4 34h6.8" stroke="#3b220f" stroke-width="1"/>
@@ -167,7 +167,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
       + `<path d="M40 41C52 50 66 54 80 54S108 50 120 41L118 48C106 56 94 59 80 59S54 56 42 48z" fill="#f4efe4" stroke="#b9ae98" stroke-width=".7"/>`
       + [[46, 47], [54, 51.5], [64, 54], [96, 54], [106, 51.5], [114, 47]].map(([x, y]) => moucheture(x, y)).join('')
       + etui(80, 72, 1.0, true);
-    dessus = couronne() + sceptreSVG(g, M, met, id); }
+    dessus = couronne() + sceptreSVG(g, M, met); }
   const defs = `<defs><linearGradient id="${id}m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${M[0]}"/><stop offset=".5" stop-color="${M[1]}"/><stop offset="1" stop-color="${M[2]}"/></linearGradient><clipPath id="${id}c"><path d="${forme}"/></clipPath></defs>`;
   const cadre = `<path d="${forme}" fill="none" stroke="${M[2]}" stroke-width="9" stroke-linejoin="round"/><path d="${forme}" fill="none" stroke="${met}" stroke-width="6.5" stroke-linejoin="round"/><path d="${forme}" fill="none" stroke="${M[0]}" stroke-width="1" stroke-linejoin="round" opacity=".7" transform="translate(80 78) scale(.955) translate(-80 -78)"/>`;
   const ombre = `<path d="${forme}" fill="#000" opacity=".18" transform="translate(0 3)"/>`;
@@ -187,8 +187,8 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
   const cadre2 = i >= 8 ? `<path d="${forme}" fill="none" stroke="${M[2]}" stroke-width="3.4" transform="translate(80 76) scale(1.07) translate(-80 -76)"/><path d="${forme}" fill="none" stroke="${met}" stroke-width="2" transform="translate(80 76) scale(1.07) translate(-80 -76)"/>` : '';
   // Fleuron en haut (5+) : bouton de fleur en volutes, perle ou pierre au centre
   const fleuron = i >= 4 && i !== 8 && i !== 9 ? `<g transform="translate(80 8)"><path d="M0 4C-3 1-9 1-11 -3C-12-6-9-8-7-6C-8-4-6-2-3-2C-4-6-3-11 0-15C3-11 4-6 3-2C6-2 8-4 7-6C9-8 12-6 11-3C9 1 3 1 0 4z" fill="${met}" stroke="${M[2]}" stroke-width=".9" stroke-linejoin="round"/><path d="M0-12C-1.4-8-1.4-4 0-1" stroke="${M[0]}" stroke-width=".7" fill="none" opacity=".8"/><circle cy="-4" r="2" fill="${i >= 6 ? '#c8203a' : '#f6f1e4'}" stroke="${M[2]}" stroke-width=".5"/></g>` : '';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -56 304 218" width="${size}" height="${Math.round(size * 218 / 304)}">${defs}${ailes}${ombre}${cadre2}${nom === false ? `<g class="bfond">${fond}</g><g class="bic" transform="translate(0 ${DY_SANS[r.f] || 0})">${ic}</g>` : fond + ic}${filet}${cadre}${sertis}${rivets}${fleuron}${dessus}${ruban()}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-72 -56 304 218" width="${size}" height="${Math.round(size * 218 / 304)}">${defs}${ailes}${ombre}${cadre2}${nom === false ? `<g class="bfond">${fond}</g><g class="bic" transform="translate(0 ${DY_SANS[r.f] || 0})">${ic}</g>` : fond + ic}${filet}${cadre}${rivets}${fleuron}${dessus}${ruban()}</svg>`;
 };
 
-window.CallItBadge = { svg: badgeSVG, rangs: RANGS };
+window.CallItBadge = { svg: badgeSVG };
 })();

@@ -1,5 +1,5 @@
 /* CallIt! · Dos de la carte reconnu sur la photo, sans IA et sur l'appareil (17/12/2026).
-   Idée de Jérémie : comparer la photo à de vrais dos de référence. Deux dos Pokémon : celui des cartes d'Europe et des
+   Idée : comparer la photo à de vrais dos de référence. Deux dos Pokémon : celui des cartes d'Europe et des
    États-Unis, et le dos japonais (bord jaune). La photo, réduite à 140 px, est parcourue par des cadres au format d'une
    carte (de 35 % à 100 % de sa hauteur) ; chaque cadre (photo droite ou tournée d'un quart de tour) est résumé en 10 × 14 cases de couleur, comparées au dos (à l'endroit
    et tête en bas). Mesuré sur 219 photos d'annonces eBay (tous jeux) : 42 dos Pokémon sur 44 reconnus, aucune autre
@@ -26,7 +26,7 @@
     im.onload = () => { if (typeof src !== 'string') URL.revokeObjectURL(url); ok(im); }; im.onerror = ko; im.src = url;
   });
   // Ressemblance (de -1 à 1) entre la photo et le dos le plus proche
-  // Photo prise en largeur (carte couchée, boîtier gradé du Gengar de Jérémie) : on la lit aussi tournée d'un quart de tour.
+  // Photo prise en largeur (carte couchée, boîtier gradé d'un Gengar) : on la lit aussi tournée d'un quart de tour.
   function score(im) { return Math.max(score1(im, false), score1(im, true)); }
   // Ressemblance avec chaque dos de référence : { en, ja } (contrefaçons, 17/12/2026 : dos japonais sur une carte d'Europe, ou l'inverse)
   function parDos(im) {

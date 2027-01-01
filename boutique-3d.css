@@ -59,7 +59,7 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 /* chercher ailleurs : une ligne discrète, des liens assez hauts pour le doigt */
 .oa-plus { margin: 0 0 -10px; font-size: var(--t-s); line-height: 1.4; color: var(--muted); text-wrap: balance; } /* jamais un mot seul sur la 2e ligne */
 .oa-plus a { display: inline-block; padding: 11px 4px; margin: 0 -4px; color: var(--ink); text-decoration-color: var(--muted); text-underline-offset: 3px; }
-/* Sur la fiche d'un scellé, sous la photo : la moins chère dans ma langue à côté de la cote toutes langues (app.js, viewSealed) */
+/* Sur la fiche d'un scellé, sous la photo : la moins chère dans ma langue à côté de la cote toutes langues (app/scelles.js, viewSealed) */
 .prices.seal-prix { grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; margin-top: 12px; }
 @supports (grid-template-rows: subgrid) { .prices.seal-prix { grid-template-rows: auto auto 1fr; } .prices.seal-prix > * { display: grid; grid-row: span 3; grid-template-rows: subgrid; } } /* les deux prix à la même hauteur, même si un libellé passe à la ligne */
 .oa-depart { display: flex; flex-direction: column; justify-content: flex-start; min-width: 0; padding: 12px; border: 0; border-right: 1px solid var(--line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -81,7 +81,7 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .oa-lg span, .oa-lg b { display: block; white-space: nowrap; }
 .oa-lg span { font-size: var(--t-s); line-height: 17px; color: var(--muted); }
 .oa-lg b { font-size: var(--t-m); line-height: 20px; font-weight: 650; }
-.oa-lg.on { background: var(--chip-on); color: var(--on-ink); }
+.oa-lg.on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .oa-lg.on span { color: inherit; opacity: .82; }
 .oa-lg:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .oa-lg b:empty { display: none; }

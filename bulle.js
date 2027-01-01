@@ -9,9 +9,9 @@
   const N = window.CallItBulleNatif || null;
   const API = () => window.CallItLiveAPI;
   const SHOW = [['img', 'Image'], ['etat', 'État'], ['langue', 'Langue'], ['details', 'Moyennes et prix bas'], ['max', 'Mon prix max'], ['autres', 'Autres versions']];
-  const B = Object.assign({ cond: 'NM', maxPct: 70, taille: 'm', alpha: 1, petite: false }, load('bulle', {}));
+  const B = Object.assign({ cond: 'NM', taille: 'm', alpha: 1, petite: false }, load('bulle', {}));
   B.show = Object.assign({ img: true, etat: true, langue: true, details: false, max: true, autres: true }, B.show || {});
-  const saveB = () => save('bulle', B);
+  const saveB = () => save('bulle', B), pctB = () => CallItMax.pct(); // le même pourcentage que partout (mon-max.js)
   const st = { q: '', key: null, lang: null, results: [], cfg: false, promo: false };
   window.addEventListener('callit:jeu', () => { Object.assign(st, { q: '', key: null, lang: null, results: [] }); }); // changement de jeu
   const isBulle = () => location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'bulle';
@@ -43,7 +43,7 @@
     const others = B.show.autres ? st.results.filter(x => x.key !== c.key).slice(0, 4) : [];
     return `<div class="bl-card">${B.show.img ? `<span class="bl-img">${cimg(c)}</span>` : ''}<div class="bl-info"><b class="bl-name">${esc(cardName(c))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}</div>
         <div class="bl-price num">${e ? eur(e.mid) : '—'}</div><div class="small">${e ? (e.kind === 'cote' ? tr('Cote, moyenne 30 jours') : F('Estimation {0}', (st.lang ? langueH(st.lang) + ' ' : '') + etatH(B.cond))) : tr('Pas de cote')}</div></div></div>
-      ${B.show.max && e ? `<div class="bl-max">${F('Mon max ({0} %) :', B.maxPct)} <b class="num">${eur(e.mid * B.maxPct / 100)}</b></div>` : ''}
+      ${B.show.max && e && pctB() ? `<div class="bl-max">${F('Mon max ({0} %) :', pctB())} <b class="num">${eur(e.mid * pctB() / 100)}</b></div>` : ''}
       ${B.show.etat ? `<div class="chips bl-chips">${CONDS.map(([k]) => chip(B.cond === k, 'cond', k, condDot(k) + k)).join('')}</div>` : ''}
       ${B.show.langue && c.langs && c.langs.length > 1 ? `<div class="chips bl-chips">${chip(!st.lang, 'lang', '', 'Toutes')}${c.langs.map(l => chip(st.lang === l, 'lang', l, langueH(l))).join('')}</div>` : ''}
       ${B.show.details ? `<div class="bl-det small"><span>Moy. 30 j</span> <b class="num">${eur(pos(moy30(c)))}</b> · <span>Moy. 7 j</span> <b class="num">${eur(pos(pf(c, 'avg7')))}</b> · <span>Prix bas</span> <b class="num">${eur(pos(pf(c, 'low')))}</b></div>` : ''}
@@ -75,10 +75,10 @@
       <div class="bl-lab">Pastille</div>${seg('petite', B.petite, [['false', 'Normale'], ['true', 'Petite']])}` : ''}
       <div class="bl-lab">Afficher</div>${SHOW.map(([k, l]) => `<label class="bl-check"><input type="checkbox" data-bshow="${k}"${B.show[k] ? ' checked' : ''}> ${l}</label>`).join('')}
       ${peutSuivre() ? `<label class="bl-check"><input type="checkbox" data-bia="1"${B.iaLive ? ' checked' : ''}> ${tr('Lire le live : utiliser une de mes lectures si la carte n’est pas reconnue')}</label>` : ''}
-      <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${B.maxPct}" aria-label="Pourcentage de la cote">
+      <div class="bl-lab">Mon prix max (% de la cote)</div><input id="blpct" inputmode="numeric" value="${pctB() || ''}" aria-label="Pourcentage de la cote">
       <button type="button" class="btn small primary" data-b="cfg" style="margin-top:10px">Terminé</button></div>`;
   }
-  /* ---------- « Lire le live » (version du 11/12/2026, maquette validée par Jérémie) ----------
+  /* ---------- « Lire le live » (version du 11/12/2026, maquette validée) ----------
      L'utilisateur dit quand le vendeur montre une nouvelle carte (« Nouvelle carte ») : la bulle cherche (cercle et barre
      qui avancent), affiche la carte trouvée et ne bouge plus jusqu'à la carte suivante. Pas trouvée en 12 s : « Réessayer »
      ou « Lire la carte » (une de ses lectures du mois). Bandeau : cote CallIt! et sa courbe 30 j, mon max, prix du milieu des
@@ -194,9 +194,10 @@
   }
   function maxDe(c, l, d) {
     if (lv.maxEur != null) return { v: lv.maxEur, sous: tr('montant choisi') };
-    if (lv.grad) { const p = prixNotes(d).find(x => x.n0 === lv.note); return p && p.v ? { v: p.v * B.maxPct / 100, sous: F('{0} % du prix {1}', B.maxPct, lv.soc + ' ' + lv.note) } : null; }
+    if (!pctB()) return null;
+    if (lv.grad) { const p = prixNotes(d).find(x => x.n0 === lv.note); return p && p.v ? { v: p.v * pctB() / 100, sous: F('{0} % du prix {1}', pctB(), lv.soc + ' ' + lv.note) } : null; }
     const e = API().estimer(c, { cond: 'NM', lang: l });
-    return e ? { v: e.mid * B.maxPct / 100, sous: F('{0} % de la cote', B.maxPct) } : null;
+    return e ? { v: e.mid * pctB() / 100, sous: F('{0} % de la cote', pctB()) } : null;
   }
   const marque = `<b class="call">Call</b><span class="it">It!</span>`;
   const radar = (on) => `<span class="bl-radar${on ? '' : ' rate'}" aria-hidden="true"></span>`;
@@ -220,13 +221,13 @@
     if (lv.mode === 'eu') return euHtml(c, l, d, mx, tete);
     const perL = n => { const x = (typeof HIST_PER !== 'undefined' ? HIST_PER : []).find(q => q[0] === n); return x ? tr(x[1]) : n + ' j'; };
     const kc = `<div class="bl-k10"><div class="bl-k10-c bl-k10-cote"><span class="bl-k10-l">${F('Cote {0}', marque)}</span><button type="button" class="bl-k10-f" data-b="fiche"><b class="num">${cote ? eur(cote.mid) : '—'}</b>${s && s.pts.length > 1 ? sparkBloc(s, 'b' + c.key) : `<span class="bl-k10-s">${tr('Courbe sur la fiche')}</span>`}</button>${s && s.pts.length > 1 ? `<span><button type="button" class="bl-pill bl-per" data-b="perp">${perL(s.days)} ▾</button></span>` : ''}</div>
-      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? (userCur() === 'EUR' ? '€' : userCur()) : B.maxPct + ' %'} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
-    const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && B.maxPct === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
+      <button type="button" class="bl-k10-c" data-b="maxp"><span class="bl-k10-l">${tr('Mon max')}</span><span class="bl-k10-v"><b class="num g">${mx ? eur(mx.v) : '—'}</b><span class="bl-pc">${lv.maxEur != null ? (userCur() === 'EUR' ? '€' : userCur()) : pctB() ? pctB() + ' %' : tr('Choisir')} ▾</span></span><span class="bl-k10-s">${mx ? mx.sous : ''}</span></button></div>`;
+    const panneau = lv.panneau === 'max' ? `<div class="bl-rg">${[60, 70, 80, 90].map(v => `<button type="button" class="bl-opt${lv.maxEur == null && pctB() === v ? ' on' : ''}" data-b="pct" data-v="${v}">${v} %</button>`).join('')}<label class="bl-eur"><input id="blmax" type="number" inputmode="decimal" min="0" step="1" placeholder="${tr('Autre')}" value="${lv.maxEur != null ? Math.round(toUser(lv.maxEur)) : ''}"><span>${esc(userCur() === 'EUR' ? '€' : userCur())}</span></label></div>`
       : lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>`
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
-    const langBtn = `<button type="button" class="bl-pill" data-b="lang">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
+    const langBtn = `<button type="button" class="bl-pill" data-b="langp">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
     const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
-    const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
+    const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
     const segB = (on, v, t) => `<button type="button" class="${on ? 'on' : ''}" data-b="grad" data-v="${v}" data-t="${tr(t)}">${tr(t)}</button>`;
     const seg = `<span class="bl-seg">${segB(!lv.grad, 0, 'Non gradée')}${segB(lv.grad, 1, 'Gradée')}</span>`;
     const cells = lv.grad
@@ -234,7 +235,7 @@
       : prixEtats(c, l, d).map(p => `<span class="bl-lv-p${p.est ? ' est' : ''}"><i class="bl-cnd" style="--c:${COND_COL[p.k]};--t:${COND_TXT[p.k] || '#fff'}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? tr('estimé') : F('{0} ann.', p.n)}</span></span>`).join('');
     const eb = ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(ebayQuery(c, l) + (lv.grad ? ' ' + lv.soc + ' ' + lv.note : ''))}&LH_BIN=1`);
     const cm = c.cm && typeof cmProductUrl === 'function' ? cmProductUrl(c, [l], 'NM') : `https://www.cardmarket.com/fr/${GI.cm}/Products/Search?searchString=${encodeURIComponent(c.n.en || cardName(c))}`;
-    const liens = boutonsAchat(eb, cm, lv.grad ? '' : `${langueH(l)} ${condDot('NM')}${esc(F('{0} ou mieux', 'NM'))}`, true);
+    const liens = boutonsAchat(eb, cm, lv.grad ? '' : filtreH(l, 'NM'), true);
     const perPan = lv.panneau === 'per' ? `<div class="bl-rg">${(typeof HIST_PER !== 'undefined' ? HIST_PER : [[30, '1 mois']]).map(([n, l]) => { const ok = !s || !s.av || s.av.includes(n); return `<button type="button" class="bl-opt${(s ? s.days : (B.per || 30)) === n ? ' on' : ''}" data-b="per" data-v="${n}"${ok ? '' : ' disabled'}>${tr(l)}</button>`; }).join('')}</div>` : '';
     return `<div class="bl-lv bl-v10">${tete}${kc}${lv.panneau === 'max' ? panneau : ''}${perPan}
       <div class="bl-lv-prix">${cells}</div><div class="bl-src">${src}${lv.grad ? `<button type="button" class="bl-pill" data-b="socs">${lv.soc} ▾</button>` : ''}${langBtn}</div>${lv.panneau === 'soc' || lv.panneau === 'lang' ? panneau : ''}<div class="bl-src">${seg}</div>
@@ -251,7 +252,7 @@
     return `<div class="bl-lv bl-v10">${tete}<span class="small bl-eu-t">${tr('Je l’ai eu ! Ajoute-la à ta collection.')}</span>
       <div class="bl-rg"><span class="small bl-lab">${tr('Payé')}</span><label class="bl-eur big"><input id="blpaye" type="number" inputmode="decimal" min="0" step="1" value="${paye}"><span>${esc(cur)}</span></label><span class="small bl-ecart" id="blecart">${ecart == null ? '' : ecart > 0 ? F('{0} sous ton max', eur(fromUserToEur(ecart))) : ecart < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-ecart))) : tr('pile ton max')}</span></div>
       ${lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : ''}
-      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="lang" aria-label="${esc(nomL(l))}">${FLAG[l] || esc((LANG[l] || { short: l }).short)} ▾</button></div>
+      <div class="bl-rg">${choix}<button type="button" class="bl-pill bl-fin" data-b="langp" aria-label="${esc(nomL(l))}">${FLAG[l] || esc((LANG[l] || { short: l }).short)} ▾</button></div>
       ${lv.panneau === 'lang' ? `<div class="bl-rg bl-wrap">${c.langs.map(x => `<button type="button" class="bl-opt${x === l ? ' on' : ''}" data-b="langue" data-v="${x}">${FLAG[x] || ''} ${esc(nomL(x))}</button>`).join('')}</div>` : ''}
       <div class="bl-b10"><button type="button" class="btn small soft" data-b="eufin">${tr('Annuler')}</button><button type="button" class="btn small bl-add" data-b="euok"><span>${tr('Ajouter à')} ${marque}</span></button></div></div>`;
   }
@@ -261,7 +262,7 @@
   }
   // Partagé avec le Mode Live (live.js) : mêmes prix eBay par état, même courbe, mêmes boutons, même feu d'artifice
   window.CallItPrix = {
-    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS, NOTES,
+    annonces: annoncesEbay, prixEtats, prixNotes: (d, soc) => prixNotes(d, soc), spark, sparkBloc, feu: el => feu(el), boutonsAchat, FLAG, COND_TXT, SOCS,
     quandPret(f) { EBW.add(f); },
   };
   function ajouterCollection() {
@@ -316,7 +317,7 @@
   }
   function liveOn(on) {
     hautVue = 0;
-    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, iaAt: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
+    if (on) { Object.assign(lv, { etat: 'demande', key: null, cand: null, n: 0, vieux: false, flou: 0, panneau: null }); chercher(); if (API() && API().iaPret) API().iaPret(); nat('taille', 'live'); draw(); nat('suivre', true); }
     else { lv.etat = 'off'; nat('suivre', false); nat('taille', B.taille); app.querySelector('.bulle').outerHTML = view(); }
   }
   // « Nouvelle carte » : on oublie la carte affichée et on cherche la suivante (12 s au plus)
@@ -347,7 +348,7 @@
   const VOTE_MIN = 3;
   // IA sans geste : avec la clé de l'appareil, ou si l'utilisateur l'a permis dans les réglages de la bulle (ses lectures du mois)
   const iaLive = () => { try { return !!(API().iaPret && API().iaPret() && window.CallItIA && (CallItIA.auto() || B.iaLive)); } catch (e) { return false; } };
-  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false; lv.iaAt = 0;
+  lv.votes = new Map(); lv.voteVu = new Map(); lv.flou = 0; lv.vieux = false;
   // Une voix pour une carte ; une édition au même dessin qu'une carte déjà votée compte pour celle-ci (même carte en vrai)
   function voter(key, v) {
     const M = window.CallItEmpreinte && CallItEmpreinte.memeDessin;
@@ -405,7 +406,6 @@
       // Une seule lecture IA par carte cherchée (remise à zéro par « Nouvelle carte »)
       if (!change && lv.flou >= 2 && !lv.iaFait && iaLive()) {
         lv.iaFait = true;
-        lv.iaAt = Date.now();
         lv.statut = 'ia'; majStatut();
         const j = window.CallItIA ? await CallItIA.identify(cv.toDataURL('image/jpeg', 0.9)).catch(() => null) : null;
         if (lv.mode !== 'cherche') return;
@@ -424,7 +424,7 @@
     const t = ev.target;
     if (t.id === 'bq') { st.q = t.value.trim(); clearTimeout(tmr); tmr = setTimeout(() => { st.results = search(st.q); st.key = st.results.length === 1 ? st.results[0].key : null; st.lang = null; st.cfg = false; draw(); }, 120); }
     else if (t.id === 'blpaye') { lv.paye = t.value === '' ? null : +t.value; const c = BYKEY.get(lv.key), e = app.querySelector('#blecart'); if (c && e) { const mx = maxDe(c, langDe(c), null), x = mx && lv.paye != null ? Math.round(prixAff(mx.v) - lv.paye) : null; e.textContent = x == null ? '' : x > 0 ? F('{0} sous ton max', eur(fromUserToEur(x))) : x < 0 ? F('{0} au-dessus de ton max', eur(fromUserToEur(-x))) : tr('pile ton max'); } }
-    else if (t.id === 'blpct') { const n = parseInt(t.value, 10); if (n >= 5 && n <= 200) { B.maxPct = n; saveB(); } }
+    else if (t.id === 'blpct') CallItMax.garder(t.value);
   });
   app.addEventListener('change', ev => {
     if (!isBulle()) return;
@@ -462,8 +462,8 @@
     else if (a === 'perp') { lv.panneau = lv.panneau === 'per' ? null : 'per'; draw(); }
     else if (a === 'per') { B.per = +v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'maxp') { lv.panneau = lv.panneau === 'max' ? null : 'max'; draw(); }
-    else if (a === 'pct') { B.maxPct = +v; saveB(); lv.maxEur = null; lv.panneau = null; draw(); }
-    else if (a === 'lang') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
+    else if (a === 'pct') { CallItMax.garder(v); lv.maxEur = null; lv.panneau = null; draw(); }
+    else if (a === 'langp') { lv.panneau = lv.panneau === 'lang' ? null : 'lang'; draw(); }
     else if (a === 'langue') { lv.lang = v; B.lang = v; saveB(); lv.panneau = null; draw(); }
     else if (a === 'grad') { lv.grad = v === '1'; lv.panneau = null; draw(); }
     else if (a === 'socs') { lv.panneau = lv.panneau === 'soc' ? null : 'soc'; draw(); }
@@ -523,17 +523,15 @@
   });
 
   /* ---------- Branchement ---------- */
-  const baseRender = render;
-  render = function (keepFocus) {
+  ecran(function () {
     if (isBulle()) {
       if (grande) { grande = false; nat('taille', B.taille); } // retour de la mesure : la bulle reprend sa taille
       document.body.classList.add('bulle-mode'); document.title = 'Bulle · CallIt!';
       if (!app.querySelector('.bulle')) { app.innerHTML = view(); if (lv.etat !== 'off') draw(); if (B.alpha !== 1) nat('transparence', B.alpha); }
       else draw();
-      return;
+      return true;
     }
     document.body.classList.remove('bulle-mode');
-    baseRender(keepFocus);
-  };
+  });
   if (isBulle()) render();
 })();

@@ -1,6 +1,5 @@
 /* Importer sa collection depuis une autre appli (import-collection.js, 13/12/2026) */
 .pad.ic { padding-bottom: 96px; }
-.ic-intro { margin: 2px 0 12px; }
 .ic-bloc { background: var(--surface, #fff); border-radius: var(--r-m, 14px); overflow: hidden; }
 .ic-l { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
 .ic-l:first-child { border-top: 0; }
@@ -12,10 +11,6 @@
 .ic-champ { display: flex; gap: 8px; }
 .ic-champ .fld { flex: 1; min-width: 0; }
 .ic-colle { width: 100%; resize: vertical; font: inherit; min-height: 72px; }
-.ic-aide { margin-top: 12px; font-size: var(--t-s, 14px); }
-.ic-aide summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
-.ic-aide p { margin: 6px 0; color: var(--muted); }
-.ic-aide b { color: var(--ink, inherit); }
 .ic-h { font-size: var(--t-m, 16px); font-weight: 600; margin: 18px 0 8px; }
 .ic-h .sub { font-weight: 400; font-size: 13px; margin-left: 4px; }
 .ic-note { margin: 8px 0 0; }
@@ -50,7 +45,7 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 #app[data-r="importer"] .ic-pied ~ .tabs { display: none; }
 /* Ma collection : bloc « Tu viens d'une autre appli ? » et imports déjà faits */
 .ib-apps { display: flex; flex-wrap: wrap; gap: 6px; }
-.ib-apps span, .ib-apps a { font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; color: var(--ink); text-decoration: none; background: var(--surface, #fff); }
+.ib-apps span, .ib-apps a { font-size: 13px; border: 1px solid var(--line); border-radius: var(--r-s); padding: 5px 12px; color: var(--ink); text-decoration: none; background: var(--surface, #fff); }
 .ib-sauve { color: var(--muted); }
 .ic-faits { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .ic-fait { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
@@ -59,8 +54,6 @@ html[data-theme="dark"] .ic-att, body.dark .ic-att { color: #f0b35a; }
 .ic-oups-img { flex: none; width: 64px; height: 64px; color: var(--ink); }
 
 .ic-oups .ic-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-
-.ic-appli { margin-bottom: 12px; }
 /* Écran de vérification : les cartes en images, posées une à une, puis les scellés (14/12/2026) */
 .ic-cartes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; }
 @media (min-width: 600px) { .ic-cartes { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
@@ -93,6 +86,37 @@ button.ic-app:active { background: var(--soft); }
 .ic-etapes { margin: 0; padding: 0; list-style: none; counter-reset: ic; display: flex; flex-direction: column; gap: 10px; }
 .ic-etapes li { counter-increment: ic; display: flex; gap: 10px; align-items: baseline; }
 .ic-etapes li::before { content: counter(ic); flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gain, #0a7a44); color: #fff; font: 600 12px/22px var(--font, inherit); text-align: center; transform: translateY(-1px); }
+:root[data-theme="dark"] .ic-etapes li::before { color: #0d1f15; } /* comme .btn.primary en sombre (styles.css) */
+/* Les étapes en images (film(), import-collection.js). Un tour = 8 s : 0-25 % premier bouton, 25-50 % second, puis le fichier passe et les cartes arrivent */
+.ic-film { --tour: 8s; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px; border-radius: 12px; background: rgba(128, 128, 128, .14); font-size: 13px; line-height: 1.2; overflow: hidden; }
+.ic-fen { display: flex; flex-direction: column; gap: 8px; min-width: 0; height: 136px; padding: 12px; border-radius: 12px; background: #fff; }
+:root[data-theme="dark"] .ic-fen { background: #202322; }
+.ic-fen > b { font: 600 14px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ic-fen > b u { color: var(--gain); text-decoration: none; }
+.ic-b { position: relative; display: flex; align-items: center; min-height: 36px; padding: 4px 8px; border-radius: 8px; background: rgba(128, 128, 128, .14); font-weight: 600; }
+.ic-b::before { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--gain); opacity: 0; animation: ic-touche1 var(--tour) linear infinite; }
+.ic-b2::before { animation-name: ic-touche2; }
+.ic-doigt { position: absolute; right: 4px; top: 50%; width: 28px; height: 28px; margin-top: -8px; border-radius: 50%; background: rgba(128, 128, 128, .5); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgba(0, 0, 0, .3); opacity: 0; animation: ic-doigt1 var(--tour) ease-in-out infinite; }
+.ic-b2 .ic-doigt { animation-name: ic-doigt2; }
+.ic-trois { position: relative; flex: 1; }
+.ic-trois > span { position: absolute; left: 50%; top: 4px; width: 52px; margin-left: -26px; transform: translateX(calc((var(--k) - 1) * var(--pas, 30px))) rotate(calc((var(--k) - 1) * 9deg)); animation: ic-carte var(--tour) cubic-bezier(.2, .8, .3, 1) infinite; }
+.ic-film .ic-trois .cimg .badge, .ic-film .ic-trois .cimg .fallback { display: none; }
+@media (max-width: 359px) { .ic-film { gap: 12px; padding: 8px; } .ic-fen { padding: 8px; } .ic-trois { --pas: 22px; } }
+.ic-trois .cimg { display: block; width: 52px; height: auto; aspect-ratio: 63 / 88; border-radius: 4px; overflow: hidden; box-shadow: 0 2px 8px rgba(0, 0, 0, .3); }
+.ic-vol { position: absolute; left: 25%; top: 88px; width: 50%; margin-left: -24px; pointer-events: none; opacity: 0; animation: ic-vol var(--tour) ease-in-out infinite; }
+.ic-vol > span { display: grid; place-items: center; width: 48px; height: 32px; border-radius: 8px; background: #0a7a44; color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+@keyframes ic-touche1 { 0%, 14% { opacity: 0; } 16%, 24% { opacity: 1; } 28%, 100% { opacity: 0; } }
+@keyframes ic-touche2 { 0%, 38% { opacity: 0; } 40%, 48% { opacity: 1; } 52%, 100% { opacity: 0; } }
+@keyframes ic-doigt1 { 0%, 3% { opacity: 0; transform: translate(12px, 20px); } 11% { opacity: 1; transform: none; } 15% { opacity: 1; transform: scale(.78); } 19% { opacity: 1; transform: none; } 24%, 100% { opacity: 0; transform: none; } }
+@keyframes ic-doigt2 { 0%, 27% { opacity: 0; transform: translate(0, -44px); } 35% { opacity: 1; transform: none; } 39% { opacity: 1; transform: scale(.78); } 43% { opacity: 1; transform: none; } 48%, 100% { opacity: 0; transform: none; } }
+@keyframes ic-vol { 0%, 43% { opacity: 0; transform: scale(.9); } 49%, 53% { opacity: 1; transform: none; } 65% { opacity: 1; transform: translateX(100%); } 70%, 100% { opacity: 0; transform: translateX(100%); } }
+@keyframes ic-carte { 0%, 66% { opacity: 0; transform: translateY(12px) scale(.9); } 74%, 95% { opacity: 1; transform: translateX(calc((var(--k) - 1) * var(--pas, 30px))) rotate(calc((var(--k) - 1) * 9deg)); } 100% { opacity: 0; transform: translateX(calc((var(--k) - 1) * var(--pas, 30px))) rotate(calc((var(--k) - 1) * 9deg)); } }
+/* l'étape en cours : son numéro s'entoure */
+.ic-etapes li::before { outline: 2px solid transparent; outline-offset: 2px; animation: ic-etape 8s linear infinite; }
+.ic-e3 li:nth-child(1) { --o1: var(--gain); } .ic-e3 li:nth-child(2) { --o2: var(--gain); } .ic-e3 li:nth-child(3) { --o3: var(--gain); }
+.ic-e2 li:nth-child(1) { --o1: var(--gain); --o2: var(--gain); } .ic-e2 li:nth-child(2) { --o3: var(--gain); }
+@keyframes ic-etape { 0%, 24% { outline-color: var(--o1, transparent); } 26%, 48% { outline-color: var(--o2, transparent); } 50%, 95% { outline-color: var(--o3, transparent); } 100% { outline-color: var(--o1, transparent); } }
+@media (prefers-reduced-motion: reduce) { .ic-film *, .ic-film *::before, .ic-etapes li::before { animation: none !important; } }
 .ic-action { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .pad.ic textarea.ic-colle { font-family: inherit; }
 @media (min-width: 760px) { .ic-guide, .ic-h1, .ic-h1 + .ic-bloc, .ic-h1 + .ic-bloc + .ic-note { max-width: 640px; } }

@@ -45,11 +45,27 @@ const MAX_IMAGES = 18;         // la capture + jusqu'à 16 versions à comparer,
 const MAX_VERSIONS = 16;       // images de référence (adresses) au plus
 const PHOTOS_PAR_UNITE = 5;    // taille d'une lecture simple : la capture et jusqu'à 4 gros plans ; au-delà, une unité de plus par tranche
 const MAX_REPONSE = 8192;      // jetons de réponse au plus
-const MODELES = ["claude-haiku-5-5", "claude-sonnet-5-5"];
+const MODELES = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-sonnet-5-6"];
+// Les Sonnet ont le même prix chez Anthropic (2 $ et 10 $ par million de jetons, lu le 31/12/2026) : l'appli choisit lequel, et la base
+// les connaît tous sous un seul nom, celui du mode Précis. Sans ça, un Sonnet que la base ne connaît pas serait compté au prix du Rapide.
+const nomBase = (m: string) => m.startsWith("claude-sonnet-") ? "claude-sonnet-5-5" : m;
 const MAX_OCTETS = 6_000_000; // une capture d'écran en JPEG fait bien moins
 
-// Clé publique de l'appli (déjà dans app.js), au cas où Supabase ne fournirait pas SUPABASE_ANON_KEY
+// Clé publique de l'appli (déjà dans app.js), au cas où Supabase ne la fournirait pas
 const CLE_PUBLIQUE = "sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc";
+
+// Clés de Supabase, fournies d'office aux fonctions : deux listes JSON rangées par nom (« default »). Les anciennes variables
+// (SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY), que Supabase retire début 2027, ne servent que si la liste manque.
+// Même fonction dans notifier/index.ts.
+function cleSupabase(liste: string, ancienne: string): string {
+  try {
+    const cle = JSON.parse(Deno.env.get(liste) || "{}").default;
+    if (typeof cle === "string" && cle.trim()) return cle.trim();
+  } catch { /* liste illisible : l'ancienne variable */ }
+  return (Deno.env.get(ancienne) || "").trim();
+}
+const clePublique = () => cleSupabase("SUPABASE_PUBLISHABLE_KEYS", "SUPABASE_ANON_KEY") || CLE_PUBLIQUE;
+const cleService = () => cleSupabase("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
 
 function entetes(origine: string | null): Record<string, string> {
   const ok = !!origine && ORIGINES.includes(origine);
@@ -68,10 +84,9 @@ const reponse = (h: Record<string, string>, statut: number, corps: unknown) =>
 // Appel d'une fonction de la base AU NOM du compte connecté (son jeton), comme le ferait l'appli
 async function appel(nom: string, jeton: string, args: Record<string, unknown> = {}): Promise<{ ok: boolean; statut: number; corps: any }> {
   const url = Deno.env.get("SUPABASE_URL")!;
-  const cle = Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE;
   const r = await fetch(`${url}/rest/v1/rpc/${nom}`, {
     method: "POST",
-    headers: { apikey: cle, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+    headers: { apikey: clePublique(), Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
     body: JSON.stringify(args),
   });
   return { ok: r.ok, statut: r.status, corps: await r.json().catch(() => null) };
@@ -87,9 +102,9 @@ async function rpc(nom: string, jeton: string, args: Record<string, unknown> = {
 // Sans la clé ou sans la fonction dans la base : rien n'est rendu, comme avant.
 async function rendre(jeton: string, cout: number): Promise<boolean> {
   try {
-    const url = Deno.env.get("SUPABASE_URL")!, service = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
+    const url = Deno.env.get("SUPABASE_URL")!, service = cleService();
     if (!service) return false;
-    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") || CLE_PUBLIQUE, Authorization: `Bearer ${jeton}` } });
+    const u = await fetch(`${url}/auth/v1/user`, { headers: { apikey: clePublique(), Authorization: `Bearer ${jeton}` } });
     const compte = u.ok ? (await u.json())?.id : null;
     if (typeof compte !== "string" || !/^[0-9a-f-]{36}$/i.test(compte)) return false;
     const r = await fetch(`${url}/rest/v1/rpc/ia_rendre`, {
@@ -179,7 +194,7 @@ function nettoyer(d: any): { corps: any; photos: number; versions: number } | nu
 // jeton d'un membre ni la clé publique. Même fonction dans notifier/index.ts.
 async function cleServeur(cle: string): Promise<boolean> {
   if (!cle) return false;
-  if (cle === (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim()) return true;
+  if (cle === cleService()) return true;
   try {
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/admin/users?page=1&per_page=1`, { headers: { apikey: cle, Authorization: `Bearer ${cle}` } });
     await r.body?.cancel();
@@ -242,12 +257,14 @@ Deno.serve(async (req) => {
     const t = await rpc("credits_ticket", jeton, { ticket });
     if (!t) return reponse(h, 401, { erreur: "connexion" });
     if (!t.ok) return reponse(h, t.raison === "connexion" ? 401 : 429, { erreur: t.raison });
-    corps.model = MODELES.includes(t.modele) ? t.modele : "claude-haiku-5-5";
+    // Payée en Précis : le Sonnet demandé par l'appli passe. Sinon, le modèle du ticket.
+    const paye = MODELES.includes(t.modele) ? t.modele : "claude-haiku-5-5";
+    if (nomBase(corps.model) !== nomBase(paye)) corps.model = paye;
     c = {};
   } else {
     // Compte la lecture d'abord : si le quota est atteint, rien ne part chez Anthropic. Sa taille : 1 unité jusqu'à 5 photos
     // envoyées (la capture et ses gros plans), puis 1 de plus par tranche de 5 (18 photos au plus = 4 unités).
-    c = await lecture(jeton, corps.model, Math.max(1, Math.ceil(demande.photos / PHOTOS_PAR_UNITE)));
+    c = await lecture(jeton, nomBase(corps.model), Math.max(1, Math.ceil(demande.photos / PHOTOS_PAR_UNITE)));
     if (!c) return reponse(h, 401, { erreur: "connexion" });
     if (!c.ok) return reponse(h, c.raison === "pas_testeur" ? 403 : c.raison === "connexion" ? 401 : 429, { erreur: c.raison, reste: c.reste ?? 0 });
     // Lectures offertes à tous : toujours en Rapide (Haiku), quel que soit le mode demandé
@@ -273,7 +290,7 @@ Deno.serve(async (req) => {
     // Connexion coupée en route : on ne sait pas si Anthropic a lu (et facturé) la demande, donc rien n'est rendu.
     return reponse(h, 502, { erreur: "anthropic", statut: 0, rendu: false });
   }
-  // On ne renvoie que la réponse de l'IA, avec le nombre de lectures restantes
+  // On ne renvoie que la réponse de l'IA, sa taille en jetons (pour mesurer le vrai coût d'une lecture) et le nombre de lectures restantes
   const hh = ticket ? h : { ...h, "X-CallIt-Reste": String(c.reste), "Access-Control-Expose-Headers": "X-CallIt-Reste" };
-  return new Response(JSON.stringify({ stop_reason: j.stop_reason, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });
+  return new Response(JSON.stringify({ stop_reason: j.stop_reason, usage: { input_tokens: j.usage?.input_tokens, output_tokens: j.usage?.output_tokens }, content: (j.content || []).filter((b: any) => b.type === "text").map((b: any) => ({ type: "text", text: b.text })) }), { status: 200, headers: hh });
 });
