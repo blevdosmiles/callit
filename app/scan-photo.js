@@ -81,6 +81,21 @@ function fuseBrut(m, im) {
   if (im.best > DESSIN_NET && m.results.length) return out([...both, ...close.slice(0, 4), ...m.results.slice(0, 4), ...close, ...m.results, ...imC.slice(0, 10)], false);
   return out([...both, ...close, ...m.results, ...imC.slice(0, 10)], false);
 }
+/* Le vote (31/12/2026) : l'image, le numéro lu dans toute la base et le texte donnent chacun leurs cartes, avec des points. La carte
+   trouvée par deux recherches au moins, et qui a VOTE_ECART points de plus que toute autre, est la bonne : la suite n'est pas lue.
+   Mesuré sur 208 photos : 24 cartes choisies à 1 point d'écart, aucune fausse (2 fausses à 0,8). Seul, le vote ferait moins
+   bien que la suite des lectures : il ne sert qu'à répondre plus tôt. */
+const VOTE_ECART = 1;
+function scanVote(im, libre, m) {
+  if (!PKM || !im || !im.list || !im.list.length) return null;
+  const pts = new Map(), voix = new Map(), plus = (c, p) => { pts.set(c, (pts.get(c) || 0) + p); voix.set(c, (voix.get(c) || 0) + 1); };
+  const b = im.list[0].d, poids = b <= DESSIN_NET ? 1 : b <= DESSIN_HOLO ? 0.6 : 0.3;
+  for (const x of im.list.slice(0, 40)) plus(x.c, Math.max(0, 1 - (x.d - b) / 20) * poids);
+  if (libre) for (const c of libre.cartes) plus(c, (libre.fois > 1 || libre.code ? 1.5 : 1) / Math.sqrt(libre.cartes.length));
+  if (m) m.results.slice(0, 30).forEach((c, i) => plus(c, i ? 0.5 / (i + 1) : 1));
+  const [a, z] = [...pts].sort((x, y) => y[1] - x[1]);
+  return a && voix.get(a[0]) >= 2 && a[1] - (z ? z[1] : 0) >= VOTE_ECART ? a[0] : null;
+}
 const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.identify);
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
 // Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
@@ -172,10 +187,14 @@ async function runScanLecture(file, run) {
     let tampon = PKM && im && im.list && im.list.slice(0, 10).some(x => x.c.set && (TAMPON_SETS.has(x.c.set.id) || scanTampons(x.c).length));
     // Dessin pas sûr : un regard rapide au tampon (0,4 s au téléphone) avant de lancer les longues lectures
     if (PKM && im && im.list && !im.sure && !tampon && window.CallItTampon) { try { const v = await CallItTampon.vu(file, { vite: true }); tampon = !!(v && v.score >= 1); } catch (e) { /* cherché plus loin */ } if (scanState !== run) return; }
+    /* La carte de l'image se montre tout de suite, l'édition se vérifie ensuite (31/12/2026). Seulement quand l'illustration est sûre ; un
+       tampon possible se cherche d'abord : vu, il donne l'édition, la carte arrive déjà validée. */
+    const montrer = () => { if (!run.reste || !im || !im.sure || run.apercu) return; const c = scanRegionDevant(im.list.map(x => x.c), im, run)[0]; if (c) { run.apercu = c.key; scanRend(); } };
+    if (!tampon) montrer();
     if (run.vuDessin) { if (tampon) run.vuDessin(SCAN_TAMPON_MS, SCAN_TAMPON_MS); else run.vuDessin(); }
     const libreP = PKM && im && im.list && !im.sure && !tampon ? scanNumLibre(file).catch(() => null) : null;
     if ((!im || !im.sure) && !tampon) { lireTout().catch(() => {}); await partie; }
-    const ctx = run.ctx = { garde: [], vus: [], nonVus: [] }; run.im = im;
+    const ctx = run.ctx = { garde: [] }; run.im = im;
     // Pendant la lecture du numéro et du texte : les images des autres éditions possibles sont comparées (rien à attendre)
     const memes = GAME === 'pkm' ? scanMemeDessin(im) : [], artP = (ctx.memes = memes, memes.length) ? scanAutresDessins(memes, scanSoeurs(memes)).then(x => { ctx.autres = x; }).catch(() => {}) : null;
     let text = '', ja = '', mt = { nums: [], results: [], sure: false, langs: [] }, m = null, codeVu = false;
@@ -194,6 +213,7 @@ async function runScanLecture(file, run) {
       scanState = { status: 'fini', text: tot.text.replace(/\s+/g, ' ').trim().slice(0, 200), results: tot.cartes, nums: [], sure: false, langs: [], texte: tot.text.slice(0, 4000), via: 'dessin', photo, read: { text: tot.text, nums: [] }, editions: tot.cartes.length, tampon: true, ...(run.reste ? { reste: true } : {}) };
       scanRend(); scanReleve('propose', tot.cartes, 'dessin'); return;
     }
+    if (!tot) montrer();
     // Gem Pack chinoise : son numéro se cherche d'abord, quel que soit le dessin (rien à lire sur les autres cartes)
     let gem = null; if (im && im.list && !(tot && tot.sure)) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
     // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
@@ -243,7 +263,7 @@ async function runScanLecture(file, run) {
           const c = libre.cartes[0]; if (libre.fois >= 2) ctx.garde = libre.cartes.slice(), run.partiel = [...libre.cartes, ...(run.partiel || []).filter(x => !libre.cartes.includes(x))];
           if (libre.cartes.length === 1) {
             run.libre = libre.num + ' ' + libre.fois + (libre.code ? ' code' : ''); // pour les essais
-            if ((libre.code && !numeroDouteux(c, im)) || (await scanImageVue(file, c)) >= 0.6) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
+            if (!numeroDouteux(c, im) && (libre.code || scanVote(im, libre) === c || (await scanImageVue(file, c)) >= 0.6)) { codeVu = true; m = avecCode(c); ctx.garde = [c]; ctx.memes = [c]; run.lu = c; }
           }
         }
       } catch (e) { libre = null; }
@@ -252,6 +272,8 @@ async function runScanLecture(file, run) {
     if (!m && scanState === run) {
       text = await lireTout(); if (!run.regLu && (scanRegion(text, '') === 'en' || langueTexte(text))) run.regLu = 'en'; // langue sue même si les 10 s s'écoulent ensuite
       mt = matchScan(text); m = fuseScan(mt, im);
+      const c = m.sure ? null : scanVote(im, libre, mt);
+      if (c && nomVa(c, m.noms) && !(libre && libre.cartes.includes(c) && numeroDouteux(c, im))) { codeVu = true; m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true }; ctx.garde = [c]; }
     }
     if (m) run.partiel = m.results;
     if (!m) m = fuseScan(mt, im);
@@ -269,19 +291,15 @@ async function runScanLecture(file, run) {
         run.partiel = m.results;
       }
     }
-    /* Dessin qui hésite, numéro pas encore cherché : il est lu quand même, parmi les 40 cartes les plus ressemblantes (23/12/2026,
-       « faut toujours lire le numéro ; sur les japonaises et les GEM c'est ultra important »). Trouvé : cette carte passe devant,
-       sans être « sûre » (le dessin ne la confirme pas). */
+    // Dessin qui hésite, numéro lu dans toute la base : cette carte passe devant ; sûre si son nom est lu aussi et qu'aucun chiffre ne prête à confusion
     let parNum = null;
-    if (!m.sure && !codeVu && scanState === run && GAME === 'pkm' && im && im.list.length > 1) {
-      codeVu = true;
-      const nomDit = !!libre && libre.cartes.length === 1 && nomDans(libre.cartes[0], text);
-      if (libre && libre.cartes.length === 1 && (libre.fois >= 2 || nomDit)) parNum = libre.cartes[0];
-      else try { parNum = await scanCode(file, im.list.map(x => x.c), { max: 2500, strict: true }); } catch (e) { parNum = null; }
-      if (parNum && !nomVa(parNum, m.noms)) parNum = null; // numéro d'une carte d'un autre nom : mal lu
-      // Numéro lu dans toute la base ET nom lu : les deux désignent cette carte
-      if (parNum && nomDit) { m = { ...m, results: [parNum, ...m.results.filter(x => x !== parNum)].slice(0, 30), sure: true, via: 'code' }; run.lu = parNum; }
-      if (parNum) { ctx.garde = [parNum]; run.partiel = [parNum, ...(run.partiel || []).filter(c => c !== parNum)]; }
+    if (!m.sure && !codeVu && scanState === run && libre && libre.cartes.length === 1) {
+      const c = libre.cartes[0], nomDit = nomDans(c, text);
+      if ((libre.fois >= 2 || nomDit) && nomVa(c, m.noms)) { // numéro d'une carte d'un autre nom : mal lu
+        parNum = c; codeVu = true;
+        if (nomDit && !numeroDouteux(c, im)) { m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'code' }; run.lu = c; }
+        ctx.garde = [c]; run.partiel = [c, ...(run.partiel || []).filter(x => x !== c)];
+      }
     }
     // Pas sûre : 2e lecture, de plus près et en japonais (cartes japonaises, numéro trop petit, nom pas lu)
     if (!m.sure && scanState === run) {
@@ -303,10 +321,6 @@ async function runScanLecture(file, run) {
         else if (r.rang.size) { const b = c => r.rang.get(c) || 0; m = { ...m, results: m.results.slice().sort((x, y) => b(y) - b(x)) }; }
       } catch (e) { /* on garde le nom et le dessin */ }
     }
-    // Le dessin est sûr de l'illustration mais elle existe dans plusieurs éditions : on lit seulement la zone du code
-    if (!m.sure && !codeVu && scanState === run && im && im.sure && im.group && im.group.length > 1) {
-      try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)]); if (c) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' }; } catch (e) { /* on garde le reste */ }
-    }
     const shown = [text, ja].map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     // Pas sûre mais dessin sûr : ses éditions, puis les réimpressions sans image ; une édition dont le numéro est lu passe devant
     if (!m.sure && im && im.sure && im.group && im.group.length) {
@@ -327,49 +341,10 @@ async function runScanLecture(file, run) {
       const so = scanSoeurs(m.results.slice(0, 2));
       if (so.length) m = { ...m, results: [...new Set([...m.results.slice(0, 3), ...so.slice(0, 4), ...m.results])].slice(0, 30) };
     }
-    /* Toujours pas sûre, langue pas lue : si la même carte existe dans l'autre langue parmi les 4 premières (même Pokémon, même
-       illustrateur), celle de la langue préférée passe devant (réglages des langues, sinon le dernier choix ; 5/12/2026) */
-    if (!m.sure && m.results.length > 1 && !scanRegion(text, ja)) {
-      const pref = scanRegionPref(), c0 = m.results[0], j = pref && c0.set && c0.set.reg !== pref.reg ? m.results.slice(1, 4).findIndex(c => c.set && c.set.reg === pref.reg && memeCarte(c, c0)) : -1;
-      if (j >= 0) { const c = m.results[j + 1]; m = { ...m, results: [c, ...m.results.filter(x => x !== c)] }; }
-    }
     /* Toujours pas sûre, mais la 1re carte du dessin est nettement devant la 2e (même un autre set ou une autre langue au même
        dessin : leurs empreintes diffèrent par le cadre et le texte) : on la prend. Mesuré le 1/12/2026 sur 150 photos simulées :
        écart ≥ 6 et distance ≤ 40 → 94 cartes choisies, 0 erreur (écart ≥ 2 : 4 erreurs). */
     if (!m.sure && im && im.how === 'carte' && im.list.length > 1 && m.results[0] === im.list[0].c && im.list[0].d <= DESSIN_NET && im.list[1].d - im.list[0].d >= DESSIN_DEVANT) m = { ...m, sure: true, via: 'dessin' };
-    /* Toujours pas sûre (reflets holo : dessin ressemblant mais au-delà de 40, texte abîmé ; Feunard V full art, 20/12/2026) :
-       le dessin le plus proche est nettement devant tout AUTRE dessin, une attaque propre à cette carte est lue sur la photo, et
-       la langue lue ne laisse qu'une carte parmi celles qui ont ce dessin (l'anglaise et la japonaise ont le même). */
-    if (!m.sure && im && im.list.length > 1 && im.gap >= DESSIN_DEVANT && im.best <= DESSIN_HOLO && m.atk && im.group) {
-      const lu = scanRegion(text, ja), g = lu ? im.group.filter(c => c.set && c.set.reg === lu) : [], c = g.length === 1 ? g[0] : null;
-      if (c && (m.atk.get(c) || 0) >= 3) m = { ...m, results: [c, ...m.results.filter(x => x !== c)].slice(0, 30), sure: true, via: 'dessin' };
-    }
-    /* Toujours pas sûre (20/12/2026, Feunard V full art : selon l'appareil, les reflets donnent un autre texte et un autre
-       classement des dessins) : on VÉRIFIE les premières propositions une à une, en cherchant l'image officielle de chacune
-       dans la photo (contour-ref.js : points d'accord puis ressemblance de la carte remise à plat). La bonne carte sort à
-       0,6 – 0,9, les autres ne sont pas trouvées du tout. Une seule trouvée = c'est elle ; plusieurs (même dessin dans
-       deux sets) = elles passent devant, sans choisir. */
-    if (!m.sure && scanState === run && window.CallItContourRef && (m.results.length || (im && im.list.length))) {
-      try {
-        const cands = [...new Set([...m.results.slice(0, 3), ...((im && im.list) || []).slice(0, 4).map(x => x.c), ...((im && im.group) || []).slice(0, 2)])].filter(c => c && c.key && nomVa(c, m.noms)).slice(0, 6);
-        const charge = (src, co) => new Promise((ok, ko) => { const i = new Image(); if (co) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = ko; i.src = src; });
-        const u = URL.createObjectURL(file); let ph = null; try { ph = await charge(u); } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
-        const vus = [], sansRef = []; // sansRef : image officielle pas chargée, carte jamais comparée
-        for (const c of cands) {
-          if (scanState !== run) break;
-          let ref = null; try { const l = imgOrder(c, prefLang(c))[0]; ref = l && await charge(imgUrl(c, l, 'high'), true); } catch (e) { ref = null; }
-          if (!ref) { sansRef.push(c); continue; }
-          await new Promise(r => setTimeout(r, 0)); // l'écran respire entre deux cartes
-          let r = null; try { r = CallItContourRef.trouver(ph, ref); } catch (e) { r = null; }
-          (r && r.s >= 0.6 ? vus : ctx.nonVus).push(c);
-        }
-        // Même carte dans une autre édition, pas comparée : on ne tranche pas (Tarragon italienne donnée japonaise, 25/12/2026)
-        if (vus.length === 1) vus.push(...sansRef.filter(c => memeCarte(c, vus[0])));
-        if (vus.length === 1) m = { ...m, results: [vus[0], ...m.results.filter(x => x !== vus[0])].slice(0, 30), sure: true, via: 'dessin' };
-        else if (vus.length > 1) m = { ...m, results: [...new Set([...vus, ...m.results])].slice(0, 30) };
-        ctx.vus = vus; run.verif = vus.length + '/' + cands.length;
-      } catch (e) { /* on garde les propositions */ }
-    }
     /* Tampon anniversaire (30/11/2026) : les « Collection Classique » (Célébrations 25 ans, 30ᵉ Anniversaire) gardent le dessin
        et le numéro de l'originale (Lugia Aquapolis 149/147) ; seul le tampon Pikachu (joues « 25 » / « 30 ») les sépare */
     let tpEd = 0;

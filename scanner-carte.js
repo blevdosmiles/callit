@@ -247,6 +247,14 @@
   }
   const stLu = () => (typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null);
   const enLecture = () => { const st = stLu(); return !!(st && (st.status === 'lecture' || st.status === 'ia')); };
+  /* La carte trouvée par l'image pendant que son édition se vérifie (scan-photo.js, run.apercu ; 31/12/2026) : elle reste à l'écran
+     jusqu'à ce que la réponse soit posée (luFichier), sans repasser par « ? ». */
+  function apercu() {
+    const st = stLu(), f = SC.files.recto; if (!f || CTR.key || SC.luFichier === f) return null;
+    if (st && st.apercu && enLecture()) SC.ap = { f, key: st.apercu };
+    return SC.ap && SC.ap.f === f && st ? BYKEY.get(SC.ap.key) || null : null;
+  }
+  const ROND = '<span class="scn-coche scn-verif" aria-hidden="true"></span>', VERIF = () => T('Vérification de l’édition…');
   function carte() {
     if (!imgOf('recto') || SC.busy === 'recto') return '';
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key), st = stLu();
@@ -265,6 +273,8 @@
         ${!SC.autre ? actions(c) : ''}
         ${SC.autre ? `<div class="stack" style="gap:10px;margin-top:12px">${res.length ? liste(res) + plus(res) : ''}${chercher}</div>` : ''}</div>`;
     }
+    const ap = apercu();
+    if (ap) return `<div class="panel scn-carte scn-ap"><div class="mc-row"><span class="mc-art">${cimg(ap)}${ROND}</span><div class="stack" style="gap:4px;min-width:0"><b>${esc(cardName(ap))}</b><span class="small" role="status">${VERIF()}</span></div></div></div>`;
     if (enLecture()) return `<div class="panel scn-carte scn-lect stack" style="gap:8px" role="status"><b>${T('Lecture de la carte…')}</b><div class="lect-scan">${window.lectJauge ? lectJauge() : ''}</div></div>`;
     if (SC.sans) return `<div class="panel scn-carte stack" style="gap:6px"><b>${T('Carte non choisie')}</b><span class="small">${T('L’analyse se fera sans la cote.')} <button type="button" class="linkbtn mc-lien" data-sc="choisir">${T('Choisir la carte')}</button></span></div>`;
     return `<div class="panel scn-carte stack" style="gap:10px"><div class="stack" style="gap:4px"><b>${T(res.length ? 'Laquelle est-ce ?' : 'Quelle carte ?')}</b><span class="small">${T(res.length ? 'Les plus probables d’abord. Touche la bonne carte.' : 'Carte pas reconnue : cherche-la par son nom ou son numéro.')}</span></div>
@@ -297,6 +307,8 @@
        sans les codes (« OBF », « sv3 ») : le nom du set coupé par « … » s'il est très long. */
     if (c) { const ed = !SC.autre && typeof ctrEd1 === 'function' ? ctrEd1(c) : '', q = cote(c);
       return `<div class="scn-mid">${SC.cle ? `<button type="button" class="linkbtn mc-lien scn-mid-non" data-sc="autre">${T('Ce n’est pas elle ?')}</button>` : ''}<span class="scn-mid-art">${cimg(c)}${COCHE}</span><div class="scn-mid-nom"><b>${esc(cardName(c))}</b></div></div><div class="scn-leg"><span class="scn-leg-l"><span class="scn-leg-set">${esc(setName(c.set))}</span><span>\u00a0· ${esc(numImprime(c))}</span>${q ? `<span>\u00a0·\u00a0</span>${q}` : ''}</span>${ed ? `<div class="scn-mid-ed">${ed}</div>` : ''}</div>`; }
+    const ap = apercu();
+    if (ap) return `<div class="scn-mid"><span class="scn-mid-art">${cimg(ap)}${ROND}</span><div class="scn-mid-nom"><b>${esc(cardName(ap))}</b></div></div><div class="scn-leg"><span class="scn-leg-l" role="status">${VERIF()}</span></div>`;
     if (enLecture()) return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide"></span></div>`;
     return `<div class="scn-mid"><span class="scn-mid-art scn-mid-vide scn-mid-q" aria-hidden="true">?</span></div>`;
   }
@@ -1077,7 +1089,14 @@
     function avant() {
       if (route() !== 'scanner') return null;
       const r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]');
-      return { mode: mode(), r: r && rect(r), v: v && rect(v), centre: !!(r && acts(r)), fichier: SC.files.recto, cote: [CTR.key, prix()], vig: vig(), hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
+      return { mode: mode(), r: r && rect(r), v: v && rect(v), ap: !!q('.scn-verif'), cle: carteVue(), centre: !!(r && acts(r)), fichier: SC.files.recto, cote: [CTR.key, prix()], vig: vig(), hauts: suivants().map(e => [e.classList[0], rect(e).top]) };
+    }
+    const carteVue = () => CTR.key || (apercu() || {}).key || '';
+    // L'édition vérifiée, la carte déjà à l'écran : le ✓ prend la place du rond ; une autre édition arrive en se retournant
+    function verifiee(av) {
+      if (A || !av.ap || av.fichier !== SC.files.recto || q('.scn-verif') || !CTR.key) return;
+      app.querySelectorAll('.scn-coche').forEach(e => e.animate([{ transform: 'scale(.3)' }, { transform: 'scale(1.15)', offset: .6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }));
+      if (av.cle !== CTR.key) app.querySelectorAll('.scn-mid-art, .scn-carte .mc-art').forEach(e => e.animate([{ transform: 'perspective(600px) rotateY(-90deg)' }, { transform: 'none' }], { duration: 320, easing: 'ease-out' }));
     }
     const vig = () => q('.scn-faces [data-scdrop="recto"] .scn-photo > *'), cadre = e => e.tagName + e.getAttribute('viewBox') + !!e.querySelector('path');
     // La même photo, son contour trouvé après l'animation (calerParRef) : la vignette d'avant s'efface par-dessus la nouvelle. L'écran se
@@ -1110,7 +1129,7 @@
       if (av.cote[1] && av.cote[0] === CTR.key && prix() && prix() !== av.cote[1]) neuve();
       contourDoux(av);
       if (A) { pose(performance.now()); return; } // déjà en cours : les nouveaux éléments sont posés tout de suite, sans passer par leur place finale
-      if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) { Promise.resolve().then(() => glisse(av)); return; }
+      if (av.mode !== 'paire' || mode() !== 'trio' || !av.r || !SC.files.recto) { verifiee(av); Promise.resolve().then(() => glisse(av)); return; }
       const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), m = q('.scn-faces > .scn-carte'), v = q('.scn-faces [data-scdrop="verso"]');
       if (!f || !r || !m || !v) return;
       // géométrie finale (mise en page normale), puis départ : les deux cases comme avant, le milieu fermé
@@ -1139,10 +1158,11 @@
       const t = (now - A.t0) / 1000, o = ord();
       const f = q('.scn-faces'), r = q('.scn-faces [data-scdrop="recto"]'), v = q('.scn-faces [data-scdrop="verso"]'), m = q('.scn-faces > .scn-carte'), mid = q('.scn-faces > .scn-mid'), go = q('.scn-go');
       if (!f || !r || !v || !m) { stop(); return false; }
-      const lit = enLecture(), c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
-      if (lit) A.lecture = true;
+      const ap = apercu(), lit = enLecture() && !ap, c = ap || CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key);
+      if (lit || ap) A.lecture = true;
+      if (A.trouve && !c) { stop(); return false; } // la carte de l'image n'a pas été confirmée : les propositions prennent la place
       const luFini = !lit && SC.luFichier === A.fichier && typeof scanFile !== 'undefined' && scanFile === A.fichier && !!stLu(); // luFichier : posé en même temps que la carte reconnue (lireCarte0)
-      if (A.tR == null && (c || luFini) && !lit && t > 0.2) { A.tR = t; const st = stLu(); A.cartes = c && st && st.results ? st.results.filter(x => x && x.key).slice(0, 6) : []; A.trouve = !!c; }
+      if (A.tR == null && (c || luFini) && !lit && t > 0.2) { A.tR = t; const st = stLu(); A.vite = !!ap; A.cartes = c && !ap && st && st.results ? st.results.filter(x => x && x.key).slice(0, 6) : []; A.trouve = !!c; }
       // 1. l'écart (0 → 0,9 s) : colonnes recalculées à chaque image, le milieu ne pèse rien tant qu'il s'ouvre
       const kS = E.io(cl(t, 0, 0.9));
       if (kS < 1) {
@@ -1165,14 +1185,14 @@
       const T1 = 1.2, CYC = [[.3, .09, .5], [.5, .34, .4], [.8, .925, .4]], MV = .25, tour = CYC.reduce((a, p) => a + p[2] + MV, 0);
       const lecture = A.lecture;
       let tSortie = 1.3; // sans lecture (carte déjà connue) : pas de loupe
-      if (lecture) { const fin1 = T1 + tour - MV; tSortie = A.tR == null ? 1e6 : (() => { const x = Math.max(A.tR, fin1); const n = Math.ceil((x - T1 - (tour - MV)) / tour); return T1 + (tour - MV) + Math.max(0, n) * tour; })(); }
+      if (lecture) tSortie = A.tR == null ? 1e6 : Math.max(A.tR, T1 + 0.5); // réponse connue : la loupe s'en va, sans finir son tour (31/12/2026)
       const C = A.calque, cp = C.querySelector('.scn-cp'), cpIn = C.querySelector('.scn-cp-in'), lp = C.querySelector('.scn-loupe'), tap = C.querySelector('.scn-tapis'), coche = C.querySelector('.scn-cp-coche');
       const srcR = imgOf('recto'); const fImg = cp.querySelector('.scn-cp-f img'); if (srcR && fImg.getAttribute('src') !== srcR) { fImg.src = srcR; lp.querySelector('img').src = srcR; }
       if (lecture && t >= T1 && t < tSortie + 0.25) {
         const tl = (t - T1) % tour, px = k => [cen.x + k[0] * cen.w, cen.y + k[1] * cen.h];
         let pos = null, acc = 0;
         for (let i = 0; i < CYC.length && !pos; i++) { const p = CYC[i], n = CYC[(i + 1) % CYC.length]; if (tl < acc + p[2]) pos = px(p); else if (tl < acc + p[2] + MV) { const k = E.io((tl - acc - p[2]) / MV), a = px(p), b = px(n); pos = [L(a[0], b[0], k), L(a[1], b[1], k) - Math.sin(k * Math.PI) * 10]; } acc += p[2] + MV; }
-        if (t >= tSortie) pos = px(CYC[2]);
+        if (t >= tSortie) pos = A.pos ? [cen.x + A.pos[0] * cen.w, cen.y + A.pos[1] * cen.h] : px(CYC[2]); else A.pos = [(pos[0] - cen.x) / cen.w, (pos[1] - cen.y) / cen.h];
         const lz = o ? 74 : 46, z = 2.4, sc = E.out(cl(t, T1, T1 + .25)) * (1 - E.io(cl(t, tSortie, tSortie + .25)));
         Object.assign(lp.style, { display: sc > 0 ? 'block' : 'none', left: (pos[0] - lz / 2) + 'px', top: (pos[1] - lz / 2) + 'px', width: lz + 'px', height: lz + 'px', transform: `scale(${sc.toFixed(3)})` });
         Object.assign(lp.querySelector('img').style, { width: cen.w * z + 'px', height: cen.h * z + 'px', transform: `translate(${(-(pos[0] - cen.x) * z + lz / 2 - 2.5).toFixed(1)}px, ${(-(pos[1] - cen.y) * z + lz / 2 - 2.5).toFixed(1)}px)` });
@@ -1208,15 +1228,16 @@
       Object.assign(cp.style, { display: vis ? 'block' : 'none', left: R.x + 'px', top: R.y + 'px', width: R.w + 'px', height: R.h + 'px' });
       cpIn.style.transform = `rotateY(${(kFlip * 180).toFixed(1)}deg) rotateZ(${((1 - kF) * -3).toFixed(2)}deg) scale(${(1 - kPop).toFixed(3)})`;
       // la coche : un point vert, il grandit, puis le ✓ se dessine
-      const tC = tFlip + 0.6, kDot = E.out(cl(t, tC, tC + .15)), kGrow = E.out(cl(t, tC + .15, tC + .4)), kDraw = E.io(cl(t, tC + .4, tC + .8));
+      if (ap) A.att = t; // édition pas encore vérifiée : le ✓ attend la réponse
+      const tC = Math.max(tFlip + 0.6, A.att || 0), kDot = E.out(cl(t, tC, tC + .15)), kGrow = E.out(cl(t, tC + .15, tC + .4)), kDraw = E.io(cl(t, tC + .4, tC + .8));
       const sz = o ? L(26, 20, E.io(cl(t, tRange, tRange + 0.7))) : 26;
-      if (trouve && kDot > 0 && t < tPose) { Object.assign(coche.style, { display: 'block', left: (R.x + R.w - sz * .7) + 'px', top: (R.y + R.h - sz * .7) + 'px', width: sz + 'px', height: sz + 'px' }); coche.querySelector('circle').setAttribute('r', (kDot * 3 + kGrow * 9).toFixed(2)); coche.querySelector('path').setAttribute('stroke-dashoffset', 100 * (1 - kDraw)); } else coche.style.display = 'none';
+      if (trouve && !ap && kDot > 0 && t < tPose) { Object.assign(coche.style, { display: 'block', left: (R.x + R.w - sz * .7) + 'px', top: (R.y + R.h - sz * .7) + 'px', width: sz + 'px', height: sz + 'px' }); coche.querySelector('circle').setAttribute('r', (kDot * 3 + kGrow * 9).toFixed(2)); coche.querySelector('path').setAttribute('stroke-dashoffset', 100 * (1 - kDraw)); } else coche.style.display = 'none';
       // 5. les vrais éléments : cachés sous la copie, puis en bulles l'une après l'autre
       const cacheTant = (el, cond) => { if (el) el.style.visibility = cond ? 'hidden' : ''; };
       cacheTant(th, trouve && t < tPose); const milieu = mid && mid.querySelector('.scn-mid-art'); if (pasSure) montre(milieu, cl(t, t4 + 0.25, t4 + 0.8), '50% 50%'); else cacheTant(milieu, t < tPose);
       app.querySelectorAll('.scn-coche').forEach(e => cacheTant(e, t < tPose));
       app.querySelectorAll('.scn-lect > *').forEach(e => cacheTant(e, true));
-      const t0b = trouve ? (o ? tRange + 0.6 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
+      const t0b = trouve ? (o ? tRange + 0.6 : A.vite ? tFlip + 0.35 : tFlip + 0.9) : (A.tR != null ? t4 : 1e6), d0 = o ? 0.1 : 0.15;
       const items = [];
       if (o) items.push(...m.querySelectorAll('.mc-row > .stack > *')); // pas la ligne entière : la place de la vignette se mesure (th), la carte s'y range d'un seul mouvement
       else if (mid) items.push(...mid.querySelectorAll('.scn-mid-non, .scn-mid-nom > *'), ...app.querySelectorAll('.scn-faces > .scn-leg > *'));
