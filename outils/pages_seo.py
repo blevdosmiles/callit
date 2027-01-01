@@ -1218,6 +1218,80 @@ MATERIEL = [
     ('jouer', 'B08GXYK1MH', 'deck', {'en': 'ultimate guard boulder deck box'},
      {'fr': ('Deck box', 'Ultimate Guard, 60+'), 'it': ('Deck box', 'Ultimate Guard, 60+'), 'en': ('Deck box', 'Ultimate Guard, 60+'), 'de': ('Deckbox', 'Ultimate Guard, 60+'), 'es': ('Deck box', 'Ultimate Guard, 60+')}),
 ]
+# À quoi sert chaque objet (Jérémie, 01/01/2027) : la phrase qui s'ouvre quand on touche l'objet, dans l'ordre de MATERIEL
+MAT_USAGE = [
+    {'fr': "La première protection contre les rayures, pour toutes tes cartes.",
+     'it': "La prima protezione contro i graffi, per tutte le tue carte.",
+     'en': "The first protection against scratches, for all your cards.",
+     'de': "Der erste Schutz vor Kratzern, für alle deine Karten.",
+     'es': "La primera protección contra los arañazos, para todas tus cartas."},
+    {'fr': "Très serrées, elles se glissent sous une deuxième pochette et gardent la poussière dehors.",
+     'it': "Molto aderenti, si infilano sotto una seconda bustina e tengono fuori la polvere.",
+     'en': "A tight fit that goes under a second sleeve and keeps dust out.",
+     'de': "Sitzen eng, kommen unter eine zweite Hülle und halten Staub fern.",
+     'es': "Muy ajustadas, van debajo de una segunda funda y no dejan entrar el polvo."},
+    {'fr': "Un étui rigide pour envoyer ou ranger une carte de valeur. Mets-la d'abord dans une pochette souple.",
+     'it': "Una custodia rigida per spedire o conservare una carta di valore. Prima mettila in una bustina morbida.",
+     'en': "A rigid holder to ship or store a valuable card. Put it in a soft sleeve first.",
+     'de': "Eine feste Hülle, um eine wertvolle Karte zu verschicken oder aufzubewahren. Steck sie zuerst in eine weiche Hülle.",
+     'es': "Una funda rígida para enviar o guardar una carta de valor. Métela antes en una funda blanda."},
+    {'fr': "Pour exposer tes plus belles cartes. 35pt convient à une carte d'épaisseur normale.",
+     'it': "Per esporre le tue carte più belle. 35pt va bene per una carta di spessore normale.",
+     'en': "To display your best cards. 35pt fits a card of standard thickness.",
+     'de': "Um deine schönsten Karten auszustellen. 35pt passt für Karten in normaler Dicke.",
+     'es': "Para exponer tus mejores cartas. 35pt sirve para una carta de grosor normal."},
+    {'fr': "À glisser dans une boîte fermée : ils absorbent l'humidité, qui fait gondoler les cartes.",
+     'it': "Da mettere in una scatola chiusa: assorbono l'umidità, che fa incurvare le carte.",
+     'en': "Put them in a closed box: they absorb humidity, which makes cards warp.",
+     'de': "Für geschlossene Boxen: Sie nehmen Feuchtigkeit auf, durch die sich Karten wellen.",
+     'es': "Para meter en una caja cerrada: absorben la humedad, que curva las cartas."},
+    {'fr': "Posé près de tes cartes, il te dit si l'air est trop humide ou trop sec.",
+     'it': "Vicino alle tue carte, ti dice se l'aria è troppo umida o troppo secca.",
+     'en': "Keep it near your cards: it tells you if the air is too humid or too dry.",
+     'de': "Neben deinen Karten zeigt es dir, ob die Luft zu feucht oder zu trocken ist.",
+     'es': "Cerca de tus cartas, te dice si el aire está demasiado húmedo o seco."},
+    {'fr': "Pour ranger un set dans l'ordre et voir neuf cartes par page.",
+     'it': "Per ordinare un set e vedere nove carte per pagina.",
+     'en': "To keep a set in order and see nine cards per page.",
+     'de': "Um ein Set zu sortieren und neun Karten pro Seite zu sehen.",
+     'es': "Para ordenar un set y ver nueve cartas por página."},
+    {'fr': "Plus petit, pour tes cartes préférées ou celles que tu emportes.",
+     'it': "Più piccolo, per le tue carte preferite o quelle da portare con te.",
+     'en': "Smaller, for your favorite cards or the ones you take with you.",
+     'de': "Kleiner, für deine Lieblingskarten oder zum Mitnehmen.",
+     'es': "Más pequeño, para tus cartas favoritas o las que te llevas."},
+    {'fr': "Pour ranger beaucoup de cartes courantes sans prendre de place.",
+     'it': "Per conservare tante carte comuni in poco spazio.",
+     'en': "To store lots of common cards without taking up space.",
+     'de': "Um viele einfache Karten platzsparend aufzubewahren.",
+     'es': "Para guardar muchas cartas comunes en poco espacio."},
+    {'fr': "Garde tes cartes gradées debout, à l'abri des chocs et des rayures.",
+     'it': "Tiene le tue carte gradate in piedi, al riparo da urti e graffi.",
+     'en': "Keeps your graded cards upright, safe from knocks and scratches.",
+     'de': "Hält deine gegradeten Karten aufrecht, geschützt vor Stößen und Kratzern.",
+     'es': "Mantiene tus cartas gradeadas de pie, a salvo de golpes y arañazos."},
+    {'fr': "Un étui semi-rigide, comme PSA le demande pour lui envoyer tes cartes.",
+     'it': "Una custodia semirigida, come richiesto da PSA per inviarle le tue carte.",
+     'en': "A semi-rigid holder, the type PSA asks for when you send in your cards.",
+     'de': "Eine halbstarre Hülle, wie PSA sie für das Einsenden von Karten verlangt.",
+     'es': "Una funda semirrígida, como pide PSA para enviarle tus cartas."},
+    {'fr': "Pour voir les petites rayures et les coins blanchis avant de faire grader.",
+     'it': "Per vedere i piccoli graffi e gli angoli sbiancati prima di far gradare.",
+     'en': "To spot small scratches and whitened corners before grading.",
+     'de': "Um vor dem Graden kleine Kratzer und weiße Ecken zu sehen.",
+     'es': "Para ver pequeños arañazos y esquinas blanqueadas antes de gradear."},
+    {'fr': "Plus solides, pour mélanger ton deck sans abîmer les cartes.",
+     'it': "Più resistenti, per mescolare il mazzo senza rovinare le carte.",
+     'en': "Sturdier, so you can shuffle your deck without damaging the cards.",
+     'de': "Stabiler, damit du dein Deck mischen kannst, ohne die Karten zu beschädigen.",
+     'es': "Más resistentes, para barajar tu mazo sin dañar las cartas."},
+    {'fr': "Pour transporter un deck de 60 cartes avec leurs sleeves.",
+     'it': "Per trasportare un mazzo da 60 carte con le bustine.",
+     'en': "To carry a 60-card deck with its sleeves on.",
+     'de': "Um ein Deck mit 60 Karten samt Hüllen zu transportieren.",
+     'es': "Para llevar un mazo de 60 cartas con sus fundas."},
+]
+assert len(MAT_USAGE) == len(MATERIEL)
 MAT_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect', 'de': 'Schützen', 'es': 'Proteger'},
                'humidite': {'fr': "Contre l'humidité", 'it': "Contro l'umidità", 'en': 'Against humidity', 'de': 'Gegen Feuchtigkeit', 'es': 'Contra la humedad'},
                'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store', 'de': 'Aufbewahren', 'es': 'Guardar'},
@@ -1230,7 +1304,7 @@ ASIN_OK = ('fr', 'it', 'co.uk')  # sites où les fiches ont été vérifiées (m
 
 def bloc_materiel(l, h1):
     out, groupe = [], None
-    for g, asin, pic, qs, txt in MATERIEL:
+    for (g, asin, pic, qs, txt), usage in zip(MATERIEL, MAT_USAGE):
         if g != groupe:
             out.append(('</ul></section>' if groupe else '') + f'<section><h2>{e(MAT_GROUPES[g][l])}</h2><ul>')
             groupe = g
@@ -1238,9 +1312,9 @@ def bloc_materiel(l, h1):
         amz = f'https://www.amazon.{d}/dp/{asin}?tag={tag}' if asin and d in ASIN_OK else amz_url(l, q)
         rel = 'rel="sponsored nofollow noopener" target="_blank"'
         out.append(f'<li{amz_q(qs)}{f""" data-asin="{asin}\"""" if asin else ""}><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
-                   f'<span><b>{e(nom)}</b><small>{e(det)}</small></span>'
-                   f'<a data-ou="ebay" href="{e(ebay_url(l, q))}" aria-label="{e(nom)}, eBay" {rel}>eBay<i> ↗</i></a>'
-                   f'<a data-ou="amazon" href="{e(amz)}" aria-label="{e(nom)}, Amazon" {rel}>Amazon<i> ↗</i></a></li>')
+                   f'<details name="mat"><summary><b>{e(nom)}</b><small>{e(det)}</small></summary><p>{e(usage[l])}</p></details>'
+                   f'<div class="ach"><a data-ou="ebay" href="{e(ebay_url(l, q))}" aria-label="{e(nom)}, eBay" {rel}>eBay<i> ↗</i></a>'
+                   f'<a data-ou="amazon" href="{e(amz)}" aria-label="{e(nom)}, Amazon" {rel}>Amazon<i> ↗</i></a></div></li>')
     return (f'<article class="guide mat"><div class="haut"><h1>{e(h1)}</h1><span class="part">{e(PARTS[l])}</span><select id="matpays" aria-label="{e(MAT_PAYS[l])}" hidden></select></div>'
             f'<div class="gr">{"".join(out)}</ul></section></div><p class="small">{e(AMZ_MENTION[l])}</p></article>')
 
