@@ -193,7 +193,7 @@ function accountPanel() {
   const em = codePour();
   if (em) return `<div class="pad" id="compte"><div class="panel stack" style="gap:12px">${compteCode(em)}${acctTesteur ? `<div class="note">${acctTesteur === 'ios' ? (TESTFLIGHT_LIEN ? 'On t’envoie aussi le lien du test iPhone par e-mail.' : 'Tu es aussi sur la liste d’attente de l’appli iPhone.') : 'Ton inscription au test de l’appli Android est faite aussi : on t’envoie le lien par e-mail sous 48 h.'}</div>` : ''}<div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;
   return `<div class="pad" id="compte"><div class="panel stack" style="gap:10px"><b style="font-size:var(--t-m)">Ton compte gratuit</b>
-    ${compteAtouts()}<div class="small">Gratuit, sans mot de passe : un code par e‑mail suffit.</div>
+    ${compteAtouts()}<div class="small">Sans mot de passe : un code par e‑mail suffit.</div>
     ${acctInconnu ? `<div class="note">Aucun compte avec <b>${esc(acctInconnu)}</b>. Vérifie l’adresse, ou touche « Créer mon compte ».</div>` : ''}
     <form class="stack" style="gap:8px" data-act="magic"><input class="fld" style="height:44px;max-width:440px" type="email" name="email" required autocomplete="email" placeholder="ton@email.fr" value="${esc(acctInconnu || acctAdresse || '')}">${testerCase()}<div class="row" style="gap:8px;flex-wrap:wrap">${cx ? bX + bC : bC + bX}</div></form>
     <div class="small"><a href="#/confidentialite">Données personnelles</a></div></div></div>`;

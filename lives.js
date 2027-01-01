@@ -261,7 +261,7 @@
     if (a) { a.hidden = !attente; a.querySelector('span').textContent = attente ? F(attente > 1 ? '{0} membres attendent une de ces cartes' : '{0} membre attend une de ces cartes', attente) : ''; }
     if (p) p.textContent = piedTxt();
   }
-  const piedTxt = () => attente ? F(attente > 1 ? 'Les {0} membres sont prévenus dès la publication.' : 'Le membre est prévenu dès la publication.', attente) : T('Les membres qui cherchent tes cartes sont prévenus dès la publication.');
+  const piedTxt = () => attente ? F(attente > 1 ? '{0} membres seront prévenus' : '{0} membre sera prévenu', attente) : T('Ceux qui cherchent tes cartes seront prévenus');
   function vueAnnoncer() {
     const id = parseHash().q.get('id');
     const top = `<div class="top top-start">${backBtn('#/lives')}<h1 class="title">${id ? T('Modifier mon live') : T('Annoncer mon live')}</h1></div>`;

@@ -1,6 +1,5 @@
 /* CallIt! · Mes enchères */
 .lv-ebaylive { margin-top: 14px; }
-.lv-ebaylive .chips { flex-wrap: wrap; }
 .en-pick select { font: inherit; font-size: var(--t-s); padding: 6px 8px; border-radius: var(--r-s); border: 1px solid var(--field-line, #dcdcd6); background: var(--field, #fff); color: var(--ink); max-width: 100%; }
 .en-pick { display: flex; flex-direction: column; gap: 4px; }
 /* Vérifier une annonce eBay */

@@ -455,7 +455,7 @@
     const on = !!(it && (it.sell || SELL.pre === it.id)); SELL.pre = null;
     const g = it && it.goal != null ? String(saisi(it.goal, it.cur)).replace('.', ',') : '';
     return `<label class="rs-chk"><input type="checkbox" name="sell" ${on ? 'checked' : ''}><span>À revendre</span></label>
-  <label class="field" data-show="sell">${esc(F('M’alerter à partir de ({0}, facultatif)', userCur()))}<input name="goal" inputmode="decimal" placeholder="ex. 60" value="${esc(g)}"></label>
+  <label class="field fl" data-show="sell"><span>${esc(F('M’alerter à'))}</span><input name="goal" inputmode="decimal" placeholder="${esc(userCur())} (${esc(tr('facultatif'))})" value="${esc(g)}"></label>
   <div class="small" data-show="sell" data-sellnote style="line-height:1.45"></div>${it ? `<a class="linkbtn" data-show="sell" href="#/vendre/${encodeURIComponent(it.key)}" style="align-self:flex-start">${esc(F('Créer une annonce'))}</a>` : ''}`;
   }
   // x : l'exemplaire tel que la fiche le décrit (montants dans la devise affichée)
@@ -471,7 +471,7 @@
       if (x.paid != null) bits.push(F('Bénéfice : {0} par rapport à ton prix d’achat.', `<b class="num ${keep - x.paid > -0.005 ? 'gain' : 'loss'}">${signed(keep - x.paid)}</b>`));
       if (x.grader) bits.push(esc(F('Carte gradée : l’alerte suit ta propre estimation.')));
       else if (est != null) bits.push(est >= x.goal - 0.004 ? F('L’estimation du jour ({0}) atteint déjà ce prix.', `<span class="num">${ownMoney(est)}</span>`) : F('Estimation du jour : {0}. Tu auras une alerte dans l’appli quand elle atteindra ce prix.', `<span class="num">${ownMoney(est)}</span>`));
-    } else bits.push(esc(F('Indique un prix pour être alerté dans l’appli quand l’estimation de ta carte l’atteint.')));
+    }
     box.innerHTML = bits.map(b => `<div>${b}</div>`).join('');
   }
 
@@ -580,10 +580,10 @@
     const s = PH.sheet, u = s.url || (s.id && PH.urls.get(s.id)) || '';
     const pick = (label, cam) => `<label class="btn small">${cam ? icon('camera', 16) : ''}<span>${label}</span><input type="file" accept="image/*"${cam ? ' capture="environment"' : ''} class="sr" data-col="photo"></label>`;
     const left = u ? `<button type="button" class="ph-thumb" data-col="phzoom" aria-label="Agrandir la photo"><span class="cimg own"><img src="${esc(u)}" alt=""></span></button>` : `<span class="ph-thumb">${cimg(s.c, s.lang ? { lang: s.lang } : {})}</span>`;
-    const msg = `<div class="small${s.err ? ' ph-err' : ''}" role="status">${esc(s.msg || PH_KEPT)}</div>`;
-    if (s.busy) return `${left}<div class="ph-side"><div class="small" role="status">Préparation de la photo…</div></div>`;
-    if (!u) return `${left}<div class="ph-side"><div class="row ph-btns">${pick('Photographier ma carte', true)}${pick('Choisir dans la galerie', false)}</div>${msg}</div>`;
-    return `${left}<div class="ph-side"><b>Ma photo</b>${msg}<div class="row ph-btns">${pick('Changer la photo', false)}<button type="button" class="btn small" data-col="phdel">Retirer la photo</button></div>${s.work ? '<button type="button" class="ph-link" data-col="phwhole">Garder la photo entière</button>' : ''}</div>`;
+    const msg = `<div class="small${s.err ? ' ph-err' : ''}" role="status">${esc(s.msg || PH_KEPT)}</div>`, dit = s.msg ? msg : '', nom = `<b>${esc(cardName(s.c))}</b><div class="sub">${esc(setName(s.c.set))} · ${esc(numCode(s.c))}</div>`; // la phrase ne vient qu'une fois la photo prise
+    if (s.busy) return `${left}<div class="ph-side">${nom}<div class="small" role="status">Préparation de la photo…</div></div>`;
+    if (!u) return `${left}<div class="ph-side">${nom}<div class="row ph-btns">${pick('Photographier', true)}${pick('Galerie', false)}</div>${dit}</div>`;
+    return `${left}<div class="ph-side">${nom}${msg}<div class="row ph-btns">${pick('Changer la photo', false)}<button type="button" class="btn small" data-col="phdel">Retirer la photo</button></div>${s.work ? '<button type="button" class="ph-link" data-col="phwhole">Garder la photo entière</button>' : ''}</div>`;
   }
   const phBox = () => document.querySelector('dialog.sheet [data-ph]');
   const phPaint = () => { const box = phBox(); if (box) box.innerHTML = phInner(); };
