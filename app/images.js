@@ -25,13 +25,17 @@ const urlLang = c => c.set.reg === 'en' ? 'en' : /\/tw\//.test(urlImg(c) || '') 
 // image à elle, et seulement les cas relevés dans data/images.json (alt : rang de la carte → rang de celle qui prête son image).
 const altCard = c => { const j = imgMask(c) != null && IMGS.alt ? IMGS.alt[c.idx] : null; const o = j == null ? null : CARDS[j]; return o && o !== c && o.idx === j && (imgMask(o) > 0 || ptcgPath(o) || ccId(o)) ? o : null; };
 const hasImg = c => { if (c.x) return !!c.cc; if (!PKM) return !!c.im; const m = imgMask(c); return m == null || m > 0 || !!ptcgPath(c) || !!ccId(c) || !!altCard(c); };
+// Vieilles cartes (avant mi-2003) : l'image anglaise, les scans français étant souvent penchés ou ternes. Set de Base : ses 102 images françaises,
+// regardées une par une le 01/01/2027, sont belles ; un lecteur français les voit donc, comme pour les sets récents.
+const FR_BEAUX = new Set(['base1']);
+const frBelle = (c, l) => l === 'fr' && c.set.reg === 'en' && FR_BEAUX.has(c.set.id);
 function imgOrder(c, want, force) {
   if (c.x) return c.cc && !imgBad.has(c.key + '|cc') ? ['cc'] : [];
   if (!PKM) return c.im ? ['x', ...(DB.fullImage ? ['t'] : [])].filter(l => !imgBad.has(c.key + '|' + l)) : [];
   const base = c.set.reg === 'en' ? ['en', 'fr', 'es', 'it', 'pt', 'de'] : ['ja', 'zh-tw', 'th', 'id', 'ko', 'zh-cn'];
   const m = imgMask(c);
   const okL = m == null ? base : base.filter((l, i) => m & (1 << i));
-  const pref = force ? [force] : isVintage(c) ? ['en'] : [want, S.nameLang, ...visibleLangs(c)];
+  const pref = force ? [force] : isVintage(c) ? (frBelle(c, want) ? ['fr', 'en'] : ['en']) : [want, S.nameLang, ...visibleLangs(c)];
   const order = [...new Set([...pref.filter(l => okL.includes(l)), ...okL])];
   if (ptcgPath(c)) order.push('ptcg');
   if (!order.length && ccId(c)) order.push('cc');
