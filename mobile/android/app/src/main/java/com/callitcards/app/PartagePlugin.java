@@ -2,6 +2,7 @@ package com.callitcards.app;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.util.Base64;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -118,5 +119,28 @@ public class PartagePlugin extends Plugin {
         JSObject r = new JSObject();
         if (enAttente != null) { r.put("chemin", enAttente); enAttente = null; }
         call.resolve(r);
+    }
+
+    /* Fichier à envoyer vers une autre appli (image d'une analyse, export de la collection) : posé dans le cache, d'où la
+       feuille de partage (@capacitor/share) le donne à l'appli choisie. partage-fichiers.js l'appelle. */
+    @PluginMethod
+    public void fichier(PluginCall call) {
+        String nom = call.getString("nom", "callit"), donnees = call.getString("donnees");
+        if (donnees == null) { call.reject("vide"); return; }
+        try {
+            File dossier = new File(getContext().getCacheDir(), "envoi");
+            dossier.mkdirs();
+            File[] anciens = call.getBoolean("premier", true) ? dossier.listFiles() : null;
+            if (anciens != null) for (File f : anciens) f.delete();
+            nom = nom.replaceAll("[^A-Za-z0-9._-]+", "-").replaceAll("^[.-]+", "");
+            if (nom.length() > 80) nom = nom.substring(nom.length() - 80);
+            File dest = new File(dossier, nom.isEmpty() ? "callit" : nom);
+            try (OutputStream out = new FileOutputStream(dest)) { out.write(Base64.decode(donnees, Base64.DEFAULT)); }
+            JSObject r = new JSObject();
+            r.put("uri", Uri.fromFile(dest).toString());
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("ecriture");
+        }
     }
 }
