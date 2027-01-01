@@ -104,10 +104,16 @@ async function syncNow(full) {
   syncing = false; render();
 }
 const markDeleted = (id, kind) => { deletedIds.push({ id, kind }); save('deletedIds', deletedIds); };
+/* Compte des examinateurs de Google et d'Apple : ils ne reçoivent pas nos e-mails, il leur faut un accès qui marche à chaque fois.
+   Pour cette seule adresse, aucun e-mail ne part et le champ du code attend le mot de passe du compte, vérifié par Supabase
+   (jamais écrit ici ; il est dans la Play Console et App Store Connect). Supprimer le compte dans Supabase ferme l'accès. */
+const COMPTE_EXAMEN = 'verification@callitcards.com';
+const estExamen = em => String(em || '').trim().toLowerCase() === COMPTE_EXAMEN;
 // « Me connecter » (30/11/2026) : ne crée pas de compte. Une adresse inconnue (faute de frappe) le dit au lieu de créer un 2e compte vide.
 // Rend '' quand l'e-mail est parti, sinon la raison (compteErreur) : « attends » = un code vient de partir à cette adresse, « plein » = trop d'e-mails
 // ou panne chez nous, « hors » = pas de réseau, « rate » = adresse refusée
 async function sendMagicLink(email, connecter) {
+  if (estExamen(email)) { save('codeAttente', { e: COMPTE_EXAMEN, t: Date.now() }); acctInconnu = ''; return ''; }
   const c = await supa().catch(() => null); if (!c) return 'hors';
   const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: !connecter, emailRedirectTo: window.CallItNatif ? 'callit://auth' : location.origin + location.pathname, data: { lang: UI, ...(load('lienAttente', '') ? { garder: load('lienAttente', '') } : {}) } } });
   if (error && connecter && (error.code === 'otp_disabled' || /signups not allowed/i.test(error.message || ''))) { codeOublie(); acctInconnu = email; return 'inconnu'; }
@@ -123,24 +129,29 @@ let codeTape = ''; // chiffres déjà tapés : gardés si l'écran est redessin�
 const CODE_LONG = 8; // chiffres du code (Supabase, « Email OTP length ») : tapé ou collé en entier, il part sans toucher le bouton
 document.addEventListener('input', e => {
   const f = e.target.name === 'code' && e.target.closest('.cpt-code'); if (!f) return;
+  if (estExamen(f.dataset.em)) return;
   codeTape = e.target.value; if (codeTape.replace(/\D/g, '').length === CODE_LONG && !f.querySelector('.btn.primary').disabled) compteValider(f);
 });
 const codeVise = () => { const x = document.querySelector('dialog[open] .cpt-code input') || document.querySelector('.cpt-code input'); if (x) x.focus(); };
 const codeDit = t => { const x = document.querySelector('dialog[open] .cpt-err') || document.querySelector('.cpt-err'); if (x) x.textContent = t; };
 const compteErreur = (r, em) => F({ inconnu: 'Aucun compte avec {0}. Vérifie l’adresse, ou touche « Créer mon compte ».', attends: 'Un code vient de partir. Attends une minute avant d’en demander un autre.', plein: 'Envoi impossible. Réessaie plus tard.', hors: 'Pas envoyé : vérifie ta connexion et réessaie.' }[r] || 'Envoi impossible : vérifie l’adresse', em);
 function compteCode(em) {
+  if (estExamen(em)) return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><b class="atouts-t">${F('Ton code')}</b>
+    <div class="row" style="gap:8px"><input class="fld" type="password" name="code" autocomplete="off" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
+    <div class="cpt-err small" role="status"></div>
+    <button type="button" class="linkbtn" data-act="cptadresse">${F('Changer d’adresse')}</button></form>`;
   return `<form class="stack cpt-code" data-form="cptcode" data-em="${esc(em)}" style="gap:12px"><div><b class="atouts-t">${F('Regarde tes e-mails')}</b><div class="small">${F('Code envoyé à {0}.', `<b data-noi18n>${esc(em)}</b>`)} ${F('Pense à regarder dans les indésirables.')}</div></div>
     <div class="row" style="gap:8px"><input class="fld num" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="14" value="${esc(codeTape)}" placeholder="${F('Ton code')}" aria-label="${F('Ton code')}" required><button class="btn primary" style="flex:none">${F('Valider le code')}</button></div>
     <div class="cpt-err small" role="status"></div>
     <div class="row" style="gap:8px 24px;flex-wrap:wrap"><button type="button" class="linkbtn" data-act="cptrenvoi">${F('Renvoyer un code')}</button><button type="button" class="linkbtn" data-act="cptadresse">${F('Changer d’adresse')}</button></div></form>`;
 }
 async function compteValider(f) {
-  const code = f.code.value.replace(/\D/g, ''), b = f.querySelector('.btn.primary');
+  const examen = estExamen(f.dataset.em), code = examen ? f.code.value.trim() : f.code.value.replace(/\D/g, ''), b = f.querySelector('.btn.primary');
   if (code.length < 6) { codeDit(F('Tape les chiffres reçus par e-mail.')); f.code.focus(); return; }
   // Dans une feuille : la page dessous reste, on n'ira nulle part une fois connecté
   const ret = load('retourConnexion', ''), ici = !!f.closest('dialog'); if (ici) save('retourConnexion', '');
   b.disabled = true; codeDit('');
-  const c = await supa().catch(() => null), r = c ? await c.auth.verifyOtp({ email: f.dataset.em, token: code, type: 'email' }).catch(e => ({ error: e })) : { error: {} };
+  const c = await supa().catch(() => null), r = c ? await (examen ? c.auth.signInWithPassword({ email: COMPTE_EXAMEN, password: code }) : c.auth.verifyOtp({ email: f.dataset.em, token: code, type: 'email' })).catch(e => ({ error: e })) : { error: {} };
   if (!r.error) return; // la suite part de onAuthStateChange : la feuille se ferme, ou Réglages montre le compte
   if (ici) save('retourConnexion', ret);
   const n = r.error.status || 0; b.disabled = false; if (f.isConnected) f.code.select();
