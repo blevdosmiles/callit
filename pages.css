@@ -481,8 +481,10 @@ body:has(.guide, .guides) { --bt: 12px; font-family: Geist, system-ui, -apple-sy
 .gl a:hover span { color: var(--gain); }
 .gl img { flex: none; width: 96px; height: 72px; border-radius: 12px; object-fit: cover; background: #0d0b1e; }
 .ga { max-width: 720px; margin-left: auto; margin-right: auto; }
-.tetea { background: var(--surface); border-radius: 18px; overflow: hidden; }
+.tetea { position: relative; background: var(--surface); border-radius: 18px; overflow: hidden; }
 .tetea > img { display: block; width: 100%; height: auto; object-fit: cover; background: #0d0b1e; }
+.tetea > video { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1068 / 600; object-fit: cover; visibility: hidden; } /* guide-geste.js */
+.tetea > video.la { visibility: visible; }
 .tetea > div { padding: 16px; }
 .guide.ga .chapo { font-size: 15px; line-height: 1.45; color: var(--muted); margin: 8px 0 0; }
 .tetea .chapo:first-child { margin-top: 0; }
@@ -504,5 +506,5 @@ body:has(.guide, .guides) { --bt: 12px; font-family: Geist, system-ui, -apple-sy
   .guides .gl li + li { border: 0; }
   .guides .gl li { background: var(--surface); border-radius: 18px; padding: 0 16px 0 12px; }
   .guides .gl img { width: 128px; height: 96px; }
-  .tetea > img { height: 270px; }
+  .tetea > :is(img, video) { height: 270px; aspect-ratio: auto; }
 }

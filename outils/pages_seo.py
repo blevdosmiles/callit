@@ -758,7 +758,7 @@ def marque(html):
     return html[:i] + re.sub(r'>([^<]*)<', lambda m: '>' + m.group(1).replace('CallIt!', '<span class="mq">Call<span class="it">It!</span></span>') + '<', html[i:])
 
 
-def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False, noindex=False):
+def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='website', light=False, noindex=False, tete=''):
     """light=True : pages des cartes (100 000 pages), en-tête réduit pour rester sous la limite de 1 Go de GitHub Pages."""
     t = T[l]
     lds = ([crumbs_ld(crumbs)] if crumbs and not light else []) + (ld or [])
@@ -795,7 +795,7 @@ def page(l, alts, title, desc, body, crumbs=None, image=None, ld=None, ogtype='w
 <link rel="stylesheet" href="/pages.css?v={ver("pages.css")}">
 <script data-goatcounter="https://callit.goatcounter.com/count" async src="/vendor/goatcounter/count.js"></script>
 <script src="/invitation.js?v={ver("invitation.js")}" defer></script>
-{ldtxt}
+{ldtxt}{tete}
 </head>
 <body>
 <header><a class="logo" href="/{l}/" aria-label="CallIt!">Call<span>It!</span></a>{hdr}{phrase_entete(l)}<a class="cta" href="/">{e(t['openapp'])}</a></header>
@@ -1124,10 +1124,23 @@ GPARTIES = [
 GCOURT = {i: t for _, gp in GPARTIES for i, t in gp.items()}
 
 
+# D'un guide à l'autre, l'image touchée grandit jusqu'en haut de l'article et revient à sa place au retour (même nom des deux côtés).
+# Dans l'appli, c'est guide.js qui fait ce mouvement ; un navigateur qui ne sait pas faire change de page comme avant.
+GPASSAGE = '''
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+@keyframes gi-va { to { opacity: 0; } } @keyframes gi-vient { from { opacity: 0; } }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); mix-blend-mode: normal; }
+::view-transition-old(root) { animation: none; } ::view-transition-new(root) { animation: gi-vient .34s both; }
+::view-transition-old(.gi), ::view-transition-new(.gi) { animation: none; width: 100%%; height: 100%%; object-fit: cover; overflow: clip; border-radius: 12px; }
+::view-transition-%s(.gi) { opacity: 0; }
+::view-transition-old(.gi):only-child { opacity: 1; animation: gi-va .34s both; }
+::view-transition-new(.gi):only-child { opacity: 1; animation: gi-vient .34s both; }</style>'''  # une seule des deux vues, la grande : en fondu, on voyait la carte en double
+
+
 def lignes_guides(gs, l):
     """Lignes « image, titre court, flèche », comme celles des Réglages de l'appli."""
     return '<ul class="gl">' + ''.join(
-        f'<li><a href="{g["path"]}"><img src="/img/guides/{g["id"]}.webp" width="96" height="72" loading="lazy" alt=""><span>{e(GCOURT[g["id"]][l])}</span>'
+        f'<li><a href="{g["path"]}"><img style="view-transition-name:g-{g["id"]};view-transition-class:gi" src="/img/guides/{g["id"]}.webp" width="96" height="72" loading="lazy" alt=""><span>{e(GCOURT[g["id"]][l])}</span>'
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         '<path d="M9 6l6 6-6 6"/></svg></a></li>' for g in gs) + '</ul>'
 
@@ -1351,18 +1364,18 @@ for l in LANGS:
         ici = next(gp for _, gp in GPARTIES if g['id'] in gp)
         autres = sorted((x for x in gs if x is not g), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
         plus = f'<section class="gs ga"><h2>{e(gt["all"])}</h2>{lignes_guides(autres, l)}</section>\n' if autres else ''
-        body = (f'<article class="guide ga"><div class="tetea"><img src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
+        body = (f'<article class="guide ga"><div class="tetea"><img style="view-transition-name:g-{g["id"]};view-transition-class:gi;background:#0d0b1e url(/img/guides/{g["id"]}.webp) center/cover" fetchpriority="high" src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
                 f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
                 f'{bloc_equipement(l) if g.get("accessoires", True) else ""}<p class="small maj">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p></article>\n{plus}'
-                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
+                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script><script src="/guide-geste.js?v={ver("guide-geste.js")}" defer></script>')
         if g['body'] == '<!--materiel-->':
             body = bloc_materiel(l, g['h1']) + f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script>'
-        write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
+        write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article', tete=GPASSAGE % 'old'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
     par_id = {g['id']: g for g in gs}
     parties = ''.join(f'<section class="gs"><h2>{e(nom[l])}</h2>{lignes_guides([par_id[i] for i in gp if i in par_id], l)}</section>' for nom, gp in GPARTIES)
     write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<div class="guides"><h1>{e(gt["name"])}</h1>{parties}</div>',
-                                                [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
+                                                [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")], tete=GPASSAGE % 'new'), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
 
 # ---------- Outil de centrage ----------

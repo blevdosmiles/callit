@@ -1,8 +1,9 @@
 // Images des guides (img/guides/<id>.webp et <id>-l.webp) : rend les scènes de scenes.html sur la nébuleuse, en quelques secondes.
 //   npm i --prefix /tmp/trois three@0.169
 //   node outils/images_guides/rendre.cjs [id…]
+//   node outils/images_guides/rendre.cjs --gestes [id…]   le geste en haut de l'article (<id>.mp4, demande ffmpeg ; joué par guide-geste.js)
 // Nouveau guide : ajouter sa scène dans scenes.html (objet S), puis son titre court dans GPARTIES (outils/pages_seo.py).
-const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '../..'), TROIS = process.env.TROIS || '/tmp/trois/node_modules/three';
 const TCG = { zard: 'en/base/base1/4', umb: 'en/swsh/swsh7/215', pika: 'en/base/base1/58', zsir: 'en/sv/sv03.5/199', lugia: 'en/neo/neo1/9', gengar: 'en/base/base3/5',
   blast: 'en/base/base1/2', venu: 'en/base/base1/15', jp: 'ja/SV/SV2a/201', it: 'it/sv/sv03.5/199', mew: 'en/sv/sv03.5/205', ba: 'en/sv/sv03.5/200', ve: 'en/sv/sv03.5/198',
@@ -25,8 +26,23 @@ srv.listen(0, '127.0.0.1', async () => {
   try {
     const p = await b.newPage(); p.on('pageerror', e => console.log('ERREUR', e.message));
     await p.goto(`http://127.0.0.1:${srv.address().port}/outils/images_guides/scenes.html`); await p.waitForFunction('window.ok');
-    const voulus = process.argv.slice(2), ids = (await p.evaluate('ids')).filter(i => !voulus.length || voulus.includes(i));
-    for (const i of ids) for (const [fin, w] of [['', 640], ['-l', 854]]) {
+    const gestes = process.argv.includes('--gestes'), voulus = process.argv.slice(2).filter(x => x !== '--gestes'), ids = (await p.evaluate('ids')).filter(i => !voulus.length || voulus.includes(i));
+    if (gestes) for (const i of ids) {
+      // Un geste de 2,6 s en général, rejoué après un repos (guide-geste.js) ; la dernière vue est la même que la première, la boucle ne se voit pas
+      const PAS = +process.env.PAS || 30, dir = fs.mkdtempSync('/tmp/geste-');
+      await p.evaluate(i => go(i, 854, 480), i);
+      if (!await p.evaluate(() => pose(0))) { console.log(i, ': pas de geste'); continue; } // « Le matériel » n'affiche pas l'image
+      const N = Math.round(await p.evaluate('duree') * PAS);
+      for (let n = 0; n <= N; n++) {
+        const d = await p.evaluate(t => pose(t), n === N ? 0 : n / PAS);
+        fs.writeFileSync(`${dir}/${String(n).padStart(3, '0')}.png`, Buffer.from(d.split(',')[1], 'base64'));
+      }
+      if (process.env.VUES) { console.log(i, dir); continue; }
+      // Première vue = image fixe ; couleurs marquées (bt709), sinon l'iPhone les éclaircit
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', PAS, '-i', dir + '/%03d.png', '-vf', 'scale=854:480:flags=lanczos:out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'veryslow', '-crf', '25',
+        '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-movflags', '+faststart', '-an', path.join(ROOT, 'img/guides', i + '.mp4')].map(String));
+      fs.rmSync(dir, { recursive: true });
+    } else for (const i of ids) for (const [fin, w] of [['', 640], ['-l', 854]]) {
       const d = await p.evaluate(([i, w]) => go(i, w, 480), [i, w]);
       fs.writeFileSync(path.join(ROOT, 'img/guides', i + fin + '.webp'), Buffer.from(d.split(',')[1], 'base64'));
     }
