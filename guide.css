@@ -1,3 +1,9 @@
 /* CallIt! · Guides dans l'appli du téléphone (guide.js) : la page du site, à sa hauteur, sous l'en-tête de l'écran */
 .gd-c { padding-top: 8px; }
 .gd-c iframe { display: block; width: 100%; border: 0; background: none; }
+/* La page partagée d'une analyse (lien-appli.js) : elle défile dans son cadre, sous l'en-tête */
+body.pl-on { overflow: hidden; }
+body.pl-on .fb-fab { display: none; }
+.pl { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; background: var(--bg); }
+.pl-c { flex: 1; min-height: 0; padding-top: 8px; }
+.pl-c iframe { display: block; width: 100%; height: 100%; border: 0; }
