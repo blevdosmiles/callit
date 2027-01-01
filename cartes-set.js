@@ -38,8 +38,9 @@
   /* Au-dessus des cartes : la valeur du set, ses raretés, puis le nombre de cartes et le tri */
   function haut(params) {
     const si = +params.get('set'), ix = setIndex(si), cocher = !DB.sets[si].x && window.CallItCollection, l = raretes(si), r = params.get('r');
-    const k = codesSet(DB.sets[si]) ? `<span data-noi18n>${esc(codesSet(DB.sets[si]))}</span>` : '';
-    const v = ix.full.n >= 3 ? `<span class="st-val">${k}<span>${F('Set complet ≈ {0}', `<b class="num">${eur(ix.full.v)}</b>`)}</span></span>` : `<span>${k}</span>`;
+    // Une seule ligne (01/01/2027) : le code imprimé sur la carte puis le prix, « PRE · 3 096 € le set » ; l'autre code (sv8.5) au survol
+    const d = DB.sets[si], i = codeImprime(d), k = codesSet(d) ? `<span data-noi18n title="${esc(codesSet(d))}">${esc(i && i !== setName(d) ? i : codesSet(d))}</span>` : '';
+    const v = `<span class="st-val">${[k, ix.full.n >= 3 ? `<span>${F('{0} le set', `<b class="num">${eur(ix.full.v)}</b>`)}</span>` : ''].filter(Boolean).join(' · ')}</span>`;
     return `<div class="pad between st-haut">${v}${cocher ? `<a class="linkbtn small" href="#/set/${si}">${tr('Cocher les cartes que j’ai')}</a>` : ''}</div>
     ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}"${g.sym ? ` aria-label="${esc(g.nom + ' : ' + g.n)}" title="${esc(g.nom)}"` : ''}>${g.sym ? `<span class="rs-s" aria-hidden="true">${g.sym}</span>` : esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
   }
@@ -61,9 +62,9 @@
     l.forEach((e, i) => { if (grille && k[i] > 1.22) e.style.whiteSpace = e.style.display = ''; else if (k[i] > 1) e.style.fontSize = Math.max(10.5, 13 / k[i] - .2).toFixed(1) + 'px'; }); // page du set : un nom vraiment long garde ses deux lignes
   }
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
-  /* Sous l'image (01/01/2027) : le nom et le symbole de rareté, puis le prix et le numéro entier (« 4/102 ») sur une seule ligne, le total en plus petit. Le
+  /* Sous l'image (01/01/2027) : le nom et le symbole de rareté, puis le prix et le numéro entier (« 4/102 ») sur une seule ligne. Le
      symbole passe à droite du nom : avec lui, prix et numéro ne tenaient plus sur la largeur d'une carte au téléphone */
-  const prixNum = (c, p = prix(c)) => `<span>${p}</span><span>${esc(numImprime(c)).replace(/\/.*$/, '<small>$&</small>')}</span>`;
+  const prixNum = (c, p = prix(c)) => `<span>${p}</span><span>${esc(numImprime(c))}</span>`;
   const signe = c => { const s = symbole(c), t = (s.match(/>([A-Z.]+)<\/b>$/) || [])[1]; return s && !(t && cardName(c).endsWith(t)) ? `<span class="rs-s" role="img" title="${esc(tr(rarFr(c)))}" aria-label="${esc(tr(rarFr(c)))}">${s}</span>` : ''; };
 
   /* Sets d'Asie (25/12/2026 : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
