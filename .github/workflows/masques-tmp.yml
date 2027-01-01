@@ -1,4 +1,4 @@
-name: Masques holo (provisoire)
+name: Masques holo (provisoire, 2)
 on: { push: { branches: [claude/project-thread-ptm3cw], paths: [.github/workflows/masques-tmp.yml] } }
 permissions: { contents: read }
 jobs:

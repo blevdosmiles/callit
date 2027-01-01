@@ -3,7 +3,7 @@
 pas sur le Pokémon, imprimé en opaque. Le jeu Pokémon TCG Live le dit pour les cartes Écarlate et Violet et après
 (outils/textures_jeu.py) ; pour les plus anciennes, ce script détoure le Pokémon dans l'illustration officielle.
 
-Sortie : textures/holos/<set>/<num>.webp (transparence = force du foil, sur toute la carte) et textures/holos.json
+Sortie : textures/holos/<set>/<num>.webp (opaque = le décor, transparent = le Pokémon) et textures/holos.json
 { set: [num, …] }. La fiche s'en sert (fiche-reflets.js) ; sans masque, toute la fenêtre de l'illustration brille.
 
 Usage : python3 outils/masques_holo.py <modele.onnx> [part/parts] [set…]     (ex. 3/20 : la 3e part sur 20)
@@ -21,16 +21,16 @@ RACINE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SORTIE = os.path.join(RACINE, 'textures', 'holos')
 LARGEUR = 300
 # Fenêtre de l'illustration, en % de la carte : les mêmes que FEN dans fiche-reflets.js
-FEN = {'wotc': (10, 10.5, 80, 39), 'ex': (6.5, 5.5, 87, 40), 'dp': (6, 5.5, 88, 46.5), 'bw': (7, 10.5, 86, 41.5), 'sm': (5.5, 9, 89, 41), 'sv': (7, 10, 87, 41)}
+FEN = {'wotc': (10.8, 11.6, 78.5, 40), 'ecard': (10.7, 12.2, 86, 36.7), 'ex': (6, 9.5, 88, 36.7), 'dp': (5.7, 9.3, 88.9, 40.6), 'hgss': (2.3, 10, 95.4, 42),
+       'bw': (7.4, 10.5, 85, 38.9), 'evo': (10.5, 14.2, 79.3, 39), 'sm': (6.5, 9.3, 86.8, 38.2), 'sv': (7.4, 10.3, 85, 37.7)}
+MARGE = 2  # le masque déborde un peu de la fenêtre : c'est la fiche qui coupe au bord, sa fenêtre peut donc être ajustée sans tout refaire
 
 
 def fenetre(s):
     se, i = s.get('serie') or '', s['id']
-    if i == 'xy12' or re.match('base|gym|neo|lc|si|wotc', se): return FEN['wotc']
-    if re.match('ex|pop', se): return FEN['ex']
-    if re.match('dp|pl|hgss|col', se): return FEN['dp']
-    if re.match('bw|xy', se): return FEN['bw']
-    if re.match('sm', se): return FEN['sm']
+    if i == 'xy12': return FEN['evo']
+    for k, m in (('ecard', 'ecard'), ('base|gym|neo|lc|si|wotc', 'wotc'), ('ex|pop', 'ex'), ('dp|pl', 'dp'), ('hgss|col', 'hgss'), ('bw|xy', 'bw'), ('sm', 'sm')):
+        if re.match(k, se): return FEN[m]
     return FEN['wotc'] if (s.get('date') or '9') < '2003-06' else FEN['sv']
 
 
@@ -65,8 +65,8 @@ def lire(u):
 
 def sujet(im, fen, modele):
     """Le Pokémon dans la fenêtre ; un résultat vide ou qui prend toute l'image est rejeté."""
-    W, H = im.size; x, y, w, h = fen
-    b = tuple(round(v) for v in (x * W / 100, y * H / 100, (x + w) * W / 100, (y + h) * H / 100)); art = im.crop(b)
+    W, H = im.size; x, y, w, h = fen; x -= MARGE; y -= MARGE; w += 2 * MARGE; h += 2 * MARGE
+    b = tuple(round(max(0, v)) for v in (x * W / 100, y * H / 100, (x + w) * W / 100, (y + h) * H / 100)); art = im.crop(b)
     p = modele(art)
     return b, (p if .04 < (p > .5).mean() < .8 else None)
 
@@ -98,7 +98,7 @@ def main():
                 if im is None: continue
                 b, p = sujet(im, fenetre(s), modele)
                 if p is None: continue
-                a = np.zeros((im.height, im.width), np.float32); a[b[1]:b[3], b[0]:b[2]] = 1 - np.clip((p - .25) / .5, 0, 1)
+                a = np.ones((im.height, im.width), np.float32); a[b[1]:b[3], b[0]:b[2]] = 1 - np.clip((p - .25) / .5, 0, 1)
                 g = Image.fromarray((a * 255).astype(np.uint8)).resize((LARGEUR, round(im.height * LARGEUR / im.width)), Image.LANCZOS)
                 out = Image.new('RGBA', g.size, (255, 255, 255, 0)); out.putalpha(g); os.makedirs(os.path.dirname(dest), exist_ok=True)
                 out.save(dest, 'WEBP', quality=30, alpha_quality=60, method=6); n += 1

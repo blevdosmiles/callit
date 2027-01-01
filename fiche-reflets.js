@@ -5,13 +5,14 @@
    une fois dans un canvas), avec un masque sur la fenêtre de l'illustration pour les holos et les reverses.
    Aucune image n'est retouchée : seules des couches transparentes passent par-dessus. */
 (() => {
-  // Fenêtre de l'illustration (en % de la carte) : cartes Wizards jusqu'en 2003, puis cartes plus récentes
-  // Mesurée sur les images officielles de chaque époque (05/12/2026) ; Évolutions reprend la mise en page du set de base
-  const FEN = { wotc: [10, 10.5, 80, 39], ex: [6.5, 5.5, 87, 40], dp: [6, 5.5, 88, 46.5], bw: [7, 10.5, 86, 41.5], sm: [5.5, 9, 89, 41], sv: [7, 10, 87, 41] };
+  // Fenêtre de l'illustration (en % de la carte), mesurée sur les images officielles de chaque époque (reprise le 01/01/2027 : à
+  // 2 % près, le foil débordait sur le cadre). Les mêmes que FEN dans outils/masques_holo.py. Évolutions reprend le Set de Base.
+  const FEN = { wotc: [10.8, 11.6, 78.5, 40], ecard: [10.7, 12.2, 86, 36.7], ex: [6, 9.5, 88, 36.7], dp: [5.7, 9.3, 88.9, 40.6], hgss: [2.3, 10, 95.4, 42],
+    bw: [7.4, 10.5, 85, 38.9], evo: [10.5, 14.2, 79.3, 39], sm: [6.5, 9.3, 86.8, 38.2], sv: [7.4, 10.3, 85, 37.7] };
   const fenetre = c => {
     const se = (c.set && c.set.serie) || '', id = (c.set && c.set.id) || '';
-    const k = id === 'xy12' || /^(base|gym|neo|lc|si|wotc)/.test(se) ? 'wotc' : /^(ex|pop)/.test(se) ? 'ex' : /^(dp|pl|hgss|col)/.test(se) ? 'dp'
-      : /^(bw|xy)/.test(se) ? 'bw' : /^sm/.test(se) ? 'sm' : (c.set && (c.set.date || '9') < '2003-06') ? 'wotc' : 'sv';
+    const k = id === 'xy12' ? 'evo' : /^(ecard|e)$/.test(se) ? 'ecard' : /^(base|gym|neo|lc|si|wotc|PMCG|VS|web)/.test(se) ? 'wotc' : /^(ex|pop|ADV|PCG)/.test(se) ? 'ex' : /^(dp|pl|DP)/.test(se) ? 'dp'
+      : /^(hgss|col|L$)/.test(se) ? 'hgss' : /^(bw|xy|BW|XY)/.test(se) ? 'bw' : /^(sm|SM)/.test(se) ? 'sm' : (c.set && (c.set.date || '9') < '2003-06') ? 'wotc' : 'sv';
     return FEN[k];
   };
   const R = s => new RegExp(s, 'i');
