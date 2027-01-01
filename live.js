@@ -153,7 +153,7 @@
     return `<div class="live${L.compact ? ' compact' : ''}" id="live-root">
       <div class="lv-top"><button type="button" class="iconbtn" data-lv="close" aria-label="Quitter le mode Live">${icon('back')}</button>
         <b class="lv-title"><span class="lv-dot"></span>Live</b>
-        <div class="row" style="gap:6px"><button type="button" class="iconbtn lv-helpbtn" data-lv="help" aria-label="Comment ça marche" title="Comment ça marche">?</button></div></div>
+        <span id="lv-reste" class="small num lv-reste"></span><div class="row"><button type="button" class="iconbtn lv-helpbtn" data-lv="help" aria-label="Comment ça marche" title="Comment ça marche">?</button></div></div>
       ${PKM ? `<div class="face lv-kind" role="group" aria-label="Type de produit">${[['cartes', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => `<button type="button" data-lv="kind" data-v="${k}" aria-pressed="${sealedMode() === (k === 'scelles')}">${l}</button>`).join('')}</div>` : ''}
       <div id="lv-help"></div>
       <form class="lv-search" data-lv-form="1" autocomplete="off"><input id="lvq" type="search" enterkeyhint="search" placeholder="${sealedMode() ? 'Set et produit (ex. 151 display, ETB Évolutions Prismatiques)' : esc(F('Nom ou numéro (ex. {0})', carteExemple()))}" aria-label="Chercher ce qui est montré dans le live" value="${esc(st.q)}"></form>
@@ -508,6 +508,7 @@
     const sc = root.querySelector('#lv-scan'), bd = root.querySelector('#lv-body');
     const hp = root.querySelector('#lv-help'); if (hp) hp.innerHTML = helpHtml();
     if (sc) sc.innerHTML = scanBar();
+    const re = root.querySelector('#lv-reste'); if (re) re.textContent = relayReste();
     if (sealedMode() && SEALED && !SH) sealedHay();
     if (bd) { bd.innerHTML = body(); courbeDessous(bd); }
     if (st.picking) setupPicker();
@@ -803,7 +804,8 @@
   // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
   const relayNote = () => !relay ? '' : relay.credits ? F('Crédits : {0}', relay.reste) : relay.offre === 'gratuit'
     ? F('Lectures restantes : {0} sur {1}', relay.reste, relay.quota) : F('Lectures offertes : {0} restantes', relay.reste);
-  const relayPeu = () => relayOn() && relay.reste <= 5; // on ne compte à l'écran que les dernières
+  // Ce qu'il reste, en haut de l'écran à côté de « ? » (sa question du 01/01/2027 : « où ils voient leurs crédits restants ? »)
+  const relayReste = () => iaKey() || !relay || !relay.testeur || relay.reste == null ? '' : F(relay.credits ? '{0} crédits' : '{0} lectures', Math.max(0, relay.reste));
   // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
   let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
@@ -873,9 +875,9 @@
   function iaRow() {
     if (!iaOn()) return '';
     // Mode « Scanner » : seulement les réglages, ouverts par la roue
-    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
+    if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div></div>` : '';
     if (!iaAuth()) return `<form class="lv-ia" data-lv-form="ia" autocomplete="off"><input id="lviakey" type="password" autocomplete="off" placeholder="Ma clé API Anthropic (test)" aria-label="Clé API Anthropic, gardée sur cet appareil"><button type="button" class="btn small" data-lv="iasave">Garder</button></form>`;
-    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayPeu() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
+    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>`;
   }
   let sdkLoading = null;
   function loadSdk() {

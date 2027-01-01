@@ -44,8 +44,8 @@ function rangeeEnvieMaj() {
 function shareChoice(key) {
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(F('Partager'))}</b>
-  <div class="sh-choix"><span>${esc(F('La fiche de la carte'))}</span><button class="btn" value="fiche">${icon('share', 16)} ${esc(F('Le lien'))}</button></div>
-  <div class="sh-choix"><span>${esc(F('Une image « Je cherche cette carte »'))}</span><button class="btn primary" value="cherche">${icon('search', 16)} ${esc(F('Créer l’image'))}</button></div></form>`;
+  <div class="sh-choix"><span>${esc(F('Montrer à quelqu’un'))}</span><button class="btn" value="fiche">${icon('share', 16)} ${esc(F('Envoyer le lien'))}</button></div>
+  <div class="sh-choix"><span>${esc(F('Demander dans un groupe'))}</span><button class="btn primary" value="cherche">${icon('search', 16)} ${esc(F('Je la cherche'))}</button></div></form>`;
   document.body.appendChild(d);
   d.addEventListener('close', () => {
     const v = d.returnValue; d.remove();

@@ -219,6 +219,7 @@
 .lv-hsteps li { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 12px; padding: 8px 0; }
 .lv-hn { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--on-ink, #fff); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
 .lv-hsteps li b { font-weight: 400; font-size: var(--t-m); line-height: 1.35; text-wrap: pretty; }
+.lv-reste { margin-left: auto; color: var(--muted); }
 .lv-deja { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lv-ebaylive .chips { padding: 8px 0 2px; flex-wrap: nowrap; gap: 8px; }
 .lv-ebaylive .lv-flagchip { flex: none; padding: 0 8px; }
