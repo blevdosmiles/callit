@@ -141,7 +141,7 @@ et la contrôle ; `controle.mjs` relit le style ajouté (aussi sur chaque PR).
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
 - **60 % de fond calme** : « Mousse, cannelle » en mode clair (vert mousse et cannelle très pâles, `--ciel` dans `styles.css`, posé une fois derrière toutes
   les pages : ne pas donner de fond plein à une page), gris très foncé en mode sombre.
-- **30 % de blocs et de texte** : blocs crème (`--surface`, les champs restent blancs), panneaux, barres, texte foncé, filtres choisis en noir.
+- **30 % de blocs et de texte** : blocs crème (`--surface`), champs crème un peu plus clairs (`--field`), aucun blanc pur, panneaux, barres, texte foncé, filtres choisis en noir.
 - **10 % au plus de vert CallIt!** (`--gain`), réservé aux accents : la cote et les gains, le bouton principal
   de l'écran, les liens « tout voir », les petits titres (`.eyebrow`), l'onglet actif, les logos des réseaux.
 

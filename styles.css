@@ -8,8 +8,8 @@
 :root {
   --ink: #16161a;
   --muted: #5c5c56;
-  --line: #eaddcd;
-  --soft: #f5ecdf;
+  --line: #e6d6c1;
+  --soft: #f4e7d5;
   --gain: #0a7a44;
   --loss: #b4232a;
   --radius: 18px;
@@ -27,8 +27,8 @@
   --sans: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
-body[data-face="galerie"] { --bg: #efe9df; --surface: #fdf6ec; --chip: #e5d8c8; --chip-on: #16161a; }
-:root { --on-ink: #ffffff; --field: #ffffff; --field-line: #ddd2c4; --soft2: #f8efe2; --text2: #45453f; --muted2: #5f5f59; --line-soft: #f2e8da; --card-bg: #fffcf7; --ph1: #e6dccf; --ph2: #efe6da; --glass: rgba(253,246,236,.92); }
+body[data-face="galerie"] { --bg: #efe9df; --surface: #fbf0e0; --chip: #e3d3bf; --chip-on: #16161a; }
+:root { --on-ink: #ffffff; --field: #fdf6ea; --field-line: #dbcbb5; --soft2: #f6e9d6; --text2: #45453f; --muted2: #5f5f59; --line-soft: #eee0cc; --card-bg: #fdf6ea; --ph1: #e6dccf; --ph2: #efe6da; --glass: rgba(251,240,224,.92); }
 /* Mode sombre : réglage « Sombre », ou « Automatique » quand le téléphone est en sombre */
 :root[data-theme="dark"] { color-scheme: dark; --ink: #ececea; --on-ink: #16161a; --muted: #a3a39b; --muted2: #9a9a92; --line: #303035; --soft: #232327; --soft2: #232327; --text2: #c9c9c2; --line-soft: #2c2c31; --field: #26262b; --field-line: #3a3a40; --card-bg: #2a2a2f; --ph1: #2c2c31; --ph2: #333338; --glass: rgba(22,22,26,.85); --gain: #4cc98a; --loss: #ff8a80; }
 :root[data-theme="dark"] body[data-face="galerie"] { --bg: #18181b; --surface: #232327; --chip: #303035; --chip-on: #ececea; }
