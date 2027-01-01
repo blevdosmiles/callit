@@ -140,21 +140,20 @@
 .acq > .acp-a { padding-top: 16px; }
 .acq-du, .acq-n, .acj-ev, .acj-jo { display: none; } /* ancien accueil gardé sur l'appareil, affiché une seconde après la mise à jour */
 .acq-vs { position: relative; flex: 1; min-height: 0; margin: 12px 0 0; border-radius: var(--r-s); background: var(--chip); overflow: hidden; }
-.acq-vs button { position: absolute; top: 0; bottom: 0; width: calc(50% + 11px); padding: 0; border: 0; background: none; overflow: hidden; cursor: pointer; }
-/* la coupe suit l'éclair */
-.acq-vs .g { left: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 33%, calc(100% - 3px) 37%, calc(100% - 23px) 65%, calc(100% - 6px) 69%, calc(100% - 20px) 100%, 0 100%); }
-.acq-vs .d { right: 0; clip-path: polygon(22px 0, 100% 0, 100% 100%, 2px 100%, 16px 69%, 0 65%, 19px 37%, 2px 33%); }
+.acq-vs button { position: absolute; top: 0; bottom: 0; width: calc(50% + 20px); padding: 0; border: 0; background: none; cursor: pointer; }
+/* Le dessin de droite est une feuille déchirée posée sur l'autre : bord irrégulier, fibre claire du papier, petite ombre (02/01/2027, à la place d'un éclair) */
+.acq-vs .g { left: 0; }
+.acq-vs .d { right: 0; filter: drop-shadow(-2px 0 4px rgba(0, 0, 0, .5)); }
+.acq-vs span { position: absolute; inset: 0; overflow: hidden; }
+.acq-vs .d::before { content: ""; position: absolute; inset: 0; background: #f3eee4; clip-path: polygon(21.8px 0.0%, 19.9px 2.3%, 16.0px 4.5%, 17.9px 6.8%, 15.9px 9.1%, 14.7px 11.4%, 18.6px 13.6%, 13.6px 15.9%, 11.1px 18.2%, 11.5px 20.5%, 14.4px 22.7%, 17.5px 25.0%, 20.6px 27.3%, 18.1px 29.5%, 12.5px 31.8%, 13.6px 34.1%, 18.4px 36.4%, 15.8px 38.6%, 17.1px 40.9%, 15.4px 43.2%, 8.2px 45.5%, 11.3px 47.7%, 8.0px 50.0%, 9.1px 52.3%, 7.0px 54.5%, 6.3px 56.8%, 3.7px 59.1%, 7.7px 61.4%, 6.9px 63.6%, 7.6px 65.9%, 4.2px 68.2%, 3.6px 70.5%, 1.7px 72.7%, 4.0px 75.0%, 9.5px 77.3%, 10.0px 79.5%, 10.7px 81.8%, 4.0px 84.1%, 1.9px 86.4%, 4.3px 88.6%, 4.1px 90.9%, 1.5px 93.2%, 1.8px 95.5%, 1.9px 97.7%, 3.0px 100.0%, 100% 100%, 100% 0); }
+.acq-vs .d span { clip-path: polygon(26.8px 0.0%, 26.1px 2.3%, 23.6px 4.5%, 25.4px 6.8%, 23.4px 9.1%, 21.0px 11.4%, 22.9px 13.6%, 19.5px 15.9%, 18.0px 18.2%, 19.7px 20.5%, 21.2px 22.7%, 22.2px 25.0%, 26.5px 27.3%, 24.7px 29.5%, 20.7px 31.8%, 21.0px 34.1%, 24.0px 36.4%, 20.3px 38.6%, 22.3px 40.9%, 22.3px 43.2%, 16.8px 45.5%, 18.2px 47.7%, 14.3px 50.0%, 13.6px 52.3%, 12.7px 54.5%, 13.7px 56.8%, 12.2px 59.1%, 15.3px 61.4%, 12.8px 63.6%, 13.5px 65.9%, 11.4px 68.2%, 10.7px 70.5%, 8.9px 72.7%, 10.5px 75.0%, 14.4px 77.3%, 15.1px 79.5%, 17.4px 81.8%, 12.5px 84.1%, 10.0px 86.4%, 9.8px 88.6%, 8.0px 90.9%, 8.2px 93.2%, 8.7px 95.5%, 9.3px 97.7%, 10.3px 100.0%, 100% 100%, 100% 0); }
 .acq-vs i { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1.62; transform: translateX(-50%); }
 .acq-vs img { display: block; width: var(--z); max-width: none; margin: var(--y) 0 0 var(--x); animation: acji 5s ease-in-out infinite alternate paused; }
 .acq-vs .d img { animation-direction: alternate-reverse; } /* l'un s'avance, l'autre recule */
 @media (max-width: 699px) { .acq:has(> .acq-vs), .acq-g > .sk.acq:first-child:not(:last-child) { height: 304px; } } /* image plus basse, donc dessins moins zoomés ; plus loin, les textes de la carte apparaissent (02/01/2027 : « dézoome un peu ») */
 /* Bouton seul dans un bloc du jour : au milieu, sous les cartes. */
 .acq > .acp-a > .acp-go:only-child { margin: 0 auto; }
-.acq-ec { position: absolute; left: 50%; top: 0; width: 100px; height: 100%; margin-left: -50px; pointer-events: none; }
-.acq-ec path { fill: none; vector-effect: non-scaling-stroke; }
-.acq-ec .h { stroke: #4cc98a; stroke-width: 12; opacity: .35; animation: acqh 3.5s ease-in-out infinite paused; } .acq-ec .c { stroke: #f4fff9; stroke-width: 4; }
-@keyframes acqh { 0%, 30%, 100% { opacity: .25; } 8% { opacity: .9; } 14% { opacity: .4; } 18% { opacity: .8; } }
-.acp-la .acq-vs img, .acp-la .acq-ec path, .acp-la .acj-so img, .acp-la .acj-il img { animation-play-state: running; }
+.acp-la .acq-vs img, .acp-la .acj-so img, .acp-la .acj-il img { animation-play-state: running; }
 .acq-pg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
 .acq-pg u { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 18%, transparent); } .acq-pg u:first-child { background: var(--ink); }
 

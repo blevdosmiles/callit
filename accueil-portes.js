@@ -206,10 +206,10 @@
     const q = Q.question(); if (!q) return '';
     const cle = cleQuiz();
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
-    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><i style="${tuileStyle(c)}">${imgNue(c, undefined, 'high', 'en')}</i></button>`;
-    // Les deux dessins face à face, l'éclair entre eux (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
+    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><span><i style="${tuileStyle(c)}">${imgNue(c, undefined, 'high', 'en')}</i></span></button>`;
+    // Les deux dessins face à face, celui de droite déchiré (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
     return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || F('Défi du jour'))}</span></div>
-      <div class="acq-vs">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" preserveAspectRatio="none" aria-hidden="true"><path class="h" d="M62 0L40 76L59 86L36 150L55 159L40 230"/><path class="c" d="M62 0L40 76L59 86L36 150L55 159L40 230"/></svg></div>
+      <div class="acq-vs">${q.map(k).join('')}</div>
       <div class="acj-rs">${q.map(c => `<button type="button" data-acpa="quiz" data-k="${esc(c.key)}">${esc(cardName(c))}</button>`).join('')}</div>
       <div class="acq-pg" role="img" aria-label="${tr('Défi du jour : 10 questions')}">${'<u></u>'.repeat(10)}</div></section>`;
   }
