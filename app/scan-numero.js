@@ -192,9 +192,8 @@ async function redresserCarte(file, souple) {
   const R = window.CallItRedresse; if (!R) return null;
   // Outil commun (redresse.js carteDe) : coins validés au calage (file.callitQ), sinon contour et sens trouvés une seule fois par photo
   try {
-    // Carte très nettement reconnue à son image (signature.js) : ses 4 coins sont déjà trouvés, on ne la cherche pas une deuxième fois
-    const S = !file.callitQ && window.CallItSignature, v = S && S.on() ? await S.lire(file) : null;
-    if (v && v.top[0][1] >= 0.9) { const im = await R.enImage(file); return await ld(R.warp(im, R.serrer(im, v.q), 0, 1400)); }
+    // Carte reconnue à son image (signature.js), même de peu : ses 4 coins sont déjà trouvés, on ne la cherche pas une deuxième fois
+    const v = window.CallItSignature ? await CallItSignature.coins(file) : null; if (v) return await ld(R.warp(await R.enImage(file), v, 0, 1400));
     const c = await R.carteDe(file); let q = c.ok ? c.q : null;
     if (!q && souple) { const f = R.reperer(c.im); if (f.ok) q = debout(c.im, f.q); }
     return q ? await ld(R.warp(c.im, q, 0, 1400)) : null;
@@ -269,12 +268,21 @@ async function scanNumLibre(file) {
   if (net) return net;
   return tri();
 }
+/* L'image hésite (signature.js) : son numéro, lu tout de suite sur la carte redressée avec les coins de la signature (01/01/2027 :
+   avant, on cherchait d'abord les bords autrement, 7 s au téléphone). Renvoie { carte, libre } si ce numéro, lu deux fois ou avec le
+   code du set, désigne une seule des cartes ressemblantes ; sinon { libre } seulement, à ne pas relire, et la recherche continue. */
+async function scanNumSignature(file, a) {
+  if (!PKM) return null;
+  const libre = await scanNumLibre(file); if (!libre || !(libre.code || libre.fois >= 2)) return { libre };
+  const cs = libre.cartes.filter(c => a.list.some(x => x.c === c));
+  return cs.length === 1 ? { carte: cs[0], libre: { ...libre, cartes: cs } } : { libre };
+}
 /* Un 6 lu pour un 8, un 3 pour un 8 : le numéro devient celui d'une autre carte du même set (31/12/2026, dorée 188/132 affirmée 168/132).
    Vrai si une telle carte existe et que le dessin ne met pas celle-ci nettement devant : le numéro seul ne suffit plus. */
 function numeroDouteux(c, im) {
   const n = String(c.numN), P = { 3: '8', 6: '8', 8: '36', 0: '8' }, v = [...n].flatMap((x, i) => [...(P[x] || '')].map(y => n.slice(0, i) + y + n.slice(i + 1)));
   const xs = CARDS.filter(x => x.set === c.set && !x.x && v.includes(String(x.numN))); if (!xs.length) return false;
-  const d = im && CallItEmpreinte.proche(im, [c, ...xs]), a = d && d.get(c);
+  const d = im && (im.parNum ? new Map(im.list.map(x => [x.c, x.d])) : CallItEmpreinte.proche(im, [c, ...xs])), a = d && d.get(c);
   return a == null || xs.some(x => !((d.get(x) ?? 99) >= a + 8));
 }
 // L'image officielle de cette carte se retrouve-t-elle dans la photo ? (contour-ref.js) null : image pas chargée

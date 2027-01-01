@@ -1095,6 +1095,44 @@ GT = {
     'es': dict(dir='guias', name='Guías', t_index='Guías para coleccionistas de cartas | CallIt!', d_index='Consejos sencillos para empezar, proteger, comprobar y valorar tu colección de cartas.',
                home='Guías para coleccionar', all='Más guías', upd='Actualizada el {0}'),
 }
+# Liste des guides (01/01/2027, retour de Jérémie : « ça donne vraiment pas envie de cliquer »). Quatre parties ; par guide, un titre court et une
+# image : img/guides/<id>.webp (liste) et <id>-l.webp (haut de l'article), faites par outils/images_guides/. Un nouveau guide s'ajoute ici.
+GPARTIES = [
+    (dict(fr='Prix et vente', it='Prezzi e vendita', en='Prices and selling', de='Preise und Verkauf', es='Precios y venta'), {
+        'valeur-carte': dict(fr='Combien vaut ma carte ?', it='Quanto vale la mia carta?', en='How much is my card worth?', de='Was ist meine Karte wert?', es='¿Cuánto vale mi carta?'),
+        'cote-cours-cartes': dict(fr='Trouver le vrai prix', it='Trovare il prezzo vero', en='Finding the real price'),
+        'vendre': dict(fr='Vendre ses cartes', it='Vendere le carte', en='Selling your cards', de='Karten verkaufen', es='Vender tus cartas'),
+        'plus-cheres': dict(fr='Les cartes les plus chères', it='Le carte più costose', en='The most expensive cards', de='Die teuersten Karten', es='Las cartas más caras')}),
+    (dict(fr='Vérifier et faire grader', it='Verificare e gradare', en='Checking and grading', de='Prüfen und graden', es='Comprobar y gradear'), {
+        'fausse-carte': dict(fr='Reconnaître une fausse carte', it='Riconoscere una carta falsa', en='Spotting a fake card', de='Gefälschte Karten erkennen', es='Detectar una carta falsa'),
+        'carte-rare': dict(fr='Savoir si une carte est rare', it='Capire se una carta è rara', en='Telling if a card is rare', de='Seltene Karten erkennen', es='Saber si una carta es rara'),
+        'gradation': dict(fr='Faire grader une carte', it='Gradare una carta', en='Getting a card graded', de='Karten graden lassen', es='Gradear una carta'),
+        'estimer-note-psa': dict(fr='Estimer sa note PSA', it='Stimare il voto PSA', en='Estimating the PSA grade')}),
+    (dict(fr='Collectionner', it='Collezionare', en='Collecting', de='Sammeln', es='Coleccionar'), {
+        'commencer-collection-pokemon': dict(fr='Commencer une collection', it='Iniziare una collezione', en='Starting a collection', de='Eine Sammlung starten', es='Empezar una colección'),
+        'application-collection': dict(fr='Choisir une appli', it="Scegliere un'app", en='Choosing an app'),
+        'suivre-set': dict(fr='Compléter un set', it='Completare un set', en='Completing a set'),
+        'proteger-ranger': dict(fr='Protéger et ranger', it='Conservare e ordinare', en='Protecting and storing', de='Schützen und aufbewahren', es='Proteger y guardar'),
+        'selection-accessoires': dict(fr='Le matériel', it='Gli accessori', en='The gear', de='Das Zubehör', es='El material'),
+        'japonaise-ou-francaise': dict(fr='Japonaise ou française ?', it='Giapponese o italiana?', en='Japanese or English?', de='Japanisch oder deutsch?', es='¿Japonesa o española?')}),
+    (dict(fr='Séries et autres jeux', it='Serie e altri giochi', en='Sets and other games', de='Serien und andere Spiele', es='Series y otros juegos'), {
+        '30-ans': dict(fr='Les 30 ans de Pokémon', it='I 30 anni dei Pokémon', en='30 years of Pokémon', de='30 Jahre Pokémon', es='30 años de Pokémon'),
+        'one-piece': dict.fromkeys(LANGS, 'One Piece'),
+        'magic-yugioh': dict(fr='Magic et Yu-Gi-Oh!', it='Magic e Yu-Gi-Oh!', en='Magic and Yu-Gi-Oh!', de='Magic und Yu-Gi-Oh!', es='Magic y Yu-Gi-Oh!'),
+        'sport': dict(fr='Foot et F1', it='Calcio e F1', en='Football and F1', de='Fußball und F1', es='Fútbol y F1')}),
+]
+GCACHES = {'sport'}  # hors de la liste (Jérémie, 01/01/2027 : le sport est caché dans l'appli) ; la page garde son adresse pour Google
+GCOURT = {i: t for _, gp in GPARTIES for i, t in gp.items()}
+
+
+def lignes_guides(gs, l):
+    """Lignes « image, titre court, flèche », comme celles des Réglages de l'appli."""
+    return '<ul class="gl">' + ''.join(
+        f'<li><a href="{g["path"]}"><img src="/img/guides/{g["id"]}.webp" width="96" height="72" loading="lazy" alt=""><span>{e(GCOURT[g["id"]][l])}</span>'
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M9 6l6 6-6 6"/></svg></a></li>' for g in gs) + '</ul>'
+
+
 # Liens partenaires dans les guides : on écrit <a data-amazon="recherche">texte</a> ou <a data-ebay="recherche">texte</a>,
 # le générateur met le bon site du pays de la langue, l'identifiant partenaire, rel="sponsored" et la mention.
 AMZ = {'fr': ('fr', 'callitcards0b-21'), 'it': ('it', 'callitcards-21'), 'de': ('de', 'callitcards04-21'), 'es': ('es', 'callitcards06-21'), 'en': ('co.uk', 'callitcards0c-21')}
@@ -1218,6 +1256,80 @@ MATERIEL = [
     ('jouer', 'B08GXYK1MH', 'deck', {'en': 'ultimate guard boulder deck box'},
      {'fr': ('Deck box', 'Ultimate Guard, 60+'), 'it': ('Deck box', 'Ultimate Guard, 60+'), 'en': ('Deck box', 'Ultimate Guard, 60+'), 'de': ('Deckbox', 'Ultimate Guard, 60+'), 'es': ('Deck box', 'Ultimate Guard, 60+')}),
 ]
+# À quoi sert chaque objet (Jérémie, 01/01/2027) : la phrase qui s'ouvre quand on touche l'objet, dans l'ordre de MATERIEL
+MAT_USAGE = [
+    {'fr': "La première protection contre les rayures, pour toutes tes cartes.",
+     'it': "La prima protezione contro i graffi, per tutte le tue carte.",
+     'en': "The first protection against scratches, for all your cards.",
+     'de': "Der erste Schutz vor Kratzern, für alle deine Karten.",
+     'es': "La primera protección contra los arañazos, para todas tus cartas."},
+    {'fr': "Très serrées, elles se glissent sous une deuxième pochette et gardent la poussière dehors.",
+     'it': "Molto aderenti, si infilano sotto una seconda bustina e tengono fuori la polvere.",
+     'en': "A tight fit that goes under a second sleeve and keeps dust out.",
+     'de': "Sitzen eng, kommen unter eine zweite Hülle und halten Staub fern.",
+     'es': "Muy ajustadas, van debajo de una segunda funda y no dejan entrar el polvo."},
+    {'fr': "Un étui rigide pour envoyer ou ranger une carte de valeur. Mets-la d'abord dans une pochette souple.",
+     'it': "Una custodia rigida per spedire o conservare una carta di valore. Prima mettila in una bustina morbida.",
+     'en': "A rigid holder to ship or store a valuable card. Put it in a soft sleeve first.",
+     'de': "Eine feste Hülle, um eine wertvolle Karte zu verschicken oder aufzubewahren. Steck sie zuerst in eine weiche Hülle.",
+     'es': "Una funda rígida para enviar o guardar una carta de valor. Métela antes en una funda blanda."},
+    {'fr': "Pour exposer tes plus belles cartes. 35pt convient à une carte d'épaisseur normale.",
+     'it': "Per esporre le tue carte più belle. 35pt va bene per una carta di spessore normale.",
+     'en': "To display your best cards. 35pt fits a card of standard thickness.",
+     'de': "Um deine schönsten Karten auszustellen. 35pt passt für Karten in normaler Dicke.",
+     'es': "Para exponer tus mejores cartas. 35pt sirve para una carta de grosor normal."},
+    {'fr': "À glisser dans une boîte fermée : ils absorbent l'humidité, qui fait gondoler les cartes.",
+     'it': "Da mettere in una scatola chiusa: assorbono l'umidità, che fa incurvare le carte.",
+     'en': "Put them in a closed box: they absorb humidity, which makes cards warp.",
+     'de': "Für geschlossene Boxen: Sie nehmen Feuchtigkeit auf, durch die sich Karten wellen.",
+     'es': "Para meter en una caja cerrada: absorben la humedad, que curva las cartas."},
+    {'fr': "Posé près de tes cartes, il te dit si l'air est trop humide ou trop sec.",
+     'it': "Vicino alle tue carte, ti dice se l'aria è troppo umida o troppo secca.",
+     'en': "Keep it near your cards: it tells you if the air is too humid or too dry.",
+     'de': "Neben deinen Karten zeigt es dir, ob die Luft zu feucht oder zu trocken ist.",
+     'es': "Cerca de tus cartas, te dice si el aire está demasiado húmedo o seco."},
+    {'fr': "Pour ranger un set dans l'ordre et voir neuf cartes par page.",
+     'it': "Per ordinare un set e vedere nove carte per pagina.",
+     'en': "To keep a set in order and see nine cards per page.",
+     'de': "Um ein Set zu sortieren und neun Karten pro Seite zu sehen.",
+     'es': "Para ordenar un set y ver nueve cartas por página."},
+    {'fr': "Plus petit, pour tes cartes préférées ou celles que tu emportes.",
+     'it': "Più piccolo, per le tue carte preferite o quelle da portare con te.",
+     'en': "Smaller, for your favorite cards or the ones you take with you.",
+     'de': "Kleiner, für deine Lieblingskarten oder zum Mitnehmen.",
+     'es': "Más pequeño, para tus cartas favoritas o las que te llevas."},
+    {'fr': "Pour ranger beaucoup de cartes courantes sans prendre de place.",
+     'it': "Per conservare tante carte comuni in poco spazio.",
+     'en': "To store lots of common cards without taking up space.",
+     'de': "Um viele einfache Karten platzsparend aufzubewahren.",
+     'es': "Para guardar muchas cartas comunes en poco espacio."},
+    {'fr': "Garde tes cartes gradées debout, à l'abri des chocs et des rayures.",
+     'it': "Tiene le tue carte gradate in piedi, al riparo da urti e graffi.",
+     'en': "Keeps your graded cards upright, safe from knocks and scratches.",
+     'de': "Hält deine gegradeten Karten aufrecht, geschützt vor Stößen und Kratzern.",
+     'es': "Mantiene tus cartas gradeadas de pie, a salvo de golpes y arañazos."},
+    {'fr': "Un étui semi-rigide, comme PSA le demande pour lui envoyer tes cartes.",
+     'it': "Una custodia semirigida, come richiesto da PSA per inviarle le tue carte.",
+     'en': "A semi-rigid holder, the type PSA asks for when you send in your cards.",
+     'de': "Eine halbstarre Hülle, wie PSA sie für das Einsenden von Karten verlangt.",
+     'es': "Una funda semirrígida, como pide PSA para enviarle tus cartas."},
+    {'fr': "Pour voir les petites rayures et les coins blanchis avant de faire grader.",
+     'it': "Per vedere i piccoli graffi e gli angoli sbiancati prima di far gradare.",
+     'en': "To spot small scratches and whitened corners before grading.",
+     'de': "Um vor dem Graden kleine Kratzer und weiße Ecken zu sehen.",
+     'es': "Para ver pequeños arañazos y esquinas blanqueadas antes de gradear."},
+    {'fr': "Plus solides, pour mélanger ton deck sans abîmer les cartes.",
+     'it': "Più resistenti, per mescolare il mazzo senza rovinare le carte.",
+     'en': "Sturdier, so you can shuffle your deck without damaging the cards.",
+     'de': "Stabiler, damit du dein Deck mischen kannst, ohne die Karten zu beschädigen.",
+     'es': "Más resistentes, para barajar tu mazo sin dañar las cartas."},
+    {'fr': "Pour transporter un deck de 60 cartes avec leurs sleeves.",
+     'it': "Per trasportare un mazzo da 60 carte con le bustine.",
+     'en': "To carry a 60-card deck with its sleeves on.",
+     'de': "Um ein Deck mit 60 Karten samt Hüllen zu transportieren.",
+     'es': "Para llevar un mazo de 60 cartas con sus fundas."},
+]
+assert len(MAT_USAGE) == len(MATERIEL)
 MAT_GROUPES = {'proteger': {'fr': 'Protéger', 'it': 'Proteggere', 'en': 'Protect', 'de': 'Schützen', 'es': 'Proteger'},
                'humidite': {'fr': "Contre l'humidité", 'it': "Contro l'umidità", 'en': 'Against humidity', 'de': 'Gegen Feuchtigkeit', 'es': 'Contra la humedad'},
                'ranger': {'fr': 'Ranger', 'it': 'Conservare', 'en': 'Store', 'de': 'Aufbewahren', 'es': 'Guardar'},
@@ -1230,7 +1342,7 @@ ASIN_OK = ('fr', 'it', 'co.uk')  # sites où les fiches ont été vérifiées (m
 
 def bloc_materiel(l, h1):
     out, groupe = [], None
-    for g, asin, pic, qs, txt in MATERIEL:
+    for (g, asin, pic, qs, txt), usage in zip(MATERIEL, MAT_USAGE):
         if g != groupe:
             out.append(('</ul></section>' if groupe else '') + f'<section><h2>{e(MAT_GROUPES[g][l])}</h2><ul>')
             groupe = g
@@ -1238,9 +1350,9 @@ def bloc_materiel(l, h1):
         amz = f'https://www.amazon.{d}/dp/{asin}?tag={tag}' if asin and d in ASIN_OK else amz_url(l, q)
         rel = 'rel="sponsored nofollow noopener" target="_blank"'
         out.append(f'<li{amz_q(qs)}{f""" data-asin="{asin}\"""" if asin else ""}><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">{SEL_PICTO[pic]}</svg>'
-                   f'<span><b>{e(nom)}</b><small>{e(det)}</small></span>'
-                   f'<a data-ou="ebay" href="{e(ebay_url(l, q))}" aria-label="{e(nom)}, eBay" {rel}>eBay<i> ↗</i></a>'
-                   f'<a data-ou="amazon" href="{e(amz)}" aria-label="{e(nom)}, Amazon" {rel}>Amazon<i> ↗</i></a></li>')
+                   f'<details name="mat"><summary><b>{e(nom)}</b><small>{e(det)}</small></summary><p>{e(usage[l])}</p></details>'
+                   f'<div class="ach"><a data-ou="ebay" href="{e(ebay_url(l, q))}" aria-label="{e(nom)}, eBay" {rel}>eBay<i> ↗</i></a>'
+                   f'<a data-ou="amazon" href="{e(amz)}" aria-label="{e(nom)}, Amazon" {rel}>Amazon<i> ↗</i></a></div></li>')
     return (f'<article class="guide mat"><div class="haut"><h1>{e(h1)}</h1><span class="part">{e(PARTS[l])}</span><select id="matpays" aria-label="{e(MAT_PAYS[l])}" hidden></select></div>'
             f'<div class="gr">{"".join(out)}</ul></section></div><p class="small">{e(AMZ_MENTION[l])}</p></article>')
 
@@ -1302,24 +1414,29 @@ for l in LANGS:
     gs, gt = GUIDES[l], GT[l]
     if not gs:
         continue
+    oubli = [g['id'] for g in gs if g['id'] not in GCOURT or not os.path.exists(os.path.join(ROOT, f'img/guides/{g["id"]}.webp'))]
+    if oubli:
+        raise SystemExit(f'Guides sans titre court (GPARTIES) ou sans image (img/guides/) : {oubli}')
     for g in gs:
         crumbs = [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/"), (g['h1'], g['path'])]
         ld = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': g['h1'], 'description': g['description'], 'inLanguage': l,
                'datePublished': g['date'], 'dateModified': g.get('maj', g['date']), 'mainEntityOfPage': SITE + g['path'],
                'author': {'@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/'},
                'publisher': {'@type': 'Organization', 'name': 'CallIt!', 'logo': {'@type': 'ImageObject', 'url': SITE + '/icons/icon-512.png'}}}]
-        autres = [x for x in gs if x is not g][:6]
-        plus = (f'<h2>{e(gt["all"])}</h2><ul class="cards">' + ''.join(f'<li><a href="{x["path"]}">{e(x["h1"])}</a></li>' for x in autres) + '</ul>') if autres else ''
-        body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
-                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
-                f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
-                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
+        ici = next(gp for _, gp in GPARTIES if g['id'] in gp)
+        autres = sorted((x for x in gs if x is not g and x['id'] not in GCACHES), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
+        plus = f'<section class="gs ga"><h2>{e(gt["all"])}</h2>{lignes_guides(autres, l)}</section>\n' if autres else ''
+        body = (f'<article class="guide ga"><div class="tetea"><img style="background:#0d0b1e url(/img/guides/{g["id"]}.webp) center/cover" fetchpriority="high" src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
+                f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
+                f'{bloc_equipement(l) if g.get("accessoires", True) else ""}<p class="small maj">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p></article>\n{plus}'
+                f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script><script src="/guide-geste.js?v={ver("guide-geste.js")}" defer></script>')
         if g['body'] == '<!--materiel-->':
             body = bloc_materiel(l, g['h1']) + f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script>'
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
-    li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)
-    write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<h1>{e(gt["name"])}</h1><p class="sub">{e(gt["d_index"])}</p><ul class="cards">{li}</ul>',
+    par_id = {g['id']: g for g in gs}
+    parties = ''.join(f'<section class="gs"><h2>{e(nom[l])}</h2>{lignes_guides([par_id[i] for i in gp if i in par_id and i not in GCACHES], l)}</section>' for nom, gp in GPARTIES)
+    write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<div class="guides"><h1>{e(gt["name"])}</h1>{parties}</div>',
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
 

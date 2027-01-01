@@ -1,17 +1,85 @@
 /* CallIt! · En voyage : boutiques de cartes, profil, passeport */
-.vy-form .searchrow .btn { min-height: var(--h-m); border-radius: var(--r-s); }
-.vy-me { margin-top: 8px; gap: 6px; }
-.vy-shop { align-items: flex-start; padding-top: 10px; padding-bottom: 10px; }
-.vy-pin { color: var(--muted); flex: none; padding-top: 1px; }
-.vy-shop .mid b { white-space: normal; }
-.line .mid .vy-tags, .vy-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; white-space: normal; overflow: visible; }
-.line .mid .vy-tag, .vy-tag { display: inline-block; font-size: var(--t-s); font-weight: 600; color: var(--ink); background: var(--soft); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
-/* « CallIt! » dans une étiquette reste sur la ligne (dans une liste, chaque morceau du nom passait à la ligne) */
-.line .mid .vy-tag span { display: inline; font-size: inherit; color: inherit; overflow: visible; }
-.line .mid .vy-tag.alert, .vy-tag.alert { color: var(--loss); background: color-mix(in srgb, var(--loss) 10%, transparent); }
-.line .mid .vy-tag.callit, .vy-tag.callit { color: var(--gain); background: color-mix(in srgb, var(--gain) 11%, transparent); }
+/* Le choix de la ville, puis la ville (01/01/2027) : images en pixel art agrandies ×2 sans flou, une liste par certitude */
+.vy-champ { position: relative; padding-top: 4px; }
+.vy-champ .search { padding-right: 48px; }
+.vy-pos { position: absolute; right: 16px; bottom: 0; width: 44px; height: var(--h-m); display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.vy-pos svg { width: 20px; height: 20px; }
+.vy-err { margin-top: 12px; }
+.vy-err .btn { margin: 8px 0 0; display: flex; }
+.vy-der { margin-top: 8px; }
+.vy-villes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0 16px; margin-top: 16px; }
+.vy-ville, .vy-vue { position: relative; display: block; overflow: hidden; border: 0; padding: 0; border-radius: var(--r-m); background: #172038; }
+.vy-ville { aspect-ratio: 8 / 5; cursor: pointer; }
+.vy-ville i, .vy-vue > i, .vy-vol { position: absolute; background: center / cover no-repeat; image-rendering: pixelated; }
+.vy-ville i { inset: 0; }
+.vy-ville i::after, .vy-vol > i::before { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(0, 0, 0, .72)); }
+.vy-vol > i { position: absolute; inset: 0; }
+.vy-ville b, .vy-vol b { position: absolute; left: 12px; bottom: 8px; color: #fff; font: 700 var(--t-l)/1.2 var(--serif); }
+.vy-vue { height: 176px; margin: 8px 16px 0; }
+.vy-vue > i { width: max(512px, 100%); aspect-ratio: 8 / 5; left: 50%; top: 34%; transform: translate(-50%, -34%); }
+.vy-vue .vy-scene { height: 100%; }
+.vy-vue .vy-planet { top: 120px; }
+.vy-vue .vy-walker { top: -4px; }
+.vy-vue .vy-fly { top: 44px; }
+.vy-shop, .vy-plus .line { min-height: 56px; }
+.vy-plus .line { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.vy-shop .mid em { font-style: normal; color: var(--loss); }
+.vy-shop .px, .vy-plus .px { display: flex; align-items: center; gap: 8px; }
+.vy-shop .px .num { color: var(--ink); }
+.line .px .vy-stamped { color: var(--gain); display: flex; }
+.list + .vy-plus, .vy-suite { margin-top: 8px; }
+.vy-plus [aria-expanded="true"] .vy-chev { transform: rotate(180deg); }
+.vy-change, .vy-invite { margin-top: 24px; }
+.vy-invite b { right: 12px; text-align: left; font: 600 var(--t-m)/1.25 var(--sans); }
+.vy-invite i::after { background: linear-gradient(transparent 66%, rgba(0, 0, 0, .8) 88%); } /* la vitrine et la carte restent claires */
+/* Fenêtre « Ajoute ta boutique » : l'image touchée en haut, bord à bord */
+.vy-feuille .vy-vue { height: 144px; margin: 0; border-radius: 0; }
+.vy-feuille .vy-vue > i { width: 100%; top: 72%; transform: translate(-50%, -72%); } /* les produits entiers */
+.vy-feuille.autre .vy-vue > i { top: 18%; transform: translate(-50%, -18%); } /* l'épingle entière */
+.vy-feuille .sheet-in { outline: 0; gap: 12px; padding-top: 16px; }
+.vy-feuille .h2 { margin: 0; }
+.vy-f { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; font-size: var(--t-m); }
+.vy-f .fld { min-height: var(--h-m); }
+.vy-choix { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.vy-choix > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.vy-choix > span.mis { color: var(--text); }
+.vy-choix > svg { flex: none; }
+.vy-choix .v { transform-origin: center; transition: transform .2s; }
+.vy-choix[aria-expanded="true"] .v { transform: scaleY(0); } /* le + devient un - */
+@media (prefers-reduced-motion: reduce) { .vy-choix .v { transition: none; } }
+.vy-f-note { margin: 0; }
+.vy-feuille .chips { padding: 0; }
+.vy-feuille .chips[hidden] { display: none; }
+.vy-feuille .chip:not(.on) { background: var(--chip); }
+@media (max-width: 359px) { .vy-invite b { font-size: var(--t-s); } }
+.vy-f-err { margin: 0; color: var(--loss); }
+.vy-f-err:empty { display: none; }
+.vy-f-ok { margin: 0; font-size: var(--t-m); color: var(--text2); }
+.vy-src { margin: 12px 0 0; }
+.vy-src a { color: var(--muted); text-decoration: none; }
+@media (min-width: 900px) {
+  .vy-champ { max-width: 512px; }
+  .vy-villes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .vy-pg .vy-invite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vy-pg { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
+  .vy-vue { height: 240px; }
+  .vy-vue .vy-planet { top: 150px; }
+  .vy-vue .vy-walker { top: 26px; }
+  .vy-vue .vy-fly { top: 74px; }
+  .vy-rep { grid-column: 2; grid-row: 1 / 3; }
+  .vy-rep > .sect:first-child { padding-top: 8px; }
+}
+/* L'image touchée grandit, la liste monte par-dessus les autres villes (voyage.js, partir et voler) */
+.vy-ancien { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.vy-vol, .vy-marge { position: fixed; z-index: 3; transform-origin: 0 0; pointer-events: none; }
+.vy-arrive > .vy-ancien { background: var(--vy-fond); }
+.vy-arrive .vy-rep, .vy-arrive .vy-aut, .vy-part .vy-rep, .vy-part .vy-aut { box-shadow: 0 100vh 0 var(--vy-fond); }
+.vy-arrive > .top, .vy-arrive .vy-rep, .vy-arrive .vy-aut { position: relative; z-index: 2; background: var(--vy-fond); }
+.vy-part .top, .vy-part .vy-rep, .vy-part .vy-aut { background: var(--vy-fond); }
+.vy-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; white-space: normal; overflow: visible; }
+.vy-tag { display: inline-block; font-size: var(--t-s); font-weight: 600; color: var(--ink); background: var(--soft); border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.vy-tag.alert { color: var(--loss); background: color-mix(in srgb, var(--loss) 10%, transparent); }
 .vy-tags.big .vy-tag { font-size: var(--t-s); padding: 4px 10px; }
-.vy-stamped { color: var(--gain); flex: none; padding-top: 2px; }
 .vy-alert { font-size: var(--t-m); color: var(--loss); background: color-mix(in srgb, var(--loss) 9%, transparent); border-radius: var(--r-s); padding: 9px 12px; }
 .vy-hours { border-collapse: collapse; font-size: var(--t-m); width: 100%; max-width: 420px; }
 .vy-hours th { text-align: left; font-weight: 500; color: var(--muted); padding: 4px 12px 4px 0; text-transform: capitalize; width: 40%; }
@@ -81,8 +149,8 @@ body.dw-right .dw { left: auto; right: 0; border-radius: 22px 0 0 22px; transfor
 body.dw-right .dw-wrap.open .dw { transform: none; }
 body.dw-right .dw-btn { margin-right: 0; margin-left: 4px; }
 body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
-.dw-side { display: inline-flex; gap: 4px; padding: 4px; margin: 0 6px; background: var(--soft); border-radius: var(--r-pill); }
-.dw-side button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-m); font-weight: 600; padding: 7px 16px; border-radius: var(--r-pill); cursor: pointer; }
+.dw-side { display: inline-flex; gap: 4px; padding: 4px; margin: 0 6px; background: var(--soft); border-radius: var(--r-s); }
+.dw-side button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-m); font-weight: 600; padding: 7px 16px; border-radius: 8px; cursor: pointer; }
 .dw-side button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .dw-toggle { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .dw-toggle b, .dw-siderow b { flex: 1; }
@@ -98,18 +166,10 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 /* Mode clair / sombre : le bouton choisi est rempli (couleurs inversées), l'autre reste discret */
 .dw-siderow { padding-left: 12px; }
 .dw-siderow .dw-side button { width: 74px; padding: 6px 0; }
-/* En voyage : vert = cartes sûres, orange = à vérifier, gris = pas de cartes selon les visiteurs */
-.vy-shop.vy-oui .vy-pin, .vy-vote.vy-oui .vy-dot { color: var(--gain); }
-.vy-shop.vy-peut .vy-pin, .vy-vote.vy-peut .vy-dot { color: #c26a12; }
-.vy-shop.vy-oui .vy-pin svg, .vy-shop.vy-peut .vy-pin svg { fill: color-mix(in srgb, currentColor 22%, transparent); }
+/* Fiche d'une boutique : vert = cartes sûres, orange = à vérifier, gris = pas de cartes selon les visiteurs */
+.vy-vote.vy-oui .vy-dot { color: var(--gain); }
+.vy-vote.vy-peut .vy-dot { color: #c26a12; }
 .vy-shop.vy-non { opacity: .55; }
-.vy-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; flex-wrap: wrap; }
-.vy-bar .chips { flex-wrap: nowrap; }
-.vy-legend { display: flex; gap: 12px; font-size: var(--t-s); color: var(--muted); }
-.vy-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.vy-legend i { width: 9px; height: 9px; border-radius: 50%; background: currentColor; display: inline-block; }
-.vy-legend .vy-oui i { color: var(--gain); }
-.vy-legend .vy-peut i { color: #c26a12; }
 .vy-vote { border-radius: var(--r-m); padding: 12px 14px; background: var(--soft); display: flex; flex-direction: column; gap: 10px; }
 .vy-vote-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .vy-vote-head .small { color: var(--muted); }
@@ -118,15 +178,13 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .vy-vote-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: var(--t-m); }
 /* Chargement : le voyageur qui marche sur une petite planète (pixel art ×2) */
 /* La ville, et « Pas cette ville ? » au bout de la même ligne : les autres villes ne poussent la liste que si on les demande (25/12/2026) */
-.vy-ou { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.vy-ou { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .vy-ou-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vy-ou .linkbtn { position: relative; flex: none; }
 .vy-ou .linkbtn::after { content: ''; position: absolute; inset: -13px -6px; }
 .vy-autres { margin-top: 8px; }
-.vy-load.tard { animation: vy-vient .2s .4s backwards; }
 @keyframes vy-vient { from { opacity: 0; } }
-.vy-load { border-radius: var(--r-m); background: var(--soft); overflow: hidden; margin-top: 12px; }
-.vy-scene { position: relative; height: 226px; overflow: hidden; border-radius: var(--r-m) var(--r-m) 0 0;
+.vy-scene { position: relative; height: 226px; overflow: hidden; 
   background: radial-gradient(120% 90% at 50% 100%, #2a3a66 0%, #172038 55%, #0f1526 100%); }
 .vy-scene::before { content: ''; position: absolute; width: 2px; height: 2px; left: 0; top: 0; background: transparent; opacity: .9;
   box-shadow: 24px 18px #fff, 70px 52px #cfe3ff, 120px 22px #fff, 168px 64px #fff8d6, 230px 30px #fff, 290px 58px #cfe3ff, 330px 16px #fff,
@@ -145,7 +203,8 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
   background: url(img/voyage/voyageur.png) 0 0 / 1024px 128px no-repeat; image-rendering: pixelated; }
 .vy-walker.voyageuse { background-image: url(img/voyage/voyageuse.png); }
 .vy-fly { position: absolute; left: 50%; top: 52px; width: 32px; height: 32px; margin-left: -46px; image-rendering: pixelated; opacity: 0; }
-.vy-load-txt { margin: 0; padding: 10px 14px 12px; font-size: var(--t-m); color: var(--muted); }
+.vy-load-txt { margin: 16px 0 0; font-size: var(--t-m); color: var(--muted); }
+.vy-load-txt.tard { animation: vy-vient .2s .4s backwards; }
 @media (prefers-reduced-motion: no-preference) {
   .vy-planet { animation: vy-spin 18s linear infinite; }
   .vy-planet::after { animation: vy-spin 18s linear infinite reverse; } /* la lumière reste fixe */

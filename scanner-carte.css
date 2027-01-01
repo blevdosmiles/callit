@@ -13,13 +13,22 @@
 .scn-acts { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .scn-acts.row2 { flex-direction: row; }
 .scn-acts.row2 .scn-b { flex: 1; }
-.scn-b { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.scn-b { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .scn-b.soft { border: 0; background: var(--chip); }
 .scn-b:has(input:disabled), .scn-b:disabled { opacity: .5; cursor: default; }
 .scn-ths { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .scn-th { position: relative; aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 0; padding: 0; background: var(--soft2); display: grid; place-items: center; cursor: pointer; }
 .scn-th img { width: 100%; height: 100%; object-fit: cover; }
 .scn-th small { position: absolute; left: 4px; top: 4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: rgba(10,10,12,.7); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; }
+/* Photos ajoutées à une carte déjà analysée : leur prix et « Analyser », dans leur bloc (1/1/2027) */
+.scn-det-go { display: flex; align-items: center; gap: 16px; margin-top: 2px; scroll-margin-bottom: 96px; }
+.scn-det-go b { font-size: var(--t-m); font-weight: 600; }
+.scn-det-go .btn { margin-left: auto; }
+@media (min-width: 900px) {
+  .scn-det:has(> .scn-det-go) { display: grid; grid-template-columns: auto 1fr; }
+  .scn-det:has(> .scn-det-go) > .between { grid-column: 1 / -1; }
+  .scn-det-go { justify-content: flex-end; margin-top: 0; } .scn-det-go .btn { margin-left: 0; }
+}
 .scn-plus { border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 22px; }
 .scn-libre { border: 1.5px dashed var(--field-line); cursor: default; }
 .scn-go { display: flex; align-items: center; gap: 12px; padding: 4px 2px; }
@@ -219,7 +228,6 @@
   .scn-faces:has(> .scn-carte) > .scn-leg { grid-area: n; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
   .scn-leg-l { display: flex; align-items: baseline; justify-content: center; max-width: 100%; min-width: 0; font-size: 13px; line-height: 20px; color: var(--muted); white-space: nowrap; }
   .scn-leg-l > * { flex: none; } .scn-leg-l > .scn-leg-set { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-  .scn-leg .scn-mid-ed { margin-top: 0; }
   .scn-mid-art { width: 100%; }
 }
 /* Photos seules, ou carte en cours de lecture : pas de rangée vide dessous, les boutons du bas restent collés aux photos (31/12/2026) */
@@ -289,7 +297,7 @@
 .ctr-tete .ex-bloc .ex-on .chip:not(.on) { background: none; }
 .ex-ed1 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ex-ed1 .lv-ed1 { width: 40px; height: 30px; flex: none; display: block; }
-.ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-pill); background: var(--chip); }
+.ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-s); background: var(--chip); }
 .scn-carte .scn-ex .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
 .scn-carte .ex-on .chip:not(.on) { background: none; }
 /* Ordinateur : la carte trouvée en grand, son nom à droite, le reste dessous (« trop vide ») */
@@ -302,12 +310,13 @@
   .scn-carte .mc-row .scn-coche { width: 28px; height: 28px; right: -8px; bottom: -8px; }
   .scn-carte .scn-ex { margin-top: 0; }
 }
-/* 26/12/2026 : téléphone, « Ce n'est pas elle ? » dans la bande des titres Recto / Verso, 1re édition sous le nom de la carte */
+/* 26/12/2026 : téléphone, « Ce n'est pas elle ? » dans la bande des titres Recto / Verso, 1re édition sous le nom de la carte ;
+   la question et sa réponse côte à côte, sur une ligne (1/1/2027) */
 @media (max-width: 899px) {
   .scn-mid { position: relative; }
   .scn-mid-non.linkbtn { position: absolute; top: 0; left: 0; right: 0; height: 40px; padding: 0; font-size: 12px; text-align: center; white-space: nowrap; }
-  .scn-mid-ed { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
-  .scn-mid-ed .ex-ed1 { gap: 4px; font-size: 12px; }
+  .scn-mid-ed { display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .scn-mid-ed .ex-ed1 { gap: 4px; font-size: var(--t-s); }
   .scn-mid-ed .ex-ed1 .lv-ed1 { width: 32px; height: 24px; }
   .scn-mid-ed .ex-on { margin: 0; }
   .scn-mid-ed .ex-on .chip { min-height: 28px; height: 28px; padding: 0 12px; border: 0; font-size: 13px; }

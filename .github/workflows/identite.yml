@@ -1,0 +1,19 @@
+name: Identité visuelle
+# Les lignes de style ajoutées par une PR suivent outils/identite/IDENTITE.md (polices, majuscules, boutons qui rétrécissent : refusés ;
+# tailles, arrondis et écarts hors de l'échelle : signalés sans bloquer). L'existant n'est jamais relu.
+on:
+  pull_request:
+    paths: ['**.css', 'cloudflare/*.js', 'outils/identite/**', '.github/workflows/identite.yml']
+permissions:
+  contents: read
+jobs:
+  controle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: outils/identite
+      - run: CIBLE=HEAD node outils/identite/controle.mjs HEAD^1
