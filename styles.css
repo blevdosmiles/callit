@@ -169,6 +169,11 @@ html[data-jeu="ygo"] .tile .cimg, html[data-jeu="ygo"] .st-vig .cimg, html[data-
 /* Infos sous une vignette : une par ligne (set, puis année ou prix), sans points entre elles */
 .tile .mt { font-size: var(--t-s); color: var(--muted); line-height: 1.3; overflow: hidden; }
 .tile .mt > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Mes envies : mon prix max en étiquette, en bas de la carte ; la langue passe en haut, comme dans Ma collection */
+.env-grid { margin-top: 12px; }
+.cimg-max { position: absolute; right: 4px; bottom: 4px; z-index: 1; max-width: calc(100% - 8px); padding: 1px 8px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: var(--t-s); font-weight: 700; line-height: 1.4; white-space: nowrap; box-shadow: 0 2px 4px rgba(20, 24, 20, .22); }
+.env-grid .tile .mt b { font-size: var(--t-m); font-weight: 600; color: var(--ink); }
+.env-grid .tile .cimg .badge, .env-grid .tile .cimg .fallback { left: 8px; right: auto; top: 8px; bottom: auto; }
 .hrow { display: flex; gap: 12px; overflow-x: auto; padding: 0 16px 6px; scrollbar-width: none; }
 .hrow::-webkit-scrollbar { display: none; }
 .hrow .tile { width: 112px; flex: none; }
@@ -1334,9 +1339,6 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 }
 .sk-vt { height: 322px; border-radius: var(--r-m); } /* place de la vitrine pendant le chargement */
 .sk-vt.sans { height: 284px; }
-/* « Ça bouge » : si la place manque, les deux boutons passent sous le titre */
-.sect.bouge { flex-wrap: wrap; row-gap: 8px; }
-.sect.bouge .h2 { white-space: nowrap; margin: 0; }
 /* Titres des feuilles (choix en bas de l'écran) : comme un titre de bloc */
 .sheet-in > b:first-child, .sheet-in > .between:first-child > b:first-child { font-family: var(--serif); font-weight: 700; }
 /* Feuille « Ma vitrine » : 4 onglets (Cartes, Néon, Cadre, Mur) ; chaque choix se voit tout de suite au mur */
@@ -1511,12 +1513,9 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .btn.small.fc-cm { padding: 0 12px 0 14px; border-radius: 12px; }
 .fc-cm-t { font-weight: 600; }
 .fc-cm svg { color: var(--muted); }
-.cm-go { display: inline-block; margin-top: 3px; font-size: var(--t-s); font-weight: 500; color: var(--muted); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; white-space: nowrap; }
-.cm-go:hover { color: var(--ink); }
 .cm-go-row { display: flex; align-items: center; gap: 12px; }
 .cm-go-row .btn { flex: none; width: 140px; white-space: nowrap; padding-left: 10px; padding-right: 10px; justify-content: center; }
 .cm-go-row .small { color: var(--muted); line-height: 1.35; min-width: 0; }
-.line .px .cm-go { display: block; }
 /* Fenêtre « Voir les offres » : au milieu de l'écran dès qu'il est assez large (en bas seulement sur téléphone) */
 @media (min-width: 700px) { dialog.sheet.cm-sheet { max-width: 480px; margin: auto; border-radius: var(--r-m); box-shadow: 0 24px 60px -20px rgba(0,0,0,.45); } }
 /* États minimum (Voir les offres, onglet Prix) : nom complet à côté de l'abréviation, plus discret (29/11/2026) */
@@ -1781,7 +1780,6 @@ div.rg-row { cursor: default; }
 }
 .srch-sc .search { padding-right: 14px; }
 .srch-filt .chip { padding: 0 12px; }
-.srch-cp .cp-lien { margin-top: 8px; }
 .results .line .mid .set2 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
 .results .line .mid .meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; white-space: normal; margin-top: 3px; }
 .results .line .mid .meta .langs { display: inline-flex; gap: 4px; margin: 0; }
@@ -1796,6 +1794,14 @@ div.rg-row { cursor: default; }
 .srch-form .search { padding-right: 52px; }
 .srch-cam { position: absolute; right: 20px; bottom: calc((var(--h-m) - 40px) / 2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: var(--r-pill); color: var(--ink); cursor: pointer; }
 .srch-cam:hover { background: var(--soft); }
+/* L'étoile d'un Pokémon cherché, à gauche de l'appareil photo : pleine et verte quand il est dans mes préférés */
+.srch-etoile { position: absolute; right: 60px; bottom: calc((var(--h-m) - 40px) / 2); width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink); cursor: pointer; }
+.srch-etoile:hover { background: var(--soft); }
+.srch-etoile::after { content: ''; position: absolute; inset: -2px; }
+.srch-etoile svg { transition: fill .2s ease-out; }
+.srch-etoile.on { color: var(--gain); }
+.srch-etoile.on svg { fill: currentColor; }
+.srch-form:has(.srch-etoile) .search { padding-right: 96px; }
 /* Exemples en images */
 .ex-row { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 16px 4px; margin: 0 -16px; }
 .ex-row::-webkit-scrollbar { display: none; }

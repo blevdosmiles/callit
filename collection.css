@@ -9,6 +9,9 @@
 .col-quick .btn svg { flex: none; }
 
 /* Un set : ses raretés, l'une sous l'autre */
+.ms-sous { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.ms-manque { color: var(--ink); font-size: var(--t-m); text-decoration: none; white-space: nowrap; }
+.ms-manque:hover { text-decoration: underline; }
 .ms-g { display: flex; align-items: center; gap: 10px; margin: 12px 16px 0; padding: 4px 10px 4px 4px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
 body[data-face="galerie"] .ms-g { border-color: transparent; }
 .ms-gh { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 8px; border: 0; border-radius: var(--r-s); background: none; font: inherit; color: inherit; text-align: left; }

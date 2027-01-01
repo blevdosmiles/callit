@@ -2,7 +2,7 @@
    - Écran #/compteur/<n° Pokédex> : un mur d'emplacements (une case = une vraie carte de la base, rangées par date de sortie,
      celles que j'ai en couleur, les manquantes en image pâlie (11/12), les caméos en pointillés), le détail par rareté et par époque (repliables), puis toutes les cartes.
    - Bloc « Mes Pokémon préférés » (Ma collection, accueil) : un compteur par Pokémon préféré, en rangée qui défile, repliable.
-   - Recherche d'un Pokémon : « Tu en as X sur N » + « Mon compteur » (ou « Collectionner ce Pokémon » s'il n'est pas préféré).
+   - Recherche d'un Pokémon : « Tu en as X sur N », et une étoile dans le champ pour l'avoir en préféré.
    Les préférés sont ceux de revenus.js (load('favs').pkm, type 'dex'). Les caméos viennent de la liste de RotomAmiti
    (data/cameos.json) : son accord demande que rien de ce qui s'en sert ne soit payant. Tout reste gratuit, sans compte.
    Réutilise les fonctions de app/ (CARDS, BYKEY, collection, CAMEOS, cimg, tile, wish…). */
@@ -76,16 +76,17 @@
       ${ferme ? '' : `<div class="cp-rang">${items}<a class="cp-t cp-plus" href="#/preferes"><span>+</span>${esc(F('Ajouter'))}</a></div>`}</div>`;
   }
 
-  /* ---------- Recherche d'un Pokémon : ligne sous les onglets Pokémon / Caméos ---------- */
+  /* ---------- Recherche d'un Pokémon : « Tu en as X sur N » (avec les caméos et les scellés), et l'étoile dans le champ pour l'avoir en préféré ---------- */
   function lienRecherche(dex) {
     if (!PKM || !dex) return '';
-    const k = compte(dex), nm = speciesName(dex);
-    const txt = esc(F('Tu en as {0} sur {1}', k.n.toLocaleString(LOCALE), k.total.toLocaleString(LOCALE))).replace(/(\d[\d  .,]*) (\S+) (\d[\d  .,]*)$/, '<b>$1 $2 $3</b>');
-    const act = isFavDex(dex)
-      ? `<a class="cp-go" href="#/compteur/${encodeURIComponent(dex)}">${esc(F('Mon compteur'))} ›</a>`
-      : `<button class="cp-go" data-rev="fav" data-t="dex" data-v="${esc(String(dex))}" data-l="${esc(nm)}">${esc(F('Collectionner ce Pokémon'))}</button>`;
-    // Une seule ligne dans la Recherche (11/12/2026) : « caméos compris » passe en infobulle
-    return `<div class="pad"><div class="cp-lien"><span${k.cam ? ` title="${esc(F('caméos compris'))}"` : ''}>${txt}</span>${act}</div></div>`;
+    const k = compte(dex), txt = esc(F('Tu en as {0} sur {1}', k.n.toLocaleString(LOCALE), k.total.toLocaleString(LOCALE))).replace(/(\d[\d  .,]*) (\S+) (\d[\d  .,]*)$/, '<b>$1 $2 $3</b>');
+    return `<a class="st-lien cp-lien" href="#/compteur/${encodeURIComponent(dex)}"${k.cam ? ` title="${esc(F('caméos compris'))}"` : ''}><span>${txt}</span></a>`;
+  }
+  // L'étoile (01/01/2027) remplace « Collectionner ce Pokémon » ; elle joue son geste (gestes-pictos.js) et reste pleine quand il est préféré
+  function etoile(dex) {
+    if (!PKM || !dex) return '';
+    const nm = speciesName(dex), on = isFavDex(dex);
+    return `<button type="button" class="srch-etoile${on ? ' on' : ''}" id="srch-etoile" data-rev="fav" data-t="dex" data-v="${esc(String(dex))}" data-l="${esc(nm)}" aria-pressed="${on}" aria-label="${esc(F('Pokémon préféré : {0}', nm))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .7-4.4 4.1 1.2 5.9L12 16.5l-5.4 2.9 1.2-5.9-4.4-4.1 6-.7z"/></svg></button>`;
   }
 
   /* ---------- Écran #/compteur/<dex> ---------- */
@@ -222,7 +223,7 @@
     const y = window.scrollY; ST.tri = t.value; ST.plus = false; draw(); window.scrollTo(0, y);
   });
 
-  window.CallItCompteur = { bloc, lienRecherche, compte };
+  window.CallItCompteur = { bloc, lienRecherche, etoile, compte };
   ecran(function () {
     if (DB && S.face && here()) { draw(); return true; }
   });

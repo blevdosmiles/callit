@@ -211,15 +211,6 @@ function v3dMaj(sec, cfg0) {
   clearTimeout(v3dT);
   v3dT = setTimeout(() => { const go = () => { v3dEnCours = calcul().catch(() => null).finally(() => { v3dEnCours = null; }); }; if (v3dEnCours) v3dEnCours.then(() => { if (!V3D_URLS.has(cle)) go(); }); else go(); }, cfg0 ? 350 : 0);
 }
-// « Ça bouge » : 3 cartes du marché, en hausse ou en baisse
-let bougeDir = 'up';
-function bougeBlock() {
-  const mv = movers(), rows = (bougeDir === 'down' ? mv.down : mv.up).slice(0, 3);
-  if (!mv.up.length && !mv.down.length) return '';
-  return `<div class="sect between bouge"><h2 class="h2">Ça bouge</h2><div class="face" role="group" aria-label="Sens">
-${[['up', 'En hausse'], ['down', 'En baisse']].map(([k, l]) => `<button data-act="bouge" data-v="${k}" aria-pressed="${bougeDir === k}">${l}</button>`).join('')}</div></div>
-  <div class="list">${rows.map(moverRow).join('') || `<div class="pad small">${F('Rien de notable aujourd’hui.')}</div>`}</div>`;
-}
 // « Ma vitrine » (le crayon) : 4 onglets, les cartes (et la valeur dessous ou non), le néon (texte, couleur, écriture),
 // les cadres (les 3 ou un seul : forme, matière, couleur du cadre néon) et le mur (revêtement et couleur).
 // Chaque choix se voit tout de suite au mur ; « Enregistrer ma vitrine » le garde.

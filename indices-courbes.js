@@ -48,8 +48,9 @@
     return { series, idx };
   }
 
+  const montreCh = () => { const V = indices().vint, e = document.getElementById('ixch'); V.lu = true; if (e) { e.firstElementChild.outerHTML = pct(V.ch); e.style.visibility = ''; } };
   function dessineIndice(box, pts) {
-    if (pts.length < 2) { box.innerHTML = `<div class="small">${tr('La courbe de l’indice apparaîtra après quelques relevés.')}</div>`; return; }
+    if (pts.length < 2) { montreCh(); box.innerHTML = `<div class="small">${tr('La courbe de l’indice apparaîtra après quelques relevés.')}</div>`; return; }
     const av = histAvail(pts.map(p => [new Date(p[0]), p[1]]));
     const p = av.includes(per) ? per : av.filter(n => n <= per).pop() || av[0];
     const tn = pts[pts.length - 1][0], vis = pts.filter(x => x[0] >= tn - p * 864e5 - 36e5);
@@ -61,8 +62,10 @@
     if (y0 < 0) { y1 -= y0; y0 = 0; }
     const grads = []; for (let v = y1; v >= y0 - step / 2; v -= step) grads.push(v);
     const t0 = vis[0][0], X = t => (tn === t0 ? 1 : (t - t0) / (tn - t0)) * 1000, Y = v => (1 - (v - y0) / (y1 - y0)) * 100;
-    let ch = vs[vs.length - 1] / vs[0] - 1; const haut = indices().vint.ch;
-    if (p === 30 && haut != null && Math.abs(ch - haut) < 0.003) ch = haut; // le même chiffre qu'au-dessus : 100 évolutions arrondies puis additionnées s'écartent parfois de 0,1 point
+    const ch = vs[vs.length - 1] / vs[0] - 1;
+    // Le chiffre du haut, « sur 30 jours », est celui de la courbe (01/01/2027 : +0,2 % au-dessus d'une courbe à -1,2 %). L'addition des évolutions
+    // laissait de côté les cartes sans évolution connue ; il attend donc la courbe, caché, à sa place.
+    const mois = pts.filter(x => x[0] >= tn - 30 * 864e5 - 36e5), V = indices().vint; V.ch = mois[mois.length - 1][1] / mois[0][1] - 1; montreCh();
     const col = couleur(ch), d = lisse(vis.map(x => [X(x[0]), Y(x[1])]));
     const tip = esc(JSON.stringify(vis.map(x => [fd(x[0]), eur(x[1]), X(x[0]) / 10, Y(x[1])])));
     box.innerHTML = `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${p === n ? ' on' : ''}" data-act="ixper" data-v="${n}" ${av.includes(n) ? '' : `disabled title="${esc(tr('Pas encore assez de jours relevés'))}"`}>${tr(l)}</button>`).join('')}</div>

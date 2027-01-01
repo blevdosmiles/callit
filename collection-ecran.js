@@ -140,19 +140,21 @@
     else gs.sort((a, b) => b.tot - a.tot || b.n - a.n);
     return gs;
   }
+  // Un groupe = un bloc (01/01/2027, « je ne vois pas de séparation entre les sets ») : la boîte du set, son nom et sa valeur sur une ligne, une seule
+  // barre. Le compte est dans la case « + », après les cartes ; le master set et le prix pour compléter sont sur la page du set.
   function groupHead(g) {
-    const nb = g.rows.reduce((s, r) => s + r.n, 0);
-    const right = `<span class="ce-gv"><b class="num">${moneyR(g.tot)}</b><span>${esc(F(nb > 1 ? '{0} cartes' : '{0} carte', nb.toLocaleString(LOCALE)))}</span></span>`;
-    if (V.group !== 'set') return `<div class="ce-g"><div class="ce-gh"><h2 class="h2">${esc(g.k)}</h2>${right}</div></div>`;
-    const si = +g.k.slice(1), st = DB.sets[si], p = setProgress(si);
-    const rest = p.have >= p.total ? `<b class="gain">${esc(F('Set complet !'))}</b>` : p.missing ? `<a href="#/manque/${si}">${esc(F(p.missing > 1 ? '{0} manquantes · {1}' : '{0} manquante · {1}', p.missing.toLocaleString(LOCALE), moneyR(p.cost)))}${p.unpriced ? ' *' : ''}</a>` : '';
-    return `<div class="ce-g"><div class="ce-gh"><h2 class="h2"><a href="#/recherche?set=${si}">${esc(setName(st))}</a></h2>${right}</div>
-      <div class="ce-bar" role="img" aria-label="${esc(F('Set : {0} sur {1}', p.have, p.total))}"><i style="width:${pct(p.have, p.total)}%"></i></div>
-      <div class="ce-bl"><span>${esc(F('Set : {0} sur {1}', p.have, p.total))}</span>${rest}</div>
-      ${p.master ? `<div class="ce-bar m" role="img" aria-label="${esc(F('Master set : {0} sur {1}', p.master.have, p.master.total))}"><i style="width:${pct(p.master.have, p.master.total)}%"></i></div>
-      <div class="ce-bl"><span>${esc(F('Master set : {0} sur {1}', p.master.have, p.master.total))}</span><span>${esc(F('reverses comprises'))}</span></div>` : ''}
-      ${st && !st.x ? `<span class="ce-links"><a class="ce-link" href="#/set/${si}">${esc(F(p.have < p.total ? 'Cocher les cartes que j’ai' : 'Gérer ce set'))}${I.chev}</a>${p.missing && window.CallItManque ? `<a class="ce-link" href="#/manque/${si}">${esc(F('Compléter le set'))}${I.chev}</a>` : ''}</span>` : ''}
-      ${p.unpriced && p.missing ? `<div class="ce-foot">* ${esc(p.unpriced > 1 ? F('{0} cartes manquantes n’ont pas de cote.', p.unpriced) : F('Une carte manquante n’a pas de cote.'))}</div>` : ''}</div>`;
+    const val = `<b class="num">${moneyR(g.tot)}</b>`;
+    if (V.group !== 'set') return `<div class="ce-g"><div class="ce-gh"><h2 class="h2">${esc(g.k)}</h2>${val}</div></div>`;
+    const si = +g.k.slice(1), st = DB.sets[si], p = setProgress(si), b = setBoite(st);
+    return `<div class="ce-g"><a class="ce-ga" href="${st && !st.x ? '#/set/' + si : '#/recherche?set=' + si}">${b ? `<span class="ce-boite"><img src="${b}" alt="" loading="lazy" decoding="async"></span>` : ''}<span class="ce-gm"><span class="ce-gh"><h2 class="h2">${esc(setName(st))}</h2>${val}</span>
+      <span class="ce-bar" role="img" aria-label="${esc(F('Set : {0} sur {1}', p.have, p.total))}"><i style="width:${pct(p.have, p.total)}%"></i></span></span></a></div>`;
+  }
+  // La case « + », à la suite des cartes d'un set : cocher celles que j'ai. Set complet : une coche.
+  function groupPlus(g) {
+    if (V.group !== 'set') return '';
+    const si = +g.k.slice(1), st = DB.sets[si]; if (!st || st.x) return '';
+    const p = setProgress(si), fini = p.have >= p.total, n = F('{0} sur {1}', p.have.toLocaleString(LOCALE), p.total.toLocaleString(LOCALE));
+    return `<a class="ce-plus${fini ? ' fini' : ''}" href="#/set/${si}" aria-label="${esc(F(fini ? 'Gérer ce set' : 'Cocher les cartes que j’ai') + ' · ' + n)}"><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${fini ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v14M5 12h14'}"/></svg>${esc(n)}</span></a>`;
   }
 
   /* ---------- Une carte : tuile (grille) ou ligne (liste) ---------- */
@@ -160,8 +162,7 @@
     const { it, c, e, n } = r, href = `#/carte/${encodeURIComponent(c.key)}?lang=${encodeURIComponent(it.lang)}`;
     const val = e ? ownMoney(e.u * n) : '—';
     if (viewMode() === 'grille') {
-      const meta = [esc(numLabel(c)), exEtatH(it)].filter(Boolean).join(' · ');
-      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="mt">${meta}</span><span class="ce-v num">${val}</span></a>`;
+      return `<a class="tile ce-t" href="${href}">${cimg(c, { lang: it.lang, it, badge: it.lang })}${n > 1 ? `<span class="ce-qty num">×${n}</span>` : ''}<span class="nm">${esc(cardName(c))}</span><span class="ce-l"><b class="ce-v num">${val}</b><span>${exEtatH(it)}</span></span></a>`;
     }
     const pd = ownPaid(it), g = e && pd != null && e.how !== 'paye' ? (e.u - toUser(pd)) * n : null;
     const under = e && e.how === 'paye' ? F('au prix payé') : g != null ? (g >= 0 ? '+' : '') + ownMoney(g) : !e ? (it.grader ? F('à estimer') : F('pas de cote')) : F('payé ?');
@@ -172,17 +173,19 @@
   // La liste à plat : un en-tête de groupe, puis ses cartes. On en dessine PAGE cartes à la fois.
   function plan() {
     const rows = filtered(), sf = SORTF[V.sort] || SORTF.valeur, out = [];
-    for (const g of groups(rows)) { g.rows.sort(sf); out.push({ g }); for (const r of g.rows) out.push({ r }); }
+    for (const g of groups(rows)) { g.rows.sort(sf); out.push({ g }); for (const r of g.rows) out.push({ r }); out.push({ fin: g }); }
     return { rows, out };
   }
   function chunk(out, from) {
-    let i = from, n = 0, html = '', open = false;
-    const close = () => { if (open) { html += '</div>'; open = false; } };
+    let i = from, n = 0, html = '', open = false, bloc = false;
+    const close = () => { if (open) { html += '</div>'; open = false; } if (bloc) { html += '</section>'; bloc = false; } };
+    const ouvre = suite => { if (V.group !== 'none') { html += `<section class="ce-s${suite ? ' suite' : ''}">`; bloc = true; } }; // suite : le même groupe, au paquet suivant
     const wrap = viewMode() === 'grille' ? '<div class="grid ce-grid">' : '<div class="list ce-list">';
     while (i < out.length && (n < PAGE || !out[i].r)) {
       const x = out[i];
-      if (x.g) { if (n >= PAGE) break; close(); if (V.group !== 'none') html += groupHead(x.g); }
-      else { if (!open) { html += wrap; open = true; } html += cardHtml(x.r); n++; }
+      if (x.g) { if (n >= PAGE) break; close(); if (V.group !== 'none') { ouvre(); html += groupHead(x.g); } }
+      else if (x.fin) { const h = groupPlus(x.fin); if (h) { if (!open) { ouvre(true); html += wrap; open = true; } html += h; } }
+      else { if (!open && !bloc) ouvre(true); if (!open) { html += wrap; open = true; } html += cardHtml(x.r); n++; }
       i++;
     }
     close();
@@ -517,7 +520,7 @@
 
   window.CallItColScreen = {
     view: () => { const h = screen(); setTimeout(watchMore, 0); return h; },
-    haut, moveVitrine,
+    haut, moveVitrine, avance: setProgress,
     reset: () => { V.rows = null; V.q = ''; V.f = { lang: '', cond: '', grade: '', rev: false, sell: false }; }
   };
   // Les cartes ont pu finir de charger avant ce fichier : on refait alors l'affichage

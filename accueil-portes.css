@@ -324,18 +324,3 @@
 .acr-w .cimg { padding: 0 !important; background: none; }
 .hb-l > .sect:first-child { padding-top: 12px; }
 
-/* Le Pokémon en vogue : ses 10 cartes, à faire glisser au téléphone, sur deux rangées sur ordinateur */
-.acr-v .acp-s > b { font-size: 16px; color: var(--ink); }
-.acr-v .acv-px { display: inline-block; margin-top: 4px; font-size: 16px; } .acr-v .acv-px b { color: var(--ink); }
-.acr-v .cimg { padding: 0 !important; background: none; }
-.sk.vogue-att { height: 455px; } /* sa place à la première visite, le temps du calcul (app/indices.js, vogueArrive) */
-@media (min-width: 540px) { .sk.vogue-att { height: 429px; } }
-@media (min-width: 700px) { .sk.vogue-att { height: 278px; } }
-@media (min-width: 900px) { .sk.vogue-att { height: 486px; } }
-@media (max-width: 699px) {
-  .acr-v .ar-cs { display: flex; gap: 12px; margin: 16px -16px 0; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 16px; scrollbar-width: none; }
-  .acr-v .ar-cs::-webkit-scrollbar { display: none; }
-  .acr-v .ar-k { display: block; flex: none; width: 132px; scroll-snap-align: start; }
-}
-@media (min-width: 700px) { .acr-v .ar-cs { row-gap: 16px; } }
-@media (min-width: 700px) and (max-width: 899px) { .acr-v .ar-cs { display: flex; overflow-x: auto; scrollbar-width: none; } .acr-v .ar-k:nth-child(n) { display: block; flex: none; width: 132px; } }

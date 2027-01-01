@@ -162,18 +162,22 @@
     return c && c !== n ? L(x, c) + v : L(x);
   }
   // Vignette photo : pour une boîte (mode « b »), l'image a la face puis le côté : on ne montre que la face (largeur = hauteur × ra)
-  function vignette(x) {
+  function vignette(x, W = 96, H = 112) {
     const P = photos(); let v = P && P[x.id];
     // Display de 18 boosters ou caisse de 24 sans photo : celle du display de 36 du même set (même visuel), choix du 6/12
     if (!v && P && typeDe(x) === 'display') { const nm = x.name.replace(/\s*\(\d+ Boosters?\)$/i, '').replace(/24 Sleeved Booster Case$/i, 'Booster Box'); const y = SEALED.items.find(z => z.name === nm && !z.asia); v = y && P[y.id]; }
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
-    const ra = boiteRatio(v), W = 50, H = 58, w = Math.min(W, H * ra), h = w / ra, u = surSite('salle3d/boites/' + v[0] + '.webp');
+    const ra = boiteRatio(v), w = Math.min(W, H * ra), h = w / ra, u = boiteSrc(v);
     return boiteFace(v) ? `<span class="ev-ph" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;background-image:url('${u}')"></span>`
       : `<img class="ev-ph" src="${u}" alt="" loading="lazy" style="width:${w.toFixed(1)}px;height:${h.toFixed(1)}px">`;
   }
-  function ligne({ x, k }, court) {
-    const t = k.e.top[0], ph = court ? vignette(x) : '';
-    return `<a class="line" href="#/scelle/${x.id}" title="${esc(typeof sealNom === 'function' ? sealNom(x) : x.name)}"><span class="thumb seal${ph ? ' ev-photo' : ''}">${ph || sealPic(x, 26)}</span><span class="mid"><b>${esc(court ? nomCourt(x) : typeof sealNom === 'function' ? sealNom(x) : x.name)}</b><span>${court ? F(k.b.n > 1 ? '{0} boosters' : '{0} booster', nb(k.b.n)) + ' · ' + F('{0} de cartes rares', eur(k.total)) : F('{0} de cartes rares pour {1}', eur(k.total), eur(k.prix))}</span>${t ? `<span>${F('Carte phare : {0}, {1}', esc(cardName(t.c)), eur(t.p))}</span>` : ''}</span><span class="px"><b class="num ${k.part >= 1 ? 'gain' : ''}">${Math.round(k.part * 100)} %</b><span>${court ? F('de {0}', eur(k.prix)) : tr('de son prix')}</span></span></a>`;
+  /* Un produit du classement (01/01/2027, « on voit rien ») : sa photo avec « ×36 » et son petit booster, ce qu'on tire face à son prix sur une ligne,
+     et les trois cartes les plus chères en image, comme sur les sorties. */
+  function ligne({ x, k }) {
+    const ph = vignette(x), part = `<b class="ev-part num${k.part >= 1 ? ' gain' : ''}">${Math.round(k.part * 100)} %</b>`;
+    return `<a class="ev-l" href="#/scelle/${x.id}" title="${esc(typeof sealNom === 'function' ? sealNom(x) : x.name)}"><span class="ev-im">${ph || `<span class="thumb seal">${sealPic(x, 26)}</span>`}${fois(k.b.n)}</span><span class="ev-mid"><b class="ev-nom">${esc(nomCourt(x))}</b>
+      <span class="ev-val"><span>${F('{0} tirés pour {1}', `<b class="num">${eur(k.total)}</b>`, eur(k.prix))}</span>${part}</span>
+      ${k.e.top.length ? `<span class="ev-top">${k.e.top.map(t => `<span>${imgNue(t.c, ` alt="${esc(cardName(t.c))}"`)}<b class="num">${eurC(t.p)}</b></span>`).join('')}</span>` : ''}</span></a>`;
   }
   /* Liens pour acheter le produit (demande du 6/12/2026) : eBay d'abord, puis Amazon, signalés « lien partenaire ».
      eBay : la recherche de la fiche du produit, dans la langue des cartes choisie ; Amazon : du pays du lecteur (revenus.js). */
@@ -183,9 +187,9 @@
     const lien = (l, nom) => `<a href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}">${nom} ↗</a>`;
     const L = [e && lien(e, 'eBay'), a && lien(a, 'Amazon')].filter(Boolean); if (!L.length) return '';
     const part = (e && e.partner) || (a && a.partner);
-    return `<div class="ev-achat"><span class="ev-ach-lab">${tr('Acheter sur')}</span>${L.join('')}<span class="ev-ach-tag">${esc(part ? tr('liens partenaires') : tr('liens externes'))}</span></div>`;
+    return `<div class="ev-achat">${L.join('')}<span class="ev-ach-tag">${esc(part ? tr('liens partenaires') : tr('liens externes'))}</span></div>`;
   }
-  const ligneAchat = r => `<div class="ev-item">${ligne(r, 1)}${achat(r.x)}</div>`;
+  const ligneAchat = r => `<div class="ev-item">${ligne(r)}${achat(r.x)}</div>`;
   let typeVu = 'tout';
   function vueRendement() {
     const L = classement(); photos();
@@ -196,14 +200,13 @@
       const presents = TYPES.filter(([k]) => par.get(k).length);
       if (typeVu !== 'tout' && !par.get(typeVu).length) typeVu = 'tout';
       chips = [['tout', 'Tout'], ...presents].map(([k, n]) => `<button class="chip ${typeVu === k ? 'on' : ''}" data-ty="${k}">${esc(tr(n))}${k === 'tout' ? '' : ` <span class="ev-nb">${par.get(k).length}</span>`}</button>`).join('');
-      const entete = (k, n, nbre) => `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">${esc(tr(n))}</h2><span class="sub">${F(nbre > 1 ? '{0} produits' : '{0} produit', nbre)}</span></div>`;
+      const entete = n => `<div class="sect"><h2 class="h2">${esc(tr(n))}</h2></div>`;
       const listes = typeVu === 'tout'
-        ? presents.map(([k, n]) => { const A = par.get(k); return entete(k, n, A.length) + `<div class="list">${A.slice(0, 3).map(ligneAchat).join('')}</div>`
+        ? presents.map(([k, n]) => { const A = par.get(k); return entete(n) + `<div class="list">${A.slice(0, 4).map(ligneAchat).join('')}</div>`
           + (A.length > 3 ? `<div class="pad" style="margin-top:8px"><button class="btn small" data-ty="${k}">${F('Voir les {0}', A.length)}</button></div>` : ''); }).join('')
-        : (([k, n]) => entete(k, n, par.get(k).length) + `<div class="list">${par.get(k).map(ligneAchat).join('')}</div>`)(TYPES.find(([k]) => k === typeVu));
-      corps = `<div class="pad"><p class="summary" style="margin-top:10px">${tr('Valeur moyenne des cartes rares tirées, comparée au prix du produit fermé.')}</p></div>
-    ${listes}
-    <div class="pad" style="margin-top:12px"><div class="note">${tr('Taux de tirage : articles « Pull Rates » de TCGplayer, cités sur chaque fiche. Seuls les produits dont on connaît le nombre de boosters sont classés.')}</div></div>`;
+        : (([k, n]) => entete(n) + `<div class="list ev-tout">${par.get(k).map(ligneAchat).join('')}</div>`)(TYPES.find(([k]) => k === typeVu));
+      corps = `${listes}
+    <div class="pad" style="margin-top:12px"><div class="note">${tr('Valeur moyenne des cartes rares tirées, comparée au prix du produit fermé.')} ${tr('Taux de tirage : articles « Pull Rates » de TCGplayer, cités sur chaque fiche. Seuls les produits dont on connaît le nombre de boosters sont classés.')}</div></div>`;
     }
     return `<div class="top">${backBtn()}<h1 class="title">${tr('Ce qu’on tire en moyenne')}</h1></div>
     ${chips ? `<div class="pad chips scroll" style="margin-top:4px">${chips}</div>` : ''}${corps}${tabs('')}`;
@@ -251,7 +254,7 @@
   function photoScelle(x, H) {
     const P = photos(), v = P && P[x.id];
     if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
-    const ra = +v[1] || 1, src = surSite('salle3d/boites/' + v[0] + '.webp');
+    const ra = +v[1] || 1, src = boiteSrc(v);
     return boiteFace(v) ? `<span class="so-face" style="--ra:${ra.toFixed(3)};${H ? `--h:${H}px;` : ''}background-image:url('${src}')"></span>` : `<img src="${src}" alt="" loading="lazy"${H ? ` style="--h:${H}px"` : ''}>`;
   }
   // Vers le classement « Ce qu'on tire en moyenne » : une ligne à toucher, avec trois produits en photo (le premier ETB, display et bundle)

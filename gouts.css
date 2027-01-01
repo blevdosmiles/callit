@@ -1,13 +1,5 @@
 /* Le style de la personne (gouts.js) : bloc de l'accueil, test et résultat */
-.gou-b { display: grid; gap: 16px; overflow: hidden; }
-.gou-att { min-height: 368px; }
-.gou-x { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
-.gou-x .h2 { margin: 0; } .gou-x p { margin: 0; font-size: 14px; color: var(--muted); } .gou-x p a { color: inherit; text-decoration: none; } .gou-x .btn { margin-top: 12px; }
-.gou-ev { display: flex; justify-content: center; padding: 8px 0; }
-.gou-ev .cimg { flex: none; width: 88px; aspect-ratio: 245 / 342; padding: 0 !important; background: none; border-radius: 6px; overflow: hidden; margin-left: -32px; box-shadow: -4px 4px 16px rgba(0, 0, 0, .3); }
-.gou-ev .cimg:first-child { margin-left: 0; }
-.gou-ev .cimg img, .gou-t .cimg img, .gou-c .cimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.gou-l { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; } .gou-l::-webkit-scrollbar { display: none; }
+.gou-t .cimg img, .gou-c .cimg img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .gou-t { flex: none; width: 112px; min-width: 0; font-size: 14px; color: var(--ink); text-decoration: none; }
 .gou-t .cimg { width: 100%; aspect-ratio: 245 / 342; padding: 0 !important; background: none; border-radius: 6px; overflow: hidden; margin-bottom: 8px; }
 .gou-t span:not(.fallback) { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gou-t b { display: block; margin-top: 4px; font-weight: 700; }
@@ -31,10 +23,6 @@
 .gou-bt { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .gou-gr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; } .gou-gr .gou-t { width: auto; } .gou-gr .gou-t:nth-child(4) { display: none; }
 @media (min-width: 900px) {
-  .gou-b { grid-template-columns: 240px minmax(0, 1fr); align-items: center; gap: 32px; } .gou-att { min-height: 224px; }
-  .gou-ev { justify-content: flex-end; } .gou-ev .cimg { width: 128px; }
-  /* Une rangée pleine, sans carte coupée */
-  .gou-l { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); grid-template-rows: auto; grid-auto-rows: 0; gap: 0 12px; margin: 0; padding: 0; overflow: hidden; } .gou-l .gou-t { width: auto; overflow: hidden; }
   .gou-te { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: center; margin-top: 24px; } .gou-c { width: min(328px, 48vh); margin: 0; }
   .gou-r { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 24px 32px; } .gou-to { grid-column: 2; grid-row: 1 / 3; }
   .gou-gr { grid-template-columns: repeat(4, minmax(0, 1fr)); } .gou-gr .gou-t:nth-child(4) { display: block; }
