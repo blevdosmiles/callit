@@ -65,6 +65,21 @@ Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou u
 | Autres couleurs | rouge : pertes et « Live ». Pictos des Réglages et du menu : pastille **teintée à 13 %** (`.rg-ic`), jamais un carré de couleur pleine |
 | Marque | « It! » toujours vert, même sur une image dessinée |
 
+### Un bouton qui se voit
+Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ici. Quand Impeccable contredit un choix de CallIt! (Fraunces, le verre sur la nébuleuse, les pictos qui jouent), c'est CallIt! qui gagne.
+| Règle | En pratique |
+|---|---|
+| On trouve l'action principale d'un coup d'œil | flouter l'écran en plissant les yeux : elle ressort encore. Une seule, pleine ; une ou deux autres, discrètes ; le reste derrière un « … » |
+| Le texte se lit | contraste de 4,5 avec le fond du bouton, 3 pour un grand texte, en clair et en sombre, nébuleuse comprise |
+| La forme se voit | un bouton posé sur un fond de la même teinte a un trait fin (`--field-line`) ou un fond plus marqué. Un simple texte gris ne passe pas pour un bouton |
+| Le doigt tombe dessus | 44 px à viser, jamais moins de 40, même si le dessin est plus petit (`::after` agrandit la zone) ; 8 px entre deux boutons |
+| Il est à portée | au téléphone, l'action principale va dans la moitié basse de l'écran quand la page le permet |
+| Il dit ce qu'il fait | « Supprimer la carte », pas « OK » ni « Valider » ; même nom et même allure sur tous les écrans |
+| Chaque état est prévu | au repos, touché, choisi, en attente, réussi, en erreur ; éteint, on comprend pourquoi. Au clavier, un contour vert |
+| La couleur n'est jamais seule | un choix, une perte ou une erreur se lit aussi par un mot, un signe ou une forme |
+
+`essai.mjs` mesure le texte, la forme et la zone du doigt de chaque bouton sur l'écran affiché (`visibles.mjs`), et signale ce que l'idée ajoute.
+
 **Une page hors de l'appli** (guides, page du lien, cadre, e-mail) n'hérite de rien : ni polices, ni variables. Y poser les `@font-face` de `polices/` et les mêmes valeurs.
 
 ## Morceaux à reprendre

@@ -86,7 +86,7 @@ img { display: block; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .chips.scroll::-webkit-scrollbar { display: none; }
 .chip { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-s); font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-body[data-face="galerie"] .chip { border-color: transparent; }
+:where(body[data-face="galerie"]) .chip { border-color: var(--field-line); } /* un trait fin : sans lui, « Asie » ou « Japon » se fond dans la page (01/01/2027) */
 .chip.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
 
 /* Champs (16 px dans les champs : en dessous, l'iPhone agrandit la page quand on touche le champ) */
