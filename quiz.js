@@ -195,10 +195,13 @@
     if (theme !== 'tout') return Array(N_Q).fill(theme);
     return PKM ? ['set', 'set', 'ill', 'ill', 'cote', 'cote', 'annee', 'cameo', 'num', 'anec'] : ['set', 'set', 'set', 'ill', 'ill', 'cote', 'cote', 'cote', 'annee', 'num'];
   }
+  // Cartes dont le dessin se montre seul, en grand, sur l'accueil. Pas les ex, GX, V, VMAX : « Talent » ou la règle des Téracristal passerait dessus
+  const nette = c => hasImg(c) && (!PKM || (c.dex && !/[- ](GX|EX|ex|V|VMAX|VSTAR|BREAK|LEGEND)$/.test(cardName(c, 'en')) && (AR_SIR.has(rar(c)) || !FULLART.has(rar(c)))));
   function tirer(seed, theme, cartes, unSet) {
     const r = rng(seed + '|ordre'), types = melange(plan(theme, unSet), r), out = [], pris = new Set();
     // Défi du jour (26/12/2026) : la première question est toujours « Laquelle a la plus grosse cote ? », c'est elle que l'accueil pose
     if (seed.startsWith('defi|')) { const i = types.indexOf('cote'); if (i > 0) types.unshift(...types.splice(i, 1)); }
+    const duel = seed.startsWith('defi|') ? plusPetits(pool().cartes.filter(c => price(c) >= 2 && nette(c)), seed + '|duel', 60) : []; // et ses deux dessins y sont en grand (02/01/2027)
     const L = cartes || pool().cartes;
     const ordre = plusPetits(L, seed, Math.min(L.length, 400));
     let at = 0;
@@ -213,6 +216,7 @@
       let q = null, essais = 0;
       while (!q && essais++ < 30) {
         if (t === 'cameo') { const k = camKeys.shift(); if (!k) break; if (!pris.has(k)) q = qCameo(k, rng(seed + '|' + k)); continue; }
+        if (t === 'cote' && !out.length && duel.length > 1) { const a = duel.shift(), b = duel.shift(); if (cardName(a) !== cardName(b)) q = qCote(a, b); continue; }
         if (t === 'cote') { const a = chere(), b = chere(); if (!a || !b) break; q = qCote(a, b); continue; }
         if (t === 'promo') { const c = promosT.shift(); if (!c) break; if (!pris.has(c.key)) q = qPromo(c, rng(seed + '|promo|' + c.key)); continue; }
         if (t === 'anec') { if (!anecs.length) break; const i = anecs.shift(); q = qAnec(i, rng(seed + '|anec|' + i)); continue; }
@@ -299,8 +303,7 @@
     const graine = 's|' + Date.now() + '|' + Math.random(), r = rng(graine);
     const ordre = melange(L, r), cheres = melange(L.filter(c => price(c) >= 2), r), pris = new Set(), out = [], prend = l => { while (l.length) { const c = l.shift(); if (!pris.has(c.key)) return c; } return null; };
     // La première question s'affiche en grand sur l'accueil : d'abord les illustrations rares, puis les cartes simples au dessin encadré.
-    // Pas les ex, GX, V, VMAX : « Talent » ou la règle des Téracristal passerait sur le dessin
-    const im = ordre.filter(c => hasImg(c) && (!PKM || c.dex) && !/[- ](GX|EX|ex|V|VMAX|VSTAR|BREAK|LEGEND)$/.test(cardName(c, 'en'))), belles = [...im.filter(c => AR_SIR.has(rar(c))), ...im.filter(c => !FULLART.has(rar(c)))];
+    const im = ordre.filter(nette), belles = [...im.filter(c => AR_SIR.has(rar(c))), ...im.filter(c => !AR_SIR.has(rar(c)))];
     for (const t of [...SUJET[type][niv - 1], 'annee', 'set', 'num', 'ill', 'num', 'ill', 'num', 'ill']) {
       if (out.length === 5) break; if (t === 'set' && type === 'set' || t === 'annee' && type === 'set') continue;
       for (let q = null, n = 0; !q && n < 20; n++) {
@@ -1069,7 +1072,10 @@
   }
   // Toucher une carte de l'accueil ouvre le défi sans répondre (28/12/2026 : un toucher pour regarder validait une réponse).
   // La question a pu être lue sur l'accueil : sa réponse compte 3 s au moins, sinon elle avantagerait au classement en cas d'égalité
-  const ouvrirDefi = () => versQuiz(dehors => demarrer('defi', null, () => { P.vue = true; }, dehors));
+  // Les deux noms, eux, répondent (02/01/2027), si c'est bien la question affichée
+  const ouvrirDefi = cle => versQuiz(dehors => demarrer('defi', null, () => {
+    P.vue = true; const k = P.i || P.rep.length ? -1 : P.qs[0].opts.findIndex(o => o.c && o.c.key === cle); if (k >= 0) { P.sel = k; repondre(k); }
+  }, dehors));
   window.CallItQuiz = { question, fait: () => !!defiDuJour() || load('quizVu', '') === GAME + jourUTC(), ouvrir: ouvrirDefi, series: () => setsQuiz().slice(0, 60), questionsSujet, sujetDe, niveau: (type, id) => Math.min(NIV_S, reussis(type, id) + 1), premiere, etat: () => JSON.stringify(sujets()) + tours, sujet: (type, id, jeton, rep) => versQuiz(dehors => demarrer('sujet', { type, id: String(id), jeton, rep }, null, dehors)) };
   if (DB && S.face && ici()) render();
 })();

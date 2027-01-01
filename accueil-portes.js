@@ -204,12 +204,14 @@
   function quiz() {
     const Q = window.CallItQuiz; if (!Q || !Q.question || Q.fait()) return '';
     const q = Q.question(); if (!q) return '';
-    const cle = cleQuiz(), sous = '';
+    const cle = cleQuiz();
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
-    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
-    return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
-      <div class="acq-du">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" aria-hidden="true"><path class="h" d="M62 4L40 76L59 86L36 150L55 159L40 226"/><path class="c" d="M62 4L40 76L59 86L36 150L55 159L40 226"/></svg></div>
-      <div class="acq-pg" aria-hidden="true">${'<u></u>'.repeat(10)}</div><span class="acp-s acq-n">${tr('Défi du jour : 10 questions')}</span></section>`;
+    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><i style="${tuileStyle(c)}">${imgNue(c, undefined, 'high', 'en')}</i></button>`;
+    // Les deux dessins face à face, l'éclair entre eux (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
+    return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || F('Défi du jour'))}</span></div>
+      <div class="acq-vs">${q.map(k).join('')}<svg class="acq-ec" viewBox="0 0 100 230" preserveAspectRatio="none" aria-hidden="true"><path class="h" d="M62 0L40 76L59 86L36 150L55 159L40 230"/><path class="c" d="M62 0L40 76L59 86L36 150L55 159L40 230"/></svg></div>
+      <div class="acj-rs">${q.map(c => `<button type="button" data-acpa="quiz" data-k="${esc(c.key)}">${esc(cardName(c))}</button>`).join('')}</div>
+      <div class="acq-pg" role="img" aria-label="${tr('Défi du jour : 10 questions')}">${'<u></u>'.repeat(10)}</div></section>`;
   }
 
   /* ---------- 5. Le bloc du jour : une sortie quand elle est proche, sinon quelque chose de nouveau chaque jour ---------- */
@@ -337,7 +339,7 @@
     const b = e.target.closest('a, button'); if (b) etape('accueil/clic-' + (s.dataset.acp || 'hausse'));
     const a = b && b.dataset.acpa; if (!a) return; e.preventDefault();
     if (a === 'autres') autres(b);
-    else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.ouvrir(); }
+    else if (a === 'quiz') { if (window.CallItQuiz) CallItQuiz.ouvrir(b.dataset.k); }
     else if (a === 'sujet') { if (window.CallItQuiz) CallItQuiz.sujet(b.dataset.sujet, b.dataset.id, b.dataset.j, b.dataset.r == null ? -1 : +b.dataset.r); }
     else if (a === 'grand') { const g = s.querySelector('.acj-g'); if (g && window.CallItAgrandir) CallItAgrandir(g); }
     else if (a === 'trouve') { s.classList.toggle('vu'); b.textContent = tr(s.classList.contains('vu') ? 'Cacher la réponse' : 'Voir la réponse'); }

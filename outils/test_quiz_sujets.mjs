@@ -49,6 +49,11 @@ await page.click('.j-quizserie [data-acpa="sujet"]'); await finir(); await page.
 const der = await page.evaluate(() => __P().sujet); dit('puis un autre Pokémon, lancé depuis la fin', der.type === 'dex' && der.id !== b1.id, JSON.stringify(der));
 const k = [q1, q1b, q2, q3].map(q => q.flatMap(x => x.k)); dit('aucune carte ne revient (essai raté compris, niveaux 2 et 3)', !k[1].some(x => k[0].includes(x)) && !k[3].some(x => k[2].includes(x)));
 console.log([q1b, q2, q3].map(q => q.map(x => x.t).join(' ')).join(' | '));
+// Le défi du jour : toucher un dessin ouvre sans répondre, toucher un nom répond à la même question
+const defi = async sel => { await page.evaluate(() => { location.hash = '#/'; }); await page.waitForSelector('.acq-vs'); await page.waitForTimeout(700); const noms = await page.$$eval('.acq-q .acj-rs button', l => l.map(b => b.textContent).join()); await page.click(sel); await page.waitForSelector('.qz-q'); await page.waitForTimeout(700); return { ...await etat(), noms }; };
+let d = await defi('.acq-vs .g'); dit('dessin du duel : ouvre sans répondre', d.choisi === -1 && d.n === 0);
+await page.evaluate(() => { location.hash = '#/'; }); await page.waitForSelector('.acq-vs'); await photo('9-duel', '.acq-q');
+d = await defi('.acq-q .acj-rs button:nth-child(2)'); dit('nom du duel : répond', d.choisi === 1 && d.n === 1 && d.r === d.noms, JSON.stringify(d)); await photo('10-duel-reponse');
 // Chaque Pokémon, des illustrateurs et des sets : 5 questions à chaque niveau ?
 const courts = await page.evaluate(async () => { const o = []; for (const [t, ids] of [['dex', SCAN_STARS], ['ill', topArtists().slice(0, 15).map(a => a.i)], ['set', CallItQuiz.series().map(i => DB.sets[i].id)]]) for (const id of ids) for (const n of [1, 2, 3]) { localStorage.setItem('callit.v1.quizSujets', JSON.stringify({ pkm: { [t + ':' + (t === 'ill' ? DB.ills[id] : id)]: [n - 1, 1] } })); const q = CallItQuiz.questionsSujet(t, String(id), n); if (q.length < 5) o.push(t + ' ' + id + ' n' + n + ' : ' + q.length); } return o; });
 dit('5 questions partout', !courts.length, courts.join(', '));
