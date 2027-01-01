@@ -1,12 +1,5 @@
 /* CallIt! · Guides dans l'appli du téléphone (guide.js) : la page du site, à sa hauteur, sous l'en-tête de l'écran */
 .gd-c { padding-top: 8px; }
-/* L'image touchée grandit jusqu'en haut de l'article, avec le glissement des écrans (.vt-glisse, styles.css) : même durée, même courbe */
-.gd-vol { position: absolute; z-index: 5; display: block; object-fit: cover; border-radius: 12px; pointer-events: none; view-transition-name: guide-image; }
-.gd-vol.haut { border-radius: 18px 18px 0 0; }
-::view-transition-group(guide-image) { z-index: 2; animation-duration: .34s; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-::view-transition-old(guide-image), ::view-transition-new(guide-image) { width: 100%; height: 100%; object-fit: cover; overflow: clip; border-radius: 12px; animation: none; }
-/* Une seule des deux vues, la grande : en fondu, on voyait la carte en double */
-[data-gd-sens="d"]::view-transition-old(guide-image), [data-gd-sens="g"]::view-transition-new(guide-image) { opacity: 0; }
 .gd-c iframe { display: block; width: 100%; border: 0; background: none; }
 /* La page partagée d'une analyse (lien-appli.js) : elle défile dans son cadre, sous l'en-tête */
 body.pl-on { overflow: hidden; }

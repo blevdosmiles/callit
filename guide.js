@@ -55,39 +55,6 @@
     return { titre, scripts, css: abs(css.join('\n')), lg: d.documentElement.lang, corps: d.body.innerHTML, classe: d.body.className };
   }
 
-  /* ---------- L'image touchée grandit ---------- */
-  // Le navigateur ne sait pas faire voler une image prise dans un cadre : sa copie, posée par-dessus dans l'appli, voyage d'un écran à l'autre, puis s'en va
-  let vol = null; // { im, petit, grand, p, aller } entre l'écran quitté et l'écran ouvert
-  const bouge = () => document.startViewTransition && !calmMotion();
-  const sePose = (im, r, haut) => { im.className = 'gd-vol' + (haut ? ' haut' : ''); Object.assign(im.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); };
-  const place = x => { const c = cadre.getBoundingClientRect(), r = x.getBoundingClientRect(); return { left: c.left + scrollX + r.left, top: c.top + scrollY + r.top, width: r.width, height: r.height }; };
-  const visible = (r, y) => r.top >= y + 48 && r.top + r.height <= y + innerHeight - 72; // ni sous l'en-tête, ni sous la barre du bas
-  const range = () => { if (vol) { vol.im.remove(); vol = null; } };
-  function decolle(x, petit, grand, p, aller) {
-    range(); const im = new Image(); im.alt = ''; im.src = x.currentSrc || x.src; sePose(im, place(x), !aller); document.body.appendChild(im); [x, x.parentNode.querySelector('video')].forEach(e => { if (e) e.style.visibility = 'hidden'; });
-    document.documentElement.dataset.gdSens = aller ? 'd' : 'g';
-    const moi = vol = { im, petit, grand, p, aller }; setTimeout(() => { if (vol === moi) range(); }, 1500);
-  }
-  function atterrit(p) { // l'écran ouvert est posé : la copie prend la place de son image, ou s'en va
-    if (!vol) return; const d = cadre && cadre.contentDocument, { im, petit, grand, aller } = vol;
-    const x = d && (aller ? p === vol.p && d.querySelector('.tetea > img') : [...d.querySelectorAll('.gl img')].find(i => i.src === petit));
-    const y = aller ? 0 : navHaut.get(location.hash) || 0, r = x && place(x);
-    if (!r || !r.width || (!aller && !visible(r, y))) return range();
-    const g = new Image(); g.src = aller ? grand : petit; if (g.complete) im.src = g.src;
-    sePose(im, r, aller); vol = null; x.style.visibility = 'hidden';
-    const fini = () => { x.style.visibility = ''; im.remove(); }, pret = x.decode ? x.decode().catch(() => {}) : Promise.resolve();
-    Promise.all([new Promise(f => setTimeout(f, 450)), Promise.race([pret, new Promise(f => setTimeout(f, 3000))])]).then(fini);
-  }
-  // Le doigt se pose sur un guide : sa page et sa grande image se chargent déjà
-  const avance = e => { const a = e.target.closest && e.target.closest('.gl a[href]'), i = a && a.querySelector('img'); if (!i) return;
-    const p = new URL(a.href, SITE).pathname.slice(1); if (DOSSIER.test(p)) preparer(p); new Image().src = i.src.replace(/\.webp$/, '-l.webp'); };
-  const enRoute = new Map(), preparer = p => { if (PAGES.has(p)) return Promise.resolve(); let q = enRoute.get(p); if (!q) { q = lire(p).then(x => { PAGES.set(p, x); }).finally(() => enRoute.delete(p)); q.catch(() => {}); enRoute.set(p, q); } return q; };
-  // Retour à la liste : la grande image, si elle est encore à l'écran, redescend sur sa ligne
-  addEventListener('hashchange', () => {
-    if (!root || !cadre || !isHere() || !bouge() || vol) return; const q = chemin(), x = cadre.contentDocument.querySelector('.tetea > img');
-    if (x && q !== page && !/\.html$/.test(q) && PAGES.has(q) && visible(place(x), scrollY)) decolle(x, x.src.replace('-l.webp', '.webp'), x.src, page, false);
-  }, true);
-
   /* ---------- Écran ---------- */
   let root = null, page = '', cadre = null, oeil = null;
   function quitter() { if (oeil) oeil.disconnect(); root = cadre = oeil = null; page = ''; }
@@ -96,12 +63,12 @@
     quitter(); page = p;
     app.innerHTML = `<div class="gd"><div class="top">${backBtn()}<h1 class="title" data-noi18n></h1></div><div class="gd-c"></div></div>${tabs('')}`;
     root = app.querySelector('.gd'); app.dataset.r = 'guide';
-    const x = PAGES.get(p); if (x) { afficher(x); atterrit(p); return; }
-    range(); titrer(''); charger(p);
+    const x = PAGES.get(p); if (x) { afficher(x); return; }
+    titrer(''); charger(p);
   }
   function charger(p) {
     const moi = root; moi.querySelector('.gd-c').innerHTML = `<div class="pad small">${esc(tr('Chargement…'))}</div>`;
-    preparer(p).then(() => { if (root === moi) afficher(PAGES.get(p)); }, e => {
+    lire(p).then(x => { PAGES.set(p, x); if (root === moi) afficher(x); }, e => {
       console.error(e);
       if (root === moi) moi.querySelector('.gd-c').innerHTML = `<div class="pad"><div class="banner"><span style="flex:1">${esc(tr('Lecture impossible. Vérifie ta connexion.'))}</span><button class="btn small" data-gd="encore">${esc(tr('Réessayer'))}</button></div></div>`;
     });
@@ -115,7 +82,7 @@
     d.open(); d.write(`<!doctype html><html lang="${esc(x.lg)}"><head><meta charset="utf-8"><style>${css.replace(/<\//g, '<\\/')}\nhtml { overflow: hidden; } @font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(${surSite('polices/geist-latin.woff2')}) format("woff2"); } body { background: none; font-family: Geist, system-ui, sans-serif; } h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 700; } .mat h2 { font-size: 20px; } .mat .haut select { max-width: 70%; }</style></head><body class="${esc(x.classe)}">${x.corps}</body></html>`); d.close();
     const mesurer = () => { if (cadre && cadre.contentDocument === d && d.body) { const h = Math.ceil(d.body.getBoundingClientRect().height); if (h) { hauteurs.set(p, h); cadre.style.height = h + 'px'; } } };
     oeil = new ResizeObserver(mesurer); oeil.observe(d.body); mesurer();
-    d.addEventListener('click', toucher); d.addEventListener('pointerdown', avance, { passive: true });
+    d.addEventListener('click', toucher);
     // Les scripts de la page (pays des liens eBay et Amazon, annonces eBay) demandent « /api/… » : au site, pas au téléphone
     const lireW = w.fetch.bind(w); w.fetch = (u, o) => lireW(typeof u === 'string' && /^\/(?!\/)/.test(u) ? SITE + u : u, o);
     x.scripts.forEach(s => { const e = d.createElement('script'); e.async = false; e.src = s; d.body.appendChild(e); });
@@ -127,10 +94,6 @@
     try { u = new URL(brut, SITE); } catch (x) { return; }
     if (!/^https?:$/.test(u.protocol)) { location.href = u.href; return; } // mailto:
     const ici = u.origin === SITE ? ecranDuSite(u) : '';
-    const im = a.querySelector('img'), p = u.pathname.slice(1);
-    if (ici && im && a.closest('.gl') && bouge()) { // la page arrive en général avant 0,4 s ; sinon l'écran s'ouvre sans attendre
-      const moi = root; Promise.race([preparer(p).catch(() => {}), new Promise(f => setTimeout(f, 400))]).then(() => { if (root !== moi) return; if (PAGES.has(p)) decolle(im, im.src, im.src.replace(/\.webp$/, '-l.webp'), p, true); location.hash = ici; }); return;
-    }
     if (ici) { location.hash = ici; return; }
     const part = /\bsponsored\b/.test(a.rel) && /(ebay|amazon)\./.exec(u.hostname);
     if (part && window.CallItEtape) CallItEtape('sortie-partenaire/' + part[1] + '/guide'); // même compteur que stats.js

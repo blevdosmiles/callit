@@ -518,5 +518,5 @@ body:has(.guide, .guides) { --bt: 12px; font-family: Geist, system-ui, -apple-sy
   .guides .gl li + li { border: 0; }
   .guides .gl li { background: var(--surface); border-radius: 18px; padding: 0 16px 0 12px; }
   .guides .gl img { width: 128px; height: 96px; }
-  .tetea > :is(img, video) { height: 270px; aspect-ratio: auto; }
+  .tetea > :is(img, video) { height: 360px; aspect-ratio: auto; }
 }

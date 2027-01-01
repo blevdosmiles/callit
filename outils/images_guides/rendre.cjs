@@ -26,9 +26,10 @@ srv.listen(0, '127.0.0.1', async () => {
   try {
     const p = await b.newPage(); p.on('pageerror', e => console.log('ERREUR', e.message));
     await p.goto(`http://127.0.0.1:${srv.address().port}/outils/images_guides/scenes.html`); await p.waitForFunction('window.ok');
-    const gestes = process.argv.includes('--gestes'), voulus = process.argv.slice(2).filter(x => x !== '--gestes'), ids = (await p.evaluate('ids')).filter(i => !voulus.length || voulus.includes(i));
+    const gestes = process.argv.includes('--gestes'), voulus = process.argv.slice(2).filter(x => !x.startsWith('--')), ids = (await p.evaluate('ids')).filter(i => !voulus.length || voulus.includes(i));
+    if (process.argv.includes('--heurts')) { await p.evaluate(() => go('vendre', 854, 480)); console.log(await p.evaluate(() => verif())); return; }
     if (gestes) for (const i of ids) {
-      // Un geste de 2,6 s en général, rejoué après un repos (guide-geste.js) ; la dernière vue est la même que la première, la boucle ne se voit pas
+      // Un geste de 2,6 s en général, joué une fois (guide-geste.js) ; la dernière vue est la même que la première
       const PAS = +process.env.PAS || 30, dir = fs.mkdtempSync('/tmp/geste-');
       await p.evaluate(i => go(i, 854, 480), i);
       if (!await p.evaluate(() => pose(0))) { console.log(i, ': pas de geste'); continue; } // « Le matériel » n'affiche pas l'image
