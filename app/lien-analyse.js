@@ -103,11 +103,16 @@ let ctrFineFile = Promise.resolve();
 async function ctrFine(link, k, i, url, [x, y, w, h]) {
   if (navigator.connection && navigator.connection.saveData) return;
   const F = window.CallItGrosPlans ? await CallItGrosPlans.entiere(i, url).catch(() => i) : i, r = (F.naturalWidth || F.width) / i.naturalWidth, r2 = (F.naturalHeight || F.height) / i.naturalHeight;
-  const cw = Math.min(2520, Math.round(w * r)); if (cw < 1260 * 1.2) return;
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cw; cv.height = Math.round(cw * 88 / 63); g.imageSmoothingQuality = 'high';
-  g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(F, x * r, y * r2, w * r, h * r2, 0, 0, cv.width, cv.height); if (F.close) F.close();
+  if (w * r < 1260 * 1.2) return;
+  const b = await ctrFineJpeg(F, x * r, y * r2, w * r, h * r2); if (F.close) F.close();
+  if (b) await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/fine-${k}?cle=${encodeURIComponent(link.cle)}`, b);
+}
+// Le cadre x, y, w, h d'une image, en JPEG de 2 520 px de large et 2,5 Mo au plus ; null si ça ne tient pas
+async function ctrFineJpeg(F, x, y, w, h) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = Math.min(2520, Math.round(w)); cv.height = Math.round(cv.width * 88 / 63); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(F, x, y, w, h, 0, 0, cv.width, cv.height);
   let b = null; for (const q of [.82, .72, .6]) { b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (!b || b.size <= 2.5e6) break; } cv.width = cv.height = 1;
-  if (b && b.size <= 2.5e6) await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/fine-${k}?cle=${encodeURIComponent(link.cle)}`, b);
+  return b && b.size <= 2.5e6 ? b : null;
 }
 /* « Montrer la photo originale » (demande du 23/12/2026) : la photo entière, avant recadrage, sur la page du lien.
    On y voit aussi ce qu'il y a autour de la carte : jamais envoyée sans que la personne coche la case, et effacée du serveur
@@ -273,6 +278,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
       ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible seulement par toi.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
       ${R.signalements >= 3 ? `<div class="banner"><div style="flex:1"><b>${F('Avis masqués au public')}</b><div class="small">${F('Plusieurs visiteurs ont signalé un abus. Masque les avis méchants puis remets l’onglet en ligne.')}</div></div><button type="button" class="btn small" data-av="remettre">${F('Remettre en ligne')}</button></div>` : ''}`}`}
       <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${l.garde ? F('gardé dans ton compte') : F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
+      ${R && me && D.length ? `<div><button class="linkbtn small" type="button" data-av="nette">${F('Photo plus nette')}</button></div>` : ''}
       <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button><button class="btn" type="button" data-av="copier">${F('Copier le lien')}</button></div></form>`;
   };
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
@@ -293,6 +299,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
       }
       return;
     }
+    if (a === 'nette') { const v = [...(R.defauts || [])].sort((p, q) => (q.quand || 0) - (p.quand || 0)); photoNette(l, R.marge, v, () => { if (v.length && d.open) zoom(v[0].id, () => d.open); }); return; }
     if (a === 'merci') {
       const g = R.gens.find(y => y.par === b.dataset.par); b.disabled = true; // répond tout de suite ; remis comme avant si l'envoi rate
       try { const r = await avisFetch(l, 'merci', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ par: g.par }) }); if (!r.ok) throw 0; g.merci = 1; draw(); toast(F(g.compte ? 'Merci envoyé' : 'Merci noté. Cette personne le verra en rouvrant le lien.')); } catch (er) { b.disabled = false; toast(F('Envoi impossible, réessaie.')); }

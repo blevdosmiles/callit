@@ -805,5 +805,5 @@
   const kDe = (x, y) => { const a = Math.min(x, 100 - x) < 10, b = Math.min(y, 100 - y) < 8; return a && b ? 'coins' : a || b ? 'bords' : 'surface'; };
   const vueLien = q => { if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(q); } return `<div class="top top-start"><h1 class="title">${F('Défauts')}</h1></div><div class="pad small">${F('Chargement…')}</div>`; };
 
-  window.CallItDefauts = { vueLien, avis, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
+  window.CallItDefauts = { vueLien, avis, surPhoto, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
 })();

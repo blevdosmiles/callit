@@ -223,3 +223,5 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dcar-f { display: none; position: absolute; z-index: 3; right: 24px; bottom: 28px; height: 32px; min-height: 0; margin: 0; padding: 0 8px; border-radius: 999px; border: 1px solid rgba(255,255,255,.7); background: rgba(20,20,24,.7); color: #fff; font: 600 12px/1 var(--sans); cursor: pointer; }
 .dcar-on .dcar-f { display: block; }
 @media (min-width: 900px) { .ctr-hero-c .dcar-f { display: none; } }
+/* « Photo plus nette » (app/photo-nette.js, 01/01/2027) : le même endroit, avant et après */
+.nette{display:grid;grid-template-columns:1fr 1fr;gap:8px}.nette figure{margin:0;display:grid;gap:4px}.nette canvas{display:block;width:100%;aspect-ratio:1;border-radius:12px;background:#111}
