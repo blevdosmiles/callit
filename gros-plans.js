@@ -107,11 +107,37 @@
       const w = temoin.width, h = temoin.height, p = toile(w, h), g = dessin(p); g.drawImage(c, 0, 0, w, h); const a = g.getImageData(0, 0, w, h).data, b = temoin.data; let s = 0, n = 0;
       for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) for (let i = (y * w + x) * 4, k = 0; k < 3; k++, n++) s += Math.abs(a[i + k] - b[i + k]); return s / n;
     }
+    /* Les bords à part (1/1/2027) : 30 cases numérotées, posées sur deux planches. cases : [matrice, largeur, hauteur], couchées, le
+       fond en haut. Renvoie { images, lampe } ; lampe : les cases dont la bordure est délavée par une lumière, mesurée ici sur la bande
+       de 0,6 à 1,5 mm à l'intérieur de la carte (bien plus claire que les autres cases, ou bien moins colorée). Photo très sombre : les
+       cases sont éclaircies. Tailles, seuils et numéros sont ceux des images mesurées (live.js, BORDS30_PROMPT) : ne pas les changer
+       sans relire des cartes. */
+    async function planchesBords(S, cases) {
+      const milieu = l => l.slice().sort((a, b) => a - b)[l.length >> 1], C = [];
+      for (const [m, w, h] of cases) {
+        const px = await rendre(S, m, w, h), bande = [0, 1, 2].map(c => { // couleur médiane de la bordure
+          const n = new Uint32Array(256); let t = 0; for (let y = 99; y < 158; y++) for (let x = 4; x < w - 4; x++, t++) n[px[(y * w + x) * 4 + c]]++;
+          let v = 0; for (let s = n[0]; s * 2 < t; s += n[v]) v++; return v;
+        });
+        C.push({ px, w, h, clair: 0.299 * bande[0] + 0.587 * bande[1] + 0.114 * bande[2], teinte: 1 - Math.min(...bande) / Math.max(1, ...bande) });
+      }
+      const clair = milieu(C.map(c => c.clair)), teinte = milieu(C.map(c => c.teinte)), gain = clair < 20 ? Math.min(3, 30 / Math.max(1, clair)) : 1, images = [];
+      for (const [a, b] of [[0, 20], [20, 30]]) { // les deux grands côtés, puis le haut et le bas : 5 cases par colonne
+        const { w, h } = C[a], c = toile((b - a) / 5 * (w + 56) + 12, 10 + 5 * (h + 12)), g = dessin(c); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000'; g.font = 'bold 28px sans-serif'; g.textAlign = 'right';
+        for (let i = a; i < b; i++) {
+          const x = 56 + Math.floor((i - a) / 5) * (w + 56), y = 10 + (i - a) % 5 * (h + 12), d = C[i].px; if (gain > 1) for (let k = 0; k < d.length; k++) if ((k & 3) < 3) d[k] *= gain;
+          g.fillText(String(i + 1), x - 10, y + h / 2 + 10); g.putImageData(new ImageData(d, w, h), x, y);
+        }
+        images.push(await jpeg(c, 0.92)); await souffle();
+      }
+      return { images, lampe: C.flatMap((c, i) => c.teinte < 0.8 * teinte || c.clair > 1.4 * clair ? [i + 1] : []) };
+    }
     /* Toutes les images d'une demande : la carte entière, les planches (coins, bords debout, bords couchés), puis les blocs de la surface.
-       o : { im, m, W, H (taille rendue), larg, cote, cols, vue (taille de la carte entière), temoin, zooms, signes } */
+       o : { im, m, W, H (taille rendue), larg, cote, cols, vue (taille de la carte entière), temoin, zooms, signes, bords (30 cases, ou rien) } */
     async function planches(o) {
-      const { W, H, cote, cols } = o, base = await rendre(await pixels(o.im), o.m, W, H); let carte = image(base, W, H);
+      const { W, H, cote, cols } = o; let S = await pixels(o.im); const base = await rendre(S, o.m, W, H); let carte = image(base, W, H);
       const ecart = o.temoin ? memeCarte(carte, o.temoin) : 0; if (ecart > SEUIL) return { ecart };
+      const bords = o.bords ? await planchesBords(S, o.bords) : null; S = null; // la photo ouverte est rendue tout de suite
       if (o.zooms.length) carte = image(await poser(base, W, H, o.larg, o.zooms), W, H);
       // Une planche : des morceaux de la carte, tous de la même taille, chacun avec son nom au-dessus, dessinés d'un coup à leur taille finale
       const planche = (l, n) => {
@@ -136,7 +162,7 @@
         const x = c ? W - w : 0, b = toile(w, h); dessin(b).drawImage(carte, -x, -y); L.push(b); blocs.push([x / W * 100, y / H * 100, w / W * 100, h / H * 100]); await souffle();
       }
       let images; for (const q of [0.92, 0.8, 0.7, 0.55, 0.4]) { images = []; for (const c of L) { images.push(await jpeg(c, q)); await souffle(); } if (images.reduce((a, u) => a + u.length, 0) <= o.signes) break; } // photo très bruitée : un peu plus compressée
-      return { images, blocs, taille: [w, h], ecart };
+      return { images, blocs, taille: [w, h], ecart, bords };
     }
     // La carte à plat, seule
     async function plat(o) {
@@ -192,10 +218,21 @@
     return { im: F.im, de: F.de, M: CallItRedresse.homographie([[a, b], [c, b], [c, d], [a, d]].map(([x, y]) => [x * W0, y * H0]), P), e: (lg(P[0], P[1]) + lg(P[3], P[2])) / 2 / ((c - a) * W0) };
   }
   const origine = url => url && window.CallItRedresse && CallItRedresse.finesse ? CallItRedresse.finesse(url) : null;
-  // Le cadre rendu (C, en pixels à plat) dans la photo S, à la taille W × H
-  async function vue(S, C, w, h, aCote) {
-    const A = ech(C.w / w, C.h / h, C.x, C.y), E = [[0, 0], [w, 0], [w, h], [0, h]].map(p => appl(fois(S.M, A), ...p)), g = Math.max(w / lg(E[0], E[1]), w / lg(E[3], E[2]), h / lg(E[0], E[3]), h / lg(E[1], E[2]));
-    const R = await region(S.im, S.de, E, g, aCote); return { im: R.im, m: fois(R.m, fois(S.M, fois(A, ech(1, 1, 0.5, 0.5)))) };
+  // Le cadre rendu (C, en pixels à plat) dans la photo S, à la taille W × H ; cases : des bouts de bord à rendre en plus (casesBords)
+  async function vue(S, C, w, h, aCote, cases) {
+    const coins = (m, w, h) => [[0, 0], [w, 0], [w, h], [0, h]].map(p => appl(fois(S.M, m), ...p)), A = ech(C.w / w, C.h / h, C.x, C.y), E = coins(A, w, h), g = Math.max(w / lg(E[0], E[1]), w / lg(E[3], E[2]), h / lg(E[0], E[3]), h / lg(E[1], E[2]));
+    const R = await region(S.im, S.de, E.concat(...(cases || []).map(c => coins(c.m, c.w, c.h))), g, aCote), rendu = m => fois(R.m, fois(S.M, fois(m, ech(1, 1, 0.5, 0.5))));
+    return { im: R.im, m: rendu(A), ...(cases ? { bords: cases.map(c => [rendu(c.m), c.w, c.h]) } : {}) };
+  }
+  /* Les 30 cases du bord, dans l'ordre de leurs numéros : gauche en haut puis en bas, droite en haut puis en bas, haut, bas ; 5 cases
+     chacun, à partir de 3,5 mm du coin (l'arrondi n'est pas dedans). Une case montre 0,9 mm de fond et 1,7 mm de carte, à 66 pixels
+     par mm. m : d'un pixel de la case à la carte à plat ; x, y : 1 mm à l'intérieur de la carte, au milieu de la case. */
+  function casesBords(X0, wc, Y0, hc) {
+    const E = 66, a = wc / 63 / E, b = hc / 88 / E, F = 0.9 * E; // a, b : pixels à plat pour un pixel rendu, en largeur et en hauteur
+    return [['g', 3.5, 8.1], ['g', 44, 8.1], ['d', 3.5, 8.1], ['d', 44, 8.1], ['h', 3.5, 11.2], ['b', 3.5, 11.2]].flatMap(([k, de, mm]) => [0, 1, 2, 3, 4].map(q => {
+      const t = (de + q * mm) * E, w = Math.round(mm * E), m = { g: [0, a, X0 - F * a, b, 0, Y0 + t * b], d: [0, -a, X0 + wc + F * a, b, 0, Y0 + t * b], h: [a, 0, X0 + t * a, 0, b, Y0 - F * b], b: [a, 0, X0 + t * a, 0, -b, Y0 + hc + F * b] }[k].concat(0, 0, 1);
+      const [x, y] = appl(m, w / 2, F + E); return { m, w, h: Math.round(2.6 * E), x, y };
+    }));
   }
   // La même vue en tout petit, prise sur la carte à plat : l'atelier vérifie qu'il a rendu la même carte
   function temoin(im, C) { const c = document.createElement('canvas'); c.width = 32; c.height = 45; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, C.x, C.y, C.w, C.h, 0, 0, 32, 45); return g.getImageData(0, 0, 32, 45); }
@@ -212,12 +249,14 @@
   }
 
   /* im : la carte à plat (image ou canvas), L : ses contours. o.url : son adresse, pour retrouver la photo d'origine ; o.zooms :
-     [{ url, h, box }], des zooms à poser dessus (zooms.js). Renvoie { images, box (le cadre, en % de l'image à plat), cols, blocs, taille }. */
+     [{ url, h, box }], des zooms à poser dessus (zooms.js) ; o.bords : aussi les bords à part. Renvoie { images, box (le cadre, en % de
+     l'image à plat), cols, blocs, taille }, et bords : { images, lampe, places (le milieu de chaque case, en % du cadre) }. */
   function planches(im, L, o = {}) {
     return aSonTour(async F => {
       const [W0, H0] = taille(im), C = { x: 0, y: 0, w: W0, h: H0 };
       if (okL(L)) { C.x = Math.max(0, (L[0] / 100 - 0.012) * W0); C.y = Math.max(0, (L[4] / 100 - 0.012) * H0); C.w = Math.min(W0, (L[3] / 100 + 0.012) * W0) - C.x; C.h = Math.min(H0, (L[7] / 100 + 0.012) * H0) - C.y; } // 1,2 % de fond autour
       const [X0, wc, Y0, hc] = okL(L) ? [L[0] / 100 * W0, (L[3] - L[0]) / 100 * W0, L[4] / 100 * H0, (L[7] - L[4]) / 100 * H0] : [0, W0, 0, H0]; // la carte
+      const B = o.bords && okL(L) ? casesBords(X0, wc, Y0, hc) : null;
       const Z = await Promise.all((o.zooms || []).map(async z => {
         const i0 = await charge(z.url), O = await origine(z.url), i = O ? O.im : i0, [a, b] = taille(i0), [c, d] = taille(i), M = fois(ech(c / a, d / b), fois(z.h, ech(1, 1, -X0, -Y0)));
         const x = X0 + (z.box[0] + z.box[2] / 2) / 100 * wc, y = Y0 + (z.box[1] + z.box[3] / 2) / 100 * hc; return { im: i, de: O ? O.de : z.url, M, box: z.box, e: lg(appl(M, x - 5, y), appl(M, x + 5, y)) / 10 };
@@ -234,9 +273,9 @@
             const m = fois(z.M, ech(C.w / w, C.h / h, C.x + C.w / w / 2, C.y + C.h / h / 2)), [a, b] = taille(z.im), R = await region(z.im, z.de, [[0, 0], [a, b]], k / z.e, aCote), px = p => (X0 - C.x + p / 100 * wc) * w / C.w, py = p => (Y0 - C.y + p / 100 * hc) * h / C.h, [x, y, l, n] = z.box;
             zooms.push({ im: R.im, m: fois(R.m, m), ech: z.e * R.k / k, zone: [px(x - 2), py(y - 2), px(x + l + 2), py(y + n + 2)] });
           }
-          return { ...await vue(S, C, w, h, aCote), W: w, H: h, larg: wc * w / C.w, cote: COTE, cols, vue: [C.w * v, C.h * v], temoin: autre ? temoin(im, C) : null, zooms, signes: SIGNES };
+          return { ...await vue(S, C, w, h, aCote, B), W: w, H: h, larg: wc * w / C.w, cote: COTE, cols, vue: [C.w * v, C.h * v], temoin: autre ? temoin(im, C) : null, zooms, signes: SIGNES };
         });
-        return { ...r, cols, box: [C.x / W0 * 100, C.y / H0 * 100, C.w / W0 * 100, C.h / H0 * 100] };
+        return { ...r, cols, box: [C.x / W0 * 100, C.y / H0 * 100, C.w / W0 * 100, C.h / H0 * 100], ...(r.bords ? { bords: { ...r.bords, places: B.map(c => [(c.x - C.x) / C.w * 100, (c.y - C.y) / C.h * 100]) } } : {}) };
       });
     });
   }
