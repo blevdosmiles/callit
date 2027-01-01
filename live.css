@@ -221,7 +221,7 @@
 .lv-hsteps li b { font-weight: 400; font-size: var(--t-m); line-height: 1.35; text-wrap: pretty; }
 .lv-deja { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .lv-ebaylive .chips { padding: 8px 0 2px; flex-wrap: nowrap; gap: 8px; }
-.lv-ebaylive .lv-flagchip { flex: none; padding: 0 10px; }
+.lv-ebaylive .lv-flagchip { flex: none; padding: 0 8px; }
 .lv-hsteps li p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .lv-helpbtn { font-weight: 700; font-size: 17px; color: inherit; }
 .live.compact .lv-help { padding: 10px 12px; }

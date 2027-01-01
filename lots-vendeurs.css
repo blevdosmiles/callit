@@ -46,7 +46,10 @@
 .lv-tot { align-items: center; }
 
 /* Selon les goûts (26/12/2026) : ce qu'on cherche et le budget, puis les cartes à cocher chez le vendeur */
-.lvd-h .ce-ligne { padding: 0; width: 100%; flex-wrap: wrap; }
+.lvd-h .ce-ligne { padding: 0; width: 100%; }
+.lvd-h .lv-titre { width: 100%; }
+.lvd-h .ce-menu { min-width: 0; padding: 0 8px; gap: 4px; }
+.lvd-h .ce-menu > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .lv-titre { justify-content: space-between; }
 .lv-p .ce-menu { background: var(--chip); }
 .lv-ck { flex: none; width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 1.5px solid var(--gain); background: var(--gain); color: var(--surface); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
