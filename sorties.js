@@ -1,6 +1,6 @@
 /* CallIt! · Sorties et « ce qu'on tire en moyenne » (demande du 30/11/2026)
    1. Écran #/sorties : calendrier des sorties du JCC Pokémon (data/sorties.json, rempli à la main depuis les annonces
-      officielles, avec la source de chaque date). Deux zones : Europe et États-Unis (même jour partout, The Pokémon Company
+      officielles ; la source de chaque date reste dans ce fichier, plus à l'écran depuis le 01/01/2027). Deux zones : Europe et États-Unis (même jour partout, The Pokémon Company
       International) et Japon.
    2. Fiche d'un produit scellé : ce qu'on tire en moyenne en ouvrant ses boosters = somme, pour chaque rareté, de
       (taux par booster × cote CallIt! moyenne des cartes de cette rareté) × nombre de boosters, à côté de la cote du produit.
@@ -217,17 +217,15 @@
   function nomSortie(s) { return s.n[UI] || s.n[S.nameLang] || s.n.en || s.n.fr; }
   /* Amazon (lien partenaire du pays du lecteur, revenus.js) : recherche du nom de la sortie, à côté des précommandes Cardmarket. */
   let amazonVu = false;
-  // Source citée par plusieurs sorties de la liste (ex. la page des produits d'un éditeur) : écrite une fois, en bas
-  let SRC_COMMUNE = new Map();
-  const EDITEUR = { op: 'Bandai', gun: 'Bandai', dg: 'Bandai', mtg: 'Wizards of the Coast', ygo: 'Konami', lor: 'Ravensburger', fab: 'Legend Story Studios', rb: 'Riot Games' };
   function boutonAmazon(s) {
     const R = window.CallItRevenus; if (!R || !R.shopLink) return '';
     const d = { FR: 'fr', BE: 'fr', LU: 'fr', MC: 'fr', IT: 'it' }[S.country];
     const l = R.shopLink('amazon', (PKM ? 'Pokémon ' : (GI.long || GI.name) + ' ') + (s.n[d] || s.n.en).replace(/^Mega Evolution—/, ''));
     if (l.partner) amazonVu = true;
-    return `<a class="so-lien" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(linkTag(l))}">Amazon ↗</a>`;
+    return `<a class="btn small soft" href="${esc(l.url)}" target="_blank" rel="noopener${l.partner ? ' sponsored' : ''}" title="${esc(linkTag(l))}">Amazon${l.partner ? '*' : ''} ↗</a>`;
   }
-  /* L'étagère d'une sortie : ses produits en photo, posés sur un filet comme en boutique, le nom dessous.
+  /* L'étagère d'une sortie : ses produits en photo, le nom court dessous, et « ×36 » avec un petit booster
+     dans le coin de la photo à la place du nombre écrit en toutes lettres (01/01/2027).
      Photos : data/sorties-images.json (sorties annoncées) ; sinon, pour une extension déjà sortie, la photo du produit
      de la base des scellés (les mêmes que « Ce qu'on tire en moyenne »).
      Un produit sans photo reste une étiquette de texte : on n'invente aucune image. */
@@ -262,33 +260,40 @@
     const L = classement() || [], trio = ['etb', 'display', 'bundle'].map(t => { const r = L.find(r => typeDe(r.x) === t && photoScelle(r.x, 44)); return r ? photoScelle(r.x, 44) : ''; }).filter(Boolean).join('');
     return `<div class="so-liste so-moy"><a href="#/rendement">${trio ? `<span class="so-trio">${trio}</span>` : ''}<span class="so-moy-t"><b>${tr('Ce qu’on tire en moyenne')}</b><span class="sub">${tr('Ouvrir ou garder fermé ?')}</span></span><svg class="seal-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></div>`;
   }
+  // Nom court sous la photo, celui des collectionneurs ; le nom complet reste au survol et pour les lecteurs d'écran
+  const COURT = { 'Coffret Dresseur d’élite': 'ETB', 'Présentoir de boosters': 'Display', 'Boîtier Stratégies et Combats': 'Build & Battle', 'Lot de boosters': 'Bundle', 'Booster à suspendre': 'Booster',
+    'Collection Ultra-Premium 30ᵉ Anniversaire': 'Ultra-Premium', 'Collection Premium Métamorph 30ᵉ Anniversaire': 'Coffret Métamorph', 'Collection avec figurine 30ᵉ Anniversaire (Mew ou Mewtwo)': 'Mew ou Mewtwo' };
+  const court = nm => tr(COURT[nm] || nm);
+  const fois = n => n > 1 ? `<span class="so-x" role="img" aria-label="${esc(F('{0} boosters', n))}"><span class="num">×${n}</span><svg width="10" height="15" viewBox="0 0 10 15" aria-hidden="true"><path fill-rule="evenodd" d="M.5 1.2 1.6 0l1.1 1.2L3.9 0 5 1.2 6.1 0l1.2 1.2L8.4 0l1.1 1.2v12.6L8.4 15l-1.1-1.2L6.1 15 5 13.8 3.9 15l-1.2-1.2L1.6 15 .5 13.8zM5 4.6a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8z" fill="currentColor"/></svg></span>` : '';
   function etagere(s, avenir) {
     if (PKM && s.set && (typeof SEALED === 'undefined' || !SEALED) && typeof loadSealed === 'function' && !got.sc) { got.sc = 1; loadSealed().then(() => { if (route() === 'sorties') render(); }).catch(() => {}); }
-    const H = avenir ? 84 : 60, sous = n => n ? F(n > 1 ? '{0} boosters' : '{0} booster', n) : '';
     const avec = [], sans = [];
     s.p.forEach(([nm, n]) => { const ph = photoProduit(s, nm, n); (ph ? avec : sans).push({ nm, n, ph }); });
-    // Sous un produit dont on connaît les taux : les cartes les plus chères du set (au taux connu) et la chance
-    // d'en tirer au moins une dans ce produit (taux par booster, sur tous ses boosters). Le gain moyen reste sur
-    // « Ce qu'on tire en moyenne » et sur la fiche du produit.
-    const chance = k => { const tops = (k && k.e.topTaux) || []; return tops.length ? { tops, ch: 1 - Math.pow(1 - Math.min(1, tops.reduce((s, t) => s + t.chance, 0)), k.b.n) } : null; };
-    const chiffres = c => `<span class="so-ch">${c.tops.map(t => imgNue(t.c, ` alt="${esc(cardName(t.c))}" title="${esc(cardName(t.c))}"`)).join('')}</span><span class="so-pb so-pe">${F(c.tops.length > 1 ? '{0} de tirer l’une d’elles' : '{0} de la tirer', `<b class="num">${pct(c.ch * 100)}</b>`)}</span>`;
-    const item = ({ nm, n, ph }) => { const c = ph.x && taux() ? chance(calcul(ph.x)) : null;
-      const dedans = `<span class="so-ph">${ph.h}</span><span class="so-pn">${esc(tr(nm))}</span>${sous(n) ? `<span class="so-pb">${sous(n)}</span>` : ''}${c ? chiffres(c) : ''}`;
-      return ph.x ? `<a class="so-prod${c ? ' st' : ''}" href="#/scelle/${ph.x.id}">${dedans}</a>` : `<span class="so-prod">${dedans}</span>`; };
-    const tags = sans.map(({ nm, n }) => `<span class="so-tag">${esc(tr(nm))}${n ? ' · ' + sous(n) : ''}</span>`).join('');
+    const item = ({ nm, n, ph }) => {
+      const dedans = `<span class="so-ph"><span class="so-im">${ph.h}${fois(n)}</span></span><span class="so-pn">${esc(court(nm))}</span>`, plein = ` title="${esc(tr(nm))}"`;
+      return ph.x ? `<a class="so-prod" href="#/scelle/${ph.x.id}"${plein}>${dedans}</a>` : `<span class="so-prod"${plein}>${dedans}</span>`; };
+    // « Booster » ou « Deck » déjà dans le nom de la sortie : pas répété en étiquette
+    const tags = sans.filter(({ nm }) => !new RegExp('\\b' + nm.split(' ')[0] + '\\b', 'i').test(nomSortie(s)))
+      .map(({ nm, n }) => `<span class="so-tag" title="${esc(tr(nm))}">${esc(court(nm))}${n > 1 ? ' ×' + n : ''}</span>`).join('');
     // Sans lien dedans, l'étagère qui défile doit pouvoir être atteinte au clavier (Tab puis flèches)
-    return (avec.length ? `<div class="so-etagere${avenir ? ' fut' : ''}"${avec.some(x => x.ph.x) ? '' : ' tabindex="0"'} style="--ht:${H}px"><div class="so-rayon">${avec.map(item).join('')}</div></div>` : '') + (tags ? `<div class="so-tags">${tags}</div>` : '');
+    return (avec.length ? `<div class="so-etagere"${avec.some(x => x.ph.x) ? '' : ' tabindex="0"'} style="--ht:${avenir ? 84 : 72}px"><div class="so-rayon">${avec.map(item).join('')}</div></div>` + chances(avec) : '') + (tags ? `<div class="so-tags">${tags}</div>` : '');
+  }
+  /* Les cartes les plus chères du set (au taux connu) et la chance d'en tirer au moins une dans chaque produit (taux par
+     booster, sur tous ses boosters). Les cartes sont les mêmes pour tout le set : montrées une seule fois, à part des photos
+     des produits. Le gain moyen reste sur « Ce qu'on tire en moyenne » et sur la fiche du produit. */
+  function chances(avec) {
+    if (!taux()) return '';
+    let tops = null;
+    const L = avec.map(({ nm, ph }) => { const k = ph.x && calcul(ph.x), T = (k && k.e.topTaux) || []; if (!T.length) return ''; tops = tops || T;
+      return `<span class="so-pct"><span>${esc(court(nm))}</span><b class="num">${pct((1 - Math.pow(1 - Math.min(1, T.reduce((s, t) => s + t.chance, 0)), k.b.n)) * 100)}</b></span>`; }).join('');
+    return tops ? `<div class="so-chances"><span class="so-ch">${tops.map(t => imgNue(t.c, ` alt="${esc(cardName(t.c))}" title="${esc(cardName(t.c))}"`)).join('')}</span><div class="so-ct"><b>${tr(tops.length > 1 ? 'Chance d’en tirer une' : 'Chance de la tirer')}</b>${L}</div></div>` : '';
   }
   function carteSortie(s) {
-    const jour = s.d.length === 10;
-    const prods = etagere(s, estAVenir(s));
-    const avenir = estAVenir(s);
+    const jour = s.d.length === 10, avenir = estAVenir(s), prods = etagere(s, avenir), ray = prods.startsWith('<div class="so-etagere');
     const cm = `https://www.cardmarket.com/${UI === 'it' ? 'it' : UI === 'de' ? 'de' : UI === 'es' ? 'es' : UI === 'en' ? 'en' : 'fr'}/${GI.cm || 'Pokemon'}/Products/Search?searchString=${encodeURIComponent((s.n.en || '').replace(/^Mega Evolution—/, ''))}`;
-    const ray = prods.startsWith('<div class="so-etagere');
     return `<div class="so-card${avenir ? ' fut' : ''}${ray ? ' ray' : ''}"><div class="so-date">${jour ? `<div class="d">${+s.d.slice(8)}</div><div class="m">${esc(MOIS(s.d, { month: 'short' }))}</div>${s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? `<div class="m">${s.d.slice(0, 4)}</div>` : ''}` : `<div class="d mo">${esc(MOIS(s.d, { month: 'short' }).replace(/\.$/, ''))}</div><div class="m">${s.d.slice(0, 4)}</div>`}</div>
-    <div class="so-mid"><div class="so-tete${ray ? ' ray' : ''}${jour && s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? ' an' : ''}"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}</div>${prods}
-    ${avenir && jour ? `<div class="row so-btns">${boutonRappel(s)}${s.zone !== 'jp' && s.n.en ? `<span class="so-liens">${boutonAmazon(s)}<a class="so-lien" href="${cm}" target="_blank" rel="noopener" title="${esc(tr('Précommandes'))}">Cardmarket ↗</a></span>` : ''}</div>` : ''}
-    ${(() => { const src = s.src.filter(x => !SRC_COMMUNE.has(x.t)); return src.length ? `<div class="so-src">${tr('Source :')} ${src.map(x => `<a href="${esc(x.u)}" target="_blank" rel="noopener">${esc(tr(x.t))}</a>`).join(' · ')}</div>` : ''; })()}</div></div>`;
+    <div class="so-mid"><div class="so-tete${jour && s.d.slice(0, 4) !== new Date().toISOString().slice(0, 4) ? ' an' : ''}"><b>${esc(nomSortie(s))}</b>${s.info ? `<span class="sub">${esc(tr(s.info))}</span>` : ''}</div>${prods}
+    ${avenir && jour ? `<div class="so-btns">${s.zone !== 'jp' && s.n.en ? `${boutonAmazon(s)}<a class="btn small soft" href="${cm}" target="_blank" rel="noopener" title="${esc(tr('Précommandes'))}">Cardmarket ↗</a>` : ''}${boutonRappel(s)}</div>` : ''}</div></div>`;
   }
   /* « Me prévenir » : une notification sur le téléphone la veille, à 18 h (Paris), envoyée par le serveur
      (cloudflare/rappels.js) à partir de la table rappels_sorties. Il faut un compte (le serveur doit savoir à qui
@@ -304,9 +309,8 @@
     }).catch(() => { rappelsLus = false; });
   }
   function boutonRappel(s) {
-    const on = RAPPELS.has(s.id);
-    return on ? `<button class="btn small soft so-on" data-rappel="${esc(s.id)}" aria-pressed="true">✓ ${tr('Rappel mis')}</button>`
-      : `<button class="btn small" data-rappel="${esc(s.id)}" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg> ${tr('Me prévenir')}</button>`;
+    const on = RAPPELS.has(s.id), nom = tr('Me prévenir');
+    return `<button class="so-cloche${on ? ' on' : ''}" data-rappel="${esc(s.id)}" aria-pressed="${on}" aria-label="${esc(nom)}" title="${esc(on ? tr('Rappel mis') : nom)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"${on ? ' fill="currentColor"' : ''}/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>`;
   }
   async function basculer(id) {
     const s = SORTIES && SORTIES.sorties.find(x => x.id === id); if (!s) return;
@@ -333,13 +337,11 @@
       const L = D.sorties.filter(s => (s.jeu || 'pkm') === GAME && s.zone === z);
       const fut = L.filter(estAVenir).sort((a, b) => a.d.localeCompare(b.d));
       const pas = L.filter(s => !estAVenir(s)).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 8);
-      const groupe = (titre, arr, vide) => `<div class="sect between"><h2 class="h2">${tr(titre)}</h2><span class="sub">${arr.length ? F(arr.length > 1 ? '{0} sorties' : '{0} sortie', arr.length) : ''}</span></div>
+      const groupe = (titre, arr, vide) => `<div class="sect"><h2 class="h2">${tr(titre)}</h2></div>
         ${arr.length ? `<div class="so-liste">${arr.map(carteSortie).join('')}</div>` : `<div class="pad"><div class="note">${tr(vide)}</div></div>`}`;
-      const nb = new Map(); L.forEach(s => s.src.forEach(x => nb.set(x.t, (nb.get(x.t) || 0) + 1)));
-      SRC_COMMUNE = new Map(); L.forEach(s => s.src.forEach(x => { if (nb.get(x.t) > 1 && !SRC_COMMUNE.has(x.t)) SRC_COMMUNE.set(x.t, x.u); }));
       amazonVu = false; corps = groupe('À venir', fut, 'Pas encore de sortie annoncée officiellement. Les dates arrivent ici dès leur annonce.') + groupe('Déjà sorties', pas, 'Rien pour l’instant.')
         + ligneMoyenne()
-        + `<div class="pad" style="margin-top:14px"><div class="note">${!PKM ? F('Dates annoncées par {0}, l’éditeur du jeu, pour l’Europe.', EDITEUR[GAME] || GI.name) : zone === 'int' ? tr('Dates officielles, les mêmes en Europe et aux États-Unis.') : tr('Dates officielles au Japon, souvent quelques mois avant l’Europe et sous un autre nom.')} ${F('Mises à jour le {0}.', fdate(D.maj))}${SRC_COMMUNE.size ? ' ' + tr('Source :') + ' ' + [...SRC_COMMUNE].map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(tr(t))}</a>`).join(' · ') + '.' : ''}${amazonVu ? ' ' + tr('Amazon : lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.') : ''}</div></div>`;
+        + (amazonVu ? `<p class="so-pied">* ${tr('Lien partenaire. En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.')}</p>` : '');
     }
     return `<div class="top">${backBtn()}<h1 class="title">${tr('Sorties')}</h1></div>
     ${chips ? `<div class="pad chips scroll" style="margin-top:4px">${chips}</div>` : ''}${corps}${tabs('')}`;
