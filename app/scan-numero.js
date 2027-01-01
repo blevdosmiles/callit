@@ -192,6 +192,9 @@ async function redresserCarte(file, souple) {
   const R = window.CallItRedresse; if (!R) return null;
   // Outil commun (redresse.js carteDe) : coins validés au calage (file.callitQ), sinon contour et sens trouvés une seule fois par photo
   try {
+    // Carte très nettement reconnue à son image (signature.js) : ses 4 coins sont déjà trouvés, on ne la cherche pas une deuxième fois
+    const S = !file.callitQ && window.CallItSignature, v = S && S.on() ? await S.lire(file) : null;
+    if (v && v.top[0][1] >= 0.9) { const im = await R.enImage(file); return await ld(R.warp(im, R.serrer(im, v.q), 0, 1400)); }
     const c = await R.carteDe(file); let q = c.ok ? c.q : null;
     if (!q && souple) { const f = R.reperer(c.im); if (f.ok) q = debout(c.im, f.q); }
     return q ? await ld(R.warp(c.im, q, 0, 1400)) : null;

@@ -1,6 +1,7 @@
 /* CallIt! · Reconnaître une carte à son image : le calcul, à part de la page (voir signature.js), pour que rien ne se fige.
    Deux petits modèles entraînés sur les images officielles des cartes, salies exprès (reflets, or, flou, cadrage de travers) :
    - coins-1.onnx : les 4 coins de la carte dans la photo, debout (premier coin : en haut à gauche de la carte) ;
+   - ecriture-1.onnx : le texte est-il asiatique ou en lettres latines ? D'après la forme des lettres, sans les lire ;
    - carte-1.onnx : la signature de la carte remise droite, 64 nombres. Deux photos de la même carte ont des signatures proches.
    data/signatures.bin : la signature de chaque carte (outils/signatures.mjs). */
 'use strict';
@@ -11,11 +12,11 @@ async function preparer(base) {
   importScripts(base + 'vendor/ort/ort.wasm.min.js');
   ort.env.wasm.numThreads = 1; ort.env.wasm.wasmPaths = base + 'vendor/ort/';
   const o = { executionProviders: ['wasm'] }, lire = f => fetch(base + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); });
-  const [a, b, s] = await Promise.all(['vendor/signature/coins-1.onnx', 'vendor/signature/carte-1.onnx', 'data/signatures.bin'].map(lire));
+  const [a, b, e, s] = await Promise.all(['vendor/signature/coins-1.onnx', 'vendor/signature/carte-1.onnx', 'vendor/signature/ecriture-1.onnx', 'data/signatures.bin'].map(lire));
   const n = new DataView(s).getUint32(0, true), j = JSON.parse(new TextDecoder().decode(new Uint8Array(s, 4, n))), k = [];
   for (const [set, nums] of j.k) for (const x of nums.split('|')) k.push(set + ':' + x);
-  const [coins, carte] = [await ort.InferenceSession.create(a, o), await ort.InferenceSession.create(b, o)];
-  return { coins, carte, k, d: j.d, S: new Int8Array(s, 4 + n) };
+  const [coins, carte, ecrit] = [await ort.InferenceSession.create(a, o), await ort.InferenceSession.create(b, o), await ort.InferenceSession.create(e, o)];
+  return { coins, carte, ecrit, k, d: j.d, S: new Int8Array(s, 4 + n) };
 }
 const toile = (w, h) => { const c = new OffscreenCanvas(w, h); return [c, c.getContext('2d', { willReadFrequently: true })]; };
 // Points RVB (pas de transparence) → entrée des modèles
@@ -59,10 +60,18 @@ async function lire(im) {
   const a = top[0], pareil = i => { let t = 0; for (let j = 0; j < d; j++) t += S[a * d + j] * S[i * d + j]; return t / 16129; };
   return { q: q.map(p => [p[0] / w, p[1] / h]), top: top.map(i => [k[i], sc[i], pareil(i)]), ms: Math.round(performance.now() - t0) };
 }
+// Le bas de la carte remise droite (552 × 420), en gris : plus de 0, écriture asiatique ; moins de 0, lettres latines
+async function ecriture(im) {
+  const w = im.width, h = im.height, n = w * h, [, g] = toile(w, h); g.drawImage(im, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data, f = new Float32Array(n); let m = 0, v = 0;
+  for (let i = 0; i < n; i++) m += f[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  m /= n; for (let i = 0; i < n; i++) v += (f[i] - m) ** 2; v = Math.sqrt(v / n) + 12; for (let i = 0; i < n; i++) f[i] = (f[i] - m) / v;
+  return (await pret.ecrit.run({ x: new ort.Tensor('float32', f, [1, 1, h, w]) })).y.data[0];
+}
 let file = Promise.resolve();
-self.onmessage = ({ data: { id, prep, im } }) => {
+self.onmessage = ({ data: { id, prep, im, texte } }) => {
   file = file.then(async () => {
-    try { if (prep) { pret = pret || await preparer(prep); self.postMessage({ id, r: { n: pret.k.length } }); } else { const r = await lire(im); im.close(); self.postMessage({ id, r }); } }
+    try { if (prep) { pret = pret || await preparer(prep); self.postMessage({ id, r: { n: pret.k.length } }); } else { const r = await (texte ? ecriture(im) : lire(im)); im.close(); self.postMessage({ id, r }); } }
     catch (e) { self.postMessage({ id, err: String(e && e.message || e) }); }
   });
 };

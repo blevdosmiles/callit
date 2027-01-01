@@ -236,11 +236,11 @@ async function runScanLecture(file, run) {
       if (scanState !== run) return;
       if (vite && vite.reg) {
         run.regLu = ctx.reg = vite.reg; run.partiel = scanRegionDevant(run.partiel, im, run);
-        { const g = [...im.group, ...autreRegion, ...scanMemesImages(im).map(x => x.c)].filter((c, i, l) => c.set && c.set.reg === 'en' && l.indexOf(c) === i); if (g.length) { im.group = g; autreRegion.length = 0; } }
+        { const g = [...im.group, ...autreRegion, ...scanMemesImages(im).map(x => x.c)].filter((c, i, l) => c.set && c.set.reg === vite.reg && l.indexOf(c) === i); if (g.length) { im.group = g; autreRegion.length = 0; } }
       }
     }
-    // Dessin sûr, texte occidental, une seule édition occidentale de ce dessin : c'est elle
-    const seule = vite && vite.reg && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART && !scanSoeurs(im.group).some(c => c.set && c.set.reg === 'en' && !CallItEmpreinte.aImage(c.key)) ? im.group[0] : null;
+    // Dessin sûr, région connue, une seule édition de ce dessin dans cette région : c'est elle
+    const seule = vite && vite.reg && im.sure && im.group.length === 1 && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART && !scanSoeurs(im.group).some(c => c.set && c.set.reg === vite.reg && !CallItEmpreinte.aImage(c.key)) ? im.group[0] : null;
     if (parCode) { codeVu = true; text = vite ? vite.text : ''; m = avecCode(parCode); ctx.garde = [parCode]; run.lu = parCode; if (parCode.set.reg === 'en') run.regLu = ctx.reg = 'en'; }
     else if (seule) { codeVu = true; text = vite.text; m = avecCode(seule); ctx.garde = [seule]; run.lu = seule; }
     else if (tot && tot.sure) { codeVu = true; text = tot.text; m = avecCode(tot.cartes[0]); ctx.garde = tot.cartes.slice(); }
@@ -334,7 +334,7 @@ async function runScanLecture(file, run) {
       else {
         /* Numéro pas lu : la langue de la carte départage souvent (Noctali-ex anglaise 161 et japonaise 217 ont le même dessin).
            Beaucoup de mots en lettres latines lus sur la carte = carte occidentale ; des kana = japonaise (1/12/2026). */
-        const lu = scanRegion(text, ja), pref = lu ? null : scanRegionPref(), reg = lu || (pref && pref.reg), dansReg = reg ? eds.filter(c => c.set && c.set.reg === reg) : [];
+        const lu = scanRegion(text, ja) || run.regLu, pref = lu ? null : scanRegionPref(), reg = lu || (pref && pref.reg), dansReg = reg ? eds.filter(c => c.set && c.set.reg === reg) : [];
         // Texte pas lu : langue des cartes réglée (Japonais retiré = carte occidentale), sinon la langue choisie au dernier scan (devant, jamais « sûre »)
         if (dansReg.length === 1 && !m.autreNom && (lu || pref.sur) && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) m = { ...m, results: [dansReg[0], ...m.results.filter(x => x !== dansReg[0])], sure: true, via: 'dessin' };
         else { im.group = dansReg.length ? [...dansReg, ...eds.filter(c => !dansReg.includes(c))] : eds; if (dansReg.length) m = { ...m, results: [...new Set([...dansReg, ...m.results])].slice(0, 30) }; }
