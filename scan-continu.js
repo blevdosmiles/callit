@@ -305,6 +305,7 @@
         for (let i = 0; i < 90 && !lecteurPret && !sansTexte && !ph.annule; i++) await wait(250);
         const cv = document.createElement('canvas'); cv.width = ph.src.width; cv.height = ph.src.height;
         const g = cv.getContext('2d'); g.filter = 'grayscale(1) contrast(1.4)'; g.drawImage(ph.src, 0, 0);
+        if (window.CallItPartageScans) CallItPartageScans.garder('ph' + ph.id, ph.src, 'album', 'album');
         ok = (await traiter(ph.src, cv, true, ph)).ok;
       } catch (e) { /* illisible : à vérifier */ }
       ph.src = null; if (ph.annule) continue; // la file a été vidée entre-temps
@@ -953,6 +954,7 @@
     if (sur) it.reg = regDe(c); // région sûre : elle guide les cartes suivantes de la session
     if (ok === 'main') try { localStorage.setItem('scanRegion', regDe(c)); } catch (e) {} // choisie à la main : retenue pour les photos
     SS.items.push(it); saveS();
+    if (ph && ph.id && window.CallItPartageScans) CallItPartageScans.renommer('ph' + ph.id, it.id);
     if (ph && ok !== 'main') { ph.it = it.id; it.neuf = 1; V.again = null; drawCam(); return; } // la personne montre déjà la carte suivante : ni question ni prix par-dessus
     if (!V.photos && !ph) retenir(); // cette carte ne sera plus relue tant qu'elle reste dans le cadre
     // Réglage « me demander » : la langue puis l'état de cette carte, avant de passer à la suivante (scan caméra seulement)
@@ -1027,7 +1029,9 @@
     let ok = 0, ko = 0; V.photos = files.length; drawHint();
     for (const f of files) {
       try {
+        const avant = new Set(SS.items);
         const r = await traiter(f, await prepImage(f), true);
+        const it = r.ok && SS.items.find(x => !avant.has(x)); if (it && window.CallItPartageScans) CallItPartageScans.garder(it.id, f, 'album', 'album');
         if (r.ok) ok++; else ko++;
       } catch (e) { ko++; }
       V.photos--; drawHint();
@@ -1247,6 +1251,7 @@
       <div class="top"><button class="iconbtn" data-sc="back" data-back aria-label="${esc(tr('Reprendre le scan'))}">${icon('back')}</button><h1 class="title">${esc(tr('Fin de la session'))}</h1></div>
       <div class="pad"><div class="sc-total">${totalHtml()}</div></div>
       ${enPages() ? CallItPages.resteHtml() : ''}
+      ${n && window.CallItPartageScans ? `<div class="pad">${CallItPartageScans.question()}</div>` : ''}
       ${n ? `<div class="pad sc-actions">${n > 1 ? `<button class="linkbtn small" data-sc="pickall">${bi(k === n, esc(tr('Tout cocher')), esc(tr('Tout décocher')))}</button>` : ''}${guideLink()}</div>${groups}
       <div class="pad sc-actions"><button class="btn primary" data-sc="addall" ${k ? '' : 'disabled'}>${esc(SS.pourLive ? (k > 1 ? F('Ajouter les {0} cartes au live', k) : tr('Ajouter la carte au live')) : k === n ? (n > 1 ? F('Ajouter les {0} cartes à ma collection', n) : tr('Ajouter la carte à ma collection')) : k > 1 ? F('Ajouter les {0} cartes cochées', k) : F('Ajouter la carte cochée'))}</button><button class="btn small" data-sc="back">${esc(tr('Reprendre le scan'))}</button><button class="linkbtn small" data-sc="clear">${esc(tr('Vider la session'))}</button></div>
       <p class="pad small sc-note">${esc(tr('Cotes Cardmarket, selon l’état et la langue.'))}</p>`
@@ -1316,6 +1321,7 @@
     const places = [];
     for (const it of xs) { const id = newId(); collection.push({ id, key: it.key, lang: it.lang, cond: it.cond || SS.cond, rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: today, note: it.e1 ? tr('1re édition') : '' }); if (it.case != null) places.push([it.case, id]); }
     saveCol(); recordHistory();
+    if (window.CallItPartageScans) for (const it of xs) CallItPartageScans.valider(it.id, it.key, 'gardee');
     const cl = SS.cl;
     if (cl && window.CallItClasseurs && CallItClasseurs.poserScan) {
       CallItClasseurs.poserScan(cl.id, places); if (enPages()) CallItPages.vider();

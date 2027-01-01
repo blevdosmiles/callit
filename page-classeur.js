@@ -130,6 +130,7 @@
         const k = p.cases.findIndex(x => x.e === 'l'), x = p.cases[k], b = await sors(p.id + ':' + k);
         const r = b ? await S().lirePhoto(b).catch(() => null) : null;
         if (SS().cl !== cl || !pages().includes(p) || x.e !== 'l') continue; // session quittée ou page reprise pendant la lecture
+        if (b && window.CallItPartageScans) { x.pk = p.id + ':' + k; CallItPartageScans.garder(x.pk, b, 'classeur', 'album'); }
         pose(p, k, r);
         if (!p.cases.some(y => y.e === 'l')) finPage(p);
         S().saveS(); dessine(k);
@@ -145,6 +146,7 @@
     if (o.cands.length) { x.e = 'w'; x.c = o.cands.slice(0, 4); x.t = String(r.text || '').slice(0, 3000); } else x.e = 'n';
   }
   function valide(x, it) {
+    if (x.pk && window.CallItPartageScans) CallItPartageScans.renommer(x.pk, it.id);
     const c = BYKEY.get(it.key); x.e = 'v'; x.it = it.id; delete x.c; delete x.t; E.agite.add(it.id);
     if (c && (c.f & 2)) x.e1 = 1; // existe en 1re édition : on demande pour le tampon
   }

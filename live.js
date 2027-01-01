@@ -264,6 +264,7 @@
     if (c && !list.length && st.alts && st.alts.length && st.cmp) out += cmpHtml(c);
     else if (c && !list.length && st.alts && st.alts.length && !(st.altOpen || (st.scan && st.scan.unsure && !st.altOk))) out += `<div class="lv-alts"><button type="button" class="chip" data-lv="altopen" aria-expanded="false">${esc(tr('Pas celle-ci ?'))}</button></div>`;
     else if (c && !list.length && st.alts && st.alts.length) out += `<div class="lv-alts">${st.altOk || st.altOpen ? `<span class="small">Pas celle-ci ?</span>` : `<button type="button" class="chip lv-altok" data-lv="altok">✓ ${esc(tr('C’est elle'))}</button><span class="small">${esc(tr('ou'))}</span>`}${st.shot ? `<button type="button" class="chip lv-cmpbtn" data-lv="cmp">${esc(tr('Agrandir et comparer'))}</button>` : ''}${st.alts.map(k => { const x = BYKEY.get(k); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(k)}">${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numCode(x))}</button>` : ''; }).join('')}<button type="button" class="chip lv-cmpbtn" data-lv="allver" data-v="${esc(cardName(c))}">${esc(F('Toutes les versions de {0}', cardName(c)))}</button></div>`;
+    if (c && !list.length && window.CallItPartageScans) out += CallItPartageScans.question();
     if (c && !list.length) out += v10Html(c) + (st.eu === c.key ? '' : dejaLa(c));
     if (!c && !list.length && !q) out += vus().length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">${esc(tr('Vues récemment'))}</div><div class="chips lv-recent">${[...recent.filter(r => wished(r.key)), ...recent.filter(r => !wished(r.key))].map(r => { const x = BYKEY.get(r.key), w = wished(r.key); return x ? `<button type="button" class="chip${w ? ' lv-envie' : ''}" data-lv="pick" data-v="${esc(r.key)}">${w ? `<span class="lv-coeur on" aria-label="${esc(tr('Dans mes envies'))}">${icon('heart', 13)}</span>` : ''}${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
       : '';
@@ -655,15 +656,18 @@
     const b = document.createElement('canvas'); b.width = Math.round(cv.width * k); b.height = Math.round(h * k);
     const g = b.getContext('2d'); g.filter = 'contrast(1.8)'; g.drawImage(cv, 0, y, cv.width, h, 0, 0, b.width, b.height); return b;
   }
+  // « Aider à améliorer le scan ? » (partage-scans.js) : la carte découpée, jamais l'écran du live ; rien si elle n'est pas trouvée
+  const garder = (u, via) => { st.part = !!u && !sealedMode(); if (st.part && window.CallItPartageScans) CallItPartageScans.garder('live', u, 'live', via || 'live'); };
+  const confirmer = (key, geste) => { if (st.part && key && window.CallItPartageScans) { st.part = false; CallItPartageScans.valider('live', key, geste); } };
   async function readImage(src, zone) {
-    st.scan = { status: 'lecture', first: !ocrReady }; st.results = []; st.iaVar = null; st.iaZoom = null; draw();
+    st.scan = { status: 'lecture', first: !ocrReady }; st.results = []; st.iaVar = null; st.iaZoom = null; st.part = false; draw();
     await waitOcr(); ocrBusy = true;
     try {
       st.shot = { src, zone };
       /* 30/11/2026 (retour : « il prend un screen de tout l'écran ») : sans zone choisie, on cherche d'abord la carte
          dans la capture et on ne lit qu'elle, remise droite ; puis le dessin seul, et le texte seulement s'il ne suffit pas. */
       let lu = src, z = zone;
-      if (!zone && !sealedMode()) { const u = await cardZoom(src); if (u) { lu = await loadImg(u); z = null; } }
+      if (!zone && !sealedMode()) { const u = await cardZoom(src); garder(u); if (u) { lu = await loadImg(u); z = null; } }
       st.tampImg = z ? null : lu; st.tampFor = ''; // photo gardée pour chercher les tampons de la carte choisie (zone choisie à la main : non)
       const cv = prep(lu, z);
       const prev = document.createElement('canvas'); const pk = Math.min(1, 360 / cv.width); prev.width = Math.round(cv.width * pk); prev.height = Math.round(cv.height * pk); prev.getContext('2d').drawImage(cv, 0, 0, prev.width, prev.height);
@@ -2597,6 +2601,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
     try {
       // La capture entière (pour le contexte) + la carte en gros plan si l'appli la trouve
       const shotUrl = colorShot(), zoom = await cardZoom(st.shot && st.shot.src);
+      garder(zoom, 'ia');
       st.iaZoom = zoom; st.iaVar = null;
       const j = await askClaude(key, IA_PROMPT, 1024, shotUrl, zoomBlocks(zoom), CARD_SCHEMA);
       if (j.type === 'dos') { st.scan = { status: 'erreur', text: tr(st.key ? 'C’est le dos de la carte. Pour l’évaluer, clique sur « Pré-gradation ».' : 'C’est le dos de la carte : relis quand le vendeur montre la face.'), preview }; draw(); return; }
@@ -2749,6 +2754,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       f.addEventListener('pointermove', move); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
     });
     el.addEventListener('click', ev => {
+      if (el.ownerDocument !== document && window.CallItPartageScans && CallItPartageScans.clic(ev)) return; // fenêtre flottante : un autre document
       const b = ev.target.closest('[data-lv]'); if (!b || !el.contains(b)) return;
       const a = b.dataset.lv, v = b.dataset.v;
       if (a === 'close') { if (pipWin) pipWin.close(); stopShare(); location.hash = '#/'; }
@@ -2763,8 +2769,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'sclear') { stopFollow(); st.sid = null; st.sres = null; st.scan = null; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'sfiche') { window.focus(); location.hash = '#/scelle/' + st.sid; }
       else if (a === 'pick' && st.lot) { const x = BYKEY.get(v); if (x) { const f = st.lot.fix; if (f != null && st.lot.items[f]) Object.assign(st.lot.items[f], { key: v, alts: [], touched: true }); else st.lot.items.push({ id: ++lotId, key: v, alts: [], lang: null, cond: L.cond || 'NM' }); st.lot.fix = null; st.q = ''; const qi = el.querySelector('#lvq'); if (qi) qi.value = ''; draw(); } }
-      else if (a === 'pick') { const x = BYKEY.get(v); if (x) { pick(v); st.altOk = true; draw(); } }
-      else if (a === 'altok') { st.altOk = true; st.altOpen = false; draw(); }
+      else if (a === 'pick') { const x = BYKEY.get(v); if (x) { if ((st.alts || []).includes(v) || st.results.some(r => (r.key || r) === v)) confirmer(v, 'touchee'); else st.part = false; pick(v); st.altOk = true; draw(); } }
+      else if (a === 'altok') { confirmer(st.key, 'gardee'); st.altOk = true; st.altOpen = false; draw(); }
       else if (a === 'altopen') { st.altOpen = !st.altOpen; draw(); }
       else if (a === 'ialot') aiLot();
       else if (a === 'iapg') aiPregrade();
@@ -2797,8 +2803,8 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'more') { st.more = !st.more; draw(); return; }
       else if (a === 'eu') { st.eu = st.key; st.paye = null; draw(); return; }
       else if (a === 'eufin') { st.eu = null; draw(); return; }
-      else if (a === 'euok') { const c = card(); if (c) { v10Ajouter(c); st.eu = null; draw(); const box = root && root.querySelector('.lv10'); if (box && P()) P().feu(box); toast(tr('Ajoutée à ta collection')); } return; }
-      else if (a === 'clear') { st.eu = null; st.v10p = null; st.livePrice = ''; st.key = null; st.scan = null; st.alts = []; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
+      else if (a === 'euok') { const c = card(); if (c) { confirmer(c.key, 'gardee'); v10Ajouter(c); st.eu = null; draw(); const box = root && root.querySelector('.lv10'); if (box && P()) P().feu(box); toast(tr('Ajoutée à ta collection')); } return; }
+      else if (a === 'clear') { confirmer(st.key, 'suite'); st.eu = null; st.v10p = null; st.livePrice = ''; st.key = null; st.scan = null; st.alts = []; const qi = el.querySelector('#lvq'); st.q = ''; if (qi) { qi.value = ''; qi.focus(); } draw(); }
       else if (a === 'raw') { L.graded = false; saveL(); draw(); }
       else if (a === 'gradee') { L.graded = true; saveL(); draw(); }
       else if (a === 'rev') { L.reverse = true; saveL(); draw(); }

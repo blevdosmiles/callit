@@ -260,6 +260,7 @@
   }
   function quickAdd(key, lang, cond) {
     const c = BYKEY.get(key); if (!c) return;
+    if (window.CallItPartageScans && scanState && scanState.results && scanState.results[0] === c) CallItPartageScans.valider('scan', key, 'gardee', scanState.via);
     const rec = blank(key, lang, COND_RANK[cond] != null ? cond : 'NM', new Date().toISOString().slice(0, 10));
     collection.push(rec); saveCol(); recordHistory(); render();
     toastAction('Ajoutée à ta collection', 'Modifier', () => openItemSheet(key, rec.id));
