@@ -180,7 +180,13 @@ async function runScanLecture(file, run) {
         } finally { ok(); }
       })();
     };
-    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { dur: () => { lireTout(); return partie; } }).catch(() => null) : Promise.resolve(null);
+    // L'image hésite : le numéro d'abord, et toute la photo sur un autre lecteur. Pas si un tampon est possible : il se cherche seul
+    let numSig = null;
+    const avant = async a => {
+      if (!PKM || file.callitQ || a.list.slice(0, 10).some(x => x.c.set && (TAMPON_SETS.has(x.c.set.id) || scanTampons(x.c).length))) return null;
+      const p = scanNumSignature(file, a); setTimeout(() => lireTout().catch(() => {}), 50); numSig = await p; return numSig && numSig.carte;
+    };
+    const imP = GAME !== 'sport' && window.CallItEmpreinte && CallItEmpreinte.on() ? CallItEmpreinte.match(file, { dur: () => { lireTout(); return partie; }, avant }).catch(() => null) : Promise.resolve(null);
     const phP = run.phP = colorPhoto(file), im = await imP;
     if (im && im.list) run.partiel = im.list.map(x => x.c);
     if (scanState !== run) return;
@@ -195,9 +201,14 @@ async function runScanLecture(file, run) {
     const montrer = () => { if (!run.reste || !im || !im.sure || run.apercu) return; const c = scanRegionDevant(im.list.map(x => x.c), im, run)[0]; if (c) { run.apercu = c.key; scanRend(); } };
     if (!tampon) montrer();
     if (run.vuDessin) { if (tampon) run.vuDessin(SCAN_TAMPON_MS, SCAN_TAMPON_MS); else run.vuDessin(); }
-    const libreP = PKM && im && im.list && !im.sure && !tampon ? scanNumLibre(file).catch(() => null) : null;
+    const libreP = PKM && im && im.list && !im.sure && !tampon ? (numSig ? Promise.resolve(numSig.libre) : scanNumLibre(file).catch(() => null)) : null;
     if ((!im || !im.sure) && !tampon) { lireTout().catch(() => {}); await partie; }
     const ctx = run.ctx = { garde: [] }; run.im = im;
+    // Image qui hésite, même dessin en Occident et en Asie : la forme des lettres met tout de suite la bonne version devant
+    if (GAME === 'pkm' && im && im.list && !im.sure && window.CallItSignature && deuxRegions(scanMemesImages(im))) {
+      try { const c = await carteDroite(file), r = c ? await CallItSignature.ecriture(c) : ''; if (r) { run.regLu = ctx.reg = r; run.partiel = scanRegionDevant(run.partiel, im, run); } } catch (e) { /* lue dans le texte */ }
+      if (scanState !== run) return;
+    }
     // Pendant la lecture du numéro et du texte : les images des autres éditions possibles sont comparées (rien à attendre)
     const memes = GAME === 'pkm' ? scanMemeDessin(im) : [], artP = (ctx.memes = memes, memes.length) ? scanAutresDessins(memes, scanSoeurs(memes)).then(x => { ctx.autres = x; }).catch(() => {}) : null;
     let text = '', ja = '', mt = { nums: [], results: [], sure: false, langs: [] }, m = null, codeVu = false;
@@ -218,7 +229,7 @@ async function runScanLecture(file, run) {
     }
     if (!tot) montrer();
     // Gem Pack chinoise : son numéro se cherche d'abord, quel que soit le dessin (rien à lire sur les autres cartes)
-    let gem = null; if (im && im.list && !(tot && tot.sure)) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
+    let gem = null; if (im && im.list && !(tot && tot.sure) && run.regLu !== 'en') { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
     if (gem && scanAutreDessin(im, gem)) gem = null;
     // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
     if (!gem && !(tot && tot.sure) && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
