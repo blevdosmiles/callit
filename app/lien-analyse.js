@@ -103,11 +103,16 @@ let ctrFineFile = Promise.resolve();
 async function ctrFine(link, k, i, url, [x, y, w, h]) {
   if (navigator.connection && navigator.connection.saveData) return;
   const F = window.CallItGrosPlans ? await CallItGrosPlans.entiere(i, url).catch(() => i) : i, r = (F.naturalWidth || F.width) / i.naturalWidth, r2 = (F.naturalHeight || F.height) / i.naturalHeight;
-  const cw = Math.min(2520, Math.round(w * r)); if (cw < 1260 * 1.2) return;
-  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cw; cv.height = Math.round(cw * 88 / 63); g.imageSmoothingQuality = 'high';
-  g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(F, x * r, y * r2, w * r, h * r2, 0, 0, cv.width, cv.height); if (F.close) F.close();
+  if (w * r < 1260 * 1.2) return;
+  const b = await ctrFineJpeg(F, x * r, y * r2, w * r, h * r2); if (F.close) F.close();
+  if (b) await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/fine-${k}?cle=${encodeURIComponent(link.cle)}`, b);
+}
+// Le cadre x, y, w, h d'une image, en JPEG de 2 520 px de large et 2,5 Mo au plus ; null si ça ne tient pas
+async function ctrFineJpeg(F, x, y, w, h) {
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = Math.min(2520, Math.round(w)); cv.height = Math.round(cv.width * 88 / 63); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(F, x, y, w, h, 0, 0, cv.width, cv.height);
   let b = null; for (const q of [.82, .72, .6]) { b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (!b || b.size <= 2.5e6) break; } cv.width = cv.height = 1;
-  if (b && b.size <= 2.5e6) await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/fine-${k}?cle=${encodeURIComponent(link.cle)}`, b);
+  return b && b.size <= 2.5e6 ? b : null;
 }
 /* « Montrer la photo originale » (demande du 23/12/2026) : la photo entière, avant recadrage, sur la page du lien.
    On y voit aussi ce qu'il y a autour de la carte : jamais envoyée sans que la personne coche la case, et effacée du serveur
@@ -260,7 +265,7 @@ async function avisDirect(c, id) {
 function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défaut à ouvrir tout de suite, '' le dernier pointé
   if (!l) return;
   const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
-  let R = null, err = false;
+  let R = null, err = false, opt = false; // opt : « Options » ouvert (01/01/2027 : « trop de boutons encore »)
   // Ouvert depuis « Mes analyses » : la note gardée avec le lien, pas celle de l'analyse affichée en ce moment
   const N = l.psa != null ? { hi: l.appli != null ? l.appli : l.psa, lo: l.appli != null ? l.appli : l.psa } : ctrNote();
   // Même cadrage que les gros plans de la page du lien (lien-avis.js)
@@ -268,32 +273,36 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
   const zoom = (id, pret) => window.CallItDefauts ? CallItDefauts.avis({ code: l.code, marge: R.marge, defauts: R.defauts, id, carte: l.carte, pret }) : Promise.resolve(false);
   const draw = () => {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
-    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><button type="button" class="ctr-avz" data-av="zoom" data-id="${x.id}" aria-label="${esc(F('Agrandir le défaut {0}', i + 1))}" style="${gros(x)}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span></button><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Arrière' : 'Avant'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
-      ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
-    // Qui a donné son avis : son pseudo et son rang, ou « sans compte » ; « Remercier » envoie un merci tout prêt (cloudflare/avis.js)
-    const quel = g => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b${g.p ? ' data-noi18n' : ''}>${g.moi ? F('Toi') : g.p ? esc(g.p) : F(g.compte ? 'Membre sans pseudo' : 'Visiteur sans compte')}</b><div class="small">${[g.compte ? F(RANGS_NOMS[g.r]) : '', mesaDate(g.t), g.d ? F(g.d > 1 ? '{0} défauts pointés' : '1 défaut pointé', g.d) : ''].filter(Boolean).join(' · ')}</div></div>${g.moi ? '' : g.merci ? `<span class="small">${F('Remercié')}</span>` : `<button type="button" class="btn small" data-av="merci" data-par="${g.par}">${F('Remercier')}</button>`}</div>`;
+    // Les lignes de « Options », les mêmes que dans la fenêtre « Partager » (app/partage-analyse.js)
+    const ligne = (a, t, s) => `<button class="ctr-sh-l ctr-sh-gr" type="button" data-av="${a}"><span class="ctr-sh-t"><b>${t}</b>${s ? `<span class="small">${s}</span>` : ''}</span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>`;
+    const masquer = par => `<button type="button" class="linkbtn small" data-av="masquer" data-par="${par}">${F('Masquer')}</button>`;
+    const row = x => `<div class="ctr-avr"><button type="button" class="ctr-avz" data-av="zoom" data-id="${x.id}" aria-label="${esc(F('Agrandir le défaut {0}', D.indexOf(x) + 1))}" style="${gros(x)}"></button><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[F(x.f === 'verso' ? 'Arrière' : 'Avant'), x.oui > 1 ? F('{0} personnes', x.oui) : F('1 personne')].join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
+      ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="linkbtn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}</div>`;
+    // Qui a donné son avis (son pseudo et son rang, ou « sans compte »), et dessous ce que cette personne a pointé ;
+    // « Remercier » envoie un merci tout prêt (cloudflare/avis.js)
+    const gens = ((R && R.gens) || []).slice(0, 20), seuls = D.filter(x => !gens.some(g => g.par === x.par));
+    const quel = g => `<div class="ctr-avg"><div class="ctr-avr"><div style="flex:1;min-width:0"><b${g.p ? ' data-noi18n' : ''}>${g.moi ? F('Toi') : g.p ? esc(g.p) : F(g.compte ? 'Membre sans pseudo' : 'Visiteur sans compte')}</b><div class="small">${[g.compte ? F(RANGS_NOMS[g.r]) : '', mesaDate(g.t)].filter(Boolean).join(' · ')}</div></div>${opt ? masquer(g.par) : g.moi ? '' : g.merci ? `<span class="small">${F('Remercié')}</span>` : `<button type="button" class="linkbtn small" data-av="merci" data-par="${g.par}">${F('Remercier')}</button>`}</div>${D.filter(x => x.par === g.par).map(row).join('')}</div>`;
     // Corrections du centrage réunies par ressemblance (cloudflare/avis.js) : la plus fréquente d'abord
-    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Avant' : 'Arrière'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
+    const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avg"><div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Avant' : 'Arrière'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div></div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
+    d.innerHTML = `<form class="sheet-in ctr-avs" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
       ${!R ? `<div class="small">${err ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : `
-      ${l.mes ? '' : `<div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b></div>
-      <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>`}
+      ${l.mes ? '' : `<div class="ctr-av2"><span><span class="small">${F('Note de l’appli')}</span> <b>${N.hi}</b></span>${R.note != null || !R.personnes ? `<span><span class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</span>${R.note != null ? ` <b class="v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : ''}</span>` : ''}</div>`}
       ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte" data-cm="connecter">${F('Me connecter')}</button></div>` : `
-      ${(R.gens || []).length ? `<div class="ctr-avl">${R.gens.slice(0, 20).map(quel).join('')}</div>` : ''}
-      ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
-      ${jn ? `<b>${F('Centrage : {0} sur {1} disent oui', J.oui, jn)}</b>` : ''}${cf ? `<div class="ctr-avl">${cf}</div>` : ''}
+      ${gens.length || seuls.length ? `<div class="ctr-avl">${gens.map(quel).join('')}${seuls.map(x => `<div class="ctr-avg">${row(x)}</div>`).join('')}</div>` : ''}
+      ${jn ? `<b${cf ? ' style="margin:8px 0 -8px"' : ''}>${F('Centrage : {0} sur {1} disent oui', J.oui, jn)}</b>` : ''}${cf ? `<div class="ctr-avl">${cf}</div>` : ''}
       ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible seulement par toi.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
       ${R.signalements >= 3 ? `<div class="banner"><div style="flex:1"><b>${F('Avis masqués au public')}</b><div class="small">${F('Plusieurs visiteurs ont signalé un abus. Masque les avis méchants puis remets l’onglet en ligne.')}</div></div><button type="button" class="btn small" data-av="remettre">${F('Remettre en ligne')}</button></div>` : ''}`}`}
-      <div class="small">${F('Lien')} <b data-noi18n>${esc(l.url.replace('https://', ''))}</b> · ${l.garde ? F('gardé dans ton compte') : F('jusqu’au {0}', new Date(l.exp).toLocaleDateString(UI, { day: 'numeric', month: 'long' }))}</div>
-      <div class="btns"><button class="btn" value="cancel">${tr('Fermer')}</button><button class="btn" type="button" data-av="copier">${F('Copier le lien')}</button></div></form>`;
+      ${R && (opt || !me) ? `<div class="ctr-sh-bloc">${ligne('partager', F('Partager'))}${me && D.length ? ligne('nette', F('Remplacer la photo'), F('Par ta photo d’origine, plus nette de près.')) : ''}</div>` : ''}
+      <div class="btns">${R && me ? `<button class="linkbtn" type="button" data-av="options" aria-expanded="${opt}">${F(opt ? 'Retour' : 'Options')}</button>` : ''}<button class="btn" value="cancel">${tr('Fermer')}</button></div></form>`;
   };
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
     if (a === 'zoom') { b.disabled = true; const ok = await zoom(b.dataset.id, () => d.open); b.disabled = false; if (!ok && d.open) toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
+    if (a === 'options') { opt = !opt; draw(); d.querySelector('[data-av=options]').focus(); return; }
     if (a === 'compte') { demandeCompte({ cm: b.dataset.cm, pour: F('Pour suivre les avis sur tes analyses.'), apres: draw }); return; }
     if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
-    if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
+    if (a === 'partager') { ctrShare(l); return; }
     if (a === 'ajouter') {
       const x = (R.defauts || []).find(y => y.id === b.dataset.id), f = x && (l.faces || {})[x.f]; if (!x || !f) return;
       const img = ['recto', 'verso'].map(k => k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img).find(i => ctrCleImg(i) === f.k);
@@ -305,6 +314,7 @@ function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défau
       }
       return;
     }
+    if (a === 'nette') { const v = [...(R.defauts || [])].sort((p, q) => (q.quand || 0) - (p.quand || 0)); photoNette(l, R.marge, v, () => { if (v.length && d.open) zoom(v[0].id, () => d.open); }); return; }
     if (a === 'merci') {
       const g = R.gens.find(y => y.par === b.dataset.par); b.disabled = true; // répond tout de suite ; remis comme avant si l'envoi rate
       try { const r = await avisFetch(l, 'merci', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ par: g.par }) }); if (!r.ok) throw 0; g.merci = 1; draw(); toast(F(g.compte ? 'Merci envoyé' : 'Merci noté. Cette personne le verra en rouvrant le lien.')); } catch (er) { b.disabled = false; toast(F('Envoi impossible, réessaie.')); }
