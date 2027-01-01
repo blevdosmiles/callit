@@ -235,12 +235,13 @@
      est le haut droit du verso). Renvoie les numéros des défauts du verso qui ont leur jumeau au recto : même partie (coins ou
      bords), même place dans la carte une fois le verso retourné, à 15 % près. En surface, seul un pli est apparié avec un pli
      (« une pliure se verra des deux côtés », « une rayure d'un côté et un point blanc de l'autre, ce sont pas les
-     mêmes ») : rayures, taches et usure n'existent que sur leur face. Chaque défaut du recto ne sert qu'une fois. */
+     mêmes ») : rayures, taches et usure n'existent que sur leur face. Chaque défaut du recto ne sert qu'une fois.
+     Retiré des deux côtés : toujours un seul défaut ; retiré d'un seul côté : plus de jumeau. */
   function jumeaux(its) {
     const LL = facesL(), rel = it => { const b = boite(LL[it.img]); return [(it.x - b[0]) / b[2], (it.y - b[1]) / b[3]]; };
-    const lie = it => (it.k === 'coins' || it.k === 'bords' || (it.k === 'surface' && it.ty === 'pli')) && !(it.e && it.e.v === 'no'), R = its.filter(it => it.f === 'recto' && lie(it)), pris = new Set(), out = new Map();
+    const lie = it => (it.k === 'coins' || it.k === 'bords' || (it.k === 'surface' && it.ty === 'pli')) , non = it => !!(it.e && it.e.v === 'no'), R = its.filter(it => it.f === 'recto' && lie(it)), pris = new Set(), out = new Map();
     its.filter(it => it.f === 'verso' && lie(it)).forEach(v => { const [vx, vy] = rel(v);
-      const m = R.filter(r => r.k === v.k && !pris.has(r.n)).map(r => { const [rx, ry] = rel(r); return { r, d: Math.max(Math.abs(1 - vx - rx), Math.abs(vy - ry)) }; }).filter(o => o.d <= 0.15).sort((a, b) => a.d - b.d)[0];
+      const m = R.filter(r => r.k === v.k && non(r) === non(v) && !pris.has(r.n)).map(r => { const [rx, ry] = rel(r); return { r, d: Math.max(Math.abs(1 - vx - rx), Math.abs(vy - ry)) }; }).filter(o => o.d <= 0.15).sort((a, b) => a.d - b.d)[0];
       if (m) { pris.add(m.r.n); out.set(v.n, m.r.n); } });
     return out;
   }
@@ -291,7 +292,9 @@
     const avecOff = it => !!offU && it.f === 'recto' && Array.isArray(Ls[it.img]) && Ls[it.img].length === 8;
     const vuesHtml = it => { const v = (cl, t) => `<button type="button" class="dv2-vue" data-dv="ici" aria-label="${esc(Fx('Zoomer'))}"><canvas class="dv2-zoom${cl}" width="10" height="10"></canvas>${t ? `<span>${esc(t)}</span>` : ''}</button>`;
       return avecOff(it) ? `<div class="dv2-vues">${v('', Fx('Ta carte'))}${v(' off', Fx('Original'))}</div>` : v('', ''); };
-    const aVoir = () => items().filter(it => it.ai == null);
+    // Un défaut vu des deux côtés (01/01/2027 : « c'est écrit 2, 2, 3, 3 ») : un seul numéro, ses deux photos ensemble, l'avant d'abord
+    const parNum = l => { const M = new Map(); l.forEach(it => { const c = VIS && VIS.avis ? 'n' + it.n : it.nn; M.has(c) ? M.get(c).push(it) : M.set(c, [it]); }); return [...M.values()]; };
+    const aVoir = () => parNum(items().filter(it => it.ai == null)).flat();
     const nomUn = (e, t) => t === 'autre' ? S2(e.autre) || Fx('Autre') : Fx(e.v === 'no' ? PASK[t] : (DEFK[t] || [])[1] || '');
     const nomTag = e => !e || !e.tag ? '' : e.v === 'no' ? nomUn(e, e.tag) : e.tag === 'ia' && !tagsDe(e).length ? Fx('comme l’analyse') : tagsDe(e).map(t => nomUn(e, t)).filter(Boolean).join(', ');
     // Chaque repère a sa phrase (« quoi », depuis le 30/11/2026) : avant, il reprenait celle de la ligne entière
@@ -371,23 +374,29 @@
     let part = '';
     const partOk = () => { const P = parts(); if (!P.includes(part)) part = P[0] || ''; return P; };
     const finHtml = () => { const P = partOk(), nx = P[P.indexOf(part) + 1]; return nx ? `<button type="button" class="btn primary" data-dv="psuiv">${Fx('Suivant : {0}', Fx(CRIT[nx]))}</button>` : `<button type="button" class="btn primary" data-dv="fermer">${validerTxt()}</button>`; };
-    const ongHtml = () => { const P = partOk(), L = items(); return P.length > 1 ? `<div class="dv2-ong" role="tablist">${P.map(k => `<button type="button" role="tab" data-dv="part" data-v="${k}" aria-selected="${k === part}">${Fx(CRIT[k])}<span>${L.filter(it => it.k === k && !estNon(it)).length}</span></button>`).join('')}</div>` : ''; };
-    const validerTxt = () => { if (VIS) return Fx(VIS.lecture ? 'Fermer' : 'Envoyer mon avis'); const n = new Set(items().filter(it => !estNon(it)).map(it => it.nn)).size; return n > 1 ? Fx('Valider {0} défauts', n) : n ? Fx('Valider 1 défaut') : Fx('Valider'); };
-    const tmHtml = it => { if (VIS && VIS.lecture) return '<span class="dv2-tm" hidden></span>'; const non = estNon(it); return `<button type="button" class="dv2-tm" data-dv="${it.ai != null ? 'annule' : 'bascule'}" data-n="${it.n}" aria-label="${esc(Fx(non ? 'Remettre ce défaut' : 'Retirer ce défaut'))}">${non ? '+' : '−'}</button>`; };
-    const tuile = it => `<div class="dv2-t${it.e ? ' ' + it.e.v : ''}" data-n="${it.n}"><div class="dv2-tw"><button type="button" class="dv2-tb" data-dv="${it.ai != null ? 'rien' : 'voir'}" data-n="${it.n}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}"><canvas width="10" height="10"></canvas><i>${it.nn}</i></button>${tmHtml(it)}</div><b>${esc(titre(it))}</b><small>${esc(tSous(it))}</small></div>`;
-    const grilleHtml = () => { partOk(); const l = items().filter(it => it.k === part); return `${ongHtml()}<div class="dv2-grille${l.length <= 4 ? ' g2' : ''}">${l.map(tuile).join('')}</div>`; }; // 4 gros plans ou moins : 2 par ligne, plus grands, l'écran est rempli
+    const ongHtml = () => { const P = partOk(), L = items(); return P.length > 1 ? `<div class="dv2-ong" role="tablist">${P.map(k => `<button type="button" role="tab" data-dv="part" data-v="${k}" aria-selected="${k === part}">${Fx(CRIT[k])}<span>${parNum(L.filter(it => it.k === k && !estNon(it))).length}</span></button>`).join('')}</div>` : ''; };
+    const validerTxt = () => { if (VIS) return Fx(VIS.lecture ? 'Fermer' : 'Envoyer mon avis'); const n = parNum(items().filter(it => !estNon(it))).length; return n > 1 ? Fx('Valider {0} défauts', n) : n ? Fx('Valider 1 défaut') : Fx('Valider'); };
+    const tmHtml = g => { if (VIS && VIS.lecture) return '<span class="dv2-tm" hidden></span>'; const non = g.every(estNon); return `<button type="button" class="dv2-tm" data-dv="${g.every(it => it.ai != null) ? 'annule' : 'bascule'}" data-n="${g[0].n}" aria-label="${esc(Fx(non ? 'Remettre ce défaut' : 'Retirer ce défaut'))}">${non ? '+' : '−'}</button>`; };
+    // Vu des deux côtés : l'endroit en titre, puis ce que montre chaque face ; une face retirée à part reste en gris, sans sa ligne
+    const coupe = it => { const t = titre(it), i = t.search(/ ?: /); return i > 0 ? [t.slice(0, i), t.slice(i).replace(/^ ?: /, '')] : [t, '']; };
+    const nomT = g => esc(g.length > 1 ? coupe(g[0])[0] : titre(g[0]));
+    const sousT = g => g.length < 2 || g.every(estNon) ? esc(tSous(g[0])) : g.filter(it => !estNon(it)).map(it => { const s = it.ai != null || it.e && it.e.mv ? tSous(it) : ''; return `<span>${esc([Fx(it.f === 'verso' ? 'Arrière' : 'Avant'), it.ai != null ? '' : coupe(it)[1]].filter(Boolean).join(UI === 'fr' ? ' : ' : ': ') + (s ? ' · ' + s : ''))}</span>`; }).join('');
+    const clT = g => 'dv2-t' + (g.length > 1 ? ' deux' : '') + (g.every(estNon) ? ' no' : g.length < 2 && g[0].e ? ' ' + g[0].e.v : '');
+    const photoT = (it, n) => `<button type="button" class="dv2-tb${it.e ? ' ' + it.e.v : ''}" data-dv="${it.ai != null ? 'rien' : 'voir'}" data-n="${it.n}" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}${n ? ' · ' + esc(Fx(it.f === 'verso' ? 'Arrière' : 'Avant')) : ''}"><canvas width="10" height="10"></canvas>${n ? '' : `<i>${it.nn}</i>`}</button>`;
+    const tuile = g => `<div class="${clT(g)}" data-g="${g[0].n}"><div class="dv2-tw">${g.map(photoT).join('')}${tmHtml(g)}</div><b>${nomT(g)}</b><small>${sousT(g)}</small></div>`;
+    const grilleHtml = () => { partOk(); const l = items().filter(it => it.k === part), G = parNum(l), d2 = G.some(g => g.length > 1); return `${ongHtml()}<div class="dv2-grille${d2 ? G.length <= 2 ? ' d2 d1' : ' d2' : l.length <= 4 ? ' g2' : ''}">${G.map(tuile).join('')}</div>`; }; // 4 gros plans ou moins : 2 par ligne, plus grands, l'écran est rempli
     const ims = {}; // une image chargée par photo, pour tous ses gros plans
-    const grilleDraw = () => items().forEach(it => { const cv = d.querySelector(`.dv2-t[data-n="${it.n}"] canvas`); if (!cv) return;
+    const grilleDraw = () => items().forEach(it => { const cv = d.querySelector(`.dv2-tb[data-n="${it.n}"] canvas`); if (!cv) return;
       const im = ims[it.img] || (ims[it.img] = Object.assign(new Image(), { src: it.img }));
-      const go = () => { if (!cv.isConnected) return; const W = im.naturalWidth, H = im.naturalHeight, r = Math.max(0.05, it.t / 100 * 1.3) * W, S = 240; cv.width = cv.height = S; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, S, S); g.drawImage(im, it.x / 100 * W - r, it.y / 100 * H - r, 2 * r, 2 * r, 0, 0, S, S); };
+      const go = () => { if (!cv.isConnected) return; const W = im.naturalWidth, H = im.naturalHeight, r = Math.max(0.05, it.t / 100 * 1.3) * W, S = 240, k = cv.closest('.d2 .dv2-t:not(.deux)') ? 2 : 1, x = it.x / 100 * W - k * r; cv.width = k * S; cv.height = S; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.fillStyle = '#000'; g.fillRect(0, 0, k * S, S); g.drawImage(im, k > 1 ? Math.max(0, Math.min(W - 2 * k * r, x)) : x, it.y / 100 * H - r, 2 * k * r, 2 * r, 0, 0, k * S, S); }; // seul à côté de défauts à deux photos : une vue deux fois plus large, qui reste dans la photo
       if (im.complete && im.naturalWidth) go(); else im.addEventListener('load', go, { once: true }); });
     // Un « − » ou un « + » ne refait que ce qui change : le gros plan, la note et le bouton (pas d'image redessinée)
-    const grilleMaj = () => { items().forEach(it => { const t = d.querySelector(`.dv2-t[data-n="${it.n}"]`); if (!t) return; t.className = 'dv2-t' + (it.e ? ' ' + it.e.v : ''); t.querySelector('.dv2-tm').outerHTML = tmHtml(it); t.querySelector('small').textContent = tSous(it); });
+    const grilleMaj = () => { parNum(items()).forEach(g => { const t = d.querySelector(`.dv2-t[data-g="${g[0].n}"]`); if (!t) return; t.className = clT(g); g.forEach(it => { const b = t.querySelector(`.dv2-tb[data-n="${it.n}"]`); if (b) b.className = 'dv2-tb' + (it.e ? ' ' + it.e.v : ''); }); t.querySelector('.dv2-tm').outerHTML = tmHtml(g); t.querySelector('small').innerHTML = sousT(g); });
       const nt = d.querySelector('.dv2-note'); if (nt) nt.outerHTML = noteHtml(); const h = d.querySelector('.dv2-top .title'); if (h) h.textContent = titreEcran(); const bv = d.querySelector('[data-dv="fermer"]'); if (bv) bv.textContent = validerTxt(); const og = d.querySelector('.dv2-ong'); if (og) og.outerHTML = ongHtml(); };
     const faceHtml = () => `<div class="face dv2-face" role="group">${fx.map(x => `<button type="button" data-dv="face" data-v="${x.face}" aria-pressed="${x.face === face}">${Fx(x.face === 'recto' ? 'Avant' : 'Arrière')}</button>`).join('')}</div>`;
-    const titreEcran = () => { const L = aVoir(); if (mode === 'q' || mode === 'type' || mode === 'deplace') return Fx('Défaut {0} sur {1}', L.findIndex(it => it.n === cur.n) + 1, L.length);
+    const titreEcran = () => { const L = aVoir(); if (mode === 'q' || mode === 'type' || mode === 'deplace') { const G = parNum(L); return Fx('Défaut {0} sur {1}', G.findIndex(g => g.some(it => it.n === cur.n)) + 1, G.length); }
       return Fx(mode === 'bilan' ? (L.length && L.every(it => it.e) ? 'C’est vérifié' : 'Défauts') : 'Défaut oublié'); };
-    const prog = () => { if (mode !== 'q' && mode !== 'type') return ''; return `<div class="dv2-prog">${aVoir().map(it => `<i class="${it.e ? (it.e.v === 'no' ? 'ok' : 'ko') : cur && it.n === cur.n ? 'on' : ''}"></i>`).join('')}</div>`; };
+    const prog = () => { if (mode !== 'q' && mode !== 'type') return ''; return `<div class="dv2-prog">${parNum(aVoir()).map(g => `<i class="${g.every(it => it.e) ? (g.every(estNon) ? 'ok' : 'ko') : cur && g.some(it => it.n === cur.n) ? 'on' : ''}"></i>`).join('')}</div>`; };
     /* D'une étape à l'autre, la feuille du bas change de hauteur, donc la carte change de taille : elle glisse de son ancienne place
        à la nouvelle au lieu de sauter (22/12/2026) */
     const place = () => { const c = d.querySelector('.dv2-card'), r = c && c.getBoundingClientRect(); return r && r.width ? { f: face, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, clip: getComputedStyle(c.querySelector('.ctr-dv-clip')).clipPath } : null; };
@@ -580,8 +589,10 @@
       if (a === 'rien') return;
       if (a === 'fermer') { if (mode === 'type') fini(); if (mode === 'bilan' && !(VIS && VIS.lecture)) toutOk(); if (VIS) VIS.fin = true; d.close(); return; }
       // Planche : « − » retire le défaut, « + » le remet comme il était
-      if (a === 'bascule') { const it = reprend(+b.dataset.n); if (!it || it.ai == null && it.i == null) return; const k = it.img + '|' + it.i;
-        change(it.img, c => { const e0 = c.z[it.i]; if (e0 && e0.v === 'no') { if (remis.has(k)) c.z[it.i] = remis.get(k); else delete c.z[it.i]; remis.delete(k); } else { if (e0) remis.set(k, e0); c.z[it.i] = { v: 'no' }; } }); grilleMaj(); return; }
+      if (a === 'bascule') { const g0 = parNum(items()).find(g => g.some(it => it.n === +b.dataset.n)); if (!g0) return; const g = g0.filter(it => it.ai == null), remet = g0.every(estNon), plus = g0.filter(it => it.ai != null);
+        g.forEach(it => { const k = it.img + '|' + it.i; if (!remet && estNon(it)) return; // l'autre face déjà retirée à part : rien à refaire
+          change(it.img, c => { const e0 = c.z[it.i]; if (remet) { if (remis.has(k)) c.z[it.i] = remis.get(k); else delete c.z[it.i]; remis.delete(k); } else { if (e0) remis.set(k, e0); c.z[it.i] = { v: 'no' }; } }); });
+        if (plus.length) { plus.forEach(it => change(it.img, c => { c.add.splice(it.ai, 1); })); dessine(); } else grilleMaj(); return; }
       if (a === 'unpar') { const L = aVoir(); va(L.find(it => it.k === part && !it.e) || L.find(it => it.k === part) || premier() || L[0] || null); return; }
       if (a === 'part' || a === 'psuiv') { const P = partOk(); part = a === 'part' ? b.dataset.v : P[P.indexOf(part) + 1] || part; dessine(); return; }
       // Oui ou Non : un seul toucher, le défaut suivant arrive tout de suite (avant le 29/12/2026 : un 2e écran « C'est quoi ? » puis « Défaut suivant »)
@@ -611,7 +622,7 @@
       if (a === 'ici' && cur) { zBascule(cur); return; }
       const it = reprend(+b.dataset.n);
       if (a === 'voir' && it && cur && it.n === cur.n && (mode === 'q' || mode === 'type')) { zBascule(cur); return; }
-      if (a === 'annule' && it) { change(it.img, c => { if (it.ai != null) c.add.splice(it.ai, 1); else delete c.z[it.i]; }); dessine(); return; }
+      if (a === 'annule' && it) { (it.ai != null ? parNum(items()).find(g => g.some(x => x.n === it.n)) : [it]).forEach(x => change(x.img, c => { if (x.ai != null) c.add.splice(x.ai, 1); else delete c.z[x.i]; })); dessine(); return; }
       if (a === 'voir' && it && it.ai == null && (mode === 'bilan' || mode === 'q')) { va(it, true); return; }
     });
     d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
