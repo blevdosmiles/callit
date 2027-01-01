@@ -87,8 +87,8 @@ const pose = async (o = {}) => {
 // Les photos entrent par le vrai « + ». Leur sorte (zoom ou lampe) est donnée ici : elle se devine au contour, et ces dessins n'en ont pas
 const ajoute = async (...l) => { const n = await page.evaluate(() => CallItScanner.SC.det.length); await page.setInputFiles('input[data-scdet] >> nth=0', fichiers(l)); await page.waitForFunction(n => CallItScanner.SC.det.length === n && !CallItScanner.SC.busy, n + l.length, { timeout: 20000 });
   await page.evaluate(({ n, l }) => { l.forEach((k, i) => Object.assign(CallItScanner.SC.det[n + i], { type: k === 'lampe' ? 'lampe' : 'gros', choisi: true })); render(); }, { n, l }); };
-const bouton = () => page.evaluate(() => { const b = document.querySelector('.scn-go [data-sc="relance"]'), v = [...document.querySelectorAll('[data-sc="relance"]')].map(x => x.textContent.trim()); return { texte: b ? b.textContent.trim() : '', prix: b && b.nextElementSibling ? b.nextElementSibling.textContent.trim() : '', voir: v.includes('Voir le résultat') }; });
-// « Analyser avec ces photos » touché, jusqu'à la fin : tout est lu, ou refusé. fois : relancé aussitôt, avant que l'écran ait changé
+const bouton = () => page.evaluate(() => { const b = document.querySelector('.scn-det-go [data-sc="relance"]'), v = [...document.querySelectorAll('[data-sc="relance"]')].map(x => x.textContent.trim()); return { texte: b ? b.textContent.trim() : '', prix: b && b.previousElementSibling ? b.previousElementSibling.textContent.trim() : '', voir: v.includes('Voir le résultat') }; });
+// « Analyser » touché, sous les photos, jusqu'à la fin : tout est lu, ou refusé. fois : relancé aussitôt, avant que l'écran ait changé
 const lance = async (fois = 1) => {
   S.lectures = []; S.achats = [];
   await page.evaluate(async fois => { window.__mots = []; const t0 = toast; if (!window.__toast) { window.__toast = true; toast = (...a) => { __mots.push(String(a[0])); return t0(...a); }; } document.querySelector('[data-sc="relance"]').click(); while (--fois > 0) CallItScanner.lancer(); }, fois);
@@ -117,9 +117,9 @@ await cas('la même photo relancée : le même résultat, sa page s\'ouvre, rien
 });
 
 /* ---------- Des photos en plus ---------- */
-await cas('2 zooms : « 20 crédits » à côté du bouton, payés d\'un coup, une seule lecture, et la première est gardée', async () => {
+await cas('2 zooms : « 20 crédits » à gauche du bouton, payés d\'un coup, une seule lecture, et la première est gardée', async () => {
   await pose({ lues: ['recto'] }); await ajoute('z1', 'z2'); const b = await bouton(); S.rep = { zones: COIN, bords: NET30() }; const r = await lance();
-  return [b.texte === 'Analyser avec ces photos' && b.prix === '20 crédits' && achat() === '20 rapide 1/2' && sortes() === 'zones' && bonAgent() && S.reste === 280 && r.recto.types === 'bords,coins,surface' && r.recto.psa === '3-4' && r.recto.lus && r.recto.photos === 2 && r.fait[0] === 2 && r.page === '#/centrage', { b, a: achat(), l: S.lectures, r }];
+  return [b.texte === 'Analyser' && b.prix === '20 crédits' && achat() === '20 rapide 1/2' && sortes() === 'zones' && bonAgent() && S.reste === 280 && r.recto.types === 'bords,coins,surface' && r.recto.psa === '3-4' && r.recto.lus && r.recto.photos === 2 && r.fait[0] === 2 && r.page === '#/centrage', { b, a: achat(), l: S.lectures, r }];
 });
 await cas('puis une photo sous la lampe : « 10 crédits », elle seule est lue, le défaut du premier détail reste', async () => {
   await pose({ lues: ['recto'] }); await ajoute('z1'); S.rep = { zones: COIN }; await lance(); await page.evaluate(() => { location.hash = '#/scanner'; }); await page.waitForTimeout(200); const avant = await bouton();
@@ -223,7 +223,7 @@ await cas('détails ajoutés avant l\'analyse : payée d\'avance, 10 et 10 par p
 });
 await cas('la clé de l\'appareil : aucun prix écrit, rien de payé, la première lecture gardée aussi', async () => {
   await pose({ lues: ['recto'] }); await page.evaluate(async () => { localStorage.setItem('callit.anthropicKey', 'cle-d-essai'); localStorage.setItem('callit.liveIA', '1'); render(); }); await ajoute('z1'); const b = await bouton(); S.rep = { zones: COIN }; const r = await lance(); await page.evaluate(() => { localStorage.removeItem('callit.anthropicKey'); localStorage.removeItem('callit.liveIA'); });
-  return [b.texte === 'Analyser avec ces photos' && !b.prix && !S.achats.length && sortes() === 'zones' && S.lectures.every(l => l.cle) && r.recto.psa === '3-4', { b, a: achat(), l: S.lectures, r }];
+  return [b.texte === 'Analyser' && !b.prix && !S.achats.length && sortes() === 'zones' && S.lectures.every(l => l.cle) && r.recto.psa === '3-4', { b, a: achat(), l: S.lectures, r }];
 });
 
 await nav.close(); srv.close();

@@ -542,6 +542,7 @@
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
+    const go = app.querySelector('.scn-det-go'); if (go) go.scrollIntoView({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' }); // petit téléphone : « Analyser » arrive sous le menu du bas
     if (rate) toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.'));
     if (files.length > liste.length) toast(T('Tu as déjà 6 détails : c’est le maximum.'));
   }
@@ -861,9 +862,18 @@
       : n < MAXD ? `<label class="scn-th scn-plus" aria-label="${esc(T('Ajouter'))}"><span aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${off}></label>` : '';
     const vides = Array.from({ length: Math.max(0, MAXD - n - 1) }, () => '<span class="scn-th scn-libre"></span>').join('');
     return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
-      <div class="scn-ths">${ths}${plus}${vides}</div></div>`;
+      <div class="scn-ths">${ths}${plus}${vides}</div>${analyserLes(off)}</div>`;
   }
-  // Carte déjà analysée + nouvelles photos de détails : le bouton du bas les analyse (voir bouton())
+  /* Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse tout
+     de suite. Dans leur bloc (1/1/2027), sous elles, leur prix à gauche : 10 crédits par photo nouvelle, rien d'écrit si l'appareil a sa
+     propre clé. Rien ne bouge donc au-dessus quand une photo s'ajoute. */
+  function analyserLes(off) {
+    if (!relance()) return '';
+    const o = parFace(), C = window.CallItCredits, n = new Set(FACES.flatMap(f => nouveaux(o, f))).size;
+    const prix = SC.busy === 'prep' ? `<span class="small" role="status">${T('Préparation…')}</span>` : C && CallItIA.relais() ? `<b>${T('{0} crédits', C.cout('rapide', C.details(n).photos))}</b>` : '';
+    return `<div class="scn-det-go">${prix}<button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser')}</button></div>`;
+  }
+  // Carte déjà analysée, et des photos de détails pas encore lues
   function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || ctrLue(f)); }
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
   // 22/12/2026 : « + » devant l'ajout, « Mesurer le centrage » devenu une règle + « Centrage » sur fond vert pâle (le simple contour semblait
@@ -939,18 +949,14 @@
     if (route() !== 'scanner' || SC.ajoutee !== CTR.key || !bt || !bt.isConnected) return;
     render(); suiteBouton(w);
   }
-  // Sous les photos, une fois le recto là : « Analyser avec ces photos », ou l'Analyse poussée (l'écran garde le recto, le verso et le bouton, 17/12/2026)
+  // Sous les photos, une fois le recto là : l'Analyse poussée (l'écran garde le recto, le verso et le bouton, 17/12/2026)
   function bouton() {
-    const r = imgOf('recto'), off = SC.busy ? ' disabled' : '', ok = iaOk();
+    const r = imgOf('recto'), ok = iaOk();
+    if (relance()) return ''; // les photos nouvelles ont leur bouton avec elles (analyserLes)
     if (SC.busy === 'prep') return `<div class="scn-go"><span class="small" role="status">${T('Préparation…')}</span></div>`;
     if (!r) return ''; // l'aide sous les étapes dit déjà d'ajouter le recto
     // 26/12/2026 : dès que le recto est là, la mesure peut commencer ; la carte se lit ou se choisit pendant ce temps
     const deja = ok && !aRelancer().length;
-    // Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse
-    // tout de suite (Analyse poussée). Avant, « Mesurer le centrage » ramenait à l'ancien résultat sans lire les nouvelles photos.
-    // Leur prix est écrit à côté du bouton (1/1/2027) : 10 crédits par photo nouvelle, rien si l'appareil a sa propre clé
-    if (relance()) { const o = parFace(), C = window.CallItCredits, n = new Set(FACES.flatMap(f => nouveaux(o, f))).size;
-      return `<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button>${C && CallItIA.relais() ? `<span class="small">${T('{0} crédits', C.cout('rapide', C.details(n).photos))}</span>` : ''}</div>`; }
     if (CTR.key && analysee()) return ''; // « Voir le résultat » est sous la carte reconnue (actions)
     const reste = (CTR.key || enLecture() || SC.busy === 'recto' || SC.lireApres ? '' : pousse()) + (deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : '');
     return reste ? `<div class="scn-go">${reste}</div>` : '';
