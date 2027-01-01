@@ -39,29 +39,25 @@
       const im = new Image(); im.onload = () => {
         try {
           const cv = document.createElement('canvas'); cv.width = 24; cv.height = 34; const g = cv.getContext('2d'); const mx = im.width * .14, my = im.height * .12; g.drawImage(im, mx, my, im.width - 2 * mx, im.height - 2 * my, 0, 0, 24, 34); // sans la bordure, pour garder les couleurs de l'illustration
-          const px = g.getImageData(0, 0, 24, 34).data, box = {}; let vives = 0, vus = 0; // l'écart moyen entre la plus forte et la plus faible des trois couleurs : presque rien sur une boîte noire, grise ou blanche
+          const px = g.getImageData(0, 0, 24, 34).data, fam = Array.from({ length: 36 }, () => ({ n: 0, x: 0, y: 0 })); let vives = 0, vus = 0; // l'écart moyen entre la plus forte et la plus faible des trois couleurs : presque rien sur une boîte noire, grise ou blanche
+          // 01/01/2027 (« surpris par les couleurs » d'un Mewtwo rose devenu bleu, d'un Mimiqui doré devenu rouge) : chaque point compte selon sa
+          // vivacité (cet écart), par familles de teintes voisines. Avant, un gris bleuté ou un brun sombre très étendu passait devant la vraie couleur
           for (let i = 0; i < px.length; i += 4) {
-            const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0; if (px[i + 3] > 127) { vus++; vives += mx - mn; } if (mx < 50 || sat < .15) continue;
-            const k = (r >> 5) + '-' + (gg >> 5) + '-' + (b >> 5), e = box[k] || (box[k] = { n: 0, r: 0, g: 0, b: 0, w: 0 }); e.n++; e.r += r; e.g += gg; e.b += b; e.w += sat;
+            const r = px[i], gg = px[i + 1], b = px[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn, w = d ** .7; if (px[i + 3] > 127) { vus++; vives += d; } if (mx < 50 || d / mx < .15) continue;
+            const h = (((mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60) + 360) % 360, e = fam[Math.floor(h / 10) % 36]; e.n += w; e.x += w * Math.cos(h * Math.PI / 180); e.y += w * Math.sin(h * Math.PI / 180);
           }
-          const hue = e => { const r = e.r / e.n, gg = e.g / e.n, b = e.b / e.n, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), d = mx - mn || 1; return (mx === r ? (gg - b) / d : mx === gg ? 2 + (b - r) / d : 4 + (r - gg) / d) * 60; };
-          // 30/11/2026 : les deux couleurs les plus présentes, puis la couleur bien différente la plus présente (le bleu des ailes
-          // d'un Dracaufeu orange), pour que la nébuleuse ne soit pas d'une seule teinte ; chacune pèse selon sa place sur la carte
-          const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), tri = Object.values(box).sort((a, b) => b.n - a.n), tot = tri.reduce((t, e) => t + e.n, 0) || 1;
-          const out = [], mk = h => ({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` });
-          // 30/11/2026 (soir) : trois teintes bien séparées (50° au moins), comme la nébuleuse de l'accueil ; une carte presque d'une
-          // seule couleur (Dracaufeu jaune-orange) est complétée par les violets et bleus de l'accueil, sinon la nébuleuse restait unie
-          for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.every(o => dist(o.h, h) > 50)) out.push(mk(h)); if (out.length === 2) break; }
-          const loin = tri.find(e => { const h = (hue(e) + 360) % 360; return out.every(o => dist(o.h, h) > 70); });
-          if (loin) out.push(mk((hue(loin) + 360) % 360)); else for (const e of tri) { const h = (hue(e) + 360) % 360; if (out.length < 3 && out.every(o => dist(o.h, h) > 50)) out.push(mk(h)); }
-          for (const h of [265, 300, 230, 190, 330]) if (out.length > 0 && out.length < 3 && out.every(o => dist(o.h, h) > 50)) out.push(mk(h));
-          out.forEach(o => { o.n = 0; });
-          for (const e of tri) { const h = (hue(e) + 360) % 360; let best = null; for (const o of out) if (!best || dist(o.h, h) < dist(best.h, h)) best = o; if (best && dist(best.h, h) <= 40) best.n += e.n; }
-          out.forEach(o => { o.part = o.n / tot; });
-          // une couleur à peine présente (moins de 5 % de l'illustration : le vert d'un Dracaufeu) est remplacée par un violet ou un bleu de l'accueil
-          const garde = out.filter((o, i) => i === 0 || o.part >= .05);
-          for (const h of [265, 300, 230, 190, 330]) if (garde.length < 3 && garde.every(o => dist(o.h, h) > 50)) garde.push(Object.assign(mk(h), { n: 0, part: 0 }));
+          // une famille = une teinte et ses voisines (30° en tout), pour qu'une couleur étalée ne soit pas coupée en deux
+          const box = fam.map((_, k) => [35, 0, 1].reduce((t, j) => { const e = fam[(k + j) % 36]; t.n += e.n; t.x += e.x; t.y += e.y; return t; }, { n: 0, x: 0, y: 0 })).filter(e => e.n);
+          const hue = e => Math.atan2(e.y, e.x) * 180 / Math.PI;
+          // Les trois couleurs les plus présentes, à 40° au moins l'une de l'autre et sur 8 % au moins de l'illustration (mêmes règles que l'accueil) ;
+          // une carte presque d'une seule couleur (Dracaufeu jaune-orange) est complétée par les violets et bleus de l'accueil, sinon la nébuleuse restait unie
+          const dist = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b)), tot = fam.reduce((t, e) => t + e.n, 0) || 1, garde = [], mk = h => ({ h: (h + 360) % 360 | 0, c: `hsl(${(h + 360) % 360 | 0} 85% 62%)` });
+          for (const e of box.sort((a, b) => b.n - a.n)) { const h = (hue(e) + 360) % 360; if (garde.length < 3 && (!garde.length || e.n / tot >= .08) && garde.every(o => dist(o.h, h) > 40)) garde.push(Object.assign(mk(h), { n: e.n, part: e.n / tot })); }
+          // à 50° des autres, sinon à 40 : entre le rose et le bleu d'un Ectoplasma, rien ne passait à 50 et un vert absent de la carte venait
+          for (const e of [50, 40]) for (const h of [265, 300, 230, 190, 330]) if (garde.length && garde.length < 3 && garde.every(o => dist(o.h, h) > e)) garde.push(Object.assign(mk(h), { n: 0, part: 0 }));
           garde.terne = vus ? Math.max(0, Math.min(1, (16 - vives / vus) / 6)) : 0; if (garde.terne && !garde.length) [265, 230, 300].forEach(h => garde.push(Object.assign(mk(h), { n: 0, part: 0 })));
+          // or et vert franc au lieu du jaune et de l'olive, ternes sur le fond sombre (même règle que l'accueil, teintesDe, 05/12/2026)
+          garde.forEach(o => { const v = o.h >= 38 && o.h < 72 ? 38 : o.h >= 72 && o.h < 115 ? 125 : o.h; if (v !== o.h) Object.assign(o, mk(v)); });
           ok(garde);
         } catch (e) { ok([]); }
       }; im.onerror = () => ok([]); im.src = src;
