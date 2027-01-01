@@ -261,7 +261,7 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .av-act { flex-wrap: wrap; }
 @media (min-width: 900px) { .en-page { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; } .en-h { min-height: var(--h-m); align-items: center; margin-bottom: 16px; } }
 .en-rap { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .en-rap label { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--r-pill); background: var(--chip); color: var(--ink); font-weight: 600; cursor: pointer; }
-.en-rap input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .en-rap label:has(:checked) { background: var(--ink); color: var(--on-ink); } .en-rap label:has(:focus-visible) { outline: 2px solid var(--gain); outline-offset: 2px; }
+.en-rap input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; } .en-rap label:has(:checked) { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); } .en-rap label:has(:focus-visible) { outline: 2px solid var(--gain); outline-offset: 2px; }
 .av-head > :last-child:has(.en-psa) { display: grid; grid-template-columns: auto auto; justify-content: end; gap: 4px 8px; } .en-psa { grid-column: 1 / -1; text-align: right; }
 .en-ana { display: grid; gap: 4px; padding: 8px 12px; margin: 4px 0; border-radius: var(--r-s); background: var(--soft2, #f7f7f5); } .en-ana > .en-r > b { font-size: var(--t-m); color: var(--ink); } .en-ana > .en-r small { font-weight: 500; color: var(--text2); }
 .en-4 { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; } .en-4 > span { display: grid; } .en-4 small { font-size: 12px; color: var(--text2); } .en-4 b { font-size: var(--t-s); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -297,5 +297,5 @@ button.ae-k { cursor: pointer; } button.ae-k[aria-expanded="true"] { box-shadow:
 .av-max-l input { border: 1px solid var(--field-line); border-radius: 10px; background: var(--field); color: var(--ink); width: 72px; min-width: 0; height: 40px; padding: 0 8px; text-align: right; font-weight: 600; }
 .av-max-t { display: flex; height: 40px; padding: 2px; border: 1px solid var(--line); border-radius: 10px; }
 .av-max-t button { border: 0; background: none; color: var(--text2); font: inherit; font-size: var(--t-s); padding: 0 12px; border-radius: 8px; white-space: nowrap; cursor: pointer; }
-.av-max-t button.on { background: var(--ink); color: var(--on-ink); font-weight: 600; }
+.av-max-t button.on { background: var(--choix); color: var(--choix-t); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .av-max-l .btn { height: 40px; }

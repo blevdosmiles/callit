@@ -20,7 +20,7 @@
 .rv-tabs { position: relative; display: flex; gap: 8px; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
 .rv-tabs::-webkit-scrollbar { display: none; }
 .rv-tab { flex: none; display: inline-flex; align-items: center; gap: 6px; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; font-size: var(--t-m); white-space: nowrap; cursor: pointer; }
-.rv-tab.on { background: var(--chip-on); border-color: var(--chip-on); color: var(--on-ink); }
+.rv-tab.on { background: var(--choix); border-color: var(--choix-b); color: var(--choix-t); }
 .rv-ic { display: inline-flex; }
 .rv-ic-proteger { color: var(--gain); }
 .rv-ic-coeur { color: var(--loss); }

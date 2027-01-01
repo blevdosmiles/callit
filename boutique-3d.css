@@ -81,7 +81,7 @@ a.oa-l:focus-visible { outline: 2px solid var(--gain); outline-offset: -3px; }
 .oa-lg span, .oa-lg b { display: block; white-space: nowrap; }
 .oa-lg span { font-size: var(--t-s); line-height: 17px; color: var(--muted); }
 .oa-lg b { font-size: var(--t-m); line-height: 20px; font-weight: 650; }
-.oa-lg.on { background: var(--chip-on); color: var(--on-ink); }
+.oa-lg.on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .oa-lg.on span { color: inherit; opacity: .82; }
 .oa-lg:focus-visible { outline: 2px solid var(--gain); outline-offset: 2px; }
 .oa-lg b:empty { display: none; }
