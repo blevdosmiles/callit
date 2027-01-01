@@ -1,4 +1,4 @@
-// Les pictos jouent quand on les touche (01/01/2027, « des animations sympa sur tout », gestes choisis un par un).
+// Les pictos jouent quand on les touche (01/01/2027, « des animations sympa sur tout », gestes choisis un par un, 15 refaits selon ses mots).
 // Un geste par picto : il part dès que le doigt se pose, reste dans la case du picto et revient au dessin de départ. Le bouton ne change jamais
 // de taille, l'écran ne clignote pas. Aucun écran n'a rien à faire : le picto est reconnu à son dessin, où qu'il soit.
 // Ajouter un geste : une ligne dans GESTES (le dessin découpé en morceaux, puis ce qu'il fait). Le même picto dessiné autrement : VARIANTES.
@@ -9,13 +9,18 @@
   let CASE, ANIMS = [];
 
   /* ---------- Le moteur : T(cible, étapes, { d durée, w attente, o origine, e courbe }). Cible '' = tout le picto, '1,3' = ses morceaux 1 et 3.
-     Une étape : x/y déplacement, r rotation, s/sx/sy taille, o opacité. ---------- */
-  const etape = (t, k) => { const im = {}, tf = []; for (const [, c, v] of t.matchAll(/(sx|sy|[xyrso])(-?[\d.]+)/g)) {
-    if (c === 'o') im.opacity = +v; else tf.push(c === 'x' ? `translateX(${v / k}px)` : c === 'y' ? `translateY(${v / k}px)` : c === 'r' ? `rotate(${v}deg)` : `scale${c.slice(1).toUpperCase()}(${v})`); }
+     Une étape : x/y déplacement, r rotation, s/sx/sy taille, k biais, o opacité. v: l'origine o est un point du dessin (24 × 24). ---------- */
+  const etape = (t, k) => { const im = {}, tf = []; for (const [, c, v] of t.matchAll(/(sx|sy|[xyrsok])(-?[\d.]+)/g)) {
+    if (c === 'o') im.opacity = +v; else tf.push(c === 'x' ? `translateX(${v / k}px)` : c === 'y' ? `translateY(${v / k}px)` : c === 'r' ? `rotate(${v}deg)` : c === 'k' ? `skewY(${v}deg)` : `scale${c.slice(1).toUpperCase()}(${v})`); }
     im.transform = tf.join(' ') || 'none'; return im; };
-  const cibles = c => c === '' ? [CASE.g] : String(c).split(',').map(n => CASE.g.children[n - 1]).filter(Boolean);
+  const cibles = c => c.nodeType ? [c] : c === '' ? [CASE.g] : String(c).split(',').map(n => CASE.morceaux[n - 1]).filter(Boolean);
   const joue = (el, k, o) => { const a = el.animate(k, { easing: 'ease-in-out', ...o }); ANIMS.push(a); return a; };
-  const F = (c, et, { d = 450, w = 0, o, e = 'ease-in-out' } = {}) => cibles(c).forEach(el => { if (o) el.style.transformOrigin = o; joue(el, et.map(t => ({ ...etape(t, c === '' ? PX : 1), easing: e })), { duration: d, delay: w, easing: 'linear', fill: 'backwards' }); });
+  const F = (c, et, { d = 450, w = 0, o, v, e = 'ease-in-out', f = 'backwards' } = {}) => cibles(c).forEach(el => { if (v) el.style.transformBox = 'view-box'; if (o) el.style.transformOrigin = o; joue(el, et.map(t => ({ ...etape(t, c === '' ? PX : 1), easing: e })), { duration: d, delay: w, easing: 'linear', fill: f }); });
+  // morceaux ajoutés le temps du geste (une page, une carte, un filet de peinture) : ils partent avec lui. dessous : derrière le dessin
+  const PLUS = (h, dessous) => { const l = [...dessin(h).children]; for (const e of l) { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; } dessous ? CASE.g.prepend(...l) : CASE.g.append(...l); return l; };
+  // une couverture qui s'ouvre pour de bon : elle pivote sur sa reliure, passe de l'autre côté, et on voit la page dessous
+  const OUVRE = (c, x, page, d = 900) => { const [dos, dedans] = PLUS(page, true); F(dos, ['o0', 'o1', 'o1', 'o1', 'o1', 'o1', 'o0'], { d, e: 'linear' }); F(dedans, ['o0', 'o1', 'o1', 'o1', 'o1', 'o1', 'o0'], { d, e: 'linear' });
+    F(c, ['sx1 k0', 'sx.12 k-16', 'sx-.62 k-9', 'sx-.66 k-8', 'sx-.62 k-9', 'sx.12 k-16', 'sx1 k0'], { d, o: `${x}px 12px`, v: 1, e: 'linear' }); F('', ['', 'x3 s.94', 'x5 s.9', 'x5 s.9', 'x5 s.9', 'x3 s.94', ''], { d, e: 'linear' }); };
   const T = (c, et, o) => F(c, ['', ...et, ''], o);
   const TOUR = (c, fin, o) => F(c, ['', fin], { e: 'cubic-bezier(.3,0,.2,1)', ...o }); // finit au départ sans revenir en arrière
   const D = (c, { d = 450, w = 0 } = {}) => cibles(c).forEach(el => { el.setAttribute('pathLength', 1); joue(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: d, delay: w, fill: 'backwards', easing: 'ease-out' }); }); // le trait se redessine
@@ -30,12 +35,12 @@
   const ONDE = (x = 50, y = 50, { w = 0, d = 500 } = {}) => ajoute(`left:${x}%;top:${y}%;width:24px;height:24px;margin:-12px;border-radius:50%;border:1.5px solid currentColor`, [{ transform: 'scale(.15)', opacity: .9 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: d, delay: w, easing: 'ease-out' });
   const ECLATS = (n = 6, x = 50, y = 50, { w = 80, d = 420, r = 14 } = {}) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .4; ajoute(`left:${x}%;top:${y}%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:currentColor`, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.3)`, opacity: 0 }], { duration: d, delay: w, easing: 'ease-out' }); } };
 
-  // l'éclair d'un appareil photo : une petite étoile blanche, avec un fin contour pour se voir aussi sur une case claire
-  const ETOILE = (x, y, { w = 0, d = 340, t = 17 } = {}) => { ajoute(`left:${x}%;top:${y}%;width:${t}px;height:${t}px;margin:-${t / 2}px`, [{ transform: 'scale(0) rotate(-30deg)', opacity: 1, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'scale(.85) rotate(12deg)', opacity: 1, offset: .6, easing: 'ease-in' }, { transform: 'scale(0) rotate(45deg)', opacity: 1 }], { duration: d, delay: w, easing: 'linear' })
+  // l'éclair d'un appareil photo : une petite étoile blanche, discrète, avec un fin contour pour se voir aussi sur une case claire
+  const ETOILE = (x, y, { w = 0, d = 300, t = 10 } = {}) => { ajoute(`left:${x}%;top:${y}%;width:${t}px;height:${t}px;margin:-${t / 2}px`, [{ transform: 'scale(0) rotate(-30deg)', opacity: .7, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: 'scale(1) rotate(0deg)', opacity: .7, offset: .35 }, { transform: 'scale(.85) rotate(12deg)', opacity: .7, offset: .6, easing: 'ease-in' }, { transform: 'scale(0) rotate(45deg)', opacity: .7 }], { duration: d, delay: w, easing: 'linear' })
     .innerHTML = '<svg viewBox="-2 -2 28 28" width="100%" height="100%" style="display:block;overflow:visible"><path d="M12 0C12.9 7.6 16.4 11.1 24 12C16.4 12.9 12.9 16.4 12 24C11.1 16.4 7.6 12.9 0 12C7.6 11.1 11.1 7.6 12 0z" fill="#fff" stroke="' + contour() + '" stroke-width="2" stroke-linejoin="round"/></svg>'; };
   // picto foncé : contour de sa couleur ; picto clair : contour de la couleur de sa case, qui détache l'étoile de l'appareil
-  const contour = () => { const c = getComputedStyle(CASE.svg).color, clair = (c.match(/[\d.]+/g) || []).slice(0, 3).every(v => v > (c.startsWith('rgb') ? 200 : .78)); if (!clair) return c;
-    for (let e = CASE.svg; e && e !== document.body; e = e.parentElement) { const f = getComputedStyle(e).backgroundColor; if (/^(rgb\(|color\([^/]*\)$)/.test(f)) return f; if (getComputedStyle(e).backgroundImage !== 'none') break; } return '#1b1a24'; };
+  const contour = plein => { const c = getComputedStyle(CASE.svg).color, clair = (c.match(/[\d.]+/g) || []).slice(0, 3).every(v => v > (c.startsWith('rgb') ? 200 : .78)); if (!clair && !plein) return c;
+    for (let e = CASE.svg; e && e !== document.body; e = e.parentElement) { const f = getComputedStyle(e).backgroundColor; if (/^(rgb\(|color\([^/]*\)$)/.test(f)) return f; if (getComputedStyle(e).backgroundImage !== 'none') break; } return clair ? '#1b1a24' : '#fff'; };
 
   /* ---------- Les gestes ---------- */
   const GESTES = {
@@ -184,10 +189,67 @@
     // Gomme : le trait s’efface
     eraser: ['<path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/><path d="M8 20h12"/>', () => { T('1', ['x5'], { d: 520 }); T('2', ['sx0'], { o: '100% 50%', d: 520 }); }],
     // Annuler : il revient
-    undo: ['<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', () => T('', ['r-40', 'r6'], { d: 460 })]
+    undo: ['<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', () => T('', ['r-40', 'r6'], { d: 460 })],
+    // Ma collection : le classeur s'ouvre, on voit ses pochettes
+    coll: ['<path d="M8.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h2"/><path d="M8.5 2.5v19"/><path d="M4.5 7h2M4.5 12h2M4.5 17h2" stroke-width="1.6"/><g><path d="M8.5 2.5h9a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-9"/><rect x="11.3" y="7" width="5.4" height="7.5" rx=".8"/></g>',
+      () => OUVRE('4', 6, '<path d="M8.5 2.5h9a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-9"/><path d="M10.8 5.4h2.6v5h-2.6zM15 5.4h2.6v5H15zM10.8 13.2h2.6v5h-2.6zM15 13.2h2.6v5H15z" stroke-width="1.1"/>')],
+    // Guides : le livre s'ouvre, on voit son texte
+    book: ['<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+      () => OUVRE('1', 4, '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8.5 7.5h7.5M8.5 11h7.5M8.5 14.3h4.5" stroke-width="1.4"/>')],
+    // Envie : il se remplit de rouge et bat. Un cœur qu'on allume reste rouge (et bat déjà, styles.css) ; un cœur qu'on éteint se tasse
+    heart: ['<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', () => { const h = CASE.hote, el = CASE.morceaux[0], s = getComputedStyle(el), f = s.fill === 'none' ? 'transparent' : s.fill, bascule = h.hasAttribute('aria-pressed') || h.matches('.heart');
+      if (bascule && h.matches('.on, [aria-pressed="true"]')) return T('', ['s.82'], { d: 260 });
+      const R = { fill: '#e5484d', stroke: '#e5484d' }; joue(el, [{ fill: f, stroke: s.stroke }, { ...R, offset: .25 }, { ...R, offset: .75 }, bascule ? R : { fill: f, stroke: s.stroke }], { duration: 560, easing: 'linear', fill: 'forwards' });
+      if (!h.matches('[data-act="heart"], [data-act="envie"]')) T('', ['s1.25', 's.95', 's1.14'], { d: 560 }); }],
+    // Modifier : il écrit une ligne, de gauche à droite
+    pen: ['<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>', () => { const d = 900, [l] = PLUS('<path d="M1.5 21.6c1-1.7 2-1.7 3 0s2 1.7 3 0 2-1.7 3 0 2 1.7 3.2 0" pathLength="1" stroke-width="1.6"/>', true);
+      F('1,2', ['', 'x-2.5 y.6', 'x-.5 y-.8', 'x1.5 y.6', 'x3.5 y-.8', 'x5.5 y.6', 'x7.5 y-.8', 'x9.5 y.6', 'x8 y-3', ''], { d });
+      joue(l, [{ strokeDasharray: '1 1', strokeDashoffset: 1, opacity: 0 }, { strokeDasharray: '1 1', strokeDashoffset: 1, opacity: 0, offset: .11 }, { strokeDasharray: '1 1', strokeDashoffset: .98, opacity: 1, offset: .13 }, { strokeDasharray: '1 1', strokeDashoffset: 0, opacity: 1, offset: .78 }, { strokeDasharray: '1 1', strokeDashoffset: 0, opacity: 0 }], { duration: d, easing: 'linear', fill: 'both' }); }],
+    // Information : tout le picto saute
+    info: ['<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>', () => T('', ['y-6', 'sx1.07 sy.86', 'y-2.5'], { o: '50% 88%', d: 540 })],
+    // Ma salle 3D : les deux cadres tournent l'un autour de l'autre et reprennent leur place
+    cube: ['<rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><g><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/></g><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g>',
+      () => [['1', Math.PI], ['2', 0]].forEach(([c, a]) => F(c, Array.from({ length: 25 }, (_, i) => { const u = i / 24, t = a + 2 * Math.PI * (u * u * (3 - 2 * u)); return `x${(3.72 * (Math.cos(t) - Math.cos(a))).toFixed(2)} y${(2.5 * (Math.sin(t) - Math.sin(a))).toFixed(2)}`; }), { d: 850, e: 'linear' }))],
+    // Coins : les quatre coins de la carte s'écartent, l'un après l'autre
+    coins: ['<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M5 8V6a2.5 2.5 0 0 1 2.5-2.5h2"/><path d="M14.5 3.5h2A2.5 2.5 0 0 1 19 6v2"/><path d="M19 16v2a2.5 2.5 0 0 1-2.5 2.5h-2"/><path d="M9.5 20.5h-2A2.5 2.5 0 0 1 5 18v-2"/>',
+      () => ['x-2.4 y-2.4', 'x2.4 y-2.4', 'x2.4 y2.4', 'x-2.4 y2.4'].forEach((m, i) => T(String(i + 2), [m, m], { w: i * 90, d: 360 }))],
+    // Bords : le doigt suit les quatre bords de la carte
+    bords: ['<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M7.8 3.5h8.4"/><path d="M19 6.5v11"/><path d="M16.2 20.5H7.8"/><path d="M5 17.5v-11"/>', () => ['2', '3', '4', '5'].forEach((n, i) => D(n, { d: 200, w: i * 150 }))],
+    // Surface : la lumière passe sur la carte, et seulement sur elle
+    surface: ['<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8 15l4-6"/><path d="M11 16l3-4.5"/>', () => { const [, l] = PLUS('<clipPath id="gp-carte"><rect x="6" y="4.5" width="12" height="15" rx="1.6"/></clipPath><g clip-path="url(#gp-carte)"><g stroke="none"><path d="M0 2h5.5L-.5 22H-6z" fill="#fff" fill-opacity=".9"/><path d="M6.6 2h1.4L2 22H.6z" fill="currentColor" fill-opacity=".4"/></g></g>', true);
+      l.style.transformBox = 'view-box'; joue(l.firstChild, [{ transform: 'translateX(-2px)' }, { transform: 'translateX(25px)' }], { duration: 700, easing: 'ease-in-out', fill: 'both' }); T('2,3', ['o.35', 'o1'], { d: 500, w: 120 }); }],
+    // Plis : la carte se replie sur elle-même, de travers, puis se déplie
+    plis: ['<path d="M5 13V4h14v4"/><path d="M5 13v7h14V8"/><path d="M5 13l14-5"/>', () => { const el = CASE.morceaux[0], a = -19.65, pas = s => `rotate(${a}deg) scaleY(${s}) rotate(${-a}deg)`; el.style.transformBox = 'view-box'; el.style.transformOrigin = '12px 10.5px';
+      joue(el, [{ transform: pas(1), fill: 'transparent' }, { transform: pas(0), fill: 'transparent', offset: .22 }, { transform: pas(-.92), fill: contour(true), offset: .44 }, { transform: pas(-.92), fill: contour(true), offset: .6 }, { transform: pas(0), fill: 'transparent', offset: .8 }, { transform: pas(1), fill: 'transparent' }], { duration: 900 }); CASE.g.append(el); }],
+    // Boosters : on déchire le haut, une carte en sort
+    sb: ['<path d="M6 6.5V2.8l1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1L12 3.9l1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1L18 2.8v3.7"/><path d="M6 6.5v14.7l1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1V6.5"/><path d="M6 6.5h12"/><path d="M12 9.3l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/>', () => { const d = 1000;
+      const [, carte, dechire] = PLUS('<clipPath id="gp-haut"><path d="M-6-14h36V6.4H-6z"/></clipPath><g clip-path="url(#gp-haut)"><rect x="8" y="7.5" width="8" height="11" rx="1"/></g><path d="M6 6.8l1.5-1.2L9 7l1.5-1.4L12 7l1.5-1.4L15 7l1.5-1.4L18 6.8"/>', true);
+      F('1', ['', 'r9', 'r20 x.5 y-.5', 'r38 x4 y-4', 'r70 x10 y-9 o0', 'o0', 'o0', 'o0', 'y-2 o0', ''], { d, o: '100% 100%', e: 'linear' }); F('3', ['o1', 'o0', 'o0', 'o0', 'o0', 'o0', 'o0', 'o0', 'o0', 'o1'], { d, e: 'linear' });
+      F(dechire, ['o0', 'o1', 'o1', 'o1', 'o1', 'o1', 'o1', 'o1', 'o1', 'o0'], { d, e: 'linear' }); carte.style.transformBox = 'view-box'; F(carte.firstChild, ['', '', '', 'y-4', 'y-7', 'y-7.5', 'y-7', 'y-3', '', ''], { d }); }],
+    // Displays : la boîte ouverte, les boosters montent l'un après l'autre
+    sd: ['<path d="M3.5 11L6 3.5h12l2.5 7.5"/><path d="M3 11h18v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 11V7.2h2.6V11"/><path d="M10.7 11V6.6h2.6V11"/><path d="M14.4 11V7.2H17V11"/><path d="M9 15.8h6"/>', () => ['3', '4', '5'].forEach((n, i) => T(n, ['sy2.1', 'sy1.7', 'sy1.9'], { o: '50% 100%', w: i * 110, d: 520 }))],
+    // Blisters : la coque s'ouvre, le booster en sort
+    sl: ['<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M10.3 5.7h3.4"/><rect x="7.5" y="8.5" width="9" height="10.3" rx="1.5"/><path d="M10 11h4v5.3h-4z"/>', () => { F('3', ['', 'sx.1 k-14', 'sx-.5 k-9', 'sx-.55 k-8', 'sx-.5 k-9', 'sx.1 k-14', ''], { d: 950, o: '7.5px 13.5px', v: 1, e: 'linear' }); F('4', ['', '', 'y-1 s1.2', 'y-4.5 s1.5 r-8', 'y-4 s1.45 r5', 's1.1', ''], { d: 950 }); }],
+    // Remplir : le pot penche, la peinture coule par le bec et le pot se vide
+    fill: ['<path d="M10.5 3.5L3 11a1.8 1.8 0 0 0 0 2.6l5.4 5.4a1.8 1.8 0 0 0 2.6 0l7-7"/><path d="M9.2 2.2L18 11l3 .3"/><path d="M4 12.6h12.6l-5.9 5.9a1.4 1.4 0 0 1-2 0z" fill="currentColor" stroke="none"/><path d="M21 15c0 1.3 1.1 2.2 1.1 3.3a1.1 1.1 0 0 1-2.2 0c0-1.1 1.1-2 1.1-3.3z" stroke-width="1.4"/>', () => { const d = 1000;
+      const [filet, flaque] = PLUS('<path d="M21.2 11.6c.5 2 .5 6 .5 10.4" pathLength="1"/><path d="M17 22.6h8.5" stroke-width="2.6"/>'); F('1,2', ['', 'r9', 'r14', 'r14', 'r12', 'r5', ''], { d, o: '19px 11px', v: 1 });
+      F('3', ['', 'r9', 'r14 s.75', 'r14 s.35', 'r12 s0', 'r5 s.3', ''], { d, o: '12px 17px', v: 1 }); F('4', ['o1', 'o0', 'o0', 'o0', 'o0', 'o0', 'o1'], { d });
+      const t = (o, x, p) => ({ strokeDasharray: '1 1', strokeDashoffset: x, opacity: p, offset: o }); joue(filet, [t(0, 1, 0), t(.16, 1, 1), t(.38, 0, 1), t(.62, 0, 1), t(.82, -1, 1), t(1, -1, 0)], { duration: d, easing: 'linear', fill: 'both' });
+      F(flaque, ['sx0 o0', 'sx0 o0', 'sx.3 o1', 'sx.8', 'sx1', 'sx1 o.6', 'sx1 o0'], { d, e: 'linear', f: 'both' }); }]
   };
   // [picto, dessin découpé, dessin tel qu'il est écrit dans l'écran s'il n'a pas les mêmes morceaux]
   const VARIANTES = [
+    ['pen', '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>'],
+    ['pen', '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/>'],
+    ['pen', '<path d="M4 20h4L19 9l-4-4L4 16z"/>'],
+    ['pen', '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>'],
+    ['info', '<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/>'],
+    ['info', '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/>'],
+    ['heart', '<path d="M12 20.5s-7.5-4.6-7.5-10.6A4.3 4.3 0 0 1 12 7.1a4.3 4.3 0 0 1 7.5 2.8c0 6-7.5 10.6-7.5 10.6z" fill="#b4232a"/>'],
+    ['plis', '<path d="M5 13V4h14v4"/><path d="M5 13v7h14V8"/><path d="M5 13l14-5"/>', '<path d="M5 4h14v16H5z"/><path d="M5 13l14-5"/>'],
+    ['coll', '<path d="M8.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h2"/><path d="M8.5 2.5v19"/><path d="M4.5 7h2M4.5 12h2M4.5 17h2" stroke-width="1.6"/><g><path d="M8.5 2.5h9a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-9"/><rect x="11.3" y="7" width="5.4" height="7.5" rx=".8"/></g>', '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M8.5 2.5v19M4.5 7h2M4.5 12h2M4.5 17h2"/><rect x="11.3" y="7" width="5.4" height="7.5" rx=".8"/>'],
+    ['coll', '<path d="M8.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h2"/><path d="M8.5 2.5v19"/><g></g><path d="M8.5 2.5h9a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-9"/>', '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M8.5 2.5v19"/>'],
+    ['coll', '<path d="M8.5 4.5H5v15h3.5"/><path d="M8.5 4.5v15"/><path d="M3.5 8h3M3.5 12h3M3.5 16h3"/><g><path d="M8.5 4.5h9A1.5 1.5 0 0 1 19 6v12a1.5 1.5 0 0 1-1.5 1.5h-9"/><path d="M11.5 8.2h4.5v6.3h-4.5z"/></g>', '<path d="M5 4.5h12.5a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H5z"/><path d="M8.5 4.5v15M3.5 8h3M3.5 12h3M3.5 16h3"/><path d="M11.5 8.2h4.5v6.3h-4.5z"/>'],
     ['pin', '<path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/>'],
     ['pin', '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'],
     ['check', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
@@ -233,16 +295,20 @@
   const groupes = el => [...el.children].map(e => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'g'); s.append(e.cloneNode(true)); return signe(s); }).join('/');
   const dessin = h => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = h; return g; };
   let connus;
-  const connait = svg => { if (CASE?.svg === svg) finir(CASE); if (!connus) { connus = new Map(); for (const [k, v] of Object.entries(GESTES)) connus.set(signe(dessin(v[0])), [k, v[0]]); for (const [k, h, ecrit] of VARIANTES) connus.set(signe(dessin(ecrit || h)), [k, h]); } return connus.get(signe(svg)); };
+  const connait = svg => { if (svg.classList.contains('gb')) return ['world']; if (CASE?.svg === svg) finir(CASE); if (!connus) { connus = new Map(); for (const [k, v] of Object.entries(GESTES)) connus.set(signe(dessin(v[0])), [k, v[0]]); for (const [k, h, ecrit] of VARIANTES) connus.set(signe(dessin(ecrit || h)), [k, h]); } return connus.get(signe(svg)); };
 
   /* ---------- Jouer, puis tout remettre comme avant ---------- */
   const finir = c => { if (!c || c.fini) return; c.fini = true; c.anims.forEach(a => a.cancel()); c.calque?.remove(); if (c.svg.contains(c.g)) { c.svg.replaceChildren(...c.avant); c.svg.style.overflow = c.style[0]; c.svg.style.clipPath = c.style[1]; } if (CASE === c) CASE = null; };
+  // En voyage : la petite Terre du menu (voyage.js) tourne déjà ; elle prend de la vitesse, fait un tour, puis reprend son allure
+  let TERRE = 0;
+  const terre = svg => { const a = svg.querySelector('.gb-t')?.getAnimations()[0]; if (!a) return null; cancelAnimationFrame(TERRE); const d = 900, n = performance.now(), tour = a.effect.getComputedTiming().duration / d;
+    const va = () => { const u = (performance.now() - n) / d; a.playbackRate = u < 1 ? 1 + 2 * (tour - 1) * Math.sin(Math.PI * u) ** 2 : 1; if (u < 1 && svg.isConnected) TERRE = requestAnimationFrame(va); }; va(); return { cle: 'world', svg, hote: svg, anims: [], fini: true }; };
   function jouer(svg, hote, deja = 0) {
-    const t = connait(svg); if (!t) return null;
+    const t = connait(svg); if (!t) return null; if (t[0] === 'world') return terre(svg);
     if (CASE) finir(CASE);
     const [cle, h] = t, avant = [...svg.childNodes], g = dessin(h);
     if (groupes(svg) === groupes(g)) g.replaceChildren(...[...svg.children].map(e => e.cloneNode(true))); // mêmes morceaux : on garde les siens, avec leurs couleurs
-    const c = CASE = { svg, hote, cle, g, avant, fini: false, anims: ANIMS = [], style: [svg.style.overflow, svg.style.clipPath], case: parseFloat(getComputedStyle(svg).paddingLeft) > 3 };
+    const c = CASE = { svg, hote, cle, g, morceaux: [...g.children], avant, fini: false, anims: ANIMS = [], style: [svg.style.overflow, svg.style.clipPath], case: parseFloat(getComputedStyle(svg).paddingLeft) > 3 };
     for (const e of g.children) { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; }
     g.style.transformBox = 'view-box'; g.style.transformOrigin = '50% 50%';
     svg.replaceChildren(g); svg.style.overflow = 'visible'; svg.style.clipPath = c.case ? 'inset(0 round 9px)' : 'inset(-6px)';

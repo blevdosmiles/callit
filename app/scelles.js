@@ -41,12 +41,12 @@ const sealedLangs = x => LANGS.map(l => l[0]).filter(l => x.asia ? (SEAL_CHINE.t
 const sealedLangDite = x => (!x.asia ? '' : /\bkorean\b/i.test(x.name) ? 'ko' : /\btraditional\b/i.test(x.name) ? 'zh-tw' : /\b(chinese|simplified|ch)\b/i.test(x.name) || SEAL_CHINE.test(x.name) ? 'zh-cn' : /\bthai\b|\bID\/TH\b/i.test(x.name) ? 'th' : /\bindonesian\b/i.test(x.name) ? 'id' : '');
 // Petits dessins par type de produit (quand on n'a pas le logo de l'extension)
 const SEAL_SVG = {
-  Boosters: '<path d="M7 3h10l1 2-1 1v12l1 1-1 2H7l-1-2 1-1V6L6 5z"/><path d="M9 9h6M9 12h6"/>',
-  Displays: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M6 7V4h12v3M7 10v6M10 10v6M13 10v6M16 10v6"/>',
+  Boosters: '<path d="M6 6.5V2.8l1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1L12 3.9l1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1L18 2.8v3.7"/><path d="M6 6.5v14.7l1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1V6.5"/><path d="M6 6.5h12"/><path d="M12 9.3l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/>',
+  Displays: '<path d="M3.5 11L6 3.5h12l2.5 7.5"/><path d="M3 11h18v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 11V7.2h2.6V11"/><path d="M10.7 11V6.6h2.6V11"/><path d="M14.4 11V7.2H17V11"/><path d="M9 15.8h6"/>',
   ETB: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 9h16M10 9v4h4V9"/>',
   Coffrets: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M9 6v14"/>',
   Tins: '<rect x="4" y="6" width="16" height="13" rx="3"/><path d="M4 10h16M9 3h6"/>',
-  Blisters: '<rect x="5" y="3" width="14" height="18" rx="2"/><rect x="8" y="7" width="8" height="10" rx="1.5"/><circle cx="12" cy="5" r=".8"/>',
+  Blisters: '<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M10.3 5.7h3.4"/><rect x="7.5" y="8.5" width="9" height="10.3" rx="1.5"/><path d="M10 11h4v5.3h-4z"/>',
   Decks: '<rect x="6" y="4" width="12" height="16" rx="2"/><path d="M4 7v11M20 7v11"/>',
 };
 const SEAL_ICON = (cat, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${SEAL_SVG[cat] || SEAL_SVG.Coffrets}</svg>`;
