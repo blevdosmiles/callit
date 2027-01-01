@@ -100,7 +100,7 @@ html.px-ouvert, html.px-ouvert body { overflow: hidden; }
 .px-outil[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
 .px-sep { flex: 1; }
 .px-pals { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-.px-pals button { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: var(--t-s); font-weight: 600; cursor: pointer; }
+.px-pals button { flex: none; min-height: 36px; padding: 0 14px; border-radius: var(--r-s); border: 0; background: var(--chip); color: var(--ink); font: inherit; font-size: var(--t-s); font-weight: 600; cursor: pointer; }
 .px-pals button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
 .px-couleurs { display: flex; flex-wrap: wrap; gap: 7px; }
 .px-c { position: relative; width: 34px; height: 34px; border-radius: 999px; border: 0; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
@@ -191,7 +191,7 @@ button.mc-poche { border: 0; padding: 0; font: inherit; cursor: pointer; width: 
 .mc-prop-b { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .mc-fmt label { display: inline-flex; }
 .mc-fmt label input { position: absolute; opacity: 0; pointer-events: none; }
-.mc-fmt label span { min-height: var(--h-s); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-pill); font-weight: 600; cursor: pointer; }
+.mc-fmt label span { min-height: var(--h-s); display: inline-flex; align-items: center; padding: 0 14px; border-radius: var(--r-s); font-weight: 600; cursor: pointer; }
 .mc-fmt label input:checked + span { background: var(--ink); color: var(--on-ink); }
 .tile .mt.pour { color: var(--gain); font-weight: 600; }
 /* couverture : photo telle quelle, le pixel art posé dessus (13/12) */

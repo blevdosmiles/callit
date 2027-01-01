@@ -50,7 +50,7 @@
 
 /* Social, carte de bienvenue (13/12/2026) : trois pas et un bouton */
 .so-accueil { background: linear-gradient(rgba(10,9,14,.5), rgba(10,9,14,.62)), #0d0b1e url(pages-nebuleuse.webp) center / cover; color: #f4f2ee; border: 0 !important; }
-.so-accueil .small { color: rgba(244,242,238,.85); }
+.so-accueil .small:not(.btn) { color: rgba(244,242,238,.85); }
 .so-accueil .so-plus { background: rgba(255,255,255,.14); color: #f4f2ee; }
 .so-acc-l { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
 .so-acc-l span { display: flex; flex-direction: column; gap: 6px; font-size: var(--t-s); font-weight: 600; line-height: 1.25; padding: 10px; border-radius: 12px; background: rgba(10,9,14,.4); }
