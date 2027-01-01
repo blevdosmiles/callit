@@ -218,6 +218,7 @@
 .lv-hsteps { list-style: none; margin: 8px 0 0; padding: 0; }
 .lv-hsteps li { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 12px; padding: 8px 0; }
 .lv-hn { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--on-ink, #fff); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+:root[data-theme="dark"] .lv-hn { background: var(--choix); color: var(--choix-t); }
 .lv-hsteps li b { font-weight: 400; font-size: var(--t-m); line-height: 1.35; text-wrap: pretty; }
 .lv-reste { margin-left: auto; color: var(--muted); }
 .lv10-more .lv-lab { min-width: 88px; }

@@ -74,6 +74,7 @@
 .scn-ou { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .scn-ou .chip { background: rgba(255,255,255,.12); color: #fff; border-color: transparent; }
 .scn-ou .chip.on { background: #fff; color: #16161a; border-color: transparent; }
+:root[data-theme="dark"] :is(.scn-cap .face button[aria-pressed="true"], .scn-ou .chip.on) { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 /* Trois étapes nommées (Photos, Centrage, Résultat), 04/12/2026 */
 .scn-etapes { gap: 6px; }
 .scn-et { display: flex; gap: 6px; }

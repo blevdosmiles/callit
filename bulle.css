@@ -94,7 +94,7 @@ body.bulle-mode .bulle:has(.bl-lv) { padding-top: 8px; }
 .bl-opt { flex: 1; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); background: none; color: var(--ink); border-radius: 999px; font: inherit; font-size: 12px; padding: 5px 6px; white-space: nowrap; cursor: pointer; }
 .bl-wrap .bl-opt { flex: 0 0 auto; padding: 5px 10px; }
 .bl-opt.on { background: var(--gain); border-color: var(--gain); color: #fff; font-weight: 600; }
-:root[data-theme="dark"] .bl-opt.on { color: #16161a; }
+:root[data-theme="dark"] .bl-opt.on { background: #173d2a; border-color: #2f6e4c; color: #c4ecd3; }
 .bl-eur { display: flex; align-items: center; gap: 3px; border: 1px solid color-mix(in srgb, var(--ink) 24%, transparent); border-radius: 999px; padding: 0 10px; font-size: 12px; flex: 1.4; min-width: 0; }
 .bl-eur input { width: 100%; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-weight: 600; text-align: right; padding: 5px 0; outline: none; -moz-appearance: textfield; }
 .bl-eur input::-webkit-inner-spin-button, .bl-eur input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
