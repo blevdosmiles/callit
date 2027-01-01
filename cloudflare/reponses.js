@@ -27,7 +27,7 @@ const marque = s => s.replace('CallIt!', 'Call<span style="color:#0a7a44">It!</s
 const court = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 200 ? s.slice(0, 199).trim() + '…' : s; };
 
 // Polices de l'appli là où la messagerie les accepte (Mail d'Apple) ; Gmail et les autres prennent la suivante de la liste
-const POLICES = [['Fraunces', '500 700'], ['Geist', '400 700']].map(([n, g]) => `@font-face{font-family:${n};font-weight:${g};font-display:swap;src:url(https://callitcards.com/polices/${n.toLowerCase()}-latin.woff2) format("woff2")}`).join('');
+const POLICES = '@font-face{font-family:Fraunces;font-weight:400 700;font-display:swap;src:url(https://callitcards.com/polices/fraunces-latin.woff2) format("woff2")}';
 // Même habillage que les mails de connexion (outils/emails.py). textes : nos réponses ; sien : son dernier message ('' s'il n'y a qu'une capture)
 export function mailReponse(langue, textes, sien) {
   const L = T[langue] || T.en, cite = court(sien), toi = cite && L.toi.replace('{0}', () => cite);
@@ -37,7 +37,7 @@ export function mailReponse(langue, textes, sien) {
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style>${POLICES}</style></head>
 <body style="margin:0;padding:0;background:#ebebe8">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ebebe8"><tr><td align="center" style="padding:24px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:Geist,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;font-family:Fraunces, Georgia, serif">
 <tr><td style="padding:0 8px 16px;${serif};font-size:26px;letter-spacing:-.3px">${marque('CallIt!')}</td></tr>
 <tr><td style="background:#ffffff;border-radius:18px;padding:24px">
 <h1 style="margin:0 0 16px;${serif};font-size:28px;line-height:1.1">${e(L.titre)}</h1>

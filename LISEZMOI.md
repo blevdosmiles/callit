@@ -8,7 +8,7 @@ Aucune installation : ce sont des fichiers statiques, hébergés sur Cloudflare 
 - `sw.js`, `manifest.webmanifest`, `icons/` : installation sur le téléphone et mode hors connexion.
 - `demarrage.js` : premier script de la page ; lance tout de suite le téléchargement des cartes, met le thème et remet
   l'accueil de la dernière visite le temps que les cartes soient prêtes (voir « Ouverture rapide »).
-- `polices/` : les polices Fraunces et Geist (licence SIL OFL), servies par le site lui-même (`outils/polices.py`).
+- `polices/` : la police de l'appli, Fraunces (Geist n'y reste que pour les mails déjà envoyés ; licence SIL OFL), servies par le site lui-même (`outils/polices.py`).
 - `data/cards.json` : environ 50 000 cartes (TCGdex + guide de prix public Cardmarket). Ses prix datent du jour où la base a été faite.
 - `data/prix.json`, `data/prix_plus.json` : les prix du jour, lus par l'appli par-dessus ceux de la base (voir « Relevé quotidien des prix »).
 - `historique/` : la cote de chaque carte, jour après jour (voir « Cote CallIt! »).

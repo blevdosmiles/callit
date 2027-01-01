@@ -1,10 +1,8 @@
 /* CallIt! · style sobre : mur gris clair, blocs blancs, chiffres nets */
 /* Polices servies par callitcards.com (licence SIL OFL dans polices/, faites par outils/polices.py) : « latin » pour le français,
    l'anglais, l'allemand, l'espagnol et l'italien ; « latin-ext » chargé seulement si un texte en a besoin */
-@font-face { font-family: Fraunces; font-style: normal; font-weight: 500 700; font-display: swap; src: url(polices/fraunces-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: Fraunces; font-style: normal; font-weight: 500 700; font-display: swap; src: url(polices/fraunces-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: Geist; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/geist-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: Geist; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/geist-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Fraunces; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/fraunces-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Fraunces; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/fraunces-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 :root {
   --ink: #16161a;
   --muted: #5c5c56;
@@ -24,7 +22,7 @@
   --t-prix: 32px;   /* grand prix (Fraunces) */
   --h-s: 36px; --h-m: 44px; --h-l: 52px;
   --serif: Fraunces, Georgia, "Times New Roman", serif;
-  --sans: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: Fraunces, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* la même police partout (01/01/2027, son choix) ; la suite ne sert qu'aux signes que Fraunces n'a pas (↔, ≈, ●…) */
   color-scheme: light;
 }
 body[data-face="galerie"] { --bg: #f0ece3; --surface: #fcf7ee; --chip: #e5dccf; --chip-on: #16161a; }
@@ -89,7 +87,7 @@ img { display: block; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .chips.scroll::-webkit-scrollbar { display: none; }
 .chip { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-s); font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
-body[data-face="galerie"] .chip { border-color: transparent; }
+body[data-face="galerie"] .chip { border-color: var(--field-line); } body[data-face="galerie"] .hp .chip:not(.on) { border-color: transparent; } /* un trait fin : sans lui, « Asie » ou « Japon » se fond dans la page ; pas dans le bloc d'une courbe (01/01/2027) */
 body .chip.on { border-color: var(--choix-b); }
 .chip.on { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 
@@ -139,11 +137,11 @@ body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 /* Carte posée sur un décor (Indices, bandeaux, quiz, illustrateurs), toutes les grilles de cartes : ni marge ni fond autour, et les coins d'une vraie carte (3 mm sur 63).
    La marge ci-dessus y faisait un cadre blanc ; l'image entière, un peu plus large que sa place, perdait l'arrondi de ses coins (01/01/2027) */
-body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .tile .cimg, body .st-vig .cimg, body .ag-thumb .cimg, body .ih-row .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
-body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .tile .cimg img, body .st-vig .cimg img, body .ag-thumb .cimg img, body .ih-row .cimg img { object-fit: cover; border-radius: inherit; display: block; }
-body .tile:not(.cp-tile) .cimg, body .st-vig .cimg, body .ag-thumb .cimg, body .ih-row .cimg { background: var(--soft); } /* la place de la carte, le temps que l'image arrive */
-body .tile .cimg .ph, body .st-vig .cimg .ph, body .ag-thumb .cimg .ph, body .ih-row .cimg .ph { inset: 0; border-radius: inherit; }
-html[data-jeu="ygo"] .tile .cimg, html[data-jeu="ygo"] .st-vig .cimg, html[data-jeu="ygo"] .ag-thumb .cimg, html[data-jeu="ygo"] .ih-row .cimg { aspect-ratio: 59 / 86; } /* ces cartes sont plus étroites : sans cela, le haut et le bas seraient coupés */
+body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .tile .cimg, body .st-vig .cimg, body .ag-thumb .cimg, body .ih-row .cimg, body .ex-img .cimg, body .arr-im .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
+body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .tile .cimg img, body .st-vig .cimg img, body .ag-thumb .cimg img, body .ih-row .cimg img, body .ex-img .cimg img, body .arr-im .cimg img { object-fit: cover; border-radius: inherit; display: block; }
+body .tile:not(.cp-tile) .cimg, body .st-vig .cimg, body .ag-thumb .cimg, body .ih-row .cimg, body .ex-img .cimg, body .arr-im .cimg { background: var(--soft); } /* la place de la carte, le temps que l'image arrive */
+body .tile .cimg .ph, body .st-vig .cimg .ph, body .ag-thumb .cimg .ph, body .ih-row .cimg .ph, body .ex-img .cimg .ph, body .arr-im .cimg .ph { inset: 0; border-radius: inherit; }
+html[data-jeu="ygo"] .tile .cimg, html[data-jeu="ygo"] .st-vig .cimg, html[data-jeu="ygo"] .ag-thumb .cimg, html[data-jeu="ygo"] .ih-row .cimg, html[data-jeu="ygo"] .ex-img .cimg, html[data-jeu="ygo"] .arr-im .cimg { aspect-ratio: 59 / 86; } /* ces cartes sont plus étroites : sans cela, le haut et le bas seraient coupés */
 .img-attend { visibility: hidden; } /* image redemandée après une coupure : jamais le pictogramme d'image cassée */
 .cimg .ph { position: absolute; inset: 4px; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--ph1) 0 8px, var(--ph2) 8px 16px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: var(--t-s); font-weight: 600; color: var(--muted2); }
 .cimg img ~ .ph { display: none; }
@@ -311,7 +309,7 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 /* Logo : « CallIt! » écrit seul (pastille « C! » retirée de l en-tête le 12/12/2026) */
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
 .logo .it, .it { color: var(--gain); }
-/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
+/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase (04/12/2026) */
 .marque { white-space: nowrap; }
 .call { color: var(--ink); font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call { color: inherit; font-weight: inherit; font-family: inherit; letter-spacing: inherit; } .call + .it { font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call + .it { font-family: inherit; letter-spacing: inherit; } .call-inv { color: inherit; }
 .it-inv { color: #4cc98a; } :root[data-theme="dark"] .it-inv { color: #0a7a44; }
@@ -514,7 +512,7 @@ textarea.fld { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font
 .ctr-etape-l > b { font-size: 14px; min-width: 0; text-wrap: balance; }
 .ctr-suite-l .ctr-choix { padding: 12px 20px 12px 12px; }
 .ctr-suite-l .ctr-choix > b { font-size: 14px; }
-.ctr-suite-l .ctr-choix .small { font-size: 13px; }
+.ctr-suite-l .ctr-choix .small { font-size: 13px; letter-spacing: -.015em; }
 .ctr-suite-l .ctr-choix-go { right: 8px; }
 .ag-def { font-size: 14px; line-height: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ctr-suite { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
@@ -1432,7 +1430,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .ctr-hero .ctr-big > b { grid-column: 1; grid-row: 1 / span 2; font-size: 60px; line-height: .9; color: #fff; }
   .ctr-hero > div:not(.ctr-hero-bg) > .small:first-child { grid-column: 2; grid-row: 1; align-self: end; padding-top: 14px; font-size: 15px; font-weight: 700; color: #fff; line-height: 1.1; }
   .ctr-hero .ctr-big > .small { grid-column: 2; grid-row: 2; align-self: start; font-size: 12.5px; line-height: 1.3; color: rgba(246,245,241,.9); }
-  .ctr-hero .ctr-etat, .ctr-hero .ctr-etat.mid, .ctr-hero .ctr-etat.loss { grid-column: 1 / -1; display: block; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; line-height: 1.45; color: #fff; }
+  .ctr-hero .ctr-etat, .ctr-hero .ctr-etat.mid, .ctr-hero .ctr-etat.loss { grid-column: 1 / -1; display: block; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; line-height: 1.45; letter-spacing: -.02em; color: #fff; }
   .ctr-hero .ctr-etat b { display: inline-block; padding: 0 7px; margin: 0 2px; border-radius: 6px; background: rgba(8,6,18,.55); border: 1px solid rgba(255,255,255,.22); text-shadow: none; color: #6fe0a4; }
   .ctr-hero .ctr-etat.mid b { color: #ffc46b; } .ctr-hero .ctr-etat.loss b { color: #ff9b91; }
   .ctr-hero .ctr-corr-l { grid-column: 1 / -1; color: rgba(246,245,241,.9); }
@@ -1788,8 +1786,12 @@ div.rg-row { cursor: default; }
 .results .line .mid .meta .lg { display: inline-block; }
 .results .line .mid .meta .lg { color: var(--text2); }
 .srch-hid { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: var(--t-s); color: var(--muted); }
-/* Ligne de filtres qui défile : un fondu à droite montre qu'il y a d'autres pastilles */
-.srch-filt.scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); padding-right: 28px; }
+/* Ligne de filtres qui défile : un fondu à droite montre qu'il y a d'autres pastilles. Le filtre posé laisse la langue entière : c'est son nom qui se
+   fond, jamais sa croix ni le bouton (01/01/2027, largeurs mesurées par CallItSet.noms) */
+.srch-filt.scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); padding-right: 16px; }
+.srch-filt.scroll > .chip.on:first-child { max-width: calc(100% - var(--lgw, 0px)); } .srch-fn { min-width: 0; margin-right: 4px; overflow: hidden; white-space: nowrap; }
+.srch-fn.long { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+@media (max-width: 520px) { .srch-filt.scroll > .chip.on:first-child ~ .ce-menu[href="#/langues"] > svg:last-child { display: none; } .srch-filt.scroll > .chip.on:first-child ~ .ce-menu[href="#/langues"] { padding-right: 12px; } }
 .srch-filt.scroll::after { content: ''; flex: none; width: 1px; }
 /* Appareil photo dans la barre de recherche (remplace le bouton Scanner du haut, 11/12/2026) */
 .srch-form { position: relative; }
@@ -2086,7 +2088,7 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .ctr-act:hover { background: var(--soft); }
 .ctr-act-t { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .ctr-act-t b { font-weight: 600; }
-.ctr-act-t .small { color: var(--muted); }
+.ctr-act-t .small { color: var(--muted); letter-spacing: -.02em; } /* la précision reste sur une ligne */
 .ctr-act-f { color: var(--muted); flex: none; }
 .ctr-act .ctr-avn { margin-left: 6px; }
 /* La ligne « Centrage » sous l'analyse (31/12/2026) : l'image du résultat, puis « Ajuster le centrage » et les seuils en tableau */
@@ -2169,7 +2171,7 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .mv-th-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Couleurs du néon à plusieurs : le numéro dit l'ordre des couleurs */
 .mv-multi .mv-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink), 0 0 12px var(--c); }
-.mv-ordre { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 600 10px/16px Geist, sans-serif; text-align: center; pointer-events: none; }
+.mv-ordre { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 600 10px/16px Fraunces, Georgia, serif; text-align: center; pointer-events: none; }
 /* Revue du 23/12/2026. Photo originale restée sur d'autres liens : une ligne discrète, comme celle du compte */
 .ctr-sh-l.ctr-sh-origx { min-height: 40px; gap: 8px; }
 .mesa-orig { display: block; padding: 4px 0 0; }

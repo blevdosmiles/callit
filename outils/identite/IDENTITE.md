@@ -62,7 +62,7 @@ Règles tirées de sa relecture du 01/01/2027 :
 ## Valeurs
 | Quoi | Règle |
 |---|---|
-| Polices | `var(--serif)` Fraunces : titres d'écran et de bloc, grands prix. `var(--sans)` Geist : tout le reste. Aucune autre, sauf le néon de la vitrine |
+| Police | Fraunces partout (son choix du 01/01/2027, « je préfère Fraunces partout ») : titres, textes, prix, boutons, images partagées. `var(--serif)` et `var(--sans)` donnent la même. La hiérarchie vient de la taille et de la graisse : 400 texte, 600 bouton et prix, 700 titre d'écran. Geist : plus jamais. Aucune autre, sauf le néon de la vitrine |
 | Textes | 13 `--t-s` · 15 `--t-m` · 20 `--t-l` titre de bloc · 24 `--t-xl` titre d'écran · 32 `--t-prix`. 16 dans un champ (sinon l'iPhone agrandit la page) |
 | Arrondis | boutons, filtres, onglets, champs, vignettes : 12 `--r-s` · blocs : 18 `--r-m` · ce qui est dans un cadre de 12 : 12 moins la marge (8 ou 9). Pilule `--r-pill` : petites étiquettes qu'on ne touche pas |
 | Boutons | un picto devant le texte est dans sa case, à gauche ; sans picto, pas de case ; hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |
@@ -71,6 +71,21 @@ Règles tirées de sa relecture du 01/01/2027 :
 | Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote. En clair, l'onglet ou le filtre choisi et « Voir les offres » sont en vert pâle (`--choix`, `--choix-t`, `--choix-b`), plus en noir (01/01/2027). Supprimer : `.btn.primary.ink` |
 | Autres couleurs | rouge : pertes et « Live ». Pictos des Réglages et du menu : pastille **teintée à 13 %** (`.rg-ic`), jamais un carré de couleur pleine |
 | Marque | « It! » toujours vert, même sur une image dessinée |
+
+### Un bouton qui se voit
+Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ici. Quand Impeccable contredit un choix de CallIt! (Fraunces, le verre sur la nébuleuse, les pictos qui jouent), c'est CallIt! qui gagne.
+| Règle | En pratique |
+|---|---|
+| On trouve l'action principale d'un coup d'œil | flouter l'écran en plissant les yeux : elle ressort encore. Une seule, pleine ; une ou deux autres, discrètes ; le reste derrière un « … » |
+| Le texte se lit | contraste de 4,5 avec le fond du bouton, 3 pour un grand texte, en clair et en sombre, nébuleuse comprise |
+| La forme se voit | un bouton posé sur un fond de la même teinte a un trait fin (`--field-line`) ou un fond plus marqué. Un simple texte gris ne passe pas pour un bouton |
+| Le doigt tombe dessus | 44 px à viser, jamais moins de 40, même si le dessin est plus petit (`::after` agrandit la zone) ; 8 px entre deux boutons |
+| Il est à portée | au téléphone, l'action principale va dans la moitié basse de l'écran quand la page le permet |
+| Il dit ce qu'il fait | « Supprimer la carte », pas « OK » ni « Valider » ; même nom et même allure sur tous les écrans |
+| Chaque état est prévu | au repos, touché, choisi, en attente, réussi, en erreur ; éteint, on comprend pourquoi. Au clavier, un contour vert |
+| La couleur n'est jamais seule | un choix, une perte ou une erreur se lit aussi par un mot, un signe ou une forme |
+
+`essai.mjs` mesure le texte, la forme et la zone du doigt de chaque bouton sur l'écran affiché (`visibles.mjs`), et signale ce que l'idée ajoute.
 
 **Une page hors de l'appli** (guides, page du lien, cadre, e-mail) n'hérite de rien : ni polices, ni variables. Y poser les `@font-face` de `polices/` et les mêmes valeurs.
 
@@ -93,6 +108,8 @@ Règles tirées de sa relecture du 01/01/2027 :
 | Mettre en préféré | l'étoile `.srch-etoile` : vide, puis pleine et verte, avec son geste. Pas un bouton avec une phrase |
 | Photo d'un produit | `boiteSrc()` (app/scelles.js) : l'image avec son relief. Celles de la boutique 3D ont le bas aplati |
 | Carte | `.cimg` ; pas de contour blanc ni de coins carrés ; grande carte : la carte 3D de la fiche |
+| Carte dans un set | nom et symbole de rareté, puis prix à gauche et numéro entier à droite, en 11 px, sur une ligne (`CallItSet.prixNum`, 01/01/2027) |
+| Rareté dans un filtre | son logo, jamais le mot : `rarLogo()` (app/raretes.js) |
 | Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond de toutes les pages |
 | Attente | `CallItLent()` (logo animé, attente-max.js), ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
 | Marques | eBay avant Cardmarket, logo officiel, lien partenaire signalé à côté |

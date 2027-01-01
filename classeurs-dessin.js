@@ -527,7 +527,7 @@
   async function imagePartage(d, nom, fond) {
     const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
     x.fillStyle = '#18181b'; x.fillRect(0, 0, 1080, 1350);
-    try { await document.fonts.load('600 64px Fraunces'); await document.fonts.load('500 30px Geist'); } catch (er) {}
+    try { await document.fonts.load('600 64px Fraunces'); await document.fonts.load('500 30px Fraunces'); } catch (er) {}
     // la couverture : couleur du classeur, tranche plus sombre, dessin net (pas de flou entre les cases)
     const ch = 960, cw = Math.round(ch * d.w / d.h), cx = (1080 - cw) / 2, cy = 90;
     x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(cx + 14, cy + 18, cw, ch);
