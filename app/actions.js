@@ -159,7 +159,6 @@ document.addEventListener('click', e => {
   else if (a === 'sopen') { const k = el.dataset.k, l = SEAL_PLI || SEAL_OPEN; l.has(k) ? l.delete(k) : l.add(k); const y = el.getBoundingClientRect().top; render(); const n = document.querySelector(`[data-act="sopen"][data-k="${CSS.escape(k)}"]`); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); }
   else if (a === 'smore2') { SEAL_MORE.set(el.dataset.k, (SEAL_MORE.get(el.dataset.k) || 30) + 30); render(); }
   else if (a === 'setopen') { const k = el.dataset.k; SET_OPEN.has(k) ? SET_OPEN.delete(k) : SET_OPEN.add(k); const y = el.getBoundingClientRect().top; render(); const n = document.querySelector(`[data-act="setopen"][data-k="${CSS.escape(k)}"]`); if (n) window.scrollBy(0, n.getBoundingClientRect().top - y); }
-  else if (a === 'setopenall') { const z = el.dataset.z; SET_OPEN = new Set([...SET_OPEN].filter(k => k[0] !== z)); SET_OPEN.add(z); if (el.dataset.v === '1') DB.sets.forEach(st => SET_OPEN.add(z + 'y:' + year(st))); render(); }
   else if (a === 'gosearch') { const i = surRecherche() && document.getElementById('spq'); if (i) i.focus(); else focusSearch = true; } // spq : le champ du sport, déjà à l'écran
   else if (a === 'cmcond') { const y = window.scrollY; cmCond = el.dataset.v; render(); window.scrollTo(0, y); }
   else if (a === 'flang') { const y = window.scrollY; history.replaceState(history.state, '', location.pathname + location.search + '#/carte/' + encodeURIComponent(el.dataset.key) + '?lang=' + el.dataset.v); render(); window.scrollTo(0, y); }
