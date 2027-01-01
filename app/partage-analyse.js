@@ -139,6 +139,13 @@ function ctrShare(deja = null) {
   const quitte = () => { if (d.open) d.close(); }; addEventListener('hashchange', quitte); d.addEventListener('close', () => removeEventListener('hashchange', quitte), { once: true });
   d.tabIndex = -1; document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true }); make();
 }
+// Logo d'un set pour l'image partagée, ou null. Jamais un logo anglais quand le set a son nom dans la langue de l'image : le nom est alors écrit.
+// Adresse à part (?c) pour que le navigateur ne rende pas sa copie sans autorisation, qui bloquerait l'image
+const ctrLogoSet = async (st, lang) => {
+  const pareil = lang === 'en' || !st.name[lang] || st.name[lang] === st.name.en;
+  for (const u of setLogoAdresses(st, lang).filter(u => pareil || u.includes(`.net/${lang}/`))) { const im = await Promise.race([new Promise(ok => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i.naturalWidth ? i : null); i.onerror = () => ok(null); i.src = u + '?c'; }), new Promise(ok => setTimeout(() => ok(null), 4000))]); if (im) return im; }
+  return null;
+};
 async function ctrShareImage(lang, rr, rv, link) {
   // Centrage seul, sans analyse : son image à lui (centrage-image.js, 29/12/2026)
   if (window.ctrImageCentrage && !ctrIaFaces().length) return ctrImageCentrage(lang, rr, rv, link);
@@ -169,11 +176,21 @@ async function ctrShareImage(lang, rr, rv, link) {
   const info = c ? [setPartage(c.set, lang), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', CTR.lang && !langFlag(CTR.lang) ? T((LANG[CTR.lang] || {}).name || CTR.lang) : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
   const cw = 2 * (W / 2 - Math.max(bx > W / 2 ? W - bx : 0, lx + 140) - 16);
   g.textAlign = 'center'; g.fillStyle = ink;
-  if (nm) { g.font = `700 38px ${serif}`; g.fillText(fit(nm, cw), W / 2, info ? 82 : 92); }
   // La langue de la carte : son drapeau, plus son nom (01/01/2027 : « italien je mettrais le drapeau »)
   const drap = c && info && langFlag(CTR.lang) ? await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(langFlag(CTR.lang).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60" ')); }) : null;
-  if (info) { const y = nm ? 112 : 92, d = drap ? 34 : 0; g.fillStyle = muted; g.font = `500 20px ${sans}`; const t = fit(info, cw - d), x = W / 2 - d / 2; g.fillText(t, x, y);
-    if (drap) { const fx = x + g.measureText(t).width / 2 + 10; g.save(); rr2(fx, y - 15, 24, 16, 3); g.clip(); g.drawImage(drap, fx, y - 15, 24, 16); g.restore(); } }
+  // Le logo du set à gauche du nom, le numéro centré sous le nom (01/01/2027, son choix parmi trois) ; sans logo, le nom du set est écrit
+  const logoS = c && nm ? await ctrLogoSet(c.set, lang) : null;
+  const dessus = (t, x, y) => { g.fillText(t, x, y); if (drap) { const fx = x + g.measureText(t).width / 2 + 10; g.save(); rr2(fx, y - 15, 24, 16, 3); g.clip(); g.drawImage(drap, fx, y - 15, 24, 16); g.restore(); } };
+  if (logoS) {
+    g.font = `700 40px ${serif}`; const G = lx + g.measureText('CallIt!').width + 28, D = bx - 28, rap = logoS.naturalWidth / logoS.naturalHeight, lw = Math.min(150, 66 * rap), lh = lw / rap, tw = D - G - lw - 16;
+    const num = [numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · '), d = drap ? 34 : 0;
+    let f = 38; do g.font = `700 ${f}px ${serif}`; while (g.measureText(nm).width > tw && --f >= 20);
+    const n = fit(nm, tw), nw = g.measureText(n).width; g.font = `500 20px ${sans}`; const bloc = Math.max(nw, g.measureText(num).width + d), x = G + (D - G - lw - 16 - bloc) / 2, mx = x + lw + 16 + bloc / 2;
+    g.drawImage(logoS, x, 77 - lh / 2, lw, lh); g.fillStyle = muted; dessus(num, mx - d / 2, 112); g.fillStyle = ink; g.font = `700 ${Math.max(f, 20)}px ${serif}`; g.fillText(n, mx, 82);
+  } else {
+    if (nm) { g.font = `700 38px ${serif}`; g.fillText(fit(nm, cw), W / 2, info ? 82 : 92); }
+    if (info) { const d = drap ? 34 : 0; g.fillStyle = muted; g.font = `500 20px ${sans}`; dessus(fit(info, cw - d), W / 2 - d / 2, nm ? 112 : 92); }
+  }
   if (!nm && !info) { g.font = `700 38px ${serif}`; g.fillText(fit(T('Centrage mesuré'), cw), W / 2, 92); }
 
   // Recto et verso, avec les traits en pointillés et les mesures colorées selon les seuils
@@ -216,10 +233,13 @@ async function ctrShareImage(lang, rr, rv, link) {
     // « Recto  ↔ 49/51  ↕ 56/44 » : 16 px sous le bloc des photos (30/12/2026 : « un peu proche du bloc »)
     let x = left + 2; const y = top + slotH + 57; g.textAlign = 'left';
     g.fillStyle = ink; g.font = `700 25px ${serif}`; const lab = T(k === 'recto' ? 'Avant' : 'Arrière'); g.fillText(lab, x, y); x += g.measureText(lab).width + 18;
+    // Avant à 50/50 dans les deux sens : fond noir, comme sur l'image du centrage seul (01/01/2027) ; aucun mot, le centrage ne suffit pas pour un Black Label
+    const noir = k === 'recto' && Math.max(r.lr, 100 - r.lr, r.tb, 100 - r.tb) <= 50;
     [['↔', r.lr], ['↕', r.tb]].forEach(([ar, v]) => {
       g.fillStyle = muted; g.font = `600 26px ${sans}`; g.fillText(ar, x, y); x += g.measureText(ar).width + 6;
       const t = `${v}/${100 - v}`, col = colOf(k, Math.max(v, 100 - v)); g.font = `700 23px ${sans}`; const tw = g.measureText(t).width;
-      if (col === 'pill') { g.fillStyle = green; rr2(x - 2, y - 24, tw + 16, 32, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x + 6, y); x += tw + 14; }
+      if (col === 'pill') { // le fond est posé autour des chiffres tels qu'ils sont dessinés, pas de leur ligne (01/01/2027 : « pas très bien centré »)
+        const m = g.measureText(t), h0 = g.measureText('0').actualBoundingBoxAscent, tx = x + 6; g.fillStyle = noir ? '#141416' : green; rr2(tx - m.actualBoundingBoxLeft - 8, y - h0 / 2 - 16, m.actualBoundingBoxLeft + m.actualBoundingBoxRight + 16, 32, 8); g.fill(); g.fillStyle = '#fff'; g.fillText(t, tx, y); x += tw + 14; }
       else { g.fillStyle = col; g.fillText(t, x, y); x += tw; }
       x += 14;
     });

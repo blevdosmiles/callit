@@ -150,12 +150,17 @@ function noResult(q) {
 // Ces petites séries (kits du dresseur, McDonald's, galeries, énergies…) n'ont de logo nulle part : on ne le demande pas (vérifié le
 // 25/12/2026). Demandé pour rien, il gardait sa place au-dessus du nom, puis toute la liste remontait. me06 : à retirer d'ici quand son logo arrivera
 const SANS_LOGO = /^(tk-|20\d\d[a-z]|miscp$|bog$|ex5\.5$|exu$|xya$|sma$|sve$|mee$|mep$|me06$|mfb$|cel25cc$|swsh4\.5sv$|30th-c$)|(tg|gg)$/;
-function setLogoImg(st) {
-  if (!PKM || st.reg !== 'en' || !st.serie || SANS_LOGO.test(st.id)) return '';
+// Les adresses à essayer, dans l'ordre (aussi pour l'image partagée de l'analyse, dans la langue de l'image)
+function setLogoAdresses(st, lang = UI) {
+  if (!PKM || st.reg !== 'en' || !st.serie || SANS_LOGO.test(st.id)) return [];
   // swsh3 : le logo français a un fond blanc, on prend l'anglais
   const u = l => `https://assets.tcgdex.net/${l}/${encodeURIComponent(st.serie)}/${encodeURIComponent(st.id)}/logo.${/^(30th|basep)$/.test(st.id) ? 'png' : 'webp'}`; // ces deux-là n'existent qu'en png
-  const l = [...new Set([['fr', 'de', 'es', 'it'].includes(UI) && !(UI === 'fr' && st.id === 'swsh3') ? UI : 'en', 'en'])].map(u);
+  const l = [...new Set([['fr', 'de', 'es', 'it'].includes(lang) && !(lang === 'fr' && st.id === 'swsh3') ? lang : 'en', 'en'])].map(u);
   if (SEAL_LOGO_ALT[st.id]) l.push(`https://images.pokemontcg.io/${SEAL_LOGO_ALT[st.id]}/logo.png`);
+  return l;
+}
+function setLogoImg(st) {
+  const l = setLogoAdresses(st); if (!l.length) return '';
   return `<img class="seal-logo" src="${l[0]}"${l[1] ? ` data-alt="${l.slice(1).join(' ')}"` : ''} alt="" loading="lazy" decoding="async">`;
 }
 let SET_OPEN = null, SET_TOP = null;
