@@ -24,6 +24,7 @@
   const SUPA = { url: 'https://gumeodpxjyjtkihynnsu.supabase.co', key: 'sb_publishable_y02CYGCGjZsO-PkMXFo5-w_ApGd1ilc' };
   let jetonP = null;
   const jeton = () => jetonP || (jetonP = (async () => {
+    if (window.CallItJeton) return window.CallItJeton; // dans l'appli du téléphone : elle donne le compte connecté (lien-appli.js)
     let s = null; try { s = JSON.parse(localStorage.getItem('sb-gumeodpxjyjtkihynnsu-auth-token') || 'null'); } catch (e) { return ''; }
     if (!s || !s.refresh_token) return '';
     if (s.access_token && s.expires_at && s.expires_at * 1000 > Date.now() + 60e3) return s.access_token;
@@ -35,8 +36,8 @@
   })());
   const avecJeton = async (o = {}) => { const j = await jeton(); return j ? { ...o, headers: { ...(o.headers || {}), authorization: 'Bearer ' + j } } : o; };
   const api = async (p, o) => fetch('/api/analyse/' + C.code + '/' + p, await avecJeton(o)).then(r => r.ok ? r.json() : r.json().catch(() => ({})).then(x => Promise.reject(x.erreur)));
-  let pts = null, qui = null, cla = null;
-  const chargerPts = async () => { if (!(await jeton())) return; try { const r = await fetch('/api/points/moi', await avecJeton()); if (r.ok) { pts = await r.json(); dessine(); } } catch (e) { /* sans points */ } };
+  let pts = null, qui = null, cla = null, sansCompte = false; // « Se connecter » seulement quand on est sûr que personne ne l'est
+  const chargerPts = async () => { if (!(await jeton())) { sansCompte = true; dessine(); return; } try { const r = await fetch('/api/points/moi', await avecJeton()); if (r.ok) { pts = await r.json(); dessine(); } } catch (e) { /* sans points */ } };
   const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), Math.max(2600, t.length * 55)); };
 
   // Le propriétaire a touché « Remercier » : dit une fois, à la visite suivante
@@ -249,9 +250,9 @@
       ${mode === 'ajout' ? `<div class="small av-hint">${esc(T.touche)}</div>` : ''}`}
       ${D.length ? `<div class="list av-list">${D.map((d, i) => row(d, i + 1)).join('')}</div><div class="row sp small"><span>${esc(T.legende)}</span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`
         : `<div class="row sp small"><span></span><button type="button" class="lnk" data-av="signaler">${esc(T.signaler)}</button></div>`}
-      <div class="row"><button type="button" class="btn s${moi.dt ? ' on' : ''}" data-av="doute" aria-pressed="${moi.dt}">${esc(moi.dt ? '✓ ' + T.doute : T.doute)}</button><span class="small">${esc(T.douteS)}</span></div>
+      <div class="row av-dt"><button type="button" class="btn s${moi.dt ? ' on' : ''}" data-av="doute" aria-pressed="${moi.dt}">${esc(moi.dt ? '✓ ' + T.doute : T.doute)}</button><span class="small">${esc(T.douteS)}</span></div>
       ${pts ? `<div class="box row sp av-oeil"><span class="av-rg r${pts.rang}" aria-hidden="true"></span><div style="flex:1;min-width:0"><div class="small">${esc(T.tonOeil)}</div><b>${esc(T.rangs[pts.rang])}</b><div class="small">${esc(fmt(T.pts, pts.total))}${pts.mois ? ' · ' + esc(fmt(T.ptsMois, pts.mois)) : ''}${pts.place ? ' (' + esc(fmt(T.place, pts.place)) + ')' : ''}</div></div><button type="button" class="btn s" data-av="classement">${esc(T.classer)}</button></div>`
-        : `<div class="box row sp av-oeil"><span class="small" style="flex:1">${esc(T.gagner).replace('CallIt!', 'Call<i class="it">It!</i>')}</span><a class="btn s" href="/#/reglages">${esc(T.connecter)}</a></div>
+        : `${sansCompte ? `<div class="box row sp av-oeil"><span class="small" style="flex:1">${esc(T.gagner).replace('CallIt!', 'Call<i class="it">It!</i>')}</span><a class="btn s" href="/#/reglages">${esc(T.connecter)}</a></div>` : ''}
       <div class="row"><button type="button" class="lnk" data-av="classement">${esc(T.classement)}</button></div>`}`;
     feuilleDessine(); ctrDessine(); quiDessine(); voteDessine(); defDessine();
   }

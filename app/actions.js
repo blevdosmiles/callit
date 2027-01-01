@@ -41,7 +41,7 @@ document.addEventListener('click', e => {
   else if (a === 'testinvite') testerInvite();
   else if (a === 'testflight') { const m = load('testeurInscrit', {}) || {}; m.ios = m.ios || 'testflight'; save('testeurInscrit', m); if (window.CallItEtape) CallItEtape('testeur/testflight'); }
   else if (a === 'testautre') { const m = load('testeurInscrit', {}) || {}; delete m[testerOs]; save('testeurInscrit', m); render(); }
-  else if (a === 'ctrshare') ctrShare();
+  else if (a === 'ctrshare') ctrShare(el.dataset.c ? avisLigne(el.dataset.c) : null); // data-c : une analyse déjà partagée (lien-appli.js)
   else if (a === 'ctrzv') ctrZoomView(+el.dataset.i, el.dataset.k ? CallItAnnonceEtat.zones(ctrFacesZ(ctrIaFaces()), el.dataset.k) : undefined);
   else if (a === 'ctrdefauts') { if (window.CallItDefauts) CallItDefauts.ouvrir(); }
   else if (a === 'ctrcarte' && window.CallItDefauts && CallItDefauts.ouvrir()) { /* grande image avec les défauts numérotés */ }
