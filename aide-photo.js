@@ -7,7 +7,7 @@
    Les mouvements sont en CSS (aide-photo.css) ; ici, on choisit seulement la scène qui joue. Elles passent toutes seules, l'une
    après l'autre, sans saut à la fin du tour ; un geste sur l'image prend la main. */
 (() => {
-  const T = s => tr(s), DUREE = 3600, N = 4; // DUREE : la même que --d dans aide-photo.css
+  const T = s => tr(s), DUREE = 3600; // DUREE : la même que --d dans aide-photo.css
   const TITRE = 'Comment prendre ma photo', TEXTES = ['Sans toploader ni sleeve', 'À plat, sur un fond uni', 'Bien de face, les 4 coins visibles', 'Sans flash ni reflet'];
   const svg = (p, n, l) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${l || 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
   const ligne = () => (avance(), `<button type="button" class="pho-tab" data-aidephoto aria-haspopup="dialog">${icon('camera', 20)}<span>${T(TITRE)}</span>${svg('<path d="M9 6l6 6-6 6"/>', 18, 2.2)}</button>`);
@@ -23,7 +23,12 @@
     if (prise) return; prise = document.createElement('div');
     (window.requestIdleCallback || setTimeout)(() => { prise.innerHTML = carte(); const im = prise.querySelector('img'); if (!im || /^data:/.test(im.src)) prise = null; });
   }
-  function corps() {
+  // La première scène une 2e fois, à la fin : le tour recommence sans revenir en arrière sous les yeux
+  // cle : un nom par jeu de scènes, sinon onglets.js rend la place de l'ancien (Android, 2e scène) au nouveau (iPhone)
+  const corps = (titre, textes, S, style, cle) => `<div class="pho-vue"${style ? ` style="${style}"` : ''}><div class="pho-car${cle ? ` ${cle}-car` : ''}" tabindex="0" role="group" aria-label="${esc(T(titre))}">${[...S, S[0]].map((s, i) => `<div class="pho-s pho-${i % S.length + 1}" aria-hidden="true">${s}</div>`).join('')}</div></div>
+      <div class="pho-cap">${textes.map(t => `<span><span>${T(t)}</span></span>`).join('')}</div>
+      <div class="pho-traits" aria-hidden="true">${textes.map((t, i) => `<button type="button" tabindex="-1" data-scene="${i}"><i></i></button>`).join('')}</div>`;
+  function corpsPhoto() {
     const k = carte(), tapis = '<span class="pho-tapis a"></span>', ok = `<span class="pho-ok a">${svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18, 3)}</span>`;
     const S = [
       `${tapis}${k}<span class="pho-sleeve a"></span><span class="pho-top a"></span>${ok}`,
@@ -31,16 +36,13 @@
       `${tapis}${k}<span class="pho-viseur a">${`<b class="a">${'<i></i>'.repeat(4)}</b>`.repeat(2)}</span>${ok}`,
       `${tapis}${carte('<span class="pho-tache a"></span>')}<span class="pho-flash"><svg class="a" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 10h-6z"/></svg><i class="a"></i></span>${ok}`,
     ];
-    // La première scène une 2e fois, à la fin : le tour recommence sans revenir en arrière sous les yeux
-    return `<div class="pho-vue"><div class="pho-car" tabindex="0" role="group" aria-label="${esc(T(TITRE))}">${[...S, S[0]].map((s, i) => `<div class="pho-s pho-${i % N + 1}" aria-hidden="true">${s}</div>`).join('')}</div></div>
-      <div class="pho-cap">${TEXTES.map(t => `<span>${T(t)}</span>`).join('')}</div>
-      <div class="pho-traits" aria-hidden="true">${TEXTES.map((t, i) => `<button type="button" tabindex="-1" data-scene="${i}"><i></i></button>`).join('')}</div>`;
+    return corps(TITRE, TEXTES, S);
   }
 
   /* Les scènes d'un bloc. E = où on en est : i, la scène qui joue ; t0, quand elle a commencé (0 : pas encore) ; main, la personne
      a pris la main */
   function jouer(d, E) {
-    const car = d.querySelector('.pho-car'), sc = [...d.querySelectorAll('.pho-s')], cap = [...d.querySelectorAll('.pho-cap > span')], tr = [...d.querySelectorAll('.pho-traits button')];
+    const car = d.querySelector('.pho-car'), sc = [...d.querySelectorAll('.pho-s')], cap = [...d.querySelectorAll('.pho-cap > span')], tr = [...d.querySelectorAll('.pho-traits button')], N = tr.length;
     let minuteur = 0, doigt = false;
     const calme = calmMotion(), temps = (el, t) => { if (el.getAnimations) el.getAnimations({ subtree: true }).forEach(a => { a.currentTime = t; }); };
     const vers = (n, doux) => car.scrollTo({ left: sc[n].offsetLeft - sc[0].offsetLeft, behavior: doux && !calme ? 'smooth' : 'instant' });
@@ -84,7 +86,7 @@
 
   function ouvrir() {
     const d = document.createElement('dialog'); d.className = 'sheet pho'; d.tabIndex = -1; d.setAttribute('aria-label', T(TITRE));
-    d.innerHTML = `<div class="sheet-in"><div class="between"><b>${T(TITRE)}</b><button type="button" class="iconbtn" aria-label="${esc(T('Fermer'))}">${VT_X}</button></div>${corps()}</div>`;
+    d.innerHTML = `<div class="sheet-in"><div class="between"><b>${T(TITRE)}</b><button type="button" class="iconbtn" aria-label="${esc(T('Fermer'))}">${VT_X}</button></div>${corpsPhoto()}</div>`;
     document.body.appendChild(d); d.showModal(); d.focus({ preventScroll: true });
     const fin = jouer(d, { i: 0, t0: 0, main: false });
     d.addEventListener('click', e => { if (e.target === d || e.target.closest('.iconbtn')) d.close(); });
@@ -117,15 +119,16 @@
 
   // « Mesurer le centrage » : la page se redessine quand les prix arrivent, les scènes reprennent là où elles en étaient. Une autre
   // page, puis retour : elles recommencent.
-  const bloc = () => `<div class="pho pho-bloc">${corps()}</div>`;
+  // « Devenir testeur » (01/01/2027) donne ses propres scènes : o = { cle, titre, textes, scenes, style }.
+  const bloc = o => `<div class="pho pho-bloc${o ? ' ' + o.cle : ''}" data-cle="${o ? o.cle : ''}">${o ? corps(o.titre, o.textes, o.scenes, o.style, o.cle) : corpsPhoto()}</div>`;
   let vu = null, etat = null, fin = null;
   ecran(() => () => {
     const d = app.querySelector('.pho-bloc'); if (d === vu) return;
     if (fin) fin(); vu = d; fin = null; if (!d) return;
-    if (!etat) etat = { i: 0, t0: 0, main: false };
+    if (!etat || etat.cle !== d.dataset.cle) etat = { cle: d.dataset.cle, i: 0, t0: 0, main: false };
     fin = jouer(d, etat);
   });
   addEventListener('hashchange', () => { etat = null; }, true); // avant que l'écran suivant se dessine
   window.CallItAidePhoto = { ligne, bloc, passage };
-  if (/^#\/centrage\b/.test(location.hash)) render(); // réseau lent : la page a pu se dessiner avant ce fichier
+  if (/^#\/(centrage|testeur)\b/.test(location.hash)) render(); // réseau lent : la page a pu se dessiner avant ce fichier
 })();

@@ -106,4 +106,39 @@ body .pho-k .cimg .fallback { display: none; } /* le drapeau « autre langue » 
 /* La personne a pris la main : un seul trait plein, celui de la scène */
 .pho.main .pho-traits .on i::after { animation: none; transform: none; }
 .pho.main .pho-traits .fait i::after { transform: scaleX(0); }
+/* « Devenir testeur » (app/testeur.js) : les mêmes scènes, avec un téléphone sur la nébuleuse verte du bandeau de l'accueil */
+.tt-android .pho-vue, .tt-ios .pho-vue { background: #07301f center / cover no-repeat; }
+.tt-android .pho-s, .tt-ios .pho-s { background: none; }
+.tt-tel { width: 208px; height: 260px; margin: -100px 0 0 -104px; padding: 8px 8px 0; border-radius: 32px 32px 0 0; background: #0b0b0d; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .28), 0 16px 32px rgba(0, 0, 0, .5); }
+.tt-ecr { position: relative; display: flex; flex-direction: column; align-items: center; gap: 16px; height: 100%; padding: 24px 12px 0; border-radius: 24px 24px 0 0; background: #1b1b20; color: #fff; }
+.tt-logo { font: 700 28px/1.1 var(--serif); }
+.tt-logo u { color: var(--vert); text-decoration: none; }
+.tt-champ { position: relative; overflow: hidden; width: 100%; padding: 12px; border-radius: 10px; background: #fff; color: #16161a; font: 500 16px/1.2 var(--sans); white-space: nowrap; }
+.tt-champ i { position: absolute; inset: 4px; background: #fff; border-left: 2px solid #0a7a44; }
+.pho-s .tt-champ i { animation-name: tt-tape; }
+@keyframes tt-tape { 0%, 12% { transform: translateX(8px); } 46%, 100% { transform: translateX(134px); } }
+.tt-bt { position: relative; display: grid; place-items: center; min-height: 44px; padding: 8px 16px; border-radius: 12px; background: #2c2c34; color: #fff; font: 600 16px/1.2 var(--sans); text-align: center; }
+.tt-vert { background: #0a7a44; }
+.tt-doigt { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -4px 0 0 16px; border-radius: 50%; background: rgba(255, 255, 255, .34); box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); }
+.pho-s .tt-doigt { animation-name: tt-doigt; }
+@keyframes tt-doigt { 0%, 46% { opacity: 0; transform: translate(28px, 36px); } 58% { opacity: 1; transform: none; } 64% { opacity: 1; transform: scale(.78); } 74%, 100% { opacity: 0; transform: none; } }
+.tt-mail { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px; border-radius: 12px; background: #fff; color: #16161a; font: 600 16px/1.2 var(--sans); }
+.tt-mail svg { flex: none; color: #0a7a44; }
+.tt-mail > span { display: grid; gap: 4px; }
+.tt-mail i { width: 96px; height: 6px; border-radius: 3px; background: #d3d3da; }
+.pho-s .tt-mail { animation-name: tt-mail; }
+@keyframes tt-mail { 0%, 8% { opacity: 0; transform: translateY(-48px); } 24%, 100% { opacity: 1; transform: none; } }
+.pho-s .tt-apres { animation-name: tt-apres; }
+@keyframes tt-apres { 0%, 32% { opacity: 0; transform: translateY(12px); } 44%, 100% { opacity: 1; transform: none; } }
+.tt-app { display: grid; justify-items: center; gap: 8px; font: 600 18px/1.2 var(--sans); }
+.tt-app img, .tt-app em { width: 72px; height: 72px; border-radius: 16px; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+.tt-app em { background: #2377e8; }
+.tt-inst { min-width: 120px; background: #0a7a44; }
+.tt-inst > i:not(.tt-doigt) { position: absolute; inset: 0; border-radius: 12px; background: var(--vert); transform-origin: left; }
+.tt-inst > span { z-index: 1; }
+.pho-s .tt-inst > i:not(.tt-doigt) { animation-name: tt-barre; }
+@keyframes tt-barre { 0%, 40% { transform: scaleX(0); } 76%, 100% { transform: none; } }
+.pho-s .tt-inst .tt-doigt { animation-name: tt-doigt-tot; }
+@keyframes tt-doigt-tot { 0%, 10% { opacity: 0; transform: translate(28px, 36px); } 26% { opacity: 1; transform: none; } 32% { opacity: 1; transform: scale(.78); } 42%, 100% { opacity: 0; transform: none; } }
+.tt-android .pho-ok, .tt-ios .pho-ok { margin: -108px 0 0 84px; }
 @media (prefers-reduced-motion: reduce) { .pho-s .a { animation-delay: calc(var(--d) * -1) !important; } } /* la fin de chaque scène, sans mouvement */

@@ -21,6 +21,25 @@ function testerLigne() {
   return `<a class="tst-acc" href="#/testeur"><img class="nb" src="${surSite('accueil/neb-testeur.webp')}" alt="" decoding="async"><b>${tr('Fais partie des premiers testeurs et rejoins-nous !')}</b><i>${tr('Tester l’appli')}</i><img src="${surSite('accueil/testeur-' + (UI === 'fr' ? 'fr' : 'en') + '.webp')}" class="ph" width="260" height="320" alt="" decoding="async"></a>`;
 }
 function phoneIc() { return '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>'; }
+// Les étapes en petites scènes, comme « Comment prendre ma photo » du Scanner (aide-photo.js les joue) ; 01/01/2027 : « les gens ne
+// trouvent pas l'appli dans le store ». Un jeu de scènes par téléphone. Les mouvements sont dans aide-photo.css.
+const TESTFLIGHT_APP = 'https://apps.apple.com/app/testflight/id899247664';
+function testerScenes(os) {
+  const tel = h => `<span class="tt-tel"><span class="tt-ecr">${h}</span></span>`, doigt = '<i class="tt-doigt a"></i>';
+  const ok = `<span class="pho-ok a"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>`;
+  const logo = '<b class="tt-logo" data-noi18n>Call<u>It!</u></b>', callit = '<img src="icons/icon.svg" alt="">';
+  const avion = '<em><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L3 10.5l7 3.5 3.5 7z"/><path d="M21 3L10 14"/></svg></em>';
+  const installe = (ic, nom) => tel(`<span class="tt-app">${ic}<b data-noi18n>${nom}</b></span><span class="tt-bt tt-inst"><span class="a">${tr('Installer')}</span><i class="a"></i>${doigt}</span>`) + ok;
+  const mail = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>';
+  return os === 'ios' ? { cle: 'tt-ios', titre: 'Devenir testeur', style: testerFond(),
+    textes: ['Installe TestFlight, l’appli gratuite d’Apple', 'Touche « Rejoindre le test iPhone »', 'Installe CallIt! depuis TestFlight'],
+    scenes: [installe(avion, 'TestFlight'), tel(`${logo}<span class="tt-bt tt-vert">${tr('Rejoindre le test iPhone')}${doigt}</span>`) + ok, installe(callit, 'CallIt!')] }
+  : { cle: 'tt-android', titre: 'Devenir testeur', style: testerFond(),
+    textes: ['Laisse le Gmail de ton Play Store', 'Ouvre le lien reçu par e-mail, sous 48 h', 'Installe CallIt! depuis le Play Store'],
+    scenes: [tel(`${logo}<span class="tt-champ"><span data-noi18n>nom@gmail.com</span><i class="a"></i></span><span class="tt-bt tt-vert">${tr('M’inscrire')}${doigt}</span>`) + ok,
+      tel(`<span class="tt-mail a">${mail}<span><b data-noi18n>CallIt!</b><i></i></span></span><span class="tt-bt tt-vert tt-apres a">${tr('Devenir testeur')}${doigt}</span>`) + ok, installe(callit, 'CallIt!')] };
+}
+const testerFond = () => `background-image:url(${surSite('accueil/neb-testeur.webp')})`;
 function viewTester() {
   const ios = testerOs === 'ios', mail = (typeof me !== 'undefined' && me && me.email) || '';
   const doneMail = testerDoneFor(testerOs), done = !!doneMail, tf = ios && TESTFLIGHT_LIEN;
@@ -31,11 +50,12 @@ function viewTester() {
     : ['Tu laisses ton adresse Gmail.', 'Sous 48 h, tu reçois un e-mail avec le lien.', 'Tu installes CallIt! depuis le Play Store.'];
   const invite = `<button type="button" class="btn" data-act="testinvite">${phoneIc()}Inviter un ami</button>`;
   return `<div class="top">${backBtn()}<h1 class="title">Devenir testeur</h1></div>
-  <div class="pad stack" style="gap:14px;margin-top:8px;max-width:560px">
-  <p style="font-size:var(--t-m);line-height:1.45;margin:0">Essaie l’appli <span class="marque"><span class="call">Call</span><span class="it">It!</span></span> sur ton téléphone avant sa sortie. Tu l’installes gratuitement et tu nous dis ce qui va et ce qui ne va pas.</p>
-  <div class="face" role="group" aria-label="Ton téléphone" style="align-self:flex-start">${[['android', 'Android'], ['ios', 'iPhone']].map(([k, l]) => `<button type="button" data-act="testos" data-v="${k}" aria-pressed="${testerOs === k}">${l}</button>`).join('')}</div>
-  ${tf || !done ? `<ol class="tst-steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>` : ''}
-  ${tf ? `<div class="panel tst-row"><a class="btn primary" data-act="testflight" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small" style="flex-basis:90px">Sans inscription.</span></div>`
+  <div class="pad stack tst">
+  <p class="tst-p">L’appli est encore en test : elle n’apparaît pas quand tu la cherches dans le store. Installe-la ici.</p>
+  <div class="face" role="group" aria-label="Ton téléphone">${[['android', 'Android'], ['ios', 'iPhone']].map(([k, l]) => `<button type="button" data-act="testos" data-v="${k}" aria-pressed="${testerOs === k}">${l}</button>`).join('')}</div>
+  ${tf || !done ? (tf || !ios) && window.CallItAidePhoto ? CallItAidePhoto.bloc(testerScenes(testerOs)) : `<ol class="tst-steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>` : ''}
+  ${tf ? `<div class="panel stack" style="gap:12px"><div class="tst-row"><a class="btn" href="${TESTFLIGHT_APP}" target="_blank" rel="noopener">Installer TestFlight</a><span class="small">Si tu ne l’as pas encore.</span></div>
+    <div class="tst-row"><a class="btn primary" data-act="testflight" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small" style="flex-basis:90px">Sans inscription.</span></div></div>`
   : done ? `<div class="panel stack" style="gap:10px"><b style="font-size:var(--t-l)">C’est noté, merci !</b>
     ${ios ? `<p style="font-size:var(--t-m);margin:0">Tu es sur la liste d’attente de l’appli iPhone avec l’adresse <b data-noi18n>${esc(doneMail)}</b>. <span>Tu n’as rien d’autre à faire pour l’instant.</span></p>
     <p style="font-size:var(--t-m);margin:0">On t’écrit dès que le test iPhone est ouvert.</p>`
