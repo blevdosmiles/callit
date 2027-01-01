@@ -27,6 +27,7 @@ Tiré des choix déjà faits, pas d'une théorie. Une idée nouvelle part d'ici 
 | **Des images travaillées** : matière, volume, détails dès le premier jet | guides et villes d'En voyage gardés ; « trop dessiné en 2D », « trop peu détaillés » refusés |
 | **Un passage par geste**, très court | « pas pareil » de changer de page, passer par le menu, ouvrir, toucher un bouton ; 5 effets refusés ; du mouvement sur les pictos, les boutons, les courbes |
 | **La même disposition partout** | Illustrateurs : « même disposition » choisie plutôt que des cartes à faire glisser ; nom et set sous chaque carte |
+| **Se distinguer** : avant de dessiner, écarter la première idée qu'on voit dans toutes les applis, partir de ce qui est à CallIt! ou aux cartes (logos, vraies boîtes, illustrations) | trois cartes en éventail pour une collection : « on le voit partout », « pas forcément mauvais », mais « j'aimerais bien qu'on se distingue un peu » |
 | **Seulement l'essentiel** | étiquettes rangées derrière un « + », « trop de boutons », « beaucoup de texte en petits caractères », noms sur une ligne |
 
 Pas encore sûr, à demander avant d'en faire une règle : le nombre d'images animées, la liste « Par collection » de la recherche (à améliorer).
@@ -107,7 +108,6 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Textes d'aide évidents (« touche + pour l'ajouter »), sous-titres gris sous les titres, étiquettes en majuscules, mots techniques ou « IA ».
 - Listes et sélecteurs du téléphone laissés bruts ; boutons ovales ou à coins carrés ; menus en plus alors qu'une ligne suffit.
 - Dessins plats ou géométriques, halos et dégradés « néon » gratuits, badges brillants : vrai volume, vraies cartes, courbes travaillées.
-- Trois cartes en éventail pour représenter une collection (01/01/2027 : « on le voit partout ») ; plus largement, l'illustration toute faite vue dans toutes les applis.
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Le prix à droite d'un gros bouton aligné à gauche.
