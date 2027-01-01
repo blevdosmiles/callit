@@ -19,6 +19,7 @@ import { menage } from './limites.js';
 import { menageDeNuit } from './menage.js';
 import { routeJour } from './compte-jour.js';
 import { lireImage, TYPES_IMAGES, typeDe } from './images.js';
+import { TESTEUR, pageTesteur } from './apercu-testeur.js';
 // Anciennes adresses de pages renommées (nom d'illustrateur corrigé) → nouvelle adresse. Fait par outils/pages_seo.py.
 import ANCIENNES from './anciennes-adresses.json';
 
@@ -144,8 +145,10 @@ const coeur = {
     }
 
     // Adresse courte à partager : callitcards.com/testeur → écran « Devenir testeur » de l'appli.
-    if (/^\/(testeur|tester|testers?)\/?$/i.test(url.pathname)) {
-      return Response.redirect(url.origin + '/#/testeur', 302);
+    // Servie comme une page (et non plus un renvoi) pour avoir son propre aperçu, dans sa langue (cloudflare/apercu-testeur.js)
+    if (TESTEUR.test(url.pathname)) {
+      const r = await env.ASSETS.fetch(new Request(new URL('/index.html', url)));
+      return ouvert(r.ok ? pageTesteur(url, r) : r);
     }
 
     // Adresse courte de l'outil de centrage, facile à dire et à écrire : callitcards.com/centering, /centrage

@@ -61,6 +61,8 @@ on:
       - outils/essai_menage.mjs
       - cloudflare/analyse.js
       - outils/essai_apercu_lien.mjs
+      - cloudflare/apercu-testeur.js
+      - outils/essai_apercu_testeur.mjs
       - outils/essai_notifications.mjs
       - cloudflare/ebay.js
       - encheres.js
@@ -198,6 +200,7 @@ jobs:
             outils/essai_equipe.mjs
             outils/essai_menage.mjs
             outils/essai_apercu_lien.mjs
+            outils/essai_apercu_testeur.mjs
             outils/essai_notifications.mjs
             outils/essai_etats_ebay.mjs
             /encheres.js
@@ -221,6 +224,8 @@ jobs:
         run: node outils/essai_menage.mjs
       - name: L'aperçu du lien de l'analyse reste dans la langue partagée
         run: node outils/essai_apercu_lien.mjs
+      - name: L'aperçu du lien testeur est dans la langue de l'adresse
+        run: node outils/essai_apercu_testeur.mjs
       - name: Notifications (rappels, annonces, téléphones à retirer)
         run: node outils/essai_notifications.mjs
       - name: États écrits et rééditions dans les titres eBay

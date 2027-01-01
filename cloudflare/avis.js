@@ -117,7 +117,7 @@ export const ecrireAnalyse = (env, code, a) => env.R2.put(DOSSIER + code + '.jso
 // Rien ne part sans le secret SUPABASE_SERVICE_KEY du Worker ; si Firebase n'est pas prêt, notifier répond 503 : on ignore.
 const NOTIF = { fr: ['Nouvel avis sur ton analyse', 'Quelqu’un a donné son avis sur {0}.'], en: ['New review on your analysis', 'Someone reviewed {0}.'], it: ['Nuovo parere sulla tua analisi', 'Qualcuno ha dato il suo parere su {0}.'], es: ['Nueva opinión sobre tu análisis', 'Alguien ha opinado sobre {0}.'], de: ['Neue Bewertung zu deiner Analyse', 'Jemand hat {0} bewertet.'] };
 const CARTE = { fr: 'ta carte', en: 'your card', it: 'la tua carta', es: 'tu carta', de: 'deine Karte' };
-async function prevenir(env, code, a) {
+async function prevenir(env, code, a, def = '') { // def : le défaut pointé, la notification s'ouvre dessus (01/01/2027)
   if (!env.SUPABASE_SERVICE_KEY) return;
   const k = DOSSIER + code + '-notif.json', o = await env.R2.get(k).then(x => x ? x.json() : null).catch(() => null);
   if (o && Date.now() - o.t < 12 * 3600e3) return;
@@ -125,7 +125,7 @@ async function prevenir(env, code, a) {
   const lg = NOTIF[a.lang] ? a.lang : 'fr', [titre, texte] = NOTIF[lg];
   try {
     await fetch('https://gumeodpxjyjtkihynnsu.supabase.co/functions/v1/notifier', { method: 'POST', headers: { apikey: env.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' + env.SUPABASE_SERVICE_KEY, 'content-type': 'application/json' },
-      body: JSON.stringify({ comptes: [a.uid], type: 'avis', titre, texte: texte.replace('{0}', a.nom || CARTE[lg]), lien: '#/analyses' }) });
+      body: JSON.stringify({ comptes: [a.uid], type: 'avis', titre, texte: texte.replace('{0}', a.nom || CARTE[lg]), lien: `#/analyses?avis=${code}${def && '&d=' + def}` }) });
   } catch (e) { /* pas de notification : l'alerte reste dans l'appli */ }
 }
 
@@ -153,7 +153,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     const tous = await lireTous(env, code, a.masque);
     const us = tous.map(x => x.u).filter(Boolean);
     const [P, N] = await Promise.all([lirePoints(env, us), pseudos(us)]);
-    const r = agreger(tous, proprio, P, N);
+    const r = agreger(tous, proprio, P, N); r.marge = !!a.marge;
     const app = url.searchParams.get('app');
     if (app && /^[a-z0-9]{16,40}$/.test(app)) { const h = await empreinte(app + code); const moi = tous.find(x => x.h === h); r.moi = moi ? { d: moi.d, v: moi.v, n: moi.n, c: moi.c, dt: moi.dt, j: moi.j || 0, e: moi.e || {}, et: moi.et || {}, id: h.slice(0, 6) } : { id: h.slice(0, 6) }; }
     if (proprio) { r.masques = (a.masque || []).length; r.signalements = a.sign || 0; }
@@ -190,7 +190,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     if (u && vieux.u !== u) await noterAvis(env, u, cle);
     await points(env, code, a);
     const gain = u && u !== a.uid ? await premiereFois(env, u) : 0;
-    if (!ancien && a.uid && u !== a.uid) await prevenir(env, code, a);
+    if (!ancien && a.uid && u !== a.uid) await prevenir(env, code, a, p.d.length ? h.slice(0, 6) + p.d[0].i : '');
     return json({ ok: true, id: h.slice(0, 6), gain });
   }
   /* Compte créé après coup (29/12/2026). Avec la clé du lien : le lien rejoint le compte, qui sera prévenu des avis.

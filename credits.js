@@ -142,7 +142,7 @@
     const b = ev.target.closest && ev.target.closest('[data-act="crlien"],[data-act="crcode"]'); if (!b) return;
     const code = await monCode(); if (!code) { toast(T('Lien impossible pour le moment : réessaie.')); return; }
     if (b.dataset.act === 'crcode') { render(); return; }
-    const url = 'https://callitcards.com/?p=' + code;
+    const url = lienLangue('https://callitcards.com/?p=' + code);
     try { if (navigator.share) { await navigator.share({ url }); return; } } catch (er) { if (er && er.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(url); toast(T('Lien copié')); } catch (er) { prompt('', url); }
   });

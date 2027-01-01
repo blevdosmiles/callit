@@ -13,6 +13,9 @@ function pickUiLang() {
 }
 const UI = pickUiLang();
 const LOCALE = LOCALES[UI];
+// Lien de l'appli à partager : « ?l= » met l'aperçu (Facebook, WhatsApp…) dans la langue de celui qui partage ; sans lui, il est
+// en anglais. Celui qui l'ouvre garde l'appli dans sa langue à lui (APERCU dans cloudflare/worker.js).
+const lienLangue = url => { try { const u = new URL(url); u.searchParams.set('l', UI); return u.href; } catch (e) { return url; } };
 const DEUXP = UI === 'fr' ? ' : ' : ': '; // l'espace avant les deux-points n'existe qu'en français
 document.documentElement.lang = UI;
 // « 1er décembre » : le navigateur écrit « 1 décembre » (31/12/2026). Une seule règle, pour toutes les dates en toutes lettres de l'appli
