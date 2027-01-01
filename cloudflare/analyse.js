@@ -151,7 +151,7 @@ const neutre = (o, n = 0) => typeof o === 'number' ? (Number.isFinite(o) ? o : n
 const huit = l => Array.isArray(l) && l.length === 8 && l.every(v => Number.isFinite(v) && v >= -20 && v <= 120) ? l : null;
 function lecture(d) {
   if (!d || typeof d !== 'object') return null;
-  const o = { lang: /^[a-z-]{2,8}$/.test(d.lang) ? d.lang : '', first: d.first === true, type: /^[a-z]{2,12}$/.test(d.type) ? d.type : '' };
+  const o = { lang: /^[a-z-]{2,8}$/.test(d.lang) ? d.lang : '', first: d.first === true, ...(d.rev === true ? { rev: true } : {}), type: /^[a-z]{2,12}$/.test(d.type) ? d.type : '' };
   for (const k of ['recto', 'verso']) { const f = d[k], L = f && huit(f.L); if (L) o[k] = { L, ia: f.ia && typeof f.ia === 'object' ? neutre(f.ia) : null, corr: f.corr && typeof f.corr === 'object' ? neutre(f.corr) : null }; }
   return o.recto || o.verso ? o : null;
 }

@@ -360,11 +360,11 @@ function ctrGrader(N, fx) {
 const CTR_PRIX = new Map();
 function ctrPrixGrader(N) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c) return '';
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = c.key + '|' + m + '|' + v;
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', k = c.key + '|' + m + '|' + v + (ctrRev(c) ? 'r' : '');
   let d = CTR_PRIX.get(k);
   if (d === undefined) {
     CTR_PRIX.set(k, null);
-    fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c), m, sport: SPORT_ON ? '1' : '0', v }))
+    fetch(SHARE_API + '/api/ebay/annonces?' + new URLSearchParams({ q: ebayApiQuery(c, ctrRev(c)), m, sport: SPORT_ON ? '1' : '0', v }))
       .then(r => r.ok ? r.json() : false).catch(() => false).then(x => { CTR_PRIX.set(k, x || false); if (document.querySelector('.ctr-grader')) render(); });
     d = null;
   }
@@ -374,15 +374,15 @@ function ctrPrixGrader(N) {
      l'édition de la carte analysée compte (titre « 1st edition »…), les annonces à plus de 3 fois ou moins du tiers de la
      cote CallIt! sont écartées, et sous 3 annonces on garde la cote. */
   const ed1 = !!(CTR.first && (c.f & 2)), PREM = /\b(1st|first)[\s-]*ed|\b1[.°ªº]*\s*(re|ère|ere|a|e)?\s*[ée]d|[ée]dition[\s-]*1\b|\b1\.?\s*auflage|prima\s*edizione|primera\s*edici/i;
-  const cote0 = CallItVentes.sansCote(c, CTR.first) ? null : price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
-  const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
+  const rev = ctrRev(c), cote0 = CallItVentes.sansCote(c, CTR.first) ? null : rev ? quoteHolo(c).v : price(c), cote = cote0 != null ? cote0 * (ed1 ? CTR_FIRST_K : 1) : null;
+  const liste = d && Array.isArray(d.liste) ? d.liste.filter(i => PREM.test(i.titre || '') === ed1 && (!enReverse(c) || REV_TITRE.test(i.titre || '') === rev)).map(i => e(i.prix)).filter(x => x != null && (cote == null || (x <= 3 * cote && x >= cote / 3))) : [];
   // Une seule valeur dans toute l'Analyse (31/12/2026) : l'estimation dans l'état trouvé, la même que sur l'image partagée. La moyenne des annonces mélange
   // tous les états, elle ne reste que sans état lu.
   const q0 = N.etat && ctrCote(c), enEtat = q0 ? [...new Set([N.etat.k2, N.etat.k].map(k => prixAff(fromUserToEur(q0.u * (OWN_COND_K[k] || 1)))))] : null;
   const parAnn = !enEtat && liste.length >= 3, brut = enEtat ? fromUserToEur(enEtat.reduce((a, b) => a + b, 0) / enEtat.length) : parAnn ? liste.reduce((a, b) => a + b, 0) / liste.length : cote;
   if (brut == null) return '';
   // Prix gradés : ceux de la 1re édition pour une 1re édition (psa1) ; la médiane par société seulement sur 2 annonces ou plus
-  const dg = agEbay(c), P = dg && dg.devise ? (ed1 ? dg.psa1 : dg.psa) || {} : {}, eg = x => enEur(+x, dg.devise);
+  const dg = agEbay(c), P = dg && dg.devise ? agListe(dg, ed1, c) : {}, eg = x => enEur(+x, dg.devise);
   const gr = g => { const v = P[g] ? eg(P[g].moy) : null; return v != null ? { p: v, n: P[g].n } : null; };
   // Frais de PSA (on compare des prix PSA) : PSA facture selon la valeur déclarée, c.-à-d. le prix de la carte une fois notée
   // (palier de GRADE_CO, 13/12/2026 : avant, la société la moins chère et la valeur brute, ~22 €, « trop peu »)
@@ -411,7 +411,7 @@ function ctrPrixGrader(N) {
   else if (gHi > 0) { non = true; verdict = F('ça ne vaut pas le coup, tu gagnerais seulement environ {0} en PSA {1}.', eur(gHi), hi); }
   else { non = true; verdict = F('garde-la ou vends-la sans note, la gradation coûterait plus qu’elle ne rapporte.'); }
   const pourSoi = non ? gradePourSoi(brut) : '';
-  return `<div class="ctr-prix3">${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', etatsH(N.etat)) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
+  return `<div class="ctr-prix3">${enReverse(c) ? `<div><span>${F('Version')}</span>${ctrEd1(c)}</div>` : ''}${cases.map(([l, v]) => `<div><span>${esc(l)}</span><b class="num">${esc(v)}</b></div>`).join('')}</div>${verdict ? `<p class="ctr-grader-prix"><b>${sansV ? esc(verdict) : `${F('Verdict')}${DEUXP}${esc(verdict.charAt(0).toLocaleLowerCase() + verdict.slice(1))}`}</b></p>` : ''}${pourSoi ? `<p class="ctr-grader-prix">${esc(pourSoi)}</p>` : ''}<p class="small ctr-grader-src">${enEtat ? F(vus.length ? 'Estimée en état {0}. Notée : prix demandés sur eBay.' : 'Estimée en état {0}.', etatsH(N.etat)) : parAnn ? F('Moyenne de {0} annonces eBay, pas des ventes.', liste.length) : vus.length ? F('Sans note : cote CallIt!. Avec note : prix demandés sur eBay, pas des ventes.') : F('Cote CallIt!, pas assez d’annonces eBay.')}</p>`;
 }
 /* Défauts validés ou retirés par le propriétaire (defauts.js). Sur son propre écran (29/11/2026) : plus de
    « Corrigée par toi » (il n'a pas de raison de se mentir), mais ses corrections restent visibles, avec la note de l'appli
@@ -475,13 +475,13 @@ function ctrCmInfo(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return null;
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
   const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
-  return { url: cmProductUrl(c, l ? [l] : [], cond), info: filtreH(l, cond, F('Toutes les langues')) };
+  return { url: cmProductUrl(c, l ? [l] : [], cond, ctrRev(c)), info: filtreH(l, cond, F('Toutes les langues')) };
 }
 function ctrCmLien(cond) {
   const c = CTR.key && BYKEY.get(CTR.key); if (!c || !c.cm || COND_RANK[cond] == null) return '';
   const own = collection.find(it => it.key === c.key), cands = [CTR.lang, own && own.lang, S.nameLang, ...(visibleLangs(c).length ? visibleLangs(c) : c.langs)];
   const l = cands.find(x => x && (c.langs.includes(x) || (x === CTR.lang && CTR.key === c.key)) && CM_LANG[x]);
-  return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond)}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${filtreH(l, cond, F('Toutes les langues'))}</b><br>${F('lien externe, sans commission')}</span></div>`;
+  return `<div class="row ctr-cm"><a class="btn" href="${cmProductUrl(c, l ? [l] : [], cond, ctrRev(c))}" target="_blank" rel="noopener" style="flex:none">${F('Offres Cardmarket')}</a><span class="small"><b>${filtreH(l, cond, F('Toutes les langues'))}</b><br>${F('lien externe, sans commission')}</span></div>`;
 }
 /* Photo de la carte en adresse courte (blob:) pour l'affichage. La carte redressée garde jusqu'à 1 600 px de large, soit 1 à
    2 Mo de texte en data: : la recopier dans la page à chaque rendu (photo, vignettes, loupe) rendait l'écran 3 fois plus lent.
@@ -691,12 +691,17 @@ function ctrLigne(it) {
    1re édition : Cardmarket ne sépare pas son prix, même repère prudent que le Mode Live (×2,5), toujours dit « estimation ».
    Langue : même règle que la collection (ownLangK). */
 const CTR_FIRST_K = 2.5;
+// Version reverse choisie pour la carte à l'écran. CTR.rev garde la clé de la carte : le choix ne passe jamais à une autre (02/01/2027)
+const ctrRev = c => !!c && CTR.rev === c.key && enReverse(c);
+const REV_TITRE = /\breverse|\brev\.?\s*holo|\br\/?h\b|\bmirror/i; // le mot que les vendeurs mettent (même règle : cloudflare/ebay.js)
 // Tampon « Edition 1 » dessiné d'après les cartes (26/12/2026) : jamais traduit (le « D » devenait « R » en allemand) ; 1 évidé dans un rond, EDITION en arc autour ; sombre ou clair selon le thème (Mode Live et Scanner)
 const ED1_LOGO = `<svg data-noi18n class="lv-ed1 lv-tampon" viewBox="0 0 44 33" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.25 21.5a10.75 10.75 0 1 0 21.5 0a10.75 10.75 0 1 0-21.5 0zM24 13.9h-1.4l-4 2.3.6 1.2 1.5-.5v10.2l-2.4.5v1.5h8v-1.5l-2.3-.5z"/><g font-size="10" font-weight="800" font-family="Arial,Helvetica,sans-serif" stroke="currentColor" stroke-width=".9" stroke-linejoin="round"><text transform="translate(22 21.5) rotate(-81) translate(0 -13) scale(.86 1)" text-anchor="middle">E</text><text transform="translate(22 21.5) rotate(-54) translate(0 -13) scale(.86 1)" text-anchor="middle">D</text><text transform="translate(22 21.5) rotate(-26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(0) translate(0 -13) scale(.86 1)" text-anchor="middle">T</text><text transform="translate(22 21.5) rotate(26) translate(0 -13) scale(.86 1)" text-anchor="middle">I</text><text transform="translate(22 21.5) rotate(54) translate(0 -13) scale(.86 1)" text-anchor="middle">O</text><text transform="translate(22 21.5) rotate(81) translate(0 -13) scale(.86 1)" text-anchor="middle">N</text></g></svg>`;
 // 1re édition au Scanner (26/12/2026 : « Illimitée / 1re édition » ne se comprenait pas) : le logo du tampon, puis Non / Oui
 function ctrEd1(c) {
-  if (!c || !PKM || !(c.f & 2)) return '';
-  const b = (v, on, t) => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="first" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+  const b = (v, on, t, k = 'first') => `<button class="chip${on ? ' on' : ''}" data-act="ctrex" data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+  // Normale / Reverse (02/01/2027) : les mêmes mots que sur la fiche ; aucune carte n'a les deux choix dans les sets anglais
+  const rev = c && enReverse(c) ? `<span class="ex-on" role="group" aria-label="${esc(tr('Version'))}">${b('0', !ctrRev(c), F('Normale'), 'rev')}${b('1', ctrRev(c), F('Reverse'), 'rev')}</span>` : '';
+  if (!c || !PKM || !(c.f & 2) || rev) return rev;
   return `<span class="ex-ed1">${ED1_LOGO}<span>${F('1re édition')}</span></span><span class="ex-on" role="group" aria-label="${esc(tr('1re édition'))}">${b('0', !CTR.first, F('Non'))}${b('1', !!CTR.first, F('Oui'))}</span>`;
 }
 /* Haut de « Mesurer le centrage » et « Analyser la carte » (28/12/2026 : « on devrait pas afficher l'image aussi ? ») : la carte
@@ -724,7 +729,7 @@ function ctrEx(c) {
 }
 // Cote CallIt! de l'exemplaire non gradé (devise de l'utilisateur, arrondie comme une cote) : { u, estim } ou null
 function ctrCote(c) {
-  const q = c && PKM && !CallItVentes.sansCote(c, CTR.first) ? quote(c) : null; if (!q) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
+  const q = c && PKM && !CallItVentes.sansCote(c, CTR.first) ? (ctrRev(c) ? quoteHolo(c) : quote(c)) : null; if (!q) return null; // 1re édition du Set de Base : ses ventes, pas un calcul
   const lk = ownLangK(c, CTR.lang), fk = CTR.first && (c.f & 2) ? CTR_FIRST_K : 1;
   const k = lk * fk; // fourchette : la vente suivante y tombe 3 fois sur 4 (coteDe)
   return { u: prixAff(q.v * k), lo: roundP(toUser(q.lo * k)), hi: roundP(toUser(q.hi * k)), estim: lk !== 1 || fk !== 1 || q.conf === 0 };

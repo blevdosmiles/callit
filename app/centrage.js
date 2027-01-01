@@ -362,7 +362,7 @@ function ctrNavIntegre() {
    scan : sans ça, le verso d'avant revenait dans la nouvelle analyse (vu le 28/11/2026 sur le Dracaufeu de Blaine).
    redresse.js écoute l'évènement pour oublier aussi ses calages et la sauvegarde sur l'appareil. */
 function ctrRepart() {
-  CTR._t = 'cls'; CTR.tm = ''; CTR.prob = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (4/12/2026)
+  CTR._t = 'cls'; CTR.tm = ''; CTR.prob = ''; CTR.rev = ''; // le type choisi pour la carte d'avant (e-Card…) ne passe pas à la suivante (4/12/2026)
   CTR.gardeVu = false; CTR.itemId = null; CTR.sauve = null; CTR.img = null; CTR.L = null; CTR.sel = 0; CTR.ia = null; CTR.faces = {}; CTR.side = 'recto'; CTR.okd.clear();
   document.dispatchEvent(new Event('callit-ctr-repart'));
 }
@@ -447,7 +447,7 @@ function ctrReconnaitPrepare(file) {
   if (CTR.scan || CTR.mode === 'analyser' || CTR.side !== 'recto' || typeof runScan !== 'function') return null;
   if (location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] !== 'centrage') return null;
   if (/[?&]carte=/.test(location.hash)) return null; // carte donnée par la fiche (dans l'adresse) : rien à reconnaître
-  CTR.key = ''; CTR.prob = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.lang = ''; CTR.ed1Vu = ''; // la langue et l'édition de la carte d'avant ne passent pas à celle-ci
+  CTR.key = ''; CTR.prob = ''; CTR.ref = null; CTR.recCle = false; CTR.first = false; CTR.rev = ''; CTR.lang = ''; CTR.ed1Vu = ''; // la langue et l'édition de la carte d'avant ne passent pas à celle-ci
   return CTR.rec = { etat: 'lecture', debut: true, file, src: URL.createObjectURL(file) };
 }
 async function ctrReconnait(file, R) {

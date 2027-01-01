@@ -41,7 +41,7 @@
     const c = CTR.key && BYKEY.get(CTR.key), st = typeof scanState !== 'undefined' && scanState && scanState.reste ? scanState : null;
     const photo = imgOf('recto') ? `<img class="mc-ph" src="${esc(imgOf('recto'))}" alt="">` : '';
     if (c) {
-      const p = price(c), dedans = dansCol(c.key);
+      const p = agPrix(c), dedans = dansCol(c.key);
       const autres = st && st.results ? st.results.filter(x => x.key !== c.key).slice(0, 8) : [];
       return `<div class="panel mc-carte"><div class="mc-row">${photo || `<span class="mc-art">${cimg(c)}</span>`}<div class="stack" style="gap:2px;min-width:0">
         <a class="mc-nom" href="#/carte/${encodeURIComponent(c.key)}">${esc(cardName(c))}</a><span class="small">${esc(setName(c.set))} · ${numScan(c)}</span>

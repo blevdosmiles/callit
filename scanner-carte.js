@@ -101,6 +101,7 @@
   // Langue lue sur la carte (attaques, « Weakness »…) : la langue de l'exemplaire est choisie toute seule (07/12/2026)
   function edition1(st) {
     if (st && st.ed1 && st.ed1 === CTR.key) { CTR.first = true; CTR.ed1Vu = CTR.key; }
+    if (st && st.via === 'ia' && st.ia && st.ia.reverse && st.results && st.results[0] && st.results[0].key === CTR.key) CTR.rev = CTR.key; // vue sur la photo
     if (st && st.langue && !CTR.lang && st.results && st.results[0] && st.results[0].key === CTR.key) { CTR.lang = st.langue; CTR.langVue = { key: CTR.key, l: st.langue }; }
   }
   /* Langue de l'exemplaire, une fois la carte connue (22/12/2026 : « la langue n'est toujours pas présélectionnée »,
@@ -944,7 +945,7 @@
   // première, et ajouter des gros plans mettait la carte dans la collection puis vidait l'écran (« ça a tout redémarré »).
   async function ajouterCol(bt) {
     const c = CTR.key && typeof BYKEY !== 'undefined' && BYKEY.get(CTR.key); if (!c || typeof collection === 'undefined' || SC.ajoute) return;
-    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: false, grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
+    collection.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), key: c.key, lang: CTR.lang || (typeof prefLang === 'function' ? prefLang(c) : 'en'), cond: 'NM', rev: ctrRev(c), grader: '', grade: '', val: null, qty: 1, paid: null, cur: userCur(), date: new Date().toISOString().slice(0, 10), note: '' });
     saveCol(); if (typeof recordHistory === 'function') recordHistory();
     // La photo lue est bien celle de cette carte (et pas un scan d'avant, la carte venant de sa fiche)
     if (window.CallItPartageScans && stLu() && SC.files.recto && SC.luFichier === SC.files.recto) CallItPartageScans.valider('scan', c.key, 'gardee', stLu().via);

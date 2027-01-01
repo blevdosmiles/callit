@@ -53,7 +53,7 @@ async function ctrOuvrir(id, voir) {
   const it = collection.find(x => x.id === id); if (!it) return;
   let rec = null; try { rec = await ctrDbGet(id); } catch (e) {}
   if (!rec || !rec.recto && !rec.verso) { toast(F('Photos du centrage introuvables sur cet appareil')); return; }
-  ctrRestaure(rec, it.key, id, voir);
+  ctrRestaure(rec, it.key, id, voir); CTR.rev = it.rev ? it.key : '';
 }
 // Remet à l'écran des photos, leurs traits et leur analyse (exemplaire de la collection, ou analyse sauvegardée dans le compte)
 function ctrRestaure(rec, key, id, voir) {
@@ -78,10 +78,10 @@ function sauveRec() {
   const lue = f => { const r = f && ((CTR.iaAll || {})[f.img] || (CTR.ia && CTR.ia.img === f.img ? CTR.ia : null)); if (!r || !r.j || r.err || r.j.visible === false) return null; const { img, ...reste } = r; return reste; };
   const cor = f => { const c = f && window.CallItDefauts && CallItDefauts._lire(f.img); return c && (Object.keys(c.z).length || c.add.length) ? c : null; };
   const pasUsure = window.CallItUsure ? CallItUsure.refusees() : '';
-  return { key: CTR.key || '', lang: CTR.lang || '', first: !!CTR.first, type: CTR.type, recto, verso, ia: { recto: lue(recto), verso: lue(verso) }, corr: { recto: cor(recto), verso: cor(verso) }, ...(pasUsure ? { pasUsure } : {}) };
+  return { key: CTR.key || '', lang: CTR.lang || '', first: !!CTR.first, ...(ctrRev(BYKEY.get(CTR.key)) ? { rev: true } : {}), type: CTR.type, recto, verso, ia: { recto: lue(recto), verso: lue(verso) }, corr: { recto: cor(recto), verso: cor(verso) }, ...(pasUsure ? { pasUsure } : {}) };
 }
 const sauvePhotos = rec => ['recto', 'verso'].map(k => rec[k] ? ctrCleImg(rec[k].img) : '');
-const sauveSig = rec => ctrCleImg(JSON.stringify([rec.key, rec.lang, rec.first, rec.type, sauvePhotos(rec), ['recto', 'verso'].map(k => rec[k] && rec[k].L), rec.ia, rec.corr, rec.pasUsure || '']));
+const sauveSig = rec => ctrCleImg(JSON.stringify([rec.key, rec.lang, rec.first, rec.type, sauvePhotos(rec), ['recto', 'verso'].map(k => rec[k] && rec[k].L), rec.ia, rec.corr, rec.pasUsure || '', ...(rec.rev ? ['rev'] : [])]));
 // La même analyse complétée (verso, correction) remplace sa sauvegarde ; d'autres photos en font une nouvelle
 const sauveSid = rec => { const p = sauvePhotos(rec), s = CTR.sauve; return s && s.p.some((x, i) => x && x === p[i]) ? s.sid : p.filter(Boolean).join('-').slice(0, 80); };
 const sauveFaite = () => { const rec = CTR.sauve && sauveRec(); return !!rec && CTR.sauve.sig === sauveSig(rec); };
@@ -136,7 +136,7 @@ async function lienPrendre(code) {
     const r = await fetch(`${SHARE_API}/api/analyse/${code}/lecture`).catch(() => null);
     if (r && r.status === 404) { toast(F('Ce lien a expiré.')); return true; }
     const o = r && r.ok ? await r.json().catch(() => null) : null; if (!o || !o.lecture) { rate(); return; }
-    const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, type: l.type || 'cls', ia: {}, corr: {} };
+    const l = o.lecture, c = o.carte && BYKEY.get(o.carte), rec = { key: o.carte || '', lang: l.lang || '', first: !!l.first, ...(l.rev ? { rev: true } : {}), type: l.type || 'cls', ia: {}, corr: {} };
     for (const k of o.faces || []) { const img = await lienPhoto(code, k); if (!img) { rate(); return; } rec[k] = { img, L: l[k].L }; rec.ia[k] = l[k].ia; rec.corr[k] = l[k].corr; }
     if (!rec.recto && !rec.verso) { rate(); return; }
     const corps = { nom: c ? cardName(c) : (o.noms || {})[UI] || o.nom || '', info: c ? [setName(c.set), numLabel(c)].filter(Boolean).join(' · ') : (o.infos || {})[UI] || o.info || '', carte: rec.key, psa: o.psa, def: o.def, cen: rec.type === 'ecard' ? null : (ctrShares((rec.recto || rec.verso).L) || []).map(Math.round), recu: code, usure: recSeul(rec) && window.CallItUsure ? CallItUsure.lettres(await CallItUsure.de(rec).catch(() => [])) : null, mini: await sauveMini(rec.recto || rec.verso), rec };
@@ -175,7 +175,7 @@ async function sauveOuvrir(sid) {
   const jeton = await jetonCompte(), r = jeton && await fetch(`${SHARE_API}/api/compte/sauvegardes/${sid}`, { headers: { authorization: 'Bearer ' + jeton }, cache: 'no-store' }).catch(() => null);
   const o = r && r.ok ? await r.json().catch(() => null) : null, rec = o && o.rec;
   if (!rec || !rec.recto && !rec.verso) { toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
-  ctrRestaure(rec, rec.key, '', true); CTR.lang = rec.lang || ''; CTR.first = !!rec.first;
+  ctrRestaure(rec, rec.key, '', true); CTR.lang = rec.lang || ''; CTR.first = !!rec.first; CTR.rev = rec.rev ? CTR.key : '';
   // Corrections : celles de cet appareil passent devant si la même photo y a déjà été corrigée
   if (window.CallItDefauts && rec.corr) for (const k of ['recto', 'verso']) { const c = rec.corr[k], f = rec[k]; if (!c || !f) continue; const ici = CallItDefauts._lire(f.img); if (!Object.keys(ici.z).length && !ici.add.length) CallItDefauts._garder(f.img, { z: c.z || {}, add: c.add || [] }); }
   if (rec.pasUsure && window.CallItUsure) CallItUsure.retirer(rec.pasUsure);

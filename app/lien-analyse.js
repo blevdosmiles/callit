@@ -24,7 +24,7 @@ function ctrLinkDefs() {
 /* La lecture entière part avec le lien (31/12/2026) : la personne qui le reçoit peut sauvegarder l'analyse dans son compte et la rouvrir
    comme ici (lienPrendre). Tout est ramené à la photo du lien, qui montre 4 % autour de la carte. */
 function lectureLien() {
-  const rec = sauveRec(); if (!rec) return null; const M = 4, r = v => Math.round(v * 1000) / 1000, o = { lang: rec.lang, first: rec.first, type: rec.type };
+  const rec = sauveRec(); if (!rec) return null; const M = 4, r = v => Math.round(v * 1000) / 1000, o = { lang: rec.lang, first: rec.first, ...(rec.rev ? { rev: true } : {}), type: rec.type };
   for (const k of ['recto', 'verso']) { const f = rec[k]; if (!f) continue; const L = f.L, w = L[3] - L[0], h = L[7] - L[4]; if (!(w > 5 && h > 5)) return null;
     const X = v => r(((v - L[0]) / w * 100 + M) / (100 + 2 * M) * 100), Y = v => r(((v - L[4]) / h * 100 + M) / (100 + 2 * M) * 100), LL = l => l.map((v, i) => i < 4 ? X(v) : Y(v));
     const pos = z => z && isFinite(+z.x) && isFinite(+z.y) ? { ...z, x: X(+z.x), y: Y(+z.y), ...(isFinite(+z.taille) && +z.taille ? { taille: r(+z.taille / w * 1e4 / (100 + 2 * M)) } : {}) } : z;

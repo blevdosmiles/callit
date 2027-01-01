@@ -427,8 +427,10 @@ export function prixParNote(l) {
   for (; i >= 0; i = B[i].p) { const { g, ...r } = T[i]; o[g] = r; }
   return o;
 }
+// Reverse, comme le vendeur l'écrit : une autre carte, souvent à un tout autre prix (Ectoplasma 11/110 : 134 € ou 1 530 €). Même règle : REV_TITRE, app/analyse.js
+export const REVERSE = /\breverse|\brev\.?\s*holo|\br\/?h\b|\bmirror/i;
 async function lireGradees(env, ctx, part, q, m, cat, vieux) {
-  const cle = new Request(`https://cache.callitcards.com/ebay-notes1?q=${encodeURIComponent(q.toLowerCase())}&m=${MARCHES[m]}&c=${cat}&v=${vieux ? 1 : 0}`);
+  const cle = new Request(`https://cache.callitcards.com/ebay-notes2?q=${encodeURIComponent(q.toLowerCase())}&m=${MARCHES[m]}&c=${cat}&v=${vieux ? 1 : 0}`);
   const cache = caches.default, deja = await cache.match(cle);
   if (deja) return deja.json();
   if (!(await part.prendre())) return null;
@@ -443,8 +445,8 @@ async function lireGradees(env, ctx, part, q, m, cat, vieux) {
   const voulu = horsCopies(q), numero = (/(\d+)\s*\/\s*(\d+)/.exec(q) || [])[0];
   const it = (d.itemSummaries || []).filter(i => i.price && +i.price.value > 0 && !(voulu && voulu.test(i.title || '')) && !(vieux && REIMP_RE.test(i.title || '')));
   const devise = it.length ? it[0].price.currency : null;
-  const l = it.filter(i => i.price.currency === devise && !SHADOWLESS.test(i.title || '')).map(i => ({ note: noteTitre(i.title, numero), prix: +i.price.value, url: i.itemWebUrl, un: PREMIERE.test(i.title || '') })).filter(x => x.note);
-  const res = { site: m, devise, psa: prixParNote(l.filter(x => !x.un)), psa1: prixParNote(l.filter(x => x.un)) };
+  const l = it.filter(i => i.price.currency === devise && !SHADOWLESS.test(i.title || '')).map(i => ({ note: noteTitre(i.title, numero), prix: +i.price.value, url: i.itemWebUrl, un: PREMIERE.test(i.title || ''), rev: REVERSE.test(i.title || '') })).filter(x => x.note);
+  const res = { site: m, devise, psa: prixParNote(l.filter(x => !x.un && !x.rev)), psaR: prixParNote(l.filter(x => !x.un && x.rev)), psa1: prixParNote(l.filter(x => x.un)) };
   ctx.waitUntil(cache.put(cle, new Response(JSON.stringify(res), { headers: { 'cache-control': 'public, max-age=43200' } })));
   return res;
 }
@@ -454,8 +456,8 @@ async function gradees(request, env, url, ctx, tropDEnvois) {
   const q = (url.searchParams.get('q') || '').replace(/\s+/g, ' ').trim().slice(0, 100), m = MARCHES[url.searchParams.get('m')] ? url.searchParams.get('m') : 'fr';
   if (q.length < 3) return json({ erreur: 'recherche trop courte' }, 400);
   if (await tropDEnvois(env, request)) return json({ erreur: 'trop' }, 429);
-  const part = partDuJour(env, request, ctx), cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX, vieux = url.searchParams.get('v') === '1', ed1 = url.searchParams.get('ed1') === '1';
-  const nb = r => r ? Object.keys(ed1 ? r.psa1 : r.psa).length : -1;
+  const part = partDuJour(env, request, ctx), cat = url.searchParams.get('sport') === '1' ? CAT_SPORT : CAT_JEUX, vieux = url.searchParams.get('v') === '1', ed1 = url.searchParams.get('ed1') === '1', rev = url.searchParams.get('rev') === '1';
+  const nb = r => r ? Object.keys(ed1 ? r.psa1 : rev ? r.psaR : r.psa).length : -1;
   let r = await lireGradees(env, ctx, part, q, m, cat, vieux);
   if (nb(r) < 3 && m !== 'com') { const c = await lireGradees(env, ctx, part, q, 'com', cat, vieux); if (nb(c) > nb(r)) r = c; }
   part.fin();
