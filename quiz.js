@@ -246,7 +246,7 @@
      lancé depuis l'accueil : 5 questions, hors classement. On ne demande jamais ce que le sujet dit déjà (l'illustrateur dans un quiz
      sur un illustrateur) ; la cote, l'année, le set et l'illustrateur viennent de la base, comme les autres questions. */
   /* Trois niveaux par sujet (02/01/2027 : « j'ai fait le test sur Mew mais après il reste ») : 4 bonnes sur 5 ouvrent le suivant, puis
-     l'accueil passe à un autre Pokémon. 1 : cotes et années ; 2 : sets et illustrateurs ; 3 : surtout les numéros. Les cartes déjà
+     l'accueil passe à un illustrateur, puis à un set, puis à un autre Pokémon. 1 : cotes et années ; 2 : sets et illustrateurs ; 3 : surtout les numéros. Les cartes déjà
      posées ne reviennent pas tant qu'il en reste assez. Gardé sur l'appareil, et dans le compte (cloudflare/points.js, /api/quiz/sujets). */
   const SUJET = {
     dex: [['cote', 'annee', 'cote', 'annee', 'cote'], ['set', 'ill', 'set', 'ill', 'set'], ['num', 'ill', 'num', 'set', 'num']],
@@ -279,7 +279,7 @@
       G[k] = [Math.max((G[k] || [0])[0], P.nivS), Date.now()]; save('quizSujets', T); synchroSujets(true);
     }
     P.suite = P.reussi && P.nivS === NIV_S && window.CallItPortes ? CallItPortes.suivant(s.type) : null;
-    if (P.suite && String(P.suite.id) === s.id) P.suite = null; // tous réussis : on rejoue
+    if (P.suite) save('quizSuite', [jourUTC(), P.jeu, P.suite.type]); // l'accueil le propose jusqu'à ce soir
     if (window.CallItPortes) CallItPortes.refaire(); // le bloc de l'accueil est prêt au retour
   }
   function questionsSujet(type, id, niv) {
@@ -893,7 +893,7 @@
           <div class="qz-grille" aria-hidden="true">${grille}</div>
           ${sujet && !P.reussi ? `<p class="small qz-su-p">${esc(F('{0} bonnes réponses pour passer', Math.ceil(res.n * .8)))}</p>` : ''}
           ${defi && enDirect && P && P.res === res ? lignePoints(P.pts) : ''}
-          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="${sujet ? (P.suite ? 'sujetsuivant' : 'resujet') : 'entrainement'}">${esc(sujet && P.suite ? F('Au tour de {0}', P.suite.nom) : sujet && P.reussi && P.nivS < NIV_S ? F('Niveau {0}', P.nivS + 1) : F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
+          <div class="qz-ligne-btn">${defi ? `<button class="btn primary" data-qz="partager">${esc(F('Partager mon score'))}</button><button class="btn" data-qz="accueil">${esc(F('M’entraîner'))}</button>` : `<button class="btn primary" data-qz="${sujet ? (P.suite ? 'sujetsuivant' : 'resujet') : 'entrainement'}">${esc(sujet && P.suite ? F('Suivant : {0}', P.suite.nom).replace(' :', '\u00a0:') : sujet && P.reussi && P.nivS < NIV_S ? F('Niveau {0}', P.nivS + 1) : F('Rejouer'))}</button><button class="btn" data-qz="accueil">${esc(F('Quiz'))}</button>`}</div></div></div>
         ${recapBloc}
         ${defi ? blocClassement(false) + `<p class="small" style="text-align:center;margin:0">${esc(F('Prochain défi dans {0}.', avant()))}</p>` : ''}
       </div>${tabs('quiz')}`;
@@ -1013,7 +1013,7 @@
     if (a === 'defi') demarrer('defi');
     else if (a === 'entrainement') demarrer('entrainement');
     else if (a === 'resujet' && P && P.sujet) demarrer('sujet', P.sujet);
-    else if (a === 'sujetsuivant' && P && P.suite) demarrer('sujet', { type: P.sujet.type, id: String(P.suite.id) });
+    else if (a === 'sujetsuivant' && P && P.suite) demarrer('sujet', { type: P.suite.type, id: String(P.suite.id) });
     else if (a === 'niv') { const n = +b.dataset.n; if (n >= 1 && n <= 5 && ouvert(niveaux().etoiles, n)) { nivChoisi = n; demarrer('niv', n); } }
     else if (a === 'nivsel') { nivChoisi = +b.dataset.n; draw(); }
     else if (a === 'rep') choisir(+b.dataset.k);

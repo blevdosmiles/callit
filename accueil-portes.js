@@ -226,6 +226,12 @@
   /* « Tu connais bien … ? » : trois niveaux, puis un autre Pokémon, illustrateur ou set (02/01/2027, quiz.js). Trois autres cartes à chaque niveau. */
   const SUJETS = { dex: [() => SCAN_STARS, 'qp', d => speciesName(d)], ill: [() => topArtists().map(x => x.i), 'qi', i => DB.ills[i]], set: [() => CallItQuiz.series().map(si => DB.sets[si].id), 'qs', id => setName(DB.sets.find(s => s.id === id))] };
   function sujetDuJour(type) { const [ids, graine, nom] = SUJETS[type], l = ids(); if (!l.length) return null; const id = CallItQuiz.sujetDe(type, l, x => tire(x, graine)); return { id, nom: nom(id) }; }
+  // Sujet terminé : un illustrateur après un Pokémon, puis un set, puis un autre Pokémon (02/01/2027 : « des illustrateurs aussi et des sets »)
+  const APRES = ['dex', 'ill', 'set'], BLOC_DE = { dex: 'quizpokemon', ill: 'quizillustrateur', set: 'quizserie' };
+  function suivant(type) {
+    for (let i = 1; i <= 3; i++) { const t = APRES[(APRES.indexOf(type) + i) % 3], s = (PKM || t !== 'dex') && sujetDuJour(t); if (s) return { type: t, ...s }; }
+    return null;
+  }
   async function quizSujet(type, nomBloc, de) {
     const s = window.CallItQuiz && sujetDuJour(type); if (!s) return '';
     const n = CallItQuiz.niveau(type, s.id), t = troisDe(c => de(c, s.id), type === 'dex'), k = t.length >= 3 * n ? 3 * (n - 1) : 0, l = await montrables(t.slice(k).concat(t.slice(0, k)), 3); if (l.length < 3) return '';
@@ -293,6 +299,8 @@
   const jourGarde = () => { const e = document.querySelector('#app .acq-j'); if (!e) return ''; const c = e.cloneNode(true); c.classList.add('acq-att'); c.inert = true; return c.outerHTML; };
   const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur(), window.CallItQuiz ? CallItQuiz.etat() : ''].join('|');
   async function choisirJour() {
+    const [j, jeu, type] = load('quizSuite', []);
+    if (j === jourUTC() && jeu === GAME && BLOC_DE[type]) { const h = await TYPES[BLOC_DE[type]](); if (h) return h; }
     const force = /[?&]bloc=([a-z]+)/.exec(location.search); if (force && TYPES[force[1]]) return TYPES[force[1]](true); // essai : ?bloc=vote
     for (const t of ['sortie', ...TOUR.map((_, i) => TOUR[(jourN() + i) % TOUR.length])]) { const h = await TYPES[t]().catch(e => { console.error(e); return ''; }); if (h) return h; }
     return '';
@@ -356,5 +364,5 @@
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v), refaire, suivant: sujetDuJour };
+  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v), refaire, suivant };
 })();

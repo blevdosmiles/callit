@@ -30,9 +30,15 @@ await page.click('[data-qz="resujet"]'); const q1b = await joue(4); f = await fi
 await page.click('.top [data-qz="sortir"]'); const b2 = await bloc(); dit('accueil : niveau 2, autres cartes', b2.s === 'Niveau 2 sur 3' && b2.id === b1.id && b2.im !== b1.im); await photo('4-accueil-niveau2', '.j-quizpokemon');
 await page.reload(); const b2r = await bloc(); dit('gardé après rechargement', b2r.s === 'Niveau 2 sur 3' && b2r.id === b1.id);
 await page.click('.j-quizpokemon [data-acpa="sujet"]'); const q2 = await joue(5); await page.click('[data-qz="resujet"]');
-const q3 = await joue(5); f = await fin(); dit('niveau 3 réussi', /^Tu connais bien/.test(f.h) && /^Au tour de /.test(f.b), JSON.stringify(f)); await photo('5-reussi');
-await page.click('.top [data-qz="sortir"]'); await page.waitForFunction(id => { const e = document.querySelector('.j-quizpokemon:not(.acq-att) [data-id]'); return e && e.dataset.id !== id; }, b1.id, { timeout: 20000 }).catch(() => {});
-const b3 = await bloc(); dit('accueil : un autre Pokémon, niveau 1', b3.id !== b1.id && b3.s === 'Niveau 1 sur 3' && f.b.endsWith(b3.t.replace(/^Tu connais bien /, '').replace(/\s\?$/, '')), b3.t); await photo('6-accueil-suivant', '.j-quizpokemon');
+const q3 = await joue(5); f = await fin(); dit('niveau 3 réussi', /^Tu connais bien/.test(f.h) && /^Suivant/.test(f.b), JSON.stringify(f)); await photo('5-reussi');
+const blocDe = async t => { const s = `.j-${t}:not(.acq-att)`; await page.waitForSelector(s, { timeout: 30000 }); return page.$eval(s, e => [e.querySelector('.acp-t').textContent, e.querySelector('.acp-s').textContent].join(' · ')); };
+await page.click('.top [data-qz="sortir"]'); let t = await blocDe('quizillustrateur'); dit('accueil : un illustrateur', t.includes(f.b.split(/:\s/)[1]) && t.endsWith('Niveau 1 sur 3'), t); await photo('6-illustrateur', '.j-quizillustrateur');
+const finir = async () => { for (let n = 0; n < 3; n++) { await joue(5); if (n < 2) await page.click('[data-qz="resujet"]'); } f = await fin(); };
+await page.click('.j-quizillustrateur [data-acpa="sujet"]'); await finir(); await photo('7-illustrateur-reussi'); await page.click('.top [data-qz="sortir"]');
+t = await blocDe('quizserie'); dit('puis un set', t.includes(f.b.split(/:\s/)[1]), t); await photo('8-set', '.j-quizserie');
+await page.reload(); dit('gardé après rechargement', await blocDe('quizserie') === t);
+await page.click('.j-quizserie [data-acpa="sujet"]'); await finir(); await page.click('[data-qz="sujetsuivant"]'); await page.waitForSelector('.qz-q');
+const der = await page.evaluate(() => __P().sujet); dit('puis un autre Pokémon, lancé depuis la fin', der.type === 'dex' && der.id !== b1.id, JSON.stringify(der));
 const k = [q1, q1b, q2, q3].map(q => q.flatMap(x => x.k)); dit('aucune carte ne revient (essai raté compris, niveaux 2 et 3)', !k[1].some(x => k[0].includes(x)) && !k[3].some(x => k[2].includes(x)));
 console.log([q1b, q2, q3].map(q => q.map(x => x.t).join(' ')).join(' | '));
 // Chaque Pokémon, des illustrateurs et des sets : 5 questions à chaque niveau ?
