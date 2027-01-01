@@ -46,7 +46,7 @@
     const c = attente ? null : scanDayCard();
     const coeur = c ? heartBtn(c.key).replace('class="heart', 'class="heart scd-heart') : '';
     return `<div class="scd-box"><a class="scd" href="#/scanner" data-scneuf aria-label="${esc(tr('Scanne ta carte'))}"><div class="t5-st scd-st"><div class="aa-bg" aria-hidden="true"></div>
-      ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}" data-px="${esc(eurC(price(c)))}">${carte(c)}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>` : ''}
+      ${c ? `<div class="scd-cw" aria-hidden="true" data-key="${esc(c.key)}" data-nm="${esc(cardName(c))}" data-set="${esc(setName(c.set) + ' · ' + numLabel(c))}" data-px="${esc(eurC(price(c)))}">${cimg(c, { big: true, eager: true, force: isVintage(c) ? 'en' : undefined })}<i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i></div>` : ''}
       <div class="scd-tx"><b>${tr('Scanne ta carte')}</b></div><span class="scd-act"><span class="scd-go">${icon('camera', 18)}${tr('Scanner')}</span></span></div></a>${coeur}</div>`;
   }
 
