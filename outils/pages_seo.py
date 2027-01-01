@@ -1095,6 +1095,43 @@ GT = {
     'es': dict(dir='guias', name='Guías', t_index='Guías para coleccionistas de cartas | CallIt!', d_index='Consejos sencillos para empezar, proteger, comprobar y valorar tu colección de cartas.',
                home='Guías para coleccionar', all='Más guías', upd='Actualizada el {0}'),
 }
+# Liste des guides (01/01/2027, retour de Jérémie : « ça donne vraiment pas envie de cliquer »). Quatre parties ; par guide, un titre court et une
+# image : img/guides/<id>.webp (liste) et <id>-l.webp (haut de l'article), faites par outils/images_guides/. Un nouveau guide s'ajoute ici.
+GPARTIES = [
+    (dict(fr='Prix et vente', it='Prezzi e vendita', en='Prices and selling', de='Preise und Verkauf', es='Precios y venta'), {
+        'valeur-carte': dict(fr='Combien vaut ma carte ?', it='Quanto vale la mia carta?', en='How much is my card worth?', de='Was ist meine Karte wert?', es='¿Cuánto vale mi carta?'),
+        'cote-cours-cartes': dict(fr='Trouver le vrai prix', it='Trovare il prezzo vero', en='Finding the real price'),
+        'vendre': dict(fr='Vendre ses cartes', it='Vendere le carte', en='Selling your cards', de='Karten verkaufen', es='Vender tus cartas'),
+        'plus-cheres': dict(fr='Les cartes les plus chères', it='Le carte più costose', en='The most expensive cards', de='Die teuersten Karten', es='Las cartas más caras')}),
+    (dict(fr='Vérifier et faire grader', it='Verificare e gradare', en='Checking and grading', de='Prüfen und graden', es='Comprobar y gradear'), {
+        'fausse-carte': dict(fr='Reconnaître une fausse carte', it='Riconoscere una carta falsa', en='Spotting a fake card', de='Gefälschte Karten erkennen', es='Detectar una carta falsa'),
+        'carte-rare': dict(fr='Savoir si une carte est rare', it='Capire se una carta è rara', en='Telling if a card is rare', de='Seltene Karten erkennen', es='Saber si una carta es rara'),
+        'gradation': dict(fr='Faire grader une carte', it='Gradare una carta', en='Getting a card graded', de='Karten graden lassen', es='Gradear una carta'),
+        'estimer-note-psa': dict(fr='Estimer sa note PSA', it='Stimare il voto PSA', en='Estimating the PSA grade')}),
+    (dict(fr='Collectionner', it='Collezionare', en='Collecting', de='Sammeln', es='Coleccionar'), {
+        'commencer-collection-pokemon': dict(fr='Commencer une collection', it='Iniziare una collezione', en='Starting a collection', de='Eine Sammlung starten', es='Empezar una colección'),
+        'application-collection': dict(fr='Choisir une appli', it="Scegliere un'app", en='Choosing an app'),
+        'suivre-set': dict(fr='Compléter un set', it='Completare un set', en='Completing a set'),
+        'proteger-ranger': dict(fr='Protéger et ranger', it='Conservare e ordinare', en='Protecting and storing', de='Schützen und aufbewahren', es='Proteger y guardar'),
+        'selection-accessoires': dict(fr='Le matériel', it='Gli accessori', en='The gear', de='Das Zubehör', es='El material'),
+        'japonaise-ou-francaise': dict(fr='Japonaise ou française ?', it='Giapponese o italiana?', en='Japanese or English?', de='Japanisch oder deutsch?', es='¿Japonesa o española?')}),
+    (dict(fr='Séries et autres jeux', it='Serie e altri giochi', en='Sets and other games', de='Serien und andere Spiele', es='Series y otros juegos'), {
+        '30-ans': dict(fr='Les 30 ans de Pokémon', it='I 30 anni dei Pokémon', en='30 years of Pokémon', de='30 Jahre Pokémon', es='30 años de Pokémon'),
+        'one-piece': dict.fromkeys(LANGS, 'One Piece'),
+        'magic-yugioh': dict(fr='Magic et Yu-Gi-Oh!', it='Magic e Yu-Gi-Oh!', en='Magic and Yu-Gi-Oh!', de='Magic und Yu-Gi-Oh!', es='Magic y Yu-Gi-Oh!'),
+        'sport': dict(fr='Foot et F1', it='Calcio e F1', en='Football and F1', de='Fußball und F1', es='Fútbol y F1')}),
+]
+GCOURT = {i: t for _, gp in GPARTIES for i, t in gp.items()}
+
+
+def lignes_guides(gs, l):
+    """Lignes « image, titre court, flèche », comme celles des Réglages de l'appli."""
+    return '<ul class="gl">' + ''.join(
+        f'<li><a href="{g["path"]}"><img src="/img/guides/{g["id"]}.webp" width="96" height="72" loading="lazy" alt=""><span>{e(GCOURT[g["id"]][l])}</span>'
+        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        '<path d="M9 6l6 6-6 6"/></svg></a></li>' for g in gs) + '</ul>'
+
+
 # Liens partenaires dans les guides : on écrit <a data-amazon="recherche">texte</a> ou <a data-ebay="recherche">texte</a>,
 # le générateur met le bon site du pays de la langue, l'identifiant partenaire, rel="sponsored" et la mention.
 AMZ = {'fr': ('fr', 'callitcards0b-21'), 'it': ('it', 'callitcards-21'), 'de': ('de', 'callitcards04-21'), 'es': ('es', 'callitcards06-21'), 'en': ('co.uk', 'callitcards0c-21')}
@@ -1302,24 +1339,29 @@ for l in LANGS:
     gs, gt = GUIDES[l], GT[l]
     if not gs:
         continue
+    oubli = [g['id'] for g in gs if g['id'] not in GCOURT or not os.path.exists(os.path.join(ROOT, f'img/guides/{g["id"]}.webp'))]
+    if oubli:
+        raise SystemExit(f'Guides sans titre court (GPARTIES) ou sans image (img/guides/) : {oubli}')
     for g in gs:
         crumbs = [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/"), (g['h1'], g['path'])]
         ld = [{'@context': 'https://schema.org', '@type': 'Article', 'headline': g['h1'], 'description': g['description'], 'inLanguage': l,
                'datePublished': g['date'], 'dateModified': g.get('maj', g['date']), 'mainEntityOfPage': SITE + g['path'],
                'author': {'@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/'},
                'publisher': {'@type': 'Organization', 'name': 'CallIt!', 'logo': {'@type': 'ImageObject', 'url': SITE + '/icons/icon-512.png'}}}]
-        autres = [x for x in gs if x is not g][:6]
-        plus = (f'<h2>{e(gt["all"])}</h2><ul class="cards">' + ''.join(f'<li><a href="{x["path"]}">{e(x["h1"])}</a></li>' for x in autres) + '</ul>') if autres else ''
-        body = (f'<article class="guide"><h1>{e(g["h1"])}</h1><p class="sub">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p>'
-                f'<p class="chapo">{e(g["chapo"])}</p>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
-                f'{bloc_equipement(l) if g.get("accessoires", True) else ""}</article>\n{plus}'
+        ici = next(gp for _, gp in GPARTIES if g['id'] in gp)
+        autres = sorted((x for x in gs if x is not g), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
+        plus = f'<section class="gs ga"><h2>{e(gt["all"])}</h2>{lignes_guides(autres, l)}</section>\n' if autres else ''
+        body = (f'<article class="guide ga"><div class="tetea"><img src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
+                f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
+                f'{bloc_equipement(l) if g.get("accessoires", True) else ""}<p class="small maj">{e(gt["upd"].format(date_longue(g.get("maj", g["date"]), l)))}</p></article>\n{plus}'
                 f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script><script src="/guides-vitrine.js?v={ver("guides-vitrine.js")}" defer></script>')
         if g['body'] == '<!--materiel-->':
             body = bloc_materiel(l, g['h1']) + f'<script src="/amazon-pays.js?v={ver("amazon-pays.js")}" defer></script>'
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
-    li = ''.join(f'<li><a href="{g["path"]}">{e(g["h1"])}</a></li>' for g in gs)
-    write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<h1>{e(gt["name"])}</h1><p class="sub">{e(gt["d_index"])}</p><ul class="cards">{li}</ul>',
+    par_id = {g['id']: g for g in gs}
+    parties = ''.join(f'<section class="gs"><h2>{e(nom[l])}</h2>{lignes_guides([par_id[i] for i in gp if i in par_id], l)}</section>' for nom, gp in GPARTIES)
+    write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<div class="guides"><h1>{e(gt["name"])}</h1>{parties}</div>',
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
 
