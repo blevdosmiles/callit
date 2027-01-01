@@ -135,7 +135,8 @@ jamais deux. Ailleurs, une vraie carte Pokémon à petit prix en sort 2,5 s apr�
 
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
-- **60 % de fond neutre** : gris clair, gris très foncé en mode sombre.
+- **60 % de fond calme** : « Ciel du matin » en mode clair (bleu-vert et pêche très pâles, `--ciel` dans `styles.css`, posé une fois derrière toutes les
+  pages : ne pas donner de fond plein à une page), gris très foncé en mode sombre.
 - **30 % de blocs et de texte** : cartes blanches, panneaux, barres, texte foncé, filtres choisis en noir.
 - **10 % au plus de vert CallIt!** (`--gain`), réservé aux accents : la cote et les gains, le bouton principal
   de l'écran, les liens « tout voir », les petits titres (`.eyebrow`), l'onglet actif, les logos des réseaux.

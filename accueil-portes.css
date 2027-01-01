@@ -287,7 +287,7 @@
 
 /* Barre du haut sur ordinateur (26/12/2026) : ni icônes ni fond, un trait vert sous la page ouverte, le profil en rond à côté du ☰ */
 @media (min-width: 700px) {
-  .tabs { background: var(--bg); border-bottom-color: transparent; box-shadow: none; }
+  .tabs { background: var(--bg); background-image: var(--ciel, none); background-size: 100vw 100vh; background-repeat: no-repeat; border-bottom-color: transparent; box-shadow: none; }
   .tabs nav > a:not(.brand) { position: relative; font-size: 15px; font-weight: 500; }
   .tabs nav > a:not(.brand) svg { display: none; }
   .tabs nav > a[aria-current="page"]:not(.brand) { background: none; font-weight: 600; }

@@ -1,5 +1,6 @@
 /* CallIt! · Bulle (#/bulle) : panneau étroit affiché par-dessus un live, lisible d'un coup d'œil */
 body.bulle-mode { background: var(--bg); }
+html:has(> body.bulle-mode)::before { display: none; } /* la bulle garde son fond uni */
 body.bulle-mode > :not(#app) { display: none !important; }
 .bulle { padding: 8px 10px 14px; font-size: var(--t-m); }
 .bl-top { display: flex; gap: 6px; align-items: center; position: sticky; top: 0; background: var(--bg); padding-bottom: 6px; z-index: 2; }
