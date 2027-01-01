@@ -67,6 +67,7 @@ async function scanGem(file, im, worker, parmi) {
   // Dessin net d'une autre carte, aucune Gem ressemblante : rien à chercher (la place est laissée à la lecture de son numéro)
   if (!parmi && im && im.sure && im.best < DESSIN_NET && !im.list.slice(0, 12).some(x => x.c.tot && /^\d{4}$/.test(String(x.c.num || '')))) return null;
   const card = await carteDroite(file); if (!card) return null; // déjà redressée pour les autres lectures
+  const vu = await numeroVu(file); if (vu && (parmi || vu.p >= NUM_NET)) { const xs = (parmi || CARDS.filter(c => c.tot && /^\d{4}$/.test(String(c.num || '')))).filter(c => aNumero(c, vu)); if (xs.length === 1) return xs[0]; }
   const W = card.naturalWidth, H = card.naturalHeight, cw = Math.round(0.36 * W), ch = Math.round(0.1 * H), n = cw * ch;
   const toile = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const g = toile(cw, ch).getContext('2d', { willReadFrequently: true }); g.drawImage(card, 0.1 * W, 0.885 * H, cw, ch, 0, 0, cw, ch);
@@ -217,6 +218,17 @@ const langueCadre = (c, file) => { const x = c && CADRES_LUS.get(file); return x
    se lit souvent « 7 » ou « 1 » (« 1307094 ») : admis seulement entre deux groupes de trois chiffres. Renvoie null, ou
    { num, cartes, fois, code } : les cartes qui portent ce numéro, le nombre de lectures d'accord, et si le code de leur set
    (« PFL ») est lu à côté. Deux numéros à égalité : rien. */
+/* Le numéro lu par le petit modèle fait pour lui (signature.js numero, 01/01/2027), une seule fois par photo. p : sa
+   probabilité. À partir de NUM_NET il se cherche dans toute la base ; moins sûr (0,4), il ne sert qu'entre des cartes déjà ressemblantes. */
+const NUM_NET = 0.9, NUMS_VUS = new WeakMap(), numPlat = x => String(x || '').toLowerCase().replace(/^([a-z]*)0+(?=\d)/, '$1');
+function numeroVu(file) {
+  if (!PKM || !file || !window.CallItSignature || !CallItSignature.numero) return Promise.resolve(null);
+  const vu = NUMS_VUS.get(file); if (vu && vu.q === file.callitQ) return vu.p;
+  const p = carteDroite(file).then(c => c && CallItSignature.numero(c)).catch(() => null);
+  NUMS_VUS.set(file, { q: file.callitQ, p }); return p;
+}
+// Ce numéro est-il celui de cette carte ? Le total aussi, sauf pour les promos, qui n'en ont pas
+const aNumero = (c, r) => !c.x && numPlat(c.numN) === numPlat(r.a) && (r.b ? totN(c) === numPlat(r.b).replace(/\D/g, '') : !/\//.test(numImprime(c)) || SANS_TOTAL.has(c.set.id));
 let NUMEROS = null;
 function numerosIndex() {
   if (NUMEROS && NUMEROS.cartes === CARDS) return NUMEROS.m;
@@ -238,6 +250,7 @@ function nomDans(c, text) {
 async function scanNumLibre(file) {
   if (!PKM) return null;
   const card = await carteDroite(file); if (!card) return null;
+  const vu = await numeroVu(file); if (vu && vu.p >= NUM_NET) { const cartes = CARDS.filter(c => aNumero(c, vu)); if (cartes.length) return { num: vu.a + '/' + vu.b, cartes, fois: 2, code: false, net: true }; }
   const lire = await lecteurDe(), vivant = scanVivant(), index = numerosIndex(), voix = new Map();
   const W = card.naturalWidth, H = card.naturalHeight, x0 = 0.03 * W, y0 = 0.9 * H, sw = 0.39 * W, sh = 0.07 * H;
   const clair = (a, b, c) => Math.max(a, b, c), fonce = (a, b, c) => Math.min(a, b, c), gris = (a, b, c) => (a + b + c) / 3;
@@ -252,6 +265,7 @@ async function scanNumLibre(file) {
     return xs.length && !(xs[1] && xs[1].code === xs[0].code && xs[1].fois === xs[0].fois) ? xs[0] : null;
   };
   let cadre = null, cadreP = null; // le petit cadre du code se lit en même temps que le numéro
+  if (vu && index.has(vu.a + '/' + vu.b)) voix.set(vu.a + '/' + vu.b, { fois: 1, mots: [] }); // lu sans être net : une voix, comme une lecture de texte
   const Z = [[1400, clair], [1400, fonce], [1400, gris], [900, gris], [900, clair]]; let net = null;
   await lireEnOrdre(Z.length, lire.n, (i, utile) => {
     const [lw, f] = Z[i], c = document.createElement('canvas'); c.width = lw; c.height = Math.round(sh * lw / sw);
@@ -273,6 +287,13 @@ async function scanNumLibre(file) {
    code du set, désigne une seule des cartes ressemblantes ; sinon { libre } seulement, à ne pas relire, et la recherche continue. */
 async function scanNumSignature(file, a) {
   if (!PKM) return null;
+  const vu = await numeroVu(file); if (vu) {
+    /* Parmi les ressemblantes, la seule qui porte ce numéro, ou la première si les autres ressemblent bien moins. Chiffre qui prête à
+       confusion (188 lu 168) : seulement si la lecture est nette. */
+    const xs = a.list.filter(x => aNumero(x.c, vu)).sort((x, y) => x.d - y.d), c = xs.length && (!xs[1] || xs[1].d - xs[0].d >= 8) ? xs[0].c : null, net = vu.p >= NUM_NET;
+    // net : ce numéro suffit, lu sans hésiter ou porté par une carte presque aussi ressemblante que la première
+    if (c && (net || !numeroDouteux(c, { list: a.list, parNum: true }))) return { carte: c, net: net || xs[0].d - Math.min(...a.list.map(x => x.d)) <= 8, libre: { num: vu.a + '/' + vu.b, cartes: [c], fois: 2, code: false } };
+  }
   const libre = await scanNumLibre(file); if (!libre || !(libre.code || libre.fois >= 2)) return { libre };
   const cs = libre.cartes.filter(c => a.list.some(x => x.c === c));
   return cs.length === 1 ? { carte: cs[0], libre: { ...libre, cartes: cs } } : { libre };
@@ -297,6 +318,7 @@ const LUS = new WeakMap();
 async function scanCode(file, cands, opt) {
   const fonce = !!(opt && opt.fonce); // fonce : seulement la lecture en canal foncé, parmi toutes les cartes d'un set (jusqu'à 400)
   const zone = CODE_ZONES[GAME]; if (!zone || !cands || cands.length < 2 || cands.length > (fonce ? 400 : 60)) return null; // 23/12/2026 : la limite était de 12, le numéro du Dracaufeu 4/102 (14 éditions possibles) n'était donc jamais lu
+  const vu = await numeroVu(file); if (vu) { const xs = cands.filter(c => aNumero(c, vu)); if (xs.length === 1) return xs[0]; }
   const motifs = cands.map(c => [c, codeMotif(c)]).filter(x => x[1]); if (motifs.length < 2) return null;
   const souple = !!(opt && opt.souple), card = await carteDroite(file, souple); if (!card) return null;
   // largeur de lecture : 1800 px par défaut ; « Scanner mon album » lit en 1200 px (2 fois plus rapide, 09/12/2026 : sur téléphone

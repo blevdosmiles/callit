@@ -67,7 +67,7 @@
 /* Mes cartes / Mes envies */
 .ce-seg { margin-top: 12px; display: flex; background: var(--chip); border-radius: var(--r-s); padding: 3px; }
 .ce-seg a { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 9px; font-weight: 600; font-size: 15px; text-decoration: none; color: inherit; }
-.ce-seg a.on { background: var(--ink); color: var(--on-ink); }
+.ce-seg a.on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 
 /* Chercher, trier, filtrer */
 .ce-q { flex: 1; min-width: 0; position: relative; display: flex; align-items: center; height: 44px; border-radius: 12px; border: 1px solid var(--field-line); background: var(--field); color: var(--muted); padding: 0 4px 0 12px; gap: 8px; }
@@ -79,7 +79,7 @@ body[data-face="galerie"] .ce-q { border-color: transparent; }
 .ce-clear { flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .ce-clear[hidden] { display: none; }
 .ce-fbtn { flex: none; padding: 0 12px; }
-.ce-fbtn.on { background: var(--ink); color: var(--on-ink); }
+.ce-fbtn.on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .ce-add .btn.small, .ce-more .btn.small { position: relative; }
 .ce-add .btn.small::after, .ce-more .btn.small::after { content: ''; position: absolute; inset: -4px 0; } /* zone à toucher de 44 px */
 
@@ -223,5 +223,5 @@ dialog.ce-pop::backdrop { background: none; animation: none !important; }
 .ce-rads { display: flex; flex-wrap: wrap; gap: 8px; }
 .ce-rad { cursor: pointer; }
 .ce-rad .chip { font-weight: 600; }
-.ce-rad input:checked + .chip { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
+.ce-rad input:checked + .chip { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 .ce-rad input:focus-visible + .chip { outline: 2px solid var(--gain); outline-offset: 2px; }
