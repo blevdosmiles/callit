@@ -170,8 +170,8 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
   const TYPES = /^(etbs?|displays?|boosters?|coffrets?|box(?:es)?|tins?|bundles?|blisters?|decks?|elite|trainer|scelles?)$/;
   const mines = q => mots(norm((q || '').trim()).split(/\s+/).filter(Boolean)).l;
   const versAutre = (q, t, n) => {
-    const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? 'Voir les {0} produits scellés' : 'Voir les {0} cartes trouvées';
-    return `<a class="st-lien" href="#/recherche?${p}">${icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
+    const p = new URLSearchParams(t ? { t, q } : { q }), un = t ? 'Voir le produit scellé' : 'Voir la carte trouvée', des = t ? '{0} scellés' : 'Voir les {0} cartes trouvées';
+    return `<a class="st-lien" href="#/recherche?${p}">${t ? '' : icon('search', 16)}<span>${esc(n > 1 ? F(des, n.toLocaleString(LOCALE)) : tr(un))}</span>${chev}</a>`;
   };
   // Autant de produits que la liste des Scellés en montrera : toutes les langues, sauf celles exclues
   function nbScelles(q) {

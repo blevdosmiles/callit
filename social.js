@@ -933,7 +933,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   }
   // Préférés : pour Pokémon, le bloc des compteurs (blocPokemon) ; pour les autres jeux, la liste « Mes préférés » de revenus.js
   function blocPreferes() {
-    if (typeof PKM !== 'undefined' && PKM) return blocPokemon();
+    if (typeof PKM !== 'undefined' && PKM) return blocPokemon() + (window.CallItStyle ? CallItStyle.ligneProfil() : '');
     return `<a class="so-blk row" href="#/preferes"><span class="grow"><b>${tr('Mes préférés')}</b><span class="small" style="display:block">${tr('Univers, sets, personnages ou joueurs que tu suis')}</span></span><span class="btn small">${tr('Choisir')}</span></a>`;
   }
   function ecranProfil(uid) {

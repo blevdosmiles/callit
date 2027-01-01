@@ -404,8 +404,8 @@ def detourer(img, m, H=480, fond=8, boucher=False, debout=True, convexe=False):
     p = contour_net(img, enveloppe(m) if convexe else m, fond); p = enveloppe(p) if convexe else sans_creux(img, p) if boucher else p
     img = sans_filet(img, p); x, y, bw, bh = cv2.boundingRect(p); w = max(8, round(bw * H / bh))
     crop, a = (cv2.resize(i[y:y + bh, x:x + bw], (w, H), interpolation=cv2.INTER_AREA) for i in (img, p))
-    out = np.dstack([crop, cv2.GaussianBlur(a, (3, 3), 0)]); out, pli = plier(out) if debout else (out, 0)
-    return out, {'ra': round(bw / bh, 3), 'decoupe': 1, 'pli': pli}
+    brut = np.dstack([crop, cv2.GaussianBlur(a, (3, 3), 0)]); out, pli = plier(brut) if debout else (brut, 0)
+    return out, {'ra': round(bw / bh, 3), 'decoupe': 1, 'pli': pli, 'relief': brut if pli else None}
 def decouper(img, m, t, H=480, boucher=False):
     # une photo du catalogue sans son fond, avec ce qui a été relevé à la main pour elle
     if t in CONTOUR: return detourer(img, cv2.fillPoly(np.zeros(img.shape[:2], np.uint8), [np.array(CONTOUR[t], np.int32)], 255), H, 0)
@@ -458,7 +458,14 @@ def fabriquer(t, nom, ci):
         im, r = res; qualite = 76
         v = [f'{t}' + ('d' if r.get('decoupe') else ''), r['ra'], r.get('rc', 0), 'd' if r.get('decoupe') else 'p' if mode == 'plat' else 'b'] + ([r['pli']] if r.get('pli') else [])
     cv2.imwrite(os.path.join(SORTIE, v[0] + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, qualite])
+    if len(v) > 4: garder_relief(v[0], r['relief'])
     return v
+# plier() met le bas de la boîte à plat pour la boutique 3D ; dans une page elle a l'air aplatie (Jérémie, 01/01/2027). L'appli
+# prend donc la photo telle quelle, rangée à part (boiteSrc, app/scelles.js), dès que la ligne d'index.json a une 5e valeur.
+def garder_relief(nom, im, h=320):
+    os.makedirs(os.path.join(SORTIE, 'relief'), exist_ok=True)
+    im = cv2.resize(im, (round(im.shape[1] * h / im.shape[0]), h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(SORTIE, 'relief', nom + '.webp'), im, [cv2.IMWRITE_WEBP_QUALITY, 80])
 
 if __name__ == '__main__':
     d = json.load(open(os.path.join(ICI, 'data', 'sealed.json'), encoding='utf-8')); items = {it[0]: it for it in d['items']}

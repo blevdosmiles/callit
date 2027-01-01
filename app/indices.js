@@ -14,9 +14,6 @@ function movers() {
   moversCache = { up: liste(EVOL && EVOL.haut), down: liste(EVOL && EVOL.bas) };
   return moversCache;
 }
-function moverRow([c, d]) {
-  return `<a class="line" href="#/carte/${encodeURIComponent(c.key)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}</span></span><span class="px"><b class="num">${eurC(price(c))}</b>${d == null ? '' : `<span class="${d >= 0 ? 'gain' : 'loss'}" style="font-weight:700">${d >= 0 ? '+' : ''}${Math.round(d * 100)} % ${F('en {0} j', moversJours())}</span>`}</span></a>`;
-}
 
 /* ---------- Indices de prix (Cardmarket) : valeur cumulée et variation sur 30 jours ---------- */
 // Ce qu'une carte apporte à un indice : [sa cote, sa cote il y a 30 jours ou null], ou null si elle ne compte pas. Pokémon : la cote
@@ -223,7 +220,6 @@ function pokeEtape(ms) {
     dr: { all: dr, up: ld.filter(x => x.ch > 0.01), down: ld.filter(x => x.ch < -0.01).reverse() } };
   PIDX.mo = PIDX.up.filter(x => x.avg >= 10).slice(0, 5);
   if (EVOL) pokeGarde();
-  if (app.querySelector('.vogue-att')) setTimeout(vogueArrive, 0);
   return true;
 }
 function pokeIdx() {
@@ -241,12 +237,10 @@ function pokeFond() {
     if (PIDX || !PKM) return;
     const ici = app.dataset.r === 'indices';
     if ((ici && idxTab === 'sets' && IDX && !IDX.setsPret()) || (window.callitBusy && window.callitBusy())) { pokeFondT = setTimeout(pas, 500); return; } // les sets ou un live d'abord
-    // Une place attend sur l'accueil : un appareil occupé par les animations avance quand même (30/12/2026 ; sinon 5 ms toutes les 3 s)
-    const vite = ici || !!app.querySelector('.vogue-att');
-    pokeEtape(vite && d && d.didTimeout ? 24 : ici ? 8 : 5);
-    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: vite ? 200 : 3000 }) : setTimeout(pas, vite ? 16 : 60);
+    pokeEtape(ici && d && d.didTimeout ? 24 : ici ? 8 : 5);
+    if (!PIDX) pokeFondT = window.requestIdleCallback ? requestIdleCallback(pas, { timeout: ici ? 200 : 3000 }) : setTimeout(pas, ici ? 16 : 60);
   };
-  pokeFondT = setTimeout(pas, app.dataset.r === 'indices' ? 400 : app.querySelector('.vogue-att') ? 1200 : 3000); // après l'affichage de l'écran et de ses animations
+  pokeFondT = setTimeout(pas, app.dataset.r === 'indices' ? 400 : 3000); // après l'affichage de l'écran et de ses animations
 }
 /* Évolution des prix par tranche (29/11/2026) : toutes les cartes cotées (versions anglaises), rangées selon leur cote dans
    la devise affichée. Variation de la tranche : celle de la carte du milieu (varGroupe). */
@@ -275,24 +269,6 @@ function tranchesIdx() {
 }
 // Ligne d'une tranche de prix
 const trancheRow = t => `<div class="line"><span class="mid"><b>${esc(t.label)}</b><span>${F('{0} cartes · {1} en hausse, {2} en baisse', t.n.toLocaleString(LOCALE), t.up.toLocaleString(LOCALE), t.dn.toLocaleString(LOCALE))}</span></span><span class="px">${pct(t.ch)}</span></div>`;
-// Accueil : seulement le Pokémon en vogue (celui dont le top 10 monte le plus, parmi ceux à 10 € de cote moyenne ou plus :
-// en dessous, quelques centimes suffisaient pour passer premier ; 28/12/2026)
-// Le calcul lit toutes les cartes : tant qu'il n'est pas fait pour les prix du jour, l'accueil s'affiche sans l'attendre (30/12/2026). Le bloc
-// d'hier reste en place, ou une forme grise à la première visite ; vogueArrive met le bon, dès que pokeFond a fini.
-function pokeVogueBlock() {
-  if (!PKM || !window.CallItPortes) return '';
-  if (!pokeDuCache() && PRIX && PRIX.guide) { // sans relevé du jour, pokeFond ne calcule rien : fait ici
-    const e = app.querySelector('.acr-v'); if (!e) return '<section class="sk acr acr-v vogue-att" aria-hidden="true"></section>';
-    const c = e.cloneNode(true); c.classList.add('vogue-att'); return c.outerHTML;
-  }
-  const x = pokeIdx().mo[0];
-  return x ? CallItPortes.vogue(x) : '';
-}
-function vogueArrive() {
-  const e = app.querySelector('.vogue-att'); if (!e || !PIDX) return;
-  const h = pokeVogueBlock(); if (h) e.outerHTML = h; else (e.closest('.hb-l') || e).remove();
-  if (app.dataset.r === '') keepHome();
-}
 const pct = ch => { if (ch == null) return '—'; const r = Math.round(ch * 1000) / 10; return r === 0 ? `<span style="font-weight:700">0 %</span>` : `<span class="${r > 0 ? 'gain' : 'loss'}" style="font-weight:700">${r > 0 ? '+' : ''}${r.toLocaleString(LOCALE)} %</span>`; };
 let idxTab = 'vintage';
 // Ligne d'un set (13/12/2026, plus de relief) : rang, vignette de sa carte phare, et une barre qui montre l'ampleur de la variation
@@ -497,7 +473,7 @@ function viewIndices() {
         + `<span class="ix-spark" data-i="${i}"></span><span class="px"><b class="num">${eurC(v)}</b>${pct(evolSur(c))}</span></a>`; };
     // 12/12/2026 (maquette validée) : bandeau sombre sur la nébuleuse, top 3 en éventail
     const top3 = I.vint.cards.slice(0, 3);
-    body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val${eur(I.vint.v).length > 9 ? ' ix-long' : ''}">${eur(I.vint.v)}</div><div>${pct(I.vint.ch)} <span class="sub">${F('sur {0} jours', moversJours())}</span></div>
+    body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val${eur(I.vint.v).length > 9 ? ' ix-long' : ''}">${eur(I.vint.v)}</div><div id="ixch"${I.vint.lu ? '' : ' style="visibility:hidden"'}>${pct(I.vint.ch)} <span class="sub">${F('sur {0} jours', moversJours())}</span></div>
     <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div>
     ${top3.length ? `<a class="ix-top" href="#/carte/${encodeURIComponent(top3[0].key)}"><span class="ix-fan">${[1, 0, 2].map(i => top3[i] ? `<span class="ix-f ix-f${i}">${cimg(top3[i], { big: i === 0, eager: true })}</span>` : '').join('')}</span><span class="ix-topn">1. ${esc(cardName(top3[0]))} · ${eurC(idxM(top3[0])[0])}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
     <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>

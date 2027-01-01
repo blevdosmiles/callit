@@ -40,6 +40,7 @@
   .bh-pret .srch-form { position: fixed; z-index: 11; top: 12px; left: var(--bh-x); width: var(--bh-w); height: 44px; padding: 0 !important; }
   .bh-pret .srch-form .search { height: 44px; padding-left: 46px; border: 0; background: transparent; font-size: 15px; border-radius: var(--r-s); text-overflow: ellipsis; }
   .bh-pret .srch-form .srch-cam { right: 4px; bottom: 2px; }
+  .bh-pret .srch-form .srch-etoile { right: 44px; bottom: 2px; }
   .bh-pret #app:has(> .srch-form) .bh-tx, .bh-pret #app:has(> .srch-form) .bh-l { visibility: hidden; }
   .bh-pret #app.enter > .srch-form { animation: none; }
 }

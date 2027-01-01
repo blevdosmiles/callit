@@ -276,7 +276,7 @@
   });
 
   window.CallItLots = {
-    place,
+    place, pret: () => L.groupes.brut.length + L.groupes.grad.length > 0, // des vendeurs à montrer tout de suite
     remplir(lues) {
       lues0 = lues; const G = grouper(lues), noms = new Set([...G.brut, ...G.grad].map(g => g.u));
       relu.add(GAME);

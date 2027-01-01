@@ -234,7 +234,7 @@
   /* ---------- Écrans ---------- */
   // Boîte vue de 3/4 : on ne montre que la face avant (le côté est collé à droite dans l'image)
   const faceRa = x => { const p = (window.CallItBoites && CallItBoites.p) || null, v = p && p[x.id]; return v && boiteFace(v) ? v[1] : 0; };
-  const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? surSite('salle3d/boites/' + v[0] + '.webp') : ''; };
+  const faceDe = x => { const p = (window.CallItBoites && CallItBoites.p) || null; const v = p && p[x.id]; return v ? boiteSrc(v) : ''; };
   const langsVues = x => { const l = sealedLangs(x), pref = [S.nameLang, 'fr', 'en', 'it', 'de'].filter((v, i, a) => v && a.indexOf(v) === i && l.includes(v)); return x.asia ? l.slice(0, 4) : pref.slice(0, 4); };
 
   function vueCam() {

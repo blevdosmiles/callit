@@ -151,9 +151,10 @@
     const mineN = setItems(si).reduce((t, it) => t + (it.qty || 1), 0);
     const own = ownKeys(), oRev = ownRev(), main = m.cards.filter(c => !horsSet(c)), nOwn = main.filter(c => own.has(c.key)).length, free = main.length - nOwn, ps = promoSet(m.st);
     const body = m.groups.map((g, gi) => groupHead(m, g, gi, own) + (isOpen(m, g) ? `<div class="grid ms-grid">${g.cards.map(c => cardTile(c, own, oRev)).join('')}</div>` : '')).join('');
+    const P = nOwn && window.CallItManque && window.CallItColScreen ? CallItColScreen.avance(si) : null, manque = P && P.missing ? `<a class="ms-manque" href="#/manque/${si}">${F('Compléter pour {0}', `<b class="num">${moneyR(P.cost)}</b>`)}</a>` : ''; // venu de Ma collection (01/01/2027)
     const sub = [`<span>${nCards(main.length)}</span>`, nOwn ? (nOwn === main.length ? '<span>tu les as toutes</span>' : `<span>tu en as ${nOwn}</span>`) : '', esc(year(m.st))].filter(Boolean).join(' · ');
     return `<div class="top">${backBtn()}<h1 class="title">${esc(setName(m.st))}</h1></div>
-    <div class="pad"><div class="sub">${sub}</div></div>
+    <div class="pad ms-sous"><div class="sub">${sub}</div>${manque}</div>
     <div class="pad" style="padding-top:12px"><div class="panel stack"><div class="row" style="align-items:flex-end">
       <label class="field" style="flex:1">Langue<select data-col="lang">${m.langs.map(l => `<option value="${esc(l)}" ${l === SET.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select></label>
       <label class="field" style="flex:1">État<select data-col="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${k === SET.cond ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>

@@ -753,8 +753,8 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
   // Loupe posée sur une carte : « Analyser la carte » (l'état complet, pas seulement le centrage)
   // Menu rangé par usage (28/11/2026) : mes cartes, les outils pour une carte, acheter, puis mon espace
   /* Carte « Mon profil » en haut du menu (05/12/2026 : « un truc plus complet, qui peut s'ouvrir ») : photo et pseudo
-     (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Ouverte ou fermée : gardé sur l'appareil. */
-  const moiOuvert = () => { try { return localStorage.getItem('callit-menu-moi') !== '0'; } catch (e) { return true; } };
+     (ou « Ton espace » sans compte), la carte mène au profil ; la flèche déplie tout ce qui est à moi. Repliée au départ (01/01/2027, même contenu que Mon profil) ; ouverte ou fermée : gardé sur l'appareil. */
+  const moiOuvert = () => { try { return localStorage.getItem('callit-menu-moi') === '1'; } catch (e) { return false; } };
   function carteMoi() {
     const m = window.CallItSalles && CallItSalles.moiMenu ? CallItSalles.moiMenu() : null;
     const nom = m ? (m.pseudo || tr('Mon profil')) : tr('Ton espace'), sous = m ? tr('Voir mon profil') : tr('Créer mon compte ou me connecter');

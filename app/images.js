@@ -62,8 +62,9 @@ function cimg(c, opts = {}) {
   const first = order[0];
   const badge = badgeH(opts.badge);
   const label = esc(cardName(c));
-  if (!first) return `<div class="cimg noimg">${badge}<div class="ph">${label}<br>image indisponible</div></div>`;
-  return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span></div>`;
+  const max = opts.max ? `<span class="cimg-max num">${esc(opts.max)}</span>` : ''; // Mes envies : mon prix max, en étiquette sur la carte
+  if (!first) return `<div class="cimg noimg">${badge}${max}<div class="ph">${label}<br>image indisponible</div></div>`;
+  return `<div class="cimg" data-want="${esc(want)}"><img loading="${opts.eager ? 'eager' : 'lazy'}" decoding="async" alt="${label}" src="${imgSrc(c, first, q)}" data-key="${esc(c.key)}" data-q="${q}" data-lang="${esc(first)}" data-order="${esc(order.join(','))}">${badge}<div class="ph">${label}</div><span class="fallback"></span>${max}</div>`;
 }
 // L'image seule, sans le cadre de cimg (petites vignettes) : mêmes secours, une autre langue puis une autre source (24/12/2026)
 function imgNue(c, plus = ' alt=""', q = 'low', langue) {
