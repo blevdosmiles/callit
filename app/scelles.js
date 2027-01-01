@@ -161,7 +161,9 @@ function sealedResults(params, type = '') {
   if (!SEALED || !BOITES) { loadSealed(); loadBoites(); return `<div class="pad srch-ligne"><div class="chips srch-filt"></div>${type}</div><div class="pad"><div class="note">Chargement des produits scellés…</div></div>`; }
   const tokens = norm(params.get('q') || '').split(/\s+/).filter(Boolean), cat = params.get('cat') === 'Boosters' ? null : params.get('cat'); // ancien lien vers les boosters : tous les produits
   if (window.CallItSet) tokens.splice(0, tokens.length, ...CallItSet.mots(tokens).l);
-  const ex = excluded(), asiaHidden = [...ASIA].every(l => ex.has(l)), euroHidden = LANGS.map(l => l[0]).filter(l => !ASIA.has(l)).every(l => ex.has(l));
+  // Les langues choisies pour les cartes valent aussi ici (01/01/2027). Un produit d'Europe n'a qu'une fiche pour toutes ses langues ; en Asie, chaque origine compte à part
+  const ex = excluded(), sans = f => LANGS.map(l => l[0]).filter(f).every(l => ex.has(l)), euroHidden = sans(l => !ASIA.has(l)), zhHidden = sans(l => /^zh/.test(l)), autreHidden = sans(l => ASIA.has(l) && l !== 'ja' && !/^zh/.test(l));
+  const cache = x => !x.asia ? euroHidden : (o => o === 'ja' ? ex.has('ja') : o === 'zh' ? zhHidden : autreHidden)(origineScelle(x));
   const figs = cat === 'Figurines' || tokens.some(t => MOT_FIG.test(t));
   const duType = x => !cat || (cat === 'Figurines' ? x.fig : x.catFr === cat);
   const leSet = PKM && DB && params.get('set') != null ? DB.sets[+params.get('set')] : null; // venu des cartes d'un set
@@ -170,12 +172,13 @@ function sealedResults(params, type = '') {
   const zone = params.get('zone') || '', dansZone = (x, z) => !z || (z === 'europe' ? !x.asia : z === 'asie' ? x.asia : x.asia && origineScelle(x) === z);
   const trouve = scellesDits(tokens).filter(x => !leSet || sealSet(x) === leSet);
   let res = trouve.filter(x => dansZone(x, zone) && duType(x));
-  const asiaZone = res.length > 0 && res.every(x => x.asia), compte = f => trouve.filter(x => (showHidden || !(x.asia ? asiaHidden : euroHidden)) && f(x)).length;
+  const asiaZone = res.length > 0 && res.every(x => x.asia), masque = x => !showHidden && !zone && cache(x), compte = f => trouve.filter(x => !masque(x) && f(x)).length;
   const typesScelles = [...new Set(Object.values(CAT_FR))].filter(k => k !== 'Boosters'); typesScelles.splice(typesScelles.indexOf('Coffrets') + 1, 0, 'Figurines');
   SEAL_MENUS.cat = [['', tr('Tous les types'), compte(x => dansZone(x, zone))], ...typesScelles.map(k => [k, tr(k), compte(x => (k === 'Figurines' ? x.fig : x.catFr === k) && dansZone(x, zone))]).filter(o => o[2] || o[0] === cat)];
-  SEAL_MENUS.zone = [['', tr('Toutes les langues'), compte(duType)], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), compte(x => dansZone(x, k) && duType(x)), drapeaux(k)]).filter(o => o[2] || o[0] === zone)];
-  const hid = res.filter(x => x.asia ? asiaHidden : euroHidden);
-  if (!showHidden) res = res.filter(x => !(x.asia ? asiaHidden : euroHidden));
+  // D'office, les langues choisies pour les cartes ; une autre origine touchée ici se voit même si elle n'en fait pas partie
+  SEAL_MENUS.zone = [['', S.excluded.length ? F('Mes langues') : tr('Toutes les langues'), trouve.filter(x => (showHidden || !cache(x)) && duType(x)).length, drapeauxChoisis()], ...Object.entries(ORIGINES).map(([k, n]) => [k, tr(n), trouve.filter(x => dansZone(x, k) && duType(x)).length, drapeaux(k)]).filter(o => (o[2] || o[0] === zone) && (o[0] !== 'europe' || zone === 'europe' || !sans(l => ASIA.has(l))))]; // sans langue d'Asie choisie, « Français, anglais… » répéterait « Mes langues »
+  const hid = zone ? [] : res.filter(cache);
+  res = res.filter(x => !masque(x));
   const sd = x => { const st = sealSet(x); return (st && st.date) || ''; };
   const ci = x => { const k = SEAL_CAT_ORDER.indexOf(x.catFr); return k < 0 ? 99 : k; };
   const byColl = (S.sort === 'pert' || S.sort === 'recent') && !asiaZone && !figs;
@@ -221,7 +224,7 @@ function sealedResults(params, type = '') {
   if (!tokens.length && !vitrine) {
     // Une seule boîte par extension (la version Pokémon Center ou le carton de 10 ont la même boîte)
     const special = x => /Pok[eé]mon Center|Case|\b10\b/i.test(x.name), sortie = (a, b) => (sd(b) || b.added || '').localeCompare(sd(a) || a.added || '');
-    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => (k === 'Figurines' ? x.fig && dansZone(x, zone) : dansZone(x, zone || 'europe') && (!k || x.catFr === k)) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
+    const photos = k => { const vu = new Set(); return SEALED.vente.filter(x => (k === 'Figurines' ? x.fig && dansZone(x, zone) : dansZone(x, zone || (euroHidden ? 'asie' : 'europe')) && (!k || x.catFr === k)) && sealPhoto(x)).sort((a, b) => special(a) - special(b) || sortie(a, b)).filter(x => { const st = sealSet(x), e = st ? st.id : x.id; if (vu.has(e)) return false; vu.add(e); return true; }).sort(sortie); };
     let quoi = asiaZone ? '' : cat || 'ETB', l = photos(quoi); if (!asiaZone && l.length < 6) l = photos(quoi = 'ETB');
     const nb = SEALED.vente.filter(x => dansZone(x, zone) && x.catFr === (quoi || 'Displays')).length;
     const lien = cat && (cat === quoi || asiaZone) ? [qs('cat', ''), F('Voir tous les produits')] : quoi ? [qs('cat', 'ETB'), F('Voir les {0} ETB', nb)] : [qs('cat', 'Displays'), F('Voir les {0} displays', nb)];
@@ -229,8 +232,8 @@ function sealedResults(params, type = '') {
   }
   // Allégé le 25/12/2026 : type et langue dans deux boutons qui s'agrandissent en liste ; note Cardmarket en petit, en bas
   const empty = !res.length && !hid.length;
-  return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}${boutonMenu('origmenu', tr(zone ? ORIGINES[zone] || 'Asie' : 'Langue'), !!zone, tr('Langue'), drapeaux(zone))}</div>${type}</div>
-  ${leSet || tokens.length || vitrine || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && duType(x), zone + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${window.CallItOuAcheter && (tokens.length || leSet) ? CallItOuAcheter.enRecherche(res.filter(x => x.catFr !== 'Boosters')) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:${vitrine ? 14 : 20}px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone || figs ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
+  return `<div class="pad srch-ligne"><div class="chips srch-filt${leSet ? ' scroll' : ''}">${leSet ? `<button class="chip on" data-act="unfilter" data-k="set" aria-label="${esc(F('Retirer le filtre {0}', CallItSet.nom(leSet)))}">${esc(CallItSet.nom(leSet))} ✕</button>` : ''}${zone ? boutonMenu('origmenu', tr(ORIGINES[zone] || 'Asie'), true, tr('Langue'), drapeaux(zone)) : `<button type="button" class="btn small ce-menu" data-act="origmenu" aria-haspopup="dialog" aria-label="${esc(tr('Langue'))}">${languesVues()}${chevBas}</button>`}${boutonMenu('typemenu', tr(cat || 'Type'), !!cat, tr('Type'))}</div>${type}</div>
+  ${leSet || tokens.length || vitrine || !window.CallItScellesHaut ? '' : CallItScellesHaut.html(x => dansZone(x, zone) && !masque(x) && duType(x), zone + '|' + (zone ? '' : S.excluded.join()) + '|' + (cat || ''), cat)}${leSet ? '' : mosa}${window.CallItOuAcheter && (tokens.length || leSet) ? CallItOuAcheter.enRecherche(res.filter(x => x.catFr !== 'Boosters')) : ''}${!leSet && window.CallItSet ? CallItSet.versCartes(params.get('q')) : ''}  <div class="sect between res-tete" style="padding-top:${vitrine ? 14 : 20}px"><b>${res.length.toLocaleString(LOCALE)} produit${res.length > 1 ? 's' : ''}</b><label class="sub"><span class="tri-mot">tri : </span><select data-act="sort" style="border:0;background:transparent;font-weight:600">${[['pert', asiaZone || figs ? 'plus récents' : 'par collection'], ['prix-', 'prix décroissant'], ['prix+', 'prix croissant'], ['ancien', 'plus anciens']].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label></div>
   ${empty ? `<div class="pad stack" style="margin-top:14px">${oupsBloc('', `<span class="sub">${esc(params.get('q') ? F('Aucun produit pour « {0} ». Essaie un nom de set ou un type (Display, ETB, coffret).', params.get('q')) : F('Aucun produit de ce type ici.'))}</span>`)}</div>` : list}
   ${hid.length ? `<div class="pad srch-hid"><span>${showHidden ? 'Produits de langues exclues affichés.' : `${hid.length} produit${hid.length > 1 ? 's' : ''} masqué${hid.length > 1 ? 's' : ''} (langues exclues).`}</span><button class="linkbtn small" data-act="showhidden">${bi(showHidden, 'Voir', 'Masquer')}</button></div>` : ''}
   ${empty ? '' : `<div class="pad small muted" style="margin-top:14px">${asiaZone ? 'Cotes Cardmarket du ' + fdate(SEALED.generated) + '.' : 'Cotes Cardmarket du ' + fdate(SEALED.generated) + ', toutes langues européennes confondues.'}</div>`}`;
