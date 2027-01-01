@@ -162,7 +162,7 @@ function vitrine() {
 // surSite : dans l'appli téléphone, vitrine/ n'est pas sur le téléphone, on le lit sur le site (23/12/2026, vignettes et rendu absents)
 const V3D_BASE = surSite('vitrine/3d/'), V3D_CACHE = 'callit-vitrine-3d', V3D_URLS = new Map();
 let v3dCharge = null, v3dEnCours = null, v3dT = 0;
-const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=7'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
+const v3dScript = () => v3dCharge || (v3dCharge = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = V3D_BASE + 'rendu.js?v=8'; sc.onload = () => ok(window.CALLIT_V3D); sc.onerror = ko; document.head.appendChild(sc); }));
 const v3dHash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
 const virgule = () => (1.5).toLocaleString(LOCALE).includes(',');
 // étiquette du slab CallIt! : nom et set dans la langue de l'exemplaire, année, numéro ; en couleur seulement pour un 10

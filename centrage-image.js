@@ -22,7 +22,7 @@
     const pics = await Promise.all(f.map(x => charge(x.img))); if (pics.some(x => !x)) return null;
     try { await document.fonts.ready; } catch (e) {}
     const W = 1080, H = 1350, P = 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), encre = '#16161a', gris = '#6b6b64', vert = '#0a7a44', ambre = '#a86400', brique = '#b4472f', serif = 'Fraunces, Georgia, serif', sans = 'Geist, system-ui, sans-serif';
+    const g = cv.getContext('2d'), encre = '#16161a', gris = '#6b6b64', vert = '#0a7a44', ambre = '#a86400', brique = '#b4472f', serif = 'Fraunces, Georgia, serif', sans = 'Fraunces, Georgia, serif';
     const rond = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const tient = (t, max) => { t = String(t || ''); if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
     g.fillStyle = '#ebebe8'; g.fillRect(0, 0, W, H);
@@ -98,7 +98,7 @@
     if (us.length) {
       const u = T(CallItUsure.phrase(us)) + '.'; g.textAlign = 'left'; g.font = `700 24px ${sans}`; const lu = g.measureText(u + ' ').width; g.font = `500 24px ${sans}`;
       const s = tient(note, W - 2 * P - lu), x0 = (W - lu - g.measureText(s).width) / 2; g.fillStyle = gris; g.fillText(s, x0 + lu, H - 34); g.fillStyle = brique; g.font = `700 24px ${sans}`; g.fillText(u, x0, H - 34);
-    } else { g.textAlign = 'center'; g.fillStyle = gris; g.font = `500 24px ${sans}`; g.fillText(tient([bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.'), bl0 ? '' : note].filter(Boolean).join(' '), W - 2 * P), W / 2, H - 34); }
+    } else { g.textAlign = 'center'; g.fillStyle = gris; const bas = [bl0, lue ? '' : T('Coins, bords et surface pas vérifiés.'), bl0 ? '' : note].filter(Boolean).join(' '); let c = 24; do g.font = `500 ${c}px ${sans}`; while (g.measureText(bas).width > W - 2 * P && --c >= 20); g.fillText(tient(bas, W - 2 * P), W / 2, H - 34); }
     return await new Promise(ok => cv.toBlob(ok, type || 'image/jpeg', .92));
   };
 

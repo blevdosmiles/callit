@@ -23,7 +23,7 @@ if (!rendu) dire('erreur', { cause: '3d' }); else ouvrir().catch(e => { console.
 async function ouvrir() {
   rendu.toneMapping = THREE.NeutralToneMapping; rendu.toneMappingExposure = 1.02; rendu.autoClear = false; rendu.setClearColor('#0b0d0c');
   toile.addEventListener('webglcontextlost', e => { e.preventDefault(); location.reload(); });
-  const ordre = Promise.all([new THREE.TextureLoader().loadAsync('lumiere.webp' + V), fetch('rayons.json' + V).then(r => r.json()), ...['600 40px Geist', '600 40px Fraunces', '80px Sacramento'].map(f => document.fonts.load(f, 'CallIt! é 0€').catch(() => 0))]);
+  const ordre = Promise.all([new THREE.TextureLoader().loadAsync('lumiere.webp' + V), fetch('rayons.json' + V).then(r => r.json()), ...['600 40px Fraunces', '80px Sacramento'].map(f => document.fonts.load(f, 'CallIt! é 0€').catch(() => 0))]);
   let D = { textes: TEXTES, prix: {}, noms: {}, mentions: {} }, recu; const donnees = new Promise(r => { recu = r; });
   addEventListener('message', e => { if (e.source !== parent || !AMIS.has(e.origin) || !e.data || typeof e.data.type !== 'string') return; const f = ENTREES[e.data.type.replace('callit-boutique-', '')]; if (f) { origine = e.origin; f(e.data); } });
   let demande = 0, cadre = { haut: 0, sous: 0, bas: 0, droite: 0 }, pret = null;

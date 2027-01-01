@@ -55,7 +55,7 @@ Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou u
 ## Valeurs
 | Quoi | Règle |
 |---|---|
-| Polices | `var(--serif)` Fraunces : titres d'écran et de bloc, grands prix. `var(--sans)` Geist : tout le reste. Aucune autre, sauf le néon de la vitrine |
+| Police | Fraunces partout (son choix du 01/01/2027, « je préfère Fraunces partout ») : titres, textes, prix, boutons, images partagées. `var(--serif)` et `var(--sans)` donnent la même. La hiérarchie vient de la taille et de la graisse : 400 texte, 600 bouton et prix, 700 titre d'écran. Geist : plus jamais. Aucune autre, sauf le néon de la vitrine |
 | Textes | 13 `--t-s` · 15 `--t-m` · 20 `--t-l` titre de bloc · 24 `--t-xl` titre d'écran · 32 `--t-prix`. 16 dans un champ (sinon l'iPhone agrandit la page) |
 | Arrondis | boutons, filtres, onglets, champs, vignettes : 12 `--r-s` · blocs : 18 `--r-m` · ce qui est dans un cadre de 12 : 12 moins la marge (8 ou 9). Pilule `--r-pill` : petites étiquettes qu'on ne touche pas |
 | Boutons | un picto devant le texte est dans sa case, à gauche ; sans picto, pas de case ; hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |

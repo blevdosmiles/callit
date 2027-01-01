@@ -1,10 +1,8 @@
 /* CallIt! · style sobre : mur gris clair, blocs blancs, chiffres nets */
 /* Polices servies par callitcards.com (licence SIL OFL dans polices/, faites par outils/polices.py) : « latin » pour le français,
    l'anglais, l'allemand, l'espagnol et l'italien ; « latin-ext » chargé seulement si un texte en a besoin */
-@font-face { font-family: Fraunces; font-style: normal; font-weight: 500 700; font-display: swap; src: url(polices/fraunces-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: Fraunces; font-style: normal; font-weight: 500 700; font-display: swap; src: url(polices/fraunces-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: Geist; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/geist-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: Geist; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/geist-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: Fraunces; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/fraunces-latin.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: Fraunces; font-style: normal; font-weight: 400 700; font-display: swap; src: url(polices/fraunces-latin-ext.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
 :root {
   --ink: #16161a;
   --muted: #5c5c56;
@@ -24,7 +22,7 @@
   --t-prix: 32px;   /* grand prix (Fraunces) */
   --h-s: 36px; --h-m: 44px; --h-l: 52px;
   --serif: Fraunces, Georgia, "Times New Roman", serif;
-  --sans: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --sans: var(--serif); /* une seule police partout (01/01/2027, son choix) */
   color-scheme: light;
 }
 body[data-face="galerie"] { --bg: #f0ece3; --surface: #fcf7ee; --chip: #e5dccf; --chip-on: #16161a; }
@@ -302,7 +300,7 @@ dialog.sheet::backdrop { background: rgba(22,22,26,.4); }
 /* Logo : « CallIt! » écrit seul (pastille « C! » retirée de l en-tête le 12/12/2026) */
 .logo { display: inline-flex; align-items: center; gap: .35em; font-family: var(--serif); font-weight: 700; letter-spacing: -.02em; line-height: 1; color: var(--ink); }
 .logo .it, .it { color: var(--gain); }
-/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase en Geist (04/12/2026) */
+/* « CallIt! » toujours dans la police du logo (Fraunces gras), même dans une phrase (04/12/2026) */
 .marque { white-space: nowrap; }
 .call { color: var(--ink); font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call { color: inherit; font-weight: inherit; font-family: inherit; letter-spacing: inherit; } .call + .it { font-weight: 700; font-family: var(--serif); letter-spacing: -.02em; } .vn-txt .call + .it { font-family: inherit; letter-spacing: inherit; } .call-inv { color: inherit; }
 .it-inv { color: #4cc98a; } :root[data-theme="dark"] .it-inv { color: #0a7a44; }
@@ -2138,7 +2136,7 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .mv-th-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Couleurs du néon à plusieurs : le numéro dit l'ordre des couleurs */
 .mv-multi .mv-dot.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink), 0 0 12px var(--c); }
-.mv-ordre { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 600 10px/16px Geist, sans-serif; text-align: center; pointer-events: none; }
+.mv-ordre { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 8px; background: var(--ink); color: var(--surface); font: 600 10px/16px Fraunces, Georgia, serif; text-align: center; pointer-events: none; }
 /* Revue du 23/12/2026. Photo originale restée sur d'autres liens : une ligne discrète, comme celle du compte */
 .ctr-sh-l.ctr-sh-origx { min-height: 40px; gap: 8px; }
 .mesa-orig { display: block; padding: 4px 0 0; }

@@ -318,7 +318,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-invite-av { width: 56px; height: 56px; font-size: 22px; background: var(--chip); color: var(--muted); }
 :root[data-theme="dark"] .so-mc-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
 
-/* Accueil : les cartes « À grader ? » du Social (05/12/2026). Titre comme « Tout CallIt! » ; textes en Geist bien lisibles */
+/* Accueil : les cartes « À grader ? » du Social (05/12/2026). Titre comme « Tout CallIt! » */
 .hsoc-w { margin-top: 22px; }
 .hsoc { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px; }
 .hsoc-g { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 18px; }
