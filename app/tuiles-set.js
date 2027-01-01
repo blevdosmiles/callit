@@ -82,7 +82,7 @@ function tuileStyle(c) {
 // L'image anglaise d'abord, quelle que soit la langue : seul le dessin se voit, et c'est sur elle que chaque cadrage a été réglé
 function tuileSet(st, i, t, nom, compte) {
   const ix = setIndex(i), mere = PKM && st.reg === 'en' ? tuileMere(st.id) : st.id, logo = setLogoImg(mere === st.id ? st : { ...st, id: mere });
-  const prix = compte ? compte(i) : ix && ix.full.n >= 3 ? F('{0} le set', eur(ix.full.v)) + (ix.full.ch == null ? '' : ' ' + pct(ix.full.ch)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n);
+  const prix = compte ? compte(i) : ix && ix.full.n >= 3 ? eur(ix.full.v) + (ix.full.ch == null ? '' : ' ' + pct(ix.full.ch)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n);
   return `<a class="set-t" href="${compte ? '#/set/' + i : '#/recherche?set=' + i}"><span class="set-il"${t.il ? ` style="${tuileStyle(t.il)}"` : ''}>${t.il ? imgNue(t.il, undefined, 'high', 'en') : ''}</span>
     <span class="set-bas"><span class="set-nom">${logo ? `<span class="seal-sect-logo">${logo}</span>` : ''}<b>${esc(nom)}</b><span>${prix}</span></span>${PKM && st.reg === 'en' && TUILE_BOITES.has(mere) ? `<img class="set-boite" src="${surSite('boites34/' + mere + '.webp')}" alt="" loading="lazy" decoding="async">` : ''}</span></a>`;
 }
