@@ -411,6 +411,8 @@ function scanRegion(text, ja) {
    occidental, 33 VMAX occidentales lues sur 39. Renvoie { reg : 'en' ou '', text } ; '' = pas lu, pas « japonaise ». */
 async function scanRegionVite(file, bandesLues) {
   const card = await carteDroite(file); if (!card) return { reg: '', text: '' };
+  // La forme des lettres d'abord (signature.js, 01/01/2027) : quand elle est nette, rien à lire
+  const ecrit = window.CallItSignature ? await CallItSignature.ecriture(card) : ''; if (ecrit) return { reg: ecrit, text: '' };
   /* D'abord trois petites bandes (le bas : « Faiblesse », « Résistance », « Retraite »), lues bien plus vite que tout le texte d'un
      coup, puis tout le texte (31/12/2026) : la première lecture où une langue occidentale se reconnaît suffit. Chacune est jugée
      seule : un mot lu deux fois ne compte pas double. bandesLues() : les trois bandes sont lues, sans rien d'occidental. */
