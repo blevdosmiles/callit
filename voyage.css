@@ -29,11 +29,14 @@
 .line .px .vy-stamped { color: var(--gain); display: flex; }
 .list + .vy-plus, .vy-suite { margin-top: 8px; }
 .vy-plus [aria-expanded="true"] .vy-chev { transform: rotate(180deg); }
-.vy-change, .vy-src { margin-top: 24px; margin-bottom: 0; }
-.vy-src { line-height: 1.7; }
+.vy-change, .vy-invite { margin-top: 24px; }
+.vy-invite b { right: 12px; font: 600 var(--t-m)/1.25 var(--sans); }
+.vy-src { margin: 12px 0 0; }
+.vy-src a { color: var(--muted); text-decoration: none; }
 @media (min-width: 900px) {
   .vy-champ { max-width: 512px; }
   .vy-villes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .vy-pg .vy-invite { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vy-pg { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
   .vy-vue { height: 240px; }
   .vy-vue .vy-planet { top: 150px; }

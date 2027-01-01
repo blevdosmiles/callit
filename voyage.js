@@ -475,8 +475,11 @@
   const FLECHE = '<svg class="vy-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
   const champ = val => `<form class="pad vy-champ" id="vyform" role="search"><label for="vyq" class="sr">Ville</label><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Boutiques de cartes à…'))}" value="${esc(val || '')}"><button type="button" class="vy-pos" data-act="vyme" aria-label="${esc(tr('Autour de moi'))}" title="${esc(tr('Autour de moi'))}">${PIN}</button></form>`;
   const erreur = encore => st.err ? `<div class="pad vy-err"><div class="note" role="alert">${esc(tr(st.err))}${encore ? ' <button class="btn small" data-act="vyretry">Réessayer</button>' : ''}</div></div>` : '';
-  const LIEN = (h, t) => `<a href="${h}"${/^http/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`;
-  const sources = ville => `<p class="pad small vy-src"><span data-noi18n>${esc(tr('Boutiques :'))} © ${LIEN('https://www.openstreetmap.org/copyright', 'OpenStreetMap')}, ${LIEN('https://overturemaps.org/', 'Overture Maps')}.</span><br>${ville ? LIEN('https://www.openstreetmap.org/fixthemap', 'Une boutique manque ?') + ' · ' : ''}${LIEN('mailto:request@callitcards.com', 'Tu tiens une boutique ?')}</p>`;
+  /* Bas de page (01/01/2027 : « ça donne pas trop envie de cliquer ») : deux images à toucher au lieu de liens gris. Le nom d'OpenStreetMap est
+     le seul que sa licence oblige à écrire ici ; Overture Maps est cité sur la fiche de chaque boutique qui en vient. */
+  const invite = (img, nom, objet) => `<a class="vy-ville" href="mailto:request@callitcards.com?subject=${encodeURIComponent(objet)}"><i style="background-image:url(${surSite('img/voyage/' + img + '.webp')})"></i><b data-noi18n>${esc(tr(nom))}</b></a>`;
+  const bas = ville => `<div class="vy-villes vy-invite">${invite('ajouter', 'Ajoute une boutique', tr('Ajoute une boutique') + (ville ? ' : ' + ville : ''))}${invite('boutique', 'Montre ta boutique', tr('Montre ta boutique'))}</div>
+    <p class="pad small vy-src"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`;
   const combien = n => `<span class="sub">${esc(F(n > 1 ? '{0} boutiques' : '{0} boutique', n))}</span>`;
   const partie = (titre, n, rows) => `<div class="sect between"><h2 class="h2">${titre}</h2>${n ? combien(n) : ''}</div>${rows ? `<div class="list">${rows}</div>` : ''}`;
 
@@ -487,7 +490,7 @@
     ${champ(st.tape)}${erreur()}
     ${der ? `<div class="pad vy-der"><button type="button" class="chip" data-act="vyder" data-noi18n>${esc(der.name)}</button></div>` : ''}
     <div class="vy-villes">${VILLES.map(v => `<button type="button" class="vy-ville" data-act="vyville" data-v="${v.id}"><i style="background-image:url(${imgVille(v.id)})"></i><b data-noi18n>${esc(tr(v.nom))}</b></button>`).join('')}</div>
-    ${passport()}${sources()}${tabs('')}`;
+    ${passport()}${bas()}${tabs('')}`;
   }
   /* Une ville : ce qui est sûr d'abord (Repérées par CallIt!, puis les autres boutiques de cartes), le reste replié.
      Une boutique avec un avertissement passe à la fin de sa partie. */
@@ -513,7 +516,7 @@
       if (!st.loading && !st.pending) { st.pending = true; st.tard = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); }
       prem = attente(vu);
     }
-    return `${haut}<div class="vy-pg">${vue(vu)}<div class="vy-rep">${choix}${erreur(true)}${prem}</div><div class="vy-aut">${suite}${st.loading ? '' : currencyBox()}${sources(true)}</div></div>${tabs('')}`;
+    return `${haut}<div class="vy-pg">${vue(vu)}<div class="vy-rep">${choix}${erreur(true)}${prem}</div><div class="vy-aut">${suite}${st.loading ? '' : currencyBox()}${bas(vu.mine ? '' : vu.name)}</div></div>${tabs('')}`;
   }
 
   /* ---------- D'une image à l'écran de sa ville, et retour (01/01/2027) ----------
