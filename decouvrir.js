@@ -438,7 +438,7 @@
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-dc="partager"]'); if (!b) return;
     e.preventDefault();
-    const url = b.dataset.u, t = b.dataset.t + ' · CallIt!';
+    const url = lienLangue(b.dataset.u), t = b.dataset.t + ' · CallIt!';
     try { if (navigator.share) { await navigator.share({ title: t, url }); return; } } catch (er) { return; }
     try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { /* rien */ }
   });

@@ -223,7 +223,7 @@ async function mettreImage(request, env, code, face = '') { // face : '' (image 
   // La langue choisie par celui qui partage (« main=1 ») est aussi l'image par défaut (« code.jpg », aperçu Facebook).
   const ml = !face && LANGUES.includes(lang), main = !face && (!ml || url.searchParams.get('main') !== '0');
   const meta = { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { exp: String(a.exp) } };
-  if (face) await env.R2.put(DOSSIER + code + '-' + face + '.jpg', buf, meta);
+  if (face) { await env.R2.put(DOSSIER + code + '-' + face + '.jpg', buf, meta); await env.R2.delete(DOSSIER + code + '-fine-' + face + '.jpg'); } // la version fine de l'ancienne photo ne va plus avec elle
   else await Promise.all([ml ? env.R2.put(DOSSIER + code + '-' + lang + '.jpg', buf, meta) : null, main ? env.R2.put(DOSSIER + code + '.jpg', buf, meta) : null]);
   if (face) (a.faces = a.faces || {})[face] = Date.now();
   else {
@@ -244,6 +244,20 @@ async function origine(request, env, code, quoi) {
   if (request.method === 'DELETE') { await env.R2.delete(ORIGINES.map(k => DOSSIER + code + '-' + k + '.jpg')); return json({ ok: true }); }
   const buf = await request.arrayBuffer(), b = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
   if (buf.byteLength > IMAGE_MAX || buf.byteLength < 1000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ erreur: 'image refusée' }, 400);
+  await env.R2.put(DOSSIER + code + '-' + quoi + '.jpg', buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { exp: String(a.exp) } });
+  return json({ ok: true });
+}
+
+// Version fine d'une face (01/01/2027) : même cadrage que « recto » et « verso », 2 520 px de large au lieu de 1 260. Envoyée à la
+// création du lien seulement, et lue seulement quand on zoome sur un défaut. Absente (ancien lien, petite photo) : la photo d'avant reste.
+const FINE_MAX = 3e6;
+async function fine(request, env, code, quoi) {
+  if (+(request.headers.get('content-length') || 0) > FINE_MAX) return json({ erreur: 'image refusée' }, 400);
+  if (await tropDePartages(env, request)) return json({ erreur: 'trop' }, 429);
+  const a = await lire(env, code);
+  if (!a || a.cle !== await empreinte(new URL(request.url).searchParams.get('cle') || '')) return json({ erreur: 'introuvable' }, 404);
+  const buf = await request.arrayBuffer(), b = new Uint8Array(buf, 0, Math.min(3, buf.byteLength));
+  if (buf.byteLength > FINE_MAX || buf.byteLength < 1000 || b[0] !== 0xff || b[1] !== 0xd8 || b[2] !== 0xff) return json({ erreur: 'image refusée' }, 400);
   await env.R2.put(DOSSIER + code + '-' + quoi + '.jpg', buf, { httpMetadata: { contentType: 'image/jpeg' }, customMetadata: { exp: String(a.exp) } });
   return json({ ok: true });
 }
@@ -344,7 +358,7 @@ function page(a, code, lang, choisie, nonce) { // choisie : langue écrite dans 
 ${apercu(a, code, choisie)}
 <script nonce="${nonce}">(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script nonce="${nonce}">try{const p=new URLSearchParams(location.search).get('p')||${JSON.stringify(/^[A-Z0-9]{5,12}$/.test(a.p || '') ? a.p : '')};if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=10">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=11">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:500 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 @font-face{font-family:Geist;font-weight:400 700;font-display:swap;src:url(/polices/geist-latin.woff2) format("woff2")}
@@ -412,7 +426,7 @@ let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
 document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
 bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
 if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.marge ? 4 : 0, ...((a.defs || []).length ? { defs: a.defs.map(z => z.f) } : {}), premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script>' : ''}<script src="/lien-avis.js?v=12" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.marge ? 4 : 0, ...((a.defs || []).length ? { defs: a.defs.map(z => z.f) } : {}), premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script>' : ''}<script src="/lien-avis.js?v=14" defer></script>` : ''}
 <script nonce="${nonce}">(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 
@@ -426,6 +440,8 @@ export async function analyse(request, env, url) {
     if (i && m === 'PUT') return mettreImage(request, env, i[1], i[2] === 'image' ? '' : i[2]);
     const o = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(origine|origine-recto|origine-verso)$/);
     if (o && m === (o[2] === 'origine' ? 'DELETE' : 'PUT')) return origine(request, env, o[1], o[2]);
+    const fi = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(fine-recto|fine-verso)$/);
+    if (fi && m === 'PUT') return fine(request, env, fi[1], fi[2]);
     const k = p.match(/^\/api\/analyse\/([a-z2-9]{5})\/(carte|mesures)$/);
     if (k && m === 'PUT') return (k[2] === 'carte' ? changerCarte : changerMesures)(request, env, k[1]);
     // Les défauts, pour l'écran « Défauts » de l'appli ouvert depuis la page du lien (rien d'autre que ce que la page montre)
@@ -444,7 +460,7 @@ export async function analyse(request, env, url) {
   if (cpt) return cpt;
   const pts = await routesPoints(request, env, url, r => compteDe(jetonDe(r)));
   if (pts) return pts;
-  const im = p.match(/^\/a\/([a-z2-9]{5})(?:-(recto|verso|origine-recto|origine-verso|fr|en|it|es|de))?\.jpg$/);
+  const im = p.match(/^\/a\/([a-z2-9]{5})(?:-(recto|verso|fine-recto|fine-verso|origine-recto|origine-verso|fr|en|it|es|de))?\.jpg$/);
   if (im && (m === 'GET' || m === 'HEAD')) return servirImage(request, env, im[1], im[2] || '');
   const c = p.match(CODE);
   if (c && (m === 'GET' || m === 'HEAD')) {

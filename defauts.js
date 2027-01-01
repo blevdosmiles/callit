@@ -97,7 +97,7 @@
   /* Défauts d'un lien partagé (31/12/2026 : « il faut que les gens puissent contester aussi les défauts […] ou en pointer des
      nouveaux ») : ce même écran, pour un visiteur. VIS garde ses réponses le temps de l'écran : rien n'entre dans ses propres corrections. */
   let VIS = null;
-  function lire(img) { if (typeof img !== 'string' || !img) return { z: {}, add: [] }; if (VIS) { const v = VIS.rep.get(img); return v ? { z: Object.assign({}, v.z), add: v.add.slice() } : { z: {}, add: [] }; } const c = charge()[cleDe(img)]; return c ? { z: Object.assign({}, c.z), add: (c.add || []).slice() } : { z: {}, add: [] }; }
+  function lire(img) { if (typeof img !== 'string' || !img) return { z: {}, add: [] }; if (VIS && (!VIS.avis || VIS.rep.has(img))) { const v = VIS.rep.get(img); return v ? { z: Object.assign({}, v.z), add: v.add.slice() } : { z: {}, add: [] }; } const c = charge()[cleDe(img)]; return c ? { z: Object.assign({}, c.z), add: (c.add || []).slice() } : { z: {}, add: [] }; }
   function garder(img, c) {
     if (VIS) { VIS.rep.set(img, c); return; }
     const s = charge(), k = cleDe(img);
@@ -244,8 +244,8 @@
      avec « J'ai vu un défaut oublié ». Sur son propre écran, plus de « Corrigée par toi » : ses corrections se voient dans le
      bilan (et l'image partagée / le lien court les disent toujours aux autres). */
   function ouvrir(faceVoulue, nVoulu, opt) {
-    const fx = typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []; if (!fx.length) return false;
-    const Ls = facesL(), tailles = {};
+    const fx = opt && opt.fx || (typeof ctrIaFaces === 'function' ? ctrIaFaces(true) : []); if (!fx.length) return false; // opt.fx, opt.Ls, opt.carte : les photos d'un lien, sans toucher à l'analyse en cours
+    const Ls = opt && opt.Ls || facesL(), tailles = {};
     let mode = 'q', cur = null, face = fx.some(x => x.face === faceVoulue) ? faceVoulue : fx[0].face, s = null, point = null, avant = null;
     const d = document.createElement('dialog'); d.className = 'ctr-dv dv2';
     // Tant que l'écran est ouvert, chaque défaut garde son numéro : en retirer un ne renumérote pas les autres sous le doigt
@@ -254,7 +254,7 @@
     /* L'image officielle à côté du gros plan (23/12/2026 : « avoir l'image officielle aussi quand on compare les défauts
        à côté ») : on voit tout de suite si le blanc signalé est imprimé sur toutes les cartes. Recto seulement, et rien quand la
        carte n'est pas reconnue ou n'a pas d'image. Sa langue est écrite quand ce n'est pas celle de la carte. */
-    const cOff = typeof CTR !== 'undefined' && CTR.key && typeof BYKEY !== 'undefined' ? BYKEY.get(CTR.key) : null;
+    const kOff = opt && opt.fx ? opt.carte : typeof CTR !== 'undefined' ? CTR.key : '', cOff = kOff && typeof BYKEY !== 'undefined' ? BYKEY.get(kOff) : null;
     let offU = typeof refIA === 'function' ? refIA(cOff, 'recto') : null, offIm = null;
     /* Les fichiers officiels aux coins carrés (Pokémon jusqu'en 2019 environ) sont coupés dans la bordure : 1,3 mm de jaune au lieu
        de 2,5 (29 sets mesurés le 23/12/2026, cartes PSA 10 en photo pour la vraie largeur). On remet ces 1,2 mm en prolongeant la
@@ -300,7 +300,7 @@
       const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
         return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}">${it.nn}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
-      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)};--mg:${marges(Ls[f0.img], b).map(v => v.toFixed(2) + '%').join(' ')}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
+      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)};--mg:${marges(Ls[f0.img], b).map(v => v.toFixed(2) + '%').join(' ')}"><span class="ctr-dv-clip"><img src="${esc(fines[face] || ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
     // D'abord la partie (Coins, Bords, Surface), puis les défauts de cette partie (demande du 30/11/2026)
     const PAR = { coins: ['coin_blanchi', 'coin_arrondi', 'coin_abime', 'points_blancs', 'autre'], bords: ['bord_blanchi', 'eclat', 'points_blancs', 'autre'], surface: ['rayure', 'pli', 'tache', 'points_blancs', 'autre'] };
@@ -316,9 +316,13 @@
     const envoiHtml = () => VIS ? '' : `<label class="row small ctr-dv-envoi"><input type="checkbox" data-dv="envoi"${s.envoi ? ' checked' : ''}> <span>${Fx('Envoyer ce gros plan à CallIt! pour apprendre à mieux reconnaître les défauts')}</span></label>`;
     const autreHtml = () => s.tag === 'autre' || (s.tags || []).includes('autre') ? `<input class="fld" data-dv="autre" maxlength="60" placeholder="${esc(Fx('Précise (ex. : trace de colle)'))}" value="${esc(s.autre || '')}">` : '';
     const suivantTxt = () => { const rest = aVoir().filter(it => !it.e && (!cur || it.n !== cur.n)); return Fx(rest.length ? 'Défaut suivant' : 'Voir le bilan'); };
+    // Défaut pointé par les visiteurs d'un lien (01/01/2027) : combien le voient, puis le suivant ou la sortie
+    const vuPar = it => { const z = it.j.zones[it.i]; return (z.oui > 1 ? Fx('{0} personnes le voient', z.oui) : Fx('1 personne le voit')) + (z.non ? ` · ✕ ${z.non}` : ''); };
+    const montres = new Set(), apres = () => { const L = aVoir(), i = L.findIndex(it => it.n === cur.n); return [...L.slice(i + 1), ...L.slice(0, i)].find(it => !montres.has(it.n)); }; // ouvert au milieu de la liste : ceux d'avant viennent à la fin
     const feuille = () => {
-      if (mode === 'q') return `<div class="dv2-row">${vuesHtml(cur)}<p class="dv2-ia">${Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'avant' : 'arrière')}</p></div>
-        ${VIS && VIS.lecture ? `<button type="button" class="btn primary dv2-next" data-dv="passer">${suivantTxt()}</button>` : `<p class="dv2-q">${Fx(VIS ? 'C’est un vrai défaut ?' : 'Sur ta carte, c’est un vrai défaut ?')}</p>
+      if (mode === 'q' && VIS && VIS.avis) montres.add(cur.n);
+      if (mode === 'q') return `<div class="dv2-row">${vuesHtml(cur)}<p class="dv2-ia">${VIS && VIS.avis ? vuPar(cur) : Fx('L’analyse a vu :')}<b>${esc(titre(cur))}</b>${esc(Fx(CRIT[cur.k]))} · ${esc(ou(cur.x, cur.y, boite(Ls[cur.img])))} · ${Fx(cur.f === 'recto' ? 'avant' : 'arrière')}</p></div>
+        ${VIS && VIS.avis ? `<button type="button" class="btn primary dv2-next" data-dv="${apres() ? 'passer' : 'fermer'}">${Fx(apres() ? 'Défaut suivant' : 'Fermer')}</button>` : VIS && VIS.lecture ? `<button type="button" class="btn primary dv2-next" data-dv="passer">${suivantTxt()}</button>` : `<p class="dv2-q">${Fx(VIS ? 'C’est un vrai défaut ?' : 'Sur ta carte, c’est un vrai défaut ?')}</p>
         <div class="dv2-two"><button type="button" class="btn dv2-oui" data-dv="oui">${Fx('Oui')}<small>${Fx('c’est abîmé')}</small></button><button type="button" class="btn primary dv2-non" data-dv="non">${Fx('Non')}<small>${Fx('la carte est propre ici')}</small></button></div>
         <div class="dv2-liens"><button type="button" class="linkbtn dv2-skip" data-dv="preciser">${Fx('Préciser')}</button>${VIS ? '' : `<button type="button" class="linkbtn dv2-skip" data-dv="deplacer">${Fx('Déplacer le repère')}</button>`}<button type="button" class="linkbtn dv2-skip" data-dv="passer">${Fx('Passer')}</button></div>`}`;
       if (mode === 'deplace') return `<p class="dv2-q">${Fx('Touche la carte là où est vraiment ce défaut')}</p><p class="small">${Fx('Il sera marqué « déplacé par toi », la place donnée par l’analyse reste dans ses données.')}</p><button type="button" class="btn dv2-next" data-dv="annuledep">${Fx('Annuler')}</button>`;
@@ -398,7 +402,19 @@
        pincer, molette, double toucher ou boutons + / −, puis glisser pour se déplacer. La loupe de l'appui long ne suffisait pas :
        elle se ferme en lâchant, on ne pouvait donc rien désigner dessus. Z = grossissement et point de la carte (0 à 1) au centre
        de l'écran ; il survit aux changements de la feuille du bas, dont la hauteur varie. */
-    const ZMAX = 6, Z = { z: 1, x: .5, y: .5 };
+    const ZMAX = 12, Z = { z: 1, x: .5, y: .5 };
+    // Photo d'un lien : sa version fine (app/lien-analyse.js, ctrFine) n'est demandée qu'au premier zoom sur cette face, et prend la place
+    // de l'autre une fois le mouvement fini. Même cadrage : rien ne bouge. Lien d'avant le 01/01/2027 : il n'y en a pas, rien ne change.
+    const fines = {}, finesVues = new Set();
+    const fine = async () => {
+      const f = face, code = VIS && VIS.code; if (!code || finesVues.has(f)) return; finesVues.add(f);
+      const b = await fetch(`${SHARE_API}/a/${code}-fine-${f}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b || !d.isConnected) return;
+      const u = URL.createObjectURL(b), im = new Image(); im.src = u; const ok = await im.decode().then(() => true, () => false);
+      while (ok && zA && d.isConnected) await new Promise(r => setTimeout(r, 60));
+      if (!ok || !d.isConnected) { URL.revokeObjectURL(u); return; }
+      fines[f] = u; const i = face === f && d.querySelector('.dv2-card .ctr-dv-clip img'); if (i) i.src = u;
+    };
+    d.addEventListener('close', () => Object.values(fines).forEach(u => URL.revokeObjectURL(u)));
     const zPose = doux => {
       const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'); if (!c) return;
       const W = c.offsetWidth * Z.z, H = c.offsetHeight * Z.z, m = 40; // la marge laisse amener un coin de la carte loin du bord de l'écran
@@ -409,27 +425,52 @@
       // revient pour zoomer ou désigner, car c'est là qu'on juge les bords et les coins
       c.classList.toggle('net', Z.z <= 1 && mode !== 'ajout' && mode !== 'deplace' && mode !== 'ajtype');
       c.style.setProperty('--z', Z.z.toFixed(4)); c.style.transform = Z.z > 1 ? `translate(${((.5 - Z.x) * W).toFixed(1)}px,${((.5 - Z.y) * H).toFixed(1)}px) scale(${Z.z.toFixed(4)})` : '';
+      if (Z.z > 1.2) fine();
       d.querySelector('[data-dv="zp"]').disabled = Z.z >= ZMAX; d.querySelector('[data-dv="zm"]').disabled = Z.z <= 1;
     };
     // Grossit autour d'un point de l'écran : ce qui est sous le doigt ou la souris y reste
     const zVers = (z, px, py, doux) => {
+      if (!doux) { zStop(); zCible(z, px, py); zPose(); return; }
+      const a = { ...Z }; zCible(z, px, py); const b = { ...Z }; Object.assign(Z, a); zGlisse(b.z, b.z > 1 ? b.x : .5, b.z > 1 ? b.y : .5, 300);
+    };
+    const zCible = (z, px, py) => {
       const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'); if (!c || !c.offsetWidth) return;
       const r = sc.getBoundingClientRect(), dx = px == null ? 0 : px - r.left - r.width / 2, dy = py == null ? 0 : py - r.top - r.height / 2;
       const cx = Z.x + dx / (c.offsetWidth * Z.z), cy = Z.y + dy / (c.offsetHeight * Z.z);
       Z.z = Math.max(1, Math.min(ZMAX, z)); if (Z.z < 1.03) Z.z = 1;
-      Z.x = cx - dx / (c.offsetWidth * Z.z); Z.y = cy - dy / (c.offsetHeight * Z.z); zPose(doux);
+      Z.x = cx - dx / (c.offsetWidth * Z.z); Z.y = cy - dy / (c.offsetHeight * Z.z);
+    };
+    /* Le mouvement du zoom (01/01/2027 : « fais attention à l'animation pour la sensation ») : calculé image par image, la carte, le
+       cercle et les numéros ensemble. Avec une transition CSS, chacun suivait sa propre courbe et les repères gonflaient en route.
+       Le grossissement avance par multiplication (vitesse égale à l'œil) et la visée reste fixe pendant qu'on s'approche. */
+    let zA = 0;
+    const zStop = () => { cancelAnimationFrame(zA); zA = 0; };
+    const zGlisse = (z, x, y, ms = 480) => {
+      zStop(); const de = { ...Z }, t0 = performance.now(); z = Math.max(1, Math.min(ZMAX, z));
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { Object.assign(Z, { z, x, y }); zPose(); return; }
+      const pas = t => {
+        if (!d.isConnected) return;
+        const p = Math.min(1, Math.max(0, (t - t0) / ms)), k = p < .5 ? 4 * p * p * p : 1 - Math.pow(2 - 2 * p, 3) / 2, zz = de.z * Math.pow(z / de.z, k);
+        const u = Math.abs(z - de.z) < .01 ? k : (1 / de.z - 1 / zz) / (1 / de.z - 1 / z);
+        Z.z = p === 1 ? z : zz; Z.x = de.x + (x - de.x) * u; Z.y = de.y + (y - de.y) * u; zPose(true);
+        zA = p < 1 ? requestAnimationFrame(pas) : 0;
+      };
+      zA = requestAnimationFrame(pas);
     };
     // Toucher un défaut (sur la carte, son gros plan ou la liste) y amène la carte agrandie ; le toucher encore revient à la carte
     // entière (23/12/2026 : « si je clique sur le défaut […] ça devrait me faire zoomer sur cet endroit dans la carte »)
-    const zSur = it => { const b = boite(Ls[it.img]); Z.z = 3; Z.x = (it.x - b[0]) / b[2]; Z.y = (it.y - b[1]) / b[3]; };
-    const zBascule = it => { if (Z.z > 1.5) zRaz(); else zSur(it); zPose(true); };
-    const zRaz = () => { Z.z = 1; Z.x = Z.y = .5; };
+    // 01/01/2027 (« ne zoome pas assez dessus ») : assez près pour que le cercle remplisse l'écran ; un long défaut reste vu en entier
+    const zSur = it => { const b = boite(Ls[it.img]), sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'); if (!c || !c.offsetWidth) return;
+      const S = Math.min(sc.clientWidth, sc.clientHeight), large = it.t / 100 * 2.6 / b[2] * 100 * c.offsetWidth;
+      zGlisse(Math.max(3, Math.min(8, .8 * S / 52, .9 * S / large)), (it.x - b[0]) / b[2], (it.y - b[1]) / b[3]); };
+    const zBascule = it => { if (Z.z > 1.5) zGlisse(1, .5, .5); else zSur(it); };
+    const zRaz = () => { zStop(); Z.z = 1; Z.x = Z.y = .5; };
     const doigts = new Map(); let bouge = 0, glisse = false, tape = null;
     const surScene = e => e.target.closest && e.target.closest('.dv2-scene');
     d.addEventListener('pointerdown', e => {
       if (e.isPrimary) { doigts.clear(); glisse = false; bouge = 0; }
       if (!surScene(e) || (e.pointerType === 'mouse' && e.button)) return;
-      doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (doigts.size > 1) glisse = true;
+      zStop(); doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY }); if (doigts.size > 1) glisse = true;
     });
     d.addEventListener('pointermove', e => {
       const p = doigts.get(e.pointerId); if (!p) return;
@@ -455,6 +496,7 @@
       // La réponse donnée reste (revue du 23/12/2026 : l'écran disait « ✓ Retiré » et la flèche remettait le défaut sans le dire).
       // Revenu à la question, un autre toucher sur Oui ou Non la change.
       else if (mode === 'type') { const it = cur; cur = reprend(it.n); s = null; mode = 'q'; dessine(); }
+      else if (VIS && VIS.avis) d.close();
       else if (mode === 'ajout' || mode === 'q') va(null);
       else { const P = partOk(), i = P.indexOf(part); if (i > 0) { part = P[i - 1]; dessine(); } else d.close(); } // planche : la partie d'avant, puis la sortie
     };
@@ -488,7 +530,7 @@
       Object.entries(parImg).forEach(([img, is]) => change(img, c => { is.forEach(i => { if (!c.z[i]) c.z[i] = { v: 'ok' }; }); })); };
     const remis = new Map(); // planche : la réponse d'avant un retrait, remise par « + »
     const premier = () => aVoir().find(it => !it.e) || null;
-    const va = (it, pres) => { if (pres && it) zSur(it); else zRaz(); if (it) part = it.k; else if (cur && mode !== 'bilan') part = cur.k; cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); };
+    const va = (it, pres) => { if (!pres || !it || mode === 'bilan' || it.f !== face) zRaz(); if (it) part = it.k; else if (cur && mode !== 'bilan') part = cur.k; cur = it; if (it) { face = it.f; mode = 'q'; } else { mode = 'bilan'; } s = null; point = null; dessine(); if (pres && it) zSur(it); };
     const majAppli = () => { try { if (typeof render === 'function') render(); } catch (e) { /* l'écran se refera au prochain passage */ } };
     const change = (img, fn) => { const c = lire(img); fn(c); garder(img, c); majAppli(); };
     const reprend = n => items().find(x => x.n === n);
@@ -536,6 +578,7 @@
         s = { side: non ? 'no' : 'ok', tag: (cur.e || {}).tag || '', ...(tagsDe(cur.e).length ? { tags: (cur.e.tags || [cur.e.tag]).slice() } : {}), int: (cur.e || {}).int || '', autre: (cur.e || {}).autre || '', k: CRIT[(cur.e || {}).k] ? cur.e.k : it.k, envoi: envoiOk() }; mode = 'type'; dessine(); return; }
       if (a === 'deplacer' && cur) { mode = 'deplace'; dessine(); return; }
       if (a === 'annuledep') { mode = 'q'; dessine(); return; }
+      if (a === 'passer' && VIS && VIS.avis) { va(apres() || null, true); return; }
       if (a === 'passer') { const L = aVoir().filter(it => !it.e), i = L.findIndex(it => it.n === cur.n); va(L[i + 1] || null); return; }
       if (a === 'tag' && mode === 'type' && b.dataset.side === 'ok') { const v = b.dataset.v; let t = Array.isArray(s.tags) ? s.tags.slice() : s.tag ? [s.tag] : [];
         t = t.includes(v) ? t.filter(x => x !== v) : v === 'ia' ? ['ia'] : t.filter(x => x !== 'ia').concat(v); s.tags = t; s.tag = t[0] || ''; s.side = 'ok'; dessine(); const inp = d.querySelector('[data-dv="autre"]'); if (inp && v === 'autre' && t.includes('autre')) inp.focus(); return; }
@@ -560,7 +603,8 @@
     });
     d.addEventListener('input', e => { if (e.target.dataset.dv === 'autre' && s) s.autre = e.target.value; });
     document.body.appendChild(d); d.addEventListener('close', () => { window.removeEventListener('resize', zTaille); d.remove(); if (VIS) VIS.sortie(VIS.fin); });
-    va((nVoulu && items().find(it => it.n === +nVoulu)) || null, !!(opt && opt.pres)); if (opt && opt.ajout) { mode = 'ajout'; cur = null; dessine(); } d.showModal(); // sans défaut désigné : la planche
+    va((nVoulu && items().find(it => it.n === +nVoulu)) || null); if (opt && opt.ajout) { mode = 'ajout'; cur = null; dessine(); } d.showModal(); // sans défaut désigné : la planche
+    if (opt && opt.pres && cur) setTimeout(() => { if (d.open && cur && mode === 'q' && Z.z === 1) zSur(cur); }, 260); // la carte entière d'abord, puis on s'approche : on voit où est le défaut
     return true;
   }
 
@@ -714,15 +758,34 @@
   /* #/defauts?lien=zu42g : les défauts d'une analyse partagée, avec les photos du lien. « Envoyer mon avis » rapporte les réponses à la
      page du lien (lien-avis.js, retourDefauts), qui les envoie ; la flèche y revient sans rien envoyer. */
   const M = 4; let lienLu = '';
+  // Places en % de la carte → en % de la photo du lien, qui montre m % autour ; et les traits qui vont avec
+  const surPhoto = m => { const pp = v => (v + m) / (100 + 2 * m) * 100; return { pp, L: [pp(0), pp(6), pp(94), pp(100), pp(0), pp(5), pp(95), pp(100)] }; };
+  /* Les défauts pointés par les visiteurs (01/01/2027 : « cliquer sur le défaut ne zoome pas assez dessus ») : ce même écran, un
+     défaut à la fois, ouvert en gros plan sur « id ». Rien à répondre, et l'analyse en cours n'est pas touchée.
+     Sert à « Avis des visiteurs » (app/lien-analyse.js, et la notification qui y mène) et à la page du lien. */
+  async function avis({ code, marge, defauts, id, carte, pret, sortie }) {
+    const m = marge ? M : 0, { pp, L } = surPhoto(m), ph = {}, l = (defauts || []).filter(x => DEFK[x.t]);
+    await Promise.all(['recto', 'verso'].map(async f => { if (l.some(x => x.f === f)) ph[f] = await lienPhoto(code, f); }));
+    const fx = ['recto', 'verso'].filter(f => ph[f]).map(f => ({ face: f, img: ph[f], j: { notes: {}, zones: l.map((x, i) => ({ x, i })).filter(o => o.x.f === f).map(({ x, i }) => ({ critere: DEFK[x.t][2] || kDe(x.x, x.y), x: pp(x.x), y: pp(x.y), taille: 6, quoi: x.t === 'autre' && x.a ? x.a : F(DEFK[x.t][1]), num: i + 1, id: x.id, oui: x.oui, non: x.non })) } }));
+    if (!fx.length || VIS || (pret && pret() === false)) return false;
+    VIS = { avis: true, code, lecture: true, rep: new Map(fx.map(x => [x.img, { z: {}, add: [] }])), sortie: () => { VIS = null; if (sortie) sortie(); } };
+    const its = tous(fx), it = its.find(t => t.j.zones[t.i].id === id) || its[0];
+    return ouvrir(it.f, it.n, { pres: true, fx, carte, Ls: Object.fromEntries(fx.map(x => [x.img, L])) });
+  }
   async function lienOuvre(q) {
     const code = q.get('lien') || ''; if (!/^[a-z2-9]{5}$/.test(code)) { location.replace('#/'); return; }
     const page = `/${code}?l=${UI}`, rate = () => { toast(F('Lecture impossible. Vérifie ta connexion.')); setTimeout(() => location.replace(page), 1800); };
+    if (q.get('vis')) { // un défaut pointé par un visiteur, touché sur la page du lien ; la sortie y revient au même endroit
+      const r = await fetch(`${SHARE_API}/api/analyse/${code}/avis`).then(x => x.ok ? x.json() : null).catch(() => null), vient = document.referrer.startsWith(location.origin + '/' + code) && history.length > 1;
+      if (!r || !await avis({ code, marge: r.marge, defauts: r.defauts, id: q.get('vis'), pret: () => location.hash.indexOf('#/defauts') === 0, sortie: () => { if (vient) history.back(); else location.href = page; } })) { if (location.hash.indexOf('#/defauts') === 0) rate(); }
+      return;
+    }
     const r = await fetch(`${SHARE_API}/api/analyse/${code}/defauts`).then(x => x.ok ? x.json() : null).catch(() => null);
     if (!r || !Array.isArray(r.defs)) { rate(); return; }
     const ph = {}; await Promise.all(['recto', 'verso'].map(async f => { if ((r.faces || []).includes(f)) ph[f] = await lienPhoto(code, f); }));
     if (location.hash.indexOf('#/defauts') !== 0) return; // parti ailleurs entre-temps
     const vues = ['recto', 'verso'].filter(f => ph[f]); if (!vues.length) { rate(); return; }
-    const m = r.marge ? M : 0, pp = v => (v + m) / (100 + 2 * m) * 100, pc = v => v * (100 + 2 * m) / 100 - m, b = [pp(0), pp(100)], L = [b[0], pp(6), pp(94), b[1], b[0], pp(5), pp(95), b[1]];
+    const m = r.marge ? M : 0, { pp, L } = surPhoto(m), pc = v => v * (100 + 2 * m) / 100 - m;
     ctrRepart(); CTR.key = ''; CTR.side = vues[0]; CTR.img = ph[vues[0]]; CTR.L = L; CTR.faces = vues[1] ? { [vues[1]]: { img: ph[vues[1]], L } } : {}; CTR.iaAll = {};
     const parFace = {}, rep = new Map(); let avant = {}; try { avant = JSON.parse(sessionStorage.getItem('callit.defautsMoi') || '{}') || {}; } catch (e) { /* stockage coupé */ } if (avant.code !== code) avant = {};
     vues.forEach(f => { const l = parFace[f] = []; r.defs.forEach((d, i) => { if (d.f === f) l.push({ critere: d.k, type: d.ty, x: pp(d.x), y: pp(d.y), taille: d.t * 100 / (100 + 2 * m), large: d.g, cas: d.c, quoi: d.q, num: d.n, id: i }); });
@@ -730,7 +793,7 @@
       (avant.d || []).forEach(x => { if (x && x.f === f) c.add.push({ k: x.k || kDe(x.x, x.y), x: pp(x.x), y: pp(x.y), tag: x.t, ...(x.a ? { autre: x.a } : {}) }); });
       rep.set(ph[f], c); CTR.iaAll[ph[f]] = { img: ph[f], j: { zones: l, notes: {} } }; });
     const lecture = r.pub !== true || q.get('voir') === '1', n0 = +q.get('n'), d0 = q.has('n') && r.defs[n0];
-    VIS = { rep, lecture, fin: false, sortie: ok => {
+    VIS = { rep, code, lecture, fin: false, sortie: ok => {
       const o = { code, e: {}, et: {}, d: [] };
       vues.forEach(f => { const c = rep.get(ph[f]); parFace[f].forEach((z, i) => { const e = c.z[i]; if (!e) return; o.e[z.id] = e.v === 'no' ? -1 : 1; const t = e.v === 'ok' && tagsDe(e)[0]; if (t && t !== 'autre') o.et[z.id] = t; });
         c.add.forEach(a => o.d.push({ f, x: Math.max(0, Math.min(100, Math.round(pc(a.x) * 10) / 10)), y: Math.max(0, Math.min(100, Math.round(pc(a.y) * 10) / 10)), t: a.tag, a: a.tag === 'autre' ? a.autre || '' : '' })); });
@@ -742,5 +805,5 @@
   const kDe = (x, y) => { const a = Math.min(x, 100 - x) < 10, b = Math.min(y, 100 - y) < 8; return a && b ? 'coins' : a || b ? 'bords' : 'surface'; };
   const vueLien = q => { if (lienLu !== location.hash) { lienLu = location.hash; lienOuvre(q); } return `<div class="top top-start"><h1 class="title">${F('Défauts')}</h1></div><div class="pad small">${F('Chargement…')}</div>`; };
 
-  window.CallItDefauts = { vueLien, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
+  window.CallItDefauts = { vueLien, avis, corrige, resume, liste, ouvrir, ligne, ajouterVisiteur, comptes, ou, numero, _garder: garder, _lire: lire };
 })();

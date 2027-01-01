@@ -179,9 +179,10 @@ async function sauver(request, env, uid, sid) {
   return json({ ok: true, sid });
 }
 
+// Combien d'avis, et la date du dernier (donné ou changé)
 async function nbAvis(env, code) {
   const l = await env.R2.list({ prefix: DOSSIER + code + '-avis/', limit: 1000 }).catch(() => null);
-  return l ? l.objects.length : 0;
+  return { avis: l ? l.objects.length : 0, dernier: l ? Math.max(0, ...l.objects.map(o => +new Date(o.uploaded) || 0)) : 0 };
 }
 
 // /api/compte/analyses (GET : la liste), /api/compte/analyses/<code> (DELETE : en effacer une),
@@ -202,7 +203,7 @@ export async function routesCompte(request, env, url) {
       const s = x.sid ? { sid: x.sid, cree: x.cree, nom: x.nom || '', info: x.info || '', carte: x.carte || '', psa: x.psa, mini: x.mini || '', seul: !!x.seul, cen: x.cen || null, def: nb(x.def), mesure: x.mesure || null, langue: x.langue || '', usure: x.seul ? usureDe(x.usure) : null } : null;
       if (!a) return s;
       const cs = a.cseul === true || a.seul === true; // « seul » : les centrages mis au vote avant le 31/12/2026
-      const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, avis: a.pub ? await nbAvis(env, x.code) : 0, seul: cs, cen: cs ? [(a.recto || a.verso).lr, (a.recto || a.verso).tb] : null, def: cs ? null : nbDefs(a), mesure: ['recto', 'verso'].flatMap(k => a[k] ? [a[k].lr, a[k].tb] : [null, null]), langue: a.langue || '', usure: cs ? usureDe(a.usure) : null };
+      const lien = { code: x.code, url: 'https://callitcards.com/' + x.code, cree: a.cree, nom: a.nom || '', info: a.info || '', carte: a.carte || '', pub: !!a.pub, image: !!a.image, psa: a.psa, appli: a.appli, recto: a.recto, verso: a.verso, ...(a.pub ? await nbAvis(env, x.code) : { avis: 0 }), seul: cs, cen: cs ? [(a.recto || a.verso).lr, (a.recto || a.verso).tb] : null, def: cs ? null : nbDefs(a), mesure: ['recto', 'verso'].flatMap(k => a[k] ? [a[k].lr, a[k].tb] : [null, null]), langue: a.langue || '', usure: cs ? usureDe(a.usure) : null };
       return s ? { ...lien, ...s } : lien;
     }));
     return json({ analyses: out.filter(Boolean), max: Math.max(MAX_GRATUIT, l.length) });

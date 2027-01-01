@@ -72,7 +72,7 @@ async function ctrLink(rr, rv, lang) {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
-    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge }; L.set(k, CTR.link);
+    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge, neuf: true }; L.set(k, CTR.link); // neuf : créé à l'instant, il reçoit aussi les photos fines
     if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
@@ -88,9 +88,26 @@ function ctrLinkFaces(link) {
       const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
       const cv = document.createElement('canvas'); const k2 = link.marge ? 2 : 1, cw = 630 * k2, ch = 880 * k2; cv.width = cw; cv.height = ch; const g = cv.getContext('2d'), m = link.marge ? 4 : 0, e = 100 / (100 + 2 * m); // centrage seul : un peu de marge, pour voir le bord de la carte
       g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cw, ch); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, cw, ch); // deux fois plus fine : on corrige au dixième de millimètre
-      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', link.marge ? .8 : .85);
+      cv.toBlob(async b => { if (!b || !(await ctrPhotoSure(b))) return;
+        if (!(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) { rate(); return; }
+        if (link.neuf && link.marge) ctrFineFile = ctrFineFile.then(() => ctrFine(link, k, i, f.img, [x - w * m / 100, y - h * m / 100, w / e, h / e])).catch(() => {});
+      }, 'image/jpeg', link.marge ? .8 : .85);
     }; i.src = f.img;
   });
+}
+/* La même face en plus fin (01/01/2027 : « c'est nous qui avons redimensionné la photo ? »), prise dans la photo d'origine quand on
+   l'a encore. Elle part après les autres, une face à la fois, et n'est lue que si quelqu'un zoome sur un défaut (defauts.js) : la
+   page du lien s'ouvre aussi vite. Liens créés à partir de ce jour seulement. Rien si elle n'apporte pas au moins 20 % de finesse,
+   ou si le téléphone économise ses données. c : le cadre déjà envoyé, en pixels de l'image à plat « i ». */
+let ctrFineFile = Promise.resolve();
+async function ctrFine(link, k, i, url, [x, y, w, h]) {
+  if (navigator.connection && navigator.connection.saveData) return;
+  const F = window.CallItGrosPlans ? await CallItGrosPlans.entiere(i, url).catch(() => i) : i, r = (F.naturalWidth || F.width) / i.naturalWidth, r2 = (F.naturalHeight || F.height) / i.naturalHeight;
+  const cw = Math.min(2520, Math.round(w * r)); if (cw < 1260 * 1.2) return;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cw; cv.height = Math.round(cw * 88 / 63); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(F, x * r, y * r2, w * r, h * r2, 0, 0, cv.width, cv.height); if (F.close) F.close();
+  let b = null; for (const q of [.82, .72, .6]) { b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (!b || b.size <= 2.5e6) break; } cv.width = cv.height = 1;
+  if (b && b.size <= 2.5e6) await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/fine-${k}?cle=${encodeURIComponent(link.cle)}`, b);
 }
 /* « Montrer la photo originale » (demande du 23/12/2026) : la photo entière, avant recadrage, sur la page du lien.
    On y voit aussi ce qu'il y a autour de la carte : jamais envoyée sans que la personne coche la case, et effacée du serveur
@@ -193,8 +210,8 @@ function lienPour() {
   const ks = ['recto', 'verso'].map(k => ctrCleImg(k === CTR.side ? CTR.img : (CTR.faces[k] || {}).img)).filter(Boolean);
   return load('liensAvis', []).find(x => lienVivant(x) && x.pub !== false && Object.values(x.faces || {}).some(f => ks.includes(f.k))) || null;
 }
-const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin émoussé', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', autre: 'Autre' };
-const AV_PART = { rayure: 'Surface', pli: 'Surface', tache: 'Surface', coin_blanchi: 'Coins', coin_arrondi: 'Coins', bord_blanchi: 'Bords', eclat: 'Bords', autre: '' };
+const AV_TYPES = { rayure: 'Rayure', pli: 'Pli', tache: 'Tache', coin_blanchi: 'Coin blanchi', coin_arrondi: 'Coin émoussé', bord_blanchi: 'Bord blanchi', eclat: 'Éclat au bord', points_blancs: 'Points blancs', coin_abime: 'Coin abîmé', autre: 'Autre' };
+const AV_PART = { rayure: 'Surface', pli: 'Surface', tache: 'Surface', coin_blanchi: 'Coins', coin_arrondi: 'Coins', bord_blanchi: 'Bords', eclat: 'Bords', points_blancs: '', coin_abime: 'Coins', autre: '' };
 // Propriétaire : la clé du lien (cet appareil) ou, depuis « Mes analyses » sur un autre appareil, le jeton du compte
 async function avisFetch(l, quoi, o = {}) {
   const h = { ...(o.headers || {}) }; if (!l.cle) { const j = await jetonCompte(); if (j) h.authorization = 'Bearer ' + j; }
@@ -215,16 +232,34 @@ function ctrAvisBtn() {
 /* Écran « Avis des visiteurs » du propriétaire : sa note de l'appli et celle des visiteurs côte à côte (jamais mélangées),
    chaque défaut avec le nombre de personnes, « Ajouter » vers son analyse (comme une correction à lui), « Masquer un avis »,
    le doute sur l'authenticité (lui seul le voit) et l'onglet public masqué après 3 signalements. */
-function ctrAvisVisiteurs(l = lienPour()) {
+// Une ligne de « Mes analyses », avec ce que cet appareil sait de son lien
+function avisLigne(c) {
+  const x = ((MESA && MESA.analyses) || []).find(y => y.code === c), o = load('liensAvis', []).find(y => y.code === c);
+  return { ...(x || {}), ...(o || {}), code: c, url: (o || x || {}).url || 'https://callitcards.com/' + c, garde: !!x || !!(o && o.garde), carte: (x && x.carte) || (o && o.carte) || '' };
+}
+/* Notification « Nouvel avis » touchée (01/01/2027 : « la notif ne m'a pas envoyé direct dessus ») : #/analyses?avis=<code>&d=<défaut>
+   ouvre les avis de cette analyse, et par-dessus le défaut pointé en gros plan. */
+async function avisDirect(c, id) {
+  if (!/^[a-z2-9]{5}$/.test(c)) return;
+  if (!me && hadSession()) await supa().catch(() => null);
+  for (let i = 0; i < 40 && me && !MESA && !mesaErr; i++) { if (!mesaBusy) mesaCharger(); await new Promise(r => setTimeout(r, 100)); } // la note et la carte viennent de la liste
+  if (location.hash.startsWith('#/analyses')) ctrAvisVisiteurs(avisLigne(c), id);
+}
+function ctrAvisVisiteurs(l = lienPour(), direct = null) { // direct : le défaut à ouvrir tout de suite, '' le dernier pointé
   if (!l) return;
   const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d);
   let R = null, err = false;
   // Ouvert depuis « Mes analyses » : la note gardée avec le lien, pas celle de l'analyse affichée en ce moment
   const N = l.psa != null ? { hi: l.appli != null ? l.appli : l.psa, lo: l.appli != null ? l.appli : l.psa } : ctrNote();
+  // Même cadrage que les gros plans de la page du lien (lien-avis.js)
+  const gros = x => { const m = R.marge ? 4 : 0, W = (100 + 2 * m) / 16, H = W * 88 / 63, q = (v, k) => (((v + m) / (100 + 2 * m) * k - .5) / (k - 1) * 100).toFixed(2); return `background-image:url('${SHARE_API}/a/${l.code}-${x.f}.jpg');background-size:${(W * 100).toFixed(1)}% ${(H * 100).toFixed(1)}%;background-position:${q(x.x, W)}% ${q(x.y, H)}%`; };
+  const zoom = (id, pret) => window.CallItDefauts ? CallItDefauts.avis({ code: l.code, marge: R.marge, defauts: R.defauts, id, carte: l.carte, pret }) : Promise.resolve(false);
   const draw = () => {
     const D = R ? R.defauts || [] : [], ajoutes = new Set(l.ajoutes || []);
-    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Arrière' : 'Avant'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
+    const row = (x, i) => `<div class="ctr-avr${x.retenu ? '' : ' off'}"><button type="button" class="ctr-avz" data-av="zoom" data-id="${x.id}" aria-label="${esc(F('Agrandir le défaut {0}', i + 1))}" style="${gros(x)}"><span class="ctr-avnum${x.retenu ? '' : ' k'}">${i + 1}</span></button><div style="flex:1;min-width:0"><b>${esc(x.t === 'autre' && x.a ? x.a : F(AV_TYPES[x.t] || x.t))}</b><div class="small">${[AV_PART[x.t] ? F(AV_PART[x.t]) : '', F(x.f === 'verso' ? 'Arrière' : 'Avant'), x.retenu ? F('{0} personnes', x.oui) : F('{0} personne, pas encore compté', x.oui)].filter(Boolean).join(' · ')}${x.non ? ` · ✕ ${x.non}` : ''}</div></div>
       ${ajoutes.has(x.id) ? `<span class="small">${F('Ajouté')}</span>` : x.retenu ? `<button type="button" class="btn small" data-av="ajouter" data-id="${x.id}">${F('Ajouter')}</button>` : ''}<button type="button" class="linkbtn small" data-av="masquer" data-par="${x.par}">${F('Masquer')}</button></div>`;
+    // Qui a donné son avis : son pseudo et son rang, ou « sans compte » ; « Remercier » envoie un merci tout prêt (cloudflare/avis.js)
+    const quel = g => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b${g.p ? ' data-noi18n' : ''}>${g.moi ? F('Toi') : g.p ? esc(g.p) : F(g.compte ? 'Membre sans pseudo' : 'Visiteur sans compte')}</b><div class="small">${[g.compte ? F(RANGS_NOMS[g.r]) : '', mesaDate(g.t), g.d ? F(g.d > 1 ? '{0} défauts pointés' : '1 défaut pointé', g.d) : ''].filter(Boolean).join(' · ')}</div></div>${g.moi ? '' : g.merci ? `<span class="small">${F('Remercié')}</span>` : `<button type="button" class="btn small" data-av="merci" data-par="${g.par}">${F('Remercier')}</button>`}</div>`;
     // Corrections du centrage réunies par ressemblance (cloudflare/avis.js) : la plus fréquente d'abord
     const cf = R && R.centrage ? ['recto', 'verso'].filter(k => R.centrage[k]).map(k => (R.centrage[k].g || []).map((g, i) => `<div class="ctr-avr"><div style="flex:1;min-width:0"><b>${g.lr}/${100 - g.lr} · ${g.tb}/${100 - g.tb}</b><div class="small">${[F(k === 'recto' ? 'Avant' : 'Arrière'), g.n > 1 ? F('{0} personnes', g.n) : F('1 personne')].join(' · ')}</div></div>${g.l ? `<button type="button" class="btn small" data-av="reprendre" data-f="${k}" data-i="${i}">${F('Reprendre ces traits')}</button>` : ''}</div>`).join('')).join('') : '', J = R && R.juste, jn = J ? J.oui + J.non : 0;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Avis des visiteurs')}</b>
@@ -232,6 +267,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
       ${l.mes ? '' : `<div class="ctr-av2"><div><div class="small">${F('Note de l’appli')}</div><b class="ctr-avbig">${N.hi}</b></div>
       <div><div class="small">${R.personnes ? (R.personnes > 1 ? F('Avis de {0} personnes', R.personnes) : F('Avis d’une personne')) : F('Pas encore d’avis')}</div>${R.note != null ? `<b class="ctr-avbig v">${R.note}</b> <span class="small">${F('au mieux')}</span>` : '<b class="ctr-avbig v">–</b>'}</div></div>`}
       ${!me ? `<div class="small">${R.defauts && R.defauts.length ? F('{0} défauts signalés', R.defauts.length) : ''}</div><div class="banner ctr-pubc"><div style="flex:1"><b>${F('Crée ton compte gratuit pour suivre les avis')}</b><div class="small">${F('Le détail des défauts, les doutes sur l’authenticité et « Ajouter » à ton analyse.')}</div></div></div><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn primary small" type="button" data-av="compte" data-cm="creer">${F('Créer mon compte gratuit')}</button><button class="linkbtn small" type="button" data-av="compte" data-cm="connecter">${F('Me connecter')}</button></div>` : `
+      ${(R.gens || []).length ? `<div class="ctr-avl">${R.gens.slice(0, 20).map(quel).join('')}</div>` : ''}
       ${D.length ? `<div class="ctr-avl">${D.map(row).join('')}</div><div class="small">${F('« Ajouter » le met dans ton analyse, avec « Corrigée par toi ». Un défaut compte dès que 2 personnes le voient.')}</div>` : ''}
       ${jn ? `<b>${F('Centrage : {0} sur {1} disent oui', J.oui, jn)}</b>` : ''}${cf ? `<div class="ctr-avl">${cf}</div>` : ''}
       ${R.doute ? `<div class="banner ctr-avd"><div style="flex:1"><b>${R.doute > 1 ? F('{0} personnes doutent de l’authenticité', R.doute) : F('Une personne doute de l’authenticité')}</b><div class="small">${F('Visible seulement par toi.')}</div></div>${(l.carte || CTR.key) && BYKEY.get(l.carte || CTR.key) ? `<a class="btn small" href="#/carte/${encodeURIComponent(l.carte || CTR.key)}">${F('Vérifier l’authenticité')}</a>` : ''}</div>` : ''}
@@ -242,6 +278,7 @@ function ctrAvisVisiteurs(l = lienPour()) {
   const charger = () => avisLire(l).then(r => { R = r; err = false; const L = load('liensAvis', []); const o = L.find(x => x.code === l.code); if (o) { o.vu = r.personnes || 0; save('liensAvis', L); } CTR.avisN = { code: l.code, t: Date.now(), n: r.personnes || 0 }; const V = avisVus(); V[l.code] = r.personnes || 0; save('avisVus', V); draw(); if (location.hash.startsWith('#/analyses')) render(); }).catch(() => { err = true; draw(); });
   d.addEventListener('click', async e => {
     const b = e.target.closest('[data-av]'); if (!b) return; const a = b.dataset.av;
+    if (a === 'zoom') { b.disabled = true; const ok = await zoom(b.dataset.id, () => d.open); b.disabled = false; if (!ok && d.open) toast(F('Lecture impossible. Vérifie ta connexion.')); return; }
     if (a === 'compte') { demandeCompte({ cm: b.dataset.cm, pour: F('Pour suivre les avis sur tes analyses.'), apres: draw }); return; }
     if (a === 'reprendre') { const g = (R.centrage[b.dataset.f].g || [])[+b.dataset.i]; b.disabled = true; await avisReprendre(l, b.dataset.f, g.l); d.close(); return; }
     if (a === 'copier') { try { await navigator.clipboard.writeText(l.url); copieFaite(b); if (window.CallItEtape) CallItEtape('partage/analyse/lien-copie'); } catch (er) { prompt('', l.url); } return; }
@@ -256,11 +293,21 @@ function ctrAvisVisiteurs(l = lienPour()) {
       }
       return;
     }
+    if (a === 'merci') {
+      const g = R.gens.find(y => y.par === b.dataset.par); b.disabled = true; // répond tout de suite ; remis comme avant si l'envoi rate
+      try { const r = await avisFetch(l, 'merci', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ par: g.par }) }); if (!r.ok) throw 0; g.merci = 1; draw(); toast(F(g.compte ? 'Merci envoyé' : 'Merci noté. Cette personne le verra en rouvrant le lien.')); } catch (er) { b.disabled = false; toast(F('Envoi impossible, réessaie.')); }
+      return;
+    }
     if (a === 'masquer' || a === 'remettre') {
       const body = a === 'masquer' ? { par: b.dataset.par } : { signalements: 0 };
       try { const r = await avisFetch(l, 'masquer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); if (!r.ok) throw 0; toast(F(a === 'masquer' ? 'Avis masqué' : 'Onglet remis en ligne')); charger(); } catch (er) { toast(F('Envoi impossible, réessaie.')); }
     }
   });
   d.addEventListener('close', () => d.remove());
-  draw(); d.showModal(); charger();
+  const ouvre = () => { if (d.open) return true; if (!location.hash.startsWith('#/analyses')) { d.remove(); return false; } d.showModal(); return true; };
+  if (direct == null) { draw(); d.showModal(); charger(); return; }
+  const vise = () => R && me && ((R.defauts || []).find(y => y.id === direct) || (R.defauts || []).reduce((p, y) => !p || (y.quand || 0) > (p.quand || 0) ? y : p, null));
+  if (!direct) { draw(); d.showModal(); charger().then(() => { const x = vise(); if (x && d.open) zoom(x.id, () => d.open); }); return; } // touché dans la liste : l'écran répond tout de suite
+  // Le gros plan arrive d'un coup, avec la liste des avis prête derrière
+  charger().then(async () => { const x = vise(); if (!x || !await zoom(x.id, ouvre)) ouvre(); });
 }

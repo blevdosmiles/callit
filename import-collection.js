@@ -41,6 +41,11 @@
     return rangs.map(r => r.map(x => x.trim()));
   }
 
+  // un CSV enregistré par Excel en français n'est souvent pas en UTF-8 : ses accents (« Numéro ») seraient perdus
+  function texteDe(buf) {
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (er) { return new TextDecoder('windows-1252').decode(buf); }
+  }
+
   // Excel .xlsx : un zip (lu avec DecompressionStream, sans bibliothèque) ; première feuille, textes partagés
   async function lireXLSX(buf) {
     const v = new DataView(buf), u8 = new Uint8Array(buf);
@@ -93,10 +98,10 @@
 
   /* ---------- Comprendre les colonnes ---------- */
   const CHAMPS = [
-    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen', 'pokemon', 'nomdupokemon', 'cartepokemon', 'macarte', 'nomcarte', 'designation', 'libelle']],
+    ['nom', 'Carte', ['name', 'cardname', 'productname', 'card', 'nom', 'nomdelacarte', 'carte', 'nome', 'nombre', 'product', 'item', 'title', 'karte', 'kartenname', 'englishname', 'nameen', 'pokemon', 'nomdupokemon', 'cartepokemon', 'macarte', 'nomcarte', 'designation', 'libelle', 'nomfr', 'nomfrancais', 'nomen', 'nomanglais']],
     ['set', 'Set', ['set', 'setname', 'expansion', 'expansionname', 'edition', 'extension', 'serie', 'series', 'console', 'consolename', 'espansione', 'expansion name', 'setcode', 'edicion']],
     ['num', 'Numéro', ['number', 'cardnumber', 'no', 'num', 'numero', 'collectornumber', 'nr', 'nummer', 'setnumber', 'cardno', 'numerocarte', 'n', 'numerodecarte', 'cardnumero', 'numero', 'numerodanslaserie']],
-    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity', 'combien', 'nbexemplaires', 'quantitepossedee', 'stock', 'qte', 'qt']],
+    ['qte', 'Quantité', ['quantity', 'qty', 'count', 'quantite', 'quantita', 'cantidad', 'anzahl', 'amount', 'copies', 'nb', 'exemplaires', 'havequantity', 'totalquantity', 'combien', 'nbexemplaires', 'quantitepossedee', 'stock', 'qte', 'qt', 'nombre']],
     ['etat', 'État', ['condition', 'etat', 'cond', 'etatdelacarte', 'qualite', 'stato', 'estado', 'zustand', 'conditionname']],
     ['note', 'Gradée', ['grade', 'graded', 'gradingcompany', 'grader', 'gradation', 'grading', 'gradee', 'notepsa', 'gradeepar', 'slab']],
     ['langue', 'Langue', ['language', 'langue', 'lang', 'lingua', 'idioma', 'sprache']],
@@ -110,7 +115,9 @@
   function colonnes(tete) {
     const h = tete.map(titre), m = {}, pris = new Set();
     // 1) titres exacts d'abord, 2) puis titres qui contiennent un des mots (« Nom de la carte », « Prix d'achat (€) »)
-    for (const [k, , mots] of CHAMPS) { const ok = mots.map(plat); m[k] = h.findIndex(x => ok.includes(x)); if (m[k] >= 0) pris.add(m[k]); }
+    // « Nombre » est le nom en espagnol, mais la quantité en français : il ne sert de nom que si aucune autre colonne ne le donne
+    const noms = CHAMPS[0][2].map(plat).filter(x => x !== 'nombre'), nombreQte = h.some(x => noms.includes(x));
+    for (const [k, , mots] of CHAMPS) { const ok = mots.map(plat).filter(x => x !== 'nombre' || k !== 'nom' || !nombreQte); m[k] = h.findIndex((x, j) => ok.includes(x) && !pris.has(j)); if (m[k] >= 0) pris.add(m[k]); }
     for (const [k, , mots] of CHAMPS) {
       if (m[k] >= 0 || k === 'note') continue;
       const ok = mots.map(plat).filter(w => w.length > 3);
@@ -304,7 +311,7 @@
   // Ce qui sera rangé dans la collection pour cette ligne. Sert aussi à sa valeur : le même prix à l'import et dans Ma collection
   function exemplaire(x) {
     const c = x.choix, st = etatDe(x.l.etat, x.l.note), paye = montant(x.l.paye);
-    const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition)$/.test(revTxt);
+    const revTxt = plat(x.l.rev), rev = !!revTxt && !/^(no|non|nein|false|faux|0|normale?|nonfoil|nonholo|regular|standard|aucune?|classique|simple|unlimited|1stedition|edition1|(1re|1ere|1|premiere)edition|(unlimited|1stedition)?holo(foil|graphique)?)$/.test(revTxt);
     return { key: c.key, lang: langueDe(x.l.langue) || (c.set.reg === 'ja' ? 'ja' : ANGLAIS.has(E.source) && c.set.reg === 'en' ? 'en' : prefLang(c)), cond: st.cond, rev: PKM ? rev : false, grader: st.grader, grade: st.grade, val: null, qty: Math.max(1, x.l.qte || 1), paid: paye > 0 ? paye : null, cur: userCur() };
   }
   function valeurUn(x) { const o = ownValue(exemplaire(x), x.choix); return o && o.u ? o.u : 0; }
@@ -320,7 +327,7 @@
       if (/\.xlsx$/i.test(nom) || f.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet') rangs = await lireXLSX(await f.arrayBuffer());
       else if (/\.(xls|numbers|ods)$/i.test(nom)) { souci('format ' + nom.split('.').pop()); toast(T('Enregistre ce fichier en .xlsx ou en .csv, puis réessaie.')); return; }
       else if (/\.json$/i.test(nom)) { if (typeof importCol === 'function') importCol(f); return; } // une sauvegarde CallIt!
-      else rangs = lireCSV(await f.text());
+      else rangs = lireCSV(texteDe(await f.arrayBuffer()));
       prendreTableau(rangs, nom, deviner(nom, rangs));
     } catch (er) { souci('fichier illisible : ' + String(er && er.message || er).slice(0, 200)); toast(T('Ce fichier ne s’ouvre pas. Essaie en .csv.')); }
   }
@@ -328,6 +335,7 @@
   function deviner(nom, rangs) {
     const n = norm(nom), h = plat((rangs[0] || []).join(' '));
     if (/collectr/.test(n) || /portfolioname/.test(h)) return 'Collectr';
+    if (/pokecardex/.test(n) || E.appli === 'PokéCardex') return 'PokéCardex'; // à tester avant le suivant ; ses cartes sont dans la langue de la personne
     if (/dex/.test(n)) return 'Dex';
     if (/cardmarket|mkm/.test(n) || /idproduct/.test(h)) return 'Cardmarket';
     if (/tcgplayer/.test(n) || /tcgplayerid/.test(h)) return 'TCGplayer';
@@ -486,12 +494,26 @@
     PriceCharting: { sous: 'Avec le lien de ta collection', etapes: ['Ouvre ta collection sur PriceCharting.', 'Mets-la en public.', 'Copie l’adresse de la page et colle-la ici.'], action: 'lien' },
     Collectr: { sous: 'Avec un fichier CSV', etapes: ['Dans Collectr, ouvre ton Profil.', 'Touche Exporter la collection (il faut Collectr Pro).', 'Choisis ici le fichier CSV reçu.'], action: 'fichier' },
     Dex: { sous: 'Avec un fichier CSV', etapes: ['Dans Dex, ouvre Réglages, puis Données.', 'Touche Exporter la collection (il faut Dex+).', 'Choisis ici le fichier CSV reçu.'], action: 'fichier' },
+    'PokéCardex': { sous: 'Avec un fichier CSV', etapes: ['Sur pokecardex.com, connecte-toi et ouvre ton Profil.', 'Touche le bouton d’export de ta collection : tu reçois un fichier CSV.', 'Choisis ce fichier ici.'], action: 'fichier' },
     Cardmarket: { sous: 'Avec un fichier CSV', etapes: ['Sur Cardmarket, ouvre ton Stock.', 'Touche Exporter : tu reçois un fichier CSV.', 'Choisis ce fichier ici.'], action: 'fichier' },
     TCGplayer: { sous: 'Avec un fichier CSV', etapes: ['Exporte ta collection en fichier CSV depuis TCGplayer.', 'Choisis ce fichier ici.'], action: 'fichier' },
     ManaBox: { sous: 'Avec un fichier CSV', etapes: ['Exporte ta collection en fichier CSV depuis ManaBox.', 'Choisis ce fichier ici.'], action: 'fichier' },
     'Ton tableur': { sous: 'Excel, Google Sheets, CSV', etapes: ['Une ligne par carte, avec au moins le nom, et si possible le set et le numéro.', 'Choisis le fichier, ou copie les lignes et colle-les ici.'], action: 'tableur' }
   };
-  const ORDRE = ['PriceCharting', 'Collectr', 'Dex', 'Cardmarket', 'TCGplayer', 'ManaBox', 'Ton tableur'];
+  const ORDRE = ['PriceCharting', 'Collectr', 'Dex', 'PokéCardex', 'Cardmarket', 'TCGplayer', 'ManaBox', 'Ton tableur'];
+  /* Les étapes en images (01/01/2027 : « des petites animations pour faciliter la compréhension ») : une seule scène qui se suit. On touche
+     les deux boutons du site, le fichier (ou le lien) passe dans CallIt!, les cartes arrivent ; le numéro de l'étape en cours s'entoure.
+     Dessin simplifié, pas une copie des autres sites. Les mouvements sont dans import-collection.css ; sans animation, on voit la fin. */
+  const FILM = { PriceCharting: ['Ma collection', 'Publique'], Collectr: ['Profil', 'Exporter'], Dex: ['Données', 'Exporter'], 'PokéCardex': ['Profil', 'Exporter'], Cardmarket: ['Stock', 'Exporter'], TCGplayer: ['Ma collection', 'Exporter'], ManaBox: ['Ma collection', 'Exporter'], 'Ton tableur': ['Mes cartes', 'Enregistrer'] };
+  function film(a) {
+    const [b1, b2] = FILM[a], lien = GUIDE[a].action === 'lien', doigt = '<i class="ic-doigt"></i>';
+    const ks = PKM ? ['en:base1:58', 'en:base1:4', 'en:base1:2'].map(k => BYKEY.get(k)).filter(Boolean) : typeof vrCartes === 'function' ? vrCartes(3).filter(Boolean) : [];
+    return `<div class="ic-film" aria-hidden="true">
+      <div class="ic-fen"><b>${e(T(a))}</b><span class="ic-b ic-b1">${e(T(b1))}${doigt}</span><span class="ic-b ic-b2">${e(T(b2))}${doigt}</span></div>
+      <div class="ic-fen"><b data-noi18n>Call<u>It!</u></b><div class="ic-trois">${ks.slice(0, 3).map((c, i) => `<span style="--k:${i}">${cimg(c, { eager: true })}</span>`).join('')}</div></div>
+      <div class="ic-vol"><span>${lien ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L12 5.6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4L12 18.4"/></svg>' : 'CSV'}</span></div>
+    </div>`;
+  }
   const CHEV = '<svg class="ic-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
   const marque = a => `<span class="ic-marque" aria-hidden="true">${a === 'Ton tableur' ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></svg>' : e(a[0])}</span>`;
   const btnFichier = (cl) => `<label class="btn ${cl || 'primary'} ic-fich">${e(T('Choisir le fichier'))}<input type="file" accept=".csv,.tsv,.txt,.xlsx,.json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" data-ic-fichier></label>`;
@@ -510,7 +532,8 @@
       ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
       <div class="ic-bloc ic-guide">
         <div class="ic-guide-tete">${marque(E.appli)}<span class="ic-t"><b>${e(T(E.appli === 'Ton tableur' ? 'Depuis ton tableur' : 'Depuis {0}', E.appli))}</b><span class="sub">${e(T(g.sous))}</span></span><button type="button" class="lien" data-ic="autre-appli">${e(T('Changer'))}</button></div>
-        <ol class="ic-etapes">${g.etapes.map(t => `<li>${e(T(t))}</li>`).join('')}</ol>
+        ${film(E.appli)}
+        <ol class="ic-etapes ic-e${g.etapes.length}">${g.etapes.map(t => `<li>${e(T(t))}</li>`).join('')}</ol>
         <div class="ic-action">${action}</div>
       </div>
     </div>`;

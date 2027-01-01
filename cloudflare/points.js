@@ -18,7 +18,7 @@ export const moisDe = t => new Date(t).toISOString().slice(0, 7);
 // Lire, changer, écrire sans perdre le changement d'un autre arrivé en même temps : l'écriture ne passe que si le
 // fichier n'a pas bougé depuis sa lecture, sinon on relit et on recommence (même principe que cloudflare/limites.js).
 // change(valeur ou null) rend la nouvelle valeur, ou undefined pour ne rien écrire. Rend ce que change a rendu.
-async function modifier(env, k, change, exp) {
+export async function modifier(env, k, change, exp) {
   for (let essai = 0; essai < 8; essai++) {
     if (essai) await new Promise(r => setTimeout(r, Math.random() * 20 * essai));
     const o = await env.R2.get(k).catch(() => null);

@@ -52,8 +52,8 @@ document.addEventListener('click', e => {
   else if (a === 'mesclass') mesClassement();
   else if (a === 'mesrangs') mesRangs(MESP ? MESP.rang : -1);
   else if (a === 'mesav') {
-    const c = el.dataset.c, x = ((MESA && MESA.analyses) || []).find(y => y.code === c), o = load('liensAvis', []).find(y => y.code === c);
-    ctrAvisVisiteurs({ ...(x || {}), ...(o || {}), code: c, url: (o || x || {}).url || 'https://callitcards.com/' + c, garde: !!x || !!(o && o.garde), carte: (x && x.carte) || (o && o.carte) || '' });
+    // Un avis reçu : sa liste tout de suite, et par-dessus le dernier défaut pointé, en gros plan (01/01/2027 : « ça m'a pas emmené dessus »)
+    const x = avisLigne(el.dataset.c); ctrAvisVisiteurs(x, x.avis ? '' : null);
   }
   else if (a === 'mesorig') { el.disabled = true; ctrOrigRetirer(el.dataset.c).then(ok => { toast(F(ok ? 'Photo originale retirée' : 'Envoi impossible, réessaie.')); render(); }); }
   else if (a === 'ctrsauve') ctrSauver();

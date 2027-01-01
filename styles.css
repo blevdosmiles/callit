@@ -1534,6 +1534,13 @@ button.line[aria-current="true"] { border-color: var(--ink); }
   .tst-acc:hover i { background: #f1f1f4; }
   .tst-acc .ph { right: 40px; }
 }
+.tst { gap: 16px; margin-top: 8px; max-width: 560px; }
+.tst > .face { align-self: flex-start; }
+/* Pas d'ovales sur cette page, et un seul vrai bouton (01/01/2027) */
+.tst .btn, .tst > .face { border-radius: 12px; }
+.tst > .face button { border-radius: 8px; }
+.tst-p { margin: 0; font-size: var(--t-m); line-height: 1.45; }
+@media (min-width: 900px) { .tst:has(> .pho-bloc) { max-width: 980px; } }
 .tst-steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: var(--t-m); line-height: 1.4; }
 .tst-steps li::marker { color: var(--gain); font-weight: 700; }
 .tst-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }

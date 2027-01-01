@@ -38,8 +38,10 @@
   const chargerPts = async () => { if (!(await jeton())) return; try { const r = await fetch('/api/points/moi', await avecJeton()); if (r.ok) { pts = await r.json(); dessine(); } } catch (e) { /* sans points */ } };
   const toast = t => { const d = document.createElement('div'); d.className = 'av-toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), Math.max(2600, t.length * 55)); };
 
+  // Le propriétaire a touché « Remercier » : dit une fois, à la visite suivante
+  const remercie = () => { const k = 'callit.merci.' + C.code; try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { return; } toast(T.mercP); };
   async function charger() {
-    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0, e: r.moi.e || {}, et: r.moi.et || {} }; } } } catch (e) { /* on garde ce que la page a reçu */ }
+    try { const r = await fetch('/api/analyse/' + C.code + '/avis' + (app ? '?app=' + app : '')).then(x => x.ok ? x.json() : Promise.reject(x.status)); if (r.cache) { R = { cache: true }; } else { R = r; if (r.moi) { monId = r.moi.id; if (r.moi.merci) remercie(); moi = { d: place(r.moi.d || []), v: r.moi.v || {}, n: r.moi.n == null ? null : r.moi.n, c: r.moi.c || {}, dt: !!r.moi.dt, j: r.moi.j || 0, e: r.moi.e || {}, et: r.moi.et || {} }; } } } catch (e) { /* on garde ce que la page a reçu */ }
     dessine();
   }
   // Les défauts gardent leur place (leur numéro sert aux votes des autres) : un défaut retiré laisse un trou
@@ -232,7 +234,7 @@
     const seg = faces.length > 1 ? `<div class="av-seg">${faces.map(k => `<button type="button" data-av="face" data-v="${k}" class="${k === face ? 'on' : ''}">${esc(C.T[k])}</button>`).join('')}</div>` : '';
     const row = (d, n) => {
       const mv = d.id.startsWith(monId) && monId ? 0 : moi.v[d.id] || 0, mien = monId && d.id.startsWith(monId);
-      return `<div class="av-it${d.retenu ? '' : ' off'}" id="av-${d.id}"><span class="av-n${d.retenu ? '' : ' k'}">${n}</span><div class="av-tx"><b>${esc(nom(d))}</b><small>${esc(d.retenu ? sous(d) : T.pasRetenu)}${d.qui ? ` · <button type="button" class="lnk av-qui" data-av="qui" data-id="${d.id}">${esc(T.qui)}</button>` : ''}</small></div>
+      return `<div class="av-it${d.retenu ? '' : ' off'}" id="av-${d.id}"><button type="button" class="av-gp" data-av="dvoir" data-id="${d.id}" aria-label="${esc(T.vZ)}" style="${gros(d)}"><span class="av-n${d.retenu ? '' : ' k'}">${n}</span></button><div class="av-tx"><b>${esc(nom(d))}</b><small>${esc(d.retenu ? sous(d) : T.pasRetenu)}${d.qui ? ` · <button type="button" class="lnk av-qui" data-av="qui" data-id="${d.id}">${esc(T.qui)}</button>` : ''}</small></div>
       ${mien ? `<button type="button" class="av-vt" data-av="retirer" data-id="${d.id}">${esc(T.retirer)}</button>` : `<button type="button" class="av-vt${mv > 0 ? ' on' : ''}" data-av="oui" data-id="${d.id}" aria-label="${esc(T.voit)}">✓ ${d.oui}</button><button type="button" class="av-vt${mv < 0 ? ' no' : ''}" data-av="non" data-id="${d.id}" aria-label="${esc(T.voitPas)}">✕ ${d.non}</button>`}</div>`;
     };
     root.innerHTML = `${C.seul ? '' : `<div class="av-top">
@@ -368,7 +370,7 @@
     if (a === 'doui') { bd.querySelectorAll('.df-b button').forEach(x => { x.disabled = true; }); moi.e = Object.fromEntries(C.defs.map((f, i) => [i, 1])); moi.et = {}; if (!await envoyer('')) { moi.e = {}; defDessine(); } return; }
     if (a === 'dnon') { ecranDef(''); return; }
     if (a === 'dajout' || (a === 'ajout' && bd && !mien)) { ecranDef('&ajout=1'); return; }
-    if (a === 'dvoir') { const o = document.querySelector('[data-tab=pub]'); if (o) o.click(); const r = document.getElementById('av-' + b.dataset.id); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1200); } return; }
+    if (a === 'dvoir') { ecranDef('&vis=' + b.dataset.id); return; } // en gros plan, sur l'écran de l'appli (01/01/2027)
     if (a === 'ajout') { mode = mode === 'ajout' ? '' : 'ajout'; dessine(); return; }
     if (a === 'voir') { const r = document.getElementById('av-' + b.dataset.id); if (r) { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); r.classList.add('flash'); setTimeout(() => r.classList.remove('flash'), 1200); } return; }
     if (a === 'type') { feuille.t = b.dataset.v; feuilleDessine(); return; }
