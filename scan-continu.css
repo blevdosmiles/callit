@@ -206,12 +206,8 @@ button.sc-cl-c { cursor: pointer; }
 .pc-fl svg, .pc-fl img { width: 100%; height: 100%; display: block; }
 .pc-fl.va { animation: pc-fl .5s ease-in-out 3; }
 @keyframes pc-fl { 25% { transform: perspective(60px) rotateY(28deg) skewY(5deg); } 75% { transform: perspective(60px) rotateY(-28deg) skewY(-5deg); } }
-.pc-nb { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; font-size: var(--t-s); }
-.pc-nb b { font-size: var(--t-l); margin-right: 4px; }
-.pc-nb .v b { color: var(--gain); }
-.pc-nb .w b { color: #a85a00; }
-:root[data-theme="dark"] .pc-nb .w b { color: #f0a94a; }
 .pc p, .pc h2.h2, .pc-qq { margin: 0; }
+.pc-cf .lg-flag { margin-left: 8px; }
 .pc-q { display: grid; gap: 16px; align-content: start; }
 .pc-cf { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 12px; align-items: start; }
 .pc-cf > img { width: 100%; aspect-ratio: 640 / 870; object-fit: contain; border-radius: 8px; background: var(--soft); }

@@ -12,16 +12,13 @@ Voir les ventes terminées sur eBay	See completed sales on eBay	Beendete Verkäu
 Pas de cote pour cette carte : elle ne compte pas dans la valeur de ta collection.	No price for this card: it is not counted in your collection's value.	Kein Preis für diese Karte: Sie zählt nicht zum Wert deiner Sammlung.	Sin precio para esta carta: no cuenta en el valor de tu colección.	Nessuna quotazione per questa carta: non conta nel valore della tua collezione.
 Valeur de mon exemplaire : {0}, la cote {1}.	Value of my copy: {0}, the {1} price.	Wert meines Exemplars: {0}, der {1}-Preis.	Valor de mi ejemplar: {0}, el precio {1}.	Valore del mio esemplare: {0}, la quotazione {1}.
 Estimation de mon exemplaire : {0}	Estimate for my copy: {0}	Schätzung für mein Exemplar: {0}	Estimación de mi ejemplar: {0}	Stima del mio esemplare: {0}
-Ajouter un set	Add a set	Set hinzufügen	Añadir un set	Aggiungi un set
+Cocher un set	Tick off a set	Set abhaken	Marcar un set	Spunta un set
 Chercher un set	Search for a set	Set suchen	Buscar un set	Cerca un set
 Nom du set…	Set name…	Name des Sets…	Nombre del set…	Nome del set…
 Mes sets en cours	My sets in progress	Meine angefangenen Sets	Mis sets en curso	I miei set in corso
 Tous les sets	All sets	Alle Sets	Todos los sets	Tutti i set
-Sets récents	Recent sets	Neueste Sets	Sets recientes	Set recenti
-Voir tous les sets ({#})	See all sets ({#})	Alle Sets anzeigen ({#})	Ver todos los sets ({#})	Vedi tutti i set ({#})
 Aucun set trouvé. Essaie un autre nom.	No set found. Try another name.	Kein Set gefunden. Versuche einen anderen Namen.	No se encontró ningún set. Prueba con otro nombre.	Nessun set trovato. Prova un altro nome.
 Set introuvable.	Set not found.	Set nicht gefunden.	Set no encontrado.	Set non trovato.
-tu les as toutes	you have them all	du hast alle	las tienes todas	le hai tutte
 tu en as {#}	you have {#}	du hast {#}	tienes {#}	ne hai {#}
 {#} cochées	{#} selected	{#} ausgewählt	{#} marcadas	{#} selezionate
 {#} cochée	{#} selected	{#} ausgewählt	{#} marcada	{#} selezionata
@@ -34,7 +31,6 @@ Voir ma collection	See my collection	Meine Sammlung ansehen	Ver mi colección	Ve
 Annuler l’ajout	Undo	Rückgängig	Deshacer	Annulla
 {#} cartes cochées	{#} cards selected	{#} Karten ausgewählt	{#} cartas marcadas	{#} carte selezionate
 {#} carte cochée	{#} card selected	{#} Karte ausgewählt	{#} carta marcada	{#} carta selezionata
-Aucune carte cochée	No card selected	Keine Karte ausgewählt	Ninguna carta marcada	Nessuna carta selezionata
 {#} cartes ajoutées à ta collection	{#} cards added to your collection	{#} Karten zu deiner Sammlung hinzugefügt	{#} cartas añadidas a tu colección	{#} carte aggiunte alla tua collezione
 Ajout annulé	Addition undone	Hinzufügen rückgängig gemacht	Añadido deshecho	Aggiunta annullata
 Dans ta collection	In your collection	In deiner Sammlung	En tu colección	Nella tua collezione
