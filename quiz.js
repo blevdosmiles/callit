@@ -687,7 +687,7 @@
     return `<div class="panel qz-bloc"><div class="qz-nv-tete"><h2 class="h2">${esc(F('Mes niveaux'))}</h2><span class="small">${esc(F(tot > 1 ? '{0} étoiles sur 15' : '{0} étoile sur 15', tot))}</span></div>
       <div class="qz-nvs">${pas}</div>
       <div class="qz-nv-info"><b>${esc(F('Niveau {0}', cur) + ' · ' + F(nivTxt(cur - 1)[0]))}</b><span class="small">${esc(F(nivTxt(cur - 1)[1]))}</span></div>
-      <div class="qz-ligne-btn"><button class="btn${defiDuJour() ? ' primary' : ''}" data-qz="niv" data-n="${cur}">${esc(F('Jouer le niveau {0}', cur))}</button><span class="small">${esc(me ? F('7 sur 10 pour passer, +{0} points de grader par étoile.', 2 * cur) : F('7 sur 10 pour passer'))}</span></div>
+      <div class="qz-ligne-btn"><button class="btn${defiDuJour() ? ' primary' : ''}" data-qz="niv" data-n="${cur}">${esc(F('Jouer le niveau {0}', cur))}</button><span class="small">${esc(me ? F('7 sur 10 pour passer au niveau suivant, +{0} points par étoile', 2 * cur) : F('7 sur 10 pour passer au niveau suivant'))}</span></div>
       ${pts}</div>`;
   }
   // Fin d'une partie de niveau ou du défi : étoiles gardées sur l'appareil sans compte, points demandés au serveur avec
