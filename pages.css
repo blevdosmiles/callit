@@ -477,3 +477,46 @@ main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: cente
 .inv button svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 @media (max-width: 400px) { .inv { padding-right: 4px; padding-left: 12px; } .inv .cta { padding: 8px 12px; } }
 @media (prefers-reduced-motion: reduce) { .inv { transition: none; } }
+/* Guides aux couleurs de l'appli (01/01/2027) : la liste reprend les lignes des Réglages (.rg-h, .rg-row), l'article le bloc « image puis titre » du Quiz.
+   Images sur la nébuleuse : outils/images_guides/. Écran de l'appli : guide.js lit ces pages. Arrondi des boutons : --bt. */
+@font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(/polices/geist-latin.woff2) format("woff2"); }
+body:has(.guide, .guides) { --bt: 12px; font-family: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.guides h1, .ga h1, .mat .haut h1 { font: 700 24px/1.15 Fraunces, Georgia, serif; margin: 0; }
+.gs { margin-top: 24px; }
+.guides > .gs:first-child { margin-top: 8px; } /* dans l’appli, le titre « Guides » est monté dans l’en-tête */
+.gs h2 { font: 500 20px/1.3 Fraunces, Georgia, serif; margin: 0 0 8px 2px; }
+.gl { list-style: none; margin: 0; padding: 0 12px; background: var(--surface); border-radius: 18px; }
+.gl li + li { border-top: 1px solid var(--line); }
+.gl a { display: flex; align-items: center; gap: 12px; padding: 12px 0; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.gl a span { flex: 1; min-width: 0; text-wrap: balance; }
+.gl a svg { flex: none; color: var(--muted); }
+.gl a:hover span { color: var(--gain); }
+.gl img { flex: none; width: 96px; height: 72px; border-radius: 12px; object-fit: cover; background: #0d0b1e; }
+.ga { max-width: 720px; margin-left: auto; margin-right: auto; }
+.tetea { position: relative; background: var(--surface); border-radius: 18px; overflow: hidden; }
+.tetea > img { display: block; width: 100%; height: auto; object-fit: cover; background: #0d0b1e; }
+.tetea > video { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1068 / 600; object-fit: cover; visibility: hidden; } /* guide-geste.js */
+.tetea > video.la { visibility: visible; }
+.tetea > div { padding: 16px; }
+.guide.ga .chapo { font-size: 15px; line-height: 1.45; color: var(--muted); margin: 8px 0 0; }
+.tetea .chapo:first-child { margin-top: 0; }
+.guide.ga h2 { font: 700 20px/1.3 Fraunces, Georgia, serif; margin: 24px 0 4px; }
+.guide.ga h3 { font-size: 15px; margin: 16px 0 4px; }
+.guide.ga p { margin: 0 0 8px; }
+.guide.ga .encart { border-left: 0; border-radius: 18px; padding: 16px; margin: 12px 0 0; }
+.guide.ga .encart p { margin: 0; }
+.guide.ga .encart p + p { margin-top: 12px; }
+.guide.ga .encart .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: var(--bt); background: #0a7a44; color: #fff; font-size: 15px; white-space: pre-wrap; }
+.guide.ga .encart .cta .it { color: inherit; }
+.guide.ga :is(.vitrine, .equip) { border-radius: 18px; padding: 16px; margin: 24px 0 0; }
+.guide.ga .vitrine .tete h3, .guide.ga .equip .tete h2 { font: 500 20px/1.3 Fraunces, Georgia, serif; margin: 0; }
+.guide.ga .equip a { border-radius: var(--bt); }
+.guide.ga .part { border: 0; padding: 0; }
+.guide.ga .maj { margin: 24px 0 0; font-size: 13px; }
+@media (min-width: 760px) {
+  .guides .gl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0; background: none; }
+  .guides .gl li + li { border: 0; }
+  .guides .gl li { background: var(--surface); border-radius: 18px; padding: 0 16px 0 12px; }
+  .guides .gl img { width: 128px; height: 96px; }
+  .tetea > :is(img, video) { height: 360px; aspect-ratio: auto; }
+}

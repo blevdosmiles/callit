@@ -149,8 +149,8 @@ body.dw-right .dw { left: auto; right: 0; border-radius: 22px 0 0 22px; transfor
 body.dw-right .dw-wrap.open .dw { transform: none; }
 body.dw-right .dw-btn { margin-right: 0; margin-left: 4px; }
 body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
-.dw-side { display: inline-flex; gap: 4px; padding: 4px; margin: 0 6px; background: var(--soft); border-radius: var(--r-pill); }
-.dw-side button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-m); font-weight: 600; padding: 7px 16px; border-radius: var(--r-pill); cursor: pointer; }
+.dw-side { display: inline-flex; gap: 4px; padding: 4px; margin: 0 6px; background: var(--soft); border-radius: var(--r-s); }
+.dw-side button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-m); font-weight: 600; padding: 7px 16px; border-radius: 8px; cursor: pointer; }
 .dw-side button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 .dw-toggle { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .dw-toggle b, .dw-siderow b { flex: 1; }

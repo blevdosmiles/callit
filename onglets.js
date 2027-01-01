@@ -219,7 +219,7 @@
     }
     return Promise.all(fins);
   }
-  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc, #app .ih-name, #app .ih-sub, #app .ih-max, #app .ih-row .num';
+  const TEXTES = '#app .ex-n, #app .tdc-n, #app .tdc-pc, #app .ih-name, #app .ih-sub, #app .ih-max, #app .ih-row .num, #app .ih-n, #app .ih-s';
   const charge = im => im.complete && im.naturalWidth ? Promise.resolve() : new Promise(ok => { im.addEventListener('load', ok, { once: true }); setTimeout(ok, 900); });
   const RANGEES = ['#app .srch-ligne > .face', '#app > .set-tete > .chips'];
   const liste = () => { const y = document.querySelector('#app > .seal-year'), p = y && y.previousElementSibling; return !y ? null : p && !p.matches('.chips, .sect') ? p : y; };
@@ -637,6 +637,16 @@
     else if (cl0 && N.length) { classeur(cl0, true); N.forEach((x, i) => vole(P(cl0), P(x), i, arrive(x))); setTimeout(() => document.querySelectorAll('.og-devant').forEach(w => w.remove()), FIN + 20); }
     else N.forEach((x, i) => vole(P(O[i]), P(x), i, arrive(x)));
   }
+  // « Cartes / Scellés » : « Langue » reste là, le bouton d'à côté se retourne, « État » d'un côté, « Type » de l'autre (01/01/2027)
+  const DEUXIEME = '#app .srch-filt > :is([data-act="cond"], [data-act="typemenu"])';
+  const avantVolte = () => { const el = document.querySelector(DEUXIEME); return el && { c: el.cloneNode(true), x: el.offsetLeft, y: el.offsetTop, l: el.offsetWidth }; };
+  function volte(v) {
+    const el = document.querySelector(DEUXIEME); if (!v || !el || el.dataset.act === v.c.dataset.act) return;
+    const g = v.c, o = { duration: 190, fill: 'both' }; g.inert = true; g.setAttribute('aria-hidden', 'true'); g.removeAttribute('data-act');
+    Object.assign(g.style, { position: 'absolute', left: v.x + 'px', top: v.y + 'px', width: v.l + 'px', zIndex: 1, pointerEvents: 'none' }); el.parentElement.appendChild(g);
+    const a = g.animate([{ transform: 'perspective(400px) rotateX(0)' }, { transform: 'perspective(400px) rotateX(-90deg)' }], { ...o, easing: 'cubic-bezier(.5,0,.8,.6)' }); a.onfinish = a.oncancel = () => g.remove();
+    el.animate([{ transform: 'perspective(400px) rotateX(90deg)' }, { transform: 'none' }], { ...o, fill: 'backwards', delay: 190, easing: 'cubic-bezier(.2,.4,.3,1)' });
+  }
   // Un choix fait dans une feuille (un dossier de « Mes envies ») : même règle que pour un onglet, seul ce qui change bouge
   function choix(sel, fn) {
     const row = document.querySelector(sel); if (!row || calme()) return fn();
@@ -654,7 +664,8 @@
     if (i < 0 || olds.length !== 1 || olds[0] === it || !memeSorte(it, olds[0], row)) return;
     const d0 = olds[0].getBoundingClientRect(), de = { i: l.indexOf(olds[0]), left: d0.left, top: d0.top, width: d0.width, haut: row.getBoundingClientRect().top }, k = signe(row), ancienL = row.scrollLeft, y0 = scrollY;
     // Un autre jeu : ses cartes arrivent plus tard, switchGame (app/jeux.js) les retourne lui-même. Une rangée data-og-seul anime son contenu.
-    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), colle = row.matches('.ce-seg'), avant = seul || colle ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage();
+    // « Cartes / Scellés » : tout le contenu change, il se fond (app/transitions.js) ; ici, seulement la rangée
+    const seul = it.dataset.act === 'gamechip' || !!row.closest('[data-og-seul]'), colle = row.matches('.ce-seg'), fondu = !!document.startViewTransition && row.matches('.srch-ligne > .face'), avant = seul || colle || fondu ? null : photo(), suite = avant && memoire(row), passe = colle && avantPassage(), dos = row.matches('.srch-ligne > .face') ? avantVolte() : null;
     if (it.tagName === 'A' || !seul) { window.ogSansFondu = true; setTimeout(() => { window.ogSansFondu = false; }, 600); } // l'onglet mène à une autre adresse (lien, ou bouton comme « À revendre / Vendues ») : la page ne glisse pas, le contenu change sur place
     const t0 = performance.now();
     let fait = false;
@@ -665,7 +676,7 @@
       const rows = row.isConnected ? [row] : retrouve(k);
       for (const r of rows) {
         const l2 = items(r), v = l2[i];
-        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (passe) passage(passe); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
+        if (v && actif(v) && l2.filter(actif).length === 1) { fait = true; obs.disconnect(); tiens(r, de.haut, y0, t0); glisse(r, de, v, ancienL, i, k); if (passe) passage(passe); volte(dos); if (avant) retourne(avant, false, place(r, de.haut, suite)); return true; }
       }
       return false;
     };

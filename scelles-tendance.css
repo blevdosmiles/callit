@@ -2,8 +2,8 @@
 .sct button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; text-align: left; }
 .sct button:focus-visible { outline: 2px solid #7df0b2; outline-offset: 2px; border-radius: 10px; }
 .sct .tdc-h { align-items: center; padding-top: 12px; }
-.sct-per { display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, .12); }
-.sct .sct-per button { position: relative; padding: 0 11px; height: 28px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #dddce4; }
+.sct-per { display: flex; gap: 2px; padding: 3px; border-radius: var(--r-s); background: rgba(255, 255, 255, .12); }
+.sct .sct-per button { position: relative; padding: 0 11px; height: 28px; border-radius: 9px; font-size: 13px; font-weight: 600; color: #dddce4; }
 .sct .sct-per button::before { content: ''; position: absolute; inset: -8px 0; }
 .sct .sct-per button[aria-pressed="true"] { background: #f4f3ee; color: #17171c; }
 .sct .tdc-un { gap: 16px; padding: 10px 16px 14px; }
