@@ -248,12 +248,20 @@ async function ctrShareImage(lang, rr, rv, link) {
   const montres = ['coins', 'bords', 'surface'].filter(k => n4[k] != null).flatMap(k => zs[k]).filter(z => pics.some(p => p.img === z.img)), nbZ = montres.length, suivi = montres.every(z => z.n != null);
   const badge = (x, y, n, rad) => { g.beginPath(); g.arc(x, y, rad, 0, 7); g.fillStyle = '#ffffff'; g.fill(); g.beginPath(); g.arc(x, y, rad - 3, 0, 7); g.fillStyle = brick; g.fill(); g.fillStyle = '#fff'; g.font = `700 ${Math.round(rad * 1.05)}px ${sans}`; g.textAlign = 'center'; g.fillText(String(n), x, y + rad * 0.37); };
   const marks = montres.map((z, i) => { const f = pics.findIndex(p => p.img === z.img), o = geo[f]; return { z, o, n: suivi ? z.n : i + 1, x: z.x / 100 * o.nw, y: z.y / 100 * o.nh, r: Math.max(4, z.t) / 100 * o.nw }; });
-  /* Carte très abîmée (30/12/2026 : « admettons 30 défauts ») : au-delà de 16, cinq photos par critère au plus et une case « +N » ;
+  /* Un défaut vu des deux côtés (01/01/2027 : « c'est écrit 2, 2, 3, 3 ») : un seul numéro, la photo de l'avant collée à celle de
+     l'arrière. range : les défauts mis en rangées de 4 photos au plus, à la plus grande taille possible. */
+  const ZL = (W - 2 * P - 224 - 36) / 3 - 24, ZH = (N.corr && N.corr.reel ? 1262 : 1283) - (top + slotH + 212) - 192, EC = 8, EP = 2;
+  const range = (G, max) => { let best = null; for (let c = 1; c <= 4; c++) { const R = [[]]; let u = 0; G.forEach(x => { if (u && u + x.length > c) { R.push([]); u = 0; } R[R.length - 1].push(x); u += x.length; });
+    if (R.length > max) continue; const v = Math.floor(Math.min(150, (ZH - (R.length - 1) * EC) / R.length, ...R.map(r => (ZL - (r.length - 1) * EC - r.reduce((q, x) => q + x.length - 1, 0) * EP) / r.reduce((q, x) => q + x.length, 0))));
+    if (!best || v - 4 * R.length > best.v - 4 * best.R.length) best = { v, R }; } return best; };
+  /* Carte très abîmée (30/12/2026 : « admettons 30 défauts ») : ce qui ne tient pas est compté dans une case « +N » ;
      la carte ne porte que les numéros montrés, sinon on ne la voit plus. Les « à vérifier » laissent leur place les premiers. */
-  const PLACES = nbZ > 16 ? 6 : 9, vusDe = Object.fromEntries(['coins', 'bords', 'surface'].map(k => { const l = marks.filter(m => m.z.k === k); if (l.length <= PLACES) return [k, l];
-    // Rang : un vrai défaut avant un « à vérifier », un même numéro montré une seule fois, puis les deux faces à tour de rôle
-    const nums = new Set(), parFace = new Map(), rang = new Map(); l.forEach(m => { const bis = nums.has(m.n); nums.add(m.n); const c = (m.z.type === 'doute' ? 200 : 0) + (bis ? 100 : 0), cle = m.z.face + c, i = parFace.get(cle) || 0; parFace.set(cle, i + 1); rang.set(m, c + i); });
-    return [k, l.slice().sort((a, b) => rang.get(a) - rang.get(b)).slice(0, PLACES - 1).sort((a, b) => a.n - b.n)]; }));
+  const LIG = nbZ > 16 ? 2 : 3, RANG = Object.fromEntries(['coins', 'bords', 'surface'].map(k => { const G = ctrParNum(marks.filter(m => m.z.k === k)); let r = range(G, LIG), plus = 0;
+    if (!r) { // Un vrai défaut avant un « à vérifier », puis l'avant, l'arrière et les deux à tour de rôle
+      const par = new Map(), rang = new Map(); G.forEach(x => { const c = x.every(m => m.z.type === 'doute') ? 200 : 0, cle = x.map(m => m.z.face).join() + c, i = par.get(cle) || 0; par.set(cle, i + 1); rang.set(x, c + i); });
+      const vus = []; G.slice().sort((x, y) => rang.get(x) - rang.get(y)).every(x => { const l = [...vus, x].sort((p, q) => p[0].n - q[0].n), e = range([...l, [null]], LIG); if (e) { vus.push(x); r = e; } return !!e; }); plus = G.length - vus.length; }
+    return [k, { ...r, plus, reste: plus ? G.find(x => !r.R.some(l => l.includes(x))) : null }]; }));
+  const vusDe = Object.fromEntries(Object.entries(RANG).map(([k, r]) => [k, r.R.flat(2).filter(Boolean)]));
   Object.values(vusDe).flat().reverse().forEach(({ o, n, ...m }) => badge(Math.min(o.dx + o.dw - 16, Math.max(o.dx + 16, o.dx + (m.x - o.sx0) * o.k2)), Math.min(o.dy + o.dh - 16, Math.max(o.dy + 16, o.dy + (m.y - o.sy0) * o.k2)), n, nbZ > 6 ? 14 : 17));
 
   const bas = N.corr && N.corr.reel ? 1262 : 1283, h1 = 90, sy = top + slotH + 110, yk = sy + h1 + 12, h2 = bas - yk;
@@ -317,18 +325,22 @@ async function ctrShareImage(lang, rr, rv, link) {
           const police = k => { g.fillStyle = V[k] >= 50 ? ton(V[k]) : muted; g.font = `${V[k] >= 50 ? 700 : 500} 17px ${sans}`; };
           g.textAlign = 'right'; police('g'); g.fillText(String(V.g), a - 4, b + hc / 2 + 6); g.textAlign = 'left'; police('d'); g.fillText(String(V.d), a + wc + 4, b + hc / 2 + 6);
           g.textAlign = 'center'; police('h'); g.fillText(String(V.h), xm, b - 8); police('b'); g.fillText(String(V.b), xm, b + hc + 20); });
-      } else if (l.length) { // jusqu'à 4 : deux par ligne ; jusqu'à 9 : trois par ligne ; au-delà, la dernière place dit combien il en reste
-        const col = l.length > 4 ? 3 : Math.min(2, l.length), lig = Math.min(PLACES / 3, Math.ceil(l.length / col)), e = 8, ht = hv - 30, v = Math.floor(Math.min((w - 24 - (col - 1) * e) / col, (ht - (lig - 1) * e) / lig, 150)), place = col * lig, vus = vusDe[c.k];
-        const pos = i => { const r = Math.floor(i / col), nb = Math.min(col, Math.min(l.length, place) - r * col); return [cx - (nb * v + (nb - 1) * e) / 2 + (i % col) * (v + e), yv + r * (v + e)]; };
-        vus.forEach((m, i) => { const [a, b] = pos(i), z = m.z, serre = z.cas ? 1 : .72, half = m.r * serre, ty = ctrTypeDef(z), mx = a + v / 2, my = b + v / 2;
-          g.save(); rr2(a, b, v, v, 8); g.clip(); g.fillStyle = '#2a2a2e'; g.fillRect(a, b, v, v); g.imageSmoothingQuality = 'high'; g.drawImage(m.o.i, m.x - half, m.y - half, half * 2, half * 2, a, b, v, v);
+      } else if (l.length) {
+        const { v, R, plus, reste } = RANG[c.k], vus = vusDe[c.k];
+        const photo = (m, a, b) => { const z = m.z, half = m.r * (z.cas ? 1 : .72), ty = ctrTypeDef(z), mx = a + v / 2, my = b + v / 2;
+          g.save(); g.beginPath(); g.rect(a, b, v, v); g.clip(); g.fillStyle = '#2a2a2e'; g.fillRect(a, b, v, v); g.imageSmoothingQuality = 'high'; g.drawImage(m.o.i, m.x - half, m.y - half, half * 2, half * 2, a, b, v, v);
           // Le défaut entouré comme à l'écran (ctrRond) : cercle, ou ovale le long du bord, de la couleur de son type
           if (ty) { const h = z.large && ctrLong(z), trace = () => { g.beginPath(); if (h) { const p = v * (h === 'v' ? .52 : .84), q = v * (h === 'v' ? .84 : .52); g.roundRect ? g.roundRect(mx - p / 2, my - q / 2, p, q, Math.min(p, q) / 2) : g.rect(mx - p / 2, my - q / 2, p, q); } else g.arc(mx, my, v * (z.cas ? .4 : .34), 0, 7); };
             trace(); g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4.5; g.stroke(); trace(); g.strokeStyle = coul(z); g.lineWidth = 2.5; g.stroke(); }
-          g.restore(); badge(a + 8, b + 8, m.n, 13); if (ty) pictoDef(ty, a + v - 12, b + v - 12, 11); });
-        if (vus.length < l.length) { const [a, b] = pos(place - 1); // la photo du défaut suivant, assombrie, avec le nombre qui reste
-          const m = l.find(m => !vus.includes(m)), half = m.r * .72; g.save(); rr2(a, b, v, v, 8); g.clip(); g.drawImage(m.o.i, m.x - half, m.y - half, half * 2, half * 2, a, b, v, v); g.fillStyle = 'rgba(16,16,20,.6)'; g.fillRect(a, b, v, v); g.restore();
-          g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = `700 24px ${sans}`; g.fillText('+' + (l.length - vus.length), a + v / 2, b + v / 2 + 9); }
+          g.restore(); };
+        R.forEach((r, y) => { const larg = r.reduce((q, x) => q + x.length * v + (x.length - 1) * EP, 0) + (r.length - 1) * EC, b = yv + y * (v + EC); let a = cx - larg / 2;
+          r.forEach(x => { const lx = x.length * v + (x.length - 1) * EP; g.save(); rr2(a, b, lx, v, 8); g.clip();
+            if (x[0]) x.forEach((m, i) => photo(m, a + i * (v + EP), b));
+            else { const m = reste[0], half = m.r * .72; g.drawImage(m.o.i, m.x - half, m.y - half, half * 2, half * 2, a, b, v, v); g.fillStyle = 'rgba(16,16,20,.6)'; g.fillRect(a, b, v, v); } // le défaut suivant, assombri, avec le nombre qui reste
+            g.restore();
+            if (x[0]) { badge(a + 8, b + 8, x[0].n, 13); x.forEach((m, i) => { const ty = ctrTypeDef(m.z); if (ty && !(x[i + 1] && ctrTypeDef(x[i + 1].z) === ty)) pictoDef(ty, a + (i + 1) * v + i * EP - 12, b + v - 12, 11); }); } // même défaut des deux côtés : un seul picto
+            else { g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.font = `700 24px ${sans}`; g.fillText('+' + plus, a + v / 2, b + v / 2 + 9); }
+            a += lx + EC; }); });
         // Sous les photos : ce que veut dire chaque picto
         const tys = [...new Set(vus.map(m => ctrTypeDef(m.z)).filter(Boolean))].slice(0, 3).map(t => [t, T(CTR_TYPES_DEF[t])]); let ft = 17; const larg = () => { g.font = `500 ${ft}px ${sans}`; return tys.reduce((a, [, t]) => a + 24 + g.measureText(t).width + 12, -12); };
         while (larg() > w - 24 && (ft > 14 || tys.length > 1)) { if (ft > 14) ft--; else tys.pop(); } let q = cx - larg() / 2; const yl = yk + h2 - 14; g.textAlign = 'left';
