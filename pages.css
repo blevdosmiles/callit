@@ -98,10 +98,22 @@ footer { max-width: 960px; margin: 0 auto; padding: 16px 16px 32px; border-top: 
 .mat section { padding: 24px 0 0; break-inside: avoid; }
 .mat h2 { margin: 0 0 8px; font-size: 18px; }
 .mat ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 12px; }
-.mat li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.mat li { position: relative; display: flex; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .mat li:last-child { border-bottom: 0; }
 .mat svg { flex: none; width: 28px; height: 28px; color: var(--gain); }
-.mat li span { flex: 1; min-width: 0; }
+/* Toucher l'objet ouvre à quoi il sert (01/01/2027), un seul à la fois ; la phrase passe sous les boutons, sur toute la largeur */
+.mat li svg { position: absolute; left: 12px; top: 12px; }
+.mat details { flex: 1; min-width: 0; interpolate-size: allow-keywords; }
+.mat summary { padding: 8px 144px 8px 48px; cursor: pointer; list-style: none; }
+.mat summary::-webkit-details-marker { display: none; }
+.mat summary small::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .22s; }
+.mat details[open] summary small::after { transform: translateY(3px) rotate(225deg); }
+.mat details p { margin: 0; padding: 0 12px 12px 48px; font-size: 15px; line-height: 1.4; }
+.mat details::details-content { height: 0; overflow: clip; transition: height .22s, content-visibility .22s allow-discrete; } /* identité : une seule phrase, le reste de la liste glisse avec elle */
+.mat details[open]::details-content { height: auto; }
+.mat .ach { position: absolute; right: 12px; top: 8px; display: flex; gap: 8px; }
+@media (min-width: 481px) { .mat summary { padding-right: 176px; } }
+@media (prefers-reduced-motion: reduce) { .mat summary small::after, .mat details::details-content { transition: none; } }
 .mat li b { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; }
 .mat li small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
 .mat li a { color: inherit; text-decoration: none; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
