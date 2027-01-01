@@ -25,12 +25,14 @@
   /* ---------- Conversation (la même des deux côtés) ---------- */
   const jour = d => { const x = new Date(d), j = new Date(); if (x.toDateString() === j.toDateString()) return T('Aujourd’hui'); j.setDate(j.getDate() - 1); return x.toDateString() === j.toDateString() ? T('Hier') : x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }); };
   const heure = d => new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  // Demande d'ajout de boutique (voyage.js) : l'équipe ouvre la fiche Google Maps d'un toucher, pour vérifier qu'elle existe
+  const verifier = t => { const b = /^(?:Ma boutique|Boutique) à ajouter\nNom : (.+)\nVille : (.+)/.exec(t || ''); return b ? `<a class="ne-verif" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b[1] + ' ' + b[2])}" target="_blank" rel="noopener">Vérifier sur Google Maps</a>` : ''; };
   function fil(l, equipe) {
     let j0 = '';
     return l.map(m => {
       const j = jour(m.cree), moi = !!m.nous === !!equipe, sep = j !== j0 ? `<span class="ne-jour">${esc(j)}</span>` : ''; j0 = j;
       const im = imgOk(m.capture) ? `<img src="${m.capture}" alt="${esc(T('Capture d’écran'))}">` : '';
-      return `${sep}<div class="ne-m ${moi ? 'moi' : 'lui'}" data-noi18n>${im}${m.texte ? `<span>${esc(m.texte)}</span>` : ''}</div>
+      return `${sep}<div class="ne-m ${moi ? 'moi' : 'lui'}" data-noi18n>${im}${m.texte ? `<span>${esc(m.texte)}</span>` : ''}${equipe && !m.nous ? verifier(m.texte) : ''}</div>
         <span class="ne-h ${moi ? 'moi' : ''}" data-noi18n>${esc(heure(m.cree))}${equipe && !m.nous && m.page ? ` · ${esc(m.page)}` : ''}</span>`;
     }).join('');
   }
@@ -176,5 +178,11 @@
     d.addEventListener('close', async () => { d.remove(); if (d.returnValue !== 'ok') return;
       try { await rpc('aide_effacer', { p_fil: +b.dataset.id }); BX.id = null; BX.l = null; location.hash = '#/messages'; } catch (er) { toast('Pas effacé. Réessaie dans un moment.'); } });
   });
-  window.CallItEcrire = { boite, neuf: () => nonLus > 0 };
+  // Un message écrit par un formulaire de l'appli (« Ajoute ta boutique », voyage.js) : il rejoint la même conversation. Il faut un compte.
+  async function envoyer(texte) {
+    const commun = { page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) };
+    try { await rpc('aide_ecrire', { p_cle: cle(true), p_texte: texte, p_capture: null, p_page: commun.page, p_langue: commun.langue, p_appareil: commun.appareil }); prevenir(); }
+    catch (er) { if (!pasInstalle(er)) throw er; const c = await supa(), { error } = await c.from('retours').insert({ kind: 'idee', texte, capture: null, ...commun }); if (error) throw error; }
+  }
+  window.CallItEcrire = { boite, envoyer, neuf: () => nonLus > 0 };
 })();

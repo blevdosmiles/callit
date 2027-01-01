@@ -162,6 +162,7 @@ window.addEventListener('hashchange', e => {
   const attends = ms => { const b = besoins(ici, ms), moi = b && {}; if (b) enAttente = moi; return b && b.then(() => { if (enAttente === moi) enAttente = null; }); };
   // Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
   // sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations.
+  const vole = changed && !glisse && !calmMotion() && !!window.CallItVoyage && CallItVoyage.partir(lastRoute, r); // En voyage : l'image de la ville grandit (voyage.js)
   const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
@@ -201,10 +202,10 @@ window.addEventListener('hashchange', e => {
     // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
     // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée ») : le
     // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
-    const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
+    const sens = changed && !vole && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
     // « Cartes / Scellés » : le même fondu, sous la rangée des filtres qui reste en place (onglets.js y fait glisser la pastille)
     const type = h => new URLSearchParams(h.split('?')[1] || '').get('t') || '', cartesScelles = !changed && !autre && r === '#/recherche' && type(ici) !== type(pageAvant);
-    const onglet = cartesScelles || changed && !sens && r !== '#/signaler' && entreOnglets(lastRoute, r), glisseBarre = onglet ? barreGlisse() : null;
+    const onglet = cartesScelles || changed && !vole && !sens && r !== '#/signaler' && entreOnglets(lastRoute, r), glisseBarre = onglet ? barreGlisse() : null;
     // Depuis le menu ☰ : il s'en va avec l'ancien écran. Il glissait en même temps que la page et se voyait deux fois (01/01/2027)
     const menu = document.querySelector('.dw-wrap.open');
     if (peut && menu && changed && r !== '#/signaler') {
@@ -216,7 +217,7 @@ window.addEventListener('hashchange', e => {
       vtClasse('vt-onglet', sens);
       const vt = document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
       vtSuivre(vt, null, VT_CLASSES);
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
+    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
 // Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
