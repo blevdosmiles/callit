@@ -22,7 +22,7 @@
     const pics = await Promise.all(f.map(x => charge(x.img))); if (pics.some(x => !x)) return null;
     try { await document.fonts.ready; } catch (e) {}
     const W = 1080, H = 1350, P = 40, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const g = cv.getContext('2d'), encre = '#16161a', gris = '#6b6b64', vert = '#0a7a44', ambre = '#a86400', brique = '#b4472f', serif = 'Fraunces, Georgia, serif', sans = 'Fraunces, Georgia, serif';
+    const g = cv.getContext('2d'), encre = '#16161a', gris = '#6b6b64', vert = '#0a7a44', ambre = '#a86400', brique = '#b4472f', serif = 'Fraunces, Georgia, serif', sans = 'Fraunces, system-ui, sans-serif';
     const rond = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); };
     const tient = (t, max) => { t = String(t || ''); if (g.measureText(t).width <= max) return t; while (t.length > 1 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
     g.fillStyle = '#ebebe8'; g.fillRect(0, 0, W, H);
