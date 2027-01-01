@@ -74,8 +74,13 @@ document.addEventListener('click', e => {
   const x = e.clientX, y = e.clientY, vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
   vt.finished.then(vers, vers); vt.skipTransition();
 }, true);
-const VT_CLASSES = ['vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
+const VT_CLASSES = ['vt-fondu', 'vt-menu', 'vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
 function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
+// Le nouvel écran se fond sur l'ancien, resté opaque dessous (01/01/2027) : thème clair / sombre, page ouverte depuis le menu ☰
+function vtFondu(fn, menu) {
+  vtClasse('vt-fondu', ''); if (menu) document.documentElement.classList.add('vt-menu');
+  const vt = document.startViewTransition(fn); vtSuivre(vt, null, VT_CLASSES); return vt;
+}
 let enterT = 0; // la classe s'en va une fois l'écran arrivé : restée posée, chaque nouvel affichage le faisait remonter encore (24/12/2026)
 function pageEnter() { app.classList.remove('enter'); if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; void app.offsetWidth; app.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 300); }
 /* Où l'on en est dans les pages visitées (24/12/2026). Le geste retour du téléphone comptait comme une page de plus : l'écran glissait
@@ -175,7 +180,11 @@ window.addEventListener('hashchange', e => {
     // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée ») : le
     // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
     const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
-    if (peut && sens) {
+    // Depuis le menu ☰ : il s'en va avec l'ancien écran. Il glissait en même temps que la page et se voyait deux fois (01/01/2027)
+    const menu = document.querySelector('.dw-wrap.open');
+    if (peut && menu && changed && r !== '#/signaler') {
+      vtFondu(() => Promise.resolve(attends(300)).then(() => { menu.classList.remove('open'); document.body.classList.remove('dw-lock'); go(); if (r.startsWith('#/carte/')) return ficheProte(); }), true);
+    } else if (peut && sens) {
       vtClasse('vt-glisse', sens);
       const vt = document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
       vtSuivre(vt, null, VT_CLASSES);

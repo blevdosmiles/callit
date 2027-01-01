@@ -686,7 +686,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     sx = null;
   }, { passive: true });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
-  window.addEventListener('hashchange', closeMenu);
+  window.addEventListener('hashchange', () => { if (!document.documentElement.classList.contains('vt-menu')) closeMenu(); }); // vt-menu : il part avec l'ancien écran (app/transitions.js)
 
   /* ---------- Actions ---------- */
   document.addEventListener('submit', e => {

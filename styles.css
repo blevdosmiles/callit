@@ -632,6 +632,9 @@ a.seal-coll { text-decoration: none; }
 @media (prefers-reduced-motion: no-preference) {
   #app.enter > :not(.tabs) { animation: ci-glisse .26s cubic-bezier(.2, .8, .25, 1); }
   /* Changement d'écran (13/12/2026) : le nouvel écran glisse par-dessus l'ancien, rien en transparence (app/transitions.js, sensPage) */
+  .vt-fondu::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+  .vt-fondu::view-transition-new(root) { animation: ci-fade .26s ease-in-out both; mix-blend-mode: normal; }
+  .vt-menu :is(.dw-wrap, .dw, .dw-ov) { transition: none; }
   .vt-glisse .tabs { view-transition-name: barre-bas; }
   .vt-glisse .fb-fab { view-transition-name: bulle; } /* « Signaler » traversait l'écran et revenait à chaque page (24/12/2026) */
   .vt-glisse::view-transition-group(barre-bas), .vt-glisse::view-transition-group(bulle) { animation: none; z-index: 3; }
@@ -1322,17 +1325,6 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .mj .chip { gap: 6px; background: var(--surface); border-color: var(--line); color: var(--ink); }
 .mj .chip.on { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 /* Mes jeux : les jeux pas encore choisis s'ouvrent sous « Ajouter un jeu » (29/12/2026) */
-.rg-ht { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px 2px; }
-.rg-ht > .rg-h { margin: 0; min-width: 0; }
-.mj-plus { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px -4px -8px 0; padding: 0 4px 0 8px; border: 0; background: none; font: 600 var(--t-s)/1.2 var(--sans); color: var(--text2); white-space: nowrap; cursor: pointer; }
-.mj-plus svg { transition: transform .26s cubic-bezier(.3, .9, .3, 1); }
-.mj-plus[aria-expanded="true"] svg { transform: rotate(180deg); }
-.mj-plus:focus-visible { outline: 2px solid var(--gain); outline-offset: -6px; border-radius: var(--r-pill); }
-.mj-autres { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.3, .9, .3, 1); }
-.mj-autres.ouvert { grid-template-rows: 1fr; }
-.mj-autres > div { min-height: 0; overflow: hidden; }
-.mj-autres .mj { padding-top: 8px; }
-@media (prefers-reduced-motion: reduce) { .mj-autres, .mj-plus svg { transition: none; } }
 
 /* Page Centrage après l'Analyse complète : lignes repliées (viewCentrageCourt) */
 .ctr-pli{border:1px solid var(--line);border-radius:var(--r-s,12px);background:var(--surface,#fff);padding:0 14px}
@@ -1653,35 +1645,48 @@ body { padding-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom,
 body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D : bandes de la couleur de la salle */
 /* Réglages rangés par usage (06/12/2026) : un picto en couleur par ligne, mêmes pastilles que « Mon profil » du menu */
 .rg { padding-bottom: 24px; }
-.rg-sec { padding: 0 var(--pad, 16px); margin-top: 22px; }
-.rg-sec:first-child { margin-top: 10px; }
-.rg-cols .rg-sec:first-child { margin-top: 22px; } /* sous un autre bloc : même écart que les autres titres (26/12/2026) */
+.top + .rg > .rg-sec:first-child, .top + .rg > .pad:first-child { margin-top: 8px; padding-top: 0; }
+.rg-sec { padding: 0 var(--pad, 16px); margin-top: 24px; }
 .rg-h { font-family: var(--serif); font-weight: 500; font-size: var(--t-l); margin: 0 0 8px 2px; }
-.rg-sec + .pad { padding-top: 0; }
-.rg-panel { padding-top: 4px; padding-bottom: 4px; }
-.rg-row { justify-content: flex-start; gap: 12px; text-decoration: none; color: inherit; width: 100%; background: none; border-left: 0; border-right: 0; border-top: 0; font: inherit; text-align: left; cursor: pointer; }
-.rg-row:last-child { border-bottom: 0; }
-.rg-row .rg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.rg-row .rg-t b { font-size: var(--t-m); font-weight: 600; }
-.rg-row .rg-t .small { line-height: 1.3; }
+.rg-panel { background: var(--surface); border-radius: var(--r-m); overflow: hidden; }
+.rg-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+div.rg-row { cursor: default; }
+/* Trait entre deux lignes, sur toute la largeur, comme « Mon profil » */
+.rg-panel > * + .rg-row::before, .rg-panel > * + .rg-pli > .rg-row::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--line); }
+.rg-row:not(div):active { background: var(--soft); }
+@media (hover: hover) { .rg-row:not(div):hover { background: var(--soft2); } }
+.rg-row:focus-visible, .rg-row:has(select:focus-visible) { outline: 2px solid var(--gain); outline-offset: -2px; border-radius: var(--r-s); }
+.rg-t { flex: 1 0 auto; max-width: 75%; font-size: var(--t-m); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-val { flex: 0 1 auto; min-width: 0; margin-left: auto; color: var(--muted); font-size: var(--t-m); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rg-val:empty { display: none; }
+.rg-chev { color: var(--muted2); flex: none; margin-left: -4px; }
+.rg-t + .rg-chev, .rg-val:empty + .rg-chev { margin-left: auto; }
+.rg-chev.bas { transition: transform .26s cubic-bezier(.3, .9, .3, 1); }
+.rg-pli.ouvert .rg-chev.bas { transform: rotate(180deg); }
+.rg-row > select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .rg-ic { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 13%, var(--surface)); }
 :root[data-theme="dark"] .rg-ic { color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 30%, transparent); }
-.rg-chev { color: var(--muted); flex: none; }
-.rg-val { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.rg-red { color: #b4232a; }
-:root[data-theme="dark"] .rg-red { color: #ff8a8a; }
-.rg-jeux { padding: 8px 0; }
-.rg-row .face button { padding: 0 12px; font-size: var(--t-s); }
-@media (max-width: 340px) { .rg-row .face button { padding: 0 8px; } } /* « Thème » finissait sous « Auto » */
-.rg-pied { margin-top: 18px; }
+.rg-red { color: var(--loss); }
+.rg-suite { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .26s cubic-bezier(.3, .9, .3, 1); }
+.rg-pli.ouvert .rg-suite { grid-template-rows: 1fr; }
+.rg-suite > div { min-height: 0; overflow: hidden; }
+.rg-dans { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 16px 56px; }
+.rg-sw { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; } .rg-sw .sw { width: 42px; height: 24px; flex: none; }
+.rg-val svg { width: 18px; height: auto; margin-right: 8px; display: inline-block; vertical-align: -1px; }
+.rg-dans:has(.fld) { padding-left: 12px; } /* le lien d'invitation tient en entier à 360 px */
+.rg-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.rg-liens { display: flex; flex-wrap: wrap; gap: 4px 16px; } .rg-liens a { padding: 4px 0; }
+@media (prefers-reduced-motion: reduce) { .rg-suite, .rg-chev.bas { transition: none; } }
+.rg .face button { padding: 0 12px; font-size: var(--t-s); }
+.rg .mj .chip { border: 1px solid var(--line); background: transparent; }
+.rg .mj .chip.on { border-color: var(--ink); background: var(--ink); }
+@media (max-width: 340px) { .rg .face button { padding: 0 8px; } } /* « Thème » finissait sous « Auto » */
 @media (min-width: 900px) { .rg-cols { display: grid; grid-template-columns: 1fr 1fr; align-items: start; } }
-.rg-compte { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 14px; }
-.rg-compte .rg-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rg-compte { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; padding: 12px; }
+.rg-compte .rg-t { flex: 1; max-width: none; white-space: normal; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rg-compte .rg-t .small { font-weight: 400; }
 .rg-compte .rg-t b { font-size: var(--t-m); }
 .rg-compte .btn { flex: none; pointer-events: none; }
-.rg-jeux .mj .chip { border: 1.5px solid var(--line); background: transparent; }
-.rg-jeux .mj .chip.on { border-color: var(--ink); background: var(--ink); }
-.rg-row select { max-width: 52%; min-width: 0; }
 /* Bandeau « Garde ta collection en sécurité » (11/12/2026) */
 .banner.acct-b { position: relative; flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 18px; }
 .acct-t { display: flex; flex-direction: column; gap: 4px; padding-right: 28px; }

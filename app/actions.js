@@ -19,7 +19,7 @@ document.addEventListener('click', e => {
     if (autre) switchGame(j1); }
   else if (a === 'pushon') pushActiver();
   else if (a === 'vue') { S.vue = el.dataset.v === 'liste' ? 'liste' : 'grille'; saveS(); render(); }
-  else if (a === 'theme') { S.theme = el.dataset.v; saveS(); applyTheme(); render(); }
+  else if (a === 'theme') { const v = el.dataset.v, f = () => { S.theme = v; saveS(); applyTheme(); render(); }; if (v !== S.theme && document.startViewTransition && !calmMotion()) vtFondu(f); else f(); }
   else if (a === 'cptrenvoi') { const em = el.closest('.cpt-code').dataset.em; el.disabled = true; codeDit(''); sendMagicLink(em, acctMode === 'connecter').then(r => { el.disabled = false; codeDit(r ? compteErreur(r, em) : F('Nouveau code envoyé.')); }); }
   else if (a === 'cptadresse') { acctAdresse = el.closest('.cpt-code').dataset.em; codeOublie(); acctOuvert = true; render(); const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); } // Réglages ; dans une feuille : feuilleCompte (social.js)
   else if (a === 'acctouvrir') { acctOuvert = true; render(); setTimeout(() => { const f = document.querySelector('#compte input[type=email]'); if (f) f.focus(); }, 60); }
@@ -187,7 +187,7 @@ document.addEventListener('change', e => {
   else if (a === 'uilang') { S.ui = el.value; S.nameLang = el.value; presetLangs(); saveS(); location.reload(); }
   else if (a === 'set') { const av = userCur(); S[el.dataset.k] = el.value; saveS(); if (userCur() !== av) changeMonnaie(av); render(); }
   else if (a === 'exclsearch') { S.exclSearch = el.checked; saveS(); }
-  else if (a === 'pushtype') { pushSetType(el.dataset.k, el.checked); }
+  else if (a === 'pushtype') { pushSetType(el.dataset.k, el.checked); const n = document.querySelector('[data-act="rgpli"][data-v="alertes"] .rg-val'); if (n) n.textContent = pushCompte(); }
   else if (a === 'anylang') { el.checked ? anyLang.add(el.dataset.key) : anyLang.delete(el.dataset.key); save('anyLang', [...anyLang]); toast(el.checked ? 'Cette carte s\'affichera dans toutes les langues' : 'Exception retirée'); }
   else if (a === 'import') importCol(el.files[0]);
   else if (a === 'hclean') { histClean = el.checked; drawHist(); }
