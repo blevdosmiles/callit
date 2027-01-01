@@ -28,7 +28,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Compte, réglages, pages de texte | `app/compte.js`, `app/ecran-reglages.js`, `app/pages-texte.js`, `app/statistiques.js`, `app/testeur.js`, `app/retours.js` |
 | Traductions | `i18n.js` |
 | Ouverture, mises à jour, mesures de visite | `demarrage.js`, `attente-max.js`, `logo-anime.js`, `maj.js`, `sw.js`, `stats.js` |
-| Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
+| Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `gestes-pictos.js` (les pictos jouent quand on les touche), `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
 | Première visite | `app/bienvenue.js`, `depart.js`, `arrivee.js`, `gouts.js` |
 | Accueil | `app/accueil.js`, `app/vitrine.js`, `accueil-portes.js`, `accueil-scan.js`, `scan-cadres.js`, `accueil-top5.js`, `alerte-prix.js` |
 | Recherche, sets, sorties | `app/recherche.js`, `app/ecran-recherche.js`, `app/illustrateurs.js`, `app/indices.js`, `cartes-set.js`, `courbes-sets.js`, `indices-courbes.js`, `tendances.js`, `scelles-tendance.js`, `compteur.js`, `sorties.js` |

@@ -200,7 +200,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-hero-id { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .so-hero-nom { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1.05; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .so-hero-rang { font-size: 14px; font-weight: 500; color: rgba(244,242,238,.82); }
-.so-hero-suivre { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14); color: #f4f2ee; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.so-hero-suivre { flex: none; align-self: center; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--r-s); border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.14); color: #f4f2ee; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .so-hero-suivre:not(.on) { background: #f4f2ee; color: #17141f; border-color: #f4f2ee; }
 .so-hero-suivre:focus-visible { outline: 2px solid #f4f2ee; outline-offset: 2px; }
 .so-hero-av { position: relative; flex: none; display: flex; }
@@ -412,7 +412,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-gx-k { font-size: var(--t-s); font-weight: 700; }
 .so-gx-v { display: flex; gap: 6px; align-items: flex-start; overflow-x: auto; scrollbar-width: none; margin-right: -14px; padding-right: 14px; }
 .so-gx-v::-webkit-scrollbar { display: none; }
-.so-pi { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-pill); background: var(--soft); border: 1px solid var(--line); font-size: var(--t-s); font-weight: 600; white-space: nowrap; color: var(--ink); text-decoration: none; }
+.so-pi { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: var(--r-s); background: var(--soft); border: 1px solid var(--line); font-size: var(--t-s); font-weight: 600; white-space: nowrap; color: var(--ink); text-decoration: none; }
 .so-pi small { font-weight: 500; font-size: 12px; opacity: .75; }
 .so-pi .lg-flag { width: 20px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); flex: none; }
 .so-pk { flex: none; width: 66px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -535,7 +535,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-vend-l { display: flex; flex-wrap: wrap; gap: 6px; }
 .so-vend-c { position: relative; }
 .so-vend-c input { position: absolute; opacity: 0; pointer-events: none; }
-.so-vend-c span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
+.so-vend-c span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); cursor: pointer; font-size: 14px; }
 .so-vend-c input:checked + span { border-color: var(--gain); background: color-mix(in srgb, var(--gain) 12%, var(--surface)); color: var(--gain); font-weight: 600; }
 .so-vend-c input:focus-visible + span { outline: 2px solid var(--gain); outline-offset: 2px; }
 .so-hero-vend { align-self: flex-start; display: inline-flex; align-items: center; min-height: 22px; padding: 0 9px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 12px; font-weight: 600; margin-top: 3px; }

@@ -60,7 +60,7 @@ function releve({ TEXTES, ARRONDIS, ECARTS, POLICES, NEON }) {
     if (/^(SELECT|BUTTON)$/.test(e.tagName) && s.borderTopStyle === 'outset') dit('refus', e, 'bouton ou menu du navigateur, sans style');
     const r = parseFloat(s.borderTopLeftRadius), pct = /%/.test(s.borderTopLeftRadius);
     if ((plein || bord) && !pct && b.height > 24 && !e.matches('img, .cimg, .cimg *')) {
-      if (bouton && texte && b.height < 64 && r < b.height / 2 - 2 && !e.parentElement.closest('.tabs, .panel.rg-panel')) dit('à voir', e, `bouton à coins de ${r} px : pilule`);
+      if (bouton && texte && b.height < 64 && ![8, 9, 12].includes(r) && !e.parentElement.closest('.tabs, .panel.rg-panel')) dit('à voir', e, `bouton à coins de ${r} px : 12`);
       else if (!bouton && !champ && r > 4 && r < b.height / 2 - 1 && !ARRONDIS.includes(r)) dit('à voir', e, `bloc à coins de ${r} px`);
     }
     if (plein && vif(fond) && b.width > 20 && b.height > 16) {

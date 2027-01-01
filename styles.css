@@ -65,8 +65,8 @@ img { display: block; }
 .num { font-variant-numeric: tabular-nums; }
 
 /* Bascule Galerie / Marché */
-.face { display: flex; background: var(--chip); border-radius: var(--r-pill); padding: 4px; flex: none; }
-.face button, .face a { position: relative; min-height: var(--h-s); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; padding: 0 16px; border-radius: var(--r-pill); font-weight: 600; font-size: var(--t-m); white-space: nowrap; text-decoration: none; color: var(--ink); cursor: pointer; }
+.face { display: flex; background: var(--chip); border-radius: var(--r-s); padding: 4px; flex: none; }
+.face button, .face a { position: relative; min-height: var(--h-s); display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; padding: 0 16px; border-radius: 8px; font-weight: 600; font-size: var(--t-m); white-space: nowrap; text-decoration: none; color: var(--ink); cursor: pointer; }
 .face button[aria-pressed="true"], .face a.on, .face [aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
 
 .iconbtn { width: 44px; height: 44px; border-radius: 50%; background: var(--chip); border: 0; display: inline-flex; align-items: center; justify-content: center; flex: none; cursor: pointer; text-decoration: none; }
@@ -75,7 +75,7 @@ img { display: block; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chips.scroll { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .chips.scroll::-webkit-scrollbar { display: none; }
-.chip { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-s); font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
+.chip { position: relative; height: var(--h-s); padding: 0 14px; border-radius: var(--r-s); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-s); font-weight: 600; white-space: nowrap; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 body[data-face="galerie"] .chip { border-color: transparent; }
 .chip.on { background: var(--chip-on); color: var(--on-ink); border-color: var(--chip-on); }
 
@@ -88,11 +88,19 @@ body[data-face="galerie"] .search { background: var(--field); border-color: tran
 .sous-notes > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sous-notes .field { font-weight: 400; gap: 4px; } .sous-notes .field input { padding: 0 8px; }
 
-/* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52), toujours en pilule */
-.btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: transparent; font-weight: 600; font-size: var(--t-m); padding: 5px 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }
-.btn.small { min-height: var(--h-s); font-size: var(--t-s); padding: 5px 14px; border-radius: var(--r-pill); }
+/* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52), angles de 12 px.
+   Un picto devant le texte a sa case, à gauche (01/01/2027, « j'aime bien le petit picto à part », et plus d'ovales partout) : rien à écrire, .btn s'en charge. */
+.btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-s); border: 1.5px solid color-mix(in srgb, var(--ink) 22%, var(--surface)); background: var(--surface); color: var(--ink); font-weight: 600; font-size: var(--t-m); padding: 5px 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }
+.btn.small { min-height: var(--h-s); font-size: var(--t-s); padding: 5px 14px; }
 .btn.big { min-height: var(--h-l); padding: 5px 26px; }
 .btn.soft { background: var(--chip); border-color: transparent; color: var(--ink); }
+/* La case du picto : le fond et la marge du svg lui-même. Un picto seul ou placé après le texte (chevron) n'en a pas : gestes-pictos.js pose .a-case. */
+.a-case { --case: color-mix(in srgb, currentColor 13%, transparent); padding-left: 2.5px !important; } /* gagne sur les marges de chaque écran : la case touche toujours le bord gauche */
+.a-case > svg:first-child { box-sizing: content-box; flex: none; width: 18px; height: 18px; padding: 9px; margin: 0 !important; border-radius: 9px; /* identité : 12 moins le bord */ background: var(--case); }
+.a-case:is(.small, .acp-go, .scd-go) > svg:first-child { width: 16px; height: 16px; padding: 6px; } .big.a-case > svg:first-child { width: 20px; height: 20px; padding: 12px; }
+.scn-b.a-case > svg:first-child { width: 16px; height: 16px; padding: 4px; border-radius: 8px; } :lang(de) .scn-b.a-case { padding: 0 4px !important; }
+:is(button, a, summary, label, [role="button"]) svg { pointer-events: none; } /* le doigt touche le bouton, jamais un trait du picto : le geste remplace ces traits pendant l'appui */
+.btn.primary.a-case { --case: color-mix(in srgb, var(--gain) 72%, #000); } .btn.primary.ink.a-case { --case: color-mix(in srgb, var(--on-ink) 20%, var(--ink)); }
 /* Zones à toucher de 44 px : le dessin ne change pas, la zone qui réagit au doigt dépasse un peu */
 .btn.small::after, .chip::after, .face button::after, .face a::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 
@@ -205,7 +213,7 @@ body[data-face="galerie"] .fiche-img .cimg { box-shadow: 0 30px 50px -28px rgba(
   #app { max-width: 980px; margin-left: max(0px, calc(50vw - 490px)); padding-bottom: 40px; }
   .tabs { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); }
   .tabs nav { max-width: 980px; margin-left: max(0px, calc(50vw - 490px)); justify-content: flex-start; align-items: center; }
-  .tabs a { flex-direction: row; gap: 8px; font-size: var(--t-m); min-width: 0; padding: 9px 14px; border-radius: var(--r-pill); }
+  .tabs a { flex-direction: row; gap: 8px; font-size: var(--t-m); min-width: 0; padding: 9px 14px; border-radius: var(--r-s); }
   .tabs svg { width: 18px; height: 18px; }
   .tabs .brand { display: block; font-family: var(--serif); font-weight: 700; font-size: var(--t-xl); color: var(--ink); background: none !important; }
   .grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -226,7 +234,7 @@ body[data-face="galerie"] .fiche-img .cimg { box-shadow: 0 30px 50px -28px rgba(
 }
 
 /* Interrupteurs de langue */
-.toggle { position: relative; height: var(--h-s); min-width: 92px; padding: 0 12px; border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: var(--t-s); cursor: pointer; }
+.toggle { position: relative; height: var(--h-s); min-width: 92px; padding: 0 12px; border-radius: var(--r-s); border: 1.5px solid var(--ink); background: var(--ink); color: var(--on-ink); font-weight: 600; font-size: var(--t-s); cursor: pointer; }
 .toggle::after { content: ''; position: absolute; left: 0; right: 0; top: -4px; bottom: -4px; }
 .toggle.off { background: var(--surface); color: var(--ink); }
 .setrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line-soft); padding: 6px 0; }
@@ -645,8 +653,9 @@ a.seal-coll { text-decoration: none; }
   .reveal { animation: ci-reveal .25s ease-out both; }
   .tile .cimg { transition: transform .18s ease-out; }
   .btn, .chip, .iconbtn, .heart, .line { transition: transform .15s ease-out, opacity .15s; }
-  /* Sous le doigt, un bouton pâlit un peu et garde sa taille (25/12/2026 : « jamais s'agrandir ou se rétracter » ; il rétrécissait de 4 %) */
-  .btn:active, .chip:active, .iconbtn:active, .heart:active { opacity: .75; }
+  /* Sous le doigt, un bouton fonce un peu (01/01/2027, il pâlissait) et garde sa taille (25/12/2026 : « jamais s'agrandir ou se rétracter » ; il rétrécissait de 4 %) */
+  .btn:active, .chip:active { filter: brightness(.92); } :root[data-theme="dark"] :is(.btn, .chip):active { filter: brightness(1.14); }
+  .iconbtn:active, .heart:active { opacity: .75; }
   @media (hover: hover) {
     .tile:hover .cimg { transform: translateY(-3px); }
     .line:hover { transform: translateY(-1px); }
@@ -837,7 +846,7 @@ dialog.ctr-share { overflow: hidden; }
 dialog.ctr-share:focus { outline: none; }
 .ctr-sh { max-height: 88vh; max-height: 88dvh; overflow-y: auto; }
 .ctr-sh > * { flex: none; }
-@media (max-width: 379px) { .ctr-sh-pied .btn { padding: 0 11px !important; } .ctr-sh-pied .btn svg { display: none; } }
+@media (max-width: 379px) { .ctr-sh-pied .btn, .ctr-sh-pied .btn.a-case { padding: 0 11px !important; } .ctr-sh-pied .btn svg { display: none; } }
 /* Petits téléphones : l'aperçu se réduit et les deux boutons restent côte à côte */
 @media (max-width: 419px) { .ctr-sh .ctr-sh-pied { flex-wrap: nowrap; gap: 8px; } .ctr-sh-pied .btn { padding: 0 13px; font-size: 14px; white-space: nowrap; } }
 .ctr-sh .btn.small { color: var(--ink); min-width: 88px; }
@@ -1010,9 +1019,9 @@ body[data-face="galerie"] .fixnote { background: var(--soft2); }
 .fc-ebay-reste::before { content: "⏱ "; }
 .fc-ebay-reste.vite { color: var(--loss); background: color-mix(in srgb, var(--loss) 12%, transparent); }
 .fc-ebay-langs::-webkit-scrollbar { display: none; }
-.fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-pill); overflow-x: auto; scrollbar-width: none; }
+.fc-tabs { display: flex; gap: 4px; margin: 20px 16px 0; padding: 4px; background: var(--chip); border-radius: var(--r-s); overflow-x: auto; scrollbar-width: none; }
 .fc-tabs::-webkit-scrollbar { display: none; }
-.fc-tabs button { flex: 1 0 auto; min-height: var(--h-s); padding: 0 16px; background: none; border: 0; border-radius: var(--r-pill); font-size: var(--t-m); font-weight: 600; color: var(--text2); cursor: pointer; }
+.fc-tabs button { flex: 1 0 auto; min-height: var(--h-s); padding: 0 16px; background: none; border: 0; border-radius: 8px; font-size: var(--t-m); font-weight: 600; color: var(--text2); cursor: pointer; }
 .fc-tabs button[aria-selected="true"] { background: var(--ink); color: var(--on-ink); }
 .fc-tabs-5 { gap: 2px; } .fc-tabs-5 button { padding: 0 8px; } /* 5 onglets (Objets) : tout tient sur un téléphone de 360 px */
 .fc-tabs { position: relative; } .fc-tabs button { transition: color .2s; }
@@ -1476,7 +1485,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .authguide .guide-links { margin-top: 10px; }
 .ctr-comment p { margin: 6px 0 0; }
 /* « Signaler un problème » : petit, discret, toujours en bas à droite (au-dessus des onglets sur téléphone) */
-.fb-fab { position: fixed; right: 12px; bottom: calc(84px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 9; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--muted); font: inherit; font-size: var(--t-s); font-weight: 600; box-shadow: 0 4px 14px -8px rgba(0,0,0,.35); cursor: pointer; opacity: .92; }
+.fb-fab { position: fixed; right: 12px; bottom: calc(84px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))); z-index: 9; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-s); background: var(--surface); color: var(--muted); font: inherit; font-size: var(--t-s); font-weight: 600; box-shadow: 0 4px 14px -8px rgba(0,0,0,.35); cursor: pointer; opacity: .92; }
 .fb-fab:hover { color: var(--ink); opacity: 1; }
 .fb-fab[hidden] { display: none; }
 .fb-fab { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -1530,7 +1539,7 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 @media (min-width: 700px) {
   .tst-acc { margin: 12px 0 16px; padding: 0 144px 0 28px; }
   .tst-acc b { font-size: 22px; }
-  .tst-acc i { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: #fff; color: #16161a; font: 600 15px/1.2 var(--sans); }
+  .tst-acc i { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: var(--r-s); background: #fff; color: #16161a; font: 600 15px/1.2 var(--sans); }
   .tst-acc:hover i { background: #f1f1f4; }
   .tst-acc .ph { right: 40px; }
 }
@@ -1756,8 +1765,8 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .srch-filt .chip .lg-flag { margin-right: 0; }
 .srch-filt .chip .fls { display: inline-flex; gap: 5px; align-items: center; }
 /* Grille ou liste dans la recherche (11/12/2026) */
-.vue-sw { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; }
-.vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 999px; display: flex; cursor: pointer; }
+.vue-sw { display: inline-flex; background: var(--chip); border-radius: var(--r-s); padding: 3px; }
+.vue-sw button { border: 0; background: none; color: var(--muted); padding: 6px 10px; border-radius: 9px; display: flex; cursor: pointer; }
 .vue-sw button.on { background: var(--ink); color: var(--on-ink); }
 /* Téléphones de 320 px (24/12/2026) : le tri rétrécit, il ne pousse plus le bouton Grille ou Liste hors de l'écran */
 @media (max-width: 359px) {
@@ -1776,7 +1785,7 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
   padding: calc(18px + env(safe-area-inset-top)) 24px calc(26px + env(safe-area-inset-bottom)); overflow: hidden auto; scrollbar-width: none; } /* sur ordinateur, les jeux qui arrivent en volant faisaient paraître deux barres de défilement et tout se décalait (25/12/2026) */
 .in-ecran::-webkit-scrollbar { display: none; }
 .in-haut { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
-.in-lien { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(16,18,20,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #ececea; font: 600 var(--t-s) var(--sans); cursor: pointer; transition: background .2s, border-color .2s; }
+.in-lien { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px 0 11px; border-radius: var(--r-s); border: 1px solid rgba(255,255,255,.22); background: rgba(16,18,20,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: #ececea; font: 600 var(--t-s) var(--sans); cursor: pointer; transition: background .2s, border-color .2s; }
 .in-lien:hover { background: rgba(16,18,20,.65); border-color: rgba(255,255,255,.35); }
 .in-lien svg { opacity: .85; }
 .in-retour { color: #fff; display: inline-flex; margin-left: -4px; }
@@ -1998,7 +2007,7 @@ html.premiere #app > .loading .sub { display: none; }
 .ctr-actions { display: flex; flex-direction: column; gap: 12px; align-items: stretch; }
 .ctr-actions > .btn { align-self: center; }
 .ctr-act-b { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-@media (max-width: 419px) { .ctr-actions .ctr-act-b .btn { padding: 0 10px; } .ctr-act-b .btn svg { display: none; } } /* les deux boutons sur une ligne dès 360 px */
+@media (max-width: 419px) { .ctr-actions .ctr-act-b .btn, .ctr-actions .ctr-act-b .btn.a-case { padding: 0 10px !important; } .ctr-act-b .btn svg { display: none; } } /* les deux boutons sur une ligne dès 360 px */
 button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .ctr-act-l { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .ctr-act { display: flex; align-items: center; gap: 12px; padding: 12px 14px; min-height: 48px; color: inherit; text-decoration: none; background: none; border: 0; border-top: 1px solid var(--line); font: inherit; text-align: left; cursor: pointer; width: 100%; }

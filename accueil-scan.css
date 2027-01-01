@@ -22,7 +22,7 @@
 .scd-tx { position: absolute; z-index: 2; }
 .scd-tx b { display: block; font-family: var(--serif); font-weight: 600; text-shadow: 0 2px 12px rgba(0, 0, 0, .4); }
 .scd-act { position: absolute; z-index: 2; }
-.scd-go { height: 40px; padding: 0 16px 0 12px; border-radius: 999px; background: #fff; color: #16161a; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+.scd-go { height: 40px; padding: 0 16px 0 12px; border-radius: var(--r-s); background: #fff; color: #16161a; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
 .scd:hover .scd-go { background: #f1f1f4; }
 /* Carte du jour (12/12/2026) : on la touche pour l'agrandir ; petit cœur discret dans son coin bas droit (mes envies) */
 .scd-cw { cursor: zoom-in; }

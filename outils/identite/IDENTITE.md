@@ -21,8 +21,8 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 |---|---|
 | Polices | `var(--serif)` Fraunces : titres d'écran et de bloc, grands prix. `var(--sans)` Geist : tout le reste. Aucune autre, sauf le néon de la vitrine |
 | Textes | 13 `--t-s` · 15 `--t-m` · 20 `--t-l` titre de bloc · 24 `--t-xl` titre d'écran · 32 `--t-prix`. 16 dans un champ (sinon l'iPhone agrandit la page) |
-| Arrondis | boutons, filtres, onglets : pilule `--r-pill` · blocs : 18 `--r-m` · champs et vignettes : 12 `--r-s` |
-| Boutons | hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |
+| Arrondis | boutons, filtres, onglets, champs, vignettes : 12 `--r-s` · blocs : 18 `--r-m` · ce qui est dans un cadre de 12 : 12 moins la marge (8 ou 9). Pilule `--r-pill` : petites étiquettes qu'on ne touche pas |
+| Boutons | un picto devant le texte est dans sa case, à gauche ; sans picto, pas de case ; hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |
 | Écarts | 4, 8, 12, 16, 24, 32. Un titre à 8 de son contenu et à 24 de ce qui précède |
 | Couleurs | 60 % fond neutre, 30 % blocs et texte, 10 % de vert au plus. Toujours `var(--…)` : le mode sombre suit tout seul |
 | Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote, l'onglet actif. Supprimer : `.btn.primary.ink` |
@@ -35,7 +35,9 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 | Besoin | Reprendre |
 |---|---|
 | En-tête | `.top` : `backBtn()` ou ☰, puis `.title` juste à droite, une action au plus. Rien en gris dessous |
-| Boutons | `.btn.primary`, `.btn`, `.btn.soft`, `.small`, `.big` ; rangée : `.btns` |
+| Boutons | `.btn.primary`, `.btn`, `.btn.soft`, `.small`, `.big` ; rangée : `.btns`. Avec un picto : `icon()` puis le texte, la case se fait seule |
+| Payer, acheter | dans le bloc de ce qu'on paie : le prix écrit à gauche, le bouton à droite |
+| Question courte | la question et sa réponse (Non / Oui) côte à côte, sur une ligne |
 | Bloc et liste | `.panel` ; réglages : `rgSec()` et `rgRow()` (app/ecran-reglages.js). Un seul bloc avec des traits fins, pas une pile de petits blocs |
 | Onglets, filtres | `.face` (2 à 4 choix), `.chips` + `.chip` |
 | Choisir dans une liste | un `<select>` avec le style des champs : `choix.js` ouvre la feuille CallIt!. Bouton « … ⌄ » qui s'agrandit : `menuBouton()` (app/jeux.js) |
@@ -49,6 +51,7 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 
 ## Mouvements
 Le principe : tout se suit, rien n'apparaît ni ne disparaît d'un coup. **Seul ce qui change bouge.** Une durée et une courbe pour tout un mouvement.
+Du mouvement sur les petites choses (un picto, un bouton touché, une courbe qui s'affiche) ; entre deux écrans, très discret (01/01/2027 : « trop de mouvements dans l'app »). Un seul geste à la fois.
 
 | Quand | Mouvement | Où |
 |---|---|---|
@@ -61,6 +64,7 @@ Le principe : tout se suit, rien n'apparaît ni ne disparaît d'un coup. **Seul 
 | Un texte ou une valeur change | rideau de gauche à droite ; un prix roule comme un compteur | `rideau()`, `CallItSuite.compter` |
 | Trier, ranger | les cartes glissent à leur nouvelle place | `CallItOnglets.ranger` |
 | Fenêtre | monte du bas au téléphone, 0,22 s | `dialog.sheet`, rien à écrire |
+| Toucher un picto | il joue son geste, choisi un par un, dans sa case, 0,9 s au plus ; l'éclair aussi reste dans la case | gestes-pictos.js, rien à écrire ; nouveau picto : une ligne dans `GESTES` |
 | Bouton à deux états | deux textes superposés, la taille ne change pas | `ajoutBtn()` |
 
 - Animer `transform` et `opacity` seulement. Rien ne bouge si l'appareil demande moins d'animations (`calmMotion()`).
@@ -71,7 +75,9 @@ Le principe : tout se suit, rien n'apparaît ni ne disparaît d'un coup. **Seul 
 - Une carte qui apparaît en fondu ou en transparence ; un flash ou un voile blanc ou noir entre deux écrans ; un contenu qui glisse sur le côté entre deux onglets.
 - Un bouton qui rétrécit sous le doigt ; un effet sur ce qui n'a pas changé ; un mouvement en étapes hachées.
 - Textes d'aide évidents (« touche + pour l'ajouter »), sous-titres gris sous les titres, étiquettes en majuscules, mots techniques ou « IA ».
-- Listes et sélecteurs du téléphone laissés bruts ; boutons à coins carrés ; menus en plus alors qu'une ligne suffit.
+- Listes et sélecteurs du téléphone laissés bruts ; boutons ovales ou à coins carrés ; menus en plus alors qu'une ligne suffit.
 - Dessins plats ou géométriques, halos et dégradés « néon » gratuits, badges brillants : vrai volume, vraies cartes, courbes travaillées.
+- Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
+- Le prix à droite d'un gros bouton aligné à gauche.
 - Une capture sans nébuleuse là où l'appli en a une ; un texte d'analyse inventé dans un aperçu.

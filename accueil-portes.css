@@ -21,7 +21,7 @@
 .acp-t { display: block; font-family: var(--serif); font-size: 22px; font-weight: 600; line-height: 1.15; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); text-wrap: balance; }
 .acp-s { display: block; margin-top: 4px; font-size: 14px; line-height: 1.35; color: rgba(255, 255, 255, .85); text-shadow: 0 1px 8px rgba(0, 0, 0, .7); }
 .acp-a { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 16px; }
-.acp-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; color: #16161a; font: 600 15px/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer; }
+.acp-go { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-s); background: #fff; color: #16161a; font: 600 15px/1.2 var(--sans); text-decoration: none; text-align: center; cursor: pointer; }
 .acp-go:hover { background: #f1f1f4; }
 .acp-go svg, .acp-tv svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
 .acp-tv, .acp-lv { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 600 15px/1.2 var(--sans); text-decoration: none; text-shadow: 0 1px 8px rgba(0, 0, 0, .7); cursor: pointer; }

@@ -36,7 +36,7 @@ for (const [fic, num, brute] of lignes) {
     if (p === 'transition' && /(^|,)\s*(width|height|top|left|right|bottom|margin|padding)\b/.test(v)) dit('à voir', `animation de « ${v.match(/(width|height|top|left|right|bottom|margin|padding)/)[1]} » : elle saccade, prendre transform`);
     if (!css) continue;
     if (p === 'font-size') for (const t of px(v)) if (![...TEXTES, 16].includes(t)) dit('à voir', `texte de ${t} px : ${TEXTES.join(', ')}`);
-    if (p === 'border-radius') for (const r of px(v)) if (r > 4 && r < 99 && !ARRONDIS.includes(r)) dit('à voir', `arrondi de ${r} px : 12 (champ), 18 (bloc) ou pilule (bouton)`);
+    if (p === 'border-radius') for (const r of px(v)) if (r > 4 && r < 99 && !ARRONDIS.includes(r)) dit('à voir', `arrondi de ${r} px : 12 (bouton, champ) ou 18 (bloc)`);
     if (/^(margin|padding|gap|row-gap|column-gap)(-|$)/.test(p)) for (const e of px(v)) if (!ECARTS.includes(e) && e < 60) dit('à voir', `écart de ${e} px : 4, 8, 12, 16, 24, 32`);
   }
   if (css && /:active/.test(l) && /scale\(\s*0?\.\d/.test(l)) dit('refus', 'bouton qui rétrécit sous le doigt');

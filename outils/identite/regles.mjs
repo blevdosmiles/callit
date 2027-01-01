@@ -1,6 +1,6 @@
 // Les valeurs de l'identité CallIt!, lues par essai.mjs (écran affiché) et controle.mjs (code ajouté). Le texte est dans IDENTITE.md.
 export const TEXTES = [13, 15, 20, 24, 32];            // --t-s, --t-m, --t-l, --t-xl, --t-prix ; 16 dans un champ
-export const ARRONDIS = [12, 18];                      // --r-s, --r-m ; boutons en pilule ; 4 et moins : petits détails
+export const ARRONDIS = [8, 9, 12, 18];                // --r-s, --r-m ; 8 et 9 : dans un cadre de 12 ; étiquettes en pilule ; 4 et moins : petits détails
 export const ECARTS = [0, 1, 2, 3, 4, 8, 12, 16, 24, 32, 44, 48];
 export const POLICES = ['Fraunces', 'Geist'];
 export const NEON = ['Sacramento', 'Tilt Neon', 'Caveat']; // seulement le néon de la vitrine et de la salle 3D
