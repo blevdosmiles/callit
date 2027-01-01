@@ -112,7 +112,8 @@
     const etat = [[3800, 5700], [8400, 9650, centrage ? 'Centrage' : '', centrage || tr('Bords de la carte'), centrage ? '' : 'n'], [9950, 13100, 'État', tr('Coins et bords'), 'n s1'], [13400, 14200, 'État', tr('Surface'), 'n s1']];
     // d'abord la carte reconnue : son nom, sa série et son numéro, sa cote, l'un après l'autre comme au Scanner
     tx.innerHTML = `<div class="id"><b>${esc(cw.dataset.nm)}</b><small>${esc(cw.dataset.set)}</small><b class="p">${esc(cw.dataset.px)}</b></div>` + etat.slice(1).map(([, , k, v, cl]) => `<div class="${cl}">${k ? `<small>${esc(tr(k))}</small>` : ''}<b>${esc(v)}</b></div>`).join('');
-    st.append(tx); etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
+    st.append(tx); if (tx.firstChild.firstChild.offsetHeight > 24) tx.firstChild.classList.add('nom-2'); // nom sur deux lignes : la série sur une seule, au-dessus du bouton
+    etat.forEach(([a, b], i) => vis(tx.children[i], a, b, 'translateY(6px)'));
     [...tx.firstChild.children].forEach((e, i) => vis(e, 3850 + i * 160, 6200, 'translateY(8px) scale(.9)'));
     // le résultat : la note CallIt! (29/12/2026 : plutôt que « PSA »), puis les quatre notes sur 10 de « Vérifier une annonce » (grille Beckett, annonce-etat.js), ligne après ligne
     const note = pire && PSA_CTR.find(x => pire <= x[1]);
