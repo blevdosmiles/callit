@@ -7,18 +7,6 @@ function coeurPop(k) {
     if (x.dataset.key !== k) return; x.classList.remove('pop'); void x.offsetWidth; x.classList.add('pop');
     setTimeout(() => x.classList.remove('pop'), 450); }); }, 0);
 }
-// Mes jeux (Réglages) : seuls les jeux choisis se voient ; « Ajouter un jeu » ouvre les autres sur place (29/12/2026 : neuf boutons
-// sur quatre rangées pour qui ne joue qu'à un jeu). Un jeu retiré rejoint les autres, que l'on voit alors s'ouvrir.
-// Même jour, plus tard (« dommage que ça prenne autant de lignes avant d'avoir cliqué sur ajouter un jeu ») : « Ajouter un jeu » monte à
-// droite du titre et les jeux choisis perdent leur coche (le fond sombre dit déjà qu'ils sont choisis) : trois jeux tiennent sur une ligne.
-let mjOuvert = false;
-const mesAutresJeux = () => { const g = myGames(); return shownGames().filter(([k]) => !g.includes(k)); };
-const myGamesPlus = () => (mesAutresJeux().length ? `<button type="button" class="mj-plus" data-act="mjplus" aria-expanded="${mjOuvert}" aria-controls="mj-autres"><span>${F('Ajouter un jeu')}</span>${chevBas}</button>` : '');
-function myGamesPanel() {
-  const g = myGames(), tous = shownGames(), miens = tous.filter(([k]) => g.includes(k)), autres = mesAutresJeux();
-  const puce = ([k, x], on) => `<button class="chip${on ? ' on' : ''}" data-act="monjeu" data-v="${k}" aria-pressed="${on}">${esc(x.name)}</button>`;
-  return `<div class="pad"><div class="mj" role="group" aria-label="Mes jeux">${miens.map(x => puce(x, true)).join('')}</div>${autres.length ? `<div class="mj-autres${mjOuvert ? ' ouvert' : ''}" id="mj-autres"${mjOuvert ? '' : ' inert'}><div><div class="mj" role="group" aria-label="${esc(F('Ajouter un jeu'))}">${autres.map(x => puce(x, false)).join('')}</div></div></div>` : ''}</div>`;
-}
 /* Accueil : l'artiste de la semaine, avec ses vraies cartes */
 function weekNo() { const d = new Date(); const j = new Date(d.getFullYear(), 0, 1); return Math.floor((d - j) / 6048e5) + d.getFullYear() * 53; }
 let artistsCache = null;
@@ -116,16 +104,15 @@ function homeSkeleton() {
 function toggleMyGame(k) {
   if (!GAMES[k]) return;
   if (k === GAME) { toast(F('C’est le jeu affiché : il reste dans tes jeux.')); return; }
-  const j = new Set(myGames()); if (j.has(k)) { j.delete(k); mjOuvert = true; } else j.add(k);
+  const j = new Set(myGames()); if (j.has(k)) j.delete(k); else j.add(k);
   S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS(); render();
 }
 document.addEventListener('click', e => {
-  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"], [data-act="mjplus"]'); if (!el) return;
+  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'vitrine') openVitrine();
   else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
-  else if (a === 'mjplus') { mjOuvert = !mjOuvert; const r = document.getElementById('mj-autres'); el.setAttribute('aria-expanded', mjOuvert); if (r) { r.classList.toggle('ouvert', mjOuvert); r.inert = !mjOuvert; } }
 });
 /* Bas de l'accueil Galerie (26/12/2026 : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
    largeur par rangée, les blocs larges d'un bord à l'autre. Titres dans les blocs, plus de colonne étroite à gauche. */

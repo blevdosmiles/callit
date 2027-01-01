@@ -48,7 +48,7 @@ function viewArtists() {
     if (hero === a && artistSort !== 'az') return '';
     const c = a.top || a.topAny; const L = /[a-z]/.test(a.key[0]) ? a.key[0].toUpperCase() : '#';
     const head = artistSort === 'az' && L !== letter ? (letter = L, `<div class="small letter" style="font-weight:700;padding:10px 4px 0">${esc(L)}</div>`) : '';
-    return head + `<a class="line artist" href="${artistHref(a.name)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${artistSort === 'pop' && !q ? (i + 1) + '. ' : ''}${esc(a.name)}</b><span>${F(a.n > 1 ? '{0} cartes · la plus chère : {1}' : '{0} carte · la plus chère : {1}', a.n, esc(cardName(c)))}</span></span><span class="px"><b class="num" style="font-size:var(--t-m)">${venteP(c) > 0 ? eurC(venteP(c)) : '—'}</b><span>sa carte max</span></span></a>`;
+    return head + `<a class="line artist" href="${artistHref(a.name)}"><span class="thumb">${cimg(c)}</span><span class="mid"><b>${artistSort === 'pop' && !q ? (i + 1) + '. ' : ''}${esc(a.name)}</b><span>${esc(cardName(c))}</span><span>${esc(setName(c.set))}</span></span><span class="px"><b class="num" style="font-size:var(--t-m)">${venteP(c) > 0 ? eurC(venteP(c)) : '—'}</b><span>${F(a.n > 1 ? '{0} cartes' : '{0} carte', a.n)}</span></span></a>`;
   }).join('');
   return `<div class="top top-start">${backBtn()}<h1 class="title">Illustrateurs</h1></div>
   <div class="pad" style="padding-top:4px"><label for="aq" class="sr">Chercher un illustrateur</label><input id="aq" class="search" type="search" autocomplete="off" placeholder="Chercher un illustrateur…" value="${esc(artistQ)}"></div>
@@ -66,13 +66,13 @@ function artistHero(a, rang) {
   CARDS.filter(c => a.idx.has(c.i) && venteP(c) > 0).sort((x, y) => venteP(y) - venteP(x)).forEach(c => { const k = c.n.en; if (best.length < 5 && !seen.has(k)) { seen.add(k); best.push(c); } });
   if (!best.length) return '';
   const [top, ...rest] = best, href = c => '#/carte/' + encodeURIComponent(c.key);
-  return `<section class="ill-hero pad"><div class="ih-in">
-    <div class="ih-st"><div class="aa-bg"></div><a class="ih-big" href="${href(top)}">${cimg(top, { big: true })}</a></div>
+  return `<section class="ill-hero pad"><div class="ih-in"><div class="aa-bg" aria-hidden="true"></div>
+    <div class="ih-st"><a class="ih-big" href="${href(top)}">${cimg(top, { big: true })}</a></div>
     <div class="ih-txt">
       <h2 class="ih-name"><a href="${artistHref(a.name)}">${rang ? '1. ' : ''}${esc(a.name)}</a></h2>
       <p class="ih-sub">${F('{0} cartes · cote totale {1}', a.n, eur(a.value))}</p>
       <p class="ih-max"><a href="${href(top)}">${esc(cardName(top))}</a> <span>${esc(setName(top.set))}</span> <b class="num">${eurC(venteP(top))}</b></p>
-      ${rest.length ? `<div class="ih-row">${rest.map(c => `<a href="${href(c)}" title="${esc(cardName(c))}">${cimg(c)}<span class="num">${eurC(venteP(c))}</span></a>`).join('')}</div>` : ''}
+      ${rest.length ? `<div class="ih-row">${rest.map(c => `<a href="${href(c)}" title="${esc(cardName(c))}">${cimg(c)}<span class="num">${eurC(venteP(c))}</span><span class="ih-t"><span class="ih-n">${esc(cardName(c))}</span><span class="ih-s">${esc(setName(c.set))}</span></span></a>`).join('')}</div>` : ''}
       <div class="ih-btns"><a class="btn primary" href="${artistHref(a.name)}">${tr('Voir ses cartes')}</a>${followBtn(a.name).replace(' primary', '')}</div>
     </div></div></section>`;
 }

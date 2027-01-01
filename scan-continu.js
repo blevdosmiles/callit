@@ -1071,8 +1071,8 @@
   let GSEL = 'NM';
   // Petits dessins des quatre points à regarder
   const PT_ICON = {
-    Coins: '<path d="M5 19V9a4 4 0 0 1 4-4h10"/><circle cx="9" cy="9" r="1.6" fill="currentColor" stroke="none"/>',
-    Bords: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8.5 3.5v17" stroke-dasharray="1.5 2.5"/>',
+    Coins: '<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M5 8V6a2.5 2.5 0 0 1 2.5-2.5h2"/><path d="M14.5 3.5h2A2.5 2.5 0 0 1 19 6v2"/><path d="M19 16v2a2.5 2.5 0 0 1-2.5 2.5h-2"/><path d="M9.5 20.5h-2A2.5 2.5 0 0 1 5 18v-2"/>',
+    Bords: '<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M7.8 3.5h8.4"/><path d="M19 6.5v11"/><path d="M16.2 20.5H7.8"/><path d="M5 17.5v-11"/>',
     Surface: '<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8 15l4-6M11 16l3-4.5"/>',
     Plis: '<path d="M5 4h14v16H5z"/><path d="M5 13l14-5"/>'
   };

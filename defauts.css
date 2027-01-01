@@ -63,7 +63,7 @@ input.sw:checked::after { transform: translateX(18px); }
 /* « Mes analyses » (app/mes-analyses.js, viewMesAnalyses) */
 .mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:0 12px}
 .mesa-it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
-.mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}
+.mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}.mesa-img.mg{background-size:110%,cover} /* 4 % de table de chaque côté, et un rien du bord de la carte */
 .mesa-tx{flex:1;min-width:0}.mesa-tx b{display:block;font-size:var(--t-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mesa-cen,.mesa-df{white-space:nowrap}.mesa-n{margin-left:4px;font-weight:500;opacity:.65}
 /* Analyse ou centrage (31/12/2026) : une étiquette teintée avec son symbole, vert pour une analyse, bleu pour un centrage ; défauts repérés : un petit signe rouge */

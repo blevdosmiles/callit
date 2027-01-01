@@ -133,7 +133,7 @@
       const ico = {
         crayon: '<path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/>',
         gomme: '<path d="M8 20h12"/><path d="M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H7z"/>',
-        remplir: '<path d="M5 12l7-7 7 7-7 7z"/><path d="M19 15c0 1.5 1 2.5 1 3.5a1 1 0 0 1-2 0c0-1 1-2 1-3.5z"/>',
+        remplir: '<path d="M10.5 3.5L3 11a1.8 1.8 0 0 0 0 2.6l5.4 5.4a1.8 1.8 0 0 0 2.6 0l7-7"/><path d="M9.2 2.2L18 11l3 .3"/><path d="M4 12.6h12.6l-5.9 5.9a1.4 1.4 0 0 1-2 0z" fill="currentColor" stroke="none"/><path d="M21 15c0 1.3 1.1 2.2 1.1 3.3a1.1 1.1 0 0 1-2.2 0c0-1.1 1.1-2 1.1-3.3z" stroke-width="1.4"/>',
         annuler: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
         vider: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
         moins: '<circle cx="11" cy="11" r="7"/><path d="M8 11h6M20 20l-4-4"/>',
