@@ -141,7 +141,7 @@ const coeur = {
     // « Paris » en Italie (même heure), vu le 04/12/2026.
     if (url.pathname === '/api/pays') {
       return new Response(JSON.stringify({ pays: (request.cf && request.cf.country) || null }), {
-        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store' },
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, no-store', 'access-control-allow-origin': '*' }, // lu aussi par l'appli du téléphone (guide.js)
       });
     }
 

@@ -40,6 +40,8 @@ function tabs(cur) {
 }
 // Ordinateur : le champ « Chercher » à la place de l'onglet Recherche, qu'il ouvre (barre-haut.css ; les cartes qui en sortent : barre-haut.js)
 const champBarre = () => { const t = tr(PKM ? 'Chercher une carte ou un scellé' : 'Chercher une carte'); return `<span class="bh-ch" data-noi18n data-t="${esc(t)}"><a class="bh-l" href="#/recherche" data-act="gosearch" aria-label="${esc(t)}"></a>${icon('search', 18)}<span class="bh-tx" aria-hidden="true"><span class="bh-lg">${esc(t)}</span><span class="bh-co">${esc(tr('Chercher une carte'))}</span></span></span>`; };
+// Téléphone : la petite barre « Chercher » de l'accueil, entre le logo et le profil (01/01/2027, « je trouve pas comment chercher une carte »)
+const champAccueil = () => `<a class="ht-ch" href="#/recherche" data-act="gosearch" aria-label="${esc(tr('Chercher une carte'))}" data-noi18n>${icon('search', 18)}<span>${esc(tr('Chercher'))}</span></a>`;
 // Écrans sans barre du bas sur téléphone (Importer, Messages…) : sur ordinateur, la barre du haut reste là comme partout (24/12/2026)
 const barreOrdi = () => `<div class="barre-ordi">${tabs('')}</div>`;
 // Page « introuvable » (06/12/2026, impasses) : jamais un message seul, toujours un bouton pour repartir
@@ -168,7 +170,8 @@ const GUIDE_SLUG = {
 };
 function guideHref(id) {
   const s = GUIDE_SLUG[id] || {}, l = s[UI] ? UI : s.en ? 'en' : 'fr';
-  return surSite(s[l] ? `/${GUIDES_DIR[l]}/${s[l]}.html` : `/${GUIDES_DIR[UI] || 'fr/guides'}/`); // surSite : page vide dans l'appli téléphone (31/12/2026)
+  // Appli du téléphone : dans l'écran #/guide/… (guide.js), le lien vers le site faisait sortir de l'appli (01/01/2027)
+  return (NATIF ? '#/guide/' : '/') + (s[l] ? `${GUIDES_DIR[l]}/${s[l]}.html` : `${GUIDES_DIR[UI] || 'fr/guides'}/`);
 }
 // Une ligne « Guides » avec un ou plusieurs liens [id, titre] (Pokémon seulement : les guides parlent de Pokémon)
 function guideLinks(list) {

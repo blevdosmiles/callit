@@ -177,7 +177,7 @@
 .lv-fsel { display: flex; min-width: 0; }
 .lv-fy { flex: none; } .lv-fy select { width: auto; min-width: 104px; } .lv-fs { flex: 1 1 170px; max-width: 340px; }
 @media (max-width: 699px) { .lv-fs { max-width: none; } }
-.lv-fsel select, .lv-fp { height: 36px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); background-color: transparent; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; }
+.lv-fsel select, .lv-fp { height: 36px; border-radius: var(--r-s); border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); background-color: transparent; color: var(--ink); font: inherit; font-size: 14px; white-space: nowrap; }
 .lv-fsel { position: relative; }
 .lv-fsel select { appearance: none; -webkit-appearance: none; background-image: none; width: 100%; min-width: 0; padding: 0 34px 0 14px; text-overflow: ellipsis; overflow: hidden; cursor: pointer; }
 .lv-fsel select::-ms-expand { display: none; }
@@ -214,7 +214,7 @@
 .lv-help { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; margin: 8px 0 4px; }
 .lv-hhead { display: flex; align-items: center; gap: 8px; }
 .lv-hhead h2 { flex: 1; margin: 0; font-family: var(--serif); font-size: 20px; }
-.lv-hfold { height: 36px; border: 0; border-radius: 999px; background: var(--soft); color: inherit; font: 600 13px var(--sans); padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.lv-hfold { height: 36px; border: 0; border-radius: var(--r-s); background: var(--soft); color: inherit; font: 600 13px var(--sans); padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .lv-hsteps { list-style: none; margin: 8px 0 0; padding: 0; }
 .lv-hsteps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
 .lv-hsteps li:first-child { border-top: 0; }
@@ -254,7 +254,7 @@
 .lv-err2 .err-det { margin-top: 4px; }
 .lv-err2 .err-row { margin-top: 6px; gap: 8px; }
 .lv-err2 .err-q { font-weight: 500; color: var(--muted); }
-.err-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.err-seg { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-s); overflow: hidden; }
 .err-seg button { border: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 600; padding: 4px 14px; cursor: pointer; min-height: 30px; }
 .err-seg button + button { border-left: 1px solid var(--line); }
 .err-seg button:hover, .err-seg button:focus-visible { background: var(--chip); }
@@ -299,7 +299,7 @@
 .lv10-opts .bl-seg { flex: 1; min-width: 220px; }
 .lv10 .bl-seg button { font-size: 14px; padding: 7px 10px; }
 .lv10-more { border-top: 1px solid var(--line); padding-top: 8px; }
-.lv10 .bl-b10 .btn { height: 46px; font-size: 16px; border-radius: 999px; }
+.lv10 .bl-b10 .btn { height: 46px; font-size: 16px; border-radius: var(--r-s); }
 .lv10 .bl-gb { min-height: 48px; border-radius: 14px; }
 .lv10 .bl-gb b { font-size: 15px; }
 .lv10 .bl-gb span { font-size: 12px; }

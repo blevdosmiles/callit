@@ -86,6 +86,9 @@
     if (data.ok) { if (etat) { etat.reste = data.reste; etatAt = 0; } CallItIA.ticket(data.ticket); setTimeout(() => CallItIA.rafraichir && CallItIA.rafraichir(), 4000); }
     return data;
   }
+  /* n photos ajoutées à une carte déjà analysée (1/1/2027) : 10 crédits chacune, comme avant l'analyse. Le ticket d'une analyse avec
+     n - 1 photos a ce prix, et 2 faces lui laissent assez de lectures pour refaire une face entière si la première ne peut pas servir. */
+  const details = n => ({ mode: 'rapide', photos: n - 1, faces: 2 });
   const couts = () => (etat && etat.couts) || { live: 1, rapide: 10, precise: 80, photo: 10 };
   // Coût d'une analyse, pour l'écrire à côté du bouton
   const cout = (mode, photos) => (mode === 'precise' ? couts().precise : couts().rapide) + (photos || 0) * couts().photo;
@@ -123,19 +126,11 @@
     if (!etat || etatUid !== uid()) { statut().then(e => e && typeof render === 'function' && location.hash.startsWith('#/reglages') && render()); return ''; }
     const e = etat, k = couts(), url = e.code ? 'https://callitcards.com/?p=' + e.code : '';
     const sous = e.bonus > 0 ? T('Dont {0} gagnés, valables jusqu’au {1}.', e.bonus, dateCourte(e.bonus_expire)) : T('Renouvelés le {0}.', dateCourte(e.renouvelle));
-    return `<div class="pad" id="credits" style="margin-top:10px"><div class="panel stack" style="gap:14px">
-      <div class="stack" style="gap:2px"><div style="font-size:var(--t-m)"><b class="num" style="font-size:var(--t-l);color:var(--gain)">${e.reste}</b> <b>${T('crédits')}</b></div>
-        <div class="small">${sous}</div></div>
-      <div class="stack" style="gap:6px">
-        <b>${T('Coût des fonctionnalités')}</b>
-        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse complète'), k.rapide)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}
-      </div>
-      <div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:14px">
-        <b style="font-size:var(--t-m)">${T('Inviter des amis')}</b>
-        <div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa première analyse.', e.gain_parrain, e.gain_filleul)}</div>
-        ${url ? `<div class="row" style="gap:8px;align-items:center"><input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" style="flex:1;min-width:0;font-size:15px;padding-inline:10px"><button class="btn primary" data-act="crlien" style="flex:none">${T('Copier')}</button></div>` : `<button class="btn primary" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
-        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${(e.filleuls_mois > 1 ? T('Ce mois-ci : {0} amis invités sur {1} possibles.', e.filleuls_mois, e.parrain_max_mois) : T(e.filleuls_mois ? 'Ce mois-ci : 1 ami invité sur {0} possibles.' : 'Ce mois-ci : 0 ami invité sur {0} possibles.', e.parrain_max_mois))}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami doit encore faire sa première analyse.') : T('{0} amis doivent encore faire leur première analyse.', e.filleuls_attente)) : ''}</div>` : ''}
-      </div></div></div>`;
+    return rgPli('credits', RG.eclair, '#a87412', T('Mes crédits'), `<b class="num">${e.reste}</b>`, `<div class="small">${sous}</div>
+        ${ligne(T('Lecture d’une carte'), k.live)}${e.offre === 'pro' && k.live_precis > k.live ? ligne(T('Lecture en mode Précis'), k.live_precis) : ''}${ligne(T('Analyse complète'), k.rapide)}${ligne(T('Détail (Zoom ou Angles)'), k.photo)}${ligne(T('Centrage et scan d’album'), `<span style="color:var(--gain)">${T('Gratuit')}</span>`)}`)
+      + rgPli('amis', RG.amis, '#6b4fa3', T('Inviter des amis'), e.gain_parrain ? '+' + e.gain_parrain : '', `<div class="small">${T('{0} crédits pour toi et {1} pour ton ami, dès sa première analyse.', e.gain_parrain, e.gain_filleul)}</div>
+        ${url ? `<div class="row" id="credits" style="gap:8px;align-items:center"><input class="fld" readonly value="${esc(url.replace('https://', ''))}" aria-label="${esc(T('Mon lien d’invitation'))}" style="flex:1;min-width:0;font-size:13px;height:44px;padding-inline:8px"><button class="btn primary" data-act="crlien" style="flex:none">${T('Copier')}</button></div>` : `<button class="btn primary" data-act="crcode" style="align-self:flex-start">${T('Créer mon lien d’invitation')}</button>`}
+        ${e.filleuls_mois || e.filleuls_attente ? `<div class="small">${(e.filleuls_mois > 1 ? T('Ce mois-ci : {0} amis invités sur {1} possibles.', e.filleuls_mois, e.parrain_max_mois) : T(e.filleuls_mois ? 'Ce mois-ci : 1 ami invité sur {0} possibles.' : 'Ce mois-ci : 0 ami invité sur {0} possibles.', e.parrain_max_mois))}${e.filleuls_attente ? ' ' + (e.filleuls_attente === 1 ? T('Un ami doit encore faire sa première analyse.') : T('{0} amis doivent encore faire leur première analyse.', e.filleuls_attente)) : ''}</div>` : ''}`);
   }
   document.addEventListener('focusin', ev => { const i = ev.target; if (i.matches && i.matches('#credits input[readonly]')) i.select(); }); // le lien se sélectionne d'un toucher
   document.addEventListener('click', async ev => {
@@ -153,5 +148,5 @@
 
   // Code du membre connecté (ou '') : rangé avec l'analyse partagée, pour que son lien court reste sans ?p= (30/11/2026)
   const code = () => (etat && etat.code && uid() ? etat.code : '');
-  window.CallItCredits = { statut, analyse, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
+  window.CallItCredits = { statut, analyse, details, lien, code, cout, refus, raison, debloque, bloc, etat: () => etat };
 })();

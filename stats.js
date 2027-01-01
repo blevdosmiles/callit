@@ -8,6 +8,7 @@
     if (!parts.length) return '/app';
     // Les pages de cartes et d'illustrateurs sont publiques : on garde lesquelles sont vues
     if ((parts[0] === 'carte' || parts[0] === 'illustrateur') && parts[1]) return '/app/' + parts[0] + '/' + parts[1];
+    if (parts[0] === 'guide' && parts[2]) return '/' + parts.slice(1).join('/') + (/\.html$/.test(location.hash) ? '' : '/'); // guide lu dans l'appli : compté comme sa page du site
     return '/app/' + parts[0];
   }
   let last = null;

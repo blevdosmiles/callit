@@ -542,6 +542,7 @@
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
+    const go = app.querySelector('.scn-det-go'); if (go) go.scrollIntoView({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' }); // petit téléphone : « Analyser » arrive sous le menu du bas
     if (rate) toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.'));
     if (files.length > liste.length) toast(T('Tu as déjà 6 détails : c’est le maximum.'));
   }
@@ -602,15 +603,15 @@
   // Les détails de chaque face (sans verso, tous avec le recto)
   const parFace = () => { const v = !!imgOf('verso'), o = { recto: [], verso: [] }; SC.det.forEach(x => { if (v && x.deux && x.type === 'gros') { o.recto.push(x); o.verso.push(x); } else o[v ? x.face : 'recto'].push(x); }); return o; };
   const iaOk = () => !!(window.CallItIA && CallItIA.ready());
-  // Les détails de la face déjà lus, à l'identique (rien de nouveau : on montre le résultat sans relancer)
-  const idsLus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return d ? d.ids : ''; };
+  // Les détails déjà lus avec la face, et ceux qui ne le sont pas encore (rien de nouveau : on montre le résultat sans relancer)
+  const lus = f => { const L = window.CallItLumiere && CallItLumiere.etat(f), d = L && L.fait; return new Set(d ? d.ids.split('-') : []); };
+  const nouveaux = (o, f) => { const l = lus(f); return imgOf(f) ? o[f].filter(x => !l.has(x.id)) : []; };
   // Toutes les photos partent (17/12/2026 : 4 photos ajoutées, « 2 photos » lues) : avant, au-delà de 2 photos
   // « Angles » par face, les suivantes étaient laissées de côté ; elles partent maintenant comme des gros plans (preparer).
   const trie = l => [...l.filter(x => x.type === 'lampe'), ...l.filter(x => x.type !== 'lampe')];
-  const ids = (o, f) => trie(o[f]).map(x => x.id).join('-');
   // Toutes les faces photographiées ont leur analyse (on arrive du résultat, par « Analyse poussée »)
   const analysee = () => !!imgOf('recto') && FACES.every(f => !imgOf(f) || ctrLue(f));
-  function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!ctrLue(f) || ids(o, f) !== idsLus(f))); }
+  function aRelancer() { const o = parFace(); return FACES.filter(f => imgOf(f) && (!ctrLue(f) || nouveaux(o, f).length)); }
   // La carte : reconnue sur la photo du recto (lecture gratuite, sur l'appareil), sauf si elle est déjà connue (fiche de la carte).
   // Sûre : elle devient la carte de « Ma carte ». Pas sûre : « Ma carte » montre les cartes possibles, à toucher. Rien n'entre tout seul
   // dans la collection (14/12/2026 : « pouvoir juste l'ajouter à la collection, sans faire le centrage ») : c'est le bouton « Ajouter ».
@@ -685,8 +686,8 @@
     if (!iaOk()) { aMaCarte(); reconnaitre(fichier); return; }
     // Déjà analysée (« Voir le résultat ») : la page de l'Analyse complète, comme à la fin d'une analyse
     if (!aRelancer().length) { SC.versAnalyse = true; aMaCarte(); reconnaitre(fichier); return; }
-    // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée refait les faces qui en ont
-    if (FACES.every(f => !imgOf(f) || ctrLue(f)) && window.CallItLumiere && CallItLumiere.analyser) { await preparer(); FACES.forEach(f => { if (!imgOf(f)) return; const d = CallItLumiere.etat(f), P = SC.prep[f]; d.p = { 1: P.p[0], 2: P.p[1] }; d.g = P.g.map(x => ({ id: x.id, url: x.url, q: x.q, lieu: x.ou, ou: '', pose: x.pose })); }); CallItLumiere.analyser(); return; }
+    // La carte est déjà analysée et des détails nouveaux arrivent : l'Analyse poussée ne lit qu'eux (lumiere.js)
+    if (analysee() && window.CallItLumiere) { await preparer(); if (!CTR.img) face('recto'); CallItLumiere.analyser(lot()); return; }
     // L'écran d'attente s'ouvre tout de suite, par-dessus (17/12/2026) : la préparation (photos sous la lampe) et le passage
     // à « Ma carte » se font derrière lui, sans rien de figé ni de page qui semble se recharger.
     const Lde = f => f === CTR.side ? CTR.L : (CTR.faces[f] || {}).L;
@@ -739,16 +740,13 @@
     }
     SC.busy = '';
   }
-  // L'Analyse complète (coins, bords, surface) des photos du Scanner ; le résultat s'affiche sur « Ma carte »
-  async function analyser() {
-    if (!iaOk() || !imgOf('recto')) return;
-    if (!SC.prep) await preparer();
-    const prep = SC.prep; face('recto');
-    // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
-    SC.versAnalyse = true;
-    const run = ctrIaRun({
-      gros: { recto: prep.recto.g.map(x => ({ url: x.url, q: x.q, ou: x.ou, pose: x.pose })), verso: prep.verso.g.map(x => ({ url: x.url, q: x.q, ou: x.ou, pose: x.pose })) },
-      lum: { recto: prep.recto.p.map(x => x.al), verso: prep.verso.p.map(x => x.al) },
+  // Les détails qui partent avec leur face, pour ctrIaRun : « lu », déjà lu avec elle ; oubli, une photo lue a été retirée depuis
+  function lot() {
+    const prep = SC.prep, V = Object.fromEntries(FACES.map(f => [f, lus(f)])), par = fn => Object.fromEntries(FACES.map(f => [f, fn(f)])), lu = (f, x) => V[f].has(x.id);
+    return {
+      gros: par(f => prep[f].g.map(x => ({ url: x.url, q: x.q, ou: x.ou, pose: x.pose, lu: lu(f, x) }))),
+      lum: par(f => prep[f].p.map(x => ({ url: x.al, lu: lu(f, x) }))),
+      oubli: par(f => [...V[f]].some(id => ![...prep[f].p, ...prep[f].g].some(x => x.id === id))),
       // Les détails lus deviennent les gros plans de l'Analyse poussée : « Gros plan » à côté de « À plat » en touchant un défaut
       fin: (j, r) => {
         const L = window.CallItLumiere, P = prep[j.f]; if (!L || !(P.p.length + P.g.length) || !r || !r.j || r.err) return;
@@ -756,9 +754,18 @@
         const gp = Array.isArray(r.j.gros_plans) ? r.j.gros_plans.filter(g => g && typeof g === 'object') : [];
         d.p = { 1: P.p[0], 2: P.p[1] };
         d.g = P.g.map((x, i) => { const g = gp.find(z => +z.n === i + 1); return { id: x.id, url: x.url, q: x.q, lieu: x.ou, pose: x.pose, ou: g && g.ou ? String(g.ou).slice(0, 60) : '', box: g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null }; });
-        d.fait = { ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
+        d.fait = { j: r.j, ids: [...P.p, ...d.g].map(x => x.id).join('-'), avant: null, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
       },
-    });
+    };
+  }
+  // L'Analyse complète (coins, bords, surface) des photos du Scanner ; le résultat s'affiche sur « Ma carte »
+  async function analyser() {
+    if (!iaOk() || !imgOf('recto')) return;
+    if (!SC.prep) await preparer();
+    face('recto');
+    // Fin de l'analyse : on mène tout droit à la page de l'Analyse complète (ma-carte.js), « Ma carte » reste au retour
+    SC.versAnalyse = true;
+    const run = ctrIaRun(lot());
     // L'analyse n'a pas eu lieu (déjà faite, refusée…) : l'écran ouvert d'avance se referme
     Promise.resolve(run).finally(() => { if (window.CallItAttente && CallItAttente.annule) CallItAttente.annule(); });
   }
@@ -855,9 +862,18 @@
       : n < MAXD ? `<label class="scn-th scn-plus" aria-label="${esc(T('Ajouter'))}"><span aria-hidden="true">+</span><input type="file" accept="image/*" multiple class="sr" data-scdet="1"${off}></label>` : '';
     const vides = Array.from({ length: Math.max(0, MAXD - n - 1) }, () => '<span class="scn-th scn-libre"></span>').join('');
     return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
-      <div class="scn-ths">${ths}${plus}${vides}</div></div>`;
+      <div class="scn-ths">${ths}${plus}${vides}</div>${analyserLes(off)}</div>`;
   }
-  // Carte déjà analysée + nouvelles photos de détails : le bouton du bas les analyse (voir bouton())
+  /* Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse tout
+     de suite. Dans leur bloc (1/1/2027), sous elles, leur prix à gauche : 10 crédits par photo nouvelle, rien d'écrit si l'appareil a sa
+     propre clé. Rien ne bouge donc au-dessus quand une photo s'ajoute. */
+  function analyserLes(off) {
+    if (!relance()) return '';
+    const o = parFace(), C = window.CallItCredits, n = new Set(FACES.flatMap(f => nouveaux(o, f))).size;
+    const prix = SC.busy === 'prep' ? `<span class="small" role="status">${T('Préparation…')}</span>` : C && CallItIA.relais() ? `<b>${T('{0} crédits', C.cout('rapide', C.details(n).photos))}</b>` : '';
+    return `<div class="scn-det-go">${prix}<button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser')}</button></div>`;
+  }
+  // Carte déjà analysée, et des photos de détails pas encore lues
   function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || ctrLue(f)); }
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
   // 22/12/2026 : « + » devant l'ajout, « Mesurer le centrage » devenu une règle + « Centrage » sur fond vert pâle (le simple contour semblait
@@ -933,16 +949,14 @@
     if (route() !== 'scanner' || SC.ajoutee !== CTR.key || !bt || !bt.isConnected) return;
     render(); suiteBouton(w);
   }
-  // Sous les photos, une fois le recto là : « Analyser avec ces photos », ou l'Analyse poussée (l'écran garde le recto, le verso et le bouton, 17/12/2026)
+  // Sous les photos, une fois le recto là : l'Analyse poussée (l'écran garde le recto, le verso et le bouton, 17/12/2026)
   function bouton() {
-    const r = imgOf('recto'), off = SC.busy ? ' disabled' : '', ok = iaOk();
+    const r = imgOf('recto'), ok = iaOk();
+    if (relance()) return ''; // les photos nouvelles ont leur bouton avec elles (analyserLes)
     if (SC.busy === 'prep') return `<div class="scn-go"><span class="small" role="status">${T('Préparation…')}</span></div>`;
     if (!r) return ''; // l'aide sous les étapes dit déjà d'ajouter le recto
     // 26/12/2026 : dès que le recto est là, la mesure peut commencer ; la carte se lit ou se choisit pendant ce temps
     const deja = ok && !aRelancer().length;
-    // Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse
-    // tout de suite (Analyse poussée). Avant, « Mesurer le centrage » ramenait à l'ancien résultat sans lire les nouvelles photos.
-    if (relance()) return `<div class="scn-go"><button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser avec ces photos')}</button><span class="small">${T('La note est revue avec tes gros plans.')}</span></div>`;
     if (CTR.key && analysee()) return ''; // « Voir le résultat » est sous la carte reconnue (actions)
     const reste = (CTR.key || enLecture() || SC.busy === 'recto' || SC.lireApres ? '' : pousse()) + (deja ? `<span class="small">${T('Déjà analysée : le résultat suit.')}</span>` : '');
     return reste ? `<div class="scn-go">${reste}</div>` : '';

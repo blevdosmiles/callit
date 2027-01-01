@@ -28,7 +28,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Compte, réglages, pages de texte | `app/compte.js`, `app/ecran-reglages.js`, `app/pages-texte.js`, `app/statistiques.js`, `app/testeur.js`, `app/retours.js` |
 | Traductions | `i18n.js` |
 | Ouverture, mises à jour, mesures de visite | `demarrage.js`, `attente-max.js`, `logo-anime.js`, `maj.js`, `sw.js`, `stats.js` |
-| Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
+| Éléments communs : onglets qui glissent, menus de choix, barre du haut, crédits, « Nous écrire » | `onglets.js`, `gestes-pictos.js` (les pictos jouent quand on les touche), `choix.js`, `barre-haut.js`, `credits.js`, `nous-ecrire.js` |
 | Première visite | `app/bienvenue.js`, `depart.js`, `arrivee.js`, `gouts.js` |
 | Accueil | `app/accueil.js`, `app/vitrine.js`, `accueil-portes.js`, `accueil-scan.js`, `scan-cadres.js`, `accueil-top5.js`, `alerte-prix.js` |
 | Recherche, sets, sorties | `app/recherche.js`, `app/ecran-recherche.js`, `app/illustrateurs.js`, `app/indices.js`, `cartes-set.js`, `courbes-sets.js`, `indices-courbes.js`, `tendances.js`, `scelles-tendance.js`, `compteur.js`, `sorties.js` |
@@ -36,7 +36,7 @@ Un fichier par écran ou par outil, chargé par `index.html` (ou au besoin, à l
 | Reconnaître une carte ou une boîte | `app/scan-lecture.js`, `app/scan-trouver.js`, `app/scan-numero.js`, `app/scan-photo.js`, `app/authenticite.js`, `signature.js`, `signature-ouvrier.js`, `empreinte.js`, `tampon.js`, `sigle-pv.js`, `dos.js`, `scelles-traits.js` |
 | Écrans de scan : carte, album, page de classeur, scellé | `scanner-carte.js`, `aide-photo.js`, `photo-guidee.js`, `scan-continu.js`, `page-classeur.js`, `page-grille.js`, `scelles-scan.js` |
 | Centrage | `app/centrage.js`, `app/centrage-notes.js`, `redresse.js`, `contour-ref.js`, `redresse-anim.js`, `centrage-or.js`, `centrage-verifier.js`, `centrage-image.js`, `usure.js`, `reponse-express.js` |
-| Analyse de l’état | `app/analyse.js`, `app/analyses-gardees.js`, `app/mes-analyses.js`, `app/lien-analyse.js`, `app/partage-analyse.js`, `app/a-grader.js`, `attente-analyse.js`, `traits.js`, `zooms.js`, `gros-plans.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
+| Analyse de l’état | `app/analyse.js`, `app/analyses-gardees.js`, `app/mes-analyses.js`, `app/lien-analyse.js`, `app/photo-nette.js`, `app/partage-analyse.js`, `app/a-grader.js`, `attente-analyse.js`, `traits.js`, `zooms.js`, `gros-plans.js`, `lumiere.js`, `defauts.js`, `ma-carte.js`, `rangs-badges.js` |
 | Ma collection | `app/ma-collection.js`, `app/decks.js`, `app/scelles.js`, `collection-ecran.js`, `collection.js`, `completer.js`, `import-collection.js`, `classeurs.js`, `classeurs-photos.js`, `classeurs-dessin.js`, `salle-3d.js`, `sport.js` |
 | Mes envies, acheter, vendre | `app/envies.js`, `liste.js`, `lots-vendeurs.js`, `encheres.js`, `annonce-page.js`, `annonce-photos.js`, `annonce-etat.js`, `ou-acheter.js`, `boutique-3d.js`, `mon-max.js`, `ventes-ebay.js`, `vendre.js`, `revenus.js`, `voyage.js` |
 | Lives | `live.js`, `lives.js`, `bulle.js` |
@@ -132,6 +132,10 @@ La carte d'avant et celle d'après dépassent sur les bords de la scène (`entou
 Le champ « Chercher » remplace l'onglet Recherche. Sur la Recherche, le vrai champ de la page (`.srch-form`) se pose dessus : il n'y en a
 jamais deux. Ailleurs, une vraie carte Pokémon à petit prix en sort 2,5 s après l'arrivée puis toutes les 20 s, de trois façons à tour de rôle
 (`SORTIES`) ; jamais pendant qu'on écrit, ni sous 1 000 px, ni si l'appareil demande moins d'animations. Le téléphone n'est pas concerné.
+
+## Identité visuelle (`outils/identite/`)
+`IDENTITE.md` : valeurs, morceaux et mouvements à reprendre, et ce qui a déjà été refusé. `essai.mjs` montre une idée sur la vraie appli, avant / après,
+et la contrôle ; `controle.mjs` relit le style ajouté (aussi sur chaque PR).
 
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :

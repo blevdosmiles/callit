@@ -29,6 +29,14 @@
     })().catch(() => null);
     if (objet) lus.set(src, p); return p;
   }
+  /* Les 4 coins de la carte pour tout le scan (numéro, tampon, empreinte), posés sur ses vrais bords (redresse.js serrer), cherchés une
+     seule fois par photo ; null si rien d'assez ressemblant. Pas pour le centrage, qui mesure les bords autrement. */
+  const COINS = new WeakMap(), COINS_MIN = 0.6;
+  function coins(src) {
+    const R = window.CallItRedresse; if (!pret || !(src instanceof Blob) || src.callitQ || !R) return Promise.resolve(null);
+    if (!COINS.has(src)) COINS.set(src, lire(src).then(async r => r && r.top[0][1] >= COINS_MIN ? R.serrer(await R.enImage(src), r.q) : null).catch(() => null));
+    return COINS.get(src);
+  }
   /* L'écriture d'une carte déjà remise droite : 'ja' (asiatique), 'en' (lettres latines) ou '' (pas net). Bien plus rapide que de lire
      le texte, pour choisir entre deux cartes au même dessin. Sur 208 photos connues, aucune erreur au-delà de ces seuils. */
   const ECRIT_ASIE = 3, ECRIT_LATIN = -2;
@@ -39,5 +47,5 @@
       return e >= ECRIT_ASIE ? 'ja' : e <= ECRIT_LATIN ? 'en' : '';
     } catch (e) { return ''; }
   }
-  window.CallItSignature = { load, lire, ecriture, on: () => pret };
+  window.CallItSignature = { load, lire, coins, ecriture, on: () => pret };
 })();

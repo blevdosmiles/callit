@@ -98,10 +98,22 @@ footer { max-width: 960px; margin: 0 auto; padding: 16px 16px 32px; border-top: 
 .mat section { padding: 24px 0 0; break-inside: avoid; }
 .mat h2 { margin: 0 0 8px; font-size: 18px; }
 .mat ul { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 12px; }
-.mat li { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+.mat li { position: relative; display: flex; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
 .mat li:last-child { border-bottom: 0; }
 .mat svg { flex: none; width: 28px; height: 28px; color: var(--gain); }
-.mat li span { flex: 1; min-width: 0; }
+/* Toucher l'objet ouvre à quoi il sert (01/01/2027), un seul à la fois ; la phrase passe sous les boutons, sur toute la largeur */
+.mat li svg { position: absolute; left: 12px; top: 12px; }
+.mat details { flex: 1; min-width: 0; interpolate-size: allow-keywords; }
+.mat summary { padding: 8px 144px 8px 48px; cursor: pointer; list-style: none; }
+.mat summary::-webkit-details-marker { display: none; }
+.mat summary small::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 8px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); transition: transform .22s; }
+.mat details[open] summary small::after { transform: translateY(3px) rotate(225deg); }
+.mat details p { margin: 0; padding: 0 12px 12px 48px; font-size: 15px; line-height: 1.4; }
+.mat details::details-content { height: 0; overflow: clip; transition: height .22s, content-visibility .22s allow-discrete; } /* identité : une seule phrase, le reste de la liste glisse avec elle */
+.mat details[open]::details-content { height: auto; }
+.mat .ach { position: absolute; right: 12px; top: 8px; display: flex; gap: 8px; }
+@media (min-width: 481px) { .mat summary { padding-right: 176px; } }
+@media (prefers-reduced-motion: reduce) { .mat summary small::after, .mat details::details-content { transition: none; } }
 .mat li b { display: block; font-weight: 600; font-size: 15px; line-height: 1.3; }
 .mat li small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
 .mat li a { color: inherit; text-decoration: none; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
@@ -465,3 +477,46 @@ main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: cente
 .inv button svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 @media (max-width: 400px) { .inv { padding-right: 4px; padding-left: 12px; } .inv .cta { padding: 8px 12px; } }
 @media (prefers-reduced-motion: reduce) { .inv { transition: none; } }
+/* Guides aux couleurs de l'appli (01/01/2027) : la liste reprend les lignes des Réglages (.rg-h, .rg-row), l'article le bloc « image puis titre » du Quiz.
+   Images sur la nébuleuse : outils/images_guides/. Écran de l'appli : guide.js lit ces pages. Arrondi des boutons : --bt. */
+@font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(/polices/geist-latin.woff2) format("woff2"); }
+body:has(.guide, .guides) { --bt: 12px; font-family: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.guides h1, .ga h1, .mat .haut h1 { font: 700 24px/1.15 Fraunces, Georgia, serif; margin: 0; }
+.gs { margin-top: 24px; }
+.guides > .gs:first-child { margin-top: 8px; } /* dans l’appli, le titre « Guides » est monté dans l’en-tête */
+.gs h2 { font: 500 20px/1.3 Fraunces, Georgia, serif; margin: 0 0 8px 2px; }
+.gl { list-style: none; margin: 0; padding: 0 12px; background: var(--surface); border-radius: 18px; }
+.gl li + li { border-top: 1px solid var(--line); }
+.gl a { display: flex; align-items: center; gap: 12px; padding: 12px 0; text-decoration: none; font-weight: 600; font-size: 15px; line-height: 1.3; }
+.gl a span { flex: 1; min-width: 0; text-wrap: balance; }
+.gl a svg { flex: none; color: var(--muted); }
+.gl a:hover span { color: var(--gain); }
+.gl img { flex: none; width: 96px; height: 72px; border-radius: 12px; object-fit: cover; background: #0d0b1e; }
+.ga { max-width: 720px; margin-left: auto; margin-right: auto; }
+.tetea { position: relative; background: var(--surface); border-radius: 18px; overflow: hidden; }
+.tetea > img { display: block; width: 100%; height: auto; object-fit: cover; background: #0d0b1e; }
+.tetea > video { position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1068 / 600; object-fit: cover; visibility: hidden; } /* guide-geste.js */
+.tetea > video.la { visibility: visible; }
+.tetea > div { padding: 16px; }
+.guide.ga .chapo { font-size: 15px; line-height: 1.45; color: var(--muted); margin: 8px 0 0; }
+.tetea .chapo:first-child { margin-top: 0; }
+.guide.ga h2 { font: 700 20px/1.3 Fraunces, Georgia, serif; margin: 24px 0 4px; }
+.guide.ga h3 { font-size: 15px; margin: 16px 0 4px; }
+.guide.ga p { margin: 0 0 8px; }
+.guide.ga .encart { border-left: 0; border-radius: 18px; padding: 16px; margin: 12px 0 0; }
+.guide.ga .encart p { margin: 0; }
+.guide.ga .encart p + p { margin-top: 12px; }
+.guide.ga .encart .cta { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: var(--bt); background: #0a7a44; color: #fff; font-size: 15px; white-space: pre-wrap; }
+.guide.ga .encart .cta .it { color: inherit; }
+.guide.ga :is(.vitrine, .equip) { border-radius: 18px; padding: 16px; margin: 24px 0 0; }
+.guide.ga .vitrine .tete h3, .guide.ga .equip .tete h2 { font: 500 20px/1.3 Fraunces, Georgia, serif; margin: 0; }
+.guide.ga .equip a { border-radius: var(--bt); }
+.guide.ga .part { border: 0; padding: 0; }
+.guide.ga .maj { margin: 24px 0 0; font-size: 13px; }
+@media (min-width: 760px) {
+  .guides .gl { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 0; background: none; }
+  .guides .gl li + li { border: 0; }
+  .guides .gl li { background: var(--surface); border-radius: 18px; padding: 0 16px 0 12px; }
+  .guides .gl img { width: 128px; height: 96px; }
+  .tetea > :is(img, video) { height: 360px; aspect-ratio: auto; }
+}

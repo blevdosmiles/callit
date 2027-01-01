@@ -70,12 +70,56 @@ function vtSuivre(vt, ranger, classes) {
 // ne se passait (24/12/2026). Le toucher termine maintenant l'animation, puis arrive à sa place. Avant 0,35 s c'est un double appui :
 // il reste sans effet, sinon il ouvrirait ce qui vient d'apparaître sous le doigt.
 document.addEventListener('click', e => {
-  const vt = vtDerniere; if (!vt || !e.isTrusted || e.target !== document.documentElement || performance.now() - vtDebut < 350) return;
-  const x = e.clientX, y = e.clientY, vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
+  const vt = vtDerniere; if (!vt || !e.isTrusted || e.target !== document.documentElement) return;
+  const x = e.clientX, y = e.clientY, surRangee = [...document.querySelectorAll('#app > .tabs, #app .srch-ligne')].some(el => { const r = el.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+  if (performance.now() - vtDebut < 350 && !(document.documentElement.classList.contains('vt-onglet') && surRangee)) return; // d'un onglet à l'autre sans attendre
+  const vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
   vt.finished.then(vers, vers); vt.skipTransition();
 }, true);
-const VT_CLASSES = ['vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
+const VT_CLASSES = ['vt-fondu', 'vt-menu', 'vt-onglet', 'vt-ouvre', 'vt-type', 'vt-fiche', 'vt-net', 'vt-seul'];
 function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
+/* Onglets de la barre du bas (01/01/2027 : « très brut, pas de transition ») : le nouvel écran se fond sur l'ancien, qui reste entier dessous
+   (jamais de fond vide entre les deux), et le fond gris de la barre glisse jusqu'à l'onglet touché. Rend la fonction à lancer une fois l'écran changé. */
+function barreGlisse() {
+  const actif = () => { const a = document.querySelector('#app > .tabs nav > a[aria-current="page"]'); return a && innerWidth < 700 && a.offsetParent ? a : null; };
+  const past = document.querySelector('#app > .tabs .tb-past'), a0 = actif(), r0 = a0 && (past || a0).getBoundingClientRect();
+  return () => {
+    const a = actif(); if (!r0 || !a || calmMotion()) return;
+    const nav = a.parentElement, n = nav.getBoundingClientRect(), r = a.getBoundingClientRect(); if (Math.abs(r.left - r0.left) < 1) return;
+    const g = document.createElement('span'); g.className = 'tb-past'; g.setAttribute('aria-hidden', 'true');
+    Object.assign(g.style, { left: r.left - n.left + 'px', top: r.top - n.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    nav.prepend(g); nav.classList.add('tb-gl');
+    const fin = () => { g.remove(); nav.classList.remove('tb-gl'); };
+    const m = g.animate([{ transform: `translateX(${r0.left - r.left}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,.8,.3,1)' }); m.onfinish = m.oncancel = fin;
+  };
+}
+// Le nouvel écran se fond sur l'ancien, resté opaque dessous (01/01/2027) : thème clair / sombre, page ouverte depuis le menu ☰
+function vtFondu(fn, menu) {
+  vtClasse('vt-fondu', ''); if (menu) document.documentElement.classList.add('vt-menu');
+  const vt = document.startViewTransition(fn); vtSuivre(vt, null, VT_CLASSES); return vt;
+}
+// Les images déjà chargées du nouvel écran sont décodées avant le fondu (0,12 s au plus) : sinon un trou noir à leur place pendant un instant
+function vtImages() {
+  const l = [...app.querySelectorAll('img')].filter(im => { const r = im.getBoundingClientRect(); return r.width && r.top < innerHeight && r.bottom > 0; });
+  return Promise.race([Promise.all(l.map(im => im.decode().catch(() => {}))), new Promise(r => setTimeout(r, 120))]);
+}
+/* Un passage par geste (01/01/2027 : « si tu changes de page, c'est pas pareil que quand tu ouvres un truc ») :
+   · barre du bas : les pages sont côte à côte, l'écran se fond sur place (vt-onglet) ;
+   · menu ☰ : le menu se referme et la page est dessous (vt-menu) ;
+   · toucher quelque chose dans la page l'ouvre : l'écran s'avance depuis le doigt, et y retourne avec « Retour » (vt-ouvre) ;
+   · un bouton de la page (Cartes / Scellés, filtres) : seul ce qui est sous lui change (vt-type, onglets.js). */
+let vtTouche = null; // le dernier endroit touché ; page : dans la barre du bas ou le menu, on change de page sans rien ouvrir
+const vtPoints = new Map(); // page ouverte → l'endroit d'où elle est partie
+document.addEventListener('click', e => {
+  const el = e.target.closest && e.target.closest('a, button'); if (!el) { vtTouche = null; return; }
+  const b = el.getBoundingClientRect(), doigt = e.clientX || e.clientY; // au clavier, le clic n'a pas de place : le milieu du bouton
+  vtTouche = { x: doigt ? e.clientX : b.left + b.width / 2, y: doigt ? e.clientY : b.top + b.height / 2, page: !!el.closest('.tabs, .dw'), t: performance.now() };
+}, true);
+function vtOuvre(sens, pt, fn) {
+  const H = document.documentElement; vtClasse('vt-ouvre', sens);
+  H.style.setProperty('--vx', Math.round(pt.x) + 'px'); H.style.setProperty('--vy', Math.round(pt.y) + 'px');
+  vtSuivre(document.startViewTransition(fn), null, VT_CLASSES);
+}
 let enterT = 0; // la classe s'en va une fois l'écran arrivé : restée posée, chaque nouvel affichage le faisait remonter encore (24/12/2026)
 function pageEnter() { app.classList.remove('enter'); if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; void app.offsetWidth; app.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 300); }
 /* Où l'on en est dans les pages visitées (24/12/2026). Le geste retour du téléphone comptait comme une page de plus : l'écran glissait
@@ -118,6 +162,9 @@ window.addEventListener('hashchange', e => {
   const chezSoi = emprunt && (ici === emprunt.page || ONGLETS_BAS.includes(ici)); // on retrouve son jeu
   const autre = !changed && autreSujet(ici, pageAvant, retour);
   const go = () => { if (!(chezSoi && ouvreJeu(emprunt && emprunt.g))) render(); if (r !== lastRoute || autre) { window.scrollTo(0, (retour && navHaut.get(ici)) || 0); lastRoute = r; } };
+  const touche = vtTouche && performance.now() - vtTouche.t < 1500 ? vtTouche : null; vtTouche = null;
+  const point = retour ? vtPoints.get(pageAvant) : touche && !touche.page && !arriere ? touche : null; // d'où la page s'ouvre, ou vers où elle repart
+  if (!retour) { if (point) vtPoints.set(ici, point); else vtPoints.delete(ici); }
   const from = vtFrom; vtFrom = null; const yListe = from ? from.y : 0;
   const nomme = (el, n) => { if (el) el.style.viewTransitionName = n; return el; };
   // Carte de la fiche : la carte 3D sur la nébuleuse quand elle est posée (fiche-3d.js), sinon l'image simple
@@ -135,6 +182,7 @@ window.addEventListener('hashchange', e => {
   const attends = ms => { const b = besoins(ici, ms), moi = b && {}; if (b) enAttente = moi; return b && b.then(() => { if (enAttente === moi) enAttente = null; }); };
   // Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
   // sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations.
+  const vole = changed && !glisse && !calmMotion() && !!window.CallItVoyage && CallItVoyage.partir(lastRoute, r); // En voyage : l'image de la ville grandit (voyage.js)
   const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
@@ -169,23 +217,21 @@ window.addEventListener('hashchange', e => {
     if (plat) decode(plat).then(lancer); else lancer();
   } else {
     if (!r.startsWith('#/carte/') && vtRetour) { vtRetour = null; vtDefile('auto'); }
-    // Changement d'écran (audit des animations, 13/12/2026) : plus de page entière en fondu (cartes vues en transparence, image
-    // vide au milieu, flash clair avant les écrans sombres). Le nouvel écran glisse par-dessus l'ancien, sans transparence :
-    // barre du bas = dans le sens de l'onglet, sinon de la droite (et de la gauche pour « Retour »). Sans ça : petit glissé vertical.
-    // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée ») : le
-    // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
-    const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
-    if (peut && sens) {
-      vtClasse('vt-glisse', sens);
-      const vt = document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
-      vtSuivre(vt, null, VT_CLASSES);
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
+    // Pas de passage sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée »)
+    const anime = (changed || autre) && !vole && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert());
+    // « Cartes / Scellés » : le même fondu, sous la rangée des filtres qui reste en place (onglets.js y fait glisser la pastille)
+    const type = h => new URLSearchParams(h.split('?')[1] || '').get('t') || '', cartesScelles = !changed && !autre && r === '#/recherche' && type(ici) !== type(pageAvant);
+    const onglet = cartesScelles || anime && changed && !point, glisseBarre = onglet ? barreGlisse() : null;
+    // Depuis le menu ☰ : il se referme, la page touchée est déjà dessous. L'appli ne le referme pas elle-même : il se verrait deux fois (01/01/2027)
+    const menu = document.querySelector('.dw-wrap.open');
+    if (peut && menu && changed && r !== '#/signaler') {
+      vtFondu(() => Promise.resolve(attends(300)).then(() => { menu.classList.remove('open'); document.body.classList.remove('dw-lock'); go(); if (r.startsWith('#/carte/')) return ficheProte(); }), true);
+    } else if (peut && onglet) {
+      vtClasse('vt-onglet', ''); if (cartesScelles) document.documentElement.classList.add('vt-type');
+      vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((location.hash || '#/') !== ici) return; go(); glisseBarre(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); })), null, VT_CLASSES);
+    } else if (peut && anime && point) {
+      vtOuvre(arriere ? 'g' : 'd', point, () => Promise.resolve(attends(300)).then(() => { go(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); }));
+    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
-// Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
 const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];
-function sensPage(de, vers, retour) {
-  const n = x => (x === '' || x === '#' ? '#/' : x), a = ONGLETS_BAS.indexOf(n(de)), b = ONGLETS_BAS.indexOf(n(vers));
-  if (a >= 0 && b >= 0) return ''; // onglets du bas : l'écran change sur place, comme les autres onglets (24/12/2026)
-  return retour ? 'g' : 'd';
-}
