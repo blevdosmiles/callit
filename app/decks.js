@@ -122,7 +122,6 @@ function viewMyDeckNew() {
   <form class="pad stack" data-form="newdeck" style="gap:12px">
     <label class="stack" style="gap:6px"><b>Nom du deck</b><input class="fld" name="name" maxlength="60" required placeholder="${PKM ? 'ex. Dragapult de Léo' : 'ex. Le deck de Léo'}"></label>
     <label class="stack" style="gap:6px"><b>Liste (facultatif)</b><textarea class="fld" name="list" rows="12" placeholder="${DECK_EXAMPLE[GAME] || DECK_EXAMPLE.pkm}"></textarea></label>
-    <div class="small">${F(PKM ? 'Colle ta liste (Pokémon TCG Live, Limitless…) : une carte par ligne, avec le nombre devant.' : 'Colle ta liste : une carte par ligne, avec le nombre devant.')}</div>
     <button class="btn primary full" type="submit">Créer le deck</button>
   </form>${tabs('')}`;
 }
@@ -146,8 +145,9 @@ function viewMyDeck(id) {
 let deckEditId = '';
 function myDecksBlock(sansTitre) {
   const items = gameDecks().map(d => { const k = deckNeeds(d); const c = deckCard(d); return `<a class="line" href="#/mondeck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${esc(d.name)}</b><span>${k.total ? (k.miss ? F('il te manque {0} cartes', k.miss) : F('complet')) : F('liste vide')}</span></span><span class="px"><b class="num">${k.miss ? prixEn(k.cost) : ''}</b><span>${k.miss ? F('à acheter') : ''}</span></span></a>`; }).join('');
+  if (sansTitre && !items) return ''; // le lien passe à côté de « Les decks les plus joués »
   return `<div class="sect between">${sansTitre ? '<span></span>' : `<h2 class="h2" style="font-family:var(--sans)">${F('Mes decks')}</h2>`}<a class="sub" href="#/mondeck/nouveau">${F('+ Nouveau deck')}</a></div>
-  ${items ? `<div class="list">${items}</div>` : `<div class="pad"><div class="panel small">${F('Colle une liste ou copie un deck du moment : CallIt! te dit ce qui te manque et combien ça coûte.')}</div></div>`}`;
+  ${items ? `<div class="list">${items}</div>` : ''}`;
 }
 function copyMetaDeck(id) {
   const d = META && META.decks.find(x => x.id === id); if (!d) return;
@@ -166,12 +166,11 @@ function decksDuMoment() {
   else {
     const decks = META.decks.slice(0, 15);
     const hay = d => [d.name, ...(d.list || []).map(x => { const c = x[4] && BYKEY.get(x[4]); return (c ? cardName(c) + ' ' : '') + (x[1] || ''); })].join(' ').toLowerCase();
-    body = `<div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les decks les plus joués</h2></div>
-  <p class="pad small" style="margin:0 0 10px">${F(META.online !== false ? 'Format {0} · {1} tournois en ligne, {2} joueurs, du {3} au {4}.' : 'Format {0} · {1} tournois, {2} joueurs, du {3} au {4}.', esc(tr(META.format === 'STANDARD' ? 'Standard' : META.format || 'Standard')), META.tournaments, (META.players || 0).toLocaleString(LOCALE), fdate(META.from), fdate(META.to))}</p>
+    body = `<div class="sect between"><h2 class="h2">Les decks les plus joués</h2>${gameDecks().length ? '' : `<a class="sub" href="#/mondeck/nouveau">${F('+ Nouveau deck')}</a>`}</div>
   <div class="pad" style="padding-top:0;padding-bottom:10px"><label for="deckq" class="sr">${F('Chercher un deck ou une carte')}</label><input id="deckq" class="search" type="search" autocomplete="off" placeholder="${F('Chercher un deck ou une carte')}"></div>
-  <div class="list" id="metadecks">${decks.map((d, i) => { const c = deckCard(d), k = deckCost(d); return `<a class="line" data-hay="${esc(hay(d))}" href="#/deck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${i + 1}. ${esc(d.name)}</b><span>${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} top 8</span></span><span class="px"><b class="num">${k.t ? eur(k.t) : '—'}</b><span>le deck${k.miss ? ' (≈)' : ''}</span></span></a>`; }).join('')}</div>
+  <div class="list" id="metadecks">${decks.map((d, i) => { const c = deckCard(d), k = deckCost(d); return `<a class="line" data-hay="${esc(hay(d))}" href="#/deck/${encodeURIComponent(d.id)}"><span class="thumb">${c ? cimg(c) : ''}</span><span class="mid"><b>${i + 1}. ${esc(d.name)}</b><span>${(Math.round(d.share * 1000) / 10).toLocaleString(LOCALE)} % des joueurs · ${d.top8} top 8</span></span><span class="px"><b class="num">${k.t ? (k.miss ? '≈ ' : '') + eur(k.t) : '—'}</b></span></a>`; }).join('')}</div>
   <p class="pad small" id="deckq-none" style="display:none">${F('Aucun deck du moment ne correspond.')}</p>
-  <p class="pad small" style="margin-top:10px">${F(PKM ? 'Prix : les 60 cartes de la meilleure liste, à la cote {0} du jour.' : 'Prix : toutes les cartes de la meilleure liste, à la cote {0} du jour.', esc(SRC()))} ${metaCredit()}.</p>`;
+  <p class="pad small" style="margin-top:10px">${metaCredit()}.</p>`;
   }
   return body;
 }

@@ -78,7 +78,7 @@
         <span class="lc-cur" hidden></span><span class="lc-tip" hidden></span>
       </div>
       <div class="ix-x ix-x-axe"><span>${fd(t0)}</span><span>${fd(tn)}</span></div>
-      <div class="small ix-cle">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(ch), fd(t0, true))}</div>`;
+      <div class="small ix-cle">${F('{0} depuis le {1}', pct(ch), fd(t0, true))}</div>`;
     const P = vis.map(x => [X(x[0]), Y(x[1])]), R = echantillons(P);
     if (morph && avant && !calme()) transforme(box, avant, R, col, d);
     morph = false; avant = { R, col };
@@ -165,7 +165,7 @@
   // Le temps de lire les relevés : les mêmes lignes que la courbe (périodes, courbe, dates, légende), pour que la liste des 100 cartes
   // ne descende pas de 60 px à son arrivée (25/12/2026)
   const attente = () => `<div class="hp">${HIST_PER.map(([n, l]) => `<button class="chip${n === per ? ' on' : ''}" disabled>${tr(l)}</button>`).join('')}</div><div class="ix-attente"></div><div class="ix-x ix-x-axe">&nbsp;</div>
-      <div class="small ix-cle" style="visibility:hidden">${F('{0} depuis le {1} · la somme des cotes, relevée chaque matin', pct(indices().vint.ch), fd(Date.now() - per * 864e5, true))}</div>`;
+      <div class="small ix-cle" style="visibility:hidden">${F('{0} depuis le {1}', pct(indices().vint.ch), fd(Date.now() - per * 864e5, true))}</div>`;
 
   // Bandeau sombre (12/12/2026, maquette validée) : la nébuleuse derrière tout le bloc, aux couleurs de la carte n° 1
   function nebuleuse() {

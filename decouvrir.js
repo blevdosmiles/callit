@@ -208,7 +208,7 @@
     const c = BYKEY.get(t[0]), ie = t[1].find(aPhoto) ?? t[1].find(bon), e = E.e[ie];
     const Z = data.zones; if (!Z) lire('zones', 'data/erreurs-zones.json');
     return fiche({ c, mur: Z && Z[ie] ? murCarte(c, Z[ie]) : null, sorte: 'Erreur d’impression', droite: setName(c.set), titre: esc(elide(F((l => l ? l[hache(cardName(c) + '|' + ie) % l.length] : '{0} : erreur connue')(TITRE_ERR[e[0]]), cardName(c)))),
-      corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, src: esc(F('Source : {0}', (typeof ERR_SOURCES !== 'undefined' && (ERR_SOURCES[GAME] || ERR_SOURCES.pkm)) || 'Bulbapedia')),
+      corps: `<p class="dc-p">${esc(e[3])}</p>${vraiesPhotos(ie)}`, 
       bouton: 'Vérifier la mienne', href: carteHref(c), vise: 'erreur', part: [urlCarte(c), cardName(c)] });
   }
   /* Caméo : un ou plusieurs Pokémon dans l'illustration d'une carte, sans en être le sujet (liste de RotomAmiti, data/cameos.json).
@@ -270,7 +270,7 @@
     const t = tirer(prefere(l, k, x => x[0]), 2 + 4 * k); if (!t) return '';
     const [c, cs0] = t, cs = cs0.map(x => ({ ...x, nom: (speciesName(+x.dex) || speciesName(x.dex) || '').replace(/[- ](ex|gx|v|vmax|vstar)$/i, '') })).filter(x => x.nom); // « Terapagos-ex », « Zéroïd GX » dans la table des espèces
     if (!cs.length) return '';
-    const h = hache(c.key), src = `${esc(tr('Source :'))} <a href="${esc(C.url || '')}" target="_blank" rel="noopener">${esc(tr('liste des caméos de RotomAmiti'))}</a>`;
+    const h = hache(c.key);
     // La pastille « Reste appuyé pour zoomer » reste là tant que la personne n'a jamais zoomé (12/12/2026 : « faut faire comprendre qu'ils peuvent zoomer »)
     const mur = murCarte(c, cs.map(x => camPos(c.key, x.dex)));
     if (cs.length === 1) {
@@ -278,7 +278,7 @@
       const titre = F(n ? n[1] : CAM_UN[h % CAM_UN.length], x.nom);
       return fiche({ c, mur, sorte: 'Caméo', droite: setName(c.set), titre: esc(elide(titre)),
         corps: autres ? `<p class="dc-p">${esc(elide(F(CAM_AUTRES[(h >>> 4) % CAM_AUTRES.length][autres > 1 ? 1 : 0], x.nom, autres)))}</p>` : '',
-        src, bouton: autres ? 'Voir les cartes' : '', href: '#/recherche?cameo=' + encodeURIComponent(x.dex), part: [urlCarte(c), cardName(c)] });
+        bouton: autres ? 'Voir les cartes' : '', href: '#/recherche?cameo=' + encodeURIComponent(x.dex), part: [urlCarte(c), cardName(c)] });
     }
     // Plusieurs caméos : on les nomme tous, et on demande si on arrive à tous les voir
     const MAX = 12, puce = x => { const n = camNote(x.note); return `<a class="dc-cam" href="#/recherche?cameo=${encodeURIComponent(x.dex)}">${esc(x.nom)}${n ? ` <small>${esc(tr(n[2]))}</small>` : ''}</a>`; };
@@ -293,7 +293,7 @@
     else { titre = F(CAM_PLUS[v][0], cs.length); avant = F(CAM_PLUS[v][1], cs.length, cardName(c)); }
     return fiche({ c, mur, sorte: 'Caméos', droite: setName(c.set), titre: esc(elide(titre)),
       corps: `<p class="dc-p">${esc(elide(avant))}</p>${v === CAM_PLUS.length && !record ? '' : puces}`,
-      src, bouton: '', href: '', part: [urlCarte(c), cardName(c)] });
+      bouton: '', href: '', part: [urlCarte(c), cardName(c)] });
   }
   // Illustrateur : un artiste (ceux que je suis d'abord), sa carte la plus chère, ses comptes officiels vérifiés
   function ficheArtiste(k = 0) {
@@ -314,7 +314,7 @@
       <p class="dc-sorte"><b>${esc(tr('Illustrateur'))}</b><span>${esc(setName(c.set))}</span></p>
       <h2 class="dc-titre">${esc(elide(F(ART_T[v % ART_T.length], a.name)))}</h2>
       <p class="dc-p">${esc(elide(ART_P[(v >>> 3) % 3 === 2 && !(price(c) > 0) ? 0 : (v >>> 3) % 3].map(t => F(t, n.toLocaleString(LOCALE), a.name)).join(' ')))}</p>
-      ${ln ? `<div class="dc-liens">${ln}</div><p class="dc-src">${esc(tr('Comptes officiels vérifiés à la main'))}</p>` : ''}
+      ${ln ? `<div class="dc-liens">${ln}</div>` : ''}
       <div class="dc-acts">${followBtn(a.name)}<a class="btn" href="${artistHref(a.name)}">${esc(tr('Ses cartes'))}</a><span class="grow"></span>${partager(urlCarte(c), cardName(c))}</div></div></article>`;
   }
   // Prochaine sortie du jeu choisi (Europe d'abord) : le mur montre la date, pas d'image inventée
@@ -326,7 +326,6 @@
     const d = new Date(s.d + (s.d.length === 7 ? '-01' : '') + 'T12:00:00');
     const mois = d.toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' });
     const nom = (s.n && (s.n[UI] || s.n.en || Object.values(s.n)[0])) || '';
-    const src = (s.src || [])[0];
     // Photos des produits (06/12/2026 : « on pourrait pas mettre l'ETB ? ») : outils/sorties_images.py, catalogue TCGplayer
     const SI = data.sortiesImg; if (!SI) lire('sortiesImg', 'data/sorties-images.json');
     const ph = SI && SI[s.id], quandTxt = s.d.length > 7 ? d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }) : mois;
@@ -343,7 +342,7 @@
       : `<a class="dc-mur dc-date" href="#/sorties">${s.d.length > 7 ? `<b>${d.getDate()}</b>` : ''}<span>${esc(mois)}</span></a>`;
     const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(surSite(ph.p[n]))}" alt="" loading="lazy">${typeof SEAL_ICON === 'function' ? `<span class="dc-prod-r">${SEAL_ICON(sorteProduit(n), 20)}</span>` : ''}` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
-      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), src: src ? `${esc(tr('Source :'))} <a href="${esc(src.u)}" target="_blank" rel="noopener">${esc(src.t)}</a>` : '',
+      corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), 
       ...(s.d.length > 7 && window.CallItSorties ? { geste: CallItSorties.rappel(s.id) } : { bouton: 'Voir la sortie', href: '#/sorties' }), part: [location.origin + location.pathname + '#/sorties', nom] });
   }
 
@@ -358,7 +357,6 @@
       titre: esc(F((g.t === 'h' ? ['Ces {0} cartes racontent une histoire', 'Une histoire en {0} cartes', 'Lis ces {0} cartes dans l’ordre']
         : ['Ces {0} cartes se suivent', 'Ces {0} cartes forment un seul dessin', 'Mets ces {0} cartes côte à côte'])[hache(c.key) % 3], n)),
       corps: `<p class="dc-p">${esc(p)}${g.a ? ' ' + esc(F('Illustrées par {0}.', g.a)) : ''}</p>`,
-      src: `${esc(tr('Source :'))} <a href="https://bulbapedia.bulbagarden.net/wiki/${g.t === 'h' ? 'Narrative_illustration' : 'Combined_illustration'}" target="_blank" rel="noopener">Bulbapedia</a>`,
       bouton: 'Voir les cartes', href: '#/carte/' + encodeURIComponent(c.key), vise: 'suite', part: [urlCarte(c), F('Ces {0} cartes se suivent', n)] });
   }
 

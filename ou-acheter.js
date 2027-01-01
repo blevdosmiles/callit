@@ -659,7 +659,7 @@
   const port = o => (o.port == null ? tr('+ port') : !o.port ? tr('port offert') : F('+ {0} de port', ecrit(o) >= 10 ? money(Math.ceil(toUser(o.port) - 1e-9), userCur(), 0) : eur(o.port)));
   // Le drapeau devant le nom de la langue (boutique : une ligne par langue), ou à sa place quand elle n'est qu'une précision sous « eBay »
   const ligne = (o, x) => { const d = drapeau(o.lg, x), n = d && nomLangue(o.lg), sous = o.sous.filter(Boolean), dit = d && o.nom !== n && sous[0] === n; return `<a class="oa-l" href="${esc(o.lien.url)}" target="_blank" rel="noopener${o.lien.partner ? ' sponsored' : ''}"><span class="oa-q"><b>${d && o.nom === n ? d + ' ' : ''}${esc(o.nom)}</b><span>${dit ? d + ' ' + esc(maj(sous.slice(1).join(', '))) : esc(maj(sous.join(', ')))}</span></span>
-    <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}<span>${esc(tr(o.lien.partner ? 'Lien partenaire' : 'Lien sans commission'))}</span></span></a>`; };
+    <span class="oa-p"><b class="${o.prix ? 'num' : 'oa-voir'}">${o.prix ? (o.des ? F('dès {0}', eur(o.prix)) : eur(o.prix)) : esc(o.voir)}</b>${o.prix ? ` <small>${esc(port(o))}</small>` : ''}${o.lien.partner ? `<span>${esc(tr('Lien partenaire'))}</span>` : ''}</span></a>`; };
   const vide = n => Array.from({ length: n }, () => '<div class="oa-l oa-vide" aria-hidden="true"><span class="oa-q"><b></b><span></span></span><span class="oa-p"><b></b><span></span></span></div>').join('');
 
   /* Chercher ailleurs : le nom du produit et le pays sont déjà remplis. De simples liens, rien n'est lu ni recopié chez eux.

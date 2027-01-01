@@ -470,7 +470,6 @@
       <div class="stack" style="gap:8px">
         <a class="extlink" href="#/revente">${esc(F('Mes cartes à revendre'))}${sellN ? ` <span class="num">(${sellN})</span>` : ''}${I.chev}</a>
         ${care ? `<div class="ce-care">${care}</div>` : ''}
-        <a class="extlink" href="#/envies">${esc(F('Mes envies'))}${I.chev}</a>
         <label class="extlink ce-joue"><span><b>${esc(F('Je joue aussi'))}</b><span class="small">${esc(F('Affiche « Mes decks » dans Ma collection'))}</span></span><input type="checkbox" class="ctr-sw" role="switch" data-ce="joue"${S.joue || myDecks.length ? ' checked' : ''}${myDecks.length ? ' disabled' : ''}></label>
       </div>
       ${typeof importBox === 'function' ? importBox() : ''}`);

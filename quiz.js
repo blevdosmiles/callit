@@ -687,7 +687,7 @@
     return `<div class="panel qz-bloc"><div class="qz-nv-tete"><h2 class="h2">${esc(F('Mes niveaux'))}</h2><span class="small">${esc(F(tot > 1 ? '{0} étoiles sur 15' : '{0} étoile sur 15', tot))}</span></div>
       <div class="qz-nvs">${pas}</div>
       <div class="qz-nv-info"><b>${esc(F('Niveau {0}', cur) + ' · ' + F(nivTxt(cur - 1)[0]))}</b><span class="small">${esc(F(nivTxt(cur - 1)[1]))}</span></div>
-      <div class="qz-ligne-btn"><button class="btn${defiDuJour() ? ' primary' : ''}" data-qz="niv" data-n="${cur}">${esc(F('Jouer le niveau {0}', cur))}</button><span class="small">${esc(me ? F('7 sur 10 pour passer, +{0} points de grader par étoile.', 2 * cur) : F('7 sur 10 pour passer au niveau suivant.'))}</span></div>
+      <div class="qz-ligne-btn"><button class="btn${defiDuJour() ? ' primary' : ''}" data-qz="niv" data-n="${cur}">${esc(F('Jouer le niveau {0}', cur))}</button><span class="small">${esc(me ? F('7 sur 10 pour passer, +{0} points de grader par étoile.', 2 * cur) : F('7 sur 10 pour passer'))}</span></div>
       ${pts}</div>`;
   }
   // Fin d'une partie de niveau ou du défi : étoiles gardées sur l'appareil sans compte, points demandés au serveur avec
@@ -770,14 +770,14 @@
     const defi = d
       ? `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(F('{0} bonnes réponses sur {1}. Prochain défi dans {2}.', d.bonnes, d.n, avant()))}</p>
          <div class="qz-ligne-btn"><button class="btn" data-qz="resultat">${esc(F('Voir mon résultat'))}</button></div></div></div>`
-      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2><p class="small" style="margin:4px 0 0">${esc(pa ? F('Question {0} sur {1}', Math.min(pa.rep.length + 1, N_Q), N_Q) : F('10 cartes, les mêmes pour tout le monde.'))}</p>
-         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F(pa ? 'Reprendre le défi' : 'Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour. Nouveau défi dans {0}.', avant()))}</span></div></div></div>`;
+      : `<div class="panel qz-bloc qz-defi-b">${ban}<div class="qz-defi-tx"><h2 class="h2">${esc(F('Défi du jour'))}</h2>${pa ? `<p class="small" style="margin:4px 0 0">${esc(F('Question {0} sur {1}', Math.min(pa.rep.length + 1, N_Q), N_Q))}</p>` : ''}
+         <div class="qz-ligne-btn"><button class="btn primary" data-qz="defi">${esc(F(pa ? 'Reprendre le défi' : 'Jouer le défi'))}</button><span class="small">${esc(me ? F('+1 point de grader dès 7 bonnes, +2 pour un sans-faute.') : F('Une partie par jour'))}</span></div></div></div>`;
     const ch = (k, v, l) => `<button class="chip${reglages[k] === v ? ' on' : ''}" data-qz="r" data-k="${k}" data-v="${v}" aria-pressed="${reglages[k] === v}">${esc(F(l))}</button>`;
     const entr = `<div class="panel qz-bloc"><h2 class="h2">${esc(F('M’entraîner'))}</h2>
       <div class="qz-rang"><span class="k">${esc(F('Sur'))}</span><div class="chips scroll">${THEMES().map(([v, l]) => ch('theme', v, l)).join('')}</div></div>
       <div class="qz-rang"><span class="k">Cartes</span><div class="chips scroll">${ch('cartes', 'toutes', 'Toutes')}${ch('cartes', 'set', 'Un set')}${ch('cartes', 'collection', 'Ma collection')}</div></div>
       ${reglages.cartes === 'set' ? (() => { const cur = setChoisi(); return `<div class="qz-rang"><span class="k">${esc(F('Set'))}</span><select class="qz-set" data-qz-set aria-label="${esc(F('Set'))}">${setsQuiz().map(i => `<option value="${esc(DB.sets[i].id)}"${i === cur ? ' selected' : ''}>${esc(setName(DB.sets[i]) + (DB.sets[i].date ? ' (' + DB.sets[i].date.slice(0, 4) + ')' : ''))}</option>`).join('')}</select></div>`; })() : ''}
-      <div class="qz-ligne-btn"><button class="btn" data-qz="entrainement">${esc(F('Lancer'))}</button><span class="small">${esc(F('Sans limite de parties, hors classement.'))}</span></div></div>`;
+      <div class="qz-ligne-btn"><button class="btn" data-qz="entrainement">${esc(F('Lancer'))}</button></div></div>`;
     chargerClassement();
     return `${entete(F('Quiz'))}<div class="pad qz-gc">${gameChips()}</div><div class="pad qz-corps">${defi}${blocNiveaux()}${entr}${blocClassement(true)}</div>${tabs('quiz')}`;
   }

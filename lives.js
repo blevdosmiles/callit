@@ -266,7 +266,7 @@
     const id = parseHash().q.get('id');
     const top = `<div class="top top-start">${backBtn('#/lives')}<h1 class="title">${id ? T('Modifier mon live') : T('Annoncer mon live')}</h1></div>`;
     if (!acctReady()) return `${top}${impasse(T('Bientôt disponible.'), [['#/lives', 'Voir les lives à venir']])}${tabs('')}`;
-    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('On prévient les membres qui cherchent une de tes cartes.'), points: [T('eBay Live, Whatnot, TikTok…'), T('Tes cartes scannées en quelques secondes')], actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
+    if (!me) return `${top}${videRiche({ titre: T('Annonce ton live'), texte: T('On prévient les membres qui cherchent une de tes cartes.'), actions: [[null, T('Créer mon compte'), true, ' data-lv="compte"']] })}${tabs('')}`;
     lireDroit(); chargerMiens();
     if (DROIT === null) return `${top}<div class="pad"><div class="note">${T('Chargement…')}</div></div>${tabs('')}`;
     if (DROIT === false) return `${top}${videRiche({ titre: F('Inclus dans {0} Pro', MARQUE), texte: T('Annoncer tes lives sera inclus dans l’abonnement Pro, sans frais par live. Il ouvre bientôt ; les testeurs y ont déjà accès.'), points: [T('Les membres qui cherchent tes cartes sont prévenus'), T('Un rappel au début du live')], actions: [['#/testeur', T('Devenir testeur'), true], ['#/lives', T('Voir les lives à venir'), false]] })}${tabs('')}`;

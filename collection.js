@@ -415,8 +415,8 @@
     const sums = [paid != null ? `<span>payé</span> <span class="num">${ownMoney(paid)}</span>` : '<span>prix payé à indiquer</span>', goal != null ? `<span>alerte à</span> <span class="num">${ownMoney(goal)}</span>` : '', n > 1 && (paid != null || goal != null) ? '<span>par carte</span>' : ''].filter(Boolean).join(' · ');
     // Mouvement de la cote, le même que sur la fiche de la carte (rien si la cote est peu sûre ou si la carte est gradée)
     const d = PKM && !it.grader ? evolSur(c) : null;
-    const more = [hit ? '<span class="rs-hit">Alerte atteinte</span>' : '', d != null ? `<span>${pct(d)} <span>sur 30 j</span></span>` : ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="line rs-line" data-col="sellrow" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${metaOf(it, c)}</span><span class="rs-m">${sums}</span>${more ? `<span class="rs-m">${more}</span>` : ''}</span><span class="px"><b class="num">${est != null ? ownMoney(est * n) : '—'}</b>${gain != null ? `<span class="${gain > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(gain * n)}</span> <span>net</span></span>` : ''}</span></button>`;
+    const more = [hit ? '<span class="rs-hit">Alerte atteinte</span>' : '', d != null ? `<span>${pct(d)}</span>` : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="line rs-line" data-col="sellrow" data-id="${esc(it.id)}"><span class="thumb">${cimg(c, { lang: it.lang, it })}</span><span class="mid"><b>${esc(cardName(c))}</b><span>${metaOf(it, c)}</span><span class="rs-m">${[sums, more].filter(Boolean).join(' · ')}</span></span><span class="px"><b class="num">${est != null ? ownMoney(est * n) : '—'}</b>${gain != null ? `<span class="${gain > -0.005 ? 'gain' : 'loss'}" style="font-weight:600"><span class="num">${signed(gain * n)}</span> <span>net</span></span>` : ''}</span></button>`;
   }
   function pickLine({ it, c, e }) {
     const paid = paidOf(it);
@@ -451,8 +451,7 @@
     const pick = others.length ? `<div class="sect"><h2 class="h2">Ajouter une carte à revendre</h2></div><div class="list">${shown.map(pickLine).join('')}</div>
     ${others.length > shown.length ? `<div class="pad" style="margin-top:14px"><button class="btn" data-col="sellall">Voir toutes mes cartes (${others.length})</button></div>` : ''}`
       : !rows.length ? `<div class="pad" style="margin-top:14px"><a class="btn primary" href="#/recherche">Chercher une carte</a></div>` : '';
-    const note = `<div class="pad" style="margin-top:16px"><div class="note">${F('Estimation : cote {0} du jour, ajustée selon l’état et la langue.', esc(SRC()))}</div></div>`;
-    return topVendre('revente', rows.length ? vdPc(gain, base) : '') + sum + pick + (rows.length ? '' : feeBox) + note + tabs('collection');
+    return topVendre('revente', rows.length ? vdPc(gain, base) : '') + sum + pick + (rows.length ? '' : feeBox) + tabs('collection');
   }
   // Fiche d'un exemplaire (app/ma-collection.js) : la case « À revendre », le prix visé et ce qu'il en resterait
   function sellFields(it) {

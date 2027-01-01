@@ -296,8 +296,7 @@
     const n = fs.length;
     return `<div class="top">${backBtn()}<h1 class="title">${esc(tr(title).replace(/\s*[?¿]\s*/g, ''))}</h1></div>
     <div class="pad" style="margin-top:6px">${vitrine()}<div class="rv-choix">${favChips()}</div>
-    <div class="rv-bas"><button type="button" class="btn primary" data-act="back">${esc(tr('Terminé'))}</button><span class="small">${n ? F(n === 1 ? '{0} choisi' : '{0} choisis', `<b>${n}</b>`) : esc(tr('Facultatif : tu peux passer.'))}</span></div>
-    <div class="small" style="margin-top:10px">${esc(tr('Tes préférés restent sur cet appareil. Ils ne sont jamais vendus.'))}</div></div>
+    <div class="rv-bas"><button type="button" class="btn primary" data-act="back">${esc(tr('Terminé'))}</button>${n ? '' : `<span class="small">${esc(tr('Facultatif : tu peux passer.'))}</span>`}</div></div>
     <div style="height:20px"></div>${tabs('')}`;
   }
 
@@ -404,7 +403,6 @@
     <div class="pad rv-tabs" role="tablist">${tabs_.map(([k, l, ic]) => `<button class="rv-tab${tab === k ? ' on' : ''}" role="tab" aria-selected="${tab === k}" data-rev="soin" data-v="${k}"><span class="rv-ic rv-ic-${k}">${icon(ic, 16)}</span>${esc(tr(l))}</button>`).join('')}</div>
     <div class="pad" style="margin-top:14px"><div class="panel rv-list"><div class="between rv-head"><b>${esc(st.n ? F('Pour tes {0} cartes', st.n) : tr('Pour tes cartes'))}</b><span class="rv-tag">${esc(anyP ? tr('Liens partenaires') : tr('Liens externes'))}</span></div>
     ${items.map(x => `<a class="rv-row" href="${esc(x.l.url)}" target="_blank" rel="noopener${x.l.partner ? ' sponsored' : ''}"><span class="mid"><b>${esc(x.title)}</b><span class="small">${esc(x.why)} · ${esc(x.l.name)}</span></span><span class="btn small">${esc(tr('Voir'))}</span></a>`).join('')}</div>
-    <div class="small" style="margin-top:8px">${esc(anyP ? tr('Liens partenaires : CallIt! touche une petite commission si tu achètes, sans frais pour toi.') + ' ' + tr('Ça nous aide à garder un maximum de fonctionnalités gratuites.') : tr('Liens externes, sans commission.'))}</div>
     ${items.some(x => x.l.partner && x.l.name === 'Amazon') ? `<div class="small" style="margin-top:6px">${esc(tr('En tant que Partenaire Amazon, CallIt! réalise un bénéfice sur les achats remplissant les conditions requises.'))}</div>` : ''}
     ${tab === 'embellir' ? `<div class="note" style="margin-top:12px">${esc(tr('Évite le soleil direct : les couleurs passent.'))}</div>` : ''}
     ${tab === 'coeur' && !myFavs().length && GAME !== 'sport' ? `<div class="small" style="margin-top:10px"><a href="#/preferes">${esc(tr('Choisis tes préférés'))}</a> ${esc(tr('pour des objets à leur image.'))}</div>` : ''}</div>

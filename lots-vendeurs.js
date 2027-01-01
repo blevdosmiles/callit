@@ -187,7 +187,7 @@
     const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${bi(L.tout, esc(F('Voir les {0} vendeurs', gs.length)), esc(F('Voir moins')))}</button>` : '';
     const lk = lien(ebayHome() + '/');
     return `<div class="lvd-h"><div class="ce-ligne lv-titre"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div><div class="ce-ligne lv-choix"><button type="button" class="btn small ce-menu" data-act="lvquoi" aria-haspopup="dialog"><span>${esc(nomSujet())}</span>${chevBas}</button><button type="button" class="btn small ce-menu" data-act="lvbudget" aria-haspopup="dialog"><span>${esc(nomBudget(G2.budget))}</span>${chevBas}</button></div></div>${lignes}${vide}${plus}
-      <div class="lvd-pied">${esc(F(grad ? 'En vert : au moins 15 % sous le prix moyen demandé pour la même note.' : 'En vert : au moins 15 % sous la cote pour cet état.'))} ${esc(F('Annonces en cours.'))}${lk.partner ? ' ' + esc(F('Liens partenaires.')) : ''}</div>`;
+      <div class="lvd-pied">${lk.partner ? esc(F('Liens partenaires.')) : ''}</div>`;
   }
 
   /* Lire les annonces prend plusieurs secondes : en arrivant, le bloc poussait toutes les cartes de 200 px, à chaque visite (25/12/2026).

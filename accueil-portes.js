@@ -204,7 +204,7 @@
   function quiz() {
     const Q = window.CallItQuiz; if (!Q || !Q.question || Q.fait()) return '';
     const q = Q.question(); if (!q) return '';
-    const cle = cleQuiz(), sous = tr('Touche une carte pour jouer');
+    const cle = cleQuiz(), sous = '';
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
     const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz">${carte(c)}<em>${esc(cardName(c))}</em><s aria-hidden="true">? ${esc(curSym())}</s></button>`;
     return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || sous)}</span></div>
