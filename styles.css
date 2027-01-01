@@ -1623,9 +1623,10 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 .tst-row .btn svg { margin-right: 6px; }
 .tst-lbl { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .tst-lbl .small { color: var(--muted); }
-.tst-case { display: flex; align-items: center; gap: 10px; font-size: var(--t-s); cursor: pointer; }
+.tst-case { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: var(--t-m); cursor: pointer; }
 .tst-case input { width: 20px; height: 20px; flex: none; accent-color: var(--gain); margin: 0; }
 .tst-case .small { color: var(--muted); }
+.tst-case .tst-pq { display: block; margin-top: 4px; }
 .fc-ebay-pic { width: 13px; height: 17px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; }
 .fc-ebay-pic .f { fill: currentColor; stroke: none; opacity: .35; }
 /* Mes envies : prix eBay le plus bas sous la carte (vert : sous le prix max choisi) */
