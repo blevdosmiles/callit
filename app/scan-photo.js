@@ -100,13 +100,16 @@ const scanIaReady = () => !!(window.CallItIA && CallItIA.ready() && CallItIA.ide
 let scanFile = null; // la photo du dernier scan d'une carte : « Mesurer le centrage » la reprend telle quelle
 // Dessin assez net pour répondre sans lire le texte : distance à la carte et écart avec toute autre illustration
 const DESSIN_NET = 40, DESSIN_ECART = 16, DESSIN_DEVANT = 6, DESSIN_HOLO = 56, FORT_ECART = 10;
+/* Un numéro mal lu (0102 pour 0103, 01/01/2027) ne remplace pas une carte très nettement reconnue à son image : vrai si la carte c, du même set,
+   a son image officielle, et qu'elle est loin derrière celle que la signature (signature.js) a trouvée. */
+const scanAutreDessin = (im, c) => !!(im && im._sig && im.sure && im.best <= 13 && c.set === im.group[0].set && !im.group.includes(c) && !im.list.some(x => x.c === c && x.d < im.best + 13) && CallItEmpreinte.aImage(c.key));
 // Le lecteur de texte et l'index des dessins se préparent dès qu'un écran de scan s'ouvre, pas au premier scan
 let scanPret = '';
 function scanPrechauffe() {
   if (!/^#\/?(scanner|scan|live|ma-carte|recherche\?scan)/.test(location.hash) || scanPret === GAME) return;
   scanPret = GAME;
   // plusieurs lecteurs pour une carte seule ; l'album et le direct ont déjà les leurs (mémoire du téléphone)
-  const go = () => { try { (/^#\/?(scan|live)\b/.test(location.hash) ? getOcr() : lecteurs()).catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); } catch (e) { /* rien */ } };
+  const go = () => { try { (/^#\/?(scan|live)\b/.test(location.hash) ? getOcr() : lecteurs()).catch(() => {}); chargerAttaques(); if (GAME !== 'sport' && window.CallItEmpreinte) CallItEmpreinte.load().catch(() => {}); if (PKM && window.CallItSignature) CallItSignature.load().catch(() => {}); } catch (e) { /* rien */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 2000 }); else setTimeout(go, 500);
 }
 window.addEventListener('hashchange', scanPrechauffe); setTimeout(scanPrechauffe, 1500);
@@ -216,6 +219,7 @@ async function runScanLecture(file, run) {
     if (!tot) montrer();
     // Gem Pack chinoise : son numéro se cherche d'abord, quel que soit le dessin (rien à lire sur les autres cartes)
     let gem = null; if (im && im.list && !(tot && tot.sure)) { try { gem = await scanGem(file, im); } catch (e) { gem = null; } }
+    if (gem && scanAutreDessin(im, gem)) gem = null;
     // Carte cadrée par la personne : son numéro cerné de blanc, parmi les cartes au dessin proche et leurs autres éditions
     if (!gem && !(tot && tot.sure) && file.callitQ && GAME === 'pkm' && im && im.list) { try { const px = im.list.slice(0, 20).map(x => x.c); gem = await scanGem(file, im, null, [...new Set([...px, ...scanSoeurs(px.slice(0, 3))])]); } catch (e) { gem = null; } }
     // Même dessin en occidental et en japonais : le texte de la carte tranche, avant de chercher le numéro
@@ -244,14 +248,14 @@ async function runScanLecture(file, run) {
     else if (im && im.sure && im.group.length === 1 && !autreRegion.length && im.best <= DESSIN_NET && im.gap >= DESSIN_ECART) {
       /* Dessin net : le numéro est lu quand même (23/12/2026), parmi cette carte et ses autres éditions. Pas lu en 1,5 s : le dessin
          décide, comme avant. */
-      let c = null; const c0 = im.group[0], eds = [c0, ...scanSoeurs([c0]).filter(x => x.set && x.set.reg === c0.set.reg)];
+      let c = null; const c0 = im.group[0], eds = [c0, ...scanSoeurs([c0]).filter(x => x.set && x.set.reg === c0.set.reg && !scanAutreDessin(im, x))];
       if (eds.length > 1) { try { c = await scanCode(file, eds, { max: 1500 }); } catch (e) { c = null; } }
       m = avecCode(c || c0); if (c) ctx.garde = [c];
     }
     else if (im && im.sure && (im.group.length > 1 || autreRegion.length) && scanState === run) {
       codeVu = true;
       if (autreRegion.length) im.group = [...im.group, ...autreRegion];
-      try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group)], { total: true }); if (c) { m = avecCode(c); ctx.garde = [c]; run.lu = c; } } catch (e) { /* lecture du texte ensuite */ }
+      try { const c = await scanCode(file, [...im.group, ...scanSoeurs(im.group).filter(x => !scanAutreDessin(im, x))], { total: true }); if (c) { m = avecCode(c); ctx.garde = [c]; run.lu = c; } } catch (e) { /* lecture du texte ensuite */ }
     }
     /* Dessin qui hésite : le numéro d'abord, dans toute la base (scanNumLibre). Sûre si le code du set est lu aussi, ou si
        l'image officielle se retrouve dans la photo ; sinon la lecture du texte continue, et cette carte reste devant. */
