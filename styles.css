@@ -8,8 +8,8 @@
 :root {
   --ink: #16161a;
   --muted: #5c5c56;
-  --line: #e6d6c1;
-  --soft: #f4e7d5;
+  --line: #e9dfd0;
+  --soft: #f5eee2;
   --gain: #0a7a44;
   --loss: #b4232a;
   --radius: 18px;
@@ -27,8 +27,8 @@
   --sans: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color-scheme: light;
 }
-body[data-face="galerie"] { --bg: #efe9df; --surface: #fbf0e0; --chip: #e3d3bf; --chip-on: #16161a; }
-:root { --on-ink: #ffffff; --field: #fdf6ea; --field-line: #dbcbb5; --soft2: #f6e9d6; --text2: #45453f; --muted2: #5f5f59; --line-soft: #eee0cc; --card-bg: #fdf6ea; --ph1: #e6dccf; --ph2: #efe6da; --glass: rgba(251,240,224,.92); }
+body[data-face="galerie"] { --bg: #f0ece3; --surface: #fcf7ee; --chip: #e5dccf; --chip-on: #16161a; }
+:root { --on-ink: #ffffff; --field: #fefbf5; --field-line: #ddd3c4; --soft2: #f7f1e6; --text2: #45453f; --muted2: #5f5f59; --line-soft: #f0e8db; --card-bg: #fefbf5; --ph1: #e6dccf; --ph2: #efe6da; --glass: rgba(252,247,238,.92); }
 /* Mode sombre : réglage « Sombre », ou « Automatique » quand le téléphone est en sombre */
 :root[data-theme="dark"] { color-scheme: dark; --ink: #ececea; --on-ink: #16161a; --muted: #a3a39b; --muted2: #9a9a92; --line: #303035; --soft: #232327; --soft2: #232327; --text2: #c9c9c2; --line-soft: #2c2c31; --field: #26262b; --field-line: #3a3a40; --card-bg: #2a2a2f; --ph1: #2c2c31; --ph2: #333338; --glass: rgba(22,22,26,.85); --gain: #4cc98a; --loss: #ff8a80; }
 :root[data-theme="dark"] body[data-face="galerie"] { --bg: #18181b; --surface: #232327; --chip: #303035; --chip-on: #ececea; }
@@ -37,10 +37,10 @@ body[data-face="galerie"] { --bg: #efe9df; --surface: #fbf0e0; --chip: #e3d3bf; 
 html { -webkit-text-size-adjust: 100%; }
 /* « Mousse, cannelle » (01/01/2027) : le fond de toutes les pages en mode clair, un seul calque fixe derrière l'écran, et des blocs crème (--surface) posés dessus.
    Une page n'a rien à faire pour l'avoir ; ne pas lui donner de fond plein. Une bande collée par-dessus (barre du haut, encoche…) reprend --ciel au même endroit.
-   Teintes claires exprès : ne pas les foncer, des petits textes verts et gris sont posés dessus. 100vh et non 100 % : rien ne bouge quand la barre du navigateur se replie. */
+   Teintes à peine visibles exprès (allégées le 01/01/2027) : sur un grand écran, plus fortes, elles prennent toute la place. Ne pas les foncer. 100vh et non 100 % : rien ne bouge quand la barre du navigateur se replie. */
 :root:not([data-theme="dark"]) { --ciel:
-  radial-gradient(100% 44% at 0% 0%, #dce5c6 0, #dce5c600 100%), radial-gradient(85% 36% at 100% 10%, #f3d3bb 0, #f3d3bb00 100%),
-  radial-gradient(110% 50% at 100% 100%, #dce5c6 0, #dce5c600 100%), radial-gradient(70% 30% at 0% 80%, #f3d3bb 0, #f3d3bb00 100%),
+  radial-gradient(100% 44% at 0% 0%, #ebeddf 0, #ebeddf00 100%), radial-gradient(85% 36% at 100% 10%, #f2e8de 0, #f2e8de00 100%),
+  radial-gradient(110% 50% at 100% 100%, #ebeddf 0, #ebeddf00 100%), radial-gradient(70% 30% at 0% 80%, #f2e8de 0, #f2e8de00 100%),
   linear-gradient(#f1f0ea, #f1f0ea); }
 html:not(.premiere)::before { content: ''; position: fixed; z-index: -1; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; will-change: transform; background-image: var(--ciel, none); }
 body::before, body::after, .og-scene, .ne-page .ne-saisie { background-image: var(--ciel, none); background-size: 100vw 100vh; background-repeat: no-repeat; }
