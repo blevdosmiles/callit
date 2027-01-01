@@ -88,7 +88,7 @@ body[data-face="galerie"] .search { background: var(--field); border-color: tran
 .sous-notes > div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .sous-notes .field { font-weight: 400; gap: 4px; } .sous-notes .field input { padding: 0 8px; }
 
-/* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52), toujours en pilule */
+/* Boutons : 3 styles (principal vert, secondaire en contour, discret « soft »), 3 hauteurs (36, 44, 52). En pilule : les anciens ; un nouveau prend le bouton à case, plus bas */
 .btn { position: relative; gap: 8px; min-height: var(--h-m); border-radius: var(--r-pill); border: 1.5px solid var(--ink); background: transparent; font-weight: 600; font-size: var(--t-m); padding: 5px 20px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; cursor: pointer; text-align: center; }
 .btn.small { min-height: var(--h-s); font-size: var(--t-s); padding: 5px 14px; border-radius: var(--r-pill); }
 .btn.big { min-height: var(--h-l); padding: 5px 26px; }
@@ -99,6 +99,73 @@ body[data-face="galerie"] .search { background: var(--field); border-color: tran
 .btn.full { width: auto; max-width: 100%; }
 .btn.full.between { width: 100%; padding-top: 8px; padding-bottom: 8px; text-align: left; } /* deux lignes de texte ne touchent plus les bords */
 .btn.full.between > .small { text-align: right; }
+/* Bouton à case (choix du 01/01/2027) : angles un peu arrondis, le picto dans sa case ; morceau btnPicto() (app/morceaux.js). Tout nouveau bouton le prend. */
+.btn.btn-c { --case: var(--chip); --bc: 36px; gap: 12px; border-radius: var(--r-s); padding: 2px 20px; border-color: color-mix(in srgb, var(--ink) 22%, var(--surface)); background: var(--surface); color: var(--ink); }
+.btn.btn-c.small { --bc: 28px; gap: 8px; padding: 2px 12px; } .btn.btn-c.big { --bc: 44px; }
+.btn.btn-c:has(.btn-case) { padding-left: 2px; } .btn.btn-c.small:has(.btn-case) { padding-right: 12px; }
+.btn.btn-c.primary { --case: color-mix(in srgb, var(--gain) 72%, #000); background: var(--gain); border-color: transparent; background-clip: border-box; background-origin: border-box; color: #fff; }
+:root[data-theme="dark"] .btn.btn-c.primary { color: #0d1f15; }
+.btn.btn-c.primary.ink { --case: color-mix(in srgb, var(--on-ink) 20%, var(--ink)); background: var(--ink); color: var(--on-ink); }
+.btn-case { position: relative; display: grid; place-items: center; flex: none; width: var(--bc); height: var(--bc); border-radius: 9px; /* identité : 12 moins le bord, la case suit l'angle du bouton */ background: var(--case); overflow: hidden; }
+.btn-case > svg { grid-area: 1 / 1; display: block; }
+.btn-deux { display: inline-grid; overflow: hidden; text-align: left; } .btn-deux > span { grid-area: 1 / 1; transition: transform .26s cubic-bezier(.2, .8, .2, 1); }
+.btn-deux > span + span, .btn-c.on .btn-deux > span:first-child { transform: translateY(110%); } .btn-c.on .btn-deux > span:first-child { transform: translateY(-110%); } .btn-c.on .btn-deux > span + span { transform: none; }
+.btn-case[data-g="plus"] > svg { transition: transform .15s ease-out; } .btn-c.on .btn-case[data-g="plus"] > svg:first-child:not(:last-child) { transform: rotate(90deg) scale(0); }
+.btn-case[data-g="plus"] > svg + svg path { stroke-dasharray: 20; stroke-dashoffset: 20; visibility: hidden; } .btn-c.on .btn-case[data-g="plus"] > svg + svg path { stroke-dashoffset: 0; visibility: visible; transition: stroke-dashoffset .26s cubic-bezier(.2, .8, .2, 1) .1s; }
+.btn-case[data-g="image"] > svg + svg { transform: translateY(200%); }
+/* Le picto joue (01/01/2027, « des animations sympa sur tout ») : un geste par picto, dès que le doigt se pose, fini en 0,6 s au plus. Tout reste
+   dans la case, éclair compris : le bouton ne bouge pas, ne pâlit pas, et l'écran ne clignote jamais. */
+.btn-case svg * { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .btn.btn-c:active { opacity: 1; }
+  .btn-c.joue:not(:has(.btn-case)) { animation: bc-fonce .36s linear; }
+  .btn-c.joue .btn-case > svg { animation: bc-hoche .36s ease-out; }
+  .btn-c.joue .btn-case:is([data-g="plus"], [data-g="share"], [data-g="download"], [data-g="chart"], [data-g="check"], [data-g="deck"], [data-g="social"], [data-g="user"], [data-g="tools"]) > svg { animation: none; }
+  /* appareil photo : il se baisse, l'objectif se ferme, l'éclair part */
+  .btn-c.joue .btn-case[data-g="camera"] > svg { animation-name: bc-photo; } .btn-c.joue .btn-case[data-g="camera"] circle { animation: bc-objectif .36s linear; }
+  .btn-c.joue .btn-case[data-g="camera"]::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 68% 30%, #fff 0 22%, rgba(255, 255, 255, .75) 45%, rgba(255, 255, 255, 0) 90%); opacity: 0; animation: bc-eclair .5s linear; }
+  .btn-c.joue .btn-case[data-g="image"] > svg { animation: bc-monte .32s cubic-bezier(.2, .8, .2, 1); } .btn-c.joue .btn-case[data-g="image"] > svg + svg { animation-name: bc-monte2; }
+  .btn-c.joue:not(:has(.btn-deux)) .btn-case[data-g="plus"] > svg { animation: bc-tour .42s cubic-bezier(.3, 1.4, .5, 1); }
+  .btn-c.joue .btn-case[data-g="search"] > svg { animation: bc-cherche .55s ease-in-out; }
+  .btn-c.joue .btn-case[data-g="heart"] > svg { animation: bc-bat .55s ease-in-out; } .btn-c.joue .btn-case[data-g="heart"] path { animation: bc-plein .55s linear; }
+  .btn-c.joue .btn-case[data-g="share"] path:first-child { animation: bc-part .5s cubic-bezier(.3, 0, .3, 1); }
+  .btn-c.joue .btn-case[data-g="download"] path:first-child { animation: bc-tombe .42s cubic-bezier(.3, 0, .3, 1); } .btn-c.joue .btn-case[data-g="download"] path:last-child { animation: bc-recoit .42s linear; }
+  .btn-c.joue .btn-case[data-g="ruler"] > svg { animation: bc-mesure .55s ease-in-out; }
+  .btn-c.joue .btn-case[data-g="chart"] path, .btn-c.joue .btn-case[data-g="check"] path, .btn-c.joue .btn-case[data-g="shield"] path:last-child { stroke-dasharray: 30; animation: bc-trace .5s ease-out; }
+  .btn-c.joue .btn-case[data-g="bell"] > svg { transform-origin: 50% 20%; animation: bc-sonne .6s ease-in-out; }
+  .btn-c.joue .btn-case[data-g="frame"] > svg { transform-origin: 50% 10%; animation: bc-sonne .6s ease-in-out; }
+  .btn-c.joue .btn-case[data-g="set"] > svg { animation: bc-tour .5s cubic-bezier(.3, 1.2, .5, 1); }
+  .btn-c.joue .btn-case:is([data-g="globe"], [data-g="info"]) > svg { animation: bc-pivote .5s ease-in-out; }
+  .btn-c.joue .btn-case[data-g="coll"] > svg { transform-origin: 20% 50%; animation: bc-ouvre .5s ease-in-out; }
+  .btn-c.joue .btn-case[data-g="deck"] rect { animation: bc-carte1 .45s ease-in-out; } .btn-c.joue .btn-case[data-g="deck"] path { animation: bc-carte2 .45s ease-in-out; }
+  .btn-c.joue .btn-case:is([data-g="user"], [data-g="social"]) circle { animation: bc-salue .4s ease-in-out; } .btn-c.joue .btn-case[data-g="social"] path:nth-child(3) { animation: bc-salue .4s ease-in-out .12s; }
+  .btn-c.joue .btn-case[data-g="tools"] rect { animation: bc-saute .3s ease-in-out; } .btn-c.joue .btn-case[data-g="tools"] rect:nth-child(2) { animation-delay: .07s; } .btn-c.joue .btn-case[data-g="tools"] rect:nth-child(4) { animation-delay: .14s; } .btn-c.joue .btn-case[data-g="tools"] rect:nth-child(3) { animation-delay: .21s; }
+  .btn-c.joue .btn-case[data-g="back"] > svg { animation: bc-recule .36s ease-in-out; }
+}
+@keyframes bc-fonce { 25% { background-color: var(--case); } }
+@keyframes bc-hoche { 35% { transform: translateY(2px) rotate(-8deg); } }
+@keyframes bc-photo { 30% { transform: translateY(1.5px) rotate(-6deg); } }
+@keyframes bc-objectif { 30% { r: 1px; stroke-width: 5; } }
+@keyframes bc-eclair { 0%, 12% { opacity: 0; transform: scale(.3); } 24% { opacity: 1; transform: scale(1.3); } 36% { opacity: .9; } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes bc-tour { to { transform: rotate(90deg); } }
+@keyframes bc-cherche { 20% { transform: translate(-3px, -1px); } 45% { transform: translate(0, -4px); } 70% { transform: translate(3px, 0); } }
+@keyframes bc-bat { 22% { transform: scale(1.24); } 42% { transform: scale(.96); } 62% { transform: scale(1.14); } }
+@keyframes bc-plein { 0%, 100% { fill: transparent; } 15%, 70% { fill: currentColor; } }
+@keyframes bc-monte { to { transform: translateY(-200%); } }
+@keyframes bc-monte2 { to { transform: none; } }
+@keyframes bc-part { 45% { transform: translateY(-22px); } 45.1% { transform: translateY(7px) scale(.2); } }
+@keyframes bc-tombe { 0% { transform: none; } 30% { transform: translateY(6px) scale(.2); } 30.1% { transform: translateY(-22px); } 75% { transform: translateY(1px); } }
+@keyframes bc-recoit { 0%, 65% { transform: none; } 80% { transform: translateY(2px); } }
+@keyframes bc-mesure { 30% { transform: translate(-4px, 4px); } 70% { transform: translate(4px, -4px); } }
+@keyframes bc-trace { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+@keyframes bc-sonne { 15% { transform: rotate(18deg); } 38% { transform: rotate(-14deg); } 60% { transform: rotate(9deg); } 80% { transform: rotate(-4deg); } }
+@keyframes bc-pivote { to { transform: perspective(60px) rotateY(360deg); } }
+@keyframes bc-ouvre { 45% { transform: perspective(60px) rotateY(-50deg); } }
+@keyframes bc-carte1 { 45% { transform: translate(-1.5px, 1px) rotate(-8deg); } }
+@keyframes bc-carte2 { 45% { transform: translate(2px, -1px) rotate(10deg); } }
+@keyframes bc-salue { 40% { transform: translateY(-2.5px); } }
+@keyframes bc-saute { 50% { transform: scale(.6); } }
+@keyframes bc-recule { 40% { transform: translateX(-4px); } }
 .btns { display: flex; gap: 10px; flex-wrap: wrap; }
 .btns > * { flex: 0 1 auto; }
 

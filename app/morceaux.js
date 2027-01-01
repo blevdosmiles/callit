@@ -22,9 +22,25 @@ const ICONS = {
   share: '<path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  image: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/>',
+  bell: '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 1.5h-15z"/><path d="M10 21h4"/>'
 };
 const icon = (n, w = 20) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+/* Bouton (choix du 01/01/2027) : le picto a sa case à gauche du texte, et il joue son geste dès qu'on appuie (styles.css, « Le picto joue »).
+   btnPicto('camera', 'Prendre une photo', { cl: 'primary', at: 'data-act="photo"' }) ; tag : 'a' ou 'label' ; picto vide : un bouton sans case.
+   Un nouveau picto : l'ajouter à ICONS et lui donner son geste dans styles.css ; sans geste à lui, il hoche.
+   Un « + » qui devient « ✓ » : passer le texte d'après dans `fait`, puis mettre ou ôter la classe « on ». Le bouton garde sa taille. */
+function btnPicto(ic, texte, { cl = '', at = '', tag = 'button', fait = '', on = false, plus = '' } = {}) {
+  const w = /\bsmall\b/.test(cl) ? 16 : 18, deux = ic === 'plus' && fait ? icon('check', w) : ic === 'image' ? icon(ic, w) : '';
+  return `<${tag} class="btn btn-c${cl ? ' ' + cl : ''}${on ? ' on' : ''}"${at ? ' ' + at : ''}>${ic ? `<i class="btn-case" data-g="${ic}" aria-hidden="true">${icon(ic, w)}${deux}</i>` : ''}${fait ? `<span class="btn-deux"><span>${texte}</span><span>${fait}</span></span>` : `<span>${texte}</span>`}${plus}</${tag}>`;
+}
+const pictoJoue = e => {
+  const b = e.target.closest && e.target.closest('.btn-c'); if (!b || b.disabled || e.button || (e.type === 'click' && e.detail)) return; // « click » sans doigt : le clavier
+  b.classList.remove('joue'); void b.offsetWidth; b.classList.add('joue'); clearTimeout(b.pictoT); b.pictoT = setTimeout(() => b.classList.remove('joue'), 650);
+};
+document.addEventListener('pointerdown', pictoJoue, { capture: true, passive: true }); document.addEventListener('click', pictoJoue, true);
 /* Logo : « Call » + « It! » en vert gain, sans la pastille « C! » (12/12/2026 : elle répétait le nom ; elle reste l'icône de l'appli et le favicon) */
 function logo(size = 24) {
   return `<span class="logo" style="font-size:${size}px"><span><span class="marque"><span class="call">Call</span><span class="it">It!</span></span></span></span>`;
