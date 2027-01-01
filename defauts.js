@@ -300,7 +300,7 @@
       const mk = it => { const on = cur && it.n === cur.n && mode !== 'bilan', v = it.e ? it.e.v : '';
         return `<button type="button" class="ctr-dv-mk dv2-mk${v ? ' ' + v : ''}${on ? ' cur' : ''}" data-dv="voir" data-n="${it.n}" style="left:${((it.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((it.y - b[1]) / b[3] * 100).toFixed(2)}%" aria-label="${esc(Fx('Défaut n° {0}', it.nn))}">${it.nn}</button>`; };
       if (!sz) { const im = new Image(); im.onload = () => { tailles[f0.img] = [im.naturalWidth, im.naturalHeight]; if (d.isConnected) dessine(); }; im.src = f0.img; }
-      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)};--mg:${marges(Ls[f0.img], b).map(v => v.toFixed(2) + '%').join(' ')}"><span class="ctr-dv-clip"><img src="${esc(ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
+      return `<div class="ctr-dv-card dv2-card${mode === 'ajout' || mode === 'deplace' ? ' ajout' : ''}" style="--ar:${ar.toFixed(4)};aspect-ratio:${ar.toFixed(4)};--mg:${marges(Ls[f0.img], b).map(v => v.toFixed(2) + '%').join(' ')}"><span class="ctr-dv-clip"><img src="${esc(fines[face] || ctrSrc(f0.img))}" alt="" style="width:${(10000 / b[2]).toFixed(2)}%;height:${(10000 / b[3]).toFixed(2)}%;left:${(-b[0] / b[2] * 100).toFixed(2)}%;top:${(-b[1] / b[3] * 100).toFixed(2)}%"></span>${here.map(mk).join('')}${point && point.f === face ? `<span class="ctr-dv-mk dv2-mk add cur" style="left:${((point.x - b[0]) / b[2] * 100).toFixed(2)}%;top:${((point.y - b[1]) / b[3] * 100).toFixed(2)}%">+</span>` : ''}</div>`;
     };
     // D'abord la partie (Coins, Bords, Surface), puis les défauts de cette partie (demande du 30/11/2026)
     const PAR = { coins: ['coin_blanchi', 'coin_arrondi', 'coin_abime', 'points_blancs', 'autre'], bords: ['bord_blanchi', 'eclat', 'points_blancs', 'autre'], surface: ['rayure', 'pli', 'tache', 'points_blancs', 'autre'] };
@@ -403,6 +403,18 @@
        elle se ferme en lâchant, on ne pouvait donc rien désigner dessus. Z = grossissement et point de la carte (0 à 1) au centre
        de l'écran ; il survit aux changements de la feuille du bas, dont la hauteur varie. */
     const ZMAX = 12, Z = { z: 1, x: .5, y: .5 };
+    // Photo d'un lien : sa version fine (app/lien-analyse.js, ctrFine) n'est demandée qu'au premier zoom sur cette face, et prend la place
+    // de l'autre une fois le mouvement fini. Même cadrage : rien ne bouge. Lien d'avant le 01/01/2027 : il n'y en a pas, rien ne change.
+    const fines = {}, finesVues = new Set();
+    const fine = async () => {
+      const f = face, code = VIS && VIS.code; if (!code || finesVues.has(f)) return; finesVues.add(f);
+      const b = await fetch(`${SHARE_API}/a/${code}-fine-${f}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b || !d.isConnected) return;
+      const u = URL.createObjectURL(b), im = new Image(); im.src = u; const ok = await im.decode().then(() => true, () => false);
+      while (ok && zA && d.isConnected) await new Promise(r => setTimeout(r, 60));
+      if (!ok || !d.isConnected) { URL.revokeObjectURL(u); return; }
+      fines[f] = u; const i = face === f && d.querySelector('.dv2-card .ctr-dv-clip img'); if (i) i.src = u;
+    };
+    d.addEventListener('close', () => Object.values(fines).forEach(u => URL.revokeObjectURL(u)));
     const zPose = doux => {
       const sc = d.querySelector('.dv2-scene'), c = sc && sc.querySelector('.dv2-card'); if (!c) return;
       const W = c.offsetWidth * Z.z, H = c.offsetHeight * Z.z, m = 40; // la marge laisse amener un coin de la carte loin du bord de l'écran
@@ -413,6 +425,7 @@
       // revient pour zoomer ou désigner, car c'est là qu'on juge les bords et les coins
       c.classList.toggle('net', Z.z <= 1 && mode !== 'ajout' && mode !== 'deplace' && mode !== 'ajtype');
       c.style.setProperty('--z', Z.z.toFixed(4)); c.style.transform = Z.z > 1 ? `translate(${((.5 - Z.x) * W).toFixed(1)}px,${((.5 - Z.y) * H).toFixed(1)}px) scale(${Z.z.toFixed(4)})` : '';
+      if (Z.z > 1.2) fine();
       d.querySelector('[data-dv="zp"]').disabled = Z.z >= ZMAX; d.querySelector('[data-dv="zm"]').disabled = Z.z <= 1;
     };
     // Grossit autour d'un point de l'écran : ce qui est sous le doigt ou la souris y reste
@@ -755,7 +768,7 @@
     await Promise.all(['recto', 'verso'].map(async f => { if (l.some(x => x.f === f)) ph[f] = await lienPhoto(code, f); }));
     const fx = ['recto', 'verso'].filter(f => ph[f]).map(f => ({ face: f, img: ph[f], j: { notes: {}, zones: l.map((x, i) => ({ x, i })).filter(o => o.x.f === f).map(({ x, i }) => ({ critere: DEFK[x.t][2] || kDe(x.x, x.y), x: pp(x.x), y: pp(x.y), taille: 6, quoi: x.t === 'autre' && x.a ? x.a : F(DEFK[x.t][1]), num: i + 1, id: x.id, oui: x.oui, non: x.non })) } }));
     if (!fx.length || VIS || (pret && pret() === false)) return false;
-    VIS = { avis: true, lecture: true, rep: new Map(fx.map(x => [x.img, { z: {}, add: [] }])), sortie: () => { VIS = null; if (sortie) sortie(); } };
+    VIS = { avis: true, code, lecture: true, rep: new Map(fx.map(x => [x.img, { z: {}, add: [] }])), sortie: () => { VIS = null; if (sortie) sortie(); } };
     const its = tous(fx), it = its.find(t => t.j.zones[t.i].id === id) || its[0];
     return ouvrir(it.f, it.n, { pres: true, fx, carte, Ls: Object.fromEntries(fx.map(x => [x.img, L])) });
   }
@@ -780,7 +793,7 @@
       (avant.d || []).forEach(x => { if (x && x.f === f) c.add.push({ k: x.k || kDe(x.x, x.y), x: pp(x.x), y: pp(x.y), tag: x.t, ...(x.a ? { autre: x.a } : {}) }); });
       rep.set(ph[f], c); CTR.iaAll[ph[f]] = { img: ph[f], j: { zones: l, notes: {} } }; });
     const lecture = r.pub !== true || q.get('voir') === '1', n0 = +q.get('n'), d0 = q.has('n') && r.defs[n0];
-    VIS = { rep, lecture, fin: false, sortie: ok => {
+    VIS = { rep, code, lecture, fin: false, sortie: ok => {
       const o = { code, e: {}, et: {}, d: [] };
       vues.forEach(f => { const c = rep.get(ph[f]); parFace[f].forEach((z, i) => { const e = c.z[i]; if (!e) return; o.e[z.id] = e.v === 'no' ? -1 : 1; const t = e.v === 'ok' && tagsDe(e)[0]; if (t && t !== 'autre') o.et[z.id] = t; });
         c.add.forEach(a => o.d.push({ f, x: Math.max(0, Math.min(100, Math.round(pc(a.x) * 10) / 10)), y: Math.max(0, Math.min(100, Math.round(pc(a.y) * 10) / 10)), t: a.tag, a: a.tag === 'autre' ? a.autre || '' : '' })); });

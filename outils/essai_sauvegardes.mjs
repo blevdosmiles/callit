@@ -71,6 +71,14 @@ const q6 = await va('GET', '/api/analyse/' + c6 + '/lecture');
 t('lien d’un centrage d’avant : ses traits suffisent', q6.s === 200 && Math.abs(q6.j.lecture.recto.L[0] - 3.7037) < .001 && Math.abs(q6.j.lecture.recto.L[3] - 96.2963) < .001, q6.j);
 const c7 = (await lien({ marge: true })).j.code; M.set('analyses/' + c7 + '-recto.jpg', { v: 'x', etag: 'e' });
 t('lien d’une analyse d’avant : pas de bouton', !(await pg(c7)).includes('garder=') && (await va('GET', '/api/analyse/' + c7 + '/lecture')).s === 404);
+// Photo fine d'un lien neuf (01/01/2027) : la clé du lien, une vraie photo de 3 Mo au plus, effacée avec la face ou le lien
+const c8 = await lien({ marge: true }).then(r => r.j), F8 = 'analyses/' + c8.code + '-fine-recto.jpg', jpg = n => { const b = new Uint8Array(n); b.set([255, 216, 255]); return b; };
+const met = async (quoi, b, cle = c8.cle) => { const url = `https://x/api/analyse/${c8.code}/${quoi}?cle=${cle}`; return (await analyse(new Request(url, { method: 'PUT', body: b }), env, new URL(url))).status; };
+t('photo fine : refusée sans la clé, trop grosse, ou si ce n’est pas une photo', await met('fine-recto', jpg(5000), 'fausse') === 404 && await met('fine-recto', jpg(3000001)) === 400 && await met('fine-recto', new Uint8Array(5000)) === 400 && !M.has(F8));
+t('photo fine : rangée avec son lien', await met('fine-recto', jpg(2500000)) === 200 && M.has(F8));
+t('face remplacée : l’ancienne photo fine part', await met('recto', jpg(5000)) === 200 && !M.has(F8));
+await met('fine-recto', jpg(5000)); await va('DELETE', '/api/compte/analyses/' + c8.code, A);
+t('lien effacé : la photo fine aussi', ![...M.keys()].some(k => k.startsWith('analyses/' + c8.code)), [...M.keys()].filter(k => k.includes(c8.code)));
 // Centrages gardés (31/12/2026) : dits comme tels, et les premiers à laisser leur place au-delà de 50
 const D = 'dddddddd-4444', cen = (x = {}) => corps({ psa: 10, cen: [52, 48], rec: { recto: { img: IMG, L }, ia: { recto: null, verso: null } }, ...x });
 await va('PUT', S + 'centr-1', D, cen()); await va('PUT', S + 'analy-1', D, corps({ cen: [52, 52] })); l = await liste(D);
