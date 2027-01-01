@@ -288,9 +288,9 @@ function openSealedSheet(pid, lang) {
   const x = SEALED && SEALED.byId.get(+pid); if (!x) return;
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(sealNom(x))}</b>
-  <label class="field">Langue<select name="lang">${sealedLangs(x).map(l => `<option value="${l}" ${l === lang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</select></label>
-  <div class="row"><label class="field" style="flex:1">Prix payé (${esc(userCur())})<input name="paid" inputmode="decimal" placeholder="ex. 45"></label><label class="field" style="width:96px">Quantité<input name="qty" type="number" min="1" max="999" value="1"></label></div>
-  <label class="field">Date d'achat<input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
+  <label class="field fl"><span>Langue</span><select name="lang">${sealedLangs(x).map(l => `<option value="${l}" ${l === lang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</select></label>
+  ${champPaye('', 1)}
+  <label class="field fl"><span>Date d'achat</span><input name="date" type="date" value="${new Date().toISOString().slice(0, 10)}"></label>
   <div class="btns"><button class="btn" value="cancel">Annuler</button><button class="btn primary" value="ok">Ajouter</button></div></form>`;
   document.body.appendChild(d); const f = d.querySelector('form');
   d.addEventListener('close', () => {

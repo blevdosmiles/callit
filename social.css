@@ -566,3 +566,11 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-commun .so-pk { width: auto; max-width: none; flex-direction: row; align-items: center; gap: 8px; }
 .so-commun .so-rond { width: 32px; height: 32px; }
 .so-av-vide { background: var(--chip); color: var(--muted); }
+/* Réseaux d'un vendeur : repliés tant qu'il n'en a pas donné (01/01/2027) */
+.so-res-d { display: block; }
+.so-res-f[hidden] { display: none; }
+.so-res-d summary { min-height: 44px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+.so-res-d summary::-webkit-details-marker { display: none; }
+.so-res-d summary::after { content: '›'; font-size: var(--t-l); color: var(--muted); transition: transform .2s; }
+.so-res-d[open] summary::after { transform: rotate(90deg); }
+.so-res-d .so-res-c + .so-res-c { margin-top: 8px; }

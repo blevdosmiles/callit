@@ -227,7 +227,7 @@
       : lv.panneau === 'soc' ? `<div class="bl-rg">${SOCS.map(x => `<button type="button" class="bl-opt${x === lv.soc ? ' on' : ''}" data-b="soc" data-v="${x}">${x}</button>`).join('')}</div>` : '';
     const langBtn = `<button type="button" class="bl-pill" data-b="langp">${FLAG[l] || ''} ${esc(nomL(l).length > 11 ? (LANG[l] || { short: l }).short : nomL(l))} ▾</button>`;
     const nb = d ? (lv.grad ? Object.values((d.notes || {})[lv.soc] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
-    const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
+    const src = `<span class="bl-src-t">${d0 === 'attente' ? tr('Annonces eBay…') : nb ? F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb) : tr('Pas d’annonce eBay : notre estimation')}</span>`;
     const segB = (on, v, t) => `<button type="button" class="${on ? 'on' : ''}" data-b="grad" data-v="${v}" data-t="${tr(t)}">${tr(t)}</button>`;
     const seg = `<span class="bl-seg">${segB(!lv.grad, 0, 'Non gradée')}${segB(lv.grad, 1, 'Gradée')}</span>`;
     const cells = lv.grad

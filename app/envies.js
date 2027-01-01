@@ -44,9 +44,8 @@ function rangeeEnvieMaj() {
 function shareChoice(key) {
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(F('Partager'))}</b>
-  <button class="btn" value="fiche">${icon('share', 16)} ${esc(F('Le lien de la fiche'))}</button>
-  <button class="btn primary" value="cherche">${icon('search', 16)} ${esc(F('Je cherche cette carte'))}</button>
-  <div class="small">${esc(F('« Je cherche » fait une image et un lien à poster dans les groupes, avec l’état et les langues que tu acceptes.'))}</div></form>`;
+  <div class="sh-choix"><span>${esc(F('Montrer à quelqu’un'))}</span><button class="btn" value="fiche">${icon('share', 16)} ${esc(F('Envoyer le lien'))}</button></div>
+  <div class="sh-choix"><span>${esc(F('Demander dans un groupe'))}</span><button class="btn primary" value="cherche">${icon('search', 16)} ${esc(F('Je la cherche'))}</button></div></form>`;
   document.body.appendChild(d);
   d.addEventListener('close', () => {
     const v = d.returnValue; d.remove();
@@ -75,9 +74,9 @@ function openWishSheet(key) {
   const it = wished(key); if (!it) return;
   const d = document.createElement('dialog'); d.className = 'sheet';
   d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(wishLabel(key))}</b>
-  <label class="field">Dossier<select name="folder">${wish.folders.map(f => `<option value="${f.id}" ${f.id === it.folder ? 'selected' : ''}>${esc(nomDossier(f))}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option></select></label>
-  <label class="field" data-new style="display:none">Nom du nouveau dossier<input name="fname" maxlength="40" placeholder="${PKM ? 'ex. Évoli, Dracaufeu, Cadeaux' : esc(F('ex. {0}, Cadeaux', carteExemple('', true)))}"></label>
-  <label class="field">${F('Prix maximum ({0}, facultatif)', esc(userCur()))}<input name="max" inputmode="decimal" placeholder="ex. 40" value="${it.max != null ? String(wishMax(it)).replace('.', ',') : ''}"></label>
+  <label class="field fl"><span>Dossier</span><select name="folder">${wish.folders.map(f => `<option value="${f.id}" ${f.id === it.folder ? 'selected' : ''}>${esc(nomDossier(f))}</option>`).join('')}<option value="__new">+ Nouveau dossier…</option></select></label>
+  <label class="field fl" data-new style="display:none"><span>${esc(F('Son nom'))}</span><input name="fname" maxlength="40" placeholder="${PKM ? 'ex. Évoli, Dracaufeu, Cadeaux' : esc(F('ex. {0}, Cadeaux', carteExemple('', true)))}"></label>
+  <label class="field fl"><span>${esc(F('Prix max'))}</span><input name="max" inputmode="decimal" placeholder="${esc(userCur())} (${esc(tr('facultatif'))})" value="${it.max != null ? String(wishMax(it)).replace('.', ',') : ''}"></label>
   <div class="btns"><button class="btn" value="delete">Retirer</button><button class="btn primary" value="ok">Enregistrer</button></div></form>`;
   document.body.appendChild(d); const f = d.querySelector('form');
   f.folder.addEventListener('change', () => { f.querySelector('[data-new]').style.display = f.folder.value === '__new' ? '' : 'none'; });

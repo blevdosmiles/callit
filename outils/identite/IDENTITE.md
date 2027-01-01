@@ -115,6 +115,7 @@ Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ic
 | Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond de toutes les pages |
 | Attente | `CallItLent()` (logo animé, attente-max.js), ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
 | Marques | eBay avant Cardmarket, logo officiel, lien partenaire signalé à côté |
+| Champs d'une fenêtre | `.field.fl` : le nom à gauche, le champ à droite, une ligne chacun ; `.fl-2` pour deux réglages liés (prix × quantité) ; l'unité et « facultatif » dans le champ. Un choix et son bouton : `.sh-choix`. |
 
 ## Mouvements
 Le principe : tout se suit, rien n'apparaît ni ne disparaît d'un coup. **Seul ce qui change bouge.** Une durée et une courbe pour tout un mouvement.

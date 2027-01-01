@@ -49,7 +49,7 @@
     const quick = [20, 50, 100].map(v => v * echDevise()).filter(v => v < P.total);
     const res = budget > 0
       ? (P.fit
-        ? `<div class="mq-res"><span>${esc(F(P.fit > 1 ? '{0} cartes rentrent dedans' : '{0} carte rentre dedans', P.fit))} <span class="sub">(${moneyR(P.spent)})</span><br><span class="small">${esc(F('Le set passerait à {0} sur {1}.', m.have + P.fit, n))}</span></span><button class="btn small" data-mq="wish" data-si="${si}">${icon('heart', 16)} ${esc(F('Dans mes envies'))}</button></div>`
+        ? `<div class="mq-res"><span>${esc(F(P.fit > 1 ? '{0} cartes rentrent dedans' : '{0} carte rentre dedans', P.fit))} <span class="sub">(${moneyR(P.spent)})</span></span><button class="btn small" data-mq="wish" data-si="${si}">${icon('heart', 16)} ${esc(F('Dans mes envies'))}</button></div>`
         : `<div class="mq-res small">${esc(F('Aucune carte ne rentre dans ce budget : la moins chère coûte {0}.', eurC(P.priced[0] ? P.priced[0].p : 0)))}</div>`)
       : '';
     window.CallItListe = { page: location.hash, cles: () => P.priced.map(x => x.c.key) }; // d'une carte à la suivante (carte-suivante.js)

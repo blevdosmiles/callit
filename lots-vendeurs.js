@@ -186,8 +186,7 @@
     const vide = gs.length ? '' : `<div class="small lv-vide" role="status">${esc(F(cherche && cherche === cleLu() ? 'Recherche des annonces…' : rate ? 'eBay ne répond pas. Réessaie dans un moment.' : quoi() !== 'envies' ? 'Aucun vendeur n’a plusieurs de ces cartes avec ces choix.' : grad ? 'Aucun vendeur n’a plusieurs de tes cartes gradées pour le moment.' : 'Aucun vendeur n’a plusieurs de tes cartes non gradées pour le moment.'))}</div>`;
     const plus = gs.length > MONTRES ? `<button type="button" class="lvd-plus" data-lv-tout="1">${bi(L.tout, esc(F('Voir les {0} vendeurs', gs.length)), esc(F('Voir moins')))}</button>` : '';
     const lk = lien(ebayHome() + '/');
-    return `<div class="lvd-h"><div class="ce-ligne lv-titre"><b>${esc(F('Chez un même vendeur'))}</b>${seg}</div><div class="ce-ligne lv-choix"><button type="button" class="btn small ce-menu" data-act="lvquoi" aria-haspopup="dialog"><span>${esc(nomSujet())}</span>${chevBas}</button><button type="button" class="btn small ce-menu" data-act="lvbudget" aria-haspopup="dialog"><span>${esc(nomBudget(G2.budget))}</span>${chevBas}</button></div></div>${lignes}${vide}${plus}
-      <div class="lvd-pied">${lk.partner ? esc(F('Liens partenaires.')) : ''}</div>`;
+    return `<div class="lvd-h"><div class="between lv-titre"><b>${esc(F('Chez un même vendeur'))}</b>${lk.partner ? `<span class="small">${esc(F('Liens partenaires'))}</span>` : ''}</div><div class="ce-ligne lv-choix">${seg}<button type="button" class="btn small ce-menu" data-act="lvquoi" aria-haspopup="dialog"><span>${esc(nomSujet())}</span>${chevBas}</button><button type="button" class="btn small ce-menu" data-act="lvbudget" aria-haspopup="dialog"><span>${esc(nomBudget(G2.budget))}</span>${chevBas}</button></div></div>${lignes}${vide}${plus}`;
   }
 
   /* Lire les annonces prend plusieurs secondes : en arrivant, le bloc poussait toutes les cartes de 200 px, à chaque visite (25/12/2026).
@@ -231,7 +230,7 @@
     d.innerHTML = `<div class="sheet-in"><div><div class="between lvd-tete"><b class="lvd-nom">${esc(g.u)}</b><button type="button" class="lv-x-btn" data-lv-fermer="1" aria-label="${esc(F('Fermer'))}">✕</button></div>${sous ? `<div class="small">${esc(sous)}</div>` : ''}</div>
       <div class="lv-cartes"></div>
       <div class="lv-act"><a class="btn primary" href="${esc(lk.url)}" target="_blank" rel="noopener${lk.partner ? ' sponsored' : ''}">${esc(F('Voir ses annonces sur eBay'))} ↗</a><span class="small">${esc(linkTag(lk).replace(/^./, m => m.toUpperCase()))}</span></div>
-      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen demandé sur eBay pour la même note.' : '% : par rapport à la cote pour cet état. ↗ ↘ : la cote monte ou baisse depuis un mois. Règle : mesurer le centrage sur les photos du vendeur.'))}</div></div>`;
+      <div class="small">${esc(F(grad ? '% : par rapport au prix moyen sur eBay pour la même note' : '% : par rapport à la cote. ↗ ↘ : la cote sur un mois'))}</div></div>`;
     const boite = d.querySelector('.lv-cartes'), dessine = () => { range(); boite.innerHTML = lignes(); if (typeof i18nApply === 'function') i18nApply(boite); };
     dessine(); document.body.appendChild(d);
     d.addEventListener('close', () => setTimeout(() => d.remove(), 0));

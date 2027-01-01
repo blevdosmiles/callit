@@ -216,22 +216,15 @@
 .lv-hhead h2 { flex: 1; margin: 0; font-family: var(--serif); font-size: 20px; }
 .lv-hfold { height: 36px; border: 0; border-radius: var(--r-s); background: var(--soft); color: inherit; font: 600 13px var(--sans); padding: 0 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .lv-hsteps { list-style: none; margin: 8px 0 0; padding: 0; }
-.lv-hsteps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
-.lv-hsteps li:first-child { border-top: 0; }
+.lv-hsteps li { display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 12px; padding: 8px 0; }
 .lv-hn { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--on-ink, #fff); display: grid; place-items: center; font-weight: 700; font-size: 13px; }
-.lv-hsteps li b { display: block; font-size: 15px; margin-top: 2px; }
+.lv-hsteps li b { font-weight: 400; font-size: var(--t-m); line-height: 1.35; text-wrap: pretty; }
+.lv-reste { margin-left: auto; color: var(--muted); }
+.lv10-more .lv-lab { min-width: 88px; }
+.lv-deja { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lv-ebaylive .chips { padding: 8px 0 2px; flex-wrap: nowrap; gap: 8px; }
+.lv-ebaylive .lv-flagchip { flex: none; padding: 0 8px; }
 .lv-hsteps li p { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
-.lv-hcas { display: grid; gap: 6px; margin-top: 6px; }
-.lv-hcas div, .lv-hwhy { background: var(--soft); border-radius: 12px; padding: 8px 10px; font-size: 14px; line-height: 1.4; }
-.lv-hwhy { margin-top: 8px; text-wrap: balance; } /* jamais un mot seul sur la dernière ligne */
-.lv-hcas b, .lv-hwhy b { display: inline !important; font-size: 14px !important; margin: 0 !important; }
-.lv-hcas span, .lv-hwhy span { color: var(--text2, var(--muted)); }
-.lv-hfoot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 6px; }
-.lv-hfoot small { flex: 1; color: var(--muted); font-size: 13px; line-height: 1.35; }
-.lv-hfoot .btn { flex: none; }
-.lv-hrow { width: 100%; min-height: 52px; margin-top: 12px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: inherit; font: 600 15px var(--sans); cursor: pointer; text-align: left; }
-.lv-hrow > span:nth-child(2) { flex: 1; }
-.lv-hq { width: 26px; height: 26px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-weight: 700; }
 .lv-helpbtn { font-weight: 700; font-size: 17px; color: inherit; }
 .live.compact .lv-help { padding: 10px 12px; }
 /* Proposition Pro quand les lectures IA du mois sont utilisées (seulement si les paiements sont ouverts) */
