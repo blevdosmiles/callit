@@ -186,7 +186,7 @@
   const aImg = async b => { const u = URL.createObjectURL(b); try { return await ld(u); } finally { URL.revokeObjectURL(u); } };
   // La carte sur la photo, remise droite : { px, W, H } ; null si on ne la trouve pas.
   // Même repérage que le zoom du scan IA (cardZoom dans live.js) : CallItRedresse.detectCorners puis warp.
-  async function cardPixels(src, sansAllonge, dur) {
+  async function cardPixels(src, sansAllonge, dur, coins) {
     let img = src;
     if (typeof src === 'string') img = await ld(src);
     else if (typeof Blob !== 'undefined' && src instanceof Blob) { const u = URL.createObjectURL(src); try { img = await ld(u); } finally { URL.revokeObjectURL(u); } }
@@ -197,7 +197,7 @@
     const im = await ld(cv.toDataURL('image/jpeg', 0.92)), R = window.CallItRedresse, photo = src instanceof Blob && !src.callitQ && R && R.carteDe;
     let card = null, how = 'photo';
     // Coins déjà validés au calage du Scanner (28/12/2026, Mew-ex sur un tissu : bords introuvables tout seuls) : rien à chercher
-    const cale = src && src.callitQ, d = R && !cale && (photo ? await R.carteDe(src, { dur }) : R.detectCorners(im)); // photo : la carte trouvée par l'outil commun, remise debout (redresse.js) ; caméra en direct : plus rapide
+    const cale = (src && src.callitQ) || coins, d = R && !cale && (photo ? await R.carteDe(src, { dur }) : R.detectCorners(im)); // photo : la carte trouvée par l'outil commun, remise debout (redresse.js) ; caméra en direct : plus rapide
     // Caméra : bords pas trouvés par la couleur, on cherche les 4 bords droits sur toute l'image. Une photo l'a déjà fait (carteDe)
     let q = cale || (d && d.ok && d.q ? d.q : null);
     if (!q && !photo && R && R.findCard) { try { const f = R.findCard(im); if (f && f.score >= BORDS_MIN) q = f.q; } catch (e) { q = null; } }
@@ -413,6 +413,10 @@
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
     const a = jeu() === 'pkm' ? await parSignature(src) : null; if (a && a.sure) return a;
+    // Elle hésite : le numéro, lu d'abord dans ses propositions (opts.avant, scan-photo.js), évite la longue recherche des bords
+    if (a && opts.avant) { const c = await opts.avant(a).catch(() => null); if (c) { a.list = [a.list.find(x => x.c === c), ...a.list.filter(x => x.c !== c)]; a.group = [c]; a.parNum = true; return a; } }
+    // Les coins de la signature, posés sur les vrais bords, servent aussi à l'empreinte : la carte n'est pas cherchée une deuxième fois
+    if (a) opts = { ...opts, coins: await CallItSignature.coins(src) };
     const b = await parEmpreinte(src, opts); if (!a || (b && b.sure)) return b; if (!b) return a;
     const A = new Map(a.list.map(x => [x.c, x])), B = new Map(b.list.map(x => [x.c, x])), bas = a.list[a.list.length - 1].s - 0.02;
     const note = c => (A.has(c) ? A.get(c).s : bas) + 0.004 * (70 - Math.min(70, B.has(c) ? B.get(c).d : 70));
@@ -423,7 +427,7 @@
   }
   const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
   async function parEmpreinte(src, opts) {
-    const g = jeu(), [ix, cp0] = await Promise.all([load(g), cardPixels(src, false, opts.dur)]);
+    const g = jeu(), [ix, cp0] = await Promise.all([load(g), cardPixels(src, false, opts.dur, opts.coins)]);
     let cp = cp0;
     if (!cp) return null;
     /* Cadre prolongé (allonge) mais dessin loin de tout : ce n'était pas une carte coupée, on reprend sans prolonger

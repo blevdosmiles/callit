@@ -92,15 +92,21 @@ function ctrAskContexte() {
    Une réponse déjà bonne reste à l'écran pendant qu'on la refait, et y reste si la nouvelle échoue (31/12/2026).
    o (facultatif, « Scanner une carte ») : o.gros = { recto: [photos], verso: [photos] }, les détails pris de près, lus avec
    leur face ; o.lum, pareil, les photos sous la lampe (2 au plus par face, recalées par lumiere.js) ; o.fin(job, réponse)
-   après la lecture de chaque face. */
+   après la lecture de chaque face.
+   Photos ajoutées à une carte déjà analysée (1/1/2027, lumiere.js) : une photo déjà lue avec sa face porte « lu » ({ url, lu }). Sa lecture
+   est gardée (CallItIA.bords, option avant), seules les nouvelles sont lues et payées, 10 crédits chacune comme avant l'analyse.
+   o.oubli[face] : une photo déjà lue a été retirée, la face est relue sans sa première lecture. o.pret() : c'est payé, la lecture
+   commence ; o.refus() : rien n'est parti ; o.fini(ratées) : tout est lu. Une face qui n'a que ses traits de changés attend une analyse
+   complète. */
 async function ctrIaRun(o) {
-  const gros = f => (o && o.gros && o.gros[f]) || [], lum = f => (o && o.lum && o.lum[f]) || [];
+  const gros = f => (o && o.gros && o.gros[f]) || [], lum = f => (o && o.lum && o.lum[f]) || [], neuves = f => [...gros(f), ...lum(f)].filter(x => !(x && x.lu));
   const plus = f => { const x = {}; if (gros(f).length) x.gros = gros(f); if (lum(f).length) x.lum = lum(f); return Object.keys(x).length ? x : undefined; };
-  if (!window.CallItIA || !CTR.img) return;
+  const oubli = j => !!(o && o.oubli && o.oubli[j.f]), non = () => { if (o && o.refus) o.refus(); };
+  if (!window.CallItIA || !CTR.img) { non(); return; }
   const side = CTR.side, other = side === 'recto' ? 'verso' : 'recto', of = CTR.faces[other] || {}, A = window.CallItAttente;
   const faces = [{ f: side, img: CTR.img, L: CTR.L }]; if (of.img && of.img !== CTR.img) faces.push({ f: other, img: of.img, L: of.L });
   faces.forEach(j => { j.avant = ctrLue(j.f) ? ctrLecture(j.img) : null; });
-  const jobs = faces.filter(j => plus(j.f) || !j.avant || (j.avant.L && !CallItIA.memesBords(j.avant.L, j.L)));
+  const jobs = faces.filter(j => neuves(j.f).length || !j.avant || oubli(j) || (j.avant.L && !CallItIA.memesBords(j.avant.L, j.L)));
   const put = (img, v) => { if (CTR.img === img) CTR.ia = v; else for (const k of ['recto', 'verso']) if (CTR.faces[k] && CTR.faces[k].img === img) CTR.faces[k].ia = v; };
   let souci = ''; // la lecture d'une face a échoué : pourquoi
   const garde = (j, r) => {
@@ -108,7 +114,9 @@ async function ctrIaRun(o) {
       r = { err: souci = (r && r.err) || F('La photo ne montre pas assez bien la carte : reprends-la de près, nette et bien éclairée.') };
       if (j.avant) return r;
     }
-    (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, ...r, L: j.L && j.L.slice(), ...(lum(j.f).length ? { lampe: 1 } : {}) }; put(j.img, { img: j.img, ...r });
+    const vus = () => (ctrIaFaces(true).find(x => x.img === j.img) || {}).j, av = j.avant && vus(); // les défauts montrés jusque-là
+    (CTR.iaAll = CTR.iaAll || {})[j.img] = { img: j.img, L: j.L && j.L.slice(), ...r, ...(lum(j.f).length ? { lampe: 1 } : {}) }; put(j.img, { img: j.img, ...r });
+    if (av && window.CallItDefauts) CallItDefauts.suivre(j.img, av, vus()); // les corrections de la personne suivent leur défaut
     return r;
   };
   // « Ma carte » écrit l'erreur elle-même, tant qu'elle n'a rien d'autre à montrer
@@ -117,37 +125,45 @@ async function ctrIaRun(o) {
   // la page de l'Analyse complète à la fin (28/12/2026)
   jobs.forEach(j => { if (!j.avant && (CTR.iaAll || {})[j.img]) { delete CTR.iaAll[j.img]; put(j.img, null); } });
   const attend = jobs.find(j => j.f === side && !j.avant); if (attend) { put(attend.img, { img: attend.img, wait: true }); render(); }
-  // Même photo, mêmes bords, même mode qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
+  // Même photo et mêmes bords qu'une analyse déjà faite sur cet appareil : sa réponse revient telle quelle, sans
   // relancer l'IA ni compter une analyse (CallItIA.dejaLu, live.js). Avant, la même photo du Poussifeu donnait 8 au mieux,
   // puis 9 au mieux (28/11/2026). Pour aller plus loin, on ajoute des photos (analyse poussée) ou on change de photo.
   const deja = await Promise.all(jobs.map(j => CallItIA.dejaLu && !plus(j.f) ? CallItIA.dejaLu(j.img, j.f, j.L, finitionIA(CTR.key && BYKEY.get(CTR.key), j.f)) : null));
   jobs.forEach((j, i) => { if (deja[i]) garde(j, deja[i]); });
-  const todo = jobs.filter((j, i) => !deja[i]);
-  if (!todo.length) { render(); toast(F('Photo déjà analysée : même résultat qu’avant')); ctrSoumettreApres(); return; }
-  if (A) A.ouvrir({ devant: side, faces: Object.fromEntries(faces.map(j => [j.f, { img: j.img, L: j.L }])) });
+  let todo = jobs.filter((j, i) => !deja[i]);
+  if (!todo.length) { render(); ctrGarde(); toast(F('Photo déjà analysée : même résultat qu’avant')); non(); ctrSoumettreApres(); return; }
+  const photos = new Set(todo.flatMap(j => neuves(j.f).map(x => x && typeof x === 'object' ? x.url : x))).size; // un détail envoyé avec les deux faces ne compte qu'une fois
+  const details = photos > 0 && todo.every(j => j.avant); // seulement des photos en plus, sur des faces déjà lues
+  if (details) todo = todo.filter(j => neuves(j.f).length || oubli(j));
+  if (A) A.ouvrir({ devant: details ? todo[0].f : side, faces: Object.fromEntries(faces.map(j => [j.f, { img: j.img, L: j.L }])) });
   // Une face déjà analysée (ou retrouvée telle quelle) : sa réponse compte tout de suite pour l'écran d'attente
   if (A) faces.filter(j => !todo.includes(j)).forEach(j => A.fin(j.img, ctrLecture(j.img)));
   // Crédits (credits.js, 29/11/2026) : l'analyse est payée d'avance (Rapide 10, Précise 80, +10 par photo en plus), une seule
   // fois pour recto + verso ; le ticket reçu accompagne ses appels au relais. Avec la clé de l'appareil, rien n'est compté.
-  const photos = new Set(todo.flatMap(j => [...gros(j.f), ...lum(j.f)].map(x => x && typeof x === 'object' ? x.url : x))).size; // un détail envoyé avec les deux faces ne compte qu'une fois
   // Analyse offerte pour une publication dès que le jury est coché, même coché d'avance (07/12/2026 : « on peut offrir au début, ça
   // permet de faire du contenu »). Le serveur garde la limite de 3 par jour et par membre.
   if (CallItIA.verifie) await CallItIA.verifie(); // clé de l'appareil refusée : l'analyse passe par le compte
-  const quota = window.CallItCredits ? CallItCredits.analyse({ mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || juryCoche() }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
+  const quota = window.CallItCredits ? CallItCredits.analyse(details ? CallItCredits.details(photos) : { mode: CallItIA.mode ? CallItIA.mode() : 'rapide', photos, faces: todo.length, social: !!(o && o.social) || juryCoche() }).catch(() => ({ ok: false, raison: 'reseau' })) : Promise.resolve({ ok: true });
   quota.then(async q => {
     if (A && A.parti) await A.parti(); // les photos se préparent une fois la carte posée (23/12/2026)
     // Panne connue du service : rien n'a été payé, et le message reste sous « Coins, bords et surface » comme pour une lecture ratée
-    if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (A) A.fermer(); render(); dire(); return; }
+    if (q && q.ok === false && q.raison === 'panne') { todo.forEach(j => garde(j, { err: CallItCredits.refus(q) })); if (A) A.fermer(); non(); render(); dire(); return; }
     if (q && q.ok === false) {
-      CTR.socialOffert = false; if (todo.includes(attend)) put(attend.img, null); if (A) A.fermer(); render();
+      CTR.socialOffert = false; if (todo.includes(attend)) put(attend.img, null); if (A) A.fermer(); non(); render();
       if (q.raison === 'connexion') demandeCompte({ pour: F('Pour lancer l’analyse complète.'), retour: '#/centrage', apres: () => ctrIaRun(o) }); else toast(CallItCredits.refus(q));
       return;
     }
     // Analyse échouée (compte, panne, réseau) : on ne propose pas de la publier, et la proposition reste entière pour le prochain
     // essai. Avant, « Montrer cette analyse aux Graders ? » sortait sous le message d'erreur, puis plus jamais (29/12/2026)
-    let restent = todo.length, reussie = false;
-    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, Object.assign({ carte: finitionIA(CTR.key && BYKEY.get(CTR.key), j.f), ref: refIA(CTR.key && BYKEY.get(CTR.key), j.f) }, plus(j.f))).then(r0 => { const r = garde(j, r0); if (!r.err) reussie = true; if (o && o.fin) o.fin(j, r); if (A) A.fin(j.img, r); if (A && A.apres) A.apres(render); else render(); })
-      .finally(() => { if (--restent === 0) { if (CallItIA.ticket) CallItIA.ticket(null); if (reussie) { ctrGarde(); if (window.CallItDepart) CallItDepart.marque('mesure'); ctrSoumettreApres(); } dire(); if (window.CallItEtape) CallItEtape(reussie ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec'); } }));
+    let restent = todo.length, lues = 0; if (o && o.pret) o.pret();
+    const avant = j => j.avant && plus(j.f) && !oubli(j) ? { avant: j.avant.j } : null;
+    todo.forEach(j => CallItIA.bords(j.img, j.f, j.L, Object.assign({ carte: finitionIA(CTR.key && BYKEY.get(CTR.key), j.f), ref: refIA(CTR.key && BYKEY.get(CTR.key), j.f) }, plus(j.f), avant(j))).then(r0 => { const r = garde(j, r0); if (!r.err) lues++; if (o && o.fin) o.fin(j, r); if (A) A.fin(j.img, r); if (A && A.apres) A.apres(render); else render(); })
+      .finally(() => {
+        if (--restent) return;
+        if (CallItIA.ticket) CallItIA.ticket(null); if (lues) ctrGarde();
+        if (o && o.fini) { o.fini(todo.length - lues); return; } // photos en plus : la carte a déjà passé la suite, et lumiere.js dit ce qui a raté
+        if (lues) { if (window.CallItDepart) CallItDepart.marque('mesure'); ctrSoumettreApres(); } dire(); if (window.CallItEtape) CallItEtape(lues ? 'parcours/5-analyse-finie' : 'parcours/5-analyse-echec');
+      }));
   });
 }
 /* La page de l'Analyse (validée le 28/11/2026, maquette apercus/resultat-court) : Recto/Verso, le bloc Analyse complète tel quel,
@@ -496,10 +512,17 @@ const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / 
 // Usure qui court le long d'un bord (z.large) : ovale allongé en pointillés, dans le sens du bord le plus proche (20/12/2026)
 const ctrLong = z => Math.min(z.x, 100 - z.x) <= Math.min(z.y, 100 - z.y) ? 'v' : 'h';
 const ctrRond = z => !ctrTypeDef(z) ? '' : z.large ? `<i class="ctr-rond lg ${ctrLong(z)} t-${z.type}${z.face === 'verso' ? ' dos' : ''}"></i>` : `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}${z.face === 'verso' ? ' dos' : ''}"></i>`;
+/* Un défaut vu des deux côtés (01/01/2027 : « c'est bizarre, c'est écrit 2, 2, 3, 3 ») : une seule ligne par numéro, avec la photo de
+   l'avant et celle de l'arrière côte à côte. L'image partagée, la page du lien et « Vérifier les défauts » regroupent pareil. */
+const ctrParNum = l => { const M = new Map(); l.forEach((z, i) => { const c = z.n || 'i' + i; M.has(c) ? M.get(c).push(z) : M.set(c, [z]); }); return [...M.values()]; };
 function ctrZooms(zs, att) { // att : l'attribut du bouton pour une annonce (annonce-etat.js)
   if (!zs.length) return '';
-  return `<div class="ctr-defs">${zs.map((z, i) => { const ty = ctrTypeDef(z);
-    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span><b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b><span${ty ? ' class="ctr-dq"' : ''}>${esc(z.ou ? z.dit || (ty ? F(CTR_TYPES_DEF[ty]) : '') : z.q)}</span></span></div>`; }).join('')}</div>`;
+  const G = ctrParNum(zs), dit = z => z.ou ? z.dit || (ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : '') : z.q;
+  const photo = z => { const i = zs.indexOf(z); return `<button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button>`; };
+  const ligne = (z, t) => { const ty = ctrTypeDef(z); return `<span${ty ? ` class="ctr-dq t-${ty}"` : ''}>${esc(t)}</span>`; };
+  return `<div class="ctr-defs${G.some(g => g.length > 1) ? ' deux' : ''}">${G.map(g => { const z = g[0], ty = ctrTypeDef(z), num = z.n ? `<i class="ctr-n">${z.n}</i>` : '';
+    if (g.length > 1) return `<div class="ctr-def"><span class="ctr-2">${g.map(photo).join('')}</span><span><b>${num}${esc(z.lieu || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b>${g.map(x => ligne(x, `${F(x.face === 'verso' ? 'Arrière' : 'Avant')}${UI === 'fr' ? ' : ' : ': '}${dit(x).replace(/^./, c => c.toLowerCase())}`)).join('')}</span></div>`;
+    return `<div class="ctr-def${ty ? ' t-' + ty : ''}">${photo(z)}<span><b>${num}${esc(z.ou || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b><span${ty ? ' class="ctr-dq"' : ''}>${esc(dit(z))}</span></span></div>`; }).join('')}</div>`;
 }
 // zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
 // Dans le gros plan, ‹ et › (ou un glissement) passent au défaut suivant de la même case (29/12/2026). d : la fenêtre déjà ouverte

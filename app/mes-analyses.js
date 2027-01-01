@@ -96,7 +96,9 @@ function mesaMeme(x, y) {
 }
 const mesaDefauts = (x, tous) => { const y = x.seul ? tous.find(y => !y.seul && y.def != null && mesaMeme(x, y)) : x; return y && y.def > 0 ? y : null; };
 const mesaSigne = d => MESA_PIC.d + (d.def > 1 ? F('{0} défauts', d.def) : F('1 défaut'));
-const mesaVers = x => x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', `href="${esc(x.url)}" target="_blank" rel="noopener"`]; // sauvegardée : l'analyse entière, dans l'appli
+// La page partagée : un nouvel onglet sur le site, un écran dans l'appli du téléphone (lien-appli.js, 01/01/2027). Partager et Copier gardent x.url
+const lienVers = x => NATIF && x.code ? `href="${lienPage(x.code)}"` : `href="${esc(x.url)}" target="_blank" rel="noopener"`;
+const mesaVers = x => x.sid ? ['button', `type="button" data-act="mesouvrir" data-s="${esc(x.sid)}"`] : ['a', lienVers(x)]; // sauvegardée : l'analyse entière, dans l'appli
 const mesaDate = t => new Date(t).toLocaleDateString(UI, { day: 'numeric', month: 'short' });
 // Les deux pages d'un centrage (app/centrage.js, viewResultat de centrage-verifier.js) : les défauts que l'analyse de cette même carte a déjà
 // trouvés, à la place du bloc de l'usure possible. La liste est demandée avant, pendant le réglage des traits (mesaPrete) : rien ne change sous les yeux.
@@ -137,7 +139,7 @@ function viewMesAnalyses() {
     <div class="small mesa-q"><span class="mesa-ty ${x.seul ? 'c' : 'a'}">${MESA_PIC[x.seul ? 'c' : 'a']}${F(x.seul ? 'Centrage' : 'Analyse')}</span>${x.psa > 0 ? `<span>${F('PSA {0} au mieux', x.psa)}</span>` : ''}</div>
     <div class="small">${signe && x.seul ? `<${la[0]} class="mesa-df mesa-vu" ${la[1]}${la[2]}>${signe}</${la[0]}><span class="mesa-vs"> · </span>` : ''}${[x.seul ? cen : signe && `<span class="mesa-df">${signe}</span>`, mesaDate(x.cree), !me && x.exp ? `<span class="mesa-cen">${F('jusqu’au {0}', mesaDate(x.exp))}</span>` : ''].filter(Boolean).join(' · ')}</div>
     ${origs.has(x.code) ? `<button type="button" class="linkbtn small mesa-orig" data-act="mesorig" data-c="${x.code}">${F('Retirer la photo originale')}</button>` : ''}
-    ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" href="${esc(x.url)}" target="_blank" rel="noopener">${F('Voir le lien')}</a>` : ''}
+    ${x.sid && x.code ? `<a class="linkbtn small mesa-orig" ${lienVers(x)}>${F('Voir le lien')}</a>` : ''}
     ${x.pub ? `<button type="button" class="mesa-av" data-act="mesav" data-c="${x.code}">${x.avis == null ? F('Avis des visiteurs') : x.avis ? (x.avis > 1 ? F('{0} avis', x.avis) : F('1 avis')) : F('Pas encore d’avis')}${x.dernier ? ` · ${mesaDate(x.dernier)}` : ''}${nv ? ` <span class="ctr-avn on">${F('{0} nouveaux', nv)}</span>` : ''}</button>` : ''}</div>
     <div class="mesa-ac"><${ouvre[0]} class="btn small" ${ouvre[1]}>${F('Ouvrir')}</${ouvre[0]}>${me ? `<button type="button" class="linkbtn small" data-act="mesdel" data-c="${x.code || ''}" data-s="${esc(x.sid || '')}">${F('Effacer')}</button>` : ''}</div></div>`; };
   const head = `<div class="top">${backBtn()}<h1 class="title">${F('Mes analyses')}</h1></div>`;
