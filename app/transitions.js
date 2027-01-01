@@ -182,6 +182,7 @@ window.addEventListener('hashchange', e => {
   const attends = ms => { const b = besoins(ici, ms), moi = b && {}; if (b) enAttente = moi; return b && b.then(() => { if (enAttente === moi) enAttente = null; }); };
   // Animations de page : la carte touchée s'agrandit vers sa fiche (View Transitions, si le navigateur sait faire),
   // sinon un léger fondu à chaque changement de page. Rien si l'appareil demande moins d'animations.
+  const vole = changed && !glisse && !calmMotion() && !!window.CallItVoyage && CallItVoyage.partir(lastRoute, r); // En voyage : l'image de la ville grandit (voyage.js)
   const peut = document.startViewTransition && !calmMotion() && !glisse;
   if (peut && from && document.body.contains(from.im) && r.startsWith('#/carte/')) {
     // Aller : la vignette touchée grandit jusqu'à la grande image, son prix glisse jusqu'à la cote
@@ -217,7 +218,7 @@ window.addEventListener('hashchange', e => {
   } else {
     if (!r.startsWith('#/carte/') && vtRetour) { vtRetour = null; vtDefile('auto'); }
     // Pas de passage sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée »)
-    const anime = (changed || autre) && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert());
+    const anime = (changed || autre) && !vole && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert());
     // « Cartes / Scellés » : le même fondu, sous la rangée des filtres qui reste en place (onglets.js y fait glisser la pastille)
     const type = h => new URLSearchParams(h.split('?')[1] || '').get('t') || '', cartesScelles = !changed && !autre && r === '#/recherche' && type(ici) !== type(pageAvant);
     const onglet = cartesScelles || anime && changed && !point, glisseBarre = onglet ? barreGlisse() : null;
@@ -230,7 +231,7 @@ window.addEventListener('hashchange', e => {
       vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((location.hash || '#/') !== ici) return; go(); glisseBarre(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); })), null, VT_CLASSES);
     } else if (peut && anime && point) {
       vtOuvre(arriere ? 'g' : 'd', point, () => Promise.resolve(attends(300)).then(() => { go(); return r.startsWith('#/carte/') ? ficheProte() : vtImages(); }));
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
+    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && !vole && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
 const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];
