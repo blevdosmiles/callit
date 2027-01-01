@@ -22,12 +22,14 @@ Tiré des choix déjà faits, pas d'une théorie. Une idée nouvelle part d'ici 
 |---|---|
 | **Des pictos vivants** : l'objet fait ce qu'il fait en vrai (la photo sort, le classeur s'ouvre, le booster se déchire) | 73 gestes choisis sur 242 : 2 effets de lumière gardés sur 23 proposés ; 14 gestes refaits pour être plus vrais |
 | **Une seule vedette**, le reste calme | sur 10 accueils, celui où la nébuleuse reste sur deux blocs |
-| **Vert léger et brun chaud** | refusés : bleu pastel, vert trop présent, vitrine « trop de couleurs » (vert, crème, bois et lumière chaude, rien d'autre) |
+| **Fond mousse et cannelle, blocs crème** (mode clair) | choisi parmi six accords ; refusés : blanc trop blanc, vert trop présent, bleu pastel |
+| **Peu de couleurs dans une image dessinée** : vert, crème, bois sombre, lumière chaude, rien d'autre | images d'En voyage, « trop de couleurs, reste dans l'esprit CallIt! » |
 | **Des images travaillées** : matière, volume, détails dès le premier jet | guides et villes d'En voyage gardés ; « trop dessiné en 2D », « trop peu détaillés » refusés |
-| **Des écrans calmes** | du mouvement sur les pictos, les boutons, les courbes ; 5 passages entre écrans refusés |
+| **Un passage par geste**, très court | « pas pareil » de changer de page, passer par le menu, ouvrir, toucher un bouton ; 5 effets refusés ; du mouvement sur les pictos, les boutons, les courbes |
+| **La même disposition partout** | Illustrateurs : « même disposition » choisie plutôt que des cartes à faire glisser ; nom et set sous chaque carte |
 | **Seulement l'essentiel** | étiquettes rangées derrière un « + », « trop de boutons », « beaucoup de texte en petits caractères », noms sur une ligne |
 
-Pas encore sûr, à demander avant d'en faire une règle : le passage entre deux écrans, les blocs en crème ou en blanc, le nombre d'images animées.
+Pas encore sûr, à demander avant d'en faire une règle : le nombre d'images animées, la liste « Par collection » de la recherche (à améliorer).
 
 ### Un écran aéré et compact
 Dans le premier écran du téléphone (390 × 844), sans compter l'en-tête, la barre du bas, les onglets et les filtres :
