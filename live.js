@@ -8,14 +8,8 @@
   if (typeof render !== 'function') return;
 
   /* ---------- Réglages propres au Live (gardés sur l'appareil) ---------- */
-  const BLOCKS = [
-    ['carte', 'La carte'], ['prix', 'Le prix'], ['live', 'Prix du live (comparer une enchère)'],
-    ['courbe', 'La petite courbe'], ['collection', 'Dans ma collection']
-  ];
-  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, compact: false,
-    blocks: BLOCKS.map(([id]) => [id, true]) }, load('live', {}));
-  for (const [id] of BLOCKS) if (!L.blocks.some(b => b[0] === id)) L.blocks.push([id, true]);
-  L.blocks = L.blocks.filter(b => BLOCKS.some(x => x[0] === b[0]));
+  const L = Object.assign({ cond: 'NM', graded: false, grader: 'PSA', grade: '10', reverse: false, zone: null, bidZone: null, compact: false }, load('live', {}));
+  delete L.blocks; L.compact = false; // l'écran ne se règle plus : une seule présentation (01/01/2027)
   const saveL = () => save('live', L);
   /* Cartes vues (15/12/2026 : « un historique de 14 jours par compte ») : [{key, lang, t}]
      gardées 14 jours (les cartes en envie tant qu'elles y sont : le cœur = mes envies partout), rangées à part pour chaque compte connecté sur cet appareil. */
@@ -159,7 +153,7 @@
     return `<div class="live${L.compact ? ' compact' : ''}" id="live-root">
       <div class="lv-top"><button type="button" class="iconbtn" data-lv="close" aria-label="Quitter le mode Live">${icon('back')}</button>
         <b class="lv-title"><span class="lv-dot"></span>Live</b>
-        <div class="row" style="gap:6px"><button type="button" class="iconbtn lv-helpbtn" data-lv="help" aria-label="Comment ça marche" title="Comment ça marche">?</button><button type="button" class="iconbtn" data-lv="custom" aria-label="Choisir les blocs affichés" title="Personnaliser">${icon('set')}</button></div></div>
+        <div class="row" style="gap:6px"><button type="button" class="iconbtn lv-helpbtn" data-lv="help" aria-label="Comment ça marche" title="Comment ça marche">?</button></div></div>
       ${PKM ? `<div class="face lv-kind" role="group" aria-label="Type de produit">${[['cartes', 'Cartes'], ['scelles', 'Scellés']].map(([k, l]) => `<button type="button" data-lv="kind" data-v="${k}" aria-pressed="${sealedMode() === (k === 'scelles')}">${l}</button>`).join('')}</div>` : ''}
       <div id="lv-help"></div>
       <form class="lv-search" data-lv-form="1" autocomplete="off"><input id="lvq" type="search" enterkeyhint="search" placeholder="${sealedMode() ? 'Set et produit (ex. 151 display, ETB Évolutions Prismatiques)' : esc(F('Nom ou numéro (ex. {0})', carteExemple()))}" aria-label="Chercher ce qui est montré dans le live" value="${esc(st.q)}"></form>
@@ -169,33 +163,24 @@
   }
   /* ---------- Aide « Comment ça marche » : 3 étapes, ouverte la 1re fois, repliable, rouvrable avec « ? » ----------
      Le texte suit l'appareil : ordinateur (on connecte l'onglet du live) ou téléphone (photo, capture d'écran). */
-  const helpOpen = () => !st.custom && (st.help != null ? st.help : (!L.helpSeen && !L.compact));
+  const helpOpen = () => st.help != null ? st.help : !L.helpSeen;
   function helpHtml() {
     if (!helpOpen()) return '';
-    const step = (n, title, inner) => `<li><span class="lv-hn">${n}</span><div><b>${title}</b>${inner}</div></li>`;
-    let steps, foot = '';
+    const step = (n, t) => `<li><span class="lv-hn">${n}</span><b>${t}</b></li>`, scan = tr('Scanner');
+    let steps;
     if (canScreen()) {
-      const go = canPip() ? 'Démarrer' : 'Connecter le live';
-      steps = step(1, 'Ouvre le live eBay dans un autre onglet', '')
-        + step(2, 'Connecte l’onglet du live', `<p>${esc(F('Clique sur « {0} », puis choisis l’onglet du live dans la fenêtre de Chrome.', tr(go)))}</p>
-          <div class="lv-hwhy"><span>CallIt! ne voit que cet onglet, et seulement quand tu cliques.</span></div>`)
-        + step(3, esc(F('Quand la carte est montrée, clique sur « {0} »', tr('Scanner'))), '<p>Ou appuie sur Espace.</p>');
+      const go = tr(canPip() ? 'Démarrer' : 'Connecter le live');
+      steps = [F('Ouvre le live eBay dans un autre onglet'), F('Clique sur « {0} », puis choisis cet onglet', go), F('Carte à l’écran : clique sur « {0} » ou appuie sur Espace', scan)];
     } else {
-      const android = /Android/i.test(navigator.userAgent), bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
-      const cas = [['Live sur un autre écran :', 'touche Photo et vise l’écran.'],
-        bulle ? ['Live sur ce téléphone :', 'touche « Bulle par-dessus eBay », la cote reste au-dessus du live.']
-          : android ? ['Live sur ce téléphone :', 'fais une capture d’écran, touche Partager et choisis CallIt!']
-          : ['Live sur ce téléphone :', 'fais une capture d’écran, reviens ici et touche « Capture d\'écran ».'],
-        ['Ou', 'tape son nom ou son numéro (4/102).']];
-      steps = step(1, 'Ouvre le live', '<p>Sur ce téléphone ou sur un autre écran.</p>')
-        + step(2, 'Montre la carte à CallIt!', `<div class="lv-hcas">${cas.map(([a, b]) => `<div><b>${a}</b> <span>${b}</span></div>`).join('')}</div>`)
-        + step(3, 'Lis la cote', '<p>Tape le prix de l’enchère pour savoir si c’est une bonne affaire.</p>');
-      foot = '<small>Rien n’est lu tant que tu ne touches pas Photo.</small>';
+      const bulle = typeof window.CallItBulleBouton === 'function' && window.CallItBulleBouton();
+      steps = [F('Live sur un autre écran : touche « {0} » et vise la carte', scan),
+        bulle ? F('Live sur ce téléphone : touche « Bulle par-dessus eBay »')
+          : /Android/i.test(navigator.userAgent) ? F('Live sur ce téléphone : fais une capture d’écran, puis Partager vers CallIt!') : F('Live sur ce téléphone : fais une capture d’écran, puis touche « {0} »', tr('Capture d\'écran')),
+        F('Tape le prix annoncé : tu vois s’il dépasse ton max')];
     }
-    return `<section class="lv-help" aria-label="Comment ça marche"><div class="lv-hhead"><h2>Comment ça marche</h2><button type="button" class="lv-hfold" data-lv="helpok" aria-expanded="true">Masquer <span aria-hidden="true">⌃</span></button></div>
-      <ol class="lv-hsteps">${steps}</ol><div class="lv-hfoot">${foot}<button type="button" class="btn small" data-lv="helpok">J’ai compris</button></div></section>`;
+    return `<section class="lv-help" aria-label="Comment ça marche"><div class="lv-hhead"><h2>Comment ça marche</h2><button type="button" class="lv-hfold" data-lv="helpok" aria-expanded="true">${esc(F('J’ai compris'))}</button></div>
+      <ol class="lv-hsteps">${steps.map((t, i) => step(i + 1, esc(t.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»')))).join('')}</ol></section>`;
   }
-  const helpRow = () => `<button type="button" class="lv-hrow" data-lv="help" aria-expanded="false"><span class="lv-hq" aria-hidden="true">?</span><span>Comment ça marche</span><span class="lv-hchev" aria-hidden="true">⌄</span></button>`;
 
   function scanBar() {
     relayCheck();
@@ -207,7 +192,7 @@
     const bulle = typeof window.CallItBulleBouton === 'function' ? window.CallItBulleBouton() : '';
     let btns;
     // Un seul clic pour tout lancer : fenêtre flottante, puis choix de l'onglet du live (Chrome demande toujours ce choix)
-    if (canScreen() && !scr && canPip()) btns = `<div class="lv-pipcall lv-start">${PIP_ART}<div class="lv-piptxt"><b>Démarrer le live</b><span>La cote s’ouvre dans une fenêtre flottante, par-dessus eBay. Choisis ensuite l’onglet du live.</span></div><button type="button" class="btn small primary" data-lv="start">Démarrer</button></div>
+    if (canScreen() && !scr && canPip()) btns = `<div class="lv-pipcall lv-start">${PIP_ART}<div class="lv-piptxt"><b>Démarrer le live</b><span>La cote s’affiche par-dessus eBay.</span></div><button type="button" class="btn small primary" data-lv="start">Démarrer</button></div>
         <div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ». <button type="button" class="linkbtn" data-lv="share">Sans fenêtre flottante</button></div>${files}`;
     else if (canScreen() && !scr) btns = `<div class="lv-setup">
         <div><b>Connecte l’onglet du live</b><div class="small lv-pipinfo">Rien n’est lu tant que tu ne cliques pas sur « Scanner ».</div></div>
@@ -239,14 +224,13 @@
       msg = `<div class="small lv-iainfo">${esc(relay.offre === 'gratuit' && quand ? F('Lectures du mois utilisées. Elles reviennent le {0}.', quand) : tr('Lectures offertes toutes utilisées.'))}</div>`
         + (proOk ? `<div class="lv-pro"><span><b>${esc(tr('CallIt! Pro'))}</b> <span>${esc(tr('Lectures sans limite pendant tes lives.'))}</span></span><button type="button" class="btn small primary" data-lv="pro">${esc(F('Passer à Pro · {0}', '5 € / ' + tr('mois')))}</button></div>` : '');
     } else if (!msg && !iaKey() && !relay && !(typeof me === 'object' && me) && typeof acctReady === 'function' && acctReady() && !sealedMode() && !st.key && !st.lot)
-      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr('pour mieux lire les cartes : 30 lectures offertes chaque mois.'))}</span></div>`;
+      msg = `<div class="small lv-iainfo"><a href="#/reglages?compte=connecter">${esc(tr('Connecte-toi'))}</a> <span>${esc(tr(': 30 lectures offertes par mois'))}</span></div>`;
     if (s && s.status === 'lot') msg = `<div class="small">Lot lu : vérifie chaque carte ci-dessous.</div>`;
     else if (s && s.via === 'ia' && s.status === 'fini') msg = `<div class="small"><span>${s.unsure && !st.altOk ? 'Carte trouvée, version à vérifier (« Pas celle-ci ? »).' : 'Carte trouvée.'}</span> ${msg.replace(/^<div class="small">|<\/div>$/g, '')}</div>`;
     if (s && s.status === 'ia') msg = `<div class="small">Lecture de la carte…</div>`;
     return btns + msg + iaRow() + pgHtml() + (st.picking ? zonePicker() : '') + (s && s.preview && !st.picking && !st.altOk ? `<img class="lv-prev" src="${s.preview}" alt="Zone lue">` : '');
   }
   function body() {
-    if (st.custom) return customPanel();
     if (sealedMode()) return sealedBody();
     const q = st.q.trim();
     let out = '';
@@ -280,10 +264,9 @@
     if (c && !list.length && st.alts && st.alts.length && st.cmp) out += cmpHtml(c);
     else if (c && !list.length && st.alts && st.alts.length && !(st.altOpen || (st.scan && st.scan.unsure && !st.altOk))) out += `<div class="lv-alts"><button type="button" class="chip" data-lv="altopen" aria-expanded="false">${esc(tr('Pas celle-ci ?'))}</button></div>`;
     else if (c && !list.length && st.alts && st.alts.length) out += `<div class="lv-alts">${st.altOk || st.altOpen ? `<span class="small">Pas celle-ci ?</span>` : `<button type="button" class="chip lv-altok" data-lv="altok">✓ ${esc(tr('C’est elle'))}</button><span class="small">${esc(tr('ou'))}</span>`}${st.shot ? `<button type="button" class="chip lv-cmpbtn" data-lv="cmp">${esc(tr('Agrandir et comparer'))}</button>` : ''}${st.alts.map(k => { const x = BYKEY.get(k); return x ? `<button type="button" class="chip" data-lv="pick" data-v="${esc(k)}">${esc(cardName(x))} · ${esc(setName(x.set))} ${esc(numCode(x))}</button>` : ''; }).join('')}<button type="button" class="chip lv-cmpbtn" data-lv="allver" data-v="${esc(cardName(c))}">${esc(F('Toutes les versions de {0}', cardName(c)))}</button></div>`;
-    if (c && !list.length) out += v10Html(c) + L.blocks.filter(b => b[1] && !['carte', 'prix', 'live'].includes(b[0])).map(([id]) => blockHtml(id, c)).join('');
+    if (c && !list.length) out += v10Html(c) + (st.eu === c.key ? '' : dejaLa(c));
     if (!c && !list.length && !q) out += vus().length ? `<div class="small" style="margin:10px 2px 6px;font-weight:600">${esc(tr('Vues récemment'))}</div><div class="chips lv-recent">${[...recent.filter(r => wished(r.key)), ...recent.filter(r => !wished(r.key))].map(r => { const x = BYKEY.get(r.key), w = wished(r.key); return x ? `<button type="button" class="chip${w ? ' lv-envie' : ''}" data-lv="pick" data-v="${esc(r.key)}">${w ? `<span class="lv-coeur on" aria-label="${esc(tr('Dans mes envies'))}">${icon('heart', 13)}</span>` : ''}${esc(cardName(x))} · ${esc(numLabel(x))}</button>` : ''; }).join('')}</div>`
       : '';
-    if (!c && !list.length && !q && !helpOpen()) out += helpRow();
     if (!c && !list.length && !q) out += ebayLives();
     return out;
   }
@@ -314,22 +297,14 @@
   const ED1 = ED1_LOGO; // app/analyse.js : le même logo au Scanner
   // Sans tampon (édition illimitée) : le même rond, vide, en pointillés
   const ED0 = `<svg class="lv-ed1 lv-ed0" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3.2" opacity=".75"/></svg>`;
-  function cmLinks(c) {
-    if (!c || !c.cm || typeof cmProductUrl !== 'function' || L.graded) return '';
-    const lg = st.lang && CM_LANG[st.lang] ? st.lang : null;
-    const url = cmProductUrl(c, lg ? [lg] : [], L.cond) + (st.first && (c.f & 2) ? '&isFirstEd=Y' : '') + (L.reverse ? '&isReverseHolo=Y' : '');
-    const what = [lg ? (LANG[lg] || { short: lg }).short : tr('Toutes langues'), F('{0} ou mieux', L.cond), L.reverse ? 'Reverse' : ''].filter(Boolean).join(' · ');
-    return `<a class="btn small lv-cmbtn" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(tr('Choisis la langue et l’état au-dessus : la page Cardmarket s’ouvre déjà filtrée, la première offre est le premier prix. Lien externe, sans commission.'))}">${lg ? FLAG[lg] || '' : ''}${esc(tr('Offres Cardmarket'))}<span class="lv-cmwhat">${esc(what)}</span>${st.first && (c.f & 2) ? ED1 : ''}</a>`;
-  }
   function ebayLives() {
     const mine = (COUNTRY[S.country] || COUNTRY.FR).ebay;
     const list = EBAY_LIVE.slice().sort((a, b) => (b[0] === mine) - (a[0] === mine));
     const chan = d => (EBAY_LIVE.find(x => x[0] === d) || [])[2];
     const link = d => { const u = `https://www.ebay.${d}/ebaylive` + (chan(d) ? '?channel=' + chan(d) : ''); return window.callitPartnerLink ? window.callitPartnerLink(u) : { url: u, partner: false }; };
     const anyPartner = list.some(([d]) => link(d).partner);
-    return `<div class="lv-ebaylive"><div class="small" style="margin:0 2px 6px;font-weight:600">Lives eBay de tous les pays</div>
-      <div class="chips">${list.map(([d, n]) => `<a class="chip lv-flagchip${d === mine ? ' on' : ''}" href="${esc(link(d).url)}" target="_blank" rel="noopener" title="eBay.${esc(d)} · ${esc(tr(n))}" aria-label="Lives eBay ${esc(tr(n))}">${FLAG[d] || ''}eBay</a>`).join('')}</div>
-      <div class="small" style="margin-top:6px">${anyPartner ? '<span>Liens partenaires</span>' : ''}</div></div>`;
+    return `<div class="lv-ebaylive"><div class="between"><b>${esc(F('Lives eBay'))}</b>${anyPartner ? `<span class="small">${esc(F('Liens partenaires'))}</span>` : ''}</div>
+      <div class="chips scroll">${list.map(([d, n]) => `<a class="chip lv-flagchip${d === mine ? ' on' : ''}" href="${esc(link(d).url)}" target="_blank" rel="noopener" title="eBay.${esc(d)} · ${esc(tr(n))}" aria-label="${esc(F('Lives eBay'))} ${esc(tr(n))}">${FLAG[d] || ''}</a>`).join('')}</div></div>`;
   }
   // Ce que l'IA a vu sur la carte et qui change la cote : version reverse choisie pour toi, tampon (prerelease, staff…)
   function iaVarNote(c) {
@@ -337,65 +312,22 @@
     const t = [v.rev ? tr('Version reverse choisie d’après l’image : change-la plus bas si besoin.') : '', v.tampon ? F('Tampon vu sur la carte : {0}. La cote affichée est celle de la carte sans tampon : vérifie les ventes de cette version.', v.tampon) : ''].filter(Boolean);
     return t.length ? `<div class="small lv-iavar">${t.map(esc).join('<br>')}</div>` : '';
   }
-  // Choix détaillés de la carte (version, brute ou gradée, état, langue, édition) : bloc Prix et « Plus de choix »
-  function condChipsHtml(c) {
-    const hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo'));
-    const twin = holoTwin(c);
-    return `${twin ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin)))}${B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))}</div>` : ''}${hasRev ? `<div class="chips lv-chips"><span class="small lv-lab">Version</span>${B(!L.reverse, 'norm', '', 'Normale')}${B(L.reverse, 'rev', '', 'Reverse / holo')}</div>` : ''}
-        <div class="chips lv-chips"><span class="small lv-lab">Carte</span>${B(!L.graded, 'raw', '', 'Brute')}${B(L.graded, 'gradee', '', 'Gradée')}</div>
-        ${L.graded ? `<div class="chips lv-chips">${GRADERS.filter(g => g !== 'Autre').map(g => B(L.grader === g, 'grader', g, esc(g))).join('')}</div><div class="chips lv-chips">${GRADES.map(g => B(L.grade === g, 'grade', g, g === '6' ? '6 et moins' : g.replace('.', ','))).join('')}</div>`
-        : `<div class="chips lv-chips">${CONDS.map(([k, n]) => B(L.cond === k, 'cond', k, condDot(k) + k, `title="${esc(n)}"`)).join('')}</div>`}
-        ${lvLangs(c).length > 1 ? `<div class="chips lv-chips lv-langs"><span class="small lv-lab">Langue</span>${B(!st.lang, 'lang', '', 'Toutes')}${lvLangs(c).map(l => B(st.lang === l, 'lang', l, FLAG[l] || esc((LANG[l] || { short: l }).short), `title="${esc((LANG[l] || { name: l }).name)}" aria-label="${esc((LANG[l] || { name: l }).name)}"`).replace('class="chip', 'class="chip lv-flagchip')).join('')}</div>` : ''}
-        ${c.f & 2 ? `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr('Édition'))}</span>${B(!st.first, 'first', '', ED0, `title="${esc(tr('Illimitée (sans tampon)'))}" aria-label="${esc(tr('Illimitée (sans tampon)'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}${B(!!st.first, 'first', '1', ED1, `title="${esc(tr('1re édition'))}" aria-label="${esc(tr('1re édition'))}"`).replace('class="chip', 'class="chip lv-ed1chip')}</div>` : ''}`;
+  // « Plus de choix » : seulement ce que l'écran ne montre pas déjà (01/01/2027 ; avant, états, langues et Brute / Gradée y étaient une 2e fois)
+  function plusDeChoix(c) {
+    const twin = holoTwin(c), hasRev = PKM ? quoteHolo(c) : pos(pf(c, 'trendHolo')), ligne = (lab, h) => `<div class="chips lv-chips"><span class="small lv-lab">${esc(tr(lab))}</span>${h}</div>`, vus = etatsVus(c);
+    const autres = L.graded ? GRADES.filter(g => !NOTE_OK.includes(g)).map(g => B(L.grade === g, 'grade', g, g === '6' ? esc(tr('6 et moins')) : g.replace('.', ',')))
+      : CONDS.filter(([k]) => !vus.includes(k)).map(([k, n]) => B(L.cond === k, 'cond', k, condDot(k) + k, `title="${esc(n)}"`));
+    const ed = (on, v, txt, pic) => B(on, 'first', v, pic, `title="${esc(tr(txt))}" aria-label="${esc(tr(txt))}"`).replace('class="chip', 'class="chip lv-ed1chip');
+    return (twin ? ligne('Version', B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin))) + B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))) : '')
+      + (hasRev ? ligne('Version', B(!L.reverse, 'norm', '', 'Normale') + B(L.reverse, 'rev', '', 'Reverse / holo')) : '')
+      + (c.f & 2 ? ligne('Édition', ed(!st.first, '', 'Illimitée (sans tampon)', ED0) + ed(!!st.first, '1', '1re édition', ED1)) : '')
+      + (autres.length ? ligne(L.graded ? 'Note' : 'État', autres.join('')) : '');
   }
-  function blockHtml(id, c) {
-    const e = estimate(c);
-    if (id === 'carte') return `<div class="lv-card"><div class="lv-img">${cimg(c, { lang: st.lang || undefined })}</div><div style="min-width:0;flex:1"><b class="lv-name">${esc(cardName(c, st.lang || undefined))}</b><div class="small">${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</div>${iaVarNote(c)}${st.scanRead && typeof scanCheck === 'function' ? scanCheck(st.scanRead.text, st.scanRead.nums, c) : ''}${typeof errBrief === 'function' ? errBrief(c) : ''}
-      <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="fiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="wish">${bi(wished(c.key), '+ Mes envies', 'Dans mes envies ✓')}</button><button type="button" class="linkbtn" data-lv="clear">Autre carte</button></div></div></div>`;
-    if (id === 'prix') {
-      // Deux choix indépendants : la VERSION (normale ou reverse/holo, si elle existe) et la CONSERVATION (brute ou gradée)
-      const condChips = condChipsHtml(c);
-      if (!e) return `<div class="lv-block">${condChips}<div class="note" style="margin-top:8px">${esc(c.cml ? F('Pas encore de cote {0} pour cette carte (la version la moins chère de cette carte est à {1}).', SRC(), eur(c.cml)) : F('Pas encore de cote {0} pour cette carte.', SRC()))}</div></div>`;
-      const what = [L.cond !== 'NM' && L.cond !== 'MT' ? F('état {0}', tr(condName(L.cond))) : '', st.lang ? (LANG_OF[st.lang] ? tr('version ' + LANG_OF[st.lang]) : F('version {0}', st.lang)) : '', st.first && (c.f & 2) ? tr('1re édition') : ''].filter(Boolean).join(', ');
-      const q = e.base.q, m = q ? q.m : null; // Pokémon : la cote, ses mesures (bas, tendance, hier, 7 j, 30 j), sa fourchette et sa confiance
-      const k = q && e.kind !== 'ordre' && q.src === 'moy' && q.v >= 1 ? e.mid / q.v : 0; // la fourchette suit l'état et la langue choisis
-      const conf = k ? `<div class="small" style="margin-top:3px">${confDot(q)}${F(['Confiance faible · de {0} à {1}', 'Confiance moyenne · de {0} à {1}', 'Confiance bonne · de {0} à {1}'][q.conf], eurR(q.lo * k), eurR(q.hi * k))}</div>` : '';
-      // Holo ancienne à la cote peu sûre, en très bon état : la moyenne mélange tous les états, un bel exemplaire part bien plus haut
-      const firstNote = (st.first && (c.f & 2) ? `<div class="small lv-bel">${st.ed1Vu === c.key ? esc(tr('Tampon « Edition 1 » repéré sur ta carte : vérifie qu’il est bien là.')) + ' ' : ''}${esc(tr('1re édition : souvent 2 à 5 fois la cote illimitée selon la carte et l’état. Repère prudent, vérifie les ventes eBay.'))}</div>` : '') + (st.tpVu === c.key ? `<div class="small lv-bel">${esc(tr('Tampon anniversaire repéré sur ta carte (Pikachu 25 ou 30 ans) : c’est la réimpression.'))}</div>` : '');
-      const bel = !firstNote && q && q.conf === 0 && !L.graded && (L.cond === 'NM' || L.cond === 'MT') && typeof isVintage === 'function' && isVintage(c) && (c.f & 1) && e.mid >= 3
-        ? `<div class="small lv-bel">${esc(F('Bel exemplaire : souvent {0} à {1}. Indication : la moyenne mélange tous les états, et les très beaux exemplaires anciens sont rares.', eurR(e.mid * 2), eurR(e.mid * 3)))}</div>` : '';
-      const tag = esc(e.kind === 'cote' ? (q ? F(q.holo ? 'Cote {0}, version reverse ou holo, toutes langues' : 'Cote {0}, toutes langues', SRC()) : F('Cote {0}, {1}, toutes langues', SRC(), tr(e.base.src))) : e.kind === 'estim' ? (what ? F('Estimation · {0}', what) : tr('Estimation')) : F('Estimation {0}', tr(L.grader) + ' ' + L.grade.replace('.', ',')));
-      const big = e.kind === "ordre" ? `<span class="lv-range">${eurR(e.lo)} – ${eurR(e.hi)}</span>` : eurC(e.mid);
-      const al = alertOf(c);
-      const ebayL = CallItVentes.lien(c, ventesOpt(c));
-      const allLang = e.kind === 'cote' ? '' : e.kind === 'ordre' ? (e.base.v < 10 ? tr('Carte à petit prix : gradée, elle vaut surtout le prix de la gradation.') : '') : F('Toutes langues : {0}', eur(e.base.lang ? e.base.raw : e.base.v));
-      return `<div class="lv-block">
-        <div class="lv-price lv-pricetop"><div class="lv-big num">${big}</div>${e.kind === 'ordre' ? `<div class="small">${tag}</div>` : ''}${conf}${bel}${firstNote}</div>
-        <div class="lv-mini"><span>Moy. 30 j <b class="num">${eur(pos(m ? m[4] : moy30(c)))}</b></span><span>Moy. 7 j <b class="num">${eur(pos(m ? m[3] : pf(c, 'avg7')))}</b></span><span>${m ? 'Hier' : 'Auj.'} <b class="num">${eur(pos(m ? m[2] : pf(c, 'trend')))}</b></span><span>Prix bas <b class="num">${eur(pos(m ? m[0] : pf(c, 'low')))}</b></span></div>
-        ${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}
-        <div class="lv-opts">${condChips}</div>
-        <div class="lv-links"><span class="small">${allLang ? esc(allLang) + ' · ' : ''}<a href="${esc(ebayL.url)}" target="_blank" rel="noopener sponsored" title="${esc(linkTag(ebayL))}">${esc(tr('Ventes eBay'))}</a>${ebayL.partner ? ' · ' + esc(F('lien partenaire')) : ''}</span>${cmLinks(c)}</div>
-      </div>`;
-    }
-    if (id === 'live') {
-      return liveBlock(e && e.mid, e && e.kind === 'ordre');
-    }
-    if (id === 'courbe') {
-      const { pts, label, pc, days, av } = curvePts(c);
-      if (pts.length < 2) return '';
-      return `<div class="lv-block lv-curve">${av ? `<div class="hp" style="margin-bottom:6px">${HIST_PER.map(([n, l]) => B(days === n, 'hp', n, tr(l), av.includes(n) ? '' : `disabled title="${tr('Pas encore assez de jours relevés')}"`)).join('')}</div>` : ''}<div class="between"><span class="small">${esc(label)}</span>${pc != null ? `<b class="num small ${!pc ? '' : pc > 0 ? 'gain' : 'loss'}">${pc > 0 ? '▲ +' : pc < 0 ? '▼ ' : ''}${pc} %</b>` : ''}</div>${lineChart(pts, 'Courbe des prix', { labels: pts.some(p => p[3]) })}${pts.some(p => p[3]) && typeof histCles === 'function' ? histCles(pts) : ''}</div>`;
-    }
-    if (id === 'collection') {
-      const own = collection.filter(it => it.key === c.key);
-      const n = own.reduce((s, it) => s + (it.qty || 1), 0);
-      return `<div class="lv-block"><div class="between"><b style="font-size:var(--t-m)">Dans ma collection</b><button type="button" class="linkbtn" data-lv="add">+ Ajouter</button></div><div class="small" style="margin-top:2px">${n ? F(n > 1 ? '{0} exemplaires : {1}' : '{0} exemplaire : {1}', n, own.map(it => langueH(it.lang) + ' ' + (it.grader ? esc(tr(it.grader) + ' ' + (it.grade || '')) : etatH(it.cond))).join(', ')) : tr('Tu ne l’as pas encore.')}${wished(c.key) && wished(c.key).max != null ? ' · ' + esc(F('prix max de ton envie : {0}', money(wished(c.key).max))) : ''}</div></div>`;
-    }
-    return '';
-  }
-  function customPanel() {
-    return `<div class="lv-block"><div class="between"><b>Ce que la fenêtre affiche</b><button type="button" class="btn small primary" data-lv="custom">OK</button></div>
-      <div class="lv-list" style="margin-top:8px">${L.blocks.map(([id, on], i) => `<div class="line"><label class="mid row" style="gap:8px"><input type="checkbox" data-lv-block="${id}" ${on ? 'checked' : ''}> ${esc(BLOCKS.find(b => b[0] === id)[1])}</label><button type="button" class="iconbtn sm" data-lv="up" data-v="${i}" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button type="button" class="iconbtn sm" data-lv="down" data-v="${i}" aria-label="Descendre" ${i < L.blocks.length - 1 ? '' : 'disabled'}>↓</button></div>`).join('')}</div>
-      <label class="row small" style="gap:8px;margin-top:10px"><input type="checkbox" data-lv-compact="1" ${L.compact ? 'checked' : ''}> Affichage serré (petite fenêtre)</label></div>`;
+  const etatsVus = c => { const Px = P(), { l, d } = v10Data(c); return Px && !CallItVentes.sansCote(c, st.first) ? Px.prixEtats(c, l, d).map(p => p.k) : []; };
+  // Déjà dans la collection : une ligne, et rien quand on ne l'a pas (« Je l'ai eu ! » est juste au-dessus)
+  function dejaLa(c) {
+    const own = collection.filter(it => it.key === c.key); if (!own.length) return '';
+    return `<div class="lv-block lv-deja"><b>${esc(tr('Dans ma collection'))}</b><span class="small">${own.map(it => langueH(it.lang) + ' ' + (it.grader ? esc(tr(it.grader) + ' ' + (it.grade || '')) : etatH(it.cond)) + (it.qty > 1 ? ' × ' + it.qty : '')).join(', ')}</span></div>`;
   }
 
   /* ---------- Produits scellés (boosters, displays, ETB…) : data/sealed.json, cotes Cardmarket ---------- */
@@ -481,7 +413,7 @@
       ? Px.prixNotes(d, L.grader).map(p => `<button type="button" class="bl-lv-p${p.est || !p.v ? ' est' : ''}${String(p.n0) === L.grade ? ' vu' : ''}" data-lv="grade" data-v="${p.n0}"><i class="bl-cnd gr">${esc(p.k)}</i><b class="num">${p.v ? eur(p.v) : '—'}</b><span class="n">${p.n ? F('{0} ann.', p.n) : esc(tr('aucune'))}</span></button>`).join('')
       : Px.prixEtats(c, l, d).map(p => `<button type="button" class="bl-lv-p${p.est ? ' est' : ''}${p.k === L.cond ? ' vu' : ''}" data-lv="cond" data-v="${p.k}"><i class="bl-cnd" style="${cond(p.k)}">${p.k}</i><b class="num">${p.v ? (p.est ? '<small>≈</small>' : '') + eur(p.v) : '—'}</b><span class="n">${p.est ? esc(tr('estimé')) : F('{0} ann.', p.n)}</span></button>`).join('');
     const nb = d ? (L.graded ? Object.values((d.notes || {})[L.grader] || {}).reduce((a, x) => a + x.n, 0) : (d.brutes || {}).n || 0) : null;
-    const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay en achat immédiat' : '{0} annonce eBay en achat immédiat', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
+    const src = `<span class="bl-src-t">${d0 === 'attente' ? esc(tr('Annonces eBay…')) : nb ? F(nb > 1 ? '{0} annonces eBay' : '{0} annonce eBay', nb) : esc(tr('Pas d’annonce eBay : notre estimation'))}</span>`;
     const langBtn = `<button type="button" class="bl-pill" data-lv="v10p" data-v="lang">${(Px && Px.FLAG[l]) || ''} ${nomLang(l)} ▾</button>`;
     const segB = (on, lv, t) => `<button type="button" class="${on ? 'on' : ''}" data-lv="${lv}" data-t="${esc(tr(t))}">${esc(tr(t))}</button>`;
     const seg = `<span class="bl-seg">${segB(!L.graded, 'raw', 'Non gradée')}${segB(L.graded, 'gradee', 'Gradée')}</span>`;
@@ -492,14 +424,14 @@
     const filtre = L.graded ? (lg ? langueH(lg) : esc(tr('Toutes langues'))) : filtreH(lg, L.cond, tr('Toutes langues'));
     const plus = `<button type="button" class="bl-pill" data-lv="more" aria-expanded="${!!st.more}">${esc(tr('Plus de choix'))} ${st.more ? '▴' : '▾'}</button>`;
     const al = alertOf(c);
-    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${year(c.set) ? ' · ' + year(c.set) : ''}${rarFr(c) ? ' · ' + rarH(c) : ''}</span></div>`;
+    const tete = `<div class="lv10-h"><b>${esc(cardName(c, st.lang || undefined))}</b><span>${esc(setName(c.set))} · ${esc(numCode(c))}${rarFr(c) ? ' · ' + rarH(c) : ''}</span></div>`;
     const liensCarte = `<div class="lv10-lk"><button type="button" class="linkbtn" data-lv="fiche">${esc(tr('Fiche complète'))}</button><button type="button" class="linkbtn lv-coeur${wished(c.key) ? ' on' : ''}" data-lv="wish" aria-pressed="${wished(c.key)}">${icon('heart', 16)}${esc(tr('Mes envies'))}</button></div>`;
     if (st.eu === c.key) return `<div class="lv10"><div class="lv10-img"><div class="lv10-ph">${cimg(c, { lang: st.lang || undefined })}</div><div class="lv10-hm">${tete}</div></div><div class="lv10-main"><div class="lv10-hp">${tete}</div>${v10Eu(c, mx)}</div></div>`;
     return `<div class="lv10"><div class="lv10-img"><button type="button" class="lv10-ph" data-lv="fiche" aria-label="${esc(tr('Ouvrir la fiche'))}">${cimg(c, { lang: st.lang || undefined })}</button><div class="lv10-hm">${tete}${liensCarte}</div><div class="lv10-lkp">${liensCarte}</div></div>
       <div class="lv10-main"><div class="lv10-hp">${tete}</div>${iaVarNote(c)}${kc}${pan && (st.v10p === 'per' || st.v10p === 'max') ? pan : ''}${al ? `<div class="lv-alert">${esc(al)}</div>` : ''}${ench}
         ${cells ? `<div class="bl-lv-prix">${cells}</div>` : ''}<div class="bl-src">${src}${L.graded ? `<button type="button" class="bl-pill" data-lv="v10p" data-v="soc">${esc(L.grader)} ▾</button>` : ''}${langBtn}</div>${st.v10p === 'soc' || st.v10p === 'lang' ? pan : ''}
         <div class="lv10-opts">${seg}${plus}</div>
-        ${st.more ? `<div class="lv10-more">${condChipsHtml(c)}</div>` : ''}
+        ${st.more ? `<div class="lv10-more">${plusDeChoix(c)}</div>` : ''}
         <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eu">${esc(tr('Je l’ai eu !'))}</button><button type="button" class="btn small primary" data-lv="clear">${esc(tr('Carte suivante'))}</button></div>
         ${Px ? Px.boutonsAchat(eb, cm, filtre) : ''}</div></div>`;
   }
@@ -518,10 +450,9 @@
     const Px = P(), cond = k => `--c:${COND_COL[k]};--t:${(Px && Px.COND_TXT[k]) || '#fff'}`;
     const choix = L.graded ? NOTE_OK.map(n => `<button type="button" class="bl-opt${L.grade === n ? ' on' : ''}" data-lv="grade" data-v="${n}">${esc(L.grader)} ${n}</button>`).join('')
       : ['NM', 'EX', 'GD', 'LP'].map(k => `<button type="button" class="bl-cndb${L.cond === k ? ' on' : ''}" style="${cond(k)}" data-lv="cond" data-v="${k}">${k}</button>`).join('');
-    return `<div class="small">${esc(tr('Je l’ai eu ! Ajoute-la à ta collection.'))}</div>
-      <div class="lv10-ench"><label for="lvpaye">${esc(tr('Payé'))}</label><span class="lv10-in"><input id="lvpaye" inputmode="decimal" value="${esc(String(paye))}"><span>${esc(cur)}</span></span></div>
+    return `<div class="lv10-ench"><label for="lvpaye">${esc(tr('Payé'))}</label><span class="lv10-in"><input id="lvpaye" inputmode="decimal" value="${esc(String(paye))}"><span>${esc(cur)}</span></span></div>
       <div class="bl-rg bl-wrap">${choix}</div>
-      <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eufin">${esc(tr('Annuler'))}</button><button type="button" class="btn small bl-add" data-lv="euok"><span>${esc(tr('Ajouter à'))} ${MARQUE}</span></button></div>`;
+      <div class="bl-b10"><button type="button" class="btn small soft" data-lv="eufin">${esc(tr('Annuler'))}</button><button type="button" class="btn small primary" data-lv="euok">${esc(tr('Ajouter'))}</button></div>`;
   }
   function v10Ajouter(c) {
     const inp = root && root.querySelector('#lvpaye'), p = inp ? parseNum(inp.value) : null;
@@ -539,8 +470,8 @@
   function liveBlock(ref, range) {
     st.ref = [ref, range];
     const mx = maxE(ref) ? eur(maxE(ref)) : '—';
-    return `<div class="lv-block"><div class="lv-max"><span>Mon prix max</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct() || ''}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
-      <label class="field">${esc(F('Enchère ou prix du live ({0})', userCur()))}<input id="lvlp" inputmode="decimal" placeholder="tape le prix annoncé" value="${esc(st.livePrice)}"></label>${bidCtl()}<div id="lv-verdict">${verdictHtml(ref, range)}</div></div>`;
+    return `<div class="lv-block"><div class="lv-max"><span>${esc(tr('Mon max'))}</span><input id="lvpct" inputmode="numeric" aria-label="Pourcentage de la cote" value="${maxPct() || ''}"><span>% de la cote =</span><b class="num" id="lv-maxv">${mx}</b></div>
+      <label class="field fl"><span>${esc(tr('Prix annoncé'))}</span><input id="lvlp" inputmode="decimal" placeholder="${esc(userCur())}" value="${esc(st.livePrice)}"></label>${bidCtl()}<div id="lv-verdict">${verdictHtml(ref, range)}</div></div>`;
   }
   const sRow = x => `<button type="button" class="line lv-res" data-lv="spick" data-v="${x.id}"><span class="thumb seal">${SEAL_ICON(x.catFr)}</span><span class="mid"><b>${esc(x.name)}</b><span>${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('Asie') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</span></span><span class="px"><b class="num">${sPrice(x) ? eur(sPrice(x)) : '—'}</b></span></button>`;
   function sealedBody() {
@@ -550,15 +481,14 @@
       const p = sPrice(x);
       return `<div class="lv-block" style="margin-top:10px"><div class="row" style="gap:12px;align-items:flex-start"><span class="lv-seal">${SEAL_ICON(x.catFr)}</span><div style="flex:1;min-width:0"><b class="lv-name">${esc(x.name)}</b><div class="small">${esc(tr(x.catFr))}${x.asia ? ' · ' + tr('version asiatique') : ''}${x.added && x.added > '2008' ? ' · ' + x.added.slice(0, 4) : ''}</div>
         <div class="row" style="gap:10px;margin-top:6px;flex-wrap:wrap"><button type="button" class="linkbtn" data-lv="sfiche">Fiche complète</button><button type="button" class="linkbtn" data-lv="sclear">Autre produit</button></div></div></div>
-        <div class="lv-price" style="margin-top:8px"><div class="lv-big num">${p ? eur(p) : '—'}</div><div class="small">${p ? 'Cote Cardmarket (tendance), produit scellé, toutes langues' : 'Pas encore de cote Cardmarket pour ce produit'}</div></div>
-        <div class="lv-mini"><span>Prix bas <b class="num">${eur(x.low)}</b></span></div>
+        <div class="lv-price" style="margin-top:8px"><div class="lv-big num">${p ? eur(p) : '—'}</div><div class="small">${p ? esc(tr('Cote Cardmarket')) + (x.low > 0 ? ' · ' + esc(F('dès {0}', eur(x.low))) : '') : esc(tr('Pas encore de cote Cardmarket pour ce produit'))}</div></div>
         ${x.asia ? `<div class="small" style="margin-top:6px">${esc(tr(ASIA_NOTE))}.</div>` : ''}</div>
         ${liveBlock(p, false)}`;
     }
     const list = st.sres && st.sres.length ? st.sres : (q.length >= 2 ? sealedFind(q) : []);
     if (list.length) return `<div class="lv-list">${list.map(sRow).join('')}</div>`;
     if (q.length >= 2) return `<div class="note">${esc(F('Aucun produit trouvé pour « {0} ». Essaie le nom anglais du set ou un autre mot (booster, display, ETB, coffret, tin).', q))}</div>`;
-    return `<div class="note">Tape le set et le type de produit (ex. « 151 display », « ETB Évolutions Prismatiques ») ou prends la boîte en photo : la cote Cardmarket du produit s’affiche tout de suite.</div>`;
+    return `<div class="note">Tape le set et le produit, ou scanne la boîte.</div>`;
   }
 
   /* ---------- Dessin (sans toucher au champ de recherche, pour ne pas perdre la saisie) ---------- */
@@ -873,6 +803,7 @@
   // Depuis le 29/11/2026, un seul solde de crédits pour toute l'IA (outils/supabase/credits.sql) : relay.credits
   const relayNote = () => !relay ? '' : relay.credits ? F('Crédits : {0}', relay.reste) : relay.offre === 'gratuit'
     ? F('Lectures restantes : {0} sur {1}', relay.reste, relay.quota) : F('Lectures offertes : {0} restantes', relay.reste);
+  const relayPeu = () => relayOn() && relay.reste <= 5; // on ne compte à l'écran que les dernières
   // Analyse complète payée d'avance (credits.js) : son ticket accompagne les appels au relais tant qu'elle tourne
   let anaTicket = null;
   const iaOn = () => ls(IA_FLAG) === '1' || relayOn();
@@ -944,7 +875,7 @@
     // Mode « Scanner » : seulement les réglages, ouverts par la roue
     if (iaMain()) return st.iaSet ? `<div class="lv-iaset">${iaFree() ? '' : `<div class="lv-iasetrow"><span class="small">Lecture</span>${iaMods()}</div>`}<div class="lv-iasetrow"><button type="button" class="btn small" data-lv="grab">Lecture simple (gratuite)</button><button type="button" class="btn small" data-lv="zone">${bi(L.zone, 'Choisir la zone (lecture simple)', 'Zone (lecture simple)')}</button>${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}</div>${relayOn() ? `<div class="small">${esc(relayNote())}</div>` : ''}</div>` : '';
     if (!iaAuth()) return `<form class="lv-ia" data-lv-form="ia" autocomplete="off"><input id="lviakey" type="password" autocomplete="off" placeholder="Ma clé API Anthropic (test)" aria-label="Clé API Anthropic, gardée sur cet appareil"><button type="button" class="btn small" data-lv="iasave">Garder</button></form>`;
-    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayOn() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
+    return `<div class="lv-ia">${st.shot || scr ? `<button type="button" class="btn small${iaMain() ? ' primary' : ''}" data-lv="ia">✦ Lire la carte</button>${sealedMode() ? '' : `<button type="button" class="btn small" data-lv="ialot">${bi(st.lot, '✦ Lot', '✦ Ajouter au lot')}</button>`}${st.key && !sealedMode() && !st.lot ? `<button type="button" class="btn small" data-lv="iapg">${st.pgFaces && st.pgFaces.key === st.key && (st.pgFaces.recto || st.pgFaces.verso) ? '✦ ' + tr(pgLabel()) : '✦ Pré-gradation'}</button>` : ''}` : ''}${iaMods()}${iaKey() ? '<button type="button" class="linkbtn" data-lv="iaclear">Effacer ma clé</button>' : ''}${relayPeu() ? `<span class="small">${esc(relayNote())}</span>` : ''}</div>`;
   }
   let sdkLoading = null;
   function loadSdk() {
@@ -2874,11 +2805,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'grader') { L.grader = v; saveL(); if (st.v10p === 'soc') st.v10p = null; draw(); }
       else if (a === 'grade') { L.grade = v; saveL(); draw(); }
       else if (a === 'lang') { st.lang = v; if (st.v10p === 'lang') st.v10p = null; draw(); }
-      else if (a === 'custom') { st.custom = !st.custom; draw(); }
-      else if (a === 'help') { st.custom = false; st.help = !helpOpen(); draw(); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+      else if (a === 'help') { st.help = !helpOpen(); draw(); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
       else if (a === 'pro') { if (typeof pro === 'object' && pro && pro.payer) pro.payer().then(r => { if (r && !r.ok) toast(r.raison === 'connexion' ? 'Connecte-toi d’abord à ton compte.' : 'Paiement indisponible pour le moment : réessaie dans un moment.'); }); }
       else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } draw(); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
-      else if (a === 'up' || a === 'down') { const i = +v, j = a === 'up' ? i - 1 : i + 1; if (L.blocks[j]) { [L.blocks[i], L.blocks[j]] = [L.blocks[j], L.blocks[i]]; saveL(); draw(); } }
       else if (a === 'wish') { const c = card(); if (c) { toggleWish(c.key); draw(); } }
       else if (a === 'add') { const c = card(); if (c) { if (pipWin) toast('Ajout depuis la fenêtre principale'); window.focus(); openItemSheet(c.key); } }
       else if (a === 'fiche') { const c = card(); if (c) { if (pipWin) { window.focus(); location.hash = '#/carte/' + encodeURIComponent(c.key); } else location.hash = '#/carte/' + encodeURIComponent(c.key); } }
@@ -2920,8 +2849,6 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (t.dataset.lvf === 'fyear') { st.fyear = t.value || null; st.fset = null; st.flim = 0; draw(); }
       else if (t.dataset.lvf === 'fset') { st.fset = t.value || null; st.flim = 0; draw(); }
       else if (t.dataset.lvsel && st.lot) { const it = st.lot.items[+t.dataset.i]; if (it) { const k = t.dataset.lvsel; it.touched = true; if (k === 'ver') { it.key = t.value; const c = BYKEY.get(t.value); if (it.lang && !(c && lvLangs(c).includes(it.lang))) it.lang = null; } else if (k === 'cond') { it.cond = t.value; it.iaCond = false; } else if (k === 'lang') it.lang = t.value || null; draw(); } }
-      else if (t.dataset.lvBlock) { const b = L.blocks.find(x => x[0] === t.dataset.lvBlock); if (b) { b[1] = t.checked; saveL(); } }
-      else if (t.dataset.lvCompact) { L.compact = t.checked; saveL(); draw(); }
     });
     el.addEventListener('submit', ev => {
       if (!ev.target.dataset.lvForm) return; ev.preventDefault();

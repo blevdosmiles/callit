@@ -142,7 +142,7 @@
     const fl = trier(ST.filtre === 'manque' ? liste.filter(x => !have.has(x.c.key)) : ST.filtre === 'ai' ? liste.filter(x => have.has(x.c.key)) : liste);
     const shown = ST.plus ? fl : fl.slice(0, SHOW);
     window.CallItListe = { page: location.hash, cles: () => fl.map(x => x.c.key) }; // d'une carte à la suivante (carte-suivante.js)
-    const grid = shown.map(x => { const on = have.has(x.c.key); let h = tile(x.c, { meta: setName(x.c.set) + (year(x.c.set) ? ' · ' + year(x.c.set) : '') }); h = h.replace('<a class="tile"', `<a class="tile cp-tile${on ? ' cp-ai' : ' cp-manque'}"`); if (x.cam) h = h.replace('<span class="nm">', `<span class="cp-cam">${esc(F('Caméo'))}</span><span class="nm">`); return h; }).join('');
+    const grid = shown.map(x => { const on = have.has(x.c.key); let h = tile(x.c, { meta: setName(x.c.set) }); h = h.replace('<a class="tile"', `<a class="tile cp-tile${on ? ' cp-ai' : ' cp-manque'}"`); if (x.cam) h = h.replace('<span class="nm">', `<span class="cp-cam">${esc(F('Caméo'))}</span><span class="nm">`); return h; }).join('');
     const chip = (v, l) => `<button class="chip${ST.filtre === v ? ' on' : ''}" data-cp="filtre" data-v="${v}">${esc(F(l))}</button>`;
     const manq = liste.filter(x => !have.has(x.c.key) && !wished(x.c.key)).length;
     const cartes = `<div class="panel cp-cartes"><div class="cp-bh"><h2 class="h2">${esc(F('Les cartes'))}</h2><label class="small cp-tri">${esc(F('tri :'))} <select data-cp-tri>${TRIS.map(([k, l]) => `<option value="${k}"${ST.tri === k ? ' selected' : ''}>${esc(F(l))}</option>`).join('')}</select></label></div>

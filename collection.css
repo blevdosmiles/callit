@@ -126,10 +126,10 @@ button.ph-thumb { cursor: zoom-in; }
 .ph-thumb .cimg img { border-radius: 6px; }
 .ph-thumb .badge, .ph-thumb .fallback { display: none; }
 .ph-thumb .ph { inset: 0; padding: 4px; font-size: var(--t-s); line-height: 1.2; }
-.ph-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.ph-side > b { font-size: var(--t-m); }
+.ph-side { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.ph-side > b { font-size: var(--t-l); }
 .ph-side .small { line-height: 1.45; }
-.ph-btns { gap: 8px; flex-wrap: wrap; }
+.ph-btns { gap: 8px; margin-top: 4px; flex-wrap: wrap; }
 .ph-btns .btn svg { flex: none; }
 .ph-err { color: var(--loss); }
 .ph-link { padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-s); font-weight: 600; color: inherit; text-decoration: underline; cursor: pointer; min-height: 32px; }

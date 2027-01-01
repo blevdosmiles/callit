@@ -87,6 +87,8 @@ function quickAdd(key, surPlace) {
   saveCol(); recordHistory(); if (!surPlace) { toast('Ajoutée à ta collection'); render(); }
   return collection[collection.length - 1];
 }
+// Prix payé et quantité sur une seule ligne, le même morceau pour une carte et pour un scellé (01/01/2027)
+const champPaye = (v, q) => `<div class="field fl"><span>${esc(F('Prix payé'))}</span><span class="fl-2"><input name="paid" inputmode="decimal" placeholder="${esc(userCur())}" aria-label="${esc(F('Prix payé'))} (${esc(userCur())})" value="${esc(v)}"><i aria-hidden="true">×</i><input class="fl-c" name="qty" type="number" min="1" max="999" aria-label="${esc(F('Quantité'))}" title="${esc(F('Quantité'))}" value="${q}"></span></div>`;
 function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. depuis l'analyse de la carte)
   const c = BYKEY.get(key); const it = id ? collection.find(x => x.id === id) : null; if (!c) return;
   const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
@@ -96,17 +98,17 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   // Un montant déjà saisi (dans la devise du moment) est montré dans la devise affichée aujourd'hui
   const shown = v => (v == null ? '' : String(saisi(v, it.cur)).replace('.', ','));
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>
-  ${colExtra('photoField', it, c)}
+  d.innerHTML = `<form class="sheet-in" method="dialog">${colExtra('photoField', it, c) || `<div class="between"><b style="font-size:var(--t-l)">${esc(cardName(c))}</b><span class="sub">${esc(setName(c.set))} · ${esc(numCode(c))}</span></div>`}
   ${it && ctrLigne(it) ? `<div class="small ctr-garde"><b>${esc(F('Centrage'))}</b> ${esc(ctrLigne(it))}${it.ctr.d ? ` <span class="sub">(${esc(new Date(it.ctr.d + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }))})</span>` : ''}</div>` : ''}${it && it.ctr ? `<div class="ctr-garde-vue" data-ctrvue="${esc(it.id)}"></div>` : ''}
-  <label class="field">Langue de mon exemplaire<select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>
-  <div class="row"><label class="field" style="flex:1">Brute ou gradée<select name="grader"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select></label><label class="field" style="flex:1" data-show="graded">Note<input name="grade" inputmode="decimal" placeholder="ex. 9" value="${esc(it ? it.grade || '' : '')}"></label></div>
+  <label class="field fl"><span>Langue</span><select name="lang">${langs.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}${others.length ? `<optgroup label="Autres langues">${others.map(l => `<option value="${l}" ${l === defLang ? 'selected' : ''}>${LANG[l].name}</option>`).join('')}</optgroup>` : ''}</select></label>
+  <div class="field fl"><span>${esc(F('Gradation'))}</span><span class="fl-2"><select name="grader" aria-label="${esc(F('Brute ou gradée'))}"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input class="fl-c" data-show="graded" name="grade" inputmode="decimal" placeholder="ex. 9" aria-label="${esc(F('Note'))}" value="${esc(it ? it.grade || '' : '')}"></span></div>
   <div class="sous-notes" data-show="graded" role="group" aria-label="${esc(F('Les 4 notes (facultatif)'))}"><b>${esc(F('Les 4 notes (facultatif)'))}</b><div>${SOUS_NOTES.map((n, i) => `<label class="field">${esc(tr(n))}<input name="sn${i}" inputmode="decimal" maxlength="4" value="${esc(it && Array.isArray(it.sn) ? it.sn[i] || '' : '')}"></label>`).join('')}</div></div>
-  <div class="row" data-show="raw" style="align-items:flex-start"><label class="field" style="flex:1">État<select name="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="cnd-psa" data-psa></span><button type="button" class="linkbtn small" data-sc="guide" style="align-self:flex-start;margin-top:4px">Comment estimer l’état ?</button></label>${hasRev ? `<label class="field" style="flex:1">Version<select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}</div>
-  <label class="field" data-show="graded">${esc(F('Mon estimation ({0}, facultatif)', userCur()))}<input name="val" inputmode="decimal" placeholder="ex. 250" value="${it ? shown(it.val) : ''}"></label>
-  <div class="row"><label class="field" style="flex:1">Prix payé (${esc(userCur())})<input name="paid" inputmode="decimal" placeholder="ex. 3,40" value="${it ? shown(it.paid) : ''}"></label><label class="field" style="width:96px">Quantité<input name="qty" type="number" min="1" max="999" value="${it ? it.qty || 1 : 1}"></label></div>
-  <label class="field">Date d'achat<input name="date" type="date" value="${esc(it ? it.date || '' : new Date().toISOString().slice(0, 10))}"></label>
-  <label class="field">Note (facultatif)<input name="note" maxlength="140" value="${esc(it ? it.note || '' : '')}" placeholder="ex. achetée à Rome, Sccards"></label>
+  <div class="field fl" data-show="raw"><span>${esc(F('État'))}</span><span class="fl-2"><select name="cond" aria-label="${esc(F('État'))}">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="linkbtn small" data-sc="guide" data-psa title="${esc(F('Comment estimer l’état ?'))}"></button></span></div>
+  ${hasRev ? `<label class="field fl" data-show="raw"><span>Version</span><select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}
+  <label class="field fl" data-show="graded"><span>${esc(F('Estimation'))}</span><input name="val" inputmode="decimal" placeholder="${esc(userCur())} (${esc(tr('facultatif'))})" value="${it ? shown(it.val) : ''}"></label>
+  ${champPaye(it ? shown(it.paid) : '', it ? it.qty || 1 : 1)}
+  <label class="field fl"><span>Date d'achat</span><input name="date" type="date" value="${esc(it ? it.date || '' : new Date().toISOString().slice(0, 10))}"></label>
+  <label class="field fl"><span>Remarque</span><input name="note" maxlength="140" value="${esc(it ? it.note || '' : '')}" placeholder="${esc(tr('facultatif'))}"></label>
   ${colExtra('sellFields', it)}
   <div class="note" data-est></div>
   ${it ? `<button type="button" class="linkbtn small" data-autre style="align-self:flex-start">${tr('Ajouter un autre exemplaire')}</button>` : ''}
@@ -125,14 +127,14 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
     const x = draft(), g = !!x.grader, e = ownValue(x, c);
     f.querySelectorAll('[data-show="graded"]').forEach(el => { el.style.display = g ? '' : 'none'; });
     f.querySelectorAll('[data-show="raw"]').forEach(el => { el.style.display = g ? 'none' : ''; });
-    { const el = f.querySelector('[data-psa]'); if (el) el.textContent = psaDe(x.cond); }
+    { const el = f.querySelector('[data-psa]'); if (el) el.textContent = psaDe(x.cond) + ' ?'; }
     let html;
     if (g) {
       const q = ((PKM ? cardName(c, 'en') || cardName(c) : c.n.en || cardName(c)) + ' ' + (PKM ? numLabel(c) : c.num) + ' ' + (x.grader === 'Autre' ? '' : x.grader) + ' ' + x.grade).replace(/\s+/g, ' ').trim();
       html = (x.val > 0 ? '' : esc(F('Sans estimation de ta part, une carte gradée compte au prix payé.')) + ' ') + (l => `<a href="${esc(l.url)}" target="_blank" rel="noopener sponsored">${esc(F('Voir les ventes terminées sur eBay'))}</a> <span class="small">(${esc(linkTag(l))})</span>`)(ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`));
     } else if (!e) html = esc(F('Pas de cote pour cette carte : elle ne compte pas dans la valeur de ta collection.'));
-    else if (e.how === 'cote') html = F('Valeur de mon exemplaire : {0}, la cote {1}.', `<b class="num">${ownMoney(e.u)}</b>`, esc(SRC()));
-    else html = F('Estimation de mon exemplaire : {0}', `<b class="num">${ownMoney(e.u)}</b>`) + `<div class="small" style="margin-top:4px">${[F('Cote {0}', eurC(e.base)) + (e.holo ? ' (' + esc(F('reverse ou holo')) + ')' : ''), e.ck !== 1 ? etatH(x.cond, true) + pctK(e.ck) : '', e.lk !== 1 ? langueH(x.lang) + pctK(e.lk) : ''].filter(Boolean).join(' · ')}</div>`;
+    else if (e.how === 'cote') html = F('Elle vaut {0}, sa cote {1}.', `<b class="num">${ownMoney(e.u)}</b>`, esc(SRC()));
+    else html = F('Elle vaut environ {0}', `<b class="num">${ownMoney(e.u)}</b>`) + `<div class="small" style="margin-top:4px">${[F('Cote {0}', eurC(e.base)) + (e.holo ? ' (' + esc(F('reverse ou holo')) + ')' : ''), e.ck !== 1 ? etatH(x.cond, true) + pctK(e.ck) : '', e.lk !== 1 ? langueH(x.lang) + pctK(e.lk) : ''].filter(Boolean).join(' · ')}</div>`;
     est.innerHTML = html;
     colExtra('sellSync', f, x, c); // « À revendre » : ce qu'il resterait au prix visé
   }

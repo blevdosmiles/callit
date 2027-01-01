@@ -282,6 +282,8 @@ const ixPodSets = l => ixPodium(l.map(x => ({ href: '#/recherche?set=' + x.s, ca
 const pokeHref = x => x.dex ? '#/recherche?dex=' + x.dex : '#/recherche?q=' + encodeURIComponent(x.name);
 const ixPodPoke = l => ixPodium(l.map(x => ({ href: pokeHref(x), card: x.cards[0], name: x.name, ch: x.ch })));
 // Ligne Pokémon / Dresseur des indices : rang et barre de variation, comme Par set
+// Un classement et son titre ; rien du tout quand il est vide (01/01/2027)
+const ixListe = (titre, h) => h ? `<div class="sect"><h2 class="h2">${esc(tr(titre))}</h2></div><div class="list">${h}</div>` : '';
 const ixPokeLigne = (x, i) => `<a class="line ix-sl" href="${pokeHref(x)}"><span class="ix-slrk num">${i + 1}</span><span class="thumb">${cimg(x.cards[0])}</span><span class="mid"><b>${esc(x.name)}</b><span>${F('Top {0} : cote moyenne', x.n)}</span>${x.ch != null ? `<span class="ix-slbar ${x.ch < 0 ? 'bas' : 'haut'}"><i style="width:${Math.max(3, Math.min(100, Math.abs(x.ch) * 200)).toFixed(0)}%"></i></span>` : ''}</span><span class="px"><b class="num">${eurC(x.avg)}</b>${pct(x.ch)}</span></a>`;
 let IXFLIP = null;
 /* Un bandeau sombre n'apparaît jamais par l'opacité (13/12/2026, « pourquoi ce flash ») : sur le fond clair, un fondu depuis 0
@@ -390,7 +392,7 @@ function ixPartiel(fini) {
   if (!box) { if (fini && app.dataset.r === 'indices') render(true); return; }
   if (!P) return;
   if (!IXP || IXP.box !== box) {
-    box.innerHTML = `<div class="sect between"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2><span class="small ixp-n"></span></div><div class="list"></div>`;
+    box.innerHTML = `<div class="sect between"><h2 class="h2">En hausse</h2><span class="small ixp-n"></span></div><div class="list"></div>`;
     IXP = { box, list: box.querySelector('.list'), n: box.querySelector('.ixp-n'), rows: new Map(), cible: [], t: 0, fini: false };
   }
   IXP.cible = P.faits.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch).slice(0, 10);
@@ -453,7 +455,7 @@ const IX_INFO = {
 function ixInfo() {
   const t = IX_INFO[idxTab]; if (!t) return;
   const d = document.createElement('dialog'); d.className = 'sheet';
-  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Comment c’est calculé ?'))}</b><p style="margin:0;line-height:1.5;color:var(--text2)">${t}</p><div class="btns"><button class="btn primary ink" value="ok">${esc(tr('J’ai compris'))}</button></div></form>`;
+  d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(tr('Comment c’est calculé ?'))}</b><p style="margin:0;line-height:1.5;color:var(--text2)">${t}</p><div class="small">${F('Calculé sur le guide de prix Cardmarket du {0} et nos relevés de chaque matin.', fdate(priceDate()))}</div><div class="btns"><button class="btn primary ink" value="ok">${esc(tr('J’ai compris'))}</button></div></form>`;
   document.body.appendChild(d); d.addEventListener('close', () => d.remove()); d.showModal();
 }
 function viewIndices() {
@@ -476,33 +478,32 @@ function viewIndices() {
     body = `<div class="pad"><div class="panel ix-panel ix-sombre${PKM ? ' ix-vint' : ''}"><span class="aa-bg" aria-hidden="true"></span><div class="ix-txt"><h2 class="ix-nom">${tr(nom)}</h2><div class="num ix-val${eur(I.vint.v).length > 9 ? ' ix-long' : ''}">${eur(I.vint.v)}</div>${PKM ? '' : `<div id="ixch"${I.vint.lu ? '' : ' style="visibility:hidden"'}>${pct(I.vint.ch)} <span class="sub">${F('sur {0} jours', moversJours())}</span></div>`}
     <div class="small" style="line-height:1.45">${tr(PKM ? 'Les 100 cartes vintage les plus chères, additionnées.' : 'Les 100 cartes les plus chères du jeu, additionnées.')}</div></div>
     ${top3.length ? `<a class="ix-top" href="#/carte/${encodeURIComponent(top3[0].key)}"><span class="ix-fan">${[1, 0, 2].map(i => top3[i] ? `<span class="ix-f ix-f${i}">${cimg(top3[i], { big: i === 0, eager: true })}</span>` : '').join('')}</span><span class="ix-topn">1. ${esc(cardName(top3[0]))} · ${eurC(idxM(top3[0])[0])}</span></a>` : ''}<div class="ix-chart" id="ixhist"></div></div></div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">${tr('Les 100 cartes de l’indice')}</h2></div>
+    <div class="sect"><h2 class="h2">${tr('Les 100 cartes de l’indice')}</h2></div>
     <div class="list ix-list"><div class="ix-head" id="ixhead"><span class="ix-rk">#</span><span class="mid">${tr('Carte')}</span><span class="ix-yr">${tr('Année')}</span><span class="ix-part">${tr('Poids')}</span><span class="ix-spark"></span><span class="px">${tr('Cote')}</span></div>${I.vint.cards.map(ixRow).join('')}</div>`;
   } else if (idxTab === 'sets') {
     const l = I.sets.filter(x => x.ch != null).sort((a, b) => b.ch - a.ch);
     body = `${ixPodSets(l.slice(0, 3))}
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${l.slice(3, 10).map((x, i) => ixSetLigne(x, i + 3)).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${l.slice(-10).reverse().map(ixSetLigne).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les sets les plus chers</h2></div><div class="list">${I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(ixSetLigne).join('')}</div>`;
+    ${ixListe('En hausse', l.slice(3, 10).map((x, i) => ixSetLigne(x, i + 3)).join(''))}
+    ${ixListe('En baisse', l.slice(-10).reverse().map(ixSetLigne).join(''))}
+    ${ixListe('Les sets les plus chers', I.sets.slice().sort((a, b) => b.v - a.v).slice(0, 10).map(ixSetLigne).join(''))}`;
   } else if (idxTab === 'dresseurs') {
     const D = pokeIdx().dr;
     body = `${ixPodPoke(D.up.slice(0, 3))}
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${D.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${D.down.slice(0, 10).map(ixPokeLigne).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${D.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join('')}</div>`;
+    ${ixListe('En hausse', D.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join(''))}
+    ${ixListe('En baisse', D.down.slice(0, 10).map(ixPokeLigne).join(''))}
+    ${ixListe('Les plus cotés', D.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join(''))}`;
   } else if (idxTab === 'prix') {
     body = `
     <div class="list" style="margin-top:8px">${tranchesIdx().filter(t => t.n).map(trancheRow).join('')}</div>`;
   } else {
     const P = pokeIdx();
     body = `${ixPodPoke(P.up.slice(0, 3))}
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En hausse</h2></div><div class="list">${P.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">En baisse</h2></div><div class="list">${P.down.slice(0, 10).map(ixPokeLigne).join('')}</div>
-    <div class="sect"><h2 class="h2" style="font-family:var(--sans)">Les plus cotés</h2></div><div class="list">${P.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join('')}</div>`;
+    ${ixListe('En hausse', P.up.slice(3, 10).map((x, i) => ixPokeLigne(x, i + 3)).join(''))}
+    ${ixListe('En baisse', P.down.slice(0, 10).map(ixPokeLigne).join(''))}
+    ${ixListe('Les plus cotés', P.all.slice().sort((a, b) => b.avg - a.avg).slice(0, 10).map(ixPokeLigne).join(''))}`;
   }
   return `<div class="top">${backBtn()}<h1 class="title">Indices de prix</h1>${IX_INFO[idxTab] ? `<button class="iconbtn" data-act="ixinfo" style="margin-left:auto" aria-label="${esc(tr('Comment c’est calculé ?'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg></button>` : ''}</div>
   <div class="pad" style="overflow-x:auto;scrollbar-width:none"><div class="face" role="group" aria-label="Indices" data-og-seul style="display:inline-flex;white-space:nowrap">${tabsH}</div></div>${body}
 
-  <div class="pad" style="margin-top:14px"${idxPret() ? "" : " hidden"}><div class="note">${F('Calculé sur le guide de prix Cardmarket du {0} et nos relevés de chaque matin.', fdate(priceDate()))}</div></div>
   ${tabs('')}`;
 }

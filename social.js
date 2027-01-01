@@ -97,8 +97,8 @@
       const cx = acctMode === 'connecter', b = (v, t, p) => `<button class="btn${p ? ' primary' : ''}" style="flex:1;min-width:max-content" value="${v}">${tr(t)}</button>`, creer = b('creer', 'Créer mon compte', !cx), conn = b('connecter', 'Me connecter', cx);
       const ici = o.pour != null, dit = ici ? esc(o.pour) : `${esc(quoi)}, ${tr('avec ton compte gratuit.')}`;
       d.innerHTML = `<form class="sheet-in"><div><b class="atouts-t">${tr(o.cm === 'connecter' ? 'Me connecter' : ici ? 'Crée ton compte gratuit' : 'Rejoins les Graders')}</b>${dit ? `<div class="small">${dit}</div>` : ''}</div>
-      ${o.cm === 'connecter' ? '' : compteAtouts()}
-      <p class="small" style="margin:0">${tr(ici ? 'Gratuit, sans mot de passe : un code par e‑mail suffit.' : 'Sans mot de passe. Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
+      ${o.cm === 'connecter' || ici ? '' : compteAtouts()}
+      <p class="small" style="margin:0">${tr(ici ? 'Sans mot de passe : un code par e‑mail suffit.' : 'Les autres ne voient que ton pseudo, jamais ton e-mail.')}</p>
       <input class="fld" name="e" type="email" inputmode="email" autocomplete="email" placeholder="${tr('Ton adresse e-mail')}" value="${esc(em || '')}" required>
       <div class="cpt-err small" role="alert"></div>
       <div class="row" style="gap:8px">${cx ? conn + creer : creer + conn}</div>${fermer}</form>`;
@@ -188,13 +188,13 @@
     const d = document.createElement('dialog'); d.className = 'sheet';
     const v = (cache.get('u' + me.id) || {}).vend || '', bqMoi = (cache.get('u' + me.id) || {}).bqMoi;
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Tu vends des cartes ?')}</b>
-      <p class="small" style="margin:0">${tr('Si tu vends, c’est écrit sur ton profil et tu peux annoncer tes lives : les membres qui cherchent tes cartes sont prévenus.')}</p>
+      <p class="small" style="margin:0">${tr('C’est écrit sur ton profil, et tu peux annoncer tes lives.')}</p>
       ${choixVend(v).replace(/<legend[^>]*>.*?<\/legend>/, '')}
       <fieldset class="so-res-f so-bq-f"${v === 'boutique' ? '' : ' hidden'}><legend class="small">${tr('Ta boutique')}</legend>
         ${[['nom', 'Nom', 40, 'text'], ['ville', 'Ville', 40, 'text'], ['site', 'Site', 100, 'url']].map(([k, n, m, t]) => `<label class="so-res-c"><span>${tr(n)}</span><input class="fld" name="b_${k}" type="${t}"${t === 'url' ? ' inputmode="url" placeholder="https://… (' + esc(tr('facultatif')) + ')"' : ''} maxlength="${m}" autocomplete="off" value="${esc((bqMoi || {})[k] || '')}"></label>`).join('')}
         <p class="so-bq-n small">${tr('La coche ✓ s’affiche une fois ta boutique vérifiée par CallIt!.')}</p></fieldset>
-      <fieldset class="so-res-f"${v ? '' : ' hidden'}><legend class="small">${tr('Tes réseaux (facultatif)')}</legend>
-        ${RESEAUX.map(([k, n, , ph]) => `<label class="so-res-c"><span>${esc(n)}</span><input class="fld" name="r_${k}" type="url" inputmode="url" autocomplete="off" placeholder="${esc(ph)}" value="${esc(((cache.get('u' + me.id) || {}).reseaux || {})[k] || '')}"></label>`).join('')}</fieldset>
+      <details class="so-res-f so-res-d"${v ? '' : ' hidden'}${Object.keys((cache.get('u' + me.id) || {}).reseaux || {}).length ? ' open' : ''}><summary><b>${tr('Tes réseaux (facultatif)')}</b></summary>
+        ${RESEAUX.map(([k, n, , ph]) => `<label class="so-res-c"><span>${esc(n)}</span><input class="fld" name="r_${k}" type="url" inputmode="url" autocomplete="off" placeholder="${esc(ph)}" value="${esc(((cache.get('u' + me.id) || {}).reseaux || {})[k] || '')}"></label>`).join('')}</details>
       <div class="so-err small" role="alert"></div>
       <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Enregistrer')}</button></div></form>`;
     document.body.appendChild(d);
@@ -1063,7 +1063,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       if ((count || 0) !== MSG.nonLus) { MSG.nonLus = count || 0; if (isHere() && parts()[1] === 'u') dessiner(); } } catch (e) { /* sans le chiffre */ }
   }
   const ligneMessages = () => `<a class="so-mc-l" href="#/salles/messages"><span class="so-mc-ic" style="--c:#0a7a44">${SVG('<path d="M4 5h16v11H9l-5 4z"/>')}</span><span class="grow"><b>${tr('Messages')}</b><span class="small">${MSG.nonLus ? esc(F(MSG.nonLus > 1 ? '{0} nouveaux messages' : '{0} nouveau message', MSG.nonLus)) : tr('Avec ceux qui te suivent aussi')}</span></span>${MSG.nonLus ? '<span class="so-pt" aria-hidden="true"></span>' : ''}<span class="so-mc-chev">${CHEV}</span></a>`;
-  const sansCompteMsg = t => `<div class="so">${t}<div class="so-vide"><p>${tr('Connecte-toi pour écrire aux collectionneurs que tu suis.')}</p><a class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
+  const sansCompteMsg = t => `<div class="so">${t}<div class="so-vide"><p>${hadSession() ? tr('Chargement…') : tr('Connecte-toi pour écrire aux collectionneurs que tu suis.')}</p><a${hadSession() ? ' hidden' : ''} class="btn primary" href="#/reglages?compte=connecter">${tr('Me connecter')}</a></div></div>`;
   function ecranMessages() {
     const tete = `<div class="top">${backBtn()}<h1 class="title grow">${tr('Messages')}</h1></div>`;
     if (!me) return sansCompteMsg(tete);
@@ -1284,6 +1284,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     } catch (e) { cache.set(k, { err: true }); }
     dessiner();
   }
+  // Ouverts en direct (une alerte, un rechargement), les messages arrivaient avant la connexion et gardaient « Connecte-toi » (01/01/2027)
+  addEventListener('callit:connecte', () => { if (isHere() && /^(messages|m)$/.test(parts()[1] || '')) charger(); });
   function charger() {
     const [, a, b] = parts();
     if (a === 'p' && b) chargerPost(b);
