@@ -172,12 +172,19 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-t.no .dv2-tb i { background: #6b6b66; border-color: #6b6b66; }
 .dv2-t.no b { text-decoration: line-through; color: #b9b3a8; font-weight: 500; }
 .dv2-t.add .dv2-tb { box-shadow: 0 0 0 2px #7aa2ff; cursor: default; }
+/* Défaut vu des deux côtés : un seul numéro, l'avant et l'arrière collés ; une face retirée à part est grisée */
+.dv2-t.deux .dv2-tw { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.dv2-t.deux .dv2-tb:first-of-type { border-radius: 12px 0 0 12px; } .dv2-t.deux .dv2-tb:nth-of-type(2) { border-radius: 0 12px 12px 0; }
+.dv2-grille.d2 .dv2-t:not(.deux) .dv2-tb { aspect-ratio: 2; }
+.dv2-tb.no canvas { opacity: .45; filter: grayscale(1); }
+.dv2-t small span { display: block; } .dv2-t small span + span { margin-top: 4px; }
 .dv2-liens { display: flex; justify-content: center; gap: 24px; }
 .dv2-fin .btn { min-height: 44px; }
 .dv2-sheet:has(.dv2-fin) { gap: 12px; padding-top: 16px; }
 .dv2-sheet:has(.dv2-fin) .dv2-q { margin-top: 0; }
-.dv2-grille.g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 600px) { .dv2-grille, .dv2-grille.g2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dv2-grille.g2, .dv2-grille.d2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dv2-grille.d1 { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) { .dv2-grille, .dv2-grille.g2 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .dv2-grille.d2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Badges des rangs (rangs-badges.js, 29/11/2026) */
 .mesa-bdg{flex:none;display:inline-grid;place-items:center;line-height:0}
