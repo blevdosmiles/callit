@@ -16,6 +16,42 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 
 `node outils/identite/controle.mjs` relit les lignes de style ajoutées ; GitHub le relance sur chaque PR. Exception voulue : `/* identité : la raison */` sur la ligne.
 
+### D'abord, sur chaque page : comment l'alléger et simplifier le parcours ?
+Sa demande du 01/01/2027, à se poser avant d'ajouter quoi que ce soit, même pour un petit changement :
+1. Que vient faire la personne ici ? Une seule chose, en une phrase.
+2. Combien de touches pour y arriver ? En retirer une si c'est possible.
+3. Qu'est-ce qui peut partir, se ranger, ou se deviner sans le demander ?
+
+Sur une page déjà validée, proposer l'allègement ; ne pas l'appliquer sans accord.
+
+## Le profil : vrai, chaleureux et sobre
+Tiré des choix déjà faits et confirmé point par point le 01/01/2027. Une idée nouvelle part d'ici ; si elle va contre un de ces points, elle ne se montre pas.
+| Ce qui plaît | La preuve |
+|---|---|
+| **Des pictos vivants** : l'objet fait ce qu'il fait en vrai (la photo sort, le classeur s'ouvre, le booster se déchire) | 73 gestes choisis sur 242 : 2 effets de lumière gardés sur 23 proposés ; 14 gestes refaits pour être plus vrais |
+| **Une seule vedette**, le reste calme | sur 10 accueils, celui où la nébuleuse reste sur deux blocs |
+| **Fond mousse et cannelle, blocs crème** (mode clair) | choisi parmi six accords ; refusés : blanc trop blanc, vert trop présent, bleu pastel |
+| **Peu de couleurs dans une image dessinée** : vert, crème, bois sombre, lumière chaude, rien d'autre | images d'En voyage, « trop de couleurs, reste dans l'esprit CallIt! » |
+| **Des images travaillées** : matière, volume, détails dès le premier jet | guides et villes d'En voyage gardés ; « trop dessiné en 2D », « trop peu détaillés » refusés |
+| **Un passage par geste**, très court | « pas pareil » de changer de page, passer par le menu, ouvrir, toucher un bouton ; 5 effets refusés ; du mouvement sur les pictos, les boutons, les courbes |
+| **La même disposition partout** | Illustrateurs : « même disposition » choisie plutôt que des cartes à faire glisser ; nom et set sous chaque carte |
+| **Se distinguer** : avant de dessiner, écarter la première idée qu'on voit dans toutes les applis, partir de ce qui est à CallIt! ou aux cartes (logos, vraies boîtes, illustrations) | trois cartes en éventail pour une collection : « on le voit partout », « pas forcément mauvais », mais « j'aimerais bien qu'on se distingue un peu » |
+| **Seulement l'essentiel** | étiquettes rangées derrière un « + », « trop de boutons », « beaucoup de texte en petits caractères », noms sur une ligne |
+
+Une image animée (guides) joue son mouvement une fois, puis reste immobile. Pas encore tranché : la liste « Par collection » de la recherche.
+
+### Un écran aéré et compact
+**La règle : le moins possible**, de boutons, de blocs, de mots (01/01/2027, « less is more »). Chaque élément ajouté se justifie ; si l'écran se comprend sans lui, il part. Les chiffres
+ci-dessous sont un plafond, jamais un but. Dans le premier écran du téléphone (390 × 844), sans compter l'en-tête, la barre du bas, les onglets et les filtres :
+| Quoi | Plafond | Mesuré le 01/01/2027 |
+|---|---|---|
+| Boutons | 3 | 1 à 4 ; l'ancienne page En voyage : 10 |
+| Blocs | 4 | accueil et profil 4, réglages 5 |
+| Mots | 80 | analyser 16, accueil 46 ; sorties, jugée à alléger, 90 |
+| Lignes de texte d'affilée | 2 | au-delà : couper, ou ranger |
+
+Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou un « … », ou descendre plus bas. `essai.mjs` compte tout seul et signale chaque ajout. Un écran déjà validé qui dépasse ne bouge pas.
+
 ## Valeurs
 | Quoi | Règle |
 |---|---|
