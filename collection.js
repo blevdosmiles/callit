@@ -46,11 +46,11 @@
   }
 
   /* ---------- 1. Ajouter un set ---------- */
-  const SET = { si: -1, sel: new Set(), rev: new Set(), open: new Set(), lang: '', cond: 'NM', last: null, q: '', zone: '', all: false };
+  const SET = { si: -1, sel: new Set(), rev: new Set(), open: new Set(), lang: '', cond: 'NM', last: null, q: '', all: false };
   let setIdx = null, MODEL = null;
   // Changement de jeu sans recharger la page : le set ouvert et les listes calculées appartenaient à l'ancien jeu
   window.addEventListener('callit:jeu', () => {
-    setIdx = null; MODEL = null; Object.assign(SET, { si: -1, last: null, q: '', zone: '', all: false }); SET.sel.clear(); SET.rev.clear(); SET.open.clear();
+    setIdx = null; MODEL = null; Object.assign(SET, { si: -1, last: null, q: '', all: false }); SET.sel.clear(); SET.rev.clear(); SET.open.clear();
     CARD_R = GAME === 'ygo' ? 86 / 59 : 88 / 63;
   });
   // Les sets qui ont des cartes dans la base, du plus récent au plus ancien
@@ -65,28 +65,27 @@
     for (const it of collection) { const c = BYKEY.get(it.key); if (!c || c.x) continue; if (!m.has(c.s)) m.set(c.s, new Set()); m.get(c.s).add(c.num); }
     return m;
   }
+  const nSet = si => setSize(si) - horsN(si);
+  const surN = (n, t) => F('{0} sur {1}', n.toLocaleString(LOCALE), t.toLocaleString(LOCALE));
+  // La boîte du set à gauche, une ligne de texte et une barre fine : comme un set de Ma collection (01/01/2027)
+  const avecBoite = (st, ligne, n, t, entier) => { const b = setBoite(st); return `${b ? `<span class="ce-boite"><img src="${b}" alt="" loading="lazy" decoding="async"></span>` : ''}<span class="ce-gm"><span class="ce-gh">${ligne}</span>${n || entier ? `<span class="ce-bar" aria-hidden="true"><i style="width:${pct(n, t)}%"></i></span>` : ''}</span>`; };
+  const pct = (n, t) => (n ? Math.max(1, Math.min(100, n / t * 100)) : 0);
+  const MES = 5; // au-delà, « Tous les sets » serait trop loin dans la page
   function setsBody() {
-    const have = haveBySet(), all = setList(), q = norm(SET.q.trim());
-    const row = si => {
-      const st = DB.sets[si], h = have.has(si) ? have.get(si).size : 0, tot = setSize(si) - horsN(si);
-      return `<a class="line" href="#/set/${si}"><span class="mid"><b>${esc(setName(st))}</b><span>${esc(year(st))}</span></span><span class="px">${h ? `<b class="num">${h} sur ${tot}</b>` : `<span>${nCards(tot)}</span>`}</span></a>`;
-    };
+    const have = haveBySet(), q = norm(SET.q.trim()), nb = si => (have.has(si) ? have.get(si).size : 0);
+    const compte = si => (nb(si) ? surN(nb(si), nSet(si)) : nCards(nSet(si)));
+    const rang = si => `<a class="cs-s" href="#/set/${si}">${avecBoite(DB.sets[si], `<b>${esc(setName(DB.sets[si]))}</b><b class="num">${compte(si)}</b>`, nb(si), nSet(si))}</a>`;
     if (q) {
-      const xs = all.filter(si => { const st = DB.sets[si]; return norm(Object.values(st.name).join(' | ') + ' | ' + st.id).includes(q); }).slice(0, 60);
-      return xs.length ? `<div class="list" style="margin-top:14px">${xs.map(row).join('')}</div>` : `<div class="pad" style="margin-top:14px"><div class="note">Aucun set trouvé. Essaie un autre nom.</div></div>`;
+      const xs = setList().filter(si => { const st = DB.sets[si]; return norm(Object.values(st.name).join(' | ') + ' | ' + st.id).includes(q); }).slice(0, 60);
+      return xs.length ? `<div class="cs-liste" style="margin-top:16px">${xs.map(rang).join('')}</div>` : `<div class="pad" style="margin-top:16px"><div class="note">Aucun set trouvé. Essaie un autre nom.</div></div>`;
     }
-    const zone = all.filter(si => (DB.sets[si].reg === 'ja') === (SET.zone === 'ja'));
-    const mine = zone.filter(si => have.has(si)).sort((a, b) => have.get(b).size / setSize(b) - have.get(a).size / setSize(a));
-    const shown = SET.all ? zone : zone.slice(0, 12);
-    return `${mine.length ? `<div class="sect"><h2 class="h2">Mes sets en cours</h2></div><div class="list">${mine.map(row).join('')}</div>` : ''}
-    <div class="sect"><h2 class="h2">${SET.all ? 'Tous les sets' : 'Sets récents'}</h2></div><div class="list">${shown.map(row).join('')}</div>
-    ${zone.length > shown.length ? `<div class="pad" style="margin-top:14px"><button class="btn" data-col="allsets">Voir tous les sets (${zone.length})</button></div>` : ''}`;
+    const mine = setList().filter(si => have.has(si)).sort((a, b) => nb(b) / setSize(b) - nb(a) / setSize(a)), vus = SET.all ? mine : mine.slice(0, MES);
+    return `${mine.length ? `<div class="sect"><h2 class="h2">Mes sets en cours</h2></div><div class="cs-liste">${vus.map(rang).join('')}</div>
+    ${vus.length < mine.length ? `<div class="pad"><button class="btn small" data-col="allsets">${F('Voir mes {0} sets', mine.length)}</button></div>` : ''}` : ''}${setBrowser(parseHash().q, compte)}`;
   }
   function viewSets() {
-    const hasJa = PKM && setList().some(si => DB.sets[si].reg === 'ja');
-    return `<div class="top">${backBtn()}<h1 class="title">Ajouter un set</h1></div>
+    return `<div class="top">${backBtn()}<h1 class="title">Cocher un set</h1></div>
     <div class="pad" style="padding-top:12px"><label for="colq" class="sr">Chercher un set</label><input id="colq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom du set…" value="${esc(SET.q)}"></div>
-    ${hasJa ? `<div class="pad chips" style="padding-top:10px"><button class="chip ${SET.zone ? '' : 'on'}" data-col="zone" data-v="">International</button><button class="chip ${SET.zone ? 'on' : ''}" data-col="zone" data-v="ja">Asie</button></div>` : ''}
     <div id="col-sets">${setsBody()}</div>${tabs('collection')}`;
   }
 
@@ -109,7 +108,7 @@
   const isOpen = (m, g) => m.groups.length === 1 || SET.open.has(g.k);
   function groupHead(m, g, gi, own) {
     const n = g.cards.length, nOwn = g.cards.filter(c => own.has(c.key)).length, free = n - nOwn, nSel = g.cards.filter(c => SET.sel.has(c.key) && !own.has(c.key)).length, open = isOpen(m, g);
-    const bits = [`<span>${nCards(n)}</span>`, nOwn === n ? '<span>tu les as toutes</span>' : nOwn ? `<span>tu en as ${nOwn}</span>` : '', nSel ? `<span>${nSel > 1 ? nSel + ' cochées' : nSel + ' cochée'}</span>` : ''].filter(Boolean).join(' · ');
+    const bits = [`<span>${surN(nOwn, n)}</span>`, nSel ? `<span>${nSel > 1 ? nSel + ' cochées' : nSel + ' cochée'}</span>` : ''].filter(Boolean).join(' · ');
     // 29/12/2026 (« sur commune, je mettrais le rond, peu commune le losange ») : le symbole de la carte à la place du mot, quand il est sûr
     const sym = g.k && g.k !== '#hors' && g.cards[0] ? rarSymbole(g.cards[0]) : '', nom = rarName(g.k);
     const name = `<span class="ms-gn"><b${sym ? ' class="ms-rs"' : ''}>${sym ? `<span class="rs-s" role="img" title="${esc(tr(nom))}" aria-label="${esc(tr(nom))}">${sym}</span>` : esc(nom)}</b><span class="sub">${bits}</span></span>`;
@@ -134,35 +133,33 @@
       const k = SET.last.length;
       return `<div class="ms-bar" id="ms-bar"><div class="ms-bar-t"><b>${k > 1 ? k + ' cartes ajoutées' : k + ' carte ajoutée'}</b><a class="small" href="#/collection">Voir ma collection</a></div><button class="btn small" data-col="undo">Annuler l’ajout</button></div>`;
     }
+    if (!n) return '<div id="ms-bar"></div>'; // rien de coché : rien à ajouter, pas de barre
     let v = 0; for (const c of sel) { const e = ownValue({ lang: SET.lang, cond: SET.cond, rev: false, grader: '' }, c); if (e) v += e.u; }
     for (const c of rv) { const e = ownValue({ lang: SET.lang, cond: SET.cond, rev: true, grader: '' }, c); if (e) v += e.u; }
-    return `<div class="ms-bar" id="ms-bar"><div class="ms-bar-t">${n ? `<span class="ms-bar-l"><b>${n > 1 ? n + ' cochées' : n + ' cochée'}</b><button type="button" class="linkbtn small ms-clear" data-col="clearsel">Tout décocher</button></span><span class="small">${rv.length ? `<span>${rv.length > 1 ? 'dont ' + rv.length + ' reverses' : 'dont 1 reverse'}</span>${v > 0 ? ' · ' : ''}` : ''}${v > 0 ? `<b class="num">${ownMoney(v)}</b>` : ''}</span>` : '<span class="sub">Aucune carte cochée</span>'}</div><button class="btn primary" data-col="addsel" ${n ? '' : 'disabled'}>Ajouter</button></div>`;
+    return `<div class="ms-bar" id="ms-bar"><div class="ms-bar-t"><span class="ms-bar-l"><b>${n > 1 ? n + ' cochées' : n + ' cochée'}</b><button type="button" class="linkbtn small ms-clear" data-col="clearsel">Tout décocher</button></span><span class="small">${rv.length ? `<span>${rv.length > 1 ? 'dont ' + rv.length + ' reverses' : 'dont 1 reverse'}</span>${v > 0 ? ' · ' : ''}` : ''}${v > 0 ? `<b class="num">${ownMoney(v)}</b>` : ''}</span></div><button class="btn primary" data-col="addsel">Ajouter</button></div>`;
   }
   const allLabel = (m, own) => { const free = m.cards.filter(c => !horsSet(c) && !own.has(c.key)), n = free.length; return bi(n && free.every(c => SET.sel.has(c.key)), 'Tout le set', 'Décocher'); };
   function viewSet(si) {
     const m = model(si);
     if (!m) return `<div class="top">${backBtn()}</div>${impasse('Set introuvable.', [['#/collection', 'Voir ma collection']])}${tabs('collection')}`;
     if (SET.si !== si) { // nouveau set : rien de coché, réglages de la dernière fois (sinon les plus habituels)
-      const saved = load('colAdd', {}), u = usual(m.langs);
-      Object.assign(SET, { si, sel: new Set(), rev: new Set(), open: new Set(), last: null,
+      const saved = load('colAdd', {}), u = usual(m.langs), dejaLa = ownKeys();
+      Object.assign(SET, { si, sel: new Set(), rev: new Set(), open: new Set([(m.groups.find(g => g.cards.some(c => !dejaLa.has(c.key))) || m.groups[0]).k]), last: null, // le premier groupe à remplir est ouvert
         lang: m.langs.includes(saved.lang) ? saved.lang : u.lang || (m.langs.includes(prefLang(m.cards[0])) ? prefLang(m.cards[0]) : m.langs[0]),
         cond: COND_RANK[saved.cond] != null ? saved.cond : u.cond });
     }
     const mineN = setItems(si).reduce((t, it) => t + (it.qty || 1), 0);
     const own = ownKeys(), oRev = ownRev(), main = m.cards.filter(c => !horsSet(c)), nOwn = main.filter(c => own.has(c.key)).length, free = main.length - nOwn, ps = promoSet(m.st);
-    const body = m.groups.map((g, gi) => groupHead(m, g, gi, own) + (isOpen(m, g) ? `<div class="grid ms-grid">${g.cards.map(c => cardTile(c, own, oRev)).join('')}</div>` : '')).join('');
+    const body = m.groups.map((g, gi) => `<section class="cs-g">${groupHead(m, g, gi, own)}${isOpen(m, g) ? `<div class="grid ms-grid">${g.cards.map(c => cardTile(c, own, oRev)).join('')}</div>` : ''}</section>`).join('');
     const P = nOwn && window.CallItManque && window.CallItColScreen ? CallItColScreen.avance(si) : null, manque = P && P.missing ? `<a class="ms-manque" href="#/manque/${si}">${F('Compléter pour {0}', `<b class="num">${moneyR(P.cost)}</b>`)}</a>` : ''; // venu de Ma collection (01/01/2027)
-    const sub = [`<span>${nCards(main.length)}</span>`, nOwn ? (nOwn === main.length ? '<span>tu les as toutes</span>' : `<span>tu en as ${nOwn}</span>`) : '', esc(year(m.st))].filter(Boolean).join(' · ');
+    const bas = `${ps >= 0 ? `<a class="btn small" href="#/set/${ps}">${esc(setName(DB.sets[ps]))}</a>` : ''}${mineN ? `<button type="button" class="btn small" data-col="rmset">${mineN > 1 ? F('Retirer mes {0} cartes', mineN) : F('Retirer ma carte')}</button>` : ''}`;
     return `<div class="top">${backBtn()}<h1 class="title">${esc(setName(m.st))}</h1></div>
-    <div class="pad ms-sous"><div class="sub">${sub}</div>${manque}</div>
-    <div class="pad" style="padding-top:12px"><div class="panel stack"><div class="row" style="align-items:flex-end">
-      <label class="field" style="flex:1">Langue<select data-col="lang">${m.langs.map(l => `<option value="${esc(l)}" ${l === SET.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select></label>
-      <label class="field" style="flex:1">État<select data-col="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${k === SET.cond ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
-      <div class="small">Pour les cartes cochées ici.</div></div></div>
-    <div class="pad between ms-tete" style="padding-top:16px;align-items:center"><b style="font-size:var(--t-m)">Coche tes cartes</b><span class="ms-all">${free ? `<button class="btn small" data-col="tickall" data-g="-1">${allLabel(m, own)}</button>` : ''}${m.cards.some(hasRev) ? `<button class="btn small" data-col="master">${masterLabel(m, own)}</button>` : ''}</span></div>
+    <div class="cs-tete"><div class="cs-av">${avecBoite(m.st, `<b class="num">${surN(nOwn, main.length)}</b>${manque}`, nOwn, main.length, true)}</div>
+      <div class="row cs-regl"><label class="field">Langue<select data-col="lang">${m.langs.map(l => `<option value="${esc(l)}" ${l === SET.lang ? 'selected' : ''}>${esc(langName(l))}</option>`).join('')}</select></label>
+      <label class="field">État<select data-col="cond">${CONDS.map(([k, n]) => `<option value="${k}" ${k === SET.cond ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+      ${free || m.cards.some(hasRev) ? `<div class="ms-all">${free ? `<button class="btn small" data-col="tickall" data-g="-1">${allLabel(m, own)}</button>` : ''}${m.cards.some(hasRev) ? `<button class="btn small" data-col="master">${masterLabel(m, own)}</button>` : ''}</div>` : ''}</div>
     ${body}
-    ${mineN ? `<div class="pad ms-promo"><span class="sub">${mineN > 1 ? 'Tu as ' + mineN + ' cartes de ce set' : 'Tu as 1 carte de ce set'}</span><button type="button" class="btn small" data-col="rmset">Retirer</button></div>` : ''}
-    ${ps >= 0 ? `<div class="pad ms-promo"><span class="sub">Les promos de cette époque : <b>${esc(setName(DB.sets[ps]))}</b></span><a class="btn small" href="#/set/${ps}">Voir</a></div>` : ''}
+    ${bas ? `<div class="pad cs-fin">${bas}</div>` : ''}
     ${bar(m, own)}${tabs('collection')}`;
   }
   // Après une coche : seuls les compteurs et la barre du bas changent (les images restent en place)
@@ -183,7 +180,7 @@
     }
     const si = p[1] != null && /^\d+$/.test(p[1]) ? +p[1] : null, m = si != null ? model(si) : null;
     app.innerHTML = si == null ? viewSets() : viewSet(si);
-    document.title = (m ? setName(m.st) : tr('Ajouter un set')) + ' · CallIt!';
+    document.title = (m ? setName(m.st) : tr('Cocher un set')) + ' · CallIt!';
   }
   // Refait la page en gardant sous le doigt l'élément qu'on vient de toucher
   function redraw(sel) {
@@ -774,7 +771,6 @@
     else if (a === 'master') master();
     else if (a === 'revtog') { e.preventDefault(); e.stopPropagation(); const k = el.dataset.key, on = !SET.rev.has(k); on ? SET.rev.add(k) : SET.rev.delete(k); SET.last = null; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); refresh(); }
     else if (a === 'allsets') { SET.all = true; const box = document.getElementById('col-sets'); if (box) box.innerHTML = setsBody(); }
-    else if (a === 'zone') { SET.zone = el.dataset.v; SET.all = false; draw(); }
     else if (a === 'quick') quickAdd(el.dataset.key, el.dataset.lang, el.dataset.cond);
     else if (a === 'edit' || a === 'sellrow') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
     else if (a === 'vdseg') { if (parseHash().parts[0] !== el.dataset.v) location.replace('#/' + el.dataset.v); }

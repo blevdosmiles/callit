@@ -211,13 +211,13 @@
 
   /* ---------- Écrans ---------- */
   const texteReste = n => (n > 1 ? F('Voir les {0} restantes', n) : tr('Voir la dernière'));
-  const haut = (titre, fin) => `<div class="top"><button class="iconbtn" data-pc="retour" data-back aria-label="${esc(tr('Retour'))}">${icon('back')}</button><h1 class="title">${esc(titre)}</h1>${fin ? `<button class="btn small" data-pc="fin">${esc(tr('Terminer'))}</button>` : ''}</div>`;
+  const haut = (titre, fin, plus = '') => `<div class="top"><button class="iconbtn" data-pc="retour" data-back aria-label="${esc(tr('Retour'))}">${icon('back')}</button><h1 class="title">${esc(titre)}</h1>${plus}${fin ? `<button class="btn small" data-pc="fin">${esc(tr('Terminer'))}</button>` : ''}</div>`;
   const champ = (id, txt, plus = '') => `<label class="btn">${esc(tr(txt))}<input type="file" accept="image/*" class="sr" id="${id}" ${plus}></label>`;
   const noPage = p => p.n + Math.floor(SS().cl.debut / (p.co * p.ra)) + 1;
   function htmlCam() {
     const [co, ra] = forme(), n = E.reprise != null ? E.reprise : pages().reduce((m, p) => Math.max(m, p.n + 1), 0), titre = F('Page {0}', n + Math.floor(SS().cl.debut / (co * ra)) + 1);
-    if (E.err) return `<div class="sc pc">${haut(titre, pages().length)}<div class="pad"><div class="panel stack" style="gap:12px"><div>${esc(tr(E.err === 'refus' ? 'La caméra est bloquée pour CallIt!. Autorise-la dans les réglages du navigateur, ou choisis des photos de tes pages.' : 'Pas de caméra ici. Choisis des photos de tes pages.'))}</div><div class="row" style="gap:8px;flex-wrap:wrap">${champ('pc-photos', 'Choisir des photos', 'multiple').replace('class="btn"', 'class="btn primary"')}${E.err === 'refus' ? `<button class="btn" data-pc="reessai">${esc(tr('Réessayer'))}</button>` : ''}</div></div></div></div>`;
-    return `<div class="sc pc pc-prise">${haut(titre, pages().length)}<div class="pc-cam"><video id="pc-video" playsinline muted autoplay></video>
+    if (E.err) return `<div class="sc pc">${haut(titre, pages().length, S().reglages('data-pc="regler"'))}<div class="pad"><div class="panel stack" style="gap:12px"><div>${esc(tr(E.err === 'refus' ? 'La caméra est bloquée pour CallIt!. Autorise-la dans les réglages du navigateur, ou choisis des photos de tes pages.' : 'Pas de caméra ici. Choisis des photos de tes pages.'))}</div><div class="row" style="gap:8px;flex-wrap:wrap">${champ('pc-photos', 'Choisir des photos', 'multiple').replace('class="btn"', 'class="btn primary"')}${E.err === 'refus' ? `<button class="btn" data-pc="reessai">${esc(tr('Réessayer'))}</button>` : ''}</div></div></div></div>`;
+    return `<div class="sc pc pc-prise">${haut(titre, pages().length, S().reglages('data-pc="regler"'))}<div class="pc-cam"><video id="pc-video" playsinline muted autoplay></video>
       <div class="pc-guide" style="--co:${co};--ra:${ra};aspect-ratio:${co * 63 * 1.1} / ${ra * 88 * 1.08}">${'<i></i>'.repeat(co * ra)}</div><span class="pc-halo"></span>
       <div class="pc-bulle" role="status"><b></b><span>${esc(tr('Incline un peu le classeur, ou éloigne-toi de la lampe.'))}</span></div>
       <div class="pc-bas"><label class="pc-gal">${esc(tr('Mes photos'))}<input type="file" accept="image/*" multiple class="sr" id="pc-photos"></label><button class="pc-dec" data-pc="photo" aria-label="${esc(tr('Prendre la photo'))}"></button><input type="file" accept="image/*" capture="environment" class="sr" id="pc-natif" tabindex="-1" aria-hidden="true"></div></div></div>`;
@@ -233,7 +233,7 @@
     const n = e => p.cases.filter(x => statut(x) === e).length, r = restes().length, lus = p.cases.filter(x => x.e !== 'l').length;
     if (p.cherche) return `<p class="small" role="status">${esc(tr('Je cherche les cartes de la page…'))}</p>`;
     const mots = [['v', 'validée', 'validées'], ['w', 'à confirmer', 'à confirmer'], ['n', 'pas trouvée', 'pas trouvées']];
-    return `<div class="pc-nb" aria-live="polite">${mots.map(([e, un, ns]) => `<span class="${e}"><b>${n(e)}</b>${esc(tr(n(e) > 1 ? ns : un))}</span>`).join('')}</div>
+    return `<div class="pc-nb sr" aria-live="polite">${mots.map(([e, un, ns]) => `<span class="${e}"><b>${n(e)}</b> ${esc(tr(n(e) > 1 ? ns : un))}</span>`).join(' ')}</div>
       ${p.flou ? `<p class="small">${esc(tr('Le contour de la page se voit mal. Reprends la photo bien en face, avec toute la page.'))}</p>` : ''}
       <div class="row" style="gap:8px;flex-wrap:wrap">${p.flou ? `<button class="btn primary" data-pc="reprendre">${esc(tr('Reprendre la photo'))}</button>` : ''}<button class="btn${p.flou ? '' : ' primary'}" data-pc="suivante">${esc(tr('Page suivante'))}</button>${r ? `<button class="btn" data-pc="voir">${esc(texteReste(r))}</button>` : ''}</div>
       <div class="between" style="min-height:24px">${p.flou ? '<span></span>' : `<button class="linkbtn small" data-pc="reprendre">${esc(tr('Reprendre la photo'))}</button>`}${lus < p.cases.length ? `<span class="small">${esc(F('Lecture : {0} sur {1}', lus, p.cases.length))}</span>` : ''}</div>`;
@@ -244,21 +244,22 @@
   const sousTitre = c => [numLabel(c), setName(c.set)].filter(Boolean).join(' · ');
   function htmlQuestion() {
     const o = E.liste[E.i], { p, k, x } = o, it = carteDe(x), c = it && BYKEY.get(it.key), n = E.liste.length;
-    const tete = (t, s) => `<div class="pc-cf"><img data-pc-im="${p.id}:${k}" alt="${esc(tr('Ta photo'))}"><div><h2 class="h2">${esc(t)}</h2>${s ? `<p>${esc(s)}</p>` : ''}</div></div>`;
+    const tete = (t, s, dr = '') => `<div class="pc-cf"><img data-pc-im="${p.id}:${k}" alt="${esc(tr('Ta photo'))}"><div><h2 class="h2">${esc(t)}</h2>${s || dr ? `<p>${esc(s)}${dr}</p>` : ''}</div></div>`;
     const but = (a, t, prim, v = '') => `<button class="btn${prim ? ' primary' : ''}" data-pc="${a}" data-v="${esc(v)}">${esc(t)}</button>`, ligne = h => `<div class="row" style="gap:8px;flex-wrap:wrap">${h}</div>`;
     let h;
-    if (E.verif) h = tete(cardName(c), [sousTitre(c), S().langName(it.lang)].join(' · ')) + ligne(but('oui', tr('C’est bien elle'), true) + but('non', tr('Ce n’est pas elle')));
+    if (E.verif) h = tete(cardName(c), numLabel(c), langFlag(it.lang) || '') + ligne(but('oui', tr('C’est bien elle'), true) + but('non', tr('Ce n’est pas elle')));
     else if (x.e === 'w') {
       const cs = x.c.map(y => BYKEY.get(y)).filter(Boolean), memes = new Set(cs.map(y => cardName(y))).size === 1;
-      h = tete(memes ? cardName(cs[0]) : tr('Carte à confirmer'), tr(x.r === 'reflet' ? 'Un reflet cache une partie de la carte.' : x.r === 'bord' ? 'Elle est coupée au bord de la photo.' : 'Plusieurs cartes lui ressemblent.'))
-        + `<h3 class="pc-qq">${esc(tr('Laquelle est-ce ?'))}</h3><div class="pc-ch">${cs.map(y => `<button data-pc="choix" data-v="${esc(y.key)}">${cimg(y)}<b>${esc(memes ? numLabel(y) : cardName(y))}</b><span>${esc(memes ? setName(y.set) : sousTitre(y))}</span></button>`).join('')}</div>` + ligne(but('aucune', tr(cs.length === 2 ? 'Aucune des deux' : cs.length === 1 ? 'Ce n’est pas elle' : 'Aucune de ces cartes')));
+      const seul = new Set(cs.map(numLabel)).size === cs.length; // le numéro suffit à les distinguer
+      h = tete(tr('Laquelle est-ce ?'), tr(x.r === 'reflet' ? 'Un reflet cache une partie de la carte.' : x.r === 'bord' ? 'Elle est coupée au bord de la photo.' : ''))
+        + `<div class="pc-ch">${cs.map(y => `<button data-pc="choix" data-v="${esc(y.key)}">${cimg(y)}<b>${esc(memes ? numLabel(y) : cardName(y))}</b><span>${esc(memes ? setName(y.set) : seul ? numLabel(y) : sousTitre(y))}</span></button>`).join('')}</div>` + ligne(but('aucune', tr(cs.length === 2 ? 'Aucune des deux' : cs.length === 1 ? 'Ce n’est pas elle' : 'Aucune de ces cartes')));
     } else if (x.lg && c) h = tete(cardName(c), sousTitre(c)) + `<h3 class="pc-qq">${esc(tr('Quelle langue ?'))}</h3>` + ligne([...S().permises(c), ...(!SS().langs.length && !c.langs.includes('ja') && S().jumelle(c, 'ja') ? ['ja'] : [])].map(l => `<button class="btn pc-lg" data-pc="langue" data-v="${l}">${langFlag(l) || ''}${esc(S().langName(l))}</button>`).join(''));
     else if (x.e1 && c) {
       const autres = p.cases.filter(y => y.e1).length > 1;
       h = tete(cardName(c), sousTitre(c)) + `<h3 class="pc-qq">${esc(tr('Y a-t-il le tampon « Edition 1 » à gauche, sous l’image ?'))}</h3>` + ligne(but('ed', tr('Non'), true, '0') + but('ed', tr('Oui, 1re édition'), false, '1')) + (autres ? `<button class="linkbtn small" data-pc="ed" data-v="toutes" style="justify-self:start">${esc(tr('Non pour toute la page'))}</button>` : '');
-    } else h = tete(tr(E.lit ? 'Je lis ta photo…' : 'Carte pas trouvée'), tr(x.r === 'reflet' ? 'Un reflet cache une partie de la carte.' : x.r === 'bord' ? 'Elle est coupée au bord de la photo.' : ''))
+    } else h = tete(tr(E.lit ? 'Je lis ta photo…' : E.cherche ? 'Chercher par son nom' : 'Carte pas trouvée'), tr(x.r === 'reflet' ? 'Un reflet cache une partie de la carte.' : x.r === 'bord' ? 'Elle est coupée au bord de la photo.' : ''))
       + (E.cherche ? `<input type="search" id="pc-nom" class="pc-champ" placeholder="${esc(tr('Nom ou numéro'))}" aria-label="${esc(tr('Chercher par son nom'))}" autocomplete="off"><div class="pc-ch" id="pc-res"></div>` : '')
-      + ligne(champ('pc-une', 'Photographier cette carte', 'capture="environment"').replace('class="btn"', `class="btn${E.cherche ? '' : ' primary'}"`) + (E.cherche ? '' : but('cherche', tr('Chercher par son nom'))) + but('vide', tr('Poche vide')));
+      + ligne(champ('pc-une', 'Photographier cette carte', 'capture="environment"').replace('class="btn"', `class="btn${E.cherche ? '' : ' primary'}"`) + (E.cherche ? '' : but('cherche', tr('Chercher par son nom'))) + (x.la ? '' : but('vide', tr('Poche vide'))));
     const pied = E.verif ? '' : `<button class="linkbtn small" data-pc="passer" style="justify-self:start">${esc(tr('Plus tard'))}</button>`;
     return `<div class="sc pc">${haut(E.verif ? F('Page {0}', noPage(p)) : F('{0} sur {1}', E.i + 1, n))}<div class="pad pc-q">${h}${pied}</div></div>`;
   }
@@ -295,6 +296,7 @@
     E.ecran = E.apres === 'page' && pages().includes(E.page) && !E.page.net ? 'page' : 'cam'; if (E.ecran === 'cam') menage(); dessine();
   }
   function terminer() { if (!questions(restes(), 'fin')) { menage(); couper(); S().V.view = 'fin'; S().draw(); } }
+  function regler() { couper(); if (E.ecran === 'page') menage(); E.ecran = 'cam'; E.repris = false; S().V.view = 'setup'; S().draw(); }
   const cour = () => E.liste && E.liste[E.i];
   function choisir(key) {
     const { p, k, x } = cour(), c = BYKEY.get(key), it = c && S().caseChoisie(c, x.t || '', caseNo(p, k)); if (!it) return;
@@ -310,6 +312,7 @@
     if (o.x.e === 'n') toast(tr('Toujours pas trouvée : cherche-la par son nom.'));
     suite();
   }
+  function chercher() { E.cherche = true; dessine(); const i = root.querySelector('#pc-nom'); if (i) i.focus(); } // le nom, tout de suite (01/01/2027)
   let attente = 0;
   function cherche(q) {
     clearTimeout(attente); attente = setTimeout(() => {
@@ -327,15 +330,17 @@
     else if (a === 'fin') terminer();
     else if (a === 'retour') {
       if (E.ecran === 'quest') { if (E.apres === 'fin') E.apres = 'cam'; finQuestions(); }
-      else { couper(); if (E.ecran === 'page') menage(); E.ecran = 'cam'; E.repris = false; S().V.view = 'setup'; S().draw(); }
-    } else if (a === 'suivante') { E.ecran = 'cam'; E.reprise = null; menage(); dessine(); }
+      else if (pages().length) regler();
+      else { couper(); S().fermer(); } // rien de photographié : on ressort, sans passer par les réglages
+    } else if (a === 'regler') regler();
+    else if (a === 'suivante') { E.ecran = 'cam'; E.reprise = null; menage(); dessine(); }
     else if (a === 'reprendre') { const p = E.page; E.reprise = p.n; oublie(p); E.page = null; E.ecran = 'cam'; dessine(); }
     else if (a === 'voir') { const ici = reste(E.page); questions([...ici, ...restes().filter(z => z.p !== E.page)], 'page'); }
     else if (a === 'case') { const p = E.page, k = +el.dataset.k, x = p.cases[k], s = statut(x); if (s === 'x') { x.e = 'n'; delete x.it; } questions([{ p, k, x }], 'page'); if (s === 'v') { E.verif = true; dessine(); } }
     else if (!o) return;
     else if (a === 'choix') choisir(v);
-    else if (a === 'aucune') { o.x.e = 'n'; delete o.x.c; S().saveS(); dessine(); }
-    else if (a === 'cherche') { E.cherche = true; dessine(); const i = root.querySelector('#pc-nom'); if (i) i.focus(); }
+    else if (a === 'aucune') { o.x.e = 'n'; o.x.la = 1; delete o.x.c; S().saveS(); chercher(); } // la : il y a bien une carte, pas de « Poche vide »
+    else if (a === 'cherche') chercher();
     else if (a === 'vide') { o.x.e = 'x'; suite(); }
     else if (a === 'langue') { S().langueDite(carteDe(o.x), v); delete o.x.lg; suite(); }
     else if (a === 'ed') {
@@ -343,7 +348,7 @@
       else { const it = carteDe(o.x); if (it) { if (v === '1') it.e1 = 1; else delete it.e1; } delete o.x.e1; }
       suite();
     } else if (a === 'oui') suite();
-    else if (a === 'non') { SS().items = SS().items.filter(it => it.id !== o.x.it); delete o.x.it; delete o.x.lg; delete o.x.e1; o.x.e = 'n'; suite(); }
+    else if (a === 'non') { SS().items = SS().items.filter(it => it.id !== o.x.it); delete o.x.it; delete o.x.lg; delete o.x.e1; o.x.e = 'n'; o.x.la = 1; E.verif = false; S().saveS(); chercher(); }
     else if (a === 'passer') { E.i++; E.cherche = false; dessine(); }
   });
   document.addEventListener('change', e => {
