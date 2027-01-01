@@ -22,13 +22,20 @@
   const P = (c, { d = 500, w = 0 } = {}) => cibles(c).forEach(el => joue(el, [{ fill: 'transparent' }, { fill: 'currentColor', offset: .25 }, { fill: 'currentColor', offset: .65 }, { fill: 'transparent' }], { duration: d, delay: w })); // se remplit puis se vide
   const S = (c, x, y, { d = 420, w = 0 } = {}) => cibles(c).forEach(el => joue(el, [{ transform: 'none', easing: 'ease-in' }, { transform: `translate(${x / PX}px,${y / PX}px)`, offset: .45 }, { transform: `translate(${-x / PX}px,${-y / PX}px)`, offset: .4501, easing: 'ease-out' }, { transform: 'none' }], { duration: d, delay: w })); // sort d'un côté, rentre de l'autre
   // ce qui s'ajoute au dessin (éclair, onde, photo qui sort) : sur un calque posé juste sur la case, qui coupe ce qui dépasse
-  const ajoute = (css, k, o) => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;pointer-events:none;' + css; calque().append(e); joue(e, k, { fill: 'both', ...o }); };
+  const ajoute = (css, k, o) => { const e = document.createElement('i'); e.style.cssText = 'position:absolute;pointer-events:none;' + css; calque().append(e); joue(e, k, { fill: 'both', ...o }); return e; };
   const calque = () => { if (CASE.calque) return CASE.calque; const s = CASE.svg, r = s.getBoundingClientRect(), b = CASE.case ? 0 : 6, c = document.createElement('span'); c.setAttribute('aria-hidden', 'true');
     c.style.cssText = `position:fixed;z-index:2147483000;pointer-events:none;overflow:hidden;left:${r.left - b}px;top:${r.top - b}px;width:${r.width + 2 * b}px;height:${r.height + 2 * b}px;border-radius:${CASE.case ? getComputedStyle(s).borderRadius : '9px'};color:${getComputedStyle(s).color}`;
     (CASE.hote.closest('dialog, [popover]') || document.body).append(c); return CASE.calque = c; };
   const FLASH = (x = 50, y = 50, { w = 60, d = 420 } = {}) => ajoute(`inset:0;background:radial-gradient(circle at ${x}% ${y}%,#fff 0 20%,rgba(255,255,255,.8) 42%,rgba(255,255,255,0) 85%)`, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(1.3)', offset: .18 }, { opacity: .85, offset: .35 }, { opacity: 0, transform: 'scale(1.6)' }], { duration: d, delay: w, easing: 'linear' });
   const ONDE = (x = 50, y = 50, { w = 0, d = 500 } = {}) => ajoute(`left:${x}%;top:${y}%;width:24px;height:24px;margin:-12px;border-radius:50%;border:1.5px solid currentColor`, [{ transform: 'scale(.15)', opacity: .9 }, { transform: 'scale(1.5)', opacity: 0 }], { duration: d, delay: w, easing: 'ease-out' });
   const ECLATS = (n = 6, x = 50, y = 50, { w = 80, d = 420, r = 14 } = {}) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .4; ajoute(`left:${x}%;top:${y}%;width:3px;height:3px;margin:-1.5px;border-radius:50%;background:currentColor`, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(.3)`, opacity: 0 }], { duration: d, delay: w, easing: 'ease-out' }); } };
+
+  // l'éclair d'un appareil photo : une petite étoile blanche, avec un fin contour pour se voir aussi sur une case claire
+  const ETOILE = (x, y, { w = 0, d = 340, t = 17 } = {}) => { ajoute(`left:${x}%;top:${y}%;width:${t}px;height:${t}px;margin:-${t / 2}px`, [{ transform: 'scale(0) rotate(-30deg)', opacity: 1, easing: 'cubic-bezier(.2,.9,.3,1)' }, { transform: 'scale(1) rotate(0deg)', opacity: 1, offset: .35 }, { transform: 'scale(.85) rotate(12deg)', opacity: 1, offset: .6, easing: 'ease-in' }, { transform: 'scale(0) rotate(45deg)', opacity: 1 }], { duration: d, delay: w, easing: 'linear' })
+    .innerHTML = '<svg viewBox="-2 -2 28 28" width="100%" height="100%" style="display:block;overflow:visible"><path d="M12 0C12.9 7.6 16.4 11.1 24 12C16.4 12.9 12.9 16.4 12 24C11.1 16.4 7.6 12.9 0 12C7.6 11.1 11.1 7.6 12 0z" fill="#fff" stroke="' + contour() + '" stroke-width="2" stroke-linejoin="round"/></svg>'; };
+  // picto foncé : contour de sa couleur ; picto clair : contour de la couleur de sa case, qui détache l'étoile de l'appareil
+  const contour = () => { const c = getComputedStyle(CASE.svg).color, clair = (c.match(/[\d.]+/g) || []).slice(0, 3).every(v => v > (c.startsWith('rgb') ? 200 : .78)); if (!clair) return c;
+    for (let e = CASE.svg; e && e !== document.body; e = e.parentElement) { const f = getComputedStyle(e).backgroundColor; if (/^(rgb\(|color\([^/]*\)$)/.test(f)) return f; if (getComputedStyle(e).backgroundImage !== 'none') break; } return '#1b1a24'; };
 
   /* ---------- Les gestes ---------- */
   const GESTES = {
@@ -48,8 +55,8 @@
     gear: ['<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>', () => TOUR('2', 'r45', { d: 400, e: 'cubic-bezier(.3,1.7,.5,1)' })],
     // Fermer ✕ : les traits se ferment
     close: ['<path d="M6 6l12 12"/><path d="M18 6L6 18"/>', () => { T('1', ['r45', 'r45'], { d: 500 }); T('2', ['r-45', 'r-45'], { d: 500 }); }],
-    // Appareil photo : la photo sort
-    camera: ['<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', () => { T('', ['y-3', 'y-3'], { d: 560 }); ajoute('left:50%;top:60%;width:10px;height:8px;margin-left:-5px;background:currentColor;border-radius:1.5px', [{ transform: 'translateY(-4px)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: .5 }, { transform: 'translateY(18px)', opacity: 1 }], { duration: 560 }); }],
+    // Appareil photo : l’étoile du flash, puis la photo sort
+    camera: ['<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', () => { ETOILE(64, 30); T('', ['y-3', 'y-3'], { d: 560, w: 160 }); ajoute('left:50%;top:60%;width:10px;height:8px;margin-left:-5px;background:currentColor;border-radius:1.5px', [{ transform: 'translateY(-4px)', opacity: 0 }, { transform: 'translateY(4px)', opacity: 1, offset: .5 }, { transform: 'translateY(18px)', opacity: 1 }], { duration: 560, delay: 160 }); }],
     // Galerie : il se dessine
     image: ['<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M4 17l5-5 4 4 3-3 4 4"/>', () => D('2', { d: 550 })],
     // Ajouter + : il devient ✓

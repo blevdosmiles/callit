@@ -36,6 +36,7 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 |---|---|
 | En-tête | `.top` : `backBtn()` ou ☰, puis `.title` juste à droite, une action au plus. Rien en gris dessous |
 | Boutons | `.btn.primary`, `.btn`, `.btn.soft`, `.small`, `.big` ; rangée : `.btns`. Avec un picto : `icon()` puis le texte, la case se fait seule |
+| Bouton sur la nébuleuse | en verre, un peu transparent (`.scd-go`, `.acp-go`), jamais un blanc plein qui la cache (01/01/2027) |
 | Payer, acheter | dans le bloc de ce qu'on paie : le prix écrit à gauche, le bouton à droite |
 | Question courte | la question et sa réponse (Non / Oui) côte à côte, sur une ligne |
 | Bloc et liste | `.panel` ; réglages : `rgSec()` et `rgRow()` (app/ecran-reglages.js). Un seul bloc avec des traits fins, pas une pile de petits blocs |
