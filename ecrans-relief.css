@@ -36,6 +36,7 @@
 .dp-l b { font-size: var(--t-m); font-weight: 600; }
 .dp-n { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-s); font-weight: 700; background: var(--soft); color: var(--muted); }
 .dp-l.cur .dp-n { background: var(--gain); color: #fff; }
+:root[data-theme="dark"] .dp-l.cur .dp-n { color: #0d1f15; } /* comme .btn.primary en sombre (styles.css) */
 .dp-l.ok .dp-n { background: color-mix(in srgb, var(--gain) 14%, transparent); color: var(--gain); }
 .dp-l.ok b { color: var(--muted2); font-weight: 500; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted2) 50%, transparent); }
 .dp-go { color: var(--muted2); font-size: 22px; line-height: 1; }
