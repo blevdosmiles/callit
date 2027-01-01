@@ -47,6 +47,21 @@ console.log('La notification ouvre le défaut pointé');
   point('un défaut pointé : le lien porte l’analyse et ce défaut', liens[0] === '#/analyses?avis=mnpqr&d=' + liens.id + '0', JSON.stringify(liens));
   point('une note seule : le lien porte l’analyse', liens[1] === '#/analyses?avis=mnpqs', JSON.stringify(liens)); }
 
+console.log('Remercier');
+{ const f0 = globalThis.fetch, envois = [], e3 = { R2: fauxR2(), SUPABASE_SERVICE_KEY: 'x' }, c = 'mnpqt'; globalThis.fetch = async (u, o) => { if (/notifier/.test(u)) envois.push(JSON.parse(o.body)); return f0(u, o); };
+  await e3.R2.put('analyses/' + c + '.json', JSON.stringify({ pub: true, exp, cree: Date.now(), uid: C, nom: 'Lugia V' }));
+  const ici = async (quoi, corps, jeton, q = '') => { const url = 'https://x/api/analyse/' + c + '/' + quoi + q, r = await routesAvis(new Request(url, { method: corps ? 'POST' : 'GET', ...(corps ? { body: JSON.stringify(corps) } : {}), headers: { 'cf-connecting-ip': '10.8.8.8', ...(jeton ? { authorization: 'Bearer ' + jeton } : {}) } }), e3, new URL(url), async x => x, null, async x => jeton === 'bon:' + x.uid, uidDe); return { s: r.status, j: await r.json() }; };
+  const avA = (await ici('avis', { app: app('f'), d: [def(20)] }, 'bon:' + A)).j; await ici('avis', { app: app('g'), n: 8 }); await ici('avis', { app: app('h'), n: 9 }, 'bon:' + C); envois.length = 0;
+  const gens = (await ici('avis', null, 'bon:' + C)).j.gens, gA = gens.find(g => g.compte && !g.moi), gS = gens.find(g => !g.compte), moi = gens.find(g => g.moi);
+  point('le propriétaire voit qui a un compte, et son propre avis à part', gens.length === 3 && gA.d === 1 && gS && moi, JSON.stringify(gens));
+  point('les visiteurs ne reçoivent pas cette liste', !('gens' in (await ici('avis')).j));
+  point('un visiteur ne peut pas remercier, ni le propriétaire se remercier', (await ici('merci', { par: gA.par }, 'bon:' + B)).s === 404 && (await ici('merci', { par: moi.par }, 'bon:' + C)).s === 404 && !envois.length);
+  await ici('merci', { par: gA.par }, 'bon:' + C); await ici('merci', { par: gA.par }, 'bon:' + C);
+  point('avec un compte : une seule notification, qui ouvre son défaut', envois.length === 1 && envois[0].comptes[0] === A && envois[0].lien === `#/defauts?lien=${c}&vis=${avA.id}0` && envois[0].texte.includes('Lugia V'), JSON.stringify(envois));
+  await ici('merci', { par: gS.par }, 'bon:' + C);
+  point('sans compte : rien n’est envoyé, la page du lien le lui dira', envois.length === 1 && (await ici('avis', null, null, '?app=' + app('g'))).j.moi.merci === 1 && !(await ici('avis', null, null, '?app=' + app('k'))).j.moi.merci);
+  globalThis.fetch = f0; }
+
 console.log('Un défaut retenu rapporte un point, une seule fois');
 const r1 = await va('avis', { app: app('a'), d: [def(10)] }, 'bon:' + A);
 const id = r1.id + '0';
