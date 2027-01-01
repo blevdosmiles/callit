@@ -11,7 +11,8 @@
 // iPhone : lien public du test TestFlight (groupe « Testeurs CallIt », ouvert à tous), le même dans cloudflare/invitations.js.
 // Vide (test fermé ou version expirée) : l'écran repasse à la liste d'attente avec l'adresse.
 const TESTFLIGHT_LIEN = 'https://testflight.apple.com/join/TZBhsryK';
-const TESTEUR_LIEN = 'https://callitcards.com/testeur';
+// Une adresse par langue, pour l'aperçu du lien (cloudflare/apercu-testeur.js)
+const TESTEUR_LIEN = 'https://callitcards.com/' + (UI === 'fr' ? 'testeur' : UI === 'en' ? 'tester' : 'tester-' + UI);
 let testerOs = /iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'ios' : 'android', testerBusy = false;
 // Fonctions (et non const) : l'accueil peut s'afficher avant que cette partie du fichier soit lue
 function testerDoneFor(os) { return (load('testeurInscrit', {}) || {})[os] || ''; }

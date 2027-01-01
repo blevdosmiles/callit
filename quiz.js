@@ -862,7 +862,7 @@
     const d = defiDuJour(); if (!d) return;
     const j = d.jour.split('-').reverse().slice(0, 2).join('/');
     const txt = F('CallIt! Défi du jour {0}, {1}', GI.name, j) + '\n' + d.rep.map(ok => (ok ? '🟩' : '🟥')).join('') + '\n' + F('{0} points', nb(d.score));
-    const url = 'https://callitcards.com/#/quiz';
+    const url = lienLangue('https://callitcards.com/#/quiz');
     if (window.CallItEtape) CallItEtape('partage/quiz');
     if (navigator.share) navigator.share({ title: 'CallIt!', text: txt, url }).catch(() => {});
     else if (navigator.clipboard) navigator.clipboard.writeText(txt + '\n' + url).then(() => toast(F('Score copié')), () => toast(F('Copie impossible')));

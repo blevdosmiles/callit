@@ -1576,7 +1576,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         if (error) throw error;
         if (data.a_valider) setTimeout(() => toast(tr('Ta publication est en vérification : les autres la verront après un contrôle rapide.')), 400);
         d.close(); fil.cle = ''; if (ligne.groupe_id) { cache.delete('g' + ligne.groupe_id); GR.t = 0; } location.hash = '#/salles/p/' + data.id;
-        const url = location.origin + location.pathname + '#/salles/p/' + data.id;
+        const url = lienLangue(location.origin + location.pathname + '#/salles/p/' + data.id);
         if (!data.a_valider) setTimeout(() => toastAction(tr('C’est publié !'), tr('Partager le lien'), async () => { try { if (navigator.share) await navigator.share({ url }); else { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } } catch (e) { /* partage annulé */ } }), 300);
       } catch (er) { envoi = false; e.submitter.disabled = false; err(/trop de publications/.test(er && er.message) ? tr('20 publications par jour au plus.') : /pas membre du groupe/.test(er && er.message) ? tr('Rejoins le groupe pour y publier.') : tr('Envoi impossible. Réessaie plus tard.')); }
     });
@@ -1886,7 +1886,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     document.body.appendChild(d);
     d.addEventListener('close', async () => {
       const v = d.returnValue; d.remove();
-      if (v === 'part') { const url = 'https://callitcards.com/#/salles/g/' + g.id;
+      if (v === 'part') { const url = lienLangue('https://callitcards.com/#/salles/g/' + g.id);
         try { if (navigator.share) { await navigator.share({ title: g.nom + ' · CallIt!', url }); return; } } catch (er) { return; }
         try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } }
       else if (v === 'modif') feuilleGroupe(g);
@@ -1942,7 +1942,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'encore') { chargerFil(true); return; }
     if (k === 'voir') { voir(id); return; }
     // Partager un post (06/12/2026 : « pouvoir partager les éléments ») : son lien, ouvert dans le Social
-    if (k === 'partager') { const url = 'https://callitcards.com/#/salles/p/' + encodeURIComponent(id);
+    if (k === 'partager') { const url = lienLangue('https://callitcards.com/#/salles/p/' + encodeURIComponent(id));
       try { if (navigator.share) { await navigator.share({ title: 'CallIt!', url }); return; } } catch (er) { return; }
       try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } return; }
     if (k === 'plus') { menuPost(id); return; }

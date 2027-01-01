@@ -51,7 +51,7 @@
       if (a === 'e') { f.querySelectorAll('[data-cw="e"]').forEach(x => set(x, x === b)); draw(); }
       else if (a === 'all') { set(b, true); f.querySelectorAll('[data-cw="l"]').forEach(x => set(x, false)); draw(); }
       else if (a === 'l') { set(b, !b.classList.contains('on')); const any = f.querySelector('[data-cw="l"].on'); set(f.querySelector('[data-cw="all"]'), !any); draw(); }
-      else if (a === 'link') { const u = SITE + wantHash(c, w()); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
+      else if (a === 'link') { const u = lienLangue(SITE + wantHash(c, w())); (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(() => toast(tr('Lien copié')), () => toast(F('Copie impossible'))); }
       else if (a === 'share') shareWant(c, w(), img);
     });
     f.max.addEventListener('input', draw);
@@ -111,7 +111,7 @@
     if (line) out.push(line); return out.slice(0, 3);
   }
   async function shareWant(c, w, img) {
-    const url = SITE + wantHash(c, w), text = F('Je cherche {0} ({1}), {2}.', cardName(c), numLabel(c), condTxt(w)) + ' ' + url;
+    const url = lienLangue(SITE + wantHash(c, w)), text = F('Je cherche {0} ({1}), {2}.', cardName(c), numLabel(c), condTxt(w)) + ' ' + url;
     try {
       const cv = document.createElement('canvas'); drawWant(cv, c, w, img, 1);
       const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.9));
