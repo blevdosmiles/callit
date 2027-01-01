@@ -18,9 +18,22 @@
   const F = (c, et, { d = 450, w = 0, o, v, e = 'ease-in-out', f = 'backwards' } = {}) => cibles(c).forEach(el => { if (v) el.style.transformBox = 'view-box'; if (o) el.style.transformOrigin = o; joue(el, et.map(t => ({ ...etape(t, c === '' ? PX : 1), easing: e })), { duration: d, delay: w, easing: 'linear', fill: f }); });
   // morceaux ajoutés le temps du geste (une page, une carte, un filet de peinture) : ils partent avec lui. dessous : derrière le dessin
   const PLUS = (h, dessous) => { const l = [...dessin(h).children]; for (const e of l) { e.style.transformBox = 'fill-box'; e.style.transformOrigin = 'center'; } dessous ? CASE.g.prepend(...l) : CASE.g.append(...l); return l; };
-  // une couverture qui s'ouvre pour de bon : elle pivote sur sa reliure, passe de l'autre côté, et on voit la page dessous
-  const OUVRE = (c, x, page, d = 900) => { const [dos, dedans] = PLUS(page, true); F(dos, ['o0', 'o1', 'o1', 'o1', 'o1', 'o1', 'o0'], { d, e: 'linear' }); F(dedans, ['o0', 'o1', 'o1', 'o1', 'o1', 'o1', 'o0'], { d, e: 'linear' });
-    F(c, ['sx1 k0', 'sx.12 k-16', 'sx-.62 k-9', 'sx-.66 k-8', 'sx-.62 k-9', 'sx.12 k-16', 'sx1 k0'], { d, o: `${x}px 12px`, v: 1, e: 'linear' }); F('', ['', 'x3 s.94', 'x5 s.9', 'x5 s.9', 'x5 s.9', 'x3 s.94', ''], { d, e: 'linear' }); };
+  /* Ce qui s'ouvre ou passe devant (01/01/2027 : « ce qu'on peut voir ou pas dans la perspective »). Chaque image est calculée : la pièce tourne
+     autour de sa charnière, ce qui s'approche grandit, et ce qui est derrière est vraiment caché, quel que soit le fond du bouton.
+     SCENE(durée, u => …) : u va de 0 à 1. CACHE(pièces, dessin) : ne montre les pièces que là où le dessin ne passe pas devant. */
+  const SCENE = (d, pas) => { const a = joue(CASE.g, [{ opacity: 1 }, { opacity: 1 }], { duration: d }), c = CASE; c.pas = () => pas(Math.min(1, (a.currentTime || 0) / d)); c.pas(); };
+  let NC = 0;
+  const CACHE = els => { const id = 'gp-c' + ++NC, [m] = PLUS(`<mask id="${id}" maskUnits="userSpaceOnUse" x="-30" y="-30" width="84" height="84"><path d="M-30-30h84v84h-84z" fill="#fff" stroke="none"/><path fill="#000" stroke="#000"/></mask>`, true), g = dessin(''); els[0].before(g); g.append(...els); g.setAttribute('mask', `url(#${id})`); return m.lastChild; };
+  const TRACE = d => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('d', d); const l = e.getTotalLength(), n = Math.ceil(l / .7); return Array.from({ length: n + 1 }, (_, i) => { const q = e.getPointAtLength(l * i / n); return [q.x, q.y]; }); };
+  const LIGNE = l => 'M' + l.map(q => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join('L');
+  const doux = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u), ouvre = (u, a = .4, b = .62) => u < a ? doux(u / a) : u < b ? 1 : 1 - doux((u - b) / (1 - b)); // s'ouvre, reste, se referme
+  // une pièce plate qui tourne de angle degrés autour de la droite qui passe par x, y avec la pente a
+  const TOURNER = (l, { x, y = 12, a = 90 }, angle) => { const A = a * Math.PI / 180, t = angle * Math.PI / 180, ux = Math.cos(A), uy = Math.sin(A); return l.map(([px, py]) => { const s = (px - x) * ux + (py - y) * uy, n = -(px - x) * uy + (py - y) * ux, z = Math.abs(n) * Math.sin(t), k = 46 / (46 - z), qx = x + s * ux - n * Math.cos(t) * uy, qy = y + s * uy + n * Math.cos(t) * ux; return [12 + (qx - 12) * k, 12 + (qy - 12) * k]; }); };
+  // pièce : son contour ; face : ce qui est dessiné dessus ; revers : au dos ; dedans : ce qu'on découvre dessous ; reste : les morceaux qui ne bougent pas
+  const OUVRE = ({ piece, face = [], revers = [], dedans = '', reste = [], axe, angle = 150, d = 1000, glisse = 0, taille = 1, trait }) => { const g = CASE.g, garde = reste.map(n => CASE.morceaux[n - 1]), fond = [...dessin(dedans).children, ...garde]; g.replaceChildren(...fond);
+    const cache = CACHE(fond), mk = n => { const e = PLUS('<path/>')[0]; if (n) e.setAttribute('stroke-width', n); return e; }, C = mk(), L = [...face.map(f => [TRACE(f), mk(), 0]), ...revers.map(f => [TRACE(f), mk(trait), 1])], P0 = TRACE(piece);
+    SCENE(d, u => { const o = ouvre(u), t = angle * o, q = LIGNE(TOURNER(P0, axe, t)) + 'z'; C.setAttribute('d', q); cache.setAttribute('d', q); for (const [l, e, dos] of L) { e.style.display = (t > 90) == !!dos ? '' : 'none'; e.setAttribute('d', LIGNE(TOURNER(l, axe, t))); }
+      g.setAttribute('transform', `translate(${12 + glisse * o} 12) scale(${1 - (1 - taille) * o}) translate(-12 -12)`); }); };
   const T = (c, et, o) => F(c, ['', ...et, ''], o);
   const TOUR = (c, fin, o) => F(c, ['', fin], { e: 'cubic-bezier(.3,0,.2,1)', ...o }); // finit au départ sans revenir en arrière
   const D = (c, { d = 450, w = 0 } = {}) => cibles(c).forEach(el => { el.setAttribute('pathLength', 1); joue(el, [{ strokeDasharray: '1 1', strokeDashoffset: 1 }, { strokeDasharray: '1 1', strokeDashoffset: 0 }], { duration: d, delay: w, fill: 'backwards', easing: 'ease-out' }); }); // le trait se redessine
@@ -143,7 +156,10 @@
     // Devise : elle roule
     coin: ['<circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2a3.2 3.2 0 1 0 0 5.6M8 11h5M8 13.2h5"/>', () => TOUR('', 'r360', { d: 620 })],
     // Langues des cartes : elles changent de place
-    langs: ['<rect x="10" y="7" width="11" height="13" rx="2"/><rect x="3" y="4" width="11" height="14" rx="2" fill="var(--case)"/>', () => { T('1', ['x-7 y-3', 'x-7 y-3'], { d: 600 }); T('2', ['x7 y3', 'x7 y3'], { d: 600 }); }],
+    langs: ['<path d="M10 18H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1"/><rect x="10" y="7" width="11" height="13" rx="2"/>', () => { const R = (x, y, w, h) => `M${x + 2} ${y}h${w - 4}a2 2 0 0 1 2 2v${h - 4}a2 2 0 0 1-2 2h${4 - w}a2 2 0 0 1-2-2v${4 - h}a2 2 0 0 1 2-2z`, L = [3.5, 5.7, -5.7, 3.5]; CASE.g.replaceChildren();
+      const [a] = PLUS('<path/>'), [b] = PLUS('<path/>'), ca = CACHE([a]), cb = CACHE([b]); // elles s'écartent avant de changer d'ordre : aucune ne traverse l'autre
+      SCENE(900, u => { const k = u < .2 ? 0 : u < .6 ? 1 : 2, v = doux((u - [0, .2, .6][k]) / [.2, .4, .4][k]), x = L[k] + (L[k + 1] - L[k]) * v, y = x * .357, A = R(6.5 - x, 5.25 - y, 11, 14), B = R(6.5 + x, 5.75 + y, 11, 13);
+        a.setAttribute('d', A); b.setAttribute('d', B); ca.setAttribute('d', k === 1 ? '' : B); cb.setAttribute('d', k === 1 ? A : ''); }); }],
     // Noms des cartes : il s’écrit
     name: ['<path d="M4 20l5.5-15h1L16 20"/><path d="M6.2 14.5h7.6"/><path d="M17.5 9.5h3M19 8v3"/>', () => { D('1', { d: 420 }); D('2', { d: 200, w: 320 }); }],
     // Protection : il se dessine
@@ -181,7 +197,7 @@
     // Lives à venir : il annonce
     horn: ['<path d="M3 10v4l11 4V6L3 10z"/><path d="M6.5 15.3V18A1.5 1.5 0 0 0 8 19.5h1a1.5 1.5 0 0 0 1.5-1.5v-1.2"/><path d="M18 9.5a4 4 0 0 1 0 5"/>', () => { T('1,2', ['r-7', 'r3'], { d: 460 }); T('3', ['x3 s1.4', 's.8'], { d: 460 }); }],
     // E-mail : elle s’ouvre
-    mail: ['<path d="M3.5 7l8.5 6 8.5-6"/><rect x="3" y="5" width="18" height="14" rx="2"/>', () => T('1', ['sy-.6', 'sy-.6'], { o: '50% 0%', d: 600 })],
+    mail: ['<path d="M3.5 7l8.5 6 8.5-6"/><rect x="3" y="5" width="18" height="14" rx="2"/>', () => OUVRE({ piece: 'M3.5 5v2l8.5 6 8.5-6V5z', reste: [2], dedans: '<path d="M7.5 8h9M9.5 10.5h5" stroke-width="1.5"/>', axe: { x: 12, y: 5, a: 0 }, angle: 165, d: 900 })],
     // Livraison : il démarre
     truck: ['<path d="M4.5 17H2V6h12v11H8.5M14 10h4.5l3.5 3.5V17h-2.5M15.5 17H14"/><circle cx="6.5" cy="17.5" r="2"/><circle cx="17.5" cy="17.5" r="2"/>', () => S('', 32, 0, { d: 620 })],
     // Sport : il roule
@@ -192,10 +208,12 @@
     undo: ['<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>', () => T('', ['r-40', 'r6'], { d: 460 })],
     // Ma collection : le classeur s'ouvre, on voit ses pochettes
     coll: ['<path d="M8.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h2"/><path d="M8.5 2.5v19"/><path d="M4.5 7h2M4.5 12h2M4.5 17h2" stroke-width="1.6"/><g><path d="M8.5 2.5h9a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-9"/><rect x="11.3" y="7" width="5.4" height="7.5" rx=".8"/></g>',
-      () => OUVRE('4', 6, '<path d="M8.5 2.5h9a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-9"/><path d="M10.8 5.4h2.6v5h-2.6zM15 5.4h2.6v5H15zM10.8 13.2h2.6v5h-2.6zM15 13.2h2.6v5H15z" stroke-width="1.1"/>')],
+      () => OUVRE({ piece: 'M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2', face: ['M8.5 2.5v19', 'M4.5 7h2', 'M4.5 12h2', 'M4.5 17h2', 'M11.3 7h5.4v7.5h-5.4z'], revers: ['M8 6h8v5H8z', 'M8 13.5h8v5H8z'], trait: 1.3,
+        dedans: '<path d="M6.5 2.5h11a2 2 0 0 1 2 2v15a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2v-15a2 2 0 0 1 2-2"/><path d="M8.2 5.4h3.6v5.2H8.2zM13.6 5.4h3.6v5.2h-3.6zM8.2 13.4h3.6v5.2H8.2zM13.6 13.4h3.6v5.2h-3.6z" stroke-width="1.2"/>', axe: { x: 4.5 }, angle: 148, glisse: 6, taille: .86 })],
     // Guides : le livre s'ouvre, on voit son texte
     book: ['<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
-      () => OUVRE('1', 4, '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8.5 7.5h7.5M8.5 11h7.5M8.5 14.3h4.5" stroke-width="1.4"/>')],
+      () => OUVRE({ piece: 'M4 20.5V5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5', revers: ['M7.5 7.5h9', 'M7.5 11h9', 'M7.5 14.3h6'], trait: 1.3, reste: [2],
+        dedans: '<path d="M4 20.5V5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5"/><path d="M8 7.2h8.5M8 10.7h8.5M8 14.2h5" stroke-width="1.3"/>', axe: { x: 4 }, angle: 148, glisse: 6, taille: .86 })],
     // Envie : il se remplit de rouge et bat. Un cœur qu'on allume reste rouge (et bat déjà, styles.css) ; un cœur qu'on éteint se tasse
     heart: ['<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>', () => { const h = CASE.hote, el = CASE.morceaux[0], s = getComputedStyle(el), f = s.fill === 'none' ? 'transparent' : s.fill, bascule = h.hasAttribute('aria-pressed') || h.matches('.heart');
       if (bascule && h.matches('.on, [aria-pressed="true"]')) return T('', ['s.82'], { d: 260 });
@@ -209,7 +227,9 @@
     info: ['<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>', () => T('', ['y-6', 'sx1.07 sy.86', 'y-2.5'], { o: '50% 88%', d: 540 })],
     // Ma salle 3D : les deux cadres tournent l'un autour de l'autre et reprennent leur place
     cube: ['<rect x="9.2" y="4.4" width="3.1" height="4.2" rx=".6"/><g><rect x="15" y="3" width="6.4" height="8.6" rx=".8"/><rect x="16.9" y="5" width="2.6" height="4.6" rx=".4" fill="currentColor" fill-opacity=".5" stroke="none"/></g><path d="M2.5 20.6h19"/><path d="M12.2 17.6h7.4M13.4 17.6v3M18.4 17.6v3"/><g stroke-width="1.1"><path d="M3.4 18h2.6l-.35 2.6H3.75z"/><path d="M4.7 18v-3.6"/><path d="M4.7 16.4c-1.2-.1-1.9-.9-1.9-2.2 1.2.1 1.8.9 1.9 2.2zM4.7 15.1c.1-1.4.8-2.2 2-2.4 0 1.4-.8 2.2-2 2.4z"/></g>',
-      () => [['1', Math.PI], ['2', 0]].forEach(([c, a]) => F(c, Array.from({ length: 25 }, (_, i) => { const u = i / 24, t = a + 2 * Math.PI * (u * u * (3 - 2 * u)); return `x${(3.72 * (Math.cos(t) - Math.cos(a))).toFixed(2)} y${(2.5 * (Math.sin(t) - Math.sin(a))).toFixed(2)}`; }), { d: 850, e: 'linear' }))],
+      () => { const [a, b] = CASE.morceaux, ca = CACHE([a]), cb = CACHE([b]), R = (x, y, w, h, [dx, dy]) => `M${x + dx} ${y + dy}h${w}v${h}h${-w}z`;
+        SCENE(900, u => { const t = 2 * Math.PI * doux(u), m = s => [3.72 * s * (1 - Math.cos(t)), -2.5 * s * Math.sin(t)], A = m(1), B = m(-1); a.setAttribute('transform', `translate(${A})`); b.setAttribute('transform', `translate(${B})`);
+          const devant = B[1] > A[1]; ca.setAttribute('d', devant ? R(15, 3, 6.4, 8.6, B) : ''); cb.setAttribute('d', devant ? '' : R(9.2, 4.4, 3.1, 4.2, A)); }); }],
     // Coins : les quatre coins de la carte s'écartent, l'un après l'autre
     coins: ['<rect x="5" y="3.5" width="14" height="17" rx="2.5" opacity=".3"/><path d="M5 8V6a2.5 2.5 0 0 1 2.5-2.5h2"/><path d="M14.5 3.5h2A2.5 2.5 0 0 1 19 6v2"/><path d="M19 16v2a2.5 2.5 0 0 1-2.5 2.5h-2"/><path d="M9.5 20.5h-2A2.5 2.5 0 0 1 5 18v-2"/>',
       () => ['x-2.4 y-2.4', 'x2.4 y-2.4', 'x2.4 y2.4', 'x-2.4 y2.4'].forEach((m, i) => T(String(i + 2), [m, m], { w: i * 90, d: 360 }))],
@@ -219,17 +239,20 @@
     surface: ['<rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M8 15l4-6"/><path d="M11 16l3-4.5"/>', () => { const [, l] = PLUS('<clipPath id="gp-carte"><rect x="6" y="4.5" width="12" height="15" rx="1.6"/></clipPath><g clip-path="url(#gp-carte)"><g stroke="none"><path d="M0 2h5.5L-.5 22H-6z" fill="#fff" fill-opacity=".9"/><path d="M6.6 2h1.4L2 22H.6z" fill="currentColor" fill-opacity=".4"/></g></g>', true);
       l.style.transformBox = 'view-box'; joue(l.firstChild, [{ transform: 'translateX(-2px)' }, { transform: 'translateX(25px)' }], { duration: 700, easing: 'ease-in-out', fill: 'both' }); T('2,3', ['o.35', 'o1'], { d: 500, w: 120 }); }],
     // Plis : la carte se replie sur elle-même, de travers, puis se déplie
-    plis: ['<path d="M5 13V4h14v4"/><path d="M5 13v7h14V8"/><path d="M5 13l14-5"/>', () => { const el = CASE.morceaux[0], a = -19.65, pas = s => `rotate(${a}deg) scaleY(${s}) rotate(${-a}deg)`; el.style.transformBox = 'view-box'; el.style.transformOrigin = '12px 10.5px';
-      joue(el, [{ transform: pas(1), fill: 'transparent' }, { transform: pas(0), fill: 'transparent', offset: .22 }, { transform: pas(-.92), fill: contour(true), offset: .44 }, { transform: pas(-.92), fill: contour(true), offset: .6 }, { transform: pas(0), fill: 'transparent', offset: .8 }, { transform: pas(1), fill: 'transparent' }], { duration: 900 }); CASE.g.append(el); }],
+    plis: ['<path d="M5 13V4h14v4"/><path d="M5 13v7h14V8"/><path d="M5 13l14-5"/>', () => OUVRE({ piece: 'M5 13V4h14v4z', reste: [2, 3], axe: { x: 5, y: 13, a: -19.65 }, angle: 170, d: 950 })],
     // Boosters : on déchire le haut, une carte en sort
     sb: ['<path d="M6 6.5V2.8l1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1L12 3.9l1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1L18 2.8v3.7"/><path d="M6 6.5v14.7l1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1 1.2-1.1 1.2 1.1V6.5"/><path d="M6 6.5h12"/><path d="M12 9.3l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/>', () => { const d = 1000;
-      const [, carte, dechire] = PLUS('<clipPath id="gp-haut"><path d="M-6-14h36V6.4H-6z"/></clipPath><g clip-path="url(#gp-haut)"><rect x="8" y="7.5" width="8" height="11" rx="1"/></g><path d="M6 6.8l1.5-1.2L9 7l1.5-1.4L12 7l1.5-1.4L15 7l1.5-1.4L18 6.8"/>', true);
+      const [, carte, dechire] = PLUS('<clipPath id="gp-haut"><path d="M6-14H18V6.8L16.5 5.6 15 7 13.5 5.6 12 7 10.5 5.6 9 7 7.5 5.6 6 6.8z"/></clipPath><g clip-path="url(#gp-haut)"><rect x="8" y="7.5" width="8" height="11" rx="1"/></g><path d="M6 6.8l1.5-1.2L9 7l1.5-1.4L12 7l1.5-1.4L15 7l1.5-1.4L18 6.8"/>', true);
       F('1', ['', 'r9', 'r20 x.5 y-.5', 'r38 x4 y-4', 'r70 x10 y-9 o0', 'o0', 'o0', 'o0', 'y-2 o0', ''], { d, o: '100% 100%', e: 'linear' }); F('3', ['o1', 'o0', 'o0', 'o0', 'o0', 'o0', 'o0', 'o0', 'o0', 'o1'], { d, e: 'linear' });
       F(dechire, ['o0', 'o1', 'o1', 'o1', 'o1', 'o1', 'o1', 'o1', 'o1', 'o0'], { d, e: 'linear' }); carte.style.transformBox = 'view-box'; F(carte.firstChild, ['', '', '', 'y-4', 'y-7', 'y-7.5', 'y-7', 'y-3', '', ''], { d }); }],
     // Displays : la boîte ouverte, les boosters montent l'un après l'autre
-    sd: ['<path d="M3.5 11L6 3.5h12l2.5 7.5"/><path d="M3 11h18v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 11V7.2h2.6V11"/><path d="M10.7 11V6.6h2.6V11"/><path d="M14.4 11V7.2H17V11"/><path d="M9 15.8h6"/>', () => ['3', '4', '5'].forEach((n, i) => T(n, ['sy2.1', 'sy1.7', 'sy1.9'], { o: '50% 100%', w: i * 110, d: 520 }))],
+    sd: ['<path d="M3.5 11L6 3.5h12l2.5 7.5"/><path d="M3 11h18v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M7 11V7.2h2.6V11"/><path d="M10.7 11V6.6h2.6V11"/><path d="M14.4 11V7.2H17V11"/><path d="M9 15.8h6"/>', () => { const [lid, , ...m] = CASE.morceaux, B = [[7, 7.2, 2.6], [10.7, 6.6, 2.6], [14.4, 7.2, 2.6]], c = CACHE([lid]);
+      SCENE(850, u => { const l = B.map(([x, y, w], i) => { const h = y - 5.2 * Math.sin(Math.PI * doux((u - i * .17) / .66)); return `M${x} 11V${h}h${w}V11`; }); l.forEach((d, i) => m[i].setAttribute('d', d)); c.setAttribute('d', l.join('')); }); }],
     // Blisters : la coque s'ouvre, le booster en sort
-    sl: ['<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M10.3 5.7h3.4"/><rect x="7.5" y="8.5" width="9" height="10.3" rx="1.5"/><path d="M10 11h4v5.3h-4z"/>', () => { F('3', ['', 'sx.1 k-14', 'sx-.5 k-9', 'sx-.55 k-8', 'sx-.5 k-9', 'sx.1 k-14', ''], { d: 950, o: '7.5px 13.5px', v: 1, e: 'linear' }); F('4', ['', '', 'y-1 s1.2', 'y-4.5 s1.5 r-8', 'y-4 s1.45 r5', 's1.1', ''], { d: 950 }); }],
+    sl: ['<rect x="4.5" y="2.5" width="15" height="19" rx="2"/><path d="M10.3 5.7h3.4"/><rect x="7.5" y="8.5" width="9" height="10.3" rx="1.5"/><path d="M10 11h4v5.3h-4z"/>', () => { const [a, b, c, x] = CASE.morceaux, g = CASE.g, P = TRACE('M9 8.5h6a1.5 1.5 0 0 1 1.5 1.5v7.3a1.5 1.5 0 0 1-1.5 1.5H9a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 9 8.5z'); c.remove();
+      const coque = PLUS('<path/>')[0], k = CACHE([a, b]), kb = CACHE([g.querySelector('g[mask]')]), B = TRACE('M10 11h4v5.3h-4z'), R = TRACE('M10 12.6h4'); x.before(coque); // la coque s'ouvre à gauche, puis le booster vient vers nous
+      SCENE(1000, u => { const s = ouvre(u, .32, .7), o = ouvre((u - .2) / .62, .4, .55), v = ([px, py]) => [12 + (px - 12) * (1 + 1.1 * o), 13.6 - 2 * o + (py - 13.6) * (1 + 1.1 * o)], q = LIGNE(TOURNER(P, { x: 7.5 }, 145 * s)) + 'z', w = LIGNE(B.map(v)) + 'z';
+        coque.setAttribute('d', q); k.setAttribute('d', 145 * s > 90 ? q : ''); kb.setAttribute('d', o > .02 ? w : ''); x.setAttribute('d', w + (o > .02 ? LIGNE(R.map(v)) : '')); g.setAttribute('transform', `translate(${12 + 3.5 * s} 12) scale(${1 - .1 * s}) translate(-12 -12)`); }); }],
     // Remplir : le pot penche, la peinture coule par le bec et le pot se vide
     fill: ['<path d="M10.5 3.5L3 11a1.8 1.8 0 0 0 0 2.6l5.4 5.4a1.8 1.8 0 0 0 2.6 0l7-7"/><path d="M9.2 2.2L18 11l3 .3"/><path d="M4 12.6h12.6l-5.9 5.9a1.4 1.4 0 0 1-2 0z" fill="currentColor" stroke="none"/><path d="M21 15c0 1.3 1.1 2.2 1.1 3.3a1.1 1.1 0 0 1-2.2 0c0-1.1 1.1-2 1.1-3.3z" stroke-width="1.4"/>', () => { const d = 1000;
       const [filet, flaque] = PLUS('<path d="M21.2 11.6c.5 2 .5 6 .5 10.4" pathLength="1"/><path d="M17 22.6h8.5" stroke-width="2.6"/>'); F('1,2', ['', 'r9', 'r14', 'r14', 'r12', 'r5', ''], { d, o: '19px 11px', v: 1 });
@@ -313,10 +336,10 @@
     g.style.transformBox = 'view-box'; g.style.transformOrigin = '50% 50%';
     svg.replaceChildren(g); svg.style.overflow = 'visible'; svg.style.clipPath = c.case ? 'inset(0 round 9px)' : 'inset(-6px)';
     GESTES[cle][1]();
-    const fin = Math.max(...c.anims.map(a => a.effect.getComputedTiming().endTime)); if (deja) c.anims.forEach(a => { a.currentTime = deja; });
+    const fin = Math.max(...c.anims.map(a => a.effect.getComputedTiming().endTime)); if (deja) { c.anims.forEach(a => { a.currentTime = deja; }); c.pas?.(); }
     const debut = performance.now() - deja;
     // l'écran se redessine sous le doigt (barre du bas, menu) : le geste continue sur le même picto du nouvel écran
-    const suit = () => { if (c.fini) return; const passe = performance.now() - debut; if (passe >= fin) return finir(c);
+    const suit = () => { if (c.fini) return; c.pas?.(); const passe = performance.now() - debut; if (passe >= fin) return finir(c);
       if (!svg.isConnected) { const ici = jumeau(c); finir(c); if (ici) jouer(ici[0], ici[1], passe); return; } requestAnimationFrame(suit); };
     requestAnimationFrame(suit); return c;
   }

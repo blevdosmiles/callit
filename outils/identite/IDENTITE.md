@@ -65,7 +65,7 @@ Du mouvement sur les petites choses (un picto, un bouton touché, une courbe qui
 | Un texte ou une valeur change | rideau de gauche à droite ; un prix roule comme un compteur | `rideau()`, `CallItSuite.compter` |
 | Trier, ranger | les cartes glissent à leur nouvelle place | `CallItOnglets.ranger` |
 | Fenêtre | monte du bas au téléphone, 0,22 s | `dialog.sheet`, rien à écrire |
-| Toucher un picto | il joue son geste, choisi un par un, dans sa case, 1 s au plus ; l'éclair aussi reste dans la case | gestes-pictos.js, rien à écrire ; nouveau picto : une ligne dans `GESTES` |
+| Toucher un picto | il joue son geste, choisi un par un, dans sa case, 1 s au plus ; l'éclair aussi reste dans la case ; ce qui s'ouvre tourne en vraie perspective et cache ce qui est derrière, aucun trait vu à travers | gestes-pictos.js, rien à écrire ; nouveau picto : une ligne dans `GESTES` (ouvrir : `OUVRE`, passer devant : `CACHE`) |
 | Bouton à deux états | deux textes superposés, la taille ne change pas | `ajoutBtn()` |
 
 - Animer `transform` et `opacity` seulement. Rien ne bouge si l'appareil demande moins d'animations (`calmMotion()`).
