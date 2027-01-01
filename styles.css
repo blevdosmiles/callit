@@ -115,13 +115,13 @@ body[data-face="galerie"] .note { background: var(--soft2); }
 .cimg { position: relative; aspect-ratio: 245 / 342; border-radius: var(--r-s); background: var(--card-bg); overflow: hidden; }
 body[data-face="galerie"] .cimg { padding: 4px; }
 .cimg img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
-/* Carte posée sur un décor (Indices, bandeaux, quiz, illustrateurs), grilles de la recherche et de Ma collection : ni marge ni fond autour, et les coins d'une vraie carte (3 mm sur 63).
+/* Carte posée sur un décor (Indices, bandeaux, quiz, illustrateurs), toutes les grilles de cartes : ni marge ni fond autour, et les coins d'une vraie carte (3 mm sur 63).
    La marge ci-dessus y faisait un cadre blanc ; l'image entière, un peu plus large que sa place, perdait l'arrondi de ses coins (01/01/2027) */
-body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .re-grid .cimg, body .ce-t .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
-body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .re-grid .cimg img, body .ce-t .cimg img { object-fit: cover; border-radius: inherit; display: block; }
-body .re-grid .cimg, body .ce-t .cimg { background: var(--soft); } /* la place de la carte, le temps que l'image arrive */
-body .re-grid .cimg .ph, body .ce-t .cimg .ph { inset: 0; border-radius: inherit; }
-html[data-jeu="ygo"] .re-grid .cimg, html[data-jeu="ygo"] .ce-t .cimg { aspect-ratio: 59 / 86; } /* ces cartes sont plus étroites : sans cela, le haut et le bas seraient coupés */
+body .ix-f .cimg, body .ixp-carte .cimg, body .ix-vol .cimg, body .vr-c .cimg, body .qz-bc .cimg, body .ih-big .cimg, body .tile .cimg, body .st-vig .cimg, body .ag-thumb .cimg, body .ih-row .cimg { padding: 0; background: none; border-radius: 4.7% / 3.4%; }
+body .ix-f .cimg img, body .ixp-carte .cimg img, body .ix-vol .cimg img, body .vr-c .cimg img, body .qz-bc .cimg img, body .ih-big .cimg img, body .tile .cimg img, body .st-vig .cimg img, body .ag-thumb .cimg img, body .ih-row .cimg img { object-fit: cover; border-radius: inherit; display: block; }
+body .tile:not(.cp-tile) .cimg, body .st-vig .cimg, body .ag-thumb .cimg, body .ih-row .cimg { background: var(--soft); } /* la place de la carte, le temps que l'image arrive */
+body .tile .cimg .ph, body .st-vig .cimg .ph, body .ag-thumb .cimg .ph, body .ih-row .cimg .ph { inset: 0; border-radius: inherit; }
+html[data-jeu="ygo"] .tile .cimg, html[data-jeu="ygo"] .st-vig .cimg, html[data-jeu="ygo"] .ag-thumb .cimg, html[data-jeu="ygo"] .ih-row .cimg { aspect-ratio: 59 / 86; } /* ces cartes sont plus étroites : sans cela, le haut et le bas seraient coupés */
 .img-attend { visibility: hidden; } /* image redemandée après une coupure : jamais le pictogramme d'image cassée */
 .cimg .ph { position: absolute; inset: 4px; border-radius: 8px; background: repeating-linear-gradient(135deg, var(--ph1) 0 8px, var(--ph2) 8px 16px); display: flex; align-items: center; justify-content: center; text-align: center; padding: 8px; font-size: var(--t-s); font-weight: 600; color: var(--muted2); }
 .cimg img ~ .ph { display: none; }
@@ -153,7 +153,7 @@ html[data-jeu="ygo"] .re-grid .cimg, html[data-jeu="ygo"] .ce-t .cimg { aspect-r
 .hrow::-webkit-scrollbar { display: none; }
 .hrow .tile { width: 112px; flex: none; }
 .hero .tile { width: 200px; }
-body[data-face="galerie"] .hero .cimg { box-shadow: 0 24px 40px -22px rgba(0,0,0,.45); border-radius: var(--r-s); }
+body[data-face="galerie"] .hero .cimg { box-shadow: 0 24px 40px -22px rgba(0,0,0,.45); }
 
 /* Liste */
 .list { display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
@@ -523,7 +523,6 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .linkbtn { font: inherit; }
 /* À grader ? */
 .ag-thumb { width: 72px; flex: none; }
-.ag-thumb .cimg { padding: 0; border-radius: 8px; }
 .ag-thumb .badge, .ag-thumb .fallback { display: none; }
 .ag-verdict { border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; background: #0a7a44; color: #fff; }
 .ag-verdict.mid { background: #8a6a12; }
@@ -1859,7 +1858,6 @@ body:has(.sl)::before, body:has(.sl)::after { background: #0e100f; } /* salle 3D
 .ih-max b { margin-left: 4px; }
 .ih-row { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 .ih-row a { text-decoration: none; color: var(--ink); display: flex; flex-direction: column; gap: 4px; }
-.ih-row .cimg { border-radius: 6px; padding: 0; }
 .ih-row .badge, .ih-row .cimg .fallback { display: none; }
 .ih-row .num { font-size: var(--t-s); font-weight: 600; text-align: center; }
 .ih-btns { display: flex; gap: 8px; flex-wrap: wrap; }
