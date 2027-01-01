@@ -139,25 +139,19 @@
 .acq > .acp-a, .acq-pg { margin-top: auto; }
 .acq > .acp-a { padding-top: 16px; }
 .acq-du, .acq-n, .acj-ev, .acj-jo { display: none; } /* ancien accueil gardé sur l'appareil, affiché une seconde après la mise à jour */
-.acq-vs { position: relative; isolation: isolate; flex: 1; min-height: 0; margin: 12px 0 0; border-radius: var(--r-s); background: #0d0d10; overflow: hidden; }
+.acq-vs { position: relative; isolation: isolate; flex: 1; min-height: 0; margin: 12px 0 0; border-radius: var(--r-s); overflow: hidden; }
 .acq-vs button { position: absolute; top: 0; bottom: 0; width: calc(50% + 20px); padding: 0; border: 0; background: none; cursor: pointer; }
-/* L'entrée d'un combat Pokémon (02/01/2027, demandé par Jérémie) : les deux dessins arrivent de chaque côté, dans l'ombre, se rencontrent
-   sur une coupe en biais, puis prennent leurs couleurs. Une seule fois par duel, quand le bloc est à l'écran. */
+/* Comme au jeu de cartes (02/01/2027) : deux cartes face cachée, retournées en même temps, puis chaque dessin grandit jusqu'à remplir sa moitié.
+   Une seule fois par duel (duelEntre, accueil-portes.js). Refusés avant : l'éclair entre les dessins, un voile sombre qui se lève. */
 .acq-vs .g { left: 0; } .acq-vs .d { right: 0; }
-.acq-vs span { position: absolute; inset: 0; overflow: hidden; animation: acvg .7s cubic-bezier(.2, .9, .3, 1) both paused; }
-.acq-vs .d span { animation-name: acvd; }
-.acq-vs .g span { clip-path: polygon(0 0, calc(100% - 2px) 0, calc(100% - 38px) 100%, 0 100%); }
-.acq-vs .d span { clip-path: polygon(38px 0, 100% 0, 100% 100%, 2px 100%); }
-.acq-vs span::after { content: ""; position: absolute; inset: 0; background: #0d0d10; opacity: 0; animation: acvo .5s ease-out .75s backwards paused; }
-.acq-vs b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 700 32px/1 var(--serif); color: #fff; text-shadow: 3px 0px 0 #0d0d10, 2.6px 1.5px 0 #0d0d10, 1.5px 2.6px 0 #0d0d10, 0px 3px 0 #0d0d10, -1.5px 2.6px 0 #0d0d10, -2.6px 1.5px 0 #0d0d10, -3px 0px 0 #0d0d10, -2.6px -1.5px 0 #0d0d10, -1.5px -2.6px 0 #0d0d10, 0px -3px 0 #0d0d10, 1.5px -2.6px 0 #0d0d10, 2.6px -1.5px 0 #0d0d10; pointer-events: none; animation: acvs .3s cubic-bezier(.2, .9, .3, 1) .55s backwards paused; }
-@keyframes acvg { from { transform: translateX(-104%); } }
-@keyframes acvd { from { transform: translateX(104%); } }
-@keyframes acvo { from { opacity: .86; } }
-@keyframes acvs { from { opacity: 0; transform: translate(-50%, -50%) scale(2.2); } }
-.acq-vs.va :is(span, b), .acq-vs.va span::after { animation-play-state: running; }
-.acq-vs.vu :is(span, b), .acq-vs.vu span::after { animation: none; }
+.acq-vs span { position: absolute; inset: 0; overflow: hidden; }
+.acq-vs .g span { clip-path: polygon(0 0, calc(100% - 4px) 0, calc(100% - 40px) 100%, 0 100%); }
+.acq-vs .d span { clip-path: polygon(40px 0, 100% 0, 100% 100%, 4px 100%); }
 .acq-vs i { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1.62; transform: translateX(-50%); }
-.acq-vs img { display: block; width: var(--z); max-width: none; margin: var(--y) 0 0 var(--x); }
+.acq-vs em { display: block; width: var(--z); aspect-ratio: 63 / 88; margin: var(--y) 0 0 var(--x); }
+.acq-vs u { position: relative; display: block; height: 100%; transform-style: preserve-3d; }
+.acq-vs img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 4.7% / 3.4%; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+.acq-vs .dos { transform: rotateY(180deg); }
 @media (max-width: 699px) { .acq:has(> .acq-vs), .acq-g > .sk.acq:first-child:not(:last-child) { height: 304px; } } /* image plus basse, donc dessins moins zoomés ; plus loin, les textes de la carte apparaissent (02/01/2027 : « dézoome un peu ») */
 /* Bouton seul dans un bloc du jour : au milieu, sous les cartes. */
 .acq > .acp-a > .acp-go:only-child { margin: 0 auto; }

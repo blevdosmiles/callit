@@ -147,7 +147,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 
 ## Déjà refusé : ne pas reproposer
 - En mode sombre (01/01/2027) : un fond brun, cannelle ou mousse ; une lueur seulement dans les angles ; un dégradé vert flou, entier ou en morceaux (« on dirait des taches »). Un bloc laisse à peine deviner la nébuleuse ; une fenêtre, un menu ou une pastille posés par-dessus ont un fond plein.
-- Une carte qui apparaît en fondu ou en transparence ; un flash ou un voile blanc ou noir entre deux écrans ; un contenu qui glisse sur le côté entre deux onglets.
+- Une carte qui apparaît en fondu ou en transparence ; un flash ou un voile blanc ou noir entre deux écrans, ni un voile sombre qui se lève sur une image (02/01/2027) ; un contenu qui glisse sur le côté entre deux onglets.
 - Un bouton qui rétrécit sous le doigt ; un effet sur ce qui n'a pas changé ; un mouvement en étapes hachées.
 - Textes d'aide évidents (« touche + pour l'ajouter »), sous-titres gris sous les titres, étiquettes en majuscules, mots techniques ou « IA ».
 - Listes et sélecteurs du téléphone laissés bruts ; boutons ovales ou à coins carrés ; menus en plus alors qu'une ligne suffit.

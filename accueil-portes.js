@@ -206,10 +206,10 @@
     const q = Q.question(); if (!q) return '';
     const cle = cleQuiz();
     setTimeout(() => lireCompte(cle, v => { const t = tauxTxt(v), e = document.querySelector('.acq-q .acp-s'); if (t && e) e.textContent = t; }), 0);
-    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><span><i style="${tuileStyle(c)}">${imgNue(c, undefined, 'high', 'en')}</i></span></button>`;
-    // Les deux dessins face à face, comme à l'entrée d'un combat (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
+    const v0 = comptes.get(cle), k = (c, i) => `<button type="button" class="${i ? 'd' : 'g'}" data-acpa="quiz" aria-label="${esc(cardName(c))}"><span><i style="${tuileStyle(c)}"><em><u>${imgNue(c, undefined, 'high', 'en')}<img class="dos" src="${surSite('img/dos-callit.webp')}" alt=""></u></em></i></span></button>`;
+    // Les deux dessins face à face, deux cartes qui se retournent ensemble (02/01/2027) : toucher un dessin ouvre le défi, toucher un nom répond
     return `<section class="acq acq-q" data-acp="quiz"><div class="acp-h2"><b class="acp-t">${tr('Laquelle vaut le plus ?')}</b><span class="acp-s">${esc((v0 && tauxTxt(v0)) || F('Défi du jour'))}</span></div>
-      <div class="acq-vs">${q.map(k).join('')}<b aria-hidden="true">VS</b></div>
+      <div class="acq-vs">${q.map(k).join('')}</div>
       <div class="acj-rs">${q.map(c => `<button type="button" data-acpa="quiz" data-k="${esc(c.key)}">${esc(cardName(c))}</button>`).join('')}</div>
       <div class="acq-pg" role="img" aria-label="${tr('Défi du jour : 10 questions')}">${'<u></u>'.repeat(10)}</div></section>`;
   }
@@ -352,10 +352,24 @@
 
   /* ---------- Ce qui suit l'affichage : l'animation du scan, les images qui bougent seulement à l'écran, les blocs vus ---------- */
   const comptesVus = new Set();
-  let duelVu = ''; // l'entrée en duel ne se joue qu'une fois, dès que les deux dessins sont là (1,2 s au plus)
+  // Le duel du jour : deux cartes face cachée se retournent ensemble, puis grandissent jusqu'au dessin. Une fois par duel, quand les images sont là (1,2 s au plus)
+  let duelVu = '';
+  function duelPret(v) {
+    if (v._an) return; v._an = [];
+    if (!regard || duelVu === cleQuiz() || calmMotion() || !v.animate) return;
+    v.querySelectorAll('button').forEach((b, i) => {
+      const m = b.getBoundingClientRect(), e = b.querySelector('em'), r = e.getBoundingClientRect(); if (!r.height || !m.height) return;
+      const s = (m.height - 16) / r.height, sens = i ? 1 : -1, x = m.left + m.width / 2 + sens * 8 - r.left - r.width / 2, y = m.top + m.height / 2 - r.top - r.height / 2;
+      const pose = (k, a) => `translate(${x}px, ${y}px) rotate(${a * sens}deg) scale(${s * k})`;
+      const t = { duration: 1500, delay: 200, fill: 'backwards' };
+      v._an.push(e.animate([{ transform: pose(1, 4), easing: 'ease-in-out' }, { transform: pose(1.04, 0), offset: .42, easing: 'cubic-bezier(.5, 0, .1, 1)' }, { transform: 'translate(0, 0) rotate(0deg) scale(1)' }], t),
+        e.firstChild.animate([{ transform: `perspective(1400px) rotateY(${180 * sens}deg)` }, { transform: 'perspective(1400px) rotateY(0deg)' }], { ...t, duration: 800, easing: 'cubic-bezier(.45, 0, .2, 1)' }));
+    });
+    v._an.forEach(a => a.pause());
+  }
   function duelEntre(v) {
-    if (!v || v._la) return; v._la = 1;
-    Promise.race([Promise.all([...v.querySelectorAll('img')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1200))]).then(() => { v.classList.add('va'); if (v.isConnected) duelVu = cleQuiz(); });
+    if (!v || v._la || !v._an || !v._an.length) return; v._la = 1;
+    Promise.race([Promise.all([...v.querySelectorAll('img')].map(i => i.decode().catch(() => 0))), new Promise(r => setTimeout(r, 1200))]).then(() => { if (v.isConnected) { duelVu = cleQuiz(); v._an.forEach(a => a.play()); } });
   }
   const regard = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => {
     e.target.classList.toggle('acp-la', e.isIntersecting); // les mouvements en CSS ne tournent qu'avec cette classe
@@ -369,7 +383,7 @@
   function suivre() {
     const g = document.querySelector('.acp'); if (!g) { repere = null; return; } // autre écran : au retour, le scan repart du début
     g.querySelectorAll('.scd-cw').forEach(animerScan);
-    const v = g.querySelector('.acq-vs'); if (v && !v._la && (!regard || duelVu === cleQuiz())) { v._la = 1; v.classList.add('vu'); }
+    const v = g.querySelector('.acq-vs'); if (v) duelPret(v);
     if (regard) g.querySelectorAll('[data-acp], .t5:not(.t5-place)').forEach(x => { if (!x._vu) { x._vu = 1; regard.observe(x); } });
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
