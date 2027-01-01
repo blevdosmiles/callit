@@ -8,7 +8,9 @@
 //    Sonnet 5.5) et la note des bords obtenue. Seuls les mots sont gardés ici, pas les photos.
 // 4. La vraie fonction de l'Analyse (CallItIA.bords) avec une fausse IA : combien de demandes, acceptées par le contrôle du relais,
 //    le cercle sur la marque, une question ratée, un zoom sans place, une annonce, deux photos, un défaut retiré.
-// Usage : node outils/essai_bords.mjs   (lance un petit serveur local et ouvre l'appli dans Chromium, 15 s environ)
+// 5. Un détail ajouté après coup à une carte déjà analysée (lumiere.js), avec un faux compte et un faux relais : ses bords ne sont pas
+//    relus, la note ne bouge pas, et rien ne part sans ticket en plus de ce qui partait avant.
+// Usage : node outils/essai_bords.mjs   (lance un petit serveur local et ouvre l'appli dans Chromium, 20 s environ)
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -52,7 +54,7 @@ await page.goto(`http://localhost:${port}/index.html`);
 await page.waitForFunction(() => window.CallItIA && CallItIA.zones && CallItIA.zones.bords30 && window.CallItGrosPlans && window.CallItZooms && window.CallItRedresse && CallItRedresse.finesse, null, { timeout: 30000 });
 
 // La fausse carte : 20 pixels par mm, 100 pixels de fond autour. marques : [côté, début et fin en mm depuis le haut ou la gauche]
-await page.evaluate(() => {
+const OUTILS = () => {
   const P = 20, M = 100, W = 63 * P + 2 * M, H = 88 * P + 2 * M;
   window.__L = [M / W, (M + 4 * P) / W, (W - M - 4 * P) / W, (W - M) / W, M / H, (M + 4 * P) / H, (H - M - 4 * P) / H, (H - M) / H].map(v => v * 100);
   window.__carte = (marques, { clair = 1, lampe, taille = 1 } = {}) => {
@@ -65,7 +67,8 @@ await page.evaluate(() => {
   // Place d'un point de la carte (en mm) en % de l'image
   window.__pc = (x, y) => [(M + x * P) / W * 100, (M + y * P) / H * 100];
   window.__url = c => c.toDataURL('image/jpeg', 0.95);
-});
+};
+await page.evaluate(OUTILS);
 const MARQUES = [['g', 38, 39, 5], ['g', 66, 66.5, 8], ['d', 5, 6, 11], ['d', 70, 74, 19], ['h', 30, 31, 23], ['b', 57, 58, 30]];
 
 // 1. Les images
@@ -158,7 +161,7 @@ const lire = async (rep, o = {}, side = 'verso') => {
   const r = await page.evaluate(async ({ o, side, tour, MARQUES }) => {
     const c = __carte(MARQUES); c.getContext('2d').fillRect(tour * 3, 0, 2, 2); const url = __url(c), p = { carte: '', passage: true };
     if (o.surface) p.surface = true; if (o.lum) p.lum = [__url(__carte([], { taille: 0.5 }))]; if (o.zoom) p.gros = [{ url: __url(__carte([])) }];
-    const r = await CallItIA.bords(url, side, __L, p); if (r.err) return { err: r.err };
+    const r = await CallItIA.bords(url, side, __L, p); if (r.err) return { err: r.err }; window.__lue = { url, avant: r.j };
     const j = r.j, res = { psa: (j.psa || []).join('-'), vu: j.visible, niveau: j.bords_niveau, texte: j.courts && j.courts.fr && j.courts.fr.bords, cercles: (j.zones || []).filter(z => z.critere === 'bords').map(z => ({ x: z.x, y: z.y, t: z.taille, cas: !!z.cas, large: !!z.large })), lus: !!j.bords_lus, mots: (((j.zones_lues || {}).comptes || {}).bords_vus || {})[19] };
     if (o.retire) { const n = CallItIA.sansDefauts(j, side, j.zones.filter(z => z.critere === 'bords')); res.apres = n && { psa: n.psa.join('-'), niveau: n.bords_niveau, cercles: n.zones.length }; }
     return res;
@@ -180,6 +183,40 @@ const f = await lire({ ...trait, zones6: ZONES({ bords_points: { ...B0, haut: 2 
 cas.push(['deux photos : une seule question des bords, chaque défaut à sa place (' + dit(f) + ')', f.appels === 'bords,zones,zones' && f.psa === '5-6' && f.cercles.length === 2 && f.cercles.some(pres) && f.cercles.some(z => z.y < 8 && Math.abs(z.x - 40) < 6)]);
 const g = await lire(trait, { zoom: true }), h = await lire({ face: FACE({ bords_niveau: 'usure_nette', psa: [2, 3], notes: { coins: 5, bords: 1, surface: 5 } }), ...trait }, { zoom: true }), i = await lire({ face: FACE({ bords_niveau: 'points', psa: [7, 8], notes: { coins: 5, bords: 4, surface: 5 } }) }, { zoom: true });
 cas.push(['zoom sans place : lecture habituelle et bords à part, le plus sévère des deux reste (' + dit([g, h, i].map(x => [x.appels, x.psa, x.niveau, x.cercles.length])) + ')', [g, h, i].every(x => x.appels === 'bords,face' && x.lus) && g.psa === '5-6' && pres(g.cercles[0]) && h.niveau === 'usure_nette' && !h.cercles.length && i.niveau === 'points']);
+
+// 5. Un détail ajouté après coup : la réponse d'avant sert pour les bords, tant que les contours de la carte n'ont pas bougé
+const ajoute = async (p, dx, lampe) => { appels.length = 0; const r = await p.evaluate(async ({ dx, lampe }) => { const { url, avant } = __lue, r = await CallItIA.bords(url, 'verso', __L.map((v, i) => i < 4 ? v + dx : v), Object.assign({ avant, passage: true }, lampe ? { lum: [__url(__carte([], { taille: 0.5 }))] } : { gros: [{ url: __url(__carte([])) }] }));
+  return r.err ? { err: r.err } : { psa: r.j.psa.join('-'), cercles: r.j.zones.filter(z => z.critere === 'bords'), lus: !!r.j.bords_lus }; }, { dx, lampe }); return { ...r, appels: appels.map(a => a.sorte).sort().join(), tickets: appels.filter(a => a.ticket).length }; };
+await lire(trait); REP.bords = NET30(); // relus maintenant, les bords seraient nets : on verrait tout de suite qu'ils l'ont été
+const k1 = await ajoute(page, 0, true), k2 = await ajoute(page, 0, false), k3 = await ajoute(page, 2, true), suit = k => k.lus && k.psa === '5-6' && k.cercles.some(pres);
+cas.push(['détail ajouté après coup : bords pas relus, même note, même cercle (' + dit([k1, k2].map(k => [k.appels, k.psa])) + ')', k1.appels === 'zones,zones' && k2.appels === 'face' && suit(k1) && suit(k2)]);
+cas.push(['contours déplacés entre les deux : les bords sont relus (' + dit([k3.appels, k3.psa]) + ')', k3.appels === 'bords,zones,zones' && k3.psa === '9-10']);
+// Le lien court montre une photo recadrée (lectureLien) : les contours gardés avec les bords la suivent, sinon ils seraient relus chez celui qui l'ouvre
+await lire(trait);
+const lien = await page.evaluate(() => { const { url, avant } = __lue, e = { img: url, j: avant, L: __L.slice() }; Object.assign(CTR, { side: 'verso', img: url, L: __L.slice(), faces: {}, ia: e, iaAll: { [url]: e } }); CTR.okd.add(url); const o = lectureLien(); return o && { L: o.verso.L, lus: o.verso.ia.j.bords_lus.L, mots: o.verso.ia.j.bords_lus.c.bords_vus[19] }; });
+cas.push(['lien court : les bords gardés suivent la photo du lien (' + dit(lien) + ')', !!lien && lien.mots === 'marque 4' && lien.L.length === 8 && lien.L.every((v, i) => Math.abs(v - lien.lus[i]) < 0.02) && lien.L[0] < 5])
+
+// Le même parcours avec un compte : tout passe par le relais, l'analyse a son ticket, le détail ajouté après n'en a pas
+const REF = 'gumeodpxjyjtkihynnsu', moi = { id: '11111111-1111-1111-1111-111111111111', email: 'essai@exemple.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
+const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*', 'content-type': 'application/json' }, b64 = o => Buffer.from(dit(o)).toString('base64url'), exp = Math.floor(Date.now() / 1000) + 86400;
+const membre = await (await nav.newContext({ serviceWorkers: 'block' })).newPage();
+await membre.route('**/*', r => { const u = new URL(r.request().url()), rend = (o, status = 200) => r.fulfill({ status, headers: H, body: dit(o) });
+  if (u.hostname === 'localhost') return u.pathname.startsWith('/api/') ? r.abort() : r.continue();
+  if (u.protocol === 'blob:' || u.protocol === 'data:') return r.continue();
+  if (u.hostname !== REF + '.supabase.co') return r.abort(); // rien ne sort
+  if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+  if (!u.pathname.endsWith('/ia-relais')) return rend(u.pathname.includes('/auth/') ? moi : u.pathname.endsWith('/rpc/credits_statut') ? { ok: true, offre: 'gratuit', reste: 300 } : u.pathname.includes('/rpc/') ? null : []);
+  const b = JSON.parse(r.request().postData() || '{}'); if (b.statut) return rend({ acces: true, testeur: true, offre: 'gratuit', reste: 300, reste_jour: 300 });
+  const t = dit(b.messages), sorte = t.includes('en 30 cases') ? 'bords' : t.includes('tu COMPTES') ? 'zones' : 'face'; appels.push({ sorte, ticket: b.ticket || null });
+  return rend({ id: 'x', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: dit({ bords: trait.bords, zones: ZONES(), face: FACE() }[sorte]) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }); });
+await membre.addInitScript(([k, v]) => localStorage.setItem(k, v), ['sb-' + REF + '-auth-token', dit({ access_token: [b64({ alg: 'HS256', typ: 'JWT' }), b64({ sub: moi.id, exp, role: 'authenticated', aud: 'authenticated' }), 'x'].join('.'), refresh_token: 'x', token_type: 'bearer', expires_in: 86400, expires_at: exp, user: moi })]);
+await membre.goto(`http://localhost:${port}/index.html`); await membre.waitForFunction(() => window.CallItIA && window.CallItGrosPlans && window.CallItRedresse && CallItRedresse.finesse && typeof me === 'object' && !!me, null, { timeout: 30000 });
+await membre.evaluate(OUTILS); await membre.evaluate(() => CallItIA.rafraichir());
+const lireMembre = async ticket => { appels.length = 0; const r = await membre.evaluate(async ({ ticket, MARQUES }) => { const url = __url(__carte(MARQUES)); CallItIA.ticket(ticket); const r = await CallItIA.bords(url, 'verso', __L, { passage: true }); CallItIA.ticket(null); if (!r.err) window.__lue = { url, avant: r.j }; return r.err ? { err: r.err } : { relais: CallItIA.relais(), psa: r.j.psa.join('-'), lus: !!r.j.bords_lus }; }, { ticket, MARQUES }); return { ...r, appels: appels.map(a => a.sorte).sort().join(), tickets: appels.filter(a => a.ticket).length }; };
+const m1 = await lireMembre('00000000-0000-4000-8000-000000000001'), m2 = await ajoute(membre, 0, false), m3 = await lireMembre(null), m4 = await ajoute(membre, 0, false);
+cas.push(['membre, analyse payée d\'avance : les deux demandes portent le ticket (' + dit(m1) + ')', m1.relais && m1.appels === 'bords,zones' && m1.tickets === 2 && m1.psa === '5-6']);
+cas.push(['membre, détail ajouté après : une seule demande, comme avant, et les bords gardés (' + dit([m2.appels, m2.tickets, m2.psa]) + ')', m2.appels === 'face' && !m2.tickets && suit(m2)]);
+cas.push(['membre, sans ticket ni bords déjà lus : pas de demande en plus (' + dit([m3.appels, m4.appels]) + ')', m3.appels === 'zones' && m4.appels === 'face' && !m3.lus && !m4.lus && m4.psa === '9-10']);
 
 let rate = 0; for (const [nom, bon] of cas) { console.log((bon ? 'OK   ' : 'RATÉ ') + nom); if (!bon) rate++; }
 await nav.close(); srv.close();

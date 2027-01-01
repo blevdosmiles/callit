@@ -1792,7 +1792,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      surface par morceaux (surfacePoser) ; à égalité, celui des bords à part, qui dit où. */
   function bordsPoser(j, c, side, box) {
     const n = 'bords_niveau', b = zonesVersJ(zonesComptes(Object.assign({ visible: true, coins_blanc_mm: {} }, c)), side, box), v = j.plaf_vote || {}, cap = b.plaf_vote.caps[n], avant = v.caps && v.lab && v.lab[n] === S2(j[n]) ? +v.caps[n] : PSA_PLAF[n][S2(j[n])] || 10;
-    j.bords_lus = c; if (b[n] === 'parfaits' || cap > avant) return j;
+    if (b[n] === 'parfaits' || cap > avant) return j;
     const autres = l => (Array.isArray(l) ? l : []).filter(z => z && z.critere !== 'bords'), E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'];
     Object.assign(j, { [n]: b[n], bords: b.bords, plaf_vote: { caps: { ...v.caps, [n]: cap }, lab: { ...v.lab, [n]: b[n] } }, zones: [...b.zones, ...autres(j.zones)], defauts: [...b.defauts, ...(Array.isArray(j.defauts) ? j.defauts : [])], notes: { ...j.notes, bords: Math.min(+(j.notes || {}).bords || 5, b.notes.bords) } });
     j.courts = Object.fromEntries(Z_LG.map(l => [l, { ...(j.courts || {})[l], bords: b.courts[l].bords }])); if (E.indexOf(S2(j.etat)) < E.indexOf(b.etat)) j.etat = b.etat;
@@ -2541,16 +2541,21 @@ Réponds uniquement avec un objet JSON, sans texte autour :
         // Précis et Expert : lecture par zones (une demande par photo, codes fermés). Sinon, ou si sa réponse n'a pas la bonne forme,
         // la lecture habituelle.
         const surfP = o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
-        // Les images de la face, et ses bords lus à part : les mêmes pour les deux sortes de lecture
-        const plP = zonesMode() ? zonesPlanches(im, L, { url, bords: true }) : null, bP = plP && bords30Lire(side, plP, offP).catch(rate => ({ rate })); // ratée : voir bordsVus
+        /* Les images de la face, et ses bords lus à part : les mêmes pour les deux sortes de lecture. Un détail ajouté après coup
+           (lumiere.js) : même photo, mêmes contours, la réponse d'avant sert, la note des bords ne bouge donc pas. Sans ticket, le relais
+           compte chaque demande en plus : cette question ne part pas. */
+        const zm = zonesMode(), lu = zm && o.avant && o.avant.bords_lus, deja = lu && memesBords(lu.L, L) ? lu.c : null, aPart = zm && !deja && !!(iaKey() || anaTicket);
+        const plP = zm ? zonesPlanches(im, L, { url, bords: aPart }) : null, bP = deja || (aPart ? bords30Lire(side, plP, offP).catch(rate => ({ rate })) : null); // ratée : voir bordsVus
         let j = parZones ? await zonesLire(im, url, L, side, o.carte, poses ? [...lampes.slice(0, 2), ...poses.couches.map(zooms => ({ zooms }))] : lampes, offP, surfP, plP, bP) : null, H = null;
         if (!j) { const [h, b] = await Promise.all([lectureHabituelle(url, side, L, o, im), bP]), c = bordsVus(b, h.j); H = h; j = c ? bordsPoser(h.j, c, side, (await plP).box) : h.j; }
+        const vus = bordsVus(await bP, j);
         // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : pas de note, on demande la carte entière
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
         if (poses && j && typeof j === 'object') j.gros_plans = poses.places; // places exactes, déjà en % de la photo
         const r = { j: psaPlafond(surfacePoser(j, await surfP, L), side), lum: H ? H.lum : Math.min(2, lampes.length), gros: poses ? poses.places.length : H ? H.gros : 0, carte: o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        if (vus) r.j.bords_lus = { L: L.map(v => Math.round(v * 100) / 100), c: vus };
         if (!lampes.length && !gros.length && !o.passage) await garderLu(url, side, L, r, o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
