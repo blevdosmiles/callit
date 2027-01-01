@@ -1,4 +1,5 @@
--- « Nous écrire » (30/12/2026) : une conversation entre un visiteur et l'équipe, avec ou sans compte.
+-- « Nous écrire » (30/12/2026) : une conversation entre un membre et l'équipe. Depuis le 01/01/2027, il faut un compte pour écrire ;
+-- une conversation commencée avant sans compte reste lisible sur son appareil et rejoint le compte à la connexion.
 -- À lancer une fois dans le SQL Editor de Supabase, après garde-fous.sql. Peut être relancé sans rien perdre.
 -- Tant qu'il n'est pas lancé, l'appli range les messages dans « retours », comme avant (nous-ecrire.js).
 --
@@ -63,11 +64,12 @@ create or replace function public.aide_ecrire(p_cle uuid, p_texte text, p_captur
 language plpgsql security definer set search_path = '' as $$
 declare f bigint;
 begin
+  if auth.uid() is null then raise exception 'compte requis' using errcode = '42501'; end if;
   if p_cle is null then raise exception 'cle manquante'; end if;
   f := public.aide_mon_fil(p_cle);
   if f is null then
     insert into public.aide_fils (cle, user_id, langue)
-      values (case when auth.uid() is null then encode(sha256(convert_to(p_cle::text, 'UTF8')), 'hex') end, auth.uid(), left(p_langue, 10))
+      values (null, auth.uid(), left(p_langue, 10))
       returning id into f;
   end if;
   insert into public.aide_messages (fil, texte, capture, page, appareil)
@@ -104,9 +106,10 @@ language plpgsql security definer set search_path = '' as $$
 begin
   perform public.aide_verifier();
   return (select coalesce(jsonb_agg(to_jsonb(t) order by t.mid desc), '[]'::jsonb) from (
-    select x.id, x.langue, x.user_id is not null as compte, m.id as mid, m.texte, m.de_nous as nous, m.cree,
+    select x.id, x.langue, x.user_id is not null as compte, x.user_id as uid, p.pseudo, p.av_img, p.av_x, p.av_y, p.av_z, m.id as mid, m.texte, m.de_nous as nous, m.cree,
       (select count(*) from public.aide_messages z where z.fil = x.id and not z.de_nous and (x.vu_nous is null or z.cree > x.vu_nous)) as n
     from public.aide_fils x join lateral (select * from public.aide_messages z where z.fil = x.id order by z.id desc limit 1) m on true
+      left join public.sl_profils p on p.user_id = x.user_id
     order by m.id desc limit 200) t);
 end $$;
 
@@ -119,6 +122,26 @@ begin
     from (select * from public.aide_messages where fil = p_fil order by id desc limit 60) t;
   update public.aide_fils set vu_nous = now() where id = p_fil;
   return l;
+end $$;
+
+-- Qui écrit (01/01/2027) : son profil public, depuis quand, ce qu'on s'est déjà dit, qui suit qui, et les goûts des deux pour
+-- montrer les points communs. Des messages privés, seulement le nombre de ceux échangés avec le compte qui regarde.
+create or replace function public.aide_personne(p_fil bigint) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare u uuid; moi uuid := auth.uid();
+begin
+  perform public.aide_verifier();
+  select user_id into u from public.aide_fils where id = p_fil;
+  return jsonb_build_object('uid', u, 'langue', (select langue from public.aide_fils where id = p_fil),
+    'recus', (select count(*) from public.aide_messages where fil = p_fil and not de_nous),
+    'envoyes', (select count(*) from public.aide_messages where fil = p_fil and de_nous))
+    || case when u is null then '{}'::jsonb else jsonb_build_object(
+      'inscrit', (select created_at from auth.users where id = u),
+      'prives', (select count(*) from public.sl_messages where (de = u and a = moi) or (de = moi and a = u)),
+      'suivi', exists (select 1 from public.sl_abonnements where suiveur = moi and suivi = u),
+      'suit_moi', exists (select 1 from public.sl_abonnements where suiveur = u and suivi = moi),
+      'mes_gouts', (select gouts from public.sl_profils where user_id = moi))
+      || coalesce((select jsonb_build_object('pseudo', pseudo, 'gouts', gouts, 'av_img', av_img, 'av_x', av_x, 'av_y', av_y, 'av_z', av_z) from public.sl_profils where user_id = u), '{}'::jsonb) end;
 end $$;
 
 create or replace function public.aide_repondre(p_fil bigint, p_texte text) returns void
@@ -135,8 +158,16 @@ begin
   delete from public.aide_fils where id = p_fil;
 end $$;
 
-revoke all on function public.aide_ecrire(uuid, text, text, text, text, text), public.aide_lire(uuid, boolean) from public;
-grant execute on function public.aide_ecrire(uuid, text, text, text, text, text), public.aide_lire(uuid, boolean) to anon, authenticated;
-revoke all on function public.aide_boite(), public.aide_ouvrir(bigint), public.aide_repondre(bigint, text), public.aide_effacer(bigint) from public, anon;
-grant execute on function public.aide_boite(), public.aide_ouvrir(bigint), public.aide_repondre(bigint, text), public.aide_effacer(bigint) to authenticated;
+revoke all on function public.aide_ecrire(uuid, text, text, text, text, text), public.aide_lire(uuid, boolean) from public, anon;
+grant execute on function public.aide_ecrire(uuid, text, text, text, text, text) to authenticated;
+grant execute on function public.aide_lire(uuid, boolean) to anon, authenticated;
+revoke all on function public.aide_boite(), public.aide_personne(bigint), public.aide_ouvrir(bigint), public.aide_repondre(bigint, text), public.aide_effacer(bigint) from public, anon;
+grant execute on function public.aide_boite(), public.aide_personne(bigint), public.aide_ouvrir(bigint), public.aide_repondre(bigint, text), public.aide_effacer(bigint) to authenticated;
+
+-- ---------- Notification d'un message entre membres (01/01/2027, cloudflare/alertes.js) ----------
+-- Le serveur du site voit qui a écrit à qui, et si c'est lu. Jamais le texte ni la carte jointe.
+grant select (id, de, a, cree, lu) on public.sl_messages to service_role;
+-- Nouveau type de notification « messages » (Réglages de l'appli), activé par défaut comme les autres
+alter table public.appareils alter column types set default '{cartes,avis,messages,sorties,nouveautes}';
+update public.appareils set types = array_append(types, 'messages') where not ('messages' = any(types));
 notify pgrst, 'reload schema';

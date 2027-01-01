@@ -561,3 +561,8 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-bq-att { font-style: italic; }
 .so-bq .so-res { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .so-bq-n { margin: 2px 0 0; color: var(--muted); }
+/* Points communs, en haut d'une conversation (01/01/2027) */
+.so-commun { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 16px; }
+.so-commun .so-pk { width: auto; max-width: none; flex-direction: row; align-items: center; gap: 8px; }
+.so-commun .so-rond { width: 32px; height: 32px; }
+.so-av-vide { background: var(--chip); color: var(--muted); }

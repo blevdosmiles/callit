@@ -13,6 +13,7 @@
 import { inviterTesteurs, envoyer, MAILS_PAR_JOUR } from './invitations.js';
 import { jour, ajouter } from './limites.js';
 import { attente } from './equipe.js';
+import { pseudos } from './points.js';
 
 const SUPA = 'https://gumeodpxjyjtkihynnsu.supabase.co';
 const ETAT = 'alertes/etat.json';
@@ -73,8 +74,8 @@ export function texteLimites(proches) {
     texte: proches.map(x => x.texte).join(' ') + ' Au-delà, les envois sont refusés.' };
 }
 
-const notifier = (env, comptes, titre, texte, lien) => fetch(SUPA + '/functions/v1/notifier', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' },
-  body: JSON.stringify({ comptes, titre, texte, lien }) });
+const notifier = (env, comptes, titre, texte, lien, type) => fetch(SUPA + '/functions/v1/notifier', { method: 'POST', headers: { ...entetes(env), 'content-type': 'application/json' },
+  body: JSON.stringify({ comptes, titre, texte, lien, type }) });
 export async function prevenirAdmins(env, titre, texte, lien) {
   const admins = await (await lire(env, '/rest/v1/stats_admins?select=user_id')).json();
   const comptes = (admins || []).map(a => a.user_id).filter(Boolean);
@@ -84,8 +85,28 @@ export async function prevenirAdmins(env, titre, texte, lien) {
 // « Nous écrire » : le début du message, sans adresse e-mail (elle resterait sur l'écran verrouillé)
 const REPONSE = { fr: 'CallIt! t’a répondu', en: 'CallIt! replied to you', it: 'CallIt! ti ha risposto', es: 'CallIt! te ha respondido', de: 'CallIt! hat dir geantwortet' };
 const court = t => { const s = String(t || '').replace(/[^\s@]+@[^\s@]+/g, '…').replace(/\s+/g, ' ').trim(); return s.length > 120 ? s.slice(0, 119) + '…' : s; };
-export function texteMessages(l) {
-  return { titre: l.length === 1 ? 'Nouveau message' : l.length + ' nouveaux messages', texte: court(l[l.length - 1].texte) || 'Capture d’écran' };
+// noms : les pseudos publics. Une seule personne : son nom et sa conversation ; plusieurs : la boîte
+export function texteMessages(l, noms = new Map()) {
+  const d = l[l.length - 1], seul = l.every(x => x.fil === d.fil), nom = seul && d.aide_fils && noms.get(d.aide_fils.user_id);
+  return { titre: nom ? nom + ' t’a écrit' : l.length === 1 ? 'Nouveau message' : l.length + ' nouveaux messages', texte: court(d.texte) || 'Capture d’écran', lien: '#/messages' + (seul && d.fil ? '/' + d.fil : '') };
+}
+
+// Messages entre membres (01/01/2027) : « Untel t’a écrit », sans le texte, dans la langue du téléphone. Une seule notification par
+// personne tant que ses messages ne sont pas lus. l : les derniers messages, du plus récent au plus ancien ; vu : le dernier déjà signalé.
+const ECRIT = { fr: '{0} t’a écrit', en: '{0} wrote to you', it: '{0} ti ha scritto', es: '{0} te ha escrito', de: '{0} hat dir geschrieben' };
+export function aPrevenir(l, vu) {
+  const attend = new Set(l.filter(x => x.id <= vu && !x.lu).map(x => x.de + x.a)), m = new Map();
+  l.filter(x => x.id > vu && !x.lu && !attend.has(x.de + x.a)).forEach(x => m.set(x.de + x.a, { de: x.de, a: x.a }));
+  return [...m.values()];
+}
+async function messagesMembres(env, etat) {
+  const l = await (await lire(env, '/rest/v1/sl_messages?select=id,de,a,lu&order=id.desc&limit=200')).json(), max = l.length ? l[0].id : 0;
+  if (typeof etat.mp !== 'number') { etat.mp = max; return []; }
+  const p = aPrevenir(l, etat.mp); etat.mp = Math.max(etat.mp, max); if (!p.length) return [];
+  const qui = [...new Set(p.map(x => x.a))].slice(0, 100);
+  const [noms, tel] = await Promise.all([pseudos(p.map(x => x.de)), lire(env, `/rest/v1/appareils?select=user_id,langue&user_id=in.(${qui.join(',')})`).then(r => r.json()).catch(() => [])]);
+  const lg = new Map(tel.map(x => [x.user_id, x.langue]));
+  return p.filter(x => lg.has(x.a) && noms.has(x.de)).map(x => [(ECRIT[lg.get(x.a)] || ECRIT.en).replace('{0}', noms.get(x.de)), '', '#/salles/m/' + x.de, [x.a], 'messages']);
 }
 
 // Mail à l'équipe pour un message reçu, avec le même début de texte que la notification. Compteur à part de celui des testeurs :
@@ -97,7 +118,7 @@ async function mailMessages(env, t) {
   const n = await ajouter(env, 'mails', 'messages').catch(() => 0); // compteur en panne : le mail part quand même
   if (n == null || n > MAILS_MESSAGES_PAR_JOUR) return;
   const fin = n === MAILS_MESSAGES_PAR_JOUR ? '\n\nC’est le dernier mail de la journée : les messages suivants sont dans l’appli.' : '';
-  await envoyer(cle, { email: 'request@callitcards.com' }, { sujet: t.titre + ' sur CallIt!', texte: t.texte + '\n\nLire et répondre : https://callitcards.com/#/messages' + fin }, 'message');
+  await envoyer(cle, { email: 'request@callitcards.com' }, { sujet: t.titre + ' sur CallIt!', texte: t.texte + '\n\nLire et répondre : https://callitcards.com/' + t.lien + fin }, 'message');
 }
 
 // Supabase refuse la clé du serveur (401 ; ses anciennes clés « service_role » s'arrêtent début 2027) : la base n'est plus lue, le
@@ -153,17 +174,19 @@ export async function verifierAlertes(env) {
 
   // « Nous écrire » (30/12/2026) : un message reçu prévient l'équipe, notre réponse prévient la personne si elle a un compte
   try {
-    const l = await (await lire(env, '/rest/v1/aide_messages?select=id,de_nous,texte,aide_fils(user_id,langue)&order=id.desc&limit=50')).json();
+    const l = await (await lire(env, '/rest/v1/aide_messages?select=id,fil,de_nous,texte,aide_fils(user_id,langue)&order=id.desc&limit=50')).json();
     const max = l.length ? l[0].id : 0;
     if (typeof etat.aide !== 'number') etat.aide = max;
     else if (max > etat.aide) {
       const neufs = l.filter(x => x.id > etat.aide).reverse(), recus = neufs.filter(x => !x.de_nous); etat.aide = max;
-      if (recus.length) { const t = mail = texteMessages(recus); envois.push([t.titre, t.texte, '#/messages']); }
+      if (recus.length) { const t = mail = texteMessages(recus, await pseudos(recus.map(x => x.aide_fils && x.aide_fils.user_id).filter(Boolean))); envois.push([t.titre, t.texte, t.lien]); }
       for (const f of new Map(neufs.filter(x => x.de_nous && x.aide_fils && x.aide_fils.user_id).map(x => [x.aide_fils.user_id, x])).values()) {
         envois.push([REPONSE[f.aide_fils.langue] || REPONSE.en, court(f.texte), '#/signaler', [f.aide_fils.user_id]]);
       }
     }
   } catch (e) { /* tables pas encore créées, ou réseau : on réessaie au prochain passage */ }
+
+  try { envois.push(...await messagesMembres(env, etat)); } catch (e) { /* droit pas encore donné (nous-ecrire.sql), ou réseau */ }
 
   // Signalements et validations qui attendent l'équipe (31/12/2026, cloudflare/equipe.js)
   try { const t = await attente(env, etat); if (t) envois.push([t.titre, t.texte, '#/salles/moderation']); } catch (e) { /* idem */ }
@@ -180,8 +203,8 @@ export async function verifierAlertes(env) {
 
   // On note d'abord, on envoie ensuite : deux passages en même temps n'envoient pas deux fois la même alerte
   if (JSON.stringify(etat) !== avant) await env.R2.put(ETAT, JSON.stringify(etat), { httpMetadata: { contentType: 'application/json' } });
-  for (const [titre, texte, lien, comptes] of envois) {
-    try { await (comptes ? notifier(env, comptes, titre, texte, lien) : prevenirAdmins(env, titre, texte, lien)); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
+  for (const [titre, texte, lien, comptes, type] of envois) {
+    try { await (comptes ? notifier(env, comptes, titre, texte, lien, type) : prevenirAdmins(env, titre, texte, lien)); } catch (e) { console.log('alerte: pas de notification cette fois', String(e)); }
   }
   const brevo = env.BREVO_API_KEY || env.brevo_api_key;
   if (mailCle && brevo) await envoyer(brevo, { email: 'request@callitcards.com' }, MAIL_CLE, 'cle').catch(() => {});
