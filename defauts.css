@@ -147,7 +147,7 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-ok { align-self: flex-start; background: #e6e6e0; color: #5c5c56; font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 9px; }
 .dv2-ok.ko { background: #fbe6e3; color: #b8372d; }
 .dv2-sheet .ctr-dv-chips .chip, body[data-face] .dv2-sheet .ctr-dv-chips .chip { background: #fff; color: #16161a; border-color: #dcdcd6; }
-.dv2-sheet .ctr-dv-chips .chip.on, body[data-face] .dv2-sheet .ctr-dv-chips .chip.on { box-shadow: none; background: #16161a; color: #fff; border-color: #16161a; }
+.dv2-sheet .ctr-dv-chips .chip.on, body[data-face] .dv2-sheet .ctr-dv-chips .chip.on { background: #16161a; color: #fff; border-color: #16161a; }
 .dv2-sheet .fld { background: #fff; color: #16161a; }
 .dv2-next { width: 100%; }
 .dv2-face { align-self: center; }

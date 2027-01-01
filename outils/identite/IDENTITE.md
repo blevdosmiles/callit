@@ -61,7 +61,7 @@ Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou u
 | Boutons | un picto devant le texte est dans sa case, à gauche ; sans picto, pas de case ; hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |
 | Écarts | 4, 8, 12, 16, 24, 32. Un titre à 8 de son contenu et à 24 de ce qui précède |
 | Couleurs | 60 % fond calme (en clair : « Mousse, cannelle », vert mousse et cannelle à peine teintés, `--ciel`, posé une seule fois derrière toutes les pages : jamais de fond plein sur un écran), 30 % blocs crème (`--surface`, pas de blanc pur ; champs : `--field`, crème un peu plus clair) et texte, 10 % de vert au plus. Toujours `var(--…)` : le mode sombre suit tout seul |
-| Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote, l'onglet actif. Supprimer : `.btn.primary.ink` |
+| Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote. En clair, l'onglet ou le filtre choisi et « Voir les offres » sont en vert pâle (`--choix`, `--choix-t`, `--choix-b`), plus en noir (01/01/2027). Supprimer : `.btn.primary.ink` |
 | Autres couleurs | rouge : pertes et « Live ». Pictos des Réglages et du menu : pastille **teintée à 13 %** (`.rg-ic`), jamais un carré de couleur pleine |
 | Marque | « It! » toujours vert, même sur une image dessinée |
 
