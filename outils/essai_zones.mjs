@@ -70,13 +70,13 @@ const VUS_31 = [
   ['Poussifeu', 'recto', BLOCS2, {}, 10, null], ['Mew en toploader', 'recto', BLOCS2, {}, 10, null],
   ['carte pliée éclairée de côté, le même trait écrit deux fois : la ligne, puis un morceau', 'recto', BLOCS4, { ...points(0, 0, 0, 0, 0, 0), plis: [...pli(22, 30, 1060, 440, 1480).plis, ...pli(9, 130, 1150, 300, 1330).plis], frottements_pct: 3 }, 3, [11.5, 89.5]],
 ];
-const appels = []; let reponse = C({ coins_blanc_mm: { ...Z0, hd: 1 } });
+const appels = [], NET30 = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [i + 1, 'net'])); let reponse = C({ coins_blanc_mm: { ...Z0, hd: 1 } }); // NET30 : les bords lus à part, sans défaut (outils/essai_bords.mjs)
 await page.route('https://api.anthropic.com/**', async r => {
   const h = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'content-type': 'application/json' };
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: h });
-  const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('tu COMPTES et tu MESURES') && txt.includes('chacun avec sa place');
-  appels.push({ ligne: txt.includes('La liste des morceaux où une fine ligne blanche régulière suit tout le bord, même coupée.') && txt.includes('"bords_ligne":[]'), pli: txt.includes('part du bord de la carte et y entre sur 2 mm ou plus est un pli, jamais une rayure') && /"bloc", le numéro du bloc.*\((\d+) de large, (\d+) de haut\)/.test(txt), debut: c[0].type === 'text' && c[0].text === 'La carte entière :' && c[1].type === 'image', sorte: zones ? 'zones' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
-  const j = zones ? reponse : { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
+  const b = JSON.parse(r.request().postData() || '{}'), c = b.messages[0].content, txt = c.filter(x => x.type === 'text').map(x => x.text).join('\n'), zones = txt.includes('tu COMPTES et tu MESURES') && txt.includes('chacun avec sa place'), trente = txt.includes('en 30 cases numérotées');
+  appels.push({ ligne: txt.includes('La liste des morceaux où une fine ligne blanche régulière suit tout le bord, même coupée.') && txt.includes('"bords_ligne":[]'), pli: txt.includes('part du bord de la carte et y entre sur 2 mm ou plus est un pli, jamais une rayure') && /"bloc", le numéro du bloc.*\((\d+) de large, (\d+) de haut\)/.test(txt), debut: c[0].type === 'text' && c[0].text === 'La carte entière :' && c[1].type === 'image', sorte: zones ? 'zones' : trente ? 'bords' : txt.includes('Tu es un correcteur PSA : juge') ? 'face' : 'autre', modele: b.model, images: c.filter(x => x.type === 'image').length, finition: txt.includes('FINITION-ESSAI') });
+  const j = zones ? reponse : trente ? NET30 : { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
   return r.fulfill({ status: 200, headers: h, body: JSON.stringify({ id: 'msg_essai', type: 'message', role: 'assistant', model: b.model, content: [{ type: 'text', text: JSON.stringify(j) }], stop_reason: 'end_turn', usage: { input_tokens: 1, output_tokens: 1 } }) });
 });
 await page.goto(`http://localhost:${port}/index.html`);
@@ -237,9 +237,9 @@ const bout = await page.evaluate(async () => {
   localStorage.setItem('callit.anthropicKey', 'cle-d-essai'); localStorage.setItem('callit.liveIA', '1'); localStorage.setItem('callit.iaModel', 'sonnet');
   const r = await CallItIA.bords(url, 'recto', L, { carte: 'FINITION-ESSAI' }); return r.err ? { err: r.err } : { psa: r.j.psa, cap: r.j.plafond && r.j.plafond.cap, k: r.j.plafond && r.j.plafond.k, coins: r.j.coins, zones: r.j.zones.length, x: r.j.zones[0] && Math.round(r.j.zones[0].x) };
 });
-const a1 = appels.splice(0);
-res.cas.push(['Précis : 1 seule demande, par zones, 6 images dont la carte entière annoncée avant, finition de la carte jointe, « pli » défini pour un trait qui part du bord, pas de tri des traits (' + JSON.stringify(a1) + ')', a1.length === 1 && a1[0].sorte === 'zones' && a1[0].modele === 'claude-sonnet-5-5' && a1[0].images === 6 && a1[0].finition && a1[0].debut && a1[0].pli]);
-res.cas.push(['Précis : la fine ligne blanche qui suit tout un bord est relevée à part des points', a1[0].ligne]);
+const a1 = appels.splice(0), z1 = a1.find(a => a.sorte === 'zones') || {}, b1 = a1.find(a => a.sorte === 'bords') || {};
+res.cas.push(['Précis : 2 demandes, par zones (6 images dont la carte entière annoncée avant, finition de la carte jointe, « pli » défini pour un trait qui part du bord) et les bords à part (2 images), pas de tri des traits (' + JSON.stringify(a1) + ')', a1.length === 2 && z1.modele === 'claude-sonnet-5-5' && z1.images === 6 && z1.finition && z1.debut && z1.pli && b1.modele === 'claude-sonnet-5-5' && b1.images === 2]);
+res.cas.push(['Précis : la fine ligne blanche qui suit tout un bord est relevée à part des points', z1.ligne]);
 res.cas.push(['Précis : coin haut droit blanchi → 7-8, limité par les coins, repère en haut à droite (' + JSON.stringify(bout) + ')', !!bout.psa && bout.psa.join('-') === '7-8' && bout.cap === 8 && bout.k === 'coins_niveau' && bout.zones === 1 && bout.x > 90]);
 reponse = { n_importe: 'quoi' };
 const bout2 = await page.evaluate(async () => {
@@ -249,8 +249,8 @@ const bout2 = await page.evaluate(async () => {
   r = await CallItIA.bords(c.toDataURL('image/jpeg', 0.8), 'verso', [0, 6, 94, 100, 0, 5, 95, 100], {}); out.rapide = r.err ? { err: r.err } : { psa: r.j.psa, lectures: r.j.lectures };
   return out;
 });
-const s = appels.map(a => a.sorte + ' ' + a.modele.replace('claude-', '').replace('-5-5', ''));
-res.cas.push(['Précis, réponse par zones inutilisable : la lecture habituelle prend le relais (' + s.slice(0, 2).join(', ') + ')', s[0] === 'zones sonnet' && s[1] === 'face sonnet' && !!bout2.secours.psa]);
+const s = appels.map(a => a.sorte + ' ' + a.modele.replace('claude-', '').replace('-5-5', '')), trio = l => l.slice(0, 2).sort().join() === 'bords sonnet,zones sonnet' && l[2] === 'face sonnet'; // les bords ne sont pas redemandés
+res.cas.push(['Précis, réponse par zones inutilisable : la lecture habituelle prend le relais (' + s.slice(0, 3).join(', ') + ')', trio(s) && !!bout2.secours.psa]);
 reponse = C({});
 const tailles = await page.evaluate(async () => {
   localStorage.setItem('callit.iaModel', 'sonnet'); const out = [];
@@ -265,8 +265,8 @@ const lumN = await page.evaluate(async () => {
   const mk = t => { const c = document.createElement('canvas'); c.width = 700; c.height = 980; const g = c.getContext('2d'); g.fillStyle = t; g.fillRect(0, 0, 700, 980); return c.toDataURL('image/jpeg', 0.9); };
   const r = await CallItIA.bords(mk('#c9a13a'), 'recto', [0, 6, 94, 100, 0, 5, 95, 100], { lum: [mk('#b9913a'), mk('#a9813a')] }); return r.err ? { err: r.err } : { psa: r.j.psa, photos: r.j.zones_lues && r.j.zones_lues.comptes && r.j.zones_lues.comptes.photos };
 });
-const a4 = appels.splice(s.length).map(a => a.sorte);
-res.cas.push(['plusieurs photos : 2 photos en plus = 3 demandes par zones, réunies (' + a4.join(', ') + ' ; ' + JSON.stringify(lumN) + ')', a4.join() === 'zones,zones,zones' && !!lumN.psa && lumN.photos === 3]);
+const a4 = appels.splice(s.length).map(a => a.sorte).sort();
+res.cas.push(['plusieurs photos : 2 photos en plus = 3 demandes par zones, réunies, et une seule pour les bords (' + a4.join(', ') + ' ; ' + JSON.stringify(lumN) + ')', a4.join() === 'bords,zones,zones,zones' && !!lumN.psa && lumN.photos === 3]);
 // Des zooms dont la place est connue (zooms.js, 31/12/2026) : retrouvés par leur dessin, posés sur une copie de la carte, lue par
 // zones comme la photo de départ. Un seul zoom sans place : la lecture d'avant, avec les zooms à part.
 const zoo = await page.evaluate(async () => {
@@ -280,10 +280,10 @@ const zoo = await page.evaluate(async () => {
   const r = await CallItIA.bords(url, 'recto', L, { gros }), ok = r.j && { psa: r.j.psa, places: (r.j.gros_plans || []).map(p => [p.x, p.y].map(Math.round)) };
   return { boites: poses.map(p => p && p.box), refus: CallItZooms.placer(autre, cartes), ok, err: r.err, url, gros, L };
 });
-const a5 = appels.splice(s.length).map(a => a.sorte);
+const a5 = appels.splice(s.length).map(a => a.sorte).sort();
 await page.evaluate(({ url, gros, L }) => CallItIA.bords(url + '', 'verso', L, { gros: [gros[0], { url: gros[1].url }] }).then(() => 1), zoo); const a6 = appels.splice(s.length).map(a => a.sorte);
 res.cas.push(['zooms : retrouvés à leur place, un dessin étranger refusé (' + JSON.stringify([zoo.boites, zoo.refus]) + ')', zoo.refus === null && zoo.boites.every(Boolean) && Math.abs(zoo.boites[0][0] - 52) < 4 && Math.abs(zoo.boites[0][1] - 52) < 4 && zoo.boites[1][0] < 3 && zoo.boites[1][1] < 3]);
-res.cas.push(['zooms posés sur la carte : 2 demandes par zones, places exactes dans le résultat (' + a5.join(', ') + ' ; ' + JSON.stringify(zoo.ok || zoo.err) + ')', a5.join() === 'zones,zones' && !!zoo.ok && zoo.ok.places.length === 2 && Math.abs(zoo.ok.places[0][0] - 72) < 4]);
+res.cas.push(['zooms posés sur la carte : 2 demandes par zones et une pour les bords, places exactes dans le résultat (' + a5.join(', ') + ' ; ' + JSON.stringify(zoo.ok || zoo.err) + ')', a5.join() === 'bords,zones,zones' && !!zoo.ok && zoo.ok.places.length === 2 && Math.abs(zoo.ok.places[0][0] - 72) < 4]);
 // Vrais comptes réunis du Munch verso (4 lectures du 31/12/2026 avec les zooms posés) : le coin blanchi ne compte plus aussi sur les bords
 const MUNCH = [[bp([0, 0, 1, 1, 1, 0]), bp([0, 0, 1, 1, 0, 0]), { droit_haut: [1], droit_bas: [5], haut: [5] }], [bp([0, 1, 1, 1, 0, 0]), bp([0, 0, 1, 1, 0, 0]), { gauche_bas: [5], droit_haut: [1], droit_bas: [5] }], [bp([1, 1, 2, 1, 1, 0]), bp([0, 0, 1, 1, 0, 0]), { gauche_haut: [2], gauche_bas: [5], droit_haut: [1], droit_bas: [5], haut: [5] }], [bp([0, 1, 1, 1, 1, 0]), bp([0, 0, 0, 0, 0, 0]), { gauche_bas: [5], droit_haut: [1], droit_bas: [5], haut: [5] }]]
   .map(([p, m, k]) => C({ coins_blanc_mm: { ...Z0, hd: 0.3, bd: 0.5 }, bords_points: p, bords_continu_mm: m, bords_case: k, plis: [], poils: [], rayures: [], taches: [], degats: [] }));
@@ -291,9 +291,9 @@ const mu = await page.evaluate(({ M, vide }) => { const Z = CallItIA.zones, lis 
   const long = JSON.parse(JSON.stringify(M[0])); long.bords_continu_mm.droit_bas = 4; long.bords_case.droit_bas = [4, 5];
   return { psa: M.map(c => lis(c).psa.join('-')), defs: M.map(c => lis(c).defauts.filter(d => /bord|edge/i.test(d)).length), long: lis(long).psa.join('-') }; }, { M: MUNCH, vide: C({ plis: [], poils: [], rayures: [], taches: [], degats: [] }) });
 res.cas.push(['coin blanchi : pas compté une 2e fois sur les bords voisins ; une longue marque du bord reste (' + JSON.stringify(mu) + ')', mu.psa.every(x => x === '7-8') && mu.long === '5-6']);
-res.cas.push(['un zoom sans place : la lecture d\'avant (' + a6.join(', ') + ')', a6.length > 0 && !a6.includes('zones')]);
-res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 4 blocs aussi à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.join() === 'zones 6,zones 8,zones 8']);
-res.cas.push(['Un seul mode : sans réglage, l\'analyse part aussi par zones sur le même modèle, puis la lecture habituelle si la réponse est inutilisable (' + s.slice(2).join(', ') + ')', s.slice(2).join() === 'zones sonnet,face sonnet' && !!bout2.rapide.psa && !bout2.rapide.lectures]);
+res.cas.push(['un zoom sans place : la lecture d\'avant, et les bords à part (' + a6.join(', ') + ')', a6.includes('face') && a6.filter(x => x === 'bords').length === 1 && !a6.includes('zones')]);
+res.cas.push(['Surface : 2 moitiés à 1 000 px, 4 blocs à 1 500 px, 4 blocs aussi à 2 400 px (' + tailles.join(' ; ') + ' ; demandes : ' + a3.join(', ') + ')', a3.filter(x => x !== 'bords 2').join() === 'zones 6,zones 8,zones 8' && a3.length === 6]);
+res.cas.push(['Un seul mode : sans réglage, l\'analyse part aussi par zones sur le même modèle, puis la lecture habituelle si la réponse est inutilisable (' + s.slice(3).join(', ') + ')', s.length === 6 && trio(s.slice(3)) && !!bout2.rapide.psa && !bout2.rapide.lectures]);
 // 5. Un seul petit point blanc sur un bord du dos = « 8 à 9 » (CallItPSA.unPointDos), sur la vraie lecture du Lugia V (lien dr3p7, 31/12/2026)
 const LUGIA = {"recto": {"visible": true, "coins": "Quatre coins propres, sans blanchiment visible. Photos un peu floues.", "bords": "Bords propres, aucun éclat ni point blanc visible. Bord noir régulier.", "surface": "Foil texturé normal, aucune rayure ni pli net visible.", "defauts": [], "plis": "aucun", "taches": "aucune", "coins_niveau": "parfaits", "bords_niveau": "parfaits", "surface_niveau": "parfaite", "fiabilite": "moyenne", "notes": {"coins": 5, "bords": 5, "surface": 5}, "etat": "NM", "psa": [8, 10], "zones": [], "courts": {"fr": {"coins": "Quatre coins propres, sans blanchiment", "bords": "Bords propres, sans éclat", "surface": "Texture normale, aucune rayure"}}, "plafond": {"cap": 10, "k": ""}}, "verso": {"visible": true, "coins": "Quatre coins quasi parfaits ; très petits points clairs possibles en haut droit et bas gauche (à vérifier)", "bords": "Bordure bleue uniforme sur les 4 bords, pas de blanchiment net ; quelques micro-points clairs sur le bord haut près des coins (à vérifier)", "surface": "Dos brillant et texturé, aucune rayure nette, aucun pli visible ; reflets du foil seulement", "defauts": ["micro-points clairs sur le bord haut, côté haut droit (à vérifier)", "petit point clair sur la bordure bas gauche (à vérifier)"], "plis": "aucun", "taches": "aucune", "coins_niveau": "parfaits", "bords_niveau": "points", "surface_niveau": "parfaite", "fiabilite": "bonne", "notes": {"coins": 5, "bords": 4, "surface": 5}, "etat": "NM", "psa": [7, 8], "zones": [{"critere": "bords", "x": 92.146, "y": 4.852, "taille": 4.014, "quoi": {"fr": "micro-points clairs bord haut droit"}}, {"critere": "bords", "x": 7.854, "y": 95.148, "taille": 3.01, "quoi": {"fr": "point clair bordure bas gauche"}}], "courts": {"fr": {"coins": "Quatre coins propres", "bords": "Micro-points possibles, à vérifier", "surface": "Propre, aucune rayure"}}, "plafond": {"cap": 8, "k": "bords_niveau"}}};
 const pt = await page.evaluate(({ v }) => {

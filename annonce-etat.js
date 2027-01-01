@@ -51,8 +51,9 @@
     P.fini = () => srcs.forEach(u => u && URL.revokeObjectURL(u));
     const seul = a.photos.length <= pretes(R).length, tri = seul ? [] : await CallItIA.photos(srcs) || [];
     const presDe = face => tri.filter(p => p.vue === 'gros_plan' && p.face === face);
-    // Coins à demander quand le contour n'est pas trouvé tout seul : ce que les lectures payées laissent (2 par face + 1 par photo en plus), une fois chaque face lue
-    let reste = demande(a).faces * 2 + demande(a).photos - (seul ? 0 : 1) - demande(a).faces;
+    // Coins à demander quand le contour n'est pas trouvé tout seul : ce que les lectures payées laissent (3 par face + 1 par photo en plus,
+    // analyse_bords.sql), une fois chaque face lue, et ses bords à part
+    let reste = demande(a).faces * 3 + demande(a).photos - (seul ? 0 : 1) - demande(a).faces * 2;
     // Pose une photo entière comme recto ou dos ; q : ses coins, s'ils sont connus. Refusée si le contour coupe la carte
     const poser = async (face, i, q) => { const m = await A.mesureFace(urls[i], face, c.key, q); if (!m.ok || !await entiere(m, face)) return false; R[face] = Object.assign({ i }, m); return true; };
     const parCoins = async (face, i) => { if (reste < 1 || !srcs[i]) return false; reste--; const r = await CallItIA.coins(srcs[i]).catch(() => null); return !!(r && r.q) && poser(face, i, r.q); };
