@@ -34,7 +34,7 @@
 .vy-invite i::after { background: linear-gradient(transparent 66%, rgba(0, 0, 0, .8) 88%); } /* la vitrine et la carte restent claires */
 /* Fenêtre « Ajoute ta boutique » : l'image touchée en haut, bord à bord */
 .vy-feuille .vy-vue { height: 144px; margin: 0; border-radius: 0; }
-.vy-feuille .vy-vue > i { width: 100%; top: 40%; transform: translate(-50%, -40%); }
+.vy-feuille .vy-vue > i { width: 100%; top: 72%; transform: translate(-50%, -72%); } /* les produits entiers */
 .vy-feuille.autre .vy-vue > i { top: 18%; transform: translate(-50%, -18%); } /* l'épingle entière */
 .vy-feuille .sheet-in { outline: 0; gap: 12px; padding-top: 16px; }
 .vy-feuille .h2 { margin: 0; }
