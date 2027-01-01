@@ -41,6 +41,8 @@ await signale('abcd3', 'c'); const page = p => va('GET', p, null, null, analyse)
 t('3 signalements : la page ne montre plus la photo, l’équipe si', (await page('/a/abcd3-recto.jpg')).s === 404 && (await va('GET', '/api/equipe/photo/abcd3-recto', EQ)).j === 'photo abcd3' && (await liens())[0].cache === true);
 t('photo absente ou adresse mal formée : introuvable', (await va('GET', '/api/equipe/photo/abcd3-verso', EQ)).s === 404 && (await va('GET', '/api/equipe/photo/abcd3-autre', EQ)).s === 404 && (await va('GET', '/api/equipe/lien/..%2Fx', EQ)).s === 404);
 t('garder : la photo revient, le lien quitte la liste', (await va('POST', '/api/equipe/lien/abcd3', EQ, { action: 'garder' })).s === 200 && (await page('/a/abcd3-recto.jpg')).s === 200 && (await liens()).map(x => x.code).join() === 'abcd2');
+// L'appli du téléphone (https://localhost) lit cette photo pour ouvrir un avis en gros plan : sans l'entête, « Lecture impossible »
+t('la photo du lien s’ouvre aussi dans l’appli du téléphone', (await analyse(new Request('https://callitcards.com/a/abcd3-recto.jpg'), env, new URL('https://callitcards.com/a/abcd3-recto.jpg'))).headers.get('access-control-allow-origin') === '*');
 await signale('abcd3', 'a'); t('les mêmes ne le signalent pas une 2e fois', (await liens()).length === 1);
 await signale('abcd3', 'd'); t('une autre personne, si', (await liens())[0].code === 'abcd3' && (await liens())[0].nb === 1);
 await env.R2.put('comptes/' + A + '.json', JSON.stringify([{ code: 'abcd3', cree: 5, nom: 'Mew', pub: true, sid: 'sauve-1' }, { code: 'autre', cree: 4 }])); await env.R2.put('gardees/abcd3', A);

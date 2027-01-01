@@ -306,7 +306,8 @@ async function servirImage(request, env, code, face = '') {
   // Signalée par 3 visiteurs : l'image n'est plus montrée (seul le compteur signImg, que le propriétaire ne peut pas remettre à zéro)
   const an = await lire(env, code).catch(() => null);
   if (an && (an.signImg || 0) >= 3) return new Response('Image retirée', { status: 404 });
-  return new Response(request.method === 'HEAD' ? null : o.body, { headers: { 'content-type': 'image/jpeg', 'cache-control': ORIGINES.includes(face) ? 'private, no-store' : 'public, max-age=3600', etag: o.httpEtag } });
+  // access-control (01/01/2027) : l'appli du téléphone tourne sur https://localhost ; sans lui elle ne pouvait pas lire la photo et disait « Lecture impossible »
+  return new Response(request.method === 'HEAD' ? null : o.body, { headers: { 'access-control-allow-origin': '*', 'content-type': 'image/jpeg', 'cache-control': ORIGINES.includes(face) ? 'private, no-store' : 'public, max-age=3600', etag: o.httpEtag } });
 }
 
 function langueDe(request, url, a) {

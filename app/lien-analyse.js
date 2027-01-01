@@ -187,7 +187,8 @@ async function avisRattacher() {
 // Photo d'un lien partagé, et ses traits : elle montre M % autour de la carte
 const lienSur = (t, M) => t.map(v => (v + M) / (100 + 2 * M) * 100);
 async function lienPhoto(code, k) {
-  const b = await fetch(`${SHARE_API}/a/${code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
+  // ?f=1 : pas la copie qu'une vignette a pu garder avant que le serveur ouvre ces photos à l'appli du téléphone
+  const b = await fetch(`${SHARE_API}/a/${code}-${k}.jpg?f=1`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
   return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); });
 }
 /* La page d'un lien, et le retour vers elle depuis les écrans Centrage et Défauts. Dans l'appli du téléphone elle a son écran
