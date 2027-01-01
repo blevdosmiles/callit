@@ -83,6 +83,23 @@ function rarSymbole(c) { // le dessin seul, ou rien
   if (r === 'Futuristic Rare') return RS_FUTUR[s.id + ':' + c.num] || '';
   return RS_BASES[r] || ((s.date || '') >= '2023-03' && RS_SYMB[r]) || '';
 }
+/* Page d'un set (01/01/2027 : « je préfère le logo que le texte pour les filtres ») : un signe aussi là où la carte n'en imprime pas un à elle.
+   De 1999 à 2022, holo, V, ultra rare et rare secrète portent toutes une simple étoile : ici étoile irisée pour l'holo, blanche pour
+   l'ultra rare, dorée pour la secrète, et les lettres du logo (V, VMAX, LV.X…). Japon et Chine depuis Soleil et Lune : les lettres
+   imprimées, relevées sur les cartes ; avant, rond, losange, étoile. Ne sert qu'à la page d'un set (cartes-set.js) : ailleurs, rarSymbole. */
+const RS_HOLO = `<svg viewBox="0 0 16 16" width="12.8" height="12.8" aria-hidden="true"><defs><linearGradient id="rsHolo" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="#6fc3e8"/><stop offset=".5" stop-color="#e58fc4"/><stop offset=".9" stop-color="#f0c03c"/></linearGradient></defs><path class="rs-h" d="${RS_ETOILE}"/></svg>`;
+const rsMot = t => `<b class="rs-l">${t}</b>`;
+const RS_AVANT = { 'Rare Holo': RS_HOLO, 'Holo Rare': RS_HOLO, 'Ultra Rare': rsEtoiles('nc'), 'Full Art Trainer': rsEtoiles('nc'), 'Secret Rare': rsEtoiles('o'), 'Shiny rare': rsEtoiles('oc'),
+  'Holo Rare V': rsMot('V'), 'Holo Rare VMAX': rsMot('VMAX'), 'Holo Rare VSTAR': rsMot('VSTAR'), 'Shiny rare V': rsMot('V'), 'Shiny rare VMAX': rsMot('VMAX'), 'Rare Holo LV.X': rsMot('LV.X'), 'Rare PRIME': rsMot('PRIME'), 'Amazing Rare': rsMot('A'), LEGEND: rsMot('LEGEND') };
+const RS_JAPON = { Common: 'C', Uncommon: 'U', Rare: 'R', 'Rare Holo': 'PR', 'Holo Rare': 'HR', 'Hyper rare': 'HR', 'Secret Rare': 'UR', 'Mega Hyper Rare': 'UR', 'Shiny rare': 'S', 'Shiny Ultra Rare': 'SSR', 'ACE SPEC Rare': 'ACE', 'Black White Rare': 'BWR', 'Radiant Rare': 'K', 'Prism Rare': 'PR', 'Amazing Rare': 'A' };
+function rarLogo(c) {
+  const d = rarSymbole(c), r = c && rar(c), s = c && c.set; if (d || !PKM || !s || !r) return d;
+  if (s.reg !== 'ja') return RS_AVANT[r] || '';
+  if (!/^(SM|S|SV|M)$/.test(s.serie || '')) return RS_BASES[r] || (/^(Holo Rare|Rare Holo)$/.test(r) ? RS_HOLO : '');
+  if (/^CBB/.test(s.id)) return r === 'Triple Rare' ? rsEtoiles('n', 'n', 'n') : RS_BASES[r] || ''; // Gem Pack chinois : des étoiles, pas des lettres
+  const l = s.serie === 'M' && r === 'Mega Hyper Rare' ? 'MUR' : s.serie === 'M' && r === 'Secret Rare' ? 'SR' : RS_JAPON[r];
+  return l || RS_LETTRES[r] ? rsMot(l || RS_LETTRES[r]) : '';
+}
 // Le symbole, avec son nom pour qui ne le voit pas ou le survole ; sinon le nom écrit. avecNom : les deux, là où la rareté est détaillée (Infos)
 function rarH(c, avecNom) {
   const f = rarFr(c), n = f ? tr(f) : '', s = rarSymbole(c);

@@ -108,6 +108,8 @@ Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ic
 | Mettre en préféré | l'étoile `.srch-etoile` : vide, puis pleine et verte, avec son geste. Pas un bouton avec une phrase |
 | Photo d'un produit | `boiteSrc()` (app/scelles.js) : l'image avec son relief. Celles de la boutique 3D ont le bas aplati |
 | Carte | `.cimg` ; pas de contour blanc ni de coins carrés ; grande carte : la carte 3D de la fiche |
+| Carte dans un set | nom et symbole de rareté, puis prix à gauche et numéro entier à droite, en 11 px, sur une ligne (`CallItSet.prixNum`, 01/01/2027) |
+| Rareté dans un filtre | son logo, jamais le mot : `rarLogo()` (app/raretes.js) |
 | Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond de toutes les pages |
 | Attente | `CallItLent()` (logo animé, attente-max.js), ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
 | Marques | eBay avant Cardmarket, logo officiel, lien partenaire signalé à côté |

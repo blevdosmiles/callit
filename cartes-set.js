@@ -13,7 +13,7 @@
   /* Raretés du set, les plus rares d'abord : hors des communes, peu communes et rares, l'ordre des numéros suit celui des raretés.
      Autres jeux : le numéro n'en dit rien, la cote du milieu de chaque rareté fait l'ordre */
   const nomRar = c => { const r = rar(c); return !r || r === 'None' ? tr('Autres') : rarFr(c) || tr('Autres'); };
-  const cle = c => { const r = rar(c); return !r || r === 'None' || !rarFr(c) ? '-' : rarFr(c); };
+  const cle = c => { const r = rar(c); if (r === 'Mega Hyper Rare' && c.set.reg === 'ja' && c.set.serie === 'SV') return RAR_FR['Secret Rare']; return !r || r === 'None' || !rarFr(c) ? '-' : rarFr(c); };
   const BASE = { Common: 0, Uncommon: 1, Rare: 2, 'Rare Holo': 3, 'Holo Rare': 3 };
   let memo = null;
   function raretes(si) {
@@ -38,8 +38,7 @@
   /* Au-dessus des cartes : la valeur du set, ses raretés, puis le nombre de cartes et le tri */
   function haut(params) {
     const si = +params.get('set'), ix = setIndex(si), cocher = !DB.sets[si].x && window.CallItCollection, l = raretes(si), r = params.get('r');
-    const k = codesSet(DB.sets[si]) ? `<span data-noi18n>${esc(codesSet(DB.sets[si]))}</span>` : '';
-    const v = ix.full.n >= 3 ? `<span class="st-val">${k}<span>${F('Set complet ≈ {0}', `<b class="num">${eur(ix.full.v)}</b>`)}</span></span>` : `<span>${k}</span>`;
+    const v = `<span class="st-val">${ix.full.n >= 3 ? F('Prix du set : {0}', `<b class="num">${eur(ix.full.v)}</b>`) : ''}</span>`; // sans le code du set (01/01/2027)
     return `<div class="pad between st-haut">${v}${cocher ? `<a class="linkbtn small" href="#/set/${si}">${tr('Cocher les cartes que j’ai')}</a>` : ''}</div>
     ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}"${g.sym ? ` aria-label="${esc(g.nom + ' : ' + g.n)}" title="${esc(g.nom)}"` : ''}>${g.sym ? `<span class="rs-s" aria-hidden="true">${g.sym}</span>` : esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
   }
@@ -49,18 +48,24 @@
   /* Sous l'image, le symbole de rareté comme sur la carte, à gauche du numéro (26/12/2026 : « plutôt que écrit SIR, mettre les logos de
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
-  const symbole = c => rarSymbole(c); // app/raretes.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
+  const symbole = c => rarLogo(c); // app/raretes.js : le symbole imprimé, sinon un signe à nous (01/01/2027)
   function ligneNum(c) {
     const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
     return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;
   }
   // Le nom d'une carte tient sur une ligne : un peu plus petit s'il le faut (« Méga-Amphinobi-ex » passait sur deux)
   function noms() {
+    const f = document.querySelector('#app .srch-filt.scroll > .chip.on:first-child'), lg = f && f.parentNode.querySelector('.ce-menu[href="#/langues"]'), fn = f && f.querySelector('.srch-fn');
+    if (lg && fn) { f.parentNode.style.setProperty('--lgw', lg.offsetWidth + 6 + 'px'); fn.classList.toggle('long', fn.scrollWidth > fn.clientWidth + 1); }
     const grille = parseHash().q.get('set') != null, l = [...document.querySelectorAll(grille ? '#app .grid .tile .nm' : '#app .st-bande .nm')]; if (!l.length) return;
     l.forEach(e => { e.style.whiteSpace = 'nowrap'; e.style.display = 'block'; }); const k = l.map(e => e.scrollWidth / e.clientWidth);
     l.forEach((e, i) => { if (grille && k[i] > 1.22) e.style.whiteSpace = e.style.display = ''; else if (k[i] > 1) e.style.fontSize = Math.max(10.5, 13 / k[i] - .2).toFixed(1) + 'px'; }); // page du set : un nom vraiment long garde ses deux lignes
   }
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
+  /* Sous l'image (01/01/2027) : le nom et le symbole de rareté, puis le prix et le numéro entier (« 4/102 ») sur une seule ligne. Le
+     symbole passe à droite du nom : avec lui, prix et numéro ne tenaient plus sur la largeur d'une carte au téléphone */
+  const prixNum = (c, p = prix(c)) => `<span>${p}</span><span>${esc(numImprime(c))}</span>`;
+  const signe = c => { const s = symbole(c), t = (s.match(/>([A-Z.]+)<\/b>$/) || [])[1]; return s && !(t && cardName(c).endsWith(t)) ? `<span class="rs-s" role="img" title="${esc(tr(rarFr(c)))}" aria-label="${esc(tr(rarFr(c)))}">${s}</span>` : ''; };
 
   /* Sets d'Asie (25/12/2026 : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
      set devant les produits chinois (« CSV3C: … ») et le nom anglais seul pour les japonais, que la base n'a pas : le voici. */
@@ -163,7 +168,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const i = rang(sealSet(x)); if (i < 0) return '';
     const l = cheres(i); if (l.length < 3) return '';
     return `<div class="sect between"><h2 class="h2">${tr('Les cartes du set')}</h2><a class="sub" href="#/recherche?set=${i}">${F('Voir les {0}', setTops().get(i).n)}</a></div>
-    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: ligneNum(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
+    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: '', signe: signe(c), cote: prixNum(c, `<b>${eur(price(c))}</b>`) })).join('')}</div>`;
   }
 
   /* Chercher un scellé dans les cartes, ou une carte dans les scellés (25/12/2026) : un lien vers l'autre liste, avec le même texte */
@@ -232,7 +237,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     (src && window.CallItCouleursImage ? CallItCouleursImage(src) : Promise.resolve(null)).then(u => { if (vivant()) CallItAttente.nebuleuse(el, bg, u, vivant, true); });
   }
 
-  window.CallItSet = { ligne: ligneNum, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  window.CallItSet = { ligne: ligneNum, prixNum, signe, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();
