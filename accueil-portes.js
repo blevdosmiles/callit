@@ -223,6 +223,14 @@
   const visible = c => new Promise(ok => { const u = srcDe(carte(c)); if (!u) { ok(false); return; } const i = new Image(); i.onload = () => ok(i.naturalWidth > 40); i.onerror = () => ok(false); i.src = u; setTimeout(ok, 8000, false); });
   const montrables = async (l, n) => { const v = await Promise.all(l.slice(0, n).map(visible)), b = l.filter((_, i) => v[i]); return b.length >= n || l.length <= n ? b.slice(0, n) : montrables(b.concat(l.slice(n)), n); };
   const joue = (sujet, id) => `<button type="button" class="acp-go acj-jo" data-acpa="sujet" data-sujet="${sujet}" data-id="${esc(String(id))}">${tr('Jouer')}</button>`;
+  /* « Tu connais bien … ? » : trois niveaux, puis un autre Pokémon, illustrateur ou set (02/01/2027, quiz.js). Trois autres cartes à chaque niveau. */
+  const SUJETS = { dex: [() => SCAN_STARS, 'qp', d => speciesName(d)], ill: [() => topArtists().map(x => x.i), 'qi', i => DB.ills[i]], set: [() => CallItQuiz.series().map(si => DB.sets[si].id), 'qs', id => setName(DB.sets.find(s => s.id === id))] };
+  function sujetDuJour(type) { const [ids, graine, nom] = SUJETS[type], l = ids(); if (!l.length) return null; const id = CallItQuiz.sujetDe(type, l, x => tire(x, graine)); return { id, nom: nom(id) }; }
+  async function quizSujet(type, nomBloc, de) {
+    const s = window.CallItQuiz && sujetDuJour(type); if (!s) return '';
+    const n = CallItQuiz.niveau(type, s.id), t = troisDe(c => de(c, s.id), type === 'dex'), k = t.length >= 3 * n ? 3 * (n - 1) : 0, l = await montrables(t.slice(k).concat(t.slice(0, k)), 3); if (l.length < 3) return '';
+    return bloc(nomBloc, F('Tu connais bien {0} ?', s.nom), F('Niveau {0} sur 3', n), eventail(l), joue(type, s.id));
+  }
   const TYPES = {
     // Une sortie proche : 3 semaines avant, 2 semaines après
     async sortie(force) {
@@ -261,18 +269,9 @@
       const p = (await g('sl_profils?select=pseudo&user_id=eq.' + s.user_id))[0]; if (!p || !p.pseudo) return '';
       return bloc('salle', tr('Visite une salle 3D'), F('Celle de {0}', p.pseudo), `<div class="acj-ca"><img class="acj-sa" src="${esc(CallItSalles.PHOTO_URL(s.vignette))}" alt=""></div>`, `<a class="acp-go" href="#/salle/v/${s.user_id}">${tr('Visiter')}</a>`);
     },
-    async quizpokemon() {
-      if (!PKM) return ''; const d = tire(SCAN_STARS, 'qp'), l = await montrables(troisDe(c => c.dex === d, true), 3); if (l.length < 3) return '';
-      return bloc('quizpokemon', F('Tu connais bien {0} ?', speciesName(d)), tr('5 questions sur ses cartes'), eventail(l), joue('dex', d));
-    },
-    async quizillustrateur() {
-      const a = tire(topArtists(), 'qi'); if (!a) return ''; const l = await montrables(troisDe(c => c.i === a.i), 3); if (l.length < 3) return '';
-      return bloc('quizillustrateur', F('Tu connais bien {0} ?', a.name), tr('5 questions sur ses cartes'), eventail(l), joue('ill', a.i));
-    },
-    async quizserie() {
-      const Q = window.CallItQuiz, si = Q && tire(Q.series(), 'qs'); if (si == null) return ''; const l = await montrables(troisDe(c => c.s === si), 3); if (l.length < 3) return '';
-      return bloc('quizserie', F('Tu connais bien {0} ?', setName(DB.sets[si])), tr('5 questions sur cette série'), eventail(l), joue('set', DB.sets[si].id));
-    }
+    quizpokemon: () => (PKM ? quizSujet('dex', 'quizpokemon', (c, d) => c.dex === d) : ''),
+    quizillustrateur: () => quizSujet('ill', 'quizillustrateur', (c, i) => c.i === i),
+    quizserie: () => quizSujet('set', 'quizserie', (c, id) => c.set.id === id)
   };
   /* ---------- 6. L'artiste de la semaine, plus bas dans l'accueil (viewGalerieHome) ---------- */
   let ART = null; // { sig, l } : ses cartes dont l'image existe
@@ -292,7 +291,7 @@
   let J = null; // { sig, html, vieux }
   // Retour sur l'accueil : le bloc gardé reste affiché le temps de préparer celui du jour, au lieu d'un bloc vide (30/12/2026)
   const jourGarde = () => { const e = document.querySelector('#app .acq-j'); if (!e) return ''; const c = e.cloneNode(true); c.classList.add('acq-att'); c.inert = true; return c.outerHTML; };
-  const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur()].join('|');
+  const jourSig = () => [GAME, jourN(), UI, S.nameLang, userCur(), window.CallItQuiz ? CallItQuiz.etat() : ''].join('|');
   async function choisirJour() {
     const force = /[?&]bloc=([a-z]+)/.exec(location.search); if (force && TYPES[force[1]]) return TYPES[force[1]](true); // essai : ?bloc=vote
     for (const t of ['sortie', ...TOUR.map((_, i) => TOUR[(jourN() + i) % TOUR.length])]) { const h = await TYPES[t]().catch(e => { console.error(e); return ''; }); if (h) return h; }
@@ -304,6 +303,8 @@
     setTimeout(majVote, 0);
     return J.html == null ? J.vieux || '<div class="sk acq acq-att" aria-hidden="true"></div>' : J.html;
   }
+  // Un niveau vient d'être réussi : le bloc suivant se prépare tout de suite, l'ancien reste affiché en attendant
+  function refaire() { if (!J || J.sig === jourSig()) return; const v = jourGarde(), h = jour(), e = document.querySelector('.acq-j'); J.vieux = v; if (e && J.html == null) e.outerHTML = v || h; }
   const majVote = () => { const f = load('accVote', {}); if (f.c && f.c === cleVote && document.querySelector('.j-vote')) lireCompte(cleVote, v => montrerVote(v, f.v)); };
   function montrerVote(v, mien) {
     const el = document.querySelector('.j-vote'); if (!el) return; const n = v.a + v.b; if (!n) return;
@@ -355,5 +356,5 @@
   }
   new MutationObserver(suivre).observe(document.getElementById('app') || document.body, { childList: true, subtree: true });
 
-  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v) };
+  window.CallItPortes = { haut, garde, artiste, cadre: cadreDe, compter: (v) => compter(cleQuiz(), v), refaire, suivant: sujetDuJour };
 })();
