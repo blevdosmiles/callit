@@ -556,7 +556,7 @@
     const seules = (l, pris) => l.filter(x => !x.k && !pris.includes(x) && !x.c.closest('.thumb')), partent = seules(O0, O), arrivent = seules(N0, N), cache = [...O, ...N, ...partent, ...arrivent].flatMap(x => [x.c, ...x.a.map(b => b.e)]);
     if (cl && O.length) cache.push(cl.k); if (cl0 && N.length) cache.push(cl0.k);
     cache.forEach(e => { e.style.visibility = 'hidden'; });
-    const scene = document.createElement('div'); scene.className = 'og-scene'; scene.setAttribute('aria-hidden', 'true'); scene.inert = true; scene.style.cssText = `top:${y}px;height:${H}px`;
+    const scene = document.createElement('div'); scene.className = 'og-scene'; scene.setAttribute('aria-hidden', 'true'); scene.inert = true; scene.style.cssText = `top:${y}px;height:${H}px;background-position:0 ${-y}px`;
     // une fenêtre sur un bloc : son haut va de y0 à y1, sa hauteur de h0 à h1
     const fenetre = (x, dedans, cote, z) => {
       const h = Math.max(x.h0, x.h1), w = document.createElement('div'), d = document.createElement('div'); w.className = 'og-fen'; w.style.cssText = `height:${h}px;z-index:${z || 0}`; d.append(dedans); w.append(d); scene.append(w);

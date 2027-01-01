@@ -171,7 +171,48 @@ console.log('— Analyses en panne —');
   await passe(); v('clé remise : on repart de zéro', !('refus' in JSON.parse(r2)) && !(await refus(2, 401)).length, r2);
   await passe(); v('Supabase en panne (503) : pas de mail sur la clé', !(await refus(10, 503)).length);
 }
-v('la clé du serveur part dans les deux en-têtes vers les fonctions (seule écriture acceptée avec les nouvelles clés)', ['alertes', 'avis', 'lives', 'rappels', 'panne-analyses'].every(f => {
+// Mail « CallIt! t'a répondu » (01/01/2027, cloudflare/reponses.js)
+{
+  const { envoyerReponses, REPONSES_PAR_JOUR } = await import('../cloudflare/reponses.js');
+  const range = new Map(); let etag = 0, pendant = null;
+  const R2 = { get: async k => { const o = range.get(k); return o ? { etag: o[1], json: async () => JSON.parse(o[0]), text: async () => o[0] } : null; },
+    put: async (k, x, opt = {}) => { const o = range.get(k), c = opt.onlyIf; if (c && (c instanceof Headers ? o : !o || o[1] !== c.etagMatches)) return null; range.set(k, [x, 'e' + ++etag]); return {}; } };
+  const e5 = { ...env, R2, BREVO_API_KEY: 'cle-d-essai' }, MIN = 60e3; let t = Date.now();
+  const nous = (id, fil, texte, il_y_a, qui = 7, langue = 'fr', vu = 600) => ({ id, fil, texte, cree: new Date(t - il_y_a * MIN).toISOString(), aide_fils: { user_id: qui ? uid(qui) : null, langue, vu_lui: new Date(t - vu * MIN).toISOString() } });
+  const faux = globalThis.fetch, adresse = { [uid(7)]: 'lea@exemple.fr', [uid(8)]: 'max@exemple.de' };
+  globalThis.fetch = async (url, o = {}) => {
+    const u = new URL(url), c = u.pathname.match(/^\/auth\/v1\/admin\/users\/(.+)$/);
+    if (c) { if (pendant) { const f = pendant; pendant = null; await f(); } return J({ id: c[1], email: adresse[c[1]] }); }
+    if (u.pathname === '/rest/v1/aide_messages' && u.searchParams.get('de_nous') === 'is.false') return J([{ texte: tables.__sien }]);
+    return faux(url, o);
+  };
+  const passe = async (e = e5) => { appels = []; await envoyerReponses(e, t); return appels.filter(a => /api\.brevo\.com/.test(a.url)).map(a => a.corps); };
+  tables = { __sien: 'Le scan <b>bloque</b> & rien', aide_messages: [nous(1, 1, 'Salut', 59)] };
+  v('réponse de moins d’une heure : pas encore de mail', !(await passe()).length);
+  t += 2 * MIN; let c = await passe();
+  v('une heure après : un mail à la personne, sa langue, la réponse, son message et le lien', c.length === 1 && c[0].to[0].email === 'lea@exemple.fr' && c[0].subject === 'CallIt! t’a répondu' && c[0].htmlContent.includes('>Salut<') && c[0].htmlContent.includes('https://callitcards.com/#/signaler') && c[0].textContent.includes('Salut'), c);
+  v('texte de la personne écrit tel quel, jamais lu comme du code', c[0].htmlContent.includes('&lt;b&gt;bloque&lt;/b&gt; &amp; rien') && !c[0].htmlContent.includes('<b>bloque'));
+  v('pas deux fois', !(await passe()).length);
+  tables.aide_messages.push(nous(2, 1, 'Encore', 90)); v('autre réponse le même jour : pas de second mail', !(await passe()).length);
+  t += 24 * 60 * MIN; c = await passe(); v('… elle part le lendemain, seule', c.length === 1 && c[0].htmlContent.includes('Encore') && !c[0].htmlContent.includes('>Salut<'), c);
+  tables.aide_messages = [nous(3, 2, 'Un', 80, 8, 'de'), nous(4, 2, 'Deux', 70, 8, 'de')]; c = await passe();
+  v('deux réponses à la suite : un seul mail avec les deux, en allemand', c.length === 1 && c[0].subject === 'CallIt! hat dir geantwortet' && c[0].htmlContent.includes('>Un<') && c[0].htmlContent.includes('>Deux<'), c);
+  tables.aide_messages = [nous(5, 3, 'Un', 80), nous(6, 3, 'Deux', 20)]; v('on attend une heure après la dernière', !(await passe()).length);
+  tables.aide_messages = [nous(7, 4, 'Lue', 80, 7, 'fr', 10)]; v('réponse déjà lue : aucun mail', !(await passe()).length);
+  tables.aide_messages = [nous(8, 5, 'Sans compte', 80, null)]; v('sans compte : aucun mail', !(await passe()).length);
+  tables.aide_messages = [nous(9, 6, 'Ja', 80, 7, 'ja')]; tables.__sien = ''; c = await passe(); v('autre langue : anglais ; capture seule : pas de ligne vide', c.length === 1 && c[0].subject === 'CallIt! replied to you' && !c[0].htmlContent.includes('Your message'), c);
+  tables.aide_messages = [nous(10, 7, 'Double', 80)]; let autre = []; pendant = async () => { const a = appels; await envoyerReponses(e5, t); autre = a; };
+  await passe(); v('deux passages en même temps : un seul mail', appels.filter(a => /api\.brevo\.com/.test(a.url)).length === 1, appels.length);
+  tables.aide_messages = [nous(11, 8, 'Panne', 80)]; brevo = 500; let essais = 0; for (let i = 0; i < 6; i++) essais += (await passe()).length; v('Brevo refuse : 3 essais, pas plus', essais === 3, essais);
+  tables.aide_messages = [nous(12, 9, 'Retour', 80)]; await passe(); brevo = 201; v('… et si Brevo revient, le mail part', (await passe()).length === 1);
+  range.clear(); tables.aide_messages = Array.from({ length: 70 }, (_, i) => nous(100 + i, 100 + i, 'x', 80)); let n = (await passe()).length + (await passe()).length;
+  v('50 par jour au plus', n === REPONSES_PAR_JOUR, n);
+  for (const k of [...range.keys()]) if (k.startsWith('limites/')) range.delete(k);
+  n = (await passe()).length; v('… les autres partent le lendemain', n === 20, n);
+  v('sans clé Brevo : rien', !(await passe({ ...env, R2 })).length);
+  globalThis.fetch = faux;
+}
+v('la clé du serveur part dans les deux en-têtes vers les fonctions (seule écriture acceptée avec les nouvelles clés)', ['alertes', 'avis', 'lives', 'rappels', 'panne-analyses', 'reponses'].every(f => {
   const code = readFileSync(new URL(`../cloudflare/${f}.js`, import.meta.url), 'utf8');
   return !/headers: \{ authorization: 'Bearer ' \+ env\.SUPABASE_SERVICE_KEY/.test(code) && /apikey: env\.SUPABASE_SERVICE_KEY, authorization: 'Bearer ' \+ env\.SUPABASE_SERVICE_KEY/.test(code);
 }));

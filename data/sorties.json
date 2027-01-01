@@ -17,7 +17,7 @@
     "accueil/m7-111.webp",
     "accueil/m7-110.webp"
    ],
-   "info": "Plus de 110 cartes, dont 15 cartes Pokémon et Dresseur à illustration spéciale.",
+   "info": "110+ cartes",
    "p": [
     [
      "Coffret Dresseur d’élite",
@@ -60,7 +60,7 @@
     "fr": "Hadou Seeker (ハドウシーカー)",
     "en": "Hadou Seeker (ハドウシーカー)"
    },
-   "info": "Booster à 200 ¥.",
+   "info": "200 ¥",
    "p": [
     [
      "Booster",
@@ -83,7 +83,7 @@
     "fr": "Coffret de decks spéciaux MEGA (Méga-Aligatueur, Méga-Dracolosse, Méga-Ectoplasma)",
     "en": "MEGA Special Deck Set (Mega Feraligatr, Mega Dragonite, Mega Gengar)"
    },
-   "info": "5 500 ¥.",
+   "info": "5 500 ¥",
    "p": [],
    "src": [
     {
@@ -174,7 +174,6 @@
     "de": "30 Jahre",
     "en": "30th Celebration"
    },
-   "info": "Première sortie le même jour dans le monde entier, Japon compris.",
    "p": [],
    "src": [
     {
@@ -196,7 +195,7 @@
     "fr": "30th CELEBRATION",
     "en": "30th CELEBRATION"
    },
-   "info": "Booster à 360 ¥, sortie le même jour que le reste du monde.",
+   "info": "360 ¥",
    "p": [
     [
      "Booster",

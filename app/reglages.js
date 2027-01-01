@@ -157,7 +157,7 @@ const darkMQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : 
 function applyTheme() {
   const dark = S.theme === 'sombre' || (S.theme === 'auto' && darkMQ && darkMQ.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#18181b' : '#ebebe8';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? '#18181b' : '#eeede2'; // clair : le haut du « Mousse, cannelle » (--ciel, styles.css)
 }
 applyTheme();
 if (darkMQ) (darkMQ.addEventListener ? darkMQ.addEventListener('change', applyTheme) : darkMQ.addListener(applyTheme));

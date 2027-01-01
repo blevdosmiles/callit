@@ -196,7 +196,7 @@ dialog.ce-pop::backdrop { background: none; animation: none !important; }
 .ce-pop-v { position: absolute; font-size: var(--t-s); font-weight: 600; white-space: nowrap; pointer-events: none; } .ce-pop-v.num { color: var(--muted); }
 :root[data-theme="dark"] .ce-pop-c { box-shadow: inset 0 0 0 1px var(--line); }
 /* D'un onglet à l'autre : les blocs qui se réorganisent, les cartes qui voyagent (onglets.js, passage) */
-.og-scene { position: fixed; left: 0; right: 0; z-index: 3; overflow: hidden; background: var(--bg); pointer-events: none; }
+.og-scene { position: fixed; left: 0; right: 0; z-index: 3; overflow: hidden; background-color: var(--bg); pointer-events: none; }
 .og-scene *, .og-vol * { transition: none !important; }
 .og-fen { position: absolute; left: 0; right: 0; top: 0; overflow: hidden; } .og-fen > div { position: absolute; inset: 0; overflow: hidden; }
 .og-vol { position: fixed; inset: 0; z-index: 4; pointer-events: none; }

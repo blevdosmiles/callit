@@ -78,6 +78,19 @@ function releve({ TEXTES, ARRONDIS, ECARTS, POLICES, NEON }) {
   return [...out].map(([k, v]) => [k, v]);
 }
 
+// Dans la page, au téléphone : combien de boutons, de blocs, de mots et de lignes de texte d'affilée dans le premier écran
+function densite() {
+  const fen = [...document.querySelectorAll('dialog[open]')].pop(), barre = document.querySelector('.tabs'), bas = !fen && barre ? barre.getBoundingClientRect().top : innerHeight, clair = c => /, 0\)$|^transparent$/.test(c);
+  const vu = e => { if (fen && !fen.contains(e) || e.closest('.tabs, .top, .sr') || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const r = e.getBoundingClientRect(); return r.width > 3 && r.height > 3 && r.top < bas && r.bottom > 0 && r.left < innerWidth && r.right > 0; };
+  const fond = e => { const s = getComputedStyle(e); return !clair(s.backgroundColor) || s.backgroundImage !== 'none' || parseFloat(s.borderTopWidth) > 0 && !clair(s.borderTopColor); }, flotte = e => { for (let x = e; x && x !== document.body && x !== fen; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return true; return false; };
+  const tous = [...document.body.querySelectorAll('*')].filter(e => !e.closest('svg') && vu(e)), boite = e => e.getBoundingClientRect();
+  const boutons = tous.filter(e => e.matches('button, a[href], [role=button], .scd-go') && !e.matches('.chip') && !e.closest('.face, .chips, [role=tablist], .iconbtn') && !e.querySelector('img, .cimg') && boite(e).height < 64 && boite(e).width < 300 && boite(e).height > 24 && fond(e) && !flotte(e));
+  const blocs = tous.filter(e => fond(e) && boite(e).width > innerWidth * .44 && boite(e).height > 56 && !e.matches('main, #app, canvas, img, dialog, button') && !flotte(e) && boite(e).height < 1600);
+  let mots = 0, lignes = 0; for (const e of tous) { if (e.closest('.cimg, button, script, style')) continue; const n = [...e.childNodes].filter(x => x.nodeType === 3 && x.data.trim()); if (!n.length) continue; mots += n.reduce((s, x) => s + x.data.trim().split(/\s+/).length, 0);
+    if (!/^H[1-6]$/.test(e.tagName)) { const r = document.createRange(); r.selectNodeContents(e); lignes = Math.max(lignes, new Set([...r.getClientRects()].filter(q => q.width > 2).map(q => Math.round(q.bottom / 8))).size); } }
+  return { boutons: boutons.length, blocs: new Set(blocs.filter(e => !blocs.some(x => x !== e && x.contains(e))).map(e => blocs.filter(x => /^(A|I)$/.test(x.tagName) && x.closest('a, button')?.parentElement === e.closest('a, button')?.parentElement).length > 2 && e.closest('a, button') ? e.closest('a, button').parentElement : e)).size /* une grille d'images à toucher : un seul bloc */, mots, lignes };
+}
+
 const VUES = { 'tel-clair': [390, 844, 'light'], 'tel-sombre': [390, 844, 'dark'], 'ordi-clair': [1280, 900, 'light'], 'ordi-sombre': [1280, 900, 'dark'] };
 const vues = opt('vues', Object.keys(VUES).join(',')).split(',').filter(v => VUES[v]), rapide = A.includes('--sans-nebuleuse'), T = Date.now();
 const nav = await pw.chromium.launch({ ...(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {}), args: rapide ? ['--disable-3d-apis', '--disable-gpu'] : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -114,9 +127,10 @@ async function photo(vue, quand) {
   await page.waitForTimeout(500);
   const vu = []; // les pages ouvertes dans un cadre (guides, accessoires, salle 3D) comptent aussi : leurs polices y manquaient
   for (const c of page.frames()) if (c === page.mainFrame() || await c.frameElement().then(e => e.isVisible()).catch(() => false)) vu.push(...await c.evaluate(releve, REGLES).catch(() => []));
+  const compte = tel ? await page.evaluate(densite).catch(() => null) : null;
   const f = path.join(sortie, `${vue}-${quand}.png`);
   const H = +opt('haut', 0); if (H) { await page.setViewportSize({ width: w, height: H }); await page.waitForTimeout(700); }
-  await page.screenshot({ path: f, timeout: 60000 }); await ctx.close(); return { f, vu };
+  await page.screenshot({ path: f, timeout: 60000 }); await ctx.close(); return { f, vu, compte };
 }
 const faits = {}, aFaire = vues.flatMap(v => ['avant', 'apres'].map(q => [v, q]));
 const file = async () => { for (let x; (x = aFaire.shift());) faits[x.join()] = await photo(...x).catch(e => { erreurs.add(x.join(' ') + ' : ' + String(e).slice(0, 160)); return null; }); };
@@ -134,6 +148,8 @@ await pg.setContent(`<style>@font-face{font-family:Fraunces;font-weight:500 700;
 await pg.evaluate(() => document.fonts.ready); await pg.locator('body').screenshot({ path: path.join(sortie, 'planche.png') });
 await nav.close(); for (const s of Object.values(srv)) s.close();
 for (const x of tri) console.log(`${x.niveau.padEnd(6)} ${x.ou}${x.n > 1 ? ' ×' + x.n : ''}  ${x.quoi}${x.texte ? `  « ${x.texte} »` : ''}  [${x.vues.join(' ')}]`);
+const tel1 = vues.find(v => faits[v + ',avant']?.compte && faits[v + ',apres']?.compte);
+if (tel1) { const a = faits[tel1 + ',avant'].compte, b = faits[tel1 + ',apres'].compte; for (const [k, max] of Object.entries(REGLES.DENSITE)) console.log(`${b[k] > a[k] + (k === 'mots' ? 5 : 0) ? 'à voir' : 'compte'} premier écran  ${k === 'lignes' ? 'lignes de texte d’affilée' : k} : ${a[k]} avant, ${b[k]} après${b[k] > a[k] ? b[k] > max ? ` : trop, ${max} est déjà le plafond` : ' : le moins possible, à enlever, à ranger ou à justifier' : ''}`); }
 for (const e of erreurs) console.log('ERREUR ' + e);
 if (manque.size) console.log('images non lues : ' + [...manque].join(', '));
 console.log(`${ko} refus, ${tri.length - ko} à voir, ${erreurs.size} erreur(s) · ${path.join(sortie, 'planche.png')} · ${Math.round((Date.now() - T) / 1000)} s`);

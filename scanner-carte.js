@@ -526,6 +526,7 @@
     if (SC.busy) return;
     const place = MAXD - SC.det.length; if (place <= 0) { toast(T('Tu as déjà 6 détails : c’est le maximum.')); return; }
     const liste = [...files].slice(0, place); let rate = 0;
+    const solde = window.CallItCredits && CallItCredits.statut().catch(() => null); // le prix de l'analyse, ou « Offerte », se demande pendant la lecture des photos
     SC.busy = 'det'; render(); await souffle(); await ECART.finie(); // le bloc s'ouvre en douceur, puis la photo se lit
     for (const file of liste) {
       try {
@@ -542,6 +543,7 @@
       } catch (e) { rate++; }
     }
     SC.busy = ''; render();
+    const dit = prixLes(); if (solde) solde.then(() => { if (route() === 'scanner' && prixLes() !== dit) render(); });
     const go = app.querySelector('.scn-det-go'); if (go) go.scrollIntoView({ block: 'nearest', behavior: calmMotion() ? 'auto' : 'smooth' }); // petit téléphone : « Analyser » arrive sous le menu du bas
     if (rate) toast(T('Cette photo ne s’ouvre pas. Reprends-la, ou choisis une photo JPEG ou PNG.'));
     if (files.length > liste.length) toast(T('Tu as déjà 6 détails : c’est le maximum.'));
@@ -864,17 +866,21 @@
     return `<div class="scn-det"><div class="between"><div class="scn-h"><b>${T('Analyse poussée')}</b><span class="lum-beta">${T('Bêta')}</span></div><span class="small">${T('{0} sur {1}', n, MAXD)}</span></div>
       <div class="scn-ths">${ths}${plus}${vides}</div>${analyserLes(off)}</div>`;
   }
-  /* Carte déjà analysée + nouvelles photos de détails (bouton « Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : on les analyse tout
-     de suite. Dans leur bloc (1/1/2027), sous elles, leur prix à gauche : 10 crédits par photo nouvelle, rien d'écrit si l'appareil a sa
-     propre clé. Rien ne bouge donc au-dessus quand une photo s'ajoute. */
-  function analyserLes(off) {
-    if (!relance()) return '';
+  /* Des photos de détails pas encore lues : leur bouton est dans leur bloc, sous elles, et leur prix à gauche (1/1/2027). Carte déjà
+     analysée (« Ajouter des photos » de l'Avis CallIt!, 14/12/2026) : 10 crédits par photo nouvelle. Première analyse (17/12/2026 : on ne
+     trouvait pas comment la lancer) : la carte et ses photos d'un coup, carte reconnue ou non, « Offerte » quand elle ne sera pas comptée. */
+  function prixLes() {
     const o = parFace(), C = window.CallItCredits, n = new Set(FACES.flatMap(f => nouveaux(o, f))).size;
-    const prix = SC.busy === 'prep' ? `<span class="small" role="status">${T('Préparation…')}</span>` : C && CallItIA.relais() ? `<b>${T('{0} crédits', C.cout('rapide', C.details(n).photos))}</b>` : '';
-    return `<div class="scn-det-go">${prix}<button type="button" class="btn primary" data-sc="relance"${off}>${T('Analyser')}</button></div>`;
+    return !C ? '' : relance() ? C.prix(C.details(n).photos) : C.prix(n, juryCoche());
   }
-  // Carte déjà analysée, et des photos de détails pas encore lues
-  function relance() { const ok = iaOk(), deja = ok && !aRelancer().length; return ok && !deja && SC.det.length && FACES.every(f => !imgOf(f) || ctrLue(f)); }
+  function analyserLes(off) {
+    const p = premiere(); if (!p && !relance()) return '';
+    const px = prixLes(), prix = SC.busy === 'prep' ? `<span class="small" role="status">${T('Préparation…')}</span>` : px && `<b>${px}</b>`;
+    return `<div class="scn-det-go">${prix}<button type="button" class="btn primary" data-sc="relance"${off || (p && enLecture() ? ' disabled' : '')}>${T(p ? 'Lancer l’analyse' : 'Analyser')}</button></div>`;
+  }
+  // Des photos de détails pas encore lues : sur une carte déjà analysée, ou avant sa première analyse
+  function relance() { return iaOk() && SC.det.length && analysee() && aRelancer().length; }
+  function premiere() { return iaOk() && SC.det.length && !!imgOf('recto') && !analysee(); }
   // Sous la carte reconnue : l'ajouter tout de suite, ou mesurer son centrage
   // 22/12/2026 : « + » devant l'ajout, « Mesurer le centrage » devenu une règle + « Centrage » sur fond vert pâle (le simple contour semblait
   // inactif), et les deux boutons sur une seule ligne, d'où « Ma collection » (le nom complet reste lu par les lecteurs d'écran)
@@ -924,15 +930,14 @@
     const off = SC.busy ? ' disabled' : '', dedans = typeof collection !== 'undefined' && collection.some(it => it.key === c.key);
     // Carte déjà analysée (17/12/2026) : « Voir le résultat » au lieu de « Mesurer le centrage », et l'ajout à la collection
     // n'est plus le gros bouton vert (touché par erreur en voulant lancer l'analyse poussée)
-    // Photos de l'Analyse poussée ajoutées avant l'analyse (17/12/2026 : on ne trouvait pas comment la lancer) : « Lancer
-    // l'analyse » en bouton principal, le centrage reste à côté
-    const gros = !analysee() && SC.det.length && iaOk(), lancer = gros ? `<button type="button" class="btn primary" data-sc="relance"${off}>${T('Lancer l’analyse')}</button>` : '';
+    // Photos de détails à lire : le bouton principal est avec elles (analyserLes), rien d'autre n'est en vert ici
+    const lancer = premiere() || relance();
     // 26/12/2026 (« du coup le bouton de centrage s'est décalé ») : le centrage reste à sa place (centrer()), carte trouvée ou non
-    const fait = analysee() || gros, pp = pousse(), mes = !relance() && analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : '';
+    const fait = analysee() || lancer, pp = pousse(), mes = !relance() && analysee() ? `<button type="button" class="btn scn-second" data-sc="relance"${off}>${T('Voir le résultat')}</button>` : '';
     // Ajoutée d'ici : « Carte suivante » vide le Scanner
-    if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${lancer}${ligneRange()}<button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}${pp}</div>`;
-    if (fait && !dedans) return `<div class="scn-ajout">${lancer}${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>${pp}</div>`;
-    return `<div class="scn-ajout">${lancer}${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}${pp}</div>`;
+    if (dedans && SC.ajoutee === c.key) return `<div class="scn-ajout">${ligneRange()}<button type="button" class="btn ${lancer ? 'scn-second' : 'primary'}" data-sc="suivante"${off}>${T('Carte suivante')}</button>${mes}${pp}</div>`;
+    if (fait && !dedans) return `<div class="scn-ajout">${mes}<button type="button" class="linkbtn scn-ajout-lien" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>${pp}</div>`;
+    return `<div class="scn-ajout">${dedans ? `<span class="small mc-ok scn-dedans">✓ ${T('Dans ta collection')}</span><button type="button" class="btn scn-second" data-sc="ajout"${off}>${PLUS}${T('En ajouter une')}</button>` : `<button type="button" class="${fait ? 'linkbtn scn-ajout-lien' : 'btn primary'}" data-sc="ajout" aria-label="${esc(T('Ajouter à ma collection'))}"${off}>${PLUS}${T('Ma collection')}</button>`}${mes}${pp}</div>`;
   }
   // Ajouter : la carte reste à l'écran, le bouton confirme puis propose la carte suivante
   // Nom à part (17/12/2026) : elle s'appelait aussi « ajouter », comme l'ajout des détails plus haut ; la seconde remplaçait la
@@ -952,7 +957,7 @@
   // Sous les photos, une fois le recto là : l'Analyse poussée (l'écran garde le recto, le verso et le bouton, 17/12/2026)
   function bouton() {
     const r = imgOf('recto'), ok = iaOk();
-    if (relance()) return ''; // les photos nouvelles ont leur bouton avec elles (analyserLes)
+    if (relance() || premiere()) return ''; // les photos nouvelles ont leur bouton avec elles (analyserLes)
     if (SC.busy === 'prep') return `<div class="scn-go"><span class="small" role="status">${T('Préparation…')}</span></div>`;
     if (!r) return ''; // l'aide sous les étapes dit déjà d'ajouter le recto
     // 26/12/2026 : dès que le recto est là, la mesure peut commencer ; la carte se lit ou se choisit pendant ce temps
