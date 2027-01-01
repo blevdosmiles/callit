@@ -23,7 +23,7 @@
 /* Photos ajoutées à une carte déjà analysée : leur prix et « Analyser », dans leur bloc (1/1/2027) */
 .scn-det-go { display: flex; align-items: center; gap: 16px; margin-top: 2px; scroll-margin-bottom: 96px; }
 .scn-det-go b { font-size: var(--t-m); font-weight: 600; }
-.scn-det-go .btn { margin-left: auto; padding: 5px 24px; }
+.scn-det-go .btn { margin-left: auto; }
 @media (min-width: 900px) {
   .scn-det:has(> .scn-det-go) { display: grid; grid-template-columns: auto 1fr; }
   .scn-det:has(> .scn-det-go) > .between { grid-column: 1 / -1; }
