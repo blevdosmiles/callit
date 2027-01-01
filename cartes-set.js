@@ -50,9 +50,9 @@
      rareté »). Rond, losange et étoile depuis toujours ; étoiles de couleur depuis Écarlate et Violet (2023) ; lettres imprimées sur les cartes
      japonaises modernes. Une rareté dont le symbole n'est pas certain reste écrite, après le numéro. */
   const symbole = c => rarSymbole(c); // app/raretes.js (29/12/2026 : le même symbole sur la fiche, la page d'un set, les listes)
-  function ligneNum(c) {
+  function ligneNum(c, num = numImprime(c)) {
     const s = symbole(c), n = cle(c) === '-' ? '' : tr(rarFr(c));
-    return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(numImprime(c))}</span>` : `<span>${esc(numImprime(c) + (n ? ' · ' + n : ''))}</span>`;
+    return s ? `<span class="rs"><span class="rs-s" role="img" title="${esc(n)}" aria-label="${esc(n)}">${s}</span>${esc(num)}</span>` : `<span>${esc(num + (n ? ' · ' + n : ''))}</span>`;
   }
   // Le nom d'une carte tient sur une ligne : un peu plus petit s'il le faut (« Méga-Amphinobi-ex » passait sur deux)
   function noms() {
@@ -61,6 +61,8 @@
     l.forEach((e, i) => { if (grille && k[i] > 1.22) e.style.whiteSpace = e.style.display = ''; else if (k[i] > 1) e.style.fontSize = Math.max(10.5, 13 / k[i] - .2).toFixed(1) + 'px'; }); // page du set : un nom vraiment long garde ses deux lignes
   }
   const prix = c => { const p = price(c), h = tri === 'hausse' ? evolSur(c) : null; return p > 0 ? `<b>${eur(p)}</b>${h != null ? ' ' + pct(h) : ''}` : tr('pas de cote'); };
+  // Sous l'image, le prix et le numéro sur une seule ligne (01/01/2027) ; sans « /102 », le même pour tout le set
+  const prixNum = (c, p = prix(c)) => { const n = numImprime(c).replace(/\/.*$/, ''); return `<span>${p}</span>${symbole(c) ? ligneNum(c, n) : `<span title="${esc(cle(c) === '-' ? '' : tr(rarFr(c)))}">${esc(n)}</span>`}`; };
 
   /* Sets d'Asie (25/12/2026 : « y a beaucoup de recherches sur les 151C, gem pack chase card »). Cardmarket écrit le code du
      set devant les produits chinois (« CSV3C: … ») et le nom anglais seul pour les japonais, que la base n'a pas : le voici. */
@@ -163,7 +165,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     const i = rang(sealSet(x)); if (i < 0) return '';
     const l = cheres(i); if (l.length < 3) return '';
     return `<div class="sect between"><h2 class="h2">${tr('Les cartes du set')}</h2><a class="sub" href="#/recherche?set=${i}">${F('Voir les {0}', setTops().get(i).n)}</a></div>
-    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: ligneNum(c), cote: `<b>${eur(price(c))}</b>` })).join('')}</div>`;
+    <div class="hrow st-bande">${l.map(c => tile(c, { ligne: '', cote: prixNum(c, `<b>${eur(price(c))}</b>`) })).join('')}</div>`;
   }
 
   /* Chercher un scellé dans les cartes, ou une carte dans les scellés (25/12/2026) : un lien vers l'autre liste, avec le même texte */
@@ -232,7 +234,7 @@ M1L Mega Brave|M1S Mega Symphonia|M2 Inferno X|M2a MEGA Dream ex|M3 Nihil Zero|M
     (src && window.CallItCouleursImage ? CallItCouleursImage(src) : Promise.resolve(null)).then(u => { if (vivant()) CallItAttente.nebuleuse(el, bg, u, vivant, true); });
   }
 
-  window.CallItSet = { ligne: ligneNum, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
+  window.CallItSet = { ligne: ligneNum, prixNum, enSet, noms, ranger, haut, choix, sous, prix, trouves, lien, bande, versScelles, versCartes, attendus, scene, rang, asie, setAsie, nom, mots, parPrix, ANGLAIS };
   // Page déjà affichée quand ce fichier arrive (connexion lente, applis) : sans cela, pas de cartes du set avant la page suivante
   if (DB && S.face && /^#\/(recherche|scelle)\b/.test(location.hash)) render(true);
 })();
