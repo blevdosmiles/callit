@@ -113,6 +113,7 @@ p.qz-apres { justify-content: center; }
 
 /* Ordinateur : la carte à gauche, la question et les réponses à droite */
 @media (min-width: 900px) {
+  #app > .top:has(~ .qz-corps) { max-width: 640px; margin-left: auto; margin-right: auto; }
   .qz-corps, .qz-gc, .qz-etapes { max-width: 640px; margin-left: auto; margin-right: auto; width: 100%; }
   .qz-q { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "scene tete" "scene bas"; align-content: center; column-gap: 56px; row-gap: 18px; max-width: 1040px; margin: 24px auto 0; }
   .qz-tete { grid-area: tete; justify-content: flex-start; align-self: end; }

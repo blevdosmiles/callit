@@ -108,10 +108,9 @@ function toggleMyGame(k) {
   S.jeux = Object.keys(GAMES).filter(x => j.has(x)); saveS(); render();
 }
 document.addEventListener('click', e => {
-  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="bouge"], [data-act="monjeu"]'); if (!el) return;
+  const el = e.target.closest && e.target.closest('[data-act="vitrine"], [data-act="monjeu"]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'vitrine') openVitrine();
-  else if (a === 'bouge') { if (bougeDir !== el.dataset.v) { bougeDir = el.dataset.v === 'down' ? 'down' : 'up'; render(); } }
   else if (a === 'monjeu') toggleMyGame(el.dataset.v);
 });
 /* Bas de l'accueil Galerie (26/12/2026 : « ici ça fait très mal organisé ») : la même grille que le haut, deux blocs de même
@@ -121,13 +120,15 @@ function viewGalerieHome() {
   // Autres jeux : les sets récents. En Pokémon, « Explorer par » est retiré (28/12/2026 : « hors sujet »).
   const explore = !PKM && a ? [['Illustrateurs', '#/illustrateurs']] : [];
   if (!PKM) DB.sets.map((st, i) => [st, i]).filter(([st]) => st.count >= 20 && st.date).sort((x, y) => y[0].date.localeCompare(x[0].date)).slice(0, 6).forEach(([st, i]) => explore.push([setName(st), '#/recherche?set=' + i]));
-  const vt = vitrine(), top = homeTop(), bouge = bougeBlock();
+  const vt = vitrine(), top = homeTop(), compte = acctBanner();
   // « Tes Pokémon préférés ? » : pas en double quand « Pour bien commencer » le propose déjà
   let pref = revExtra('home'), demande = pref.includes('rv-ask'); if (demande && top.includes('class="dp') && top.includes('href="#/preferes"')) { pref = ''; demande = false; }
+  // Une seule question à la fois (01/01/2027, accueil allégé) : d'abord le compte, les Pokémon préférés ensuite
+  if (demande && compte) { pref = ''; demande = false; }
   const demi = h => h && `<div class="hb-d">${h}</div>`, large = h => h && `<div class="hb-l">${h}</div>`;
-  const moities = [demi(vt), demi(demande ? pref : ''), demi(bouge && `<div class="panel hb-p">${bouge}</div>`),
+  const moities = [demi(vt), demi(demande ? pref : ''),
     demi(PKM ? '' : `<div class="panel hb-p"><div class="sect"><h2 class="h2">Explorer</h2></div><div class="chips wrap">${explore.map(([l, h]) => `<a class="chip" href="${h}">${esc(l)}</a>`).join('')}</div></div>`)].filter(Boolean);
-  const larges = [acctBanner(), pushSuggestBanner(), demande ? '' : pref, window.CallItStyle ? CallItStyle.bloc() : '', followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock(), pokeVogueBlock()].map(large).filter(Boolean).join('');
+  const larges = [compte, pushSuggestBanner(), demande ? '' : pref, followedBlock(), PKM ? '' : newestSetBlock(), a ? (window.CallItPortes ? CallItPortes.artiste(a) : '') : topCardsBlock()].map(large).filter(Boolean).join('');
   const perso = vt || demande; // ce qui est à la personne passe devant ; sinon l'artiste de la semaine ouvre le bas de page
   const debut = perso ? moities.splice(0, 2).join('') : '';
   if (moities.length % 2) moities.push(moities.pop().replace('class="hb-d"', 'class="hb-d hb-l"')); // jamais une moitié toute seule

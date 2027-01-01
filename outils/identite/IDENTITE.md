@@ -52,6 +52,13 @@ ci-dessous sont un plafond, jamais un but. Dans le premier écran du téléphone
 
 Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou un « … », ou descendre plus bas. `essai.mjs` compte tout seul et signale chaque ajout. Un écran déjà validé qui dépasse ne bouge pas.
 
+Règles tirées de sa relecture du 01/01/2027 :
+- **Le moins de lignes possible** : un nom et son prix sur la même ligne, une cote et son état aussi. Un chiffre secondaire passe dans une étiquette ou dans une case.
+- **Un bloc par groupe** : deux sets, deux produits ne se confondent jamais ; chacun a son bloc crème, avec son image (boîte, display) à gauche du nom.
+- **Un seul chiffre fort par bloc**, en Fraunces 20 (`--t-l`), jamais en petit gris ; une seule barre fine (4 px) pour un avancement.
+- **Une image plutôt qu'une phrase** : les trois cartes les plus chères au lieu de « Carte phare : … », « ×36 » et un petit booster au lieu de « 36 boosters ».
+- **Une seule question à la fois** sur un écran. Les actions d'un groupe sont sur la page de ce groupe.
+
 ## Valeurs
 | Quoi | Règle |
 |---|---|
@@ -81,6 +88,10 @@ Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou u
 | Fenêtre, petit message | `<dialog class="sheet">` + `.sheet-in` ; `toast()` |
 | Écran vide | `videRiche()` (app/morceaux.js) |
 | État d'une carte | `etatH()` (app/reglages.js) : toujours sa pastille de couleur, jamais « NM » seul |
+| Groupe de cartes | `.ce-s` (collection-ecran.css) : boîte du set, nom et valeur sur une ligne, barre fine, cartes, puis la case « + » avec « 1 sur 237 » |
+| Limite de prix | `.cimg-max` : une étiquette en relief sur l'image (`max` de `tile()`), pas un texte gris dessous |
+| Mettre en préféré | l'étoile `.srch-etoile` : vide, puis pleine et verte, avec son geste. Pas un bouton avec une phrase |
+| Photo d'un produit | `boiteSrc()` (app/scelles.js) : l'image avec son relief. Celles de la boutique 3D ont le bas aplati |
 | Carte | `.cimg` ; pas de contour blanc ni de coins carrés ; grande carte : la carte 3D de la fiche |
 | Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond de toutes les pages |
 | Attente | `CallItLent()` (logo animé, attente-max.js), ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
@@ -120,4 +131,5 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Le prix à droite d'un gros bouton aligné à gauche.
+- Une limite de prix en gris fin sous la carte (« très laid, sans relief, on comprend pas ») ; des displays aplaties ; plusieurs sets à la suite sans séparation.
 - Une capture sans nébuleuse là où l'appli en a une ; un texte d'analyse inventé dans un aperçu.

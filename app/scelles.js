@@ -102,13 +102,23 @@ const loadBoites = () => boitesP || (boitesP = fetch(surSite('salle3d/boites/ind
 // Image d'une boîte ('b') : la face avant à gauche, puis son côté s'il est sur la photo, et on ne montre que la face (outils/boites_salle.py).
 const boiteFace = v => v[3] === 'b' && v[2] > 0;
 const boiteRatio = v => +v[1] || 1;
+// La photo à montrer dans une page. Une 5e valeur : le bas de la boîte a été mis à plat pour la boutique 3D, l'appli prend la photo qui a gardé
+// son relief (« les displays semblent aplaties », 01/01/2027 ; outils/boites_salle.py).
+const boiteSrc = v => surSite('salle3d/boites/' + (v.length > 4 ? 'relief/' : '') + v[0] + '.webp');
+// La boîte d'un set, de trois quarts : son ETB, sinon sa display (boites34/, outils/boites_trois_quarts.py). Les galeries prennent celle de leur set.
+const SETS_BOITE = new Set('30th base1 base2 base3 base4 base5 bw1 bw10 bw11 bw2 bw3 bw4 bw5 bw6 bw7 bw8 bw9 cel25 col1 det1 dp1 dp2 dp3 dp4 dp5 dp6 dp7 ecard1 ecard3 ex1 ex10 ex11 ex12 ex13 ex14 ex15 ex16 ex2 ex3 ex4 ex5 ex6 ex7 ex8 ex9 g1 gym1 gym2 hgss2 hgss3 hgss4 lc me01 me02 me02.5 me03 me04 me05 me06 mfb neo1 neo2 neo4 pl1 pl2 pl3 pl4 si1 sm1 sm10 sm11 sm115 sm12 sm2 sm3 sm3.5 sm4 sm5 sm6 sm7 sm7.5 sm8 sm9 sv01 sv02 sv03 sv03.5 sv04 sv04.5 sv05 sv06 sv06.5 sv07 sv08 sv08.5 sv09 sv10 sv10.5b sv10.5w swsh1 swsh10 swsh10.5 swsh11 swsh12 swsh12.5 swsh2 swsh3 swsh3.5 swsh4 swsh4.5 swsh5 swsh6 swsh7 swsh8 swsh9 xy10 xy11 xy12 xy2 xy3 xy4 xy5 xy6 xy7 xy8 xy9'.split(' '));
+function setBoite(st) {
+  if (!PKM || !st || st.reg !== 'en') return '';
+  const id = st.id === '30th-c' ? '30th' : /^(cel25cc|swsh[\d.]+(sv|tg|gg))$/.test(st.id) ? st.id.slice(0, -2) : st.id;
+  return SETS_BOITE.has(id) ? surSite('boites34/' + id + '.webp') : '';
+}
 function sealPhoto(x) {
   if (!BOITES) { loadBoites(); return ''; }
   // Display Gem Pack : pas de photo de la boîte, donc le sachet du même volume et « ×18 », le nombre de sachets dedans (25/12/2026)
   const gem = BOITES[804854] && /^CBB([1-7])C: .*Booster Box$/.exec(x.name);
   if (gem && !BOITES[x.id]) return `<span class="seal-photo seal-face seal-lot" style="--ra:.515;background-image:url('${surSite('salle3d/boites/900000' + gem[1] + '.webp')}')"><i>×${gem[1] < 3 ? 15 : 18}</i></span>`; // 15 dans les Vol. 1 et 2, 18 depuis le Vol. 3
   const v = BOITES[x.id]; if (!Array.isArray(v) || !/^\d+[dt]?$/.test(String(v[0]))) return '';
-  const src = surSite('salle3d/boites/' + v[0] + '.webp');
+  const src = boiteSrc(v);
   return boiteFace(v) ? `<span class="seal-photo seal-face" style="--ra:${(+v[1] || 1).toFixed(3)};background-image:url('${src}')"></span>` : `<img class="seal-photo" src="${src}" alt="" loading="lazy">`;
 }
 const sealPic = (x, size) => sealPhoto(x) || `<span class="seal-ic">${SEAL_ICON(x.catFr, size)}</span>${sealLogo(x)}`;

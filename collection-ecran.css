@@ -90,29 +90,42 @@ body[data-face="galerie"] .ce-q { border-color: transparent; }
 /* Ranger par, et grille / liste */
 .ce-count { padding-top: 12px; font-size: 13px; }
 
-/* Un groupe : son nom, sa valeur, l'avancement du set */
-.ce-g { padding: 24px 16px 12px; }
-.ce-gh { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.ce-gh .h2 { min-width: 0; overflow-wrap: anywhere; }
-.ce-gh .h2 a { color: inherit; text-decoration: none; }
-.ce-gv { flex: none; display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-.ce-gv b { font-size: 15px; }
-.ce-gv span { font-size: 13px; color: var(--muted); }
-.ce-bar { height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; margin: 8px 0 4px; }
+/* Un groupe : son bloc ; la boîte du set, son nom et sa valeur sur une ligne, l'avancement dessous */
+.ce-s { margin: 0 16px 16px; padding: 16px; background: var(--surface); border-radius: var(--r-m); }
+#ce-body > .ce-s:first-child { margin-top: 12px; }
+.ce-s .grid, .ce-s .ce-list { padding: 0; }
+.ce-s:has(+ .ce-s.suite) { margin-bottom: 0; padding-bottom: 12px; border-radius: var(--r-m) var(--r-m) 0 0; }
+.ce-s.suite { padding-top: 0; border-radius: 0 0 var(--r-m) var(--r-m); }
+.ce-s.suite:has(+ .ce-s.suite) { border-radius: 0; }
+.ce-g { padding-bottom: 12px; }
+.ce-ga { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.ce-boite { flex: none; width: 48px; height: 48px; display: grid; place-items: center; }
+.ce-boite img { max-width: 48px; max-height: 48px; filter: drop-shadow(0 2px 2px rgba(20, 24, 20, .18)); }
+.ce-gm { flex: 1; min-width: 0; }
+.ce-gh { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
+.ce-gh .h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ce-gh b { flex: none; font: 600 var(--t-l)/1.2 var(--serif); }
+.ce-bar { display: block; height: 8px; border-radius: 999px; background: var(--chip); overflow: hidden; margin: 8px 0 4px; }
 .ce-bar i { display: block; height: 100%; background: var(--ink); border-radius: 999px; }
 .ce-bar.m i { background: var(--muted); }
+.ce-g .ce-bar { height: 4px; margin-bottom: 0; }
 .ce-bl { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--muted); }
 .ce-bl .gain { color: var(--gain); }
-.ce-link { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--gain); text-decoration: none; }
-.ce-g .ce-foot { margin-top: 0; }
+/* La case « + » : de la taille d'une carte, ou d'une ligne dans la liste */
+.ce-plus { display: grid; place-items: center; aspect-ratio: 63 / 88; align-self: start; border: 1.5px dashed color-mix(in srgb, var(--ink) 28%, transparent); border-radius: 8px; color: var(--muted); font-size: var(--t-s); text-align: center; text-decoration: none; }
+.ce-plus svg { display: block; margin: 0 auto 4px; }
+.ce-plus.fini { color: var(--gain); }
+.ce-list > .ce-plus { aspect-ratio: auto; align-self: stretch; min-height: 44px; }
+.ce-list > .ce-plus span { display: flex; align-items: center; gap: 8px; } .ce-list > .ce-plus svg { margin: 0; }
 
 /* Les cartes */
 .ce-t .badge { left: 6px; right: auto; background: rgba(22,22,26,.8); color: #fff; box-shadow: none; font-size: 13px; padding: 1px 8px; border-radius: 12px; }
 body[data-face="galerie"] .ce-t .badge { left: 10px; top: 10px; }
 .ce-qty { position: absolute; top: 6px; right: 6px; z-index: 2; background: var(--glass); border-radius: 999px; padding: 1px 7px; font-size: 13px; font-weight: 700; }
 .ce-t .nm { font-size: 13px; }
-.ce-t .mt { font-size: 13px; }
-.ce-v { font-size: 13px; font-weight: 700; }
+.ce-l { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; overflow: hidden; font-size: var(--t-s); color: var(--muted); }
+.ce-l > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ce-v { flex: none; font-size: var(--t-m); font-weight: 600; color: var(--ink); }
 .ce-list { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
 .ce-more { display: flex; justify-content: center; padding: 16px; }
 .ce-empty .btn { align-self: flex-start; }
