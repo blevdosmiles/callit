@@ -133,6 +133,10 @@ Le champ « Chercher » remplace l'onglet Recherche. Sur la Recherche, le vrai c
 jamais deux. Ailleurs, une vraie carte Pokémon à petit prix en sort 2,5 s après l'arrivée puis toutes les 20 s, de trois façons à tour de rôle
 (`SORTIES`) ; jamais pendant qu'on écrit, ni sous 1 000 px, ni si l'appareil demande moins d'animations. Le téléphone n'est pas concerné.
 
+## Identité visuelle (`outils/identite/`)
+`IDENTITE.md` : valeurs, morceaux et mouvements à reprendre, et ce qui a déjà été refusé. `essai.mjs` montre une idée sur la vraie appli, avant / après,
+et la contrôle ; `controle.mjs` relit le style ajouté (aussi sur chaque PR).
+
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
 - **60 % de fond neutre** : gris clair, gris très foncé en mode sombre.
