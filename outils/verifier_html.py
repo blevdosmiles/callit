@@ -7,11 +7,15 @@ Ce qui est contrôlé, page par page :
 - SEO (pages publiques) : description, canonical (qui doit pointer vers la page elle-même),
   hreflang vers des pages qui existent ;
 - liens internes (href, src, srcset) vers des fichiers qui n'existent pas dans le dépôt ;
+- politique de sécurité : chaque script écrit dans la page doit y avoir sa bonne empreinte, sinon le
+  navigateur le refuse sans rien dire (la salle 3D ne s'ouvrait plus le 01/01/2027) ;
 - sitemap.xml et sitemaps/ : chaque adresse doit correspondre à une page existante.
 
 Usage : python3 outils/verifier_html.py [--max N] [fichiers ou dossiers...]
 Code de sortie 1 s'il reste au moins une erreur.
 """
+import base64
+import hashlib
 import os
 import re
 import sys
@@ -151,6 +155,22 @@ def fichier_local(url, page):
     return cible
 
 
+def scripts_refuses(texte):
+    """Scripts écrits dans la page que sa politique de sécurité (par empreintes) refuse."""
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]*)"', texte)
+    regle = csp and re.search(r"script-src([^;]*)", csp[1])
+    if not regle or "'sha256-" not in regle[1]:
+        return []
+    erreurs = []
+    for m in re.finditer(r"<script([^>]*)>(.*?)</script>", texte, re.S | re.I):
+        if re.search(r"\bsrc\s*=|application/(ld\+)?json", m[1]):
+            continue
+        h = base64.b64encode(hashlib.sha256(m[2].encode("utf-8")).digest()).decode()
+        if f"'sha256-{h}'" not in regle[1]:
+            erreurs.append((texte.count("\n", 0, m.start()) + 1, f"script refusé par la politique de sécurité : mettre 'sha256-{h}' dans script-src"))
+    return erreurs
+
+
 def verifier(page):
     rel = os.path.relpath(page, RACINE).replace(os.sep, "/")
     try:
@@ -166,6 +186,7 @@ def verifier(page):
     lec.feed(texte)
     lec.close()
     erreurs += lec.erreurs
+    erreurs += scripts_refuses(texte)
     for t, l in lec.pile:
         if t not in FERMETURE_FACULTATIVE:
             erreurs.append((l, f"<{t}> jamais fermé"))
