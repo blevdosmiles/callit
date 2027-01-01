@@ -117,8 +117,8 @@ body .pho-k .cimg .fallback { display: none; } /* le drapeau « autre langue » 
 .tt-champ i { position: absolute; inset: 4px; background: #fff; border-left: 2px solid #0a7a44; }
 .pho-s .tt-champ i { animation-name: tt-tape; }
 @keyframes tt-tape { 0%, 12% { transform: translateX(8px); } 46%, 100% { transform: translateX(134px); } }
-.tt-bt { position: relative; display: grid; place-items: center; min-height: 44px; padding: 8px 20px; border-radius: 999px; background: #2c2c34; color: #fff; font: 600 16px/1.2 var(--sans); text-align: center; }
-.tt-vert { background: linear-gradient(#6be0a6, #3dbd7d); color: #0b2417; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 6px 16px -4px rgba(61, 189, 125, .55); }
+.tt-bt { position: relative; display: grid; place-items: center; min-height: 44px; padding: 8px 16px; border-radius: 10px; background: #2c2c34; color: #fff; font: 600 16px/1.2 var(--sans); text-align: center; }
+.tt-vert { background: var(--vert); color: #0b2417; }
 .tt-doigt { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -4px 0 0 16px; border-radius: 50%; background: rgba(255, 255, 255, .34); box-shadow: 0 0 0 2px rgba(255, 255, 255, .8); }
 .pho-s .tt-doigt { animation-name: tt-doigt; }
 @keyframes tt-doigt { 0%, 46% { opacity: 0; transform: translate(28px, 36px); } 58% { opacity: 1; transform: none; } 64% { opacity: 1; transform: scale(.78); } 74%, 100% { opacity: 0; transform: none; } }
@@ -134,7 +134,7 @@ body .pho-k .cimg .fallback { display: none; } /* le drapeau « autre langue » 
 .tt-app img, .tt-app em { width: 72px; height: 72px; border-radius: 16px; display: grid; place-items: center; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
 .tt-app em { background: #2377e8; }
 .tt-inst { overflow: hidden; min-width: 128px; background: #0a7a44; }
-.tt-inst > i:not(.tt-doigt) { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(#6be0a6, #3dbd7d); transform-origin: left; }
+.tt-inst > i:not(.tt-doigt) { position: absolute; inset: 0; border-radius: inherit; background: var(--vert); transform-origin: left; }
 .tt-inst > span { z-index: 1; text-shadow: 0 1px 2px rgba(0, 40, 20, .6); }
 .pho-s .tt-inst > i:not(.tt-doigt) { animation-name: tt-barre; }
 @keyframes tt-barre { 0%, 40% { transform: scaleX(0); } 76%, 100% { transform: none; } }

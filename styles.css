@@ -1536,6 +1536,9 @@ button.line[aria-current="true"] { border-color: var(--ink); }
 }
 .tst { gap: 16px; margin-top: 8px; max-width: 560px; }
 .tst > .face { align-self: flex-start; }
+/* Pas d'ovales sur cette page, et un seul vrai bouton (01/01/2027) */
+.tst .btn, .tst > .face { border-radius: 12px; }
+.tst > .face button { border-radius: 8px; }
 .tst-p { margin: 0; font-size: var(--t-m); line-height: 1.45; }
 @media (min-width: 900px) { .tst:has(> .pho-bloc) { max-width: 980px; } }
 .tst-steps { margin: 0; padding-left: 22px; display: grid; gap: 4px; font-size: var(--t-m); line-height: 1.4; }

@@ -48,14 +48,14 @@ function viewTester() {
   const steps = ios ? (tf ? ['Installe TestFlight, l’appli gratuite d’Apple.', 'Touche « Rejoindre le test iPhone ».', 'Installe CallIt! depuis TestFlight.']
     : ['Tu t’inscris sur la liste d’attente iPhone.', 'Dès que le test est ouvert, tu reçois un e-mail.', 'Tu installes CallIt! avec TestFlight, l’appli gratuite d’Apple.'])
     : ['Tu laisses ton adresse Gmail.', 'Sous 48 h, tu reçois un e-mail avec le lien.', 'Tu installes CallIt! depuis le Play Store.'];
-  const invite = `<button type="button" class="btn" data-act="testinvite">${phoneIc()}Inviter un ami</button>`;
+  const invite = `<button type="button" class="linkbtn" data-act="testinvite">Inviter un ami</button>`;
   return `<div class="top">${backBtn()}<h1 class="title">Devenir testeur</h1></div>
   <div class="pad stack tst">
   <p class="tst-p">L’appli est encore en test : elle n’apparaît pas quand tu la cherches dans le store. Installe-la ici.</p>
   <div class="face" role="group" aria-label="Ton téléphone">${[['android', 'Android'], ['ios', 'iPhone']].map(([k, l]) => `<button type="button" data-act="testos" data-v="${k}" aria-pressed="${testerOs === k}">${l}</button>`).join('')}</div>
   ${tf || !done ? (tf || !ios) && window.CallItAidePhoto ? CallItAidePhoto.bloc(testerScenes(testerOs)) : `<ol class="tst-steps">${steps.map(t => `<li>${t}</li>`).join('')}</ol>` : ''}
-  ${tf ? `<div class="panel stack" style="gap:12px"><div class="tst-row"><a class="btn" href="${TESTFLIGHT_APP}" target="_blank" rel="noopener">Installer TestFlight</a><span class="small">Si tu ne l’as pas encore.</span></div>
-    <div class="tst-row"><a class="btn primary" data-act="testflight" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small" style="flex-basis:90px">Sans inscription.</span></div></div>`
+  ${tf ? `<div class="panel stack" style="gap:12px"><div class="tst-row"><a class="btn primary" data-act="testflight" href="${esc(TESTFLIGHT_LIEN)}" target="_blank" rel="noopener">Rejoindre le test iPhone</a><span class="small" style="flex-basis:90px">Sans inscription.</span></div>
+    <div class="tst-row"><a class="linkbtn" href="${TESTFLIGHT_APP}" target="_blank" rel="noopener">Installer TestFlight</a><span class="small">Si tu ne l’as pas encore.</span></div></div>`
   : done ? `<div class="panel stack" style="gap:10px"><b style="font-size:var(--t-l)">C’est noté, merci !</b>
     ${ios ? `<p style="font-size:var(--t-m);margin:0">Tu es sur la liste d’attente de l’appli iPhone avec l’adresse <b data-noi18n>${esc(doneMail)}</b>. <span>Tu n’as rien d’autre à faire pour l’instant.</span></p>
     <p style="font-size:var(--t-m);margin:0">On t’écrit dès que le test iPhone est ouvert.</p>`
