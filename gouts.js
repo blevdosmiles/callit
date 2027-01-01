@@ -163,7 +163,8 @@
     const k = serie.find(x => !notes[x]); if (!k) return;
     pose = true; b.classList.add('on');
     // La note se voit un instant, puis la carte suivante arrive
-    setTimeout(() => { pose = false; notes[k] = +b.dataset.gouNote; save('style', notes); if (app.dataset.r === 'style') render(true); }, 180);
+    setTimeout(() => { pose = false; notes[k] = +b.dataset.gouNote; save('style', notes); if (app.dataset.r !== 'style') return;
+      const O = window.CallItOnglets, avant = O && O.photo(); render(true); if (O) O.retourne(avant); }, 180); // la carte se tourne vers la suivante
   });
 
   document.addEventListener('change', e => {
