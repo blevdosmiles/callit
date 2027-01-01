@@ -8,7 +8,7 @@
 .lk-x { width: 32px; height: 32px; flex: none; border: 0; padding: 0; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .lk-cases { display: flex; flex-wrap: wrap; gap: 6px 5px; }
 .lk-cases button, .lk-lgs button, .lk-cho button { height: 34px; min-height: 0; border: 0; border-radius: var(--r-s); padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 600 13px/1 var(--sans, inherit); background: var(--soft); color: var(--ink); white-space: nowrap; cursor: pointer; overflow: hidden; }
-.lk-cases .on, .lk-lgs .on, .lk-cho .on { background: var(--ink); color: var(--bg); }
+.lk-cases .on, .lk-lgs .on, .lk-cho .on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .lk-env { margin-top: 12px; display: flex; align-items: center; gap: 8px; }
 .lk-env .btn { min-height: 40px; height: 40px; flex: none; justify-content: center; }
 .lk-env .btn.primary { min-width: 138px; }
@@ -27,7 +27,7 @@
 .lk-qq .t { display: block; font-size: 15px; margin-bottom: 8px; }
 .lk-ch { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--soft); border-radius: var(--r-s); padding: 3px; margin-bottom: 12px; }
 .lk-ch button { height: 36px; min-height: 0; min-width: 0; border: 0; border-radius: 9px; padding: 0 2px; background: none; color: var(--ink); font: 600 13px/1 var(--sans, inherit); white-space: nowrap; cursor: pointer; }
-.lk-ch .on { background: var(--ink); color: var(--bg); }
+.lk-ch .on { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .lk-date { position: absolute; left: 50%; bottom: 0; width: 25%; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .lk-bu { display: flex; align-items: center; gap: 12px; font-size: 14px; white-space: nowrap; }
 .lk-bu b { font-size: 16px; min-width: 88px; text-align: right; }

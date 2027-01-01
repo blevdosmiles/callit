@@ -12,7 +12,7 @@
 @media (max-width: 480px) { .ix-val.ix-long { font-size: var(--t-xl); } } /* 15 535 588 Ft : la fin passait sous les cartes (24/12/2026) */
 .ix-sombre .lc-grid { stroke: rgba(255,255,255,.18); }
 .ix-sombre .hp .chip { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); border-color: transparent; }
-.ix-sombre .hp .chip.on { background: #fff; color: #111; }
+.ix-sombre .hp .chip.on { background: #fff; color: #111; box-shadow: none; }
 .ix-sombre .hp .chip:disabled { color: rgba(255,255,255,.5) !important; background: transparent; opacity: 1; }
 .ix-sombre .ix-spark i { box-shadow: none; }
 .ix-sombre .ix-attente { background: rgba(255,255,255,.08); }
