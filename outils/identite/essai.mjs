@@ -88,7 +88,7 @@ function densite() {
   const blocs = tous.filter(e => fond(e) && boite(e).width > innerWidth * .44 && boite(e).height > 56 && !e.matches('main, #app, canvas, img, dialog, button') && !flotte(e) && boite(e).height < 1600);
   let mots = 0, lignes = 0; for (const e of tous) { if (e.closest('.cimg, button, script, style')) continue; const n = [...e.childNodes].filter(x => x.nodeType === 3 && x.data.trim()); if (!n.length) continue; mots += n.reduce((s, x) => s + x.data.trim().split(/\s+/).length, 0);
     if (!/^H[1-6]$/.test(e.tagName)) { const r = document.createRange(); r.selectNodeContents(e); lignes = Math.max(lignes, new Set([...r.getClientRects()].filter(q => q.width > 2).map(q => Math.round(q.bottom / 8))).size); } }
-  return { boutons: boutons.length, blocs: new Set(blocs.filter(e => !blocs.some(x => x !== e && x.contains(e))).map(e => blocs.filter(x => x.parentElement === e.parentElement && x.tagName === 'A').length > 2 && e.tagName === 'A' ? e.parentElement : e)).size /* une grille de liens : un seul bloc */, mots, lignes };
+  return { boutons: boutons.length, blocs: new Set(blocs.filter(e => !blocs.some(x => x !== e && x.contains(e))).map(e => blocs.filter(x => /^(A|I)$/.test(x.tagName) && x.closest('a, button')?.parentElement === e.closest('a, button')?.parentElement).length > 2 && e.closest('a, button') ? e.closest('a, button').parentElement : e)).size /* une grille d'images à toucher : un seul bloc */, mots, lignes };
 }
 
 const VUES = { 'tel-clair': [390, 844, 'light'], 'tel-sombre': [390, 844, 'dark'], 'ordi-clair': [1280, 900, 'light'], 'ordi-sombre': [1280, 900, 'dark'] };
