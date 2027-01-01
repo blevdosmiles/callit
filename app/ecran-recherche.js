@@ -163,7 +163,10 @@ let SET_OPEN = null, SET_TOP = null;
 function setTops() {
   if (SET_TOP) return SET_TOP;
   SET_TOP = new Map();
-  for (const c of CARDS) { const p = price(c) || 0, t = SET_TOP.get(c.s); if (!t) SET_TOP.set(c.s, { n: 1, c, p, ci: c, cp: hasImg(c) ? p : -1 }); else { t.n++; if (p > t.p) { t.c = c; t.p = p; } if (hasImg(c) && p > t.cp) { t.ci = c; t.cp = p; } } }
+  for (const c of CARDS) {
+    const p = price(c) || 0, im = hasImg(c), il = im ? tuileRang(c, p) : -1, t = SET_TOP.get(c.s); // il : son illustration dans « Par collection » (app/tuiles-set.js)
+    if (!t) SET_TOP.set(c.s, { n: 1, c, p, ci: c, cp: im ? p : -1, il: im ? c : null, ir: il }); else { t.n++; if (p > t.p) { t.c = c; t.p = p; } if (im && p > t.cp) { t.ci = c; t.cp = p; } if (il > t.ir) { t.il = c; t.ir = il; } }
+  }
   return SET_TOP;
 }
 /* Images des années (22/12/2026 : « en pop, pour pas qu'il y ait une impression de lag ») : dans une année, elles
@@ -207,15 +210,12 @@ function setBrowser(params) {
     return !im.length ? '' : `<span class="year-pics${l.length ? '' : ' cartes'}" aria-hidden="true">${im.map(marque).join('')}</span>`; };
   // Sous le titre « Par collection », le mot ne se répète pas : « McDonald's 2026 », « Classique 30e Anniversaire », qui tiennent mieux sur une ligne
   const court = st => setName(st).replace(/^Collection (?=[A-ZÉ])/, '');
-  // Une ligne par collection (01/01/2027) : la carte, le nom, le prix du set, sa petite courbe. Le logo est déjà sur l'année, les codes sont sur la page du set
-  const row = ([st, i]) => { const t = tops.get(i), ix = setIndex(i), cb = window.CallItCourbes ? window.CallItCourbes.set(st, ix) : ''; // courbe du set complet (courbes-sets.js)
-    return `<a class="seal-coll" href="#/recherche?set=${i}"><span class="thumb set-chase">${cimg(t.ci)}</span><span class="mid"><b>${esc(court(st))}</b><span>${ix && ix.full.n >= 3 ? F('{0} le set', eur(ix.full.v)) : F(t.n > 1 ? '{0} cartes' : '{0} carte', t.n)}</span></span>${cb}</a>`; };
   const q = v => { const u = new URLSearchParams(params); v ? u.set('zone', v) : u.delete('zone'); return '#/recherche?' + u; };
   // « International / Asie » à droite du titre : sur leur propre ligne, elles faisaient descendre la liste pour Pokémon seulement
   return `<div class="sect between set-tete"><h2 class="h2">${F('Par collection')}</h2>${nJa ? `<div class="chips"><a class="chip ${!ja ? 'on' : ''}" href="${q('')}">${F('International')}</a><a class="chip ${ja ? 'on' : ''}" href="${q('japon')}">${F('Asie')}</a></div>` : ''}</div>
   ${years.map(y => { const k = zk + 'y:' + y, o = SET_OPEN.has(k), xs = Y.get(y);
     // Une année et ses collections dans un seul bloc ; ses logos ne se voient que repliée
-    return `<div class="set-an"><button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(row).join('')}</div>` : ''}</div>`; }).join('')}`;
+    return `<div class="set-an"><button class="seal-year" data-act="setopen" data-k="${esc(k)}" aria-expanded="${o}">${chev(o)}<b>${esc(y)}</b><span class="sub">${F(xs.length > 1 ? '{0} collections' : '{0} collection', xs.length)}</span>${o ? '' : pics(k, xs)}</button>${o ? `<div class="seal-colls">${xs.map(([st, i]) => tuileSet(st, i, tops.get(i), court(st))).join('')}</div>` : ''}</div>`; }).join('')}`;
 }
 
 // Exemples de recherche des autres jeux : les noms des cartes les plus cotées du jeu ouvert (les exemples Pokémon

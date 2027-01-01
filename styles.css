@@ -607,13 +607,26 @@ button.ctr-homelink { color: inherit; background: none; border: 0; padding: 0; f
 .seal-coll { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .seal-coll .mid { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .seal-coll .mid span { font-size: var(--t-s); color: var(--muted); }
-/* Cartes, « Par collection » (01/01/2027) : une année et ses collections dans un seul bloc, une seule ligne grise par collection */
+/* Cartes, « Par collection » (01/01/2027) : une année dans un seul bloc ; une collection = son illustration, son logo, son nom, son prix, sa boîte */
 .set-an { margin: 8px 16px 0; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); overflow: hidden; }
 .set-an .seal-year { width: 100%; margin: 0; padding: 12px 16px; border: 0; border-radius: 0; background: none; gap: 8px; }
-.set-an .seal-colls { margin: 0 16px; }
-.set-an .seal-coll { gap: 12px; padding: 8px 0; border-bottom: 0; border-top: 1px solid var(--line); }
-.set-an .seal-coll .mid { flex: 1; gap: 4px; }
-.set-an .seal-coll b { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.set-an .seal-colls { display: grid; gap: 24px; margin: 0 16px; padding: 4px 0 16px; }
+.set-t { display: block; position: relative; min-width: 0; color: inherit; text-decoration: none; }
+.set-il { display: block; aspect-ratio: 1.62; border-radius: var(--r-s); overflow: hidden; background: var(--chip); }
+.set-il img { display: block; width: var(--z); max-width: none; margin: var(--y) 0 0 var(--x); } /* le dessin seul, sans la bordure ni les textes de la carte */
+.set-bas { position: relative; display: flex; gap: 8px; min-height: 40px; padding: 8px 0 0 16px; }
+.set-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.set-nom b { font-size: var(--t-m); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set-nom > span:last-child { font-size: var(--t-s); color: var(--muted); white-space: nowrap; }
+.set-nom .gain { color: var(--gain); }
+.set-nom .loss { color: var(--loss); }
+.set-t .seal-sect-logo { position: absolute; left: 16px; bottom: 100%; width: 76px; height: 36px; margin-bottom: 4px; justify-content: flex-start; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+.set-t .seal-logo { width: auto; max-width: 76px; height: auto; max-height: 36px; }
+.set-boite { flex: none; width: 92px; height: 88px; margin: -56px 8px 0 0; object-fit: contain; object-position: right bottom; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .35)); } /* à cheval sur l'image */
+@media (min-width: 700px) {
+  .set-an .seal-colls { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
+  .set-boite { width: 80px; height: 76px; margin: -48px 0 0; }
+}
 .seal-chev { flex: none; color: var(--muted); transition: transform .15s; }
 .seal-chev.on { transform: rotate(90deg); }
 .seal-type { font-size: var(--t-s); font-weight: 600; color: var(--muted); margin: 12px 0 6px; }
