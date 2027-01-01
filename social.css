@@ -77,10 +77,9 @@
 
 /* Feuille « Partager dans Salles » */
 .so-n { font-family: var(--serif); font-size: 18px; }
-.so-opts { display: flex; flex-direction: column; }
-.so-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.so-opt:first-child { border-top: 0; }
-.so-opt input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--gain); }
+.so-opts { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.so-opt { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: var(--t-m); }
+.so-opt input[type=checkbox] { width: 20px; height: 20px; margin: 0; accent-color: var(--gain); }
 
 /* Visionneuse (photos en grand, loupe, vote) */
 dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0c0c0e; color: #ececea; }
@@ -113,11 +112,11 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
   .so-duo.n1 { grid-template-columns: minmax(0, 460px); }
   .so-zoom { right: calc(50% - 212px); }
 }
-.so-pub .btn.full.between { justify-content: space-between; padding: 0 16px; }
 
 /* Places des photos : recto, verso, 4 angles, 2 surface (ou 8 photos d'un classeur) */
 .so-places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .so-place { position: relative; aspect-ratio: 63 / 88; border-radius: 10px; border: 1.5px dashed var(--line); background: var(--soft); padding: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--muted); font: inherit; cursor: pointer; }
+.so-places.seule .so-place { grid-column: 1 / -1; aspect-ratio: auto; height: 96px; }
 .so-place.on { border: 0; }
 .so-place:disabled { cursor: default; opacity: 1; }
 .so-place img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -125,7 +124,6 @@ dialog.so-vue { position: fixed; inset: 0; width: 100%; height: 100%; max-width:
 .so-pl-l { position: absolute; left: 0; right: 0; bottom: 0; padding: 3px 2px; font-size: 11px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .so-place.on .so-pl-l { background: rgba(0, 0, 0, .55); color: #fff; }
 .so-pl-x { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 11px; background: rgba(0, 0, 0, .6); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
-.so-pl-n { grid-column: 1 / -1; }
 
 /* Parcours Social (29/11) : icônes au trait, aide au vote, carte d'accueil */
 .so-act { display: inline-flex; align-items: center; gap: 5px; }
@@ -243,11 +241,6 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-blk.row > .grow { flex: 1; }
 .so-offert .btn { white-space: nowrap; flex: none; }
 /* Une question par publication (05/12/2026) */
-.so-types { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.so-type { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
-.so-type b { font-size: 15px; } .so-type span { font-size: 12px; color: var(--muted); }
-.so-type[aria-checked="true"] { border-color: var(--gain); box-shadow: inset 0 0 0 1px var(--gain); }
-.so-type.full { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
 .so-ligne { display: flex; align-items: center; gap: 8px; padding: 6px 12px 0; font-size: 13px; color: var(--muted); }
 .so-ligne b { color: var(--ink); font-family: var(--serif); font-size: 16px; }
 .so-notes-e { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 8px 12px 2px; }
@@ -265,9 +258,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-prix-go:focus-visible, .so-seg button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .so-hist { font-size: 15px; line-height: 1.45; }
 .so-ligne .grow { flex: 1; }
-.so-propose { display: flex; align-items: center; gap: 10px; }
 .so-propose[hidden] { display: none; }
-.so-propose .fld { width: 120px; flex: none; height: 44px; margin: 0; }
 .so-cdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .so-vote .btn.on { background: var(--choix); color: var(--choix-t); border-color: var(--choix-b); }
 /* Note 6-10 : une barre d'un seul tenant, qui n'apparaît qu'après « Oui » */
@@ -461,7 +452,7 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-m-choix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-height: 50vh; overflow-y: auto; }
 .so-m-ch { border: 0; background: none; padding: 0; display: flex; flex-direction: column; gap: 4px; font: inherit; font-size: 12px; font-weight: 600; color: inherit; cursor: pointer; text-align: center; }
 .so-m-ch .cimg { aspect-ratio: 63 / 88; border-radius: 6px; overflow: hidden; } .so-m-ch .cimg img { width: 100%; height: 100%; object-fit: cover; }
-@media (min-width: 900px) { .so-m-saisie { max-width: 980px; } }
+@media (min-width: 900px) { .so-m-saisie { max-width: 636px; margin-left: max(0px, calc(50vw - 318px)); border-radius: var(--r-m) var(--r-m) 0 0; } body:has(.so-m-saisie) .fb-fab { display: none; } }
 
 /* Profil (13/12/2026, revue des écrans) : pseudo long sur une ou deux lignes sans couper un mot, vitrine de ses cartes publiées */
 .so-hero-nom.long { font-size: 22px; }
@@ -506,20 +497,12 @@ a.so-moi.so-moi-l { border-top: 0; flex-direction: row; padding: 12px; backgroun
 .so-gr-regle svg { flex: none; }
 .so-grp-tag { display: flex; align-items: center; gap: 6px; margin: -4px 12px 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; width: fit-content; max-width: calc(100% - 24px); }
 .so-grp-tag span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.so-grf-f { display: flex; flex-direction: column; gap: 8px; }
-.so-grf-l { font-weight: 600; font-size: var(--t-s); }
-.so-grf-l .small { font-weight: 400; }
-.so-grf-seg { display: flex; gap: 6px; flex-wrap: wrap; }
-.so-grf-seg .chip { padding: 0 11px; background: var(--soft); }
-.so-grf-seg .chip.on { background: var(--choix); box-shadow: inset 0 0 0 1.5px var(--choix-b); }
 .so-grf-ok { flex: none; white-space: nowrap; }
 .so .top > .so-top-d { margin-left: auto; }
-.so-grf-seg .chip:disabled { opacity: .55; cursor: default; }
 .so-grf-carte { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--soft); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .so-grf-carte .so-av { width: 34px; height: 34px; }
 .so-grf-carte .so-grs-plus { width: 34px; height: 34px; font-size: 18px; }
 .so-grf-carte .small { color: var(--muted); }
-.so-grf-aide { color: var(--muted); margin-top: -2px; }
 .so-gr-sel { max-width: 55%; }
 .so-grf .grow, .so-grf-carte .grow { flex: 1; min-width: 0; }
 /* Place du premier post pendant le chargement (audit des animations, 13/12/2026) : même forme qu'un post, rien qui clignote */

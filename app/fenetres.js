@@ -15,6 +15,23 @@ function ask(question, okLabel, onOk, detail) { // detail : une phrase sous la q
   d.addEventListener('close', () => { const ok = d.returnValue === 'ok'; d.remove(); if (ok) onOk(); });
   d.showModal();
 }
+/* Menu « … » : le nom de ce qu'on a touché, puis une ligne par action (les lignes des Réglages, 01/01/2027). La croix ou le fond ferme.
+   lignes : [valeur, picto, texte, rouge ?], les vides sont ignorées ; fait(valeur) après la fermeture. */
+const PICTOS_ACTIONS = {
+  share: ICONS.share, loupe: ICONS.search, classeur: ICONS.coll, salle: ICONS.home, bin: '<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/>',
+  carte: '<rect x="5.5" y="2.5" width="13" height="19" rx="2"/><rect x="8.5" y="5.5" width="7" height="6.5" rx=".8"/><path d="M8.5 15.5h7M8.5 18h4"/>',
+  crayon: '<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M13.5 7.5l3 3"/>', drapeau: '<path d="M6 21V4c4-2.5 7 2 12 0v9c-5 2-8-2.5-12 0"/>',
+  bloquer: '<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>', sortir: '<path d="M14 4H6v16h8M10.5 12H20M16.5 8l4 4-4 4"/>'
+};
+function feuilleActions(titre, lignes, fait) {
+  const d = document.createElement('dialog'); d.className = 'sheet fa-sheet'; d.tabIndex = -1;
+  d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow fa-t" data-noi18n>${esc(titre)}</b><button class="iconbtn" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
+    <div class="rg-panel">${lignes.filter(Boolean).map(([v, ic, t, rouge]) => `<button class="rg-row" value="${v}">${rgIc(rouge ? 'var(--loss)' : 'var(--gain)', PICTOS_ACTIONS[ic])}<b class="rg-t${rouge ? ' rg-red' : ''}">${esc(t)}</b></button>`).join('')}</div></form>`;
+  document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d) d.close('cancel'); });
+  d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v && v !== 'cancel') fait(v); });
+  d.showModal(); d.focus({ preventScroll: true });
+}
 let toastT;
 /* 21/12/2026 (« une petite animation pour dire que le lien est copié ») : le bouton lui-même devient vert, une coche
    s'y dessine avec « Copié », puis il reprend son texte 2 s après. Sa largeur est gardée pour que rien ne bouge autour. */
@@ -29,6 +46,18 @@ function toast(msg) { let t = document.querySelector('.toast'); if (!t) { t = do
 function toastDuree(msg) { return Math.min(8000, 2200 + Math.max(0, String(msg || '').length - 45) * 40); }
 // Le petit message s'efface en fondu au lieu de disparaître d'un coup (12/12/2026)
 function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove(); t.classList.add('sortie'); toastT = setTimeout(() => t.remove(), 160); }
+/* Un bloc s'ouvre, part ou change de taille dans la page (01/01/2027) : ce qui suit glisse à sa nouvelle place au lieu de sauter, et ce qui
+   vient d'apparaître se montre en 0,2 s. fn change l'écran ; sel : les blocs à suivre, frères les uns des autres. */
+function enDouceur(sel, fn) {
+  if (calmMotion()) return fn();
+  const avant = new Map([...document.querySelectorAll(sel)].map(e => [e, e.getBoundingClientRect()])), r = fn();
+  for (const e of document.querySelectorAll(sel)) {
+    const b = e.getBoundingClientRect(), a = avant.get(e), vu = b.bottom > 0 && b.top < innerHeight; if (!b.height) continue;
+    if (!a || !a.height) { if (vu) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' }); continue; }
+    const y = a.top - b.top; if (Math.abs(y) > 2 && (vu || (a.bottom > 0 && a.top < innerHeight))) e.animate([{ transform: `translateY(${y}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3, .8, .3, 1)' });
+  }
+  return r;
+}
 /* Fenêtres (<dialog>) refermées en douceur (12/12/2026, « pas de changement brut ») : l'ouverture est animée en CSS
    (styles.css), la fermeture ici, pour toutes les fenêtres de l'appli sans toucher à chaque écran. close(), un bouton
    de formulaire « dialog » et la touche Échap jouent un court fondu (160 ms) puis ferment vraiment : l'événement
@@ -47,9 +76,24 @@ function toastSortie(t) { if (calmMotion() || !t.isConnected) return t.remove();
   const rouvre = (f0) => function () { // rouverte pendant le fondu : on annule la fermeture
     if (this.ciT) { clearTimeout(this.ciT); this.ciT = 0; this.classList.remove('dlg-sortie'); if (this.open) return; }
     ouvertA.set(this, performance.now());
-    return f0.apply(this, arguments);
+    const r = f0.apply(this, arguments); if (ro && this.matches('.sheet')) ro.observe(this);
+    return r;
   };
   P.showModal = rouvre(modal0); P.show = rouvre(show0);
+  /* Une fenêtre dont le contenu change (un champ en plus, une liste plus courte) grandit ou rétrécit sans saut (01/01/2027) :
+     elle repart de son ancienne taille et glisse jusqu'à la nouvelle. Rien pendant l'ouverture, ni quand l'écran change de taille. */
+  const TAILLE = new WeakMap(); let ecranH = innerHeight;
+  const ro = window.ResizeObserver && new ResizeObserver(l => {
+    const tourne = ecranH !== innerHeight; ecranH = innerHeight;
+    for (const { target: d } of l) {
+      if (!d.open) { TAILLE.delete(d); continue; }
+      const h = d.offsetHeight, h0 = TAILLE.get(d); TAILLE.set(d, h);
+      if (!h0 || tourne || Math.abs(h - h0) < 16 || d.ciT || calmMotion() || performance.now() - (ouvertA.get(d) || 0) < 260) continue;
+      const basse = innerHeight - d.getBoundingClientRect().bottom < 2, e = h - h0;
+      const t = basse ? e : e / 2, bord = basse && e < 0 ? `0 ${-e}px 0 0 ${getComputedStyle(d).backgroundColor}` : null; // plus courte : son fond continue dessous le temps de descendre
+      d.animate([{ transform: `translateY(${t}px)`, ...(bord && { boxShadow: bord }) }, { transform: 'none', ...(bord && { boxShadow: bord }) }], { duration: 240, easing: 'cubic-bezier(.2, .8, .25, 1)' });
+    }
+  });
   // La page change (geste retour du téléphone, lien) : une fenêtre ouverte sur la page d'avant part avec elle. « Partager » restait
   // ouverte par-dessus l'accueil (24/12/2026). Ouverte à l'instant, elle appartient à la nouvelle page : on n'y touche pas.
   const page = u => ((String(u).split('#')[1] || '').split('?')[0]).replace(/\/$/, '');

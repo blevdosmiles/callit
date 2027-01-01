@@ -103,6 +103,7 @@ Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ic
 | Onglets, filtres | `.face` (2 à 4 choix), `.chips` + `.chip` |
 | Choisir dans une liste | un `<select>` avec le style des champs : `choix.js` ouvre la feuille CallIt!. Bouton « … ⌄ » qui s'agrandit : `menuBouton()` (app/jeux.js) |
 | Fenêtre, petit message | `<dialog class="sheet">` + `.sheet-in` ; `toast()` |
+| Menu « … », liste d'actions | `feuilleActions(titre, lignes, fait)` (app/fenetres.js) : le nom de ce qu'on a touché, une ligne par action avec son picto, rouge pour supprimer ou bloquer ; la croix ferme, pas de bouton « Annuler ». Jamais une pile de boutons étirés |
 | Écran vide | `videRiche()` (app/morceaux.js) |
 | État d'une carte | `etatH()` (app/reglages.js) : toujours sa pastille de couleur, jamais « NM » seul |
 | Groupe de cartes | `.ce-s` (collection-ecran.css) : boîte du set, nom et valeur sur une ligne, barre fine, cartes, puis la case « + » avec « 1 sur 237 » |
@@ -135,6 +136,8 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 | Un texte ou une valeur change | rideau de gauche à droite ; un prix roule comme un compteur | `rideau()`, `CallItSuite.compter` |
 | Trier, ranger | les cartes glissent à leur nouvelle place | `CallItOnglets.ranger` |
 | Fenêtre | monte du bas au téléphone, 0,22 s | `dialog.sheet`, rien à écrire |
+| Une fenêtre change de taille | elle glisse jusqu'à sa nouvelle hauteur, 0,24 s | app/fenetres.js, rien à écrire |
+| Un bloc s'ouvre, part ou grandit dans la page | la suite glisse à sa place, 0,28 s, jamais un saut | `enDouceur(blocs, fn)` (app/fenetres.js) |
 | Toucher un picto | il joue son geste, choisi un par un, dans sa case, 1 s au plus ; l'éclair aussi reste dans la case ; ce qui s'ouvre tourne en vraie perspective et cache ce qui est derrière, aucun trait vu à travers | gestes-pictos.js, rien à écrire ; nouveau picto : une ligne dans `GESTES` (ouvrir : `OUVRE`, passer devant : `CACHE`) |
 | Bouton à deux états | deux textes superposés, la taille ne change pas | `ajoutBtn()` |
 

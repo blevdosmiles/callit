@@ -488,7 +488,7 @@
     else if (a === 'open') {
       V.open = !V.open; keep();
       const v = el.closest('.ce-val'), d = document.getElementById('ce-det');
-      if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open; pastilles();
+      enDouceur('#app .pad > .ce-val, #app .pad > .ce-val ~ *, #app .pad:has(> .ce-val) ~ *, #app .ce-top ~ *, #ce-det', () => { if (v) v.classList.toggle('open', V.open); if (d) d.hidden = !V.open; pastilles(); });
       el.setAttribute('aria-expanded', V.open); el.setAttribute('aria-label', V.open ? F('Masquer le détail') : F('Voir le détail'));
     }
     else if (a === 'clear') { e.preventDefault(); V.q = ''; const q = document.getElementById('ce-q'); if (q) { q.value = ''; q.focus(); } redrawList(); }

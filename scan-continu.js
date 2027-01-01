@@ -1249,7 +1249,7 @@
       ${enPages() ? CallItPages.resteHtml() : ''}
       ${n ? `<div class="pad sc-actions">${n > 1 ? `<button class="linkbtn small" data-sc="pickall">${bi(k === n, esc(tr('Tout cocher')), esc(tr('Tout décocher')))}</button>` : ''}${guideLink()}</div>${groups}
       <div class="pad sc-actions"><button class="btn primary" data-sc="addall" ${k ? '' : 'disabled'}>${esc(SS.pourLive ? (k > 1 ? F('Ajouter les {0} cartes au live', k) : tr('Ajouter la carte au live')) : k === n ? (n > 1 ? F('Ajouter les {0} cartes à ma collection', n) : tr('Ajouter la carte à ma collection')) : k > 1 ? F('Ajouter les {0} cartes cochées', k) : F('Ajouter la carte cochée'))}</button><button class="btn small" data-sc="back">${esc(tr('Reprendre le scan'))}</button><button class="linkbtn small" data-sc="clear">${esc(tr('Vider la session'))}</button></div>
-      <p class="pad small sc-note">${esc(tr('Les cotes sont celles du guide de prix Cardmarket, ajustées selon l’état et la langue. Tu pourras modifier chaque carte dans ta collection.'))}</p>`
+      <p class="pad small sc-note">${esc(tr('Cotes Cardmarket, selon l’état et la langue.'))}</p>`
       : `<div class="pad"><div class="panel">${esc(tr('La session est vide.'))} <button class="linkbtn" data-sc="back">${esc(tr('Reprendre le scan'))}</button></div></div>`}
     </div>`;
   }
@@ -1265,6 +1265,8 @@
     if (!root || !app.contains(root)) return;
     if (V.view === 'page') { if (enPages()) { CallItPages.vue(root); return; } V.view = 'setup'; }
     root.innerHTML = V.view === 'fin' ? viewFin() : V.view === 'setup' ? viewSetup() : viewCam();
+    if (root._vue && root._vue !== V.view && !calmMotion()) for (const x of root.firstElementChild ? root.firstElementChild.children : []) x.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2, .8, .25, 1)' }); // on change d'étape
+    root._vue = V.view;
     if (V.view === 'cam') {
       const vid = root.querySelector('#sc-video');
       if (vid && V.stream) { vid.srcObject = V.stream; vid.play().catch(() => {}); }
