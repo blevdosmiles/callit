@@ -35,11 +35,22 @@
   const NAME_SUR_RE = /(^|[^a-z])(tcg|ccg|mtg|pokemon|yu-?gi(-?oh)?|one piece|lorcana|trading cards?|magic the gathering|sports? ?cards?|cartes? a collectionner|carte da gioco|collezionabili|coleccionables|sammelkarten)([^a-z]|$)/i;
   const NAME_CARTES_RE = /(^|[^a-z])(cards?|cartes?|karten?)([^a-z]|$)/i;
   const NAME_AVEC_RE = /(^|[^a-z])(comics?|bd|mangas?|games?|gaming|jeux|giochi|juegos|spiele|collectibles?|collectables?|collections?|coins?|memorabilia|hobby|hobbies)([^a-z]|$)/i;
+  /* Ces noms parlent de cartes ou de papier qui ne se collectionnent pas chez nous : papier peint (« carte da parati », Rome), cartes
+     de vœux, cartes postales, restaurants « à la carte ». Ils passent avant toutes les autres règles, et avant l'avis de la tuile (01/01/2027). */
+  const NAME_SANS_RE = /(^|[^a-z])(cart[ae] da parati|papiers? peints?|cartes? postales?|cartoline|postcards?|greetings? cards?|hallmark|card factory|a la carte)([^a-z]|$)/i;
   const parleDeCartes = (s, large) => large ? NAME_SUR_RE.test(s) || (NAME_CARTES_RE.test(s) && NAME_AVEC_RE.test(s)) : NAME_RE.test(s);
 
   // Pays → devise, pour le petit convertisseur (pays de CallIt! + destinations fréquentes)
   const CUR_OF = Object.assign({ KR: 'KRW', TH: 'THB', CN: 'CNY', HK: 'HKD', SG: 'SGD', TR: 'TRY', BR: 'BRL', IL: 'ILS', IN: 'INR', MX: 'MXN', MY: 'MYR', NZ: 'NZD', PH: 'PHP', ZA: 'ZAR', ID: 'IDR', ME: 'EUR', XK: 'EUR', SM: 'EUR', VA: 'EUR', AD: 'EUR' },
     Object.fromEntries(COUNTRIES.map(c => [c[0], c[2]])));
+
+  /* ---------- Les villes proposées : une image chacune (img/voyage/villes/, pixel art PixelLab, 256 × 160) ----------
+     Leur place est connue d'avance : les ouvrir ne demande rien à personne, même hors connexion. Nom français (traduit à l'écran) et nom local. */
+  const VILLES = [['rome', 'Rome', 41.8933, 12.4829, 'IT', 'Roma'], ['paris', 'Paris', 48.8535, 2.3484, 'FR', 'Paris'], ['tokyo', 'Tokyo', 35.6769, 139.7639, 'JP', 'Tokyo'], ['londres', 'Londres', 51.5074, -0.1278, 'GB', 'London'],
+    ['milan', 'Milan', 45.4642, 9.1896, 'IT', 'Milano'], ['barcelone', 'Barcelone', 41.3829, 2.1774, 'ES', 'Barcelona'], ['lyon', 'Lyon', 45.7578, 4.832, 'FR', 'Lyon'], ['newyork', 'New York', 40.7127, -74.006, 'US', 'New York']]
+    .map(([id, nom, lat, lon, cc, ici]) => ({ id, nom, lat, lon, cc, ici }));
+  const villeDe = t => (t && isFinite(t.lat) && VILLES.find(v => dist(t.lat, t.lon, v.lat, v.lon) < 12)) || null; // par la place, pas par le nom (Paris, Texas)
+  const imgVille = id => surSite('img/voyage/villes/' + id + '.webp');
 
   /* ---------- Données gardées sur l'appareil ---------- */
   const V = Object.assign({ trip: null, radius: 5, all: false }, load('voyage', {}));
@@ -51,7 +62,7 @@
   if (!cache || typeof cache !== 'object' || Array.isArray(cache)) cache = {};
 
   const st = { loading: false, err: '', places: null, shops: null, run: null, amount: '', last: 0,
-    but: null, autre: false, tard: false }; // but : la destination demandée, avant d'en connaître la place ; tard : l'attente ne se montre qu'après 0,4 s
+    but: null, autre: false, tard: false, plus: false, tape: null }; // but : la destination demandée, avant d'en connaître la place ; tard : l'attente ne se montre qu'après 0,4 s ; plus : « Jouets, BD, jeux vidéo » déplié ; tape : la ville tapée qui n'a rien donné
   let CURATED = null;
   function loadCurated() {
     if (CURATED) return Promise.resolve(CURATED);
@@ -120,7 +131,7 @@
     for (const r of [radius, 5, 15]) {
       if (r < radius) continue;
       const hit = cache[R2(lat) + ',' + R2(lon) + ',' + r];
-      if (hit && hit.v === 4 && (stale || Date.now() - hit.at < CACHE_DAYS * 864e5)) { best = hit.list; break; }
+      if (hit && hit.v === 5 && (stale || Date.now() - hit.at < CACHE_DAYS * 864e5)) { best = hit.list; break; }
     }
     return best && best.filter(s => s.d <= radius + 0.05);
   }
@@ -146,7 +157,7 @@
     const out = [];
     for (const [id, name, la, lo, type, sure, addr, hours, web] of await tileRows('boutiques-osm', lat, lon, radius)) {
       const d = dist(lat, lon, la, lo); if (d > radius) continue;
-      const kind = KINDS[type] ? type : 'other', nameHit = !!sure || parleDeCartes(norm(name), !!KINDS[kind] && KINDS[kind][1] === 0);
+      const kind = KINDS[type] ? type : 'other', n = norm(name), nameHit = !NAME_SANS_RE.test(n) && (!!sure || parleDeCartes(n, !!KINDS[kind] && KINDS[kind][1] === 0));
       out.push({ id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, hours, web: safeUrl(web), d });
     }
     return out;
@@ -155,7 +166,7 @@
     const out = [];
     for (const [id, name, la, lo, kind, sure, addr, city, web] of await tileRows('boutiques-o', lat, lon, radius)) {
       const d = dist(lat, lon, la, lo); if (d > radius) continue;
-      const nameHit = !!sure || NAME_RE.test(norm(name).replace(/(^|[^a-z])magic([^a-z]|$)/g, ' ')); // « Magic » seul : souvent une boutique de fête ou de magie
+      const n = norm(name), nameHit = !NAME_SANS_RE.test(n) && (!!sure || NAME_RE.test(n.replace(/(^|[^a-z])magic([^a-z]|$)/g, ' '))); // « Magic » seul : souvent une boutique de fête ou de magie
       out.push({ id: 'o' + id, name, lat: la, lon: lo, kind, sure: nameHit || undefined, score: (nameHit ? 3 : 0) + (KINDS[kind] ? KINDS[kind][1] : 0), addr, city, hours: '', web: safeUrl(web), d, src: 'ov' });
     }
     return out;
@@ -180,7 +191,7 @@
     const [osm, ov] = await Promise.all([osmShops(lat, lon, radius), overtureShops(lat, lon, radius)]);
     const list = mergeShops(osm, ov);
     // Cache : 6 recherches au plus, les plus récentes
-    cache[R2(lat) + ',' + R2(lon) + ',' + radius] = { at: Date.now(), v: 4, list };
+    cache[R2(lat) + ',' + R2(lon) + ',' + radius] = { at: Date.now(), v: 5, list };
     const keys = Object.keys(cache).sort((a, b) => cache[b].at - cache[a].at);
     for (const k of keys.slice(6)) delete cache[k];
     save('voyageCache', cache);
@@ -208,7 +219,7 @@
       const membres = loadMembres(lat, lon, radius, run); // au-dessus de la liste : attendus un peu, pour ne pas la faire descendre
       const list = quick || await findShops(lat, lon, radius);
       if (st.run !== run) return; // une autre recherche a été lancée entre-temps : c'est elle qui affichera sa liste
-      await Promise.all([loadCurated(), Promise.race([membres, new Promise(r => setTimeout(r, 400))])]);
+      await Promise.all([loadCurated(), Promise.race([membres, new Promise(r => setTimeout(r, st.muet ? 150 : 400))])]);
       if (st.run !== run) return;
       st.shops = list; loadVotes(st.shops);
     } catch (e) {
@@ -221,31 +232,47 @@
     if (st.run !== run) return;
     st.loading = st.tard = false; draw();
   }
-  async function searchCity(q, nom = q) {
+  async function searchCity(q) {
     q = (q || '').trim(); if (!q) return;
+    const k = norm(q), v = VILLES.find(x => [x.nom, x.ici, tr(x.nom)].some(n => norm(n) === k));
+    if (v) return ouvrirVille(v);
     if (Date.now() - st.last < 1500) return; // règle Nominatim : pas plus d'une requête par seconde
-    st.last = Date.now(); vers({ name: nom, label: nom });
+    st.last = Date.now(); vers({ name: q, label: q });
     try {
       const places = await geocode(q);
-      if (!places.length) { fini(); st.err = 'Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».'; draw(); return; }
+      if (!places.length) { rate0('Ville introuvable. Essaie avec le nom du pays, par exemple « Rome, Italie ».', q); return; }
       st.places = places.length > 1 ? places : null;
       pickPlace(places[0]);
-    } catch (e) { fini(); st.err = 'La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.'; draw(); }
+    } catch (e) { rate0('La recherche de ville ne répond pas pour l’instant. Réessaie dans une minute.', q); }
   }
+  // Une des villes en image : sa place est connue. Ses boutiques sont lues avant de partir (0,25 s au plus), la liste monte déjà remplie.
+  function ouvrirVille(v) {
+    st.places = null; st.autre = false; st.err = ''; st.tape = null;
+    pickPlace({ name: tr(v.nom), label: tr(v.nom), autres: v.nom + ' ' + v.ici, lat: v.lat, lon: v.lon, cc: v.cc }, true);
+  }
+  // La ville n'a pas été trouvée : le champ revient avec ce qui a été tapé
+  function rate0(err, q = '') { st.loading = false; st.but = null; st.err = err; st.tape = q; draw(); }
   // La destination s'affiche dès l'appui, et l'attente est à la place de la liste : rien ne descend quand les boutiques arrivent
-  function vers(but) { st.but = but; st.run = null; st.tard = st.autre = false; startLoading(); st.err = ''; st.places = null; draw(); }
-  function fini() { st.loading = false; st.but = null; }
+  function vers(but) { st.but = but; st.run = null; st.tard = st.autre = false; startLoading(); st.err = ''; st.places = st.tape = null; aller(); }
+  // L'écran de la ville a son adresse : « Retour » ramène au choix des villes
+  const VILLE = '#/voyage/ville', surVille = () => location.hash.split('?')[0] === VILLE;
+  function aller() { if (surVille()) draw(); else location.hash = VILLE; }
   /* Boutiques des membres CallIt!, vérifiées par l'équipe (16/12/2026, outils/supabase/boutiques-profil.sql) : placées au centre de leur
      ville, elles ouvrent le profil de la boutique (ses lives, ses réseaux). Table absente ou hors connexion : rien ne s'affiche. */
   function loadMembres(lat, lon, radius, run) {
     return rpc('sl_boutiques_pres', { p_lat: lat, p_lon: lon, p_km: radius }).then(rows => { if (st.run !== run) return; const avant = st.membres || []; st.membres = Array.isArray(rows) ? rows : null; if (!st.loading && st.membres && String(avant.map(b => b.user_id)) !== String(st.membres.map(b => b.user_id))) draw(); });
   }
-  function pickPlace(p) {
-    V.trip = { name: p.name, label: p.label || p.name, lat: p.lat, lon: p.lon, cc: p.cc, mine: !!p.mine, at: today() };
-    saveV(); st.but = null; st.shops = st.membres = null; loadTrip();
+  async function pickPlace(p, attendre) {
+    V.trip = { name: p.name, label: p.label || p.name, autres: p.autres, lat: p.lat, lon: p.lon, cc: p.cc, mine: !!p.mine, at: today() };
+    saveV(); st.but = null; st.plus = false; st.shops = st.membres = null;
+    if (!attendre) { loadTrip(); aller(); return; }
+    st.muet = true; const t = V.trip;
+    await Promise.race([loadTrip(), new Promise(r => setTimeout(r, 250))]);
+    if (V.trip !== t) return;
+    st.muet = false; aller();
   }
   function aroundMe() {
-    if (!navigator.geolocation) { st.err = 'Ton appareil ne donne pas sa position.'; draw(); return; }
+    if (!navigator.geolocation) { rate0('Ton appareil ne donne pas sa position.'); return; }
     vers({ name: '', label: tr('Autour de moi'), mine: true });
     navigator.geolocation.getCurrentPosition(pos => {
       const lat = R2(pos.coords.latitude), lon = R2(pos.coords.longitude);
@@ -254,9 +281,9 @@
       reverse(lat, lon).then(r => {
         if (!V.trip || !V.trip.mine || V.trip.lat !== lat || V.trip.lon !== lon || !r.name) return;
         V.trip.name = r.name; V.trip.label = F('Autour de moi ({0})', r.name); V.trip.cc = r.cc; saveV();
-        if (!st.loading) draw(); else { const w = document.getElementById('vywhere'); if (w) w.textContent = V.trip.label; }
+        if (!st.loading) draw(); else { const w = document.getElementById('vywhere'); if (w) w.textContent = V.trip.name; }
       });
-    }, () => { fini(); st.err = 'Position refusée ou indisponible. Tape plutôt le nom de la ville.'; draw(); }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    }, () => rate0('Position refusée ou indisponible. Tape plutôt le nom de la ville.'), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   }
 
   /* ---------- Profil : fiches CallIt! + étiquettes de l'utilisateur ---------- */
@@ -264,13 +291,13 @@
   const sameSide = (c, l = V.trip) => !l || !l.cc || (c.cc === 'us') === (l.cc === 'US');
   function curatedHere() {
     if (!CURATED || !V.trip) return [];
-    const n = norm(V.trip.name + ' ' + V.trip.label);
+    const n = norm([V.trip.name, V.trip.label, V.trip.autres].filter(Boolean).join(' '));
     return (CURATED.shops || []).filter(c => sameSide(c) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(n)));
   }
   // Fiche CallIt! d'une boutique OpenStreetMap : même nom, dans la même ville (la ville cherchée ou celle de la boutique)
   function curatedFor(s, l = V.trip) { // l : la ville cherchée
     if (!s || !CURATED) return null;
-    const where = norm([l && l.name, l && l.label, s.city, s.addr].filter(Boolean).join(' '));
+    const where = norm([l && l.name, l && l.label, l && l.autres, s.city, s.addr].filter(Boolean).join(' '));
     return (CURATED.shops || []).find(c => sameSide(c, l) && (c.match || []).some(m => norm(s.name).includes(m)) && (c.cities || []).some(k => new RegExp('(^|[^a-z])' + k + '([^a-z]|$)').test(where))) || null;
   }
   function tagsOf(s, cur) {
@@ -373,7 +400,8 @@
   function cleanMark(id) { const m = marks[id]; if (m && !m.visited && !(m.tags || []).length && m.cartes == null) delete marks[id]; }
 
   /* ---------- Affichage ---------- */
-  const draw = () => { if (isVoyage()) render(); };
+  // Pendant qu'une ville s'ouvre, l'écran ne se redessine pas (le mouvement serait coupé) : il se met à jour à l'arrivée
+  const draw = () => { if (!isVoyage() || st.muet) return; if (vol) { vol.redessine = true; return; } render(); };
   const PIN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
   // Petite Terre qui tourne (05/12/2026 : « une petite terre qui tourne en continu ») : logo d’« En voyage » dans le menu et les tuiles.
   // Continents dessinés d’après une vraie carte du monde, qui glissent derrière un disque (voyage.css, .gb-t) ; immobile si l’appareil demande moins d’animations.
@@ -385,22 +413,21 @@
   }
   const STAMP = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/></svg>';
   const kindLabel = s => KINDS[s.kind] ? KINDS[s.kind][0] : 'Boutique';
-  const badge = t => `<span class="vy-tag ${t.warn ? 'alert' : ''}">${esc(t.label)}</span>`;
 
   /* ---------- Chargement : un petit voyageur (une recherche sur deux, une voyageuse), sac à dos sur le dos,
      marche sur une petite planète qui tourne ; des cartes s'envolent de son sac et le drapeau de la ville passe sous ses pieds.
      Images en pixel art dans img/voyage/ (faites avec PixelLab), agrandies ×2 sans flou. ---------- */
-  function loader(t) {
-    const who = V.wk ? 'voyageuse' : 'voyageur';
-    const city = t && !t.mine ? t.name : '';
-    return `<div class="pad"><div class="vy-load${st.tard ? ' tard' : ''}" role="status" aria-live="polite">
-      <div class="vy-scene" aria-hidden="true">
+  const scene = () => `<div class="vy-scene" aria-hidden="true">
         <div class="vy-planet"><img src="${surSite('img/voyage/')}planete.png" alt="" width="96" height="96"><span class="vy-pflag"></span><span class="vy-pflag b"></span></div>
-        <div class="vy-walker ${who}"></div>
+        <div class="vy-walker ${V.wk ? 'voyageuse' : 'voyageur'}"></div>
         <img class="vy-fly" src="${surSite('img/voyage/')}carte.png" alt=""><img class="vy-fly b" src="${surSite('img/voyage/')}carte.png" alt="">
-      </div>
-      <p class="vy-load-txt" id="vyloadtxt">${esc(city ? F('En route pour {0}…', city) : tr('Je cherche les boutiques autour de toi…'))}</p></div></div>`;
+      </div>`;
+  // En haut de l'écran d'une ville : son image, ou la scène du voyageur pour une ville qui n'en a pas
+  function vue(t) {
+    const v = villeDe(t);
+    return v ? `<div class="vy-vue" data-ville="${v.id}"><i style="background-image:url(${imgVille(v.id)})"></i></div>` : `<div class="vy-vue">${scene()}</div>`;
   }
+  const attente = t => `<p class="pad vy-load-txt${st.tard ? ' tard' : ''}" id="vyloadtxt" role="status" aria-live="polite">${esc(t && !t.mine ? F('En route pour {0}…', t.name) : tr('Je cherche les boutiques autour de toi…'))}</p>`;
   // Messages qui changent pendant l'attente (sans tout redessiner, pour ne pas couper l'animation)
   let loadTimers = [];
   // Début d'une attente : une recherche sur deux, c'est une voyageuse
@@ -413,61 +440,153 @@
   }
 
   const LEVEL = { oui: 'Cartes sûres', peut: 'Cartes à vérifier', non: 'Pas de cartes selon les visiteurs' };
+  /* Une ligne = le nom, ce qu'on y trouve (deux étiquettes au plus, ou l'avertissement en rouge) et la distance. Le reste est sur la fiche. */
+  const minus = (x, i) => i && UI !== 'de' ? x[0].toLowerCase() + x.slice(1) : x; // les noms allemands gardent leur majuscule
+  function dire(tg) {
+    const autres = tg.filter(t => t.id !== 'vraie' && t.id !== 'reco'), l = autres.length ? autres : tg, mal = l.find(t => t.warn);
+    const mots = [...l.filter(t => !t.warn).slice(0, mal ? 0 : 2), ...(mal ? [mal] : [])];
+    return mots.map((t, i) => { const x = esc(minus(tr(t.label), i)); return t.warn ? `<em>${x}</em>` : x; }).join(', ');
+  }
+  const ligne = (href, lv, nom, sous, d, tampon) => `<a class="line vy-shop vy-${lv}" href="${href}"><span class="mid"><b data-noi18n>${esc(nom)}</b>${sous ? `<span data-noi18n>${sous}</span>` : ''}</span><span class="px">${tampon ? `<span class="vy-stamped" title="${esc(tr('Tamponnée'))}">${STAMP}</span>` : ''}${d != null ? `<span class="num" data-noi18n>${km(d)}</span>` : ''}</span></a>`;
   function shopRow(s) {
-    const cur = curatedFor(s), tg = tagsOf(s, cur), m = marks[s.id], lv = certainty(s);
-    const sub = tr(kindLabel(s)) + (s.d != null ? ' · ' + km(s.d) + ' ' + tr(V.trip && V.trip.mine ? 'de toi' : 'du centre') : '');
-    return `<a class="line vy-shop vy-${lv}" href="#/boutique/${encodeURIComponent(s.id)}"><span class="vy-pin" title="${esc(tr(LEVEL[lv]))}"><span class="sr">${esc(tr(LEVEL[lv]))}</span>${PIN}</span><span class="mid"><b data-noi18n>${esc(s.name)}</b><span data-noi18n>${esc(sub)}${s.addr ? ' · ' + esc(s.addr) : ''}</span>${tg.length || cur ? `<span class="vy-tags">${cur ? '<span class="vy-tag callit">Repérée par CallIt!</span>' : ''}${tg.slice(0, 4).map(badge).join('')}</span>` : ''}</span>${m && m.visited ? `<span class="vy-stamped" title="Tamponnée">${STAMP}</span>` : ''}</a>`;
+    const lv = certainty(s), m = marks[s.id], mots = dire(tagsOf(s, curatedFor(s)));
+    return ligne('#/boutique/' + encodeURIComponent(s.id), lv, s.name, lv === 'non' ? esc(tr(LEVEL.non)) : mots || (lv === 'peut' ? esc(tr(kindLabel(s))) : ''), s.d, m && m.visited);
   }
-  function membreRow(b) {
-    return `<a class="line vy-shop vy-oui" href="#/salles/u/${encodeURIComponent(b.user_id)}"><span class="vy-pin">${PIN}</span><span class="mid"><b data-noi18n>${esc(b.nom)}</b><span data-noi18n>${esc(b.ville)}${b.pseudo ? ' · ' + esc(b.pseudo) : ''}</span><span class="vy-tags"><span class="vy-tag callit">✓ ${esc(tr('Boutique'))} CallIt!</span></span></span></a>`;
-  }
-  function curatedRow(c) {
-    return `<a class="line vy-shop" href="#/boutique/${encodeURIComponent(c.id)}"><span class="vy-pin">${PIN}</span><span class="mid"><b data-noi18n>${esc(c.name)}</b><span data-noi18n>${esc(c.city)}</span><span class="vy-tags"><span class="vy-tag callit">Repérée par CallIt!</span>${c.tags.map(id => TAG[id]).filter(Boolean).slice(0, 3).map(badge).join('')}</span></span></a>`;
-  }
+  const membreRow = b => ligne('#/salles/u/' + encodeURIComponent(b.user_id), 'oui', b.nom, '✓ ' + esc(tr('Boutique')) + ' CallIt!', null);
+  const curatedRow = c => ligne('#/boutique/' + encodeURIComponent(c.id), 'oui', c.name, dire(c.tags.map(id => TAG[id]).filter(Boolean)), null);
   function currencyBox() {
     const cc = V.trip && V.trip.cc, local = cc && CUR_OF[cc], mine = userCur();
     if (!local || local === mine || !rate(local) || !rate(mine)) return '';
     const ref = rate(local) / rate(mine) > 20 ? 1000 : 10;
     const conv = v => v / rate(local) * rate(mine);
     const amt = NUMV(st.amount, null);
-    return `<div class="pad" style="margin-top:14px"><div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${esc(F('Là-bas, on paie en {0}', local))}</b>
+    return `<div class="pad vy-change"><div class="panel stack" style="gap:8px"><b style="font-size:var(--t-m)">${esc(F('Là-bas, on paie en {0}', local))}</b>
       <div class="small">${esc(money(ref, local))} ≈ <b>${esc(money(conv(ref), mine))}</b> · ${RATES.approx ? esc(tr('taux approximatif')) : esc(F('taux BCE du {0}', fdateShort(RATES.date)))}</div>
       <label class="vy-conv"><span class="sr">Prix affiché en boutique</span><input id="vyamt" inputmode="decimal" autocomplete="off" placeholder="${esc(tr('Prix en boutique'))} (${esc(local)})" value="${esc(st.amount)}"><span id="vyconv" class="num">${amt != null ? '≈ ' + esc(money(conv(amt), mine)) : ''}</span></label>
       <div class="small">Ta banque ajoute souvent des frais de change : regarde-les avant de payer.</div></div></div>`;
   }
   function passport() {
     const stamps = Object.entries(marks).filter(([, m]) => m.visited && m.snap).sort((a, b) => b[1].visited.localeCompare(a[1].visited));
-    if (!stamps.length) return `<div class="sect"><h2 class="h2">Mon passeport</h2></div><p class="pad small" style="margin:0">Tamponne ton passeport sur la fiche d’une boutique quand tu y passes.</p>`;
+    if (!stamps.length) return '';
     const cities = new Set(stamps.map(([, m]) => norm(m.snap.city || '')).filter(Boolean));
     return `<div class="sect between"><h2 class="h2">Mon passeport</h2><span class="sub">${esc(F(stamps.length > 1 ? '{0} boutiques' : '{0} boutique', stamps.length))}${cities.size ? ' · ' + esc(F(cities.size > 1 ? '{0} villes' : '{0} ville', cities.size)) : ''}</span></div>
       <div class="vy-pass">${stamps.slice(0, 24).map(([id, m]) => `<a class="vy-stamp" href="#/boutique/${encodeURIComponent(id)}"><b data-noi18n>${esc(m.snap.name)}</b><span>${esc(m.snap.city || '')}</span><span>${esc(fdateShort(m.visited))}</span></a>`).join('')}</div>`;
   }
-  function viewVoyage() {
-    const t = V.trip, vu = (st.loading && st.but) || t, list = st.shops || [], attend = st.loading || (t && !st.shops && !st.err);
-    // Toutes les boutiques utiles, les plus sûres d'abord, puis les plus proches ; « pas de cartes » à la fin
-    const lv = new Map(list.map(s => [s.id, certainty(s)]));
-    const shown = list.slice().sort((a, b) => RANK[lv.get(a.id)] - RANK[lv.get(b.id)] || a.d - b.d);
-    const cur = curatedHere(), unmatched = cur.filter(c => !list.some(s => (c.match || []).some(m => norm(s.name).includes(m))));
-    let body = '';
-    if (st.loading) body = loader(vu);
-    else if (t && st.shops) {
-      body = `<div class="sect between"><h2 class="h2">${esc(t.mine ? tr('Boutiques autour de moi') : F('Boutiques à {0}', t.name))}</h2><span class="sub">${esc(F(shown.length > 1 ? '{0} trouvées' : '{0} trouvée', shown.length))}</span></div>
-      <div class="pad vy-bar"><div class="chips">${[2, 5, 15].map(r => `<button class="chip ${V.radius === r ? 'on' : ''}" data-act="vyradius" data-v="${r}">${r} km</button>`).join('')}</div><div class="vy-legend"><span class="vy-oui"><i></i>Sûr</span><span class="vy-peut"><i></i>À vérifier</span></div></div>
-      ${(st.membres || []).length ? `<div class="list vy-membres">${st.membres.map(membreRow).join('')}</div>` : ''}
-      <div class="list">${shown.map(shopRow).join('') || `<div class="note">${esc(tr('Aucune boutique trouvée dans ce rayon. Essaie un rayon plus large.'))}</div>`}</div>
-      ${unmatched.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><p class="pad small" style="margin:0 0 8px">Pas encore placées sur la carte : la fiche ouvre leur recherche dans Google Maps.</p><div class="list">${unmatched.map(curatedRow).join('')}</div>` : ''}
-      <p class="pad small" style="margin-top:12px">Une boutique manque ? Tout le monde peut l’ajouter sur <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>, elle apparaîtra ici.</p>`;
-    } else if (t && !st.err) { if (!st.pending) { st.pending = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); } st.tard = true; body = loader(t); }
+  const FLECHE = '<svg class="vy-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const champ = val => `<form class="pad vy-champ" id="vyform" role="search"><label for="vyq" class="sr">Ville</label><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Boutiques de cartes à…'))}" value="${esc(val || '')}"><button type="button" class="vy-pos" data-act="vyme" aria-label="${esc(tr('Autour de moi'))}" title="${esc(tr('Autour de moi'))}">${PIN}</button></form>`;
+  const erreur = encore => st.err ? `<div class="pad vy-err"><div class="note" role="alert">${esc(tr(st.err))}${encore ? ' <button class="btn small" data-act="vyretry">Réessayer</button>' : ''}</div></div>` : '';
+  const LIEN = (h, t) => `<a href="${h}"${/^http/.test(h) ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`;
+  const sources = ville => `<p class="pad small vy-src"><span data-noi18n>${esc(tr('Boutiques :'))} © ${LIEN('https://www.openstreetmap.org/copyright', 'OpenStreetMap')}, ${LIEN('https://overturemaps.org/', 'Overture Maps')}.</span><br>${ville ? LIEN('https://www.openstreetmap.org/fixthemap', 'Une boutique manque ?') + ' · ' : ''}${LIEN('mailto:request@callitcards.com', 'Tu tiens une boutique ?')}</p>`;
+  const combien = n => `<span class="sub">${esc(F(n > 1 ? '{0} boutiques' : '{0} boutique', n))}</span>`;
+  const partie = (titre, n, rows) => `<div class="sect between"><h2 class="h2">${titre}</h2>${n ? combien(n) : ''}</div>${rows ? `<div class="list">${rows}</div>` : ''}`;
+
+  /* Le choix de la ville (01/01/2027, maquette validée) : le champ, puis les villes en image */
+  function viewVilles() {
+    const t = V.trip, der = t && !t.mine && !villeDe(t) ? t : null; // la dernière ville, si elle n'est pas dans les images
     return `<div class="top top-start">${backBtn()}<h1 class="title">En voyage</h1></div>
-    <form class="pad vy-form" id="vyform" role="search" style="padding-top:4px"><label for="vyq" class="sr">Ville</label><div class="searchrow"><input id="vyq" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(tr('Où pars-tu ? Rome, Tokyo, Lyon…'))}" value="${vu && !vu.mine ? esc(vu.name) : ''}"><button class="btn small primary" type="submit">Chercher</button></div>
-    <button type="button" class="btn small vy-me" data-act="vyme">${PIN} Autour de moi</button></form>
-    ${st.err && t && !st.shops && cur.length ? `<div class="sect"><h2 class="h2">Repérées par CallIt!</h2></div><div class="list">${cur.map(curatedRow).join('')}</div>` : ''}
-    ${vu ? '' : `<div class="pad vy-idees"><p class="vy-idees-t">${tr('Les boutiques de cartes autour d’une ville, avec leur profil CallIt! et l’avis des visiteurs.')}</p><div class="chips wrap">${['Paris', 'Rome', 'Londres', 'Tokyo', 'Milan', 'Lyon', 'Barcelone', 'New York'].map(v => `<button type="button" class="chip" data-act="vyville" data-v="${v}">${PIN} ${tr(v)}</button>`).join('')}</div></div>`}
-    ${st.err ? `<div class="pad" style="margin-top:10px"><div class="note" role="alert">${esc(tr(st.err))}${t ? ' <button class="btn small" data-act="vyretry" style="margin-top:8px">Réessayer</button>' : ''}</div></div>` : ''}
-    ${vu ? `<div class="pad small vy-ou"><span class="vy-ou-n" data-noi18n>${PIN} <span id="vywhere">${esc(vu.label)}</span></span>${st.places ? `<button class="linkbtn small" data-act="vyautre" aria-expanded="${st.autre}">Pas cette ville ?</button>` : ''}</div>${st.places && st.autre ? `<div class="pad chips wrap vy-autres">${st.places.slice(1).map((p, i) => `<button class="chip" data-act="vyplace" data-v="${i + 1}" data-noi18n>${esc(p.label)}</button>`).join('')}</div>` : ''}` : ''}
-    ${body}${attend ? '' : currencyBox()}${passport()}
-    <p class="pad small" style="margin-top:18px">Données des boutiques : © les contributeurs d’${UI === 'fr' ? '' : ' '}<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (licence ODbL) et <a href="https://overturemaps.org/" target="_blank" rel="noopener">Overture Maps Foundation</a> (CDLA Permissive 2.0). CallIt! n’a aucun lien commercial avec ces boutiques.</p>
-    <p class="pad small">Tu tiens une boutique de cartes ? Écris-nous à <a href="mailto:request@callitcards.com">request@callitcards.com</a> pour compléter ta fiche.</p>${tabs('')}`;
+    ${champ(st.tape)}${erreur()}
+    ${der ? `<div class="pad vy-der"><button type="button" class="chip" data-act="vyder" data-noi18n>${esc(der.name)}</button></div>` : ''}
+    <div class="vy-villes">${VILLES.map(v => `<button type="button" class="vy-ville" data-act="vyville" data-v="${v.id}"><i style="background-image:url(${imgVille(v.id)})"></i><b data-noi18n>${esc(tr(v.nom))}</b></button>`).join('')}</div>
+    ${passport()}${sources()}${tabs('')}`;
+  }
+  /* Une ville : ce qui est sûr d'abord (Repérées par CallIt!, puis les autres boutiques de cartes), le reste replié.
+     Une boutique avec un avertissement passe à la fin de sa partie. */
+  function viewVoyage() {
+    const t = V.trip, vu = (st.loading && st.but) || t;
+    if (!surVille() || !vu || st.tape != null) return viewVilles();
+    const haut = `<div class="top top-start">${backBtn('#/voyage')}<h1 class="title" id="vywhere" data-noi18n>${esc(vu.name || vu.label)}</h1>${boutonMenu('vyrayon', V.radius + ' km', false, tr('Distance'))}</div>`;
+    const choix = st.places && !st.loading ? `<div class="pad small vy-ou"><span class="vy-ou-n" data-noi18n>${esc(vu.label)}</span><button class="linkbtn small" data-act="vyautre" aria-expanded="${st.autre}">Pas cette ville ?</button></div>${st.autre ? `<div class="pad chips wrap vy-autres">${st.places.slice(1).map((p, i) => `<button class="chip" data-act="vyplace" data-v="${i + 1}" data-noi18n>${esc(p.label)}</button>`).join('')}</div>` : ''}` : '';
+    let prem = '', suite = '';
+    if (!st.loading && t && (st.shops || st.err)) {
+      const list = (st.shops || []).slice().sort((a, b) => a.d - b.d), cur = curatedHere(), lv = new Map(list.map(s => [s.id, certainty(s)]));
+      const seules = cur.filter(c => !list.some(s => (c.match || []).some(m => norm(s.name).includes(m)))), mal = tg => tg.some(x => x && x.warn) ? 1 : 0;
+      const rep = [...list.filter(s => lv.get(s.id) !== 'non' && curatedFor(s)).map(s => [mal(tagsOf(s, curatedFor(s))), shopRow(s)]), ...seules.map(c => [mal(c.tags.map(id => TAG[id])), curatedRow(c)])].sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      rep.unshift(...(st.membres || []).map(membreRow));
+      const reste = list.filter(s => lv.get(s.id) === 'non' || !curatedFor(s)), sures = reste.filter(s => lv.get(s.id) === 'oui').sort((a, b) => mal(tagsOf(a)) - mal(tagsOf(b)));
+      const peut = reste.filter(s => lv.get(s.id) !== 'oui').sort((a, b) => RANK[lv.get(a.id)] - RANK[lv.get(b.id)]);
+      const plis = peut.length ? `<div class="list vy-plus"><button type="button" class="line" data-act="vyplus" aria-expanded="${st.plus}" aria-controls="vyplus"><span class="mid"><b>Jouets, BD, jeux vidéo</b><span>Peut-être des cartes</span></span><span class="px"><span class="num">${peut.length}</span>${FLECHE}</span></button></div>${st.plus ? `<div class="list vy-suite" id="vyplus">${peut.map(shopRow).join('')}</div>` : ''}` : '';
+      const blocs = [rep.length && partie('Repérées par CallIt!', rep.length, rep.join('')),
+        sures.length ? partie(tr(rep.length ? 'Autres boutiques' : 'Boutiques de cartes'), sures.length, sures.map(shopRow).join('')) + plis : plis && partie('À vérifier', 0, '') + plis].filter(Boolean);
+      if (!blocs.length && !st.err) blocs.push(`<div class="pad vy-err"><div class="note">${esc(tr('Aucune boutique trouvée dans ce rayon. Essaie un rayon plus large.'))}</div></div>`);
+      prem = blocs[0] || ''; suite = blocs.slice(1).join('');
+    } else { // l'attente : une ville gardée d'une autre fois, ou une recherche en cours
+      if (!st.loading && !st.pending) { st.pending = true; st.tard = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); }
+      prem = attente(vu);
+    }
+    return `${haut}<div class="vy-pg">${vue(vu)}<div class="vy-rep">${choix}${erreur(true)}${prem}</div><div class="vy-aut">${suite}${st.loading ? '' : currencyBox()}${sources(true)}</div></div>${tabs('')}`;
+  }
+
+  /* ---------- D'une image à l'écran de sa ville, et retour (01/01/2027) ----------
+     L'image touchée grandit jusqu'en haut de l'écran de la ville pendant que la liste monte par-dessus les autres villes ; au retour,
+     elle reprend sa place. Aucune image en fondu, et seuls transform et la découpe bougent. Appelé par app/transitions.js. */
+  let vol = null;
+  const DOUX = { duration: 420, easing: 'cubic-bezier(.3,.8,.3,1)', fill: 'both' };
+  const versVille = h => h === VILLE, versChoix = h => h === '#/voyage';
+  function partir(de, a) { // vrai : l'écran change avec ce mouvement, pas avec le glissé des autres pages
+    if (vol) finVol();
+    const v = villeDe(V.trip); if (!v || st.loading && st.but || !(versChoix(de) && versVille(a) || versVille(de) && versChoix(a))) return false;
+    const im = app.querySelector(versChoix(de) ? `.vy-ville[data-v="${v.id}"]` : `.vy-vue[data-ville="${v.id}"]`), r = im && im.getBoundingClientRect();
+    if (!r || !r.width || r.bottom < 0 || r.top > innerHeight) return false;
+    im.style.visibility = 'hidden';
+    const ancien = document.createElement('div'); ancien.className = 'vy-ancien'; ancien.inert = true; ancien.setAttribute('aria-hidden', 'true');
+    const b = app.getBoundingClientRect(), copie = app.cloneNode(true); /* garde #app : ses styles en dépendent */ copie.querySelectorAll('.tabs').forEach(x => x.remove()); copie.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+    Object.assign(copie.style, { position: 'absolute', left: b.left + 'px', top: b.top + 'px', width: b.width + 'px', margin: 0 }); ancien.append(copie);
+    vol = { v, vers: versVille(a), r, ancien, anims: [] };
+    requestAnimationFrame(voler); // après le dessin du nouvel écran, avant qu'il se voie
+    return true;
+  }
+  function voler() {
+    const x = vol; if (!x || x.vole) return; x.vole = true;
+    const im = app.querySelector(x.vers ? `.vy-vue[data-ville="${x.v.id}"]` : `.vy-ville[data-v="${x.v.id}"]`), q = im && im.getBoundingClientRect();
+    if (!q || q.bottom < 0 || q.top > innerHeight) return finVol();
+    const joue = (el, k, o = DOUX) => { const n = el.animate(k, o); x.anims.push(n); return n; };
+    // L'image entière (8 × 5) posée à sa taille finale en haut de l'écran : dans une ville, on n'en voit qu'une bande
+    const grand = x.vers ? q : x.r, petit = x.vers ? x.r : q, W = Math.max(512, grand.width), H = W * 5 / 8, L = grand.left + (grand.width - W) / 2, T = grand.top + (grand.height - H) * .34, k = petit.width / W;
+    const url = `url(${imgVille(x.v.id)})`, voile = document.createElement('i'), f = x.image = document.createElement('i'); f.className = 'vy-vol'; f.append(voile);
+    Object.assign(f.style, { left: L + 'px', top: T + 'px', width: W + 'px', height: H + 'px', backgroundImage: url });
+    voile.innerHTML = `<b data-noi18n style="font-size:${20 / k}px;left:${12 / k}px;bottom:${8 / k}px">${esc(tr(x.v.nom))}</b>`;
+    // Le fond de la page, d'abord caché sous l'image, la suit et recouvre les villes restées autour d'elle
+    const M = 24, m = x.marge = document.createElement('i'), fond = getComputedStyle(document.body).backgroundColor; m.className = 'vy-marge';
+    Object.assign(m.style, { left: grand.left - M + 'px', top: grand.top - 8 + 'px', width: grand.width + 2 * M + 'px', height: grand.height + 16 + 'px', background: fond });
+    const mP = { transform: `translate(${petit.left - grand.left + M}px, ${petit.top - grand.top + 8}px) scale(${petit.width / (grand.width + 2 * M)}, ${petit.height / (grand.height + 16)})` }, mG = { transform: 'none' };
+    // Le cadre visible va tout droit d'une place à l'autre : l'agrandissement et la découpe sont recalculés à chaque pas
+    const pas = Array.from({ length: 13 }, (_, i) => {
+      const p = i / 12, va = (a, b) => a + (b - a) * p, s = va(k, 1), l = va(0, grand.left - L), h = va(0, grand.top - T), lw = va(petit.width, grand.width) / s, lh = va(petit.height, grand.height) / s;
+      return { transform: `translate(${va(petit.left, grand.left) - l * s - L}px, ${va(petit.top, grand.top) - h * s - T}px) scale(${s})`, clipPath: `inset(${h}px ${W - l - lw}px ${H - h - lh}px ${l}px round ${18 / s}px)` };
+    });
+    // Toute la liste se déplace d'un bloc
+    const bouge = (ou, images) => { const l = [...ou.querySelectorAll('.vy-rep, .vy-aut')], y = Math.min(...l.map(e => e.getBoundingClientRect().top)); l.forEach(e => joue(e, images({ transform: `translateY(${Math.max(0, innerHeight - y)}px)` }))); };
+    im.style.visibility = 'hidden'; x.cache = im;
+    if (x.vers) { // la ville arrive : l'ancien écran reste dessous, l'en-tête et la liste passent par-dessus
+      app.prepend(x.ancien); app.classList.add('vy-arrive'); app.style.setProperty('--vy-fond', fond);
+      joue(app.querySelector(':scope > .top'), [{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'both' });
+      bouge(app, l => [l, { transform: 'none' }]);
+      app.append(m, f);
+    } else { // le choix des villes est déjà là, dessous : la liste redescend et l'en-tête de la ville s'efface
+      x.ancien.classList.add('vy-part'); x.ancien.style.setProperty('--vy-fond', fond); app.append(x.ancien, m, f);
+      x.ancien.querySelectorAll('.top').forEach(t => joue(t, [{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'both' }));
+      bouge(x.ancien, l => [{ transform: 'none' }, l]);
+    }
+    joue(m, x.vers ? [mP, mG] : [mG, mP]);
+    joue(voile, x.vers ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 160, delay: x.vers ? 0 : 260, fill: 'both' });
+    joue(f, x.vers ? pas : pas.reverse()).finished.then(() => { if (vol === x) finVol(); }, () => {});
+  }
+  function finVol() {
+    const x = vol; if (!x) return; vol = null;
+    x.anims.forEach(a => a.cancel()); x.ancien.remove(); if (x.image) { x.image.remove(); x.marge.remove(); } if (x.cache) x.cache.style.visibility = '';
+    app.classList.remove('vy-arrive'); app.style.removeProperty('--vy-fond');
+    if (x.redessine) draw();
+  }
+  window.CallItVoyage = { partir };
+  // « Jouets, BD, jeux vidéo » : la liste se déroule sous la ligne, puis s'y range
+  const replie = () => document.getElementById('vyplus');
+  function deplier() {
+    const o = { duration: 240, easing: 'cubic-bezier(.3,.9,.3,1)' }, ferme = { clipPath: 'inset(0 0 100% 0)' }, ouvert = { clipPath: 'inset(0 0 0% 0)' };
+    const fin = () => { st.plus = !st.plus; draw(); }, l = replie();
+    if (calmMotion()) return fin();
+    if (st.plus && l) { l.animate([ouvert, ferme], { ...o, fill: 'forwards' }).onfinish = fin; return; }
+    fin(); const n = replie(); if (n) n.animate([ferme, ouvert], o);
+    const c = app.querySelector('.vy-plus .vy-chev'); if (c) c.animate([{ transform: 'none' }, { transform: 'rotate(180deg)' }], o);
   }
 
   // « Il y a des cartes ? » : la couleur de la boutique suit l'avis des visiteurs
@@ -720,11 +839,13 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     // au lieu de pouvoir mesurer et analyser). L'album reste en lien sur cet écran.
     else if (a === 'vyscan') openScanChoice();
     else if (a === 'vyme') aroundMe();
-    else if (a === 'vyville') { const v = tr(el.dataset.v), i = document.getElementById('vyq'); if (i) i.value = v; searchCity(el.dataset.v, v); }
+    else if (a === 'vyville') { const v = VILLES.find(x => x.id === el.dataset.v); if (v) ouvrirVille(v); }
+    else if (a === 'vyder') { st.err = ''; st.tape = null; if (!st.shops) loadTrip(); aller(); }
+    else if (a === 'vyplus') deplier();
+    else if (a === 'vyrayon') menuBouton(el, tr('Distance'), [2, 5, 15].map(r => [String(r), r + ' km']), String(V.radius), v => { if (+v === V.radius) return; V.radius = +v; saveV(); loadTrip(true); });
     else if (a === 'vyautre') { st.autre = !st.autre; draw(); }
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
     else if (a === 'vyretry') { st.err = ''; loadTrip(); }
-    else if (a === 'vyradius') { V.radius = +el.dataset.v; saveV(); loadTrip(true); }
     else if (a === 'vyreport') reportComment(el.dataset.v, el.dataset.id);
     else if (a === 'vyunsay') { const f = el.closest('form'), s = f && findShop(f.dataset.id); if (s) sendComment(s, ''); }
     else if (a === 'vycartes') { const s = findShop(el.dataset.id); if (s) sendVote(s, el.dataset.v === '1'); }
@@ -757,7 +878,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
       const r = route();
       if (r === 'boutique') { const id = decodeURIComponent(location.hash.split('/')[2] || '').split('?')[0]; if (!CURATED) loadCurated().then(draw);
         if (!askedVotes.has(id)) { askedVotes.add(id); loadVotes([{ id }]); loadComments(id); } app.innerHTML = viewShop(id); document.title = tr('Boutique') + ' · CallIt!'; }
-      else { if (!CURATED && V.trip) loadCurated().then(draw); app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
+      else { if (!CURATED) { const p = loadCurated(); if (V.trip) p.then(draw); } app.innerHTML = viewVoyage(); document.title = tr('En voyage') + ' · CallIt!'; }
       addMenuBtn();
       return true;
     }
