@@ -31,6 +31,7 @@
 .vy-plus [aria-expanded="true"] .vy-chev { transform: rotate(180deg); }
 .vy-change, .vy-invite { margin-top: 24px; }
 .vy-invite b { right: 12px; font: 600 var(--t-m)/1.25 var(--sans); }
+.vy-invite i::after { background: linear-gradient(transparent 66%, rgba(0, 0, 0, .8) 88%); } /* la vitrine et la carte restent claires */
 .vy-src { margin: 12px 0 0; }
 .vy-src a { color: var(--muted); text-decoration: none; }
 @media (min-width: 900px) {
