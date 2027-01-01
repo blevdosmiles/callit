@@ -377,6 +377,35 @@
     return { url: c.toDataURL('image/jpeg', 0.92), r: [mx / W, mx / H, (mx + cw) / W, (mx + ch) / H] };
   }
 
+  /* Coins connus à 1 ou 2 % près (signature.js, lus sur une petite image) : chaque côté est posé sur le bord le plus net à moins de
+     2 % de lui. La carte est lue à plat en 360 px, 40 points par côté. 01/01/2027 : sans cela, des numéros n'étaient plus lus. */
+  function serrer(im, q) {
+    const W = 360, m = 21.6, H = Math.round(W * RATIO), R = 8, n = 40, l = R * 2 + 5;
+    const red = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), sw = Math.round(im.naturalWidth * red), sh = Math.round(im.naturalHeight * red);
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, sw, sh);
+    const sd = g.getImageData(0, 0, sw, sh).data, D = [[m, m], [W - m, m], [W - m, H - m], [m, H - m]], h = homography(D, q.map(([x, y]) => [x * sw, y * sh]));
+    const la = (x, y) => { const z = h[6] * x + h[7] * y + 1; return [(h[0] * x + h[1] * y + h[2]) / z, (h[3] * x + h[4] * y + h[5]) / z]; };
+    const lignes = D.map((A, s) => {
+      const B = D[(s + 1) % 4], L = Math.hypot(B[0] - A[0], B[1] - A[1]), u = [(B[0] - A[0]) / L, (B[1] - A[1]) / L], no = [-u[1], u[0]], G = new Float32Array(n * (l - 3)), P = new Float32Array(l * 3);
+      for (let i = 0; i < n; i++) {
+        const t = 0.07 + 0.86 * i / (n - 1), x = A[0] + (B[0] - A[0]) * t, y = A[1] + (B[1] - A[1]) * t;
+        for (let j = 0; j < l; j++) {
+          const [X, Y] = la(x + no[0] * (j - R - 2), y + no[1] * (j - R - 2)), X0 = Math.max(0, Math.min(sw - 2, X - 0.5)), Y0 = Math.max(0, Math.min(sh - 2, Y - 0.5)), a = X0 | 0, b = Y0 | 0, fx = X0 - a, fy = Y0 - b, k0 = (b * sw + a) * 4;
+          for (let k = 0; k < 3; k++) P[j * 3 + k] = (sd[k0 + k] * (1 - fx) + sd[k0 + 4 + k] * fx) * (1 - fy) + (sd[k0 + sw * 4 + k] * (1 - fx) + sd[k0 + sw * 4 + 4 + k] * fx) * fy;
+        }
+        for (let j = 0; j < l - 3; j++) { let e = 0; for (let k = 0; k < 3; k++) e += Math.abs(P[j * 3 + 9 + k] + P[j * 3 + 6 + k] - P[j * 3 + 3 + k] - P[j * 3 + k]); G[i * (l - 3) + j] = Math.min(160, e); }
+      }
+      let mieux = -1, da = 0, db = 0; // le côté peut pencher : un écart à chaque bout
+      for (let a = -R; a <= R; a++) for (let b = Math.max(-R, a - R); b <= Math.min(R, a + R); b++) {
+        let e = 0; for (let i = 0; i < n; i++) e += G[i * (l - 3) + Math.min(l - 4, Math.round(a + (b - a) * i / (n - 1) + R + 0.5))];
+        e *= 1 - 0.125 * (Math.abs(a) + Math.abs(b)) / R; if (e > mieux) { mieux = e; da = a; db = b; }
+      }
+      return [[A[0] + no[0] * da, A[1] + no[1] * da], [B[0] + no[0] * db, B[1] + no[1] * db]];
+    });
+    const X = (a, b) => a[0] * b[1] - a[1] * b[0], croise = ([p, a], [c, d]) => { const r = [a[0] - p[0], a[1] - p[1]], e = [d[0] - c[0], d[1] - c[1]], t = X([c[0] - p[0], c[1] - p[1]], e) / X(r, e); return [p[0] + r[0] * t, p[1] + r[1] * t]; };
+    return lignes.map((L, i) => { const [x, y] = la(...croise(lignes[(i + 3) % 4], L)); return [x / sw, y / sh]; });
+  }
+
   // La collection s'en sert pour la photo d'un exemplaire (collection.js) : mêmes coins, même remise à plat, sans fond autour.
   /* Tracé du contour avec les angles arrondis d'une vraie carte (24/12/2026) : dessin seulement, les 4 coins de la mesure ne bougent pas.
      L'arrondi (3 mm environ) est pris en part de chaque côté, il suit donc la carte même de biais. */
@@ -1974,6 +2003,6 @@
     // d'avant n'iraient plus dessus. « Garder mes traits » rend donc les deux. neuf() : les retours en arrière visaient l'ancienne photo.
     mesure: () => CTR.img && CTR.L ? { img: CTR.img, L: CTR.L.slice(), sel: CTR.sel, asp: CTR.asp, side: CTR.side, rd: rdSnap() } : null,
     rendMesure: o => { UNDO.m = []; UNDO.c = []; CTR.img = o.img; CTR.L = o.L.slice(); CTR.sel = o.sel; CTR.asp = o.asp; rdPut(o.rd, () => { RD.open = false; render(); saveSoon(); }); },
-    neuf: () => { UNDO.m = []; UNDO.c = []; }, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, chargerDroit, carteDe, aPlat, reperer, contourBrut, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
+    neuf: () => { UNDO.m = []; UNDO.c = []; }, trouvee: () => !!(RD.src && RD.auto && !RD.main), cadre: () => RD.img && frameCorners().map(([x, y]) => [x / RD.img.naturalWidth, y / RD.img.naturalHeight]), chargerAuto, chargerDroit, carteDe, enImage, serrer, aPlat, reperer, contourBrut, recaler, retourner, ouvert: () => !!(RD.open && RD.src), vientDeValider: () => { const v = !!RD.valide; RD.valide = false; return v; }, fermer: () => { RD.open = false; } });
   window.addEventListener('pagehide', () => { if (route() === 'centrage') save(); });
 })();

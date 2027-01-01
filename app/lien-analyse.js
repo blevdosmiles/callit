@@ -30,7 +30,7 @@ function lectureLien() {
     const pos = z => z && isFinite(+z.x) && isFinite(+z.y) ? { ...z, x: X(+z.x), y: Y(+z.y), ...(isFinite(+z.taille) && +z.taille ? { taille: r(+z.taille / w * 1e4 / (100 + 2 * M)) } : {}) } : z;
     const boite = ([x, y, l, h]) => [X(x), Y(y), r(X(x + l) - X(x)), r(Y(y + h) - Y(y))]; // la carte découpée pour la lecture (CallItIA.deuxFaces)
     const ia = rec.ia[k], c = rec.corr[k];
-    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}), ...(ia.j.zones_lues && ia.j.zones_lues.box ? { zones_lues: { ...ia.j.zones_lues, box: boite(ia.j.zones_lues.box) } } : {}) } } : null,
+    o[k] = { L: LL(L), ia: ia ? { ...ia, ...(Array.isArray(ia.L) && ia.L.length === 8 ? { L: LL(ia.L) } : {}), j: { ...ia.j, ...(Array.isArray(ia.j.zones) ? { zones: ia.j.zones.map(pos) } : {}), ...(ia.j.zones_lues && ia.j.zones_lues.box ? { zones_lues: { ...ia.j.zones_lues, box: boite(ia.j.zones_lues.box) } } : {}), ...(ia.j.bords_lus ? { bords_lus: { ...ia.j.bords_lus, L: LL(ia.j.bords_lus.L) } } : {}) } } : null,
       corr: c ? { z: Object.fromEntries(Object.entries(c.z).map(([i, e]) => [i, e && e.mv ? { ...e, mv: pos(e.mv) } : e])), add: c.add.map(pos) } : null }; }
   return JSON.stringify(o).length < 90000 ? o : null;
 }

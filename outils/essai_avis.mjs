@@ -158,6 +158,10 @@ point('… et se redonne après avoir été retiré', (await L1(pris[0], {})).ok
 point('avec un compte : accepté', (await L1(non[0], { n: 5 }, 'bon:' + B)).ok === true);
 point('une autre connexion : acceptée', (await L1(non[1], { n: 5 }, '', '10.9.8.7')).ok === true);
 point('un autre lien : accepté', (await L1(non[2], { n: 5 }, '', box(0), 'mnpqr')).ok === true);
+// Une connexion qui passe de photo en photo (01/01/2027) : 30 avis par jour, tous liens réunis
+let passes = 0, refus = 0; for (let k = 0; k < 8; k++) { const l = 'qqqq' + 'abcdefgh'[k]; await env.R2.put('analyses/' + l + '.json', JSON.stringify({ pub: true, exp, cree: Date.now() })); for (let i = 0; i < 5; i++) { const x = await L1(i, { n: 5 }, '', '10.1.1.1', l); if (x.ok) passes++; else if (x.erreur === 'connexion') refus++; } }
+point('40 avis sur 8 photos depuis une connexion : 30 passent', passes === 30 && refus === 10, [passes, refus].join());
+point('… avec un compte, toujours accepté', (await L1(4, { n: 5 }, 'bon:' + B, '10.1.1.1', 'qqqqh')).ok === true);
 const lim = [...env.R2.M.keys()].filter(k => k.startsWith('limites/'));
 point('rien ne garde l’adresse ni le numéro de l’appareil', lim.length > 0 && !lim.some(k => /2001|10\.9/.test(k + env.R2.M.get(k).v) || env.R2.M.get(k).v.split(' ').some(x => !/^[0-9a-f]{5}$/.test(x))), lim.slice(0, 2).join());
 

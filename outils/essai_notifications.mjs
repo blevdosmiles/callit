@@ -150,6 +150,17 @@ console.log('— Analyses en panne —');
   v('mail : 30 par jour au plus, le dernier le dit', partis === 28 && dernier.includes('dernier mail de la journée'), partis);
   v('mail : compteur à part de celui des testeurs', !Object.keys(compte).some(k => k.endsWith('mails/total')), Object.keys(compte));
 
+  // Pseudo de la personne, et messages entre membres (01/01/2027)
+  tables.sl_profils = [{ user_id: uid(7), pseudo: 'Psykokwak38' }, { user_id: uid(8), pseudo: 'Evoli_62' }]; tables.appareils = [{ user_id: uid(7), langue: 'it' }];
+  tables.aide_messages.unshift({ ...m(id++, false, 'Salut', uid(7)), fil: 12 }); await passe(); let q = notifs();
+  v('membre qui nous écrit : son pseudo, et le lien de sa conversation', q.length === 1 && q[0].corps.titre === 'Psykokwak38 t’a écrit' && q[0].corps.lien === '#/messages/12', q.map(a => a.corps));
+  const mp = (i, de, a, lu = null) => ({ id: i, de: uid(de), a: uid(a), lu });
+  { const e = JSON.parse(r2); delete e.mp; r2 = JSON.stringify(e); } tables.sl_messages = [mp(1, 8, 7)]; await passe(); v('messages entre membres, premier passage : rien pour les anciens', !notifs().length);
+  tables.sl_messages = [mp(4, 8, 9), mp(3, 9, 7), mp(2, 8, 7), mp(1, 8, 7, 'lu')]; await passe(); q = notifs();
+  v('un message privé : une alerte coupable dans les Réglages, dans sa langue, sans le texte', q.length === 1 && q[0].corps.titre === 'Evoli_62 ti ha scritto' && !q[0].corps.texte && q[0].corps.type === 'messages' && q[0].corps.comptes[0] === uid(7) && q[0].corps.lien === '#/salles/m/' + uid(8), q.map(a => a.corps));
+  tables.sl_messages.unshift(mp(5, 8, 7)); await passe(); v('… pas de deuxième alerte tant que ce n’est pas lu', !notifs().length);
+  tables.sl_messages = [mp(6, 8, 7), ...tables.sl_messages.map(x => ({ ...x, lu: 'lu' }))]; await passe(); v('… une nouvelle une fois lu', notifs().length === 1);
+
   // Supabase refuse la clé du serveur : plus aucune notification possible, il reste le mail
   const refus = async (n, code) => { cleRefusee = code; let l = []; for (let i = 0; i < n; i++) { await passe(); l = l.concat(mails()); } cleRefusee = 0; return l; };
   v('clé du serveur refusée deux fois : on attend', !(await refus(2, 401)).length);

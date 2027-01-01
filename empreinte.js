@@ -384,9 +384,45 @@
   async function montre(file, q) {
     return distQuad(await aImg(file), q, await load(jeu()))[0] <= POSE_MAX;
   }
-  const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
+  /* La signature de l'image d'abord (signature.js, 01/01/2027) : elle trouve la carte sous un reflet, dorée ou penchée, là où l'empreinte
+     et les bords échouent, et bien plus vite. Même réponse que match() : la ressemblance (1 : identique) devient une distance, et les
+     éditions au même dessin restent groupées ; c'est toujours le texte (langue, numéro) qui choisit entre elles.
+     null : pas prête, ou rien d'assez ressemblant. Seuils choisis sur 208 photos connues (01/01/2027). */
+  const SIG_MIN = 0.6, SIG_SURE = 0.8, SIG_NET = 0.86, SIG_ECART = 0.05, SIG_PAREIL = 0.9, versD = s => Math.round((1 - s) * 130);
+  async function parSignature(src) {
+    const S = window.CallItSignature; if (!S || !S.on()) return null;
+    const [ix, r] = await Promise.all([load('pkm'), S.lire(src)]); if (!r || jeu() !== 'pkm' || r.top[0][1] < SIG_MIN) return null;
+    const list = [], vues = new Set(), r0 = r.top[0][0].slice(0, 2);
+    /* Une carte d'Occident au même dessin et presque aussi ressemblante passe devant l'asiatique : l'image seule ne les distingue pas,
+       et c'est la version que la personne a le plus souvent. Un texte asiatique lu ensuite remet l'asiatique devant. */
+    for (const [k, s, p] of r.top) { const c = BYKEY.get(k); if (!c || vues.has(c)) continue; vues.add(c); list.push({ c, i: rangDe(ix, k), s: r0 === 'ja' && reg(c) === 'en' && p >= SIG_PAREIL - 0.05 ? s + 0.03 : s, p }); }
+    if (!list.length) return null;
+    list.sort((a, b) => b.s - a.s); list.forEach(x => { x.d = versD(Math.min(1, x.s)); });
+    const a = list[0], ref = a.i == null ? null : Uint32Array.from(ix.H.subarray(a.i * 6, a.i * 6 + 6)), ra = reg(a.c);
+    /* Deux versions du même dessin dans un même set (reflets étoilés, Poké Ball en fond…) que l'empreinte confond : très ressemblante à l'une et loin de
+       l'autre, la photo n'est pas l'autre. Entre deux sets ou deux langues, seuls le numéro et le texte décident. */
+    const loin = x => a.s >= 0.9 && a.s - x.s >= 0.1 && x.c.set === a.c.set;
+    const same = x => x === a || !loin(x) && ((x.p >= SIG_PAREIL && a.p >= SIG_PAREIL - 0.05 && reg(x.c) !== ra) || (ref && x.i != null && (memeImage(ref, ix.H, x.i, reg(x.c) !== ra) || memeCarte(ref, ix.H, x, a.c))));
+    const group = list.filter(same), other = list.find(x => !same(x)), ecart = other ? a.s - other.s : 1, sure = a.s >= SIG_SURE && ecart >= SIG_ECART;
+    // best au-dessus de DESSIN_NET (scan-photo.js) : ressemblance moyenne, le numéro ou le nom doit confirmer
+    const res = { list, group: group.map(x => x.c), sure, weak: false, best: a.s < SIG_NET ? Math.max(a.d, 41) : a.d, gap: sure ? Math.max(16, versD(1 - ecart)) : Math.min(SURE_GAP - 1, versD(1 - ecart)), how: 'carte', q: r.q };
+    Object.defineProperty(res, '_sig', { value: true }); return res;
+  }
+  /* La signature d'abord ; si elle hésite, l'empreinte donne aussi son avis : sûre, c'est elle ; sinon les deux listes sont réunies, et
+     une carte trouvée par les deux passe devant. */
   async function match(src, opts = {}) {
     if (typeof CARDS === 'undefined' || typeof BYKEY === 'undefined' || jeu() === 'sport') return null;
+    const a = jeu() === 'pkm' ? await parSignature(src) : null; if (a && a.sure) return a;
+    const b = await parEmpreinte(src, opts); if (!a || (b && b.sure)) return b; if (!b) return a;
+    const A = new Map(a.list.map(x => [x.c, x])), B = new Map(b.list.map(x => [x.c, x])), bas = a.list[a.list.length - 1].s - 0.02;
+    const note = c => (A.has(c) ? A.get(c).s : bas) + 0.004 * (70 - Math.min(70, B.has(c) ? B.get(c).d : 70));
+    const list = [...new Set([...A.keys(), ...B.keys()])].map(c => ({ ...(A.get(c) || B.get(c)), n: note(c) })).sort((x, y) => y.n - x.n); let d = 0;
+    for (const x of list) { d = x.d = Math.max(d, A.has(x.c) ? A.get(x.c).d : versD(bas)); delete x.n; }
+    const devant = list[0].c, res = { ...a, list, group: a.group.includes(devant) ? a.group : b.group.includes(devant) ? b.group : [devant] };
+    if (b._q) Object.defineProperty(res, '_q', { value: b._q }); return res;
+  }
+  const GRID_MAX = 40, GRID_GAP = 16; // carte trouvée par les cadres essayés (pas par le repérage) : plus strict
+  async function parEmpreinte(src, opts) {
     const g = jeu(), [ix, cp0] = await Promise.all([load(g), cardPixels(src, false, opts.dur)]);
     let cp = cp0;
     if (!cp) return null;

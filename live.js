@@ -930,8 +930,8 @@
   const IA_MODEL_K = 'callit.iaModel', iaMod = () => ({ sonnet: 'sonnet', opus: 'opus' })[ls(IA_MODEL_K)] || '';
   // Analyse complète : un seul mode pour tout le monde (choix du 15/12/2026), la lecture qui compte et mesure,
   // toujours avec le même modèle. Le choix Rapide / Précis / Expert ne règle plus que la lecture des cartes du Mode Live.
-  let enAnalyse = 0;
-  const iaModel = () => enAnalyse ? 'claude-sonnet-5-5' : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
+  const IA_ANALYSE = 'claude-sonnet-5-5'; let enAnalyse = 0;
+  const iaModel = () => enAnalyse ? IA_ANALYSE : iaFree() ? 'claude-haiku-5-5' : ({ sonnet: 'claude-sonnet-5-5', opus: relayOn() ? 'claude-sonnet-5-5' : 'claude-opus-5-5' })[iaMod()] || 'claude-haiku-5-5';
   const iaEffort = () => 'medium'; // effort normal partout (choix du 26/11) : l'IA prend le temps de bien regarder
   function iaFlagFromUrl() { const q = location.hash.split('?')[1] || ''; const v = new URLSearchParams(q).get('ia'); if (v === '1') ls(IA_FLAG, '1'); else if (v === '0') { ls(IA_FLAG, null); ls(IA_KEY, null); } }
   // Clé IA enregistrée et écran du live connecté : « Lire la carte » devient le bouton principal (vert), un seul vert à l'écran
@@ -1567,7 +1567,7 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
   }
   /* Combien de lectures par face. Précis (Sonnet) et Expert : une seule, la même photo y donne la même note à 1 point près
      (mesuré le 15/12/2026). Rapide (Haiku, environ 12 fois moins cher) : 3 avec la clé de l'appareil ; 2 par le relais de
-     CallIt!, dont le ticket d'une analyse permet 2 appels par face (credits.sql). Sans ticket, chaque appel au relais
+     CallIt!, dont le ticket d'une analyse permet 3 appels par face (analyse_bords.sql), bords compris. Sans ticket, chaque appel au relais
      compterait comme une lecture de plus : une seule. */
   const nLectures = () => iaModel() !== 'claude-haiku-5-5' ? 1 : iaKey() ? 3 : anaTicket ? 2 : 1;
   /* Le tri des traits trouvés en comparant avec l'image officielle (traits.js) ne compte qu'en Précis ou Expert. En Rapide,
@@ -1670,7 +1670,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
        un blanc, rien n'est dessiné sur la carte ; l'IA donne la case. Essais du même jour : un % demandé à l'IA était faux (Munch :
        10 % au lieu de 55 %), des cases dessinées SUR l'image changeaient les comptes ; les cases séparées donnent la même case
        3 fois sur 3 (Gengar verso, 5 morceaux) et les mêmes notes sur 7 faces sur 8. */
-    const bc = c.bords_case && typeof c.bords_case === 'object' ? c.bords_case : {}; z.bordsOu = {}; Object.keys(z.bords).forEach(k => { const l = casesDe(bc[k]); /* 1 ou 2 cases voisines : cercle au milieu ; défaut étalé sur 3 cases ou plus : pas de cercle */ if (l.length && l[l.length - 1] - l[0] <= 1 && z.bords[k] !== 'net' && z.bords[k] !== 'cache') z.bordsOu[k] = (l[0] + l[l.length - 1]) * 10 - 10; });
+    const bc = c.bords_case && typeof c.bords_case === 'object' ? c.bords_case : {}, ou = c.bords_ou || {}; z.bordsOu = {}; Object.keys(z.bords).forEach(k => { const l = casesDe(bc[k]); /* 1 ou 2 cases voisines : cercle au milieu ; défaut étalé sur 3 cases ou plus : pas de cercle */ if (l.length && l[l.length - 1] - l[0] <= 1 && z.bords[k] !== 'net' && z.bords[k] !== 'cache') z.bordsOu[k] = ou[k] || (l[0] + l[l.length - 1]) * 10 - 10; }); // bords lus à part : la place exacte, [x, y] (bords30Comptes)
     /* Éclats (20/12/2026, bords ébréchés du Feunard V écrits « trait blanc continu ») : de la matière en moins sur un morceau = 5
        au plus (« Éclats »), sur 2 ou 3 morceaux = 4, sur 4 ou plus = 3. Un morceau qui a aussi un trait continu garde « usure ». */
     const E = ecl.filter(k => z.bords[k] !== 'cache').length;
@@ -1700,7 +1700,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
      blanche alors que le reste de sa bordure est en couleur, un blanc compté sur la photo n'est pas un défaut.
      Une bordure de couleur égale partout (jaune, grise, blanche) ne change donc rien. Les coins, les éclats et le verso ne sont
      pas touchés. Renvoie, par morceau de bord, les cases (1 à 5) imprimées en blanc, ou null si l'image ne se lit pas. */
-  function bordsImprimes(off) {
+  function bordsImprimes(off, marge = 0) { // marge : où commence la première case, en mm depuis le coin (0 : tout le côté)
     try {
       const W = 300, H = Math.round(W * 88 / 63), c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(off, 0, 0, W, H);
@@ -1715,7 +1715,8 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
       [['g', H], ['d', H], ['h', W], ['b', W]].forEach(([k, n]) => { const m = Math.round(0.05 * W); L[k] = Array.from({ length: n }, (_, i) => i < m || i >= n - m ? null : ligne(k, i)); L[k].forEach(v => { if (v) sats.push(v[0]); }); });
       if (!sats.length) return null; const ref = med(sats), blanc = v => v[1] > 190 && v[0] < 0.45 && ref - v[0] > 0.3;
       const cases = (l, a, b) => [1, 2, 3, 4, 5].filter(q => { const t = l.slice(Math.round(a + (b - a) * (q - 1) / 5), Math.round(a + (b - a) * q / 5)).filter(Boolean); return t.length > 3 && t.filter(blanc).length >= 0.3 * t.length; });
-      return { gauche_haut: cases(L.g, 0, H / 2), gauche_bas: cases(L.g, H / 2, H), droit_haut: cases(L.d, 0, H / 2), droit_bas: cases(L.d, H / 2, H), haut: cases(L.h, 0, W), bas: cases(L.b, 0, W) };
+      const h = marge / 88 * H, w = marge / 63 * W;
+      return { gauche_haut: cases(L.g, h, H / 2), gauche_bas: cases(L.g, H / 2, H - h), droit_haut: cases(L.d, h, H / 2), droit_bas: cases(L.d, H / 2, H - h), haut: cases(L.h, w, W - w), bas: cases(L.b, w, W - w) };
     } catch (e) { return null; } // image illisible (CORS…) : la lecture reste telle quelle
   }
   // Les comptes d'une face sans le blanc déjà imprimé. Ce qui est écarté reste écrit dans la réponse (« imprime »), rien n'est caché.
@@ -1730,13 +1731,80 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     });
     return Object.keys(ote).length ? Object.assign(o, { imprime: ote }) : c;
   }
+  /* Les bords, lus à part (1/1/2027). La question des zones montre les bords parmi 6 à 8 images et attend 14 réponses : l'agent y rate de
+     petits blancs. Une deuxième question, envoyée en même temps, lui montre les bords seuls, 2 fois plus gros, en 30 cases
+     numérotées (gros-plans.js, casesBords) ; il écrit ce qu'il voit dans chaque case, l'appli compte et conclut. Mesuré sur 30 photos
+     (47 lectures, Sonnet 5.5) : un trait de 4 mm vu à chaque fois (0 sur 4 avant), 12 petits blancs là où la question des zones en
+     voyait 0 à 3, environ 30 blancs sur 35 sur 10 photos jamais montrées ; relue, la même note des bords 9 fois sur 10. Le texte et les
+     images sont ceux qui ont été mesurés (un mot changé donnait de moins bonnes réponses) : ne pas les retoucher sans remesurer en
+     ligne. Essais : outils/essai_bords.mjs. */
+  const BORDS30_PROMPT = side => `Tu es un correcteur PSA. Voici les bords du ${side === 'verso' ? 'verso' : 'recto'} d'une carte à collectionner (63 mm de large, 88 mm de haut), agrandis et découpés par un programme en 30 cases numérotées. Chaque case montre un bout du bord, couché : le fond de la photo est en haut, la carte est en bas. Les cases 1 à 20 montrent 8 mm de bord, les cases 21 à 30 en montrent 11.
+Tu ne donnes aucun avis. Pour chaque case, tu écris ce que tu vois au bord de la carte :
+"net" : rien.
+"marque" et sa longueur en mm : un point ou un trait blanc dont tu vois le début et la fin. "marque 0.3" pour un point minuscule, "marque 4" pour un trait de 4 mm. Écris-en autant que tu en vois.
+"ligne" : une ligne claire suit le bord d'un bout à l'autre de la case.
+"eclat" : il manque de la matière, encoche ou bord dentelé.
+"reflet" : de la lumière couvre la bordure de la carte.
+"cache" : le bord de la carte ne se voit pas.
+Plusieurs réponses pour une case si besoin, séparées par une virgule : "ligne, marque 0.5".
+Réponds uniquement avec cet objet JSON, sans texte autour :
+{${Array.from({ length: 30 }, (_, i) => `"${i + 1}":"net"`).join(',')}}`;
+  const BORDS30_MM = 3.5; // la première case commence à 3,5 mm du coin
+  // La réponse, case par case : ses mots (dit), la longueur de chaque marque (mm), et s'il y a une ligne, un éclat, un bord caché. Une case
+  // sans réponse : lecture ratée, comme toute réponse illisible
+  function bords30Cases(j) {
+    return Array.from({ length: 30 }, (_, i) => {
+      const dit = [].concat(j && j[i + 1]).join(', '), m = dit.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').split(',').map(x => /^\s*(net|marque|ligne|eclat|reflet|cache)[a-z]{0,2}\s*([\d.]*)/.exec(x)).filter(Boolean);
+      if (!m.length) throw new Error('bords : case ' + (i + 1) + ' illisible');
+      const a = k => m.some(x => x[1] === k); return { dit, mm: m.filter(x => x[1] === 'marque').map(x => parseFloat(x[2]) || 0), ligne: a('ligne'), eclat: a('eclat'), cache: a('cache') };
+    });
+  }
+  /* Des 30 cases aux comptes des 6 morceaux de bord, par des règles fixes (l'agent ne juge rien) :
+     - chaque marque est un point blanc ; la plus longue du morceau, à partir de 1 mm, est son trait blanc ;
+     - une ligne qui suit toute la case ne compte pas : c'est la lampe ou la tranche de la carte ;
+     - un éclat compte si la même case montre aussi du blanc, et si elle n'est pas délavée par la lampe (mesuré dans gros-plans.js) ;
+       sans blanc, il vaut un seul point pour le morceau ; sous la lampe, rien ;
+     - les 5 cases cachées, sans marque : morceau caché.
+     Le blanc déjà imprimé (imp, voir bordsImprimes) ne compte pas. Ce que l'agent a écrit reste dans la réponse (« bords_vus »). */
+  function bords30Comptes(vu, b, imp) {
+    const o = { bords_points: {}, bords_continu_mm: {}, bords_eclats: [], bords_case: {}, bords_ou: {}, bords_vus: { lampe: b.lampe } }, ote = {};
+    vu.forEach((c, i) => { if (c.dit !== 'net') o.bords_vus[i + 1] = c.dit; });
+    Object.keys(Z_OU).filter(k => k.length > 2).forEach((k, i) => {
+      const l = vu.slice(i * 5, i * 5 + 5).map((c, q) => Object.assign({ q: q + 1, n: i * 5 + q + 1 }, c)), deja = c => !!imp && imp[k].includes(c.q);
+      const nb = t => t.reduce((n, c) => n + c.mm.length, 0), trait = t => { const mm = Math.max(0, ...t.flatMap(c => c.mm)); return mm >= 1 ? mm : 0; };
+      const marques = l.filter(c => c.mm.length), vraies = marques.filter(c => !deja(c)), eclats = l.filter(c => c.eclat && !b.lampe.includes(c.n)), sur = eclats.some(c => !deja(c) && (c.mm.length || c.ligne));
+      if (vraies.length < marques.length) ote[k] = { cases: marques.filter(deja).map(c => c.q), points: nb(marques), mm: trait(marques) };
+      const cache = !marques.length && l.every(c => c.cache), ici = l.filter(c => vraies.includes(c) || eclats.includes(c));
+      o.bords_points[k] = cache ? -1 : Math.min(15, nb(vraies) + (eclats.length && !sur ? 1 : 0)); o.bords_continu_mm[k] = cache ? -1 : trait(vraies); if (sur) o.bords_eclats.push(k);
+      o.bords_case[k] = ici.map(c => c.q); if (ici.length) { const [p, r] = [ici[0], ici[ici.length - 1]].map(c => b.places[c.n - 1]); o.bords_ou[k] = [(p[0] + r[0]) / 2, (p[1] + r[1]) / 2]; } // au milieu, entre la première et la dernière case
+    });
+    return Object.keys(ote).length ? Object.assign(o, { imprime: ote }) : o;
+  }
+  // Les bords d'une face, lus et comptés ; null sans contours de la carte. plP : ses images (zonesPlanches), offP : l'image officielle
+  async function bords30Lire(side, plP, offP) {
+    const { bords: b } = await plP; if (!b) return null;
+    const [j, off] = await Promise.all([askClaude(iaAuth(), BORDS30_PROMPT(side), 1024, b.images[0], [{ type: 'text', text: 'Cases 21 à 30, le haut puis le bas :' }, jpegBlock(b.images[1])], null, 'Cases 1 à 20, les deux grands côtés :'), side === 'recto' ? offP : null]);
+    return bords30Comptes(bords30Cases(j), b, off ? bordsImprimes(off, BORDS30_MM) : null);
+  }
+  // Les bords à part (b) pour une lecture j de la même face : rien si la carte ne s'y voit pas ; si leur question a raté, la face est à refaire
+  function bordsVus(b, j) { if (!b || !j || typeof j !== 'object' || j.visible === false) return null; if (b.rate) throw b.rate; return b; }
+  /* Les mêmes comptes posés sur une lecture habituelle (un zoom n'a pas trouvé sa place) : le pire des deux avis reste, comme pour la
+     surface par morceaux (surfacePoser) ; à égalité, celui des bords à part, qui dit où. */
+  function bordsPoser(j, c, side, box) {
+    const n = 'bords_niveau', b = zonesVersJ(zonesComptes(Object.assign({ visible: true, coins_blanc_mm: {} }, c)), side, box), v = j.plaf_vote || {}, cap = b.plaf_vote.caps[n], avant = v.caps && v.lab && v.lab[n] === S2(j[n]) ? +v.caps[n] : PSA_PLAF[n][S2(j[n])] || 10;
+    if (b[n] === 'parfaits' || cap > avant) return j;
+    const autres = l => (Array.isArray(l) ? l : []).filter(z => z && z.critere !== 'bords'), E = ['MT', 'NM', 'EX', 'GD', 'LP', 'PL', 'PO'];
+    Object.assign(j, { [n]: b[n], bords: b.bords, plaf_vote: { caps: { ...v.caps, [n]: cap }, lab: { ...v.lab, [n]: b[n] } }, zones: [...b.zones, ...autres(j.zones)], defauts: [...b.defauts, ...(Array.isArray(j.defauts) ? j.defauts : [])], notes: { ...j.notes, bords: Math.min(+(j.notes || {}).bords || 5, b.notes.bords) } });
+    j.courts = Object.fromEntries(Z_LG.map(l => [l, { ...(j.courts || {})[l], bords: b.courts[l].bords }])); if (E.indexOf(S2(j.etat)) < E.indexOf(b.etat)) j.etat = b.etat;
+    return j;
+  }
   // La carte découpée sur ses contours (1,2 % de fond autour), puis les planches de gros plans, chacune avec son nom écrit dessus :
-  // gros-plans.js les fait depuis la photo d'origine. o : { url : adresse de im, zooms : à poser dessus }
+  // gros-plans.js les fait depuis la photo d'origine. o : { url : adresse de im, zooms : à poser dessus, bords : aussi les bords à part }
   async function zonesPlanches(im, L, o) {
     const p = await CallItGrosPlans.planches(im, L, o), [url, ...l] = p.images, NC = ['gauche', 'droite'], NR = ['haut', 'bas'];
     const textes = ['Planche des 4 coins, agrandis :', 'Planche des bords gauche et droit, agrandis, en 4 moitiés :', 'Planche des bords du haut et du bas, agrandis :',
       ...p.blocs.map((_, i) => p.cols > 1 ? `Bloc ${i + 1}, ${NR[i >> 1]} ${NC[i % 2]} de la carte, agrandi :` : `Bloc ${i + 1}, moitié ${i ? 'basse' : 'haute'} de la carte, agrandie :`)];
-    return { url, box: p.box, extra: l.flatMap((u, i) => [{ type: 'text', text: textes[i] }, jpegBlock(u)]), nb: p.blocs.length, taille: p.taille, blocs: p.blocs }; // tous les blocs ont la même taille
+    return { url, box: p.box, extra: l.flatMap((u, i) => [{ type: 'text', text: textes[i] }, jpegBlock(u)]), nb: p.blocs.length, taille: p.taille, blocs: p.blocs, bords: p.bords }; // tous les blocs ont la même taille
   }
   /* Place d'un défaut de surface sur la carte (31/12/2026). Demandée en % de la carte entière, elle sortait en % du bloc agrandi où
      l'IA voyait le défaut : un trait à 20 % du bord gauche écrit 6 % ou 54 %, donc un cercle à côté. L'IA donne maintenant le numéro
@@ -1840,7 +1908,7 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     /* Chaque défaut porte son type (couleur du cercle à l'écran) : usure blanche, pli, rayure, tache, ou « doute » (poil, point
        à vérifier). Un morceau de bord dont l'IA a donné la case est centré sur cette case (« cas » : le cercle fait la taille de la case,
        le défaut est dedans) ; sinon le repère reste au milieu du morceau et « large » le dit : pas de cercle. */
-    const BO = z.bordsOu || {}, ouB = k => { const o = +BO[k]; if (!(o > 0)) return null; return k === 'haut' ? [o, 2.5] : k === 'bas' ? [o, 97.5] : [k.indexOf('gauche') === 0 ? 3 : 97, (/_bas$/.test(k) ? 50 : 0) + o / 2]; };
+    const BO = z.bordsOu || {}, ouB = k => { if (Array.isArray(BO[k])) return BO[k]; const o = +BO[k]; if (!(o > 0)) return null; return k === 'haut' ? [o, 2.5] : k === 'bas' ? [o, 97.5] : [k.indexOf('gauche') === 0 ? 3 : 97, (/_bas$/.test(k) ? 50 : 0) + o / 2]; };
     const typeDe = code => /^degat/.test(code) ? 'degat' : /^pli/.test(code) ? 'pli' : /^ray/.test(code) ? 'ray' : code === 'poil' || code === 'tache_point' ? 'doute' : /^tache/.test(code) ? 'tache' : 'usure';
     j.zones = [...vus.map(x => { const o = x[0] === 'bords' ? ouB(x[2]) : null, p = o || P[x[2]]; return Object.assign({ critere: x[0], type: 'usure', taille: (o ? 9 : 5) * bw / 100, quoi: quoi(l => nomZone(x[0], x[2], l) + dp(l) + Z_QUOI[x[3]][l]), cap: x[1] }, x[0] === 'bords' ? (o ? { cas: true } : { large: true }) : {}, pos(p[0], p[1])); }),
       ...(Array.isArray(z.reperes) ? z.reperes.map(([code, px, py]) => Object.assign({ critere: 'surface', type: typeDe(code), taille: 7 * bw / 100, quoi: quoi(l => Z_QUOI[code][l]), cap: (surf.find(s => s[1] === code || (code === 'ray_une' && /^ray_/.test(s[1]))) || [10])[0] }, pos(px, py))) : []),
@@ -1898,19 +1966,25 @@ Réponds uniquement avec cet objet JSON, sans texte autour :
     const pres = zonesPres;
     const uns = k => { const out = []; N.forEach(c => (Array.isArray(c[k]) ? c[k] : []).forEach(d => { if (!d || typeof d !== 'object') return; const i = out.findIndex(o => pres(o, d)); if (i < 0) out.push(d); else if (num(d.mm) > num(out[i].mm)) out[i] = d; })); return out; };
     const B = ['gauche_haut', 'gauche_bas', 'droit_haut', 'droit_bas', 'haut', 'bas'], plis = plisUnir(L.map(c => c.plis));
+    // pour chaque morceau de bord, la photo qui y compte le plus : elle donne la place du défaut
+    const P = Object.fromEntries(B.map(z => [z, N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0] || {}]));
+    const dits = k => { const o = Object.assign({}, ...N.map(c => c[k])); return Object.keys(o).length ? { [k]: o } : {}; }; // ce qui a été écarté ou écrit, gardé tel quel
     const u = { visible: true, coins_blanc_mm: obj('coins_blanc_mm', ['hg', 'hd', 'bg', 'bd']), coins_arrondis: [...new Set(N.flatMap(c => Array.isArray(c.coins_arrondis) ? c.coins_arrondis.map(S2) : []))], coins_abimes: [...new Set(N.flatMap(c => Array.isArray(c.coins_abimes) ? c.coins_abimes.map(S2) : []))],
       bords_points: obj('bords_points', B), bords_continu_mm: obj('bords_continu_mm', B), bords_eclats: [...new Set(N.flatMap(c => Array.isArray(c.bords_eclats) ? c.bords_eclats.map(S2) : []))], degats: N.flatMap(c => Array.isArray(c.degats) ? c.degats : []).filter((d, i, a) => d && typeof d === 'object' && a.findIndex(o => o && S2(o.quoi) === S2(d.quoi) && pres(o, d)) === i), plis,
-      // la place du défaut d'un morceau de bord : celle de la photo qui en compte le plus sur ce morceau
-      bords_case: Object.fromEntries(B.map(z => { const m = N.filter(c => casesDe((c.bords_case || {})[z]).length).sort((a, b) => num((b.bords_continu_mm || {})[z]) * 100 + num((b.bords_points || {})[z]) - num((a.bords_continu_mm || {})[z]) * 100 - num((a.bords_points || {})[z]))[0]; return [z, m ? casesDe(m.bords_case[z]) : []]; })),
+      bords_case: Object.fromEntries(B.map(z => [z, casesDe((P[z].bords_case || {})[z] || [])])), bords_ou: Object.fromEntries(B.filter(z => (P[z].bords_ou || {})[z]).map(z => [z, P[z].bords_ou[z]])), ...dits('bords_vus'), ...dits('imprime'),
       // un trait dit « poil » sur une photo et « pli » sur une autre, au même endroit : le pli reste, le poil ne compte pas deux fois
       poils: uns('poils').filter(d => !plis.some(q => pres(q, d))), rayures: uns('rayures'), vues: uns('vues'), taches: uns('taches'),
       frottements_pct: pire(N.map(c => c.frottements_pct)), photos: L.length };
     /* Un coin blanchi n'est pas compté une 2e fois sur les bords qui le touchent (31/12/2026, Munch : 0,5 mm sur un coin, relu
        « 1 mm de trait blanc » au bout du bord, faisait tomber la carte de 7-8 à 5-6). Seulement une petite marque, dans la seule
-       case du bout de ce bord ; plus longue ou ailleurs, elle reste un défaut du bord. */
+       case du bout de ce bord ; plus longue ou ailleurs, elle reste un défaut du bord. Les bords lus à part commencent après le coin :
+       rien à enlever, et ce qu'ils ont compté sur ce bord reste (r). */
+    const r = N.find(c => c.bords_ou);
     Object.entries({ gauche_haut: { 1: 'hg' }, gauche_bas: { 5: 'bg' }, droit_haut: { 1: 'hd' }, droit_bas: { 5: 'bd' }, haut: { 1: 'hg', 5: 'hd' }, bas: { 1: 'bg', 5: 'bd' } }).forEach(([z, bout]) => {
-      const l = u.bords_case[z], coin = l.length === 1 && bout[l[0]];
-      if (coin && u.coins_blanc_mm[coin] > 0 && u.bords_points[z] >= 0 && u.bords_points[z] <= 2 && u.bords_continu_mm[z] >= 0 && u.bords_continu_mm[z] <= 1.5 && !u.bords_eclats.includes(z)) { u.bords_points[z] = 0; u.bords_continu_mm[z] = 0; u.bords_case[z] = []; }
+      const l = u.bords_case[z], coin = !P[z].bords_ou && l.length === 1 && bout[l[0]];
+      if (coin && u.coins_blanc_mm[coin] > 0 && u.bords_points[z] >= 0 && u.bords_points[z] <= 2 && u.bords_continu_mm[z] >= 0 && u.bords_continu_mm[z] <= 1.5 && !u.bords_eclats.includes(z)) {
+        const de = k => ((r || {})[k] || {})[z], ou = de('bords_ou'); u.bords_points[z] = Math.max(0, num(de('bords_points'))); u.bords_continu_mm[z] = Math.max(0, num(de('bords_continu_mm'))); u.bords_case[z] = casesDe(de('bords_case') || []); if (ou) u.bords_ou[z] = ou;
+      }
     });
     return u;
   }
@@ -1992,13 +2066,23 @@ Réponds uniquement avec un objet JSON, sans texte autour :
   // lum : les autres photos de cette face, déjà posées à la même place que la première (lumiere.js) : 2 au plus, et { zooms } : la
   // même carte avec ses zooms posés dessus (zooms.js couches), 2 au plus.
   // surfP : la surface lue par morceaux (annonce eBay) ; ses rayures remplacent alors celles comptées ici sur la même photo
-  async function zonesLire(im, url, L, side, carte, lum, offP, surfP) {
-    const lire = async (img, o) => { const p = await zonesPlanches(img, L, o); return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
-    const face = lire(im, { url }), autres = lum.slice(0, 4).map(u => (u.zooms ? lire(im, { url, zooms: u.zooms }) : loadImg(u.url || u).then(i => lire(i, { url: u.url || u }))).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z).catch(() => null));
-    const [[un, ...plus], surf] = await Promise.all([Promise.all([face, ...autres]), surfP]);
+  // plP : les images de la première photo ; bP : ses bords lus à part (bords30Lire), à la place de ceux comptés ici
+  // base : la première lecture de cette face, gardée (ses comptes et son cadre, 1/1/2027) : seules les photos en plus sont lues. L'une
+  // d'elles pas lue est alors une erreur : la personne l'a payée, et son résultat d'avant reste.
+  async function zonesLire(im, url, L, side, carte, lum, offP, surfP, plP, bP, base) {
+    const lire = async pl => { const p = await pl; return { p, z: zonesPlacer(await askClaude(iaAuth(), ZONES_PROMPT(side, p) + (carte ? '\n' + carte : ''), 1024, p.url, p.extra, null, 'La carte entière :'), p) }; };
+    const autres = lum.slice(0, 4).map(u => (u.zooms ? lire(zonesPlanches(im, L, { url, zooms: u.zooms })) : loadImg(u.url || u).then(i => lire(zonesPlanches(i, L, { url: u.url || u })))).then(r => r.z && u.plis ? Object.assign(r.z, { plisSeuls: true }) : r.z));
+    const imprime = async () => { const off = side === 'recto' && offP ? await offP : null; return off ? bordsImprimes(off) : null; };
+    if (base) {
+      const plus = await Promise.all(autres), imp = await imprime(); if (!plus.every(c => c && c.visible !== false && zonesComptes(c))) throw new Error('json');
+      return zonesVersJ(zonesComptes(zonesUnir([base.comptes, ...plus.map(c => zonesSansImprime(c, imp))])), side, base.box);
+    }
+    const [[un, ...plus], surf, b] = await Promise.all([Promise.all([lire(plP), ...autres.map(p => p.catch(() => null))]), surfP, bP]), bords = bordsVus(b, un.z);
     if (surf && un.z && typeof un.z === 'object') { un.z.vues = un.z.rayures; un.z.rayures = []; } // « vues » : elles ne comptent plus, mais servent encore à comparer les deux faces (deuxFaces)
-    const off = side === 'recto' && offP ? await offP : null, imp = off ? bordsImprimes(off) : null;
-    return zonesVersJ(zonesComptes(zonesSansImprime(zonesUnir([un.z, ...plus]), imp)), side, un.p.box);
+    const imp = await imprime();
+    // le blanc déjà imprimé s'enlève photo par photo, avant de les réunir : les bords lus à part n'ont pas les mêmes cases
+    const z = bords ? Object.assign({}, un.z, bords) : zonesSansImprime(un.z, imp);
+    return zonesVersJ(zonesComptes(zonesUnir([z, ...plus.map(c => zonesSansImprime(c, imp))])), side, un.p.box);
   }
   /* Un pli se voit des deux côtés de la carte, une rayure d'un seul (31/12/2026). L'appli compare les deux faces, sans question de
      plus : un pli et un trait de l'autre face au même endroit, une fois la carte retournée, sont le même pli, même si la lecture a
@@ -2065,7 +2149,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     if (!avant || NIV.some(k => S2(avant[k]) !== S2(j[k]))) return null;
     const c = JSON.parse(JSON.stringify(c0)), sauf = (k, v) => { if (Array.isArray(c[k])) c[k] = c[k].filter(x => S2(x) !== v); };
     const coin = k => { c.coins_blanc_mm[k] = 0; sauf('coins_arrondis', k); sauf('coins_abimes', k); };
-    const bord = k => { c.bords_points[k] = 0; if (c.bords_continu_mm) c.bords_continu_mm[k] = 0; if (c.bords_case) c.bords_case[k] = []; sauf('bords_eclats', k); };
+    const bord = k => { c.bords_points[k] = 0; if (c.bords_continu_mm) c.bords_continu_mm[k] = 0; if (c.bords_case) c.bords_case[k] = []; if (c.bords_ou) delete c.bords_ou[k]; sauf('bords_eclats', k); };
     const SURF = { degat: ['degats'], pli: ['plis'], ray: ['rayures'], tache: ['taches'], doute: ['taches', 'poils'] }, vu = v => +v > 0;
     for (const z of ote) {
       const x = (z.x - b[0]) / b[2] * 100, y = (z.y - b[1]) / b[3] * 100; // place sur la carte découpée, comme dans les comptes
@@ -2263,21 +2347,22 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     const niv = [['plis', 'plis'], ['taches', 'taches'], ['coins', 'coins_niveau'], ['bords', 'bords_niveau'], ['surface', 'surface_niveau']].map(([l, k]) => `${l} ${t(a[k], 20) || '?'}`).join(', ');
     return `Lecture précédente de cette face : coins : ${t(a.coins, 150) || '?'} ; bords : ${t(a.bords, 150) || '?'} ; surface : ${t(a.surface, 150) || '?'} ; défauts : ${d.length ? d.join(' ; ') : 'aucun'}. Niveaux donnés : ${niv}. Vérifie chacun de ces points avec les photos en plus : garde ce qu'elles ne montrent pas mieux, écarte seulement ce qu'elles prouvent être un reflet, une ombre ou une saleté, et ajoute ce qu'elles montrent de nouveau. Dis dans les constats ce qui est confirmé ou écarté.`.slice(0, 1500);
   };
-  /* Même photo, mêmes bords de carte (à 1,5 % près), même mode : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
+  /* Même photo, mêmes bords de carte (à 1,5 % près) : la réponse déjà reçue est gardée 30 jours sur l'appareil et revient
      telle quelle (CallItIA.dejaLu, appelé par l'Analyse complète (app/analyse.js) avant de lancer l'IA). L'IA ne lit jamais deux fois
      une photo exactement pareil, et Sonnet 5.5 et Haiku 5.5 refusent le réglage qui enlevait ce hasard (temperature) : la même
      photo du Poussifeu donnait 8 au mieux, puis 9 au mieux, avec les traits du verso replacés à la main à peine ailleurs
      (28/11/2026). Un bord (trait blanc) déplacé de plus de 1,5 % (carte mal trouvée, corrigée) relance la lecture. Pas les traits
      verts : elle se fait sur la carte recadrée par les blancs (31/12/2026). La langue n'entre pas dans la clé : les constats
      courts existent dans les 5 langues (image partagée). LU_V change avec les consignes de l'analyse : les anciennes réponses ne
-     reviennent plus. */
-  const LU_V = '2026-12-31-ligne-du-bord', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
+     reviennent plus. Le modèle est celui de l'analyse, pas le réglage du Mode Live : du 15/12/2026 au 1/1/2027, la réponse était rangée
+     avec l'un et cherchée avec l'autre, donc jamais retrouvée, et la même photo était relue et repayée. */
+  const LU_V = '2027-01-01-bords-a-part', LU_CLE = 'callit.iaLu', LU_MAX = 40, LU_DUREE = 30 * 864e5, LU_ECART = 1.5;
   async function cleLu(url, side, carte) {
     try {
       if (typeof url !== 'string' || !url.startsWith('data:') || !window.crypto || !crypto.subtle) return null;
       // la carte reconnue (sa finition) fait partie de la question : même photo + même carte = même résultat
       const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(carte ? url + '|' + carte : url)));
-      return [LU_V, iaModel(), side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
+      return [LU_V, IA_ANALYSE, side, Array.from(h.slice(0, 16), b => b.toString(16).padStart(2, '0')).join('')].join('|');
     } catch (e) { return null; }
   }
   const luTout = () => { try { const o = JSON.parse(localStorage.getItem(LU_CLE) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } };
@@ -2353,11 +2438,11 @@ Réponds uniquement avec un objet JSON, sans texte autour :
       ? Object.assign({}, g, { x: bx + +g.x * bw / 100, y: by + +g.y * bh / 100 }, n(g.l) ? { l: +g.l * bw / 100 } : {}, n(g.h) ? { h: +g.h * bh / 100 } : {}) : g);
     return j;
   }
-  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { couches, places }, sinon null (lecture habituelle)
-  function zoomsPoses(L, gros, url) {
+  // Les zooms de la face, s'ils ont TOUS leur place sur cette photo : { couches : ceux à lire (neuf) ; places : tous }, sinon null (lecture habituelle)
+  function zoomsPoses(L, gros, url, neuf) {
     const Z = window.CallItZooms; if (!Z || !zonesMode() || !gros.length || !gros.every(g => g && g.pose && g.pose.h && g.pose.img === url && memesBords(g.pose.L, L))) return null;
     const w = L[3] - L[0], h = L[7] - L[4];
-    return { couches: Z.couches(gros.map(g => ({ url: g.url, h: g.pose.h, box: g.pose.box }))), places: gros.map(({ pose: { box: [x, y, l, k] } }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
+    return { couches: Z.couches(gros.filter(neuf).map(g => ({ url: g.url, h: g.pose.h, box: g.pose.box }))), places: gros.map(({ pose: { box: [x, y, l, k] } }, i) => ({ n: i + 1, ou: '', x: L[0] + (x + l / 2) * w / 100, y: L[4] + (y + k / 2) * h / 100, l: l * w / 100, h: k * h / 100 })) };
   }
   async function cornerZooms(src, L) {
     const R = window.CallItRedresse; if (!src) return null;
@@ -2451,7 +2536,8 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     },
     // side : « recto » ou « verso » (une tache au recto pèse bien plus lourd chez PSA)
     // o.lum : les deux photos « sous la lumière » de cette face (lumiere.js), à la même échelle que url
-    // o.gros : gros plans de la face ; o.avant : sa lecture précédente (j), que l'IA vérifie avec ces photos en plus
+    // o.gros : gros plans de la face ; o.avant : sa lecture précédente (j), gardée si elle est par zones, sinon vérifiée par l'IA avec ces
+    // photos en plus. Une photo déjà lue la fois d'avant porte « lu » ({ url, lu }) : elle n'est pas relue si la lecture est gardée
     async bords(url, side, L, o) { enAnalyse++; try { return await this.bordsLire(url, side, L, o); } finally { enAnalyse--; } },
     async bordsLire(url, side, L, o) {
       try {
@@ -2460,21 +2546,30 @@ Réponds uniquement avec un objet JSON, sans texte autour :
            demande que la photo de départ, puis réunie avec elle (zonesUnir) : un défaut vu deux fois au même endroit compte une
            fois. Avant (mesuré le 31/12/2026, 4 faces) : un seul zoom faisait passer toute la face à l'ancienne lecture, l'IA devinait
            où était le zoom, et le pli du Lugia sortait deux fois (surface et bord). Un zoom sans place : lecture habituelle. */
-        const poses = zoomsPoses(L, gros, url), parZones = zonesMode() && (!gros.length || !!poses);
+        /* Photo de détail ajoutée après coup (1/1/2027) : même photo, mêmes contours, la première lecture est gardée (base) et réunie avec
+           celle des photos nouvelles seulement. La note ne bouge donc que si l'une d'elles montre quelque chose. */
+        const zm = zonesMode(), lu = zm && o.avant && o.avant.bords_lus, deja = lu && memesBords(lu.L, L) ? lu.c : null, z0 = deja && o.avant.zones_lues;
+        const garde = z0 && z0.comptes && Array.isArray(z0.box) ? z0 : null, neuf = u => !(garde && u && u.lu);
+        const poses = zoomsPoses(L, gros, url, neuf), parZones = zm && (!gros.length || !!poses), base = parZones ? garde : null;
         // L'image officielle se pose sur la photo pendant la lecture (5 cadres de départ essayés, quelques secondes)
-        const offP = o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o.ref ? traitsChercher(im, L, offP) : Promise.resolve(null);
+        const offP = o.ref ? chargeOff(o.ref).catch(() => null) : Promise.resolve(null), tcP = o.ref && !base ? traitsChercher(im, L, offP) : Promise.resolve(null);
         const tp = tcP.then(tc => traitsTries() && !parZones && tc && !(CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) ? traitsLancer(tc) : null);
         // Précis et Expert : lecture par zones (une demande par photo, codes fermés). Sinon, ou si sa réponse n'a pas la bonne forme,
         // la lecture habituelle.
         const surfP = o.surface && Array.isArray(L) && L.length === 8 ? surfaceLire(im, L, side).catch(() => null) : null; // annonce eBay : rayures lues par morceaux agrandis
-        let j = parZones ? await zonesLire(im, url, L, side, o.carte, poses ? [...lampes.slice(0, 2), ...poses.couches.map(zooms => ({ zooms }))] : lampes, offP, surfP) : null, H = null;
-        if (!j) { H = await lectureHabituelle(url, side, L, o, im); j = H.j; }
+        /* Les images de la face, et ses bords lus à part : les mêmes pour les deux sortes de lecture. Un détail ajouté après coup : les bords
+           déjà lus servent encore. Sans ticket, le relais compte chaque demande en plus : cette question ne part pas. */
+        const aPart = zm && !deja && !!(iaKey() || anaTicket), plP = zm && !base ? zonesPlanches(im, L, { url, bords: aPart }) : null, bP = deja || (aPart ? bords30Lire(side, plP, offP).catch(rate => ({ rate })) : null); // ratée : voir bordsVus
+        let j = parZones ? await zonesLire(im, url, L, side, o.carte, [...(poses ? lampes.slice(0, 2) : lampes).filter(neuf), ...(poses ? poses.couches.map(zooms => ({ zooms })) : [])], offP, surfP, plP, bP, base) : null, H = null;
+        if (!j) { const [h, b] = await Promise.all([lectureHabituelle(url, side, L, o, im), bP]), c = bordsVus(b, h.j); H = h; j = c ? bordsPoser(h.j, c, side, (await plP).box) : h.j; }
+        const vus = bordsVus(await bP, j);
         // Carte coupée sur la photo (14/12/2026, Umbreon rogné dans sa bordure noté quand même) : pas de note, on demande la carte entière
         const tc = await tcP;
         if (tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)) return { err: COUPEE_TXT[(typeof UI === 'string' && COUPEE_TXT[UI]) ? UI : 'fr'] };
         const tr2 = traitsAppliquer(j, L, await tp);
         if (poses && j && typeof j === 'object') j.gros_plans = poses.places; // places exactes, déjà en % de la photo
-        const r = { j: psaPlafond(surfacePoser(j, await surfP, L), side), lum: H ? H.lum : Math.min(2, lampes.length), gros: poses ? poses.places.length : H ? H.gros : 0, carte: o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}) };
+        const r = { j: psaPlafond(surfacePoser(j, await surfP, L), side), lum: H ? H.lum : Math.min(2, lampes.length), gros: poses ? poses.places.length : H ? H.gros : 0, carte: o.carte ? 1 : 0, ...(tr2 ? { traits: tr2 } : {}), ...(base ? { L: lu.L } : {}) }; // L : les contours de la lecture gardée
+        if (vus) r.j.bords_lus = deja ? lu : { L: L.map(v => Math.round(v * 100) / 100), c: vus };
         if (!lampes.length && !gros.length && !o.passage) await garderLu(url, side, L, r, o.carte); // passage : photo d'un vendeur eBay, rien n'est gardé (annonce-etat.js)
         return r;
       } catch (e) { return { err: iaError(e) }; }
@@ -2483,7 +2578,7 @@ Réponds uniquement avec un objet JSON, sans texte autour :
     // La carte est-elle mal détourée ou coupée ? Comparaison avec l'image officielle, sur l'appareil, sans lecture payante (annonce-etat.js)
     async coupee(url, L, ref) { try { const tc = ref && await traitsChercher(await loadImg(url), L, chargeOff(ref).catch(() => null)); return !!(tc && CallItTraits.coupee && CallItTraits.coupee(tc.recalage)); } catch (e) { return false; } },
     plafond: psaCap,
-    zones: { versJ: zonesVersJ, planches: zonesPlanches, placer: zonesPlacer, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire }, // lecture par zones (essais : outils/essai_zones.mjs)
+    zones: { versJ: zonesVersJ, planches: zonesPlanches, placer: zonesPlacer, comptes: zonesComptes, unir: zonesUnir, imprimes: bordsImprimes, sansImprime: zonesSansImprime, surface: surfacePoser, surfaceLire, bords30: { question: BORDS30_PROMPT, cases: bords30Cases, comptes: bords30Comptes, poser: bordsPoser } }, // lecture par zones (essais : outils/essai_zones.mjs, essai_bords.mjs)
     sansDefauts, // la face relue sans les défauts retirés (defauts.js)
     deuxFaces, // l'avant et l'arrière comparés : un trait au même endroit des deux côtés est un pli (app.js, annonce-etat.js, attente-analyse.js)
     fusion, // plusieurs lectures d'une face réunies (essais : outils/essai_fusion.mjs)

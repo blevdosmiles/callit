@@ -1,6 +1,8 @@
 /* CallIt! · « Nous écrire » (demande du 30/12/2026 : « un chat disponible si quelqu'un veut nous écrire »).
-   La bulle en bas à droite, « Nous écrire » dans le menu et #/signaler ouvrent une conversation, avec ou sans compte. La réponse
-   arrive dans la même fenêtre : un point rouge sur la bulle, et une notification dans l'appli pour qui a un compte.
+   La bulle en bas à droite, « Nous écrire » dans le menu et #/signaler ouvrent une conversation. La réponse
+   arrive dans la même fenêtre : un point rouge sur la bulle, et une notification dans l'appli.
+   Il faut un compte pour écrire (01/01/2027, « sinon c'est la porte ouverte au problème ») ; sans compte, l'adresse e-mail reste
+   proposée (qui n'arrive pas à s'inscrire doit pouvoir le dire), et une conversation commencée avant se lit toujours.
    Côté équipe : #/messages (comptes de stats_admins). Serveur : outils/supabase/nous-ecrire.sql ; tant qu'il n'est pas lancé,
    le message part dans la table « retours », comme avec l'ancienne fenêtre « Signaler un bug ». */
 (function () {
@@ -51,11 +53,15 @@
       <form class="ne-saisie"><div class="ne-shot" hidden></div>
         <label class="iconbtn" title="${esc(T('Ajouter une capture d’écran'))}">${icon('camera', 20)}<input type="file" accept="image/*" class="sr" aria-label="${esc(T('Ajouter une capture d’écran'))}"></label>
         <textarea class="fld" name="t" rows="1" maxlength="3000" placeholder="${esc(T('Écris ton message…'))}" aria-label="${esc(T('Ton message'))}"></textarea>
-        <button class="ne-go" aria-label="${esc(T('Envoyer'))}">${svg(ENVOI, 20)}</button></form></div>`;
+        <button class="ne-go" aria-label="${esc(T('Envoyer'))}">${svg(ENVOI, 20)}</button></form>
+      <div class="ne-compte" hidden><button type="button" class="btn primary" data-ne="compte">${T('Créer mon compte')}</button><a class="linkbtn" href="mailto:request@callitcards.com">${T('Écrire par e-mail')}</a></div></div>`;
     const zone = d.querySelector('.ne-fil'), f = d.querySelector('form'), ta = f.t, ap = d.querySelector('.ne-shot'), go = d.querySelector('.ne-go');
     const pret = () => { go.disabled = envoi || !(ta.value.trim() || shot); };
+    // Le pied attend de savoir si un compte est connecté ; le champ ne s'affiche qu'avec un compte
+    const bas = d.querySelector('.ne-compte'); let su = !!me; f.hidden = !me;
+    const pied = () => { f.hidden = !me; bas.hidden = !!me; };
     const dessine = () => {
-      zone.innerHTML = `<div class="ne-m lui">${T('Un bug, une idée, une question ? Écris-nous, on te répond ici.')}</div>${fil(l || [], false)}${rate ? `<span class="ne-rate" role="alert">${T('Pas envoyé. Réessaie dans un moment.')}</span>` : ''}`;
+      zone.innerHTML = `<div class="ne-m lui">${T('Un bug, une idée, une question ? Écris-nous, on te répond ici.')}${su && !me ? ' ' + T('Il te faut juste un compte gratuit.') : ''}</div>${fil(l || [], false)}${rate ? `<span class="ne-rate" role="alert">${T('Pas envoyé. Réessaie dans un moment.')}</span>` : ''}`;
       zone.scrollTop = zone.scrollHeight;
     };
     const apercu = () => { ap.hidden = !shot; ap.innerHTML = shot ? `<img src="${shot}" alt=""><button type="button" class="linkbtn" data-ne="noshot">${T('Retirer la capture')}</button>` : ''; pret(); };
@@ -95,18 +101,19 @@
     d.addEventListener('click', e => {
       if (e.target === d) return d.close(); // à côté de la fenêtre
       const b = e.target.closest('[data-ne]'); if (!b) return;
-      if (b.dataset.ne === 'fermer') d.close(); else { shot = ''; apercu(); ta.focus(); }
+      if (b.dataset.ne === 'fermer') d.close(); else if (b.dataset.ne === 'compte') { d.close(); demandeCompte({ pour: T('Pour qu’on puisse te répondre.'), apres: () => ouvrir() }); } else { shot = ''; apercu(); ta.focus(); }
     });
     const t = setInterval(() => { if (document.visibilityState === 'visible' && !envoi) lire(true); }, 15000);
     d.addEventListener('close', () => { clearInterval(t); ouverte = null; d.remove(); });
-    document.body.appendChild(d); ta.value = brouillon; dessine(); apercu(); d.showModal(); grandit(ta); ta.focus(); lire();
+    document.body.appendChild(d); ta.value = brouillon; dessine(); apercu(); d.showModal(); grandit(ta); if (me) ta.focus(); lire();
+    if (!su) supa().catch(() => null).then(() => { if (ouverte !== d) return; su = true; pied(); dessine(); if (me) ta.focus(); });
   }
   window.openFeedback = ouvrir;
   // Une réponse arrivée depuis la dernière visite : demandée une fois à l'ouverture, seulement à qui a déjà écrit d'ici
   if (load('ecrireCle', '')) setTimeout(() => { if (!ouverte) rpc('aide_lire', { p_cle: cle(), p_vu: false }).then(r => { if (!ouverte) pastille((r && r.n) || 0); }, () => {}); }, 5000);
 
   /* ---------- Côté équipe : #/messages (en français, comme #/stats) ---------- */
-  const BX = { l: null, id: null, conv: null, err: '', charge: false };
+  const BX = { l: null, id: null, conv: null, qui: null, err: '', charge: false };
   const ici = () => /^#\/messages\b/.test(location.hash);
   const refus = e => e && e.code === '42501' ? 'Cette page est réservée.' : pasInstalle(e) ? 'Pas encore installée : lance outils/supabase/nous-ecrire.sql dans Supabase.' : 'Chargement impossible. Réessaie plus tard.';
   const redessine = () => { // le texte en cours de frappe reste
@@ -116,7 +123,7 @@
   async function charger(id) {
     if (BX.charge) return; BX.charge = true; let change = false;
     try {
-      if (id) { const c = await rpc('aide_ouvrir', { p_fil: id }); change = BX.id !== id || !BX.conv || BX.conv.length !== c.length; BX.id = id; BX.conv = c; }
+      if (id) { const [c, q] = await Promise.all([rpc('aide_ouvrir', { p_fil: id }), BX.id === id && BX.qui ? BX.qui : rpc('aide_personne', { p_fil: id }).catch(() => null)]); BX.qui = q; change = BX.id !== id || !BX.conv || BX.conv.length !== c.length; BX.id = id; BX.conv = c; }
       else { const l = await rpc('aide_boite'); change = JSON.stringify(l) !== JSON.stringify(BX.l); BX.l = l; }
       if (BX.err) { BX.err = ''; change = true; }
     } catch (e) { const r = refus(e); change = BX.err !== r; BX.err = r; }
@@ -124,6 +131,17 @@
     if (change && ici()) { redessine(); if (id) scrollTo(0, document.body.scrollHeight); }
   }
   const LANGUES = { fr: 'français', en: 'anglais', it: 'italien', es: 'espagnol', de: 'allemand' };
+  const quandBoite = d => new Date(d).toDateString() === new Date().toDateString() ? heure(d) : jour(d);
+  const nomDe = x => x.pseudo || (x.uid ? 'Membre sans pseudo' : 'Visiteur sans compte');
+  const visage = (x, cl) => window.CallItSocial && CallItSocial.visage ? CallItSocial.visage(x, cl) : '';
+  // Qui écrit : depuis quand, ce qu'on s'est déjà dit, qui suit qui, points communs
+  function personne(q) {
+    if (!q) return '';
+    const n = q.recus + q.envoyes, l = [q.uid ? q.inscrit && 'Membre depuis ' + new Date(q.inscrit).toLocaleDateString('fr', { month: 'long', year: 'numeric' }) : 'Sans compte', LANGUES[q.langue] && q.langue !== 'fr' ? 'écrit en ' + LANGUES[q.langue] : '',
+      q.recus > 1 || q.envoyes ? n + ' messages échangés' : 'premier message', q.prives ? q.prives + (q.prives > 1 ? ' messages privés' : ' message privé') : '',
+      q.suivi && q.suit_moi ? 'vous vous suivez' : q.suit_moi ? 'te suit' : q.suivi ? 'tu suis ce membre' : ''].filter(Boolean).join(' · ');
+    return `<p class="small ne-qui" data-noi18n>${esc(l.charAt(0).toUpperCase() + l.slice(1))}</p>${window.CallItSocial && CallItSocial.enCommun ? CallItSocial.enCommun(q.gouts, q.mes_gouts) : ''}`;
+  }
   function boite(arg) {
     const id = +arg || 0, tete = (t, plus) => `<div class="top">${id ? backBtn('#/messages') : backBtn()}<h1 class="title">${t}</h1>${plus || ''}</div>`;
     const mot = t => tete('Messages') + `<div class="pad" style="margin-top:8px"><div class="note">${t}</div></div>`;
@@ -132,14 +150,14 @@
     if (BX.err) return mot(BX.err);
     if (id) {
       if (BX.id !== id) { charger(id); return mot('Chargement…'); }
-      const d = BX.conv.filter(m => !m.nous).pop();
-      return `${tete('Message', `<button type="button" class="linkbtn" data-nb="effacer" data-id="${id}">Effacer</button>`)}<div class="ne-page"><div class="ne-fil">${fil(BX.conv, true)}</div>
+      const d = BX.conv.filter(m => !m.nous).pop(), q = BX.qui, lui = q ? `${visage(q, '')}<b data-noi18n>${q.uid ? esc(nomDe(q)) : 'Visiteur'}</b>` : '<b>Message</b>';
+      return `<div class="top">${backBtn('#/messages')}${q && q.pseudo ? `<a class="so-cv-tete" href="#/salles/u/${esc(q.uid)}">${lui}</a>` : `<span class="so-cv-tete">${lui}</span>`}<button type="button" class="linkbtn" data-nb="effacer" data-id="${id}">Effacer</button></div>${personne(q)}<div class="ne-page"><div class="ne-fil">${fil(BX.conv, true)}</div>
         ${d && d.appareil ? `<p class="small" data-noi18n>${esc(d.appareil)}</p>` : ''}
         <form class="ne-saisie" data-nb-form="${id}"><textarea class="fld" name="t" rows="1" maxlength="3000" required placeholder="Ta réponse…" aria-label="Ta réponse"></textarea><button class="ne-go" aria-label="Envoyer">${svg(ENVOI, 20)}</button></form></div>`;
     }
     if (!BX.l) { charger(); return mot('Chargement…'); }
     if (!BX.l.length) return mot('Aucun message pour le moment.');
-    return `${tete('Messages')}<div class="list ne-boite">${BX.l.map(x => `<a class="line" href="#/messages/${+x.id}"><span class="mid"><b data-noi18n>${x.nous ? 'Toi : ' : ''}${esc(x.texte || 'Capture d’écran')}</b><span data-noi18n>${esc(jour(x.cree))} ${esc(heure(x.cree))} · ${esc(LANGUES[x.langue] || x.langue || '')} · ${x.compte ? 'avec compte' : 'sans compte'}</span></span>${x.n ? `<span class="ne-n">${+x.n}</span>` : ''}</a>`).join('')}</div>`;
+    return `${tete('Messages')}<div class="pad"><div class="so-blk so-cv-l">${BX.l.map(x => `<a class="so-cv${x.n ? ' nv' : ''}" href="#/messages/${+x.id}">${visage(x, 'g')}<span class="grow so-cv-t" data-noi18n><b>${esc(nomDe(x))}</b><span>${x.nous ? 'Toi : ' : ''}${esc(x.texte || 'Capture d’écran')}</span></span><span class="ne-cote"><span class="so-cv-h" data-noi18n>${esc(quandBoite(x.cree))}</span>${x.n ? `<span class="ne-n">${+x.n}</span>` : ''}</span></a>`).join('')}</div></div>`;
   }
   const relire = () => { if (!ici() || !me || !sb) return; charger(+location.hash.split('/')[2] || 0); };
   window.addEventListener('hashchange', () => { BX.err = ''; relire(); });
