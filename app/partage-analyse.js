@@ -166,11 +166,14 @@ async function ctrShareImage(lang, rr, rv, link) {
   g.textAlign = 'right'; g.fillStyle = green; g.font = `700 20px ${sans}`; g.fillText(l1, bx + bw - 16, by + 30); g.fillStyle = ink; g.font = `600 21px ${sans}`; g.fillText(l2, bx + bw - 16, by + 57);
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const nm = c ? nomPartage(c, lang) : sc ? sc.name || '' : '';
-  const info = c ? [setPartage(c.set, lang), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', CTR.lang ? (t => ['fr', 'it', 'es'].includes(lang) ? t.toLowerCase() : t)(T((LANG[CTR.lang] || {}).name || CTR.lang)) : ''].filter(Boolean).join(', ') : sc ? sc.sub || '' : '';
+  const info = c ? [setPartage(c.set, lang), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', CTR.lang && !langFlag(CTR.lang) ? T((LANG[CTR.lang] || {}).name || CTR.lang) : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
   const cw = 2 * (W / 2 - Math.max(bx > W / 2 ? W - bx : 0, lx + 140) - 16);
   g.textAlign = 'center'; g.fillStyle = ink;
   if (nm) { g.font = `700 38px ${serif}`; g.fillText(fit(nm, cw), W / 2, info ? 82 : 92); }
-  if (info) { g.fillStyle = muted; g.font = `500 20px ${sans}`; g.fillText(fit(info, cw), W / 2, nm ? 112 : 92); }
+  // La langue de la carte : son drapeau, plus son nom (01/01/2027 : « italien je mettrais le drapeau »)
+  const drap = c && info && langFlag(CTR.lang) ? await new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(langFlag(CTR.lang).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="90" height="60" ')); }) : null;
+  if (info) { const y = nm ? 112 : 92, d = drap ? 34 : 0; g.fillStyle = muted; g.font = `500 20px ${sans}`; const t = fit(info, cw - d), x = W / 2 - d / 2; g.fillText(t, x, y);
+    if (drap) { const fx = x + g.measureText(t).width / 2 + 10; g.save(); rr2(fx, y - 15, 24, 16, 3); g.clip(); g.drawImage(drap, fx, y - 15, 24, 16); g.restore(); } }
   if (!nm && !info) { g.font = `700 38px ${serif}`; g.fillText(fit(T('Centrage mesuré'), cw), W / 2, 92); }
 
   // Recto et verso, avec les traits en pointillés et les mesures colorées selon les seuils
@@ -222,18 +225,11 @@ async function ctrShareImage(lang, rr, rv, link) {
     });
   });
 
-  // Seuils
+  // Ce que disent les couleurs, à l'avant comme à l'arrière : trois points, sans chiffres ni phrase (01/01/2027 : « c'est très lourd ce texte en gris »)
   {
-    const segs = [[T('Seuils à l’avant :'), muted], ['50/50', 'pill'], [' ' + T('parfait'), ink], ['●', green], ['55/45 PSA 10', ink], ['●', amber], ['60/40 PSA 9', ink], ['●', brick], [T('au-delà'), ink], [T('à l’arrière, 75/25 suffit pour un PSA 10'), muted, 'italic ']];
-    let fs = 18; const meas = () => segs.reduce((a, [t, col, st]) => { g.font = `${st || ''}${col === 'pill' ? 700 : 500} ${fs}px ${sans}`; return a + g.measureText(t).width + (col === 'pill' ? 14 : 0) + 12; }, -12);
-    while (fs > 13 && meas() > W - 2 * P) fs--;
-    let x = (W - meas()) / 2; const y = top + slotH + 90; g.textAlign = 'left';
-    segs.forEach(([t, col, st], n) => {
-      g.font = `${st || ''}${col === 'pill' ? 700 : 500} ${fs}px ${sans}`; const tw = g.measureText(t).width;
-      if (col === 'pill') { g.fillStyle = green; rr2(x, y - fs + 1, tw + 14, fs + 7, 6); g.fill(); g.fillStyle = '#fff'; g.fillText(t, x + 7, y); x += tw + 14; }
-      else { g.fillStyle = col; g.fillText(t, x, y); x += tw; }
-      x += segs[n + 1] && segs[n + 1][0].startsWith(' ') ? 0 : t === '●' ? 6 : 12;
-    });
+    const segs = [[green, 'PSA 10'], [amber, 'PSA 9'], [brick, T('PSA 8 ou moins')]], y = top + slotH + 90; g.font = `500 18px ${sans}`; g.textAlign = 'left';
+    const larg = segs.map(x => g.measureText(x[1]).width + 16), ec = 28; let x = (W - larg.reduce((a, v) => a + v, ec * (segs.length - 1))) / 2;
+    segs.forEach(([col, t], n) => { g.fillStyle = col; g.beginPath(); g.arc(x + 5, y - 6, 5, 0, 7); g.fill(); g.fillStyle = muted; g.fillText(t, x + 16, y); x += larg[n] + ec; });
   }
 
   /* Le compte rendu de l'écran (30/12/2026 : l'image avait gardé la présentation d'avant) : la note CallIt! et l'état, les quatre
