@@ -12,7 +12,8 @@
 .st-bande .tile .nm { display: block; line-height: 16px; height: 16px; white-space: nowrap; }
 .tile .mt > .rs { display: flex; align-items: center; gap: 5px; } .rs-s { display: inline-flex; flex: none; }
 .tile .from:has(> span + span) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; } .tile .from > span { min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tile .from > .rs { gap: 4px; }
+.tile .from small { font-size: 11px; } /* « /102 » en plus petit, à sa demande (01/01/2027) */
+.nm-l { display: flex; align-items: center; gap: 4px; min-width: 0; } .nm-l > .nm { min-width: 0; }
 .rs-s path, .rs-s circle { stroke-linejoin: round; } .rs-n { fill: var(--ink); }
 /* Les lettres des cartes japonaises (RR, SAR…) gardent leur taille partout : sans cette règle forte, les « b » de l'endroit où
    elles tombent les grossissaient (titre du Mode Live en Fraunces 22 px, nom d'une ligne en 15 px). 29/12/2026 */
