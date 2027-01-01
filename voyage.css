@@ -30,8 +30,22 @@
 .list + .vy-plus, .vy-suite { margin-top: 8px; }
 .vy-plus [aria-expanded="true"] .vy-chev { transform: rotate(180deg); }
 .vy-change, .vy-invite { margin-top: 24px; }
-.vy-invite b { right: 12px; font: 600 var(--t-m)/1.25 var(--sans); }
+.vy-invite b { right: 12px; text-align: left; font: 600 var(--t-m)/1.25 var(--sans); }
 .vy-invite i::after { background: linear-gradient(transparent 66%, rgba(0, 0, 0, .8) 88%); } /* la vitrine et la carte restent claires */
+/* Fenêtre « Ajoute ta boutique » : l'image touchée en haut, bord à bord */
+.vy-feuille .vy-vue { height: 144px; margin: 0; border-radius: 0; }
+.vy-feuille .vy-vue > i { width: 100%; top: 40%; transform: translate(-50%, -40%); }
+.vy-feuille.autre .vy-vue > i { top: 18%; transform: translate(-50%, -18%); } /* l'épingle entière */
+.vy-feuille .sheet-in { outline: 0; gap: 12px; padding-top: 16px; }
+.vy-feuille .h2 { margin: 0; }
+.vy-f { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; font-size: var(--t-m); }
+.vy-f .fld { min-height: var(--h-m); }
+.vy-feuille .chips { padding: 0; }
+.vy-feuille .chip:not(.on) { background: var(--chip); }
+@media (max-width: 359px) { .vy-invite b { font-size: var(--t-s); } }
+.vy-f-err { margin: 0; color: var(--loss); }
+.vy-f-err:empty { display: none; }
+.vy-f-ok { margin: 0; font-size: var(--t-m); color: var(--text2); }
 .vy-src { margin: 12px 0 0; }
 .vy-src a { color: var(--muted); text-decoration: none; }
 @media (min-width: 900px) {

@@ -176,5 +176,11 @@
     d.addEventListener('close', async () => { d.remove(); if (d.returnValue !== 'ok') return;
       try { await rpc('aide_effacer', { p_fil: +b.dataset.id }); BX.id = null; BX.l = null; location.hash = '#/messages'; } catch (er) { toast('Pas effacé. Réessaie dans un moment.'); } });
   });
-  window.CallItEcrire = { boite, neuf: () => nonLus > 0 };
+  // Un message écrit par un formulaire de l'appli (« Ajoute ta boutique », voyage.js) : il rejoint la même conversation. Il faut un compte.
+  async function envoyer(texte) {
+    const commun = { page: location.hash.slice(0, 200), langue: UI, appareil: navigator.userAgent.slice(0, 300) };
+    try { await rpc('aide_ecrire', { p_cle: cle(true), p_texte: texte, p_capture: null, p_page: commun.page, p_langue: commun.langue, p_appareil: commun.appareil }); prevenir(); }
+    catch (er) { if (!pasInstalle(er)) throw er; const c = await supa(), { error } = await c.from('retours').insert({ kind: 'idee', texte, capture: null, ...commun }); if (error) throw error; }
+  }
+  window.CallItEcrire = { boite, envoyer, neuf: () => nonLus > 0 };
 })();

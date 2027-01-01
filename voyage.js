@@ -477,8 +477,8 @@
   const erreur = encore => st.err ? `<div class="pad vy-err"><div class="note" role="alert">${esc(tr(st.err))}${encore ? ' <button class="btn small" data-act="vyretry">Réessayer</button>' : ''}</div></div>` : '';
   /* Bas de page (01/01/2027 : « ça donne pas trop envie de cliquer ») : deux images à toucher au lieu de liens gris. Le nom d'OpenStreetMap est
      le seul que sa licence oblige à écrire ici ; Overture Maps est cité sur la fiche de chaque boutique qui en vient. */
-  const invite = (img, nom, objet) => `<a class="vy-ville" href="mailto:request@callitcards.com?subject=${encodeURIComponent(objet)}"><i style="background-image:url(${surSite('img/voyage/' + img + '.webp')})"></i><b data-noi18n>${esc(tr(nom))}</b></a>`;
-  const bas = ville => `<div class="vy-villes vy-invite">${invite('ajouter', 'Ajoute une boutique', tr('Ajoute une boutique') + (ville ? ' : ' + ville : ''))}${invite('boutique', 'Montre ta boutique', tr('Montre ta boutique'))}</div>
+  const invite = (img, nom, k) => `<button type="button" class="vy-ville" data-act="vybout" data-v="${k}"><i style="background-image:url(${surSite('img/voyage/' + img + '.webp')})"></i><b data-noi18n>${esc(tr(nom))}</b></button>`;
+  const bas = () => `<div class="vy-villes vy-invite">${invite('ajouter', 'Boutique oubliée ?', 'autre')}${invite('boutique', 'Ajoute ta boutique', 'mienne')}</div>
     <p class="pad small vy-src"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></p>`;
   const combien = n => `<span class="sub">${esc(F(n > 1 ? '{0} boutiques' : '{0} boutique', n))}</span>`;
   const partie = (titre, n, rows) => `<div class="sect between"><h2 class="h2">${titre}</h2>${n ? combien(n) : ''}</div>${rows ? `<div class="list">${rows}</div>` : ''}`;
@@ -516,7 +516,7 @@
       if (!st.loading && !st.pending) { st.pending = true; st.tard = true; setTimeout(() => { st.pending = false; loadTrip(); }, 0); }
       prem = attente(vu);
     }
-    return `${haut}<div class="vy-pg">${vue(vu)}<div class="vy-rep">${choix}${erreur(true)}${prem}</div><div class="vy-aut">${suite}${st.loading ? '' : currencyBox()}${bas(vu.mine ? '' : vu.name)}</div></div>${tabs('')}`;
+    return `${haut}<div class="vy-pg">${vue(vu)}<div class="vy-rep">${choix}${erreur(true)}${prem}</div><div class="vy-aut">${suite}${st.loading ? '' : currencyBox()}${bas()}</div></div>${tabs('')}`;
   }
 
   /* ---------- D'une image à l'écran de sa ville, et retour (01/01/2027) ----------
@@ -581,6 +581,42 @@
     if (x.redessine) draw();
   }
   window.CallItVoyage = { partir };
+  /* « Ajoute ta boutique » et « Boutique oubliée ? » (01/01/2027) : une petite fenêtre dans l'appli, pas un e-mail. La demande arrive à l'équipe
+     dans « Nous écrire » (il faut un compte), et la réponse au même endroit. Rien n'est publié tout seul. */
+  const VEND = ['unite', 'scelle', 'gradees', 'japonais', 'rachat', 'tournois'];
+  function feuilleBoutique(k, v0, partir0) {
+    const mienne = k === 'mienne', t = V.trip, v = v0 || { nom: '', ville: surVille() && t && !(t.mine && t.name === tr('Autour de moi')) ? t.name : '', lien: '', tags: [] };
+    const d = document.createElement('dialog'); d.className = 'sheet vy-feuille' + (mienne ? '' : ' autre'); d.setAttribute('aria-labelledby', 'vybt');
+    const champ1 = (n, nom, max, plus = '') => `<label class="vy-f"><span>${esc(tr(nom))}</span><input class="fld" name="${n}" maxlength="${max}" autocomplete="off" value="${esc(v[n])}"${plus}></label>`;
+    d.innerHTML = `<div class="vy-vue" aria-hidden="true"><i style="background-image:url(${surSite('img/voyage/' + (mienne ? 'boutique' : 'ajouter') + '.webp')})"></i></div>
+      <form class="sheet-in" novalidate tabindex="-1" autofocus><h2 class="h2" id="vybt">${esc(tr(mienne ? 'Ajoute ta boutique' : 'Boutique oubliée ?'))}</h2>
+      ${champ1('nom', 'Nom', 60)}${champ1('ville', 'Ville', 60)}${champ1('lien', mienne ? 'Site ou réseau' : 'Adresse ou lien', 200, ` placeholder="${esc(tr('facultatif'))}"`)}
+      <div class="chips wrap" role="group" aria-label="${esc(tr('On y trouve'))}">${VEND.map(id => `<button type="button" class="chip${v.tags.includes(id) ? ' on' : ''}" data-tag="${id}" aria-pressed="${v.tags.includes(id)}">${esc(tr(TAG[id].label))}</button>`).join('')}</div>
+      <p class="small vy-f-err" role="alert"></p>
+      <div class="btns"><button type="button" class="btn" data-f="non">${esc(tr('Annuler'))}</button><button class="btn primary">${esc(tr('Envoyer'))}</button></div></form>`;
+    const f = d.querySelector('form'), err = d.querySelector('.vy-f-err'), go = f.querySelector('.primary');
+    const lire = () => { for (const n of ['nom', 'ville', 'lien']) v[n] = f.elements[n].value.trim(); };
+    d.addEventListener('click', e => {
+      const c = e.target.closest('[data-tag]');
+      if (c) { const on = !v.tags.includes(c.dataset.tag); v.tags = on ? [...v.tags, c.dataset.tag] : v.tags.filter(x => x !== c.dataset.tag); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }
+      else if (e.target === d || e.target.closest('[data-f="non"]')) d.close();
+    });
+    f.addEventListener('input', () => { err.textContent = ''; });
+    f.addEventListener('submit', async e => {
+      e.preventDefault(); lire(); if (go.disabled) return;
+      const vide = v.nom.length < 2 ? 'nom' : v.ville.length < 2 ? 'ville' : '';
+      if (vide) { err.textContent = tr(vide === 'nom' ? 'Écris le nom de la boutique.' : 'Écris la ville de la boutique.'); f.elements[vide].focus(); return; }
+      go.disabled = true;
+      try {
+        if (!me) await supa();
+        if (!me) { d.close(); demandeCompte({ pour: tr('Pour qu’on puisse te répondre.'), apres: () => feuilleBoutique(k, v, true) }); return; }
+        await CallItEcrire.envoyer([mienne ? 'Ma boutique à ajouter' : 'Boutique à ajouter', 'Nom : ' + v.nom, 'Ville : ' + v.ville, v.lien && 'Lien : ' + v.lien, v.tags.length && 'On y trouve : ' + v.tags.map(x => TAG[x].label).join(', ')].filter(Boolean).join('\n'));
+      } catch (er) { go.disabled = false; err.textContent = tr('Envoi impossible. Réessaie plus tard.'); return; }
+      f.innerHTML = `<h2 class="h2" id="vybt">${esc(tr('Merci, c’est bien reçu !'))}</h2><p class="vy-f-ok">${esc(tr('On vérifie la boutique avant de l’ajouter. Notre réponse arrivera dans « Nous écrire ».'))}</p><div class="btns"><button type="button" class="btn" data-f="non">${esc(tr('Fermer'))}</button></div>`;
+    });
+    d.addEventListener('close', () => d.remove());
+    document.body.append(d); d.showModal(); if (partir0) f.requestSubmit();
+  }
   // « Jouets, BD, jeux vidéo » : la liste se déroule sous la ligne, puis s'y range
   const replie = () => document.getElementById('vyplus');
   function deplier() {
@@ -845,6 +881,7 @@ ${esc(tr(kindLabel(s)))}${s.d != null && !s.curatedOnly ? ' · ' + esc(km(s.d)) 
     else if (a === 'vyville') { const v = VILLES.find(x => x.id === el.dataset.v); if (v) ouvrirVille(v); }
     else if (a === 'vyder') { st.err = ''; st.tape = null; if (!st.shops) loadTrip(); aller(); }
     else if (a === 'vyplus') deplier();
+    else if (a === 'vybout') feuilleBoutique(el.dataset.v);
     else if (a === 'vyrayon') menuBouton(el, tr('Distance'), [2, 5, 15].map(r => [String(r), r + ' km']), String(V.radius), v => { if (+v === V.radius) return; V.radius = +v; saveV(); loadTrip(true); });
     else if (a === 'vyautre') { st.autre = !st.autre; draw(); }
     else if (a === 'vygo') { const s = findShop(el.dataset.id); if (s) openRoute(s); }
