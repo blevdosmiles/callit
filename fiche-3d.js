@@ -205,7 +205,7 @@
   // Une autre langue de la même carte : la scène reste, seule l'image change, une fois prête
   function changer(me, src) {
     me.src = src; const face = () => me.el.querySelector('.f3d-f:not(.v) img'), n = face().cloneNode(); n.src = src;
-    n.decode().then(() => { if (me.src === src) face().replaceWith(n); }, () => {});
+    n.decode().then(() => { if (me.src !== src) return; face().replaceWith(n); if (me.fx && me.fx.image) me.fx.image(); }, () => {});
   }
 
   /* D'une carte à la suivante (carte-suivante.js, 25/12/2026) : la carte d'avant et celle d'après dépassent sur les bords, à plat et un peu
