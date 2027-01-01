@@ -1101,7 +1101,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const refus = v.refus ? `<span class="so-m-refus">${tr('Pas envoyé : les numéros, adresses et liens ne passent pas.')}</span>` : '';
     const bas = v.mutuels ? `<form class="so-m-saisie" data-so-form="msg" data-u="${esc(uid)}"><button type="button" class="iconbtn" data-so="msgcarte" data-u="${esc(uid)}" aria-label="${tr('Montrer une carte')}">${SVG('<rect x="6" y="3" width="12" height="18" rx="2"/>', 20)}</button><textarea class="fld" name="t" rows="1" maxlength="1000" placeholder="${tr('Écris ton message…')}"></textarea><button class="btn small primary">${tr('Envoyer')}</button></form>`
       : `<div class="so-m-saisie so-m-ferme small">${tr('Pour vous écrire, suivez-vous l’un l’autre.')}</div>`;
-    return `<div class="so so-conv">${tete}<div class="so-m-fil">${fil2 || `<div class="so-vide small">${F('Dis bonjour à {0} !', esc(v.pseudo || ''))}</div>`}${refus}</div>${bas}</div>`;
+    return `<div class="so so-conv">${tete}${v.commun || ''}<div class="so-m-fil">${fil2 || `<div class="so-vide small">${F('Dis bonjour à {0} !', esc(v.pseudo || ''))}</div>`}${refus}</div>${bas}</div>`;
   }
   async function chargerConv(uid, discret) {
     if (!me || !/^[0-9a-f-]{36}$/.test(uid)) { dessiner(); return; }
@@ -1110,10 +1110,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const c = await client();
       const [ms, pr, mu] = await Promise.all([
         c.from('sl_messages').select('id,de,a,texte,carte,cree').or(`and(de.eq.${me.id},a.eq.${uid}),and(de.eq.${uid},a.eq.${me.id})`).order('cree', { ascending: false }).limit(200),
-        v.pseudo ? { data: { pseudo: v.pseudo } } : c.from('sl_profils').select('pseudo').eq('user_id', uid).maybeSingle(), c.rpc('sl_mutuels', { autre: uid })]);
+        v.pseudo ? null : c.from('sl_profils').select('user_id,pseudo,gouts').in('user_id', [uid, me.id]), c.rpc('sl_mutuels', { autre: uid })]);
       if (ms.error) throw ms.error;
       const l = (ms.data || []).reverse(), avant = (v.l || []).length;
-      Object.assign(v, { l, pseudo: pr.data && pr.data.pseudo, mutuels: !!mu.data });
+      if (pr) { const q = u => (pr.data || []).find(x => x.user_id === u) || {}; v.pseudo = q(uid).pseudo; v.commun = enCommun(q(uid).gouts, q(me.id).gouts); }
+      Object.assign(v, { l, mutuels: !!mu.data });
       if (l.some(m => m.a === me.id && m.de === uid)) c.from('sl_messages').update({ lu: new Date().toISOString() }).eq('a', me.id).eq('de', uid).is('lu', null).then(() => lireNonLus());
       if (!discret || l.length !== avant) { const bas0 = innerHeight + scrollY >= document.body.scrollHeight - 80; const f = document.querySelector('[data-so-form="msg"] [name=t]'), brouillon = f ? f.value : '';
         dessiner(); const f2 = document.querySelector('[data-so-form="msg"] [name=t]'); if (f2 && brouillon) f2.value = brouillon; if (!discret || bas0) scrollTo(0, document.body.scrollHeight); }
@@ -1126,13 +1127,29 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const garde = () => { dessiner(); const f = document.querySelector('[data-so-form="msg"] [name=t]'); if (f && !carte) { f.value = texte; f.style.height = Math.min(f.scrollHeight, 120) + 'px'; } scrollTo(0, document.body.scrollHeight); };
     if (aCoord(texte)) { v.refus = true; garde(); return false; }
     try { const c = await client(); const { error } = await c.from('sl_messages').insert(Object.assign({ a: uid, texte: court(texte, 1000) }, carte ? { carte } : {}));
-      if (error) throw error; MSG.liste = null; await chargerConv(uid, true); scrollTo(0, document.body.scrollHeight); return true; }
+      if (error) throw error; prevenir(); MSG.liste = null; await chargerConv(uid, true); scrollTo(0, document.body.scrollHeight); return true; }
     catch (e) { const m = String(e && e.message || '');
       if (/trop de messages/.test(m)) toast(tr('Trop de messages d’un coup, réessaie dans un moment.'));
       else if (/row-level security/.test(m)) { v.refus = !aCoord(texte) && /[@.]|\d{6,}/.test(texte); if (!v.refus) { v.mutuels = false; toast(tr('Pour vous écrire, suivez-vous l’un l’autre.')); } garde(); }
       else toast(tr('Envoi impossible. Réessaie plus tard.'));
       return false; }
   }
+  // Le serveur prévient le téléphone de la personne (cloudflare/alertes.js) : demandé une fois par 30 s au plus, sinon son passage des 5 minutes s'en charge
+  let prevenu = 0;
+  const prevenir = () => { if (Date.now() - prevenu < 30000) return; prevenu = Date.now(); fetch((typeof SHARE_API === 'string' ? SHARE_API : '') + '/api/alerte', { method: 'POST', keepalive: true }).catch(() => {}); };
+  /* En commun (01/01/2027 : « si j'ai des points communs avec ») : ce que deux profils montrent tous les deux, du plus précis au plus large.
+     Les jeux seulement s'il n'y a rien d'autre. Goûts masqués d'un côté : rien. */
+  function enCommun(a, b) {
+    a = objet(a); b = objet(b); if (!a || !b) return '';
+    const deux = (k, id) => { const s = new Set(tab(b[k]).map(id).filter(Boolean)); return tab(a[k]).filter(x => s.has(id(x))); }, txt = x => typeof x === 'string' ? x : '';
+    let l = deux('pk', x => objet(x) && x.d).map(x => `<span class="so-pk">${rondImg(x.i)}<span>${esc(court(x.n, 40))}</span></span>`)
+      .concat(deux('arts', txt).map(x => PI(esc(court(x, 60)), esc(artistHref(x)))), deux('sets', x => objet(x) && x.j + '|' + x.n).map(x => PI(esc(court(x.n, 50)))));
+    if (!l.length) l = deux('jeux', txt).filter(j => GAMES[j]).map(j => PI(esc(GAMES[j].name)));
+    return l.length ? `<div class="so-commun"><span class="small">${tr('En commun')}</span>${l.slice(0, 6).join('')}${l.length > 6 ? `<span class="small">+${l.length - 6}</span>` : ''}</div>` : '';
+  }
+  // Pastille de profil à partir d'une ligne déjà lue (nous-ecrire.js) ; sans compte : une silhouette
+  const visage = (x, cl) => { if (!x.uid) return `<span class="so-av ${cl} so-av-vide" aria-hidden="true">${SVG('<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/>', 20)}</span>`;
+    if (AV_OK(x.av_img)) AV.set(x.uid, { i: x.av_img, x: x.av_x, y: x.av_y, z: x.av_z }); return av(x.uid, x.pseudo, cl); };
   // Montrer une carte de sa collection (jeu ouvert) dans la conversation
   function choisirCarteMsg(uid) {
     const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
@@ -1425,7 +1442,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   const aime = c => { if (!c) return false; const pr = prefs(), su = sujet(c), i = ill(c); return !!((su && pr.P.has(su)) || (i && pr.I.has(i)) || (c.set && pr.S.has(c.set.id))); };
   // « Mes classeurs » (classeurs.js, 12/12/2026) : publier un classeur, photos = images faites par l'appli (couverture, pages)
   async function publierClasseur(photos, nom) { if (await pret({ k: 'publier' })) feuillePublier({ kind: 'classeur', jeu: GAME, nom: String(nom || '').slice(0, 80) }, photos.slice(0, MAXPH).map(b => ({ b }))); }
-  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
+  window.CallItSocial = Object.assign(window.CallItSocial || {}, { photoErreur, aime, publierClasseur, avOk: AV_OK, avStyle, visage, enCommun }); // avOk/avStyle : photo de profil ailleurs (lives.js) ; photoErreur : essais
   async function envoyerPhoto(blob) {
     const c = await client(), nom = `${me.id}/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.jpg`;
     const { error } = await c.storage.from('social').upload(nom, blob, { contentType: 'image/jpeg', upsert: false });

@@ -17,6 +17,7 @@ const DOSSIER = 'analyses/';
 const TYPES = ['rayure', 'pli', 'tache', 'coin_blanchi', 'coin_arrondi', 'bord_blanchi', 'eclat', 'autre', 'points_blancs', 'coin_abime'];
 const MAX_AVIS = 300, MAX_DEF = 8, MAX_VOTES = 80, MAX_SIGNALEMENTS = 100;
 const PAR_CONNEXION = 5; // nouveaux avis sans compte, par connexion, par lien et par jour (31/12/2026)
+const PAR_JOUR = 30; // et sur tous les liens réunis : personne ne remplit de points toutes les photos à la suite (01/01/2027)
 
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' } });
 const pc = x => Number.isFinite(+x) && +x >= 0 && +x <= 100 ? Math.round(+x * 10) / 10 : null;
@@ -196,6 +197,7 @@ export async function routesAvis(request, env, url, cleDe, tropDEnvois, estPropr
     // Sans compte : une famille ou une boutique donnent chacun leur avis, pas une connexion à elle seule pour tout un groupe.
     // Un avis déjà donné se change toujours, et un compte n'est pas concerné (un compte = un avis, voir lireTous).
     if (!u && !ancien && !await placePour(env, 'avis-' + code, await marqueDuJour(request, 'avis-' + code), h.slice(0, 5), PAR_CONNEXION)) return json({ erreur: 'connexion' }, 429);
+    if (!u && !ancien && !await placePour(env, 'avis-tous', await marqueDuJour(request, 'avis-tous'), h.slice(0, 5), PAR_JOUR)) return json({ erreur: 'connexion' }, 429);
     // Date de pose de chaque défaut (gardée tant qu'il ne change pas) et date de chaque vote : une place libérée puis
     // reprise par un autre défaut ne récupère pas les votes de l'ancien.
     const t = Date.now(), vieux = ancien || {};
