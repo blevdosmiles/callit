@@ -185,6 +185,18 @@ async function lienPhoto(code, k) {
   const b = await fetch(`${SHARE_API}/a/${code}-${k}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null); if (!b) return null;
   return new Promise(ok => { const f = new FileReader(); f.onerror = () => ok(null); f.onload = () => ok(f.result); f.readAsDataURL(b); });
 }
+/* La page d'un lien, et le retour vers elle depuis les écrans Centrage et Défauts. Dans l'appli du téléphone elle a son écran
+   (lien-appli.js) : on y revient en reculant, sinon « Retour » rouvrirait l'écran que l'on vient de finir. */
+const lienPage = code => NATIF ? '#/partage/' + code : `/${code}?l=${UI}`;
+let lienPart = ''; // l'écran Défauts prévient deux fois qu'il se ferme (fenêtre, puis adresse) : on ne recule qu'une fois
+addEventListener('hashchange', () => { lienPart = ''; });
+function lienRetour(page, remplace) {
+  if (!NATIF) { if (remplace) location.replace(page); else location.href = page; return; }
+  if (lienPart === location.hash || !/^#\/(defauts|centrage)/.test(location.hash)) return;
+  lienPart = location.hash;
+  if (navDepth > 0) { goingBack = true; history.back(); }
+  else location.replace(page);
+}
 /* « Reprendre ces traits » : la photo partagée se rouvre sur l'écran du centrage avec les traits proposés par les autres.
    Rien n'est changé tant que la personne ne valide pas elle-même. */
 async function avisReprendre(l, face, traits) {
@@ -196,7 +208,7 @@ async function avisReprendre(l, face, traits) {
   ctrRepart(); CTR.scan = true; CTR.mode = 'scanner'; CTR.side = face; CTR.img = img; CTR.L = sur(traits); CTR.asp = 63 / 88; CTR.repris = true; // repris : venu d'un lien, pas du Scanner
   if (img2) { CTR.faces[autre] = { img: img2, L: sur(app2) }; CTR.okd.add(img2); }
   // Lien d'un centrage seul dont on a la clé : l'écran ne sert qu'à le mettre à jour (centrage-verifier.js, lienMaj)
-  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: `/${l.code}?l=${UI}`, mien: l }; location.hash = '#/centrage?lien=' + l.code; return; }
+  if (l.cle && l.marge && l.mes) { CTR.lien = { code: l.code, M: 4, page: lienPage(l.code), mien: l }; location.hash = '#/centrage?lien=' + l.code; return; }
   location.hash = '#/centrage' + (CTR.key ? '?carte=' + encodeURIComponent(CTR.key) : '');
 }
 function avisReprendreLien() { // depuis la page du lien : #/analyses?reprendre=<code>&face=recto&l=0_4.2_…
