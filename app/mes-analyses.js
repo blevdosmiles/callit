@@ -27,7 +27,7 @@ const mesaListe = () => me ? (MESA ? MESA.analyses : null) : load('liensAvis', [
 function mesaNombre() {
   const L = mesaListe(); if (L) save('mesaNb', [L.filter(x => !x.seul).length, L.filter(x => x.seul).length]); // relu sans attendre à la prochaine ouverture du profil
   const [a, c] = load('mesaNb', null) || [0, 0], n = avisNouveaux();
-  return [[a ? F(a > 1 ? '{0} analyses' : '{0} analyse', a) : '', c ? F(c > 1 ? '{0} centrages' : '{0} centrage', c) : ''].filter(Boolean).join(', ') || F('Tes analyses et tes centrages gardés'),
+  return [[a ? F(a > 1 ? '{0} analyses' : '{0} analyse', a) : '', c ? F(c > 1 ? '{0} centrages' : '{0} centrage', c) : ''].filter(Boolean).join(', '),
     n ? F(n > 1 ? '{0} nouveaux avis' : '{0} nouvel avis', n) : ''].filter(Boolean).join(' · ');
 }
 window.CallItMesaNombre = () => { if (me && !MESA) mesaCharger(); return mesaNombre(); }; // profil : le dernier compte connu tout de suite, le vrai dès que la liste est lue
@@ -146,7 +146,7 @@ function viewMesAnalyses() {
   // La limite se dit quand elle approche, pas dès la première ligne
   const info = me ? `${mesOeil()}${MESA && MESA.analyses.length >= MESA.max - 10 ? `<div class="small">${F(nC ? '{0} sur {1} gardés dans ton compte. Les plus anciens centrages laissent leur place en premier.' : '{0} sur {1} gardées dans ton compte. Les plus anciennes laissent la place aux nouvelles.', MESA.analyses.length, MESA.max)}</div>` : ''}`
     : `<div class="panel stack" style="gap:10px"><span class="small">${F('Sans compte, tes analyses s’effacent après 7 jours.')}</span><span class="row" style="gap:14px;align-items:center;flex-wrap:wrap"><a class="btn small" style="flex:none" href="#/reglages" data-cm="creer" data-pour="Pour garder tes analyses.">${F('Créer mon compte')}</a><a class="linkbtn small" style="flex:none" href="#/reglages" data-cm="connecter">${F('Me connecter')}</a></span></div>`;
-  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), texte: F('Tes analyses et tes centrages sauvegardés ou partagés apparaissent ici.'), actions: [['#/analyse', F('Analyser la carte'), true]] });
+  const vide = videRiche({ cls: 'vr-dans', titre: F('Aucune analyse'), actions: [['#/analyse', F('Analyser la carte'), true]] });
   const puces = deux || (nV && nV < tous.length) ? `<div class="chips mesa-f" role="group">${[['', 'Tout', tous.length], ...(deux ? [['a', 'Analyses', tous.length - nC], ['c', 'Centrages', nC]] : []), ...(nV ? [['v', 'Avis', nV]] : [])].map(([v, t, n]) => `<button type="button" class="chip${vue === v ? ' on' : ''}" data-act="mesvue" data-v="${v}" aria-pressed="${vue === v}">${MESA_PIC[v] || ''}${F(t)} <span class="mesa-n">${n}</span></button>`).join('')}</div>` : '';
   const corps = !L ? `<div class="small">${mesaErr ? F('Lecture impossible. Vérifie ta connexion.') : F('Chargement…')}</div>` : L.length ? `<div class="mesa-l">${L.map(row).join('')}</div>` : vide;
   // Analyse sauvegardée avant d'avoir un compte : elle part dès la connexion ; si l'envoi rate, on peut le relancer d'ici

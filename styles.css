@@ -165,7 +165,7 @@ html[data-jeu="ygo"] .tile .cimg, html[data-jeu="ygo"] .st-vig .cimg, html[data-
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; padding: 0 16px; }
 @media (min-width: 520px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .tile { position: relative; text-decoration: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.tile .nm { font-weight: 600; font-size: var(--t-s); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tile .nm { display: block; font-weight: 600; font-size: var(--t-s); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Infos sous une vignette : une par ligne (set, puis année ou prix), sans points entre elles */
 .tile .mt { font-size: var(--t-s); color: var(--muted); line-height: 1.3; overflow: hidden; }
 .tile .mt > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -648,9 +648,9 @@ a.seal-coll { text-decoration: none; }
 .seal-coll .thumb.set-chase .ph { font-size: 0; }
 
 /* Fiche illustrateur et bouton « Suivre » */
-.artist-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding-top: 4px; }
+.artist-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 4px; }
 .artist-id { min-width: 0; }
-.artist-facts { margin: 6px 0 0; font-size: var(--t-m); }
+.artist-facts { margin: 0; font-size: var(--t-m); }
 .followbtn { flex: none; }
 /* Deux textes l'un sur l'autre : bi(), app/morceaux.js */
 .bi { display: inline-grid; align-items: center; justify-items: center; font-variant-numeric: tabular-nums; }
@@ -1911,8 +1911,8 @@ div.rg-row { cursor: default; }
 .rv-bas { display: flex; align-items: center; gap: 14px; margin-top: 18px; }
 
 /* Illustrateurs : le n° 1 en vitrine (12/12/2026) */
-.ill-tri { margin: 4px 0 10px; }
-.ill-hero { margin: 0 0 24px; }
+.rg-lg { min-height: 48px; } .rg-lg > b { font-size: var(--t-m); font-weight: 600; } .rg-lg > .small:not(.num) { flex: 1; }
+.ill-hero { margin: 12px 0 24px; }
 .ill-hero + .list { position: relative; }
 .ill-hero + .list > .letter:first-child { position: absolute; top: -20px; padding: 0 4px !important; line-height: 16px; } /* la 1re lettre tient dans l'espace : la liste ne descend pas */
 .ih-in, .ih-txt { position: relative; } /* les textes d'avant s'effacent à leur place (onglets.js) */
@@ -1934,7 +1934,7 @@ div.rg-row { cursor: default; }
 .ih-row a { min-width: 0; text-decoration: none; color: inherit; display: flex; flex-direction: column; font-size: var(--t-s); line-height: 1.3; }
 .ih-row .badge, .ih-row .cimg .fallback { display: none; }
 .ih-row .num { padding: 8px 0 4px; font-weight: 600; } /* padding et non margin : l'ancien prix s'efface à sa place (onglets.js) */
-.ih-n { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ih-n { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ih-s { display: block; color: rgba(244,242,238,.84); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ih-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .ih-btns .followbtn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.34); color: #fff; } /* en verre : la nébuleuse se voit à travers */
@@ -1946,7 +1946,7 @@ div.rg-row { cursor: default; }
   .ih-in > .ih-st { grid-row: 1 / span 3; min-height: 184px; display: grid; align-content: center; } /* la place d'un nom sur deux lignes : même hauteur dans les trois tris */
   .ih-txt .ih-btns { grid-column: 1 / -1; order: 2; }
   .ih-max { flex-direction: column; gap: 0; } .ih-max b { margin-left: 0; }
-  .ih-row { order: 1; } .ih-t { min-height: 3.9em; } /* un nom sur deux lignes ou non : la liste ne bouge pas d'un tri à l'autre */
+  .ih-row { order: 1; } 
 }
 @media (max-width: 359px) { .ih-in > .ih-st { min-height: 230px; } }
 @media (min-width: 700px) {

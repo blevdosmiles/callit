@@ -57,6 +57,8 @@ Règles tirées de sa relecture du 01/01/2027 :
 - **Un bloc par groupe** : deux sets, deux produits ne se confondent jamais ; chacun a son bloc crème, avec son image (boîte, display) à gauche du nom.
 - **Un seul chiffre fort par bloc**, en Fraunces 20 (`--t-l`), jamais en petit gris ; une seule barre fine (4 px) pour un avancement.
 - **Une image plutôt qu'une phrase** : les trois cartes les plus chères au lieu de « Carte phare : … », « ×36 » et un petit booster au lieu de « 36 boosters ».
+- **Pas de source à l'écran** quand elle n'est pas obligatoire : elles sont réunies dans Réglages, « À propos ». Restent à côté : « lien partenaire », la phrase d'Amazon, « Cote Cardmarket », l'auteur d'une photo, OpenStreetMap, Limitless.
+- **Rien en double** : un chiffre, une date ou « cartes » répété à chaque ligne part ; pas de phrase qui explique un bouton qu'on comprend.
 - **Une seule question à la fois** sur un écran. Les actions d'un groupe sont sur la page de ce groupe.
 
 ## Valeurs

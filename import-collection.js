@@ -522,7 +522,7 @@
     if (!g) return `<div class="pad ic">
       ${E.souci ? lienSouci('On regarde pourquoi si tu nous l’envoies.', true) : ''}
       <h2 class="ic-h ic-h1">${e(T('D’où vient ta collection ?'))}</h2>
-      <div class="ic-bloc">${ORDRE.map(a => `<button type="button" class="ic-l ic-app" data-ic="appli" data-appli="${e(a)}">${marque(a)}<span class="ic-t"><b>${e(T(a))}</b><span class="sub">${e(T(GUIDE[a].sous))}</span></span>${CHEV}</button>`).join('')}</div>
+      <div class="ic-bloc">${ORDRE.map(a => `<button type="button" class="ic-l ic-app" data-ic="appli" data-appli="${e(a)}">${marque(a)}<span class="ic-t"><b>${e(T(a))}</b>${GUIDE[a].action === 'fichier' ? '' : `<span class="sub">${e(T(GUIDE[a].sous))}</span>`}</span>${CHEV}</button>`).join('')}</div>
       <p class="sub ic-note">${e(T('Rien n’est ajouté avant que tu aies vu tes cartes.'))}</p>
     </div>`;
     const action = g.action === 'lien' ? `<div class="ic-champ"><input id="ic-lien" class="fld" type="url" inputmode="url" autocomplete="off" placeholder="https://www.pricecharting.com/offers?…" value="${e(E.lien || '')}"><button type="button" class="btn primary" data-ic="lien"${E.attente ? ' disabled' : ''}>${bi(E.attente, e(T('Lire')), e(T('Lecture…')))}</button></div>`

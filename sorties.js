@@ -322,24 +322,32 @@
     if (rappelsLus || typeof supa !== 'function' || !acctReady()) return; rappelsLus = true;
     supa().then(c => c && me ? c.from('rappels_sorties').select('sortie') : null).then(r => {
       if (!r || r.error || !r.data) return;
-      RAPPELS.clear(); r.data.forEach(x => RAPPELS.add(x.sortie)); garder(); if (route() === 'sorties') render();
+      RAPPELS.clear(); r.data.forEach(x => RAPPELS.add(x.sortie)); garder(); redire();
     }).catch(() => { rappelsLus = false; });
+  }
+  // Le même rappel depuis le fil du Social (01/01/2027 : « Me prévenir » ouvrait seulement cette page) : un bouton avec son texte, mis à jour sur place
+  const motRappel = id => tr(RAPPELS.has(id) ? 'Rappel mis' : 'Me prévenir');
+  const grandRappel = id => { lireRappels(); return `<button type="button" class="btn ${RAPPELS.has(id) ? '' : 'primary'}" data-rappel="${esc(id)}" aria-pressed="${RAPPELS.has(id)}">${esc(motRappel(id))}</button>`; };
+  function redire() {
+    if (route() === 'sorties') { render(); return; }
+    document.querySelectorAll('.btn[data-rappel]').forEach(b => { b.outerHTML = grandRappel(b.dataset.rappel); });
   }
   function boutonRappel(s) {
     const on = RAPPELS.has(s.id), nom = tr('Me prévenir');
     return `<button class="so-cloche${on ? ' on' : ''}" data-rappel="${esc(s.id)}" aria-pressed="${on}" aria-label="${esc(nom)}" title="${esc(on ? tr('Rappel mis') : nom)}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"${on ? ' fill="currentColor"' : ''}/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></button>`;
   }
   async function basculer(id) {
+    if (!SORTIES) { sorties(); await got.sorties; }
     const s = SORTIES && SORTIES.sorties.find(x => x.id === id); if (!s) return;
     if (!acctReady()) { toast(tr('Les rappels arrivent bientôt')); return; }
     const c = await supa().catch(() => null);
-    if (!c || !me) { demandeCompte({ pour: tr('Pour recevoir une alerte.'), retour: '#/sorties', apres: () => basculer(id) }); return; }
+    if (!c || !me) { demandeCompte({ pour: tr('Pour recevoir une alerte.'), retour: location.hash || '#/sorties', apres: () => basculer(id) }); return; }
     const on = RAPPELS.has(id);
     if (on) RAPPELS.delete(id); else RAPPELS.add(id);
-    garder(); render();
+    garder(); redire();
     const r = on ? await c.from('rappels_sorties').delete().eq('sortie', id).then(x => x, () => ({ error: 1 }))
       : await c.from('rappels_sorties').upsert({ user_id: me.id, sortie: id, jour: s.d, nom: nomSortie(s).slice(0, 120), envoye: false }).then(x => x, () => ({ error: 1 }));
-    if (r && r.error) { if (on) RAPPELS.add(id); else RAPPELS.delete(id); garder(); render(); toast(tr('Pas de connexion : réessaie dans un instant')); return; }
+    if (r && r.error) { if (on) RAPPELS.add(id); else RAPPELS.delete(id); garder(); redire(); toast(tr('Pas de connexion : réessaie dans un instant')); return; }
     toast(on ? tr('Rappel retiré') : NATIF ? tr('C’est noté : notification la veille à 18 h') : tr('C’est noté : notification la veille à 18 h, dans l’appli CallIt! sur ton téléphone'));
   }
 
@@ -375,7 +383,7 @@
     e.preventDefault(); typeVu = b.dataset.ty; render(); window.scrollTo(0, 0);
   });
   document.addEventListener('click', e => {
-    const b = e.target.closest('[data-rappel]'); if (!b || route() !== 'sorties') return;
+    const b = e.target.closest('[data-rappel]'); if (!b) return;
     e.preventDefault(); basculer(b.dataset.rappel);
   });
   ecran(function () {
@@ -394,6 +402,6 @@
     const la = [taux(), r === 'scelle' || photos(), r !== 'sorties' || sorties(), r !== 'sorties' || simg(), r === 'scelle' || !PKM || SEALED];
     return la.every(Boolean) ? null : Promise.all([...Object.values(got), r !== 'scelle' && PKM && loadSealed()]);
   });
-  window.CallItSorties = { boosters, fiche: x => (PKM ? blocFiche(x) : '') };
+  window.CallItSorties = { boosters, rappel: grandRappel, fiche: x => (PKM ? blocFiche(x) : '') };
   if (DB && S.face && ['sorties', 'rendement', 'scelle', ''].includes(route())) render();
 })();

@@ -118,7 +118,7 @@ Nichts verpflichtet dich, diese Daten anzugeben. Ohne sie funktioniert nur die b
 ## enfants | Kinder
 CallIt! richtet sich nicht an Kinder unter 14 Jahren und sammelt nicht wissentlich Daten von ihnen. Für Social musst du mindestens 15 Jahre alt sein (16 in den oben genannten Ländern).
 ## droits | Deine Rechte
-Du kannst jederzeit deine Daten einsehen, berichtigen, exportieren („Meine Sammlung exportieren“ in den Einstellungen) und löschen, eine Einschränkung ihrer Nutzung verlangen, ihr widersprechen oder eine Einwilligung widerrufen. Das meiste davon geht in der App; für alles andere schreib an request@callitcards.com: Wir antworten innerhalb eines Monats.
+Du kannst jederzeit deine Daten einsehen, berichtigen, exportieren („Speichern“ in den Einstellungen) und löschen, eine Einschränkung ihrer Nutzung verlangen, ihr widersprechen oder eine Einwilligung widerrufen. Das meiste davon geht in der App; für alles andere schreib an request@callitcards.com: Wir antworten innerhalb eines Monats.
 Du kannst dich auch an die Datenschutzbehörde wenden: an den Garante per la protezione dei dati personali in Italien (garanteprivacy.it), der für CallIt! zuständig ist, oder an die deines Landes, in Deutschland zum Beispiel an die deines Bundeslandes.
 ## changement | Wenn sich dieser Text ändert
 Das Datum oben auf der Seite zeigt die letzte Aktualisierung. Wenn eine Änderung wichtig ist, zum Beispiel ein neuer Dienst, der Daten erhält, informieren wir dich in der App.

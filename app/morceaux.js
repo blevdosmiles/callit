@@ -137,7 +137,7 @@ function tile(c, opts = {}) {
 
   // Carte d'Asie : le drapeau de sa langue devant le set (avant le 29/12/2026 : « JP » ou « CN » écrit seul sur une ligne)
   const dr = c.set.reg === 'ja' && !opts.cote && !opts.badge ? `<i class="lg-pic tile-dr" aria-hidden="true">${langFlag(c.langs.length === 1 && langFlag(c.langs[0]) ? c.langs[0] : 'ja')}</i>` : '';
-  const meta = opts.meta != null ? opts.meta : `${setName(c.set)} · ${year(c.set)}`;
+  const meta = opts.meta != null ? opts.meta : setName(c.set); // l'année est sur la fiche (01/01/2027, le moins de lignes possible)
   return `<a class="tile${opts.voile ? ' voile' : ''}" href="#/carte/${encodeURIComponent(c.key)}${opts.lang ? '?lang=' + encodeURIComponent(opts.lang) : ''}">${cimg(c, opts)}${heartBtn(c.key)}${opts.signe ? `<span class="nm-l"><span class="nm">${esc(cardName(c))}</span>${opts.signe}</span>` : `<span class="nm">${esc(cardName(c))}</span>`}${opts.ligne === '' ? '' : `<span class="mt">${opts.ligne || metaLines(meta, dr)}</span>`}${opts.pour ? `<span class="mt pour">${esc(opts.pour)}</span>` : ''}${opts.cote ? `<span class="from">${opts.cote}</span>` : opts.from ? `<span class="from">${fromPrice(c)}</span>` : ''}${opts.bas || ''}</a>`;
 }
 function langChips(c) {
