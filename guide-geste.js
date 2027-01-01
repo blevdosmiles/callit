@@ -15,7 +15,8 @@
     v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); im.after(v);
     new IntersectionObserver(function (l) { vu = l[l.length - 1].isIntersecting; if (vu) jouer(); else v.pause(); }, { threshold: .4 }).observe(im);
   }
-  fetch(im.src.replace(/-l\.webp$/, '.mp4')).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
+  var film = im.src.replace(/-l\.webp$/, '.mp4'); // un fichier du site, jamais une photo de l'écran
+  fetch(film).then(function (r) { return r.ok ? r.arrayBuffer() : null; }).then(function (b) {
     if (b) setTimeout(poser, 500, b); // le temps que l'image se pose
   }).catch(function () {});
 })();
