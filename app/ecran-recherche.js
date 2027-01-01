@@ -31,6 +31,9 @@ function preparerRecherche() {
   const plusTard = () => window.requestIdleCallback ? requestIdleCallback(suite, { timeout: 400 }) : setTimeout(suite, 150);
   plusTard();
 }
+// Le bouton « Langue » montre les langues choisies pour les cartes, en drapeaux jusqu'à trois ; les scellés montrent les mêmes (01/01/2027)
+const drapeauxChoisis = () => { const ex = excluded(), l = LANGS.filter(([c]) => !ex.has(c)); return S.excluded.length && l.length <= 3 && l.every(([c]) => langFlag(c)) ? l.map(([c]) => langFlag(c)).join('') : ''; };
+const languesVues = () => (d => d ? `<span class="fls">${d}</span>` : `<span>${esc(tr('Langue'))}</span>`)(drapeauxChoisis());
 let shown = 60, showHidden = false, lastQueryKey = '';
 function viewSearch(params) {
   const qkey = params.toString();
@@ -104,7 +107,7 @@ function viewSearch(params) {
   ${sealedResults(params, typeTabs)}${tabs('recherche')}`;
   return `${hautRecherche()}
   <form class="pad srch-form" style="padding-top:12px" data-act="search"><label for="q" class="sr">Chercher une carte</label><input id="q" class="search" type="search" enterkeyhint="search" autocomplete="off" placeholder="Nom, set, numéro, illustrateur…" value="${esc(params.get('q') || '')}">${PKM ? scanBtn('srch-cam', '') : ''}</form>
-  <div class="pad srch-ligne"><div class="chips${cam || filt.length ? ' scroll' : ''} srch-filt">${filtres}<a class="btn small ce-menu" href="#/langues" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${S.excluded.length && LANGS.filter(([c]) => !ex.has(c)).length <= 3 && LANGS.filter(([c]) => !ex.has(c)).every(([c]) => langFlag(c)) ? `<span class="fls">${LANGS.filter(([c]) => !ex.has(c)).map(([c]) => langFlag(c)).join('')}</span>` : `<span>${esc(tr('Langue'))}</span>`}${chevBas}</a>${cam ? camChip : ''}<button class="btn small ce-menu${S.minCond === 'EX' ? '' : ' mis'}" data-act="cond" aria-label="${esc(tr('État') + ' : ' + tr(condLabel))}"><span>${S.minCond === 'EX' ? esc(tr('État')) : etatH(S.minCond, true)}</span>${chevBas}</button></div>${typeTabs}</div>
+  <div class="pad srch-ligne"><div class="chips${cam || filt.length ? ' scroll' : ''} srch-filt">${filtres}<a class="btn small ce-menu" href="#/langues" aria-label="${esc(F('Langues : {0}', tr(langLabel)))}">${languesVues()}${chevBas}</a>${cam ? camChip : ''}<button class="btn small ce-menu${S.minCond === 'EX' ? '' : ' mis'}" data-act="cond" aria-label="${esc(tr('État') + ' : ' + tr(condLabel))}"><span>${S.minCond === 'EX' ? esc(tr('État')) : etatH(S.minCond, true)}</span>${chevBas}</button></div>${typeTabs}</div>
   ${spDex && window.CallItCompteur ? `<div class="srch-cp">${window.CallItCompteur.lienRecherche(spDex)}</div>` : ''}${camNote}
   ${scanPanel()}
   ${params.get('set') && DB.sets[+params.get('set')] && !ES ? colExtra('setLink', +params.get('set')) + setIndexPanel(+params.get('set')) : ''}

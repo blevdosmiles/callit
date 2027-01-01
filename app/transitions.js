@@ -70,12 +70,29 @@ function vtSuivre(vt, ranger, classes) {
 // ne se passait (24/12/2026). Le toucher termine maintenant l'animation, puis arrive à sa place. Avant 0,35 s c'est un double appui :
 // il reste sans effet, sinon il ouvrirait ce qui vient d'apparaître sous le doigt.
 document.addEventListener('click', e => {
-  const vt = vtDerniere; if (!vt || !e.isTrusted || e.target !== document.documentElement || performance.now() - vtDebut < 350) return;
-  const x = e.clientX, y = e.clientY, vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
+  const vt = vtDerniere; if (!vt || !e.isTrusted || e.target !== document.documentElement) return;
+  const x = e.clientX, y = e.clientY, surRangee = [...document.querySelectorAll('#app > .tabs, #app .srch-ligne')].some(el => { const r = el.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+  if (performance.now() - vtDebut < 350 && !(document.documentElement.classList.contains('vt-onglet') && surRangee)) return; // d'un onglet à l'autre sans attendre
+  const vers = () => { const el = document.elementFromPoint(x, y); if (el && el !== document.documentElement) el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y })); }; // pas el.click() : absent sur les dessins (svg)
   vt.finished.then(vers, vers); vt.skipTransition();
 }, true);
-const VT_CLASSES = ['vt-glisse', 'vt-fiche', 'vt-net', 'vt-seul'];
+const VT_CLASSES = ['vt-glisse', 'vt-onglet', 'vt-type', 'vt-fiche', 'vt-net', 'vt-seul'];
 function vtClasse(c, sens) { const H = document.documentElement; H.classList.remove(...VT_CLASSES); H.classList.add(c); H.dataset.vtSens = sens; }
+/* Onglets de la barre du bas (01/01/2027 : « très brut, pas de transition ») : le nouvel écran se fond sur l'ancien, qui reste entier dessous
+   (jamais de fond vide entre les deux), et le fond gris de la barre glisse jusqu'à l'onglet touché. Rend la fonction à lancer une fois l'écran changé. */
+function barreGlisse() {
+  const actif = () => { const a = document.querySelector('#app > .tabs nav > a[aria-current="page"]'); return a && innerWidth < 700 && a.offsetParent ? a : null; };
+  const past = document.querySelector('#app > .tabs .tb-past'), a0 = actif(), r0 = a0 && (past || a0).getBoundingClientRect();
+  return () => {
+    const a = actif(); if (!r0 || !a || calmMotion()) return;
+    const nav = a.parentElement, n = nav.getBoundingClientRect(), r = a.getBoundingClientRect(); if (Math.abs(r.left - r0.left) < 1) return;
+    const g = document.createElement('span'); g.className = 'tb-past'; g.setAttribute('aria-hidden', 'true');
+    Object.assign(g.style, { left: r.left - n.left + 'px', top: r.top - n.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+    nav.prepend(g); nav.classList.add('tb-gl');
+    const fin = () => { g.remove(); nav.classList.remove('tb-gl'); };
+    const m = g.animate([{ transform: `translateX(${r0.left - r.left}px)` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.3,.8,.3,1)' }); m.onfinish = m.oncancel = fin;
+  };
+}
 let enterT = 0; // la classe s'en va une fois l'écran arrivé : restée posée, chaque nouvel affichage le faisait remonter encore (24/12/2026)
 function pageEnter() { app.classList.remove('enter'); if (window.ogSansFondu) { window.ogSansFondu = false; return; } if (calmMotion()) return; void app.offsetWidth; app.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => app.classList.remove('enter'), 300); }
 /* Où l'on en est dans les pages visitées (24/12/2026). Le geste retour du téléphone comptait comme une page de plus : l'écran glissait
@@ -175,17 +192,23 @@ window.addEventListener('hashchange', e => {
     // Pas de glissé sous l'écran d'attente de l'Analyse (17/12/2026 : « la page semble s'être rechargée ») : le
     // glissé capturait aussi cet écran, qui partait sur le côté et revenait.
     const sens = changed && r !== '#/signaler' && !window.ogSansFondu && !(window.CallItAttente && CallItAttente.ouvert()) ? sensPage(lastRoute, r, arriere) : '';
-    if (peut && sens) {
+    // « Cartes / Scellés » : le même fondu, sous la rangée des filtres qui reste en place (onglets.js y fait glisser la pastille)
+    const type = h => new URLSearchParams(h.split('?')[1] || '').get('t') || '', cartesScelles = !changed && !autre && r === '#/recherche' && type(ici) !== type(pageAvant);
+    const onglet = cartesScelles || changed && !sens && r !== '#/signaler' && entreOnglets(lastRoute, r), glisseBarre = onglet ? barreGlisse() : null;
+    if (peut && onglet) {
+      vtClasse('vt-onglet', ''); if (cartesScelles) document.documentElement.classList.add('vt-type');
+      vtSuivre(document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { if ((location.hash || '#/') !== ici) return; go(); glisseBarre(); })), null, VT_CLASSES);
+    } else if (peut && sens) {
       vtClasse('vt-glisse', sens);
       const vt = document.startViewTransition(() => Promise.resolve(attends(300)).then(() => { go(); if (r.startsWith('#/carte/')) return ficheProte(); }));
       vtSuivre(vt, null, VT_CLASSES);
-    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
+    } else { const suite = () => { if ((location.hash || '#/') !== ici) return; go(); if (glisseBarre) glisseBarre(); if ((changed || autre) && r !== '#/signaler' && !glisse) pageEnter(); }; const manque = attends(700); if (manque) manque.then(suite); else suite(); }
   }
 });
 // Sens du glissé entre deux écrans : 'd' = le nouveau arrive de la droite, 'g' = de la gauche
 const ONGLETS_BAS = ['#/', '#/recherche', '#/salles', '#/collection', '#/salles/moi'];
+const entreOnglets = (...l) => l.every(x => ONGLETS_BAS.includes(x === '' || x === '#' ? '#/' : x));
 function sensPage(de, vers, retour) {
-  const n = x => (x === '' || x === '#' ? '#/' : x), a = ONGLETS_BAS.indexOf(n(de)), b = ONGLETS_BAS.indexOf(n(vers));
-  if (a >= 0 && b >= 0) return ''; // onglets du bas : l'écran change sur place, comme les autres onglets (24/12/2026)
+  if (entreOnglets(de, vers)) return ''; // onglets du bas : l'écran change sur place, comme les autres onglets (24/12/2026)
   return retour ? 'g' : 'd';
 }
