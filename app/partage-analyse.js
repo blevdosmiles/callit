@@ -43,14 +43,16 @@ function ctrShareMini(k) {
     const v = document.querySelector('.ctr-sh-mini img'); if (v) v.src = c.toDataURL('image/jpeg', .85); }; i.src = f.img;
   return 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 }
-function ctrShare() {
-  const rr = agFace('recto'), rv = agFace('verso'); if (!rr && !rv) return;
-  let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, blob = null, url = '', tok = 0, link = null;
+/* deja : un lien déjà partagé, repris depuis ses avis (01/01/2027 : « il faudrait faire comme pour partager l'analyse »). Même fenêtre,
+   avec les images déjà en ligne ; les réglages du lien (avis, photo originale) ne se changent pas ici. */
+function ctrShare(deja = null) {
+  const rr = deja ? null : agFace('recto'), rv = deja ? null : agFace('verso'); if (!rr && !rv && !deja) return;
+  let lang = SHARE_LANGS.includes(S.shareLang) ? S.shareLang : UI, blob = null, url = '', tok = 0, link = deja;
   const d = document.createElement('dialog'); d.className = 'sheet ctr-share';
   /* Mise en page du 22/12/2026 (« pas folle », la demande d'avis « ressemble à rien ») : l'image en grand, puis un seul bloc
      (le lien et « Copier », l'avis des visiteurs, les Graders), et les deux façons de partager toujours visibles en bas.
      L'écran se dessine une fois ; maj() change seulement ce qui bouge : rien ne saute quand on change de langue ou d'avis. */
-  const mini = ctrShareMini(rr ? 'recto' : 'verso'), origs = ctrOriginales();
+  const mini = deja ? '' : ctrShareMini(rr ? 'recto' : 'verso'), origs = deja ? {} : ctrOriginales();
   d.innerHTML = `<form class="sheet-in ctr-sh" method="dialog">
     <div class="ctr-sh-tete"><b>${tr('Partager')}</b><div class="ctr-sh-lg" role="group" aria-label="${esc(F('Langue de l’image'))}" data-noi18n>${SHARE_LANGS.map(l => `<button type="button" data-shl="${l}" aria-pressed="${l === lang}" aria-label="${UI_LANGS[l]}" title="${UI_LANGS[l]}">${langFlag(l)}</button>`).join('')}</div><button class="ch-fermer" value="cancel" aria-label="${esc(tr('Fermer'))}">✕</button></div>
     <div class="ctr-sh-img"></div>
@@ -60,7 +62,7 @@ function ctrShare() {
       ${Object.keys(origs).length ? `<label class="ctr-sh-l ctr-sh-orig"><span class="ctr-sh-t"><b>${F('Montrer la photo originale')}</b><span class="small">${F('Avec tout ce qu’il y a autour de la carte.')}</span></span><input type="checkbox" class="sw" data-sl="orig"></label>` : ''}
       <div class="ctr-sh-l ctr-sh-origx" hidden><span class="small" data-sh="origx"></span><button class="linkbtn small" type="button" data-sl="origx">${F('Retirer')}</button></div>
       <div class="ctr-sh-l ctr-sh-compte"><button class="linkbtn small" type="button" data-sl="compte">${F('Créer un compte pour suivre les avis')}</button></div>
-      ${window.CallItSalles ? `<button class="ctr-sh-l ctr-sh-gr" type="button" data-sl="salles"><b>${tr('Soumettre aux Graders')}</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ''}
+      ${!deja && window.CallItSalles ? `<button class="ctr-sh-l ctr-sh-gr" type="button" data-sl="salles"><b>${tr('Soumettre aux Graders')}</b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>` : ''}
     </div>
     <div class="btns ctr-sh-pied"><button class="btn" type="button" data-sl="lien">${tr('Partager le lien')}</button><button class="btn primary" type="button" data-sl="go">${icon('share', 16)} ${tr('Partager l’image')}</button></div></form>`;
   const el = q => d.querySelector(q);
@@ -76,14 +78,14 @@ function ctrShare() {
     } else if (!url && !i) im.innerHTML = `<div class="ctr-sh-vide small">${tr('Préparation de l’image…')}</div>`;
     d.querySelectorAll('[data-shl]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.shl === lang)));
     el('[data-sh="url"]').textContent = link ? link.url.replace('https://', '') : attente ? 'callitcards.com/…' : F('Pas de lien sans connexion');
-    el('[data-sh="duree"]').textContent = !link && !attente ? F('L’image peut quand même être partagée.') : link && link.garde ? F('Gardé dans « Mes analyses »') : F('En ligne 7 jours');
+    el('[data-sh="duree"]').textContent = !link && !attente ? F('L’image peut quand même être partagée.') : link && link.garde ? F('Gardé dans « Mes analyses »') : deja && deja.exp ? F('jusqu’au {0}', mesaDate(deja.exp)).replace(/^./, x => x.toUpperCase()) : F('En ligne 7 jours');
     el('[data-sl="copier"]').disabled = el('[data-sl="lien"]').disabled = !link;
     if (!garde) el('[data-sl="go"]').disabled = !blob;
-    el('.ctr-sh-avis').hidden = !link && !attente;
+    el('.ctr-sh-avis').hidden = !!deja || (!link && !attente);
     if (el('.ctr-sh-orig')) el('.ctr-sh-orig').hidden = !link && !attente;
-    el('.ctr-sh-compte').hidden = !!me || S.avisPub === false || (!link && !attente);
+    el('.ctr-sh-compte').hidden = !!deja || !!me || S.avisPub === false || (!link && !attente);
     // Photo originale restée sur d'autres liens (un partage d'avant, l'appli fermée entre-temps) : on le dit, et on peut la retirer
-    const ox = [...ctrOrigListe().values()].filter(l => lienVivant(l) && l.orig !== false && (!link || l.code !== link.code)).length;
+    const ox = deja ? 0 : [...ctrOrigListe().values()].filter(l => lienVivant(l) && l.orig !== false && (!link || l.code !== link.code)).length;
     el('.ctr-sh-origx').hidden = !ox; el('[data-sh="origx"]').textContent = ox > 1 ? F('Ta photo originale est aussi sur {0} autres liens.', ox) : F('Ta photo originale est aussi sur un autre lien.');
   };
   // Photo originale : la case part toujours décochée, sauf si ce lien montre déjà la photo
@@ -98,11 +100,12 @@ function ctrShare() {
     if (!me && hadSession()) await supa().catch(() => null);
     if (t !== tok || !d.open) return;
     if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; if (l) l.laisse = false; maj(true); origMaj(); }
-    const bl = pretes.get(langue) || await ctrShareImage(langue, rr, rv, link).catch(() => null);
+    const enLigne = f => fetch(`${SHARE_API}/a/${link.code}${f}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null);
+    const bl = pretes.get(langue) || (deja ? await enLigne('-' + langue) || await enLigne('') : await ctrShareImage(langue, rr, rv, link).catch(() => null));
     if (t !== tok || !d.open) return;
     if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
     pretes.set(langue, bl); const avant = url; blob = bl; url = URL.createObjectURL(bl); maj(false); if (avant) setTimeout(() => URL.revokeObjectURL(avant), 1500);
-    ctrLinkImage(link, bl, langue, rr, rv); ctrLinkFaces(link);
+    if (!deja) { ctrLinkImage(link, bl, langue, rr, rv); ctrLinkFaces(link); }
   };
   d.addEventListener('click', async e => {
     if (e.target === d) { d.close(); return; } // toucher le fond ferme

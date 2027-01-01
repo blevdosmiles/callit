@@ -1,4 +1,4 @@
-/* CallIt! · « Photo plus nette » : la photo d'origine remplace, au zoom, celle d'un lien déjà partagé. */
+/* CallIt! · « Remplacer la photo » : la photo d'origine remplace, au zoom, celle d'un lien déjà partagé. */
 'use strict';
 
 /* 01/01/2027 : « on peut pas remplacer la photo avec une de meilleure qualité et garder le défaut au même endroit ? » Les défauts et
@@ -63,13 +63,13 @@ async function netteCherche(l, marge, fichier) {
     return { ...m, fine: F, large: F.width };
   } finally { URL.revokeObjectURL(u); }
 }
-/* « Photo plus nette », dans « Avis des visiteurs » : la photo choisie, puis le même endroit avant et après ; rien ne part avant « Remplacer ».
+/* « Remplacer la photo », dans « Avis des visiteurs » : la photo choisie, puis le même endroit avant et après ; rien ne part avant « Remplacer ».
    vise : le défaut à montrer { f, x, y }, en % de la carte. */
 function photoNette(l, marge, defauts, fini) {
   const e = document.createElement('input'); e.type = 'file'; e.accept = 'image/*';
   e.onchange = async () => {
     const f = e.files[0]; if (!f) return; const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d); d.addEventListener('close', () => d.remove());
-    const pose = h => { d.innerHTML = `<form class="sheet-in ctr-avs" method="dialog"><b style="font-size:var(--t-l)">${F('Photo plus nette')}</b>${h}</form>`; }, fermer = `<button class="btn" value="cancel">${tr('Fermer')}</button>`;
+    const pose = h => { d.innerHTML = `<form class="sheet-in ctr-avs" method="dialog"><b style="font-size:var(--t-l)">${F('Remplacer la photo')}</b>${h}</form>`; }, fermer = `<button class="btn" value="cancel">${tr('Fermer')}</button>`;
     pose(`<div class="small" role="status">${F('Je place ta photo exactement sur celle du lien…')}</div><div class="btns">${fermer}</div>`); d.showModal();
     const r = await netteCherche(l, marge, f).catch(() => ({ non: 'carte' })); if (!d.open) return;
     if (r.non) { pose(`<div>${F({ carte: 'Je ne trouve pas la carte sur cette photo. Choisis la photo d’origine, entière.', autre: 'Ce n’est pas la même photo que celle de l’analyse. Les avis ont été donnés sur celle-là : pour une autre photo, refais une analyse.', pareille: 'Cette photo n’est pas plus nette que celle du lien.', reseau: 'Lecture impossible. Vérifie ta connexion.' }[r.non])}</div><div class="btns">${fermer}</div>`); return; }
