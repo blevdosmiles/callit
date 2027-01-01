@@ -31,7 +31,7 @@ document.addEventListener('click', e => {
   else if (a === 'ficheajout') ficheAjout(el.dataset.key);
   else if (a === 'ctradd') { // depuis l'analyse : la langue de l'exemplaire et l'état lu par l'IA (le plus abîmé des deux faces)
     const order = CONDS.map(x => x[0]), e = ctrEtat(ctrIaFaces().map(x => x.j)), cond = e && order.includes(e.k2) ? e.k2 : undefined;
-    openItemSheet(CTR.key, null, { lang: CTR.lang, cond });
+    openItemSheet(CTR.key, null, { lang: CTR.lang, cond, rev: ctrRev(BYKEY.get(CTR.key)) });
   }
   else if (a === 'edit') { const it = collection.find(x => x.id === el.dataset.id); if (it) openItemSheet(it.key, it.id); }
   else if (a === 'fcmiens') { const o = document.getElementById('ft-infos'); if (o) { o.click(); setTimeout(() => { const m = app.querySelector('.fc-miens'); if (m) m.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); } } // plusieurs exemplaires : leur liste, dans « Infos »
@@ -113,7 +113,7 @@ document.addEventListener('click', e => {
   else if (a === 'agsort') { S.agSort = el.dataset.v; saveS(); const y = window.scrollY; render(); window.scrollTo(0, y); }
   else if (a === 'ctrtype') { if (el.closest('.ctr-pli')) CallItVerifier.ajuster(el.dataset.v); else ctrTypeChoisi(el.dataset.v); } // sous une analyse : le type déplace les traits verts, l'écran des traits s'ouvre
   else if (a === 'ctrnudge') { if (ctrHoldClick) ctrHoldClick = false; else if (CTR.L) { ctrNudge(+el.dataset.v); ctrSoft(); } }
-  else if (a === 'ctrex') { if (el.dataset.k === 'first') CTR.first = el.dataset.v === '1'; else CTR.lang = CTR.lang === el.dataset.v ? '' : el.dataset.v; render(); }
+  else if (a === 'ctrex') { if (el.dataset.k === 'first') CTR.first = el.dataset.v === '1'; else if (el.dataset.k === 'rev') CTR.rev = el.dataset.v === '1' ? CTR.key : ''; else CTR.lang = CTR.lang === el.dataset.v ? '' : el.dataset.v; render(); }
   else if (a === 'deckcopy') { e.preventDefault(); copyMetaDeck(el.dataset.id); }
   else if (a === 'mydeckedit') { e.preventDefault(); deckEditId = el.dataset.id; render(); }
   else if (a === 'mydeckcopy') { e.preventDefault(); const d = myDecks.find(x => x.id === el.dataset.id); if (d) navigator.clipboard.writeText(deckText(d)).then(() => toast(F('Liste copiée')), () => toast(F('Copie impossible'))); }

@@ -123,6 +123,16 @@ function quoteHolo(c) {
   if (x) x.holo = true;
   return (c._qh = x ? quoteFill(x, h, c) : null);
 }
+/* La carte se choisit-elle « Normale / Reverse » (fiche, Scanner, Analyse) ? Il faut une cote reverse, et une carte qui existe ainsi :
+   commune, peu commune, rare ou holo rare. Sur les ex, V, étoiles, secrètes et promos, Cardmarket range parfois quelques annonces
+   sous « reverse » : ce n'est pas une version (Gobou ☆ : 280 € « reverse » contre 5 682 €, 02/01/2027). */
+const REV_RAR = /^(common|uncommon|rare|holo rare|rare holo)$/i;
+function enReverse(c) {
+  const r = c ? (rar(c) || '').trim() : ''; // rareté inconnue : seulement les sets d'Asie, où elle manque souvent
+  if (!PKM || !c || c.x || !c.set || /P$|^pop/.test(c.set.id) || /promo|McDonald/i.test(c.set.name.en || '') || /[☆★]| Star$| ex( δ)?$/.test(c.n && c.n.en || '') || !(REV_RAR.test(r) || c.set.reg === 'ja' && /^(none)?$/i.test(r))) return false;
+  if (c.set.reg !== 'ja' && /^[a-z]/i.test(c.num) || c.set.count && parseInt(c.num, 10) > c.set.count) return false; // H30, RC12, au-delà du set : une série à part
+  const f = finitionCarte(c); return !(f && f.cristal) && !!quoteHolo(c);
+}
 // Pourquoi la confiance n'est pas bonne (clé de COTE_POURQUOI), '' si elle l'est : le doute le plus fort de coteDe()
 function coteWhy(q) {
   if (q.dup) return 'dup';

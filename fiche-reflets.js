@@ -40,11 +40,13 @@
     if (R('ultra|super|épique').test(r)) return 'pleine';
     return '';
   }
-  // La carte existe-t-elle en reverse (Pokémon) ? On regarde seulement les cartes sans holo propre.
+  // La carte existe-t-elle en reverse (Pokémon) ? Une règle commune avec le Scanner et l'Analyse (enReverse).
   // La cote reverse peut arriver après l'ouverture de la fiche (prix chargés plus tard) : on regarde aussi la règle
   // des sets anglais depuis mai 2002, où les communes, peu communes et rares existent en reverse.
   const aReverse = (c, fin) => {
-    if (!PKM || fin || !c.set) return false;
+    if (!PKM || !c.set) return false;
+    if (typeof enReverse === 'function' && enReverse(c)) return true; // les holos rares aussi (Ectoplasma 11/110 : 134 € ou 1 530 €, 02/01/2027)
+    if (fin) return false;
     if (typeof quoteHolo === 'function' && quoteHolo(c)) return true;
     return c.set.reg === 'en' && (c.set.date || '') >= '2002-05-24' && /^(common|uncommon|rare)$/i.test((rar(c) || '').trim());
   };

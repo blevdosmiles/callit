@@ -173,7 +173,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   g.textAlign = 'right'; g.fillStyle = green; g.font = `700 20px ${sans}`; g.fillText(l1, bx + bw - 16, by + 30); g.fillStyle = ink; g.font = `600 21px ${sans}`; g.fillText(l2, bx + bw - 16, by + 57);
   const c = CTR.key && BYKEY.get(CTR.key), sc = !c && window.CallItSport ? CallItSport.agInfo(CTR.key) : null;
   const nm = c ? nomPartage(c, lang) : sc ? sc.name || '' : '';
-  const info = c ? [setPartage(c.set, lang), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', CTR.lang && !langFlag(CTR.lang) ? T((LANG[CTR.lang] || {}).name || CTR.lang) : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
+  const info = c ? [setPartage(c.set, lang), numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', ctrRev(c) ? T('Reverse') : '', CTR.lang && !langFlag(CTR.lang) ? T((LANG[CTR.lang] || {}).name || CTR.lang) : ''].filter(Boolean).join(' · ') : sc ? sc.sub || '' : '';
   const cw = 2 * (W / 2 - Math.max(bx > W / 2 ? W - bx : 0, lx + 140) - 16);
   g.textAlign = 'center'; g.fillStyle = ink;
   // La langue de la carte : son drapeau, plus son nom (01/01/2027 : « italien je mettrais le drapeau »)
@@ -183,7 +183,7 @@ async function ctrShareImage(lang, rr, rv, link) {
   const dessus = (t, x, y) => { g.fillText(t, x, y); if (drap) { const fx = x + g.measureText(t).width / 2 + 10; g.save(); rr2(fx, y - 15, 24, 16, 3); g.clip(); g.drawImage(drap, fx, y - 15, 24, 16); g.restore(); } };
   if (logoS) {
     g.font = `700 40px ${serif}`; const G = lx + g.measureText('CallIt!').width + 28, D = bx - 28, rap = logoS.naturalWidth / logoS.naturalHeight, lw = Math.min(150, 66 * rap), lh = lw / rap, tw = D - G - lw - 16;
-    const num = [numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : ''].filter(Boolean).join(' · '), d = drap ? 34 : 0;
+    const num = [numLabel(c), CTR.first && (c.f & 2) ? T('1re édition') : '', ctrRev(c) ? T('Reverse') : ''].filter(Boolean).join(' · '), d = drap ? 34 : 0;
     let f = 38; do g.font = `700 ${f}px ${serif}`; while (g.measureText(nm).width > tw && --f >= 20);
     const n = fit(nm, tw), nw = g.measureText(n).width; g.font = `500 20px ${sans}`; const bloc = Math.max(nw, g.measureText(num).width + d), x = G + (D - G - lw - 16 - bloc) / 2, mx = x + lw + 16 + bloc / 2;
     g.drawImage(logoS, x, 77 - lh / 2, lw, lh); g.fillStyle = muted; dessus(num, mx - d / 2, 112); g.fillStyle = ink; g.font = `700 ${Math.max(f, 20)}px ${serif}`; g.fillText(n, mx, 82);

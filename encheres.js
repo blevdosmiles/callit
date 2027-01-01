@@ -574,7 +574,7 @@
   function memeNote(c, ref) {
     const g = ref.gn, psa = g.s === 'PSA', un = premiere(c, ref), d = psa ? chk.g : chk.m, ok = d && d !== 'wait';
     const P = !ok || ref.sans ? {} : psa ? // « Shadowless » : une autre carte, le serveur l'écarte des moyennes
-      (un ? d.psa1 : d.psa) || {} : un ? {} : (d.notes || {})[g.s] || {};
+      (un ? d.psa1 : REV_TITRE.test(chk.title || '') ? d.psaR : d.psa) || {} : un ? {} : (d.notes || {})[g.s] || {};
     const lis = k => { const x = P[k], v = x && x.n >= 3 ? prixUser(x.moy, d.devise) : null; return v == null ? null : { k, v, n: x.n }; };
     return { attend: d === undefined || d === 'wait', panne: d === null, la: lis(g.n), sup: Object.keys(P).map(Number).filter(k => k > g.n).sort((x, y) => x - y).map(lis).find(Boolean) || null };
   }

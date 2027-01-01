@@ -189,6 +189,9 @@ Les seuils ont été réglés le 25/11/2026 sur deux jours d'archives : à remes
 Quand la règle change, augmenter `REGLE` dans `outils/releve_prix.py` : au passage suivant, l'historique est refait
 tout seul à partir des archives (ou à la demande : Run workflow → cocher « Refaire »).
 
+Reverse : `quoteHolo(c)` donne sa cote, `enReverse(c)` (`app/prix.js`) dit si la carte propose « Normale / Reverse ». Au Scanner et dans l'Analyse, le choix est dans
+`CTR.rev` et se lit par `ctrRev(c)` ; il suit la carte dans l'estimation, « À grader ? », l'image partagée, le lien, la collection et les recherches eBay (`psaR` : prix PSA des reverse).
+
 ## Liens avec Cardmarket
 Chaque carte de la base pointe vers un produit Cardmarket (`cm`) : c'est de lui que viennent ses prix. Ces liens
 viennent de TCGdex, qui se trompe parfois : deux cartes sur le même produit, ou une carte sur le produit d'une autre

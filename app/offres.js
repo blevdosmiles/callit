@@ -65,7 +65,8 @@ function nomsTraduits(c) {
   if (!o && c.dex) o = t.parDex.get(String(c.dex)) || null;
   return o && Object.keys(o).length ? o : null;
 }
-const ebayApiQuery = c => {
+const ebayApiQuery = (c, rev) => {
+  if (rev) { const q = ebayApiQuery(c) + ' reverse'; return q.length <= 96 ? q : ebayQuery(c, 'en') + ' reverse'; } // eBay lit 100 caractères, « PSA » s'y ajoute
   if (!PKM) return speciale(c) ? (c.n.en || cardName(c)) + ' ' + c.num : ebayQuery(c); // version spéciale : aucun prix affiché, on ne sait pas de laquelle parle l'annonce
   let latins = EB_LANGS.map(l => c.n && c.n[l]).filter(Boolean);
   if (!latins.length) {
@@ -246,9 +247,9 @@ async function loadEbayEnvies() {
    produit de Cardmarket avec ses propres filtres (language = numéro de langue Cardmarket,
    minCondition = 1 Mint … 7 Poor) ; les offres y sont classées de la moins chère à la plus chère. */
 let cmCond = null; // état choisi sur la fiche (sinon l'état minimum des réglages)
-const cmProductUrl = (c, langs, cond) => {
+const cmProductUrl = (c, langs, cond, rev) => {
   const ids = langs.map(l => CM_LANG[l]).filter(Boolean);
-  return `https://www.cardmarket.com/fr/${GI.cm}/Products?idProduct=${c.cm}${ids.length ? '&language=' + ids.join(',') : ''}&minCondition=${COND_RANK[cond] + 1}`;
+  return `https://www.cardmarket.com/fr/${GI.cm}/Products?idProduct=${c.cm}${ids.length ? '&language=' + ids.join(',') : ''}&minCondition=${COND_RANK[cond] + 1}${rev ? '&isReverseHolo=Y' : ''}`;
 };
 /* Accès direct à Cardmarket depuis le haut de la fiche et les résultats de recherche (28/11/2026), comme le bouton du
    Mode Live : même page que « Premier prix par langue » (cmProductUrl), filtrée sur l'état minimum choisi et sur la langue
