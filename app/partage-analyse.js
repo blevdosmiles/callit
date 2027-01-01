@@ -100,7 +100,7 @@ function ctrShare(deja = null) {
     if (!me && hadSession()) await supa().catch(() => null);
     if (t !== tok || !d.open) return;
     if (!link) { const l = await ctrLink(rr, rv, langue); if (t !== tok || !d.open) return; link = l; if (l) l.laisse = false; maj(true); origMaj(); }
-    const enLigne = f => fetch(`${SHARE_API}/a/${link.code}${f}.jpg`).then(r => r.ok ? r.blob() : null).catch(() => null);
+    const enLigne = f => fetch(`${SHARE_API}/a/${link.code}${f}.jpg?f=1`).then(r => r.ok ? r.blob() : null).catch(() => null);
     const bl = pretes.get(langue) || (deja ? await enLigne('-' + langue) || await enLigne('') : await ctrShareImage(langue, rr, rv, link).catch(() => null));
     if (t !== tok || !d.open) return;
     if (!bl) { maj(false); toast(tr('Image illisible ou trop lourde')); return; }
