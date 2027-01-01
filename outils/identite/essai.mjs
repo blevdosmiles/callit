@@ -149,7 +149,7 @@ await pg.evaluate(() => document.fonts.ready); await pg.locator('body').screensh
 await nav.close(); for (const s of Object.values(srv)) s.close();
 for (const x of tri) console.log(`${x.niveau.padEnd(6)} ${x.ou}${x.n > 1 ? ' ×' + x.n : ''}  ${x.quoi}${x.texte ? `  « ${x.texte} »` : ''}  [${x.vues.join(' ')}]`);
 const tel1 = vues.find(v => faits[v + ',avant']?.compte && faits[v + ',apres']?.compte);
-if (tel1) { const a = faits[tel1 + ',avant'].compte, b = faits[tel1 + ',apres'].compte; for (const [k, max] of Object.entries(REGLES.DENSITE)) console.log(`${b[k] > max && b[k] > a[k] ? 'à voir' : 'compte'} premier écran  ${k === 'lignes' ? 'lignes de texte d’affilée' : k} : ${a[k]} avant, ${b[k]} après (${max} au plus)`); }
+if (tel1) { const a = faits[tel1 + ',avant'].compte, b = faits[tel1 + ',apres'].compte; for (const [k, max] of Object.entries(REGLES.DENSITE)) console.log(`${b[k] > a[k] + (k === 'mots' ? 5 : 0) ? 'à voir' : 'compte'} premier écran  ${k === 'lignes' ? 'lignes de texte d’affilée' : k} : ${a[k]} avant, ${b[k]} après${b[k] > a[k] ? b[k] > max ? ` : trop, ${max} est déjà le plafond` : ' : le moins possible, à enlever, à ranger ou à justifier' : ''}`); }
 for (const e of erreurs) console.log('ERREUR ' + e);
 if (manque.size) console.log('images non lues : ' + [...manque].join(', '));
 console.log(`${ko} refus, ${tri.length - ko} à voir, ${erreurs.size} erreur(s) · ${path.join(sortie, 'planche.png')} · ${Math.round((Date.now() - T) / 1000)} s`);

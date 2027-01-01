@@ -4,4 +4,4 @@ export const ARRONDIS = [8, 9, 12, 18];                // --r-s, --r-m ; 8 et 9 
 export const ECARTS = [0, 1, 2, 3, 4, 8, 12, 16, 24, 32, 44, 48];
 export const POLICES = ['Fraunces', 'Geist'];
 export const NEON = ['Sacramento', 'Tilt Neon', 'Caveat']; // seulement le néon de la vitrine et de la salle 3D
-export const DENSITE = { boutons: 3, blocs: 4, mots: 80, lignes: 2 }; // premier écran du téléphone, au plus : IDENTITE.md, « Un écran aéré et compact »
+export const DENSITE = { boutons: 3, blocs: 4, mots: 80, lignes: 2 }; // premier écran du téléphone : le moins possible, ceci n'est que le plafond : IDENTITE.md, « Un écran aéré et compact »

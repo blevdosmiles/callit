@@ -17,7 +17,7 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 `node outils/identite/controle.mjs` relit les lignes de style ajoutées ; GitHub le relance sur chaque PR. Exception voulue : `/* identité : la raison */` sur la ligne.
 
 ## Le profil : vrai, chaleureux et sobre
-Tiré des choix déjà faits, pas d'une théorie. Une idée nouvelle part d'ici ; si elle va contre un de ces points, elle ne se montre pas.
+Tiré des choix déjà faits et confirmé point par point le 01/01/2027. Une idée nouvelle part d'ici ; si elle va contre un de ces points, elle ne se montre pas.
 | Ce qui plaît | La preuve |
 |---|---|
 | **Des pictos vivants** : l'objet fait ce qu'il fait en vrai (la photo sort, le classeur s'ouvre, le booster se déchire) | 73 gestes choisis sur 242 : 2 effets de lumière gardés sur 23 proposés ; 14 gestes refaits pour être plus vrais |
@@ -30,18 +30,19 @@ Tiré des choix déjà faits, pas d'une théorie. Une idée nouvelle part d'ici 
 | **Se distinguer** : avant de dessiner, écarter la première idée qu'on voit dans toutes les applis, partir de ce qui est à CallIt! ou aux cartes (logos, vraies boîtes, illustrations) | trois cartes en éventail pour une collection : « on le voit partout », « pas forcément mauvais », mais « j'aimerais bien qu'on se distingue un peu » |
 | **Seulement l'essentiel** | étiquettes rangées derrière un « + », « trop de boutons », « beaucoup de texte en petits caractères », noms sur une ligne |
 
-Pas encore sûr, à demander avant d'en faire une règle : le nombre d'images animées, la liste « Par collection » de la recherche (à améliorer).
+Une image animée (guides) joue son mouvement une fois, puis reste immobile. Pas encore tranché : la liste « Par collection » de la recherche.
 
 ### Un écran aéré et compact
-Dans le premier écran du téléphone (390 × 844), sans compter l'en-tête, la barre du bas, les onglets et les filtres :
-| Quoi | Au plus | Mesuré le 01/01/2027 |
+**La règle : le moins possible**, de boutons, de blocs, de mots (01/01/2027, « less is more »). Chaque élément ajouté se justifie ; si l'écran se comprend sans lui, il part. Les chiffres
+ci-dessous sont un plafond, jamais un but. Dans le premier écran du téléphone (390 × 844), sans compter l'en-tête, la barre du bas, les onglets et les filtres :
+| Quoi | Plafond | Mesuré le 01/01/2027 |
 |---|---|---|
 | Boutons | 3 | 1 à 4 ; l'ancienne page En voyage : 10 |
 | Blocs | 4 | accueil et profil 4, réglages 5 |
 | Mots | 80 | analyser 16, accueil 46 ; sorties, jugée à alléger, 90 |
 | Lignes de texte d'affilée | 2 | au-delà : couper, ou ranger |
 
-Au-dessus : ranger derrière un « + » ou un « … », ou descendre plus bas. `essai.mjs` compte tout seul. Un écran déjà validé qui dépasse ne bouge pas.
+Dès que ça fait trop : enlever d'abord, sinon ranger derrière un « + » ou un « … », ou descendre plus bas. `essai.mjs` compte tout seul et signale chaque ajout. Un écran déjà validé qui dépasse ne bouge pas.
 
 ## Valeurs
 | Quoi | Règle |
