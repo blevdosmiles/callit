@@ -261,7 +261,7 @@ const sites = [{ site: 'fr', annonces: [ann('Pokémon ETB Évolutions Prismatiqu
 let e = await ecrans(PRISMA, 'fr', sites);
 egal('sous la photo : ma langue', e.photo, `À partir de ${p(1.1)} € eBay`);
 egal('les langues : la mienne, l’anglais, puis celles qui ont un prix', e.langues, [`fr dès ${p(1.1)} €`, `en dès ${p(1)} €`, `it dès ${p(.8)} €`, `de dès ${p(.9)} €`, 'es —', 'pt —']);
-egal('les annonces : seulement ma langue, le prix écrit le plus bas d’abord', e.lignes, [`eBay ★ 100 % ${p(1.1)} € + ${p(.2)} € de port Lien partenaire`, `eBay ★ 100 % ${p(1.2)} € port offert Lien partenaire`, 'Cardmarket Voir les offres Lien sans commission']);
+egal('les annonces : seulement ma langue, le prix écrit le plus bas d’abord', e.lignes, [`eBay ★ 100 % ${p(1.1)} € + ${p(.2)} € de port Lien partenaire`, `eBay ★ 100 % ${p(1.2)} € port offert Lien partenaire`, 'Cardmarket Voir les offres']);
 egal('dans la boutique : une ligne par langue', e.boutique.map(l => l.replace(/ (port offert|\+).*/, '')), [`Français eBay, ★ 100 % dès ${p(1.1)} €`, `Anglais eBay, ★ 100 % dès ${p(1)} €`, `Italien eBay.it, ★ 100 % dès ${p(.8)} €`, `Toutes langues Cardmarket dès ${Math.ceil(parId.get(PRISMA).low)} €`]);
 e = await ecrans(PRISMA, 'it', sites, ['it', 'en', 'fr', 'es', 'de', 'pt'], 'IT');
 egal('un Italien', [e.photo, e.langues[0], e.lignes[0]], [`À partir de ${p(.8)} € eBay`, `it dès ${p(.8)} €`, `eBay ★ 100 % ${p(.8)} € + port Lien partenaire`]);
