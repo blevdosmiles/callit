@@ -147,7 +147,7 @@
 .acq-vs i { position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1.62; transform: translateX(-50%); }
 .acq-vs img { display: block; width: var(--z); max-width: none; margin: var(--y) 0 0 var(--x); animation: acji 5s ease-in-out infinite alternate paused; }
 .acq-vs .d img { animation-direction: alternate-reverse; } /* l'un s'avance, l'autre recule */
-@media (max-width: 699px) { .acq:has(> .acq-vs), .acq-g > .sk.acq:first-child:not(:last-child) { height: 336px; } } /* image plus basse, donc dessins moins zoomés ; plus loin, les textes de la carte apparaissent (02/01/2027 : « dézoome un peu ») */
+@media (max-width: 699px) { .acq:has(> .acq-vs), .acq-g > .sk.acq:first-child:not(:last-child) { height: 304px; } } /* image plus basse, donc dessins moins zoomés ; plus loin, les textes de la carte apparaissent (02/01/2027 : « dézoome un peu ») */
 /* Bouton seul dans un bloc du jour : au milieu, sous les cartes. */
 .acq > .acp-a > .acp-go:only-child { margin: 0 auto; }
 .acq-ec { position: absolute; left: 50%; top: 0; width: 100px; height: 100%; margin-left: -50px; pointer-events: none; }
