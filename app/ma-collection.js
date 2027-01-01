@@ -89,7 +89,7 @@ function quickAdd(key, surPlace) {
 }
 // Prix payé et quantité sur une seule ligne, le même morceau pour une carte et pour un scellé (01/01/2027)
 const champPaye = (v, q) => `<div class="field fl"><span>${esc(F('Prix payé'))}</span><span class="fl-2"><input name="paid" inputmode="decimal" placeholder="${esc(userCur())}" aria-label="${esc(F('Prix payé'))} (${esc(userCur())})" value="${esc(v)}"><i aria-hidden="true">×</i><input class="fl-c" name="qty" type="number" min="1" max="999" aria-label="${esc(F('Quantité'))}" title="${esc(F('Quantité'))}" value="${q}"></span></div>`;
-function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. depuis l'analyse de la carte)
+function openItemSheet(key, id, pre) { // pre : { lang, cond, rev } proposés (ex. depuis l'analyse de la carte)
   const c = BYKEY.get(key); const it = id ? collection.find(x => x.id === id) : null; if (!c) return;
   const langs = c.langs.length ? c.langs : [c.set.reg === 'en' ? 'en' : 'ja'];
   const others = LANGS.map(l => l[0]).filter(l => !langs.includes(l) && (c.set.reg === 'en' ? !ASIA.has(l) : ASIA.has(l)));
@@ -104,7 +104,7 @@ function openItemSheet(key, id, pre) { // pre : { lang, cond } proposés (ex. de
   <div class="field fl"><span>${esc(F('Gradation'))}</span><span class="fl-2"><select name="grader" aria-label="${esc(F('Brute ou gradée'))}"><option value="">Brute</option>${GRADERS.map(g => `<option ${it && it.grader === g ? 'selected' : ''}>${g}</option>`).join('')}</select><input class="fl-c" data-show="graded" name="grade" inputmode="decimal" placeholder="ex. 9" aria-label="${esc(F('Note'))}" value="${esc(it ? it.grade || '' : '')}"></span></div>
   <div class="sous-notes" data-show="graded" role="group" aria-label="${esc(F('Les 4 notes (facultatif)'))}"><b>${esc(F('Les 4 notes (facultatif)'))}</b><div>${SOUS_NOTES.map((n, i) => `<label class="field">${esc(tr(n))}<input name="sn${i}" inputmode="decimal" maxlength="4" value="${esc(it && Array.isArray(it.sn) ? it.sn[i] || '' : '')}"></label>`).join('')}</div></div>
   <div class="field fl" data-show="raw"><span>${esc(F('État'))}</span><span class="fl-2"><select name="cond" aria-label="${esc(F('État'))}">${CONDS.map(([k, n]) => `<option value="${k}" ${(it ? it.cond : pre && pre.cond || 'NM') === k ? 'selected' : ''}>${n}</option>`).join('')}</select><button type="button" class="linkbtn small" data-sc="guide" data-psa title="${esc(F('Comment estimer l’état ?'))}"></button></span></div>
-  ${hasRev ? `<label class="field fl" data-show="raw"><span>Version</span><select name="rev"><option value="">Normale</option><option value="1" ${it && it.rev ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}
+  ${hasRev ? `<label class="field fl" data-show="raw"><span>Version</span><select name="rev"><option value="">Normale</option><option value="1" ${(it ? it.rev : pre && pre.rev) ? 'selected' : ''}>Reverse ou holo</option></select></label>` : ''}
   <label class="field fl" data-show="graded"><span>${esc(F('Estimation'))}</span><input name="val" inputmode="decimal" placeholder="${esc(userCur())} (${esc(tr('facultatif'))})" value="${it ? shown(it.val) : ''}"></label>
   ${champPaye(it ? shown(it.paid) : '', it ? it.qty || 1 : 1)}
   <label class="field fl"><span>Date d'achat</span><input name="date" type="date" value="${esc(it ? it.date || '' : new Date().toISOString().slice(0, 10))}"></label>

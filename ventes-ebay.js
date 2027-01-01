@@ -35,11 +35,11 @@
     if (!OR || OR.c !== CARDS) OR = { c: CARDS, s: new Set(CARDS.filter(x => x.set && TAMPON_SETS.has(x.set.id)).map(cle)) };
     return !!c.set && !TAMPON_SETS.has(c.set.id) && (c.set.date || '') < '2021' && OR.s.has(cle(c));
   }
-  /* o : { lang, cond, note (« PSA 9 », ou « PSA » pour toutes), ed1, mots (l'édition comme le vendeur l'écrit), sans (Shadowless) } */
+  /* o : { lang, cond, note (« PSA 9 », ou « PSA » pour toutes), ed1, mots (l'édition comme le vendeur l'écrit), sans (Shadowless), rev (reverse) } */
   function lien(c, o) {
     o = o || {};
     const l = o.lang || null, ed = o.sans ? 'shadowless' : o.ed1 ? o.mots || ED1[l] || '1st edition' : '';
-    let q = [ebayQuery(c, l || undefined) + (l === 'ja' && PKM && !c.n.ja ? ' japanese' : ''), ed, o.note || ''].filter(Boolean).join(' ');
+    let q = [ebayQuery(c, l || undefined) + (l === 'ja' && PKM && !c.n.ja ? ' japanese' : ''), ed, o.rev ? 'reverse' : '', o.note || ''].filter(Boolean).join(' ');
     if (!PKM) return ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q)}&LH_Sold=1&LH_Complete=1`);
     if (reeditee(c)) for (const m of SANS) if ((m !== '-30' || c.f & 1) && (q + ' ' + m).length <= 100) q += ' ' + m; // 100 caractères au plus pour eBay
     const f = FILTRES[(COUNTRY[S.country] || COUNTRY.FR).ebay], p = [];

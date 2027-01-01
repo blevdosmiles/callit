@@ -124,7 +124,7 @@ function agSearch(v) {
 // la cote anglaise (ex. Salamèche Team Rocket 50/82 : 2,30 € au lieu de 1,30 € en italien, 16/12/2026)
 function agPrix(c) {
   if (CallItVentes.sansCote(c, CTR.first)) return null;
-  const v = price(c); if (v == null || !PKM) return v;
+  const v = ctrRev(c) ? quoteHolo(c).v : price(c); if (v == null || !PKM) return v;
   return v * ownLangK(c, CTR.lang) * (CTR.first && (c.f & 2) ? CTR_FIRST_K : 1);
 }
 /* Prix moyens des cartes notées PSA sur eBay, de PSA 1 à PSA 10 (28/12/2026 : « si tu prends la Rayquaza Star, même en PSA 3
@@ -132,18 +132,18 @@ function agPrix(c) {
 function agEbay(c) {
   if (!c) return undefined;
   if (!PKM && versionsDe(c) > 1) return false; // One Piece, Yu-Gi-Oh!… : les annonces PSA mélangent les versions d'un même code
-  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1 = CTR.first && (c.f & 2) ? '1' : '0', k = 'notes|' + c.key + '|' + m + '|' + v + ed1;
+  const m = (COUNTRY[S.country] || COUNTRY.FR).ebay, v = PKM && c.set && c.set.date && c.set.date < '2021' ? '1' : '0', ed1 = CTR.first && (c.f & 2) ? '1' : '0', k = 'notes|' + c.key + '|' + m + '|' + v + ed1 + (ctrRev(c) ? 'r' : '');
   if (!CTR_PRIX.has(k)) {
     CTR_PRIX.set(k, null);
-    fetch(SHARE_API + '/api/ebay/gradees?' + new URLSearchParams({ q: ebayApiQuery(c), m, sport: SPORT_ON ? '1' : '0', v, ed1 }))
+    fetch(SHARE_API + '/api/ebay/gradees?' + new URLSearchParams({ q: ebayApiQuery(c, ctrRev(c)), m, sport: SPORT_ON ? '1' : '0', v, ed1, ...(ctrRev(c) ? { rev: '1' } : {}) }))
       .then(r => r.ok ? r.json() : false).catch(() => false).then(x => { CTR_PRIX.set(k, x || false); if (document.querySelector('.ag-verdict, .ctr-grader, .ag-att')) render(); });
   }
   return CTR_PRIX.get(k);
 }
 // Prix demandé (en euros) d'une note PSA pour chiffrer un gain : au moins 3 annonces, au prix du milieu
 // (17/12/2026 : une seule annonce à 499 € donnait « +422 € »). null : pas assez d'annonces.
-function agPsaPrix(d, g, ed1) {
-  const x = d && d.devise ? ((ed1 ? d.psa1 : d.psa) || {})[g] : null;
+function agPsaPrix(d, g, ed1, c) {
+  const x = d && d.devise ? agListe(d, ed1, c)[g] : null;
   return x && x.n >= 3 ? enEur(+x.med, d.devise) : null;
 }
 // Prix moyen demandé de chaque note en vente (« À grader ? » et sa tuile sous le centrage) : une seule annonce suffit, comme sur la fiche.
@@ -151,15 +151,17 @@ function agPsaPrix(d, g, ed1) {
 // 28/12/2026 : les petites notes, « c'est surtout pour les anciennes » ; les récentes (depuis 2017) ont souvent un 10, et
 // « si t'as pas 9 ou 10 ça sert à rien » : pour elles, PSA 9 et 10 seulement.
 const agRecente = c => !!(c && c.set && c.set.date && c.set.date >= '2017');
+// Les prix de la version à l'écran : 1re édition (psa1), reverse (psaR), sinon les autres
+const agListe = (d, ed1, c) => (!d ? null : ed1 ? d.psa1 : ctrRev(c) ? d.psaR : d.psa) || {};
 function agPrixNotes(d, ed1, c) {
-  const P = d && d.devise ? (ed1 ? d.psa1 : d.psa) || {} : {}, o = {};
+  const P = d && d.devise ? agListe(d, ed1, c) : {}, o = {};
   for (let g = agRecente(c) ? 9 : 1; g <= 10; g++) { const v = P[g] ? enEur(+P[g].moy, d.devise) : null; if (v != null) o[g] = v; }
   return o;
 }
 // La plus petite note à partir de laquelle la gradation rapporte assez (gradeGainMin), frais compris, hors envoi (3 annonces au moins en tout).
 // Au-dessus du dernier palier relevé, on compte 10 % de la valeur : plus que ce que PSA demande pour ces cartes (4 à 10 %).
 function agSeuil(d, ed1, p, c) {
-  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], P = d ? (ed1 ? d.psa1 : d.psa) || {} : {}, aff = agPrixNotes(d, ed1, c);
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], P = agListe(d, ed1, c), aff = agPrixNotes(d, ed1, c);
   let s = null, n = 0; if (p == null || !psaCo) return null;
   for (let g = 10; g >= 1; g--) { if (aff[g] == null) continue; const f = gradeTier(psaCo, aff[g]) ?? aff[g] * 0.1; if (!gradeVaut(aff[g] - f - p, p + f)) break; s = g; n += P[g].n; }
   return n >= 3 ? s : null;
@@ -194,7 +196,7 @@ function agCalc() {
   const fee = gradeFee(p), ed1 = !!(c && CTR.first && (c.f & 2)), d = agEbay(c);
   const aff = agPrixNotes(d, ed1, c), seuil = agSeuil(d, ed1, p, c);
   // Gain une fois notée : prix PSA visé − frais PSA (selon la valeur déclarée) − prix brut, hors envoi (groupé, il se partage entre les cartes)
-  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv = agPsaPrix(d, Math.min(10, psa), ed1);
+  const psaCo = GRADE_CO[S.country === 'US' ? 'psaus' : 'psa'], gv = agPsaPrix(d, Math.min(10, psa), ed1, c);
   const frais = gv != null && psaCo ? gradeTier(psaCo, gv) : null, gain = gv != null && frais != null && p != null ? gv - frais - arrondi(p) : null; // la cote telle qu'elle est affichée
   // Moins de 3 annonces à cette note : leur prix moyen suffit pour dire non (un prix demandé est plutôt trop haut), jamais pour dire oui
   const g0 = Math.min(10, psa), f0 = gain == null && aff[g0] != null && p != null && psaCo ? gradeTier(psaCo, aff[g0]) : null;
@@ -216,7 +218,7 @@ function agCalc() {
     why = (N && N.hi < psaCtr ? F('L’état limite la note à PSA {0} au mieux.', psa) : F('Le centrage limite la note à PSA {0} au mieux.', psa)) + (chere ? ' ' + F('Pas assez d’annonces PSA {0} pour chiffrer le gain.', psa) : ''); }
   else if (!N) { verdict = 'À confirmer'; why = F('Le centrage permet un PSA {0}. Il reste à voir les coins, les bords et la surface avant de payer une gradation.', psa); cls = 'mid';
     // Trop peu d'annonces pour chiffrer : on le dit, avec le lien vers celles qui existent
-    const pg = d && ((ed1 ? d.psa1 : d.psa) || {})[Math.min(10, psa)];
+    const pg = d && agListe(d, ed1, c)[Math.min(10, psa)];
     if (pg && pg.n < 3) why += ' ' + F('Pas assez d’annonces PSA {0} pour chiffrer le gain.', psa) + (pg.url ? ` <a href="${esc(ebayLink(pg.url).url)}" target="_blank" rel="noopener sponsored">${F('Voir sur eBay')}</a> <span class="small">(${esc(linkTag(ebayLink(pg.url)))})</span>` : ''); }
   else if (psa >= 9) { // sans prix PSA, pas de « oui » : le prix de vente qu'il faudrait (31/12/2026)
     verdict = 'À voir'; cls = 'mid'; why = F('Note maximale espérée : PSA {0}, centrage et état compris.', psa) + (pMin != null ? ' ' + F('À faire grader si tu peux la vendre plus de {0} en PSA {1}.', eur(pMin), psa) : ''); }
@@ -234,7 +236,7 @@ function viewAGrader() {
   const A = agCalc(), { uneven, rrOk, psa, p, verdict, why, cls } = A;
   const fr = r => r ? `${r.lr}/${100 - r.lr} · ${r.tb}/${100 - r.tb}` : '—', frLab = r => r && r.ecard ? ` <span class="ag-sub">${F('haut/droite · gauche/bas')}</span>` : '';
   const q = c ? (PKM ? (cardName(c, 'en') || cardName(c)) + ' ' + numLabel(c) : ebayNomJeu(c)) : sc ? sc.q : '';
-  const soldL = g => c ? CallItVentes.lien(c, { lang: CTR.lang, note: 'PSA ' + g, ed1: CTR.first && !!(c.f & 2) }) : ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
+  const soldL = g => c ? CallItVentes.lien(c, { lang: CTR.lang, note: 'PSA ' + g, ed1: CTR.first && !!(c.f & 2), rev: ctrRev(c) }) : ebayLink(`${ebayHome()}/sch/i.html?_nkw=${encodeURIComponent(q + ' PSA ' + g)}&LH_Sold=1&LH_Complete=1`);
   const sold = g => soldL(g).url;
   const row = (lab, val, on) => `<div class="ag-row${on ? ' on' : ''}"><span>${lab}</span><b class="num">${val}</b></div>`;
   const prix = Object.values(A.aff); // « Prix selon la note » : replié sur une ligne, du plus bas au plus haut (29/12/2026)

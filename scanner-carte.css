@@ -252,6 +252,7 @@
 /* Ordinateur : la case du milieu garde la hauteur des photos (la liste défile dedans si elle est plus longue), le bouton ne descend pas */
 @media (min-width: 900px) {
   .scn-faces > .scn-carte { height: 0; min-height: 100%; overflow-y: auto; scrollbar-width: thin; justify-content: safe center; }
+  .scn-faces > .scn-carte:has(.ex-on) { height: auto; } /* 1re édition ou Normale / Reverse : une ligne de plus, les boutons du bas restent entiers */
   .scn-prop .mc-art { width: 32px; }
   .scn-prop-b { padding: 4px 0; }
 }
@@ -297,9 +298,10 @@
 .ctr-tete .ex-bloc .ex-on .chip:not(.on) { background: none; }
 .ex-ed1 { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ex-ed1 .lv-ed1 { width: 40px; height: 30px; flex: none; display: block; }
+.ex-ed > .ex-on:first-child { margin-left: 0 !important; }
 .ex-on { display: inline-flex; margin-left: auto; padding: 2px; border-radius: var(--r-s); background: var(--chip); }
-.scn-carte .scn-ex .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
-.scn-carte .ex-on .chip:not(.on) { background: none; }
+.ctr-prix3 .ex-on .chip, .scn-carte .scn-ex .ex-on .chip { min-height: 32px; height: 32px; padding: 0 12px; border: 0; }
+.ctr-prix3 .ex-on .chip:not(.on), .scn-carte .ex-on .chip:not(.on) { background: none; }
 /* Ordinateur : la carte trouvée en grand, son nom à droite, le reste dessous (« trop vide ») */
 @media (min-width: 900px) {
   .scn-faces > .scn-carte:has(> .mc-row) { padding: 16px; gap: 16px; }
