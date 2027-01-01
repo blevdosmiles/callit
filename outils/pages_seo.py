@@ -1121,6 +1121,7 @@ GPARTIES = [
         'magic-yugioh': dict(fr='Magic et Yu-Gi-Oh!', it='Magic e Yu-Gi-Oh!', en='Magic and Yu-Gi-Oh!', de='Magic und Yu-Gi-Oh!', es='Magic y Yu-Gi-Oh!'),
         'sport': dict(fr='Foot et F1', it='Calcio e F1', en='Football and F1', de='Fußball und F1', es='Fútbol y F1')}),
 ]
+GCACHES = {'sport'}  # hors de la liste (Jérémie, 01/01/2027 : le sport est caché dans l'appli) ; la page garde son adresse pour Google
 GCOURT = {i: t for _, gp in GPARTIES for i, t in gp.items()}
 
 
@@ -1423,7 +1424,7 @@ for l in LANGS:
                'author': {'@type': 'Organization', 'name': 'CallIt!', 'url': SITE + '/'},
                'publisher': {'@type': 'Organization', 'name': 'CallIt!', 'logo': {'@type': 'ImageObject', 'url': SITE + '/icons/icon-512.png'}}}]
         ici = next(gp for _, gp in GPARTIES if g['id'] in gp)
-        autres = sorted((x for x in gs if x is not g), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
+        autres = sorted((x for x in gs if x is not g and x['id'] not in GCACHES), key=lambda x: x['id'] not in ici)[:3]  # la même partie d'abord
         plus = f'<section class="gs ga"><h2>{e(gt["all"])}</h2>{lignes_guides(autres, l)}</section>\n' if autres else ''
         body = (f'<article class="guide ga"><div class="tetea"><img style="background:#0d0b1e url(/img/guides/{g["id"]}.webp) center/cover" fetchpriority="high" src="/img/guides/{g["id"]}-l.webp" width="1068" height="600" alt=""><div><h1>{e(g["h1"])}</h1>'
                 f'<p class="chapo">{e(g["chapo"])}</p></div></div>\n{vitrine_ebay(liens_partenaires(g["body"], l, g["id"]), g, l)}\n'
@@ -1434,7 +1435,7 @@ for l in LANGS:
         write(g['path'], page(l, guide_alts[g['id']], g['titre'], g['description'], body, crumbs, ld=ld, ogtype='article'), l)
     idx_alts = {x: f"/{x}/{GT[x]['dir']}/" for x in LANGS if GUIDES[x]}
     par_id = {g['id']: g for g in gs}
-    parties = ''.join(f'<section class="gs"><h2>{e(nom[l])}</h2>{lignes_guides([par_id[i] for i in gp if i in par_id], l)}</section>' for nom, gp in GPARTIES)
+    parties = ''.join(f'<section class="gs"><h2>{e(nom[l])}</h2>{lignes_guides([par_id[i] for i in gp if i in par_id and i not in GCACHES], l)}</section>' for nom, gp in GPARTIES)
     write(f"/{l}/{gt['dir']}/index.html", page(l, idx_alts, gt['t_index'], gt['d_index'], f'<div class="guides"><h1>{e(gt["name"])}</h1>{parties}</div>',
                                                 [('CallIt!', f'/{l}/'), (gt['name'], f"/{l}/{gt['dir']}/")]), l)
     sitemap[l][-1] = f"{SITE}/{l}/{gt['dir']}/"
