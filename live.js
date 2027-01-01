@@ -321,7 +321,7 @@
     return (twin ? ligne('Version', B(!!(c.f & 1), 'twin', c.f & 1 ? '' : twin.key, esc(tr('Holo')) + ' · ' + esc(numLabel(c.f & 1 ? c : twin))) + B(!(c.f & 1), 'twin', c.f & 1 ? twin.key : '', esc(tr('Non holo')) + ' · ' + esc(numLabel(c.f & 1 ? twin : c)))) : '')
       + (hasRev ? ligne('Version', B(!L.reverse, 'norm', '', 'Normale') + B(L.reverse, 'rev', '', 'Reverse / holo')) : '')
       + (c.f & 2 ? ligne('Édition', ed(!st.first, '', 'Illimitée (sans tampon)', ED0) + ed(!!st.first, '1', '1re édition', ED1)) : '')
-      + (autres.length ? ligne(L.graded ? 'Note' : 'État', autres.join('')) : '');
+      + (autres.length ? ligne(L.graded ? 'Autres notes' : 'Autres états', autres.join('')) : '');
   }
   const etatsVus = c => { const Px = P(), { l, d } = v10Data(c); return Px && !CallItVentes.sansCote(c, st.first) ? Px.prixEtats(c, l, d).map(p => p.k) : []; };
   // Déjà dans la collection : une ligne, et rien quand on ne l'a pas (« Je l'ai eu ! » est juste au-dessus)
