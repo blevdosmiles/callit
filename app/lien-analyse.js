@@ -73,7 +73,7 @@ async function ctrLink(rr, rv, lang) {
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
     CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge, neuf: true }; L.set(k, CTR.link); // neuf : créé à l'instant, il reçoit aussi les photos fines
-    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
+    if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, bord: !!d.marge, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
   } catch (e) { return null; } finally { clearTimeout(t); }
