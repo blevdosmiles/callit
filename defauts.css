@@ -207,6 +207,21 @@ dialog.ctr-dv.dv2::backdrop { background: #07060c; }
 .dv2-sheet .btn.dv2-iaok { width: 100%; justify-content: flex-start; text-align: left; min-height: 48px; border: 2px solid #1f8a4c; color: #1f8a4c; background: #f1faf4; font-weight: 600; }
 .dv2-sheet .btn.dv2-iaok.on { background: #1f8a4c; color: #fff; }
 .dv2-sinon { margin: 4px 0 -2px; }
+/* En sombre, la feuille du bas est sombre aussi (01/01/2027) */
+:root[data-theme="dark"] .dv2-sheet { background: #1a1c1b; color: #ededea; }
+:root[data-theme="dark"] .dv2-sheet :is(.small, .dv2-skip, .dv2-vue, .dv2-ia) { color: #a2a69f; }
+:root[data-theme="dark"] .dv2-sheet .dv2-ia b { color: #ededea; }
+:root[data-theme="dark"] .dv2-sheet .btn:not(.primary) { background: #202322; color: #ededea; border-color: #383c3a; }
+:root[data-theme="dark"] .dv2-sheet .btn.dv2-oui { border-color: #ff8a80; color: #ff8a80; }
+:root[data-theme="dark"] .dv2-sheet .btn.dv2-iaok { background: #1a1c1b; color: #4cc98a; border-color: #2f6e4c; }
+:root[data-theme="dark"] .dv2-sheet .btn.dv2-iaok.on { background: #173d2a; color: #c4ecd3; }
+:root[data-theme="dark"] .dv2-sheet .dv2-ok { background: #2f3331; color: #c9cbc5; }
+:root[data-theme="dark"] .dv2-sheet .dv2-ok.ko { background: #3a211f; color: #ff8a80; }
+:root[data-theme="dark"] body .dv2-sheet .ctr-dv-chips .chip { background: #2f3331; color: #ededea; border-color: transparent; }
+:root[data-theme="dark"] body .dv2-sheet .ctr-dv-chips .chip.on { background: #173d2a; color: #c4ecd3; border-color: #2f6e4c; }
+:root[data-theme="dark"] .dv2-mk.ok:not(.cur) { background: #b8372d; }
+:root[data-theme="dark"] .dv2-sheet .fld { background: #202322; color: #ededea; border-color: #383c3a; }
+:root[data-theme="dark"] .dv2-ong button[aria-selected="true"] { background: #173d2a; color: #c4ecd3; }
 
 /* Défauts sur la carte de l'analyse (18/12/2026, maquette v4) : bouton « Défauts » en bas à gauche de la carte, cercles numérotés */
 .ctr-hero-c { position: relative; display: block; min-width: 0; }

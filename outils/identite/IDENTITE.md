@@ -70,7 +70,7 @@ Règles tirées de sa relecture du 01/01/2027 :
 | Boutons | un picto devant le texte est dans sa case, à gauche ; sans picto, pas de case ; hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |
 | Écarts | 4, 8, 12, 16, 24, 32. Un titre à 8 de son contenu et à 24 de ce qui précède |
 | Couleurs | 60 % fond calme (en clair : « Mousse, cannelle », vert mousse et cannelle à peine teintés, `--ciel`, posé une seule fois derrière toutes les pages : jamais de fond plein sur un écran ; en sombre : noir `#0c0d0c` et une petite nébuleuse verte très légère, même `--ciel`, son choix du 01/01/2027), 30 % blocs crème (`--surface`, pas de blanc pur ; champs : `--field`, crème un peu plus clair) et texte, 10 % de vert au plus. Toujours `var(--…)` : le mode sombre suit tout seul |
-| Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote. L'onglet ou le filtre choisi et « Voir les offres » (`--choix`, `--choix-t`, `--choix-b`) sont en vert pâle en clair, en vert profond en sombre : ni noir ni blanc plein (01/01/2027). Supprimer : `.btn.primary.ink` |
+| Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote. L'onglet ou le filtre choisi et « Voir les offres » (`--choix`, `--choix-t`, `--choix-b`) sont en vert pâle en clair, en vert profond en sombre : ni noir ni blanc plein (01/01/2027). En sombre, cela vaut aussi sur une nébuleuse et dans une fenêtre : aucun bouton ni feuille blanche Supprimer : `.btn.primary.ink` |
 | Autres couleurs | rouge : pertes et « Live ». Pictos des Réglages et du menu : pastille **teintée à 13 %** (`.rg-ic`), jamais un carré de couleur pleine |
 | Marque | « It! » toujours vert, même sur une image dessinée |
 

@@ -68,8 +68,8 @@
   const nSet = si => setSize(si) - horsN(si);
   const surN = (n, t) => F('{0} sur {1}', n.toLocaleString(LOCALE), t.toLocaleString(LOCALE));
   // La boîte du set à gauche, une ligne de texte et une barre fine : comme un set de Ma collection (01/01/2027)
-  const avecBoite = (st, ligne, n, t, entier) => { const b = setBoite(st); return `${b ? `<span class="ce-boite"><img src="${b}" alt="" loading="lazy" decoding="async"></span>` : ''}<span class="ce-gm"><span class="ce-gh">${ligne}</span>${n || entier ? `<span class="ce-bar" aria-hidden="true"><i style="width:${pct(n, t)}%"></i></span>` : ''}</span>`; };
-  const pct = (n, t) => (n ? Math.max(1, Math.min(100, n / t * 100)) : 0);
+  const avecBoite = (st, ligne, n, t, entier) => { const b = setBoite(st); return `${b ? `<span class="ce-boite"><img src="${b}" alt="" loading="lazy" decoding="async"></span>` : ''}<span class="ce-gm"><span class="ce-gh">${ligne}</span>${n || entier ? `<span class="ce-bar" aria-hidden="true"><i style="width:${part(n, t)}%"></i></span>` : ''}</span>`; };
+  const part = (n, t) => (n ? Math.max(1, Math.min(100, n / t * 100)) : 0);
   const MES = 5; // au-delà, « Tous les sets » serait trop loin dans la page
   function setsBody() {
     const have = haveBySet(), q = norm(SET.q.trim()), nb = si => (have.has(si) ? have.get(si).size : 0);

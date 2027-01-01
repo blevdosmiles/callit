@@ -284,7 +284,7 @@ body[data-face="galerie"] .fiche-img .cimg { box-shadow: 0 30px 50px -28px rgba(
 .toggle.off { background: var(--surface); color: var(--ink); }
 .setrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line-soft); padding: 6px 0; }
 .setrow:last-child { border-bottom: 0; }
-.setrow input[type="checkbox"] { width: 22px; height: 22px; flex: none; }
+.setrow input[type="checkbox"] { width: 22px; height: 22px; flex: none; accent-color: var(--gain); }
 .setrow input.sw[type="checkbox"] { width: 42px; height: 24px; }
 .setrow select { height: var(--h-m); border-radius: var(--r-s); border: 1px solid var(--field-line); background: var(--field); padding: 0 8px; max-width: 60%; }
 
@@ -850,6 +850,7 @@ dialog.sheet:focus { outline: none; } .sheet-in > .row > .grow { flex: 1; min-wi
 @media (prefers-reduced-motion: reduce) { .fc-ajout, .fc-ajout * { transition: none !important; } }
 :root[data-theme="dark"] .btn.primary { color: #0d1f15; }
 .btn.primary.ink { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+:root[data-theme="dark"] .btn.primary.ink { background: #2f3331; border-color: #2f3331; color: var(--ink); } /* en sombre, pas de bouton blanc plein (01/01/2027) */
 .stack > .btn { align-self: flex-start; }
 
 /* Accueil : raccourcis (Mode Live, Installer l'appli) en petites tuiles arrondies, titre puis phrase en dessous */

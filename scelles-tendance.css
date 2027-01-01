@@ -6,6 +6,7 @@
 .sct .sct-per button { position: relative; padding: 0 11px; height: 28px; border-radius: 9px; font-size: 13px; font-weight: 600; color: #dddce4; }
 .sct .sct-per button::before { content: ''; position: absolute; inset: -8px 0; }
 .sct .sct-per button[aria-pressed="true"] { background: #f4f3ee; color: #17171c; }
+:root[data-theme="dark"] .sct .sct-per button[aria-pressed="true"] { background: var(--choix); color: var(--choix-t); box-shadow: inset 0 0 0 1px var(--choix-b); }
 .sct .tdc-un { gap: 16px; padding: 10px 16px 14px; }
 .sct-im { display: flex; align-items: center; justify-content: center; }
 .sct-un > .sct-im { flex: none; width: 150px; height: 150px; position: relative; z-index: 2; }
