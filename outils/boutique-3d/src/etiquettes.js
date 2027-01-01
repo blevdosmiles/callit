@@ -14,7 +14,7 @@ export function etiquettes(rendu, liste, prix, mention) {
   const CL = 256, CH = 86, COL = 8, avec = liste.filter(o => prix(o.pid)), dites = avec.filter(o => mention(o.pid)), autres = avec.filter(o => !mention(o.pid));
   const haut = Math.ceil(dites.length / 4) * 2, lignes = Math.max(1, haut + Math.ceil(autres.length / COL)), [c, x] = toile(COL * CL, lignes * CH), pos = [], uv = [], idx = [];
   const m = new THREE.Matrix4(), v = new THREE.Vector3(); x.textAlign = 'center'; x.textBaseline = 'middle';
-  const ecrire = (t, k, gras, l, X, Y) => { do { x.font = `${gras} ${k}px Geist, system-ui, sans-serif`; k -= 2; } while (x.measureText(t).width > l && k > 20); x.fillText(t, X, Y); };
+  const ecrire = (t, k, gras, l, X, Y) => { do { x.font = `${gras} ${k}px Fraunces, Georgia, serif`; k -= 2; } while (x.measureText(t).width > l && k > 20); x.fillText(t, X, Y); };
   const poser = (o, a, b, cl, ch, l, h) => {
     const e = o.etiq, t = mention(o.pid), bas = e.monte ? -HE / 2 : HE / 2 - h; x.fillStyle = '#fbfaf6'; x.fillRect(a, b, cl, ch); x.fillStyle = '#0b7a49'; x.fillRect(a, b, 9, ch); x.fillStyle = '#17201c';
     if (t) { ecrire(t, 54, 500, cl - 34, a + cl / 2 + 4, b + ch * .3); ecrire(prix(o.pid), 62, 600, cl - 34, a + cl / 2 + 4, b + ch * .71); } else ecrire(prix(o.pid), 50, 600, cl - 34, a + cl / 2 + 4, b + ch / 2 + 3);

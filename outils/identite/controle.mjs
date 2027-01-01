@@ -29,7 +29,7 @@ for (const [fic, num, brute] of lignes) {
     if (p === 'font-family' || (p === 'font' && /px|em/.test(v))) {
       const fam = p === 'font' ? (v.match(/(?:px|em|%)(?:\/[\d.]+(?:px)?)?\s+(.+)$/) || [])[1] : v;
       const un = fam && fam.split(',')[0].replace(/["'\\!]|important/g, '').trim();
-      if (un && !/^(var\(--(serif|sans)|inherit|\$)/.test(un) && ![...POLICES, ...NEON].includes(un)) dit('refus', `police « ${un} » : Fraunces (titres, var(--serif)) ou Geist (le reste)`);
+      if (un && !/^(var\(--(serif|sans)|inherit|\$)/.test(un) && ![...POLICES, ...NEON].includes(un)) dit('refus', `police « ${un} » : Fraunces partout, var(--serif)`);
     }
     if (p === 'text-transform' && /uppercase/.test(v)) dit('refus', 'texte tout en majuscules');
     if (p === 'transition' && /^all\b|,\s*all\b/.test(v)) dit('refus', '« transition: all » : nommer transform, opacity ou la couleur');

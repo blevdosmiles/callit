@@ -1,12 +1,12 @@
-/* Pages statiques pour le référencement (générées par outils/pages_seo.py). Sobre, sans police externe : chargement immédiat. */
+/* Pages statiques pour le référencement (générées par outils/pages_seo.py). Sobre, dans la police de l'appli (Fraunces, 01/01/2027). */
 :root { --bg: #ebebe8; --surface: #fff; --ink: #16161a; --muted: #6b6b66; --line: #dcdcd8; --gain: #0a7a44; color-scheme: light; }
 @media (prefers-color-scheme: dark) { :root { --bg: #18181b; --surface: #232327; --ink: #ececea; --muted: #a3a39b; --line: #303035; --gain: #4cc98a; color-scheme: dark; } }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 Fraunces, Georgia, serif; }
 a { color: inherit; text-underline-offset: 2px; }
 header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; max-width: 960px; margin: 0 auto; }
-/* Logo : même police que l'appli (Fraunces), chargée seulement pour le logo */
-@font-face { font-family: Fraunces; font-weight: 500 700; font-display: swap; src: url(/polices/fraunces-latin.woff2) format("woff2"); }
+/* Logo : même police que l'appli (Fraunces), pour toute la page */
+@font-face { font-family: Fraunces; font-weight: 400 700; font-display: swap; src: url(/polices/fraunces-latin.woff2) format("woff2"); }
 .logo { font: 700 22px/1 Fraunces, Georgia, "Times New Roman", serif; text-decoration: none; letter-spacing: -.02em; display: inline-flex; align-items: center; }
 .logo span { color: var(--gain); }
 /* Pastille « C! » retirée de l'en-tête (12/12/2026) : cachée sur les pages déjà générées, plus écrite à la prochaine génération */
@@ -23,7 +23,7 @@ header .logo + .cta { margin-left: auto; }
 main { max-width: 960px; margin: 0 auto; padding: 0 16px 24px; }
 .bc { font-size: 13px; color: var(--muted); margin: 4px 0 14px; overflow-wrap: anywhere; }
 .bc a { text-decoration: none; }
-h1 { font: 700 28px/1.15 Georgia, "Times New Roman", serif; margin: 0 0 6px; overflow-wrap: anywhere; }
+h1 { font: 700 28px/1.15 Fraunces, Georgia, serif; margin: 0 0 6px; overflow-wrap: anywhere; }
 h2 { font-size: 17px; margin: 22px 0 8px; }
 .num { color: var(--muted); font-weight: 500; font-size: .7em; }
 .sub { color: var(--muted); margin: 0 0 14px; }
@@ -291,7 +291,7 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .vit .rel { position: relative; display: block; border-radius: 4.5%/3.2%; overflow: hidden; transform: perspective(800px) rotateY(-12deg) rotateX(4deg); box-shadow: 0 26px 40px rgba(0,0,0,.6); }
 .vit .rel img { width: 100%; height: auto; display: block; }
 .vit h1 { font: 600 44px/1.05 Fraunces, Georgia, serif; letter-spacing: -.02em; margin: 0; color: #fff; }
-.vit .num { color: rgba(243,241,255,.6); font: 500 20px/1 system-ui, sans-serif; letter-spacing: 0; margin-left: 6px; }
+.vit .num { color: rgba(243,241,255,.6); font: 500 20px/1 Fraunces, Georgia, serif; letter-spacing: 0; margin-left: 6px; }
 .vit .sub { color: rgba(243,241,255,.75); margin: 6px 0 14px; }
 .vit .sub a { color: inherit; }
 .vit .chips { margin: 0 0 20px; }
@@ -364,7 +364,7 @@ ul.tuiles .bx.vide .pico { width: 44px; height: 44px; color: var(--muted); opaci
 .vit .gr { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); border-radius: 10px; padding: 8px 10px 6px; min-width: 0; }
 .vit .gh { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: rgba(243,241,255,.75); }
 .vit .du { display: inline-flex; gap: 2px; background: rgba(0,0,0,.25); border-radius: 999px; padding: 2px; }
-.vit .du button { font: 600 11px/1 system-ui, sans-serif; color: rgba(243,241,255,.75); background: none; border: 0; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
+.vit .du button { font: 600 11px/1 Fraunces, Georgia, serif; color: rgba(243,241,255,.75); background: none; border: 0; border-radius: 999px; padding: 5px 9px; cursor: pointer; }
 .vit .du button[aria-pressed="true"] { background: rgba(255,255,255,.16); color: #fff; }
 .vit .gr svg { display: block; width: 100%; height: 64px; margin: 6px 0 2px; overflow: visible; }
 .vit .gp { font-size: 12px; text-align: right; color: #6fe0a4; }
@@ -479,8 +479,7 @@ main > .acts { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: cente
 @media (prefers-reduced-motion: reduce) { .inv { transition: none; } }
 /* Guides aux couleurs de l'appli (01/01/2027) : la liste reprend les lignes des Réglages (.rg-h, .rg-row), l'article le bloc « image puis titre » du Quiz.
    Images sur la nébuleuse : outils/images_guides/. Écran de l'appli : guide.js lit ces pages. Arrondi des boutons : --bt. */
-@font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(/polices/geist-latin.woff2) format("woff2"); }
-body:has(.guide, .guides) { --bt: 12px; font-family: Geist, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+body:has(.guide, .guides) { --bt: 12px; }
 .guides h1, .ga h1, .mat .haut h1 { font: 700 24px/1.15 Fraunces, Georgia, serif; margin: 0; }
 .gs { margin-top: 24px; }
 .guides > .gs:first-child { margin-top: 8px; } /* dans l’appli, le titre « Guides » est monté dans l’en-tête */

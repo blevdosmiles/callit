@@ -301,9 +301,9 @@
       const l = (typeof imgOrder === 'function' ? imgOrder(it.c, it.it ? it.it.lang || prefLang(it.c) : prefLang(it.c)) : [])[0];
       const im = l ? await CallItDessin.lireImage(imgUrl(it.c, l, par > 4 ? 'low' : 'high')) : null;
       if (im) { x.save(); x.beginPath(); x.roundRect(X, Y, cw, chh, 10); x.clip(); x.globalAlpha = it.envie ? .5 : 1; x.drawImage(im, X, Y, cw, chh); x.restore(); }
-      else { x.fillStyle = '#5c5c56'; x.font = '500 22px Geist, sans-serif'; x.textAlign = 'center'; x.fillText(cardName(it.c).slice(0, 18), X + cw / 2, Y + chh / 2, cw - 12); }
+      else { x.fillStyle = '#5c5c56'; x.font = '500 22px Fraunces, Georgia, serif'; x.textAlign = 'center'; x.fillText(cardName(it.c).slice(0, 18), X + cw / 2, Y + chh / 2, cw - 12); }
     }));
-    x.textAlign = 'center'; x.fillStyle = '#a3a39b'; x.font = '500 30px Geist, sans-serif';
+    x.textAlign = 'center'; x.fillStyle = '#a3a39b'; x.font = '500 30px Fraunces, Georgia, serif';
     x.fillText(T('{0} · page {1}', cl.nom || T('Mon classeur'), n + 1), 540, 1320, 980);
     return new Promise(ok => c.toBlob(ok, 'image/jpeg', .9));
   }

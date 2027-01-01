@@ -125,7 +125,7 @@ const badgeSVG = function (i, size, sceptre, photo, nom) { // nom === false : sa
   const ruban = () => { if (nom === false) return ''; const y = r.f === 'rond' || r.f === 'hexa' ? 124 : 122; const n = (typeof F === 'function' ? F(r.n) : r.n).toUpperCase();
     return `<path d="M14 ${y - 9}h14l-5 9l5 9h-14z" fill="${M[2]}"/><path d="M146 ${y - 9}h-14l5 9l-5 9h14z" fill="${M[2]}"/>
     <rect x="24" y="${y - 11}" width="112" height="22" rx="2" fill="${dark ? '#26060c' : E}"/>${relief(`M24 ${y - 11}h112v22h-112z`, 1.8)}
-    <text x="80" y="${y + 4}" text-anchor="middle" font-family="Geist, system-ui, sans-serif" font-weight="700" font-size="${n.length > 14 ? 8.6 : 10}" letter-spacing=".8" fill="${M[0]}">${n}</text>`; };
+    <text x="80" y="${y + 4}" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="${n.length > 14 ? 8.6 : 10}" letter-spacing=".8" fill="${M[0]}">${n}</text>`; };
   const etoiles = (n, y, emaux) => Array.from({ length: n }, (_, k) => { const x = 80 + (k - (n - 1) / 2) * 13; return `<path transform="translate(${x} ${y})" d="M0-5.5l1.6 3.5 3.8.4-2.9 2.6.8 3.8-3.3-1.9-3.3 1.9.8-3.8-2.9-2.6 3.8-.4z" fill="${emaux ? E : met}" stroke="${emaux ? met : M[2]}" stroke-width="${emaux ? 1.3 : .8}" stroke-linejoin="round"/>`; }).join('');
   // Lauriers : tige courbe, feuilles en amande avec nervure, baies
   const feuilleL = (x, y, a, t) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${t})"><path d="M0 0C3.6-3 4-9.5 0-15C-4-9.5-3.6-3 0 0z" fill="${met}" stroke="${M[2]}" stroke-width=".7"/><path d="M0-1.5Q.7-7.5 0-13" stroke="${M[2]}" stroke-width=".5" fill="none" opacity=".8"/></g>`;
