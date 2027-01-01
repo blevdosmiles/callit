@@ -38,9 +38,18 @@
 .vy-feuille.autre .vy-vue > i { top: 18%; transform: translate(-50%, -18%); } /* l'épingle entière */
 .vy-feuille .sheet-in { outline: 0; gap: 12px; padding-top: 16px; }
 .vy-feuille .h2 { margin: 0; }
-.vy-f { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 12px; font-size: var(--t-m); }
+.vy-f { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 12px; font-size: var(--t-m); }
 .vy-f .fld { min-height: var(--h-m); }
+.vy-choix { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+.vy-choix > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.vy-choix > span.mis { color: var(--text); }
+.vy-choix > svg { flex: none; }
+.vy-choix .v { transform-origin: center; transition: transform .2s; }
+.vy-choix[aria-expanded="true"] .v { transform: scaleY(0); } /* le + devient un - */
+@media (prefers-reduced-motion: reduce) { .vy-choix .v { transition: none; } }
+.vy-f-note { margin: 0; }
 .vy-feuille .chips { padding: 0; }
+.vy-feuille .chips[hidden] { display: none; }
 .vy-feuille .chip:not(.on) { background: var(--chip); }
 @media (max-width: 359px) { .vy-invite b { font-size: var(--t-s); } }
 .vy-f-err { margin: 0; color: var(--loss); }

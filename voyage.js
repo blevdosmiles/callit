@@ -591,14 +591,20 @@
     d.innerHTML = `<div class="vy-vue" aria-hidden="true"><i style="background-image:url(${surSite('img/voyage/' + (mienne ? 'boutique' : 'ajouter') + '.webp')})"></i></div>
       <form class="sheet-in" novalidate tabindex="-1" autofocus><h2 class="h2" id="vybt">${esc(tr(mienne ? 'Ajoute ta boutique' : 'Boutique oubliée ?'))}</h2>
       ${champ1('nom', 'Nom', 60)}${champ1('ville', 'Ville', 60)}${champ1('lien', mienne ? 'Site ou réseau' : 'Adresse ou lien', 200, ` placeholder="${esc(tr('facultatif'))}"`)}
-      <div class="chips wrap" role="group" aria-label="${esc(tr('On y trouve'))}">${VEND.map(id => `<button type="button" class="chip${v.tags.includes(id) ? ' on' : ''}" data-tag="${id}" aria-pressed="${v.tags.includes(id)}">${esc(tr(TAG[id].label))}</button>`).join('')}</div>
+      <div class="vy-f"><span id="vytl">${esc(tr('On y trouve'))}</span><button type="button" class="fld vy-choix" data-f="choix" aria-expanded="false" aria-controls="vytags" aria-labelledby="vytl vytc"><span id="vytc"></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/><path class="v" d="M12 5v14"/></svg></button></div>
+      <div class="chips wrap" id="vytags" role="group" aria-labelledby="vytl" hidden>${VEND.map(id => `<button type="button" class="chip${v.tags.includes(id) ? ' on' : ''}" data-tag="${id}" aria-pressed="${v.tags.includes(id)}">${esc(tr(TAG[id].label))}</button>`).join('')}</div>
       <p class="small vy-f-err" role="alert"></p>
+      <p class="small vy-f-note">${esc(tr('On vérifie chaque boutique avant de l’ajouter.'))}</p>
       <div class="btns"><button type="button" class="btn" data-f="non">${esc(tr('Annuler'))}</button><button class="btn primary">${esc(tr('Envoyer'))}</button></div></form>`;
     const f = d.querySelector('form'), err = d.querySelector('.vy-f-err'), go = f.querySelector('.primary');
+    const choix = f.querySelector('.vy-choix'), tags = f.querySelector('#vytags');
+    const dire = () => { const c = f.querySelector('#vytc'); c.textContent = v.tags.length ? VEND.filter(x => v.tags.includes(x)).map(x => tr(TAG[x].label)).join(', ') : tr('facultatif'); c.classList.toggle('mis', !!v.tags.length); };
+    dire();
     const lire = () => { for (const n of ['nom', 'ville', 'lien']) v[n] = f.elements[n].value.trim(); };
     d.addEventListener('click', e => {
       const c = e.target.closest('[data-tag]');
-      if (c) { const on = !v.tags.includes(c.dataset.tag); v.tags = on ? [...v.tags, c.dataset.tag] : v.tags.filter(x => x !== c.dataset.tag); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }
+      if (c) { const on = !v.tags.includes(c.dataset.tag); v.tags = on ? [...v.tags, c.dataset.tag] : v.tags.filter(x => x !== c.dataset.tag); c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); dire(); }
+      else if (e.target.closest('[data-f="choix"]')) { tags.hidden = !tags.hidden; choix.setAttribute('aria-expanded', !tags.hidden); if (!tags.hidden && !calmMotion()) tags.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }], { duration: 200, easing: 'ease-out' }); }
       else if (e.target === d || e.target.closest('[data-f="non"]')) d.close();
     });
     f.addEventListener('input', () => { err.textContent = ''; });

@@ -25,12 +25,14 @@
   /* ---------- Conversation (la même des deux côtés) ---------- */
   const jour = d => { const x = new Date(d), j = new Date(); if (x.toDateString() === j.toDateString()) return T('Aujourd’hui'); j.setDate(j.getDate() - 1); return x.toDateString() === j.toDateString() ? T('Hier') : x.toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' }); };
   const heure = d => new Date(d).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  // Demande d'ajout de boutique (voyage.js) : l'équipe ouvre la fiche Google Maps d'un toucher, pour vérifier qu'elle existe
+  const verifier = t => { const b = /^(?:Ma boutique|Boutique) à ajouter\nNom : (.+)\nVille : (.+)/.exec(t || ''); return b ? `<a class="ne-verif" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b[1] + ' ' + b[2])}" target="_blank" rel="noopener">Vérifier sur Google Maps</a>` : ''; };
   function fil(l, equipe) {
     let j0 = '';
     return l.map(m => {
       const j = jour(m.cree), moi = !!m.nous === !!equipe, sep = j !== j0 ? `<span class="ne-jour">${esc(j)}</span>` : ''; j0 = j;
       const im = imgOk(m.capture) ? `<img src="${m.capture}" alt="${esc(T('Capture d’écran'))}">` : '';
-      return `${sep}<div class="ne-m ${moi ? 'moi' : 'lui'}" data-noi18n>${im}${m.texte ? `<span>${esc(m.texte)}</span>` : ''}</div>
+      return `${sep}<div class="ne-m ${moi ? 'moi' : 'lui'}" data-noi18n>${im}${m.texte ? `<span>${esc(m.texte)}</span>` : ''}${equipe && !m.nous ? verifier(m.texte) : ''}</div>
         <span class="ne-h ${moi ? 'moi' : ''}" data-noi18n>${esc(heure(m.cree))}${equipe && !m.nous && m.page ? ` · ${esc(m.page)}` : ''}</span>`;
     }).join('');
   }
