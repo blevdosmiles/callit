@@ -44,7 +44,7 @@ Quand deux règles se contredisent, la plus récente gagne. Une règle qui chang
 | État d'une carte | `etatH()` (app/reglages.js) : toujours sa pastille de couleur, jamais « NM » seul |
 | Carte | `.cimg` ; pas de contour blanc ni de coins carrés ; grande carte : la carte 3D de la fiche |
 | Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond de toutes les pages |
-| Attente | `CallItAttente.bloc`, ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
+| Attente | `CallItLent()` (logo animé, attente-max.js), ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
 | Marques | eBay avant Cardmarket, logo officiel, lien partenaire signalé à côté |
 
 ## Mouvements

@@ -56,6 +56,7 @@ function releve({ TEXTES, ARRONDIS, ECARTS, POLICES, NEON }) {
       const c = rgb(s.color); if (vif(c) && !jetons.some(j => proche(j, c))) dit('à voir', e, `texte en couleur ${s.color}`);
     }
     if (e.tagName === 'SELECT' && !plein && !bord) dit('à voir', e, 'menu sans le style des champs');
+    if (e.tagName === 'SELECT' && e.selectedOptions[0]) { cv.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; if (cv.measureText(e.selectedOptions[0].text).width > e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 14) dit('à voir', e, `menu trop étroit, « ${e.selectedOptions[0].text} » est coupé`); }
     if (/^(SELECT|BUTTON)$/.test(e.tagName) && s.borderTopStyle === 'outset') dit('refus', e, 'bouton ou menu du navigateur, sans style');
     const r = parseFloat(s.borderTopLeftRadius), pct = /%/.test(s.borderTopLeftRadius);
     if ((plein || bord) && !pct && b.height > 24 && !e.matches('img, .cimg, .cimg *')) {
