@@ -79,7 +79,7 @@
     cadre = root.querySelector('iframe');
     const w = cadre.contentWindow, d = cadre.contentDocument, sombre = document.documentElement.dataset.theme === 'dark';
     const css = x.css.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, (_, t) => (t === 'dark') === sombre ? '(min-width: 0px)' : '(max-width: 0px)');
-    d.open(); d.write(`<!doctype html><html lang="${esc(x.lg)}"><head><meta charset="utf-8"><style>${css.replace(/<\//g, '<\\/')}\nhtml { overflow: hidden; } @font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(${surSite('polices/geist-latin.woff2')}) format("woff2"); } body { background: none; font-family: Geist, system-ui, sans-serif; } h1 { font-family: Fraunces, Georgia, serif; }</style></head><body class="${esc(x.classe)}">${x.corps}</body></html>`); d.close();
+    d.open(); d.write(`<!doctype html><html lang="${esc(x.lg)}"><head><meta charset="utf-8"><style>${css.replace(/<\//g, '<\\/')}\nhtml { overflow: hidden; } @font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(${surSite('polices/geist-latin.woff2')}) format("woff2"); } body { background: none; font-family: Geist, system-ui, sans-serif; } h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 700; } .mat h2 { font-size: 20px; } .mat .haut select { max-width: 70%; }</style></head><body class="${esc(x.classe)}">${x.corps}</body></html>`); d.close();
     const mesurer = () => { if (cadre && cadre.contentDocument === d && d.body) { const h = Math.ceil(d.body.getBoundingClientRect().height); if (h) { hauteurs.set(p, h); cadre.style.height = h + 'px'; } } };
     oeil = new ResizeObserver(mesurer); oeil.observe(d.body); mesurer();
     d.addEventListener('click', toucher);
