@@ -1,14 +1,15 @@
-name: Masques holo (provisoire, 2)
+name: Masques holo (rangement, provisoire)
 on: { push: { branches: [claude/project-thread-ptm3cw], paths: [.github/workflows/masques-tmp.yml] } }
-permissions: { contents: read }
+permissions: { contents: write, actions: read }
 jobs:
   m:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
-    strategy: { fail-fast: false, matrix: { p: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20] } }
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q onnxruntime numpy pillow && curl -sSfL -o /tmp/m.onnx https://github.com/danielgatis/rembg/releases/download/v0.0.0/BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx
-      - run: python3 outils/masques_holo.py /tmp/m.onnx ${{ matrix.p }}/20
-      - uses: actions/upload-artifact@v4
-        with: { name: "masques-${{ matrix.p }}", path: textures/holos, retention-days: 3 }
+      - uses: actions/download-artifact@v4
+        with: { path: textures/holos, pattern: masques-*, merge-multiple: true, run-id: 53176847401, github-token: "${{ github.token }}" }
+      - run: |
+          python3 -c "import os,json;S='textures/holos';json.dump({d:sorted(f[:-5] for f in os.listdir(S+'/'+d)) for d in sorted(os.listdir(S))},open('textures/holos.json','w'),separators=(',',':'))"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add textures && git commit -qm "Masques des anciennes holos" && git push

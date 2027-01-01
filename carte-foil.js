@@ -71,7 +71,7 @@ float lignes(vec2 mm, vec2 h) { float x = mm.x * 1.55, l = floor(x), f = fract(x
   float b = .55 + .45 * smoothstep(0., .2, f) * smoothstep(1., .8, f); float haut = mm.y / 88. - .5;
   return b * (1.05 * bosse(mod(haut * .9 + h.y * 1.1 + n * .55 + h.x * .8 + .6, 1.2) - .6, .24) + .75 * piece(h.x + n * .32 + n2 * .3, .2)); }
 
-float piliers(vec2 mm, vec2 h) { float x = mm.x; float n = (bruit(vec2(x * .16, 1.)) - .5) * .7 + (bruit(vec2(x * .6, 5.)) - .5) * .16; float grain = h1(floor(mm * 5.)) * .16;
+float piliers(vec2 mm, vec2 h) { float x = mm.x; float n = (bruit(vec2(x * .16, 1.)) - .5) * .7 + (bruit(vec2(x * .6, 5.)) - .5) * .16; float grain = h1(floor(mm * 5.)) * .07;
   return .95 * piece(h.x + n + (mm.y / 88. - .5) * .28, .2) * (.84 + grain * 2.) + .25 * bosse(h.y - .1, .5); }
 
 float eclats(vec2 mm, vec2 h, float t) { vec2 p = mm / t, i = floor(p), f = fract(p); float d = 9., e = 9.; vec2 q = vec2(0.);
@@ -91,9 +91,11 @@ vec3 arc(float x) { return .5 + .5 * cos(6.2832 * (x + vec3(0., .33, .67))); }
 float champ(vec2 u) { vec2 mm = u * vec2(63., 88.); float l = dot(textureLod(uCarte, u, 4.5).rgb, vec3(.3, .6, .1)); return mm.x * .5 + mm.y * .95 + nappe(mm * .05) * 46. + l * 11.; }
 
 void main() {
-  vec3 c = texture(uCarte, uv).rgb; vec2 mm = uv * vec2(63., 88.);
+  vec4 brut = texture(uCarte, uv); vec3 c = brut.rgb; vec2 mm = uv * vec2(63., 88.);
   float dans = step(uFen.x, uv.x) * step(uv.x, uFen.x + uFen.z) * step(uFen.y, uv.y) * step(uv.y, uFen.y + uFen.w);
   float m = uOu.x > .5 ? texture(uMasque, uv).r * (uOu.y > .5 ? dans : 1.) : uOu.y > .5 ? dans * .7 : uOu.z > .5 ? 1. - dans : 1.;
+  // Textes et traits fins imprimés : plus sombres que leur entourage, ils restent sombres et nets sous les reflets
+  float encre = smoothstep(.04, .22, dot(textureLod(uCarte, uv, 3.).rgb, vec3(.3, .6, .1)) - dot(c, vec3(.3, .6, .1))); m *= 1. - .85 * encre;
   vec2 h = uH + (uv - .5) * vec2(.62, .5);           // chaque point de la carte voit la lumière sous un angle un peu différent
   float g = 0., tache = piece(h.x + h.y * .35, .24); vec3 teinte = vec3(1.); float eclat = .16;
 
@@ -119,7 +121,7 @@ void main() {
       float fin = smoothstep(2.6, 1.2, vit); gr = d / max(vit, .001) * cos(f0 * 6.2832 * .9) * fin; lg = length(gr) * .75; }
     vec2 dir = gr / max(lg, .02), lum = normalize(h + vec2(.22, .12) + .0001);
     float vers = abs(dot(dir, lum)), allume = pow(vers, 5.) * min(lg, 1.) * exp(-dot(h, h) * 1.1);
-    float etch = uOu.w < 1.5 ? 1. : m; g += etch * allume * .85; ombre = etch * dot(gr, lum) * .2;
+    float etch = uOu.w < 1.5 ? 1. : m; g += etch * allume * .85; ombre = etch * dot(gr, lum) * (uMotif == 12 ? .5 : .2); if (uMotif == 12) g += etch * allume * .7;
   }
 
   // Reverse d'avant 2023 : miroir lisse ; la couleur dépend de l'époque (photos d'annonces, 15/12/2026)
@@ -128,18 +130,23 @@ void main() {
 
   g *= uForce; float lu = dot(c, vec3(.3, .6, .1));
   // Le foil brille moins sous une encre épaisse (sombre) ; loin de la lumière il est un peu plus sombre que l'image, comme un miroir
-  float place = 1. - .45 * smoothstep(.35, .9, lu);  // une encre claire a moins de marge : sinon tout devient blanc
-  vec3 f = c * (.77 + g * .9 * place * teinte) + teinte * g * .07 * smoothstep(.03, .3, lu) + teinte * eclat * max(g - .9, 0.) * smoothstep(.05, .5, lu);
+  float place = 1. - .6 * smoothstep(.3, .85, lu);  // une encre claire a moins de marge : sinon tout devient blanc
+  bool dore = uMotif == 12; if (dore) place = .8;             // l'or n'a pas de dessin imprimé : tout se lit dans le relief
+  vec3 f = c * ((dore ? .58 : .77) + g * .9 * place * teinte) + teinte * g * .07 * smoothstep(.03, .3, lu) + teinte * eclat * max(g - .9, 0.) * smoothstep(.05, .5, lu);
   if (uRev > 0) f = mix(f, f * mix(vec3(1.), teinte, .55), couleur);
-  vec3 o = mix(c, f, m); if (uOu.w > .5 && uOu.w < 1.5) o = mix(c * (1. + g * .55 * (1. - m)), f, m); // la gravure accroche aussi la lumière hors du foil
-  o *= 1. + ombre;
+  vec3 o = mix(c, f, m); if (uOu.w > .5 && uOu.w < 1.5) o = mix(c * (1. + g * .45 * (1. - m) * (1. - encre)), f, m); // la gravure accroche aussi la lumière hors du foil
+  o *= 1. + ombre * (1. - .8 * encre);
   o += .07 * tache * (1. - m) * smoothstep(.0, .5, lu) * vec3(1.) * c;   // vernis, très léger, sur le reste de la carte
   float mx = max(o.r, max(o.g, o.b)); if (mx > 1.) o = mix(o / mx, vec3(1.), min(.55, (mx - 1.) * .5)); // trop clair : la teinte reste, puis blanchit un peu
-  sortie = vec4(o, 1.);
+  sortie = vec4(min(o, 1.) * brut.a, brut.a); // les coins transparents de l'image le restent
 }`;
 
   const MOTIFS = { etoiles: 1, cosmos: 2, tinsel: 3, sheen: 4, toile: 5, lignes: 6, balayage: 7, piliers: 8, grave: 9, miroir: 10, glace: 11, or: 12, cristal: 13, paillettes: 14, gerbes: 15, rgb: 17, secret: 18 };
   const REVS = { ecard: 1, ex: 2, dp: 3, bw: 4, sm: 5, swsh: 6 };
+
+  // Un peu plus fin que l'écran (1,2), pour des textes nets ; un appareil qui ne suit pas (moins de 40 images par seconde) passe à 0,75
+  let ALLEGE = 1.2, lents = 0, avantT = 0;
+  const rythme = () => { const t = performance.now(), d = t - avantT; avantT = t; if (d > 200) return; lents = Math.max(0, lents + (d > 25 ? 1 : -1)); if (lents > 45 && ALLEGE > .8) { ALLEGE = .75; lents = 0; } };
 
   // Deux toiles au plus : la carte qui part garde la sienne pendant que la suivante arrive (carte-suivante.js)
   const toiles = []; let non = false;
@@ -147,18 +154,23 @@ void main() {
     if (non) return null;
     let t = toiles.find(x => !x.cv.isConnected) || (toiles.length > 1 ? toiles.reduce((a, b) => a.n < b.n ? a : b) : null);
     if (!t) { t = monter(); if (!t) { non = true; return null; } toiles.push(t); }
-    t.n = performance.now(); t.jeton = {}; t.cv.remove(); t.cv.classList.remove('la'); return t;
+    t.n = performance.now(); t.jeton = {}; t.cv.remove(); t.cv.getAnimations && t.cv.getAnimations().forEach(x => x.cancel()); t.cv.classList.remove('la'); return t;
   }
   function monter() {
-    const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' }); if (!gl) return null;
+    const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { antialias: false, powerPreference: 'low-power' }); if (!gl) return null;
     cv.className = 'f3d-fx f3d-foil'; cv.setAttribute('aria-hidden', 'true');
-    const prog = () => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS) && !gl.isContextLost()) console.warn('carte-foil', gl.getShaderInfoLog(o)); }
-      gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); return gl.getProgramParameter(p, gl.LINK_STATUS) ? p : null; };
-    const p = prog(); if (!p) return null;
+    const p = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]].map(([k, c]) => { const o = gl.createShader(k); gl.shaderSource(o, c); gl.compileShader(o); gl.attachShader(p, o); return o; });
+    gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p);
     const t = { cv, gl, u: {}, tex: [0, 1, 2].map(() => gl.createTexture()) };
-    gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    for (const k of ['uCarte', 'uMasque', 'uGrave', 'uH', 'uMotif', 'uRev', 'uFen', 'uOu', 'uForce', 'uTeinte', 'uTexel']) t.u[k] = gl.getUniformLocation(p, k);
-    gl.uniform1i(t.u.uCarte, 0); gl.uniform1i(t.u.uMasque, 1); gl.uniform1i(t.u.uGrave, 2);
+    // Le téléphone prépare le dessin de son côté : on attend qu'il ait fini au lieu de figer la carte
+    const par = gl.getExtension('KHR_parallel_shader_compile');
+    t.prete = new Promise((ok, ko) => { const fini = () => {
+      if (gl.isContextLost()) return ko(); if (par && !gl.getProgramParameter(p, par.COMPLETION_STATUS_KHR)) return setTimeout(fini, 30);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { console.warn('carte-foil', sh.map(o => gl.getShaderInfoLog(o)).join(' ')); non = true; return ko(); }
+      gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 2, 0, 0, 2]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      for (const k of ['uCarte', 'uMasque', 'uGrave', 'uH', 'uMotif', 'uRev', 'uFen', 'uOu', 'uForce', 'uTeinte', 'uTexel']) t.u[k] = gl.getUniformLocation(p, k);
+      gl.uniform1i(t.u.uCarte, 0); gl.uniform1i(t.u.uMasque, 1); gl.uniform1i(t.u.uGrave, 2); ok(); }; par ? setTimeout(fini, 0) : fini(); });
+    t.prete.catch(() => {});
     // Mémoire graphique reprise par l'appareil : l'image simple, dessous, reste visible
     cv.addEventListener('webglcontextlost', () => { cv.remove(); const i = toiles.indexOf(t); if (i >= 0) toiles.splice(i, 1); t.perdu = true; });
     return t;
@@ -171,36 +183,37 @@ void main() {
   // Une image lisible par le canvas : les adresses sont essayées dans l'ordre (gris : masque en transparence → niveaux de gris)
   const GARDE = new Map();
   function image(l, gris) {
-    const k = l.join(' '); if (GARDE.has(k)) return GARDE.get(k);
+    l = l.filter(Boolean); const k = l.join(' '); if (GARDE.has(k)) return GARDE.get(k);
     const une = u => new Promise((ok, ko) => { const im = new Image(); if (/^https?:/.test(u)) im.crossOrigin = 'anonymous'; im.onload = () => ok(im); im.onerror = ko; im.src = u; });
-    const p = l.filter(Boolean).reduce((a, u) => a.catch(() => une(u)), Promise.reject()).then(async im => { if (im.decode) await im.decode().catch(() => {});
+    const p = l.reduce((a, u) => a.catch(() => une(u)), Promise.reject()).then(async im => { if (im.decode) await im.decode().catch(() => {});
       if (!gris) return im; const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0); return cv; });
     GARDE.set(k, p); p.catch(() => GARDE.delete(k)); if (GARDE.size > 12) GARDE.delete(GARDE.keys().next().value); return p;
   }
 
   /* poser(face, { carte: [adresses], masque: [adresses] (avec ou: 'fenetre', les deux s'ajoutent), grave: [adresses], motif, rev, fenetre: [x, y, l, h], ou: 'carte' | 'fenetre' | 'autour',
-     relief, force, teinte }) → { dessiner(angle, inclinaison), retirer() }, ou null sans WebGL 2. rate() : une image manque. */
+     relief, force, teinte, pose() : appelé une fois affiché }) → { dessiner(angle, inclinaison), retirer() }, ou null sans WebGL 2. rate() : une image manque. */
   function poser(face, o, rate) {
     const t = toile(); if (!t) return null;
     const { gl, cv, u } = t, jeton = t.jeton, mien = () => t.jeton === jeton && !t.perdu; let pret = false, dern = [0, 0], vu = null;
     const cw = face.closest('.f3d-cw'), scene = face.closest('.f3d');
-    const taille = () => { const z = cw && (cw.classList.contains('lz-on') || scene && scene.classList.contains('f3d-zoom')) ? 2 : 1, r = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)), w = Math.min(960, Math.round((face.offsetWidth || 232) * r * z));
+    const taille = () => { const z = cw && (cw.classList.contains('lz-on') || scene && scene.classList.contains('f3d-zoom')) ? 2 : 1, r = Math.min(3, Math.max(1.5, window.devicePixelRatio || 1)) * ALLEGE, w = Math.min(960, Math.round((face.offsetWidth || 232) * r * z));
       if (cv.width !== w) { cv.width = w; cv.height = Math.round(w * (face.offsetHeight || 324) / (face.offsetWidth || 232)); gl.viewport(0, 0, cv.width, cv.height); return true; } return false; };
     const tirer = () => {
       const [A, T] = dern, a = A * Math.PI / 180; if (Math.cos(a) < .02) return;
-      const neuf = taille(); if (!neuf && vu && Math.abs(vu[0] - A) < .05 && Math.abs(vu[1] - T) < .05) return; vu = [A, T];
+      const neuf = taille(); if (!neuf && vu && Math.abs(vu[0] - A) < .05 && Math.abs(vu[1] - T) < .05) return; vu = [A, T]; rythme();
       gl.uniform2f(u.uH, Math.sin(a) * 1.5, Math.sin((T - 5) * Math.PI / 180) * 1.25); gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    Promise.all([image(o.carte), o.masque ? image(o.masque, true).catch(() => null) : null, o.grave ? image(o.grave, true).catch(() => null) : null]).then(([c, m, g]) => {
+    const vole = () => new Promise(ok => { const q = () => document.documentElement.classList.contains('vt-fiche') ? setTimeout(q, 50) : ok(); q(); }); // rien de lourd pendant que la carte vole
+    Promise.all([image(o.carte), o.masque ? image(o.masque, true).catch(() => null) : null, o.grave ? image(o.grave, true).catch(() => null) : null, t.prete]).then(r => vole().then(() => r)).then(([c, m, g]) => {
       if (!mien() || !face.isConnected) return;
       charger(t, 0, c); if (m) charger(t, 1, m); if (g) charger(t, 2, g);
       const f = (o.fenetre || [0, 0, 100, 100]).map(x => x / 100), ou = o.ou;
       gl.uniform1i(u.uMotif, MOTIFS[o.motif] || 10); gl.uniform1i(u.uRev, REVS[o.rev] || 0); gl.uniform4f(u.uFen, ...f);
       gl.uniform4f(u.uOu, m ? 1 : 0, ou === 'fenetre' ? 1 : 0, ou === 'autour' ? 1 : 0, g ? 1 : o.relief ? 2 : 0);
       gl.uniform1f(u.uForce, o.force || 1); gl.uniform1f(u.uTeinte, (o.teinte || 0) / 360); if (g) gl.uniform2f(u.uTexel, 1 / g.width, 1 / g.height);
-      pret = true; vu = null; face.insertBefore(cv, face.querySelector('img').nextSibling); tirer(); requestAnimationFrame(() => cv.classList.add('la'));
+      pret = true; vu = null; face.insertBefore(cv, face.querySelector('.f3d-spec')); tirer(); requestAnimationFrame(() => { cv.classList.add('la'); if (o.pose) setTimeout(o.pose, 320); });
     }).catch(() => { if (mien() && rate) rate(); });
     return { dessiner: (A, T) => { dern = [A, T]; if (pret && mien()) tirer(); }, retirer: () => { if (!mien()) return; t.jeton = null; pret = false; cv.remove(); } };
   }
-  window.CallItFoil = { poser, pret: () => { if (!non && !toiles.length) { const t = monter(); if (t) toiles.push(t); else non = true; } return !non; } };
+  window.CallItFoil = { poser, pret: () => { if (!non && !toiles.length) { const t = monter(); if (t) { t.n = 0; toiles.push(t); } else non = true; } return !non; } };
 })();

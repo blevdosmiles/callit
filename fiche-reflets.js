@@ -3,7 +3,8 @@
    La finition vient de la rareté de la base (et du drapeau holo) ; le reverse vient de mes exemplaires ou du petit
    bouton « Reverse ». Les effets sont de simples couches CSS posées sur l'image (dégradés, trame, paillettes dessinées
    une fois dans un canvas), avec un masque sur la fenêtre de l'illustration pour les holos et les reverses.
-   Aucune image n'est retouchée : seules des couches transparentes passent par-dessus. */
+   Depuis le 01/01/2027, ces couches CSS ne servent plus que si l'appareil ne sait pas faire mieux : la carte est repeinte par carte-foil.js
+   (motif holo de l'époque, gravure en relief, reflet de la couleur de l'encre). Ici, on choisit quoi dessiner. */
 (() => {
   // Fenêtre de l'illustration (en % de la carte), mesurée sur les images officielles de chaque époque (reprise le 01/01/2027 : à
   // 2 % près, le foil débordait sur le cadre). Les mêmes que FEN dans outils/masques_holo.py. Évolutions reprend le Set de Base.
@@ -119,6 +120,18 @@
   const recente = c => PKM && c.set && c.set.reg === 'en' && /^(sv|me)$/.test(c.set.serie || '');
   if (window.fetch) setTimeout(textures, 1500); // chargé en avance, après l'ouverture de l'appli
 
+  /* Motif du foil selon l'époque (01/01/2027, relevé sur les images officielles et les pages de collectionneurs) : étoiles du Set de Base à
+     Fossile ; ronds et points « cosmos » de Set de Base 2 à L'Appel des Légendes (et sur les premières japonaises) ; traits couchés de Noir et
+     Blanc ; bandes en biais de XY ; toile d'eau de Soleil et Lune ; lignes verticales d'Épée et Bouclier ; balayage ensuite. */
+  const motifHolo = c => { const id = (c.set && c.set.id) || '', d = (c.set && c.set.date) || '9';
+    return c.set && c.set.reg === 'en' && /^base[123]$/.test(id) ? 'etoiles' : d < '2011-04' ? 'cosmos' : d < '2013-11-07' ? 'tinsel' : d < '2017-02' ? 'sheen' : d < '2019-11-10' ? 'toile' : d < '2023-03-30' ? 'lignes' : 'balayage'; };
+  const MOTIF_JEU = { b: 'balayage', p: 'piliers', g: 'grave', m: 'miroir', c: 'cosmos', t: 'tinsel', i: 'glace', o: 'or', v: 'rgb' };
+  const MOTIF_FIN = { pleine: 'piliers', texture: 'grave', arcenciel: 'secret', or: 'or', paillettes: 'paillettes', cristal: 'cristal', rgb: 'rgb' };
+  // Décor et Pokémon séparés sur les holos d'avant 2023 (outils/masques_holo.py) : en vrai, seul le décor brille
+  let HOLOS = null;
+  const holos = () => HOLOS || (HOLOS = fetch(site() + 'textures/holos.json').then(r => r.ok ? r.json() : {}).then(x => { for (const k in x) x[k] = new Set(x[k]); return x; }).catch(() => ({})));
+  const parCallit = u => (site() || '/') + 'api/image?u=' + encodeURIComponent(u), MALIE = 'https://cdn.malie.io/file/malie-io/tcgl/cards/png/';
+
   window.CallItReflets = (c, face, el, couleurs) => {
     let fin = finition(c), rev = aReverse(c, fin);
     if (!fin && !rev && !recente(c)) return null;
@@ -134,6 +147,26 @@
     const lu = document.createElement('b'); lu.className = 'fx-etch-lum'; lu.setAttribute('aria-hidden', 'true');
     face.dataset.rv = epoqueRev(c);
     face.insertBefore(fx, face.querySelector('.f3d-spec')); face.insertBefore(om, fx.nextSibling); face.insertBefore(lu, om.nextSibling); face.insertBefore(et, lu.nextSibling);
+    const ancienne = !recente(c) && PKM && c.set && c.set.reg === 'en' && fin === 'holo', nc = String(c.num).replace(/^0+(?=.)/, '');
+    let beau = !!(window.CallItFoil && CallItFoil.pret()), attend = beau && (recente(c) || ancienne), foil = null, decor = false, jeu = {};
+    if (beau) face.dataset.foil = '1';
+    // La carte repeinte par carte-foil.js ; la précédente (Normale / Reverse) reste dessous le temps du fondu
+    const peindre = f => {
+      const avant = foil; foil = null; if (!beau || attend) { foil = avant; return; }
+      if (!f) { if (avant) avant.retirer(); return; }
+      const src = face.querySelector('img').src, v = f === 'reverse' ? 'r' : 'h', j = vrai.includes(v) ? jeu[v] : null, rv = f === 'reverse' && !j;
+      // Le foil contourne le texte imprimé : celui de la langue affichée d'abord (le texte français brillait en forme de texte anglais)
+      const lg = (/\/(fr|de|it|es|pt)\//.exec(src) || [])[1], autreLg = x => x.replace(/^en\//, lg + '/').replace('_en_', `_${lg}_`);
+      const o = { carte: [src, /^https:/.test(src) ? parCallit(src) : null], fenetre: fenetre(c), ou: rv ? 'autour' : f === 'holo' && !j ? 'fenetre' : 'carte',
+        motif: f === 'or' || f === 'arcenciel' && j ? (f === 'or' ? 'or' : 'grave') : j ? MOTIF_JEU[j[0]] || 'piliers' : rv ? (epoqueRev(c) === 'lc' ? 'gerbes' : 'miroir') : f === 'holo' ? motifHolo(c) : MOTIF_FIN[f],
+        rev: rv ? epoqueRev(c) : '', teinte: ({ R: 355, G: 135, B: 220 })[String(c.num).toUpperCase()] ?? 280,
+        masque: j ? [lg ? parCallit(MALIE + autreLg(j[1]) + '.foil.png') : null, parCallit(MALIE + j[1] + '.foil.png'), fichierTex(c, v)] : decor && f === 'holo' ? [`${site()}textures/holos/${encodeURIComponent(c.set.id)}/${encodeURIComponent(nc)}.webp`] : null,
+        grave: j && v === 'h' && vrai.includes('e') ? [hd ? parCallit(MALIE + hd) : null, fichierTex(c, 'e')] : null, relief: !j && /^(texture|arcenciel|or)$/.test(f) };
+      if (avant) o.pose = () => avant.retirer();
+      foil = CallItFoil.poser(face, o, () => { beau = false; delete face.dataset.foil; if (avant) avant.retirer(); });
+      if (foil && derA != null) foil.dessiner(derA, derT);
+    };
+    let derA = null, derT = 0;
     let vrai = '', hd = ''; // variantes du jeu pour cette carte : h (holo), e (gravure), r (reverse) ; hd : gravure en pleine définition
     const mettre = f => {
       face.dataset.fx = f;
@@ -144,6 +177,7 @@
         face.dataset.etch = hd && (site() || location.protocol === 'https:') ? 'hd' : '1';
         face.style.setProperty('--e', `url(${face.dataset.etch === 'hd' ? (site() || '/') + 'api/image?u=' + encodeURIComponent('https://cdn.malie.io/file/malie-io/tcgl/cards/png/' + hd) : fichierTex(c, 'e')})`);
       } else delete face.dataset.etch;
+      peindre(f);
     };
     const normale = () => {
       if (fin === 'secret') { mettre('arcenciel'); if (couleurs) couleurs().then(dore).then(o => { if (o && face.dataset.fx === 'arcenciel') mettre('or'); }); }
@@ -165,17 +199,21 @@
     };
     normale(); choix();
     if (recente(c)) textures().then(ix => {
-      const v = (ix[c.key] || '').split('|'); vrai = v[0]; hd = v[1] || '';
-      if (!vrai || !face.isConnected) return;
+      const v = (ix[c.key] || '').split('|'); vrai = v[0]; hd = v[1] || ''; attend = false;
+      for (const k of [2, 3]) if (v[k]) jeu[v[k][0]] = [v[k][1], v[k].slice(2)]; // motif et adresse du foil : « hpen/me1/me1_en_133_std »
+      if (!face.isConnected) return;
+      if (!vrai) { if (face.dataset.fx) peindre(face.dataset.fx); return; }
       if (!fin && vrai.includes('h')) fin = 'holo'; // carte holo dans le jeu (ex. communes holo du 30ᵉ Anniversaire)
       if (vrai.includes('r')) rev = true; // version reverse dans le jeu (les rares holo en ont une aussi)
       const r = face.dataset.fx === 'reverse';
       if (r) mettre('reverse'); else normale();
       choix();
     });
+    if (ancienne) holos().then(x => { decor = !!(x[c.set.id] && x[c.set.id].has(nc)); attend = false; if (face.isConnected) peindre(face.dataset.fx); });
     const [arc, tex, pail] = fx.children, etch = et.firstChild;
     let pa = null, pt = null;
-    return (A, tilt) => {
+    const bouger = (A, tilt) => {
+      derA = A; derT = tilt; if (beau) { if (foil) foil.dessiner(A, tilt); return; }
       if (Math.abs(A - pa) < .15 && Math.abs(tilt - pt) < .15) return; pa = A; pt = tilt;
       const s = Math.sin(A * Math.PI / 180), y = Math.max(-40, Math.min(40, tilt * .7));
       // La lumière glisse sur la carte quand elle tourne (un peu plus haut ou bas selon l'inclinaison) : on déplace
@@ -192,5 +230,7 @@
       const t = Math.abs(Math.sin((tilt - 5) * Math.PI / 180)); // couchée, la carte prend aussi la lumière
       face.style.setProperty('--li', (.45 + .55 * Math.min(1, Math.max(Math.abs(s) * 2.4, t * 1.6))).toFixed(2));
     };
+    bouger.image = () => { if (face.dataset.fx) peindre(face.dataset.fx); }; // autre langue de la même carte : l'image a changé, la repeindre
+    return bouger;
   };
 })();
