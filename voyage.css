@@ -158,11 +158,11 @@ body.dw-right .home-top .dw-btn { margin-right: 0; margin-left: 8px; }
 .dw-siderow:hover { background: transparent; }
 .dw-siderow svg { color: var(--ink); }
 /* Mode sombre : les pastilles noires gardent un contour pour rester visibles */
-:root[data-theme="dark"] .hl-sw[style*="#16161a"] { background: #3a3a40 !important; }
-:root[data-theme="dark"] .hl-sw.sw-soft, :root[data-theme="dark"] .hl-sw.sw-paint, :root[data-theme="dark"] .hl-sw.sw-green { background: #2e2e33; }
+:root[data-theme="dark"] .hl-sw[style*="#16161a"] { background: #3a3f3c !important; }
+:root[data-theme="dark"] .hl-sw.sw-soft, :root[data-theme="dark"] .hl-sw.sw-paint, :root[data-theme="dark"] .hl-sw.sw-green { background: #2f3331; }
 :root[data-theme="dark"] .hl-sw.sw-green svg:not(.nofix) { color: #4cc98a !important; stroke: #4cc98a; }
-:root[data-theme="dark"] .dw-side { background: #2e2e33; }
-:root[data-theme="dark"] .dw-side button.on { background: #45454c; }
+:root[data-theme="dark"] .dw-side { background: #2f3331; }
+:root[data-theme="dark"] .dw-side button.on { background: #454a47; }
 /* Mode clair / sombre : le bouton choisi est rempli (couleurs inversées), l'autre reste discret */
 .dw-siderow { padding-left: 12px; }
 .dw-siderow .dw-side button { width: 74px; padding: 6px 0; }

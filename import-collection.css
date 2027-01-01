@@ -90,7 +90,7 @@ button.ic-app:active { background: var(--soft); }
 /* Les étapes en images (film(), import-collection.js). Un tour = 8 s : 0-25 % premier bouton, 25-50 % second, puis le fichier passe et les cartes arrivent */
 .ic-film { --tour: 8s; position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 12px; border-radius: 12px; background: rgba(128, 128, 128, .14); font-size: 13px; line-height: 1.2; overflow: hidden; }
 .ic-fen { display: flex; flex-direction: column; gap: 8px; min-width: 0; height: 136px; padding: 12px; border-radius: 12px; background: #fff; }
-:root[data-theme="dark"] .ic-fen { background: #2c2c34; }
+:root[data-theme="dark"] .ic-fen { background: #202322; }
 .ic-fen > b { font: 600 14px/1.2 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ic-fen > b u { color: var(--gain); text-decoration: none; }
 .ic-b { position: relative; display: flex; align-items: center; min-height: 36px; padding: 4px 8px; border-radius: 8px; background: rgba(128, 128, 128, .14); font-weight: 600; }

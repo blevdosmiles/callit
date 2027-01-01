@@ -29,7 +29,7 @@
 .mc-sous { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; min-height: 44px; color: var(--muted); font-size: var(--t-s); }
 .mc-classeur { background: var(--cl); border-radius: 14px; padding: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); touch-action: pan-y; }
 .mc-page { display: grid; gap: 8px; background: rgba(255, 255, 255, .94); border-radius: 8px; padding: 10px; }
-body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background: rgba(22, 22, 26, .9); }
+body[data-theme="dark"] .mc-page, :root[data-theme="dark"] .mc-page { background: rgba(14, 16, 15, .9); }
 .mc-page.f2x2 { grid-template-columns: repeat(2, 1fr); max-width: 420px; margin: 0 auto; }
 .mc-page.f3x3 { grid-template-columns: repeat(3, 1fr); }
 .mc-page.f4x3 { grid-template-columns: repeat(4, 1fr); gap: 6px; }

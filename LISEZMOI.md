@@ -140,7 +140,7 @@ et la contrôle ; `controle.mjs` relit le style ajouté (aussi sur chaque PR).
 ## Couleurs : la règle 60-30-10
 Sur chaque écran, à peu près (les images des cartes ne comptent pas) :
 - **60 % de fond calme** : « Mousse, cannelle » en mode clair (vert mousse et cannelle à peine teintés, `--ciel` dans `styles.css`, posé une fois derrière toutes
-  les pages : ne pas donner de fond plein à une page), gris très foncé en mode sombre.
+  les pages : ne pas donner de fond plein à une page), noir et petite nébuleuse verte très légère en mode sombre (`nuit-telephone.webp`, `nuit-ordinateur.webp`, même `--ciel`).
 - **30 % de blocs et de texte** : blocs crème (`--surface`), champs crème un peu plus clairs (`--field`), aucun blanc pur, panneaux, barres, texte foncé, onglets et filtres choisis en vert pâle (`--choix`, `--choix-t`, `--choix-b`).
 - **10 % au plus de vert CallIt!** (`--gain`), réservé aux accents : la cote et les gains, le bouton principal
   de l'écran, les liens « tout voir », les petits titres (`.eyebrow`), l'onglet actif, les logos des réseaux.
