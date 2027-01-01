@@ -1,5 +1,6 @@
 // CallIt! · Essai des photos de détail ajoutées à une carte déjà analysée (1/1/2027) : 10 crédits la photo, lues par la même analyse que
-// les autres (ctrIaRun, app/analyse.js), la première lecture de la face gardée (live.js, CallItIA.bords, option avant).
+// les autres (ctrIaRun, app/analyse.js), la première lecture de la face gardée (live.js, CallItIA.bords, option avant). Et des détails
+// ajoutés avant la première analyse : le prix écrit à gauche du bouton est le prix payé, « Offerte » quand le serveur ne la compte pas.
 // Le vrai écran « Scanner une carte » et ses vrais boutons, avec un faux compte, un faux solde, et un faux relais qui compte les lectures de
 // chaque ticket comme le vrai (outils/supabase/analyse_bords.sql : 3 par face et 1 par photo en plus). Rien ne sort, aucune vraie lecture.
 // Usage : node outils/essai_details_apres.mjs   (2 minutes environ ; en trois fenêtres à la fois : 1/3, 2/3 et 3/3 ; un mot : seulement les cas
@@ -27,8 +28,9 @@ const ZONES = o => Object.assign({ visible: true, coins_blanc_mm: { ...C0 }, coi
 const FACE = { visible: true, plis: 'aucun', taches: 'aucune', coins_niveau: 'parfaits', bords_niveau: 'parfaits', surface_niveau: 'parfaite', coins: 'x', bords: 'x', surface: 'x', defauts: [], caches: [], fiabilite: 'bonne', etat: 'NM', psa: [9, 10], notes: { coins: 5, bords: 5, surface: 5 }, zones: [], courts: {} };
 // La première lecture : un trait de 4 mm sur le bord gauche (5 à 6) et une rayure ; un détail montre ensuite, ou non, un coin très blanchi
 const RAYURE = { bloc: 1, x1: 300, y1: 300, x2: 420, y2: 420 }, TRAIT = NET30({ 3: 'marque 4' }), PREMIERE = ZONES({ rayures: [RAYURE] }), COIN = ZONES({ coins_blanc_mm: { ...C0, bd: 5 } });
-const S = { reste: 300, tickets: new Map(), lectures: [], achats: [], rep: {}, offre: 'gratuit' };
-const payer = (a, offerte) => { const cout = offerte ? 0 : 10 + 10 * a.photos; S.achats.push({ ...a, offerte, cout }); if (cout > S.reste) return { ok: false, raison: 'solde', cout, reste: S.reste }; S.reste -= cout; const ticket = randomUUID(); S.tickets.set(ticket, a.faces * 3 + a.photos); return { ok: true, ticket, cout, reste: S.reste }; };
+// offertes : les analyses offertes qui restent aujourd'hui ; null : outils/supabase/credits_offertes.sql pas lancé, l'appli ne le sait pas
+const S = { reste: 300, tickets: new Map(), lectures: [], achats: [], rep: {}, offre: 'gratuit', offertes: 3 };
+const payer = (a, offerte) => { if (offerte && S.offertes === 0) return { ok: false, raison: 'social_max' }; if (offerte && S.offertes) S.offertes--; const cout = offerte ? 0 : 10 + 10 * a.photos; S.achats.push({ ...a, offerte, cout }); if (cout > S.reste) return { ok: false, raison: 'solde', cout, reste: S.reste }; S.reste -= cout; const ticket = randomUUID(); S.tickets.set(ticket, a.faces * 3 + a.photos); return { ok: true, ticket, cout, reste: S.reste }; };
 const moi = { id: '11111111-1111-1111-1111-111111111111', email: 'essai@exemple.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' };
 const H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-expose-headers': '*', 'content-type': 'application/json' };
 const nav = await chromium.launch(), page = await (await nav.newContext({ serviceWorkers: 'block', viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', locale: 'fr-FR' })).newPage(), erreurs = [];
@@ -40,6 +42,7 @@ await page.route('**/*', async r => {
   const ia = u.hostname === 'api.anthropic.com'; if (!ia && u.hostname !== REF + '.supabase.co') return r.abort(); // rien ne sort
   if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
   const b = JSON.parse(r.request().postData() || '{}'), rpc = (/\/rpc\/(\w+)/.exec(u.pathname) || [])[1];
+  if (rpc === 'credits_offertes') return S.offertes === null ? rend({ code: 'PGRST202', message: 'Could not find the function' }, 404) : rend(S.offertes);
   if (rpc) return rend(rpc === 'credits_statut' ? { ok: true, offre: S.offre, reste: S.reste } : rpc === 'credits_analyse' || rpc === 'credits_analyse_social' ? payer(b, rpc === 'credits_analyse_social') : null);
   if (!ia && !u.pathname.endsWith('/ia-relais')) return rend(u.pathname.includes('/auth/') ? moi : []);
   if (b.statut) return rend({ acces: true, testeur: true, offre: S.offre, reste: S.reste, reste_jour: 300 });
@@ -72,13 +75,14 @@ const fichiers = l => l.map(k => ({ name: k + '.jpg', mimeType: 'image/jpeg', bu
 
 /* ---------- Les gestes ---------- */
 // La carte sur l'écran du Scanner, ses faces déjà lues (lues : les lectures gardées plus bas) ou non. memoire : ces deux photos ont déjà été
-// analysées sur cet appareil (CallItIA.dejaLu)
+// analysées sur cet appareil (CallItIA.dejaLu). sans : carte pas reconnue. offertes : ce que le serveur répond au prochain solde
 const pose = async (o = {}) => {
-  Object.assign(S, { reste: 300, lectures: [], achats: [], rep: {}, offre: 'gratuit' }); S.tickets.clear();
+  Object.assign(S, { reste: 300, lectures: [], achats: [], rep: {}, offre: 'gratuit' }, 'offertes' in o ? { offertes: o.offertes } : null); S.tickets.clear();
   await page.evaluate(async o => {
+    if ('offertes' in o) await CallItCredits.statut(true);
     CallItAttente.fermer(); document.querySelectorAll('dialog').forEach(d => d.remove()); document.querySelectorAll('.toast').forEach(d => d.remove()); localStorage.removeItem('callit.corr'); localStorage.removeItem('callit.iaLu'); if (o.memoire) localStorage.setItem('callit.iaLu', __iaLu);
     if (location.hash !== '#/scanner') { location.hash = '#/scanner'; await new Promise(r => setTimeout(r, 60)); }
-    CallItScanner.neuf(__cle); const copie = x => JSON.parse(JSON.stringify(x)), L = () => __L.slice();
+    CallItScanner.neuf(o.sans ? undefined : __cle); const copie = x => JSON.parse(JSON.stringify(x)), L = () => __L.slice();
     CTR.side = 'recto'; CTR.img = __img.recto; CTR.L = L(); CTR.faces = o.verso ? { verso: { img: __img.verso, L: L() } } : {}; CTR.iaAll = {}; CTR.ia = null; CTR.vu = new Set([__img.recto, __img.verso]); CTR.okd = new Set([__img.recto, __img.verso]); CTR.scan = true;
     for (const f of o.lues || []) { const r = { img: __img[f], ...copie(__lues[f]) }; CTR.iaAll[__img[f]] = r; if (f === 'recto') CTR.ia = r; else CTR.faces.verso.ia = r; }
     CallItLumiere.etat('recto').fait = null; CallItLumiere.etat('verso').fait = null; render();
@@ -87,7 +91,7 @@ const pose = async (o = {}) => {
 // Les photos entrent par le vrai « + ». Leur sorte (zoom ou lampe) est donnée ici : elle se devine au contour, et ces dessins n'en ont pas
 const ajoute = async (...l) => { const n = await page.evaluate(() => CallItScanner.SC.det.length); await page.setInputFiles('input[data-scdet] >> nth=0', fichiers(l)); await page.waitForFunction(n => CallItScanner.SC.det.length === n && !CallItScanner.SC.busy, n + l.length, { timeout: 20000 });
   await page.evaluate(({ n, l }) => { l.forEach((k, i) => Object.assign(CallItScanner.SC.det[n + i], { type: k === 'lampe' ? 'lampe' : 'gros', choisi: true })); render(); }, { n, l }); };
-const bouton = () => page.evaluate(() => { const b = document.querySelector('.scn-det-go [data-sc="relance"]'), v = [...document.querySelectorAll('[data-sc="relance"]')].map(x => x.textContent.trim()); return { texte: b ? b.textContent.trim() : '', prix: b && b.previousElementSibling ? b.previousElementSibling.textContent.trim() : '', voir: v.includes('Voir le résultat') }; });
+const bouton = () => page.evaluate(() => { const b = document.querySelector('.scn-det-go [data-sc="relance"]'), v = [...document.querySelectorAll('[data-sc="relance"]')].map(x => x.textContent.trim()); return { texte: b ? b.textContent.trim() : '', prix: b && b.previousElementSibling ? b.previousElementSibling.textContent.trim() : '', voir: v.includes('Voir le résultat'), seul: v.length === 1, attend: !!(b && b.disabled) }; });
 // « Analyser » touché, sous les photos, jusqu'à la fin : tout est lu, ou refusé. fois : relancé aussitôt, avant que l'écran ait changé
 const lance = async (fois = 1) => {
   S.lectures = []; S.achats = [];
@@ -164,10 +168,10 @@ await cas('un détail rangé sur la mauvaise face, puis corrigé : lu avec la bo
   return [r1.recto.psa === '3-4' && r1.verso.psa === '5-6' && b.prix === '10 crédits' && achat() === '10 rapide 0/2' && sortes() === 'face' && bonAgent() && r.recto.psa === '5-6' && r.recto.types === 'bords,surface' && r.fait.join() === '0,1', { r1, b, a: achat(), l: S.lectures, r }];
 });
 await cas('l\'arrière ajouté après : analyse normale de l\'arrière, l\'avant et son détail ni relus ni repayés', async () => {
-  await pose({ lues: ['recto'] }); await ajoute('z1'); S.rep = { zones: COIN }; await lance(); await page.evaluate(() => { CTR.faces.verso = { img: __img.verso, L: __L.slice() }; location.hash = '#/scanner'; }); await page.waitForTimeout(200);
-  S.rep = { bords: TRAIT, zones: PREMIERE }; S.lectures = []; S.achats = []; await page.evaluate(() => { CallItScanner.lancer(); }); await page.waitForFunction(() => { const r = (CTR.iaAll || {})[__img.verso]; return r && r.j; }, null, { timeout: 20000 }); await page.waitForTimeout(300);
-  const r = await page.evaluate(() => [__img.recto, __img.verso].map(i => CTR.iaAll[i].j.psa.join('-')));
-  return [achat() === 'offerte rapide 0/1' && sortes() === 'bords,zones' && bonAgent() && r.join() === '3-4,5-6', { a: achat(), l: S.lectures, r }];
+  await pose({ lues: ['recto'] }); await ajoute('z1'); S.rep = { zones: COIN }; await lance(); await page.evaluate(() => { CTR.faces.verso = { img: __img.verso, L: __L.slice() }; S.soumettre = false; location.hash = '#/scanner'; }); await page.waitForTimeout(200);
+  const b = await bouton(); S.rep = { bords: TRAIT, zones: PREMIERE }; S.lectures = []; S.achats = []; await page.evaluate(() => { CallItScanner.lancer(); }); await page.waitForFunction(() => { const r = (CTR.iaAll || {})[__img.verso]; return r && r.j; }, null, { timeout: 20000 }); await page.waitForTimeout(300);
+  const r = await page.evaluate(() => { delete S.soumettre; return [__img.recto, __img.verso].map(i => CTR.iaAll[i].j.psa.join('-')); });
+  return [b.texte === 'Lancer l’analyse' && b.prix === '10 crédits' && achat() === '10 rapide 0/1' && sortes() === 'bords,zones' && bonAgent() && r.join() === '3-4,5-6', { b, a: achat(), l: S.lectures, r }];
 });
 
 /* ---------- Refus, panne, double toucher ---------- */
@@ -214,16 +218,41 @@ await cas('sur l\'arrière resté sans photo, puis retour au Scanner : les photo
   return [vide && achat() === '10 rapide 0/2' && sortes() === 'zones' && r.recto.psa === '3-4', { vide, a: achat(), l: S.lectures, r }];
 });
 
-/* ---------- Ce qui ne change pas ---------- */
-await cas('détails ajoutés avant l\'analyse : payée d\'avance, 10 et 10 par photo', async () => {
-  await pose({}); await page.evaluate(() => { S.soumettre = false; render(); }); await ajoute('z1', 'z2'); S.rep = { bords: TRAIT, zones: PREMIERE }; S.lectures = []; S.achats = [];
-  await page.evaluate(() => { CallItScanner.lancer(); }); await page.waitForFunction(() => { const r = (CTR.iaAll || {})[__img.recto]; return r && r.j; }, null, { timeout: 20000 }); await page.waitForTimeout(300);
-  const r = await page.evaluate(() => { delete S.soumettre; return { psa: CTR.iaAll[__img.recto].j.psa.join('-'), fait: CallItLumiere.etat('recto').fait.ids.split('-').length }; });
-  return [achat() === '30 rapide 2/1' && sortes() === 'bords,zones,zones' && bonAgent() && r.psa === '5-6' && r.fait === 2, { a: achat(), l: S.lectures, r }];
+/* ---------- Avant la première analyse : la carte et ses détails d'un coup, le bouton avec les photos ---------- */
+const jury = oui => page.evaluate(oui => { if (oui) delete S.soumettre; else S.soumettre = false; render(); }, oui);
+await cas('2 détails avant l\'analyse, sans le jury : « 30 crédits » à gauche de « Lancer l\'analyse », un seul bouton, payés d\'un coup', async () => {
+  await pose({ offertes: 3 }); await jury(false); const rien = await bouton(); await ajoute('z1', 'z2'); const b = await bouton(); S.rep = { bords: TRAIT, zones: PREMIERE }; const r = await lance(); await jury(true);
+  return [!rien.texte && b.texte === 'Lancer l’analyse' && b.prix === '30 crédits' && b.seul && !b.attend && achat() === '30 rapide 2/1' && sortes() === 'bords,zones,zones' && bonAgent() && r.recto.psa === '5-6' && r.fait[0] === 2 && S.offertes === 3, { rien, b, a: achat(), l: S.lectures, r }];
 });
-await cas('la clé de l\'appareil : aucun prix écrit, rien de payé, la première lecture gardée aussi', async () => {
-  await pose({ lues: ['recto'] }); await page.evaluate(async () => { localStorage.setItem('callit.anthropicKey', 'cle-d-essai'); localStorage.setItem('callit.liveIA', '1'); render(); }); await ajoute('z1'); const b = await bouton(); S.rep = { zones: COIN }; const r = await lance(); await page.evaluate(() => { localStorage.removeItem('callit.anthropicKey'); localStorage.removeItem('callit.liveIA'); });
-  return [b.texte === 'Analyser' && !b.prix && !S.achats.length && sortes() === 'zones' && S.lectures.every(l => l.cle) && r.recto.psa === '3-4', { b, a: achat(), l: S.lectures, r }];
+await cas('le jury coché : « Offerte » tant qu\'il en reste une aujourd\'hui, puis le prix, et c\'est ce qui est payé', async () => {
+  await pose({ offertes: 1 }); await ajoute('z1'); const b1 = await bouton(); await lance(); const a1 = achat();
+  await pose({}); await ajoute('z1'); const b2 = await bouton(); await lance();
+  return [b1.prix === 'Offerte' && a1 === 'offerte rapide 1/1' && b2.prix === '20 crédits' && achat() === '20 rapide 1/1' && S.reste === 280, { b1, a1, b2, a: achat() }];
+});
+await cas('analyses offertes pas encore connues du serveur : rien d\'écrit, et l\'analyse part comme avant', async () => {
+  await pose({ offertes: null }); await ajoute('z1'); const b = await bouton(); await lance(); const a = achat(); await pose({ offertes: 3 });
+  return [b.texte === 'Lancer l’analyse' && !b.prix && a === 'offerte rapide 1/1', { b, a }];
+});
+await cas('carte pas reconnue : le bouton est là quand même, et l\'analyse se fait', async () => {
+  await pose({ sans: true, offertes: 3 }); await ajoute('z1'); const b = await bouton(), cle = await page.evaluate(() => CTR.key || ''); S.rep = { bords: TRAIT, zones: PREMIERE }; const r = await lance();
+  return [!cle && b.texte === 'Lancer l’analyse' && b.prix === 'Offerte' && b.seul && achat() === 'offerte rapide 1/1' && sortes() === 'bords,zones,zones' && bonAgent() && r.recto && r.recto.psa === '5-6', { cle, b, a: achat(), l: S.lectures, r }];
+});
+await cas('carte encore en lecture : le bouton est à sa place mais attend, puis se touche', async () => {
+  await pose({ sans: true }); await ajoute('z1'); await page.evaluate(() => { window.__sc = scanState; scanState = { reste: true, status: 'lecture', results: [] }; render(); }); const b1 = await bouton();
+  await page.evaluate(() => { scanState = { reste: true, status: 'fini', results: [] }; render(); }); const b2 = await bouton(); await page.evaluate(() => { scanState = __sc; render(); });
+  return [b1.texte === 'Lancer l’analyse' && b1.attend && !b2.attend, { b1, b2 }];
+});
+await cas('carte ajoutée à la collection d\'ici, puis des détails : un seul bouton vert, avec les photos', async () => {
+  await pose({}); await page.evaluate(() => { collection.push({ id: 'essai', key: __cle, lang: 'fr', cond: 'NM', qty: 1 }); CallItScanner.SC.ajoutee = __cle; render(); }); const verts = () => page.evaluate(() => [...document.querySelectorAll('#app .btn.primary')].filter(x => x.offsetParent).map(x => x.textContent.trim()).join());
+  const avant = await verts(); await ajoute('z1'); const apres = await verts(); await page.evaluate(() => { collection.splice(collection.findIndex(x => x.id === 'essai'), 1); render(); });
+  return [avant === 'Carte suivante' && apres === 'Lancer l’analyse', { avant, apres }];
+});
+
+/* ---------- Ce qui ne change pas ---------- */
+await cas('la clé de l\'appareil : aucun prix écrit, avant comme après l\'analyse, rien de payé, la première lecture gardée aussi', async () => {
+  await pose({ lues: ['recto'] }); await page.evaluate(async () => { localStorage.setItem('callit.anthropicKey', 'cle-d-essai'); localStorage.setItem('callit.liveIA', '1'); render(); }); await ajoute('z1'); const b = await bouton(); S.rep = { zones: COIN }; const r = await lance(), l = S.lectures, a = S.achats, q = sortes();
+  await pose({}); await ajoute('z1'); const p = await bouton(); await page.evaluate(() => { localStorage.removeItem('callit.anthropicKey'); localStorage.removeItem('callit.liveIA'); });
+  return [b.texte === 'Analyser' && !b.prix && p.texte === 'Lancer l’analyse' && !p.prix && !a.length && q === 'zones' && l.every(l => l.cle) && r.recto.psa === '3-4', { b, p, a, l, r }];
 });
 
 await nav.close(); srv.close();
