@@ -76,6 +76,8 @@ const c8 = await lien({ marge: true }).then(r => r.j), F8 = 'analyses/' + c8.cod
 const met = async (quoi, b, cle = c8.cle) => { const url = `https://x/api/analyse/${c8.code}/${quoi}?cle=${cle}`; return (await analyse(new Request(url, { method: 'PUT', body: b }), env, new URL(url))).status; };
 t('photo fine : refusée sans la clé, trop grosse, ou si ce n’est pas une photo', await met('fine-recto', jpg(5000), 'fausse') === 404 && await met('fine-recto', jpg(3000001)) === 400 && await met('fine-recto', new Uint8Array(5000)) === 400 && !M.has(F8));
 t('photo fine : rangée avec son lien', await met('fine-recto', jpg(2500000)) === 200 && M.has(F8));
+const parCompte = async u => { const url = `https://x/api/analyse/${c8.code}/fine-recto`; return (await analyse(new Request(url, { method: 'PUT', body: jpg(5000), headers: u ? { authorization: 'Bearer ' + jeton(u) } : {} }), env, new URL(url))).status; };
+t('photo fine sans la clé : le compte du propriétaire oui, un autre ou personne non', await parCompte(A) === 200 && await parCompte(B) === 404 && await parCompte(null) === 404);
 t('face remplacée : l’ancienne photo fine part', await met('recto', jpg(5000)) === 200 && !M.has(F8));
 await met('fine-recto', jpg(5000)); await va('DELETE', '/api/compte/analyses/' + c8.code, A);
 t('lien effacé : la photo fine aussi', ![...M.keys()].some(k => k.startsWith('analyses/' + c8.code)), [...M.keys()].filter(k => k.includes(c8.code)));

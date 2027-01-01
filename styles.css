@@ -818,6 +818,9 @@ a.seal-coll { text-decoration: none; }
 .ctr-n { flex: none; display: inline-block; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 999px; background: #16161a; color: #fff; font: 700 11px/20px var(--sans); text-align: center; } :root[data-theme="dark"] .ctr-def .ctr-n { background: #f6f5f1; color: #16161a; }
 .ctr-dq { display: flex; align-items: baseline; gap: 8px; } .ctr-dq::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--k); flex: none; }
 .ctr-def > span > span { color: var(--muted); }
+/* Défaut vu des deux côtés : la photo de l'avant collée à celle de l'arrière */
+.ctr-defs.deux .ctr-def { grid-template-columns: 106px 1fr; }
+.ctr-def > .ctr-2 { flex-direction: row; gap: 2px; } .ctr-2 > .ctr-zoom:first-child { border-radius: 10px 0 0 10px; } .ctr-2 > .ctr-zoom:last-child { border-radius: 0 10px 10px 0; }
 .ctr-zoom { background-color: #101014; overflow: hidden; }
 button.ctr-zoom { position: relative; }
 .ctr-zoom { width: 52px; height: 52px; border-radius: 10px; background-repeat: no-repeat; border: 1px solid var(--line); }

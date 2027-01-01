@@ -1,8 +1,8 @@
 /* CallIt! · « Analyse poussée » (bêta) : les photos en plus de « Scanner une carte » (scanner-carte.js), prises de tout près (un coin,
    un bord, un défaut) ou sous une lampe posée à côté de la carte, la tête presque au ras de la table : les plis, les bosses et les
    rayures ressortent. Sur l'appareil : la carte est retrouvée et remise droite (redresse.js), dans le bon sens (comparée à la photo à
-   plat), puis posée exactement à la place de la carte de la photo à plat. L'analyse des faces qui ont des photos en plus est refaite
-   avec elles (CallItIA.bords, options lum et gros, live.js). En touchant un défaut : la zone « À plat » et « Lampe sur le côté » côte à
+   plat), puis posée exactement à la place de la carte de la photo à plat. Elles sont lues par la même analyse que les autres
+   (ctrIaRun, app/analyse.js), ajoutées avant ou après la première. En touchant un défaut : la zone « À plat » et « Lampe sur le côté » côte à
    côte. Bêta : on demande l'avis de ceux qui l'utilisent (table « retours », page « #/lumiere avis »).
    L'image partagée et la page du lien court ne changent pas (présentation v25 verrouillée).
    Il ajoute une ligne sous le bloc Analyse complète et montre un défaut sous la lampe (zoom, appelé par app/analyse.js). #/lumiere, son écran jusqu'au
@@ -21,14 +21,14 @@
   const lue = f => { const r = iaOf(imgOf(f)); return !!(r && r.j && r.j.visible !== false && okL(LOf(f))); };
   /* Par face : { img, p: { 1: photo, 2: photo }, g: [gros plans], fait }. Une photo : { id, al (photo alignée, même taille que la photo à
      plat), axe et force (d'où vient la lumière), corr (ressemblance avec la photo à plat), msg (conseil) }.
-     Les photos d'une face sont oubliées si sa photo à plat change. */
+     Les photos d'une face sont oubliées si sa photo à plat change ; elles sont à relire si sa lecture a été refaite sans elles (fait.j,
+     la lecture qui les contient). */
   const LUM = { face: 'recto', d: {}, run: '', retour: null, depuis: false };
   let NUM = 0;
-  const etat = f => { const img = imgOf(f); let d = LUM.d[f]; if (!d || d.img !== img) d = LUM.d[f] = { img, p: {}, g: [], fait: null }; return d; };
+  const etat = f => { const img = imgOf(f); let d = LUM.d[f]; if (!d || d.img !== img) d = LUM.d[f] = { img, p: {}, g: [], fait: null }; if (d.fait && d.fait.j !== (iaOf(img) || {}).j) d.fait = null; return d; };
   const nb = f => { const d = etat(f); return (d.p[1] ? 1 : 0) + (d.p[2] ? 1 : 0) + d.g.length; };
   const idsOf = f => { const d = etat(f); return [d.p[1], d.p[2], ...d.g].filter(Boolean).map(x => x.id).join('-'); };
   const fait = f => { const d = etat(f), i = idsOf(f); return !!(d.fait && i && d.fait.ids === i); };
-  const aFaire = () => FACES.filter(k => lue(k) && nb(k) && !fait(k));
   /* Une photo sous la lampe, donnée par « Scanner une carte » : carte retrouvée, remise droite, dans le bon sens et posée à la
      place de la carte de la photo à plat de la face f (comme une photo prise ici). null si on ne trouve pas la carte. */
   async function lampe(src, f) {
@@ -39,7 +39,7 @@
     if (R.noteFin) R.noteFin(a.al, { src, q: a.envers ? [2, 3, 0, 1].map(i => c.q[i]) : c.q, r: [L[0], L[4], L[3], L[7]].map(v => v / 100) }); a.msg = a.corr < SEUIL_FACE ? 'face' : a.force < SEUIL_LUM ? 'cote' : '';
     return a;
   }
-  window.CallItLumiere = { etat, analyser: () => analyser(), lampe, zoom };
+  window.CallItLumiere = { etat, analyser: o => analyser(o), lampe, zoom };
 
   const LAMPE = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21h8"/><path d="M8 21l2.6-7.2 4.4-3.3"/><path d="M13.2 6.4l3.6-2.9 3.9 4.9-3.6 2.9z"/><path d="M19.6 12.6l1.1 1.5M17.4 13.9l.5 1.8M21.7 10.4l1.7.5"/></svg>';
   const CHEV = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
@@ -126,44 +126,31 @@
   const PLAT = { src: '', im: null };
   async function plat(src) { if (PLAT.src !== src) { PLAT.im = await charger(src); PLAT.src = src; } return PLAT.im; }
 
-  /* ---------- Analyse de la face avec les deux photos ---------- */
+  /* ---------- Photos ajoutées à une carte déjà analysée ---------- */
   const resume = () => { try { const N = ctrNote(); return { lo: N.lo, hi: N.hi, cond: N.cond || '', rows: N.rows.map(r => `${r[1]} ${r[2] == null ? '-' : r[2]}`).join(', ') }; } catch (e) { return null; } };
-  const put = (img, v) => { if (CTR.img === img) CTR.ia = v; else FACES.forEach(k => { if (CTR.faces[k] && CTR.faces[k].img === img) CTR.faces[k].ia = v; }); };
   // Retour au résultat : par l'historique si on vient de lui, en gardant le parcours « Analyser la carte »
   function retour() {
     LUM.retour = LUM.retour || 'analyser';
     if (LUM.depuis && typeof navDepth !== 'undefined' && navDepth > 0) { LUM.depuis = false; goingBack = true; history.back(); }
     else { LUM.depuis = false; location.hash = '#/centrage'; }
   }
-  async function analyser() {
-    const fs = aFaire(); if (!fs.length || LUM.run) return;
-    if (!window.CallItIA || !CallItIA.ready()) {
-      const compte = () => toast(T('L’analyse complète (coins, bords, surface) est réservée aux comptes. Le compte est gratuit.'));
-      if (membre() && window.CallItCredits) CallItCredits.debloque(analyser).then(ok => { if (!ok) compte(); }); else compte();
-      return;
-    }
-    const avant = resume();
-    const jobs = fs.map(f => { const d = etat(f); return { f, d, img: d.img, L: LOf(f), ids: idsOf(f), prec: (iaOf(d.img) || {}).j || null, lum: [d.p[1], d.p[2]].filter(Boolean).map(p => p.al), gros: d.g.map(x => x.q !== undefined || x.lieu || x.pose ? { url: x.url, q: x.q, ou: x.lieu, pose: x.pose } : x.url) }; });
-    LUM.run = jobs.map(j => j.f).join(' '); retour();
-    if (window.CallItAttente) {
-      CallItAttente.ouvrir({ devant: jobs[0].f, faces: Object.fromEntries(FACES.filter(lue).map(k => [k, { img: imgOf(k), L: LOf(k) }])) });
-      FACES.filter(k => lue(k) && !fs.includes(k)).forEach(k => CallItAttente.fin(imgOf(k), iaOf(imgOf(k)))); // face sans photo en plus : déjà lue
-    }
-    let rates = 0;
-    await Promise.all(jobs.map(async J => {
-      const r = await CallItIA.bords(J.img, J.f, J.L, { lum: J.lum.length ? J.lum : null, gros: J.gros.length ? J.gros : null, avant: J.prec, carte: typeof finitionIA === 'function' ? finitionIA(CTR.key && BYKEY.get(CTR.key), J.f) : '' }); // avant : la lecture d'avant, vérifiée point par point
-      if (r && r.j && !r.err && r.j.visible !== false && imgOf(J.f) === J.img) {
-        (CTR.iaAll = CTR.iaAll || {})[J.img] = { img: J.img, ...r }; put(J.img, { img: J.img, ...r });
-        const gp = Array.isArray(r.j.gros_plans) ? r.j.gros_plans.filter(g => g && typeof g === 'object') : [];
-        J.d.g.forEach((x, i) => { const g = gp.find(z => +z.n === i + 1); x.ou = g && g.ou ? String(g.ou).slice(0, 60) : ''; x.box = g && isFinite(g.x) && isFinite(g.y) && isFinite(g.l) ? { x: +g.x, y: +g.y, l: +g.l, h: isFinite(g.h) ? +g.h : +g.l * 88 / 63 } : null; });
-        J.d.fait = { ids: J.ids, avant, apres: null, lum: r.lum || 0, gros: r.gros || 0, at: Date.now() };
-        if (window.CallItAttente) CallItAttente.fin(J.img, r);
-      } else rates++;
+  /* o : les photos, et ce qu'on retient de leur lecture (scanner-carte.js, lot). La lecture et son prix sont ceux de toutes les analyses
+     (ctrIaRun, 1/1/2027) : avant, elle se faisait ici à part, avec un autre prix et parfois un autre agent. Ici, ce
+     qui se voit : on revient au résultat une fois la lecture payée (sinon on reste sur les photos), il se met à jour tout seul, et la
+     note d'avant et d'après sert à l'avis. */
+  function analyser(o) {
+    if (LUM.run) { retour(); return; } // déjà en cours : rien n'est relu ni payé deux fois
+    const avant = resume(), faites = []; LUM.run = '1';
+    ctrIaRun(Object.assign({}, o, {
+      fin: (j, r) => { o.fin(j, r); if (!r.err) faites.push(etat(j.f)); },
+      pret: () => { LUM.run = '1'; if (route() === 'scanner') retour(); },
+      refus: () => { LUM.run = ''; },
+      fini: ratees => {
+        LUM.run = ''; const apres = resume(); faites.forEach(d => { if (d.fait) Object.assign(d.fait, { avant, apres }); });
+        if (ratees) toast(T('L’analyse poussée n’a pas marché. Ton résultat d’avant est gardé.'));
+        if (window.CallItAttente) CallItAttente.apres(render); else render();
+      },
     }));
-    LUM.run = '';
-    const apres = resume(); jobs.forEach(J => { if (J.d.fait && J.d.fait.ids === J.ids) J.d.fait.apres = apres; });
-    if (rates) { if (window.CallItAttente) CallItAttente.fermer(); toast(T('L’analyse poussée n’a pas marché. Ton résultat d’avant est gardé.')); }
-    render();
   }
 
   /* ---------- Gros plan touché : « À plat » et « Lampe sur le côté » côte à côte ---------- */
