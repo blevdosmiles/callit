@@ -21,6 +21,7 @@
     if (DOSSIER.test(p)) return '#/guide/' + p.replace(/\/$/, '');
     if (!fin || /^(fr|it|en|de|es|index\.html)$/.test(fin)) return '#/';
     if (/^confidentialite(-..)?\.html$/.test(fin)) return '#/confidentialite';
+    if (/^[a-z2-9]{5}$/.test(p) && window.CallItPartage) return '#/partage/' + p; // la page partagée d'une analyse (lien-appli.js)
     if (fin === p) return '';
     const m = /^set\/([a-z0-9.-]+)\.html$/i.exec(fin), k = /^pokemon\/(\d+)-/.exec(fin);
     if (m) return '#/recherche?set=' + encodeURIComponent(m[1]);
@@ -32,6 +33,8 @@
     if (/centr|zentr/.test(fin)) return '#/centrage';
     return '';
   }
+
+  window.CallItEcranDuSite = ecranDuSite; // aussi pour la page partagée (lien-appli.js)
 
   /* ---------- Lecture ---------- */
   const PAGES = new Map(), hauteurs = new Map(); // page lue → prête à afficher ; sa hauteur, pour retrouver sa place au retour
@@ -76,7 +79,7 @@
     cadre = root.querySelector('iframe');
     const w = cadre.contentWindow, d = cadre.contentDocument, sombre = document.documentElement.dataset.theme === 'dark';
     const css = x.css.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/g, (_, t) => (t === 'dark') === sombre ? '(min-width: 0px)' : '(max-width: 0px)');
-    d.open(); d.write(`<!doctype html><html lang="${esc(x.lg)}"><head><meta charset="utf-8"><style>${css.replace(/<\//g, '<\\/')}\nhtml { overflow: hidden; } @font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(${surSite('polices/geist-latin.woff2')}) format("woff2"); } body { background: none; font-family: Geist, system-ui, sans-serif; } h1 { font-family: Fraunces, Georgia, serif; }</style></head><body class="${esc(x.classe)}">${x.corps}</body></html>`); d.close();
+    d.open(); d.write(`<!doctype html><html lang="${esc(x.lg)}"><head><meta charset="utf-8"><style>${css.replace(/<\//g, '<\\/')}\nhtml { overflow: hidden; } @font-face { font-family: Geist; font-weight: 400 700; font-display: swap; src: url(${surSite('polices/geist-latin.woff2')}) format("woff2"); } body { background: none; font-family: Geist, system-ui, sans-serif; } h1, h2 { font-family: Fraunces, Georgia, serif; font-weight: 700; } .mat h2 { font-size: 20px; } .mat .haut select { max-width: 70%; }</style></head><body class="${esc(x.classe)}">${x.corps}</body></html>`); d.close();
     const mesurer = () => { if (cadre && cadre.contentDocument === d && d.body) { const h = Math.ceil(d.body.getBoundingClientRect().height); if (h) { hauteurs.set(p, h); cadre.style.height = h + 'px'; } } };
     oeil = new ResizeObserver(mesurer); oeil.observe(d.body); mesurer();
     d.addEventListener('click', toucher);
@@ -97,6 +100,16 @@
     window.open(u.href, '_blank', 'noopener');
   }
   document.addEventListener('click', e => { if (root && e.target.closest && e.target.closest('[data-gd="encore"]')) charger(page); });
+
+  // Dans l'appli, aucun lien vers notre site ne fait sortir s'il a son écran ici (Jérémie, 01/01/2027) : « Voir l'analyse » dans Social, ou un
+  // lien ajouté plus tard sans y penser. Écouté avant mobile/natif/natif.js. L'écran déjà ouvert qui propose le site (vieille appli) garde son lien
+  if (NATIF) addEventListener('click', e => {
+    const a = !e.defaultPrevented && !e.button && e.target.closest && e.target.closest('a[href^="http"]'); if (!a || a.hasAttribute('download')) return;
+    let u; try { u = new URL(a.href); } catch (x) { return; }
+    const h = /^(www\.)?callitcards\.com$/.test(u.hostname) ? ecranDuSite(u) : '', nu = x => x.split('?')[0].replace(/\/$/, '');
+    if (!h || nu(h) === nu(location.hash)) return;
+    e.preventDefault(); e.stopPropagation(); const d = a.closest('dialog[open]'); if (d) d.close(); location.hash = h;
+  }, true);
 
   ecran(function () {
     if (!isHere()) { if (root) quitter(); return; }

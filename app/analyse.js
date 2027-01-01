@@ -512,10 +512,17 @@ const ctrZoomBg = (z, c) => { const { hw, hh, cx, cy } = ctrZoomBox(z), w = c / 
 // Usure qui court le long d'un bord (z.large) : ovale allongé en pointillés, dans le sens du bord le plus proche (20/12/2026)
 const ctrLong = z => Math.min(z.x, 100 - z.x) <= Math.min(z.y, 100 - z.y) ? 'v' : 'h';
 const ctrRond = z => !ctrTypeDef(z) ? '' : z.large ? `<i class="ctr-rond lg ${ctrLong(z)} t-${z.type}${z.face === 'verso' ? ' dos' : ''}"></i>` : `<i class="ctr-rond t-${z.type}${z.cas ? ' g' : ''}${z.face === 'verso' ? ' dos' : ''}"></i>`;
+/* Un défaut vu des deux côtés (01/01/2027 : « c'est bizarre, c'est écrit 2, 2, 3, 3 ») : une seule ligne par numéro, avec la photo de
+   l'avant et celle de l'arrière côte à côte. L'image partagée, la page du lien et « Vérifier les défauts » regroupent pareil. */
+const ctrParNum = l => { const M = new Map(); l.forEach((z, i) => { const c = z.n || 'i' + i; M.has(c) ? M.get(c).push(z) : M.set(c, [z]); }); return [...M.values()]; };
 function ctrZooms(zs, att) { // att : l'attribut du bouton pour une annonce (annonce-etat.js)
   if (!zs.length) return '';
-  return `<div class="ctr-defs">${zs.map((z, i) => { const ty = ctrTypeDef(z);
-    return `<div class="ctr-def${ty ? ' t-' + ty : ''}"><button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button><span><b>${z.n ? `<i class="ctr-n">${z.n}</i>` : ''}${esc(z.ou || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b><span${ty ? ' class="ctr-dq"' : ''}>${esc(z.ou ? z.dit || (ty ? F(CTR_TYPES_DEF[ty]) : '') : z.q)}</span></span></div>`; }).join('')}</div>`;
+  const G = ctrParNum(zs), dit = z => z.ou ? z.dit || (ctrTypeDef(z) ? F(CTR_TYPES_DEF[z.type]) : '') : z.q;
+  const photo = z => { const i = zs.indexOf(z); return `<button type="button" class="ctr-zoom" ${att ? att(z, i) : `data-act="ctrzv" data-i="${z.i}"`} aria-label="${F('Agrandir')}" style="${ctrZoomBg(z, 52)}">${ctrRond(z)}</button>`; };
+  const ligne = (z, t) => { const ty = ctrTypeDef(z); return `<span${ty ? ` class="ctr-dq t-${ty}"` : ''}>${esc(t)}</span>`; };
+  return `<div class="ctr-defs${G.some(g => g.length > 1) ? ' deux' : ''}">${G.map(g => { const z = g[0], ty = ctrTypeDef(z), num = z.n ? `<i class="ctr-n">${z.n}</i>` : '';
+    if (g.length > 1) return `<div class="ctr-def"><span class="ctr-2">${g.map(photo).join('')}</span><span><b>${num}${esc(z.lieu || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b>${g.map(x => ligne(x, `${F(x.face === 'verso' ? 'Arrière' : 'Avant')}${UI === 'fr' ? ' : ' : ': '}${dit(x).replace(/^./, c => c.toLowerCase())}`)).join('')}</span></div>`;
+    return `<div class="ctr-def${ty ? ' t-' + ty : ''}">${photo(z)}<span><b>${num}${esc(z.ou || (ty ? F(CTR_TYPES_DEF[ty]) : ''))}</b><span${ty ? ' class="ctr-dq"' : ''}>${esc(dit(z))}</span></span></div>`; }).join('')}</div>`;
 }
 // zs : les défauts d'une annonce eBay (annonce-etat.js) ; sinon ceux de l'analyse affichée
 // Dans le gros plan, ‹ et › (ou un glissement) passent au défaut suivant de la même case (29/12/2026). d : la fenêtre déjà ouverte
