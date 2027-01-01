@@ -41,7 +41,7 @@ export function mailReponse(langue, textes, sien) {
 <h1 style="margin:0 0 16px;${serif};font-size:28px;line-height:1.1">${e(L.titre)}</h1>
 ${textes.map((x, i) => `<div style="margin:0 0 ${i < textes.length - 1 ? 8 : 16}px;padding:16px;font-size:15px;line-height:1.5;color:#16161a;background:#eaf5ef;border-radius:12px;word-break:break-word">${e(x).replace(/\n/g, '<br>')}</div>`).join('\n')}
 ${toi ? `<p style="margin:0 0 24px;font-size:13px;line-height:1.45;color:#6b6b64;word-break:break-word">${e(toi)}</p>` : ''}
-<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#4cc98a" style="border-radius:999px;background:#4cc98a;border:1px solid #2f9e66"><a href="${LIEN}" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:700;color:#0b2a1a;text-decoration:none;border-radius:999px">${e(L.bouton)}</a></td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td bgcolor="#a9dcc1" style="border-radius:12px;background:#a9dcc1;border:1px solid #93cdae"><a href="${LIEN}" style="display:inline-block;padding:12px 24px;font-size:15px;font-weight:700;color:#0b2a1a;text-decoration:none;border-radius:12px">${e(L.bouton)}</a></td></tr></table>
 </td></tr>
 <tr><td style="padding:16px 8px 0;font-size:12px;line-height:1.5;color:#6b6b64">${marque(e(L.pied))}</td></tr>
 </table></td></tr></table></body></html>` };
