@@ -139,7 +139,7 @@ function dessineEcran(keepFocus) {
   if (r === 'reglages' && acctVoir) { acctVoir = false; acctOuvert = true; setTimeout(() => { const el = document.getElementById('compte'); if (el) window.scrollTo(0, Math.max(0, el.getBoundingClientRect().top + scrollY - 140)); }, 40); }
   if (r === '') { vtFitNeon(); keepHome(); v3dMaj(); }
   // Illustrateurs : petite nébuleuse aux couleurs de la carte du n° 1 (12/12/2026)
-  const ihs = app.querySelector('.ih-st:not([data-neb])');
+  const ihs = app.querySelector('.ih-in:not([data-neb])');
   if (ihs && window.CallItAttente && CallItAttente.nebuleuse) { ihs.dataset.neb = '1'; const im = ihs.querySelector('img'); try { CallItAttente.nebuleuse(ihs, ihs.querySelector('.aa-bg'), im ? im.currentSrc || im.src : null, () => ihs.isConnected, true); } catch (e) {} }
 }
 
