@@ -336,12 +336,12 @@ const SUPA = 'gumeodpxjyjtkihynnsu.supabase.co', VISITES = 'https://callit.goatc
 const regles = n => `default-src 'none'; script-src 'self' 'nonce-${n}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: ${VISITES}; font-src 'self'; connect-src 'self' https://${SUPA} wss://${SUPA} ${VISITES}; base-uri 'none'; form-action 'none'`;
 
 // La page ouverte dans l'appli du téléphone (lien-appli.js, 01/01/2027) : elle est dans un cadre, sans la mémoire de l'appli, qui lui donne
-// après « #appli= » son thème et ce qui revient de ses écrans. Ses liens sont ouverts par l'appli ; les invitations à ouvrir CallIt! s'en vont.
+// après « #appli= » son thème et ce qui revient de ses écrans, puis, par message, le compte connecté (callit-compte). Ses liens sont ouverts par l'appli ; les invitations à ouvrir CallIt! s'en vont.
 const DANS_APPLI = n => `<script nonce="${n}">(()=>{if(parent===window||!location.hash.startsWith('#appli='))return;let o;try{o=JSON.parse(decodeURIComponent(location.hash.slice(7)))}catch(e){return}
 const h=document.documentElement,met=(s,k,v)=>{if(v&&typeof v==='string')try{s().setItem(k,v)}catch(e){}};h.dataset.appli='';if(o.mien===true)h.dataset.mien='';if(o.theme==='dark'||o.theme==='light')h.dataset.theme=o.theme;
 met(()=>localStorage,'callit.appareil',o.appareil);met(()=>sessionStorage,'callit.defautsLien',o.defauts);met(()=>sessionStorage,'callit.centrageLien',o.centrage);history.replaceState(null,'',location.pathname+location.search);
 const dire=m=>parent.postMessage(m,'*');window.CallItAller=u=>{let moi='';try{moi=sessionStorage.getItem('callit.defautsMoi')||''}catch(e){}dire({type:'callit-lien-aller',href:new URL(u,location.href).href,moi})};
-addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!e.defaultPrevented){e.preventDefault();window.CallItAller(a.href)}});dire({type:'callit-lien-pret'})})()</script><style>[data-appli] main{padding-top:0}[data-appli] .top,[data-appli] .cta,[data-appli] .bar,[data-appli] .thb,[data-mien] .sv{display:none}</style>`;
+addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(a&&!e.defaultPrevented){e.preventDefault();window.CallItAller(a.href)}});window.CallItJeton=new Promise(ok=>{addEventListener('message',e=>{const m=e.data||{};if(e.source===parent&&/^(https|capacitor):\\/\\/localhost$/.test(e.origin)&&m.type==='callit-compte')ok(typeof m.jeton==='string'?m.jeton:'')});setTimeout(ok,8000,'')});dire({type:'callit-lien-pret'})})()</script><style>[data-appli] main{padding-top:0}[data-appli] .top,[data-appli] .cta,[data-appli] .bar,[data-appli] .thb,[data-mien] .sv{display:none}</style>`;
 
 function page(a, code, lang, choisie, nonce) { // choisie : langue écrite dans le lien (?l=), sinon vide
   const t = T[lang], ta = TA[lang], fmt = (n, ...v) => n.replace(/\{(\d)\}/g, (m, i) => v[+i]);
@@ -372,7 +372,7 @@ ${apercu(a, code, choisie)}
 <script nonce="${nonce}">(()=>{let t='';try{t=localStorage.getItem('callit.lienTheme')||'';if(!t){const s=JSON.parse(localStorage.getItem('callit.v1.settings')||'{}');t=s.theme==='sombre'?'dark':s.theme==='clair'?'light':''}}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t})()</script>
 <script nonce="${nonce}">try{const p=new URLSearchParams(location.search).get('p')||${JSON.stringify(/^[A-Z0-9]{5,12}$/.test(a.p || '') ? a.p : '')};if(p&&/^[A-Za-z0-9]{5,12}$/.test(p)&&!localStorage.getItem('callit.parrain'))localStorage.setItem('callit.parrain',JSON.stringify({c:p.toUpperCase(),t:Date.now()}))}catch(e){}</script>
 ${DANS_APPLI(nonce)}
-${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=12">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+${a.pub ? '<link rel="stylesheet" href="/lien-avis.css?v=13">' : ''}<link rel="icon" href="/icons/icon-192.png"><link rel="preload" href="/polices/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Fraunces;font-weight:400 700;font-display:swap;src:url(/polices/fraunces-latin.woff2) format("woff2")}
 :root{--bg:#ebebe8;--surface:#fff;--ink:#16161a;--muted:#5c5c56;--line:#e6e6e2;--chip:#dcdcd8;--gain:#0a7a44;--on:#fff;--blue:#2563eb;--blue-bg:#e6eefe;color-scheme:light}
@@ -439,7 +439,7 @@ let f='neb';try{if(localStorage.getItem(K)==='sans')f='sans';}catch(e){}mets(f);
 document.addEventListener('DOMContentLoaded',()=>{if(s.dataset.fond==='neb')neb();});
 bs.forEach(b=>b.addEventListener('click',()=>{mets(b.dataset.fond);if(b.dataset.fond!=='orig')try{localStorage.setItem(K,b.dataset.fond)}catch(e){}}));
 if(o)o.addEventListener('click',()=>{if(P.length>1){n=1-n;o.firstChild.src=P[n];}});})();
-</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.marge ? 4 : 0, ...((a.defs || []).length ? { defs: a.defs.map(z => z.f) } : {}), premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script>' : ''}<script src="/lien-avis.js?v=15" defer></script>` : ''}
+</script>` : ''}${a.pub ? `<script type="application/json" id="avis-cfg">${JSON.stringify({ code, lang, T: { ...ta, recto: t.recto, verso: t.verso }, faces: { recto: fr, verso: fv }, appli: { recto: a.recto, verso: a.verso }, seul: !!a.seul, marge: a.marge ? 4 : 0, ...((a.defs || []).length ? { defs: a.defs.map(z => z.f) } : {}), premiere: PREMIERE, offertes: 30 }).replace(/</g, '\\u003c')}</script>${a.seul ? '<script src="/loupe-carte.js?v=3" defer></script><script src="/attente-analyse.js?v=1" defer></script>' : ''}<script src="/lien-avis.js?v=16" defer></script>` : ''}
 <script nonce="${nonce}">(()=>{const b=document.getElementById('thb'),h=document.documentElement,put=()=>{const d=h.dataset.theme==='dark';b.textContent=d?'☀':'☾';b.setAttribute('aria-label',d?${JSON.stringify(ta.clair)}:${JSON.stringify(ta.sombre)})};put();b.addEventListener('click',()=>{h.dataset.theme=h.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('callit.lienTheme',h.dataset.theme)}catch(e){}put()})})()</script></body></html>`;
 }
 

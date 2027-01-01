@@ -163,7 +163,7 @@
       <div class="dc-acts">${geste || ''}${bouton ? `<a class="btn primary" href="${href}"${vise ? ` data-vise="${vise}"` : ''}>${esc(tr(bouton))}</a>` : ''}<span class="grow"></span>${part ? partager(part[0], part[1]) : ''}</div></div></article>`;
   }
   const ok = c => c && hasImg(c) && !isHidden(c);
-  const urlCarte = c => location.origin + location.pathname + carteHref(c);
+  const SITE = 'https://callitcards.com/', urlCarte = c => SITE + carteHref(c); // jamais location.origin : dans l'appli c'est https://localhost, illisible ailleurs (01/01/2027)
 
   // Vraies photos de cartes qui ont l'erreur (06/12/2026 : « on a pas les photos des erreurs ? », puis « copie avec
   // sources » et « demander aux gens qui l'ont de nous l'envoyer ») :
@@ -343,7 +343,7 @@
     const vign = n => ph && ph.p && ph.p[n] ? `<img class="dc-prod-i" src="${esc(surSite(ph.p[n]))}" alt="" loading="lazy">${typeof SEAL_ICON === 'function' ? `<span class="dc-prod-r">${SEAL_ICON(sorteProduit(n), 20)}</span>` : ''}` : (typeof SEAL_ICON === 'function' ? SEAL_ICON(sorteProduit(n), 20) : '');
     return fiche({ mur, sorte: 'Sortie', droite: (GAMES[GAME] ? GAMES[GAME].name : '') + ', ' + tr(s.zone === 'jp' ? 'Japon' : 'Europe'), titre: esc(nom),
       corps: (s.info && UI === 'fr' ? `<p class="dc-p">${esc(s.info)}</p>` : '') + ((s.p || []).length ? `<ul class="dc-prods">${s.p.map(([n, q]) => `<li>${vign(n)}<span>${esc(tr(n))}${q ? ` <small>× ${q}</small>` : ''}</span></li>`).join('')}</ul>` : ''), 
-      ...(s.d.length > 7 && window.CallItSorties ? { geste: CallItSorties.rappel(s.id) } : { bouton: 'Voir la sortie', href: '#/sorties' }), part: [location.origin + location.pathname + '#/sorties', nom] });
+      ...(s.d.length > 7 && window.CallItSorties ? { geste: CallItSorties.rappel(s.id) } : { bouton: 'Voir la sortie', href: '#/sorties' }), part: [SITE + '#/sorties', nom] });
   }
 
   // Cartes qui se suivent (ensembles.js, 15/12/2026) : un groupe officiel posé comme sur une page de classeur

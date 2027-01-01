@@ -211,7 +211,7 @@ function viewCentrageCourt(c, sc, res) {
   const mes = `<div class="vc-deux">${ctrImageResultat(true)}<div class="stack">${ctrRef()}<div class="ctr-act-l">${ligne('data-vc="ajuster"', F('Ajuster le centrage'))}${CTR.key && BYKEY.get(CTR.key) ? ligne('data-act="ctradd"', F('Ajouter à ma collection')) : ''}${ctrSeuils()}</div></div></div>`;
   const question = ctrAsk();
   const autre = `${ctrType(true)}<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn small primary">${icon('camera', 16)} ${F('Prendre une photo')}<input type="file" accept="image/*" capture="environment" class="sr" data-scautre></label><label class="btn small">${F('Choisir dans la galerie')}<input type="file" accept="image/*" class="sr" data-scautre></label></div>`;
-  return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1></div>
+  return `<div class="top top-start">${backBtn()}<h1 class="title">${F('Analyser la carte')}</h1><button class="iconbtn" data-act="ctrshare" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div>
   <div class="pad stack" style="gap:12px">
     ${c ? `<div class="small">${esc(cardName(c))} · ${esc(setName(c.set))} · ${esc(numCode(c))}</div>` : sc ? `<div class="small">${esc([sc.name, sc.sub].filter(Boolean).join(' · '))}</div>` : ''}
     <div class="face" role="group" aria-label="${F('Face de la carte')}" style="align-self:flex-start">${face('recto', 'Avant')}${face('verso', 'Arrière')}</div>

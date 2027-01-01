@@ -102,3 +102,5 @@
 .vt-sc{padding:24px 16px}.vt-sc[data-fond=sans]{padding:0;overflow:visible}.vt-sc[data-fond=neb] .av-hint{color:#fff}.vt-sc .vt-p{box-shadow:0 16px 32px -8px rgba(0,0,0,.65)}
 /* Écran bas : la question et ses deux boutons se voient sans défiler */
 @media(max-height:760px){.vt-sc[data-fond=neb]{padding:16px}}
+.av-dt .btn{flex:none;max-width:136px;text-align:center;text-wrap:balance}
+.av-dt .small{flex:1;min-width:0}

@@ -23,7 +23,7 @@
   }
   function monter(c) {
     quitter(); ici = c;
-    app.innerHTML = `<div class="pl"><div class="top">${backBtn('#/analyses')}<h1 class="title">${esc(tr('Analyse partagée'))}</h1></div><div class="pl-c"></div></div>`;
+    app.innerHTML = `<div class="pl"><div class="top">${backBtn('#/analyses')}<h1 class="title">${esc(tr('Analyse partagée'))}</h1><button class="iconbtn" data-act="ctrshare" data-c="${c}" aria-label="${esc(tr('Partager'))}">${icon('share')}</button></div><div class="pl-c"></div></div>`;
     root = app.querySelector('.pl'); app.dataset.r = 'partage'; document.title = tr('Analyse partagée') + ' · CallIt!'; document.body.classList.add('pl-on');
     const o = { theme: document.documentElement.dataset.theme, appareil: appareil(), mien: load('liensAvis', []).some(x => x.code === c && x.cle), defauts: rendu('callit.defautsLien', c), centrage: rendu('callit.centrageLien', c) };
     const f = document.createElement('iframe'); f.title = tr('Analyse partagée'); f.allow = 'fullscreen';
@@ -31,9 +31,14 @@
     attente = setTimeout(() => { if (cadre === f) rate(); }, 20000);
     f.addEventListener('load', () => setTimeout(() => { if (cadre === f && attente) rate(); }, 1200)); // chargée sans s'annoncer : pas de réseau, ou lien expiré
   }
+  // Le compte connecté, donné à la seule page de notre site : sinon elle propose « Se connecter » à quelqu'un qui l'est déjà (01/01/2027)
+  async function donnerCompte(page) {
+    if (!me && hadSession()) { await supa().catch(() => null); for (let i = 0; i < 50 && !me; i++) await new Promise(r => setTimeout(r, 100)); }
+    page.postMessage({ type: 'callit-compte', jeton: await jetonCompte() }, SITE);
+  }
   addEventListener('message', e => {
     if (!cadre || e.source !== cadre.contentWindow || e.origin !== SITE) return; const m = e.data || {};
-    if (m.type === 'callit-lien-pret') { clearTimeout(attente); attente = 0; return; }
+    if (m.type === 'callit-lien-pret') { clearTimeout(attente); attente = 0; donnerCompte(e.source); return; }
     if (m.type !== 'callit-lien-aller') return;
     let u; try { u = new URL(m.href); } catch (x) { return; }
     if (!/^https?:$/.test(u.protocol)) return;
