@@ -173,7 +173,7 @@ document.addEventListener('click', e => {
 function testerCase() {
   if (window.CallItNatif || testerDoneFor(testerOsAppareil())) return '';
   const ios = testerOsAppareil() === 'ios';
-  return `<label class="tst-case"><input type="checkbox" name="testeur"><span>${ios ? (TESTFLIGHT_LIEN ? 'Recevoir aussi le lien du test iPhone' : 'M’inscrire aussi sur la liste d’attente de l’appli iPhone') : 'Tester aussi l’appli Android'}${ios ? '' : ' <span class="small">(adresse Gmail)</span>'}<span class="small tst-pq">Plus on est de testeurs, plus vite l’appli sort.</span></span></label>`;
+  return `<label class="tst-case"><input type="checkbox" name="testeur"><span>${ios ? (TESTFLIGHT_LIEN ? 'Recevoir aussi le lien du test iPhone' : 'M’inscrire aussi sur la liste d’attente de l’appli iPhone') : 'Tester aussi l’appli Android'}${ios ? '' : ' <span class="small">(adresse Gmail)</span>'}<span class="small tst-pq">L’appli sans passer par le navigateur, et elle sort plus vite grâce à toi.</span></span></label>`;
 }
 // Sous le code : l'inscription au test est faite aussi
 function testerDit() {
