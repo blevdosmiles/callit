@@ -69,13 +69,17 @@ function photoNette(l, marge, defauts, fini) {
   const e = document.createElement('input'); e.type = 'file'; e.accept = 'image/*';
   e.onchange = async () => {
     const f = e.files[0]; if (!f) return; const d = document.createElement('dialog'); d.className = 'sheet'; document.body.appendChild(d); d.addEventListener('close', () => d.remove());
-    const pose = h => { d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${F('Photo plus nette')}</b>${h}</form>`; }, fermer = `<button class="btn" value="cancel">${tr('Fermer')}</button>`;
+    const pose = h => { d.innerHTML = `<form class="sheet-in ctr-avs" method="dialog"><b style="font-size:var(--t-l)">${F('Photo plus nette')}</b>${h}</form>`; }, fermer = `<button class="btn" value="cancel">${tr('Fermer')}</button>`;
     pose(`<div class="small" role="status">${F('Je place ta photo exactement sur celle du lien…')}</div><div class="btns">${fermer}</div>`); d.showModal();
     const r = await netteCherche(l, marge, f).catch(() => ({ non: 'carte' })); if (!d.open) return;
     if (r.non) { pose(`<div>${F({ carte: 'Je ne trouve pas la carte sur cette photo. Choisis la photo d’origine, entière.', autre: 'Ce n’est pas la même photo que celle de l’analyse. Les avis ont été donnés sur celle-là : pour une autre photo, refais une analyse.', pareille: 'Cette photo n’est pas plus nette que celle du lien.', reseau: 'Lecture impossible. Vérifie ta connexion.' }[r.non])}</div><div class="btns">${fermer}</div>`); return; }
     const { pp } = CallItDefauts.surPhoto(marge ? 4 : 0), x = defauts.find(y => y.f === r.face) || { x: 5, y: 4 };
     pose(`<div class="nette"><figure><canvas></canvas><figcaption class="small">${F('Maintenant')}</figcaption></figure><figure><canvas></canvas><figcaption class="small">${F('Avec ta photo')}</figcaption></figure></div><div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button><button class="btn primary" type="button">${F('Remplacer')}</button></div>`);
-    d.querySelectorAll('canvas').forEach((c, i) => { const im = i ? r.fine : r.lien, W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, s = W * .16, g = c.getContext('2d'); c.width = c.height = 480; g.imageSmoothingQuality = 'high'; g.drawImage(im, Math.max(0, Math.min(W - s, pp(x.x) / 100 * W - s / 2)), Math.max(0, Math.min(H - s, pp(x.y) / 100 * H - s / 2)), s, s, 0, 0, 480, 480); });
+    d.querySelectorAll('canvas').forEach((c, i) => {
+      const im = i ? r.fine : r.lien, W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, s = W * .16, cx = pp(x.x) / 100 * W, cy = pp(x.y) / 100 * H, X = Math.max(0, Math.min(W - s, cx - s / 2)), Y = Math.max(0, Math.min(H - s, cy - s / 2)), g = c.getContext('2d');
+      c.width = c.height = 480; g.imageSmoothingQuality = 'high'; g.drawImage(im, X, Y, s, s, 0, 0, 480, 480);
+      if (x.id) for (const [coul, ep] of [['#fff', 9], ['#d23b3b', 4]]) { g.beginPath(); g.arc((cx - X) / s * 480, (cy - Y) / s * 480, 130, 0, 7); g.strokeStyle = coul; g.lineWidth = ep; g.stroke(); } // le défaut pointé, comme dans le gros plan
+    });
     d.querySelector('.btn.primary').onclick = async ev => {
       const b = ev.currentTarget; b.disabled = true; b.textContent = F('Envoi…');
       const j = await ctrFineJpeg(r.fine, 0, 0, r.fine.width, r.fine.height), ok = !!j && await ctrPhotoSure(j) && await netteEnvoi(l, r.face, j);

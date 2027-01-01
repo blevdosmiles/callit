@@ -40,25 +40,28 @@ input.sw:checked { background: var(--gain); }
 input.sw:checked::after { transform: translateX(18px); }
 .ctr-avn { display: inline-flex; align-items: center; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--soft); color: var(--muted); font-size: 12.5px; font-weight: 600; margin-left: 4px; }
 .ctr-avn.on { background: var(--av-blue); color: #fff; }
-.ctr-av2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
-.ctr-av2 > div + div { border-left: 1px solid var(--line); padding-left: 12px; }
-.ctr-avbig { font: 700 26px/1.1 Fraunces, Georgia, serif; }
-.ctr-avbig.v { color: var(--av-blue); }
-.ctr-avl { display: flex; flex-direction: column; }
-.ctr-avr { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-.ctr-avr:last-child { border-bottom: 0; }
-.ctr-avr.off > :not(.ctr-avz) { opacity: .6; }
-.ctr-avr b { font-size: var(--t-m); font-weight: 600; }
-.ctr-avnum { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--av-blue); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
-.ctr-avnum.k { background: #9a9a92; }
+:root[data-theme="dark"] :is(.ctr-avn.on, .dw-item[href="#/analyses"] .dw-tag) { color: #101014; } /* blanc sur ce bleu clair : illisible */
+/* « Avis des visiteurs » et « Photo plus nette » (remis en page le 01/01/2027) : écarts de 4, 8, 12 et 16 ; une personne, et dessous ce qu'elle a pointé */
+.ctr-avs { gap: 16px; }
+.ctr-avs > b:first-child { margin-bottom: -8px; }
+.ctr-av2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+.ctr-av2 b { font-size: var(--t-l); }
+.ctr-av2 b.v { color: var(--av-blue); }
+.ctr-avl { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.ctr-avl > :last-child { padding-bottom: 0; }
+.ctr-avg { display: grid; gap: 12px; padding: 12px 0; }
+.ctr-avg + .ctr-avg { border-top: 1px solid var(--line); }
+.ctr-avr { display: flex; align-items: center; gap: 12px; }
+.ctr-avr b { font-size: var(--t-m); font-weight: 600; overflow-wrap: anywhere; }
+.ctr-avr .linkbtn { position: relative; }
+.ctr-avr .linkbtn::after { content: ''; position: absolute; inset: -13px 0 -13px -6px; } /* assez grand pour le doigt */
 .ctr-avd { background: #fdf1de; }
 :root[data-theme="dark"] .ctr-avd { background: #3a2e1c; }
 /* Gros plan d'un défaut pointé par un visiteur, à toucher pour l'ouvrir en grand (01/01/2027) */
 .ctr-avz { appearance: none; position: relative; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: #111 no-repeat; cursor: zoom-in; }
-.ctr-avz .ctr-avnum { position: absolute; left: 4px; top: 4px; }
 /* « Mes analyses » (app/mes-analyses.js, viewMesAnalyses) */
-.mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:2px 12px}
-.mesa-it{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
+.mesa-l{background:var(--surface,var(--card));border-radius:16px;padding:0 12px}
+.mesa-it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.mesa-it:last-child{border:0}
 .mesa-img{flex:none;width:46px;aspect-ratio:63/88;border-radius:6px;background:var(--chip,rgba(127,127,127,.15)) center/cover no-repeat}
 .mesa-tx{flex:1;min-width:0}.mesa-tx b{display:block;font-size:var(--t-m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mesa-cen,.mesa-df{white-space:nowrap}.mesa-n{margin-left:4px;font-weight:500;opacity:.65}
@@ -72,7 +75,8 @@ input.sw:checked::after { transform: translateX(18px); }
 @media (max-width:479px){.mesa-ac{flex-direction:column;gap:8px}.mesa-vu{display:block;width:fit-content}.mesa-vs{display:none}} /* téléphone : la place va au texte */
 .mesa-f{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.mesa-f::-webkit-scrollbar{display:none}.mesa-f .chip{flex:none}
 @media (max-width:479px){.mesa-f{gap:4px}.mesa-f .chip{padding:0 8px}.mesa-f .mesa-p{width:14px;height:14px}} /* téléphone : les quatre filtres (avec « Avis », 01/01/2027) sur une ligne ; plus étroit, ils glissent */
-.mesa-av{appearance:none;background:none;border:0;padding:2px 0 0;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
+.mesa-av{appearance:none;background:none;border:0;padding:4px 0 0;position:relative;font:inherit;font-size:13px;font-weight:600;color:var(--av-blue,#2f6fd6);cursor:pointer}
+.mesa-av::after{content:"";position:absolute;inset:-4px -8px -12px} /* assez grand pour le doigt */
 .mesa-bt{flex:none;align-items:center}
 .dw-item[href="#/analyses"] .dw-tag{background:var(--av-blue,#2563eb);color:#fff}
 .mesa-oeil{display:flex;align-items:center;gap:8px}
