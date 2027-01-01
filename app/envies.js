@@ -110,7 +110,7 @@ function viewWish() {
   const total = cards.reduce((s, [, c]) => s + (prixAff(price(c)) || 0), 0) + (SEALED ? seals.reduce((s, x) => { const y = SEALED.byId.get(+x.key.slice(7)); return s + (y ? prixAff(sPrice(y)) || 0 : 0); }, 0) : 0);
   wishVus = [['', F('Toutes'), ici.length], ...(folders.some(([f]) => f.id !== 'f0') ? folders.map(([f, xs]) => [f.id, nomDossier(f), xs.length]) : [])];
   const lots = cards.length > 1 || (window.CallItLots && CallItLots.montre()) ? (window.CallItLots ? CallItLots.place() : '<div id="lv-box" hidden></div>') : '';
-  if (lotsBas == null && lots) lotsBas = / hidden>/.test(lots.slice(0, 80));
+  if (lotsBas == null && lots) lotsBas = !(window.CallItLots && CallItLots.pret());
   return head + colLigne(jeux, `<button type="button" class="btn small ce-menu" data-act="wfmenu" aria-haspopup="dialog"><span>${esc(cur ? nomDossier(cur[0]) : F('Toutes'))}</span><span class="num">${list.length}</span>${chevBas}</button>${total ? `<span class="ce-total"><span class="sub">${esc(F('Total'))}</span> <b class="num">${prixEn(total)}</b></span>` : ''}`) + `
   ${lotsBas ? '' : lots}
   ${cards.length ? `<div class="grid env-grid">${cards.map(([x, c]) => tile(c, { ligne: price(c) ? `<b class="num">${eurC(price(c))}</b>` : esc(tr('sans cote')), max: x.max != null ? F('max {0}', prixEn(wishMax(x))) : '', pour: window.CallItClasseurs && CallItClasseurs.pour ? CallItClasseurs.pour(c.key) : '', bas: dEbay.get(x) })).join('')}</div>` : ''}
