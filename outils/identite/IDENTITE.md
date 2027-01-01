@@ -69,8 +69,8 @@ Règles tirées de sa relecture du 01/01/2027 :
 | Arrondis | boutons, filtres, onglets, champs, vignettes : 12 `--r-s` · blocs : 18 `--r-m` · ce qui est dans un cadre de 12 : 12 moins la marge (8 ou 9). Pilule `--r-pill` : petites étiquettes qu'on ne touche pas |
 | Boutons | un picto devant le texte est dans sa case, à gauche ; sans picto, pas de case ; hauteur 36 / 44 / 52 (`--h-s`, `--h-m`, `--h-l`), jamais étirés sur la largeur ; 44 px à toucher |
 | Écarts | 4, 8, 12, 16, 24, 32. Un titre à 8 de son contenu et à 24 de ce qui précède |
-| Couleurs | 60 % fond calme (en clair : « Mousse, cannelle », vert mousse et cannelle à peine teintés, `--ciel`, posé une seule fois derrière toutes les pages : jamais de fond plein sur un écran), 30 % blocs crème (`--surface`, pas de blanc pur ; champs : `--field`, crème un peu plus clair) et texte, 10 % de vert au plus. Toujours `var(--…)` : le mode sombre suit tout seul |
-| Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote. En clair, l'onglet ou le filtre choisi et « Voir les offres » sont en vert pâle (`--choix`, `--choix-t`, `--choix-b`), plus en noir (01/01/2027). Supprimer : `.btn.primary.ink` |
+| Couleurs | 60 % fond calme (en clair : « Mousse, cannelle », vert mousse et cannelle à peine teintés, `--ciel`, posé une seule fois derrière toutes les pages : jamais de fond plein sur un écran ; en sombre : noir `#0c0d0c` et une petite nébuleuse verte très légère, même `--ciel`, son choix du 01/01/2027), 30 % blocs crème (`--surface`, pas de blanc pur ; champs : `--field`, crème un peu plus clair) et texte, 10 % de vert au plus. Toujours `var(--…)` : le mode sombre suit tout seul |
+| Vert | un seul bouton vert plein par écran (`.btn.primary`), la cote. L'onglet ou le filtre choisi et « Voir les offres » (`--choix`, `--choix-t`, `--choix-b`) sont en vert pâle en clair, en vert profond en sombre : ni noir ni blanc plein (01/01/2027). Supprimer : `.btn.primary.ink` |
 | Autres couleurs | rouge : pertes et « Live ». Pictos des Réglages et du menu : pastille **teintée à 13 %** (`.rg-ic`), jamais un carré de couleur pleine |
 | Marque | « It! » toujours vert, même sur une image dessinée |
 
@@ -113,7 +113,7 @@ Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ic
 | Carte | `.cimg` ; pas de contour blanc ni de coins carrés ; grande carte : la carte 3D de la fiche |
 | Carte dans un set | nom et symbole de rareté, puis prix à gauche et numéro entier à droite, en 11 px, sur une ligne (`CallItSet.prixNum`, 01/01/2027) |
 | Rareté dans un filtre | son logo, jamais le mot : `rarLogo()` (app/raretes.js) |
-| Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond de toutes les pages |
+| Nébuleuse | `CallItAttente.nebuleuse` : scan, cartes en hausse, analyse, fiche, quiz. Pas en fond des pages, sauf celle du mode sombre : une image fixe, verte, très légère (`outils/identite/nuit/`) |
 | Attente | `CallItLent()` (logo animé, attente-max.js), ou une jauge avec un pourcentage qui avance. Jamais une barre qui va et vient |
 | Marques | eBay avant Cardmarket, logo officiel, lien partenaire signalé à côté |
 | Champs d'une fenêtre | `.field.fl` : le nom à gauche, le champ à droite, une ligne chacun ; `.fl-2` pour deux réglages liés (prix × quantité) ; l'unité et « facultatif » dans le champ. Un choix et son bouton : `.sh-choix`. |
@@ -146,6 +146,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Un bloc sombre s'affiche tout de suite ; seul son contenu arrive en fondu, sinon on voit un flash.
 
 ## Déjà refusé : ne pas reproposer
+- En mode sombre (01/01/2027) : un fond brun, cannelle ou mousse ; une lueur seulement dans les angles ; un dégradé vert flou, entier ou en morceaux (« on dirait des taches »). Un bloc laisse à peine deviner la nébuleuse ; une fenêtre, un menu ou une pastille posés par-dessus ont un fond plein.
 - Une carte qui apparaît en fondu ou en transparence ; un flash ou un voile blanc ou noir entre deux écrans ; un contenu qui glisse sur le côté entre deux onglets.
 - Un bouton qui rétrécit sous le doigt ; un effet sur ce qui n'a pas changé ; un mouvement en étapes hachées.
 - Textes d'aide évidents (« touche + pour l'ajouter »), sous-titres gris sous les titres, étiquettes en majuscules, mots techniques ou « IA ».

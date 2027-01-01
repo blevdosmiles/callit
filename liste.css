@@ -165,8 +165,8 @@
 .lk-pied a { color: inherit; }
 .lk-parti { pointer-events: none; }
 
-:root[data-theme="dark"] :is(.lk-cases, .lk-lgs, .lk-cho) button:not(.on), :root[data-theme="dark"] .lk-ch, :root[data-theme="dark"] .lk-att { background: #38383f; }
-:root[data-theme="dark"] .lk-it.on.ob .lk-im { background: #303035; }
+:root[data-theme="dark"] :is(.lk-cases, .lk-lgs, .lk-cho) button:not(.on), :root[data-theme="dark"] .lk-ch, :root[data-theme="dark"] .lk-att { background: #363a38; }
+:root[data-theme="dark"] .lk-it.on.ob .lk-im { background: #2f3331; }
 @media (hover: hover) { .lk-in[data-lk]:hover .lk-nm, .lk-tu:hover .n { text-decoration: underline; text-underline-offset: 3px; } }
 
 /* Plusieurs cartes chez un même vendeur */

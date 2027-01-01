@@ -23,7 +23,7 @@
 .dc-murw .heart { top: 10px; right: 10px; }
 .dc-mur { display: flex; justify-content: center; align-items: center; padding: 22px 16px 20px; color: inherit; text-decoration: none;
   background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .75), transparent 70%), #e1e1dc; }
-:root[data-theme="dark"] .dc-mur { background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .07), transparent 70%), #1d1d20; }
+:root[data-theme="dark"] .dc-mur { background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .07), transparent 70%), var(--surface); }
 .dc-mur .cimg { width: 163px; flex: none; border-radius: 8px; box-shadow: 0 14px 22px -12px rgba(20, 20, 10, .35), 0 2px 4px rgba(0, 0, 0, .12); }
 .dc-mur .cimg img { border-radius: 8px; }
 .dc-date { flex-direction: column; font-family: var(--serif); line-height: 1; padding: 30px 16px; }

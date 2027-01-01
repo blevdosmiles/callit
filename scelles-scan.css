@@ -46,7 +46,7 @@
 :root[data-theme="dark"] .hl-sw.sw-ambre { background: color-mix(in srgb, #c58a12 32%, transparent); }
 :root[data-theme="dark"] .hl-sw.sw-ambre svg:not(.nofix) { color: color-mix(in srgb, #c58a12 60%, #fff) !important; stroke: color-mix(in srgb, #c58a12 60%, #fff); }
 /* « Un album » noir : un fin contour en mode sombre pour qu'on le voie sur le fond foncé (06/12/2026) */
-:root[data-theme="dark"] .dw-tile .hl-sw.sw-noir { box-shadow: inset 0 0 0 1px #4a4a52; background: #0e0e10 !important; }
+:root[data-theme="dark"] .dw-tile .hl-sw.sw-noir { box-shadow: inset 0 0 0 1px #454a47; background: #0e0f0e !important; }
 .dw-scan.trois { grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .dw-scan.trois .dw-tile { padding: 14px 12px; }
 .dw-scan.trois .dw-tile b { font-size: 17px; }
