@@ -72,7 +72,7 @@ async function ctrLink(rr, rv, lang) {
     const r = await fetch(SHARE_API + '/api/analyse', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(d), signal: ac.signal });
     const j = r.ok ? await r.json() : null;
     if (!j || !j.code) return null;
-    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge }; L.set(k, CTR.link);
+    CTR.link = { k, ...j, sent: '', pub: d.pub, marge: d.marge, neuf: true }; L.set(k, CTR.link); // neuf : créé à l'instant, il reçoit aussi les photos fines
     if (d.pub || j.garde) lienGarder({ code: j.code, cle: j.cle, url: j.url, exp: j.exp, garde: !!j.garde, pub: d.pub, nom: d.nom, carte: d.carte, img: ctrCleImg(CTR.img), faces: ctrLienFaces(), psa: d.psa, seul: d.cseul, def: nbDefauts(), cen: d.cseul ? [(rr || rv).lr, (rr || rv).tb] : null, mesure: mesaCotes(rr, rv), langue: d.langue, usure: d.usure, ...(d.seul ? { marge: true, mes: { recto: d.recto, verso: d.verso } } : {}) });
     if (j.garde) MESA = null; // « Mes analyses » se relira
     return CTR.link;
@@ -88,9 +88,26 @@ function ctrLinkFaces(link) {
       const L = f.L, nw = i.naturalWidth, nh = i.naturalHeight, x = L[0] / 100 * nw, y = L[4] / 100 * nh, w = (L[3] - L[0]) / 100 * nw, h = (L[7] - L[4]) / 100 * nh;
       const cv = document.createElement('canvas'); const k2 = link.marge ? 2 : 1, cw = 630 * k2, ch = 880 * k2; cv.width = cw; cv.height = ch; const g = cv.getContext('2d'), m = link.marge ? 4 : 0, e = 100 / (100 + 2 * m); // centrage seul : un peu de marge, pour voir le bord de la carte
       g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cw, ch); g.drawImage(i, x - w * m / 100, y - h * m / 100, w / e, h / e, 0, 0, cw, ch); // deux fois plus fine : on corrige au dixième de millimètre
-      cv.toBlob(async b => { if (b && await ctrPhotoSure(b) && !(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) rate(); }, 'image/jpeg', link.marge ? .8 : .85);
+      cv.toBlob(async b => { if (!b || !(await ctrPhotoSure(b))) return;
+        if (!(await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/${k}?cle=${encodeURIComponent(link.cle)}`, b))) { rate(); return; }
+        if (link.neuf && link.marge) ctrFineFile = ctrFineFile.then(() => ctrFine(link, k, i, f.img, [x - w * m / 100, y - h * m / 100, w / e, h / e])).catch(() => {});
+      }, 'image/jpeg', link.marge ? .8 : .85);
     }; i.src = f.img;
   });
+}
+/* La même face en plus fin (01/01/2027 : « c'est nous qui avons redimensionné la photo ? »), prise dans la photo d'origine quand on
+   l'a encore. Elle part après les autres, une face à la fois, et n'est lue que si quelqu'un zoome sur un défaut (defauts.js) : la
+   page du lien s'ouvre aussi vite. Liens créés à partir de ce jour seulement. Rien si elle n'apporte pas au moins 20 % de finesse,
+   ou si le téléphone économise ses données. c : le cadre déjà envoyé, en pixels de l'image à plat « i ». */
+let ctrFineFile = Promise.resolve();
+async function ctrFine(link, k, i, url, [x, y, w, h]) {
+  if (navigator.connection && navigator.connection.saveData) return;
+  const F = window.CallItGrosPlans ? await CallItGrosPlans.entiere(i, url).catch(() => i) : i, r = (F.naturalWidth || F.width) / i.naturalWidth, r2 = (F.naturalHeight || F.height) / i.naturalHeight;
+  const cw = Math.min(2520, Math.round(w * r)); if (cw < 1260 * 1.2) return;
+  const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cw; cv.height = Math.round(cw * 88 / 63); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#8a8a84'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(F, x * r, y * r2, w * r, h * r2, 0, 0, cv.width, cv.height); if (F.close) F.close();
+  let b = null; for (const q of [.82, .72, .6]) { b = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', q)); if (!b || b.size <= 2.5e6) break; } cv.width = cv.height = 1;
+  if (b && b.size <= 2.5e6) await ctrEnvoi(`${SHARE_API}/api/analyse/${link.code}/fine-${k}?cle=${encodeURIComponent(link.cle)}`, b);
 }
 /* « Montrer la photo originale » (demande du 23/12/2026) : la photo entière, avant recadrage, sur la page du lien.
    On y voit aussi ce qu'il y a autour de la carte : jamais envoyée sans que la personne coche la case, et effacée du serveur
