@@ -38,9 +38,7 @@
   /* Au-dessus des cartes : la valeur du set, ses raretés, puis le nombre de cartes et le tri */
   function haut(params) {
     const si = +params.get('set'), ix = setIndex(si), cocher = !DB.sets[si].x && window.CallItCollection, l = raretes(si), r = params.get('r');
-    // Une seule ligne (01/01/2027) : le code imprimé sur la carte puis le prix, « PRE · 3 096 € le set » ; l'autre code (sv8.5) au survol
-    const d = DB.sets[si], i = codeImprime(d), k = codesSet(d) ? `<span data-noi18n title="${esc(codesSet(d))}">${esc(i && i !== setName(d) ? i : codesSet(d))}</span>` : '';
-    const v = `<span class="st-val">${[k, ix.full.n >= 3 ? `<span>${F('{0} le set', `<b class="num">${eur(ix.full.v)}</b>`)}</span>` : ''].filter(Boolean).join(' · ')}</span>`;
+    const v = `<span class="st-val">${ix.full.n >= 3 ? F('Prix du set : {0}', `<b class="num">${eur(ix.full.v)}</b>`) : ''}</span>`; // sans le code du set (01/01/2027)
     return `<div class="pad between st-haut">${v}${cocher ? `<a class="linkbtn small" href="#/set/${si}">${tr('Cocher les cartes que j’ai')}</a>` : ''}</div>
     ${l.length > 1 ? `<div class="pad chips scroll st-rar" role="group" aria-label="${esc(tr('Rareté'))}">${[{ k: '', nom: tr('Toutes') }, ...l].map(g => `<button type="button" class="chip${(r || '') === g.k ? ' on' : ''}" data-st-r="${esc(g.k)}" aria-pressed="${(r || '') === g.k}"${g.sym ? ` aria-label="${esc(g.nom + ' : ' + g.n)}" title="${esc(g.nom)}"` : ''}>${g.sym ? `<span class="rs-s" aria-hidden="true">${g.sym}</span>` : esc(g.nom)}${g.n ? `<span class="st-n">${g.n}</span>` : ''}</button>`).join('')}</div>` : ''}`;
   }
@@ -57,6 +55,8 @@
   }
   // Le nom d'une carte tient sur une ligne : un peu plus petit s'il le faut (« Méga-Amphinobi-ex » passait sur deux)
   function noms() {
+    const f = document.querySelector('#app .srch-filt.scroll > .chip.on:first-child'), lg = f && f.parentNode.querySelector('.ce-menu[href="#/langues"]'), fn = f && f.querySelector('.srch-fn');
+    if (lg && fn) { f.parentNode.style.setProperty('--lgw', lg.offsetWidth + 6 + 'px'); fn.classList.toggle('long', fn.scrollWidth > fn.clientWidth + 1); }
     const grille = parseHash().q.get('set') != null, l = [...document.querySelectorAll(grille ? '#app .grid .tile .nm' : '#app .st-bande .nm')]; if (!l.length) return;
     l.forEach(e => { e.style.whiteSpace = 'nowrap'; e.style.display = 'block'; }); const k = l.map(e => e.scrollWidth / e.clientWidth);
     l.forEach((e, i) => { if (grille && k[i] > 1.22) e.style.whiteSpace = e.style.display = ''; else if (k[i] > 1) e.style.fontSize = Math.max(10.5, 13 / k[i] - .2).toFixed(1) + 'px'; }); // page du set : un nom vraiment long garde ses deux lignes

@@ -61,7 +61,7 @@ function viewSearch(params) {
   const langLabel = S.excluded.length ? LANGS.filter(([c]) => !ex.has(c)).map(l => l[2]).slice(0, 6).join(', ') + (LANGS.length - ex.size > 6 ? '…' : '') : 'Toutes les langues';
   const condLabel = CONDS.find(c => c[0] === S.minCond)[1] + (S.minCond === 'PO' ? '' : ' et mieux');
   const filt = [];
-  if (params.get('ill')) filt.push(['Illustrateur : ' + params.get('ill'), 'ill']);
+  if (params.get('ill')) filt.push([params.get('ill'), 'ill']);
   if (params.get('dex')) filt.push(['Pokémon n° ' + params.get('dex') + (speciesName(params.get('dex')) ? ' · ' + speciesName(params.get('dex')) : ''), 'dex']);
   if (params.get('set')) { const s = DB.sets[+params.get('set')]; if (s) filt.push([setName(s), 'set']); }
   if (PRESETS[params.get('preset')]) filt.push([PRESETS[params.get('preset')].label, 'preset']);

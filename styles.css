@@ -1786,9 +1786,12 @@ div.rg-row { cursor: default; }
 .results .line .mid .meta .lg { display: inline-block; }
 .results .line .mid .meta .lg { color: var(--text2); }
 .srch-hid { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; font-size: var(--t-s); color: var(--muted); }
-/* Ligne de filtres qui défile : un fondu à droite montre qu'il y a d'autres pastilles. Le filtre posé s'arrête avant lui : il reste net jusqu'à sa croix (01/01/2027) */
+/* Ligne de filtres qui défile : un fondu à droite montre qu'il y a d'autres pastilles. Le filtre posé laisse la langue entière : c'est son nom qui se
+   fond, jamais sa croix ni le bouton (01/01/2027, largeurs mesurées par CallItSet.noms) */
 .srch-filt.scroll { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 16px), transparent); padding-right: 16px; }
-.srch-filt.scroll > .chip.on:first-child { max-width: 100%; } .srch-fn { min-width: 0; margin-right: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srch-filt.scroll > .chip.on:first-child { max-width: calc(100% - var(--lgw, 0px)); } .srch-fn { min-width: 0; margin-right: 4px; overflow: hidden; white-space: nowrap; }
+.srch-fn.long { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+@media (max-width: 520px) { .srch-filt.scroll > .chip.on:first-child ~ .ce-menu[href="#/langues"] > svg:last-child { display: none; } .srch-filt.scroll > .chip.on:first-child ~ .ce-menu[href="#/langues"] { padding-right: 12px; } }
 .srch-filt.scroll::after { content: ''; flex: none; width: 1px; }
 /* Appareil photo dans la barre de recherche (remplace le bouton Scanner du haut, 11/12/2026) */
 .srch-form { position: relative; }
