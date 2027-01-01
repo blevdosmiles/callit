@@ -2258,3 +2258,4 @@ button.mesa-img { appearance: none; border: 0; padding: 0; cursor: pointer; }
 .partage-s { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .partage-v { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
 .partage-v input { width: 20px; height: 20px; margin: 0; accent-color: var(--gain); }
+.partage-d a { display: table; margin-top: 4px; }

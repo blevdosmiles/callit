@@ -76,7 +76,7 @@
     return `<div class="panel partage"><b class="partage-t">${esc(tr('Aider à améliorer le scan ?')).replace(/ \?$/, '\u00a0?')}</b>
       <button type="button" class="partage-i" data-partage="info" aria-expanded="${info}" aria-label="${esc(tr('Pourquoi ?'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2"/></svg></button>
       <button type="button" class="btn small" data-partage="non">${esc(tr('Non'))}</button><button type="button" class="btn small" data-partage="oui">${esc(tr('Oui'))}</button><div class="partage-p partage-s"><span class="small">${esc(tr('Seule la carte est envoyée.'))}</span><label class="small partage-v"><input type="checkbox" data-partage="verrou"${verrou ? ' checked' : ''}>${esc(tr('Ne plus me demander'))}</label></div>
-      <p class="small partage-p partage-d"${info ? '' : ' hidden'}>${esc(tr('Ces images servent à développer notre propre outil de lecture, pour réduire les coûts.'))} <a href="#/confidentialite/ecrire">${esc(tr('Données personnelles'))}</a></p></div>`;
+      <p class="small partage-p partage-d"${info ? '' : ' hidden'}>${esc(tr('Ces images servent à développer notre propre outil de lecture, pour réduire les coûts.'))}<a href="#/confidentialite/ecrire">${esc(tr('Données personnelles'))}</a></p></div>`;
   }
   // En capture et sur window : la fenêtre flottante du Live a son propre document, elle appelle clic() elle-même
   function clic(e) {
