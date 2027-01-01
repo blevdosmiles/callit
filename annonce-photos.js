@@ -198,7 +198,10 @@
   // Une pause avant chaque étape de la mesure (24/12/2026) : enchaînées, elles bloquaient la fiche et le défilement par à-coups.
   // L'étape suivante attend que l'écran soit tranquille (0,6 s au plus).
   // Pendant l'analyse, la nébuleuse anime l'écran sans arrêt : les temps morts n'arrivent plus (comme dans app/indices.js), une courte pause suffit
-  const souffle = () => new Promise(ok => window.requestIdleCallback && !(window.CallItAttente && CallItAttente.ouvert()) ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 24));
+  // Et jamais pendant un geste (01/01/2027) : une étape attend 0,7 s sans toucher ni défiler, sinon une fenêtre qui s'ouvrait se figeait
+  let geste = 0; for (const t of ['pointerdown', 'click', 'scroll', 'wheel', 'touchmove']) addEventListener(t, () => { geste = performance.now(); }, { capture: true, passive: true });
+  const calme = async () => { const t = performance.now(); while (performance.now() - geste < 700 && performance.now() - t < 3000) await new Promise(ok => setTimeout(ok, 120)); };
+  const souffle = async () => { const fond = !(window.CallItAttente && CallItAttente.ouvert()); if (fond) await calme(); return new Promise(ok => window.requestIdleCallback && fond ? requestIdleCallback(ok, { timeout: 600 }) : setTimeout(ok, 24)); };
   // q0 : coins déjà connus (hg, hd, bd, bg en part de la photo), quand le contour n'est pas trouvé tout seul (annonce-etat.js)
   async function mesureFace(u, side, key, q0) {
     const R = window.CallItRedresse; if (!R || typeof ctrDetect !== 'function') return { ok: false };

@@ -103,6 +103,7 @@ Repris du skill Impeccable le 01/01/2027, à sa demande, pour ce qui manquait ic
 | Onglets, filtres | `.face` (2 à 4 choix), `.chips` + `.chip` |
 | Choisir dans une liste | un `<select>` avec le style des champs : `choix.js` ouvre la feuille CallIt!. Bouton « … ⌄ » qui s'agrandit : `menuBouton()` (app/jeux.js) |
 | Fenêtre, petit message | `<dialog class="sheet">` + `.sheet-in` ; `toast()` |
+| Menu « … », liste d'actions | `feuilleActions(titre, lignes, fait)` (app/fenetres.js) : le nom de ce qu'on a touché, une ligne par action avec son picto, rouge pour supprimer ou bloquer ; la croix ferme, pas de bouton « Annuler ». Jamais une pile de boutons étirés |
 | Écran vide | `videRiche()` (app/morceaux.js) |
 | État d'une carte | `etatH()` (app/reglages.js) : toujours sa pastille de couleur, jamais « NM » seul |
 | Groupe de cartes | `.ce-s` (collection-ecran.css) : boîte du set, nom et valeur sur une ligne, barre fine, cartes, puis la case « + » avec « 1 sur 237 » |
@@ -135,6 +136,8 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 | Un texte ou une valeur change | rideau de gauche à droite ; un prix roule comme un compteur | `rideau()`, `CallItSuite.compter` |
 | Trier, ranger | les cartes glissent à leur nouvelle place | `CallItOnglets.ranger` |
 | Fenêtre | monte du bas au téléphone, 0,22 s | `dialog.sheet`, rien à écrire |
+| Une fenêtre change de taille | elle glisse jusqu'à sa nouvelle hauteur, 0,24 s | app/fenetres.js, rien à écrire |
+| Un bloc s'ouvre, part ou grandit dans la page | la suite glisse à sa place, 0,28 s, jamais un saut | `enDouceur(blocs, fn)` (app/fenetres.js) |
 | Toucher un picto | il joue son geste, choisi un par un, dans sa case, 1 s au plus ; l'éclair aussi reste dans la case ; ce qui s'ouvre tourne en vraie perspective et cache ce qui est derrière, aucun trait vu à travers | gestes-pictos.js, rien à écrire ; nouveau picto : une ligne dans `GESTES` (ouvrir : `OUVRE`, passer devant : `CACHE`) |
 | Bouton à deux états | deux textes superposés, la taille ne change pas | `ajoutBtn()` |
 
@@ -151,7 +154,7 @@ Changer de page, ouvrir, passer par le menu, toucher un bouton de la page : ce n
 - Un premier jet trop peu détaillé (01/01/2027) : un objet en couleur unie. Le carton a son scotch, ses plis, une couleur qui évolue ; un objet qui entre dans un autre passe derrière son bord, jamais à travers.
 - Deux chiffres de même couleur côte à côte (mettre le pourcentage en pastille) ; un grand vide à côté d'un bloc ; des noms sur deux lignes.
 - Sur une illustration (01/01/2027) : un nom posé sur un fond flou ou teinté, une bande de couleur dessous, les textes de la carte qui passent derrière. Cadrer le dessin seul, sous le nom et
-  au-dessus de la première attaque, sans la bordure ; le nom et le prix dessous, sans fond. Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».
+  au-dessus de la première attaque, sans la bordure ; dessous, sans fond et toujours sur une seule ligne, le nom à gauche et le prix à droite (01/01/2027). Morceau à reprendre : `.set-t` (app/tuiles-set.js) ; un nom trop long finit par « … ».
 - Une boîte inclinée par le navigateur (bords crénelés) ou redressée (elle paraît aplatie) : une image de trois quarts, `outils/boites_trois_quarts.py`.
 - Le prix à droite d'un gros bouton aligné à gauche.
 - Une limite de prix en gris fin sous la carte (« très laid, sans relief, on comprend pas ») ; des displays aplaties ; plusieurs sets à la suite sans séparation.

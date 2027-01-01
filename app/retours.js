@@ -89,7 +89,7 @@ const joindreH = (img, phrase, carte) => `<label class="row joindre${carte ? ' c
    la personne peut, si elle le veut, nous envoyer la photo du recto et ce que le scanner a lu, pour qu'on corrige la
    reconnaissance. Rien ne part sans son geste. Table « retours » (kind « bug », texte commençant par « Scan pas reconnu »). */
 const itVert = t => esc(t).replace(/CallIt!/g, '<span class="marque"><span class="call">Call</span><span class="it">It!</span></span>'); // « It! » toujours en vert
-const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${itVert(tr('Carte pas reconnue ? Aide-nous à comprendre pourquoi : envoie ce scan à CallIt!'))}</button>`;
+const scanEnvoiBtn = () => `<button type="button" class="linkbtn small scan-envoi" data-act="scanenvoi">${itVert(tr('Pas la bonne ? Envoie ce scan'))}</button>`;
 function openEnvoiScan() {
   const st = scanState; if (!st) return;
   const photo = st.photo || (CTR.side === 'recto' ? CTR.img : (CTR.faces.recto || {}).img) || '';

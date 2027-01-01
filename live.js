@@ -2807,9 +2807,9 @@ Réponds uniquement avec un objet JSON : {"version": numéro de la version (0 si
       else if (a === 'grader') { L.grader = v; saveL(); if (st.v10p === 'soc') st.v10p = null; draw(); }
       else if (a === 'grade') { L.grade = v; saveL(); draw(); }
       else if (a === 'lang') { st.lang = v; if (st.v10p === 'lang') st.v10p = null; draw(); }
-      else if (a === 'help') { st.help = !helpOpen(); draw(); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
+      else if (a === 'help') { st.help = !helpOpen(); enDouceur('#lv-scan, #lv-body, .lv-help', draw); if (st.help) { const h = root.querySelector('.lv-help'); if (h && h.scrollIntoView) h.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
       else if (a === 'pro') { if (typeof pro === 'object' && pro && pro.payer) pro.payer().then(r => { if (r && !r.ok) toast(r.raison === 'connexion' ? 'Connecte-toi d’abord à ton compte.' : 'Paiement indisponible pour le moment : réessaie dans un moment.'); }); }
-      else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } draw(); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
+      else if (a === 'helpok') { st.help = false; if (!L.helpSeen) { L.helpSeen = true; saveL(); } enDouceur('#lv-scan, #lv-body', draw); const q = root.querySelector('.lv-helpbtn'); if (q) q.focus(); }
       else if (a === 'wish') { const c = card(); if (c) { toggleWish(c.key); draw(); } }
       else if (a === 'add') { const c = card(); if (c) { if (pipWin) toast('Ajout depuis la fenêtre principale'); window.focus(); openItemSheet(c.key); } }
       else if (a === 'fiche') { const c = card(); if (c) { if (pipWin) { window.focus(); location.hash = '#/carte/' + encodeURIComponent(c.key); } else location.hash = '#/carte/' + encodeURIComponent(c.key); } }

@@ -218,14 +218,14 @@ window.CallItFicheRev = (c, on) => {
 };
 function ficheDelta(c) {
   const e = ficheCote(c).rev ? null : evolDe(c); // version reverse : pas de relevés à part, donc pas de variation
-  return e == null ? null : { d: Math.round(e * 100), weak: evolDoute(c) };
+  return e == null ? null : { d: Math.round(e * 100) };
 }
 function fichePrice(c) {
   const fc = ficheCote(c), pr = fc.pr;
   if (!(pr > 0)) return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${tr(evRare(c) ? 'Pas de cote' : 'Pas encore de cote')}</div><div class="fc-vide" aria-hidden="true">–</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous"><div class="small">${c.cml ? F('La version la moins chère de cette carte (toutes impressions) est à {0} sur Cardmarket.', `<b>${eur(c.cml)}</b>`) : evRare(c) ? tr('Carte de récompense très rare, absente de Cardmarket.') : c.set.reg === 'ja' ? tr('Les cartes asiatiques sont peu vendues en Europe.') : ''}</div></div>${offresBtn(c)}</div>`;
   const q = fc.q, bas = q && q.src === 'bas', dl = ficheDelta(c); // sans évolution, la pastille reste à sa place et le dit : même hauteur d'une carte à l'autre
   // « sur 30 jours » se raccourcit (« en 30 j », data-c) quand « La tienne » ne lui laisse pas la place, sur les petits téléphones
-  const pill = !dl ? `<span class="fc-pill vide">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${dl.weak ? 'doux' : !dl.d ? '' : dl.d > 0 ? 'up' : 'down'}" data-c=" ${F('en {0} j', moversJours())}">${dl.d > 0 ? '+' : ''}${dl.d} %<span class="fc-j"> ${F('sur {0} jours', moversJours())}</span>${dl.weak ? `<span class="fc-ac"> · ${tr('à confirmer')}</span>` : ''}</span>`;
+  const pill = !dl ? `<span class="fc-pill vide">${tr('Pas encore d’évolution')}</span>` : `<span class="fc-pill ${!dl.d ? '' : dl.d > 0 ? 'up' : 'down'}" data-c=" ${F('en {0} j', moversJours())}">${dl.d > 0 ? '+' : ''}${dl.d} %<span class="fc-j"> ${F('sur {0} jours', moversJours())}</span></span>`;
   const src = PKM ? (bas ? 'Cardmarket' : '') : c.pu ? 'TCGplayer (' + tr('États-Unis') + ')' : F('{0}, toutes langues', esc(SRC()));
   return `<div class="panel fc-price"><div class="fc-tete"><div><div class="fc-lab">${bas ? tr('Offre la moins chère') : PKM ? tr(fc.rev ? 'Cote Cardmarket, reverse' : 'Cote Cardmarket') : tr('Vaut environ')}</div><div class="fc-v num" style="--nb:${eurC(pr).replace(/<[^>]*>/g, '').replace(/&[#\w]+;/g, ' ').length}">${eurC(pr)}</div></div>${FICHE_PC.matches ? '' : ficheBtns(c)}</div><div class="fc-sous">${src ? `<div class="small">${src}</div>` : ''}<div class="fc-evo">${laTienne(c)}<div class="fc-ev">${pill}</div></div></div>${offresBtn(c, fc.rev ? fc.q.m[0] : undefined)}</div>`;
 }

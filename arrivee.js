@@ -15,7 +15,8 @@
   function setsRecents(n) {
     if (typeof DB === 'undefined' || !DB || !DB.sets) return [];
     const j = auj();
-    return DB.sets.map((st, i) => [st, i]).filter(([st]) => !st.x && st.date && st.date <= j && st.count >= 20)
+    // Pokémon : les sets internationaux, comme avant que les sets japonais aient tous leur date (01/01/2027)
+    return DB.sets.map((st, i) => [st, i]).filter(([st]) => !st.x && st.date && st.date <= j && st.count >= 20 && (typeof PKM === 'undefined' || !PKM || st.reg === 'en'))
       .sort((a, b) => b[0].date.localeCompare(a[0].date)).slice(0, n);
   }
   // Les cartes qu'on a le plus de chances d'avoir : celles de ses Pokémon préférés, sinon les plus cotées des derniers sets (entre 2 et 150 €)

@@ -710,10 +710,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   // s'il ne tient pas, il rapetisse (jusqu’à 18 px, puis « Suivre » passe dessous), puis se coupe avec « … » en dernier recours
   function ajusterNoms() {
     document.querySelectorAll('.so-hero:not(.so-gr-hero) .so-hero-nom').forEach(n => {
-      const h = n.closest('.so-hero'), tasse = () => { let t = parseFloat(getComputedStyle(n).fontSize) || 28; while (n.scrollWidth > n.clientWidth + 1 && t > 18) { t -= 1; n.style.fontSize = t + 'px'; } };
+      const h = n.closest('.so-hero'), tasse = () => { let t = parseFloat(getComputedStyle(n).fontSize) || 28; while (n.scrollWidth > n.clientWidth && t > 18) { t -= 1; n.style.fontSize = t + 'px'; } };
       h.classList.remove('nom-long'); n.style.fontSize = ''; tasse();
       // toujours trop long : « Suivre » passe sous le pseudo pour lui laisser toute la largeur
-      if (n.scrollWidth > n.clientWidth + 1 && h.querySelector('.so-hero-in > .so-hero-suivre')) { h.classList.add('nom-long'); n.style.fontSize = ''; tasse(); }
+      if (n.scrollWidth > n.clientWidth && h.querySelector('.so-hero-in > .so-hero-suivre')) { h.classList.add('nom-long'); n.style.fontSize = ''; tasse(); }
     });
   }
   window.addEventListener('resize', () => { if (document.querySelector('.so-hero-nom')) ajusterNoms(); });
@@ -877,10 +877,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const par = new Map(tous.map(x => [x.it.id, x])), rang = new Map(collection.map((it, i) => [it.id, i]));
     const d = document.createElement('dialog'); d.className = 'sheet so-ranger';
     d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row" style="gap:10px"><b class="grow" style="font-size:var(--t-l)">${tr('Ranger mes préférées')}</b><span class="small so-rg-nb"></span></div>
-      <div class="row" style="gap:10px"><span class="small grow">${tr('Glisse pour changer l’ordre.')}</span><div class="so-fmt" role="group" aria-label="${tr('Trier')}"><button type="button" data-t="v">${tr('Plus chères')}</button><button type="button" data-t="r">${tr('Plus récentes')}</button></div></div>
+      <div class="row" style="gap:10px"><span class="small grow">${tr('Glisse pour ranger')}</span><div class="so-fmt" role="group" aria-label="${tr('Trier')}"><button type="button" data-t="v">${tr('Plus chères')}</button><button type="button" data-t="r">${tr('Plus récentes')}</button></div></div>
       <div class="so-rg-choix"></div>
-      <b>${tr('Ajouter depuis ma collection')}</b>
-      <input class="fld" type="search" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off">
+      <input class="fld" type="search" name="q" placeholder="${tr('Ajouter depuis ma collection')}" autocomplete="off">
       <div class="so-rg-reste"></div>
       <div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Enregistrer')}</button></div></form>`;
     document.body.appendChild(d);
@@ -891,7 +890,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       d.querySelector('.so-rg-nb').textContent = ids.length + ' / ' + n;
       const t = q.value.trim().toLowerCase();
       const r = tous.filter(x => !ids.includes(x.it.id) && (!t || cardName(x.c).toLowerCase().includes(t))).slice(0, 60);
-      re.innerHTML = r.map(x => `<button type="button" class="so-moi-carte" data-a="${esc(x.it.id)}" aria-label="${esc(F('Ajouter {0}', cardName(x.c)))}"${ids.length >= n ? ' disabled' : ''}>${cimg(x.c, { it: x.it })}</button>`).join('') || `<p class="small" style="margin:0">${tr('Aucune carte trouvée.')}</p>`;
+      re.innerHTML = r.map(x => `<button type="button" class="so-moi-carte" data-a="${esc(x.it.id)}" aria-label="${esc(F('Ajouter {0}', cardName(x.c)))}"${ids.length >= n ? ' disabled' : ''}>${cimg(x.c, { it: x.it })}</button>`).join('') || (t ? `<p class="small">${tr('Aucune carte trouvée.')}</p>` : '');
     };
     draw();
     q.addEventListener('input', draw);
@@ -941,7 +940,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const moiP = me && me.id === uid;
     if (moiP) return ecranMonProfil(uid);
     const x = cache.get('u' + uid), moi = me && me.id === uid;
-    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${moi ? tr('Mon profil') : tr('Profil')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}${moi ? `<a class="iconbtn" href="#/reglages" aria-label="${tr('Réglages')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>` : ''}</div>`;
+    const tete = `<div class="top">${backBtn()}<h1 class="title grow">${moi ? tr('Mon profil') : tr('Profil')}</h1>${x && x.pseudo && !moi ? `<button class="iconbtn so-top-d" data-so="plusu" data-u="${uid}" aria-label="${tr('Plus')}">⋯</button>` : ''}${moi ? `<a class="iconbtn" href="#/reglages" aria-label="${tr('Réglages')}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>` : ''}</div>`;
     if (!x || x.charge) return `<div class="so">${tete}<div class="so-vide small">${tr('Chargement…')}</div></div>`;
     // Son propre profil sans pseudo (04/12/2026) : proposer d'en choisir un au lieu de « n'existe plus »
     if (!x.pseudo && moi) return `<div class="so">${tete}<div class="so-vide"><p>${tr('Choisis un pseudo pour avoir ton profil : tes publications, tes abonnés et ton score « Bon œil ». Les autres ne voient que ton pseudo.')}</p><button class="btn primary" data-so="monpseudo">${tr('Choisir mon pseudo')}</button></div></div>`;
@@ -1156,7 +1155,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const items = collection.map(it => ({ it, c: BYKEY.get(it.key) })).filter(x => x.c);
     if (!items.length) { toast(tr('Ajoute d’abord des cartes à ta collection.')); return; }
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Montrer une carte')}</b><input class="fld" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off"><div class="so-m-choix"></div><div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button></div></form>`;
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${tr('Montrer une carte')}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div><input class="fld" name="q" placeholder="${tr('Chercher dans ma collection')}" autocomplete="off"><div class="so-m-choix"></div></form>`;
     const zone = d.querySelector('.so-m-choix'), q = d.querySelector('[name=q]');
     const liste = () => { const t = norm(q.value || ''); zone.innerHTML = items.filter(x => !t || norm(cardName(x.c)).includes(t)).slice(0, 60).map(x => `<button type="button" class="so-m-ch" data-k="${esc(x.c.key)}">${cimg(x.c, { it: x.it })}<span>${esc(cardName(x.c))}</span></button>`).join('') || `<div class="small">${tr('Aucune carte trouvée.')}</div>`; };
     q.addEventListener('input', liste); liste();
@@ -1491,20 +1490,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function choisirPublier(groupe) {
     const g = groupe && grTrouve(groupe);
     if (me && GR.mes === null) chargerGroupes(); // pour proposer « Dans un groupe » dans la feuille suivante
-    const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in so-pub" method="dialog"><b style="font-size:var(--t-l)">${g ? F('Publier dans {0}', esc(g.nom)) : tr('Publier')}</b>
-    <button class="btn full between" value="carte"><span>${tr('Photos d’une carte')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
-    <button class="btn full between" value="classeur"><span>${tr('Photos d’un classeur')}</span><span class="small">${tr('jusqu’à 8')}</span></button>
-    ${g ? '' : `<a class="btn full between" href="#/analyse"><span>${tr('Une analyse de carte')}</span><span class="small">${tr('avant, arrière, note')}</span></a>`}
-    ${!g && window.CallItSalle && CallItSalle.dispo() ? `<a class="btn full between" href="#/salle?publier=1"><span>${tr('Ma salle 3D')}</span><span class="small">${tr('les autres la visitent')}</span></a>` : ''}
-    <button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
-    document.body.appendChild(d);
-    d.addEventListener('click', e => { if (e.target.closest('a')) d.close(); });
-    d.addEventListener('close', () => {
-      const k = d.returnValue; d.remove(); if (k !== 'carte' && k !== 'classeur') return;
-      feuillePublier({ kind: k, jeu: GAME, groupe: g ? g.id : null }, []);
+    const salle = !g && window.CallItSalle && CallItSalle.dispo();
+    feuilleActions(g ? F('Publier dans {0}', g.nom) : tr('Publier'), [['carte', 'carte', tr('Une carte')], ['classeur', 'classeur', tr('Un classeur')], !g && ['analyse', 'loupe', tr('Une analyse')], salle && ['salle', 'salle', tr('Ma salle 3D')]], k => {
+      if (k === 'analyse') location.hash = '#/analyse';
+      else if (k === 'salle') location.hash = '#/salle?publier=1';
+      else feuillePublier({ kind: k, jeu: GAME, groupe: g ? g.id : null }, []);
     });
-    d.showModal();
   }
   // Choisir des photos (elles sont redessinées : sans GPS ni autres données)
   function prendrePhotos(max) {
@@ -1525,28 +1516,28 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     let question = info.kind === 'analyse' || info.kind === 'carte' ? 'grader' : 'montrer', pour = 'tous', coms = true, envoi = false;
     const qPossibles = QUESTIONS.filter(([k]) => info.kind !== 'classeur' || k === 'montrer' || k === 'histoire');
     const d = document.createElement('dialog'); d.className = 'sheet';
-    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? info.nom : tr(info.kind === 'classeur' ? 'Photos d’un classeur' : 'Photos d’une carte');
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Partager avec la communauté')}</b>
-    <div><b>${esc(titre)}</b>${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span>` : ''}</div>
+    const titre = info.kind === 'analyse' ? [info.nom, info.info].filter(Boolean).join(' · ') : info.kind === 'classeur' && info.nom ? info.nom : tr(info.kind === 'classeur' ? 'Publier un classeur' : 'Publier une carte');
+    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(titre)}</b>
+    ${info.note ? '<div>' : ''}${info.note ? ` <span class="small"><b class="so-n">${esc(noteTxt(info.note))}</b> ${tr(info.ctr ? 'centrage seul, état pas analysé' : 'note maximale espérée')}</span></div>` : ''}
     ${info.ctr && typeof ctrIaRun === 'function' ? `<div class="row so-offert"><span class="small grow">${tr('Coins, bords et surface pas encore analysés : l’analyse est offerte pour le Social.')}</span><button type="button" class="btn" data-offert>${tr('Analyser l’état')}</button></div>` : ''}
-    <div class="so-types" role="radiogroup" aria-label="${tr('Ta question')}">${qPossibles.map(([k, l, s]) => `<button type="button" class="so-type${k === 'montrer' ? ' full' : ''}" role="radio" data-q="${k}" aria-checked="${k === question}"><b>${tr(l)}</b><span>${k === 'etat' ? ['MT', 'NM', 'EX'].map(x => etatH(x, true)).join(', ') + '…' : tr(s)}</span></button>`).join('')}</div>
-    <label class="so-propose" hidden><span class="small grow">${tr('Prix qu’on te propose (facultatif)')}</span><input class="fld" name="pro" inputmode="decimal" autocomplete="off" placeholder="${esc(curSym())}"></label>
     <div class="so-places"></div>
-    ${info.kind === 'carte' ? `<input class="fld" name="nom" maxlength="80" placeholder="${tr('Nom de la carte (facultatif)')}" autocomplete="off" value="${esc(info.nom || '')}">` : ''}
+    <label class="field fl"><span>${tr('Ta question')}</span><select class="fld" name="q">${qPossibles.map(([k, l]) => `<option value="${k}"${k === question ? ' selected' : ''}>${tr(l)}</option>`).join('')}</select></label>
+    <label class="field fl so-propose" hidden><span>${tr('Prix proposé')}</span><input class="fld" name="pro" inputmode="decimal" autocomplete="off" placeholder="${esc(curSym())} · ${tr('facultatif')}"></label>
+    ${info.kind === 'carte' ? `<label class="field fl"><span>${tr('Carte')}</span><input class="fld" name="nom" maxlength="80" placeholder="${tr('son nom, facultatif')}" autocomplete="off" value="${esc(info.nom || '')}"></label>` : ''}
     <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un mot ? (facultatif)')}"></textarea>
-    <div class="so-opts">
-      <div class="so-opt"><span>${tr('Qui peut voir')}</span><span class="face" role="group"><button type="button" data-pour="tous" aria-pressed="true">${tr('Tout le monde')}</button><button type="button" data-pour="abonnes" aria-pressed="false">${tr('Abonnés')}</button></span></div>
-      <label class="so-opt"><span>${tr('Autoriser les commentaires')}</span><input type="checkbox" name="c" checked></label>
-      ${(GR.mes || []).length ? `<label class="so-opt"><span>${tr('Dans un groupe')}</span><select class="chip so-gr-sel" name="g" aria-label="${tr('Dans un groupe')}"><option value="">${tr('Aucun')}</option>${GR.mes.map(g => `<option value="${g.id}"${+info.groupe === g.id ? ' selected' : ''}>${esc(g.nom)}</option>`).join('')}</select></label>` : ''}
-    </div>
+    ${(GR.mes || []).length ? `<label class="field fl"><span>${tr('Groupe')}</span><select class="fld" name="g"><option value="">${tr('Aucun')}</option>${GR.mes.map(g => `<option value="${g.id}"${+info.groupe === g.id ? ' selected' : ''}>${esc(g.nom)}</option>`).join('')}</select></label>` : ''}
+    <div class="so-opts"><label class="so-opt"><input type="checkbox" name="ab"><span>${tr('Abonnés seulement')}</span></label><label class="so-opt"><input type="checkbox" name="c" checked><span>${tr('Commentaires')}</span></label></div>
     <div class="so-err small" role="alert"></div>
-    <div class="row"><span class="small grow">${tr('Pas d’adresse, de téléphone ni de nom de famille.')}</span><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Publier')}</button></div></form>`;
+    <div class="small">${tr('Ni adresse, ni téléphone, ni nom de famille.')}</div>
+    <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Publier')}</button></div></form>`;
     document.body.appendChild(d);
     const err = m => { d.querySelector('.so-err').textContent = m; };
     const dessinePlaces = () => {
-      const n = {}, noms = places.map((r, i) => { if (!r) return F('Photo {0}', i + 1); if (r === 'recto') return tr('Avant'); if (r === 'verso') return tr('Arrière'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
-      d.querySelector('.so-places').innerHTML = ph.map((x, i) => `<button type="button" class="so-place${x ? ' on' : ''}" data-pl="${i}"${x && x.fixe ? ' disabled' : ''} aria-label="${esc(noms[i])}">${x ? `<img src="${x.u}" alt="">${x.fixe ? '' : '<span class="so-pl-x">✕</span>'}` : '<span class="so-pl-plus">+</span>'}<span class="so-pl-l">${esc(noms[i])}</span></button>`).join('')
-        + `<span class="small so-pl-n">${F('{0} sur {1}', ph.filter(Boolean).length, MAXPH)}${libre ? '' : ' · ' + tr('angles et surface facultatifs')}</span>`;
+      const vide = ph.findIndex((x, i) => !x && (libre || i > 3)), plein = ph.filter(Boolean).length; // une rangée de 4, puis une seule place libre à la fois
+      const n = {}, noms = places.map((r, i) => { if (!r) return plein || !libre ? F('Photo {0}', i + 1) : tr('Ajouter des photos'); if (r === 'recto') return tr('Avant'); if (r === 'verso') return tr('Arrière'); n[r] = (n[r] || 0) + 1; return F(r === 'angle' ? 'Angle {0}' : 'Surface {0}', n[r]); });
+      const on = (x, i) => x || (libre ? i === vide : i < 4 || (plein > 2 && i === vide));
+      d.querySelector('.so-places').classList.toggle('seule', libre && !plein);
+      d.querySelector('.so-places').innerHTML = ph.map((x, i) => !on(x, i) ? '' : `<button type="button" class="so-place${x ? ' on' : ''}" data-pl="${i}"${x && x.fixe ? ' disabled' : ''} aria-label="${esc(noms[i])}">${x ? `<img src="${x.u}" alt="">${x.fixe ? '' : '<span class="so-pl-x">✕</span>'}` : '<span class="so-pl-plus">+</span>'}<span class="so-pl-l">${esc(noms[i])}</span></button>`).join('');
     };
     dessinePlaces();
     d.addEventListener('click', async e => {
@@ -1564,9 +1555,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     d.addEventListener('click', e => { if (!e.target.closest('[data-offert]')) return; d.close(); CTR.socialOffert = true; CTR.soumis = null; ctrIaRun({ social: true }); });
     // Choix de la question : « Mon histoire » donne plus de place au texte (1 500 signes)
     const ta = d.querySelector('[name=t]');
-    const poseQ = () => { d.querySelectorAll('[data-q]').forEach(x => x.setAttribute('aria-checked', String(x.dataset.q === question))); d.querySelector('.so-propose').hidden = question !== 'prix'; const h = question === 'histoire'; ta.maxLength = h ? 1500 : 500; ta.rows = h ? 5 : 2; ta.placeholder = h ? tr('Raconte l’histoire de ta carte') : tr('Un mot ? (facultatif)'); };
-    d.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; question = b.dataset.q; poseQ(); err(''); });
-    d.addEventListener('click', e => { const b = e.target.closest('[data-pour]'); if (!b) return; pour = b.dataset.pour; d.querySelectorAll('[data-pour]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); });
+    d.querySelector('[name=q]').addEventListener('change', e => { question = e.target.value; d.querySelector('.so-propose').hidden = question !== 'prix'; const h = question === 'histoire'; ta.maxLength = h ? 1500 : 500; ta.rows = h ? 5 : 2; ta.placeholder = h ? tr('Raconte l’histoire de ta carte') : tr('Un mot ? (facultatif)'); err(''); });
     d.querySelector('form').addEventListener('submit', async e => {
       if (!e.submitter || e.submitter.value !== 'ok') return;
       e.preventDefault(); if (envoi) return;
@@ -1577,7 +1566,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       // Prix proposé : tapé dans sa devise, rangé en euros comme les prix des membres
       let propose = 0; const pv = parseFloat(String(d.querySelector('[name=pro]').value).replace(/\s/g, '').replace(',', '.'));
       if (question === 'prix' && pv > 0) { const cur = typeof userCur === 'function' ? userCur() : 'EUR', r = cur === 'EUR' ? 1 : typeof rate === 'function' ? rate(cur) : null; if (!r || !(pv < 1e7)) return err(tr('Entre un prix, par exemple 25.')); propose = Math.round(pv / r * 100) / 100; }
-      coms = d.querySelector('[name=c]').checked;
+      coms = d.querySelector('[name=c]').checked; pour = d.querySelector('[name=ab]').checked ? 'abonnes' : 'tous';
       envoi = true; e.submitter.disabled = true; err(tr('Envoi des photos…'));
       try {
         // contrôle sur l'appareil (carte officielle, tri d'image) : un doute n'empêche rien, la publication part en vérification
@@ -1609,10 +1598,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const p = trouve(id); if (!p) return;
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${etape === 'envoyee' ? tr('Envoyée faire grader') : tr('Note reçue')}</b>
-    <select class="fld" name="s">${SOCIETES.map(s => `<option${p.grade && p.grade.societe === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select>
-    ${etape === 'recue' ? `<input class="fld" name="n" inputmode="decimal" placeholder="${tr('Note, par exemple 9 ou 9,5')}" required>
-    <input class="fld" name="cert" inputmode="numeric" maxlength="20" placeholder="${tr('Numéro du certificat')}" required>
-    <div class="small">${tr('Le numéro permet à chacun de vérifier la note sur le site de la société. Seules ces notes comptent pour « Bon œil ».')}</div>` : `<div class="small">${tr('Dans 8 semaines environ, on te demandera la note reçue.')}</div>`}
+    <label class="field fl"><span>${tr('Société')}</span><select class="fld" name="s">${SOCIETES.map(s => `<option${p.grade && p.grade.societe === s ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
+    ${etape === 'recue' ? `<label class="field fl"><span>${tr('Note')}</span><input class="fld" name="n" inputmode="decimal" autocomplete="off" placeholder="9,5" required></label>
+    <label class="field fl"><span>${tr('Certificat')}</span><input class="fld" name="cert" inputmode="numeric" maxlength="20" autocomplete="off" placeholder="${tr('son numéro')}" required></label>` : ''}
     <div class="so-err small" role="alert"></div>
     <div class="btns"><button class="btn" value="cancel" formnovalidate>${tr('Annuler')}</button><button class="btn primary" value="ok">${tr('Valider')}</button></div></form>`;
     document.body.appendChild(d);
@@ -1648,13 +1636,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const d = document.createElement('dialog'); d.className = 'sheet';
     const M = [['insulte', 'Insulte ou harcèlement'], ['choquant', 'Contenu choquant'], ['arnaque', 'Arnaque ou fausse carte vendue'], ['perso', 'Données personnelles'], ['autre', 'Autre']];
     d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Signaler')}</b>
-    ${M.map(([k, l], i) => `<label class="row so-check"><input type="radio" name="m" value="${k}"${i ? '' : ' checked'}><span>${tr(l)}</span></label>`).join('')}
+    <label class="field fl"><span>${tr('Raison')}</span><select class="fld" name="m">${M.map(([k, l]) => `<option value="${k}">${tr(l)}</option>`).join('')}</select></label>
     <textarea class="fld" name="t" rows="2" maxlength="500" placeholder="${tr('Un détail ? (facultatif)')}"></textarea>
-    <div class="small">${tr('Après 3 signalements, le contenu est masqué en attendant notre décision.')}</div>
     <div class="btns"><button class="btn" value="cancel">${tr('Annuler')}</button><button class="btn primary ink" value="ok">${tr('Signaler')}</button></div></form>`;
     document.body.appendChild(d);
     d.addEventListener('close', async () => {
-      const ok = d.returnValue === 'ok', m = (d.querySelector('[name=m]:checked') || {}).value, t = d.querySelector('[name=t]').value.trim(); d.remove();
+      const ok = d.returnValue === 'ok', m = d.querySelector('[name=m]').value, t = d.querySelector('[name=t]').value.trim(); d.remove();
       if (!ok || !m) return;
       try { const c = await client(); const { error } = await c.from('sl_signalements').insert({ cible, cible_id: String(cid), motif: m, texte: t || null });
         if (error && error.code !== '23505') throw error; toast(tr('Merci, c’est signalé.')); }
@@ -1665,11 +1652,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function menuPost(id) {
     const p = trouve(id); if (!p) return;
     const moi = me && p.user_id === me.id, gr = p.groupe_id && grTrouve(p.groupe_id), anim = !!(gr && me && gr.createur === me.id);
-    const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog">${anim ? `<button class="btn" value="grret">${tr('Retirer du groupe')}</button>` : ''}${moi ? `<button class="btn" value="supp">${tr('Supprimer ma publication')}</button>` : `<button class="btn" value="sig">${tr('Signaler')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(p.pseudo))}</button>`}<button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
-    document.body.appendChild(d);
-    d.addEventListener('close', async () => {
-      const v = d.returnValue; d.remove();
+    const nom = (p.carte && p.carte.nom) || tr('Publication');
+    feuilleActions(nom, [anim && ['grret', 'sortir', tr('Retirer du groupe')], ...(moi ? [['supp', 'bin', tr('Supprimer ma publication'), 1]] : [['sig', 'drapeau', tr('Signaler')], ['bloq', 'bloquer', F('Bloquer {0}', p.pseudo), 1]])], async v => {
       if (v === 'grret') retirerDuGroupe(p);
       else if (v === 'sig') { if (await pret()) signaler(p.kind === 'salle' ? 'salle' : 'post', p.kind === 'salle' ? p.user_id : p.id); }
       else if (v === 'bloq') bloquer(p.user_id, p.pseudo);
@@ -1683,7 +1667,6 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         } catch (e) { toast(tr('Suppression impossible. Réessaie plus tard.')); }
       }
     });
-    d.showModal();
   }
   async function bloquer(uid, pseudo) {
     if (!(await pret()) || !confirm(F('Bloquer {0} ? Vous ne verrez plus vos publications, l’un comme l’autre.', pseudo || ''))) return;
@@ -1750,9 +1733,9 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   // Chercher un groupe par son nom (dans la base, pas seulement les 60 plus suivis)
   function chercherGroupes() {
     const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${tr('Chercher un groupe')}</b>
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${tr('Chercher un groupe')}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div>
       <input class="fld" type="search" name="q" placeholder="${tr('Nom du groupe')}" autocomplete="off">
-      <div class="so-grl so-gr-res"></div><button class="btn" value="cancel">${tr('Fermer')}</button></form>`;
+      <div class="so-grl so-gr-res"></div></form>`;
     document.body.appendChild(d);
     const res = d.querySelector('.so-gr-res'), liste = l => l.length ? l.map(g => grLigne({ g, r: grPourquoi(g) })).join('') : `<p class="small" style="margin:0">${tr('Aucun groupe trouvé. Crée-le !')}</p>`;
     res.innerHTML = liste(grSuggestions().map(x => x.g).slice(0, 20));
@@ -1804,10 +1787,10 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     const d = document.createElement('dialog'); d.className = 'sheet';
     const mine = typeof vtItems === 'function' ? vtItems().slice(0, 24).map(x => ({ c: x.c, it: x.it })) : [];
     const grille = l => (l = l.map(x => ({ ...x, u: avCarteUrl(x.c) })).filter(x => AV_OK(x.u))).length ? l.map(x => `<button type="button" class="so-moi-carte" data-k="${esc(x.c.key)}" data-img="${esc(x.u)}" aria-label="${esc(cardName(x.c))}">${cimg(x.c, x.it ? { it: x.it } : {})}</button>`).join('') : '';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><b style="font-size:var(--t-l)">${esc(titre)}</b>
+    d.innerHTML = `<form class="sheet-in" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${esc(titre)}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div>
       <input class="fld" type="search" name="q" placeholder="${tr('Chercher une carte')}" autocomplete="off">
       <div class="so-av-grille">${grille(mine) || `<p class="small" style="margin:0">${tr('Cherche une carte par son nom.')}</p>`}</div>
-      <div class="btns">${extra ? `<button class="btn" value="extra">${esc(extra.label)}</button>` : ''}<button class="btn" value="cancel">${tr('Annuler')}</button></div></form>`;
+      ${extra ? `<div class="btns"><button class="btn" value="extra">${esc(extra.label)}</button></div>` : ''}</form>`;
     document.body.appendChild(d);
     const g = d.querySelector('.so-av-grille'); let t = 0;
     d.querySelector('[name=q]').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => {
@@ -1825,17 +1808,16 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     let sujet = edit ? g0.sujet : 'pokemon', carte = null, image = edit ? g0.image : '', cle = edit ? g0.cle : null, touche = edit, envoi = false;
     const d = document.createElement('dialog'); d.className = 'sheet';
     d.innerHTML = `<form class="sheet-in so-grf" method="dialog"><div class="row"><b class="grow" style="font-size:var(--t-l)">${edit ? tr('Modifier le groupe') : tr('Créer un groupe')}</b><button class="iconbtn" value="cancel" formnovalidate aria-label="${tr('Fermer')}">✕</button></div>
-      <div class="so-grf-f"><span class="so-grf-l">${tr('C’est autour de quoi ?')}</span><div class="so-grf-seg" role="radiogroup" aria-label="${tr('C’est autour de quoi ?')}">${SUJETS().map(([k, l]) => `<button type="button" class="chip${k === sujet ? ' on' : ''}" role="radio" data-sj="${k}" aria-checked="${k === sujet}"${edit ? ' disabled' : ''}>${tr(l)}</button>`).join('')}</div></div>
-      <div class="so-grf-f"><span class="so-grf-l so-grf-cl"></span><button type="button" class="so-grf-carte" data-grcarte></button><span class="small so-grf-aide">${tr('Son image devient celle du groupe.')}</span></div>
-      <label class="so-grf-f"><span class="so-grf-l">${tr('Nom du groupe')}</span><input class="fld" name="n" maxlength="40" autocomplete="off" required value="${esc(edit ? g0.nom : '')}"></label>
-      <label class="so-grf-f"><span class="so-grf-l">${tr('Quelques mots')} <span class="small">(${tr('facultatif')})</span></span><textarea class="fld" name="t" rows="2" maxlength="300">${esc(edit ? g0.texte || '' : '')}</textarea></label>
+      <label class="field fl"><span>${tr('Autour de')}</span><select class="fld" name="sj"${edit ? ' disabled' : ''}>${SUJETS().map(([k, l]) => `<option value="${k}"${k === sujet ? ' selected' : ''}>${tr(l)}</option>`).join('')}</select></label>
+      <div class="field fl"><span>${tr('Image')}</span><button type="button" class="so-grf-carte" data-grcarte></button></div>
+      <label class="field fl"><span>${tr('Nom')}</span><input class="fld" name="n" maxlength="40" autocomplete="off" required value="${esc(edit ? g0.nom : '')}"></label>
+      <textarea class="fld" name="t" rows="2" maxlength="300" placeholder="${tr('Quelques mots')} (${tr('facultatif')})">${esc(edit ? g0.texte || '' : '')}</textarea>
       <div class="so-err small" role="alert"></div>
-      <div class="row" style="gap:12px"><span class="small grow">${edit ? '' : tr('Ouvert à tous. Tu pourras retirer les publications hors sujet.')}</span><button class="btn primary so-grf-ok" value="ok">${edit ? tr('Enregistrer') : tr('Créer le groupe')}</button></div></form>`;
+      <div class="btns"><button class="btn primary so-grf-ok" value="ok">${edit ? tr('Enregistrer') : tr('Créer le groupe')}</button></div></form>`;
     document.body.appendChild(d);
     const nomI = d.querySelector('[name=n]'), err = m => { d.querySelector('.so-err').textContent = m; };
     const libCarte = () => ({ pokemon: PKM ? tr('Pokémon') : tr('Personnage'), set: tr('Une carte du set'), illustrateur: tr('Une carte de l’illustrateur'), autre: tr('Image du groupe') })[sujet];
     const majCarte = () => {
-      d.querySelector('.so-grf-cl').textContent = libCarte();
       const b = d.querySelector('[data-grcarte]'), a = AV_OK(image) ? { i: image, x: 50, y: 24, z: 2.6 } : null;
       const nom = carte ? (sujet === 'set' ? setName(carte.set) : sujet === 'illustrateur' ? ill(carte) : sujet === 'pokemon' ? nomSujet(carte) : cardName(carte)) : (edit ? '' : '');
       b.innerHTML = a ? `<span class="so-av so-av-img" style="${esc(avStyle(a))}" aria-hidden="true"></span><span class="grow" data-noi18n>${esc(nom || tr('Carte choisie'))}</span><span class="small">${tr('Changer')}</span>` : `<span class="so-grs-plus" aria-hidden="true">+</span><span class="grow">${tr('Choisir une carte')}</span>`;
@@ -1852,8 +1834,8 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     };
     majCarte();
     nomI.addEventListener('input', () => { touche = true; });
+    d.querySelector('[name=sj]').addEventListener('change', e => { sujet = e.target.value; appliquer(); majCarte(); });
     d.addEventListener('click', e => {
-      const s = e.target.closest('[data-sj]'); if (s && !edit) { sujet = s.dataset.sj; d.querySelectorAll('[data-sj]').forEach(x => { const on = x === s; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); }); appliquer(); majCarte(); return; }
       if (e.target.closest('[data-grcarte]')) choisirCarte(libCarte(), (c, u) => { carte = c; image = u; appliquer(); majCarte(); err(''); });
     });
     d.querySelector('form').addEventListener('submit', async e => {
@@ -1901,11 +1883,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
   function menuGroupe(id) {
     const g = grTrouve(id); if (!g) return;
     const moiC = me && g.createur === me.id;
-    const d = document.createElement('dialog'); d.className = 'sheet';
-    d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="part">${tr('Partager le groupe')}</button>${moiC ? `<button class="btn" value="modif">${tr('Modifier le groupe')}</button><button class="btn" value="fermer">${tr('Fermer le groupe')}</button>` : `${g.membre ? `<button class="btn" value="quit">${tr('Quitter le groupe')}</button>` : ''}<button class="btn" value="sig">${tr('Signaler le groupe')}</button>`}<button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
-    document.body.appendChild(d);
-    d.addEventListener('close', async () => {
-      const v = d.returnValue; d.remove();
+    feuilleActions(g.nom, [['part', 'share', tr('Partager le groupe')], ...(moiC ? [['modif', 'crayon', tr('Modifier le groupe')], ['fermer', 'bin', tr('Fermer le groupe'), 1]] : [g.membre && ['quit', 'sortir', tr('Quitter le groupe')], ['sig', 'drapeau', tr('Signaler le groupe'), 1]])], async v => {
       if (v === 'part') { const url = lienLangue('https://callitcards.com/#/salles/g/' + g.id);
         try { if (navigator.share) { await navigator.share({ title: g.nom + ' · CallIt!', url }); return; } } catch (er) { return; }
         try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } }
@@ -1918,7 +1896,6 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
         catch (er) { toast(tr('Envoi impossible. Réessaie plus tard.')); }
       }
     });
-    d.showModal();
   }
   // Le créateur sort une publication hors sujet de son groupe (elle reste sur le profil de son auteur)
   async function retirerDuGroupe(p) {
@@ -1931,10 +1908,12 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
 
   /* ---------- Gestes ---------- */
   const occupe = new Set();
+  // Le cœur qu'on vient de remplir bat une fois (01/01/2027) ; l'écran a été redessiné, on le retrouve par son bouton
+  const bat = sel => { const b = !calmMotion() && document.querySelector('#app ' + sel), c = b && (b.querySelector('svg') || b.firstElementChild); if (c) c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: .4 }, { transform: 'scale(1)' }], { duration: 320, easing: 'ease-out' }); };
   document.addEventListener('click', async e => {
     const b = e.target.closest && e.target.closest('[data-so]'); if (!b) return;
     const k = b.dataset.so, id = b.dataset.id;
-    if (k === 'envie') { if (typeof toggleWish === 'function') { toggleWish(b.dataset.k); dessiner(); } return; }
+    if (k === 'envie') { if (typeof toggleWish === 'function') { toggleWish(b.dataset.k); dessiner(); bat(`[data-so="envie"][data-k="${CSS.escape(b.dataset.k)}"][aria-pressed="true"]`); } return; }
     if (k === 'repondre' || k === 'repondre-x') { const f = document.querySelector('[data-so-form="com"]'); if (!f) return; const z = f.querySelector('.so-rep-a');
       if (k === 'repondre') { f.dataset.rep = b.dataset.c; z.querySelector('span').textContent = F('Réponse à {0}', b.dataset.n || '?'); z.hidden = false; const i = f.querySelector('[name=t]'); i.placeholder = tr('Ta réponse…'); i.focus(); f.scrollIntoView({ block: 'nearest' }); }
       else { delete f.dataset.rep; z.hidden = true; f.querySelector('[name=t]').placeholder = tr('Écrire un commentaire…'); } return; }
@@ -1942,14 +1921,14 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (['vote', 'envoyer', 'voir', 'aime', 'suivre'].includes(k)) { const art = b.closest('[data-pid]'); if (art) mixGeste(art.dataset.pid); }
     if (k === 'choix') {
       const o = Object.assign({}, br(id)), t = b.dataset.t, v = +b.dataset.v; o[t] = o[t] === v && t === 'n' ? undefined : v; BR.set(String(id), o);
-      const p = trouve(id); if (p) { const art = b.closest('[data-pid]'); if (art && art.querySelector('.so-q')) { const vieux = art.querySelectorAll('.so-q, .so-vote, .so-seg, .so-notes-e, .so-env, .so-hint, .so-par'); const tmp = document.createElement('div'); tmp.innerHTML = blocQuestion(p); vieux[0].before(...tmp.childNodes); vieux.forEach(x => x.remove()); } else dessiner(); }
+      const p = trouve(id); if (p) { const art = b.closest('[data-pid]'); if (art && art.querySelector('.so-q')) { const vieux = art.querySelectorAll('.so-q, .so-vote, .so-seg, .so-notes-e, .so-env, .so-hint, .so-par'); const tmp = document.createElement('div'); tmp.innerHTML = blocQuestion(p); enDouceur(`.so-feed > *, .so-post[data-pid="${id}"] > *:not(.so-q, .so-vote)`, () => { vieux[0].before(...tmp.childNodes); vieux.forEach(x => x.remove()); }); } else dessiner(); }
       return;
     }
     if (k === 'onglet') { if (V.onglet === 'grader' && b.dataset.k !== 'grader') mixDepart(); V.onglet = b.dataset.k; saveV();
       // la pastille passe tout de suite sur l'onglet choisi (elle glisse : onglets.js), le contenu suit dès qu'il est lu
       b.parentElement.querySelectorAll('[data-so="onglet"]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x._src = x.outerHTML; });
       chargerFil(false); return; }
-    if (k === 'preffmt') { const c = prefCfg(); save('prefs', { ids: c.ids, fmt: b.dataset.f }); dessiner(); return; }
+    if (k === 'preffmt') { const c = prefCfg(); save('prefs', { ids: c.ids, fmt: b.dataset.f }); enDouceur('.so-feed > *', dessiner); return; }
     if (k === 'ranger') { rangerPrefs(); return; }
     if (k === 'avatar') { if (me && await pret()) choisirAvatar(); return; }
     if (k === 'vend') { if (me && await pret()) feuilleVend(); return; }
@@ -1966,14 +1945,11 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       try { if (navigator.share) { await navigator.share({ title: 'CallIt!', url }); return; } } catch (er) { return; }
       try { await navigator.clipboard.writeText(url); toast(tr('Lien copié')); } catch (er) { toast(F('Copie impossible')); } return; }
     if (k === 'plus') { menuPost(id); return; }
-    if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || { pseudo: b.dataset.n }; const d = document.createElement('dialog'); d.className = 'sheet';
-      d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce profil')}</button><button class="btn" value="bloq">${F('Bloquer {0}', esc(x.pseudo || ''))}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
-      document.body.appendChild(d); d.addEventListener('close', async () => { const v = d.returnValue; d.remove(); if (v === 'sig' && await pret()) signaler('profil', uid); else if (v === 'bloq') bloquer(uid, x.pseudo); }); d.showModal(); return; }
-    if (k === 'gouts') { save('goutsCaches', b.dataset.v !== '1'); const x = me && cache.get('u' + me.id); if (x) publierGouts(); dessiner(); return; }
+    if (k === 'plusu') { const uid = b.dataset.u, x = cache.get('u' + uid) || { pseudo: b.dataset.n }; 
+      feuilleActions(x.pseudo || tr('Profil'), [['sig', 'drapeau', tr('Signaler ce profil')], ['bloq', 'bloquer', F('Bloquer {0}', x.pseudo || ''), 1]], async v => { if (v === 'bloq') bloquer(uid, x.pseudo); else if (await pret()) signaler('profil', uid); }); return; }
+    if (k === 'gouts') { save('goutsCaches', b.dataset.v !== '1'); const x = me && cache.get('u' + me.id); if (x) publierGouts(); enDouceur('.so-feed > *', dessiner); return; }
     if (k === 'msgcarte') { choisirCarteMsg(b.dataset.u); return; }
-    if (k === 'msgplus') { const d = document.createElement('dialog'); d.className = 'sheet';
-      d.innerHTML = `<form class="sheet-in" method="dialog"><button class="btn" value="sig">${tr('Signaler ce message')}</button><button class="btn" value="cancel">${tr('Annuler')}</button></form>`;
-      document.body.appendChild(d); d.addEventListener('close', () => { const v = d.returnValue; d.remove(); if (v === 'sig') signaler('message', id); }); d.showModal(); return; }
+    if (k === 'msgplus') { feuilleActions(tr('Message'), [['sig', 'drapeau', tr('Signaler ce message')]], () => signaler('message', id)); return; }
     // Groupes de fans (13/12/2026)
     if (k === 'grcreer') { if (await pret({ k: 'grcreer' })) feuilleGroupe(); return; }
     if (k === 'grchercher') { chercherGroupes(); return; }
@@ -1983,7 +1959,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
     if (k === 'grjoin') { if (await pret({ k: 'grjoin', id })) { b.disabled = true; await rejoindre(id); } return; }
     if (k === 'grquitter') { if (me) quitter(id); return; }
     if (k === 'grpublier') { if (await pret({ k: 'publier' })) choisirPublier(+id); return; }
-    if (k === 'accueilvu') { save('slAccueilVu', true); dessiner(); return; }
+    if (k === 'accueilvu') { save('slAccueilVu', true); enDouceur('.so-feed > *', dessiner); return; }
     if (k === 'publier') { if (await pret({ k })) choisirPublier(); return; }
     if (k === 'signaler') { if (await pret()) signaler(b.dataset.t, b.dataset.c); return; }
     if (k === 'envoyee' || k === 'recue') { feuilleGrade(id, k); return; }
@@ -1995,7 +1971,7 @@ ${b0.oui === 1 ? `<div class="so-seg" role="group" aria-label="${tr('Ta note')}"
       const c = await client();
       if (k === 'aime') {
         const p = trouve(id); if (!p) return;
-        const avant = p.j_aime; p.j_aime = !avant; p.aime += avant ? -1 : 1; dessiner(); // tout de suite à l'écran
+        const avant = p.j_aime; p.j_aime = !avant; p.aime += avant ? -1 : 1; dessiner(); if (!avant) bat(`[data-so="aime"][data-id="${p.id}"]`); // tout de suite à l'écran
         const r = avant ? await c.from('sl_aime').delete().eq('post_id', p.id).eq('user_id', me.id) : await c.from('sl_aime').insert({ post_id: p.id });
         if (r.error && r.error.code !== '23505') { p.j_aime = avant; p.aime += avant ? 1 : -1; dessiner(); toast(tr('Envoi impossible. Réessaie plus tard.')); }
       } else if (k === 'aimecom') {
