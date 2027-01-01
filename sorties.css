@@ -33,7 +33,7 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-cloche { width: 40px; height: 40px; margin: -2px -8px -2px auto; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--gain); cursor: pointer; }
 .so-cloche.on { background: color-mix(in srgb, var(--gain) 12%, transparent); }
 .so-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-.so-pied { margin: 12px 16px 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.so-pied { margin: 12px 16px 0; font-size: 13px; line-height: 1.35; color: var(--muted); }
 /* Classement par type de produit (#/rendement, 6/12/2026) : nombre de produits discret dans le filtre */
 .chip .ev-nb { font-weight: 400; opacity: .6; margin-left: 2px; font-variant-numeric: tabular-nums; }
 /* Photo du produit dans le classement (mêmes photos que la salle 3D) */
@@ -60,7 +60,7 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-ph img, .so-face { display: block; width: auto; height: var(--h); flex: none; filter: drop-shadow(0 2px 2px rgba(20, 24, 20, .18)); }
 .so-face { width: calc(var(--h) * var(--ra, 1)); background-size: auto 100%; background-position: left center; background-repeat: no-repeat; border-radius: 2px; }
 /* « ×36 » et son petit booster, dans le coin bas droit de la photo */
-.so-x { position: absolute; right: -8px; bottom: -4px; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 700; line-height: 1.25; }
+.so-x { position: absolute; right: -8px; bottom: -4px; display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.25; }
 .so-x svg { color: var(--gain); }
 .so-pn { margin-top: 8px; font-size: 13px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
 .so-prod img.ko { display: none; }
@@ -83,6 +83,11 @@ body[data-face="galerie"] .so-liste { border-color: transparent; }
 .so-trio img, .so-trio .so-face { display: block; width: auto; height: var(--h); filter: drop-shadow(0 2px 2px rgba(20, 24, 20, .18)); }
 .so-trio .so-face { width: calc(var(--h) * var(--ra, 1)); }
 .so-moy-t { flex: 1; min-width: 0; } .so-moy-t b { display: block; font-weight: 600; } .so-moy-t .sub { display: block; margin-top: 2px; }
+/* Petit téléphone : vignettes plus petites, pour que les noms tiennent en entier */
+@media (max-width: 380px) {
+  .so-ch img { width: 28px; height: 39px; }
+  .so-phares.vues .so-ch img { width: 44px; height: 62px; }
+}
 /* Ordinateur : toutes les sorties sur la même grille. Titre à gauche, boutiques puis cloche à droite sur la première ligne,
    puis l'étagère à gauche et les cartes phares à droite, pour remplir la largeur ; sans doigt pour faire défiler, les produits passent à la ligne. */
 @media (min-width: 760px) {
